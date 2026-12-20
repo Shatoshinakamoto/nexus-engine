@@ -276,8 +276,12 @@ pub fn find_llamafile_gguf_region(bytes: &[u8]) -> Option<LlamafileGgufRegion> {
     while i + 30 <= bytes.len() {
         if &bytes[i..i + 4] == sig {
             let method = u16::from_le_bytes([bytes[i + 8], bytes[i + 9]]);
-            let comp_size = u32::from_le_bytes([bytes[i + 18], bytes[i + 19], bytes[i + 20], bytes[i + 21]]) as u64;
-            let uncomp_size = u32::from_le_bytes([bytes[i + 22], bytes[i + 23], bytes[i + 24], bytes[i + 25]]) as u64;
+            let comp_size =
+                u32::from_le_bytes([bytes[i + 18], bytes[i + 19], bytes[i + 20], bytes[i + 21]])
+                    as u64;
+            let uncomp_size =
+                u32::from_le_bytes([bytes[i + 22], bytes[i + 23], bytes[i + 24], bytes[i + 25]])
+                    as u64;
             let name_len = u16::from_le_bytes([bytes[i + 26], bytes[i + 27]]) as usize;
             let extra_len = u16::from_le_bytes([bytes[i + 28], bytes[i + 29]]) as usize;
             let name_start = i + 30;
@@ -286,7 +290,8 @@ pub fn find_llamafile_gguf_region(bytes: &[u8]) -> Option<LlamafileGgufRegion> {
             if name_end <= bytes.len() && method == 0 {
                 if let Ok(name) = std::str::from_utf8(&bytes[name_start..name_end]) {
                     // SECURITY: reject path traversal in ZIP entry names (CWE-22).
-                    let safe_name = !name.contains("..") && !name.starts_with('/') && !name.starts_with('\\');
+                    let safe_name =
+                        !name.contains("..") && !name.starts_with('/') && !name.starts_with('\\');
                     if safe_name && name.to_ascii_lowercase().ends_with(".gguf") {
                         let has_magic = data_offset + 4 <= bytes.len()
                             && &bytes[data_offset..data_offset + 4] == b"GGUF";
@@ -394,9 +399,9 @@ fn classify_json_metadata(text_lower: &str, report: &mut NflArtifactReport) {
         report.tool_dialect = Some(detect_tool_call_dialect(text_lower));
         push_unique(&mut report.families, NflModelFamilyKind::ToolCallingAgent);
         push_unique(&mut report.modalities, NflModality::ToolCall);
-        report
-            .notes
-            .push("Detected native tool/function-calling template or schema metadata (NFL-12).".into());
+        report.notes.push(
+            "Detected native tool/function-calling template or schema metadata (NFL-12).".into(),
+        );
     }
 
     // Ternary / 1.58-bit BitNet models (NFL-13)
@@ -504,7 +509,8 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
         // 1. NXDB-60 key-addressed partition model directory (`catalog.json` + `.nxp`)
         let catalog = path.join("catalog.json");
         if catalog.is_file() {
-            let raw = String::from_utf8_lossy(&read_bounded(&catalog, MAX_NFL_PROBE_BYTES)?).to_lowercase();
+            let raw = String::from_utf8_lossy(&read_bounded(&catalog, MAX_NFL_PROBE_BYTES)?)
+                .to_lowercase();
             if raw.contains("nxdb") || raw.contains("partitions") || raw.contains("tensors") {
                 report.format = NflContainerFormat::NxdbModelCatalog;
                 report.is_native_direct_ready = true;
@@ -521,9 +527,13 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
         // 2. Diffusers pipeline directory (`model_index.json`)
         let diffusers_idx = path.join("model_index.json");
         if diffusers_idx.is_file() {
-            let raw = String::from_utf8_lossy(&read_bounded(&diffusers_idx, MAX_NFL_PROBE_BYTES)?).to_lowercase();
+            let raw = String::from_utf8_lossy(&read_bounded(&diffusers_idx, MAX_NFL_PROBE_BYTES)?)
+                .to_lowercase();
             report.format = NflContainerFormat::DiffusersFolder;
-            push_unique(&mut report.families, NflModelFamilyKind::DiffusionImageVideo);
+            push_unique(
+                &mut report.families,
+                NflModelFamilyKind::DiffusionImageVideo,
+            );
             push_unique(&mut report.modalities, NflModality::ImageGen);
             if raw.contains("video") || raw.contains("wan") || raw.contains("ltx") {
                 push_unique(&mut report.modalities, NflModality::VideoGen);
@@ -538,7 +548,8 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
         // 3. Spatial / Graph neural network folder (`graph_config.json`)
         let graph_cfg = path.join("graph_config.json");
         if graph_cfg.is_file() {
-            let raw = String::from_utf8_lossy(&read_bounded(&graph_cfg, MAX_NFL_PROBE_BYTES)?).to_lowercase();
+            let raw = String::from_utf8_lossy(&read_bounded(&graph_cfg, MAX_NFL_PROBE_BYTES)?)
+                .to_lowercase();
             report.format = NflContainerFormat::SpatialGraph;
             push_unique(&mut report.families, NflModelFamilyKind::SpatialGraph);
             push_unique(&mut report.modalities, NflModality::Spatial3D);
@@ -560,7 +571,8 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
         if tok_cfg.is_file() {
             combined_lower.push('\n');
             combined_lower.push_str(
-                &String::from_utf8_lossy(&read_bounded(&tok_cfg, MAX_NFL_PROBE_BYTES)?).to_lowercase(),
+                &String::from_utf8_lossy(&read_bounded(&tok_cfg, MAX_NFL_PROBE_BYTES)?)
+                    .to_lowercase(),
             );
         }
 
@@ -676,9 +688,9 @@ pub fn probe_nfl_artifact(path: &Path) -> Result<NflArtifactReport> {
         report.is_native_direct_ready = report.llamafile_gguf.is_some();
         report.nfl_stage = "NFL-15".to_string();
         push_unique(&mut report.modalities, NflModality::Text);
-        report
-            .notes
-            .push("Llamafile APE archive detected; map stored GGUF offset directly (NFL-5/15).".into());
+        report.notes.push(
+            "Llamafile APE archive detected; map stored GGUF offset directly (NFL-5/15).".into(),
+        );
         return Ok(report);
     }
 

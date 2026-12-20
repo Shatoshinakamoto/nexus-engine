@@ -36,13 +36,17 @@ pub const MAX_CATEGORY_RANK: usize = 64;
 /// Validates a category identifier (`[a-zA-Z0-9._-]`, 1..=64 chars).
 pub fn validate_category_name(category: &str) -> Result<(), String> {
     if category.is_empty() || category.len() > MAX_CATEGORY_LEN {
-        return Err(format!("category name length out of range (1..={MAX_CATEGORY_LEN})"));
+        return Err(format!(
+            "category name length out of range (1..={MAX_CATEGORY_LEN})"
+        ));
     }
     if !category
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
     {
-        return Err(format!("category '{category}' contains disallowed characters"));
+        return Err(format!(
+            "category '{category}' contains disallowed characters"
+        ));
     }
     Ok(())
 }
@@ -115,7 +119,10 @@ impl CategoryLoRaDelta {
 
     /// Exports this LoRA delta as `.nxu` `AdapterTensor`s (`<stem>.lora_A.weight`, `<stem>.lora_B.weight`).
     pub fn to_adapter_tensors(&self) -> Vec<AdapterTensor> {
-        let stem = self.target_weight.strip_suffix(".weight").unwrap_or(&self.target_weight);
+        let stem = self
+            .target_weight
+            .strip_suffix(".weight")
+            .unwrap_or(&self.target_weight);
         vec![
             AdapterTensor {
                 name: format!("{stem}.lora_A.weight"),
@@ -512,7 +519,10 @@ mod tests {
             &rust_pairs,
         )
         .unwrap();
-        assert!(rust_eval.improved(), "rust eval should improve: {rust_eval:?}");
+        assert!(
+            rust_eval.improved(),
+            "rust eval should improve: {rust_eval:?}"
+        );
 
         let (sql_delta, sql_eval) = train_category_lora(
             "sql",
@@ -603,7 +613,11 @@ mod tests {
         .unwrap();
 
         assert_eq!(learned.unique_url_keys.len(), 2);
-        assert!(learned.eval.improved(), "research delta should improve eval: {:?}", learned.eval);
+        assert!(
+            learned.eval.improved(),
+            "research delta should improve eval: {:?}",
+            learned.eval
+        );
 
         let mut tampered = learned.nxu_bytes.clone();
         let last = tampered.len() - 1;

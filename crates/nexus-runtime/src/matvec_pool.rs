@@ -144,12 +144,17 @@ where
     // falls through to the rayon pool below with the items untouched.
     if spinning() && items.len() > 1 {
         let n = items.len();
-        let slots: Vec<std::sync::Mutex<Option<T>>> = items.into_iter().map(|t| std::sync::Mutex::new(Some(t))).collect();
-        let results: Vec<std::sync::Mutex<Option<Result<()>>>> = (0..n).map(|_| std::sync::Mutex::new(None)).collect();
+        let slots: Vec<std::sync::Mutex<Option<T>>> = items
+            .into_iter()
+            .map(|t| std::sync::Mutex::new(Some(t)))
+            .collect();
+        let results: Vec<std::sync::Mutex<Option<Result<()>>>> =
+            (0..n).map(|_| std::sync::Mutex::new(None)).collect();
         let run = |i: usize| {
             let item = slots[i].lock().ok().and_then(|mut g| g.take());
             if let Some(item) = item {
-                let r = catch_unwind(AssertUnwindSafe(|| job(item))).unwrap_or_else(|_| Err(panic_err()));
+                let r = catch_unwind(AssertUnwindSafe(|| job(item)))
+                    .unwrap_or_else(|_| Err(panic_err()));
                 if let Ok(mut g) = results[i].lock() {
                     *g = Some(r);
                 }
@@ -161,13 +166,18 @@ where
             crate::spin_pool::dispatch(crate::matvec_threads(), n, &run)
         };
         if ran.is_some() {
-            return results
-                .into_iter()
-                .map(|m| m.into_inner().ok().flatten().unwrap_or_else(|| Err(panic_err())))
-                .collect();
+            return results.into_iter().try_for_each(|m| {
+                m.into_inner()
+                    .ok()
+                    .flatten()
+                    .unwrap_or_else(|| Err(panic_err()))
+            });
         }
         // Not run on the spin pool: every item is still in its slot.
-        let items: Vec<T> = slots.into_iter().filter_map(|m| m.into_inner().ok().flatten()).collect();
+        let items: Vec<T> = slots
+            .into_iter()
+            .filter_map(|m| m.into_inner().ok().flatten())
+            .collect();
         if items.len() != n {
             return Err(panic_err());
         }
@@ -202,14 +212,16 @@ where
     let mut results: Vec<Result<()>> = Vec::with_capacity(items.len());
     match pool().filter(|_| pool_enabled()) {
         Some(p) => {
-            let slots: Vec<std::sync::Mutex<Option<Result<()>>>> =
-                (0..items.len()).map(|_| std::sync::Mutex::new(None)).collect();
+            let slots: Vec<std::sync::Mutex<Option<Result<()>>>> = (0..items.len())
+                .map(|_| std::sync::Mutex::new(None))
+                .collect();
             let job = &job;
             p.scope(|s| {
                 for (item, slot) in items.into_iter().zip(slots.iter()) {
                     s.spawn(move |_| {
                         // SECURITY: a panic stays inside this shard and becomes an error (CWE-248).
-                        let r = catch_unwind(AssertUnwindSafe(|| job(item))).unwrap_or_else(|_| Err(panic_err()));
+                        let r = catch_unwind(AssertUnwindSafe(|| job(item)))
+                            .unwrap_or_else(|_| Err(panic_err()));
                         if let Ok(mut g) = slot.lock() {
                             *g = Some(r);
                         }
@@ -217,13 +229,21 @@ where
                 }
             });
             for slot in slots {
-                results.push(slot.into_inner().ok().flatten().unwrap_or_else(|| Err(panic_err())));
+                results.push(
+                    slot.into_inner()
+                        .ok()
+                        .flatten()
+                        .unwrap_or_else(|| Err(panic_err())),
+                );
             }
         }
         None => {
             let job = &job;
             std::thread::scope(|scope| {
-                let handles: Vec<_> = items.into_iter().map(|item| scope.spawn(move || job(item))).collect();
+                let handles: Vec<_> = items
+                    .into_iter()
+                    .map(|item| scope.spawn(move || job(item)))
+                    .collect();
                 for h in handles {
                     results.push(h.join().unwrap_or_else(|_| Err(panic_err())));
                 }
@@ -255,7 +275,13 @@ mod tests {
 
     #[test]
     fn errors_and_panics_are_reported_not_propagated() {
-        let r = run_shards(vec![0, 1, 2, 3], |i| if i == 2 { Err(RuntimeError::Format("bad".into())) } else { Ok(()) });
+        let r = run_shards(vec![0, 1, 2, 3], |i| {
+            if i == 2 {
+                Err(RuntimeError::Format("bad".into()))
+            } else {
+                Ok(())
+            }
+        });
         assert!(r.is_err());
         let r = run_shards(vec![0, 1], |i| {
             if i == 1 {
@@ -276,7 +302,7 @@ mod tests {
             })
         });
         for _ in 0..20 {
-            let mut out = vec![0u32; 32];
+            let mut out = [0u32; 32];
             let items: Vec<(usize, &mut [u32])> = out.chunks_mut(4).enumerate().collect();
             run_shards_prefer_inline(items, |(i, chunk)| {
                 for v in chunk.iter_mut() {

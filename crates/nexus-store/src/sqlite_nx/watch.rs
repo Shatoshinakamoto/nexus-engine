@@ -66,23 +66,46 @@ fn ident_ok(s: &str) -> bool {
 
 impl SqliteNx {
     /// Registers (or replaces) a watch predicate `NEW.column op value` on inserts into `table`.
-    pub fn register_watch(&self, tenant: &str, name: &str, table: &str, column: &str, op: &str, value: &serde_json::Value) -> Result<(), StoreError> {
+    pub fn register_watch(
+        &self,
+        tenant: &str,
+        name: &str,
+        table: &str,
+        column: &str,
+        op: &str,
+        value: &serde_json::Value,
+    ) -> Result<(), StoreError> {
         validate_tenant(tenant)?;
-        if !ident_ok(name) || !ident_ok(table) || !ident_ok(column) || !WATCH_OPS.contains(&op) || table.starts_with("nx_watch") {
-            return Err(StoreError::Validation("bad watch name, table, column or operator".into()));
+        if !ident_ok(name)
+            || !ident_ok(table)
+            || !ident_ok(column)
+            || !WATCH_OPS.contains(&op)
+            || table.starts_with("nx_watch")
+        {
+            return Err(StoreError::Validation(
+                "bad watch name, table, column or operator".into(),
+            ));
         }
         let v = super::sandbox::to_sql(value)?;
         let mut conn = self.lock();
         let cols: Vec<String> = {
             let mut st = conn.prepare("SELECT name FROM pragma_table_info(?1)")?;
-            let v = st.query_map(params![table], |r| r.get(0))?.collect::<Result<_, _>>()?;
+            let v = st
+                .query_map(params![table], |r| r.get(0))?
+                .collect::<Result<_, _>>()?;
             v
         };
         if !cols.iter().any(|c| c == "tenant") || !cols.iter().any(|c| c == column) {
-            return Err(StoreError::Validation("table needs a tenant column and the watched column".into()));
+            return Err(StoreError::Validation(
+                "table needs a tenant column and the watched column".into(),
+            ));
         }
         let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Deferred)?;
-        let n: i64 = tx.query_row("SELECT COUNT(*) FROM nx_watches WHERE tenant = ?1 AND name <> ?2", params![tenant, name], |r| r.get(0))?;
+        let n: i64 = tx.query_row(
+            "SELECT COUNT(*) FROM nx_watches WHERE tenant = ?1 AND name <> ?2",
+            params![tenant, name],
+            |r| r.get(0),
+        )?;
         if n >= MAX_WATCHES {
             return Err(StoreError::Validation("too many watches".into()));
         }
@@ -120,7 +143,10 @@ impl SqliteNx {
         let trig = format!("nx_watch__{}__{name}", tenant.replace('-', "_2d_"));
         // SECURITY: validated identifiers only (CWE-89).
         conn.execute_batch(&format!("DROP TRIGGER IF EXISTS \"{trig}\";"))?;
-        conn.execute("DELETE FROM nx_watches WHERE tenant = ?1 AND name = ?2", params![tenant, name])?;
+        conn.execute(
+            "DELETE FROM nx_watches WHERE tenant = ?1 AND name = ?2",
+            params![tenant, name],
+        )?;
         Ok(())
     }
 
@@ -131,11 +157,13 @@ impl SqliteNx {
         let pending: Arc<Mutex<Vec<i64>>> = Arc::default();
         let mut conn = self.lock();
         let p1 = pending.clone();
-        conn.update_hook(Some(move |action: Action, _db: &str, table: &str, rowid: i64| {
-            if action == Action::SQLITE_INSERT && table == "nx_watch_events" {
-                p1.lock().unwrap_or_else(|e| e.into_inner()).push(rowid);
-            }
-        }))
+        conn.update_hook(Some(
+            move |action: Action, _db: &str, table: &str, rowid: i64| {
+                if action == Action::SQLITE_INSERT && table == "nx_watch_events" {
+                    p1.lock().unwrap_or_else(|e| e.into_inner()).push(rowid);
+                }
+            },
+        ))
         .ok();
         let p2 = pending.clone();
         conn.commit_hook(Some(move || {

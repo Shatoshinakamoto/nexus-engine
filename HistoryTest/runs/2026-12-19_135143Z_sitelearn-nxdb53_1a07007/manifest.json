@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2845efb5d963724d83a87c453027551b1d840ef1a81c39bdedcecb36dd30800b",
+   "size": 1359
+  },
+  "command.txt": {
+   "sha256": "74f8e7d5dd0f6b9330777f473f8ce9543aaf745b56202b3d01b41bd477e1cbeb",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "7739bc8b1bdea3773145b2c5ffa4e091b73a887732483f43faecf2ea0a878392",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "880e06597425e9eb21b6fb5d0b7a93e5a46ae06ca78b3eec8364c56ade7a89a3",
+   "size": 5256
+  },
+  "results/summary.txt": {
+   "sha256": "3276170ef43787d1b84ef802ac2ff8b6d727621ab8bc7a55c3920bc2af796a37",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "63e05759567db307104bd7d7d5fbbb52305b23d2f2212690b04e2cf4ff67c202",
+  "run_id": "2026-12-19_133714Z_runtime_cffe29b"
+ },
+ "run": {
+  "area": "sitelearn-nxdb53",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1a070075ee4e3118349dd445b72275c8ab3bc258",
+  "count_unit": "tests",
+  "date_utc": "2026-12-19T13:51:43Z",
+  "dirty": true,
+  "duration_s": 46.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-19_135143Z_sitelearn-nxdb53_1a07007",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 64,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sitelearn-nxdb53",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

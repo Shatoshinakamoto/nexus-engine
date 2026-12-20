@@ -16,7 +16,11 @@ use std::time::{Duration, Instant};
 
 fn scratch(tag: &str) -> PathBuf {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let d = std::env::temp_dir().join(format!("nexus-ring-{tag}-{}-{}", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let d = std::env::temp_dir().join(format!(
+        "nexus-ring-{tag}-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
     let _ = std::fs::remove_dir_all(&d);
     make_ring_dir(&d).unwrap();
     d
@@ -37,12 +41,21 @@ fn ordered_delivery_across_wraparound_with_two_threads() {
     let n = 20_000u32;
     let t = std::thread::spawn(move || {
         for i in 0..n {
-            assert!(prod.push_wait(&i.to_le_bytes(), Duration::from_secs(10)).unwrap());
+            assert!(prod
+                .push_wait(&i.to_le_bytes(), Duration::from_secs(10))
+                .unwrap());
         }
     });
     for i in 0..n {
-        let m = cons.pop_wait(Duration::from_secs(10)).unwrap().expect("message");
-        assert_eq!(u32::from_le_bytes(m[..4].try_into().unwrap()), i, "messages arrive in order, none lost");
+        let m = cons
+            .pop_wait(Duration::from_secs(10))
+            .unwrap()
+            .expect("message");
+        assert_eq!(
+            u32::from_le_bytes(m[..4].try_into().unwrap()),
+            i,
+            "messages arrive in order, none lost"
+        );
     }
     t.join().unwrap();
     assert_eq!(cons.dropped(), 0);
@@ -58,14 +71,25 @@ fn a_full_ring_refuses_instead_of_overwriting() {
     for i in 0..4u8 {
         assert_eq!(prod.push(&[i]).unwrap(), RingEvent::Ok);
     }
-    assert_eq!(prod.push(&[9]).unwrap(), RingEvent::WouldBlock, "fifth message must wait");
+    assert_eq!(
+        prod.push(&[9]).unwrap(),
+        RingEvent::WouldBlock,
+        "fifth message must wait"
+    );
     assert_eq!(cons.pop().unwrap().unwrap(), vec![0]);
-    assert_eq!(prod.push(&[9]).unwrap(), RingEvent::Ok, "a freed slot is reusable");
+    assert_eq!(
+        prod.push(&[9]).unwrap(),
+        RingEvent::Ok,
+        "a freed slot is reusable"
+    );
     for want in [1u8, 2, 3, 9] {
         assert_eq!(cons.pop().unwrap().unwrap(), vec![want]);
     }
     assert!(cons.pop().unwrap().is_none());
-    assert!(prod.push(&vec![0u8; 64]).is_err(), "payload larger than the slot is refused");
+    assert!(
+        prod.push(&[0u8; 64]).is_err(),
+        "payload larger than the slot is refused"
+    );
     let _ = std::fs::remove_dir_all(d);
 }
 
@@ -81,9 +105,14 @@ fn a_torn_or_forged_slot_is_dropped_never_returned() {
     // Flip one payload byte of slot 1 through the file (a peer or an attacker with the same uid).
     use std::os::unix::fs::FileExt;
     let f = std::fs::OpenOptions::new().write(true).open(&p).unwrap();
-    f.write_all_at(&[b'X'], (HEADER + 64 + SLOT_HEADER) as u64).unwrap();
+    f.write_all_at(b"X", (HEADER + 64 + SLOT_HEADER) as u64)
+        .unwrap();
     assert_eq!(cons.pop().unwrap().unwrap(), b"good-one");
-    assert_eq!(cons.pop().unwrap().unwrap(), b"good-two", "the corrupted slot is skipped");
+    assert_eq!(
+        cons.pop().unwrap().unwrap(),
+        b"good-two",
+        "the corrupted slot is skipped"
+    );
     assert_eq!(cons.dropped(), 1);
     let _ = std::fs::remove_dir_all(d);
 }
@@ -124,19 +153,30 @@ fn hostile_directories_and_files_are_refused() {
 #[test]
 fn request_response_in_process_with_latency_measurement() {
     let d = scratch("rpc");
-    let srv = RingServer::start(&d, Arc::new(|m: &[u8]| m.iter().rev().copied().collect())).unwrap();
+    let srv =
+        RingServer::start(&d, Arc::new(|m: &[u8]| m.iter().rev().copied().collect())).unwrap();
     let mut c = RingClient::connect(&d, "client-a").unwrap();
     let mut lat = Vec::new();
     for i in 0..2000u32 {
         let msg = format!("request {i}");
         let t = Instant::now();
-        let r = c.call(msg.as_bytes(), Duration::from_secs(5)).unwrap().expect("answer");
+        let r = c
+            .call(msg.as_bytes(), Duration::from_secs(5))
+            .unwrap()
+            .expect("answer");
         lat.push(t.elapsed());
         assert_eq!(r, msg.bytes().rev().collect::<Vec<u8>>());
     }
     lat.sort();
-    eprintln!("ring RPC round trip: p50 {:?} p99 {:?} (2000 calls)", lat[lat.len() / 2], lat[lat.len() * 99 / 100]);
-    assert!(lat[lat.len() / 2] < Duration::from_millis(5), "median round trip is far below an HTTP hop");
+    eprintln!(
+        "ring RPC round trip: p50 {:?} p99 {:?} (2000 calls)",
+        lat[lat.len() / 2],
+        lat[lat.len() * 99 / 100]
+    );
+    assert!(
+        lat[lat.len() / 2] < Duration::from_millis(5),
+        "median round trip is far below an HTTP hop"
+    );
     assert!(srv.served() >= 2000);
     drop(c);
     drop(srv);
@@ -146,11 +186,16 @@ fn request_response_in_process_with_latency_measurement() {
 /// Second process: runs only when `NEXUS_RING_CHILD_DIR` is set (spawned by the test below).
 #[test]
 fn child_process_client() {
-    let Ok(dir) = std::env::var("NEXUS_RING_CHILD_DIR") else { return };
+    let Ok(dir) = std::env::var("NEXUS_RING_CHILD_DIR") else {
+        return;
+    };
     let mut c = RingClient::connect(std::path::Path::new(&dir), "child-proc").unwrap();
     for i in 0..500u32 {
         let msg = format!("from child {i}");
-        let r = c.call(msg.as_bytes(), Duration::from_secs(10)).unwrap().expect("answer");
+        let r = c
+            .call(msg.as_bytes(), Duration::from_secs(10))
+            .unwrap()
+            .expect("answer");
         assert_eq!(r, msg.to_uppercase().into_bytes());
     }
 }
@@ -158,13 +203,25 @@ fn child_process_client() {
 #[test]
 fn two_processes_exchange_messages_through_the_mapping() {
     let d = scratch("proc");
-    let srv = RingServer::start(&d, Arc::new(|m: &[u8]| String::from_utf8_lossy(m).to_uppercase().into_bytes())).unwrap();
+    let srv = RingServer::start(
+        &d,
+        Arc::new(|m: &[u8]| String::from_utf8_lossy(m).to_uppercase().into_bytes()),
+    )
+    .unwrap();
     let st = std::process::Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", "child_process_client", "--nocapture", "--test-threads=1"])
+        .args([
+            "--exact",
+            "child_process_client",
+            "--nocapture",
+            "--test-threads=1",
+        ])
         .env("NEXUS_RING_CHILD_DIR", &d)
         .status()
         .unwrap();
-    assert!(st.success(), "child process must complete 500 request/response round trips");
+    assert!(
+        st.success(),
+        "child process must complete 500 request/response round trips"
+    );
     assert!(srv.served() >= 500);
     drop(srv);
     let _ = std::fs::remove_dir_all(d);

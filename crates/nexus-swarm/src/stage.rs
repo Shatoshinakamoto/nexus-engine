@@ -98,9 +98,17 @@ pub struct TrainConfig {
 pub enum TrainOp {
     Config(TrainConfig),
     /// Run the range's layers on `rows` (`t` rows) of example `example`; keep the input for its backward.
-    Forward { example: u16, t: usize, rows: Vec<f32> },
+    Forward {
+        example: u16,
+        t: usize,
+        rows: Vec<f32>,
+    },
     /// Gradient `grad` at the range's output for `example`; answer the gradient at its input.
-    Backward { example: u16, t: usize, grad: Vec<f32> },
+    Backward {
+        example: u16,
+        t: usize,
+        grad: Vec<f32>,
+    },
     /// Step the optimiser on the summed gradients and forget the kept inputs.
     Apply,
     /// Keep the trained adapters of this range on the serving node (its owner may sign and share them as `.nxu`).
@@ -121,8 +129,21 @@ impl TrainOp {
                 b.extend_from_slice(&c.roles.to_le_bytes());
                 b
             }
-            TrainOp::Forward { example, t, rows: v } | TrainOp::Backward { example, t, grad: v } => {
-                let mut b = vec![if matches!(self, TrainOp::Forward { .. }) { 1u8 } else { 2 }];
+            TrainOp::Forward {
+                example,
+                t,
+                rows: v,
+            }
+            | TrainOp::Backward {
+                example,
+                t,
+                grad: v,
+            } => {
+                let mut b = vec![if matches!(self, TrainOp::Forward { .. }) {
+                    1u8
+                } else {
+                    2
+                }];
                 b.extend_from_slice(&example.to_le_bytes());
                 b.extend_from_slice(&(*t as u32).to_le_bytes());
                 b.extend_from_slice(&encode_f32s(v));
@@ -148,7 +169,8 @@ impl TrainOp {
                 let rank = read_u32(b, 1).ok_or(Status::BadRequest)?;
                 let alpha = f32::from_le_bytes(b[5..9].try_into().map_err(|_| Status::BadRequest)?);
                 let lr = f64::from_le_bytes(b[9..17].try_into().map_err(|_| Status::BadRequest)?);
-                let weight_decay = f64::from_le_bytes(b[17..25].try_into().map_err(|_| Status::BadRequest)?);
+                let weight_decay =
+                    f64::from_le_bytes(b[17..25].try_into().map_err(|_| Status::BadRequest)?);
                 let seed = read_u64(b, 25).ok_or(Status::BadRequest)?;
                 let roles = read_u16(b, 33).ok_or(Status::BadRequest)?;
                 let ok = (1..=MAX_TRAIN_RANK).contains(&rank)
@@ -164,7 +186,14 @@ impl TrainOp {
                 if !ok {
                     return Err(Status::BadRequest);
                 }
-                Ok(TrainOp::Config(TrainConfig { rank, alpha, lr, weight_decay, seed, roles }))
+                Ok(TrainOp::Config(TrainConfig {
+                    rank,
+                    alpha,
+                    lr,
+                    weight_decay,
+                    seed,
+                    roles,
+                }))
             }
             1 | 2 => {
                 let example = read_u16(b, 1).ok_or(Status::BadRequest)?;
@@ -172,12 +201,28 @@ impl TrainOp {
                 if example as usize >= MAX_TRAIN_EXAMPLES || t == 0 || t > MAX_STAGE_ITEMS {
                     return Err(Status::TooLarge);
                 }
-                let want = t.checked_mul(dim).and_then(|v| v.checked_mul(4)).and_then(|v| v.checked_add(7)).ok_or(Status::TooLarge)?;
+                let want = t
+                    .checked_mul(dim)
+                    .and_then(|v| v.checked_mul(4))
+                    .and_then(|v| v.checked_add(7))
+                    .ok_or(Status::TooLarge)?;
                 if b.len() != want {
                     return Err(Status::BadRequest);
                 }
                 let v = decode_f32s(&b[7..]).ok_or(Status::BadRequest)?;
-                Ok(if op == 1 { TrainOp::Forward { example, t, rows: v } } else { TrainOp::Backward { example, t, grad: v } })
+                Ok(if op == 1 {
+                    TrainOp::Forward {
+                        example,
+                        t,
+                        rows: v,
+                    }
+                } else {
+                    TrainOp::Backward {
+                        example,
+                        t,
+                        grad: v,
+                    }
+                })
             }
             3 if b.len() == 1 => Ok(TrainOp::Apply),
             4 if b.len() == 1 => Ok(TrainOp::Save),
@@ -225,14 +270,25 @@ pub trait StageBackend: Send + Sync {
     /// # Errors
     /// [`Status::UnknownSwarm`] when the model is not here, [`Status::BadRequest`] for a bad range or width,
     /// [`Status::Busy`] when the node cannot load it now.
-    fn open(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Box<dyn StageRun>, Status>;
+    fn open(
+        &self,
+        swarm: &[u8; 32],
+        layers: Range<u32>,
+        dim: u32,
+    ) -> Result<Box<dyn StageRun>, Status>;
 
     /// As [`StageBackend::open`], with the activation-gate setting the requesting node runs (`SWM-17`), so the
     /// stage computes what one node with that gate would. The default refuses any gate (a backend without gates).
     ///
     /// # Errors
     /// As [`StageBackend::open`]; [`Status::BadRequest`] for a gate this backend does not run.
-    fn open_gated(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32, gate: Option<&str>) -> Result<Box<dyn StageRun>, Status> {
+    fn open_gated(
+        &self,
+        swarm: &[u8; 32],
+        layers: Range<u32>,
+        dim: u32,
+        gate: Option<&str>,
+    ) -> Result<Box<dyn StageRun>, Status> {
         match gate {
             None => self.open(swarm, layers, dim),
             Some(_) => Err(Status::BadRequest),
@@ -248,7 +304,10 @@ pub const MAX_GATE_SETTING: usize = 32;
 /// # Security
 /// Allow-list before the text reaches the runtime's own parser (CWE-20); no other characters can pass.
 pub fn gate_setting_ok(g: &str) -> bool {
-    !g.is_empty() && g.len() <= MAX_GATE_SETTING && g.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'=' || c == b'.')
+    !g.is_empty()
+        && g.len() <= MAX_GATE_SETTING
+        && g.bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'=' || c == b'.')
 }
 
 /// Called once per untrusted peer served under scope `all` (for the runtime's security log).
@@ -296,7 +355,12 @@ pub struct StageServer {
 
 impl StageServer {
     /// A server over `backend` with the user's switches and trusted keys.
-    pub fn new(backend: Arc<dyn StageBackend>, switches: CapabilitySwitches, trusted: HashSet<[u8; 32]>, audit: Option<StageAudit>) -> Self {
+    pub fn new(
+        backend: Arc<dyn StageBackend>,
+        switches: CapabilitySwitches,
+        trusted: HashSet<[u8; 32]>,
+        audit: Option<StageAudit>,
+    ) -> Self {
         Self {
             backend,
             switches: Mutex::new(switches),
@@ -338,12 +402,25 @@ impl StageServer {
         }
     }
 
-    fn authorize(&self, peer: &[u8; 32], swarm: Option<&[u8; 32]>, cap: &Capability) -> Result<(), Status> {
+    fn authorize(
+        &self,
+        peer: &[u8; 32],
+        swarm: Option<&[u8; 32]>,
+        cap: &Capability,
+    ) -> Result<(), Status> {
         if crate::settings::kill::is_engaged() {
             return Err(Status::Denied);
         }
-        let sw = self.switches.lock().unwrap_or_else(|p| p.into_inner()).clone();
-        let trusted = self.trusted.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        let sw = self
+            .switches
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        let trusted = self
+            .trusted
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
         // SECURITY: a live grant on this swarm decides alone: its head is allowed (with the user's inference switch
         // on and consent given), everyone else is refused, whatever the scope (ADR-038 E10, CWE-269, NIST AC-3).
         let rule = match (swarm, &self.grants) {
@@ -360,13 +437,18 @@ impl StageServer {
             crate::grant::Rule::NoGrant => {
                 // SECURITY: training stages need the user's training switch and scope, inference stages the
                 // inference ones (SWM-19, NIST AC-3).
-                sw.authorize(cap, peer, &trusted).map_err(|_| Status::Denied)?;
+                sw.authorize(cap, peer, &trusted)
+                    .map_err(|_| Status::Denied)?;
             }
         }
         // SECURITY: audit trail when a peer outside the trusted list sees prompt residuals (scope `all` or a grant;
         // SWM-D7, NIST AU-2). Once per peer, so a busy peer cannot flood the log (CWE-779).
         if !trusted.contains(peer) {
-            let first = self.audited.lock().unwrap_or_else(|p| p.into_inner()).insert(*peer);
+            let first = self
+                .audited
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .insert(*peer);
             if first {
                 if let Some(a) = &self.audit {
                     a(peer);
@@ -383,16 +465,28 @@ impl StageServer {
         self.expire();
         // The swarm this request is about: named in an open, or the swarm of the stage it runs or closes.
         let (swarm, train): (Option<[u8; 32]>, bool) = match req[1] {
-            TYPE_STAGE_OPEN => (req.get(2..34).and_then(|b| b.try_into().ok()), req.get(47..) == Some(TRAIN_SETTING.as_bytes()) && req.get(46) == Some(&(TRAIN_SETTING.len() as u8))),
-            TYPE_STAGE_RUN | TYPE_STAGE_CLOSE | TYPE_STAGE_TRAIN | TYPE_STAGE_EXPERTS => read_u64(&req[2..], 0)
-                .and_then(|id| {
-                    let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
-                    st.get(&id).filter(|s| s.peer == *peer).map(|s| (Some(s.swarm), s.train))
-                })
-                .unwrap_or((None, false)),
+            TYPE_STAGE_OPEN => (
+                req.get(2..34).and_then(|b| b.try_into().ok()),
+                req.get(47..) == Some(TRAIN_SETTING.as_bytes())
+                    && req.get(46) == Some(&(TRAIN_SETTING.len() as u8)),
+            ),
+            TYPE_STAGE_RUN | TYPE_STAGE_CLOSE | TYPE_STAGE_TRAIN | TYPE_STAGE_EXPERTS => {
+                read_u64(&req[2..], 0)
+                    .and_then(|id| {
+                        let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
+                        st.get(&id)
+                            .filter(|s| s.peer == *peer)
+                            .map(|s| (Some(s.swarm), s.train))
+                    })
+                    .unwrap_or((None, false))
+            }
             _ => (None, false),
         };
-        let cap = if train { Capability::TrainLoraSlice } else { Capability::RunCubeStage };
+        let cap = if train {
+            Capability::TrainLoraSlice
+        } else {
+            Capability::RunCubeStage
+        };
         self.authorize(peer, swarm.as_ref(), &cap)?;
         match req[1] {
             TYPE_STAGE_OPEN => self.open(peer, &req[2..], train).await,
@@ -426,7 +520,10 @@ impl StageServer {
 
     fn expire(&self) {
         let now = Instant::now();
-        self.stages.lock().unwrap_or_else(|p| p.into_inner()).retain(|_, s| now.duration_since(s.used) < STAGE_IDLE);
+        self.stages
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .retain(|_, s| now.duration_since(s.used) < STAGE_IDLE);
     }
 
     async fn open(&self, peer: &[u8; 32], b: &[u8], train: bool) -> Result<Vec<u8>, Status> {
@@ -443,20 +540,30 @@ impl StageServer {
             _ => return Err(Status::BadRequest),
         };
         let swarm: [u8; 32] = b[..32].try_into().map_err(|_| Status::BadRequest)?;
-        let (start, end, dim) = (read_u32(b, 32).ok_or(Status::BadRequest)?, read_u32(b, 36).ok_or(Status::BadRequest)?, read_u32(b, 40).ok_or(Status::BadRequest)?);
+        let (start, end, dim) = (
+            read_u32(b, 32).ok_or(Status::BadRequest)?,
+            read_u32(b, 36).ok_or(Status::BadRequest)?,
+            read_u32(b, 40).ok_or(Status::BadRequest)?,
+        );
         if end <= start || dim == 0 || dim as usize > MAX_STAGE_DIM {
             return Err(Status::BadRequest);
         }
         {
             let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
             // SECURITY: bounded stages per peer and in total (CWE-400, CWE-770).
-            if st.len() >= MAX_STAGES || st.values().filter(|s| s.peer == *peer).count() >= MAX_STAGES_PER_PEER {
+            if st.len() >= MAX_STAGES
+                || st.values().filter(|s| s.peer == *peer).count() >= MAX_STAGES_PER_PEER
+            {
                 return Err(Status::Busy);
             }
         }
         // Opening may load a model from disk: keep it off the async workers.
         let backend = Arc::clone(&self.backend);
-        let run = tokio::task::spawn_blocking(move || backend.open_gated(&swarm, start..end, dim, gate.as_deref())).await.map_err(|_| Status::Busy)??;
+        let run = tokio::task::spawn_blocking(move || {
+            backend.open_gated(&swarm, start..end, dim, gate.as_deref())
+        })
+        .await
+        .map_err(|_| Status::Busy)??;
         let mut idb = [0u8; 8];
         self.rng.fill(&mut idb).map_err(|_| Status::Busy)?;
         let id = u64::from_le_bytes(idb);
@@ -464,7 +571,19 @@ impl StageServer {
         if st.len() >= MAX_STAGES || st.contains_key(&id) {
             return Err(Status::Busy);
         }
-        st.insert(id, OpenStage { layers: start..end, peer: *peer, swarm, dim: dim as usize, last_pos: None, used: Instant::now(), run: Arc::new(Mutex::new(run)), train });
+        st.insert(
+            id,
+            OpenStage {
+                layers: start..end,
+                peer: *peer,
+                swarm,
+                dim: dim as usize,
+                last_pos: None,
+                used: Instant::now(),
+                run: Arc::new(Mutex::new(run)),
+                train,
+            },
+        );
         Ok(id.to_le_bytes().to_vec())
     }
 
@@ -484,8 +603,14 @@ impl StageServer {
         };
         // SECURITY: exact length with checked arithmetic before reading values (CWE-190, CWE-125).
         let pos_bytes = n.checked_mul(4).ok_or(Status::TooLarge)?;
-        let val_bytes = n.checked_mul(dim).and_then(|v| v.checked_mul(4)).ok_or(Status::TooLarge)?;
-        let want = 10usize.checked_add(pos_bytes).and_then(|v| v.checked_add(val_bytes)).ok_or(Status::TooLarge)?;
+        let val_bytes = n
+            .checked_mul(dim)
+            .and_then(|v| v.checked_mul(4))
+            .ok_or(Status::TooLarge)?;
+        let want = 10usize
+            .checked_add(pos_bytes)
+            .and_then(|v| v.checked_add(val_bytes))
+            .ok_or(Status::TooLarge)?;
         if b.len() != want {
             return Err(Status::BadRequest);
         }
@@ -529,7 +654,9 @@ impl StageServer {
         let (dim, layers, run) = {
             let st = self.stages.lock().unwrap_or_else(|p| p.into_inner());
             match st.get(&id) {
-                Some(s) if s.peer == *peer && !s.train => (s.dim, s.layers.clone(), Arc::clone(&s.run)),
+                Some(s) if s.peer == *peer && !s.train => {
+                    (s.dim, s.layers.clone(), Arc::clone(&s.run))
+                }
                 _ => return Err(Status::NotHave),
             }
         };
@@ -538,7 +665,10 @@ impl StageServer {
         if !layers.contains(&layer) || k == 0 || k > MAX_STAGE_EXPERTS {
             return Err(Status::BadRequest);
         }
-        let want = 13usize.checked_add(k * 2).and_then(|v| v.checked_add(dim.checked_mul(4)?)).ok_or(Status::TooLarge)?;
+        let want = 13usize
+            .checked_add(k * 2)
+            .and_then(|v| v.checked_add(dim.checked_mul(4)?))
+            .ok_or(Status::TooLarge)?;
         if b.len() != want {
             return Err(Status::BadRequest);
         }
@@ -551,13 +681,22 @@ impl StageServer {
             ids.push(e);
         }
         let x = decode_f32s(&b[13 + 2 * k..]).ok_or(Status::BadRequest)?;
-        let out = tokio::task::spawn_blocking(move || run.lock().unwrap_or_else(|p| p.into_inner()).experts(layer, &x, &ids))
-            .await
-            .map_err(|_| Status::Busy)??;
+        let out = tokio::task::spawn_blocking(move || {
+            run.lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .experts(layer, &x, &ids)
+        })
+        .await
+        .map_err(|_| Status::Busy)??;
         if out.len() != k * dim {
             return Err(Status::Busy);
         }
-        if let Some(s) = self.stages.lock().unwrap_or_else(|p| p.into_inner()).get_mut(&id) {
+        if let Some(s) = self
+            .stages
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get_mut(&id)
+        {
             s.used = Instant::now();
         }
         Ok(encode_f32s(&out))
@@ -575,8 +714,17 @@ impl StageServer {
         };
         let op = TrainOp::parse(&b[8..], dim)?;
         // Training is CPU-bound: blocking pool.
-        let out = tokio::task::spawn_blocking(move || run.lock().unwrap_or_else(|p| p.into_inner()).train(op)).await.map_err(|_| Status::Busy)??;
-        if let Some(s) = self.stages.lock().unwrap_or_else(|p| p.into_inner()).get_mut(&id) {
+        let out = tokio::task::spawn_blocking(move || {
+            run.lock().unwrap_or_else(|p| p.into_inner()).train(op)
+        })
+        .await
+        .map_err(|_| Status::Busy)??;
+        if let Some(s) = self
+            .stages
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get_mut(&id)
+        {
             s.used = Instant::now();
         }
         Ok(encode_f32s(&out))
@@ -597,10 +745,15 @@ fn read_u64(b: &[u8], at: usize) -> Option<u64> {
 
 /// Little-endian f32 values; `None` for a ragged length or a non-finite value (CWE-20).
 fn decode_f32s(b: &[u8]) -> Option<Vec<f32>> {
-    if b.len() % 4 != 0 {
+    if !b.len().is_multiple_of(4) {
         return None;
     }
-    let v: Vec<f32> = b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    let v: Vec<f32> = b
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .collect();
     v.iter().all(|x| x.is_finite()).then_some(v)
 }
 
@@ -626,7 +779,12 @@ impl RemoteStage {
     ///
     /// # Errors
     /// The peer's [`Status`], or [`Status::Busy`] when the session failed.
-    pub async fn open(session: Session, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Self, Status> {
+    pub async fn open(
+        session: Session,
+        swarm: &[u8; 32],
+        layers: Range<u32>,
+        dim: u32,
+    ) -> Result<Self, Status> {
         Self::open_gated(session, swarm, layers, dim, None).await
     }
 
@@ -635,7 +793,13 @@ impl RemoteStage {
     /// # Errors
     /// [`Status::BadRequest`] for a malformed setting (checked here first) or one the peer does not run; otherwise
     /// as [`RemoteStage::open`].
-    pub async fn open_gated(session: Session, swarm: &[u8; 32], layers: Range<u32>, dim: u32, gate: Option<&str>) -> Result<Self, Status> {
+    pub async fn open_gated(
+        session: Session,
+        swarm: &[u8; 32],
+        layers: Range<u32>,
+        dim: u32,
+        gate: Option<&str>,
+    ) -> Result<Self, Status> {
         let mut req = vec![VERSION, TYPE_STAGE_OPEN];
         req.extend_from_slice(swarm);
         req.extend_from_slice(&layers.start.to_le_bytes());
@@ -650,8 +814,15 @@ impl RemoteStage {
         }
         let ans = session.request(&req).await.map_err(|_| Status::Busy)?;
         let body = decode_answer(&ans)?;
-        let id = read_u64(body, 0).filter(|_| body.len() == 8).ok_or(Status::BadRequest)?;
-        Ok(Self { session, id, dim: dim as usize, layers })
+        let id = read_u64(body, 0)
+            .filter(|_| body.len() == 8)
+            .ok_or(Status::BadRequest)?;
+        Ok(Self {
+            session,
+            id,
+            dim: dim as usize,
+            layers,
+        })
     }
 
     /// Send `positions` with their residuals (`positions.len() * dim` values) through the stage; the answer
@@ -660,7 +831,10 @@ impl RemoteStage {
     /// # Errors
     /// The peer's [`Status`]; [`Status::BadRequest`] when the answer has the wrong length or non-finite values.
     pub async fn run(&self, positions: &[u32], hidden: &mut [f32]) -> Result<(), Status> {
-        if positions.is_empty() || positions.len() > MAX_STAGE_ITEMS || hidden.len() != positions.len() * self.dim {
+        if positions.is_empty()
+            || positions.len() > MAX_STAGE_ITEMS
+            || hidden.len() != positions.len() * self.dim
+        {
             return Err(Status::BadRequest);
         }
         let mut req = Vec::with_capacity(10 + positions.len() * 4 + hidden.len() * 4 + 2);
@@ -691,7 +865,12 @@ impl RemoteStage {
     ///
     /// # Errors
     /// The peer's [`Status`].
-    pub async fn open_train(session: Session, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Self, Status> {
+    pub async fn open_train(
+        session: Session,
+        swarm: &[u8; 32],
+        layers: Range<u32>,
+        dim: u32,
+    ) -> Result<Self, Status> {
         Self::open_gated(session, swarm, layers, dim, Some(TRAIN_SETTING)).await
     }
 
@@ -727,8 +906,17 @@ impl RemoteStage {
     /// # Errors
     /// [`Status::BadRequest`] for a bad request (checked here first) or an answer of the wrong length; the peer's
     /// [`Status`] otherwise.
-    pub async fn experts(&self, layer: u32, x: &[f32], experts: &[u16]) -> Result<Vec<f32>, Status> {
-        if !self.layers.contains(&layer) || experts.is_empty() || experts.len() > MAX_STAGE_EXPERTS || x.len() != self.dim {
+    pub async fn experts(
+        &self,
+        layer: u32,
+        x: &[f32],
+        experts: &[u16],
+    ) -> Result<Vec<f32>, Status> {
+        if !self.layers.contains(&layer)
+            || experts.is_empty()
+            || experts.len() > MAX_STAGE_EXPERTS
+            || x.len() != self.dim
+        {
             return Err(Status::BadRequest);
         }
         let mut req = Vec::with_capacity(15 + experts.len() * 2 + x.len() * 4);
@@ -770,7 +958,12 @@ mod tests {
     }
     struct Backend;
     impl StageBackend for Backend {
-        fn open(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> Result<Box<dyn StageRun>, Status> {
+        fn open(
+            &self,
+            swarm: &[u8; 32],
+            layers: Range<u32>,
+            dim: u32,
+        ) -> Result<Box<dyn StageRun>, Status> {
             if swarm != &[9; 32] {
                 return Err(Status::UnknownSwarm);
             }
@@ -782,15 +975,33 @@ mod tests {
     }
 
     fn server(scope_all: bool, trusted: &[[u8; 32]]) -> StageServer {
-        let mut sw = CapabilitySwitches { enabled: true, ..Default::default() };
-        sw.inference = Some(if scope_all { crate::capability::PeerScope::All } else { crate::capability::PeerScope::Trusted });
-        StageServer::new(Arc::new(Backend), sw, trusted.iter().copied().collect(), None)
+        let mut sw = CapabilitySwitches {
+            enabled: true,
+            ..Default::default()
+        };
+        sw.inference = Some(if scope_all {
+            crate::capability::PeerScope::All
+        } else {
+            crate::capability::PeerScope::Trusted
+        });
+        StageServer::new(
+            Arc::new(Backend),
+            sw,
+            trusted.iter().copied().collect(),
+            None,
+        )
     }
 
     #[tokio::test]
     async fn gate_settings_are_checked_and_refused_by_backends_without_gates() {
         assert!(gate_setting_ok("sffn=0.75") && gate_setting_ok("off"));
-        for bad in ["", "SFFN=1", "sffn 1", "sffn=0.7;rm", &"a".repeat(MAX_GATE_SETTING + 1)] {
+        for bad in [
+            "",
+            "SFFN=1",
+            "sffn 1",
+            "sffn=0.7;rm",
+            &"a".repeat(MAX_GATE_SETTING + 1),
+        ] {
             assert!(!gate_setting_ok(bad), "{bad}");
         }
         let s = server(false, &[[1; 32]]);
@@ -802,10 +1013,20 @@ mod tests {
             r
         };
         // The test backend runs no gates: a well-formed setting is refused by the default `open_gated`.
-        assert_eq!(decode_answer(&s.handle(&peer, &with_gate(b"sffn=0.75", 9)).await).unwrap_err(), Status::BadRequest);
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &with_gate(b"sffn=0.75", 9)).await).unwrap_err(),
+            Status::BadRequest
+        );
         // Malformed tails: wrong length byte, bad characters, empty.
-        for r in [with_gate(b"sffn=0.75", 8), with_gate(b"SFFN", 4), with_gate(b"", 0)] {
-            assert_eq!(decode_answer(&s.handle(&peer, &r).await).unwrap_err(), Status::BadRequest);
+        for r in [
+            with_gate(b"sffn=0.75", 8),
+            with_gate(b"SFFN", 4),
+            with_gate(b"", 0),
+        ] {
+            assert_eq!(
+                decode_answer(&s.handle(&peer, &r).await).unwrap_err(),
+                Status::BadRequest
+            );
         }
         // Without a gate the open still works.
         assert!(decode_answer(&s.handle(&peer, &open_req(0, 4, 4)).await).is_ok());
@@ -836,25 +1057,58 @@ mod tests {
         let (me, other) = ([1u8; 32], [2u8; 32]);
         let s = server(false, &[me]);
         // Untrusted peer under scope `trusted`: denied before anything is parsed.
-        assert_eq!(decode_answer(&s.handle(&other, &open_req(0, 4, 4)).await).unwrap_err(), Status::Denied);
-        let id = u64::from_le_bytes(decode_answer(&s.handle(&me, &open_req(0, 4, 4)).await).unwrap().try_into().unwrap());
+        assert_eq!(
+            decode_answer(&s.handle(&other, &open_req(0, 4, 4)).await).unwrap_err(),
+            Status::Denied
+        );
+        let id = u64::from_le_bytes(
+            decode_answer(&s.handle(&me, &open_req(0, 4, 4)).await)
+                .unwrap()
+                .try_into()
+                .unwrap(),
+        );
         let out = s.handle(&me, &run_req(id, &[0, 1], &[0.0; 8])).await;
-        assert_eq!(decode_f32s(decode_answer(&out).unwrap()).unwrap(), vec![1.0; 8]);
+        assert_eq!(
+            decode_f32s(decode_answer(&out).unwrap()).unwrap(),
+            vec![1.0; 8]
+        );
         // Positions must grow: replaying position 1 is refused.
-        assert_eq!(decode_answer(&s.handle(&me, &run_req(id, &[1], &[0.0; 4])).await).unwrap_err(), Status::BadRequest);
+        assert_eq!(
+            decode_answer(&s.handle(&me, &run_req(id, &[1], &[0.0; 4])).await).unwrap_err(),
+            Status::BadRequest
+        );
         // Wrong length, non-finite values, unknown swarm, bad width.
         let mut bad = run_req(id, &[2], &[0.0; 4]);
         bad.pop();
-        assert_eq!(decode_answer(&s.handle(&me, &bad).await).unwrap_err(), Status::BadRequest);
-        assert_eq!(decode_answer(&s.handle(&me, &run_req(id, &[2], &[f32::NAN, 0.0, 0.0, 0.0])).await).unwrap_err(), Status::BadRequest);
-        assert_eq!(decode_answer(&s.handle(&me, &open_req(0, 4, 5)).await).unwrap_err(), Status::BadRequest);
+        assert_eq!(
+            decode_answer(&s.handle(&me, &bad).await).unwrap_err(),
+            Status::BadRequest
+        );
+        assert_eq!(
+            decode_answer(
+                &s.handle(&me, &run_req(id, &[2], &[f32::NAN, 0.0, 0.0, 0.0]))
+                    .await
+            )
+            .unwrap_err(),
+            Status::BadRequest
+        );
+        assert_eq!(
+            decode_answer(&s.handle(&me, &open_req(0, 4, 5)).await).unwrap_err(),
+            Status::BadRequest
+        );
         // Close: only the opener.
         let mut close = vec![VERSION, TYPE_STAGE_CLOSE];
         close.extend_from_slice(&id.to_le_bytes());
         let s_all = server(true, &[me]);
-        assert!(decode_answer(&s_all.handle(&other, &open_req(0, 4, 4)).await).is_ok(), "scope all serves any authenticated peer");
+        assert!(
+            decode_answer(&s_all.handle(&other, &open_req(0, 4, 4)).await).is_ok(),
+            "scope all serves any authenticated peer"
+        );
         assert!(decode_answer(&s.handle(&me, &close).await).is_ok());
-        assert_eq!(decode_answer(&s.handle(&me, &close).await).unwrap_err(), Status::NotHave);
+        assert_eq!(
+            decode_answer(&s.handle(&me, &close).await).unwrap_err(),
+            Status::NotHave
+        );
         assert_eq!(s.open_count(), 0);
     }
 
@@ -864,14 +1118,29 @@ mod tests {
         let stranger = [3u8; 32];
         let seen = Arc::new(Mutex::new(Vec::new()));
         let seen2 = Arc::clone(&seen);
-        let mut sw = CapabilitySwitches { enabled: true, ..Default::default() };
+        let mut sw = CapabilitySwitches {
+            enabled: true,
+            ..Default::default()
+        };
         sw.inference = Some(crate::capability::PeerScope::All);
-        let s = StageServer::new(Arc::new(Backend), sw, [me].into_iter().collect(), Some(Arc::new(move |p: &[u8; 32]| seen2.lock().unwrap().push(*p))));
+        let s = StageServer::new(
+            Arc::new(Backend),
+            sw,
+            [me].into_iter().collect(),
+            Some(Arc::new(move |p: &[u8; 32]| seen2.lock().unwrap().push(*p))),
+        );
         for _ in 0..MAX_STAGES_PER_PEER {
             assert!(decode_answer(&s.handle(&stranger, &open_req(0, 4, 4)).await).is_ok());
         }
-        assert_eq!(decode_answer(&s.handle(&stranger, &open_req(0, 4, 4)).await).unwrap_err(), Status::Busy);
-        assert_eq!(*seen.lock().unwrap(), vec![stranger], "one audit entry for the untrusted peer, none for trusted");
+        assert_eq!(
+            decode_answer(&s.handle(&stranger, &open_req(0, 4, 4)).await).unwrap_err(),
+            Status::Busy
+        );
+        assert_eq!(
+            *seen.lock().unwrap(),
+            vec![stranger],
+            "one audit entry for the untrusted peer, none for trusted"
+        );
         assert!(decode_answer(&s.handle(&me, &open_req(0, 4, 4)).await).is_ok());
         assert_eq!(seen.lock().unwrap().len(), 1);
     }
@@ -889,7 +1158,18 @@ mod tests {
             issuer: [7; 32],
             model_sha256: [8; 32],
             swarm_id: Some([9; 32]),
-            members: vec![Member { key: head, role: Role::Head, layers: Some((0, 4)) }, Member { key: [6; 32], role: Role::Stage, layers: Some((4, 8)) }],
+            members: vec![
+                Member {
+                    key: head,
+                    role: Role::Head,
+                    layers: Some((0, 4)),
+                },
+                Member {
+                    key: [6; 32],
+                    role: Role::Stage,
+                    layers: Some((4, 8)),
+                },
+            ],
             trust: "public".into(),
             not_before: now - 10,
             expires: now + 600,
@@ -899,19 +1179,45 @@ mod tests {
         store.accept(g, now).unwrap();
         // Scope `all` and a trusted peer: both refused on the granted swarm, because neither is the grant's head.
         let s_all = server(true, &[me]).with_grants(Arc::clone(&store));
-        assert_eq!(decode_answer(&s_all.handle(&stranger, &open_req(0, 4, 4)).await).unwrap_err(), Status::Denied);
-        assert_eq!(decode_answer(&s_all.handle(&me, &open_req(0, 4, 4)).await).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&s_all.handle(&stranger, &open_req(0, 4, 4)).await).unwrap_err(),
+            Status::Denied
+        );
+        assert_eq!(
+            decode_answer(&s_all.handle(&me, &open_req(0, 4, 4)).await).unwrap_err(),
+            Status::Denied
+        );
         // The head is served under scope `trusted` although it is not on the trusted list.
         let s = server(false, &[me]).with_grants(Arc::clone(&store));
-        let id = u64::from_le_bytes(decode_answer(&s.handle(&head, &open_req(4, 8, 4)).await).unwrap().try_into().unwrap());
+        let id = u64::from_le_bytes(
+            decode_answer(&s.handle(&head, &open_req(4, 8, 4)).await)
+                .unwrap()
+                .try_into()
+                .unwrap(),
+        );
         assert!(decode_answer(&s.handle(&head, &run_req(id, &[0], &[0.0; 4])).await).is_ok());
         let mut close = vec![VERSION, TYPE_STAGE_CLOSE];
         close.extend_from_slice(&id.to_le_bytes());
         assert!(decode_answer(&s.handle(&head, &close).await).is_ok());
         // The single-use grant ended with the session: the head is an untrusted peer again.
-        assert_eq!(decode_answer(&s.handle(&head, &open_req(4, 8, 4)).await).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&s.handle(&head, &open_req(4, 8, 4)).await).unwrap_err(),
+            Status::Denied
+        );
         // Inference switched off: a grant does not turn it on.
-        let off = StageServer::new(Arc::new(Backend), CapabilitySwitches { enabled: true, ..Default::default() }, HashSet::new(), None).with_grants(Arc::new(GrantStore::new()));
-        assert_eq!(decode_answer(&off.handle(&head, &open_req(0, 4, 4)).await).unwrap_err(), Status::Denied);
+        let off = StageServer::new(
+            Arc::new(Backend),
+            CapabilitySwitches {
+                enabled: true,
+                ..Default::default()
+            },
+            HashSet::new(),
+            None,
+        )
+        .with_grants(Arc::new(GrantStore::new()));
+        assert_eq!(
+            decode_answer(&off.handle(&head, &open_req(0, 4, 4)).await).unwrap_err(),
+            Status::Denied
+        );
     }
 }

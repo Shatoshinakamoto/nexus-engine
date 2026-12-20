@@ -42,14 +42,21 @@ pub fn crop_boxes(width: u32, height: u32) -> Vec<(u32, u32, u32, u32)> {
     if width == 0 || height == 0 {
         return Vec::new();
     }
-    let (long, short) = if width >= height { (width, height) } else { (height, width) };
+    let (long, short) = if width >= height {
+        (width, height)
+    } else {
+        (height, width)
+    };
     let ratio = long as f64 / short as f64;
     if ratio < MIN_RATIO {
         return Vec::new();
     }
     // floor(ratio + 0.5): half rounds up, as in the reference.
     let by_ratio = (ratio + 0.5).floor() as u64;
-    let n = by_ratio.min((long / MIN_CROP_SIZE) as u64).max(2).min(MAX_CROPS as u64) as u32;
+    let n = by_ratio
+        .min((long / MIN_CROP_SIZE) as u64)
+        .max(2)
+        .min(MAX_CROPS as u64) as u32;
     // ceil(long / n) without overflow (CWE-190): n >= 2.
     let size = long.div_ceil(n);
     if size.min(short) < MIN_CROP_SIZE {
@@ -63,7 +70,11 @@ pub fn crop_boxes(width: u32, height: u32) -> Vec<(u32, u32, u32, u32)> {
                 return None;
             }
             let len = size.min(long - start);
-            Some(if width >= height { (start, 0, len, height) } else { (0, start, width, len) })
+            Some(if width >= height {
+                (start, 0, len, height)
+            } else {
+                (0, start, width, len)
+            })
         })
         .collect()
 }
@@ -90,7 +101,11 @@ pub fn crops(img: &Rgb) -> Result<Vec<Rgb>, &'static str> {
             let at = (row * w + x) * 3;
             pixels.extend_from_slice(&img.pixels[at..at + cw * 3]);
         }
-        out.push(Rgb { width: cw as u32, height: ch as u32, pixels });
+        out.push(Rgb {
+            width: cw as u32,
+            height: ch as u32,
+            pixels,
+        });
     }
     Ok(out)
 }
@@ -104,18 +119,59 @@ mod tests {
     #[test]
     fn crop_boxes_match_the_reference_processor() {
         let cases: &[((u32, u32), &[(u32, u32, u32, u32)])] = &[
-            ((1200, 400), &[(0, 0, 400, 400), (400, 0, 400, 400), (800, 0, 400, 400)]),
-            ((400, 1200), &[(0, 0, 400, 400), (0, 400, 400, 400), (0, 800, 400, 400)]),
+            (
+                (1200, 400),
+                &[(0, 0, 400, 400), (400, 0, 400, 400), (800, 0, 400, 400)],
+            ),
+            (
+                (400, 1200),
+                &[(0, 0, 400, 400), (0, 400, 400, 400), (0, 800, 400, 400)],
+            ),
             ((896, 896), &[]),
             ((1000, 820), &[(0, 0, 500, 820), (500, 0, 500, 820)]),
             ((1000, 840), &[]),
-            ((2000, 300), &[(0, 0, 500, 300), (500, 0, 500, 300), (1000, 0, 500, 300), (1500, 0, 500, 300)]),
-            ((300, 2000), &[(0, 0, 300, 500), (0, 500, 300, 500), (0, 1000, 300, 500), (0, 1500, 300, 500)]),
+            (
+                (2000, 300),
+                &[
+                    (0, 0, 500, 300),
+                    (500, 0, 500, 300),
+                    (1000, 0, 500, 300),
+                    (1500, 0, 500, 300),
+                ],
+            ),
+            (
+                (300, 2000),
+                &[
+                    (0, 0, 300, 500),
+                    (0, 500, 300, 500),
+                    (0, 1000, 300, 500),
+                    (0, 1500, 300, 500),
+                ],
+            ),
             ((600, 255), &[]),
-            ((5000, 1000), &[(0, 0, 1250, 1000), (1250, 0, 1250, 1000), (2500, 0, 1250, 1000), (3750, 0, 1250, 1000)]),
+            (
+                (5000, 1000),
+                &[
+                    (0, 0, 1250, 1000),
+                    (1250, 0, 1250, 1000),
+                    (2500, 0, 1250, 1000),
+                    (3750, 0, 1250, 1000),
+                ],
+            ),
             ((1000, 510), &[(0, 0, 500, 510), (500, 0, 500, 510)]),
-            ((1025, 333), &[(0, 0, 342, 333), (342, 0, 342, 333), (684, 0, 341, 333)]),
-            ((257, 1100), &[(0, 0, 257, 275), (0, 275, 257, 275), (0, 550, 257, 275), (0, 825, 257, 275)]),
+            (
+                (1025, 333),
+                &[(0, 0, 342, 333), (342, 0, 342, 333), (684, 0, 341, 333)],
+            ),
+            (
+                (257, 1100),
+                &[
+                    (0, 0, 257, 275),
+                    (0, 275, 257, 275),
+                    (0, 550, 257, 275),
+                    (0, 825, 257, 275),
+                ],
+            ),
             ((512, 256), &[(0, 0, 256, 256), (256, 0, 256, 256)]),
         ];
         for ((w, h), want) in cases {
@@ -129,13 +185,21 @@ mod tests {
         let pixels: Vec<u8> = (0..h)
             .flat_map(|y| (0..w).flat_map(move |x| [(x % 251) as u8, (y % 251) as u8, 7]))
             .collect();
-        let img = Rgb { width: w, height: h, pixels };
+        let img = Rgb {
+            width: w,
+            height: h,
+            pixels,
+        };
         let c = crops(&img).unwrap();
         assert_eq!(c.len(), 2);
         assert_eq!((c[1].width, c[1].height), (300, 280));
         // Pixel (0, 0) of the second crop is pixel (300, 0) of the picture.
         assert_eq!(&c[1].pixels[..3], &[(300 % 251) as u8, 0, 7]);
-        let bad = Rgb { width: 600, height: 280, pixels: vec![0; 10] };
+        let bad = Rgb {
+            width: 600,
+            height: 280,
+            pixels: vec![0; 10],
+        };
         assert!(crops(&bad).is_err());
         assert!(crop_boxes(0, 10).is_empty());
         assert!(crop_boxes(u32::MAX, 300).len() <= MAX_CROPS as usize);

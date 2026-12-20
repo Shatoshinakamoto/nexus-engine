@@ -353,11 +353,17 @@ fn max_batch_arg(args: &[String]) -> Result<usize, String> {
 ///
 /// # Security
 /// CPU-only forward passes on synthetic token ids; widths and repetitions bounded by `batch_width` (CWE-400).
-fn measure_widths(model: &std::path::Path, args: &[String]) -> Result<(Vec<u64>, Option<u64>), String> {
+fn measure_widths(
+    model: &std::path::Path,
+    args: &[String],
+) -> Result<(Vec<u64>, Option<u64>), String> {
     let max_b = max_batch_arg(args)?;
-    let engine = nexus_runtime::NexusEngine::load(model, None).map_err(|e| format!("cannot load model: {e}"))?;
-    let costs = nexus_runtime::batch_width::measure_width_costs(&engine, 8, 5).map_err(|e| e.to_string())?;
-    let choice = nexus_runtime::batch_width::choose_batch_width(&engine, max_b, 5).map_err(|e| e.to_string())?;
+    let engine = nexus_runtime::NexusEngine::load(model, None)
+        .map_err(|e| format!("cannot load model: {e}"))?;
+    let costs = nexus_runtime::batch_width::measure_width_costs(&engine, 8, 5)
+        .map_err(|e| e.to_string())?;
+    let choice = nexus_runtime::batch_width::choose_batch_width(&engine, max_b, 5)
+        .map_err(|e| e.to_string())?;
     Ok((costs, Some(choice.width as u64)))
 }
 
@@ -412,13 +418,14 @@ fn batch_width_main(args: &[String]) -> i32 {
         }
     }
     let tok_s = |b: usize, us: u64| (b as f64) * 1e6 / (us as f64);
-    let sweep_best = sweep
-        .iter()
-        .map(|&(b, us)| (b, tok_s(b, us)))
-        .fold(None::<(usize, f64)>, |a, (b, t)| match a {
-            Some((_, at)) if at >= t => a,
-            _ => Some((b, t)),
-        });
+    let sweep_best =
+        sweep
+            .iter()
+            .map(|&(b, us)| (b, tok_s(b, us)))
+            .fold(None::<(usize, f64)>, |a, (b, t)| match a {
+                Some((_, at)) if at >= t => a,
+                _ => Some((b, t)),
+            });
     if args.iter().any(|a| a == "--json") {
         let v = serde_json::json!({
             "batch_width": choice.width,
@@ -436,11 +443,21 @@ fn batch_width_main(args: &[String]) -> i32 {
     } else {
         println!("width cost c(W), one sequence (us): {:?}", &costs[1..]);
         for (b, us) in &steps {
-            println!("batch {b:>2}: step {us:>8} us, {:>8.1} tok/s", (*b as f64) * 1e6 / (*us as f64));
+            println!(
+                "batch {b:>2}: step {us:>8} us, {:>8.1} tok/s",
+                (*b as f64) * 1e6 / (*us as f64)
+            );
         }
-        println!("best batch width: {} (NEXUS_BATCH_MAX_RUNNING={})", choice.width, choice.width);
+        println!(
+            "best batch width: {} (NEXUS_BATCH_MAX_RUNNING={})",
+            choice.width, choice.width
+        );
         if let Some((b, t)) = sweep_best {
-            let picked = sweep.iter().find(|(w, _)| *w == choice.width).map(|&(w, us)| tok_s(w, us)).unwrap_or(0.0);
+            let picked = sweep
+                .iter()
+                .find(|(w, _)| *w == choice.width)
+                .map(|&(w, us)| tok_s(w, us))
+                .unwrap_or(0.0);
             println!("exhaustive best: batch {b} at {t:.1} tok/s; the search pick measures {picked:.1} tok/s in the sweep ({:.1} %)", 100.0 * picked / t);
         }
     }
@@ -461,7 +478,8 @@ fn verify_card_main(path: &str) -> i32 {
                 println!(
                     "valid {} card embedded in .nxm, {}",
                     card.kind(),
-                    key.map(|k| format!("signed by key {k}")).unwrap_or_else(|| "unsigned".into())
+                    key.map(|k| format!("signed by key {k}"))
+                        .unwrap_or_else(|| "unsigned".into())
                 );
                 0
             }

@@ -57,11 +57,11 @@ pub mod partitions;
 pub mod roles;
 pub mod skills;
 // NTI-48: a learned category (site, documents) exported as an Agent Skills folder.
-pub mod skill_export;
 pub mod research;
 pub mod routing;
 /// NTI-142: NXDB + CatDB security knowledge pack (Kali tool flags, CWE patterns, language audit rules).
 pub mod security_pack;
+pub mod skill_export;
 pub mod text;
 // NTI-84 / NTI-46: opt-in, read-only import of other agents' local transcripts (search + lessons).
 pub mod transcripts;

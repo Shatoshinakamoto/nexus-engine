@@ -42,10 +42,10 @@ const MAX_DICT_ENTRIES: usize = 200_000;
 /// Words eSpeak reads without stress inside a sentence.
 const UNSTRESSED: &[&str] = &[
     "a", "an", "the", "and", "or", "but", "nor", "of", "to", "in", "on", "at", "by", "for", "with",
-    "from", "as", "is", "am", "are", "was", "were", "be", "been", "it", "its", "i", "me", "my", "we",
-    "us", "our", "you", "your", "he", "him", "his", "she", "her", "they", "them", "their", "than",
-    "that", "so", "do", "does", "has", "have", "had", "will", "would", "can", "could", "shall",
-    "should", "may", "might", "must", "if", "into", "onto", "upon",
+    "from", "as", "is", "am", "are", "was", "were", "be", "been", "it", "its", "i", "me", "my",
+    "we", "us", "our", "you", "your", "he", "him", "his", "she", "her", "they", "them", "their",
+    "than", "that", "so", "do", "does", "has", "have", "had", "will", "would", "can", "could",
+    "shall", "should", "may", "might", "must", "if", "into", "onto", "upon",
 ];
 
 /// The pronouncing dictionary (first pronunciation of each word).
@@ -61,7 +61,8 @@ impl G2p {
         if !meta.is_file() || meta.len() > MAX_DICT_BYTES {
             return Err(format!("{DICT_FILE} too large or not a file"));
         }
-        let text = std::fs::read_to_string(&path).map_err(|_| format!("{DICT_FILE} is not UTF-8"))?;
+        let text =
+            std::fs::read_to_string(&path).map_err(|_| format!("{DICT_FILE} is not UTF-8"))?;
         Self::from_text(&text)
     }
 
@@ -77,7 +78,11 @@ impl G2p {
                 continue;
             }
             let phones: Vec<String> = parts
-                .filter(|p| p.len() <= 3 && p.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()))
+                .filter(|p| {
+                    p.len() <= 3
+                        && p.chars()
+                            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+                })
                 .map(str::to_string)
                 .collect();
             if phones.is_empty() {
@@ -174,10 +179,16 @@ fn normalize(text: &str) -> String {
         let c = chars[i];
         if c.is_ascii_digit() {
             let start = i;
-            while i < chars.len() && (chars[i].is_ascii_digit() || (chars[i] == ',' && i + 1 < chars.len() && chars[i + 1].is_ascii_digit())) {
+            while i < chars.len()
+                && (chars[i].is_ascii_digit()
+                    || (chars[i] == ',' && i + 1 < chars.len() && chars[i + 1].is_ascii_digit()))
+            {
                 i += 1;
             }
-            let digits: String = chars[start..i].iter().filter(|c| c.is_ascii_digit()).collect();
+            let digits: String = chars[start..i]
+                .iter()
+                .filter(|c| c.is_ascii_digit())
+                .collect();
             s.push(' ');
             s.push_str(&number_words(&digits));
             // Decimal part: "3.14" -> "three point one four".
@@ -254,8 +265,26 @@ fn tokens(s: &str) -> Vec<Tok> {
 }
 
 const ONES: [&str; 20] = [
-    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
-    "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
 ];
 const TENS: [&str; 10] = [
     "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
@@ -269,7 +298,7 @@ fn below_thousand(n: u64) -> String {
     let r = n % 100;
     if r >= 20 {
         let t = TENS[(r / 10) as usize];
-        if r % 10 == 0 {
+        if r.is_multiple_of(10) {
             parts.push(t.to_string());
         } else {
             parts.push(format!("{t} {}", ONES[(r % 10) as usize]));
@@ -298,12 +327,16 @@ fn number_words(digits: &str) -> String {
         return "zero".into();
     }
     let mut parts = vec![];
-    for (scale, name) in [(1_000_000_000u64, "billion"), (1_000_000, "million"), (1_000, "thousand")] {
-        if n / scale % 1000 > 0 {
+    for (scale, name) in [
+        (1_000_000_000u64, "billion"),
+        (1_000_000, "million"),
+        (1_000, "thousand"),
+    ] {
+        if !(n / scale).is_multiple_of(1000) {
             parts.push(format!("{} {name}", below_thousand(n / scale % 1000)));
         }
     }
-    if n % 1000 > 0 {
+    if !n.is_multiple_of(1000) {
         parts.push(below_thousand(n % 1000));
     }
     parts.join(" ")
@@ -386,7 +419,11 @@ pub fn arpabet_to_ipa(ph: &[String], unstressed: bool) -> String {
                     _ => {}
                 }
             }
-            s.push_str(base_vowel_ipa(base, stress, next.map(|n| n.trim_end_matches(char::is_numeric))));
+            s.push_str(base_vowel_ipa(
+                base,
+                stress,
+                next.map(|n| n.trim_end_matches(char::is_numeric)),
+            ));
         } else {
             // US flap: t between a vowel (or r) and an unstressed vowel,
             // except before a syllabic n ("button").
@@ -418,13 +455,23 @@ fn spell_rules(w: &str) -> String {
     }
     // A word without vowels is read letter by letter (an acronym).
     if !b.iter().any(|c| b"aeiouy".contains(c)) {
-        return b.iter().map(|&c| letter_name(c)).collect::<Vec<_>>().join(" ");
+        return b
+            .iter()
+            .map(|&c| letter_name(c))
+            .collect::<Vec<_>>()
+            .join(" ");
     }
     let mut s = String::new();
     let mut stressed = false;
     let mut i = 0;
     let n = b.len();
-    let at = |j: usize| -> u8 { if j < n { b[j] } else { 0 } };
+    let at = |j: usize| -> u8 {
+        if j < n {
+            b[j]
+        } else {
+            0
+        }
+    };
     let mut vowel = |s: &mut String, v: &str| {
         if !stressed {
             s.push('ˈ');
@@ -555,7 +602,10 @@ mod tests {
     #[test]
     fn sentence_matches_espeak_style() {
         let g = tiny();
-        assert_eq!(g.phonemize("Hello, my dog is cute."), "həlˈoʊ, maɪ dˈɔːɡ ɪz kjˈuːt.");
+        assert_eq!(
+            g.phonemize("Hello, my dog is cute."),
+            "həlˈoʊ, maɪ dˈɔːɡ ɪz kjˈuːt."
+        );
         assert_eq!(g.phonemize("the lazy butter"), "ðə lˈeɪzi bˈʌɾɚ");
         assert_eq!(g.phonemize("button more"), "bˈʌtən mˈoːɹ");
     }

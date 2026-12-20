@@ -57,7 +57,9 @@ pub fn parse_tolerance(text: &str) -> Result<Option<f32>, String> {
     }
     match t.parse::<f32>() {
         Ok(x) if x.is_finite() && (MIN_TOLERANCE..=MAX_TOLERANCE).contains(&x) => Ok(Some(x)),
-        _ => Err(format!("frame reuse tolerance must be off or {MIN_TOLERANCE} to {MAX_TOLERANCE}")),
+        _ => Err(format!(
+            "frame reuse tolerance must be off or {MIN_TOLERANCE} to {MAX_TOLERANCE}"
+        )),
     }
 }
 
@@ -109,7 +111,13 @@ impl Thumb {
                 sum[c * 3 + k] /= n;
             }
         }
-        Some(Self { width: img.width, height: img.height, cols, rows, cells: sum })
+        Some(Self {
+            width: img.width,
+            height: img.height,
+            cols,
+            rows,
+            cells: sum,
+        })
     }
 
     /// Largest mean absolute difference over all patches of `PATCH_CELLS x PATCH_CELLS` cells, or `None` when the
@@ -158,7 +166,11 @@ pub struct FrameReuse {
 impl FrameReuse {
     /// New state with `tolerance` (`None` = off).
     pub fn new(tolerance: Option<f32>) -> Self {
-        Self { tolerance: tolerance.filter(|t| t.is_finite() && (MIN_TOLERANCE..=MAX_TOLERANCE).contains(t)), ..Default::default() }
+        Self {
+            tolerance: tolerance
+                .filter(|t| t.is_finite() && (MIN_TOLERANCE..=MAX_TOLERANCE).contains(t)),
+            ..Default::default()
+        }
     }
 
     /// Current tolerance (`None` = off).
@@ -168,7 +180,10 @@ impl FrameReuse {
 
     /// Changes the tolerance; turning it off (or an out-of-range value) drops every stored frame (CWE-200).
     pub fn set_tolerance(&mut self, tolerance: Option<f32>) {
-        *self = Self { stats: self.stats, ..Self::new(tolerance) };
+        *self = Self {
+            stats: self.stats,
+            ..Self::new(tolerance)
+        };
     }
 
     /// Counters so far.
@@ -228,7 +243,11 @@ mod tests {
                 px.extend_from_slice(&[v, v, v]);
             }
         }
-        Rgb { width: w, height: h, pixels: px }
+        Rgb {
+            width: w,
+            height: h,
+            pixels: px,
+        }
     }
 
     #[test]
@@ -236,7 +255,17 @@ mod tests {
         assert_eq!(parse_tolerance("off").unwrap(), None);
         assert_eq!(parse_tolerance("").unwrap(), None);
         assert_eq!(parse_tolerance(" 4 ").unwrap(), Some(4.0));
-        for bad in ["0", "0.1", "33", "nan", "inf", "-1", "x", "4;rm", &"1".repeat(20)] {
+        for bad in [
+            "0",
+            "0.1",
+            "33",
+            "nan",
+            "inf",
+            "-1",
+            "x",
+            "4;rm",
+            &"1".repeat(20),
+        ] {
             assert!(parse_tolerance(bad).is_err(), "{bad}");
         }
     }
@@ -248,14 +277,30 @@ mod tests {
         assert!(r.lookup(&a).is_none());
         r.store(&a, Arc::new(vec![vec![1.0; 4]]));
         // Small noise everywhere: reused.
-        let noisy = img(64, 48, |x, y| ((x + y) % 200) as u8 + ((x * 7 + y) % 3) as u8);
+        let noisy = img(64, 48, |x, y| {
+            ((x + y) % 200) as u8 + ((x * 7 + y) % 3) as u8
+        });
         assert_eq!(r.lookup(&noisy).unwrap()[0][0], 1.0);
         // One 32 x 32 patch changed a lot, the rest identical: the global mean barely moves, but not reused.
-        let local = img(64, 48, |x, y| if x < 32 && y < 32 { 255 } else { ((x + y) % 200) as u8 });
+        let local = img(64, 48, |x, y| {
+            if x < 32 && y < 32 {
+                255
+            } else {
+                ((x + y) % 200) as u8
+            }
+        });
         assert!(r.lookup(&local).is_none());
         // Another size: never reused.
-        assert!(r.lookup(&img(48, 64, |x, y| ((x + y) % 200) as u8)).is_none());
-        assert_eq!(r.stats(), FrameReuseStats { reused: 1, encoded: 1 });
+        assert!(r
+            .lookup(&img(48, 64, |x, y| ((x + y) % 200) as u8))
+            .is_none());
+        assert_eq!(
+            r.stats(),
+            FrameReuseStats {
+                reused: 1,
+                encoded: 1
+            }
+        );
     }
 
     #[test]
@@ -268,9 +313,15 @@ mod tests {
         r.store(&a, Arc::new(vec![vec![0.0]]));
         r.set_tolerance(None);
         r.set_tolerance(Some(2.0));
-        assert!(r.lookup(&a).is_none(), "frames must be dropped when turned off");
+        assert!(
+            r.lookup(&a).is_none(),
+            "frames must be dropped when turned off"
+        );
         for i in 0..10u8 {
-            r.store(&img(8, 8, |_, _| i * 20), Arc::new(vec![vec![f32::from(i)]]));
+            r.store(
+                &img(8, 8, |_, _| i * 20),
+                Arc::new(vec![vec![f32::from(i)]]),
+            );
         }
         assert!(r.frames.len() <= MAX_FRAMES);
     }

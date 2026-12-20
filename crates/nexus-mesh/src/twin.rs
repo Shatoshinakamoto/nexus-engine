@@ -78,7 +78,10 @@ pub fn index(repo: &Path) -> Result<Vec<FileEntry>> {
     let re = regex::Regex::new(r"(?m)^(?:pub(?:\([a-z]+\))? )?(?:async )?(?:fn|struct|enum|trait|class|def|function|interface) +([A-Za-z_][A-Za-z0-9_]{0,63})").map_err(|_| MeshError("regex"))?;
     let mut out = Vec::new();
     fn walk(root: &Path, dir: &Path, re: &regex::Regex, out: &mut Vec<FileEntry>) -> Result<()> {
-        let mut es: Vec<_> = std::fs::read_dir(dir).map_err(|_| MeshError("repo_read"))?.filter_map(|e| e.ok()).collect();
+        let mut es: Vec<_> = std::fs::read_dir(dir)
+            .map_err(|_| MeshError("repo_read"))?
+            .filter_map(|e| e.ok())
+            .collect();
         es.sort_by_key(|e| e.file_name());
         for e in es {
             if out.len() >= MAX_FILES {
@@ -87,15 +90,31 @@ pub fn index(repo: &Path) -> Result<Vec<FileEntry>> {
             if e.file_name() == ".git" {
                 continue;
             }
-            let Ok(md) = std::fs::symlink_metadata(e.path()) else { continue };
+            let Ok(md) = std::fs::symlink_metadata(e.path()) else {
+                continue;
+            };
             if md.is_dir() {
                 walk(root, &e.path(), re, out)?;
             } else if md.is_file() && md.len() <= MAX_FILE {
                 let b = std::fs::read(e.path()).map_err(|_| MeshError("repo_read"))?;
                 let text = String::from_utf8_lossy(&b);
-                let symbols: Vec<String> = re.captures_iter(&text).filter_map(|c| c.get(1)).map(|m| m.as_str().to_string()).take(4096).collect();
-                let path = e.path().strip_prefix(root).map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_default();
-                out.push(FileEntry { path, sha256: hex::encode(crate::sha256(&[&b])), size: b.len() as u64, symbols });
+                let symbols: Vec<String> = re
+                    .captures_iter(&text)
+                    .filter_map(|c| c.get(1))
+                    .map(|m| m.as_str().to_string())
+                    .take(4096)
+                    .collect();
+                let path = e
+                    .path()
+                    .strip_prefix(root)
+                    .map(|p| p.to_string_lossy().replace('\\', "/"))
+                    .unwrap_or_default();
+                out.push(FileEntry {
+                    path,
+                    sha256: hex::encode(crate::sha256(&[&b])),
+                    size: b.len() as u64,
+                    symbols,
+                });
             }
         }
         Ok(())
@@ -114,7 +133,15 @@ fn check_commit(c: &str) -> Result<()> {
 
 /// Builds and publishes the twin of `repo` at `commit` plus the prefill `anchor` for the model
 /// `model_hash` into `pages`; returns the signed manifest.
-pub fn publish(builder: &MeshIdentity, pages: &PageStore, repo_name: &str, repo: &Path, commit: &str, model_hash: &str, anchor: &[u8]) -> Result<TwinManifest> {
+pub fn publish(
+    builder: &MeshIdentity,
+    pages: &PageStore,
+    repo_name: &str,
+    repo: &Path,
+    commit: &str,
+    model_hash: &str,
+    anchor: &[u8],
+) -> Result<TwinManifest> {
     check_commit(commit)?;
     let _: [u8; 32] = crate::parse_hex(model_hash).map_err(|_| MeshError("bad_model_hash"))?;
     let files = index(repo)?;
@@ -152,7 +179,14 @@ pub struct Twin {
 /// pulls only missing pages from `remote`, and returns the anchor only for the same model.
 ///
 /// Errors: `twin_sig`, `builder_not_trusted`, `commit_mismatch`, page errors.
-pub fn receive(m: &TwinManifest, trusted: &[[u8; 32]], local_head: &str, local_model: &str, local: &PageStore, remote: &PageStore) -> Result<Twin> {
+pub fn receive(
+    m: &TwinManifest,
+    trusted: &[[u8; 32]],
+    local_head: &str,
+    local_model: &str,
+    local: &PageStore,
+    remote: &PageStore,
+) -> Result<Twin> {
     let pk: [u8; 32] = crate::parse_hex(&m.builder).map_err(|_| MeshError("twin_sig"))?;
     let sig = hex::decode(&m.sig).map_err(|_| MeshError("twin_sig"))?;
     if !verify(&pk, Purpose::Twin, &body(m)?, &sig) {
@@ -169,7 +203,8 @@ pub fn receive(m: &TwinManifest, trusted: &[[u8; 32]], local_head: &str, local_m
     let mut files = Vec::with_capacity(m.entries.len());
     for e in &m.entries {
         pulled += local.pull_from(remote, e)?.0;
-        let f: FileEntry = serde_json::from_slice(&local.assemble(e)?).map_err(|_| MeshError("decode"))?;
+        let f: FileEntry =
+            serde_json::from_slice(&local.assemble(e)?).map_err(|_| MeshError("decode"))?;
         files.push(f);
     }
     let anchor = if m.model_hash == local_model {
@@ -182,5 +217,9 @@ pub fn receive(m: &TwinManifest, trusted: &[[u8; 32]], local_head: &str, local_m
     } else {
         None
     };
-    Ok(Twin { files, anchor, pages_pulled: pulled })
+    Ok(Twin {
+        files,
+        anchor,
+        pages_pulled: pulled,
+    })
 }

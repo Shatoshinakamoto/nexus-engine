@@ -44,18 +44,31 @@ impl MeshNode {
         let id = MeshIdentity::load_or_create(&dir.join("identity.pk8"))?;
         let keys = if cfg.node.key_protection == "tpm" {
             // SECURITY: fail closed when the hardware sealer is missing (CAP-236, hwkey.rs).
-            let label: String = cfg.node.label.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(64).collect();
+            let label: String = cfg
+                .node
+                .label
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
+                .take(64)
+                .collect();
             let sealer = crate::hwkey::open_tpm(if label.is_empty() { "node" } else { &label })?;
-            Keyring::new(crate::hwkey::load_master(&dir.join("master.key.tpm"), sealer.as_ref())?)
+            Keyring::new(crate::hwkey::load_master(
+                &dir.join("master.key.tpm"),
+                sealer.as_ref(),
+            )?)
         } else {
             Keyring::load(&dir.join("master.key"))?
         };
         let store = Store::open(&dir.join("mesh.db"), keys, cfg, id)?;
-        Ok(Self { dir: dir.to_path_buf(), store })
+        Ok(Self {
+            dir: dir.to_path_buf(),
+            store,
+        })
     }
 
     /// The raw config text (for backups).
     pub fn config_text(&self) -> Result<String> {
-        std::fs::read_to_string(self.dir.join(CONFIG_FILE)).map_err(|_| MeshError("config_unreadable"))
+        std::fs::read_to_string(self.dir.join(CONFIG_FILE))
+            .map_err(|_| MeshError("config_unreadable"))
     }
 }

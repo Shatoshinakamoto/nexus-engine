@@ -24,7 +24,10 @@ fn softmax(l: &[f32]) -> Vec<f64> {
 fn argmax(l: &[f32]) -> usize {
     l.iter()
         .enumerate()
-        .fold((0, f32::NEG_INFINITY), |b, (i, &x)| if x > b.1 { (i, x) } else { b })
+        .fold(
+            (0, f32::NEG_INFINITY),
+            |b, (i, &x)| if x > b.1 { (i, x) } else { b },
+        )
         .0
 }
 
@@ -38,7 +41,12 @@ fn run(engine: &NexusEngine, ids: &[u32], prefix: usize, forced: usize) -> (Vec<
     for (i, &t) in ids[prefix..prefix + forced].iter().enumerate() {
         out.push(engine.forward_token(t, prefix + i, &mut st).expect("token"));
     }
-    let bytes = st.kv_caches.iter().flatten().map(|c| c.memory_bytes()).sum();
+    let bytes = st
+        .kv_caches
+        .iter()
+        .flatten()
+        .map(|c| c.memory_bytes())
+        .sum();
     (out, bytes)
 }
 
@@ -48,12 +56,24 @@ fn main() {
         (Some(m), Some(t)) => (m, t),
         _ => panic!("usage: bsl16_kv_fidelity <model> <text file> [prefix] [forced]"),
     };
-    let prefix: usize = args.get(3).and_then(|v| v.parse().ok()).unwrap_or(512).clamp(16, 8192);
-    let forced: usize = args.get(4).and_then(|v| v.parse().ok()).unwrap_or(128).clamp(1, 2048);
+    let prefix: usize = args
+        .get(3)
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(512)
+        .clamp(16, 8192);
+    let forced: usize = args
+        .get(4)
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(128)
+        .clamp(1, 2048);
     let raw = std::fs::read(text).expect("text");
     // SECURITY: bounded input; invalid UTF-8 is replaced, never trusted as structure.
     let raw = String::from_utf8_lossy(&raw[..raw.len().min(256 * 1024)]).into_owned();
-    let engine = NexusEngine::load(std::path::Path::new(model), Some((prefix + forced + 8) as u64)).expect("load");
+    let engine = NexusEngine::load(
+        std::path::Path::new(model),
+        Some((prefix + forced + 8) as u64),
+    )
+    .expect("load");
     let ids = engine.prompt_token_ids(&raw).expect("ids");
     assert!(
         ids.len() >= prefix + forced,

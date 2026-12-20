@@ -31,7 +31,6 @@ fn run(engine: &NexusEngine, prompt: &[u32], decode: usize) -> (Vec<Vec<u32>>, u
         .iter()
         .map(|l| bits(l))
         .collect();
-    let mut pos = prompt.len();
     let vocab_last = |r: &Vec<u32>| {
         r.iter()
             .enumerate()
@@ -40,11 +39,10 @@ fn run(engine: &NexusEngine, prompt: &[u32], decode: usize) -> (Vec<Vec<u32>>, u
             .unwrap()
     };
     let mut next = vocab_last(rows.last().unwrap());
-    for _ in 0..decode {
+    for pos in (prompt.len()..).take(decode) {
         let l = engine.forward_token(next, pos, &mut st).unwrap();
         rows.push(bits(&l));
         next = vocab_last(rows.last().unwrap());
-        pos += 1;
     }
     let reclaimed = st
         .kv_caches

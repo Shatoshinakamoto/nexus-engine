@@ -33,7 +33,8 @@ use std::sync::Mutex;
 use candle_core::{DType, Device, Module, Tensor};
 use candle_nn::VarBuilder;
 use candle_transformers::models::stable_diffusion::{
-    ddim::DDIMSchedulerConfig, schedulers::SchedulerConfig, schedulers::TimestepSpacing, unet_2d, vae,
+    ddim::DDIMSchedulerConfig, schedulers::SchedulerConfig, schedulers::TimestepSpacing, unet_2d,
+    vae,
 };
 use tokenizers::Tokenizer;
 
@@ -73,8 +74,14 @@ pub struct EditRequest<'a> {
 /// Named refusal for out-of-range numbers, or `None`.
 pub fn check(req: &EditRequest<'_>) -> Option<String> {
     let (w, h) = (req.width, req.height);
-    if !(MIN_SIDE..=MAX_SIDE).contains(&w) || !(MIN_SIDE..=MAX_SIDE).contains(&h) || w % 64 != 0 || h % 64 != 0 {
-        return Some(format!("size-unsupported:multiples of 64 from {MIN_SIDE} to {MAX_SIDE}"));
+    if !(MIN_SIDE..=MAX_SIDE).contains(&w)
+        || !(MIN_SIDE..=MAX_SIDE).contains(&h)
+        || w % 64 != 0
+        || h % 64 != 0
+    {
+        return Some(format!(
+            "size-unsupported:multiples of 64 from {MIN_SIDE} to {MAX_SIDE}"
+        ));
     }
     if req.picture.len() != (w as usize) * (h as usize) * 3 {
         return Some("picture-size-mismatch".into());
@@ -87,7 +94,9 @@ pub fn check(req: &EditRequest<'_>) -> Option<String> {
         return Some(format!("guidance-out-of-range:1.0..={MAX_TEXT_GUIDANCE}"));
     }
     if !(1.0..=MAX_IMAGE_GUIDANCE).contains(&req.image_guidance) {
-        return Some(format!("image-guidance-out-of-range:1.0..={MAX_IMAGE_GUIDANCE}"));
+        return Some(format!(
+            "image-guidance-out-of-range:1.0..={MAX_IMAGE_GUIDANCE}"
+        ));
     }
     if req.instruction.trim().is_empty() || req.instruction.chars().count() > 2000 {
         return Some("prompt-length-invalid".into());
@@ -100,10 +109,13 @@ fn read_json(path: &Path) -> Option<serde_json::Value> {
 }
 
 fn weight_file(dir: &Path, sub: &str, name: &str) -> Option<PathBuf> {
-    [format!("{name}.safetensors"), format!("{name}.fp16.safetensors")]
-        .into_iter()
-        .map(|f| dir.join(sub).join(f))
-        .find(|p| p.is_file())
+    [
+        format!("{name}.safetensors"),
+        format!("{name}.fp16.safetensors"),
+    ]
+    .into_iter()
+    .map(|f| dir.join(sub).join(f))
+    .find(|p| p.is_file())
 }
 
 /// True when `dir` is an InstructPix2Pix-style diffusers folder: an 8-input-channel U-Net with 768-wide cross
@@ -112,10 +124,15 @@ pub fn is_pix2pix_folder(dir: &Path) -> bool {
     let files = weight_file(dir, "text_encoder", "model").is_some()
         && weight_file(dir, "unet", "diffusion_pytorch_model").is_some()
         && weight_file(dir, "vae", "diffusion_pytorch_model").is_some()
-        && ["tokenizer/vocab.json", "tokenizer/merges.txt"].iter().all(|f| dir.join(f).is_file());
+        && ["tokenizer/vocab.json", "tokenizer/merges.txt"]
+            .iter()
+            .all(|f| dir.join(f).is_file());
     files
         && read_json(&dir.join("unet/config.json"))
-            .map(|v| v["in_channels"].as_u64() == Some(8) && v["cross_attention_dim"].as_u64() == Some(768))
+            .map(|v| {
+                v["in_channels"].as_u64() == Some(8)
+                    && v["cross_attention_dim"].as_u64() == Some(768)
+            })
             .unwrap_or(false)
 }
 
@@ -126,7 +143,11 @@ pub fn find_dir(models_dir: &Path) -> Option<PathBuf> {
         .ok()?
         .flatten()
         .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
-        .filter(|e| e.file_name().to_string_lossy().starts_with("instruct-pix2pix"))
+        .filter(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("instruct-pix2pix")
+        })
         .map(|e| e.path())
         .collect();
     v.sort();
@@ -141,7 +162,12 @@ fn sd15_unet_config() -> unet_2d::UNet2DConditionModelConfig {
         attention_head_dim,
     };
     unet_2d::UNet2DConditionModelConfig {
-        blocks: vec![bc(320, Some(1), 8), bc(640, Some(1), 8), bc(1280, Some(1), 8), bc(1280, None, 8)],
+        blocks: vec![
+            bc(320, Some(1), 8),
+            bc(640, Some(1), 8),
+            bc(1280, Some(1), 8),
+            bc(1280, None, 8),
+        ],
         center_input_sample: false,
         cross_attention_dim: 768,
         downsample_padding: 1,
@@ -156,11 +182,17 @@ fn sd15_unet_config() -> unet_2d::UNet2DConditionModelConfig {
     }
 }
 
-fn component(path: Option<PathBuf>, cap: u64, device: &Device, what: &str) -> Result<(VarBuilder<'static>, String), String> {
+fn component(
+    path: Option<PathBuf>,
+    cap: u64,
+    device: &Device,
+    what: &str,
+) -> Result<(VarBuilder<'static>, String), String> {
     let path = path.ok_or_else(|| format!("{what}-weights-missing"))?;
     let bytes = read_capped(&path, cap)?;
     let sha = crate::media_provenance::sha256_hex(&bytes);
-    let vb = VarBuilder::from_buffered_safetensors(bytes, DType::F32, device).map_err(|_| format!("{what}-weights-invalid"))?;
+    let vb = VarBuilder::from_buffered_safetensors(bytes, DType::F32, device)
+        .map_err(|_| format!("{what}-weights-invalid"))?;
     Ok((vb, sha))
 }
 
@@ -195,25 +227,64 @@ impl Pix2Pix {
         let device = Device::Cpu;
         // SD 1.5 pads with the end token (not "!" as SD 2 does).
         let (tokenizer, bos, eos, _pad) = build_tokenizer(dir)?;
-        let (vb, _) = component(weight_file(dir, "text_encoder", "model"), MAX_TEXT_ENCODER_BYTES, &device, "text-encoder")?;
+        let (vb, _) = component(
+            weight_file(dir, "text_encoder", "model"),
+            MAX_TEXT_ENCODER_BYTES,
+            &device,
+            "text-encoder",
+        )?;
         // OpenAI CLIP ViT-L/14 text tower: quick_gelu, exactly as transformers runs it.
         let text_model = clip::ClipTextTransformer::new(vb, &clip::Config::v1_5()).map_err(e2s)?;
-        let (vb, model_sha256) =
-            component(weight_file(dir, "unet", "diffusion_pytorch_model"), MAX_UNET_BYTES, &device, "unet")?;
-        let unet = crate::unet_deepcache::DeepCacheUNet::new_with_gelu(vb, 8, 4, sd15_unet_config(), true).map_err(e2s)?;
-        let (vb, _) = component(weight_file(dir, "vae", "diffusion_pytorch_model"), MAX_VAE_BYTES, &device, "vae")?;
-        let encoder = crate::sd_blocks::vae_encoder::VaeMeanEncoder::new(vb.clone(), &[128, 256, 512, 512], 2, 32, 4).map_err(e2s)?;
+        let (vb, model_sha256) = component(
+            weight_file(dir, "unet", "diffusion_pytorch_model"),
+            MAX_UNET_BYTES,
+            &device,
+            "unet",
+        )?;
+        let unet =
+            crate::unet_deepcache::DeepCacheUNet::new_with_gelu(vb, 8, 4, sd15_unet_config(), true)
+                .map_err(e2s)?;
+        let (vb, _) = component(
+            weight_file(dir, "vae", "diffusion_pytorch_model"),
+            MAX_VAE_BYTES,
+            &device,
+            "vae",
+        )?;
+        let encoder = crate::sd_blocks::vae_encoder::VaeMeanEncoder::new(
+            vb.clone(),
+            &[128, 256, 512, 512],
+            2,
+            32,
+            4,
+        )
+        .map_err(e2s)?;
         let vae = vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(e2s)?;
-        Ok(Self { tokenizer, bos, eos, text_model, unet, vae, encoder, device, steps_offset, model_sha256 })
+        Ok(Self {
+            tokenizer,
+            bos,
+            eos,
+            text_model,
+            unet,
+            vae,
+            encoder,
+            device,
+            steps_offset,
+            model_sha256,
+        })
     }
 
     fn embed(&self, text: &str) -> Result<Tensor, String> {
-        let enc = self.tokenizer.encode(text, false).map_err(|_| "tokenize-failed".to_string())?;
+        let enc = self
+            .tokenizer
+            .encode(text, false)
+            .map_err(|_| "tokenize-failed".to_string())?;
         let mut ids = vec![self.bos];
         ids.extend(enc.get_ids().iter().copied().take(CLIP_LEN - 2));
         ids.push(self.eos);
         ids.resize(CLIP_LEN, self.eos);
-        let t = Tensor::new(ids.as_slice(), &self.device).and_then(|t| t.unsqueeze(0)).map_err(e2s)?;
+        let t = Tensor::new(ids.as_slice(), &self.device)
+            .and_then(|t| t.unsqueeze(0))
+            .map_err(e2s)?;
         self.text_model.forward(&t).map_err(e2s)
     }
 
@@ -221,7 +292,9 @@ impl Pix2Pix {
     /// (`(1, 4, h/8, w/8)`, row-major), so a reference run can be fed the identical tensor.
     pub fn start_noise(seed: u64, width: u32, height: u32) -> Vec<f32> {
         let mut rng = Rng(seed);
-        (0..4 * (width / 8) as usize * (height / 8) as usize).map(|_| rng.normal()).collect()
+        (0..4 * (width / 8) as usize * (height / 8) as usize)
+            .map(|_| rng.normal())
+            .collect()
     }
 
     /// Edits the picture. Returns RGB8 pixels of the same size.
@@ -254,8 +327,9 @@ impl Pix2Pix {
         .build(req.steps as usize)
         .map_err(e2s)?;
         let noise = Self::start_noise(req.seed, req.width, req.height);
-        let mut x = (Tensor::from_vec(noise, (1, 4, lh, lw), &self.device).map_err(e2s)? * sched.init_noise_sigma())
-            .map_err(e2s)?;
+        let mut x = (Tensor::from_vec(noise, (1, 4, lh, lw), &self.device).map_err(e2s)?
+            * sched.init_noise_sigma())
+        .map_err(e2s)?;
         let timesteps = sched.timesteps().to_vec();
         for &t in &timesteps {
             let lat3 = Tensor::cat(&[&x, &x, &x], 0).map_err(e2s)?;
@@ -263,7 +337,13 @@ impl Pix2Pix {
             let input = Tensor::cat(&[&lat3, &img_cond], 1).map_err(e2s)?;
             let out = self
                 .unet
-                .forward_pass(&input, t as f64, &text, crate::unet_deepcache::UNetPass::Full, None)
+                .forward_pass(
+                    &input,
+                    t as f64,
+                    &text,
+                    crate::unet_deepcache::UNetPass::Full,
+                    None,
+                )
                 .map_err(e2s)?;
             let p = out.chunk(3, 0).map_err(e2s)?;
             let (e_txt, e_img, e_none) = (&p[0], &p[1], &p[2]);
@@ -273,7 +353,10 @@ impl Pix2Pix {
             .map_err(e2s)?;
             x = sched.step(&eps, t, &x).map_err(e2s)?;
         }
-        let img = self.vae.decode(&(x / VAE_SCALE).map_err(e2s)?).map_err(e2s)?;
+        let img = self
+            .vae
+            .decode(&(x / VAE_SCALE).map_err(e2s)?)
+            .map_err(e2s)?;
         let img = ((img / 2.0).map_err(e2s)? + 0.5)
             .and_then(|i| i.clamp(0f32, 1f32))
             .and_then(|i| i * 255.0)
@@ -298,20 +381,58 @@ mod tests {
     use super::*;
 
     fn req(px: &[u8]) -> EditRequest<'_> {
-        EditRequest { instruction: "make it snowy", picture: px, width: 64, height: 64, steps: 10, text_guidance: 7.5,
-            image_guidance: 1.5, seed: 1 }
+        EditRequest {
+            instruction: "make it snowy",
+            picture: px,
+            width: 64,
+            height: 64,
+            steps: 10,
+            text_guidance: 7.5,
+            image_guidance: 1.5,
+            seed: 1,
+        }
     }
 
     #[test]
     fn limits_are_named() {
         let px = vec![0u8; 64 * 64 * 3];
         assert!(check(&req(&px)).is_none());
-        assert!(check(&EditRequest { width: 96, ..req(&px) }).unwrap().starts_with("size"));
-        assert!(check(&EditRequest { picture: &px[..10], ..req(&px) }).unwrap().starts_with("picture-size"));
-        assert!(check(&EditRequest { steps: 0, ..req(&px) }).unwrap().starts_with("steps"));
-        assert!(check(&EditRequest { text_guidance: f64::NAN, ..req(&px) }).unwrap().starts_with("guidance"));
-        assert!(check(&EditRequest { image_guidance: 9.0, ..req(&px) }).unwrap().starts_with("image-guidance"));
-        assert!(check(&EditRequest { instruction: " ", ..req(&px) }).unwrap().starts_with("prompt"));
+        assert!(check(&EditRequest {
+            width: 96,
+            ..req(&px)
+        })
+        .unwrap()
+        .starts_with("size"));
+        assert!(check(&EditRequest {
+            picture: &px[..10],
+            ..req(&px)
+        })
+        .unwrap()
+        .starts_with("picture-size"));
+        assert!(check(&EditRequest {
+            steps: 0,
+            ..req(&px)
+        })
+        .unwrap()
+        .starts_with("steps"));
+        assert!(check(&EditRequest {
+            text_guidance: f64::NAN,
+            ..req(&px)
+        })
+        .unwrap()
+        .starts_with("guidance"));
+        assert!(check(&EditRequest {
+            image_guidance: 9.0,
+            ..req(&px)
+        })
+        .unwrap()
+        .starts_with("image-guidance"));
+        assert!(check(&EditRequest {
+            instruction: " ",
+            ..req(&px)
+        })
+        .unwrap()
+        .starts_with("prompt"));
     }
 
     #[test]
@@ -327,7 +448,11 @@ mod tests {
         let d = std::env::temp_dir().join(format!("nexus_p2p_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("instruct-pix2pix/unet")).unwrap();
-        std::fs::write(d.join("instruct-pix2pix/unet/config.json"), br#"{"in_channels":4,"cross_attention_dim":768}"#).unwrap();
+        std::fs::write(
+            d.join("instruct-pix2pix/unet/config.json"),
+            br#"{"in_channels":4,"cross_attention_dim":768}"#,
+        )
+        .unwrap();
         assert!(find_dir(&d).is_none());
         let _ = std::fs::remove_dir_all(&d);
     }

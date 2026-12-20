@@ -32,10 +32,18 @@ pub fn detect_text(text: &str) -> Option<&'static str> {
         return Some("AGPL-3.0-only");
     }
     if has("gnu lesser general public license") {
-        return Some(if has("version 2.1") { "LGPL-2.1-only" } else { "LGPL-3.0-only" });
+        return Some(if has("version 2.1") {
+            "LGPL-2.1-only"
+        } else {
+            "LGPL-3.0-only"
+        });
     }
     if has("gnu general public license") {
-        return Some(if has("version 3") { "GPL-3.0-only" } else { "GPL-2.0-only" });
+        return Some(if has("version 3") {
+            "GPL-3.0-only"
+        } else {
+            "GPL-2.0-only"
+        });
     }
     if has("mozilla public license") && has("2.0") {
         return Some("MPL-2.0");
@@ -52,7 +60,11 @@ pub fn detect_text(text: &str) -> Option<&'static str> {
         return Some(if has("isc license") || !has("0bsd") { "ISC" } else { "0BSD" });
     }
     if has("redistribution and use in source and binary forms") {
-        return Some(if has("neither the name") { "BSD-3-Clause" } else { "BSD-2-Clause" });
+        return Some(if has("neither the name") {
+            "BSD-3-Clause"
+        } else {
+            "BSD-2-Clause"
+        });
     }
     if has("this is free and unencumbered software released into the public domain") {
         return Some("Unlicense");
@@ -72,10 +84,15 @@ pub fn detect_header(src: &[u8]) -> Option<String> {
     let head = String::from_utf8_lossy(&src[..src.len().min(2048)]).into_owned();
     for line in head.lines() {
         if let Some(i) = line.find("SPDX-License-Identifier:") {
-            let rest = line[i + "SPDX-License-Identifier:".len()..].trim().trim_end_matches("*/").trim();
+            let rest = line[i + "SPDX-License-Identifier:".len()..]
+                .trim()
+                .trim_end_matches("*/")
+                .trim();
             let ok = !rest.is_empty()
                 && rest.len() <= 128
-                && rest.chars().all(|c| c.is_ascii_alphanumeric() || " .-+()".contains(c));
+                && rest
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || " .-+()".contains(c));
             return ok.then(|| rest.to_string());
         }
     }
@@ -84,15 +101,30 @@ pub fn detect_header(src: &[u8]) -> Option<String> {
 
 /// Names that hold a repository's licence (compared lower-case, any extension).
 pub fn is_license_file(name: &str) -> bool {
-    let stem = name.rsplit(['/', '\\']).next().unwrap_or(name).to_ascii_lowercase();
+    let stem = name
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(name)
+        .to_ascii_lowercase();
     let stem = stem.split(['.', '-', '_']).next().unwrap_or("");
-    matches!(stem, "license" | "licence" | "copying" | "unlicense" | "copyright")
+    matches!(
+        stem,
+        "license" | "licence" | "copying" | "unlicense" | "copyright"
+    )
 }
 
 fn permissive(id: &str) -> bool {
     matches!(
         id,
-        "MIT" | "Apache-2.0" | "BSD-2-Clause" | "BSD-3-Clause" | "ISC" | "0BSD" | "Unlicense" | "CC0-1.0" | "Zlib"
+        "MIT"
+            | "Apache-2.0"
+            | "BSD-2-Clause"
+            | "BSD-3-Clause"
+            | "ISC"
+            | "0BSD"
+            | "Unlicense"
+            | "CC0-1.0"
+            | "Zlib"
     )
 }
 
@@ -125,9 +157,18 @@ mod tests {
     fn detects_common_licences() {
         let mit = "MIT License\n\nCopyright (c) 2024 A\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software";
         assert_eq!(detect_text(mit), Some("MIT"));
-        assert_eq!(detect_text("Apache License\nVersion 2.0, January 2004"), Some("Apache-2.0"));
-        assert_eq!(detect_text("GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007"), Some("GPL-3.0-only"));
-        assert_eq!(detect_text("GNU AFFERO GENERAL PUBLIC LICENSE Version 3"), Some("AGPL-3.0-only"));
+        assert_eq!(
+            detect_text("Apache License\nVersion 2.0, January 2004"),
+            Some("Apache-2.0")
+        );
+        assert_eq!(
+            detect_text("GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007"),
+            Some("GPL-3.0-only")
+        );
+        assert_eq!(
+            detect_text("GNU AFFERO GENERAL PUBLIC LICENSE Version 3"),
+            Some("AGPL-3.0-only")
+        );
         assert_eq!(
             detect_text("Redistribution and use in source and binary forms, with or without modification ... Neither the name of X"),
             Some("BSD-3-Clause")
@@ -137,10 +178,23 @@ mod tests {
 
     #[test]
     fn header_and_files() {
-        assert_eq!(detect_header(b"// SPDX-License-Identifier: MIT OR Apache-2.0\nfn x(){}").as_deref(), Some("MIT OR Apache-2.0"));
-        assert_eq!(detect_header(b"/* SPDX-License-Identifier: GPL-2.0-only */").as_deref(), Some("GPL-2.0-only"));
-        assert_eq!(detect_header(b"// SPDX-License-Identifier: x; rm -rf /").as_deref(), None);
-        assert!(is_license_file("LICENSE-MIT") && is_license_file("sub/COPYING.txt") && !is_license_file("licensed.rs"));
+        assert_eq!(
+            detect_header(b"// SPDX-License-Identifier: MIT OR Apache-2.0\nfn x(){}").as_deref(),
+            Some("MIT OR Apache-2.0")
+        );
+        assert_eq!(
+            detect_header(b"/* SPDX-License-Identifier: GPL-2.0-only */").as_deref(),
+            Some("GPL-2.0-only")
+        );
+        assert_eq!(
+            detect_header(b"// SPDX-License-Identifier: x; rm -rf /").as_deref(),
+            None
+        );
+        assert!(
+            is_license_file("LICENSE-MIT")
+                && is_license_file("sub/COPYING.txt")
+                && !is_license_file("licensed.rs")
+        );
     }
 
     #[test]

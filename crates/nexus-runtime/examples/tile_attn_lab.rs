@@ -19,11 +19,20 @@ const N_KV: usize = 3;
 const HD: usize = 64;
 
 fn rows(seed: usize, seq: usize) -> Vec<f32> {
-    (0..seq * N_KV * HD).map(|i| (((seed * 131 + i * 7) % 29) as f32 - 14.0) * 0.03).collect()
+    (0..seq * N_KV * HD)
+        .map(|i| (((seed * 131 + i * 7) % 29) as f32 - 14.0) * 0.03)
+        .collect()
 }
 
 /// One query head over keys/values of KV head `kvh` (contiguous rows of stride N_KV*HD), per-query loop.
-fn per_query(qs: &[Vec<f32>], k: &[f32], v: &[f32], seq: usize, out: &mut [Vec<f32>], sc: &mut [f32]) {
+fn per_query(
+    qs: &[Vec<f32>],
+    k: &[f32],
+    v: &[f32],
+    seq: usize,
+    out: &mut [Vec<f32>],
+    sc: &mut [f32],
+) {
     let stride = N_KV * HD;
     let scale = 1.0 / (HD as f32).sqrt();
     for (q, o) in qs.iter().zip(out.iter_mut()) {
@@ -31,7 +40,8 @@ fn per_query(qs: &[Vec<f32>], k: &[f32], v: &[f32], seq: usize, out: &mut [Vec<f
             let kvh = h / (N_Q / N_KV);
             let qh = &q[h * HD..(h + 1) * HD];
             for t in 0..seq {
-                sc[t] = dot_f32_dispatch(qh, &k[t * stride + kvh * HD..t * stride + kvh * HD + HD]) * scale;
+                sc[t] = dot_f32_dispatch(qh, &k[t * stride + kvh * HD..t * stride + kvh * HD + HD])
+                    * scale;
             }
             softmax_inplace(&mut sc[..seq]);
             let oh = &mut o[h * HD..(h + 1) * HD];
@@ -48,7 +58,15 @@ fn per_query(qs: &[Vec<f32>], k: &[f32], v: &[f32], seq: usize, out: &mut [Vec<f
 }
 
 /// Same results, tiled: chunk of `c` tokens, every query and head of the group uses it before moving on.
-fn tiled(qs: &[Vec<f32>], k: &[f32], v: &[f32], seq: usize, c: usize, out: &mut [Vec<f32>], sc: &mut [Vec<f32>]) {
+fn tiled(
+    qs: &[Vec<f32>],
+    k: &[f32],
+    v: &[f32],
+    seq: usize,
+    c: usize,
+    out: &mut [Vec<f32>],
+    sc: &mut [Vec<f32>],
+) {
     let stride = N_KV * HD;
     let scale = 1.0 / (HD as f32).sqrt();
     // sc[b * N_Q + h][t]
@@ -60,7 +78,9 @@ fn tiled(qs: &[Vec<f32>], k: &[f32], v: &[f32], seq: usize, c: usize, out: &mut 
                 let qh = &q[h * HD..(h + 1) * HD];
                 let s = &mut sc[b * N_Q + h];
                 for t in t0..t1 {
-                    s[t] = dot_f32_dispatch(qh, &k[t * stride + kvh * HD..t * stride + kvh * HD + HD]) * scale;
+                    s[t] =
+                        dot_f32_dispatch(qh, &k[t * stride + kvh * HD..t * stride + kvh * HD + HD])
+                            * scale;
                 }
             }
         }
@@ -94,8 +114,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut a = std::env::args().skip(1);
     let seq: usize = a.next().map_or(Ok(4096), |s| s.parse())?.clamp(64, 16384);
     let c: usize = a.next().map_or(Ok(64), |s| s.parse())?.clamp(8, 1024);
-    let kv: Vec<(Vec<f32>, Vec<f32>)> = (0..LAYERS).map(|l| (rows(l, seq), rows(l + 500, seq))).collect();
-    let qs: Vec<Vec<f32>> = (0..B).map(|b| (0..N_Q * HD).map(|i| (((i + b * 3) % 13) as f32 - 6.0) * 0.05).collect()).collect();
+    let kv: Vec<(Vec<f32>, Vec<f32>)> = (0..LAYERS)
+        .map(|l| (rows(l, seq), rows(l + 500, seq)))
+        .collect();
+    let qs: Vec<Vec<f32>> = (0..B)
+        .map(|b| {
+            (0..N_Q * HD)
+                .map(|i| (((i + b * 3) % 13) as f32 - 6.0) * 0.05)
+                .collect()
+        })
+        .collect();
     let mut out_a = vec![vec![0.0f32; N_Q * HD]; B];
     let mut out_b = out_a.clone();
     let mut sc = vec![0.0f32; seq];
@@ -103,7 +131,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Bit identity on layer 0.
     per_query(&qs, &kv[0].0, &kv[0].1, seq, &mut out_a, &mut sc);
     tiled(&qs, &kv[0].0, &kv[0].1, seq, c, &mut out_b, &mut sc2);
-    let same = out_a.iter().flatten().zip(out_b.iter().flatten()).all(|(x, y)| x.to_bits() == y.to_bits());
+    let same = out_a
+        .iter()
+        .flatten()
+        .zip(out_b.iter().flatten())
+        .all(|(x, y)| x.to_bits() == y.to_bits());
     let time = |f: &mut dyn FnMut()| {
         let mut v: Vec<f64> = (0..5)
             .map(|_| {
@@ -115,12 +147,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         v.sort_by(f64::total_cmp);
         v[2]
     };
-    let base_ms = time(&mut || for (k, v) in &kv { per_query(&qs, k, v, seq, &mut out_a, &mut sc) });
-    let tile_ms = time(&mut || for (k, v) in &kv { tiled(&qs, k, v, seq, c, &mut out_b, &mut sc2) });
-    println!("{}", serde_json::json!({
-        "seq": seq, "chunk": c, "batch": B, "layers": LAYERS, "bit_identical": same,
-        "per_query_ms": (base_ms * 100.0).round() / 100.0, "tiled_ms": (tile_ms * 100.0).round() / 100.0,
-        "speedup": (base_ms / tile_ms * 1000.0).round() / 1000.0,
-    }));
+    let base_ms = time(&mut || {
+        for (k, v) in &kv {
+            per_query(&qs, k, v, seq, &mut out_a, &mut sc)
+        }
+    });
+    let tile_ms = time(&mut || {
+        for (k, v) in &kv {
+            tiled(&qs, k, v, seq, c, &mut out_b, &mut sc2)
+        }
+    });
+    println!(
+        "{}",
+        serde_json::json!({
+            "seq": seq, "chunk": c, "batch": B, "layers": LAYERS, "bit_identical": same,
+            "per_query_ms": (base_ms * 100.0).round() / 100.0, "tiled_ms": (tile_ms * 100.0).round() / 100.0,
+            "speedup": (base_ms / tile_ms * 1000.0).round() / 1000.0,
+        })
+    );
     Ok(())
 }

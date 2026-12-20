@@ -76,13 +76,18 @@ pub struct CascadeRunRequest {
 fn safe_name(s: &str, max: usize) -> bool {
     !s.is_empty()
         && s.len() <= max
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '/'))
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '/'))
         && !s.contains("..")
 }
 
 /// A JSON refusal for `stage` with `status`.
 fn refuse(status: StatusCode, stage: &str, error: &str) -> Response {
-    (status, Json(serde_json::json!({ "ok": false, "stage": stage, "error": error }))).into_response()
+    (
+        status,
+        Json(serde_json::json!({ "ok": false, "stage": stage, "error": error })),
+    )
+        .into_response()
 }
 
 /// Validated, normalised request values.
@@ -104,7 +109,10 @@ impl std::fmt::Debug for Checked {
             .field("model", &self.model)
             .field("asr_model", &self.asr_model)
             .field("language", &self.language)
-            .field("system_chars", &self.system.as_ref().map(|s| s.chars().count()))
+            .field(
+                "system_chars",
+                &self.system.as_ref().map(|s| s.chars().count()),
+            )
             .field("voice", &self.voice)
             .field("max_tokens", &self.max_tokens)
             .finish()
@@ -147,15 +155,32 @@ fn check(req: CascadeRunRequest) -> Result<Checked, String> {
     if !(1..=MAX_REPLY_TOKENS).contains(&max_tokens) {
         return Err(format!("max-tokens-out-of-range:1..={MAX_REPLY_TOKENS}"));
     }
-    Ok(Checked { wav, model: req.model, asr_model, language, system: req.system, voice, max_tokens })
+    Ok(Checked {
+        wav,
+        model: req.model,
+        asr_model,
+        language,
+        system: req.system,
+        voice,
+        max_tokens,
+    })
 }
 
 /// Reads a stage response: its status and body bytes (capped).
-async fn read_stage(resp: Response, cap: usize) -> (StatusCode, Option<axum::http::HeaderValue>, Vec<u8>) {
+async fn read_stage(
+    resp: Response,
+    cap: usize,
+) -> (StatusCode, Option<axum::http::HeaderValue>, Vec<u8>) {
     let status = resp.status();
-    let ctype = resp.headers().get(axum::http::header::CONTENT_TYPE).cloned();
+    let ctype = resp
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .cloned();
     // SECURITY: capped read of an in-process body (CWE-400).
-    let bytes = axum::body::to_bytes(resp.into_body(), cap).await.map(|b| b.to_vec()).unwrap_or_default();
+    let bytes = axum::body::to_bytes(resp.into_body(), cap)
+        .await
+        .map(|b| b.to_vec())
+        .unwrap_or_default();
     (status, ctype, bytes)
 }
 
@@ -194,7 +219,11 @@ pub async fn handle_cascade_run(
     )
     .await
     else {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "transcribe", "no-asr-backend:install whisper-tiny");
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "transcribe",
+            "no-asr-backend:install whisper-tiny",
+        );
     };
     let (status, _, body) = read_stage(resp, MAX_STAGE_JSON_BYTES).await;
     if !status.is_success() {
@@ -202,11 +231,19 @@ pub async fn handle_cascade_run(
     }
     let transcript = serde_json::from_slice::<serde_json::Value>(&body)
         .ok()
-        .and_then(|v| v.get("text").and_then(|t| t.as_str()).map(|s| s.trim().to_string()))
+        .and_then(|v| {
+            v.get("text")
+                .and_then(|t| t.as_str())
+                .map(|s| s.trim().to_string())
+        })
         .unwrap_or_default();
     stages.push(serde_json::json!({"stage": "transcribe", "ms": t.elapsed().as_millis() as u64, "status": status.as_u16()}));
     if transcript.is_empty() {
-        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "transcribe", "empty-transcript:no speech was recognised");
+        return refuse(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "transcribe",
+            "empty-transcript:no speech was recognised",
+        );
     }
 
     // Stage 2: respond with the loaded text model, through the public chat handler (its gates included).
@@ -223,17 +260,24 @@ pub async fn handle_cascade_run(
         Ok(r) => r,
         Err(_) => return refuse(StatusCode::BAD_REQUEST, "respond", "chat-request-invalid"),
     };
-    let resp = match crate::server::handle_v1_chat_completions(State(Arc::clone(&state)), Json(chat_req)).await {
-        Ok(r) => r,
-        Err(e) => e.into_response(),
-    };
+    let resp =
+        match crate::server::handle_v1_chat_completions(State(Arc::clone(&state)), Json(chat_req))
+            .await
+        {
+            Ok(r) => r,
+            Err(e) => e.into_response(),
+        };
     let (status, _, body) = read_stage(resp, MAX_STAGE_JSON_BYTES).await;
     if !status.is_success() {
         return refuse(status, "respond", &stage_error(&body));
     }
     let reply = serde_json::from_slice::<serde_json::Value>(&body)
         .ok()
-        .and_then(|v| v.pointer("/choices/0/message/content").and_then(|t| t.as_str()).map(|s| s.trim().to_string()))
+        .and_then(|v| {
+            v.pointer("/choices/0/message/content")
+                .and_then(|t| t.as_str())
+                .map(|s| s.trim().to_string())
+        })
         .unwrap_or_default();
     stages.push(serde_json::json!({"stage": "respond", "ms": t.elapsed().as_millis() as u64, "status": status.as_u16()}));
     if reply.is_empty() {
@@ -247,17 +291,36 @@ pub async fn handle_cascade_run(
         Ok(v) => v,
         Err(e) => return refuse(StatusCode::BAD_REQUEST, "speak", &e),
     };
-    let resp = match crate::speech_synthesize::synthesize_speech(&state, &model, &input, &voice, speed, "wav").await {
+    let resp = match crate::speech_synthesize::synthesize_speech(
+        &state, &model, &input, &voice, speed, "wav",
+    )
+    .await
+    {
         Some(r) => Some(r),
         None => crate::ogec_speech::synthesize_native(&state, &input, &voice, speed, "wav").await,
     };
     let Some(resp) = resp else {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, "speak", "no-speech-backend:install vits-ljs or a Piper voice");
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "speak",
+            "no-speech-backend:install vits-ljs or a Piper voice",
+        );
     };
     let (status, ctype, audio) = read_stage(resp, MAX_STAGE_AUDIO_BYTES).await;
-    let is_wav = ctype.as_ref().and_then(|v| v.to_str().ok()).is_some_and(|v| v.starts_with("audio/"));
+    let is_wav = ctype
+        .as_ref()
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.starts_with("audio/"));
     if !status.is_success() || !is_wav {
-        return refuse(if status.is_success() { StatusCode::BAD_GATEWAY } else { status }, "speak", &stage_error(&audio));
+        return refuse(
+            if status.is_success() {
+                StatusCode::BAD_GATEWAY
+            } else {
+                status
+            },
+            "speak",
+            &stage_error(&audio),
+        );
     }
     stages.push(serde_json::json!({"stage": "speak", "ms": t.elapsed().as_millis() as u64, "status": status.as_u16()}));
 
@@ -290,8 +353,14 @@ mod tests {
 
     #[test]
     fn hostile_fields_are_refused_before_any_engine_runs() {
-        assert_eq!(check(req("not base64!")).err().as_deref(), Some("audio-base64-invalid"));
-        assert_eq!(check(req("")).err().as_deref(), Some("audio-size-out-of-range"));
+        assert_eq!(
+            check(req("not base64!")).err().as_deref(),
+            Some("audio-base64-invalid")
+        );
+        assert_eq!(
+            check(req("")).err().as_deref(),
+            Some("audio-size-out-of-range")
+        );
         let big = "A".repeat(MAX_AUDIO_BYTES / 3 * 4 + 12);
         assert!(check(req(&big)).unwrap_err().starts_with("audio-too-large"));
         let mut r = req("UklGRg==");
@@ -314,7 +383,15 @@ mod tests {
     #[test]
     fn defaults_are_the_small_local_models() {
         let c = check(req("UklGRg==")).unwrap();
-        assert_eq!((c.asr_model.as_str(), c.language.as_str(), c.voice.as_str(), c.max_tokens), ("whisper-tiny", "en", "default", 128));
+        assert_eq!(
+            (
+                c.asr_model.as_str(),
+                c.language.as_str(),
+                c.voice.as_str(),
+                c.max_tokens
+            ),
+            ("whisper-tiny", "en", "default", 128)
+        );
         assert_eq!(c.wav, b"RIFF");
     }
 }

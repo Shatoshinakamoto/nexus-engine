@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ea116d57718619a21574e9b50ac7b62c69c48fd40deead772af8e5071c921720",
+   "size": 1428
+  },
+  "command.txt": {
+   "sha256": "100c7238a0a9349d597fbb66bf493dbd5f2be1c69b893bb741f0d1ea6ae80318",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "73965ded79bfc78714c3221b8def5eca31e65a46fa09b4836f5057620b118da6",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "f015f102e94a539730ce764efc0c6c877334e6d29f010b5476602c9452b3a956",
+   "size": 1208
+  },
+  "results/summary.txt": {
+   "sha256": "b6df87a9bd915f767d506c97a8b65527b28318379cac24c3ce3f7a3c91859094",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6c442a3d4ef1d7121104c27d6d878d228eb7e38627b146095d93898e30d3bc74",
+  "run_id": "2026-12-19_124238Z_fourth-mode-caps_4801f87"
+ },
+ "run": {
+  "area": "mesh",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "875cb300dfd852e908824b078cdba0f211e928e8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-19T12:56:32Z",
+  "dirty": false,
+  "duration_s": 10.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-19_125632Z_mesh_875cb30",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-280 hwdb software-sealer unit test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

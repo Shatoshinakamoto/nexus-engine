@@ -47,9 +47,17 @@ pub struct Host {
 /// Reads total and available RAM. Returns zeros when the platform gives nothing (planning then needs vram_gb or
 /// refuses with a clear reason).
 pub fn probe_host() -> Host {
-    let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let cpus = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1);
     let (ram_total, ram_avail, ram_cache) = probe_ram().unwrap_or((0, 0, 0));
-    Host { ram_total, ram_avail, ram_cache, cpus, os: std::env::consts::OS }
+    Host {
+        ram_total,
+        ram_avail,
+        ram_cache,
+        cpus,
+        os: std::env::consts::OS,
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -61,7 +69,11 @@ fn probe_ram() -> Option<(u64, u64, u64)> {
 /// Parses `/proc/meminfo` text into (total, available) bytes. Pure for tests.
 pub fn parse_meminfo(t: &str) -> Option<(u64, u64)> {
     let kib = |key: &str| -> Option<u64> {
-        t.lines().find(|l| l.starts_with(key)).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<u64>().ok()).map(|v| v * 1024)
+        t.lines()
+            .find(|l| l.starts_with(key))
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|v| v.parse::<u64>().ok())
+            .map(|v| v * 1024)
     };
     let total = kib("MemTotal:")?;
     let avail = kib("MemAvailable:").unwrap_or(total);
@@ -94,7 +106,12 @@ extern "system" {
 /// compile held ~67 GB of mapped model file). Committed private memory (`total_page_file - avail_page_file`) can't
 /// be dropped without paging; whatever physical memory is neither available nor committed is file-backed and
 /// reclaimable. The estimate is conservative: commit charge may exceed physical RAM (page file), which gives 0.
-pub fn split_windows_mem(total_phys: u64, avail_phys: u64, total_commit: u64, avail_commit: u64) -> (u64, u64, u64) {
+pub fn split_windows_mem(
+    total_phys: u64,
+    avail_phys: u64,
+    total_commit: u64,
+    avail_commit: u64,
+) -> (u64, u64, u64) {
     let avail = avail_phys.min(total_phys);
     let committed = total_commit.saturating_sub(avail_commit);
     let not_committed = total_phys.saturating_sub(committed);
@@ -116,15 +133,27 @@ fn probe_ram() -> Option<(u64, u64, u64)> {
     };
     // SAFETY: `st` is a correctly sized MEMORYSTATUSEX with `dw_length` set, as the API requires; it only writes into it.
     let ok = unsafe { GlobalMemoryStatusEx(&mut st) };
-    (ok != 0 && st.ull_total_phys > 0)
-        .then(|| split_windows_mem(st.ull_total_phys, st.ull_avail_phys, st.ull_total_page_file, st.ull_avail_page_file))
+    (ok != 0 && st.ull_total_phys > 0).then(|| {
+        split_windows_mem(
+            st.ull_total_phys,
+            st.ull_avail_phys,
+            st.ull_total_page_file,
+            st.ull_avail_page_file,
+        )
+    })
 }
 
 #[cfg(target_os = "macos")]
 fn probe_ram() -> Option<(u64, u64, u64)> {
     // SECURITY: fixed program and arguments, no shell (CWE-78).
-    let out = std::process::Command::new("sysctl").args(["-n", "hw.memsize"]).output().ok()?;
-    let total = String::from_utf8_lossy(&out.stdout).trim().parse::<u64>().ok()?;
+    let out = std::process::Command::new("sysctl")
+        .args(["-n", "hw.memsize"])
+        .output()
+        .ok()?;
+    let total = String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .parse::<u64>()
+        .ok()?;
     Some((total, total / 2, 0)) // available is not cheap to read here; plan with half as a safe guess
 }
 
@@ -162,15 +191,35 @@ impl Card {
     pub fn new(model: String, file_bytes: u64, info: ModelInfo) -> Card {
         let low = model.to_lowercase();
         let mut tags = Vec::new();
-        if low.contains("coder") || low.contains("code") || low.contains("devstral") || low.contains("starcoder") {
+        if low.contains("coder")
+            || low.contains("code")
+            || low.contains("devstral")
+            || low.contains("starcoder")
+        {
             tags.push("code".to_string());
         }
-        for (cap, tag) in [("vision", "vision"), ("thinking", "reasoning"), ("tools", "tools")] {
+        for (cap, tag) in [
+            ("vision", "vision"),
+            ("thinking", "reasoning"),
+            ("tools", "tools"),
+        ] {
             if info.can(cap) {
                 tags.push(tag.to_string());
             }
         }
-        Card { model, file_bytes, params: info.params, family: info.family.clone(), caps: info.caps.clone(), ctx_max: info.ctx_max, info, tags, bench: None, measured: None, kv_mult: 1 }
+        Card {
+            model,
+            file_bytes,
+            params: info.params,
+            family: info.family.clone(),
+            caps: info.caps.clone(),
+            ctx_max: info.ctx_max,
+            info,
+            tags,
+            bench: None,
+            measured: None,
+            kv_mult: 1,
+        }
     }
 
     /// Billions of parameters (from the count, else guessed from the file size at ~4.5 bits per weight).
@@ -241,7 +290,14 @@ pub struct Plan {
 
 impl Plan {
     pub fn to_members(&self) -> Vec<PoolMember> {
-        self.members.iter().map(|m| PoolMember { model: m.model.clone(), role: m.role.clone(), num_ctx: m.num_ctx }).collect()
+        self.members
+            .iter()
+            .map(|m| PoolMember {
+                model: m.model.clone(),
+                role: m.role.clone(),
+                num_ctx: m.num_ctx,
+            })
+            .collect()
     }
 }
 
@@ -259,7 +315,13 @@ pub fn gpu_budget(vram_gb: f64, headroom_pct: u32) -> u64 {
 /// which slows those programs (they read their files from disk again) but does not break them.
 pub fn budget(host: &Host, vram_gb: f64, headroom_pct: u32, use_cache: bool) -> u64 {
     let vram = (vram_gb.max(0.0) * 1024.0 * 1024.0 * 1024.0) as u64;
-    let ram = if use_cache { host.ram_avail.saturating_add(host.ram_cache).min(host.ram_total.max(host.ram_avail)) } else { host.ram_avail };
+    let ram = if use_cache {
+        host.ram_avail
+            .saturating_add(host.ram_cache)
+            .min(host.ram_total.max(host.ram_avail))
+    } else {
+        host.ram_avail
+    };
     let raw = ram.saturating_add(vram);
     raw - raw / 100 * headroom_pct.min(90) as u64
 }
@@ -270,8 +332,19 @@ fn roles(chosen: &mut [Planned]) {
     if chosen.is_empty() {
         return;
     }
-    let rank = |m: &Planned| m.value + if m.tags.iter().any(|t| t == "tools") { 0.5 } else { 0.0 };
-    chosen.sort_by(|a, b| rank(b).partial_cmp(&rank(a)).unwrap_or(std::cmp::Ordering::Equal));
+    let rank = |m: &Planned| {
+        m.value
+            + if m.tags.iter().any(|t| t == "tools") {
+                0.5
+            } else {
+                0.0
+            }
+    };
+    chosen.sort_by(|a, b| {
+        rank(b)
+            .partial_cmp(&rank(a))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     let n = chosen.len();
     for (i, m) in chosen.iter_mut().enumerate() {
         m.role = if i == 0 && n > 1 {
@@ -324,17 +397,32 @@ fn score(set: &[&Card]) -> f64 {
 /// with many big models installed (49 on the owner's PC) the small helpers that let a second or third model fit
 /// beside the lead were cut before, so a plan right after a benchmark found 1 model where the benchmark found 2.
 fn pick_candidates(mut all: Vec<&Card>, num_ctx: u32, budget_bytes: u64) -> Vec<&Card> {
-    let ctx_for = |c: &Card| c.ctx_max.map(|m| m.min(num_ctx)).unwrap_or(num_ctx).max(2048);
+    let ctx_for = |c: &Card| {
+        c.ctx_max
+            .map(|m| m.min(num_ctx))
+            .unwrap_or(num_ctx)
+            .max(2048)
+    };
     all.retain(|c| c.est_bytes(ctx_for(c)) <= budget_bytes);
     if all.len() <= MAX_CANDIDATES {
         return all;
     }
-    all.sort_by(|a, b| b.value().partial_cmp(&a.value()).unwrap_or(std::cmp::Ordering::Equal));
+    all.sort_by(|a, b| {
+        b.value()
+            .partial_cmp(&a.value())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     const SMALL_SLOTS: usize = 6;
     let mut out: Vec<&Card> = all[..MAX_CANDIDATES - SMALL_SLOTS].to_vec();
     let mut rest: Vec<&Card> = all[MAX_CANDIDATES - SMALL_SLOTS..].to_vec();
     // Smallest first; among equal sizes the more valuable one.
-    rest.sort_by(|a, b| a.est_bytes(ctx_for(a)).cmp(&b.est_bytes(ctx_for(b))).then(b.value().partial_cmp(&a.value()).unwrap_or(std::cmp::Ordering::Equal)));
+    rest.sort_by(|a, b| {
+        a.est_bytes(ctx_for(a)).cmp(&b.est_bytes(ctx_for(b))).then(
+            b.value()
+                .partial_cmp(&a.value())
+                .unwrap_or(std::cmp::Ordering::Equal),
+        )
+    });
     out.extend(rest.into_iter().take(SMALL_SLOTS));
     out
 }
@@ -343,8 +431,17 @@ pub fn plan(cards: &[Card], target: usize, num_ctx: u32, budget_bytes: u64) -> P
     let all: Vec<&Card> = cards.iter().filter(|c| c.chat_capable()).collect();
     let cands = pick_candidates(all, num_ctx, budget_bytes);
     let mut warnings = Vec::new();
-    let ctx_for = |c: &Card| c.ctx_max.map(|m| m.min(num_ctx)).unwrap_or(num_ctx).max(2048);
-    let max_k = if target == 0 { cands.len().min(6) } else { target.min(cands.len()).min(crate::config::MAX_POOL) };
+    let ctx_for = |c: &Card| {
+        c.ctx_max
+            .map(|m| m.min(num_ctx))
+            .unwrap_or(num_ctx)
+            .max(2048)
+    };
+    let max_k = if target == 0 {
+        cands.len().min(6)
+    } else {
+        target.min(cands.len()).min(crate::config::MAX_POOL)
+    };
     let mut best: Option<(f64, Vec<usize>, u64)> = None;
     let n = cands.len();
     // Subsets of size 1..=max_k (bitmask search over at most 18 candidates = 262k masks).
@@ -354,7 +451,10 @@ pub fn plan(cards: &[Card], target: usize, num_ctx: u32, budget_bytes: u64) -> P
             continue;
         }
         let idx: Vec<usize> = (0..n).filter(|i| mask & (1 << i) != 0).collect();
-        let bytes: u64 = idx.iter().map(|&i| cands[i].est_bytes(ctx_for(cands[i]))).sum();
+        let bytes: u64 = idx
+            .iter()
+            .map(|&i| cands[i].est_bytes(ctx_for(cands[i])))
+            .sum();
         if bytes > budget_bytes {
             continue;
         }
@@ -372,7 +472,15 @@ pub fn plan(cards: &[Card], target: usize, num_ctx: u32, budget_bytes: u64) -> P
                 .iter()
                 .map(|&i| {
                     let c = cands[i];
-                    Planned { model: c.model.clone(), role: String::new(), num_ctx: ctx_for(c), est_bytes: c.est_bytes(ctx_for(c)), params_b: (c.params_b() * 100.0).round() / 100.0, tags: c.tags.clone(), value: c.value() }
+                    Planned {
+                        model: c.model.clone(),
+                        role: String::new(),
+                        num_ctx: ctx_for(c),
+                        est_bytes: c.est_bytes(ctx_for(c)),
+                        params_b: (c.params_b() * 100.0).round() / 100.0,
+                        tags: c.tags.clone(),
+                        value: c.value(),
+                    }
                 })
                 .collect();
             roles(&mut m);
@@ -386,10 +494,14 @@ pub fn plan(cards: &[Card], target: usize, num_ctx: u32, budget_bytes: u64) -> P
     } else if achieved == 0 {
         warnings.push("not even one model fits the memory budget with this context; lower num_ctx or raise vram_gb".into());
     } else if target > 0 && achieved < target {
-        warnings.push(format!("only {achieved} of the {target} models you asked for fit in memory together"));
+        warnings.push(format!(
+            "only {achieved} of the {target} models you asked for fit in memory together"
+        ));
     }
     if !members.iter().any(|m| m.tags.iter().any(|t| t == "tools")) && achieved > 0 {
-        warnings.push("no model in the plan reports tool support; agents like Claude Code need it".into());
+        warnings.push(
+            "no model in the plan reports tool support; agents like Claude Code need it".into(),
+        );
     }
     let why = if achieved == 0 {
         "nothing fits".into()
@@ -402,11 +514,23 @@ pub fn plan(cards: &[Card], target: usize, num_ctx: u32, budget_bytes: u64) -> P
         )
     };
     let ollama_env = if achieved > 1 {
-        vec![format!("OLLAMA_MAX_LOADED_MODELS={achieved}"), "OLLAMA_NUM_PARALLEL=1".into()]
+        vec![
+            format!("OLLAMA_MAX_LOADED_MODELS={achieved}"),
+            "OLLAMA_NUM_PARALLEL=1".into(),
+        ]
     } else {
         Vec::new()
     };
-    Plan { members, total_bytes: total, budget_bytes, target, achieved, why, warnings, ollama_env }
+    Plan {
+        members,
+        total_bytes: total,
+        budget_bytes,
+        target,
+        achieved,
+        why,
+        warnings,
+        ollama_env,
+    }
 }
 
 pub const GIB: f64 = 1024.0 * 1024.0 * 1024.0;
@@ -442,14 +566,28 @@ impl KeeperStatus {
         let old = std::mem::take(&mut self.members);
         self.members = members
             .iter()
-            .map(|m| old.iter().find(|o| o.model == m.model).cloned().unwrap_or(MemberState { model: m.model.clone(), state: "cold".into(), ..Default::default() }))
+            .map(|m| {
+                old.iter()
+                    .find(|o| o.model == m.model)
+                    .cloned()
+                    .unwrap_or(MemberState {
+                        model: m.model.clone(),
+                        state: "cold".into(),
+                        ..Default::default()
+                    })
+            })
             .collect();
     }
 
     /// Records the memory each loaded member really uses, without changing states or eviction counts.
     pub fn record_sizes(&mut self, loaded: &[(String, u64)]) {
         for m in &mut self.members {
-            let model = m.model.split_once('/').map(|x| x.1).unwrap_or(&m.model).to_string();
+            let model = m
+                .model
+                .split_once('/')
+                .map(|x| x.1)
+                .unwrap_or(&m.model)
+                .to_string();
             if let Some((_, bytes)) = loaded.iter().find(|(n, _)| ollama::same_model(n, &model)) {
                 m.measured_bytes = Some(*bytes);
             }
@@ -461,7 +599,12 @@ impl KeeperStatus {
         let now = Instant::now();
         let mut need = Vec::new();
         for m in &mut self.members {
-            let model = m.model.split_once('/').map(|x| x.1).unwrap_or(&m.model).to_string();
+            let model = m
+                .model
+                .split_once('/')
+                .map(|x| x.1)
+                .unwrap_or(&m.model)
+                .to_string();
             let hit = loaded.iter().find(|(n, _)| ollama::same_model(n, &model));
             match hit {
                 Some((_, bytes)) => {
@@ -497,7 +640,12 @@ impl KeeperStatus {
                 }
             }
         }
-        self.warnings = self.members.iter().filter(|m| m.state == "parked").map(|m| format!("{}: {}", m.model, m.note)).collect();
+        self.warnings = self
+            .members
+            .iter()
+            .filter(|m| m.state == "parked")
+            .map(|m| format!("{}: {}", m.model, m.note))
+            .collect();
         need
     }
 }
@@ -513,8 +661,16 @@ mod tests {
         c.kv_mult = 3;
         assert!(c.est_bytes(16384) > base, "3 parallel slots keep 3 windows");
         c.measured = Some((16384, 18_351_820_635));
-        assert_eq!(c.est_bytes(16384), 18_351_820_635, "a measurement at the same window wins");
-        assert_ne!(c.est_bytes(8192), 18_351_820_635, "a measurement at another window is not reused");
+        assert_eq!(
+            c.est_bytes(16384),
+            18_351_820_635,
+            "a measurement at the same window wins"
+        );
+        assert_ne!(
+            c.est_bytes(8192),
+            18_351_820_635,
+            "a measurement at another window is not reused"
+        );
         // GPU budget ignores system RAM.
         assert_eq!(gpu_budget(20.0, 0), 20 * (1u64 << 30));
     }
@@ -523,11 +679,13 @@ mod tests {
     fn small_helpers_survive_candidate_cut() {
         // 25 big models that fit alone but not two together, plus one small measured helper of low value.
         let g = 1u64 << 30;
-        let mut cards: Vec<Card> = (0..25).map(|i| {
-            let mut c = card(&format!("big{i}:20b"), 20.0, true);
-            c.measured = Some((16384, 12 * g));
-            c
-        }).collect();
+        let mut cards: Vec<Card> = (0..25)
+            .map(|i| {
+                let mut c = card(&format!("big{i}:20b"), 20.0, true);
+                c.measured = Some((16384, 12 * g));
+                c
+            })
+            .collect();
         let mut small = card("tiny:3b", 3.0, true);
         small.measured = Some((16384, 4 * g));
         cards.push(small);
@@ -544,7 +702,13 @@ mod tests {
         assert_eq!((t, a, c), (96 * g, 6 * g, 70 * g));
         // Commit above physical RAM (page file in use): no cache claimed.
         assert_eq!(split_windows_mem(16 * g, 2 * g, 64 * g, 30 * g).2, 0);
-        let host = Host { ram_total: 96 * g, ram_avail: 6 * g, ram_cache: 70 * g, cpus: 8, os: "windows" };
+        let host = Host {
+            ram_total: 96 * g,
+            ram_avail: 6 * g,
+            ram_cache: 70 * g,
+            cpus: 8,
+            os: "windows",
+        };
         assert!(budget(&host, 0.0, 0, true) > budget(&host, 0.0, 0, false));
         assert_eq!(budget(&host, 0.0, 0, true), 76 * g);
     }
@@ -552,25 +716,41 @@ mod tests {
     fn card(name: &str, params_b: f64, tools: bool) -> Card {
         let info = ModelInfo {
             ctx_max: Some(32768),
-            caps: if tools { vec!["completion".into(), "tools".into()] } else { vec!["completion".into()] },
+            caps: if tools {
+                vec!["completion".into(), "tools".into()]
+            } else {
+                vec!["completion".into()]
+            },
             missing: false,
             params: Some((params_b * 1e9) as u64),
             layers: Some(28),
             kv_dim: Some(1024),
             family: name.split(':').next().unwrap_or("").into(),
         };
-        Card::new(format!("ollama-local/{name}"), (params_b * 0.6e9) as u64, info)
+        Card::new(
+            format!("ollama-local/{name}"),
+            (params_b * 0.6e9) as u64,
+            info,
+        )
     }
 
     #[test]
     fn meminfo_parses() {
         let t = "MemTotal:       16000000 kB\nMemFree:  100 kB\nMemAvailable:   12000000 kB\n";
-        assert_eq!(parse_meminfo(t), Some((16_000_000 * 1024, 12_000_000 * 1024)));
+        assert_eq!(
+            parse_meminfo(t),
+            Some((16_000_000 * 1024, 12_000_000 * 1024))
+        );
     }
 
     #[test]
     fn plan_fits_target_and_gives_roles() {
-        let cards = vec![card("big:14b", 14.0, true), card("mid:7b", 7.0, true), card("small:1.5b", 1.5, true), card("tiny:0.5b", 0.5, false)];
+        let cards = vec![
+            card("big:14b", 14.0, true),
+            card("mid:7b", 7.0, true),
+            card("small:1.5b", 1.5, true),
+            card("tiny:0.5b", 0.5, false),
+        ];
         // 8k window: KV = 2*28*8192*1024*2 = 0.94 GB each.
         let p = plan(&cards, 3, 8192, 30 * 1024 * 1024 * 1024);
         assert_eq!(p.achieved, 3, "{p:?}");
@@ -592,7 +772,11 @@ mod tests {
     #[test]
     fn keeper_parks_after_three_evictions() {
         let mut k = KeeperStatus::default();
-        k.sync(&[PoolMember { model: "ollama-local/a:1b".into(), role: "fast".into(), num_ctx: 8192 }]);
+        k.sync(&[PoolMember {
+            model: "ollama-local/a:1b".into(),
+            role: "fast".into(),
+            num_ctx: 8192,
+        }]);
         assert_eq!(k.observe(&[]), vec!["ollama-local/a:1b".to_string()]);
         for _ in 0..3 {
             assert!(k.observe(&[("a:1b".into(), 10)]).is_empty());

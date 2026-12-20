@@ -33,8 +33,8 @@ use crate::discovery::{self, Directory, PeerEntry, PeerTable, SeqCounter};
 use crate::exchange::{self, Download, DownloadOptions, Report, SliceServer};
 use crate::identity::NodeIdentity;
 use crate::manifest::Manifest;
-use crate::settings::{kill, parse_rendezvous, SwarmSettings};
 use crate::relay;
+use crate::settings::{kill, parse_rendezvous, SwarmSettings};
 use crate::topic;
 use crate::transport::{EndpointOptions, Session, SwarmEndpoint};
 
@@ -150,7 +150,14 @@ pub struct JoinedModel {
 pub fn manifest_layers(m: &Manifest) -> u32 {
     m.slices
         .iter()
-        .filter_map(|s| s.group.strip_prefix("blk.")?.split('.').next()?.parse::<u32>().ok())
+        .filter_map(|s| {
+            s.group
+                .strip_prefix("blk.")?
+                .split('.')
+                .next()?
+                .parse::<u32>()
+                .ok()
+        })
         .filter(|n| *n < 65_536)
         .map(|n| n + 1)
         .max()
@@ -241,7 +248,13 @@ impl FetchHandle {
     ///
     /// # Errors
     /// As [`SwarmManager::fetch`].
-    pub async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
+    pub async fn fetch(
+        &self,
+        swarm: [u8; 32],
+        dest: &Path,
+        names: Vec<String>,
+        deadline: Duration,
+    ) -> Result<Report, ManagerError> {
         self.inner.fetch(swarm, dest, names, deadline).await
     }
 
@@ -249,20 +262,47 @@ impl FetchHandle {
     ///
     /// # Errors
     /// As [`SwarmManager::open_stage`].
-    pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline, None, &[]).await
+    pub async fn open_stage(
+        &self,
+        swarm: [u8; 32],
+        layers: std::ops::Range<u32>,
+        dim: u32,
+        deadline: Duration,
+    ) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner
+            .open_stage(swarm, layers, dim, deadline, None, &[])
+            .await
     }
 
     /// As `open_stage`, asking the stage peer to run activation gate `gate` (`SWM-17`, for example `sffn=0.75`).
     /// Peers that refuse the gate are skipped like peers that refuse the stage.
-    pub async fn open_stage_gated(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline, gate, &[]).await
+    pub async fn open_stage_gated(
+        &self,
+        swarm: [u8; 32],
+        layers: std::ops::Range<u32>,
+        dim: u32,
+        deadline: Duration,
+        gate: Option<&str>,
+    ) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner
+            .open_stage(swarm, layers, dim, deadline, gate, &[])
+            .await
     }
 
     /// As `open_stage_gated`, leaving out the peers in `exclude` (`SWM-16` failover: the peer that just failed a
     /// stage is not asked again for the same generation).
-    pub async fn open_stage_excluding(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline, gate, exclude).await
+    pub async fn open_stage_excluding(
+        &self,
+        swarm: [u8; 32],
+        layers: std::ops::Range<u32>,
+        dim: u32,
+        deadline: Duration,
+        gate: Option<&str>,
+        exclude: &[[u8; 32]],
+    ) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner
+            .open_stage(swarm, layers, dim, deadline, gate, exclude)
+            .await
     }
 }
 
@@ -273,7 +313,9 @@ pub struct SwarmManager {
 
 impl std::fmt::Debug for SwarmManager {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SwarmManager").field("node", &self.inner.cfg.identity.node_id()).finish_non_exhaustive()
+        f.debug_struct("SwarmManager")
+            .field("node", &self.inner.cfg.identity.node_id())
+            .finish_non_exhaustive()
     }
 }
 
@@ -300,18 +342,30 @@ impl SwarmManager {
             return Err(ManagerError::Disabled);
         }
         let std_sock = std::net::UdpSocket::bind(cfg.bind).map_err(|_| ManagerError::Socket)?;
-        std_sock.set_nonblocking(true).map_err(|_| ManagerError::Socket)?;
+        std_sock
+            .set_nonblocking(true)
+            .map_err(|_| ManagerError::Socket)?;
         // STUN first, on the same socket QUIC will use, so peers see the same mapping (SWM-6).
         let mut public = None;
         if !cfg.lab {
-            let tsock = tokio::net::UdpSocket::from_std(std_sock.try_clone().map_err(|_| ManagerError::Socket)?).map_err(|_| ManagerError::Socket)?;
-            let opts = crate::client::QueryOptions { total_timeout: Duration::from_secs(4), ..Default::default() };
+            let tsock = tokio::net::UdpSocket::from_std(
+                std_sock.try_clone().map_err(|_| ManagerError::Socket)?,
+            )
+            .map_err(|_| ManagerError::Socket)?;
+            let opts = crate::client::QueryOptions {
+                total_timeout: Duration::from_secs(4),
+                ..Default::default()
+            };
             // SWM-13 (PC run 2026-12-07): Windows resolvers list IPv6 first, and an IPv4 socket cannot send to an
             // IPv6 server, so pick the first address of the socket's own family.
             let family_v4 = cfg.bind.is_ipv4();
             for s in cfg.settings.stun_servers.iter().take(3) {
-                let Ok(addrs) = crate::client::resolve_server(s, false).await else { continue };
-                let Some(a) = first_of_family(&addrs, family_v4) else { continue };
+                let Ok(addrs) = crate::client::resolve_server(s, false).await else {
+                    continue;
+                };
+                let Some(a) = first_of_family(&addrs, family_v4) else {
+                    continue;
+                };
                 if let Ok(p) = crate::client::binding(&tsock, a, &opts).await {
                     public = Some(p);
                     break;
@@ -320,9 +374,20 @@ impl SwarmManager {
             drop(tsock);
         }
         let local = std_sock.local_addr().map_err(|_| ManagerError::Socket)?;
-        let options = EndpointOptions { lab: cfg.lab, allow_lan: cfg.settings.lan_listen, ..Default::default() };
-        let endpoint = Arc::new(SwarmEndpoint::bind(std_sock, Arc::clone(&cfg.identity), &switches, options).map_err(|_| ManagerError::Transport)?);
-        let lan_addr = if cfg.lab { Some(local) } else { lan_ip().map(|ip| SocketAddr::new(ip, local.port())) };
+        let options = EndpointOptions {
+            lab: cfg.lab,
+            allow_lan: cfg.settings.lan_listen,
+            ..Default::default()
+        };
+        let endpoint = Arc::new(
+            SwarmEndpoint::bind(std_sock, Arc::clone(&cfg.identity), &switches, options)
+                .map_err(|_| ManagerError::Transport)?,
+        );
+        let lan_addr = if cfg.lab {
+            Some(local)
+        } else {
+            lan_ip().map(|ip| SocketAddr::new(ip, local.port()))
+        };
         let table = Arc::new(PeerTable::new(cfg.identity.public_key(), 10_000));
         table.set_min_work_bits(cfg.settings.min_peer_work_bits);
         // NT-10: mint the key's stamp once, off the async threads (bounded tries, see work::mint).
@@ -330,20 +395,40 @@ impl SwarmManager {
             0 => None,
             bits => {
                 let key = cfg.identity.public_key();
-                let n = tokio::task::spawn_blocking(move || crate::work::mint(&key, bits, crate::work::default_tries(bits)))
-                    .await
-                    .map_err(|_| ManagerError::Transport)?;
+                let n = tokio::task::spawn_blocking(move || {
+                    crate::work::mint(&key, bits, crate::work::default_tries(bits))
+                })
+                .await
+                .map_err(|_| ManagerError::Transport)?;
                 Some(n.ok_or(ManagerError::Transport)?)
             }
         };
-        let slices = Arc::new(SliceServer::new(switches.clone(), cfg.settings.trusted_set(), cfg.settings.max_upload_kbps));
-        let topics = Arc::new(topic::TopicServer::new(Arc::clone(&slices)).with_grants(Arc::clone(&cfg.grants)));
+        let slices = Arc::new(SliceServer::new(
+            switches.clone(),
+            cfg.settings.trusted_set(),
+            cfg.settings.max_upload_kbps,
+        ));
+        let topics = Arc::new(
+            topic::TopicServer::new(Arc::clone(&slices)).with_grants(Arc::clone(&cfg.grants)),
+        );
         let stages = cfg.stages.clone().map(|h| {
-            Arc::new(crate::stage::StageServer::new(h.backend, switches.clone(), cfg.settings.trusted_set(), h.audit).with_grants(Arc::clone(&cfg.grants)))
+            Arc::new(
+                crate::stage::StageServer::new(
+                    h.backend,
+                    switches.clone(),
+                    cfg.settings.trusted_set(),
+                    h.audit,
+                )
+                .with_grants(Arc::clone(&cfg.grants)),
+            )
         });
         std::fs::create_dir_all(&cfg.state_dir).map_err(|_| ManagerError::Socket)?;
         // RTM-19: opt-in fit facts; a missing or bad file leaves them out (the node still runs).
-        let fit = if cfg.settings.advert_fit { crate::fit_route::load_summary(&cfg.state_dir.join("fit-summary.json")) } else { None };
+        let fit = if cfg.settings.advert_fit {
+            crate::fit_route::load_summary(&cfg.state_dir.join("fit-summary.json"))
+        } else {
+            None
+        };
         let seq = SeqCounter::open(&cfg.state_dir.join("advert-seq"));
         let inner = Arc::new(Inner {
             cfg,
@@ -374,7 +459,9 @@ impl SwarmManager {
         let mut tasks = Vec::new();
         // Accept loop: serve slices and the directory (peer exchange) to every authenticated caller.
         let inner = Arc::clone(&self.inner);
-        let directory = Arc::new(Directory::new(Arc::clone(&inner.table), false, || !kill::is_engaged()));
+        let directory = Arc::new(Directory::new(Arc::clone(&inner.table), false, || {
+            !kill::is_engaged()
+        }));
         let dir = Arc::clone(&directory);
         tasks.push(tokio::spawn(async move {
             while let Some(s) = inner.endpoint.accept().await {
@@ -394,9 +481,15 @@ impl SwarmManager {
             }));
         }
         // LAN discovery: listen (and announce, since the manager runs only with consent).
-        if let (true, Some((group, port))) = (self.inner.cfg.settings.lan_listen, self.inner.cfg.lan) {
-            let sock = Arc::new(discovery::lan_socket(group, port).map_err(|_| ManagerError::Socket)?);
-            tasks.push(tokio::spawn(discovery::lan_listen(Arc::clone(&sock), Arc::clone(&self.inner.table))));
+        if let (true, Some((group, port))) =
+            (self.inner.cfg.settings.lan_listen, self.inner.cfg.lan)
+        {
+            let sock =
+                Arc::new(discovery::lan_socket(group, port).map_err(|_| ManagerError::Socket)?);
+            tasks.push(tokio::spawn(discovery::lan_listen(
+                Arc::clone(&sock),
+                Arc::clone(&self.inner.table),
+            )));
             let inner = Arc::clone(&self.inner);
             let every = self.inner.cfg.announce_every;
             tasks.push(tokio::spawn(discovery::lan_announce(
@@ -433,7 +526,11 @@ impl SwarmManager {
                 }
             }
         }));
-        self.inner.tasks.lock().unwrap_or_else(|p| p.into_inner()).extend(tasks);
+        self.inner
+            .tasks
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .extend(tasks);
         Ok(())
     }
 
@@ -446,7 +543,11 @@ impl SwarmManager {
     /// Leave a swarm (the model was deleted or the user stopped sharing it).
     pub fn leave(&self, swarm: &[u8; 32]) {
         self.inner.slices.remove(swarm);
-        self.inner.joined.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
+        self.inner
+            .joined
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(swarm);
     }
 
     /// Leave every swarm whose files are gone.
@@ -466,7 +567,13 @@ impl SwarmManager {
 
     /// The swarms this node is in.
     pub fn swarms(&self) -> Vec<[u8; 32]> {
-        self.inner.joined.lock().unwrap_or_else(|p| p.into_inner()).keys().copied().collect()
+        self.inner
+            .joined
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .keys()
+            .copied()
+            .collect()
     }
 
     /// The table of peers heard so far.
@@ -496,7 +603,13 @@ impl SwarmManager {
     ///
     /// # Security
     /// Disk cap from `max_disk_mb`; peers that lie get strikes (SWM-SR-6).
-    pub async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
+    pub async fn fetch(
+        &self,
+        swarm: [u8; 32],
+        dest: &Path,
+        names: Vec<String>,
+        deadline: Duration,
+    ) -> Result<Report, ManagerError> {
         self.inner.fetch(swarm, dest, names, deadline).await
     }
 
@@ -509,20 +622,47 @@ impl SwarmManager {
     /// # Security
     /// The peer is authenticated by its advert key; it sees this sequence's residuals (`SWM-D7`). The kill switch
     /// stops it.
-    pub async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline, None, &[]).await
+    pub async fn open_stage(
+        &self,
+        swarm: [u8; 32],
+        layers: std::ops::Range<u32>,
+        dim: u32,
+        deadline: Duration,
+    ) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner
+            .open_stage(swarm, layers, dim, deadline, None, &[])
+            .await
     }
 
     /// As `open_stage`, asking the stage peer to run activation gate `gate` (`SWM-17`, for example `sffn=0.75`).
     /// Peers that refuse the gate are skipped like peers that refuse the stage.
-    pub async fn open_stage_gated(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline, gate, &[]).await
+    pub async fn open_stage_gated(
+        &self,
+        swarm: [u8; 32],
+        layers: std::ops::Range<u32>,
+        dim: u32,
+        deadline: Duration,
+        gate: Option<&str>,
+    ) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner
+            .open_stage(swarm, layers, dim, deadline, gate, &[])
+            .await
     }
 
     /// As `open_stage_gated`, leaving out the peers in `exclude` (`SWM-16` failover: the peer that just failed a
     /// stage is not asked again for the same generation).
-    pub async fn open_stage_excluding(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
-        self.inner.open_stage(swarm, layers, dim, deadline, gate, exclude).await
+    pub async fn open_stage_excluding(
+        &self,
+        swarm: [u8; 32],
+        layers: std::ops::Range<u32>,
+        dim: u32,
+        deadline: Duration,
+        gate: Option<&str>,
+        exclude: &[[u8; 32]],
+    ) -> Result<crate::stage::RemoteStage, ManagerError> {
+        self.inner
+            .open_stage(swarm, layers, dim, deadline, gate, exclude)
+            .await
     }
 
     /// The swarm grants this node holds (ADR-038 E10 / E9d).
@@ -546,7 +686,12 @@ impl SwarmManager {
             .map(|(k, j)| JoinedModel {
                 swarm: *k,
                 base: j.base,
-                name: j.files.first().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                name: j
+                    .files
+                    .first()
+                    .and_then(|f| f.file_name())
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
                 layers: j.layers,
             })
             .collect();
@@ -557,7 +702,9 @@ impl SwarmManager {
     /// A handle that can run [`FetchHandle::fetch`] without holding the manager (it does not stop the swarm when
     /// dropped).
     pub fn fetch_handle(&self) -> FetchHandle {
-        FetchHandle { inner: Arc::clone(&self.inner) }
+        FetchHandle {
+            inner: Arc::clone(&self.inner),
+        }
     }
 
     /// Publish a blob (a `.nxz` training update) on the topic of `base_sha256`. Returns its SHA-256.
@@ -565,7 +712,11 @@ impl SwarmManager {
     /// # Errors
     /// [`ManagerError::Killed`], [`ManagerError::Disabled`] when `share_nxu` is off, or
     /// [`ManagerError::Topic`] for size and room limits.
-    pub fn publish_blob(&self, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+    pub fn publish_blob(
+        &self,
+        base_sha256: [u8; 32],
+        bytes: Vec<u8>,
+    ) -> Result<[u8; 32], ManagerError> {
         self.publish_kind(topic::TopicKind::Nxu, base_sha256, bytes)
     }
 
@@ -577,7 +728,11 @@ impl SwarmManager {
     ///
     /// # Security
     /// The swarm does not read the profile; receivers verify signature and base digest before using it.
-    pub fn publish_profile(&self, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+    pub fn publish_profile(
+        &self,
+        base_sha256: [u8; 32],
+        bytes: Vec<u8>,
+    ) -> Result<[u8; 32], ManagerError> {
         self.publish_kind(topic::TopicKind::Nxn, base_sha256, bytes)
     }
 
@@ -595,7 +750,11 @@ impl SwarmManager {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
-        if !self.inner.switches.advertisable(&topic::TopicKind::Diag.cap()) {
+        if !self
+            .inner
+            .switches
+            .advertisable(&topic::TopicKind::Diag.cap())
+        {
             return Err(ManagerError::Disabled);
         }
         let t = topic::TopicKind::Diag.id(&topic::DIAG_BASE);
@@ -610,7 +769,9 @@ impl SwarmManager {
     /// Stop sharing this node's diagnostics report (when the user turns sharing off or deletes the log). Works even
     /// while the switch is off, so withdrawing can never be refused.
     pub fn withdraw_diagnostics(&self) {
-        self.inner.topics.clear(&topic::TopicKind::Diag.id(&topic::DIAG_BASE));
+        self.inner
+            .topics
+            .clear(&topic::TopicKind::Diag.id(&topic::DIAG_BASE));
     }
 
     /// Collect the public diagnostics reports other nodes share (DIAG-6). Each report arrives once, after its SHA-256
@@ -622,7 +783,9 @@ impl SwarmManager {
     /// # Security
     /// Reports come from strangers: the caller must validate each against the strict report schema and cap how
     /// many it keeps per node and in total.
-    pub fn subscribe_diagnostics(&self) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+    pub fn subscribe_diagnostics(
+        &self,
+    ) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
         self.subscribe_kind(topic::TopicKind::Diag, topic::DIAG_BASE)
     }
 
@@ -641,12 +804,16 @@ impl SwarmManager {
 
     /// Stop sharing one site bundle (replaced by a newer crawl, or the site was forgotten). Never refused.
     pub fn unpublish_site_bundle(&self, sha256: &[u8; 32]) -> bool {
-        self.inner.topics.remove(&topic::TopicKind::Sites.id(&topic::SITES_BASE), sha256)
+        self.inner
+            .topics
+            .remove(&topic::TopicKind::Sites.id(&topic::SITES_BASE), sha256)
     }
 
     /// Stop sharing every site bundle this node published (switch turned off). Never refused.
     pub fn withdraw_site_bundles(&self) {
-        self.inner.topics.clear(&topic::TopicKind::Sites.id(&topic::SITES_BASE));
+        self.inner
+            .topics
+            .clear(&topic::TopicKind::Sites.id(&topic::SITES_BASE));
     }
 
     /// Collect site bundles other nodes share (SL-7b). Each arrives once after its SHA-256 and the 64 MiB cap are
@@ -658,7 +825,9 @@ impl SwarmManager {
     /// # Security
     /// Bundles come from strangers: the caller verifies signature + trusted publisher before importing, and calls
     /// [`SwarmManager::report_bad_blob`] only for a provably bad one (malformed or bad signature).
-    pub fn subscribe_site_bundles(&self) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+    pub fn subscribe_site_bundles(
+        &self,
+    ) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
         self.subscribe_kind(topic::TopicKind::Sites, topic::SITES_BASE)
     }
 
@@ -677,12 +846,16 @@ impl SwarmManager {
 
     /// Stop sharing one embodied pack (replaced by a newer one). Never refused.
     pub fn unpublish_skill_pack(&self, sha256: &[u8; 32]) -> bool {
-        self.inner.topics.remove(&topic::TopicKind::Skills.id(&topic::SKILLS_BASE), sha256)
+        self.inner
+            .topics
+            .remove(&topic::TopicKind::Skills.id(&topic::SKILLS_BASE), sha256)
     }
 
     /// Stop sharing every embodied pack this node published (switch turned off). Never refused.
     pub fn withdraw_skill_packs(&self) {
-        self.inner.topics.clear(&topic::TopicKind::Skills.id(&topic::SKILLS_BASE));
+        self.inner
+            .topics
+            .clear(&topic::TopicKind::Skills.id(&topic::SKILLS_BASE));
     }
 
     /// Collect embodied packs other nodes share (EMB-15). Each arrives once after its SHA-256 and the 64 MiB cap
@@ -694,7 +867,9 @@ impl SwarmManager {
     /// # Security
     /// Packs come from strangers: the caller verifies before importing and calls
     /// [`SwarmManager::report_bad_blob`] only for a provably bad one.
-    pub fn subscribe_skill_packs(&self) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+    pub fn subscribe_skill_packs(
+        &self,
+    ) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
         self.subscribe_kind(topic::TopicKind::Skills, topic::SKILLS_BASE)
     }
 
@@ -713,12 +888,16 @@ impl SwarmManager {
 
     /// Stop sharing one lesson bundle (replaced by a newer one). Never refused.
     pub fn unpublish_lesson_bundle(&self, sha256: &[u8; 32]) -> bool {
-        self.inner.topics.remove(&topic::TopicKind::Lessons.id(&topic::LESSONS_BASE), sha256)
+        self.inner
+            .topics
+            .remove(&topic::TopicKind::Lessons.id(&topic::LESSONS_BASE), sha256)
     }
 
     /// Stop sharing every lesson bundle this node published (switch turned off). Never refused.
     pub fn withdraw_lesson_bundles(&self) {
-        self.inner.topics.clear(&topic::TopicKind::Lessons.id(&topic::LESSONS_BASE));
+        self.inner
+            .topics
+            .clear(&topic::TopicKind::Lessons.id(&topic::LESSONS_BASE));
     }
 
     /// Collect lesson bundles other nodes share (LRN-9b). Each arrives once after its SHA-256 and the 16 MiB cap
@@ -726,11 +905,18 @@ impl SwarmManager {
     ///
     /// # Errors
     /// [`ManagerError::Killed`], or [`ManagerError::Disabled`] when `share_lessons` is off.
-    pub fn subscribe_lesson_bundles(&self) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+    pub fn subscribe_lesson_bundles(
+        &self,
+    ) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
         self.subscribe_kind(topic::TopicKind::Lessons, topic::LESSONS_BASE)
     }
 
-    fn publish_kind(&self, kind: topic::TopicKind, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+    fn publish_kind(
+        &self,
+        kind: topic::TopicKind,
+        base_sha256: [u8; 32],
+        bytes: Vec<u8>,
+    ) -> Result<[u8; 32], ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
@@ -738,7 +924,10 @@ impl SwarmManager {
         if !self.inner.switches.advertisable(&kind.cap()) {
             return Err(ManagerError::Disabled);
         }
-        Ok(self.inner.topics.publish_kind(kind, kind.id(&base_sha256), bytes)?)
+        Ok(self
+            .inner
+            .topics
+            .publish_kind(kind, kind.id(&base_sha256), bytes)?)
     }
 
     /// Pull signed `.nxn` profiles other peers publish for `base_sha256` (SWM-17). Each arrives once, after its
@@ -750,7 +939,10 @@ impl SwarmManager {
     /// # Security
     /// The bytes are untrusted: the caller must verify them (`nxn::parse_and_verify` with its trusted keys and the
     /// loaded base digest) and call [`SwarmManager::report_bad_blob`] for a profile that fails (SWM-SR-6).
-    pub fn subscribe_profiles(&self, base_sha256: [u8; 32]) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+    pub fn subscribe_profiles(
+        &self,
+        base_sha256: [u8; 32],
+    ) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
         self.subscribe_kind(topic::TopicKind::Nxn, base_sha256)
     }
 
@@ -763,11 +955,18 @@ impl SwarmManager {
     /// # Security
     /// Taking part in a topic needs the same switch as offering one (`share_nxu`, SWM-D3). What a blob means is the
     /// caller's to verify (signature, base, size of the update).
-    pub fn subscribe_blobs(&self, base_sha256: [u8; 32]) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+    pub fn subscribe_blobs(
+        &self,
+        base_sha256: [u8; 32],
+    ) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
         self.subscribe_kind(topic::TopicKind::Nxu, base_sha256)
     }
 
-    fn subscribe_kind(&self, kind: topic::TopicKind, base_sha256: [u8; 32]) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+    fn subscribe_kind(
+        &self,
+        kind: topic::TopicKind,
+        base_sha256: [u8; 32],
+    ) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
@@ -777,12 +976,23 @@ impl SwarmManager {
         }
         let t = kind.id(&base_sha256);
         let (tx, rx) = tokio::sync::mpsc::channel(8);
-        let mut sub = Subscription { kind, tx, seen: std::collections::HashSet::new(), order: std::collections::VecDeque::new() };
+        let mut sub = Subscription {
+            kind,
+            tx,
+            seen: std::collections::HashSet::new(),
+            order: std::collections::VecDeque::new(),
+        };
         // Our own blobs on this topic are never delivered back.
         for r in self.inner.topics.held(&t) {
             sub.remember(r.sha256);
         }
-        let first = self.inner.subs.lock().unwrap_or_else(|p| p.into_inner()).insert(t, sub).is_none();
+        let first = self
+            .inner
+            .subs
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(t, sub)
+            .is_none();
         if first {
             let inner = Arc::clone(&self.inner);
             let task = tokio::spawn(async move {
@@ -793,7 +1003,11 @@ impl SwarmManager {
                     tokio::time::sleep(inner.cfg.announce_every).await;
                 }
             });
-            self.inner.tasks.lock().unwrap_or_else(|p| p.into_inner()).push(task);
+            self.inner
+                .tasks
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .push(task);
         }
         Ok(rx)
     }
@@ -812,8 +1026,15 @@ impl SwarmManager {
             running: !kill::is_engaged(),
             peers: i.table.len(),
             swarms: self.swarms().iter().map(hex::encode).collect(),
-            public_address: (*i.public.lock().unwrap_or_else(|p| p.into_inner())).map(crate::addr::redact_for_log),
-            banned_peers: i.strikes.lock().unwrap_or_else(|p| p.into_inner()).values().filter(|n| **n >= MAX_STRIKES).count(),
+            public_address: (*i.public.lock().unwrap_or_else(|p| p.into_inner()))
+                .map(crate::addr::redact_for_log),
+            banned_peers: i
+                .strikes
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .values()
+                .filter(|n| **n >= MAX_STRIKES)
+                .count(),
             downloaded_bytes: i.downloaded.load(std::sync::atomic::Ordering::SeqCst),
             relay_connected: i.relay.lock().unwrap_or_else(|p| p.into_inner()).is_some(),
         }
@@ -858,10 +1079,19 @@ impl Inner {
         let widen = self.cfg.lab || self.cfg.private_servers;
         let addrs = crate::client::resolve_server(hp, widen).await.ok()?;
         // Same family as the swarm socket (Windows resolvers can list IPv6 first; SWM-13).
-        let family_v4 = self.endpoint.local_addr().map(|l| l.is_ipv4()).unwrap_or(true);
-        addrs.into_iter().filter(|a| a.is_ipv4() == family_v4).find(|a| {
-            self.cfg.lab || crate::addr::is_public_ip(a.ip()) || (self.cfg.private_servers && crate::addr::is_lan_ip(a.ip()))
-        })
+        let family_v4 = self
+            .endpoint
+            .local_addr()
+            .map(|l| l.is_ipv4())
+            .unwrap_or(true);
+        addrs
+            .into_iter()
+            .filter(|a| a.is_ipv4() == family_v4)
+            .find(|a| {
+                self.cfg.lab
+                    || crate::addr::is_public_ip(a.ip())
+                    || (self.cfg.private_servers && crate::addr::is_lan_ip(a.ip()))
+            })
     }
 
     /// Register at the first pinned relay that answers and serve relayed calls until that relay session ends.
@@ -871,14 +1101,27 @@ impl Inner {
     /// the same caller policy and ban list as direct callers (CWE-290, SWM-12).
     async fn relay_round(&self, directory: &Arc<Directory>) {
         for entry in &self.cfg.settings.relays {
-            let Some((key, hp)) = parse_rendezvous(entry) else { continue };
-            let Some(addr) = self.pinned_server_addr(hp).await else { continue };
-            let Ok(s) = self.endpoint.connect_server(addr, key, self.cfg.private_servers).await else { continue };
+            let Some((key, hp)) = parse_rendezvous(entry) else {
+                continue;
+            };
+            let Some(addr) = self.pinned_server_addr(hp).await else {
+                continue;
+            };
+            let Ok(s) = self
+                .endpoint
+                .connect_server(addr, key, self.cfg.private_servers)
+                .await
+            else {
+                continue;
+            };
             if relay::listen(&s).await.is_err() {
                 s.close();
                 continue;
             }
-            let Ok(listener) = relay::RelayListener::start(s.clone(), Arc::clone(&self.endpoint)) else { continue };
+            let Ok(listener) = relay::RelayListener::start(s.clone(), Arc::clone(&self.endpoint))
+            else {
+                continue;
+            };
             *self.relay.lock().unwrap_or_else(|p| p.into_inner()) = Some(s.clone());
             while let Some(caller) = listener.accept().await {
                 self.serve(caller, directory);
@@ -889,17 +1132,36 @@ impl Inner {
     }
 
     /// Open sessions to up to [`FETCH_PEERS`] peers offering `cap` for `swarm` (banned peers skipped).
-    async fn dial_offering(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration) -> Vec<Session> {
+    async fn dial_offering(
+        &self,
+        swarm: &[u8; 32],
+        cap: &Capability,
+        deadline: Duration,
+    ) -> Vec<Session> {
         self.dial_offering_except(swarm, cap, deadline, &[]).await
     }
 
     /// As `dial_offering`, never dialing the peers in `exclude` (left out before the dial, not after).
-    async fn dial_offering_except(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration, exclude: &[[u8; 32]]) -> Vec<Session> {
-        self.dial_offering_only(swarm, cap, deadline, exclude, None).await
+    async fn dial_offering_except(
+        &self,
+        swarm: &[u8; 32],
+        cap: &Capability,
+        deadline: Duration,
+        exclude: &[[u8; 32]],
+    ) -> Vec<Session> {
+        self.dial_offering_only(swarm, cap, deadline, exclude, None)
+            .await
     }
 
     /// As `dial_offering_except`, and when `only` is given, dialing only those peers (grant members).
-    async fn dial_offering_only(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration, exclude: &[[u8; 32]], only: Option<&std::collections::HashSet<[u8; 32]>>) -> Vec<Session> {
+    async fn dial_offering_only(
+        &self,
+        swarm: &[u8; 32],
+        cap: &Capability,
+        deadline: Duration,
+        exclude: &[[u8; 32]],
+        only: Option<&std::collections::HashSet<[u8; 32]>>,
+    ) -> Vec<Session> {
         let now = discovery::unix_now();
         let peers: Vec<PeerEntry> = self
             .table
@@ -921,14 +1183,18 @@ impl Inner {
                 let d = if !direct {
                     Err(crate::transport::TransportError::NoCandidates)
                 } else if p.lan {
-                    ep.punch_connect_lan(&p.candidates(), p.advert.node, deadline).await
+                    ep.punch_connect_lan(&p.candidates(), p.advert.node, deadline)
+                        .await
                 } else {
-                    ep.punch_connect(&p.candidates(), p.advert.node, deadline).await
+                    ep.punch_connect(&p.candidates(), p.advert.node, deadline)
+                        .await
                 };
                 // No direct path (for example symmetric NATs on both sides): call through the relay (SWM-12).
                 match (d, via) {
                     (Ok(s), _) => Ok(s),
-                    (Err(e), Some(r)) => relay::connect(&r, &ep, p.advert.node, deadline).await.map_err(|_| e),
+                    (Err(e), Some(r)) => relay::connect(&r, &ep, p.advert.node, deadline)
+                        .await
+                        .map_err(|_| e),
                     (Err(e), None) => Err(e),
                 }
             });
@@ -942,7 +1208,12 @@ impl Inner {
     }
 
     fn strike(&self, node: [u8; 32]) {
-        *self.strikes.lock().unwrap_or_else(|p| p.into_inner()).entry(node).or_default() += 1;
+        *self
+            .strikes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .entry(node)
+            .or_default() += 1;
     }
 
     /// One pull round on a subscribed topic: ask peers offering it for their have-lists and fetch new blobs.
@@ -955,9 +1226,22 @@ impl Inner {
         if kill::is_engaged() {
             return true;
         }
-        let Some(kind) = self.subs.lock().unwrap_or_else(|p| p.into_inner()).get(&topic).map(|s| s.kind) else { return false };
-        for s in self.dial_offering(&topic, &kind.cap(), Duration::from_secs(10)).await {
-            let Ok(list) = topic::have_list(&s, &topic).await else { continue };
+        let Some(kind) = self
+            .subs
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&topic)
+            .map(|s| s.kind)
+        else {
+            return false;
+        };
+        for s in self
+            .dial_offering(&topic, &kind.cap(), Duration::from_secs(10))
+            .await
+        {
+            let Ok(list) = topic::have_list(&s, &topic).await else {
+                continue;
+            };
             for b in list {
                 // SECURITY: entries above the kind's cap are never fetched (CWE-400).
                 if b.size > kind.max_blob() {
@@ -977,12 +1261,25 @@ impl Inner {
                     Ok(bytes) => {
                         let tx = {
                             let mut subs = self.subs.lock().unwrap_or_else(|p| p.into_inner());
-                            let Some(sub) = subs.get_mut(&topic) else { return false };
+                            let Some(sub) = subs.get_mut(&topic) else {
+                                return false;
+                            };
                             sub.remember(b.sha256);
                             sub.tx.clone()
                         };
-                        if tx.send(topic::ReceivedBlob { sha256: b.sha256, from_node: s.peer_key(), bytes }).await.is_err() {
-                            self.subs.lock().unwrap_or_else(|p| p.into_inner()).remove(&topic);
+                        if tx
+                            .send(topic::ReceivedBlob {
+                                sha256: b.sha256,
+                                from_node: s.peer_key(),
+                                bytes,
+                            })
+                            .await
+                            .is_err()
+                        {
+                            self.subs
+                                .lock()
+                                .unwrap_or_else(|p| p.into_inner())
+                                .remove(&topic);
                             return false;
                         }
                     }
@@ -1002,11 +1299,29 @@ impl Inner {
         let base = manifest.base_sha256;
         let layers = manifest_layers(&manifest);
         let id = self.slices.add_complete(manifest, files.clone())?;
-        self.joined.lock().unwrap_or_else(|p| p.into_inner()).insert(id, Joined { files, base, layers });
+        self.joined
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(
+                id,
+                Joined {
+                    files,
+                    base,
+                    layers,
+                },
+            );
         Ok(id)
     }
 
-    async fn open_stage(&self, swarm: [u8; 32], layers: std::ops::Range<u32>, dim: u32, deadline: Duration, gate: Option<&str>, exclude: &[[u8; 32]]) -> Result<crate::stage::RemoteStage, ManagerError> {
+    async fn open_stage(
+        &self,
+        swarm: [u8; 32],
+        layers: std::ops::Range<u32>,
+        dim: u32,
+        deadline: Duration,
+        gate: Option<&str>,
+        exclude: &[[u8; 32]],
+    ) -> Result<crate::stage::RemoteStage, ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
@@ -1016,26 +1331,54 @@ impl Inner {
         // A live grant that names this node as head fixes who runs the stages (ADR-038 E10): only its stage members,
         // preferring the one assigned exactly these layers. Without a grant the normal peer choice applies.
         let own = self.cfg.identity.public_key();
-        let only = self.cfg.grants.head_peers(&swarm, &own, (layers.start, layers.end), discovery::unix_now() as i64);
+        let only = self.cfg.grants.head_peers(
+            &swarm,
+            &own,
+            (layers.start, layers.end),
+            discovery::unix_now() as i64,
+        );
         // SWM-19: a training stage goes to peers offering `train.lora.slice`.
-        let cap = if gate == Some(crate::stage::TRAIN_SETTING) { Capability::TrainLoraSlice } else { Capability::RunCubeStage };
-        for s in self.dial_offering_only(&swarm, &cap, deadline, exclude, only.as_ref()).await {
-            if let Ok(st) = crate::stage::RemoteStage::open_gated(s, &swarm, layers.clone(), dim, gate).await {
+        let cap = if gate == Some(crate::stage::TRAIN_SETTING) {
+            Capability::TrainLoraSlice
+        } else {
+            Capability::RunCubeStage
+        };
+        for s in self
+            .dial_offering_only(&swarm, &cap, deadline, exclude, only.as_ref())
+            .await
+        {
+            if let Ok(st) =
+                crate::stage::RemoteStage::open_gated(s, &swarm, layers.clone(), dim, gate).await
+            {
                 return Ok(st);
             }
         }
         Err(ManagerError::NoPeers)
     }
 
-    async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
+    async fn fetch(
+        &self,
+        swarm: [u8; 32],
+        dest: &Path,
+        names: Vec<String>,
+        deadline: Duration,
+    ) -> Result<Report, ManagerError> {
         if kill::is_engaged() {
             return Err(ManagerError::Killed);
         }
         // A swarm this node is not in yet is looked up at the rendezvous first (LAN peers are already in the table).
-        if !self.cfg.settings.rendezvous.is_empty() && !self.joined.lock().unwrap_or_else(|p| p.into_inner()).contains_key(&swarm) {
+        if !self.cfg.settings.rendezvous.is_empty()
+            && !self
+                .joined
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .contains_key(&swarm)
+        {
             self.rendezvous(None, &[swarm]).await;
         }
-        let sessions = self.dial_offering(&swarm, &Capability::ShareSlices, deadline).await;
+        let sessions = self
+            .dial_offering(&swarm, &Capability::ShareSlices, deadline)
+            .await;
         if sessions.is_empty() {
             return Err(ManagerError::NoPeers);
         }
@@ -1049,8 +1392,16 @@ impl Inner {
         let manifest = manifest.ok_or(ManagerError::NoPeers)?;
         // SECURITY: the disk cap covers every model this manager has downloaded, not just this one (CWE-400).
         let used = self.downloaded.load(std::sync::atomic::Ordering::SeqCst);
-        let room = self.cfg.settings.max_disk_mb.saturating_mul(1 << 20).saturating_sub(used);
-        let opts = DownloadOptions { max_total_bytes: room, ..Default::default() };
+        let room = self
+            .cfg
+            .settings
+            .max_disk_mb
+            .saturating_mul(1 << 20)
+            .saturating_sub(used);
+        let opts = DownloadOptions {
+            max_total_bytes: room,
+            ..Default::default()
+        };
         let mut d = Download::open(dest, manifest.clone(), names, opts)?;
         let report = d.run(sessions).await?;
         {
@@ -1062,7 +1413,8 @@ impl Inner {
             }
         }
         if report.complete {
-            self.downloaded.fetch_add(manifest.total_bytes(), std::sync::atomic::Ordering::SeqCst);
+            self.downloaded
+                .fetch_add(manifest.total_bytes(), std::sync::atomic::Ordering::SeqCst);
         }
         if report.complete && self.switches.seed {
             let _ = self.share(manifest, report.files.clone());
@@ -1071,11 +1423,20 @@ impl Inner {
     }
 
     fn is_banned(&self, node: &[u8; 32]) -> bool {
-        self.strikes.lock().unwrap_or_else(|p| p.into_inner()).get(node).is_some_and(|n| *n >= MAX_STRIKES)
+        self.strikes
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(node)
+            .is_some_and(|n| *n >= MAX_STRIKES)
     }
 
     fn abort_tasks(&self) {
-        for t in self.tasks.lock().unwrap_or_else(|p| p.into_inner()).drain(..) {
+        for t in self
+            .tasks
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .drain(..)
+        {
             t.abort();
         }
     }
@@ -1095,15 +1456,21 @@ impl Inner {
         let stage_cap = self.stages.as_ref().map(|_| Capability::RunCubeStage);
         // SWM-19: training stages use the same backend, offered only with the user's training switch on.
         let train_cap = self.stages.as_ref().map(|_| Capability::TrainLoraSlice);
-        let caps: Vec<Capability> =
-            [Some(Capability::ShareSlices), stage_cap, train_cap].into_iter().flatten().filter(|c| self.switches.advertisable(c)).collect();
+        let caps: Vec<Capability> = [Some(Capability::ShareSlices), stage_cap, train_cap]
+            .into_iter()
+            .flatten()
+            .filter(|c| self.switches.advertisable(c))
+            .collect();
         let mut models: Vec<ModelEntry> = self
             .joined
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .keys()
             .take(advert::MAX_MODELS)
-            .map(|s| ModelEntry { swarm: *s, caps: caps.clone() })
+            .map(|s| ModelEntry {
+                swarm: *s,
+                caps: caps.clone(),
+            })
             .collect();
         // Blob topics held, each offered with its kind's capability only when the user turned that switch on
         // (`share.nxu` for updates, SWM-14; `share.nxn` for profiles, SWM-17).
@@ -1114,13 +1481,19 @@ impl Inner {
                 .into_iter()
                 .filter(|(_, k)| self.switches.advertisable(&k.cap()))
                 .take(room)
-                .map(|(t, k)| ModelEntry { swarm: t, caps: vec![k.cap()] }),
+                .map(|(t, k)| ModelEntry {
+                    swarm: t,
+                    caps: vec![k.cap()],
+                }),
         );
         let seq = self.seq.next().ok()?;
         // RTM-19: fit rows only for swarms this advert lists after the capability filter (readers refuse others).
         let fit = self.fit.as_ref().map(|f| {
-            let listed: Vec<[u8; 32]> =
-                models.iter().filter(|m| m.caps.iter().any(|c| self.switches.advertisable(c))).map(|m| m.swarm).collect();
+            let listed: Vec<[u8; 32]> = models
+                .iter()
+                .filter(|m| m.caps.iter().any(|c| self.switches.advertisable(c)))
+                .map(|m| m.swarm)
+                .collect();
             f.restricted_to(&listed)
         });
         advert::build_full(
@@ -1140,8 +1513,20 @@ impl Inner {
     /// Register this node's advert with every pinned rendezvous and look up every joined swarm.
     async fn rendezvous_round(&self) {
         let Some(ad) = self.advert() else { return };
-        let mut swarms: Vec<[u8; 32]> = self.joined.lock().unwrap_or_else(|p| p.into_inner()).keys().copied().collect();
-        swarms.extend(self.subs.lock().unwrap_or_else(|p| p.into_inner()).keys().copied());
+        let mut swarms: Vec<[u8; 32]> = self
+            .joined
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .keys()
+            .copied()
+            .collect();
+        swarms.extend(
+            self.subs
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .keys()
+                .copied(),
+        );
         self.rendezvous(Some(&ad), &swarms).await;
     }
 
@@ -1149,9 +1534,19 @@ impl Inner {
     /// advert by [`discovery::lookup`] (SWM-SR-8).
     async fn rendezvous(&self, ad: Option<&[u8]>, swarms: &[[u8; 32]]) {
         for entry in &self.cfg.settings.rendezvous {
-            let Some((key, hp)) = parse_rendezvous(entry) else { continue };
-            let Some(addr) = self.pinned_server_addr(hp).await else { continue };
-            let Ok(s) = self.endpoint.connect_server(addr, key, self.cfg.private_servers).await else { continue };
+            let Some((key, hp)) = parse_rendezvous(entry) else {
+                continue;
+            };
+            let Some(addr) = self.pinned_server_addr(hp).await else {
+                continue;
+            };
+            let Ok(s) = self
+                .endpoint
+                .connect_server(addr, key, self.cfg.private_servers)
+                .await
+            else {
+                continue;
+            };
             if let Some(Ok(Some(seen))) = match ad {
                 Some(ad) => Some(discovery::register(&s, ad).await),
                 None => None,
@@ -1192,10 +1587,16 @@ mod tests {
 
     #[test]
     fn needs_consent() {
-        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         let id = Arc::new(NodeIdentity::ephemeral().unwrap());
         let d = std::env::temp_dir().join(format!("nexus_mgr_{}", std::process::id()));
         let cfg = ManagerConfig::new(SwarmSettings::default(), id, d);
-        assert_eq!(rt.block_on(SwarmManager::start(cfg)).unwrap_err(), ManagerError::Disabled);
+        assert_eq!(
+            rt.block_on(SwarmManager::start(cfg)).unwrap_err(),
+            ManagerError::Disabled
+        );
     }
 }

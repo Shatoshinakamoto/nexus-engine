@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test -p nexus-runtime --lib --test nxdb_model_families --test nxdb_direct_load --test direct_load

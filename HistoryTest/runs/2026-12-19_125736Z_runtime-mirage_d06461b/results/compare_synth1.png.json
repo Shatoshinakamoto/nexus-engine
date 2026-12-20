@@ -1,0 +1,129 @@
+{
+ "image": "synth1.png",
+ "rows": [
+  {
+   "kind": "object",
+   "official_bbox": [
+    55,
+    92,
+    582,
+    162
+   ],
+   "official_score": 0.606,
+   "native_bbox": [
+    56,
+    92,
+    582,
+    162
+   ],
+   "native_score": 0.605,
+   "iou": 0.998,
+   "mask_iou": 0.942,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    586,
+    265,
+    881,
+    619
+   ],
+   "official_score": 0.716,
+   "native_bbox": [
+    586,
+    264,
+    881,
+    619
+   ],
+   "native_score": 0.718,
+   "iou": 0.997,
+   "mask_iou": 0.988,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    102,
+    434,
+    345,
+    749
+   ],
+   "official_score": 0.808,
+   "native_bbox": [
+    100,
+    424,
+    346,
+    752
+   ],
+   "native_score": 0.809,
+   "iou": 0.949,
+   "mask_iou": 0.952,
+   "match": true
+  },
+  {
+   "kind": "object",
+   "official_bbox": [
+    481,
+    811,
+    583,
+    861
+   ],
+   "official_score": 0.419,
+   "native_bbox": [
+    481,
+    811,
+    583,
+    861
+   ],
+   "native_score": 0.424,
+   "iou": 1.0,
+   "mask_iou": 0.884,
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    54,
+    83,
+    583,
+    169
+   ],
+   "official_score": 0.576,
+   "native_bbox": [
+    56,
+    84,
+    581,
+    169
+   ],
+   "native_score": 0.575,
+   "iou": 0.981,
+   "official_string": "OPEN 24HOURS",
+   "native_string": "OPEN 24HOURS",
+   "match": true
+  },
+  {
+   "kind": "text",
+   "official_bbox": [
+    463,
+    794,
+    599,
+    877
+   ],
+   "official_score": 0.56,
+   "native_bbox": [
+    463,
+    794,
+    599,
+    877
+   ],
+   "native_score": 0.563,
+   "iou": 1.0,
+   "official_string": "Exit",
+   "native_string": "Exit",
+   "match": true
+  }
+ ],
+ "native_extra_boxes": 1,
+ "all_match": true
+}

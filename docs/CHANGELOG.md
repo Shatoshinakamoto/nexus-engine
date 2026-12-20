@@ -1,3 +1,181 @@
+## 2026-12-19 - CI: fuzz job fits the runner again
+### Fixed
+- `Fuzz smoke (UNX-SEC-02)` was killed in every run since 2026-12-17 ("runner has received a shutdown signal"): cargo-fuzz builds `-O` targets with one codegen unit, and the ASan + coverage build of `nexus-runtime` in one unit needed over 15 GB of RAM (reproduced locally, OOM). Build and run now pass `--codegen-units 16` (peak about 10 GB, build 23 min locally), and `run` uses the same flags so it reuses the build.
+- Seed corpora for `fuzz_p2pg_frame` and `fuzz_p2pg_plan` (the directories were missing, so libFuzzer refused to start); the job also creates `corpus/<target>` for new targets. All 21 targets ran 20 s each with no crash locally.
+
+## 2026-12-19 - Fix flaky prequant fixture folders
+### Fixed
+- `crates/nexus-ollama/tests/prequant_formats.rs`: each fixture now gets its own temp folder (per-call counter). Two parallel tests built the same `gptq4false` case in one folder, so one test's `config.json` rewrite or cleanup made `hostile_or_unsupported_layouts_are_refused` fail at random (seen in the 2026-12-19 local CI replay; passed 5 of 5 runs after the fix).
+
+## 2026-12-19 - Local CI replay: tests that failed on main fixed, CI provisions its fixtures
+### Fixed
+- Adapter "vacuous test" failures in `adapter_generations_http.rs` and `cube_adapters.rs`: since the PRC-21b
+  SentencePiece change (1a6f9e29, 2026-12-12; found by bisect) the toy model answers "hello there" with one repeated
+  token whatever the adapter. The runtime was right; the tests now compare answers over three prompts.
+- `lora_native.rs` BF16 export check: the AVX-512 gemm kernels (1b1b77f2, 2026-12-12; found by bisect) changed
+  training rounding, and the fixed 0.05 bound failed at 0.086. The bound is now 2% of how far the adapter moves the
+  logits (measured: move 8.26, BF16 gap 0.086 = 1.0%).
+- `fourth_mode_hw.rs` wear guard (cap036): measures the calling thread's I/O (`nexus_fm_sys::sensors::thread_io`,
+  `/proc/thread-self/io`) so parallel tests' writes no longer count against it.
+- `golden_container_corpus.rs` counts real tensors only (not the `__nx_pad_` alignment tensors added in 3570d8d8);
+  `registry/unx-golden-containers.json` regenerated (only the NXM v2 segment that embeds the safetensors-nx
+  container changed: 4176 -> 8208 bytes, offsets and Merkle root follow).
+- `fourth_mode_mesh_net_caps.rs`: a send that races the server's refusal no longer panics the test.
+- `fourth_mode_vii_telemetry.rs`: waits up to 3 s for earlier viewers to leave before counting subscribers.
+- `desktop_tasks_server.rs`: the models-folder link on Unix is a symlink (a hard link failed across file systems).
+### Changed
+- `.github/workflows/ci.yml` rust job: Cargo target directory on the runner's larger `/mnt` disk; cached, pinned
+  real test models fetched by `scripts/real/fetch_models.py` and the real-model tests run in release; `claude-ui`
+  `npm ci` before the workspace tests (two proxy tests serve its build); MariaDB 11.4.14 fetched and SHA-256 checked
+  for the federation tests. Five real-model tests that need models are skipped in the debug workspace run only
+  because they already ran in the release step.
+
+## 2026-12-19 - CI: runner disk, blocking fmt/clippy, workspace lint clean-up; swarm role-mask crash fix
+### Fixed
+- `.github/workflows/ci.yml` rust job: the runner ran out of disk (45 MB left, linker signal 7) before any test ran. The job now
+  frees preinstalled SDKs, builds without debug info (`CARGO_PROFILE_DEV_DEBUG=0`, `CARGO_PROFILE_TEST_DEBUG=0`), uploads the
+  release binaries first and deletes `target/release` before `cargo test --workspace`. Timeouts: rust 90 min, fuzz 45 -> 90 min.
+- `crates/nexus-runtime/src/swarm_stage.rs`: swarm LoRA training panicked ("attempt to shift left with overflow") since
+  `LORA_ROLES` grew to 22 roles on 2026-12-18 while the wire role mask is a `u16`. The mask is now read with `checked_shl` /
+  `checked_shr`; only the first 16 roles are addressable over the swarm (TODO: widen the mask with a protocol bump).
+  `swarm_stage_lab` 16/16 and `swarm_shard_ring_lab` 4/4 pass again.
+- `xiv_growth.rs`: `cells_left` no longer adds an identical-branch `if dry_run { 0 } else { 0 }`.
+- Misplaced doc comments in `gguf.rs`, `direct.rs`, `lora_train.rs`; a doubled `#[test]` in `p2p_files.rs`.
+### Changed
+- `cargo fmt` over every workspace member (636 files, formatting only; the CI step and `validate-all.py` now check members
+  only, without `--all`, so the sibling nexus-database checkout is not checked here) and `cargo clippy --workspace --all-targets -- -D warnings`
+  clean (874 warnings fixed or allowed with a reason). Both CI steps are now blocking (no `continue-on-error`).
+- New `clippy.toml` (type-complexity 500, too-many-arguments 10, msrv 1.95); workspace `rust-version` 1.89 -> 1.95 (the code
+  already used 1.95 APIs such as `as_chunks`).
+### Known
+- `lora_train.rs` declares Mamba/GDN/ShortConv training states that are not wired into the loop yet (`TODO(audit 2026-12-19)`).
+- Older test failures that also fail on `main` before this change are listed in the thread report (MariaDB / real-model
+  tests that need their fixtures, claude-ui `npm ci` before two proxy tests, adapter "vacuous test" checks, wear guard,
+  noise transport, golden container corpus, a flaky telemetry viewer-slot check).
+
+## 2026-12-19 - NXDB sweep source and NXDB-written `.nxm` check (NXDB-46 / NXDB-44 engine side)
+### Added
+- `POST /v1/nexus/sweep/run` and `/sweep/stream` accept `source: {"nxdb": {"store": "<name>"}}` (`SweepSourceSpec::Nxdb`): a store registered in
+  `nxdb.json` (master switch on) is swept in router order, best partition first. Slices come from the jailed `nxdb sweep-slices` helper
+  (`nxdb_routes::sweep_slices_via_helper` / `sweep_slices_for_store`); long documents are cut to 1500 characters. Tests in `nxdb_routes.rs`.
+- `crates/nexus-ollama/tests/nxdb_written_nxm.rs`: with `NXDB_NXM_FIXTURE=<file>` the engine's `open_composite`, `verify_composite` (all blobs) and the
+  detector (`sniff_reader`, must not be a polyglot) check a `.nxm` written by `nxdb nxm pack`. Checked 2026-12-19: valid, identity root equal to the
+  one `nxdb` printed, format `nxm-v2`, `polyglot=false`.
+### Changed
+- `nxdb_routes.rs`: the jailed helper launch is one function (`run_helper_jailed`) shared by compose and sweep; behaviour of compose unchanged.
+
+## 2026-12-19 - NXDB-58.15: swarm sharing on the NXDB backend
+
+### Changed
+- `embodb_share.rs`: with `backend: "nxdb"` the swarm share publishes this node's pack from the NXDB body (one-shot
+  `nxdb body pack export --out -` in the read-only jail, same key files as the embodb backend) and imports trusted
+  peers' packs: checked here with the embodb verifier, then handed to the body's writer helper through
+  `<data dir>/nxdb-inbox` and its non-tool `nxdb/pack_import` method (nexus-database 261e82d). Before, the NXDB backend
+  shared and imported nothing.
+- `embodb_nxdb.rs`: `pack_export`, `pack_import`, `inbox_dir`; the writer helper starts with `--pack-inbox` and gets
+  the inbox as a read root in its jail.
+
+### Added
+- Test `tests/embodb_swarm_lab_nxdb.rs` (needs `NXDB_BIN`): two-node lab over the real swarm transport on NXDB bodies,
+  plus NXDB to embodb and embodb to NXDB imports.
+
+## 2026-12-19 - NXDB-58.13: embodied routes can run on an NXDB body
+
+### Added
+- `embodb.json` key `backend` (`embodb` default, `nxdb`): with `nxdb` the `/v1/nexus/embodb/*` routes answer from one
+  NXDB body folder (`<data dir>/body`) through the `nxdb mcp --body` helper (`crates/nexus-runtime/src/embodb_nxdb.rs`),
+  kept alive between requests, read-only jail unless `allow_write`, store-writer Landlock jail for writes. Status
+  reports `{"body": true}` plus the body's own detail. Sharing (`embodb_share`) is skipped on the NXDB backend.
+- Test `tests/embodb_http_nxdb.rs` (needs `NXDB_BIN`): the full agent flow over HTTP on the NXDB backend, write
+  refusal while read-only, bad arguments, switch back to embodb, folder modes 0700. Run
+  [`2026-12-19_191529Z_embodb-nxdb58-13_f455b1e`](../HistoryTest/runs/2026-12-19_191529Z_embodb-nxdb58-13_f455b1e/RUN.md): 3 passed + unit 1 passed.
+
+### Changed
+- `embodb_routes`: helper errors map to fixed codes (`nxdb_unavailable` / `jail_unavailable` 503, `nxdb_timeout` /
+  `nxdb_failed` / `bad_answer` 502); turning the feature off or switching backend stops the helper.
+
+## 2026-12-19 - NXDB-52: change an NXDB store from the desktop card
+
+### Added
+- Model Workshop > NXDB stores > **Change a store**: Teach (text + optional source), Teach a file (.md / .txt up to
+  200 KiB), research cache Look up / Remember page, and a paged document list with per-document Forget (window
+  confirmation). New window action `nxdbOp` (`claude-ui/src/shared/endpoints.ts`, `claude-rust/core/src/endpoints.rs`,
+  parity fixtures regenerated) with an allow-list of the seven `nxdb store op` operations and their keys; rules in
+  `claude-ui/src/lib/nxdb.ts`. Tests: claude-ui 602 passed, claude-rust-core 655 passed.
+
+## 2026-12-19 - NXDB-50: MoE models load zero-copy from NXDB folders; every family checked
+
+### Added
+- `tests/nxdb_model_families.rs`: the 12 DBRT-NX-1 synthetic families load from an NXDB model folder with the same
+  tensors and bit-identical logits as the source GGUF; NXDB -> `.dbrt` / `.nexus` keep the logits; NXDB -> GGUF
+  export byte-identical. Runtime lib + NXDB tests: 1,499 passed
+  ([`2026-12-19_143248Z_runtime-nxdb50_8c6ff4b`](../HistoryTest/runs/2026-12-19_143248Z_runtime-nxdb50_8c6ff4b/RUN.md)).
+- `examples/nxdb50_moe_reads.rs`: per-token expert reads measured with mincore on a cold page cache.
+
+### Changed
+- `direct_load::open_nxdb_model`: stacked MoE expert tensors whose per-expert segments are contiguous are mapped
+  zero-copy (was: rebuild the whole model into a temp GGUF); their extents get `MADV_RANDOM`
+  (`open_nxdb_parts_direct` `random_ranges`). Granite 3.1 1B-A400M: one token reads 328 MB of 1,283 MB expert
+  bytes (ideal 321; 443 without the advice); load 0.09 s instead of a 1.42 GB temp rebuild.
+
+## 2026-12-19 - NXDB-53: site learning into NXDB stores
+
+### Added
+- `nexus-sitelearn` `sink` module: `PageSink` (remember / teach / forget) with a catdb sink (unchanged behaviour) and
+  an NXDB sink (`<data dir>/<name>.nxdb`, nexus-database `EditStore`, created from two forgotten seed documents).
+- `sitelearn.json` key `sink` (`catdb` default, `nxdb`).
+- `examples/nxdb53_sink_bench.rs`: same pages through both sinks; NXDB finds 521/541 page phrases vs catdb 190/541,
+  writes 2.2 vs 4.0 s, 5.9 vs 11.6 MB, question p50 3.65 vs 1.91 ms.
+- Tests: `site_learning_e2e::learns_a_site_into_an_nxdb_store` (crawl, composer answer, secrets and noindex not
+  stored, refresh keeps one copy, forget empties the store, `catdb_only` refusals) and two `sink` unit tests.
+
+### Changed
+- The learner writes pages through `sink::open` instead of opening catdb directly. Site bundles and `.dbrt` export
+  answer `catdb_only` when `sink` is `nxdb`.
+
+## 2026-12-19 - NXDB-52: store reads and writes through the jailed nxdb helper
+
+### Added
+- `POST /v1/nexus/nxdb/op` (`nxdb_routes::handle_op`, management token, off until `nxdb.json` `enabled`): `stats`,
+  `passages`, `research_lookup` in the read-only jail; `teach`, `forget`, `research_remember`, `import` in the new
+  store-writer jail, through nexus-database's `nxdb store op <store> [--write]` (request on stdin).
+- `isolation::pre_exec_plan_store_writer` + `landlock_abi`: Landlock file-system jail (every right of the kernel's
+  ABI handled; changes allowed only beneath the store; read/execute under system folders and the helper's folder),
+  `STORE_WRITER_DENIED` seccomp list and `STORE_WRITER_RLIMITS`. Fails closed (`jail_unavailable`) without Landlock.
+
+### Changed
+- `nxdb_routes::compose_via_helper` uses the shared `run_child` (same caps, timeout and kill as before).
+
+### Verified
+- Real kernel (Landlock ABI 7): a jailed shell creates, renames, links and removes files in its store and cannot
+  create, change, remove or read a file outside it; the real `nxdb` binary teaches, lists and forgets through the
+  route inside the jail; `cargo test -p nexus-runtime --lib` 1,474 passed, 10 ignored.
+
+## 2026-12-19 - Mirage: final cloud re-check before PC pass
+
+### Fixed
+- `vision_mirage_cq.rs`: two `needless_range_loop` clippy warnings in the CQ reader (iterator form; same output).
+- `scripts/research/mirage/run_compare.sh`: the `.nxm` identity step now uses the same `--masks polygons` flag as the folder run (it reported a false difference).
+
+### Verified
+- HistoryTest/runs/2026-12-19_125736Z_runtime-mirage_d06461b: 30 unit tests pass, verify-cact 0.999945, synthetic 6/6; known COCO/grey gaps unchanged (PC-MRG-4).
+## 2026-12-19 - Fourth mode CAP-280: TPM-keyed page-encrypted SQLite-NX state database (PC check pending)
+### Added
+- `nexus_mesh::hwdb` (feature `sqlite-nx`; with `tpm` on Windows): `save_state_db` / `open_state_db` write a SQLite-NX database
+  as a page-encrypted image (existing AES-256-GCM page codec) keyed by a database key sealed in the TPM 2.0 (CAP-236 scheme).
+  Cloud unit test with a software sealer; the TPM test `crates/nexus-mesh/tests/fourth_mode_vii_tpm_state_db.rs` runs only on
+  Windows with a TPM (PC check FM-PC-VII-3), so CAP-280 ticks after that run.
+
+## 2026-12-19 - Fourth mode Domain XIV: SLA header, GET dry run and schema-triggered error envelope on the remaining grid routes
+### Added
+- `?dry_run=true` / `x-nexus-dry-run: 1` now work on GET routes under `/v1/nexus/` too (preview only, the handler never runs).
+- Grid tests for column 3 (header `sla_contract`) on the 13 runtime GET routes and all 12 proxy routes, column 7 on the GET routes,
+  and column 15 on the routes whose only error trigger is strict schema validation. See
+  docs/features/fourth-mode-domain-xiv-quality-layer.md ("GET and proxy cells for columns 3, 7 and 15").
+### Security
+- Strict-schema refusals (`x-nexus-schema: strict`) now get the sanitised error envelope when `x-nexus-error-envelope: 1` is set. Before
+  this fix they skipped it and echoed the caller's undeclared key.
+
 ## 2026-12-19 - ARTEX as an isolated AGPL-3.0 dependency (`ARX-11`)
 ### Added
 - **Isolated AGPL boundary record** for ARTEX (autonomous pentest system, AGPL-3.0): `third_party/artex.UPSTREAM.json`

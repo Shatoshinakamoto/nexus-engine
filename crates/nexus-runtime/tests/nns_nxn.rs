@@ -24,11 +24,21 @@ use nexus_runtime::nxn::{self, Suggestion};
 use nexus_runtime::NexusEngine;
 
 fn synthetic(label: &str, policy: QuantPolicy) -> (NexusEngine, PathBuf) {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nxn_{label}_{}", std::process::id()));
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("nxn_{label}_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (src, out) = (dir.join("s.gguf"), dir.join("m.nexus"));
     build_synthetic_transformer_gguf(&src).unwrap();
-    compile_gguf(&src, &out, &CompileOptions { policy, group_size: 32, verify_digest: false }).unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     (NexusEngine::load(&out, None).unwrap(), dir)
 }
 
@@ -46,13 +56,23 @@ const SEQ: [u32; 12] = [1, 17, 42, 5, 99, 3, 64, 8, 23, 77, 12, 50];
 #[test]
 fn signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off() {
     let (engine, dir) = synthetic("rt", QuantPolicy::Q8_0);
-    let base = engine.base_payload_sha256().expect("compiler records a payload digest");
+    let base = engine
+        .base_payload_sha256()
+        .expect("compiler records a payload digest");
     let key = SigningKey::load_or_create_at(&dir.join("key/ed25519.pk8")).unwrap();
     let trusted = BTreeSet::from([key.key_id()]);
     let before = logits(&engine, &SEQ);
 
     let profile = engine.calibrate_gate(&SEQ, 0.05, 0.9).unwrap();
-    let bytes = nxn::build(base, &profile, Suggestion::Sffn { keep: 0.75 }, Some(10.0), Some(10.2), &key).unwrap();
+    let bytes = nxn::build(
+        base,
+        &profile,
+        Suggestion::Sffn { keep: 0.75 },
+        Some(10.0),
+        Some(10.2),
+        &key,
+    )
+    .unwrap();
     let loaded = engine.load_nxn(&bytes, &trusted).unwrap();
     assert_eq!(loaded.gate, profile);
     assert_eq!(loaded.suggestion.gate_setting(), "sffn=0.75");
@@ -60,13 +80,19 @@ fn signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off() {
     assert_eq!(engine.activation_gate(), ActivationGate::default());
     assert_eq!(logits(&engine, &SEQ), before);
     // Turning on the profile mode uses the loaded keeps (output may change), and off restores it exactly.
-    engine.set_activation_gate(ActivationGate { mode: GateMode::Profile, profile: false });
+    engine.set_activation_gate(ActivationGate {
+        mode: GateMode::Profile,
+        profile: false,
+    });
     let _ = logits(&engine, &SEQ);
     engine.set_activation_gate(ActivationGate::default());
     assert_eq!(logits(&engine, &SEQ), before);
 
     // An untrusted key and another model are refused by name.
-    let err = engine.load_nxn(&bytes, &BTreeSet::new()).unwrap_err().to_string();
+    let err = engine
+        .load_nxn(&bytes, &BTreeSet::new())
+        .unwrap_err()
+        .to_string();
     assert!(err.contains("nxn-key-not-trusted"), "{err}");
     let (other, dir2) = synthetic("other", QuantPolicy::F16);
     let err = other.load_nxn(&bytes, &trusted).unwrap_err().to_string();
@@ -90,8 +116,18 @@ fn profile_model_restores_the_gate_and_suggests_a_valid_level() {
     // Whatever was chosen must be writable and readable.
     let key = SigningKey::load_or_create_at(&dir.join("key/ed25519.pk8")).unwrap();
     let base = engine.base_payload_sha256().unwrap();
-    let bytes = nxn::build(base, &r.gate, r.suggestion, Some(r.ppl_off as f32), r.ppl_suggested.map(|p| p as f32), &key).unwrap();
-    assert!(engine.load_nxn(&bytes, &BTreeSet::from([key.key_id()])).is_ok());
+    let bytes = nxn::build(
+        base,
+        &r.gate,
+        r.suggestion,
+        Some(r.ppl_off as f32),
+        r.ppl_suggested.map(|p| p as f32),
+        &key,
+    )
+    .unwrap();
+    assert!(engine
+        .load_nxn(&bytes, &BTreeSet::from([key.key_id()]))
+        .is_ok());
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -100,8 +136,15 @@ fn sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one() {
     let (engine, dir) = synthetic("auto", QuantPolicy::Q8_0);
     let key = SigningKey::load_or_create_at(&dir.join("key/ed25519.pk8")).unwrap();
     let profile = engine.calibrate_gate(&SEQ, 0.05, 0.9).unwrap();
-    let bytes = nxn::build(engine.base_payload_sha256().unwrap(), &profile, Suggestion::Sffn { keep: 0.7 }, None, None, &key)
-        .unwrap();
+    let bytes = nxn::build(
+        engine.base_payload_sha256().unwrap(),
+        &profile,
+        Suggestion::Sffn { keep: 0.7 },
+        None,
+        None,
+        &key,
+    )
+    .unwrap();
     drop(engine);
     let (model, sidecar) = (dir.join("m.nexus"), dir.join("m.nexus.nxn"));
     std::fs::write(&sidecar, &bytes).unwrap();
@@ -110,8 +153,16 @@ fn sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one() {
     std::env::set_var(nxn::ENV_NXN, "auto");
     std::env::set_var(nxn::ENV_NXN_TRUST, key.key_id());
     let loaded = NexusEngine::load(&model, None).unwrap();
-    assert_eq!(loaded.gate_profile(), Some(profile.clone()), "trusted sidecar installed");
-    assert_eq!(loaded.activation_gate(), ActivationGate::default(), "NNS-D3: the gate stays off");
+    assert_eq!(
+        loaded.gate_profile(),
+        Some(profile.clone()),
+        "trusted sidecar installed"
+    );
+    assert_eq!(
+        loaded.activation_gate(),
+        ActivationGate::default(),
+        "NNS-D3: the gate stays off"
+    );
     drop(loaded);
     // SECURITY: one flipped byte: the model still loads, without the profile (fail safe, NNS-SR-3).
     let mut bad = bytes.clone();
@@ -137,7 +188,8 @@ fn sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one() {
 /// Security: CWE-20 / CWE-400 / CWE-345: hostile flags, kinds, lengths and bodies after a valid signature.
 #[test]
 fn nxn_fuzz_corpus_and_random_inputs_never_panic() {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nxn_fuzz_{}", std::process::id()));
+    let dir =
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nxn_fuzz_{}", std::process::id()));
     let key = SigningKey::load_or_create_at(&dir.join("key/ed25519.pk8")).unwrap();
     let trusted = BTreeSet::from([key.key_id()]);
     let base = [0xabu8; 32];
@@ -148,7 +200,9 @@ fn nxn_fuzz_corpus_and_random_inputs_never_panic() {
     };
     let mut accepted = 0usize;
     let mut one = |data: &[u8]| {
-        let Some((&mode, rest)) = data.split_first() else { return };
+        let Some((&mode, rest)) = data.split_first() else {
+            return;
+        };
         if mode & 1 == 0 {
             read_all(rest, &BTreeSet::new());
             read_all(rest, &trusted);
@@ -169,14 +223,19 @@ fn nxn_fuzz_corpus_and_random_inputs_never_panic() {
             cur = &cur[3 + len..];
         }
         if let Ok(file) = nxn::build_sections(base, flags, &sections, &key) {
-            if nxn::parse_and_verify(&file, &base, &trusted).is_ok() || nxn::parse_efferent(&file, &base, &trusted).is_ok() {
+            if nxn::parse_and_verify(&file, &base, &trusted).is_ok()
+                || nxn::parse_efferent(&file, &base, &trusted).is_ok()
+            {
                 accepted += 1;
             }
             read_all(&file, &trusted);
         }
     };
     let corpus = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fuzz/corpus/fuzz_nxn");
-    let mut seeds: Vec<Vec<u8>> = std::fs::read_dir(&corpus).unwrap().map(|e| std::fs::read(e.unwrap().path()).unwrap()).collect();
+    let mut seeds: Vec<Vec<u8>> = std::fs::read_dir(&corpus)
+        .unwrap()
+        .map(|e| std::fs::read(e.unwrap().path()).unwrap())
+        .collect();
     assert!(seeds.len() >= 10, "corpus missing: {}", corpus.display());
     seeds.sort();
     for s in &seeds {
@@ -209,5 +268,8 @@ fn nxn_fuzz_corpus_and_random_inputs_never_panic() {
         }
         one(&d);
     }
-    assert!(accepted > 0, "no mutated file was ever accepted, so the post-signature checks were not reached");
+    assert!(
+        accepted > 0,
+        "no mutated file was ever accepted, so the post-signature checks were not reached"
+    );
 }

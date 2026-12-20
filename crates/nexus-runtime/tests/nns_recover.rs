@@ -53,15 +53,38 @@ flour or the season makes the dough behave differently.";
 
 /// Training prompts: the dense model continues each one (none overlaps the held-out passages).
 const PROMPTS: &[&str] = &[
-    "The history of the bicycle begins", "A good recipe for vegetable soup", "When the storm reached the coast,",
-    "The museum's new exhibition shows", "Learning a second language is easier when", "The train left the station at",
-    "In the small village near the mountains,", "Scientists studying ocean currents found", "The football match was decided",
-    "Our garden changes every season:", "The first rule of writing clear instructions is", "A lighthouse keeper's day starts",
-    "The city council voted to", "Most birds that migrate south", "The engineer explained why the bridge", "On the first day of school,",
-    "The old radio in the kitchen", "Farmers in the valley grow", "A healthy breakfast usually includes", "The detective looked at the",
-    "Volcanoes form when", "The orchestra rehearsed the symphony", "Building a wooden boat takes", "The price of coffee rose because",
-    "Children in the park were", "The hospital opened a new wing for", "A map of the old town shows", "Electric cars need",
-    "The festival lasts three days and", "Good sleep matters because", "The hikers reached the summit", "The baker's apprentice learned",
+    "The history of the bicycle begins",
+    "A good recipe for vegetable soup",
+    "When the storm reached the coast,",
+    "The museum's new exhibition shows",
+    "Learning a second language is easier when",
+    "The train left the station at",
+    "In the small village near the mountains,",
+    "Scientists studying ocean currents found",
+    "The football match was decided",
+    "Our garden changes every season:",
+    "The first rule of writing clear instructions is",
+    "A lighthouse keeper's day starts",
+    "The city council voted to",
+    "Most birds that migrate south",
+    "The engineer explained why the bridge",
+    "On the first day of school,",
+    "The old radio in the kitchen",
+    "Farmers in the valley grow",
+    "A healthy breakfast usually includes",
+    "The detective looked at the",
+    "Volcanoes form when",
+    "The orchestra rehearsed the symphony",
+    "Building a wooden boat takes",
+    "The price of coffee rose because",
+    "Children in the park were",
+    "The hospital opened a new wing for",
+    "A map of the old town shows",
+    "Electric cars need",
+    "The festival lasts three days and",
+    "Good sleep matters because",
+    "The hikers reached the summit",
+    "The baker's apprentice learned",
 ];
 
 fn ppl(engine: &NexusEngine, ids: &[u32]) -> (f64, Vec<usize>) {
@@ -69,7 +92,13 @@ fn ppl(engine: &NexusEngine, ids: &[u32]) -> (f64, Vec<usize>) {
     let (mut nll, mut am) = (0.0f64, Vec::new());
     for (p, &t) in ids.iter().enumerate() {
         let l = engine.forward_token(t, p, &mut st).unwrap();
-        am.push(l.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|x| x.0).unwrap());
+        am.push(
+            l.iter()
+                .enumerate()
+                .max_by(|a, b| a.1.total_cmp(b.1))
+                .map(|x| x.0)
+                .unwrap(),
+        );
         if p + 1 < ids.len() {
             let m = l.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
             let lse = m as f64 + l.iter().map(|v| ((v - m) as f64).exp()).sum::<f64>().ln();
@@ -87,15 +116,26 @@ fn top_k_probs(l: &[f32]) -> (Vec<u32>, Vec<f32>) {
     let mut order: Vec<usize> = (0..l.len()).collect();
     order.select_nth_unstable_by(TEACHER_K - 1, |a, b| l[*b].total_cmp(&l[*a]));
     order.truncate(TEACHER_K);
-    let m = order.iter().map(|&i| l[i]).fold(f32::NEG_INFINITY, f32::max);
+    let m = order
+        .iter()
+        .map(|&i| l[i])
+        .fold(f32::NEG_INFINITY, f32::max);
     let w: Vec<f64> = order.iter().map(|&i| ((l[i] - m) as f64).exp()).collect();
     let total: f64 = w.iter().sum();
-    (order.iter().map(|&i| i as u32).collect(), w.iter().map(|v| (v / total) as f32).collect())
+    (
+        order.iter().map(|&i| i as u32).collect(),
+        w.iter().map(|v| (v / total) as f32).collect(),
+    )
 }
 
 /// Samples `n` tokens after `prompt` at temperature 0.8 with a fixed seed (deterministic). Returns the ids and, for
 /// every position, the dense model's top-k next-token distribution (the distillation target).
-fn continue_text(engine: &NexusEngine, prompt: &[u32], n: usize, seed: u64) -> (Vec<u32>, Vec<(Vec<u32>, Vec<f32>)>) {
+fn continue_text(
+    engine: &NexusEngine,
+    prompt: &[u32],
+    n: usize,
+    seed: u64,
+) -> (Vec<u32>, Vec<(Vec<u32>, Vec<f32>)>) {
     let mut st = engine.new_state().unwrap();
     let mut s = seed | 1;
     let mut ids = prompt.to_vec();
@@ -131,32 +171,75 @@ fn continue_text(engine: &NexusEngine, prompt: &[u32], n: usize, seed: u64) -> (
 
 #[test]
 fn trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model() {
-    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nns_recover_{}", std::process::id()));
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("nns_recover_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (src, out) = (dir.join("s.gguf"), dir.join("m.nexus"));
     build_synthetic_transformer_gguf(&src).unwrap();
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     let engine = NexusEngine::load(&out, None).unwrap();
     let ids: Vec<u32> = vec![1, 17, 42, 5, 99, 3, 64, 8];
     let mut tr = LoraTrainer::new(&engine, LoraConfig::default()).unwrap();
-    let dense_t = tr.logits(&ids).unwrap().to_dtype(candle_core::DType::F32).unwrap().to_vec2::<f32>().unwrap();
+    let dense_t = tr
+        .logits(&ids)
+        .unwrap()
+        .to_dtype(candle_core::DType::F32)
+        .unwrap()
+        .to_vec2::<f32>()
+        .unwrap();
     tr.set_ffn_sparsity(Some((0.5, 0.5))).unwrap();
-    let sparse_t = tr.logits(&ids).unwrap().to_dtype(candle_core::DType::F32).unwrap().to_vec2::<f32>().unwrap();
-    assert!(tr.set_ffn_sparsity(Some((0.01, 0.5))).is_err(), "out-of-range keep refused");
-    engine.set_activation_gate(ActivationGate { mode: GateMode::SparseFfn(0.5), profile: false });
+    let sparse_t = tr
+        .logits(&ids)
+        .unwrap()
+        .to_dtype(candle_core::DType::F32)
+        .unwrap()
+        .to_vec2::<f32>()
+        .unwrap();
+    assert!(
+        tr.set_ffn_sparsity(Some((0.01, 0.5))).is_err(),
+        "out-of-range keep refused"
+    );
+    engine.set_activation_gate(ActivationGate {
+        mode: GateMode::SparseFfn(0.5),
+        profile: false,
+    });
     let mut st = engine.new_state().unwrap();
-    let sparse_e: Vec<Vec<f32>> = ids.iter().enumerate().map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap()).collect();
+    let sparse_e: Vec<Vec<f32>> = ids
+        .iter()
+        .enumerate()
+        .map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap())
+        .collect();
     engine.set_activation_gate(ActivationGate::default());
     let diff = |a: &[Vec<f32>], b: &[Vec<f32>]| {
-        a.iter().zip(b).flat_map(|(x, y)| x.iter().zip(y).map(|(p, q)| (p - q).abs())).fold(0.0f32, f32::max)
+        a.iter()
+            .zip(b)
+            .flat_map(|(x, y)| x.iter().zip(y).map(|(p, q)| (p - q).abs()))
+            .fold(0.0f32, f32::max)
     };
-    let scale = dense_t.iter().flatten().map(|v| v.abs()).fold(0.0f32, f32::max).max(1e-6);
+    let scale = dense_t
+        .iter()
+        .flatten()
+        .map(|v| v.abs())
+        .fold(0.0f32, f32::max)
+        .max(1e-6);
     let gap = diff(&sparse_t, &sparse_e) / scale;
     let effect = diff(&sparse_t, &dense_t) / scale;
     eprintln!("trainer vs engine (sparse) rel gap {gap:.4}; sparsity effect {effect:.4}");
     // The trainer and engine compute the same sparse model: their gap is small next to the effect of sparsity.
     assert!(effect > 0.0, "sparsity must change the logits");
-    assert!(gap < 0.5 * effect.max(1e-3) + 2e-2, "trainer and engine disagree: gap {gap} effect {effect}");
+    assert!(
+        gap < 0.5 * effect.max(1e-3) + 2e-2,
+        "trainer and engine disagree: gap {gap} effect {effect}"
+    );
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -164,28 +247,47 @@ fn trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model() {
 /// non-finite probabilities) and, on valid rows, lowers its own loss over a few steps.
 #[test]
 fn distillation_step_validates_teacher_rows_and_learns() {
-    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nns_distill_{}", std::process::id()));
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("nns_distill_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (src, out) = (dir.join("s.gguf"), dir.join("m.nexus"));
     build_synthetic_transformer_gguf(&src).unwrap();
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     let engine = NexusEngine::load(&out, None).unwrap();
     let vocab = engine.manifest().architecture.vocab_size as u32;
     let ids: Vec<u32> = vec![1, 17, 42, 5, 99, 3];
     // A fixed teacher: every position puts most mass on token 7.
     let row = || (vec![7u32, 8, 9, 10], vec![0.85f32, 0.05, 0.05, 0.05]);
     let teacher: Vec<(Vec<u32>, Vec<f32>)> = ids.iter().map(|_| row()).collect();
-    let cfg = LoraConfig { lr: 5e-3, ..LoraConfig::default() };
+    let cfg = LoraConfig {
+        lr: 5e-3,
+        ..LoraConfig::default()
+    };
     let mut tr = LoraTrainer::new(&engine, cfg).unwrap();
     tr.set_ffn_sparsity(Some((0.5, 0.5))).unwrap();
     // SECURITY: malformed rows are refused before any gradient is applied (CWE-20).
-    assert!(tr.step_distill(&ids, &teacher[1..]).is_err(), "row count must match");
+    assert!(
+        tr.step_distill(&ids, &teacher[1..]).is_err(),
+        "row count must match"
+    );
     let mut bad = teacher.clone();
     bad[2].0.push(11);
     assert!(tr.step_distill(&ids, &bad).is_err(), "mixed widths");
     let mut bad = teacher.clone();
     bad[0].0[0] = vocab;
-    assert!(tr.step_distill(&ids, &bad).is_err(), "id past the vocabulary");
+    assert!(
+        tr.step_distill(&ids, &bad).is_err(),
+        "id past the vocabulary"
+    );
     for p in [-0.1f32, f32::NAN, f32::INFINITY] {
         let mut bad = teacher.clone();
         bad[1].1[0] = p;
@@ -198,7 +300,10 @@ fn distillation_step_validates_teacher_rows_and_learns() {
         last = tr.step_distill(&ids, &teacher).unwrap();
     }
     eprintln!("distill loss {first:.4} -> {last:.4}");
-    assert!(last < first, "distillation must lower its loss: {first} -> {last}");
+    assert!(
+        last < first,
+        "distillation must lower its loss: {first} -> {last}"
+    );
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -208,23 +313,50 @@ fn real_model_sparsity_aware_recovery() {
         eprintln!("SKIPPED: NEXUS_NNS_MODEL is not set");
         return;
     };
-    let keep: f32 = std::env::var("NEXUS_NNS_KEEP").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5);
-    let steps: usize = std::env::var("NEXUS_NNS_STEPS").ok().and_then(|v| v.parse().ok()).unwrap_or(64);
-    let lr: f64 = std::env::var("NEXUS_NNS_LR").ok().and_then(|v| v.parse().ok()).unwrap_or(1e-4);
-    let distill = std::env::var("NEXUS_NNS_LOSS").map(|v| v != "ce").unwrap_or(true);
+    let keep: f32 = std::env::var("NEXUS_NNS_KEEP")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0.5);
+    let steps: usize = std::env::var("NEXUS_NNS_STEPS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(64);
+    let lr: f64 = std::env::var("NEXUS_NNS_LR")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(1e-4);
+    let distill = std::env::var("NEXUS_NNS_LOSS")
+        .map(|v| v != "ce")
+        .unwrap_or(true);
     let engine = NexusEngine::load(&path, None).unwrap();
-    let held: Vec<Vec<u32>> = [PASSAGE, PASSAGE2].iter().map(|t| engine.prompt_token_ids(t).unwrap()).collect();
-    let gated = ActivationGate { mode: GateMode::SparseFfn(keep), profile: false };
+    let held: Vec<Vec<u32>> = [PASSAGE, PASSAGE2]
+        .iter()
+        .map(|t| engine.prompt_token_ids(t).unwrap())
+        .collect();
+    let gated = ActivationGate {
+        mode: GateMode::SparseFfn(keep),
+        profile: false,
+    };
     let measure = |engine: &NexusEngine, label: &str, base: Option<&Vec<Vec<usize>>>| {
         let rows: Vec<(f64, Vec<usize>)> = held.iter().map(|ids| ppl(engine, ids)).collect();
         let agree = base.map(|b| {
             let (same, all) = rows.iter().zip(b).fold((0, 0), |(s, a), ((_, am), bm)| {
-                (s + am.iter().zip(bm).filter(|(x, y)| x == y).count(), a + am.len())
+                (
+                    s + am.iter().zip(bm).filter(|(x, y)| x == y).count(),
+                    a + am.len(),
+                )
             });
             same as f64 / all as f64
         });
-        eprintln!("{label:>22}: ppl {:.3} / {:.3}  agree {:?}", rows[0].0, rows[1].0, agree);
-        (rows.iter().map(|r| r.0).collect::<Vec<f64>>(), rows.into_iter().map(|r| r.1).collect::<Vec<_>>(), agree)
+        eprintln!(
+            "{label:>22}: ppl {:.3} / {:.3}  agree {:?}",
+            rows[0].0, rows[1].0, agree
+        );
+        (
+            rows.iter().map(|r| r.0).collect::<Vec<f64>>(),
+            rows.into_iter().map(|r| r.1).collect::<Vec<_>>(),
+            agree,
+        )
     };
     let (ppl_dense, am_dense, _) = measure(&engine, "dense", None);
     engine.set_activation_gate(gated);
@@ -237,17 +369,34 @@ fn real_model_sparsity_aware_recovery() {
         .iter()
         .enumerate()
         .map(|(i, p)| {
-            let (ids, teacher) = continue_text(&engine, &engine.prompt_token_ids(p).unwrap(), 96, 0x5eed + i as u64);
+            let (ids, teacher) = continue_text(
+                &engine,
+                &engine.prompt_token_ids(p).unwrap(),
+                96,
+                0x5eed + i as u64,
+            );
             let mut target = vec![true; ids.len()];
             target[0] = false;
-            (TrainExample { ids, target, spans: vec![] }, teacher)
+            (
+                TrainExample {
+                    ids,
+                    target,
+                    spans: vec![],
+                },
+                teacher,
+            )
         })
         .collect();
     let gen_s = t.elapsed().as_secs_f64();
     let train_tokens: usize = examples.iter().map(|e| e.0.ids.len()).sum();
 
     // 2. LoRA with the gate's sparsity on.
-    let cfg = LoraConfig { rank: 8, alpha: 16.0, lr, ..LoraConfig::default() };
+    let cfg = LoraConfig {
+        rank: 8,
+        alpha: 16.0,
+        lr,
+        ..LoraConfig::default()
+    };
     let mut tr = LoraTrainer::new(&engine, cfg).unwrap();
     tr.set_ffn_sparsity(Some((keep, keep))).unwrap();
     let t = Instant::now();
@@ -255,10 +404,17 @@ fn real_model_sparsity_aware_recovery() {
     for s in 0..steps {
         let (ex, teacher) = &examples[s % examples.len()];
         // Distillation (default) matches the dense model's whole top-k distribution; `ce` trains on the sampled token.
-        let loss = if distill { tr.step_distill(&ex.ids, teacher).unwrap() } else { tr.step(std::slice::from_ref(ex)).unwrap() };
+        let loss = if distill {
+            tr.step_distill(&ex.ids, teacher).unwrap()
+        } else {
+            tr.step(std::slice::from_ref(ex)).unwrap()
+        };
         losses.push(loss);
         if s % 10 == 0 {
-            eprintln!("step {s:4}  loss {loss:.4}  {:.1}s", t.elapsed().as_secs_f64());
+            eprintln!(
+                "step {s:4}  loss {loss:.4}  {:.1}s",
+                t.elapsed().as_secs_f64()
+            );
         }
     }
     let train_s = t.elapsed().as_secs_f64();
@@ -267,14 +423,20 @@ fn real_model_sparsity_aware_recovery() {
     drop(tr);
 
     // 3. Held-out perplexity with the adapter.
-    engine.set_adapter(Some(LoraOverlay::from_tensors(engine.file(), &tensors, alpha).unwrap()));
+    engine.set_adapter(Some(
+        LoraOverlay::from_tensors(engine.file(), &tensors, alpha).unwrap(),
+    ));
     engine.set_activation_gate(gated);
-    let (ppl_rec, _, agree_rec) = measure(&engine, &format!("sffn={keep} + adapter"), Some(&am_dense));
+    let (ppl_rec, _, agree_rec) =
+        measure(&engine, &format!("sffn={keep} + adapter"), Some(&am_dense));
     engine.set_activation_gate(ActivationGate::default());
     let (ppl_dense_adapter, _, _) = measure(&engine, "dense + adapter", Some(&am_dense));
     engine.set_adapter(None);
     let (ppl_after, _, _) = measure(&engine, "dense (adapter removed)", None);
-    assert_eq!(ppl_after, ppl_dense, "removing the adapter restores the base exactly");
+    assert_eq!(
+        ppl_after, ppl_dense,
+        "removing the adapter restores the base exactly"
+    );
     let first: f64 = losses.iter().take(10).sum::<f64>() / losses.len().min(10) as f64;
     let last: f64 = losses.iter().rev().take(10).sum::<f64>() / losses.len().min(10) as f64;
     println!(
@@ -298,27 +460,59 @@ const WINDOW: usize = 128;
 /// (bit-identical to `forward_token`, much faster). The gate must be off: batched passes are not gated.
 fn teacher_batched(engine: &NexusEngine, ids: &[u32]) -> Vec<(Vec<u32>, Vec<f32>)> {
     let mut st = engine.new_state().unwrap();
-    let items: Vec<BatchToken> =
-        ids.iter().enumerate().map(|(p, &t)| BatchToken { state: 0, token: t, pos: p, want_logits: true }).collect();
+    let items: Vec<BatchToken> = ids
+        .iter()
+        .enumerate()
+        .map(|(p, &t)| BatchToken {
+            state: 0,
+            token: t,
+            pos: p,
+            want_logits: true,
+        })
+        .collect();
     let out = engine.forward_batch(&mut [&mut st], &items).unwrap();
-    out.into_iter().map(|l| top_k_probs(&l.expect("every item asked for logits"))).collect()
+    out.into_iter()
+        .map(|l| top_k_probs(&l.expect("every item asked for logits")))
+        .collect()
 }
 
 /// NNS-1e: distillation on a real corpus, one pass over `NEXUS_NNS_TOKENS` tokens, with checkpoints.
 #[test]
 fn real_model_corpus_recovery() {
-    let (Ok(path), Ok(corpus)) = (std::env::var("NEXUS_NNS_MODEL"), std::env::var("NEXUS_NNS_CORPUS")) else {
+    let (Ok(path), Ok(corpus)) = (
+        std::env::var("NEXUS_NNS_MODEL"),
+        std::env::var("NEXUS_NNS_CORPUS"),
+    ) else {
         eprintln!("SKIPPED: NEXUS_NNS_MODEL and NEXUS_NNS_CORPUS are not both set");
         return;
     };
-    let keep: f32 = std::env::var("NEXUS_NNS_KEEP").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5);
-    let lr: f64 = std::env::var("NEXUS_NNS_LR").ok().and_then(|v| v.parse().ok()).unwrap_or(2e-4);
-    let rank: usize = std::env::var("NEXUS_NNS_RANK").ok().and_then(|v| v.parse().ok()).unwrap_or(8);
-    let want_tokens: usize = std::env::var("NEXUS_NNS_TOKENS").ok().and_then(|v| v.parse().ok()).unwrap_or(150_000);
-    let checkpoints: usize = std::env::var("NEXUS_NNS_CHECKPOINTS").ok().and_then(|v| v.parse().ok()).unwrap_or(4).max(1);
+    let keep: f32 = std::env::var("NEXUS_NNS_KEEP")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0.5);
+    let lr: f64 = std::env::var("NEXUS_NNS_LR")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(2e-4);
+    let rank: usize = std::env::var("NEXUS_NNS_RANK")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(8);
+    let want_tokens: usize = std::env::var("NEXUS_NNS_TOKENS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(150_000);
+    let checkpoints: usize = std::env::var("NEXUS_NNS_CHECKPOINTS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(4)
+        .max(1);
     // SECURITY: the corpus is a local file of untrusted text; cap its size before reading (CWE-400).
     let size = std::fs::metadata(&corpus).unwrap().len();
-    assert!(size <= MAX_CORPUS_BYTES, "corpus larger than {MAX_CORPUS_BYTES} bytes");
+    assert!(
+        size <= MAX_CORPUS_BYTES,
+        "corpus larger than {MAX_CORPUS_BYTES} bytes"
+    );
     let text = std::fs::read_to_string(&corpus).unwrap();
     let engine = NexusEngine::load(&path, None).unwrap();
 
@@ -331,15 +525,33 @@ fn real_model_corpus_recovery() {
         }
     }
     let held_corpus: Vec<u32> = stream.split_off(stream.len().saturating_sub(1024));
-    let windows: Vec<&[u32]> = stream.chunks_exact(WINDOW).take(want_tokens / WINDOW).collect();
+    let windows: Vec<&[u32]> = stream
+        .as_chunks::<WINDOW>()
+        .0
+        .iter()
+        .take(want_tokens / WINDOW)
+        .map(|w| w.as_slice())
+        .collect();
     assert!(!windows.is_empty(), "corpus too small");
-    let mut held: Vec<Vec<u32>> = [PASSAGE, PASSAGE2].iter().map(|t| engine.prompt_token_ids(t).unwrap()).collect();
+    let mut held: Vec<Vec<u32>> = [PASSAGE, PASSAGE2]
+        .iter()
+        .map(|t| engine.prompt_token_ids(t).unwrap())
+        .collect();
     held.push(held_corpus[..512].to_vec());
     held.push(held_corpus[512..].to_vec());
-    let gated = ActivationGate { mode: GateMode::SparseFfn(keep), profile: false };
+    let gated = ActivationGate {
+        mode: GateMode::SparseFfn(keep),
+        profile: false,
+    };
     let measure = |label: &str| {
         let v: Vec<f64> = held.iter().map(|ids| ppl(&engine, ids).0).collect();
-        eprintln!("{label:>28}: ppl {}", v.iter().map(|x| format!("{x:.3}")).collect::<Vec<_>>().join(" / "));
+        eprintln!(
+            "{label:>28}: ppl {}",
+            v.iter()
+                .map(|x| format!("{x:.3}"))
+                .collect::<Vec<_>>()
+                .join(" / ")
+        );
         v
     };
     let ppl_dense = measure("dense");
@@ -347,11 +559,17 @@ fn real_model_corpus_recovery() {
     let ppl_gated = measure(&format!("sffn={keep}"));
     engine.set_activation_gate(ActivationGate::default());
 
-    let cfg = LoraConfig { rank, alpha: 2.0 * rank as f32, lr, ..LoraConfig::default() };
+    let cfg = LoraConfig {
+        rank,
+        alpha: 2.0 * rank as f32,
+        lr,
+        ..LoraConfig::default()
+    };
     let mut tr = LoraTrainer::new(&engine, cfg).unwrap();
     tr.set_ffn_sparsity(Some((keep, keep))).unwrap();
     let alpha = tr.config().alpha;
-    let (t0, mut teacher_s, mut losses, mut curve) = (Instant::now(), 0.0f64, Vec::new(), Vec::new());
+    let (t0, mut teacher_s, mut losses, mut curve) =
+        (Instant::now(), 0.0f64, Vec::new(), Vec::new());
     let every = windows.len().div_ceil(checkpoints);
     for (i, w) in windows.iter().enumerate() {
         let t = Instant::now();
@@ -359,12 +577,19 @@ fn real_model_corpus_recovery() {
         teacher_s += t.elapsed().as_secs_f64();
         losses.push(tr.step_distill(w, &teacher).unwrap());
         if i % 25 == 0 {
-            eprintln!("window {i:5}/{}  loss {:.4}  {:.0}s", windows.len(), losses[i], t0.elapsed().as_secs_f64());
+            eprintln!(
+                "window {i:5}/{}  loss {:.4}  {:.0}s",
+                windows.len(),
+                losses[i],
+                t0.elapsed().as_secs_f64()
+            );
         }
         if (i + 1) % every == 0 || i + 1 == windows.len() {
             // Checkpoint: install the adapter so far on the engine (the trainer keeps its own copy), measure gated.
             let tensors = tr.adapter_tensors().unwrap();
-            engine.set_adapter(Some(LoraOverlay::from_tensors(engine.file(), &tensors, alpha).unwrap()));
+            engine.set_adapter(Some(
+                LoraOverlay::from_tensors(engine.file(), &tensors, alpha).unwrap(),
+            ));
             engine.set_activation_gate(gated);
             let v = measure(&format!("gated + adapter @{}", (i + 1) * WINDOW));
             engine.set_activation_gate(ActivationGate::default());
@@ -376,7 +601,11 @@ fn real_model_corpus_recovery() {
     }
     let total_s = t0.elapsed().as_secs_f64();
     drop(tr);
-    assert_eq!(measure("dense (adapter removed)"), ppl_dense, "removing the adapter restores the base exactly");
+    assert_eq!(
+        measure("dense (adapter removed)"),
+        ppl_dense,
+        "removing the adapter restores the base exactly"
+    );
     println!(
         "NNS_RECOVER_CORPUS {}",
         serde_json::json!({

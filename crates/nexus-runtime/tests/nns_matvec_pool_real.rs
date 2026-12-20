@@ -28,10 +28,19 @@ fn real_models_matvec_pool_speed() {
     for path in list.split(',').filter(|p| !p.is_empty()) {
         let engine = NexusEngine::load(Path::new(path), Some(1024)).unwrap();
         let prompt = engine
-            .prompt_token_ids("Write a short story about a lighthouse keeper who finds a message in a bottle.")
+            .prompt_token_ids(
+                "Write a short story about a lighthouse keeper who finds a message in a bottle.",
+            )
             .unwrap();
-        let params = GenParams { max_tokens: n, temperature: 0.0, repetition_penalty: 1.0, ..GenParams::default() };
-        let mut s = engine.begin_session(prompt.clone(), &params, SpecOptions::off()).unwrap();
+        let params = GenParams {
+            max_tokens: n,
+            temperature: 0.0,
+            repetition_penalty: 1.0,
+            ..GenParams::default()
+        };
+        let mut s = engine
+            .begin_session(prompt.clone(), &params, SpecOptions::off())
+            .unwrap();
         let t0 = Instant::now();
         while s.needs_prefill() {
             s.prefill(64).unwrap();
@@ -44,7 +53,11 @@ fn real_models_matvec_pool_speed() {
         }
         let decode = t1.elapsed().as_secs_f64();
         let ids = s.finish(&mut cb).token_ids;
-        let name = Path::new(path).file_name().unwrap().to_string_lossy().to_string();
+        let name = Path::new(path)
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
         eprintln!(
             "{name}: pool {pool}, prefill {} tokens {prefill:.2} s, decode {} tokens {decode:.2} s ({:.1} ms/token)",
             prompt.len(),

@@ -50,7 +50,9 @@ pub const ALPN: &[u8] = b"nexus-swarm/1";
 /// TLS server name used on every dial. Authentication is by pinned key, so the name carries no meaning.
 const SERVER_NAME: &str = "nexus-swarm";
 /// DER prefix of an Ed25519 SubjectPublicKeyInfo (RFC 8410): SEQUENCE { SEQUENCE { OID 1.3.101.112 }, BIT STRING }.
-const ED25519_SPKI_PREFIX: [u8; 12] = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
+const ED25519_SPKI_PREFIX: [u8; 12] = [
+    0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
+];
 /// Bidirectional streams a peer may have open at once on one connection (CWE-770).
 const MAX_STREAMS: u32 = 32;
 /// Per-stream and per-connection receive windows.
@@ -151,7 +153,9 @@ pub fn spki_der(public_key: &[u8; 32]) -> Vec<u8> {
 /// # Security
 /// Exact-match parse: any other algorithm, extra bytes or a short key is refused (CWE-295, CWE-20).
 pub fn key_from_spki(der: &[u8]) -> Option<[u8; 32]> {
-    if der.len() != ED25519_SPKI_PREFIX.len() + 32 || der[..ED25519_SPKI_PREFIX.len()] != ED25519_SPKI_PREFIX {
+    if der.len() != ED25519_SPKI_PREFIX.len() + 32
+        || der[..ED25519_SPKI_PREFIX.len()] != ED25519_SPKI_PREFIX
+    {
         return None;
     }
     let mut k = [0u8; 32];
@@ -170,7 +174,9 @@ impl SigningKey for IdentityKey {
             .then(|| Box::new(IdentitySigner(Arc::clone(&self.0))) as Box<dyn Signer>)
     }
     fn public_key(&self) -> Option<SubjectPublicKeyInfoDer<'_>> {
-        Some(SubjectPublicKeyInfoDer::from(spki_der(&self.0.public_key())))
+        Some(SubjectPublicKeyInfoDer::from(spki_der(
+            &self.0.public_key(),
+        )))
     }
     fn algorithm(&self) -> SignatureAlgorithm {
         SignatureAlgorithm::ED25519
@@ -199,13 +205,18 @@ struct PeerVerifier {
 }
 
 impl PeerVerifier {
-    fn check(&self, end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>]) -> Result<(), rustls::Error> {
+    fn check(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+    ) -> Result<(), rustls::Error> {
         use rustls::CertificateError as CE;
         // SECURITY: exactly one Ed25519 raw key, no chain (CWE-295).
         if !intermediates.is_empty() {
             return Err(rustls::Error::InvalidCertificate(CE::BadEncoding));
         }
-        let key = key_from_spki(end_entity.as_ref()).ok_or(rustls::Error::InvalidCertificate(CE::BadEncoding))?;
+        let key = key_from_spki(end_entity.as_ref())
+            .ok_or(rustls::Error::InvalidCertificate(CE::BadEncoding))?;
         let ok = match (&self.pinned, &self.policy) {
             (Some(p), _) => *p == key,
             (None, PeerPolicy::AnyAuthenticated) => true,
@@ -215,16 +226,30 @@ impl PeerVerifier {
             Ok(())
         } else {
             // SECURITY: wrong or untrusted node key: refuse the handshake (NIST IA-3).
-            Err(rustls::Error::InvalidCertificate(CE::ApplicationVerificationFailure))
+            Err(rustls::Error::InvalidCertificate(
+                CE::ApplicationVerificationFailure,
+            ))
         }
     }
 
-    fn verify13(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify13(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         if dss.scheme != SignatureScheme::ED25519 {
-            return Err(rustls::Error::PeerMisbehaved(rustls::PeerMisbehaved::SignedHandshakeWithUnadvertisedSigScheme));
+            return Err(rustls::Error::PeerMisbehaved(
+                rustls::PeerMisbehaved::SignedHandshakeWithUnadvertisedSigScheme,
+            ));
         }
         let spki = SubjectPublicKeyInfoDer::from(cert.as_ref());
-        verify_tls13_signature_with_raw_key(message, &spki, dss, &self.provider.signature_verification_algorithms)
+        verify_tls13_signature_with_raw_key(
+            message,
+            &spki,
+            dss,
+            &self.provider.signature_verification_algorithms,
+        )
     }
 }
 
@@ -237,13 +262,24 @@ impl ServerCertVerifier for PeerVerifier {
         _ocsp_response: &[u8],
         _now: UnixTime,
     ) -> Result<ServerCertVerified, rustls::Error> {
-        self.check(end_entity, intermediates).map(|_| ServerCertVerified::assertion())
+        self.check(end_entity, intermediates)
+            .map(|_| ServerCertVerified::assertion())
     }
-    fn verify_tls12_signature(&self, _: &[u8], _: &CertificateDer<'_>, _: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls12_signature(
+        &self,
+        _: &[u8],
+        _: &CertificateDer<'_>,
+        _: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         // SECURITY: TLS 1.2 is never negotiated (protocol versions are TLS 1.3 only); refuse anyway.
         Err(rustls::Error::General("tls12-refused".into()))
     }
-    fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         self.verify13(message, cert, dss)
     }
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
@@ -258,17 +294,33 @@ impl ClientCertVerifier for PeerVerifier {
     fn root_hint_subjects(&self) -> &[DistinguishedName] {
         &[]
     }
-    fn verify_client_cert(&self, end_entity: &CertificateDer<'_>, intermediates: &[CertificateDer<'_>], _now: UnixTime) -> Result<ClientCertVerified, rustls::Error> {
-        self.check(end_entity, intermediates).map(|_| ClientCertVerified::assertion())
+    fn verify_client_cert(
+        &self,
+        end_entity: &CertificateDer<'_>,
+        intermediates: &[CertificateDer<'_>],
+        _now: UnixTime,
+    ) -> Result<ClientCertVerified, rustls::Error> {
+        self.check(end_entity, intermediates)
+            .map(|_| ClientCertVerified::assertion())
     }
     fn client_auth_mandatory(&self) -> bool {
         // SECURITY: every caller must prove a node key (NIST IA-3).
         true
     }
-    fn verify_tls12_signature(&self, _: &[u8], _: &CertificateDer<'_>, _: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls12_signature(
+        &self,
+        _: &[u8],
+        _: &CertificateDer<'_>,
+        _: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         Err(rustls::Error::General("tls12-refused".into()))
     }
-    fn verify_tls13_signature(&self, message: &[u8], cert: &CertificateDer<'_>, dss: &DigitallySignedStruct) -> Result<HandshakeSignatureValid, rustls::Error> {
+    fn verify_tls13_signature(
+        &self,
+        message: &[u8],
+        cert: &CertificateDer<'_>,
+        dss: &DigitallySignedStruct,
+    ) -> Result<HandshakeSignatureValid, rustls::Error> {
         self.verify13(message, cert, dss)
     }
     fn supported_verify_schemes(&self) -> Vec<SignatureScheme> {
@@ -303,7 +355,9 @@ fn transport_config(o: &EndpointOptions) -> Result<Arc<TransportConfig>, Transpo
     t.max_concurrent_uni_streams(VarInt::from_u32(0));
     t.stream_receive_window(VarInt::from_u32(STREAM_WINDOW));
     t.receive_window(VarInt::from_u32(CONN_WINDOW));
-    t.max_idle_timeout(Some(IdleTimeout::try_from(o.idle_timeout).map_err(|_| TransportError::Config)?));
+    t.max_idle_timeout(Some(
+        IdleTimeout::try_from(o.idle_timeout).map_err(|_| TransportError::Config)?,
+    ));
     t.keep_alive_interval(Some(o.keep_alive));
     Ok(Arc::new(t))
 }
@@ -312,14 +366,24 @@ fn transport_config(o: &EndpointOptions) -> Result<Arc<TransportConfig>, Transpo
 ///
 /// # Security
 /// TLS 1.3 only, client key mandatory and checked against `policy`, no 0-RTT (NIST SC-8, IA-3; CWE-294, CWE-295).
-pub(crate) fn tls_server_config(id: &Arc<NodeIdentity>, policy: &PeerPolicy, alpn: &[u8]) -> Result<rustls::ServerConfig, TransportError> {
+pub(crate) fn tls_server_config(
+    id: &Arc<NodeIdentity>,
+    policy: &PeerPolicy,
+    alpn: &[u8],
+) -> Result<rustls::ServerConfig, TransportError> {
     let p = provider();
-    let verifier = Arc::new(PeerVerifier { pinned: None, policy: policy.clone(), provider: Arc::clone(&p) });
+    let verifier = Arc::new(PeerVerifier {
+        pinned: None,
+        policy: policy.clone(),
+        provider: Arc::clone(&p),
+    });
     let mut tls = rustls::ServerConfig::builder_with_provider(p)
         .with_protocol_versions(&[&rustls::version::TLS13])
         .map_err(|_| TransportError::Config)?
         .with_client_cert_verifier(verifier)
-        .with_cert_resolver(Arc::new(rustls::server::AlwaysResolvesServerRawPublicKeys::new(certified_key(id))));
+        .with_cert_resolver(Arc::new(
+            rustls::server::AlwaysResolvesServerRawPublicKeys::new(certified_key(id)),
+        ));
     tls.alpn_protocols = vec![alpn.to_vec()];
     // SECURITY: no 0-RTT data, so nothing a peer sends can be replayed (CWE-294).
     tls.max_early_data_size = 0;
@@ -330,9 +394,17 @@ pub(crate) fn tls_server_config(id: &Arc<NodeIdentity>, policy: &PeerPolicy, alp
 ///
 /// # Security
 /// The server must prove exactly `expected` (from a signed advert); this node proves its own key (NIST IA-3, SC-23).
-pub(crate) fn tls_client_config(id: &Arc<NodeIdentity>, expected: [u8; 32], alpn: &[u8]) -> Result<rustls::ClientConfig, TransportError> {
+pub(crate) fn tls_client_config(
+    id: &Arc<NodeIdentity>,
+    expected: [u8; 32],
+    alpn: &[u8],
+) -> Result<rustls::ClientConfig, TransportError> {
     let p = provider();
-    let verifier = Arc::new(PeerVerifier { pinned: Some(expected), policy: PeerPolicy::AnyAuthenticated, provider: Arc::clone(&p) });
+    let verifier = Arc::new(PeerVerifier {
+        pinned: Some(expected),
+        policy: PeerPolicy::AnyAuthenticated,
+        provider: Arc::clone(&p),
+    });
     let mut tls = rustls::ClientConfig::builder_with_provider(p)
         .with_protocol_versions(&[&rustls::version::TLS13])
         .map_err(|_| TransportError::Config)?
@@ -340,13 +412,18 @@ pub(crate) fn tls_client_config(id: &Arc<NodeIdentity>, expected: [u8; 32], alpn
         // SECURITY: "dangerous" is rustls's name for a custom verifier; ours pins the node key from a signed advert,
         // which is stricter than CA validation for this use (CWE-295).
         .with_custom_certificate_verifier(verifier)
-        .with_client_cert_resolver(Arc::new(rustls::client::AlwaysResolvesClientRawPublicKeys::new(certified_key(id))));
+        .with_client_cert_resolver(Arc::new(
+            rustls::client::AlwaysResolvesClientRawPublicKeys::new(certified_key(id)),
+        ));
     tls.alpn_protocols = vec![alpn.to_vec()];
     tls.enable_early_data = false;
     Ok(tls)
 }
 
-fn server_config(id: &Arc<NodeIdentity>, o: &EndpointOptions) -> Result<quinn::ServerConfig, TransportError> {
+fn server_config(
+    id: &Arc<NodeIdentity>,
+    o: &EndpointOptions,
+) -> Result<quinn::ServerConfig, TransportError> {
     let tls = tls_server_config(id, &o.policy, ALPN)?;
     let q = QuicServerConfig::try_from(tls).map_err(|_| TransportError::Config)?;
     let mut sc = quinn::ServerConfig::with_crypto(Arc::new(q));
@@ -354,7 +431,11 @@ fn server_config(id: &Arc<NodeIdentity>, o: &EndpointOptions) -> Result<quinn::S
     Ok(sc)
 }
 
-fn client_config(id: &Arc<NodeIdentity>, expected: [u8; 32], o: &EndpointOptions) -> Result<quinn::ClientConfig, TransportError> {
+fn client_config(
+    id: &Arc<NodeIdentity>,
+    expected: [u8; 32],
+    o: &EndpointOptions,
+) -> Result<quinn::ClientConfig, TransportError> {
     let tls = tls_client_config(id, expected, ALPN)?;
     let q = QuicClientConfig::try_from(tls).map_err(|_| TransportError::Config)?;
     let mut cc = quinn::ClientConfig::new(Arc::new(q));
@@ -390,7 +471,9 @@ pub struct SwarmEndpoint {
 
 impl std::fmt::Debug for SwarmEndpoint {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("SwarmEndpoint").field("node", &self.id.node_id()).finish_non_exhaustive()
+        f.debug_struct("SwarmEndpoint")
+            .field("node", &self.id.node_id())
+            .finish_non_exhaustive()
     }
 }
 
@@ -405,7 +488,12 @@ impl SwarmEndpoint {
     ///
     /// # Security
     /// Deny by default (SWM-SR-7): no endpoint exists before consent; the kill switch closes it.
-    pub fn bind(socket: UdpSocket, id: Arc<NodeIdentity>, switches: &CapabilitySwitches, options: EndpointOptions) -> Result<Self, TransportError> {
+    pub fn bind(
+        socket: UdpSocket,
+        id: Arc<NodeIdentity>,
+        switches: &CapabilitySwitches,
+        options: EndpointOptions,
+    ) -> Result<Self, TransportError> {
         if !switches.enabled {
             return Err(TransportError::Disabled);
         }
@@ -413,8 +501,16 @@ impl SwarmEndpoint {
             return Err(TransportError::Killed);
         }
         let sc = server_config(&id, &options)?;
-        socket.set_nonblocking(true).map_err(|_| TransportError::Socket)?;
-        let endpoint = Endpoint::new(EndpointConfig::default(), Some(sc), socket, Arc::new(quinn::TokioRuntime)).map_err(|_| TransportError::Socket)?;
+        socket
+            .set_nonblocking(true)
+            .map_err(|_| TransportError::Socket)?;
+        let endpoint = Endpoint::new(
+            EndpointConfig::default(),
+            Some(sc),
+            socket,
+            Arc::new(quinn::TokioRuntime),
+        )
+        .map_err(|_| TransportError::Socket)?;
         // SECURITY: the kill switch closes every session at once (NIST SC-24, SWM-SR-7).
         let watched = endpoint.clone();
         let mut rx = kill::subscribe();
@@ -429,12 +525,19 @@ impl SwarmEndpoint {
                 }
             }
         });
-        Ok(Self { endpoint, id, options, kill_task })
+        Ok(Self {
+            endpoint,
+            id,
+            options,
+            kill_task,
+        })
     }
 
     /// The local socket address.
     pub fn local_addr(&self) -> Result<SocketAddr, TransportError> {
-        self.endpoint.local_addr().map_err(|_| TransportError::Socket)
+        self.endpoint
+            .local_addr()
+            .map_err(|_| TransportError::Socket)
     }
 
     /// This node's id (hex public key).
@@ -463,7 +566,12 @@ impl SwarmEndpoint {
     /// # Security
     /// Used only for servers whose key is pinned in settings, never for addresses taken from adverts, so a forged
     /// advert cannot make the node dial into the LAN (CWE-918).
-    pub async fn connect_server(&self, addr: SocketAddr, expected: [u8; 32], private_server: bool) -> Result<Session, TransportError> {
+    pub async fn connect_server(
+        &self,
+        addr: SocketAddr,
+        expected: [u8; 32],
+        private_server: bool,
+    ) -> Result<Session, TransportError> {
         if private_server && !self.options.lab && crate::addr::is_lan_ip(addr.ip()) {
             return self.dial(addr, expected).await;
         }
@@ -475,7 +583,11 @@ impl SwarmEndpoint {
     /// # Errors
     /// [`TransportError::AddressNotPublic`], [`TransportError::Handshake`] (wrong key or refused),
     /// [`TransportError::Killed`].
-    pub async fn connect(&self, addr: SocketAddr, expected: [u8; 32]) -> Result<Session, TransportError> {
+    pub async fn connect(
+        &self,
+        addr: SocketAddr,
+        expected: [u8; 32],
+    ) -> Result<Session, TransportError> {
         if kill::is_engaged() {
             return Err(TransportError::Killed);
         }
@@ -491,7 +603,10 @@ impl SwarmEndpoint {
             return Err(TransportError::Killed);
         }
         let cc = client_config(&self.id, expected, &self.options)?;
-        let connecting = self.endpoint.connect_with(cc, addr, SERVER_NAME).map_err(|_| TransportError::Handshake)?;
+        let connecting = self
+            .endpoint
+            .connect_with(cc, addr, SERVER_NAME)
+            .map_err(|_| TransportError::Handshake)?;
         let conn = connecting.await.map_err(|_| TransportError::Handshake)?;
         // Defence in depth: the verifier already pinned the key; check what the session reports.
         match peer_key(&conn) {
@@ -510,8 +625,14 @@ impl SwarmEndpoint {
     ///
     /// # Errors
     /// [`TransportError::NoCandidates`], [`TransportError::Timeout`], or the last refusal when every candidate failed.
-    pub async fn punch_connect(&self, candidates: &[SocketAddr], expected: [u8; 32], deadline: Duration) -> Result<Session, TransportError> {
-        self.punch_inner(candidates, expected, deadline, false).await
+    pub async fn punch_connect(
+        &self,
+        candidates: &[SocketAddr],
+        expected: [u8; 32],
+        deadline: Duration,
+    ) -> Result<Session, TransportError> {
+        self.punch_inner(candidates, expected, deadline, false)
+            .await
     }
 
     /// [`SwarmEndpoint::punch_connect`] that may also dial private LAN addresses (when `allow_lan` is set).
@@ -519,22 +640,45 @@ impl SwarmEndpoint {
     /// # Security
     /// Call it only for peers heard on the local network; for peers learned from the internet use
     /// `punch_connect`, so a remote advert cannot make this node dial hosts on the user's LAN (CWE-918).
-    pub async fn punch_connect_lan(&self, candidates: &[SocketAddr], expected: [u8; 32], deadline: Duration) -> Result<Session, TransportError> {
+    pub async fn punch_connect_lan(
+        &self,
+        candidates: &[SocketAddr],
+        expected: [u8; 32],
+        deadline: Duration,
+    ) -> Result<Session, TransportError> {
         self.punch_inner(candidates, expected, deadline, true).await
     }
 
-    async fn punch_inner(&self, candidates: &[SocketAddr], expected: [u8; 32], deadline: Duration, lan: bool) -> Result<Session, TransportError> {
+    async fn punch_inner(
+        &self,
+        candidates: &[SocketAddr],
+        expected: [u8; 32],
+        deadline: Duration,
+        lan: bool,
+    ) -> Result<Session, TransportError> {
         // SECURITY: at most 8 candidates, public only (outside lab mode and LAN dials), so a forged advert cannot
         // make this node spray packets at many hosts (CWE-918, CWE-406).
-        let ok = |a: &SocketAddr| if lan { lan_allowed(*a, &self.options) } else { address_allowed(*a, self.options.lab) };
+        let ok = |a: &SocketAddr| {
+            if lan {
+                lan_allowed(*a, &self.options)
+            } else {
+                address_allowed(*a, self.options.lab)
+            }
+        };
         let list: Vec<SocketAddr> = candidates.iter().copied().filter(ok).take(8).collect();
         if list.is_empty() {
-            return Err(if candidates.is_empty() { TransportError::NoCandidates } else { TransportError::AddressNotPublic });
+            return Err(if candidates.is_empty() {
+                TransportError::NoCandidates
+            } else {
+                TransportError::AddressNotPublic
+            });
         }
         let mut set = tokio::task::JoinSet::new();
         for a in list {
             let cc = client_config(&self.id, expected, &self.options)?;
-            let Ok(connecting) = self.endpoint.connect_with(cc, a, SERVER_NAME) else { continue };
+            let Ok(connecting) = self.endpoint.connect_with(cc, a, SERVER_NAME) else {
+                continue;
+            };
             let max_message = self.options.max_message;
             set.spawn(async move {
                 let conn = connecting.await.map_err(|_| TransportError::Handshake)?;
@@ -555,7 +699,9 @@ impl SwarmEndpoint {
             }
             Err(last)
         };
-        let out = tokio::time::timeout(deadline, race).await.unwrap_or(Err(TransportError::Timeout));
+        let out = tokio::time::timeout(deadline, race)
+            .await
+            .unwrap_or(Err(TransportError::Timeout));
         // Dropping the set aborts the other attempts.
         set.abort_all();
         out
@@ -580,7 +726,9 @@ impl SwarmEndpoint {
                 let _ = incoming.retry();
                 continue;
             }
-            let Ok(connecting) = incoming.accept() else { continue };
+            let Ok(connecting) = incoming.accept() else {
+                continue;
+            };
             let Ok(conn) = connecting.await else { continue };
             if let Some(k) = peer_key(&conn) {
                 return Some(Session::quic(conn, k, self.options.max_message));
@@ -644,7 +792,9 @@ impl Reply {
         let wire = frame::encode(msg)?;
         match self.inner {
             ReplyInner::Quic(mut send) => {
-                send.write_all(&wire).await.map_err(|_| TransportError::Closed)?;
+                send.write_all(&wire)
+                    .await
+                    .map_err(|_| TransportError::Closed)?;
                 send.finish().map_err(|_| TransportError::Closed)?;
                 Ok(())
             }
@@ -655,11 +805,24 @@ impl Reply {
 
 impl Session {
     pub(crate) fn quic(conn: Connection, peer: [u8; 32], max_message: usize) -> Self {
-        Self { link: Link::Quic(conn), peer, max_message }
+        Self {
+            link: Link::Quic(conn),
+            peer,
+            max_message,
+        }
     }
 
-    pub(crate) fn relayed(link: Arc<crate::relay::RelayedLink>, relay: SocketAddr, peer: [u8; 32], max_message: usize) -> Self {
-        Self { link: Link::Relayed(link, relay), peer, max_message }
+    pub(crate) fn relayed(
+        link: Arc<crate::relay::RelayedLink>,
+        relay: SocketAddr,
+        peer: [u8; 32],
+        max_message: usize,
+    ) -> Self {
+        Self {
+            link: Link::Relayed(link, relay),
+            peer,
+            max_message,
+        }
     }
 
     /// The QUIC connection of a direct session (the relay protocol opens raw streams on it). `None` when relayed.
@@ -702,11 +865,16 @@ impl Session {
         let wire = frame::encode(msg)?;
         let answer = match &self.link {
             Link::Quic(conn) => {
-                let (mut send, mut recv) = conn.open_bi().await.map_err(|_| TransportError::Closed)?;
-                send.write_all(&wire).await.map_err(|_| TransportError::Closed)?;
+                let (mut send, mut recv) =
+                    conn.open_bi().await.map_err(|_| TransportError::Closed)?;
+                send.write_all(&wire)
+                    .await
+                    .map_err(|_| TransportError::Closed)?;
                 send.finish().map_err(|_| TransportError::Closed)?;
                 // SECURITY: never read more than one capped frame (CWE-400).
-                recv.read_to_end(frame::max_wire_len(self.max_message)).await.map_err(|_| TransportError::BadMessage)?
+                recv.read_to_end(frame::max_wire_len(self.max_message))
+                    .await
+                    .map_err(|_| TransportError::BadMessage)?
             }
             Link::Relayed(link, _) => link.request(wire).await?,
         };
@@ -720,12 +888,22 @@ impl Session {
         match &self.link {
             Link::Quic(conn) => loop {
                 let (send, mut recv) = conn.accept_bi().await.ok()?;
-                let Ok(wire) = recv.read_to_end(frame::max_wire_len(self.max_message)).await else {
+                let Ok(wire) = recv
+                    .read_to_end(frame::max_wire_len(self.max_message))
+                    .await
+                else {
                     let _ = recv.stop(VarInt::from_u32(3));
                     continue;
                 };
                 match frame::decode(&wire, self.max_message) {
-                    Ok(msg) => return Some((msg, Reply { inner: ReplyInner::Quic(send) })),
+                    Ok(msg) => {
+                        return Some((
+                            msg,
+                            Reply {
+                                inner: ReplyInner::Quic(send),
+                            },
+                        ))
+                    }
                     Err(_) => {
                         let mut send = send;
                         let _ = send.reset(VarInt::from_u32(3));
@@ -735,7 +913,14 @@ impl Session {
             Link::Relayed(link, _) => loop {
                 let (wire, reply) = link.next_request().await?;
                 match frame::decode(&wire, self.max_message) {
-                    Ok(msg) => return Some((msg, Reply { inner: ReplyInner::Relayed(reply) })),
+                    Ok(msg) => {
+                        return Some((
+                            msg,
+                            Reply {
+                                inner: ReplyInner::Relayed(reply),
+                            },
+                        ))
+                    }
                     Err(_) => reply.reset().await,
                 }
             },

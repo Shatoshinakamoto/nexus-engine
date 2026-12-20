@@ -170,12 +170,7 @@ pub fn build_inventory() -> Result<DeviceInventory, GpuError> {
 /// callers that need to deduplicate should use `(name, backend)` instead of
 /// `(vendor_id, device_id)` for those.
 fn device_entry_from(d: &DeviceInfo, kind: BackendKind) -> DeviceEntry {
-    let label = format!(
-        "{}: {} (index {})",
-        kind.as_str(),
-        d.name,
-        d.index
-    );
+    let label = format!("{}: {} (index {})", kind.as_str(), d.name, d.index);
     // wgpu carries the real ids; other backends report the name but not a
     // stable id — fill 0 and let the caller deduplicate on the label.
     let (vendor_id, device_id) = kind_vendor_device(kind, d);
@@ -200,7 +195,7 @@ fn kind_vendor_device(kind: BackendKind, d: &DeviceInfo) -> (u32, u32) {
     // which today are name/index/hardware). The call is still listing-only:
     // `enumerate_adapters` does not create a device.
     if let Ok(adapters) = gpu_safety::enumerate_adapters() {
-        if let Some(a) = adapters.iter().nth(d.index) {
+        if let Some(a) = adapters.get(d.index) {
             let info = a.get_info();
             return (info.vendor, info.device);
         }
@@ -217,13 +212,12 @@ fn probe_total_ram() -> u64 {
         std::fs::read_to_string("/proc/meminfo")
             .ok()
             .and_then(|t| {
-                t.lines()
-                    .find_map(|l| {
-                        l.strip_prefix("MemTotal:")
-                            .and_then(|v| v.trim_start().split_whitespace().next())
-                            .and_then(|kib| kib.parse::<u64>().ok())
-                            .map(|kib| kib.saturating_mul(1024))
-                    })
+                t.lines().find_map(|l| {
+                    l.strip_prefix("MemTotal:")
+                        .and_then(|v| v.split_whitespace().next())
+                        .and_then(|kib| kib.parse::<u64>().ok())
+                        .map(|kib| kib.saturating_mul(1024))
+                })
             })
             .unwrap_or(0)
     }
@@ -243,7 +237,13 @@ fn utc_now_iso() -> String {
     // formatter; `nexus_runtime` already has a `time` crate? — no, it does
     // not. Use a plain epoch-seconds marker so the field is always set and
     // never a fabricated date string.
-    format!("epoch+{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0))
+    format!(
+        "epoch+{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0)
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -317,6 +317,9 @@ mod tests {
     #[test]
     fn an_unknown_backend_name_is_ignored_not_an_error() {
         let r = handle_inventory_query_filter(Some("totally-bogus"));
-        assert!(r.is_empty(), "a bogus backend filter returns an empty list, not an error");
+        assert!(
+            r.is_empty(),
+            "a bogus backend filter returns an empty list, not an error"
+        );
     }
 }

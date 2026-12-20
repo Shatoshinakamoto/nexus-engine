@@ -525,7 +525,7 @@ mod tests {
         };
         use std::collections::BTreeMap;
         let d = tmpdir("pool");
-        let store = ComponentStore::open(&d.join("store")).unwrap();
+        let store = ComponentStore::open(d.join("store")).unwrap();
         let blob = |n: &str, b: u8| {
             let p = d.join(n);
             fs::write(&p, vec![b; 4096]).unwrap();

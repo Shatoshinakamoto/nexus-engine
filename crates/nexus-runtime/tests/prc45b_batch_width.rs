@@ -14,14 +14,23 @@ use std::path::PathBuf;
 
 #[test]
 fn measurements_are_bounded_and_seeding_respects_existing_values() {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("prc45b_{}", std::process::id()));
+    let dir =
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("prc45b_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let src = dir.join("dense.gguf");
     build_synthetic_transformer_gguf(&src).unwrap();
     let model = dir.join("dense.nexus");
-    compile_gguf(&src, &model, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false })
-        .unwrap();
+    compile_gguf(
+        &src,
+        &model,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     let engine = NexusEngine::load(&model, Some(512)).unwrap();
 
     let c = measure_width_costs(&engine, 4, 2).unwrap();
@@ -35,7 +44,10 @@ fn measurements_are_bounded_and_seeding_respects_existing_values() {
 
     let choice = choose_batch_width(&engine, 8, 2).unwrap();
     assert!((1..=8).contains(&choice.width));
-    assert!(choice.measured_step_us.iter().any(|(b, _)| *b == choice.width));
+    assert!(choice
+        .measured_step_us
+        .iter()
+        .any(|(b, _)| *b == choice.width));
     assert!(choice.measured_step_us.len() <= nexus_runtime::batch_width::MAX_EVALS);
 
     let mut table = [0.0; nexus_runtime::spec_adaptive::MAX_WIDTH + 1];

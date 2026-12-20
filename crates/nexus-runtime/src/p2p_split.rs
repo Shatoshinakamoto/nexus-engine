@@ -93,7 +93,11 @@ fn read_tail(p: &Path, max: u64) -> Option<String> {
 
 /// The last [`LOG_LINES`] non-empty lines, each cleaned and cut to 300 characters.
 pub fn log_lines(text: &str) -> Vec<String> {
-    let lines: Vec<String> = text.lines().map(|l| clean(l.trim(), 300)).filter(|l| !l.is_empty()).collect();
+    let lines: Vec<String> = text
+        .lines()
+        .map(|l| clean(l.trim(), 300))
+        .filter(|l| !l.is_empty())
+        .collect();
     lines[lines.len().saturating_sub(LOG_LINES)..].to_vec()
 }
 
@@ -102,7 +106,10 @@ fn num(v: &Value, k: &str) -> u64 {
 }
 
 fn text(v: &Value, k: &str, n: usize) -> String {
-    v.get(k).and_then(Value::as_str).map(|s| clean(s, n)).unwrap_or_default()
+    v.get(k)
+        .and_then(Value::as_str)
+        .map(|s| clean(s, n))
+        .unwrap_or_default()
 }
 
 /// What the split setup below `setup` is. Never fails: a missing or damaged state is `configured: false`.
@@ -111,12 +118,20 @@ fn text(v: &Value, k: &str, n: usize) -> String {
 /// `setup` is the operator's folder (environment), not a request value. Every file is read with a size bound and
 /// without following links; unknown fields are ignored; the engine words come from a closed list.
 pub fn info(setup: &Path) -> SplitInfo {
-    let helper = if cfg!(windows) { "p2psplit.exe" } else { "p2psplit" };
+    let helper = if cfg!(windows) {
+        "p2psplit.exe"
+    } else {
+        "p2psplit"
+    };
     let mut out = SplitInfo {
-        helper_found: std::fs::symlink_metadata(setup.join("split-bin").join(helper)).map(|m| m.file_type().is_file()).unwrap_or(false),
+        helper_found: std::fs::symlink_metadata(setup.join("split-bin").join(helper))
+            .map(|m| m.file_type().is_file())
+            .unwrap_or(false),
         ..Default::default()
     };
-    let Some(v) = read_small(&setup.join("split").join("state.json"), MAX_STATE).and_then(|r| serde_json::from_str::<Value>(&r).ok()) else {
+    let Some(v) = read_small(&setup.join("split").join("state.json"), MAX_STATE)
+        .and_then(|r| serde_json::from_str::<Value>(&r).ok())
+    else {
         return out;
     };
     if v.get("schema").and_then(Value::as_str) != Some("p2p-split-local/1") {
@@ -136,14 +151,20 @@ pub fn info(setup: &Path) -> SplitInfo {
         e @ ("cpp" | "nexus") => e.to_string(),
         _ => "auto".to_string(),
     };
-    if let Some(r) = read_small(&setup.join("split").join("run.json"), MAX_RUN).and_then(|raw| serde_json::from_str::<Value>(&raw).ok()) {
+    if let Some(r) = read_small(&setup.join("split").join("run.json"), MAX_RUN)
+        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+    {
         if let e @ ("cpp" | "nexus") = text(&r, "engine", 8).as_str() {
             out.last_engine = e.to_string();
             out.last_engine_reason = text(&r, "reason", 160);
         }
     }
     let logs = setup.join("split").join("logs");
-    let lines = |name: &str| read_tail(&logs.join(name), MAX_LOG).map(|t| log_lines(&t)).unwrap_or_default();
+    let lines = |name: &str| {
+        read_tail(&logs.join(name), MAX_LOG)
+            .map(|t| log_lines(&t))
+            .unwrap_or_default()
+    };
     out.helper_log = lines("helper.log");
     out.tail_log = lines("tail.log");
     out.head_log = lines("p2pshard.log");
@@ -175,7 +196,10 @@ mod tests {
 
     #[test]
     fn log_lines_keep_the_last_twelve_clean_lines() {
-        let t: String = (0..30).map(|i| format!("line {i}\u{1b}[31m\n")).collect::<String>() + "\n\n";
+        let t: String = (0..30)
+            .map(|i| format!("line {i}\u{1b}[31m\n"))
+            .collect::<String>()
+            + "\n\n";
         let l = log_lines(&t);
         assert_eq!(l.len(), 12);
         assert_eq!(l[11], "line 29[31m");
@@ -188,7 +212,11 @@ mod tests {
         let d = std::env::temp_dir().join(format!("nexus-split-unit-{}", std::process::id()));
         std::fs::create_dir_all(d.join("split")).unwrap();
         assert!(!info(&d).configured);
-        std::fs::write(d.join("split/state.json"), r#"{"schema":"other/1","model_name":"m"}"#).unwrap();
+        std::fs::write(
+            d.join("split/state.json"),
+            r#"{"schema":"other/1","model_name":"m"}"#,
+        )
+        .unwrap();
         assert!(!info(&d).configured);
         let _ = std::fs::remove_dir_all(&d);
     }

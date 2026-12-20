@@ -53,8 +53,15 @@ impl AuditEntry {
     /// Rejects oversize or control-character fields (CWE-20, CWE-117).
     pub fn validate(&self) -> Result<(), StoreError> {
         let bad = |s: &str, max: usize| s.len() > max || s.bytes().any(|b| b < 0x20 || b == 0x7f);
-        if bad(&self.tenant, 64) || bad(&self.method, 16) || bad(&self.path, 512) || bad(&self.req_sha, 64) || bad(&self.resp_sha, 64) {
-            return Err(StoreError::Validation("audit entry field too long or contains control characters".into()));
+        if bad(&self.tenant, 64)
+            || bad(&self.method, 16)
+            || bad(&self.path, 512)
+            || bad(&self.req_sha, 64)
+            || bad(&self.resp_sha, 64)
+        {
+            return Err(StoreError::Validation(
+                "audit entry field too long or contains control characters".into(),
+            ));
         }
         Ok(())
     }
@@ -65,7 +72,14 @@ impl AuditEntry {
         out.extend_from_slice(&seq.to_be_bytes());
         out.extend_from_slice(&self.ts_ms.to_be_bytes());
         out.extend_from_slice(&self.status.to_be_bytes());
-        for f in [self.tenant.as_str(), self.method.as_str(), self.path.as_str(), self.req_sha.as_str(), self.resp_sha.as_str(), prev_mac] {
+        for f in [
+            self.tenant.as_str(),
+            self.method.as_str(),
+            self.path.as_str(),
+            self.req_sha.as_str(),
+            self.resp_sha.as_str(),
+            prev_mac,
+        ] {
             out.extend_from_slice(&(f.len() as u32).to_be_bytes());
             out.extend_from_slice(f.as_bytes());
         }
@@ -96,13 +110,21 @@ impl NexusStore {
     /// `mac` is a keyed MAC over the canonical bytes (HMAC-SHA256 from the caller). Reading the
     /// previous MAC and inserting happen in one `BEGIN IMMEDIATE` transaction, so concurrent
     /// appenders cannot fork the chain. Security: parameterized SQL (CWE-89); fields validated (CWE-20).
-    pub fn append_audit(&self, entry: &AuditEntry, mac: &dyn Fn(&[u8]) -> [u8; 32]) -> Result<(i64, String), StoreError> {
+    pub fn append_audit(
+        &self,
+        entry: &AuditEntry,
+        mac: &dyn Fn(&[u8]) -> [u8; 32],
+    ) -> Result<(i64, String), StoreError> {
         entry.validate()?;
         let conn = self.lock_conn();
         conn.execute_batch(DDL)?;
         conn.execute_batch("BEGIN IMMEDIATE")?;
         let res = (|| -> Result<(i64, String), StoreError> {
-            let last: Option<(i64, String)> = match conn.query_row("SELECT seq, mac FROM nx_audit_chain ORDER BY seq DESC LIMIT 1", [], |r| Ok((r.get(0)?, r.get(1)?))) {
+            let last: Option<(i64, String)> = match conn.query_row(
+                "SELECT seq, mac FROM nx_audit_chain ORDER BY seq DESC LIMIT 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            ) {
                 Ok(v) => Some(v),
                 Err(rusqlite::Error::QueryReturnedNoRows) => None,
                 Err(e) => return Err(e.into()),
@@ -132,14 +154,25 @@ impl NexusStore {
 
     /// Re-verifies the whole chain: every MAC, every `prev_mac` link, and sequence numbers 1..n without
     /// gaps. Tail truncation is detected by comparing with an externally kept head (`audit_head`).
-    pub fn verify_audit_chain(&self, mac: &dyn Fn(&[u8]) -> [u8; 32]) -> Result<AuditReport, StoreError> {
+    pub fn verify_audit_chain(
+        &self,
+        mac: &dyn Fn(&[u8]) -> [u8; 32],
+    ) -> Result<AuditReport, StoreError> {
         let conn = self.lock_conn();
         conn.execute_batch(DDL)?;
         let mut st = conn.prepare("SELECT seq, ts_ms, tenant, method, path, status, req_sha, resp_sha, prev_mac, mac FROM nx_audit_chain ORDER BY seq")?;
         let rows = st.query_map([], |r| {
             Ok((
                 r.get::<_, i64>(0)?,
-                AuditEntry { ts_ms: r.get(1)?, tenant: r.get(2)?, method: r.get(3)?, path: r.get(4)?, status: r.get::<_, i64>(5)? as u16, req_sha: r.get(6)?, resp_sha: r.get(7)? },
+                AuditEntry {
+                    ts_ms: r.get(1)?,
+                    tenant: r.get(2)?,
+                    method: r.get(3)?,
+                    path: r.get(4)?,
+                    status: r.get::<_, i64>(5)? as u16,
+                    req_sha: r.get(6)?,
+                    resp_sha: r.get(7)?,
+                },
                 r.get::<_, String>(8)?,
                 r.get::<_, String>(9)?,
             ))
@@ -164,7 +197,13 @@ impl NexusStore {
         let conn = self.lock_conn();
         conn.execute_batch(DDL)?;
         let n: i64 = conn.query_row("SELECT COUNT(*) FROM nx_audit_chain", [], |r| r.get(0))?;
-        let head: String = conn.query_row("SELECT mac FROM nx_audit_chain ORDER BY seq DESC LIMIT 1", [], |r| r.get(0)).unwrap_or_else(|_| "0".repeat(64));
+        let head: String = conn
+            .query_row(
+                "SELECT mac FROM nx_audit_chain ORDER BY seq DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap_or_else(|_| "0".repeat(64));
         Ok((n as u64, head))
     }
 }

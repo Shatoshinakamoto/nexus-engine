@@ -54,7 +54,9 @@ pub struct OcrPage {
 
 /// True when `dir` holds a TrOCR checkpoint this backend can load.
 pub fn is_trocr_folder(dir: &Path) -> bool {
-    ["config.json", "model.safetensors", "vocab.json"].iter().all(|f| dir.join(f).is_file())
+    ["config.json", "model.safetensors", "vocab.json"]
+        .iter()
+        .all(|f| dir.join(f).is_file())
         && std::fs::read(dir.join("config.json"))
             .ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
@@ -69,17 +71,28 @@ pub fn is_trocr_folder(dir: &Path) -> bool {
 /// with `trocr` and that [`is_trocr_folder`] accepts. Symlinks are never followed (CWE-22, CWE-59).
 pub fn find_ocr_dir(models_dir: &Path, name: Option<&str>) -> Result<PathBuf, String> {
     let ok_name = |n: &str| {
-        !n.is_empty() && n.len() <= 128 && n.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) && !n.starts_with('.')
+        !n.is_empty()
+            && n.len() <= 128
+            && n.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+            && !n.starts_with('.')
     };
     let usable = |p: &Path| {
-        std::fs::symlink_metadata(p).map(|m| m.file_type().is_dir()).unwrap_or(false) && is_trocr_folder(p)
+        std::fs::symlink_metadata(p)
+            .map(|m| m.file_type().is_dir())
+            .unwrap_or(false)
+            && is_trocr_folder(p)
     };
     if let Some(n) = name {
         if !ok_name(n) {
             return Err("ocr-model-name-invalid".into());
         }
         let p = models_dir.join(n);
-        return if usable(&p) { Ok(p) } else { Err("ocr-model-not-found".into()) };
+        return if usable(&p) {
+            Ok(p)
+        } else {
+            Err("ocr-model-not-found".into())
+        };
     }
     let mut names: Vec<String> = std::fs::read_dir(models_dir)
         .map_err(|_| "ocr-model-not-found".to_string())?
@@ -88,7 +101,11 @@ pub fn find_ocr_dir(models_dir: &Path, name: Option<&str>) -> Result<PathBuf, St
         .filter(|n| n.starts_with("trocr") && ok_name(n))
         .collect();
     names.sort();
-    names.into_iter().map(|n| models_dir.join(n)).find(|p| usable(p)).ok_or_else(|| "ocr-model-not-found".into())
+    names
+        .into_iter()
+        .map(|n| models_dir.join(n))
+        .find(|p| usable(p))
+        .ok_or_else(|| "ocr-model-not-found".into())
 }
 
 /// A loaded TrOCR backend.
@@ -110,7 +127,9 @@ pub struct OcrBackend {
 }
 
 fn usize_in(v: &serde_json::Value, key: &str, lo: usize, hi: usize) -> Result<usize, String> {
-    let n = v[key].as_u64().ok_or_else(|| format!("ocr-config-missing:{key}"))? as usize;
+    let n = v[key]
+        .as_u64()
+        .ok_or_else(|| format!("ocr-config-missing:{key}"))? as usize;
     if (lo..=hi).contains(&n) {
         Ok(n)
     } else {
@@ -120,7 +139,10 @@ fn usize_in(v: &serde_json::Value, key: &str, lo: usize, hi: usize) -> Result<us
 
 /// GPT-2 byte-level BPE: the printable character each byte is written as (inverse used for decoding).
 fn byte_decoder() -> std::collections::HashMap<char, u8> {
-    let mut bs: Vec<u32> = (b'!' as u32..=b'~' as u32).chain(0xA1..=0xAC).chain(0xAE..=0xFF).collect();
+    let mut bs: Vec<u32> = (b'!' as u32..=b'~' as u32)
+        .chain(0xA1..=0xAC)
+        .chain(0xAE..=0xFF)
+        .collect();
     let mut cs = bs.clone();
     let mut n = 0u32;
     for b in 0..256u32 {
@@ -146,12 +168,15 @@ impl OcrBackend {
             return Err("not-an-ocr-folder".into());
         }
         let cfg: serde_json::Value = serde_json::from_slice(
-            &std::fs::read(dir.join("config.json")).map_err(|_| "ocr-config-unreadable".to_string())?,
+            &std::fs::read(dir.join("config.json"))
+                .map_err(|_| "ocr-config-unreadable".to_string())?,
         )
         .map_err(|_| "ocr-config-invalid".to_string())?;
         let (e, d) = (&cfg["encoder"], &cfg["decoder"]);
         // SECURITY: CWE-20 - the exact-GELU ViT encoder only (candle maps "gelu" to the erf form).
-        if e["hidden_act"].as_str() != Some("gelu") || d["activation_function"].as_str() != Some("gelu") {
+        if e["hidden_act"].as_str() != Some("gelu")
+            || d["activation_function"].as_str() != Some("gelu")
+        {
             return Err("ocr-activation-unsupported".into());
         }
         let image_size = usize_in(e, "image_size", 32, 1024)?;
@@ -161,7 +186,10 @@ impl OcrBackend {
             num_attention_heads: usize_in(e, "num_attention_heads", 1, 64)?,
             intermediate_size: usize_in(e, "intermediate_size", 64, 16384)?,
             hidden_act: candle_nn::Activation::Gelu,
-            layer_norm_eps: e["layer_norm_eps"].as_f64().filter(|v| *v > 0.0 && *v < 1e-2).unwrap_or(1e-12),
+            layer_norm_eps: e["layer_norm_eps"]
+                .as_f64()
+                .filter(|v| *v > 0.0 && *v < 1e-2)
+                .unwrap_or(1e-12),
             image_size,
             patch_size: usize_in(e, "patch_size", 4, 64)?,
             num_channels: 3,
@@ -175,12 +203,15 @@ impl OcrBackend {
         dec.decoder_attention_heads = usize_in(d, "decoder_attention_heads", 1, 64)?;
         dec.decoder_ffn_dim = usize_in(d, "decoder_ffn_dim", 64, 32768)?;
         dec.max_position_embeddings = usize_in(d, "max_position_embeddings", 16, 4096)?;
-        dec.decoder_start_token_id = usize_in(d, "decoder_start_token_id", 0, dec.vocab_size - 1)? as u32;
+        dec.decoder_start_token_id =
+            usize_in(d, "decoder_start_token_id", 0, dec.vocab_size - 1)? as u32;
         dec.eos_token_id = usize_in(d, "eos_token_id", 0, dec.vocab_size - 1)? as u32;
         dec.bos_token_id = usize_in(d, "bos_token_id", 0, dec.vocab_size - 1)?;
         dec.pad_token_id = usize_in(d, "pad_token_id", 0, dec.vocab_size - 1)?;
         dec.scale_embedding = d["scale_embedding"].as_bool().unwrap_or(false);
-        dec.use_learned_position_embeddings = d["use_learned_position_embeddings"].as_bool().unwrap_or(true);
+        dec.use_learned_position_embeddings = d["use_learned_position_embeddings"]
+            .as_bool()
+            .unwrap_or(true);
         dec.tie_word_embeddings = d["tie_word_embeddings"].as_bool().unwrap_or(true);
         dec.decoder_vocab_size = Some(dec.vocab_size);
         let (mut mean, mut std) = ([0.5f32; 3], [0.5f32; 3]);
@@ -202,16 +233,22 @@ impl OcrBackend {
         }
         // Vocabulary: token -> id, inverted; ids must be in range and unique.
         let vjson: serde_json::Map<String, serde_json::Value> = serde_json::from_slice(
-            &std::fs::read(dir.join("vocab.json")).map_err(|_| "ocr-vocab-unreadable".to_string())?,
+            &std::fs::read(dir.join("vocab.json"))
+                .map_err(|_| "ocr-vocab-unreadable".to_string())?,
         )
         .map_err(|_| "ocr-vocab-invalid".to_string())?;
         let mut vocab = vec![String::new(); dec.vocab_size];
         for (tok, id) in vjson {
-            let id = id.as_u64().filter(|&i| (i as usize) < dec.vocab_size).ok_or("ocr-vocab-invalid")? as usize;
+            let id = id
+                .as_u64()
+                .filter(|&i| (i as usize) < dec.vocab_size)
+                .ok_or("ocr-vocab-invalid")? as usize;
             vocab[id] = tok;
         }
         let wpath = dir.join("model.safetensors");
-        let len = std::fs::metadata(&wpath).map_err(|_| "ocr-weights-missing".to_string())?.len();
+        let len = std::fs::metadata(&wpath)
+            .map_err(|_| "ocr-weights-missing".to_string())?
+            .len();
         if len > MAX_OCR_BYTES {
             return Err("ocr-weights-too-large".into());
         }
@@ -219,8 +256,14 @@ impl OcrBackend {
         let model_sha256 = crate::media_provenance::sha256_hex(&bytes);
         let vb = VarBuilder::from_buffered_safetensors(bytes, DType::F32, &Device::Cpu)
             .map_err(|_| "ocr-weights-invalid".to_string())?;
-        let model = TrOCRModel::new(&enc, &dec, vb).map_err(|_| "ocr-weights-invalid".to_string())?;
-        let special = [dec.bos_token_id as u32, dec.pad_token_id as u32, dec.eos_token_id, 3];
+        let model =
+            TrOCRModel::new(&enc, &dec, vb).map_err(|_| "ocr-weights-invalid".to_string())?;
+        let special = [
+            dec.bos_token_id as u32,
+            dec.pad_token_id as u32,
+            dec.eos_token_id,
+            3,
+        ];
         Ok(Self {
             model: std::sync::Mutex::new(model),
             vocab,
@@ -230,7 +273,11 @@ impl OcrBackend {
             image_size,
             mean,
             std,
-            name: dir.file_name().and_then(|n| n.to_str()).unwrap_or("trocr").to_string(),
+            name: dir
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("trocr")
+                .to_string(),
             model_sha256,
         })
     }
@@ -239,21 +286,34 @@ impl OcrBackend {
     /// ignores the aspect ratio), then `(x / 255 - mean) / std`.
     fn pixel_values(&self, line: &Rgb) -> Result<Tensor, String> {
         let s = self.image_size;
-        let px = resize_bilinear_u8(&line.pixels, line.width as usize, line.height as usize, s, s);
+        let px = resize_bilinear_u8(
+            &line.pixels,
+            line.width as usize,
+            line.height as usize,
+            s,
+            s,
+        );
         let mut chw = vec![0f32; 3 * s * s];
         for i in 0..s * s {
             for c in 0..3 {
                 chw[c * s * s + i] = (px[i * 3 + c] as f32 / 255.0 - self.mean[c]) / self.std[c];
             }
         }
-        Tensor::from_vec(chw, (1, 3, s, s), &Device::Cpu).map_err(|_| "ocr-tensor-failed".to_string())
+        Tensor::from_vec(chw, (1, 3, s, s), &Device::Cpu)
+            .map_err(|_| "ocr-tensor-failed".to_string())
     }
 
     /// Reads one text line (greedy decoding, at most [`MAX_LINE_TOKENS`] tokens).
     pub fn recognize_line(&self, line: &Rgb) -> Result<String, String> {
         let pixels = self.pixel_values(line)?;
-        let mut m = self.model.lock().map_err(|_| "ocr-model-poisoned".to_string())?;
-        let enc = m.encoder().forward(&pixels).map_err(|_| "ocr-encoder-failed".to_string())?;
+        let mut m = self
+            .model
+            .lock()
+            .map_err(|_| "ocr-model-poisoned".to_string())?;
+        let enc = m
+            .encoder()
+            .forward(&pixels)
+            .map_err(|_| "ocr-encoder-failed".to_string())?;
         m.reset_kv_cache();
         let mut ids: Vec<u32> = vec![self.start_id];
         for step in 0..MAX_LINE_TOKENS {
@@ -262,7 +322,9 @@ impl OcrBackend {
             let input = Tensor::new(&ids[start..], &Device::Cpu)
                 .and_then(|t| t.unsqueeze(0))
                 .map_err(|_| "ocr-decoder-failed".to_string())?;
-            let logits = m.decode(&input, &enc, start).map_err(|_| "ocr-decoder-failed".to_string())?;
+            let logits = m
+                .decode(&input, &enc, start)
+                .map_err(|_| "ocr-decoder-failed".to_string())?;
             let last = logits
                 .squeeze(0)
                 .and_then(|t| t.get(ctx - 1))
@@ -307,7 +369,11 @@ impl OcrBackend {
 
     /// Finds the text lines of a page and reads each one, top to bottom.
     pub fn recognize_page(&self, page: &Rgb) -> Result<OcrPage, String> {
-        if page.width == 0 || page.height == 0 || page.width > MAX_PAGE_SIDE || page.height > MAX_PAGE_SIDE {
+        if page.width == 0
+            || page.height == 0
+            || page.width > MAX_PAGE_SIDE
+            || page.height > MAX_PAGE_SIDE
+        {
             return Err("ocr-page-size-invalid".into());
         }
         let mut boxes = segment_lines(page);
@@ -321,19 +387,37 @@ impl OcrBackend {
                 lines.push(OcrLine { text, bbox: b });
             }
         }
-        let text = lines.iter().map(|l| l.text.as_str()).collect::<Vec<_>>().join("\n");
-        Ok(OcrPage { text, lines, truncated })
+        let text = lines
+            .iter()
+            .map(|l| l.text.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        Ok(OcrPage {
+            text,
+            lines,
+            truncated,
+        })
     }
 }
 
 /// Copies `bbox` out of `page`.
 fn crop_rgb(page: &Rgb, b: [u32; 4]) -> Rgb {
-    let (w, x0, y0, x1, y1) = (page.width as usize, b[0] as usize, b[1] as usize, b[2] as usize, b[3] as usize);
+    let (w, x0, y0, x1, y1) = (
+        page.width as usize,
+        b[0] as usize,
+        b[1] as usize,
+        b[2] as usize,
+        b[3] as usize,
+    );
     let mut px = Vec::with_capacity((x1 - x0) * (y1 - y0) * 3);
     for y in y0..y1 {
         px.extend_from_slice(&page.pixels[(y * w + x0) * 3..(y * w + x1) * 3]);
     }
-    Rgb { width: (x1 - x0) as u32, height: (y1 - y0) as u32, pixels: px }
+    Rgb {
+        width: (x1 - x0) as u32,
+        height: (y1 - y0) as u32,
+        pixels: px,
+    }
 }
 
 /// Otsu threshold over a 256-bin histogram.
@@ -343,7 +427,11 @@ fn otsu(gray: &[u8]) -> u8 {
         hist[g as usize] += 1;
     }
     let total = gray.len() as f64;
-    let sum_all: f64 = hist.iter().enumerate().map(|(i, &c)| i as f64 * c as f64).sum();
+    let sum_all: f64 = hist
+        .iter()
+        .enumerate()
+        .map(|(i, &c)| i as f64 * c as f64)
+        .sum();
     let (mut w_b, mut sum_b, mut best, mut thr) = (0f64, 0f64, -1f64, 128u8);
     for (t, &c) in hist.iter().enumerate() {
         w_b += c as f64;
@@ -371,14 +459,18 @@ pub fn segment_lines(page: &Rgb) -> Vec<[u32; 4]> {
     let (w, h) = (page.width as usize, page.height as usize);
     let gray: Vec<u8> = page
         .pixels
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .map(|p| ((p[0] as u32 * 299 + p[1] as u32 * 587 + p[2] as u32 * 114) / 1000) as u8)
         .collect();
     let thr = otsu(&gray);
     let dark = gray.iter().filter(|&&g| g <= thr).count();
     let invert = dark * 2 > gray.len();
     let ink = |g: u8| if invert { g > thr } else { g <= thr };
-    let row_ink: Vec<usize> = (0..h).map(|y| gray[y * w..(y + 1) * w].iter().filter(|&&g| ink(g)).count()).collect();
+    let row_ink: Vec<usize> = (0..h)
+        .map(|y| gray[y * w..(y + 1) * w].iter().filter(|&&g| ink(g)).count())
+        .collect();
     let min_row = (w / 500).max(1);
     let mut bands: Vec<(usize, usize)> = Vec::new();
     let mut y = 0;
@@ -444,7 +536,11 @@ pub fn resize_bilinear_u8(src: &[u8], w: usize, h: usize, nw: usize, nh: usize) 
                 let mut ws: Vec<f64> = (lo..hi)
                     .map(|j| {
                         let x = ((j as f64 - center + 0.5) / fscale).abs();
-                        if x < 1.0 { 1.0 - x } else { 0.0 }
+                        if x < 1.0 {
+                            1.0 - x
+                        } else {
+                            0.0
+                        }
                     })
                     .collect();
                 let sum: f64 = ws.iter().sum();
@@ -492,7 +588,8 @@ pub fn resize_bilinear_u8(src: &[u8], w: usize, h: usize, nw: usize, nh: usize) 
 }
 
 /// One cached backend per process (the last folder used): TrOCR-base is ~1.3 GB in F32.
-static CACHE: std::sync::Mutex<Option<(PathBuf, std::sync::Arc<OcrBackend>)>> = std::sync::Mutex::new(None);
+static CACHE: std::sync::Mutex<Option<(PathBuf, std::sync::Arc<OcrBackend>)>> =
+    std::sync::Mutex::new(None);
 
 /// The backend for `dir`, loaded once and reused (blocking: call from `spawn_blocking`).
 pub fn cached(dir: &Path) -> Result<std::sync::Arc<OcrBackend>, String> {
@@ -522,7 +619,11 @@ mod tests {
                 }
             }
         }
-        Rgb { width: w as u32, height: h as u32, pixels: px }
+        Rgb {
+            width: w as u32,
+            height: h as u32,
+            pixels: px,
+        }
     }
 
     #[test]
@@ -536,7 +637,11 @@ mod tests {
         inv.pixels.iter_mut().for_each(|p| *p = 255 - *p);
         assert_eq!(segment_lines(&inv), b);
         // A blank page has no lines.
-        let blank = Rgb { width: 50, height: 50, pixels: vec![255; 50 * 50 * 3] };
+        let blank = Rgb {
+            width: 50,
+            height: 50,
+            pixels: vec![255; 50 * 50 * 3],
+        };
         assert!(segment_lines(&blank).is_empty());
     }
 
@@ -552,7 +657,10 @@ mod tests {
     fn folder_lookup_refuses_paths() {
         let dir = std::env::temp_dir().join(format!("nexus-ocr-find-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        assert_eq!(find_ocr_dir(&dir, Some("../etc")).unwrap_err(), "ocr-model-name-invalid");
+        assert_eq!(
+            find_ocr_dir(&dir, Some("../etc")).unwrap_err(),
+            "ocr-model-name-invalid"
+        );
         assert_eq!(find_ocr_dir(&dir, None).unwrap_err(), "ocr-model-not-found");
         let _ = std::fs::remove_dir_all(&dir);
     }

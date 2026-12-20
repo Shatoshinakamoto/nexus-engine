@@ -36,8 +36,19 @@ async fn files_listing_is_closed_names_only_and_bounded() {
 
     // SECURITY: a closed query: no area, other keys, repeats, traversal and encodings are all refused (CWE-22, CWE-915).
     for q in [
-        "", "?area=", "?area=Node", "?area=node&area=gateway", "?area=node&path=/etc", "?path=/etc", "?area=..%2f..", "?area=node%00",
-        "?area=../..", "?area=/etc", "?dir=node", "?area=node&", "?%61rea=node",
+        "",
+        "?area=",
+        "?area=Node",
+        "?area=node&area=gateway",
+        "?area=node&path=/etc",
+        "?path=/etc",
+        "?area=..%2f..",
+        "?area=node%00",
+        "?area=../..",
+        "?area=/etc",
+        "?dir=node",
+        "?area=node&",
+        "?%61rea=node",
     ] {
         let r = c.get(format!("{url}{q}")).send().await.unwrap();
         assert_eq!(r.status().as_u16(), 400, "{q}");
@@ -45,26 +56,47 @@ async fn files_listing_is_closed_names_only_and_bounded() {
     }
 
     // A node folder that is not there yet is an empty listing.
-    let v: Value = c.get(format!("{url}?area=node")).send().await.unwrap().json().await.unwrap();
+    let v: Value = c
+        .get(format!("{url}?area=node"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     assert_eq!(v["exists"], false);
     assert_eq!(v["entries"].as_array().unwrap().len(), 0);
 
     // The handout folder holds a file with secret content: the name is listed, the content never is.
     let handout = dir.join(".nexus-p2p-handout");
     std::fs::create_dir_all(&handout).unwrap();
-    std::fs::write(handout.join("key-alice.txt"), "SECRET-CONTENT-must-not-appear").unwrap();
+    std::fs::write(
+        handout.join("key-alice.txt"),
+        "SECRET-CONTENT-must-not-appear",
+    )
+    .unwrap();
     std::fs::write(handout.join("join\u{1b}[2J.p2pjoin"), "x").unwrap();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(handout.join("key-alice.txt"), std::fs::Permissions::from_mode(0o600)).unwrap();
+        std::fs::set_permissions(
+            handout.join("key-alice.txt"),
+            std::fs::Permissions::from_mode(0o600),
+        )
+        .unwrap();
         std::os::unix::fs::symlink("/etc/hostname", handout.join("outside-link")).unwrap();
     }
     let r = c.get(format!("{url}?area=handout")).send().await.unwrap();
     let text = r.text().await.unwrap();
     assert!(!text.contains("SECRET-CONTENT"), "contents are never read");
-    assert!(!text.contains(dir.to_str().unwrap()), "the absolute path is not echoed");
-    assert!(!text.contains('\u{1b}') && !text.contains("\\u001b"), "control characters are removed from names");
+    assert!(
+        !text.contains(dir.to_str().unwrap()),
+        "the absolute path is not echoed"
+    );
+    assert!(
+        !text.contains('\u{1b}') && !text.contains("\\u001b"),
+        "control characters are removed from names"
+    );
     let v: Value = serde_json::from_str(&text).unwrap();
     let e = v["entries"].as_array().unwrap();
     let key = e.iter().find(|x| x["name"] == "key-alice.txt").unwrap();
@@ -85,7 +117,14 @@ async fn files_listing_is_closed_names_only_and_bounded() {
         std::fs::create_dir_all(&target).unwrap();
         std::fs::write(target.join("secret-name.txt"), "x").unwrap();
         std::os::unix::fs::symlink(&target, dir.join(".nexus-p2p-node")).unwrap();
-        let v: Value = c.get(format!("{url}?area=node")).send().await.unwrap().json().await.unwrap();
+        let v: Value = c
+            .get(format!("{url}?area=node"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
         assert_eq!(v["exists"], false);
         assert_eq!(v["entries"].as_array().unwrap().len(), 0);
     }
@@ -101,14 +140,31 @@ async fn files_listing_is_closed_names_only_and_bounded() {
     let r = c.get(format!("{url}?area=gateway")).send().await.unwrap();
     assert_eq!(r.status().as_u16(), 409);
     std::env::set_var("NEXUS_P2P_GATEWAY_SETUP_DIR", &big);
-    let v: Value = c.get(format!("{url}?area=gateway")).send().await.unwrap().json().await.unwrap();
+    let v: Value = c
+        .get(format!("{url}?area=gateway"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     assert_eq!(v["count"], 500);
     assert_eq!(v["truncated"], true);
 
     // SECURITY: read-only, and a foreign Origin is refused by the management guard (CWE-346).
-    let r = c.post(format!("{url}?area=node")).json(&json!({"delete": true})).send().await.unwrap();
+    let r = c
+        .post(format!("{url}?area=node"))
+        .json(&json!({"delete": true}))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 405);
-    let r = c.get(format!("{url}?area=node")).header("Origin", "https://attacker.example").send().await.unwrap();
+    let r = c
+        .get(format!("{url}?area=node"))
+        .header("Origin", "https://attacker.example")
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 403);
     let _ = std::fs::remove_dir_all(&dir);
 }

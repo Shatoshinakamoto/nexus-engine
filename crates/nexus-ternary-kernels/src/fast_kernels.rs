@@ -134,7 +134,9 @@ pub fn try_halves_to_f32(src: &[u16], dst: &mut [f32]) -> bool {
     }
     #[cfg(target_arch = "x86_64")]
     {
-        if crate::mount_probe::simd_trusted() && std::arch::is_x86_feature_detected!("avx") && std::arch::is_x86_feature_detected!("f16c")
+        if crate::mount_probe::simd_trusted()
+            && std::arch::is_x86_feature_detected!("avx")
+            && std::arch::is_x86_feature_detected!("f16c")
         {
             // SAFETY: AVX + F16C detected above; lengths are equal, checked above.
             unsafe { halves_to_f32_f16c(src, dst) };

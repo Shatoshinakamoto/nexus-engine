@@ -36,7 +36,11 @@ fn sse_ok(text: &str) -> Response {
         json!({"choices":[{"index":0,"delta":{"role":"assistant","content":text}}]}),
         json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]})
     );
-    ([(axum::http::header::CONTENT_TYPE, "text/event-stream")], body).into_response()
+    (
+        [(axum::http::header::CONTENT_TYPE, "text/event-stream")],
+        body,
+    )
+        .into_response()
 }
 
 async fn limited(State(h): State<Arc<Hits>>) -> Response {

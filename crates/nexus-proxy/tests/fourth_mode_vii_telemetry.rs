@@ -586,7 +586,13 @@ async fn telemetry_vii_sandbox() {
         .unwrap();
     assert_eq!(r.status().as_u16(), 400);
 
-    // Viewer cap and slot release.
+    // Viewer cap and slot release. An SSE viewer of an earlier test (they run one at a time, but each on its
+    // own runtime) can still hold its slot for a moment after that test ended and then free it in the
+    // middle of these counts (seen as `before` 1 -> 0). Let such slots drain first so `before` is stable.
+    let t0 = Instant::now();
+    while telemetry::subscribers() > 0 && t0.elapsed() < Duration::from_secs(3) {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
     let before = telemetry::subscribers();
     {
         let resp = c.get(&url).bearer_auth(TOKEN).send().await.unwrap();

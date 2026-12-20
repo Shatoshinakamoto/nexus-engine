@@ -188,10 +188,14 @@ impl Gemma3Vision {
                 },
                 "idefics3" => {
                     let k = spec.merge_factor();
-                    Head::Idefics3 { fc: get("mm.model.fc.weight", &[text_hidden, h * k * k])? }
+                    Head::Idefics3 {
+                        fc: get("mm.model.fc.weight", &[text_hidden, h * k * k])?,
+                    }
                 }
                 other => {
-                    return Err(RuntimeError::Format(format!("vision encoder: projector '{other}' is not implemented")))
+                    return Err(RuntimeError::Format(format!(
+                        "vision encoder: projector '{other}' is not implemented"
+                    )))
                 }
             },
             device,
@@ -218,13 +222,20 @@ impl Gemma3Vision {
             }
         }
         let mut g = self.token_reuse.lock().unwrap_or_else(|e| e.into_inner());
-        *g = TokenReuse { tol, state: None, stats: g.stats };
+        *g = TokenReuse {
+            tol,
+            state: None,
+            stats: g.stats,
+        };
         Ok(())
     }
 
     /// NNS-11 counters.
     pub fn token_reuse_stats(&self) -> crate::neuro_token_reuse::TokenReuseStats {
-        self.token_reuse.lock().unwrap_or_else(|e| e.into_inner()).stats
+        self.token_reuse
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .stats
     }
 
     /// Soft tokens one image becomes.
@@ -302,12 +313,19 @@ impl Gemma3Vision {
                     .and_then(|t| t.reshape((pooled * pooled, h)))
                     .map_err(ce)?;
                 // RMSNorm with the stored (1 + w) weight, then the linear projection into the text width.
-                let ms = x.sqr().and_then(|t| t.mean_keepdim(D::Minus1)).map_err(ce)?;
-                x.broadcast_div(&ms.affine(1.0, sp.eps as f64).and_then(|t| t.sqrt()).map_err(ce)?)
-                    .and_then(|t| t.broadcast_mul(soft_norm_w))
-                    .and_then(|t| t.matmul(proj))
-                    .and_then(|t| t.to_dtype(DType::F32))
-                    .map_err(ce)?
+                let ms = x
+                    .sqr()
+                    .and_then(|t| t.mean_keepdim(D::Minus1))
+                    .map_err(ce)?;
+                x.broadcast_div(
+                    &ms.affine(1.0, sp.eps as f64)
+                        .and_then(|t| t.sqrt())
+                        .map_err(ce)?,
+                )
+                .and_then(|t| t.broadcast_mul(soft_norm_w))
+                .and_then(|t| t.matmul(proj))
+                .and_then(|t| t.to_dtype(DType::F32))
+                .map_err(ce)?
             }
             Head::Idefics3 { fc } => {
                 // Pixel shuffle: token (i1, j1) = concat over (i2, j2) in its k x k window, row-major, of patch
@@ -318,7 +336,9 @@ impl Gemma3Vision {
                     .and_then(|t| t.contiguous())
                     .and_then(|t| t.reshape((pooled * pooled, k * k * h)))
                     .map_err(ce)?;
-                x.matmul(&fc.t().map_err(ce)?).and_then(|t| t.to_dtype(DType::F32)).map_err(ce)?
+                x.matmul(&fc.t().map_err(ce)?)
+                    .and_then(|t| t.to_dtype(DType::F32))
+                    .map_err(ce)?
             }
         };
         let rows: Vec<Vec<f32>> = x.to_vec2().map_err(ce)?;
@@ -398,7 +418,9 @@ impl Gemma3Vision {
     /// Row indices come from the gates over the encoder's own activations, always `< n` (CWE-129); the state is size
     /// capped (CWE-400); output finiteness is still checked by the caller (CWE-754).
     fn blocks_reuse(&self, x: Tensor, n: usize, tol: f32, g: &mut TokenReuse) -> Result<Tensor> {
-        use crate::neuro_token_reuse::{changed_rows, gather, scatter, state_bytes, LayerState, TokenState, MAX_STATE_BYTES};
+        use crate::neuro_token_reuse::{
+            changed_rows, gather, scatter, state_bytes, LayerState, TokenState, MAX_STATE_BYTES,
+        };
         let sp = &self.spec;
         let h = sp.hidden;
         let dev = &self.device;
@@ -411,10 +433,14 @@ impl Gemma3Vision {
             g.stats.full_frames += 1;
             return self.blocks_full(x);
         }
-        let rows = |t: &Tensor| -> Result<Vec<f32>> { t.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(ce) };
+        let rows = |t: &Tensor| -> Result<Vec<f32>> {
+            t.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(ce)
+        };
         let mk = |v: Vec<f32>, r: usize| Tensor::from_vec(v, (r, h), dev).map_err(ce);
         let lin = |y: &Tensor, w: &Tensor, b: &Tensor| -> Result<Tensor> {
-            y.matmul(&w.t().map_err(ce)?).and_then(|t| t.broadcast_add(b)).map_err(ce)
+            y.matmul(&w.t().map_err(ce)?)
+                .and_then(|t| t.broadcast_add(b))
+                .map_err(ce)
         };
         let mlp = |x: &Tensor, b: &Block| -> Result<Tensor> {
             let y = candle_nn::ops::layer_norm(x, &b.ln2_w, &b.ln2_b, sp.eps).map_err(ce)?;
@@ -444,16 +470,27 @@ impl Gemma3Vision {
                 .and_then(|t| t.broadcast_add(&b.o_b))
                 .map_err(ce)
         };
-        let have = g.state.as_ref().is_some_and(|st| st.n == n && st.h == h && st.layers.len() == layers);
+        let have = g
+            .state
+            .as_ref()
+            .is_some_and(|st| st.n == n && st.h == h && st.layers.len() == layers);
         if !have {
             // Full frame that also records the state.
             g.stats.full_frames += 1;
-            let mut st = TokenState { n, h, layers: Vec::with_capacity(layers) };
+            let mut st = TokenState {
+                n,
+                h,
+                layers: Vec::with_capacity(layers),
+            };
             let mut x = x;
             for b in &self.blocks {
                 let input = rows(&x)?;
                 let y = candle_nn::ops::layer_norm(&x, &b.ln1_w, &b.ln1_b, sp.eps).map_err(ce)?;
-                let (q, k, v) = (lin(&y, &b.q_w, &b.q_b)?, lin(&y, &b.k_w, &b.k_b)?, lin(&y, &b.v_w, &b.v_b)?);
+                let (q, k, v) = (
+                    lin(&y, &b.q_w, &b.q_b)?,
+                    lin(&y, &b.k_w, &b.k_b)?,
+                    lin(&y, &b.v_w, &b.v_b)?,
+                );
                 let x2 = x.add(&attend(&q, &k, &v, b)?).map_err(ce)?;
                 let d = mlp(&x2, b)?;
                 st.layers.push(LayerState {
@@ -480,13 +517,18 @@ impl Gemma3Vision {
             if !idx.is_empty() {
                 let xc = gather(&cur, &idx, h);
                 scatter(&mut ls.input, &idx, &xc, h);
-                let y = candle_nn::ops::layer_norm(&mk(xc, idx.len())?, &b.ln1_w, &b.ln1_b, sp.eps).map_err(ce)?;
+                let y = candle_nn::ops::layer_norm(&mk(xc, idx.len())?, &b.ln1_w, &b.ln1_b, sp.eps)
+                    .map_err(ce)?;
                 scatter(&mut ls.q, &idx, &rows(&lin(&y, &b.q_w, &b.q_b)?)?, h);
                 scatter(&mut ls.k, &idx, &rows(&lin(&y, &b.k_w, &b.k_b)?)?, h);
                 scatter(&mut ls.v, &idx, &rows(&lin(&y, &b.v_w, &b.v_b)?)?, h);
             }
             // Attention and output projection for every patch.
-            let (q, k, v) = (mk(ls.q.clone(), n)?, mk(ls.k.clone(), n)?, mk(ls.v.clone(), n)?);
+            let (q, k, v) = (
+                mk(ls.q.clone(), n)?,
+                mk(ls.k.clone(), n)?,
+                mk(ls.v.clone(), n)?,
+            );
             let x2 = x.add(&attend(&q, &k, &v, b)?).map_err(ce)?;
             // Gate 2: the MLP for patches whose MLP input moved.
             let x2v = rows(&x2)?;

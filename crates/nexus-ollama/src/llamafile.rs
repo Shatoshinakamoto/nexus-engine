@@ -66,11 +66,13 @@ fn u16_at(b: &[u8], i: usize) -> Option<u16> {
 }
 
 fn u32_at(b: &[u8], i: usize) -> Option<u32> {
-    b.get(i..i + 4).map(|s| u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    b.get(i..i + 4)
+        .map(|s| u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
 }
 
 fn u64_at(b: &[u8], i: usize) -> Option<u64> {
-    b.get(i..i + 8).map(|s| u64::from_le_bytes(s.try_into().expect("8 bytes")))
+    b.get(i..i + 8)
+        .map(|s| u64::from_le_bytes(s.try_into().expect("8 bytes")))
 }
 
 /// Reads exactly `len` bytes at `off`, refusing ranges outside the file (CWE-125).
@@ -89,7 +91,10 @@ fn read_at(f: &mut File, file_len: u64, off: u64, len: usize) -> Result<Vec<u8>>
 fn clean_name(raw: &[u8]) -> String {
     let s = String::from_utf8_lossy(raw);
     let base = s.rsplit(['/', '\\']).next().unwrap_or("");
-    base.chars().filter(|c| c.is_ascii_graphic() || *c == ' ').take(128).collect()
+    base.chars()
+        .filter(|c| c.is_ascii_graphic() || *c == ' ')
+        .take(128)
+        .collect()
 }
 
 /// Finds the stored GGUF member of a llamafile (or of any ZIP, possibly with data in front of it).
@@ -115,18 +120,27 @@ pub fn find_gguf_member(path: &Path) -> Result<LlamafileMember> {
     // 1. End of central directory: search the last 64 KiB + record (+ ZIP64 locator) backwards.
     let window = (EOCD_LEN + MAX_COMMENT + ZIP64_LOCATOR_LEN) as u64;
     let tail_start = file_len.saturating_sub(window);
-    let tail = read_at(&mut f, file_len, tail_start, (file_len - tail_start) as usize)?;
+    let tail = read_at(
+        &mut f,
+        file_len,
+        tail_start,
+        (file_len - tail_start) as usize,
+    )?;
     if tail.len() < EOCD_LEN {
         return fmt_err("llamafile: file too small to hold a ZIP archive".to_string());
     }
     let eocd_rel = (0..=tail.len() - EOCD_LEN)
         .rev()
-        .find(|&i| u32_at(&tail, i) == Some(SIG_EOCD) && {
-            // The comment length must reach exactly to the end of the file, which rules out stray signatures.
-            let clen = u16_at(&tail, i + 20).unwrap_or(u16::MAX) as usize;
-            i + EOCD_LEN + clen == tail.len()
+        .find(|&i| {
+            u32_at(&tail, i) == Some(SIG_EOCD) && {
+                // The comment length must reach exactly to the end of the file, which rules out stray signatures.
+                let clen = u16_at(&tail, i + 20).unwrap_or(u16::MAX) as usize;
+                i + EOCD_LEN + clen == tail.len()
+            }
         })
-        .ok_or_else(|| crate::error::Error::Format("llamafile: no ZIP end record (not a llamafile)".into()))?;
+        .ok_or_else(|| {
+            crate::error::Error::Format("llamafile: no ZIP end record (not a llamafile)".into())
+        })?;
     let eocd_pos = tail_start + eocd_rel as u64;
     let e = &tail[eocd_rel..];
     let mut entries = u16_at(e, 10).unwrap_or(0) as u64;
@@ -136,7 +150,9 @@ pub fn find_gguf_member(path: &Path) -> Result<LlamafileMember> {
 
     // 2. ZIP64: large llamafiles (> 4 GiB) need the ZIP64 records for the directory position.
     if entries == 0xFFFF || cd_size == 0xFFFF_FFFF || cd_off == 0xFFFF_FFFF {
-        if eocd_rel < ZIP64_LOCATOR_LEN || u32_at(&tail, eocd_rel - ZIP64_LOCATOR_LEN) != Some(SIG_ZIP64_LOCATOR) {
+        if eocd_rel < ZIP64_LOCATOR_LEN
+            || u32_at(&tail, eocd_rel - ZIP64_LOCATOR_LEN) != Some(SIG_ZIP64_LOCATOR)
+        {
             return fmt_err("llamafile: ZIP64 locator missing".to_string());
         }
         let loc = &tail[eocd_rel - ZIP64_LOCATOR_LEN..eocd_rel];
@@ -145,7 +161,10 @@ pub fn find_gguf_member(path: &Path) -> Result<LlamafileMember> {
         let stated = u64_at(loc, 8).unwrap_or(u64::MAX);
         let adjacent = eocd_pos.checked_sub((ZIP64_LOCATOR_LEN + 56) as u64);
         let mut found = None;
-        for pos in std::iter::once(Some(stated)).chain(std::iter::once(adjacent)).flatten() {
+        for pos in std::iter::once(Some(stated))
+            .chain(std::iter::once(adjacent))
+            .flatten()
+        {
             if let Ok(z) = read_at(&mut f, file_len, pos, 56) {
                 if u32_at(&z, 0) == Some(SIG_ZIP64_EOCD) {
                     found = Some((pos, z));
@@ -169,9 +188,9 @@ pub fn find_gguf_member(path: &Path) -> Result<LlamafileMember> {
     // of the archive (classic self-extractors). `delta` is the size of whatever sits in front of the archive when
     // offsets are relative; it is 0 when they are absolute.
     let cd_pos = cd_end_pos - cd_size;
-    let delta = cd_pos
-        .checked_sub(cd_off)
-        .ok_or_else(|| crate::error::Error::Format("llamafile: central directory offset damaged".into()))?;
+    let delta = cd_pos.checked_sub(cd_off).ok_or_else(|| {
+        crate::error::Error::Format("llamafile: central directory offset damaged".into())
+    })?;
     let cd = read_at(&mut f, file_len, cd_pos, cd_size as usize)?;
 
     // 3. Walk the central directory.
@@ -235,8 +254,9 @@ pub fn find_gguf_member(path: &Path) -> Result<LlamafileMember> {
         }
         i = next;
     }
-    let (lho, len, name) =
-        best.ok_or_else(|| crate::error::Error::Format("llamafile: no .gguf member in the archive".into()))?;
+    let (lho, len, name) = best.ok_or_else(|| {
+        crate::error::Error::Format("llamafile: no .gguf member in the archive".into())
+    })?;
 
     // 4. Local header: the data starts after its own name and extra field (which may differ from the central one).
     let lh_pos = lho
@@ -266,7 +286,12 @@ pub fn find_gguf_member(path: &Path) -> Result<LlamafileMember> {
 /// STORED with a 4-byte unknown extra field (like zipalign padding), then the central directory and end record.
 /// `absolute` = offsets from the file start (llamafile style) or from the archive start; `zip64` = ZIP64 records.
 /// `members` are `(name, bytes, method)`; the method is written as given so tests can build refused archives.
-pub fn build_stored_zip(prefix: &[u8], members: &[(&str, &[u8], u16)], absolute: bool, zip64: bool) -> Vec<u8> {
+pub fn build_stored_zip(
+    prefix: &[u8],
+    members: &[(&str, &[u8], u16)],
+    absolute: bool,
+    zip64: bool,
+) -> Vec<u8> {
     let mut out = prefix.to_vec();
     let base = if absolute { 0 } else { prefix.len() as u64 };
     let mut cd = Vec::new();
@@ -359,7 +384,11 @@ mod tests {
         for (abs, z64) in [(true, false), (false, false), (true, true), (false, true)] {
             let bytes = build_stored_zip(
                 &prefix,
-                &[(".args", b"-m\nmodel.gguf\n", 0), ("mmproj-x.gguf", &proj, 0), ("model.gguf", &model, 0)],
+                &[
+                    (".args", b"-m\nmodel.gguf\n", 0),
+                    ("mmproj-x.gguf", &proj, 0),
+                    ("model.gguf", &model, 0),
+                ],
                 abs,
                 z64,
             );
@@ -367,7 +396,10 @@ mod tests {
             std::fs::write(&p, &bytes).unwrap();
             let m = find_gguf_member(&p).unwrap();
             assert_eq!(m.len, 1000, "abs={abs} zip64={z64}");
-            assert_eq!(&bytes[m.offset as usize..m.offset as usize + 1000], &model[..]);
+            assert_eq!(
+                &bytes[m.offset as usize..m.offset as usize + 1000],
+                &model[..]
+            );
             assert_eq!(m.name, "model.gguf");
         }
         let _ = std::fs::remove_dir_all(&d);
@@ -378,16 +410,28 @@ mod tests {
         let d = tmp("bad");
         let p = d.join("x.llamafile");
         // SECURITY: a deflated member cannot be mapped and is refused (CWE-20).
-        std::fs::write(&p, build_stored_zip(b"MZ", &[("model.gguf", &gguf_like(100), 8)], true, false)).unwrap();
+        std::fs::write(
+            &p,
+            build_stored_zip(b"MZ", &[("model.gguf", &gguf_like(100), 8)], true, false),
+        )
+        .unwrap();
         assert!(find_gguf_member(&p).is_err());
         // No .gguf member at all.
-        std::fs::write(&p, build_stored_zip(b"MZ", &[(".args", b"x", 0)], true, false)).unwrap();
+        std::fs::write(
+            &p,
+            build_stored_zip(b"MZ", &[(".args", b"x", 0)], true, false),
+        )
+        .unwrap();
         assert!(find_gguf_member(&p).is_err());
         // Not a ZIP.
         std::fs::write(&p, b"MZ not a zip at all").unwrap();
         assert!(find_gguf_member(&p).is_err());
         // Member not starting with GGUF.
-        std::fs::write(&p, build_stored_zip(b"MZ", &[("model.gguf", &[0u8; 100], 0)], true, false)).unwrap();
+        std::fs::write(
+            &p,
+            build_stored_zip(b"MZ", &[("model.gguf", &[0u8; 100], 0)], true, false),
+        )
+        .unwrap();
         assert!(find_gguf_member(&p).is_err());
         // SECURITY: central directory offset pointing past the file (CWE-125).
         let mut bytes = build_stored_zip(b"MZ", &[("model.gguf", &gguf_like(100), 0)], true, false);

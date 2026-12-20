@@ -21,61 +21,68 @@
 //! Dense Transformers (GQA + RoPE + SwiGLU), Sparse Top-k MoE (skipping inactive
 //! experts), Mamba/SSM ($O(1)$ recurrent state), and Hybrid Attention+SSM models,
 //! paired with a Hardware-Adaptive `TierPlanner` and OpenAI/Ollama HTTP/SSE API.
+// Style lints allowed crate-wide (decided 2026-12-19 when CI clippy became blocking):
+// - needless_range_loop: kernel and tensor loops index several arrays with one counter; iterator zips read worse.
+// - neg_cmp_op_on_partial_ord: `!(a > b)` is used on purpose so NaN takes the safe branch.
+// - result_large_err / large_enum_variant: error and route enums are built once per request, not in hot loops.
+#![allow(
+    clippy::needless_range_loop,
+    clippy::neg_cmp_op_on_partial_ord,
+    clippy::result_large_err,
+    clippy::large_enum_variant
+)]
 
-pub mod adapter_lifecycle;
 pub mod adapter_library;
+pub mod adapter_lifecycle;
 pub mod adapters;
 pub mod api_surface;
 pub mod audio_musicgen_candle;
 pub mod audio_produce;
-pub mod bandwidth_vs_capacity_physics;
-pub mod colibri_northpole_scheduler;
-pub mod dynamic_slicing_and_tokens;
-pub mod ecosystem_interop_and_mesh;
-pub mod inkling2_looped;
-pub mod jarvis_opensky_assistant;
-pub mod northpole_colibri_v2;
-pub mod openbot_nubobot_staff;
-pub mod polyglot_p2p_and_dreaming;
-pub mod privacy_broker_optout;
-pub mod rewind_fork_repair;
-pub mod uacl_opt_in;
 pub mod av;
-/// UNX-RUN-17: short-video decode (animated GIF, Motion-JPEG AVI) and frame sampling for vision models.
-pub mod video_frames;
-pub mod video_zero;
-pub mod video_produce;
-/// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
-pub mod ocr;
-pub(crate) mod ocr_trocr_model;
 pub mod backend_distribution;
 pub mod backend_first;
 pub mod backend_health;
 pub mod backend_protocol;
+pub mod bandwidth_vs_capacity_physics;
 pub mod batch;
 pub mod batch_width;
 pub mod capability_graph;
 pub mod capability_router;
 pub mod classical_quantum_math;
-pub mod speculative_branch;
-/// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
-pub mod universal_matrix;
+pub mod cogentic;
+pub mod colibri_northpole_scheduler;
+pub mod connector_native;
+pub mod dynamic_slicing_and_tokens;
+pub mod ecosystem_interop_and_mesh;
 /// Full-stack Axum HTTP endpoints & atomic disk persistence for UACL, decentralized diagnostics,
 /// JARVIS/OpenSky, bandwidth physics, privacy broker opt-out, and OpenBot/NuboBot staff.
 pub mod fullstack_ecosystem_routes;
-pub mod cogentic;
-pub mod connector_native;
+pub mod inkling2_looped;
+pub mod jarvis_opensky_assistant;
+pub mod northpole_colibri_v2;
+/// UNX-RUN-14 `nx:ocr`: native text recognition for image-only document pages (TrOCR).
+pub mod ocr;
+pub(crate) mod ocr_trocr_model;
+pub mod openbot_nubobot_staff;
+pub mod polyglot_p2p_and_dreaming;
+pub mod privacy_broker_optout;
+pub mod rewind_fork_repair;
+pub mod speculative_branch;
+pub mod uacl_opt_in;
+/// Native 622,200-goal Universal Expansion Matrix contract verifier (10K + 100K + 500K).
+pub mod universal_matrix;
+/// UNX-RUN-17: short-video decode (animated GIF, Motion-JPEG AVI) and frame sampling for vision models.
+pub mod video_frames;
+pub mod video_produce;
+pub mod video_zero;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
 pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
+pub mod adapter_generations;
 pub mod aggregate;
 /// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
 pub mod aggregate_job;
-pub mod adapter_generations;
 pub mod auto_tune;
-pub mod network_training;
-pub mod dp;
-pub mod dp_ledger;
 pub mod connector_training;
 pub mod conversion_lineage;
 pub mod cube_sched;
@@ -83,14 +90,17 @@ pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
 pub mod decision;
-pub mod guard_model;
-pub mod prefix_disk;
 pub mod decode_loop;
 /// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
 pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
+pub mod dp;
+pub mod dp_ledger;
+pub mod guard_model;
+pub mod network_training;
+pub mod prefix_disk;
 // NTI-14: opt-in LM Studio-compatible REST layer (`/api/v1/*`, off unless NEXUS_LMSTUDIO_API=1).
 pub mod lmstudio_api;
 // NTI-79: opt-in LM Studio SDK WebSocket subset (/llm, /embedding, /system); docs/features/lmstudio-api.md
@@ -106,110 +116,110 @@ pub mod pdf_table_repair;
 // NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
 pub mod html_markdown;
 // NTI-73: POST /v1/nexus/tokens/count (exact token counts with a model's own tokenizer).
-pub mod token_count;
 pub mod documents;
 pub mod embed_rerank;
 pub mod engine;
 pub mod error;
+pub mod token_count;
 // NTI-115: stop generation when the client has gone (prefill and decode).
-pub mod request_cancel;
-pub mod fidelity_gate;
-pub mod fourth_mode;
+pub mod anchor_subspace;
+pub mod cognitive_scheduler;
 /// Fourth mode cognitive git with a branchable SQLite database and KV anchors (opt-in, CAP-401..404, 527..529).
 pub mod cognitive_workspace;
-/// Binary latent thought bus (CAP-543, opt-in).
-pub mod latent_bus;
+pub mod context_fold;
+pub mod degradation;
+pub mod dreaming;
+pub mod energy_task;
+pub mod env_register;
+pub mod fidelity_gate;
+pub mod fourth_mode;
+pub mod fourth_mode_domains;
+pub mod fourth_mode_pcie;
+pub mod fourth_mode_webgpu_paging;
+pub mod goal_runner;
+pub mod hier_stream;
 /// `.nxrepro` deterministic replay capsule (CAP-426, opt-in).
 pub mod idle_suspend;
-pub mod model_ttl;
 pub mod interrupt;
+/// Binary latent thought bus (CAP-543, opt-in).
+pub mod latent_bus;
+pub mod model_ttl;
+/// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).
+pub mod notify_push;
+pub mod overload;
+pub mod power_budget;
+pub mod proprioception;
 pub mod qos;
 pub mod ram_ceiling;
 pub mod repro_capsule;
 pub mod repro_route;
-pub mod power_budget;
-pub mod proprioception;
-pub mod dreaming;
-pub mod degradation;
-pub mod shadow_clone;
-pub mod env_register;
-pub mod goal_runner;
-pub mod tree_spec;
-pub mod energy_task;
-pub mod cognitive_scheduler;
-pub mod hier_stream;
-pub mod anchor_subspace;
+pub mod request_cancel;
 pub mod sentinel;
-pub mod context_fold;
-pub mod overload;
+pub mod shadow_clone;
+/// Per-request `sla_contract` envelope middleware (CAP-545).
+pub mod sla_envelope;
 pub mod slice_pipe;
-/// Fourth mode Domain XIV routes: calibration telemetry (CAP-549), canary eval (CAP-551).
-pub mod xiv_routes;
-/// Fourth mode Domain XIV part 2: workspaces (CAP-546), sentinel subscriptions (CAP-547), slice pipelines (CAP-558).
-pub mod xiv_routes2;
-pub mod xiv_growth;
-pub mod xiv_models;
-pub mod xiv_layer;
-pub mod xiv_api_shape;
-pub mod xiv_epistemic;
-pub mod xiv_tenant_models;
-pub mod xiv_schemas;
-pub mod xiv_engine;
-pub mod xiv_engine_host;
-pub mod xiv_pin;
-pub mod xiv_pin_os;
-pub mod xiv_linearize;
-pub mod xiv_routes3;
-pub mod xiv_routes4;
-/// Fourth mode CAP-439: end-to-end encrypted status push to the tray and companion devices (Noise N).
-pub mod notify_push;
 pub mod telemetry_bus;
 /// `nexus-runtime telemetry tail`: polls `/v1/nexus/telemetry/recent` (CLI twin of the desktop Live telemetry panel).
 pub mod telemetry_tail;
 pub mod tenancy;
+pub mod tree_spec;
 pub mod uncertainty;
-/// Per-request `sla_contract` envelope middleware (CAP-545).
-pub mod sla_envelope;
-pub mod fourth_mode_domains;
-pub mod fourth_mode_pcie;
-pub mod fourth_mode_webgpu_paging;
+pub mod xiv_api_shape;
+pub mod xiv_engine;
+pub mod xiv_engine_host;
+pub mod xiv_epistemic;
+pub mod xiv_growth;
+pub mod xiv_layer;
+pub mod xiv_linearize;
+pub mod xiv_models;
+pub mod xiv_pin;
+pub mod xiv_pin_os;
+/// Fourth mode Domain XIV routes: calibration telemetry (CAP-549), canary eval (CAP-551).
+pub mod xiv_routes;
+/// Fourth mode Domain XIV part 2: workspaces (CAP-546), sentinel subscriptions (CAP-547), slice pipelines (CAP-558).
+pub mod xiv_routes2;
+pub mod xiv_routes3;
+pub mod xiv_routes4;
+pub mod xiv_schemas;
+pub mod xiv_tenant_models;
 // Fourth-mode Domains I-II opt-in builds (2026-12-07): core tiles, sweep engine, combinatorial grid, API.
-pub mod fourth_mode_core;
-pub mod fourth_mode_sweep_engine;
-pub mod fourth_mode_hw;
-pub mod fourth_mode_sweep_finish;
-pub mod fourth_mode_grid;
 pub mod fourth_mode_api;
+pub mod fourth_mode_core;
+pub mod fourth_mode_grid;
+pub mod fourth_mode_hw;
 pub mod fourth_mode_safeguards;
+pub mod fourth_mode_sweep_engine;
+pub mod fourth_mode_sweep_finish;
 // Fourth mode Domains IX-X (2026-12-07, opt-in; nothing in the default generate path calls these).
-pub mod fourth_mode_typed_output;
-pub mod fourth_mode_traps;
-pub mod fourth_mode_provenance;
-pub mod fourth_mode_routes;
-pub mod fourth_mode_profiles;
-pub mod fourth_mode_type_trap;
-pub mod fourth_mode_decode_controls;
 pub mod fourth_mode_assurance;
-pub mod fourth_mode_hoare;
 pub mod fourth_mode_audit_slices;
+pub mod fourth_mode_decode_controls;
+pub mod fourth_mode_hoare;
 pub mod fourth_mode_nli;
 pub mod fourth_mode_profile_qualities;
+pub mod fourth_mode_profiles;
+pub mod fourth_mode_provenance;
+pub mod fourth_mode_routes;
+pub mod fourth_mode_traps;
+pub mod fourth_mode_type_trap;
+pub mod fourth_mode_typed_output;
 // Fourth mode CAP-358: per-span confidence colours streamed next to `/api/chat` text (opt-in `nexus_confidence`).
 pub mod fourth_mode_confidence_stream;
 // Fourth mode Domains III-V (2026-12-07, opt-in): beyond-transformer backbone primitives,
 // self-growth and cross-model assimilation. Nothing in the default runtime calls these modules.
+pub mod fourth_mode_assimilation;
 pub mod fourth_mode_backbones;
 pub mod fourth_mode_growth;
-pub mod fourth_mode_assimilation;
 // Fourth mode Domains III-V second pass (2026-12-08): CAP-098..200 items left open by the first pass. Opt-in.
 pub mod fourth_mode_iii_v_closure;
 // Shared deep-expansion grid harness (CAP-1861..16860) used by every fourth-mode domain thread.
 pub mod fourth_mode_deep_grid;
 // Deep-grid column 16 (WebGPU/Vulkan host-visible co-execution), opt-in, PC-only evidence. Uses gpu_safety only.
-pub mod fourth_mode_gpu_coexec;
-pub mod fourth_mode_deep_i_ii;
 /// CAP-114: opt-in live neural firing capture (engine hook, firing page / stream / capture routes).
 pub mod firing_capture;
+pub mod fourth_mode_deep_i_ii;
+pub mod fourth_mode_gpu_coexec;
 // Generic framed-record deep engine for the shared harness (any domain plugs a topic in).
 pub mod fourth_mode_deep_record;
 // Fourth mode Domains III-V deep rows CAP-3861..6860 (2026-12-08, opt-in).
@@ -221,21 +231,21 @@ pub mod fourth_mode_xi_deep;
 #[cfg(unix)]
 pub mod ipc_ring_server;
 // Fourth mode Domains XII-XIII (2026-12-07, opt-in; nothing in the default runtime path calls these).
-pub mod fourth_mode_world_state;
-pub mod fourth_mode_world_parsers;
-pub mod fourth_mode_swe_audit;
-pub mod fourth_mode_swe_harness;
-pub mod fourth_mode_world_swe_profiles;
-pub mod fourth_mode_swe_advisors;
-pub mod fourth_mode_world_vision;
-pub mod fourth_mode_world_docs;
-pub mod fourth_mode_world_dwarf;
-pub mod fourth_mode_world_swe_deep;
-/// Domain XII GPU texture-to-tensor + SEG 6 patch projection (opt-in GPU work, NEXUS_GPU_CELLS=1).
-pub mod fourth_mode_gpu_texture;
 /// Domain XII Linux DMA-BUF fd import into Vulkan (ash), opt-in GPU work, Linux only.
 #[cfg(target_os = "linux")]
 pub mod fourth_mode_dmabuf;
+/// Domain XII GPU texture-to-tensor + SEG 6 patch projection (opt-in GPU work, NEXUS_GPU_CELLS=1).
+pub mod fourth_mode_gpu_texture;
+pub mod fourth_mode_swe_advisors;
+pub mod fourth_mode_swe_audit;
+pub mod fourth_mode_swe_harness;
+pub mod fourth_mode_world_docs;
+pub mod fourth_mode_world_dwarf;
+pub mod fourth_mode_world_parsers;
+pub mod fourth_mode_world_state;
+pub mod fourth_mode_world_swe_deep;
+pub mod fourth_mode_world_swe_profiles;
+pub mod fourth_mode_world_vision;
 pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
@@ -252,12 +262,12 @@ pub mod compute;
 pub mod device_inventory;
 pub mod grow_native;
 pub mod grow_nxm;
-/// LIC-6: opt-in licence gate for the model loader (`NEXUS_LICENCE_ACCEPTED`).
-pub mod licence_gate;
 /// User-settable growth caps: parameters, storage and a free-disk floor (owner 2026-11-30).
 pub mod growth_limits;
 pub mod handoff;
 pub mod hardware;
+/// LIC-6: opt-in licence gate for the model loader (`NEXUS_LICENCE_ACCEPTED`).
+pub mod licence_gate;
 /// MDC-9 (MULTI-DEVICE-COMPUTE-PLAN): pure placement planner for N devices (pipeline/cpu+gpu split,
 /// per-device byte budgets, display-GPU refusal, rationale). No device is created.
 pub mod placement;
@@ -276,7 +286,10 @@ pub mod mem_bandwidth;
 pub mod energy;
 // RTM-9 one memory budget across loaded models (opt-in NEXUS_RESIDENCY_BUDGET_MB). Remove with src/residency.rs
 // and its calls in server.rs.
-pub mod residency;
+pub mod audio_decode;
+pub mod c2pa_manifest;
+/// Gated DeltaNet token step (Qwen3.5 linear attention, NRT-3).
+pub mod gated_delta;
 pub mod helper_lifetime;
 pub mod hub_lookup;
 pub mod image_backend;
@@ -287,30 +300,27 @@ pub mod image_diffusion_sd;
 pub mod image_diffusion_sdxl;
 pub mod image_instruct_edit;
 pub mod image_lora;
-/// Gated DeltaNet token step (Qwen3.5 linear attention, NRT-3).
-pub mod gated_delta;
 pub mod image_produce;
 pub mod image_video_production_backend;
 pub mod inject_routes;
-pub mod media_inject;
 pub mod isolation;
 pub mod jobs;
 pub mod json_constraint;
-pub mod audio_decode;
 pub mod lora_job;
 pub mod lora_native;
 pub mod lora_overlay;
 pub mod lora_train;
 pub mod lora_tune;
 pub mod media_content_gate;
+pub mod media_inject;
 pub mod media_minor_detector;
 pub mod media_output_registry;
 pub mod media_produce;
 pub mod media_provenance;
-pub mod c2pa_manifest;
 pub mod media_safeguards;
 pub mod media_safety_models;
 pub mod media_signing;
+pub mod residency;
 // NTI-91: ML-DSA-65 (FIPS 204) keys for hybrid Ed25519 + ML-DSA-65 `.nxu` signatures. Moved to crates/nexus-pq-sign
 // for NTI-106 (catdb, sitelearn and embodb sign with it too); re-exported so every `pq_signing` path keeps working.
 pub use nexus_pq_sign::mldsa as pq_signing;
@@ -324,100 +334,103 @@ pub mod fit_card;
 // Header-only fit facts shared by nexus-fit and GET /v1/nexus/fit (2026-12-08).
 pub mod fit_facts;
 // Read-only GET /v1/nexus/fit, off unless NEXUS_FIT_ROUTE=1 (IDE HX-13, 2026-12-08). Remove with the route line.
-pub mod fit_route_http;
 pub mod fit_recommend;
+pub mod fit_route_http;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;
+pub mod kv_attention;
+/// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
+pub mod kv_store;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
 pub mod merge_native;
 pub mod metadata_hygiene;
 pub mod mid_prompt;
-/// MPX-10: hot sessions (a finished answer's KV kept briefly under a random id for the next request).
-pub mod kv_store;
-pub mod kv_attention;
 // L9 answer confidence (top-1 probability); delete this line, the file and two engine.rs calls to remove.
 pub mod confidence;
 // AR-10 speculation auto-off; delete this line, the file and one engine.rs call to remove.
 pub mod spec_auto_off;
 // RTM-6 adaptive draft length (opt-in, NEXUS_SPEC_ADAPTIVE=1); remove this line and its uses in engine.rs.
-pub mod spec_adaptive;
-/// BSL-1/BSL-2 (Basalt plan): indexed suffix drafter + match-length draft policy (opt-in).
-pub mod spec_suffix;
-/// BSL-3: chance-binned draft windows for the MTP self-drafter (opt-in, exact).
-pub mod spec_chance;
-/// BSL-17: prefix-cache keys for prompts with pictures (opt-in, exact).
-pub mod prefix_media;
-/// BSL-8: opt-in split of decode-step time into parts (`NEXUS_STEP_CLOCK=1`).
-pub mod step_clock;
 /// BSL-9 / BSL-10: decaying hot-expert tier steering the page cache of mapped MoE weights (opt-in `NEXUS_EXPERT_TIER`).
 pub mod expert_tier;
-pub mod route_tail;
 pub mod linger;
+/// BSL-17: prefix-cache keys for prompts with pictures (opt-in, exact).
+pub mod prefix_media;
+pub mod route_tail;
+pub mod spec_adaptive;
+/// BSL-3: chance-binned draft windows for the MTP self-drafter (opt-in, exact).
+pub mod spec_chance;
+/// BSL-1/BSL-2 (Basalt plan): indexed suffix drafter + match-length draft policy (opt-in).
+pub mod spec_suffix;
+/// BSL-8: opt-in split of decode-step time into parts (`NEXUS_STEP_CLOCK=1`).
+pub mod step_clock;
 // MPX-12: several authors and context feeds on one injectable stream (revocable, rate-limited sub-capabilities).
 pub mod authors;
+pub mod diagnostics_public;
+pub mod diagnostics_store;
+pub mod matvec_pool;
 pub mod modification_record;
 pub mod native_io;
 pub mod native_work;
+pub mod neuro_elastic;
+pub mod neuro_frame_reuse;
 pub mod neuro_gate;
 pub mod neuro_predictor;
+pub mod neuro_q2a_sidecar;
 pub mod neuro_step_cache;
-pub mod matvec_pool;
+pub mod neuro_token_reuse;
+pub mod neuro_trained_predictor;
+pub mod ordered_reader;
+/// BSL-6: opt-in pinning of pool workers one per physical core (`NEXUS_POOL_AFFINITY=physical`).
+pub mod pool_affinity;
+pub mod sd_blocks;
 /// LAT-5: spinning worker pool behind `NEXUS_MATVEC_POOL=spin` (remove this line and its use in `matvec_pool.rs`).
 mod spin_pool;
 /// BSL-5 (Basalt plan): epoch-claim spin pool behind `NEXUS_MATVEC_POOL=epoch` (opt-in).
 mod spin_pool_epoch;
-/// BSL-6: opt-in pinning of pool workers one per physical core (`NEXUS_POOL_AFFINITY=physical`).
-pub mod pool_affinity;
-pub mod diagnostics_public;
-pub mod diagnostics_store;
 pub mod storage_reports;
-pub mod neuro_elastic;
-pub mod ordered_reader;
-pub mod neuro_q2a_sidecar;
-pub mod neuro_frame_reuse;
-pub mod neuro_token_reuse;
-pub mod neuro_trained_predictor;
-pub mod sd_blocks;
 pub mod vision_clip;
 // Mirage vision model (Cactus Compute, Apache-2.0): NEXUS-native encoder/detector/OCR + 2-bit CQ codec, and the
 // opt-in adapter that drives Cactus's own engine side by side (docs/features/mirage-vision.md).
-pub mod vision_mirage;
-pub mod vision_mirage_cq;
-pub mod vision_mirage_mask;
-pub mod vision_mirage_route;
-pub mod vision_mirage_official;
-pub mod unet_deepcache;
+pub mod mesh_egress;
 pub mod neuro_thalamus;
 pub mod nxn;
-pub mod mesh_egress;
 pub mod nxu;
 pub mod nxu_wire;
-pub mod replay_receipt;
 pub mod ogec_barge;
-pub mod ogec_lazy;
-pub mod ogec_profile;
-pub mod ogec_video;
 pub mod ogec_decode;
 pub mod ogec_g2p;
+pub mod ogec_lazy;
 pub mod ogec_output;
+pub mod ogec_profile;
 pub mod ogec_sampler;
 pub mod ogec_speech;
 pub mod ogec_tts;
 pub mod ogec_vae;
+pub mod ogec_video;
 pub mod ogec_vits;
+pub mod replay_receipt;
+pub mod unet_deepcache;
+pub mod vision_mirage;
+pub mod vision_mirage_cq;
+pub mod vision_mirage_mask;
+pub mod vision_mirage_official;
+pub mod vision_mirage_route;
 // ADR-038 E4: P2P-AI split-model stage worker and head over mutual TLS (docs/features/p2pg-stage-worker.md).
+pub mod audio_gemma3n;
+pub mod audio_voxtral;
+/// NRT-2b: native BERT-family text encoders (`bert`, `nomic-bert`) for embeddings.
+pub mod encoder_bert;
 pub mod p2p_account;
 pub mod p2p_control;
 pub mod p2p_files;
 pub mod p2p_gateway_admin;
 pub mod p2p_node_setup;
 pub mod p2p_split;
+pub mod p2pg_latent;
 pub mod p2pg_stage;
 pub mod p2pg_tls;
-pub mod p2pg_latent;
-pub mod tool_share_connector;
 pub mod paged_attention;
 pub mod paged_attention_kernel;
 pub mod paged_kv;
@@ -433,9 +446,9 @@ pub mod qa_eval_gate;
 pub mod quant_convert_backend;
 pub mod quantize_native;
 pub mod realtime;
-pub mod realtime_ws;
 /// NNS-8 route wiring: one ThalamusMux session per realtime socket (opt-in `NEXUS_REALTIME_THALAMUS=1`).
 pub mod realtime_thalamus;
+pub mod realtime_ws;
 pub mod remote_records;
 pub mod retrieval_settings;
 pub mod reuse_cache;
@@ -451,10 +464,6 @@ pub mod sharding;
 pub mod speculative;
 pub mod speech;
 pub mod speech_asr_candle;
-pub mod audio_voxtral;
-pub mod audio_gemma3n;
-/// NRT-2b: native BERT-family text encoders (`bert`, `nomic-bert`) for embeddings.
-pub mod encoder_bert;
 pub mod speech_measure;
 pub mod speech_production_backend;
 pub mod speech_synthesize;
@@ -466,6 +475,7 @@ mod stream;
 pub mod structured_ffn;
 pub mod supervised_service;
 pub mod supervisor;
+pub mod swarm_api;
 pub mod sweep_exec;
 /// SWP-14..18, SWP-R2..R8, SWP-C3/C8 (opt-in sweep extras: sources, orderers, voting, map-merge).
 pub mod sweep_plus;
@@ -478,51 +488,53 @@ pub mod text_production_backend;
 pub mod tokenizer;
 pub mod tool_calls;
 pub mod tool_review;
+pub mod tool_share_connector;
 pub mod torch_convert;
 pub mod train_native;
 pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
-pub mod swarm_api;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
-pub mod mesh_routes;
-/// Thread "Add .dbrt database model format to desktop" (2026-12-07): `.dbrt` output and repacking between NEXUS containers in conversion jobs.
-pub mod convert_repack;
 /// Opt-in category database routes (`/v1/nexus/catdb/*`) and the chat context hook (crate nexus-catdb).
 pub mod catdb_routes;
 /// DBA-11: opt-in read-only public snapshot endpoints (`/v1/nexus/public/catdb/*`).
 pub mod catdb_snapshot_routes;
 /// DBA-9 & DBA-10: per-category LoRA adapters and research-cache learning as signed `.nxu` deltas.
 pub mod category_adapters;
-/// MBT-7 & MBT-8: post-Grow/Merge Heal job and teacher-to-student Distil job.
-pub mod heal_distil;
-/// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
-pub mod nxdb_routes;
-/// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).
-pub mod lessons_share;
+/// Thread "Add .dbrt database model format to desktop" (2026-12-07): `.dbrt` output and repacking between NEXUS containers in conversion jobs.
+pub mod convert_repack;
+/// NXDB-58.13: NXDB body backend of the embodied routes (`embodb.json` `backend: "nxdb"`).
+pub mod embodb_nxdb;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
 pub mod embodb_routes;
 pub mod embodb_share;
+pub mod fourth_mode_xiv_api;
+/// MBT-7 & MBT-8: post-Grow/Merge Heal job and teacher-to-student Distil job.
+pub mod heal_distil;
+/// LRN-9b: swarm experience-memory lesson sharing worker (`share.lessons`).
+pub mod lessons_share;
+pub mod mesh_routes;
+/// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
+pub mod nxdb_routes;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
 pub mod sitelearn_share;
-pub mod swarm_grants;
-pub mod swarm_node;
 pub mod swarm_chat;
+pub mod swarm_experts;
+pub mod swarm_grants;
+pub mod swarm_manifest;
+pub mod swarm_node;
 pub mod swarm_profile;
 pub mod swarm_stage;
-pub mod swarm_experts;
 pub mod swarm_train_agg;
-pub mod swarm_manifest;
 pub mod vision;
 pub mod vision_gemma3;
-pub mod fourth_mode_xiv_api;
-pub mod vision_qwen2vl;
-/// PRC-18: the native Pixtral vision tower (axial 2-D RoPE ViT, no patch merging, `[IMG_BREAK]` rows).
-pub mod vision_pixtral;
 pub mod vision_input;
 /// Gemma 3 pan-and-scan crops (PRC-13, opt-in `NEXUS_GEMMA3_PAN_AND_SCAN=1`).
 pub mod vision_pan_scan;
+/// PRC-18: the native Pixtral vision tower (axial 2-D RoPE ViT, no patch merging, `[IMG_BREAK]` rows).
+pub mod vision_pixtral;
+pub mod vision_qwen2vl;
 pub mod voice_cascade;
 /// `UNX-RUN-07`: runs the voice cascade (speech in -> language model -> speech out) with the served backends.
 pub mod voice_cascade_run;
@@ -531,12 +543,15 @@ pub mod voice_clone_worker;
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
 pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats, SliceWork};
 pub use engine::{
-    batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
-    matvec_tensor_group_threads, matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
-    ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions, SWA_RECLAIM_MARGIN,
-    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS, MAX_MIN_THINK_TOKENS, MAX_THINK_EXTENSIONS, THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
-    MAX_PROMPT_BYTES, compaction_marker, CompactReport, COMPACT_MARGIN, MAX_COMPACTIONS, MIN_COMPACT_TAIL,
-    set_prefix_cache_default, server_prefix_cache_default, PREFIX_CACHE_DEFAULT_ENTRIES,
+    batched_forward_enabled, compaction_marker, embed_lookup, matvec_tensor, matvec_tensor_batch,
+    matvec_tensor_group_threads, matvec_tensor_threads, server_prefix_cache_default,
+    set_prefix_cache_default, sharded_matvec_count, BatchToken, CompactReport, GenSession,
+    GenerationResult, ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats,
+    SessionCheckpoint, SpecOptions, SpecReport, StepPlan, COMPACT_MARGIN, KV_PAGE_TOKENS,
+    MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_COMPACTIONS, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK,
+    MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS, MAX_MIN_THINK_TOKENS, MAX_PROMPT_BYTES,
+    MAX_THINK_EXTENSIONS, MIN_COMPACT_TAIL, PREFIX_CACHE_DEFAULT_ENTRIES, SWA_RECLAIM_MARGIN,
+    THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
 };
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{
@@ -583,7 +598,10 @@ pub use hardware::{
     StorageProfile, TierPlan, TierPlanner, TuneVerdict,
 };
 pub use linger::{LingerStats, MAX_LINGER_SECS};
-pub use sampler::{GenParams, LiveParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS, MAX_LOGIT_BIAS, MAX_LOGIT_BIAS_ENTRIES};
+pub use sampler::{
+    GenParams, LiveParams, Sampler, SplitMix64, MAX_GENERATION_TOKENS, MAX_LOGIT_BIAS,
+    MAX_LOGIT_BIAS_ENTRIES,
+};
 pub use server::{
     build_router, build_router_with_limit, is_allowed_localhost_origin, resolve_model_path,
     serve_runtime, validate_convert_source, validate_model_name, RuntimeAppState, ServerConfig,

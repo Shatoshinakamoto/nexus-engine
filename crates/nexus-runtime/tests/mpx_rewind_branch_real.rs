@@ -18,11 +18,18 @@ use nexus_runtime::{ChatMessageInput, GenParams, NexusEngine, SpecOptions};
 use std::time::Instant;
 
 fn msg(role: &str, content: &str) -> ChatMessageInput {
-    ChatMessageInput { role: role.into(), content: content.into() }
+    ChatMessageInput {
+        role: role.into(),
+        content: content.into(),
+    }
 }
 
 fn greedy(n: usize) -> GenParams {
-    GenParams { max_tokens: n, temperature: 0.0, ..GenParams::default() }
+    GenParams {
+        max_tokens: n,
+        temperature: 0.0,
+        ..GenParams::default()
+    }
 }
 
 /// Prefills what is left, then steps until `got` holds `k` tokens or the session ends.
@@ -40,7 +47,9 @@ fn run_to(s: &mut nexus_runtime::GenSession<'_>, got: &mut Vec<u32>, k: usize) {
 }
 
 fn fresh(e: &NexusEngine, prompt: &[u32], n: usize) -> Vec<u32> {
-    let mut s = e.begin_session(prompt.to_vec(), &greedy(n), SpecOptions::off()).unwrap();
+    let mut s = e
+        .begin_session(prompt.to_vec(), &greedy(n), SpecOptions::off())
+        .unwrap();
     let mut got = Vec::new();
     run_to(&mut s, &mut got, usize::MAX);
     got
@@ -61,15 +70,24 @@ fn rewind_and_branch_on_a_real_model() {
             (i * 5) % 9
         ));
     }
-    let ask = |q: &str| e.chat_prompt_token_ids(&[msg("user", &format!("{doc}\n\n{q}"))]).unwrap();
+    let ask = |q: &str| {
+        e.chat_prompt_token_ids(&[msg("user", &format!("{doc}\n\n{q}"))])
+            .unwrap()
+    };
     let a = ask("Which station logged the most rain? Answer in one sentence.");
     let b = ask("Which station was the warmest? Answer in one sentence.");
     let n = 40;
-    eprintln!("MPX-REWIND model={path} prompt_a={} prompt_b={}", a.len(), b.len());
+    eprintln!(
+        "MPX-REWIND model={path} prompt_a={} prompt_b={}",
+        a.len(),
+        b.len()
+    );
 
     // Session API: rewind after 6 tokens keeps the shared text.
     let want_b = fresh(&e, &b, n);
-    let mut s = e.begin_session(a.clone(), &greedy(n), SpecOptions::off()).unwrap();
+    let mut s = e
+        .begin_session(a.clone(), &greedy(n), SpecOptions::off())
+        .unwrap();
     let mut got = Vec::new();
     run_to(&mut s, &mut got, 6);
     let t = Instant::now();
@@ -79,7 +97,9 @@ fn rewind_and_branch_on_a_real_model() {
     let first_ms = t.elapsed().as_secs_f64() * 1000.0;
     run_to(&mut s, &mut after, usize::MAX);
     let t = Instant::now();
-    let mut s2 = e.begin_session(b.clone(), &greedy(n), SpecOptions::off()).unwrap();
+    let mut s2 = e
+        .begin_session(b.clone(), &greedy(n), SpecOptions::off())
+        .unwrap();
     let mut one = Vec::new();
     run_to(&mut s2, &mut one, 1);
     let fresh_ms = t.elapsed().as_secs_f64() * 1000.0;
@@ -87,9 +107,15 @@ fn rewind_and_branch_on_a_real_model() {
         "MPX-REWIND session kept={kept}/{} first_token_ms rewound={first_ms:.0} fresh={fresh_ms:.0}",
         b.len()
     );
-    eprintln!("MPX-REWIND session answer={:?}", e.tokenizer().decode(&after, true));
+    eprintln!(
+        "MPX-REWIND session answer={:?}",
+        e.tokenizer().decode(&after, true)
+    );
     assert_eq!(after, want_b, "rewound answer differs from a fresh run");
-    assert!(kept * 2 > b.len(), "most of the shared text should be kept (kept {kept})");
+    assert!(
+        kept * 2 > b.len(),
+        "most of the shared text should be kept (kept {kept})"
+    );
 
     // Serial injectable path: the stream is rewound after 5 tokens; the client drops what it had.
     let inj = e.new_injector();
@@ -110,7 +136,10 @@ fn rewind_and_branch_on_a_real_model() {
         })
         .unwrap();
     assert_eq!(inj.rewinds(), 1);
-    assert_eq!(r.token_ids, want_b, "rewound stream differs from a fresh run");
+    assert_eq!(
+        r.token_ids, want_b,
+        "rewound stream differs from a fresh run"
+    );
     assert_eq!(client, want_b, "client view after the roll-back");
 
     // Branch: the running answer is unchanged; the branch equals a separate run on its context.
@@ -133,13 +162,23 @@ fn rewind_and_branch_on_a_real_model() {
     ids.extend(e.prompt_token_ids(" In short, station").unwrap());
     let inj2 = e.new_injector();
     inj2.set_resume(&point.id).unwrap();
-    let br = e.generate_ids_injectable(ids.clone(), &point.params, &inj2, |_, _| true).unwrap();
+    let br = e
+        .generate_ids_injectable(ids.clone(), &point.params, &inj2, |_, _| true)
+        .unwrap();
     eprintln!(
         "MPX-REWIND branch from={} reused={} answer={:?}",
         point.tokens.len(),
         inj2.resumed_tokens(),
         br.text
     );
-    assert_eq!(br.token_ids, fresh(&e, &ids, n), "branch differs from a separate run");
-    assert_eq!(inj2.resumed_tokens(), point.tokens.len(), "the branch reuses the shared KV");
+    assert_eq!(
+        br.token_ids,
+        fresh(&e, &ids, n),
+        "branch differs from a separate run"
+    );
+    assert_eq!(
+        inj2.resumed_tokens(),
+        point.tokens.len(),
+        "the branch reuses the shared KV"
+    );
 }

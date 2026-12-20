@@ -64,11 +64,15 @@ fn sha(sql: &str) -> String {
 fn check_list(m: &[Migration]) -> Result<(), StoreError> {
     for w in m.windows(2) {
         if w[1].version <= w[0].version {
-            return Err(StoreError::Validation("migrations must have strictly increasing versions".into()));
+            return Err(StoreError::Validation(
+                "migrations must have strictly increasing versions".into(),
+            ));
         }
     }
     if m.first().is_some_and(|x| x.version == 0) {
-        return Err(StoreError::Validation("migration versions start at 1".into()));
+        return Err(StoreError::Validation(
+            "migration versions start at 1".into(),
+        ));
     }
     Ok(())
 }
@@ -78,7 +82,12 @@ const LEDGER: &str = "CREATE TABLE IF NOT EXISTS nx_migrations (
 
 /// Brings `conn` up to the newest migration. `backup_dir` receives `pre-v<from>-to-v<to>.db`
 /// when anything is pending (file databases only; in-memory databases get no backup).
-pub fn migrate(conn: &mut Connection, migrations: &[Migration], backup_dir: Option<&Path>, now: i64) -> Result<MigrateReport, StoreError> {
+pub fn migrate(
+    conn: &mut Connection,
+    migrations: &[Migration],
+    backup_dir: Option<&Path>,
+    now: i64,
+) -> Result<MigrateReport, StoreError> {
     check_list(migrations)?;
     let latest = migrations.last().map(|m| m.version).unwrap_or(0);
     let from: u32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -91,26 +100,41 @@ pub fn migrate(conn: &mut Connection, migrations: &[Migration], backup_dir: Opti
     // History check: every applied step must match the shipped SQL byte for byte.
     {
         let mut st = conn.prepare("SELECT version, sha256 FROM nx_migrations")?;
-        let applied: BTreeMap<u32, String> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+        let applied: BTreeMap<u32, String> = st
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
         for m in migrations.iter().filter(|m| m.version <= from) {
             if let Some(h) = applied.get(&m.version) {
                 if *h != sha(m.sql) {
-                    return Err(StoreError::Validation(format!("migration v{} was changed after it was applied", m.version)));
+                    return Err(StoreError::Validation(format!(
+                        "migration v{} was changed after it was applied",
+                        m.version
+                    )));
                 }
             }
         }
     }
     let pending: Vec<&Migration> = migrations.iter().filter(|m| m.version > from).collect();
-    let mut rep = MigrateReport { from_version: from, to_version: from, ..Default::default() };
+    let mut rep = MigrateReport {
+        from_version: from,
+        to_version: from,
+        ..Default::default()
+    };
     if pending.is_empty() {
         return Ok(rep);
     }
-    let file: String = conn.query_row("SELECT file FROM pragma_database_list WHERE name = 'main'", [], |r| r.get(0))?;
+    let file: String = conn.query_row(
+        "SELECT file FROM pragma_database_list WHERE name = 'main'",
+        [],
+        |r| r.get(0),
+    )?;
     if let (Some(dir), false) = (backup_dir, file.is_empty()) {
         // SECURITY: the name is made of two integers only; the path is a bound parameter.
         let p = dir.join(format!("pre-v{from}-to-v{latest}.db"));
         if p.exists() {
-            return Err(StoreError::Validation("backup file already exists; refusing to overwrite".into()));
+            return Err(StoreError::Validation(
+                "backup file already exists; refusing to overwrite".into(),
+            ));
         }
         conn.execute("VACUUM INTO ?1", params![p.to_string_lossy()])?;
         rep.backup = Some(p);
@@ -118,7 +142,10 @@ pub fn migrate(conn: &mut Connection, migrations: &[Migration], backup_dir: Opti
     for m in pending {
         let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         tx.execute_batch(m.sql)?;
-        tx.execute("INSERT INTO nx_migrations(version, name, sha256, applied_at) VALUES (?1, ?2, ?3, ?4)", params![m.version, m.name, sha(m.sql), now])?;
+        tx.execute(
+            "INSERT INTO nx_migrations(version, name, sha256, applied_at) VALUES (?1, ?2, ?3, ?4)",
+            params![m.version, m.name, sha(m.sql), now],
+        )?;
         // SECURITY: user_version is a u32 from code (PRAGMA cannot bind) (CWE-89).
         tx.execute_batch(&format!("PRAGMA user_version = {};", m.version))?;
         tx.commit()?;
@@ -134,11 +161,20 @@ pub fn schema_map(conn: &Connection) -> Result<BTreeMap<String, String>, StoreEr
     let mut st = conn.prepare(
         "SELECT type, name, COALESCE(sql, '') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name <> 'nx_migrations'",
     )?;
-    let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))?;
+    let rows = st.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+        ))
+    })?;
     let mut m = BTreeMap::new();
     for r in rows {
         let (t, n, s) = r?;
-        m.insert(format!("{t}:{n}"), s.split_whitespace().collect::<Vec<_>>().join(" "));
+        m.insert(
+            format!("{t}:{n}"),
+            s.split_whitespace().collect::<Vec<_>>().join(" "),
+        );
     }
     Ok(m)
 }
@@ -152,14 +188,23 @@ pub fn schema_drift(conn: &Connection, migrations: &[Migration]) -> Result<Vec<D
     let mut out = Vec::new();
     for (k, v) in &want {
         match have.get(k) {
-            None => out.push(Drift { object: k.clone(), kind: "missing".into() }),
-            Some(h) if h != v => out.push(Drift { object: k.clone(), kind: "changed".into() }),
+            None => out.push(Drift {
+                object: k.clone(),
+                kind: "missing".into(),
+            }),
+            Some(h) if h != v => out.push(Drift {
+                object: k.clone(),
+                kind: "changed".into(),
+            }),
             _ => {}
         }
     }
     for k in have.keys() {
         if !want.contains_key(k) {
-            out.push(Drift { object: k.clone(), kind: "extra".into() });
+            out.push(Drift {
+                object: k.clone(),
+                kind: "extra".into(),
+            });
         }
     }
     Ok(out)
@@ -168,7 +213,11 @@ pub fn schema_drift(conn: &Connection, migrations: &[Migration]) -> Result<Vec<D
 /// Applied migration versions recorded in the ledger.
 pub fn applied_versions(conn: &Connection) -> Result<Vec<u32>, StoreError> {
     let exists = conn
-        .query_row("SELECT 1 FROM sqlite_master WHERE name = 'nx_migrations'", [], |_| Ok(()))
+        .query_row(
+            "SELECT 1 FROM sqlite_master WHERE name = 'nx_migrations'",
+            [],
+            |_| Ok(()),
+        )
         .optional()?
         .is_some();
     if !exists {

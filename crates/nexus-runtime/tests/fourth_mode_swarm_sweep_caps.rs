@@ -1,3 +1,5 @@
+// Index loops mirror the numbered steps of the CAP contracts they check (allowed, 2026-12-19).
+#![allow(clippy::needless_range_loop)]
 // =============================================================================
 // File: crates/nexus-runtime/tests/fourth_mode_swarm_sweep_caps.rs
 // @security NIST SP 800-53 SI-7 / SI-10 / SA-11 / AU-10 / SC-13, NIST SSDF PW.8, OWASP ASVS L2 V5.1 / V6 / V13,
@@ -79,7 +81,12 @@ fn cap002_018_t2_grouped_dtype_and_packed_dot() {
     assert!((t.dot_packed(&x).unwrap() - reference).abs() < 1e-3);
     // Exact ternary input survives losslessly (scale = mean |w| = 1 when all non-zero are ±1 and dense).
     let exact: Vec<f32> = (0..64).map(|i| [1.0f32, -1.0][i % 2]).collect();
-    assert_eq!(T2GroupedTensor::encode(&exact, 64).unwrap().dequantize_f32(), exact);
+    assert_eq!(
+        T2GroupedTensor::encode(&exact, 64)
+            .unwrap()
+            .dequantize_f32(),
+        exact
+    );
     let mut broken = t.clone();
     broken.codes[0] |= 0b11;
     assert!(broken.validate().is_err());
@@ -93,10 +100,16 @@ fn cap002_018_t2_grouped_dtype_and_packed_dot() {
 /// below the ternary floor.
 #[test]
 fn cap019_per_layer_precision_elasticity() {
-    let layers: Vec<(u64, f64)> = (0..12).map(|i| (1000 + i * 37, ((i * 7) % 12) as f64)).collect();
+    let layers: Vec<(u64, f64)> = (0..12)
+        .map(|i| (1000 + i * 37, ((i * 7) % 12) as f64))
+        .collect();
     for budget in [24_000.0f64 * 2.2, 24_000.0 * 5.0, 24_000.0 * 9.0, 1e9] {
         let p = assign_layer_precisions(&layers, budget).unwrap();
-        let used: f64 = layers.iter().zip(&p).map(|((n, _), q)| *n as f64 * q.bits()).sum();
+        let used: f64 = layers
+            .iter()
+            .zip(&p)
+            .map(|((n, _), q)| *n as f64 * q.bits())
+            .sum();
         assert!(used <= budget + 1e-6);
         for i in 0..layers.len() {
             for j in 0..layers.len() {
@@ -132,9 +145,16 @@ fn cap006_nxdelta_copy_on_write_overlay() {
     want[4] = 0xAA;
     want[5] = 0xCC;
     assert_eq!(read, want);
-    assert_eq!(std::fs::read(&base_path).unwrap(), base, "base must stay untouched");
+    assert_eq!(
+        std::fs::read(&base_path).unwrap(),
+        base,
+        "base must stay untouched"
+    );
     let side = o.to_sidecar_bytes().unwrap();
-    assert_eq!(NxDeltaOverlay::from_sidecar_bytes(&side, &digest).unwrap(), o);
+    assert_eq!(
+        NxDeltaOverlay::from_sidecar_bytes(&side, &digest).unwrap(),
+        o
+    );
     assert!(NxDeltaOverlay::from_sidecar_bytes(&side, "00").is_err());
     let mut swapped = o.clone();
     swapped.records.swap(0, 1);
@@ -155,14 +175,32 @@ fn cap006_nxdelta_copy_on_write_overlay() {
 fn cap008_hot_core_trunk_planner() {
     let mb = 1024 * 1024u64;
     let mut t = vec![
-        TensorFootprint { name: "model.embed_tokens.weight".into(), bytes: 100 * mb },
-        TensorFootprint { name: "lm_head.weight".into(), bytes: 100 * mb },
+        TensorFootprint {
+            name: "model.embed_tokens.weight".into(),
+            bytes: 100 * mb,
+        },
+        TensorFootprint {
+            name: "lm_head.weight".into(),
+            bytes: 100 * mb,
+        },
     ];
     for l in 0..8 {
-        t.push(TensorFootprint { name: format!("model.layers.{l}.input_layernorm.weight"), bytes: mb / 64 });
-        t.push(TensorFootprint { name: format!("model.layers.{l}.mlp.router.weight"), bytes: mb / 8 });
-        t.push(TensorFootprint { name: format!("model.layers.{l}.self_attn.q_proj.weight"), bytes: 8 * mb });
-        t.push(TensorFootprint { name: format!("model.layers.{l}.mlp.gate_proj.weight"), bytes: 40 * mb });
+        t.push(TensorFootprint {
+            name: format!("model.layers.{l}.input_layernorm.weight"),
+            bytes: mb / 64,
+        });
+        t.push(TensorFootprint {
+            name: format!("model.layers.{l}.mlp.router.weight"),
+            bytes: mb / 8,
+        });
+        t.push(TensorFootprint {
+            name: format!("model.layers.{l}.self_attn.q_proj.weight"),
+            bytes: 8 * mb,
+        });
+        t.push(TensorFootprint {
+            name: format!("model.layers.{l}.mlp.gate_proj.weight"),
+            bytes: 40 * mb,
+        });
     }
     let p = plan_hot_core(&t, HOT_CORE_DEFAULT_MIN, HOT_CORE_DEFAULT_MAX).unwrap();
     assert!(p.pinned_bytes <= HOT_CORE_DEFAULT_MAX && p.meets_min);
@@ -174,12 +212,19 @@ fn cap008_hot_core_trunk_planner() {
             _ => {}
         }
     }
-    let sum: u64 = t.iter().filter(|x| pinned.contains(&x.name)).map(|x| x.bytes).sum();
+    let sum: u64 = t
+        .iter()
+        .filter(|x| pinned.contains(&x.name))
+        .map(|x| x.bytes)
+        .sum();
     assert_eq!(sum, p.pinned_bytes);
     assert_eq!(p.pinned.len() + p.streamed.len(), t.len());
     // Priority: an embedding that fits is never skipped in favour of attention.
     assert!(pinned.contains("model.embed_tokens.weight") && pinned.contains("lm_head.weight"));
-    let huge = vec![TensorFootprint { name: "final_norm.weight".into(), bytes: 300 * mb }];
+    let huge = vec![TensorFootprint {
+        name: "final_norm.weight".into(),
+        bytes: 300 * mb,
+    }];
     assert!(plan_hot_core(&huge, HOT_CORE_DEFAULT_MIN, HOT_CORE_DEFAULT_MAX).is_err());
 }
 
@@ -189,22 +234,34 @@ fn cap008_hot_core_trunk_planner() {
 #[test]
 fn cap009_horizon_k_lookahead_router() {
     let dim = 16;
-    let cents: Vec<Vec<Vec<f32>>> = (0..12).map(|l| (0..20).map(|c| prng(100 + l * 31 + c, dim)).collect()).collect();
+    let cents: Vec<Vec<Vec<f32>>> = (0..12)
+        .map(|l| (0..20).map(|c| prng(100 + l * 31 + c, dim)).collect())
+        .collect();
     let r = HorizonRouter::new(dim, cents.clone()).unwrap();
     let h = prng(7, dim);
     for k in [1usize, 4, 8] {
         let p = r.predict(&h, 2, k, 3).unwrap();
         assert_eq!(p.len(), k * 3);
         for layer in 3..=2 + k {
-            let mut brute: Vec<(usize, f32)> = (0..20).map(|c| (c, cents[layer][c].iter().zip(&h).map(|(a, b)| a * b).sum())).collect();
+            let mut brute: Vec<(usize, f32)> = (0..20)
+                .map(|c| (c, cents[layer][c].iter().zip(&h).map(|(a, b)| a * b).sum()))
+                .collect();
             brute.sort_by(|a, b| b.1.total_cmp(&a.1));
             let want: BTreeSet<usize> = brute.iter().take(3).map(|x| x.0).collect();
-            let got: BTreeSet<usize> = p.iter().filter(|e| e.layer == layer).map(|e| e.cell).collect();
+            let got: BTreeSet<usize> = p
+                .iter()
+                .filter(|e| e.layer == layer)
+                .map(|e| e.cell)
+                .collect();
             assert_eq!(got, want, "layer {layer}");
         }
     }
     assert!(r.predict(&h, 2, 9, 3).is_err());
-    assert_eq!(r.predict(&h, 10, 8, 2).unwrap().len(), 2, "clamped at the last layer");
+    assert_eq!(
+        r.predict(&h, 10, 8, 2).unwrap().len(),
+        2,
+        "clamped at the last layer"
+    );
     let mut q = PrefetchQueue::new(5);
     let p = r.predict(&h, 0, 4, 3).unwrap();
     q.push_all(&p);
@@ -222,7 +279,11 @@ fn cap009_horizon_k_lookahead_router() {
 #[test]
 fn cap013_ssm_section_handoff() {
     let d = 32;
-    let ssm = DiagonalSsm { a: prng(1, d).iter().map(|v| 0.5 + 0.4 * v.abs()).collect(), b: prng(2, d), c: prng(3, d) };
+    let ssm = DiagonalSsm {
+        a: prng(1, d).iter().map(|v| 0.5 + 0.4 * v.abs()).collect(),
+        b: prng(2, d),
+        c: prng(3, d),
+    };
     let xs = prng(4, 300);
     let mut s_full = vec![0f32; d];
     let y_full = ssm.run_section(&xs, &mut s_full).unwrap();
@@ -244,7 +305,18 @@ fn cap013_ssm_section_handoff() {
 }
 
 fn sample_cells(seed: u64) -> Vec<nexus_ollama::safetensors_nx::CellMajorMicroCell> {
-    nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(0, 64, 64, 4, &prng(seed, 4096), &prng(seed + 1, 4096), &prng(seed + 2, 4096), "lin", "Apache-2.0").unwrap()
+    nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(
+        0,
+        64,
+        64,
+        4,
+        &prng(seed, 4096),
+        &prng(seed + 1, 4096),
+        &prng(seed + 2, 4096),
+        "lin",
+        "Apache-2.0",
+    )
+    .unwrap()
 }
 
 /// CAP-015: a carved miniature's changed cells re-integrate into the 600B-style parent: exactly those
@@ -271,7 +343,10 @@ fn cap015_carved_delta_reintegration() {
     for c in &merged {
         assert_eq!(c.merkle_leaf_sha256, c.compute_leaf_digest());
     }
-    assert!(reintegrate_carved_delta(&merged, &delta).is_err(), "stale parent");
+    assert!(
+        reintegrate_carved_delta(&merged, &delta).is_err(),
+        "stale parent"
+    );
     let mut bad = delta.clone();
     bad.changed_cells[0].gate_packed.push(0);
     assert!(reintegrate_carved_delta(&parent, &bad).is_err());
@@ -304,17 +379,36 @@ fn cap020_cas_micro_cell_dedup_pool() {
 fn cap024_low_rank_residual_compensation() {
     let (m, n) = (24, 20);
     let (u1, v1, u2, v2) = (prng(1, m), prng(2, n), prng(3, m), prng(4, n));
-    let exact: Vec<f32> = (0..m * n).map(|k| 3.0 * u1[k / n] * v1[k % n] + 0.7 * u2[k / n] * v2[k % n]).collect();
+    let exact: Vec<f32> = (0..m * n)
+        .map(|k| 3.0 * u1[k / n] * v1[k % n] + 0.7 * u2[k / n] * v2[k % n])
+        .collect();
     let lr = low_rank_residual(&exact, m, n, 2, 200).unwrap();
-    let err: f32 = lr.reconstruct().iter().zip(&exact).map(|(a, b)| (a - b) * (a - b)).sum::<f32>().sqrt();
+    let err: f32 = lr
+        .reconstruct()
+        .iter()
+        .zip(&exact)
+        .map(|(a, b)| (a - b) * (a - b))
+        .sum::<f32>()
+        .sqrt();
     assert!(err < 1e-3, "rank-2 error {err}");
     let w = prng(9, m * n);
     let t = T2GroupedTensor::encode(&w, 4).unwrap();
-    let residual: Vec<f32> = w.iter().zip(t.dequantize_f32()).map(|(a, b)| a - b).collect();
+    let residual: Vec<f32> = w
+        .iter()
+        .zip(t.dequantize_f32())
+        .map(|(a, b)| a - b)
+        .collect();
     let base: f32 = residual.iter().map(|x| x * x).sum::<f32>().sqrt();
     let mut prev = base;
     for r in [1, 2, 4, 8] {
-        let e: f32 = low_rank_residual(&residual, m, n, r, 100).unwrap().reconstruct().iter().zip(&residual).map(|(a, b)| (a - b) * (a - b)).sum::<f32>().sqrt();
+        let e: f32 = low_rank_residual(&residual, m, n, r, 100)
+            .unwrap()
+            .reconstruct()
+            .iter()
+            .zip(&residual)
+            .map(|(a, b)| (a - b) * (a - b))
+            .sum::<f32>()
+            .sqrt();
         assert!(e <= prev + 1e-4, "rank {r}");
         prev = e;
     }
@@ -330,8 +424,15 @@ fn cap025_pre_swizzled_simd_profiles() {
     let (r, c) = (37, 19);
     let m = prng(5, r * c);
     let x = prng(6, c);
-    let reference: Vec<f32> = (0..r).map(|i| m[i * c..i * c + c].iter().zip(&x).map(|(a, b)| a * b).sum()).collect();
-    for p in [SwizzleProfile::Avx2, SwizzleProfile::Avx512, SwizzleProfile::Neon, SwizzleProfile::WgpuVec4] {
+    let reference: Vec<f32> = (0..r)
+        .map(|i| m[i * c..i * c + c].iter().zip(&x).map(|(a, b)| a * b).sum())
+        .collect();
+    for p in [
+        SwizzleProfile::Avx2,
+        SwizzleProfile::Avx512,
+        SwizzleProfile::Neon,
+        SwizzleProfile::WgpuVec4,
+    ] {
         let t = swizzle_rows(&m, r, c, p).unwrap();
         assert_eq!(t.data.len(), r.div_ceil(p.lanes()) * p.lanes() * c);
         assert_eq!(t.unswizzle(), m);
@@ -374,9 +475,20 @@ fn cap031_active_vocab_head_slicing() {
     let (v, d) = (500, 32);
     let head = prng(1, v * d);
     let h = prng(2, d);
-    let full: Vec<f32> = (0..v).map(|i| head[i * d..i * d + d].iter().zip(&h).map(|(a, b)| a * b).sum()).collect();
+    let full: Vec<f32> = (0..v)
+        .map(|i| {
+            head[i * d..i * d + d]
+                .iter()
+                .zip(&h)
+                .map(|(a, b)| a * b)
+                .sum()
+        })
+        .collect();
     let got = active_vocab_logits(&h, &head, v, &[400, 3, 3, 77, 499]).unwrap();
-    assert_eq!(got.iter().map(|x| x.0).collect::<Vec<_>>(), vec![3, 77, 400, 499]);
+    assert_eq!(
+        got.iter().map(|x| x.0).collect::<Vec<_>>(),
+        vec![3, 77, 400, 499]
+    );
     for (id, l) in got {
         assert!((l - full[id as usize]).abs() < 1e-5);
     }
@@ -395,7 +507,11 @@ fn cap032_layer_schedule_skip_loop_branch() {
         LayerOp::Run { layer: 0 },
         LayerOp::Skip { layer: 1 },
         LayerOp::Loop { layer: 1, times: 3 },
-        LayerOp::Branch { threshold: 10.0, then_layer: 2, else_layer: 0 },
+        LayerOp::Branch {
+            threshold: 10.0,
+            then_layer: 2,
+            else_layer: 0,
+        },
     ];
     let mut h = vec![1.0f32, -1.0];
     let trace = execute_layer_schedule(&mut h, &sched, &layers, 100).unwrap();
@@ -403,7 +519,16 @@ fn cap032_layer_schedule_skip_loop_branch() {
     assert_eq!(h, vec![13.0, -3.0]);
     assert_eq!(trace, vec![0, 1, 1, 1, 2]);
     let mut h2 = vec![0.0f32];
-    assert!(execute_layer_schedule(&mut h2, &[LayerOp::Loop { layer: 0, times: 1_000_000 }], &layers, 50).is_err());
+    assert!(execute_layer_schedule(
+        &mut h2,
+        &[LayerOp::Loop {
+            layer: 0,
+            times: 1_000_000
+        }],
+        &layers,
+        50
+    )
+    .is_err());
     assert!(execute_layer_schedule(&mut h2, &[LayerOp::Run { layer: 7 }], &layers, 50).is_err());
 }
 
@@ -426,16 +551,17 @@ fn cap034_deterministic_integer_accumulator() {
 /// visited exactly when every parameter in it lies in a visited old slice (brute force per 1 M params).
 #[test]
 fn cap037_in_flight_slice_resize() {
-    let total = 10.0;
+    let total: f64 = 10.0;
     for (old_b, new_b) in [(1.0, 2.0), (2.0, 0.5), (1.5, 2.5), (2.5, 1.0)] {
-        let n_old = (total / old_b as f64).ceil() as usize;
+        let n_old = (total / old_b).ceil() as usize;
         let visited: Vec<bool> = (0..n_old).map(|i| i % 3 != 1).collect();
         let got = remap_visited_on_resize(&visited, total, old_b, new_b).unwrap();
         let unit = 1000u64; // brute force at 1M-parameter (0.001 B) resolution
         for (k, g) in got.iter().enumerate() {
             let lo = (k as f64 * new_b * unit as f64) as u64;
             let hi = (((k + 1) as f64 * new_b).min(total) * unit as f64) as u64;
-            let all = (lo..hi).all(|p| visited[(p as f64 / (old_b * unit as f64)).floor() as usize]);
+            let all =
+                (lo..hi).all(|p| visited[(p as f64 / (old_b * unit as f64)).floor() as usize]);
             assert_eq!(*g, all, "old {old_b} new {new_b} slice {k}");
         }
     }
@@ -448,7 +574,9 @@ fn cap037_in_flight_slice_resize() {
 #[test]
 fn cap039_multi_drive_striping() {
     let dir = tmpdir("stripe");
-    let members: Vec<_> = (0..3).map(|i| dir.join(format!("drive{i}.nxstripe"))).collect();
+    let members: Vec<_> = (0..3)
+        .map(|i| dir.join(format!("drive{i}.nxstripe")))
+        .collect();
     let data: Vec<u8> = (0..100_003u32).map(|i| (i * 31 % 251) as u8).collect();
     let desc = stripe_write(&members, &data, 4096).unwrap();
     let sizes = stripe_member_sizes(data.len(), 4096, 3);
@@ -491,7 +619,13 @@ fn cap040_signed_hardware_profile_header() {
 fn cap041_persistent_sqlite_sweep_cursor() {
     let dir = tmpdir("cursor");
     let db = dir.join("cursor.sqlite");
-    let mut a = ProgressiveModelCycler::new("sw1", "ws", cfg(20.0, 1.0, 3), CyclePolicy::IncrementalTurns).unwrap();
+    let mut a = ProgressiveModelCycler::new(
+        "sw1",
+        "ws",
+        cfg(20.0, 1.0, 3),
+        CyclePolicy::IncrementalTurns,
+    )
+    .unwrap();
     let mut reference = a.clone();
     for _ in 0..3 {
         a.step_turn(1.0, None);
@@ -509,10 +643,15 @@ fn cap041_persistent_sqlite_sweep_cursor() {
     while reference.coverage_ratio() < 1.0 {
         reference.step_turn(1.0, None);
     }
-    assert_eq!(b.compute_proof_of_coverage_certificate("r"), reference.compute_proof_of_coverage_certificate("r"));
+    assert_eq!(
+        b.compute_proof_of_coverage_certificate("r"),
+        reference.compute_proof_of_coverage_certificate("r")
+    );
     assert!(store.load("sw1", cfg(30.0, 1.0, 3)).is_err());
     assert!(store.load("nope", cfg(20.0, 1.0, 3)).unwrap().is_none());
-    assert!(store.load("x'; DROP TABLE sweep_cursor;--", cfg(20.0, 1.0, 3)).is_err());
+    assert!(store
+        .load("x'; DROP TABLE sweep_cursor;--", cfg(20.0, 1.0, 3))
+        .is_err());
 }
 
 /// CAP-045: checkpoints are written atomically (temp + fsync + rename) under 16 MB with an integrity
@@ -521,7 +660,13 @@ fn cap041_persistent_sqlite_sweep_cursor() {
 #[test]
 fn cap045_atomic_sweep_checkpoint() {
     let dir = tmpdir("ckpt");
-    let mut c = ProgressiveModelCycler::new("ck1", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
+    let mut c = ProgressiveModelCycler::new(
+        "ck1",
+        "ws",
+        cfg(600.0, 1.0, 4),
+        CyclePolicy::ExhaustiveSweep,
+    )
+    .unwrap();
     let mut reference = c.clone();
     for _ in 0..50 {
         c.step_turn(1.0, None);
@@ -556,7 +701,13 @@ fn cap045_atomic_sweep_checkpoint() {
 #[test]
 fn cap046_cross_device_sweep_migration() {
     let key_a = generate_ed25519_pkcs8().unwrap();
-    let mut a = ProgressiveModelCycler::new("mig", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
+    let mut a = ProgressiveModelCycler::new(
+        "mig",
+        "ws",
+        cfg(600.0, 1.0, 4),
+        CyclePolicy::ExhaustiveSweep,
+    )
+    .unwrap();
     let mut single = a.clone();
     for t in 0..75 {
         let f = (t == 10).then(|| finding(t, "parse", "CWE-20", 0.9));
@@ -567,8 +718,12 @@ fn cap046_cross_device_sweep_migration() {
     let pk = bundle.source_public_key_hex.clone();
     let wire = serde_json::to_vec(&bundle).unwrap();
     let got: SweepMigrationBundle = serde_json::from_slice(&wire).unwrap();
-    let mut b = import_migration_bundle(&got, &[pk.clone()]).unwrap();
-    assert_eq!(remaining_slices(&b).len(), 300, "slices 300..600 left for device B");
+    let mut b = import_migration_bundle(&got, std::slice::from_ref(&pk)).unwrap();
+    assert_eq!(
+        remaining_slices(&b).len(),
+        300,
+        "slices 300..600 left for device B"
+    );
     assert_eq!(remaining_slices(&b).first(), Some(&300));
     let cb = b.run_exhaustive_full_sweep("root");
     single.run_exhaustive_full_sweep("root");
@@ -576,7 +731,7 @@ fn cap046_cross_device_sweep_migration() {
     assert!(import_migration_bundle(&got, &["00".repeat(32)]).is_err());
     let mut t = got.clone();
     t.checkpoint.cursor_position = 0;
-    assert!(import_migration_bundle(&t, &[pk.clone()]).is_err());
+    assert!(import_migration_bundle(&t, std::slice::from_ref(&pk)).is_err());
     let mut f = got.clone();
     f.findings.clear();
     assert!(import_migration_bundle(&f, &[pk]).is_err());
@@ -596,8 +751,17 @@ fn cap047_novelty_first_sweep_ordering() {
     let dist = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum::<f32>();
     let mut chosen: Vec<usize> = (0..40).filter(|i| visited[*i]).collect();
     for &pick in &order {
-        let score = |i: usize| chosen.iter().map(|&j| dist(&cents[i], &cents[j])).fold(f32::INFINITY, f32::min);
-        let best = want.iter().filter(|i| !chosen.contains(i)).map(|&i| score(i)).fold(f32::NEG_INFINITY, f32::max);
+        let score = |i: usize| {
+            chosen
+                .iter()
+                .map(|&j| dist(&cents[i], &cents[j]))
+                .fold(f32::INFINITY, f32::min)
+        };
+        let best = want
+            .iter()
+            .filter(|i| !chosen.contains(i))
+            .map(|&i| score(i))
+            .fold(f32::NEG_INFINITY, f32::max);
         assert!((score(pick) - best).abs() < 1e-6);
         chosen.push(pick);
     }
@@ -611,7 +775,13 @@ fn cap047_novelty_first_sweep_ordering() {
 fn cap051_sqlite_audit_evidence_ledger() {
     let dir = tmpdir("ledger");
     let db = dir.join("audit.sqlite");
-    let mut c = ProgressiveModelCycler::new("aud", "ws", cfg(10.0, 1.0, 2), CyclePolicy::IncrementalTurns).unwrap();
+    let mut c = ProgressiveModelCycler::new(
+        "aud",
+        "ws",
+        cfg(10.0, 1.0, 2),
+        CyclePolicy::IncrementalTurns,
+    )
+    .unwrap();
     let fs = vec![
         finding(1, "a", "CWE-79", 0.8),
         finding(1, "a", "CWE-79", 0.8),
@@ -629,7 +799,10 @@ fn cap051_sqlite_audit_evidence_ledger() {
     assert_eq!(all, fs);
     assert_eq!(l.findings("aud", Some(1)).unwrap().len(), 2);
     c.findings = fs.clone();
-    assert_eq!(l.findings_merkle_root("aud").unwrap(), c.compute_findings_merkle_root());
+    assert_eq!(
+        l.findings_merkle_root("aud").unwrap(),
+        c.compute_findings_merkle_root()
+    );
     assert!(l.record("aud", &finding(1, "x", "y", 1.5)).is_err());
 }
 
@@ -637,13 +810,32 @@ fn cap051_sqlite_audit_evidence_ledger() {
 /// every disagreement as a contradiction, and resolves by summed confidence (tie -> vulnerable).
 #[test]
 fn cap052_dedup_and_contradiction_resolution() {
-    let v = |s, sym: &str, conf, vul| VerdictFinding { finding: finding(s, sym, "CWE-22", conf), vulnerable: vul };
-    let c = consolidate_findings(&[v(1, "open", 0.9, true), v(2, "open", 0.9, true), v(3, "open", 0.5, false), v(4, "read", 0.4, false), v(5, "tie", 0.5, true), v(6, "tie", 0.5, false)]);
-    assert_eq!(c.contradictions, vec![("open".to_string(), "CWE-22".to_string()), ("tie".to_string(), "CWE-22".to_string())]);
+    let v = |s, sym: &str, conf, vul| VerdictFinding {
+        finding: finding(s, sym, "CWE-22", conf),
+        vulnerable: vul,
+    };
+    let c = consolidate_findings(&[
+        v(1, "open", 0.9, true),
+        v(2, "open", 0.9, true),
+        v(3, "open", 0.5, false),
+        v(4, "read", 0.4, false),
+        v(5, "tie", 0.5, true),
+        v(6, "tie", 0.5, false),
+    ]);
+    assert_eq!(
+        c.contradictions,
+        vec![
+            ("open".to_string(), "CWE-22".to_string()),
+            ("tie".to_string(), "CWE-22".to_string())
+        ]
+    );
     let open = c.merged.iter().find(|m| m.0 == "open").unwrap();
     assert!(open.2 && open.3 == vec![1, 2] && (open.4 - 1.8).abs() < 1e-6);
     assert!(!c.merged.iter().find(|m| m.0 == "read").unwrap().2);
-    assert!(c.merged.iter().find(|m| m.0 == "tie").unwrap().2, "tie resolves to vulnerable");
+    assert!(
+        c.merged.iter().find(|m| m.0 == "tie").unwrap().2,
+        "tie resolves to vulnerable"
+    );
 }
 
 /// CAP-054: adaptive widening doubles the slice per surprise doubling above the threshold and caps at
@@ -674,8 +866,17 @@ fn cap058_weight_and_dataset_co_cycling() {
 /// human-readable atlas lists each label's slices as compressed ranges.
 #[test]
 fn cap059_cortical_atlas_tags() {
-    let labels = vec![("rust".to_string(), vec![1.0, 0.0]), ("security".to_string(), vec![0.0, 1.0])];
-    let cents = vec![vec![2.0, 0.1], vec![1.0, 0.5], vec![0.0, 3.0], vec![0.2, 0.1], vec![-1.0, 2.0]];
+    let labels = vec![
+        ("rust".to_string(), vec![1.0, 0.0]),
+        ("security".to_string(), vec![0.0, 1.0]),
+    ];
+    let cents = vec![
+        vec![2.0, 0.1],
+        vec![1.0, 0.5],
+        vec![0.0, 3.0],
+        vec![0.2, 0.1],
+        vec![-1.0, 2.0],
+    ];
     let tags = build_cortical_atlas(&cents, &labels).unwrap();
     assert_eq!(tags, vec!["rust", "rust", "security", "rust", "security"]);
     assert_eq!(render_cortical_atlas(&tags), "rust: 0-1, 3\nsecurity: 2, 4");
@@ -706,11 +907,11 @@ fn cap062_saturation_auto_stop() {
     let mut s = SaturationDetector::new(3);
     let a = finding(0, "a", "c", 0.5);
     let b = finding(1, "b", "c", 0.5);
-    assert!(!s.observe_step(&[a.clone()]));
-    assert!(!s.observe_step(&[a.clone()]));
+    assert!(!s.observe_step(std::slice::from_ref(&a)));
+    assert!(!s.observe_step(std::slice::from_ref(&a)));
     assert!(!s.observe_step(&[b]));
     assert!(!s.observe_step(&[]));
-    assert!(!s.observe_step(&[a.clone()]));
+    assert!(!s.observe_step(std::slice::from_ref(&a)));
     assert!(s.observe_step(&[a]));
 }
 
@@ -733,7 +934,9 @@ fn cap066_tournament_bracket_selection() {
     for n in [1usize, 2, 5, 600, 1024] {
         let scores = prng(n as u64, n);
         let (w, rounds) = tournament_select(n, |a, b| scores[a] > scores[b]).unwrap();
-        let best = (0..n).max_by(|&a, &b| scores[a].total_cmp(&scores[b])).unwrap();
+        let best = (0..n)
+            .max_by(|&a, &b| scores[a].total_cmp(&scores[b]))
+            .unwrap();
         assert_eq!(w, best);
         assert_eq!(rounds, (n as f64).log2().ceil() as usize);
     }
@@ -783,8 +986,14 @@ fn cap070_speculative_next_slice_prefetch() {
     let (out, log) = run_with_prefetch(&slices, load, verify);
     assert_eq!(out, slices.iter().map(|s| s * 11).collect::<Vec<_>>());
     for k in 0..slices.len() - 1 {
-        let ls = log.iter().position(|l| l == &format!("load {} start", slices[k + 1])).unwrap();
-        let vd = log.iter().position(|l| l == &format!("verify {} done", slices[k])).unwrap();
+        let ls = log
+            .iter()
+            .position(|l| l == &format!("load {} start", slices[k + 1]))
+            .unwrap();
+        let vd = log
+            .iter()
+            .position(|l| l == &format!("verify {} done", slices[k]))
+            .unwrap();
         assert!(ls < vd, "{log:?}");
     }
 }
@@ -799,7 +1008,10 @@ fn cap072_sub_slice_micro_cycling() {
         assert_eq!(w[0].1, w[1].0);
     }
     assert_eq!(r.last().unwrap().1, 1_000);
-    assert_eq!(micro_cycle_ranges(1_050, 100).unwrap().last(), Some(&(1_000, 1_050)));
+    assert_eq!(
+        micro_cycle_ranges(1_050, 100).unwrap().last(),
+        Some(&(1_000, 1_050))
+    );
     assert!(micro_cycle_ranges(10, 0).is_err());
 }
 
@@ -818,7 +1030,8 @@ fn cap074_slice_preset_book() {
     assert!(b.add("zero", bad.clone()).is_err());
     b.save(&path).unwrap();
     assert_eq!(SlicePresetBook::load(&path).unwrap(), b);
-    let mut raw: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    let mut raw: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     raw["presets"]["evil"] = serde_json::to_value(bad).unwrap();
     std::fs::write(&path, serde_json::to_vec(&raw).unwrap()).unwrap();
     assert!(SlicePresetBook::load(&path).is_err());
@@ -841,7 +1054,12 @@ fn cap075_dead_slice_detection_and_compression() {
 /// (case-insensitive literal match, no regex), and an empty rule is refused.
 #[test]
 fn cap076_retroactive_prompt_re_evaluation() {
-    let h = vec![(1, "use strcpy here".to_string()), (2, "fine".to_string()), (3, "STRCPY(dst, src)".to_string()), (4, "(a+)+b".to_string())];
+    let h = vec![
+        (1, "use strcpy here".to_string()),
+        (2, "fine".to_string()),
+        (3, "STRCPY(dst, src)".to_string()),
+        (4, "(a+)+b".to_string()),
+    ];
     assert_eq!(retroactive_matches(&h, "strcpy").unwrap(), vec![1, 3]);
     assert_eq!(retroactive_matches(&h, "(a+)+").unwrap(), vec![4]);
     assert!(retroactive_matches(&h, "  ").is_err());
@@ -862,10 +1080,15 @@ fn cap077_weighted_importance_sampling() {
         counts[importance_sample(&w, 1, seed as u64 + 7).unwrap()[0]] += 1.0;
     }
     let total: f64 = w.iter().sum();
-    let chi: f64 = w.iter().enumerate().filter(|(_, x)| **x > 0.0).map(|(i, x)| {
-        let e = trials as f64 * x / total;
-        (counts[i] - e).powi(2) / e
-    }).sum();
+    let chi: f64 = w
+        .iter()
+        .enumerate()
+        .filter(|(_, x)| **x > 0.0)
+        .map(|(i, x)| {
+            let e = trials as f64 * x / total;
+            (counts[i] - e).powi(2) / e
+        })
+        .sum();
     assert!(chi < 18.47, "chi-square {chi}");
     assert!(importance_sample(&[-1.0], 1, 1).is_err());
 }
@@ -894,8 +1117,20 @@ fn cap078_failure_resilient_handover() {
 #[test]
 fn cap080_multi_model_federation_cycling() {
     let mut cs = vec![
-        ProgressiveModelCycler::new("big", "ws", cfg(30.0, 1.0, 1), CyclePolicy::IncrementalTurns).unwrap(),
-        ProgressiveModelCycler::new("small", "ws", cfg(10.0, 1.0, 1), CyclePolicy::IncrementalTurns).unwrap(),
+        ProgressiveModelCycler::new(
+            "big",
+            "ws",
+            cfg(30.0, 1.0, 1),
+            CyclePolicy::IncrementalTurns,
+        )
+        .unwrap(),
+        ProgressiveModelCycler::new(
+            "small",
+            "ws",
+            cfg(10.0, 1.0, 1),
+            CyclePolicy::IncrementalTurns,
+        )
+        .unwrap(),
     ];
     let log = federated_cycle(&mut cs, 1000);
     assert!(cs.iter().all(|c| c.coverage_ratio() == 1.0));
@@ -937,10 +1172,24 @@ async fn cap521_526_slice_and_sweep_routes_over_http() {
             (s, r.json::<Value>().await.unwrap_or(Value::Null))
         }
     };
-    for p in ["/v1/nexus/models/carve", "/v1/nexus/models/merge-delta", "/v1/nexus/sweeps/start", "/v1/nexus/sweeps/x/pause"] {
+    for p in [
+        "/v1/nexus/models/carve",
+        "/v1/nexus/models/merge-delta",
+        "/v1/nexus/sweeps/start",
+        "/v1/nexus/sweeps/x/pause",
+    ] {
         assert_eq!(post(p.into(), json!({}), false).await.0, 401, "{p}");
     }
-    assert_eq!(client.get(format!("{base}/v1/nexus/sweeps/x/heatmap")).send().await.unwrap().status().as_u16(), 401);
+    assert_eq!(
+        client
+            .get(format!("{base}/v1/nexus/sweeps/x/heatmap"))
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .as_u16(),
+        401
+    );
 
     // CAP-521
     let (s, a) = post("/v1/nexus/slices/configure".into(), json!({"total_model_b": 600.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 4, "quorum_mode": "parallel_sweep", "custom_quorum_id": "red_blue_verifier_judge"}), true).await;
@@ -960,12 +1209,25 @@ async fn cap521_526_slice_and_sweep_routes_over_http() {
     let parent_root = c["parent_merkle_root"].clone();
     let mut cells = c["carved_cells"].clone();
     cells[1]["gate_scales"][0] = json!(cells[1]["gate_scales"][0].as_f64().unwrap() * 2.0);
-    let (s, m) = post("/v1/nexus/models/merge-delta".into(), json!({"carve_id": carve_id, "parent_merkle_root": parent_root, "carved_cells": cells}), true).await;
+    let (s, m) = post(
+        "/v1/nexus/models/merge-delta".into(),
+        json!({"carve_id": carve_id, "parent_merkle_root": parent_root, "carved_cells": cells}),
+        true,
+    )
+    .await;
     assert_eq!(s, 200, "{m}");
     assert_eq!(m["changed_cell_ids"].as_array().unwrap().len(), 1);
     assert_ne!(m["parent_merkle_root"], m["previous_parent_merkle_root"]);
-    let (s, _) = post("/v1/nexus/models/merge-delta".into(), json!({"carve_id": carve_id, "parent_merkle_root": parent_root, "carved_cells": cells}), true).await;
-    assert_eq!(s, 400, "a second merge from the old carve must be refused (parent changed)");
+    let (s, _) = post(
+        "/v1/nexus/models/merge-delta".into(),
+        json!({"carve_id": carve_id, "parent_merkle_root": parent_root, "carved_cells": cells}),
+        true,
+    )
+    .await;
+    assert_eq!(
+        s, 400,
+        "a second merge from the old carve must be refused (parent changed)"
+    );
     assert_eq!(post("/v1/nexus/models/carve".into(), json!({"d_model": 4, "d_ff": 4, "neurons_per_cell": 4, "gate": [], "up": [], "down": [], "domain_query": [], "budget_cells": 1}), true).await.0, 400);
 
     // CAP-524
@@ -975,26 +1237,84 @@ async fn cap521_526_slice_and_sweep_routes_over_http() {
     assert_eq!(v["mounted_slices"], json!([0, 1]));
 
     // CAP-525
-    assert_eq!(post("/v1/nexus/sweeps/s1/pause".into(), json!({}), true).await.0, 200);
-    assert_eq!(post("/v1/nexus/sweeps/step".into(), json!({"sweep_id": "s1"}), true).await.0, 400);
-    assert_eq!(post("/v1/nexus/sweeps/s1/resume".into(), json!({}), true).await.0, 200);
-    let (s, v) = post("/v1/nexus/sweeps/step".into(), json!({"sweep_id": "s1", "steps": 2}), true).await;
+    assert_eq!(
+        post("/v1/nexus/sweeps/s1/pause".into(), json!({}), true)
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        post(
+            "/v1/nexus/sweeps/step".into(),
+            json!({"sweep_id": "s1"}),
+            true
+        )
+        .await
+        .0,
+        400
+    );
+    assert_eq!(
+        post("/v1/nexus/sweeps/s1/resume".into(), json!({}), true)
+            .await
+            .0,
+        200
+    );
+    let (s, v) = post(
+        "/v1/nexus/sweeps/step".into(),
+        json!({"sweep_id": "s1", "steps": 2}),
+        true,
+    )
+    .await;
     assert_eq!(s, 200, "{v}");
     let (s, e) = post("/v1/nexus/sweeps/s1/export".into(), json!({}), true).await;
     assert_eq!(s, 200, "{e}");
     let mut bundle = e["bundle"].clone();
     assert_eq!(bundle["checkpoint"]["cursor_position"], 6);
-    let (s, i) = post("/v1/nexus/sweeps/s1/import".into(), json!({"bundle": bundle.clone()}), true).await;
+    let (s, i) = post(
+        "/v1/nexus/sweeps/s1/import".into(),
+        json!({"bundle": bundle.clone()}),
+        true,
+    )
+    .await;
     assert_eq!((s, i["coverage_ratio"].as_f64()), (200, Some(0.3)));
     bundle["checkpoint"]["cursor_position"] = json!(0);
-    assert_eq!(post("/v1/nexus/sweeps/s1/import".into(), json!({"bundle": bundle}), true).await.0, 400);
-    assert_eq!(post("/v1/nexus/sweeps/s1/explode".into(), json!({}), true).await.0, 400);
-    assert_eq!(post("/v1/nexus/sweeps/missing/pause".into(), json!({}), true).await.0, 404);
+    assert_eq!(
+        post(
+            "/v1/nexus/sweeps/s1/import".into(),
+            json!({"bundle": bundle}),
+            true
+        )
+        .await
+        .0,
+        400
+    );
+    assert_eq!(
+        post("/v1/nexus/sweeps/s1/explode".into(), json!({}), true)
+            .await
+            .0,
+        400
+    );
+    assert_eq!(
+        post("/v1/nexus/sweeps/missing/pause".into(), json!({}), true)
+            .await
+            .0,
+        404
+    );
 
     // CAP-526
-    let r = client.get(format!("{base}/v1/nexus/sweeps/s1/heatmap?max_events=1&interval_ms=50")).bearer_auth("fm-sweep-token").send().await.unwrap();
+    let r = client
+        .get(format!(
+            "{base}/v1/nexus/sweeps/s1/heatmap?max_events=1&interval_ms=50"
+        ))
+        .bearer_auth("fm-sweep-token")
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 200);
-    assert!(r.headers()["content-type"].to_str().unwrap().starts_with("text/event-stream"));
+    assert!(r.headers()["content-type"]
+        .to_str()
+        .unwrap()
+        .starts_with("text/event-stream"));
     let body = r.text().await.unwrap();
     let data = body.lines().find(|l| l.starts_with("data: {")).unwrap();
     let ev: Value = serde_json::from_str(&data[6..]).unwrap();
@@ -1025,7 +1345,10 @@ fn check_all_techniques(topic: GridTopic) {
         let row = t.row(r);
         let m = row.iter().sum::<f32>() / cols as f32;
         assert!((h.mean[r] - m).abs() < 1e-5);
-        assert!((h.var[r] - row.iter().map(|v| (v - m).powi(2)).sum::<f32>() / cols as f32).abs() < 1e-5);
+        assert!(
+            (h.var[r] - row.iter().map(|v| (v - m).powi(2)).sum::<f32>() / cols as f32).abs()
+                < 1e-5
+        );
     }
     let mut act = h.mean.clone();
     act[3] += 50.0 * h.var[3].sqrt().max(1e-6) + 1.0;
@@ -1045,10 +1368,17 @@ fn check_all_techniques(topic: GridTopic) {
     // T5 rank-8 residual tail
     let (res, lr, sensitive) = residual_tail(&t, 8).unwrap();
     let base: f32 = res.iter().map(|v| v * v).sum();
-    let after: f32 = lr.reconstruct().iter().zip(&res).map(|(a, b)| (a - b).powi(2)).sum();
+    let after: f32 = lr
+        .reconstruct()
+        .iter()
+        .zip(&res)
+        .map(|(a, b)| (a - b).powi(2))
+        .sum();
     assert!(after <= base * 0.75 + 1e-6, "{topic:?} {after} {base}");
     assert_eq!(sensitive.len(), 1);
-    let norms: Vec<f32> = (0..rows).map(|r| res[r * cols..(r + 1) * cols].iter().map(|v| v * v).sum()).collect();
+    let norms: Vec<f32> = (0..rows)
+        .map(|r| res[r * cols..(r + 1) * cols].iter().map(|v| v * v).sum())
+        .collect();
     assert!(norms.iter().all(|n| *n <= norms[sensitive[0]]));
     // T7 i32 accumulator lock
     let (qa, _) = quantize_i8(t.row(1));
@@ -1060,11 +1390,15 @@ fn check_all_techniques(topic: GridTopic) {
     // T8 polyglot safetensors envelope (independent parse: 8-byte LE header length + JSON + data)
     let env = polyglot_envelope(&t).unwrap();
     let hl = u64::from_le_bytes(env[..8].try_into().unwrap()) as usize;
-    let header: serde_json::Value = serde_json::from_slice(env[8..8 + hl].trim_ascii_end()).unwrap();
+    let header: serde_json::Value =
+        serde_json::from_slice(env[8..8 + hl].trim_ascii_end()).unwrap();
     assert_eq!(header["__metadata__"]["nexus_topic"], format!("{topic:?}"));
     assert_eq!(header["tile"]["dtype"], "F32");
     let off = header["tile"]["data_offsets"].as_array().unwrap();
-    let (o0, o1) = (off[0].as_u64().unwrap() as usize, off[1].as_u64().unwrap() as usize);
+    let (o0, o1) = (
+        off[0].as_u64().unwrap() as usize,
+        off[1].as_u64().unwrap() as usize,
+    );
     assert_eq!((8 + hl + o0) % 4096, 0, "page aligned");
     assert_eq!(&env[8 + hl + o0..8 + hl + o1], &t.to_bytes()[..]);
     // T9 RAID-0 striping
@@ -1079,15 +1413,22 @@ fn check_all_techniques(topic: GridTopic) {
     bad[12] ^= 1;
     assert!(warm_restore::<TopicTile>(&bad).is_err());
     // T12 neural RAID parity over rows
-    let rb: Vec<Vec<u8>> = (0..rows).map(|r| t.row(r).iter().flat_map(|v| v.to_le_bytes()).collect()).collect();
+    let rb: Vec<Vec<u8>> = (0..rows)
+        .map(|r| t.row(r).iter().flat_map(|v| v.to_le_bytes()).collect())
+        .collect();
     let par = row_parity(&rb).unwrap();
     for lost in [0, rows / 2, rows - 1] {
         assert_eq!(recover_row(&rb, lost, &par).unwrap(), rb[lost]);
     }
     // T14 active-vocab slicing over the tile's rows as vocabulary
     let hid = prng(77, cols);
-    let full: Vec<f32> = (0..rows).map(|r| t.row(r).iter().zip(&hid).map(|(a, b)| a * b).sum()).collect();
-    for (id, l) in nexus_runtime::fourth_mode_core::active_vocab_logits(&hid, &t.data, rows, &[0, 5, 9]).unwrap() {
+    let full: Vec<f32> = (0..rows)
+        .map(|r| t.row(r).iter().zip(&hid).map(|(a, b)| a * b).sum())
+        .collect();
+    for (id, l) in
+        nexus_runtime::fourth_mode_core::active_vocab_logits(&hid, &t.data, rows, &[0, 5, 9])
+            .unwrap()
+    {
         assert!((l - full[id as usize]).abs() < 1e-5);
     }
     // T15 elastic upscaling 1B -> 8B on hard tokens
@@ -1096,11 +1437,17 @@ fn check_all_techniques(topic: GridTopic) {
     assert_eq!(elastic_slice_for_entropy(0.1, 1.0, 8.0, 0.5, 0.5), 1.0);
     assert_eq!(elastic_slice_for_entropy(0.9, 1.0, 8.0, 0.5, 0.5), 2.0);
     assert_eq!(elastic_slice_for_entropy(1.4, 1.0, 8.0, 0.5, 0.5), 4.0);
-    assert_eq!(elastic_slice_for_entropy(ent + 10.0, 1.0, 8.0, 0.5, 0.5), 8.0);
+    assert_eq!(
+        elastic_slice_for_entropy(ent + 10.0, 1.0, 8.0, 0.5, 0.5),
+        8.0
+    );
     // T16 ZBS 1.35-bit sparse-ternary
     let codes = t.ternary_codes();
     let zbs = nexus_ollama::safetensors_nx::pack_zbs_sparse_ternary(&codes);
-    assert_eq!(nexus_ollama::safetensors_nx::unpack_zbs_sparse_ternary(&zbs), codes);
+    assert_eq!(
+        nexus_ollama::safetensors_nx::unpack_zbs_sparse_ternary(&zbs),
+        codes
+    );
     let nz = codes.iter().filter(|c| **c != 0).count();
     assert_eq!(zbs.packed_sign_bits.len(), nz.div_ceil(8));
     // T17 folded Walsh-Hadamard rotation: orthonormal (norm kept), involutive, spreads an outlier
@@ -1121,16 +1468,18 @@ fn check_all_techniques(topic: GridTopic) {
     let (v0, old) = cell.load();
     let mut t2 = t.clone();
     t2.data.iter_mut().for_each(|x| *x += 1.0);
-    let readers: Vec<_> = (0..4).map(|_| {
-        let c = std::sync::Arc::clone(&cell);
-        let (a, b) = (t.clone(), t2.clone());
-        std::thread::spawn(move || {
-            for _ in 0..200 {
-                let (_, s) = c.load();
-                assert!(*s == a || *s == b, "torn read");
-            }
+    let readers: Vec<_> = (0..4)
+        .map(|_| {
+            let c = std::sync::Arc::clone(&cell);
+            let (a, b) = (t.clone(), t2.clone());
+            std::thread::spawn(move || {
+                for _ in 0..200 {
+                    let (_, s) = c.load();
+                    assert!(*s == a || *s == b, "torn read");
+                }
+            })
         })
-    }).collect();
+        .collect();
     let v1 = cell.publish(t2.clone());
     for r in readers {
         r.join().unwrap();
@@ -1139,7 +1488,13 @@ fn check_all_techniques(topic: GridTopic) {
     assert_eq!(*old, t);
     assert_eq!(*cell.load().1, t2);
     // T19 clean-page eviction: no write-back while clean pages remain; LRU within class.
-    let mut pages: Vec<CachedPage> = (0..rows).map(|i| CachedPage { id: i, dirty: i % 3 == 0, last_use: (i * 7 % rows) as u64 }).collect();
+    let mut pages: Vec<CachedPage> = (0..rows)
+        .map(|i| CachedPage {
+            id: i,
+            dirty: i % 3 == 0,
+            last_use: (i * 7 % rows) as u64,
+        })
+        .collect();
     let clean = pages.iter().filter(|p| !p.dirty).count();
     let (ev, wb) = evict_clean_first(&mut pages, clean);
     assert_eq!(wb, 0);
@@ -1169,9 +1524,21 @@ fn check_hw_columns(topic: GridTopic) {
     }
     // T10 thermal / battery throttling of this topic's slice width.
     let g = hw::DutyCycleGovernor::default();
-    let cool = nexus_fm_sys::sensors::SensorSnapshot { max_temp_c: Some(50.0), on_battery: Some(false), ..Default::default() };
-    let hot = nexus_fm_sys::sensors::SensorSnapshot { max_temp_c: Some(80.0), ..Default::default() };
-    let batt = nexus_fm_sys::sensors::SensorSnapshot { max_temp_c: Some(50.0), on_battery: Some(true), discharge_w: Some(40.0), ..Default::default() };
+    let cool = nexus_fm_sys::sensors::SensorSnapshot {
+        max_temp_c: Some(50.0),
+        on_battery: Some(false),
+        ..Default::default()
+    };
+    let hot = nexus_fm_sys::sensors::SensorSnapshot {
+        max_temp_c: Some(80.0),
+        ..Default::default()
+    };
+    let batt = nexus_fm_sys::sensors::SensorSnapshot {
+        max_temp_c: Some(50.0),
+        on_battery: Some(true),
+        discharge_w: Some(40.0),
+        ..Default::default()
+    };
     assert_eq!(g.decide(&cool, 8.0, 40).slice_b, 8.0);
     assert!(g.decide(&hot, 8.0, 40).slice_b < 8.0 && g.decide(&hot, 8.0, 40).sleep_ms > 0);
     assert!(g.decide(&batt, 8.0, 40).slice_b < 8.0);
@@ -1184,10 +1551,16 @@ fn check_hw_columns(topic: GridTopic) {
     plain.resize(segs[1].len(), 0);
     assert_ne!(segs[1], plain);
     let mut back = segs[1].clone();
-    hw::XtsSegmentCipher::from_key(&key).unwrap().decrypt_segment(&mut back, 1).unwrap();
+    hw::XtsSegmentCipher::from_key(&key)
+        .unwrap()
+        .decrypt_segment(&mut back, 1)
+        .unwrap();
     assert_eq!(back, plain);
     let mut wrong_pos = segs[1].clone();
-    hw::XtsSegmentCipher::from_key(&key).unwrap().decrypt_segment(&mut wrong_pos, 2).unwrap();
+    hw::XtsSegmentCipher::from_key(&key)
+        .unwrap()
+        .decrypt_segment(&mut wrong_pos, 2)
+        .unwrap();
     assert_ne!(wrong_pos, plain, "tweak binds each sector to its position");
 }
 
@@ -1217,14 +1590,25 @@ fn check_pcie_column(topic: GridTopic) {
         seen.push(route);
     }
     assert_eq!(seen[0], Route::Device);
-    assert!(seen.contains(&Route::Host) && *seen.last().unwrap() == Route::Device, "valve closes then reopens: {seen:?}");
+    assert!(
+        seen.contains(&Route::Host) && *seen.last().unwrap() == Route::Device,
+        "valve closes then reopens: {seen:?}"
+    );
     let host_n = seen.iter().filter(|r| **r == Route::Host).count() as u64;
     let dev_n = seen.len() as u64 - host_n;
-    assert_eq!(link.bytes_over_link, host_n * (t.rows * 2) as u64 + dev_n * (t.rows * t.cols * 4) as u64);
+    assert_eq!(
+        link.bytes_over_link,
+        host_n * (t.rows * 2) as u64 + dev_n * (t.rows * t.cols * 4) as u64
+    );
     // f64 reference for the output vector.
     let y = reference.unwrap();
     for r in 0..t.rows {
-        let want: f64 = t.row(r).iter().zip(&x).map(|(a, b)| f64::from(*a) * f64::from(*b)).sum();
+        let want: f64 = t
+            .row(r)
+            .iter()
+            .zip(&x)
+            .map(|(a, b)| f64::from(*a) * f64::from(*b))
+            .sum();
         let got = f64::from(f16_bits_to_f32(y[r]));
         assert!((got - want).abs() <= 1e-3 * want.abs().max(1.0));
     }
@@ -1308,22 +1692,38 @@ fn grid_761_swizzle_profiles() {
 fn grid_781_webgpu_paging() {
     use nexus_runtime::fourth_mode_webgpu_paging::*;
     // The GPU path returns exactly the bytes the CPU wrote.
-    let bytes: Vec<u8> = (0..3 * PAGE_BYTES + 512).map(|i| (i * 31 % 251) as u8).collect();
+    let bytes: Vec<u8> = (0..3 * PAGE_BYTES + 512)
+        .map(|i| (i * 31 % 251) as u8)
+        .collect();
     assert_eq!(gpu_paged_bytes(&bytes).unwrap(), bytes);
     // Slot reuse: 6 logical pages through a 2-slot pool; every window reads back exactly and only missing pages move.
-    let pages = split_pages(&(0..6 * PAGE_BYTES).map(|i| (i % 253) as u8).collect::<Vec<u8>>());
+    let pages = split_pages(
+        &(0..6 * PAGE_BYTES)
+            .map(|i| (i % 253) as u8)
+            .collect::<Vec<u8>>(),
+    );
     let mut pool = GpuPagePool::open(2).unwrap();
     let src = |p: u32| Ok(pages[p as usize].clone());
     for w in [[0u32, 1], [1, 2], [4, 5], [1, 2]] {
         let moved = pool.page_in(&w, &src).unwrap();
         assert!(moved <= 2);
-        let words = pool.gather(w[0] as usize * PAGE_BYTES / 4, 2 * PAGE_BYTES / 4).unwrap();
+        let words = pool
+            .gather(w[0] as usize * PAGE_BYTES / 4, 2 * PAGE_BYTES / 4)
+            .unwrap();
         let got: Vec<u8> = words.iter().flat_map(|x| x.to_le_bytes()).collect();
-        assert_eq!(got, [pages[w[0] as usize].clone(), pages[w[1] as usize].clone()].concat(), "window {w:?}");
+        assert_eq!(
+            got,
+            [pages[w[0] as usize].clone(), pages[w[1] as usize].clone()].concat(),
+            "window {w:?}"
+        );
     }
-    assert!(pool.gather(3 * PAGE_BYTES / 4, 4).is_err(), "page 3 is not resident");
+    assert!(
+        pool.gather(3 * PAGE_BYTES / 4, 4).is_err(),
+        "page 3 is not resident"
+    );
     // Cancel stops before the next submission.
-    pool.cancel_handle().store(true, std::sync::atomic::Ordering::Relaxed);
+    pool.cancel_handle()
+        .store(true, std::sync::atomic::Ordering::Relaxed);
     assert!(pool.gather(PAGE_BYTES / 4, 4).is_err());
     drop(pool);
     check_all_techniques(GridTopic::WebGpuPaging);
@@ -1338,14 +1738,21 @@ fn webgpu_page_table_logic_and_opt_in() {
     use nexus_runtime::fourth_mode_webgpu_paging::*;
     let mut t = PageTable::new(2).unwrap();
     assert_eq!(t.plan(&[0, 1]).unwrap().len(), 2);
-    assert_eq!(t.plan(&[1, 0, 1]).unwrap().len(), 0, "resident pages cost nothing");
+    assert_eq!(
+        t.plan(&[1, 0, 1]).unwrap().len(),
+        0,
+        "resident pages cost nothing"
+    );
     assert_eq!(t.plan(&[1, 2]).unwrap().len(), 1);
     assert!(t.slot_of(1).is_some() && t.slot_of(2).is_some());
     assert!(t.slot_of(0).is_none(), "page 0 was least recently used");
     assert!(t.plan(&[5, 6, 7]).is_err());
     assert!(PageTable::new(0).is_err() && PageTable::new(MAX_SLOTS + 1).is_err());
     if std::env::var("NEXUS_GPU_CELLS").is_err() {
-        assert!(GpuPagePool::open(4).is_err(), "no GPU work without NEXUS_GPU_CELLS=1");
+        assert!(
+            GpuPagePool::open(4).is_err(),
+            "no GPU work without NEXUS_GPU_CELLS=1"
+        );
         assert!(gpu_paged_bytes(&[0u8; 16]).is_err());
     }
 }
@@ -1415,7 +1822,10 @@ fn check_qualities<T, I, O>(
     let json = |s: &T| serde_json::to_value(s).unwrap();
     // Q0 wire frame
     let f = encode_frame(kind, &state).unwrap();
-    assert_eq!(json(&decode_frame_state::<T>(&f, kind).unwrap()), json(&state));
+    assert_eq!(
+        json(&decode_frame_state::<T>(&f, kind).unwrap()),
+        json(&state)
+    );
     assert!(decode_frame(&f, kind + 1).is_err());
     assert!(decode_frame(&f[..f.len() - 1], kind).is_err());
     let mut flip = f.clone();
@@ -1437,14 +1847,32 @@ fn check_qualities<T, I, O>(
     assert!(verify_provenance(&state, &b, &"ab".repeat(32)).is_err());
     // Q3 bounded memory + deadline SLA
     let size = serde_json::to_vec(&state).unwrap().len();
-    let sla = BoundedSla { max_state_bytes: size, max_steps: 3, deadline_ms: 60_000 };
+    let sla = BoundedSla {
+        max_state_bytes: size,
+        max_steps: 3,
+        deadline_ms: 60_000,
+    };
     assert_eq!(sla.admit(&state).unwrap(), size);
-    assert!(BoundedSla { max_state_bytes: size - 1, ..sla }.admit(&state).is_err());
+    assert!(BoundedSla {
+        max_state_bytes: size - 1,
+        ..sla
+    }
+    .admit(&state)
+    .is_err());
     let mut s2 = state.clone();
     assert_eq!(sla.run(&mut s2, 3, step).unwrap(), 3);
     assert!(sla.run(&mut s2, 4, step).is_err());
-    let slow = BoundedSla { deadline_ms: 5, max_steps: 100, ..sla };
-    assert!(slow.run(&mut s2, 100, |s| { std::thread::sleep(std::time::Duration::from_millis(2)); step(s) }).is_err());
+    let slow = BoundedSla {
+        deadline_ms: 5,
+        max_steps: 100,
+        ..sla
+    };
+    assert!(slow
+        .run(&mut s2, 100, |s| {
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            step(s)
+        })
+        .is_err());
     // Q4 savepoints, rollback and crash recovery
     let mut sp = Savepoints::<T>::new();
     let id = sp.savepoint(&state).unwrap();
@@ -1456,7 +1884,10 @@ fn check_qualities<T, I, O>(
     let path = dir.join("latest.nxsave");
     sp.persist_latest(&path).unwrap();
     std::fs::write(path.with_extension("tmp"), b"torn").unwrap(); // crash during a later write
-    assert_eq!(json(&Savepoints::<T>::recover(&path).unwrap()), json(&state));
+    assert_eq!(
+        json(&Savepoints::<T>::recover(&path).unwrap()),
+        json(&state)
+    );
     // Q7 canary guard + self-healing fallback
     let mut regressed = state.clone();
     regress(&mut regressed);
@@ -1470,8 +1901,13 @@ fn check_qualities<T, I, O>(
 
 fn inv_cycler(c: &ProgressiveModelCycler) -> nexus_runtime::error::Result<()> {
     let n = c.allocation.total_slices_count;
-    if c.visited_bitmap.len() != n || c.cursor_position >= n || c.ssm_recurrent_state_h.iter().any(|v| !v.is_finite()) {
-        return Err(nexus_runtime::error::RuntimeError::InvalidInput("cycler invariant".into()));
+    if c.visited_bitmap.len() != n
+        || c.cursor_position >= n
+        || c.ssm_recurrent_state_h.iter().any(|v| !v.is_finite())
+    {
+        return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+            "cycler invariant".into(),
+        ));
     }
     Ok(())
 }
@@ -1482,7 +1918,8 @@ fn step_cycler(c: &mut ProgressiveModelCycler) {
     c.step_turn(1.0, None);
 }
 fn eval_cycler(c: &ProgressiveModelCycler, k: &usize) -> usize {
-    (c.cursor_position + k * c.allocation.config.concurrency_m) % c.allocation.total_slices_count.max(1)
+    (c.cursor_position + k * c.allocation.config.concurrency_m)
+        % c.allocation.total_slices_count.max(1)
 }
 fn cycler_canaries(c: &ProgressiveModelCycler) -> Vec<(usize, usize)> {
     (0..4).map(|k| (k, eval_cycler(c, &k))).collect()
@@ -1492,10 +1929,21 @@ fn cycler_canaries(c: &ProgressiveModelCycler) -> Vec<(usize, usize)> {
 /// (Related, NOT verified by this test: CAP-901, CAP-909, CAP-925; divergence CAP-933 is gridb_933_cursor_stride_divergence.)
 #[test]
 fn gridb_861_cursor_stride() {
-    let mut c = ProgressiveModelCycler::new("q1", "ws", cfg(40.0, 1.0, 3), CyclePolicy::IncrementalTurns).unwrap();
+    let mut c =
+        ProgressiveModelCycler::new("q1", "ws", cfg(40.0, 1.0, 3), CyclePolicy::IncrementalTurns)
+            .unwrap();
     c.step_turn(1.0, None);
     let can = cycler_canaries(&c);
-    check_qualities(861, c, inv_cycler, corrupt_cycler, step_cycler, |c| c.allocation.config.concurrency_m += 1, can, eval_cycler);
+    check_qualities(
+        861,
+        c,
+        inv_cycler,
+        corrupt_cycler,
+        step_cycler,
+        |c| c.allocation.config.concurrency_m += 1,
+        can,
+        eval_cycler,
+    );
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -1507,7 +1955,9 @@ struct AuditPipeline {
 fn inv_audit(a: &AuditPipeline) -> nexus_runtime::error::Result<()> {
     inv_cycler(&a.cycler)?;
     if a.cert != a.cycler.compute_proof_of_coverage_certificate(&a.root) {
-        return Err(nexus_runtime::error::RuntimeError::InvalidInput("certificate does not match coverage".into()));
+        return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+            "certificate does not match coverage".into(),
+        ));
     }
     Ok(())
 }
@@ -1516,11 +1966,29 @@ fn inv_audit(a: &AuditPipeline) -> nexus_runtime::error::Result<()> {
 /// (Related, NOT verified by this test: CAP-902, CAP-910, CAP-926; divergence CAP-934 is gridb_934_exhaustive_audit_divergence.)
 #[test]
 fn gridb_862_exhaustive_audit() {
-    let mut c = ProgressiveModelCycler::new("q2", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
+    let mut c =
+        ProgressiveModelCycler::new("q2", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep)
+            .unwrap();
     let cert = c.run_exhaustive_full_sweep("root");
-    let a = AuditPipeline { cycler: c, root: "root".into(), cert };
+    let a = AuditPipeline {
+        cycler: c,
+        root: "root".into(),
+        cert,
+    };
     let can = vec![((), 1.0f64)];
-    check_qualities(862, a, inv_audit, |a| a.cycler.visited_bitmap[17] = false, |a| { a.cycler.step_turn(1.0, None); a.cert = a.cycler.compute_proof_of_coverage_certificate(&a.root); }, |a| a.cycler.visited_bitmap[17] = false, can, |a, _| a.cycler.coverage_ratio());
+    check_qualities(
+        862,
+        a,
+        inv_audit,
+        |a| a.cycler.visited_bitmap[17] = false,
+        |a| {
+            a.cycler.step_turn(1.0, None);
+            a.cert = a.cycler.compute_proof_of_coverage_certificate(&a.root);
+        },
+        |a| a.cycler.visited_bitmap[17] = false,
+        can,
+        |a, _| a.cycler.coverage_ratio(),
+    );
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -1529,9 +1997,16 @@ struct HeatmapBits {
     words: Vec<u64>,
 }
 fn inv_heat(h: &HeatmapBits) -> nexus_runtime::error::Result<()> {
-    let bad = h.words.len() != h.n.div_ceil(64) || (h.n % 64 != 0 && h.words.last().map(|w| w >> (h.n % 64) != 0).unwrap_or(false));
+    let bad = h.words.len() != h.n.div_ceil(64)
+        || (!h.n.is_multiple_of(64)
+            && h.words
+                .last()
+                .map(|w| w >> (h.n % 64) != 0)
+                .unwrap_or(false));
     if bad {
-        return Err(nexus_runtime::error::RuntimeError::InvalidInput("bits beyond n".into()));
+        return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+            "bits beyond n".into(),
+        ));
     }
     Ok(())
 }
@@ -1546,8 +2021,20 @@ fn gridb_863_heatmap_bits() {
         words[i / 64] |= 1 << (i % 64);
     }
     let h = HeatmapBits { n, words };
-    let can: Vec<(usize, bool)> = [0usize, 7, 8, 595].iter().map(|&i| (i, i % 7 == 0)).collect();
-    check_qualities(863, h, inv_heat, |h| *h.words.last_mut().unwrap() |= 1 << 63, |h| h.words[0] |= 2, |h| h.words[0] &= !1, can, |h, i| h.words[i / 64] >> (i % 64) & 1 == 1);
+    let can: Vec<(usize, bool)> = [0usize, 7, 8, 595]
+        .iter()
+        .map(|&i| (i, i % 7 == 0))
+        .collect();
+    check_qualities(
+        863,
+        h,
+        inv_heat,
+        |h| *h.words.last_mut().unwrap() |= 1 << 63,
+        |h| h.words[0] |= 2,
+        |h| h.words[0] &= !1,
+        can,
+        |h, i| h.words[i / 64] >> (i % 64) & 1 == 1,
+    );
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -1561,10 +2048,20 @@ fn inv_skip(g: &FastSkipGate) -> nexus_runtime::error::Result<()> {
     // Cauchy-Schwarz: |<q, c>| <= |q| * |c|; a skip is only sound if that bound is under epsilon.
     let qn = g.query.iter().map(|v| v * v).sum::<f32>().sqrt();
     for &i in &g.skipped {
-        let c = g.cells.get(i).ok_or_else(|| nexus_runtime::error::RuntimeError::InvalidInput("skip index".into()))?;
-        let dot: f32 = c.concept_centroid.iter().zip(&g.query).map(|(a, b)| a * b).sum();
+        let c = g
+            .cells
+            .get(i)
+            .ok_or_else(|| nexus_runtime::error::RuntimeError::InvalidInput("skip index".into()))?;
+        let dot: f32 = c
+            .concept_centroid
+            .iter()
+            .zip(&g.query)
+            .map(|(a, b)| a * b)
+            .sum();
         if dot.abs() > g.epsilon + 1e-6 && qn * c.cell_norm_bound > g.epsilon {
-            return Err(nexus_runtime::error::RuntimeError::InvalidInput("unsound skip".into()));
+            return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                "unsound skip".into(),
+            ));
         }
     }
     Ok(())
@@ -1578,9 +2075,29 @@ fn gridb_864_fast_skip_gate() {
     let mut q = vec![0f32; 64];
     q[0] = 1e-4;
     let plan = nexus_ollama::safetensors_nx::route_cell_major_cells(&q, &cells, 4, 0.5);
-    let g = FastSkipGate { query: q, cells, epsilon: 0.5, skipped: plan.orthogonal_fast_skipped.iter().map(|&i| i as usize).collect() };
+    let g = FastSkipGate {
+        query: q,
+        cells,
+        epsilon: 0.5,
+        skipped: plan.orthogonal_fast_skipped.to_vec(),
+    };
     let can = vec![(0usize, true)];
-    check_qualities(864, g, inv_skip, |g| { g.query = vec![5.0; 64]; g.skipped = (0..g.cells.len()).collect(); }, |g| g.epsilon *= 1.0, |g| { g.query = vec![5.0; 64]; g.skipped = (0..g.cells.len()).collect(); }, can, |g, _| inv_skip(g).is_ok());
+    check_qualities(
+        864,
+        g,
+        inv_skip,
+        |g| {
+            g.query = vec![5.0; 64];
+            g.skipped = (0..g.cells.len()).collect();
+        },
+        |g| g.epsilon *= 1.0,
+        |g| {
+            g.query = vec![5.0; 64];
+            g.skipped = (0..g.cells.len()).collect();
+        },
+        can,
+        |g, _| inv_skip(g).is_ok(),
+    );
 }
 
 fn inv_quorum(q: &CustomQuorumDefinition) -> nexus_runtime::error::Result<()> {
@@ -1594,7 +2111,16 @@ fn gridb_865_quorum_coordinator() {
     let reg = QuorumRegistry::new();
     let q = reg.get("red_blue_verifier_judge").unwrap().clone();
     let can = vec![(4usize, 4usize)];
-    check_qualities(865, q, inv_quorum, |q| q.members.clear(), |q| q.version.push('.'), |q| q.members.truncate(2), can, |q, m| q.members.len().min(*m));
+    check_qualities(
+        865,
+        q,
+        inv_quorum,
+        |q| q.members.clear(),
+        |q| q.version.push('.'),
+        |q| q.members.truncate(2),
+        can,
+        |q, m| q.members.len().min(*m),
+    );
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -1603,8 +2129,11 @@ struct Coalescer {
     map: std::collections::BTreeMap<u32, Vec<usize>>,
 }
 fn inv_coal(c: &Coalescer) -> nexus_runtime::error::Result<()> {
-    if c.map != nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&c.prompts) {
-        return Err(nexus_runtime::error::RuntimeError::InvalidInput("coalesced map out of date".into()));
+    if c.map != nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&c.prompts)
+    {
+        return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+            "coalesced map out of date".into(),
+        ));
     }
     Ok(())
 }
@@ -1617,29 +2146,66 @@ fn gridb_866_batch_coalescer() {
     let map = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&prompts);
     let c = Coalescer { prompts, map };
     let can = vec![(2u32, vec![0usize, 1]), (9, vec![2])];
-    check_qualities(866, c, inv_coal, |c| { c.map.insert(77, vec![0]); }, |c| { c.prompts.push(vec![4]); c.map = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&c.prompts); }, |c| { c.map.remove(&2); }, can, |c, k| c.map.get(k).cloned().unwrap_or_default());
+    check_qualities(
+        866,
+        c,
+        inv_coal,
+        |c| {
+            c.map.insert(77, vec![0]);
+        },
+        |c| {
+            c.prompts.push(vec![4]);
+            c.map = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(
+                &c.prompts,
+            );
+        },
+        |c| {
+            c.map.remove(&2);
+        },
+        can,
+        |c, k| c.map.get(k).cloned().unwrap_or_default(),
+    );
 }
 
 fn inv_bundle(b: &SweepMigrationBundle) -> nexus_runtime::error::Result<()> {
-    import_migration_bundle(b, &[b.source_public_key_hex.clone()]).map(|_| ())
+    import_migration_bundle(b, std::slice::from_ref(&b.source_public_key_hex)).map(|_| ())
 }
 
 /// CAP-867 CAP-875 CAP-883 CAP-891 CAP-899 CAP-923: resumable cross-device checkpoint migrator x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
 /// (Related, NOT verified by this test: CAP-907, CAP-915, CAP-931.)
 #[test]
 fn gridb_867_checkpoint_migrator() {
-    let mut c = ProgressiveModelCycler::new("q7", "ws", cfg(30.0, 1.0, 2), CyclePolicy::IncrementalTurns).unwrap();
+    let mut c =
+        ProgressiveModelCycler::new("q7", "ws", cfg(30.0, 1.0, 2), CyclePolicy::IncrementalTurns)
+            .unwrap();
     c.step_turn(1.0, Some(finding(0, "f", "CWE-1", 0.5)));
     let b = export_migration_bundle(&c, &generate_ed25519_pkcs8().unwrap()).unwrap();
     let can = vec![((), 28usize)];
-    check_qualities(867, b, inv_bundle, |b| b.checkpoint.cursor_position = 1, |b| b.format.push(' '), |b| b.findings.clear(), can, |b, _| import_migration_bundle(b, &[b.source_public_key_hex.clone()]).map(|c| remaining_slices(&c).len()).unwrap_or(0));
+    check_qualities(
+        867,
+        b,
+        inv_bundle,
+        |b| b.checkpoint.cursor_position = 1,
+        |b| b.format.push(' '),
+        |b| b.findings.clear(),
+        can,
+        |b, _| {
+            import_migration_bundle(b, std::slice::from_ref(&b.source_public_key_hex))
+                .map(|c| remaining_slices(&c).len())
+                .unwrap_or(0)
+        },
+    );
 }
 
-fn inv_resweep(r: &nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweeper) -> nexus_runtime::error::Result<()> {
+fn inv_resweep(
+    r: &nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweeper,
+) -> nexus_runtime::error::Result<()> {
     for (f, cells) in &r.file_to_cells {
         let sorted = cells.windows(2).all(|w| w[0] < w[1]);
         if f.is_empty() || f.contains("..") || !sorted {
-            return Err(nexus_runtime::error::RuntimeError::InvalidInput("bad re-sweep map".into()));
+            return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                "bad re-sweep map".into(),
+            ));
         }
     }
     Ok(())
@@ -1649,11 +2215,31 @@ fn inv_resweep(r: &nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSwee
 /// (Related, NOT verified by this test: CAP-908, CAP-916, CAP-932.)
 #[test]
 fn gridb_868_git_diff_resweeper() {
-    let mut r = nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweeper { file_to_cells: Default::default() };
+    let mut r = nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweeper {
+        file_to_cells: Default::default(),
+    };
     r.file_to_cells.insert("src/a.rs".into(), vec![1, 4, 9]);
     r.file_to_cells.insert("src/b.rs".into(), vec![4, 5]);
-    let can = vec![(vec!["src/a.rs".to_string(), "src/b.rs".to_string()], vec![1u32, 4, 5, 9])];
-    check_qualities(868, r, inv_resweep, |r| { r.file_to_cells.insert("../x".into(), vec![2, 1]); }, |r| { r.file_to_cells.insert("src/c.rs".into(), vec![11]); }, |r| { r.file_to_cells.remove("src/b.rs"); }, can, |r, files| r.cells_to_resweep(files));
+    let can = vec![(
+        vec!["src/a.rs".to_string(), "src/b.rs".to_string()],
+        vec![1u32, 4, 5, 9],
+    )];
+    check_qualities(
+        868,
+        r,
+        inv_resweep,
+        |r| {
+            r.file_to_cells.insert("../x".into(), vec![2, 1]);
+        },
+        |r| {
+            r.file_to_cells.insert("src/c.rs".into(), vec![11]);
+        },
+        |r| {
+            r.file_to_cells.remove("src/b.rs");
+        },
+        can,
+        |r, files| r.cells_to_resweep(files),
+    );
 }
 
 // ============================================================================ Grid B divergence quality (CAP-933..937)
@@ -1666,7 +2252,11 @@ fn ref_vector_epistemic(states: &[Vec<f32>]) -> f64 {
     let mut epi = 0f64;
     for j in 0..d {
         let m: f64 = states.iter().map(|s| s[j] as f64).sum::<f64>() / k;
-        epi += states.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+        epi += states
+            .iter()
+            .map(|s| (s[j] as f64 - m).powi(2))
+            .sum::<f64>()
+            / k;
     }
     epi / d as f64
 }
@@ -1693,19 +2283,30 @@ fn coverage_vec(c: &ProgressiveModelCycler) -> Vec<f32> {
 #[test]
 fn gridb_933_cursor_stride_divergence() {
     let run = |m: usize, turns: usize| {
-        let mut c = ProgressiveModelCycler::new("d", "ws", cfg(40.0, 1.0, m), CyclePolicy::IncrementalTurns).unwrap();
+        let mut c = ProgressiveModelCycler::new(
+            "d",
+            "ws",
+            cfg(40.0, 1.0, m),
+            CyclePolicy::IncrementalTurns,
+        )
+        .unwrap();
         for _ in 0..turns {
             c.step_turn(1.0, None);
         }
         coverage_vec(&c)
     };
-    check_vector_divergence(vec![run(2, 3), run(3, 3), run(4, 3)], vec![run(1, 1), run(4, 3), run(8, 4)]);
+    check_vector_divergence(
+        vec![run(2, 3), run(3, 3), run(4, 3)],
+        vec![run(1, 1), run(4, 3), run(8, 4)],
+    );
 }
 
 /// CAP-934: exhaustive 600-slice audit pipeline x cross-slice epistemic uncertainty & divergence scoring: per-slice finding scores from three audit passes, one of which saw a different repository.
 #[test]
 fn gridb_934_exhaustive_audit_divergence() {
-    let mut c = ProgressiveModelCycler::new("d", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
+    let mut c =
+        ProgressiveModelCycler::new("d", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep)
+            .unwrap();
     let _ = c.run_exhaustive_full_sweep("root");
     let base = coverage_vec(&c);
     let mut a = base.clone();
@@ -1723,8 +2324,21 @@ fn gridb_934_exhaustive_audit_divergence() {
 /// CAP-935: cortical heatmap live bit-vector streamer x cross-slice epistemic uncertainty & divergence scoring: three peers stream heatmaps of the same sweep; a lagging peer raises the score.
 #[test]
 fn gridb_935_heatmap_divergence() {
-    let bits = |n: usize, every: usize| -> Vec<f32> { (0..n).map(|i| (i % every == 0) as u8 as f32).collect() };
-    check_vector_divergence(vec![bits(600, 7), bits(600, 7).iter().enumerate().map(|(i, v)| if i == 14 { 0.0 } else { *v }).collect(), bits(600, 8)], vec![bits(600, 7), bits(600, 2), bits(600, 50)]);
+    let bits = |n: usize, every: usize| -> Vec<f32> {
+        (0..n).map(|i| (i % every == 0) as u8 as f32).collect()
+    };
+    check_vector_divergence(
+        vec![
+            bits(600, 7),
+            bits(600, 7)
+                .iter()
+                .enumerate()
+                .map(|(i, v)| if i == 14 { 0.0 } else { *v })
+                .collect(),
+            bits(600, 8),
+        ],
+        vec![bits(600, 7), bits(600, 2), bits(600, 50)],
+    );
 }
 
 /// CAP-936: Cauchy-Schwarz orthogonal fast-skip gate x cross-slice epistemic uncertainty & divergence scoring: skip-bound vectors from three query paraphrases.
@@ -1736,7 +2350,10 @@ fn gridb_936_fast_skip_divergence() {
         cells.iter().map(|c| qn * c.cell_norm_bound).collect()
     };
     let q = |s: f32| -> Vec<f32> { (0..64).map(|i| s * ((i % 5) as f32 - 2.0)).collect() };
-    check_vector_divergence(vec![bound(&q(0.10)), bound(&q(0.11)), bound(&q(0.12))], vec![bound(&q(0.10)), bound(&q(0.5)), bound(&q(1.0))]);
+    check_vector_divergence(
+        vec![bound(&q(0.10)), bound(&q(0.11)), bound(&q(0.12))],
+        vec![bound(&q(0.10)), bound(&q(0.5)), bound(&q(1.0))],
+    );
 }
 
 /// CAP-937: 4-slice red/blue/verifier/judge quorum coordinator x cross-slice epistemic uncertainty & divergence scoring: BALD split of the four roles' verdict distributions (mutual information), checked against an independent entropy computation.
@@ -1747,26 +2364,54 @@ fn gridb_937_quorum_divergence() {
     let check = |d: &[Vec<f32>]| -> f64 {
         let u = decompose_categorical(d).unwrap();
         let k = d.len() as f64;
-        let mean: Vec<f64> = (0..d[0].len()).map(|j| d.iter().map(|p| p[j] as f64).sum::<f64>() / k).collect();
+        let mean: Vec<f64> = (0..d[0].len())
+            .map(|j| d.iter().map(|p| p[j] as f64).sum::<f64>() / k)
+            .collect();
         let total = h(&mean);
-        let ale = d.iter().map(|p| h(&p.iter().map(|x| *x as f64).collect::<Vec<_>>())).sum::<f64>() / k;
-        assert!((u.total - total).abs() < 1e-6 && (u.aleatoric - ale).abs() < 1e-6 && (u.epistemic - (total - ale)).abs() < 1e-6);
+        let ale = d
+            .iter()
+            .map(|p| h(&p.iter().map(|x| *x as f64).collect::<Vec<_>>()))
+            .sum::<f64>()
+            / k;
+        assert!(
+            (u.total - total).abs() < 1e-6
+                && (u.aleatoric - ale).abs() < 1e-6
+                && (u.epistemic - (total - ale)).abs() < 1e-6
+        );
         u.epistemic
     };
     // Roles: red, blue, verifier, judge over (confirmed, rejected).
-    let agree = vec![vec![0.9f32, 0.1], vec![0.9, 0.1], vec![0.9, 0.1], vec![0.9, 0.1]];
-    let split = vec![vec![0.95f32, 0.05], vec![0.1, 0.9], vec![0.8, 0.2], vec![0.6, 0.4]];
+    let agree = vec![
+        vec![0.9f32, 0.1],
+        vec![0.9, 0.1],
+        vec![0.9, 0.1],
+        vec![0.9, 0.1],
+    ];
+    let split = vec![
+        vec![0.95f32, 0.05],
+        vec![0.1, 0.9],
+        vec![0.8, 0.2],
+        vec![0.6, 0.4],
+    ];
     let e0 = check(&agree);
     let e1 = check(&split);
-    assert!(e0.abs() < 1e-9, "agreeing roles carry no epistemic uncertainty");
+    assert!(
+        e0.abs() < 1e-9,
+        "agreeing roles carry no epistemic uncertainty"
+    );
     assert!(e1 > 0.1, "a contested finding does");
-    assert!(decompose_categorical(&[vec![0.7, 0.7]]).is_err(), "probabilities must sum to 1");
+    assert!(
+        decompose_categorical(&[vec![0.7, 0.7]]).is_err(),
+        "probabilities must sum to 1"
+    );
 }
 
 // Domain III backbone topics x 5 qualities (CAP-938..977).
 fn finite_vec(v: &[f32], what: &str) -> nexus_runtime::error::Result<()> {
     if v.is_empty() || v.iter().any(|x| !x.is_finite()) {
-        return Err(nexus_runtime::error::RuntimeError::InvalidInput(format!("{what} not finite")));
+        return Err(nexus_runtime::error::RuntimeError::InvalidInput(format!(
+            "{what} not finite"
+        )));
     }
     Ok(())
 }
@@ -1777,35 +2422,77 @@ fn gridb_938_blt_patches() {
     let raw = b"fn main() { let x = 42; println!(\"{x}\"); } // zzzzzzzzzzzzzzzz".to_vec();
     let patches = nexus_runtime::fourth_mode_domains::segment_blt_entropy_patches(&raw, 2.0, 16);
     let state = (raw, patches);
-    type S = (Vec<u8>, Vec<nexus_runtime::fourth_mode_domains::ByteLatentPatch>);
+    type S = (
+        Vec<u8>,
+        Vec<nexus_runtime::fourth_mode_domains::ByteLatentPatch>,
+    );
     fn inv(s: &S) -> nexus_runtime::error::Result<()> {
         let cat: Vec<u8> = s.1.iter().flat_map(|p| p.bytes.clone()).collect();
         if cat != s.0 || s.1.iter().any(|p| p.bytes.is_empty() || p.bytes.len() > 64) {
-            return Err(nexus_runtime::error::RuntimeError::InvalidInput("patches do not tile the input".into()));
+            return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                "patches do not tile the input".into(),
+            ));
         }
         Ok(())
     }
     let can = vec![((), true)];
-    check_qualities(938, state, inv, |s| { s.1.pop(); }, |s| { s.0.push(b'!'); s.1 = nexus_runtime::fourth_mode_domains::segment_blt_entropy_patches(&s.0, 2.0, 16); }, |s| { s.1.pop(); }, can, |s, _| inv(s).is_ok());
+    check_qualities(
+        938,
+        state,
+        inv,
+        |s| {
+            s.1.pop();
+        },
+        |s| {
+            s.0.push(b'!');
+            s.1 = nexus_runtime::fourth_mode_domains::segment_blt_entropy_patches(&s.0, 2.0, 16);
+        },
+        |s| {
+            s.1.pop();
+        },
+        can,
+        |s, _| inv(s).is_ok(),
+    );
 }
 
 /// CAP-939 CAP-947 CAP-955 CAP-963 CAP-971: Coconut latent BFS expander x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
 #[test]
 fn gridb_939_coconut_bfs() {
     use nexus_runtime::fourth_mode_domains::{step_coconut_latent_bfs, CoconutLatentNode};
-    let root = vec![CoconutLatentNode { node_id: 0, latent_vector: prng(1, 8), value_score: 0.0, visits: 0 }];
+    let root = vec![CoconutLatentNode {
+        node_id: 0,
+        latent_vector: prng(1, 8),
+        value_score: 0.0,
+        visits: 0,
+    }];
     let frontier = step_coconut_latent_bfs(&root, &[0.5, -0.5, 1.0], 3);
     fn inv(f: &Vec<CoconutLatentNode>) -> nexus_runtime::error::Result<()> {
         for n in f {
             finite_vec(&n.latent_vector, "latent")?;
             if !n.value_score.is_finite() {
-                return Err(nexus_runtime::error::RuntimeError::InvalidInput("score".into()));
+                return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                    "score".into(),
+                ));
             }
         }
         Ok(())
     }
     let can = vec![((), frontier.len())];
-    check_qualities(939, frontier, inv, |f| f[0].latent_vector[0] = f32::NAN, |f| { let n = step_coconut_latent_bfs(f, &[0.1], 3); *f = n; }, |f| { f.pop(); }, can, |f, _| f.len());
+    check_qualities(
+        939,
+        frontier,
+        inv,
+        |f| f[0].latent_vector[0] = f32::NAN,
+        |f| {
+            let n = step_coconut_latent_bfs(f, &[0.1], 3);
+            *f = n;
+        },
+        |f| {
+            f.pop();
+        },
+        can,
+        |f, _| f.len(),
+    );
 }
 
 /// CAP-940 CAP-948 CAP-956 CAP-964 CAP-972: Titans / MIRAS-YAAD surprise memory gate x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback (memory stays on the MEMORA simplex).
@@ -1817,12 +2504,25 @@ fn gridb_940_titans_memory() {
         finite_vec(&m.memory_slots, "memory")?;
         let s: f32 = m.memory_slots.iter().sum();
         if (s - 1.0).abs() > 1e-3 || m.memory_slots.iter().any(|v| *v < -1e-6) {
-            return Err(nexus_runtime::error::RuntimeError::InvalidInput("memory left the simplex".into()));
+            return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                "memory left the simplex".into(),
+            ));
         }
         Ok(())
     }
     let can = vec![((), true)];
-    check_qualities(940, m, inv, |m| m.memory_slots[0] = 5.0, |m| { m.observe_and_memorize(&prng(4, 16)); }, |m| m.memory_slots[0] = 5.0, can, |m, _| inv(m).is_ok());
+    check_qualities(
+        940,
+        m,
+        inv,
+        |m| m.memory_slots[0] = 5.0,
+        |m| {
+            m.observe_and_memorize(&prng(4, 16));
+        },
+        |m| m.memory_slots[0] = 5.0,
+        can,
+        |m, _| inv(m).is_ok(),
+    );
 }
 
 /// CAP-942 CAP-950 CAP-958 CAP-966 CAP-974: TTT-MLP inner-loop fast-weight cell x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
@@ -1833,13 +2533,26 @@ fn gridb_942_ttt_cell() {
     c.observe_and_project(&prng(5, 8));
     fn inv(c: &TttFastWeightCell) -> nexus_runtime::error::Result<()> {
         if c.w_fast.len() != c.dim * c.dim {
-            return Err(nexus_runtime::error::RuntimeError::InvalidInput("shape".into()));
+            return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                "shape".into(),
+            ));
         }
         finite_vec(&c.w_fast, "fast weights")
     }
     let x = prng(6, 8);
     let can = vec![(x.clone(), c.clone().observe_and_project(&x))];
-    check_qualities(942, c, inv, |c| c.w_fast.pop().map(|_| ()).unwrap_or(()), |c| { c.observe_and_project(&prng(7, 8)); }, |c| c.w_fast[0] += 1.0, can, |c, x| c.clone().observe_and_project(x));
+    check_qualities(
+        942,
+        c,
+        inv,
+        |c| c.w_fast.pop().map(|_| ()).unwrap_or(()),
+        |c| {
+            c.observe_and_project(&prng(7, 8));
+        },
+        |c| c.w_fast[0] += 1.0,
+        can,
+        |c, x| c.clone().observe_and_project(x),
+    );
 }
 
 /// CAP-943 CAP-951 CAP-959 CAP-967 CAP-975: Gated DeltaNet-2 erase/write recurrence x wire frame, invariant gate, provenance, SLA, savepoint rollback, canary fallback.
@@ -1850,12 +2563,23 @@ fn gridb_943_gated_deltanet2() {
     s.step(&prng(8, 8), &prng(9, 8), 0.5, 0.5);
     fn inv(s: &GatedDeltaNet2State) -> nexus_runtime::error::Result<()> {
         if s.state_matrix.len() != s.dim * s.dim {
-            return Err(nexus_runtime::error::RuntimeError::InvalidInput("shape".into()));
+            return Err(nexus_runtime::error::RuntimeError::InvalidInput(
+                "shape".into(),
+            ));
         }
         finite_vec(&s.state_matrix, "state")
     }
     let can = vec![((), s.state_matrix.clone())];
-    check_qualities(943, s, inv, |s| s.state_matrix[0] = f32::INFINITY, |s| s.step(&prng(10, 8), &prng(11, 8), 0.3, 0.7), |s| s.state_matrix[0] += 1.0, can, |s, _| s.state_matrix.clone());
+    check_qualities(
+        943,
+        s,
+        inv,
+        |s| s.state_matrix[0] = f32::INFINITY,
+        |s| s.step(&prng(10, 8), &prng(11, 8), 0.3, 0.7),
+        |s| s.state_matrix[0] += 1.0,
+        can,
+        |s, _| s.state_matrix.clone(),
+    );
 }
 
 // ============================================================================ Grid B power and tenant qualities (CAP-909..916, CAP-925..932)
@@ -1863,13 +2587,25 @@ fn gridb_943_gated_deltanet2() {
 // below follow the Domain XI pattern in tests/fourth_mode_cap_contracts.rs (xi_fake_root, xi_check_power,
 // xi_check_tenant) so every domain checks the shared quality the same way.
 
-fn fm_fake_root(tag: &str, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_mc: i64, battery: Option<(&str, u8)>) -> std::path::PathBuf {
+fn fm_fake_root(
+    tag: &str,
+    avail_kb: u64,
+    total_kb: u64,
+    temp_mc: i64,
+    passive_mc: i64,
+    battery: Option<(&str, u8)>,
+) -> std::path::PathBuf {
     static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let root = std::env::temp_dir().join(format!("nexus_fm12_power_{tag}_{}_{n}", std::process::id()));
+    let root =
+        std::env::temp_dir().join(format!("nexus_fm12_power_{tag}_{}_{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("proc")).unwrap();
-    std::fs::write(root.join("proc/meminfo"), format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n")).unwrap();
+    std::fs::write(
+        root.join("proc/meminfo"),
+        format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n"),
+    )
+    .unwrap();
     let z = root.join("sys/class/thermal/thermal_zone0");
     std::fs::create_dir_all(&z).unwrap();
     std::fs::write(z.join("temp"), temp_mc.to_string()).unwrap();
@@ -1891,12 +2627,36 @@ fn fm_fake_root(tag: &str, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_m
 fn check_power(requested: usize, run: &dyn Fn(usize) -> usize) {
     use nexus_runtime::power_budget::*;
     let cases = [
-        ("ok", 12_000_000u64, 16_000_000u64, 50_000i64, 85_000i64, None, 1.0f32),
+        (
+            "ok",
+            12_000_000u64,
+            16_000_000u64,
+            50_000i64,
+            85_000i64,
+            None,
+            1.0f32,
+        ),
         ("ram", 1_000_000, 16_000_000, 50_000, 85_000, None, 0.25),
         ("warm", 12_000_000, 16_000_000, 81_000, 85_000, None, 0.5),
         ("hot", 12_000_000, 16_000_000, 86_000, 85_000, None, 0.25),
-        ("batt", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Discharging", 15u8)), 0.5),
-        ("ac", 12_000_000, 16_000_000, 50_000, 85_000, Some(("Charging", 5u8)), 1.0),
+        (
+            "batt",
+            12_000_000,
+            16_000_000,
+            50_000,
+            85_000,
+            Some(("Discharging", 15u8)),
+            0.5,
+        ),
+        (
+            "ac",
+            12_000_000,
+            16_000_000,
+            50_000,
+            85_000,
+            Some(("Charging", 5u8)),
+            1.0,
+        ),
     ];
     for (tag, a, t, temp, pass, bat, want) in cases {
         let root = fm_fake_root(tag, a, t, temp, pass, bat);
@@ -1905,8 +2665,15 @@ fn check_power(requested: usize, run: &dyn Fn(usize) -> usize) {
         let s = scale(&h, 8);
         assert_eq!(s.width_factor, want, "{tag}: {:?}", s.reasons);
         let allowed = s.allowed(requested);
-        assert_eq!(allowed, ((requested as f32 * want) as usize).clamp(1, requested));
-        assert_eq!(run(allowed), allowed, "{tag}: topic ran a different amount than allowed");
+        assert_eq!(
+            allowed,
+            ((requested as f32 * want) as usize).clamp(1, requested)
+        );
+        assert_eq!(
+            run(allowed),
+            allowed,
+            "{tag}: topic ran a different amount than allowed"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
     assert!((0.25..=1.0).contains(&current_scale().width_factor));
@@ -1927,7 +2694,10 @@ fn check_tenant<T: Serialize + DeserializeOwned + Clone>(state: T, mutate: fn(&m
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        assert_eq!(std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            std::fs::metadata(&key_path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
     }
     let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
     let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
@@ -1943,7 +2713,10 @@ fn check_tenant<T: Serialize + DeserializeOwned + Clone>(state: T, mutate: fn(&m
     assert_eq!(v.get(&a, "sweep/state").unwrap().unwrap(), enc(&sa));
     assert_eq!(v.get(&b, "sweep/state").unwrap().unwrap(), enc(&state));
     assert!(v.get(&c, "sweep/state").unwrap().is_none());
-    let (na, nb) = (a.namespaced("sweep/state").unwrap(), b.namespaced("sweep/state").unwrap());
+    let (na, nb) = (
+        a.namespaced("sweep/state").unwrap(),
+        b.namespaced("sweep/state").unwrap(),
+    );
     assert_ne!(na, nb);
     assert!(!na.contains("sweep"));
     let moved = v.raw(&na).unwrap().to_vec();
@@ -1958,9 +2731,15 @@ fn check_tenant<T: Serialize + DeserializeOwned + Clone>(state: T, mutate: fn(&m
 }
 
 fn audit_pipeline() -> AuditPipeline {
-    let mut c = ProgressiveModelCycler::new("q2", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep).unwrap();
+    let mut c =
+        ProgressiveModelCycler::new("q2", "ws", cfg(600.0, 1.0, 4), CyclePolicy::ExhaustiveSweep)
+            .unwrap();
     let cert = c.run_exhaustive_full_sweep("root");
-    AuditPipeline { cycler: c, root: "root".into(), cert }
+    AuditPipeline {
+        cycler: c,
+        root: "root".into(),
+        cert,
+    }
 }
 fn heat_bits() -> HeatmapBits {
     let n: usize = 600;
@@ -1975,17 +2754,27 @@ fn skip_gate() -> FastSkipGate {
     let mut q = vec![0f32; 64];
     q[0] = 1e-4;
     let plan = nexus_ollama::safetensors_nx::route_cell_major_cells(&q, &cells, 4, 0.5);
-    FastSkipGate { query: q, cells, epsilon: 0.5, skipped: plan.orthogonal_fast_skipped.iter().map(|&i| i as usize).collect() }
+    FastSkipGate {
+        query: q,
+        cells,
+        epsilon: 0.5,
+        skipped: plan.orthogonal_fast_skipped.to_vec(),
+    }
 }
 fn migration_bundle() -> SweepMigrationBundle {
-    let mut c = ProgressiveModelCycler::new("q7", "ws", cfg(30.0, 1.0, 2), CyclePolicy::IncrementalTurns).unwrap();
+    let mut c =
+        ProgressiveModelCycler::new("q7", "ws", cfg(30.0, 1.0, 2), CyclePolicy::IncrementalTurns)
+            .unwrap();
     c.step_turn(1.0, Some(finding(0, "f", "CWE-1", 0.5)));
     export_migration_bundle(&c, &generate_ed25519_pkcs8().unwrap()).unwrap()
 }
 fn resweeper() -> nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweeper {
-    let mut r = nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweeper { file_to_cells: Default::default() };
+    let mut r = nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweeper {
+        file_to_cells: Default::default(),
+    };
     for i in 0..12u32 {
-        r.file_to_cells.insert(format!("src/f{i}.rs"), vec![i, i + 20]);
+        r.file_to_cells
+            .insert(format!("src/f{i}.rs"), vec![i, i + 20]);
     }
     r
 }
@@ -1993,8 +2782,12 @@ fn resweeper() -> nexus_runtime::fourth_mode_domains::DifferentialGitDiffReSweep
 /// CAP-909: turn-over-turn cursor stride optimizer x multi-tenant namespace & key isolation boundary (shared tenancy.rs; root key in an owner-only file, TPM sealing is PC check FM-PC-34).
 #[test]
 fn gridb_909_cursor_tenant() {
-    let c = ProgressiveModelCycler::new("t", "ws", cfg(40.0, 1.0, 3), CyclePolicy::IncrementalTurns).unwrap();
-    check_tenant(c, |c| { c.step_turn(1.0, None); });
+    let c =
+        ProgressiveModelCycler::new("t", "ws", cfg(40.0, 1.0, 3), CyclePolicy::IncrementalTurns)
+            .unwrap();
+    check_tenant(c, |c| {
+        c.step_turn(1.0, None);
+    });
 }
 
 /// CAP-910: exhaustive 600-slice audit pipeline x multi-tenant namespace & key isolation boundary.
@@ -2018,7 +2811,10 @@ fn gridb_912_fast_skip_tenant() {
 /// CAP-913: 4-slice red/blue/verifier/judge quorum coordinator x multi-tenant namespace & key isolation boundary.
 #[test]
 fn gridb_913_quorum_tenant() {
-    let q = QuorumRegistry::new().get("red_blue_verifier_judge").unwrap().clone();
+    let q = QuorumRegistry::new()
+        .get("red_blue_verifier_judge")
+        .unwrap()
+        .clone();
     check_tenant(q, |q| q.version.push_str("-tenant-a"));
 }
 
@@ -2029,7 +2825,8 @@ fn gridb_914_coalescer_tenant() {
     let map = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&prompts);
     check_tenant(Coalescer { prompts, map }, |c| {
         c.prompts.push(vec![4]);
-        c.map = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&c.prompts);
+        c.map =
+            nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&c.prompts);
     });
 }
 
@@ -2051,7 +2848,13 @@ fn gridb_916_resweeper_tenant() {
 #[test]
 fn gridb_925_cursor_power() {
     check_power(8, &|n| {
-        let mut c = ProgressiveModelCycler::new("p", "ws", cfg(400.0, 1.0, 2), CyclePolicy::IncrementalTurns).unwrap();
+        let mut c = ProgressiveModelCycler::new(
+            "p",
+            "ws",
+            cfg(400.0, 1.0, 2),
+            CyclePolicy::IncrementalTurns,
+        )
+        .unwrap();
         for _ in 0..n {
             c.step_turn(1.0, None);
         }
@@ -2063,7 +2866,13 @@ fn gridb_925_cursor_power() {
 #[test]
 fn gridb_926_audit_power() {
     check_power(16, &|m| {
-        let mut c = ProgressiveModelCycler::new("p", "ws", cfg(600.0, 1.0, m), CyclePolicy::IncrementalTurns).unwrap();
+        let mut c = ProgressiveModelCycler::new(
+            "p",
+            "ws",
+            cfg(600.0, 1.0, m),
+            CyclePolicy::IncrementalTurns,
+        )
+        .unwrap();
         c.step_turn(1.0, None);
         c.visited_bitmap.iter().filter(|v| **v).count()
     });
@@ -2073,7 +2882,10 @@ fn gridb_926_audit_power() {
 #[test]
 fn gridb_927_heatmap_power() {
     check_power(64, &|n| {
-        let mut h = HeatmapBits { n: 600, words: vec![0u64; 10] };
+        let mut h = HeatmapBits {
+            n: 600,
+            words: vec![0u64; 10],
+        };
         for i in 0..n {
             h.words[i / 64] |= 1 << (i % 64);
         }
@@ -2131,7 +2943,13 @@ fn gridb_930_coalescer_power() {
 #[test]
 fn gridb_931_migrator_power() {
     let b = migration_bundle();
-    check_power(4, &|n| (0..n).filter(|_| import_migration_bundle(&b, &[b.source_public_key_hex.clone()]).is_ok()).count());
+    check_power(4, &|n| {
+        (0..n)
+            .filter(|_| {
+                import_migration_bundle(&b, std::slice::from_ref(&b.source_public_key_hex)).is_ok()
+            })
+            .count()
+    });
 }
 
 /// CAP-932: git-diff dependency-cone re-sweeper x adaptive hardware proprioception & power-budget scaling: changed files re-swept per pass follow the policy.
@@ -2157,9 +2975,14 @@ fn gridb_932_resweeper_power() {
 fn fm_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>) -> serde_json::Value {
     use nexus_runtime::server::{build_router, RuntimeAppState};
     use nexus_runtime::telemetry_bus::*;
-    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
     rt.block_on(async move {
-        let dir = std::env::temp_dir().join(format!("nexus_fm12_tel_{}_{}", std::process::id(), topic));
+        let dir =
+            std::env::temp_dir().join(format!("nexus_fm12_tel_{}_{}", std::process::id(), topic));
         let _ = std::fs::create_dir_all(&dir);
         let mut st = RuntimeAppState::new(&dir, Some(256));
         st.management_token = Some("fm12-tel".into());
@@ -2169,16 +2992,47 @@ fn fm_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>) -> serd
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let client = nexus_tls::http_client();
         let url = format!("{base}/v1/nexus/telemetry/stream");
-        assert_eq!(client.get(&url).query(&[("topics", topic)]).send().await.unwrap().status().as_u16(), 401);
-        let bad = client.get(&url).query(&[("topics", "Bad Topic")]).bearer_auth("fm12-tel").send().await.unwrap();
+        assert_eq!(
+            client
+                .get(&url)
+                .query(&[("topics", topic)])
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16(),
+            401
+        );
+        let bad = client
+            .get(&url)
+            .query(&[("topics", "Bad Topic")])
+            .bearer_auth("fm12-tel")
+            .send()
+            .await
+            .unwrap();
         assert_eq!(bad.status().as_u16(), 400);
-        let mut resp = client.get(&url).query(&[("topics", topic)]).bearer_auth("fm12-tel").send().await.unwrap();
+        let mut resp = client
+            .get(&url)
+            .query(&[("topics", topic)])
+            .bearer_auth("fm12-tel")
+            .send()
+            .await
+            .unwrap();
         assert_eq!(resp.status().as_u16(), 200);
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         // Desktop / CLI polling view (`GET /v1/nexus/telemetry/recent`, used by Runtime > Live telemetry
         // and `nexus-runtime telemetry tail`): remember the cursor before the operation.
         let recent_url = format!("{base}/v1/nexus/telemetry/recent");
-        let before: serde_json::Value = client.get(&recent_url).query(&[("topics", topic)]).bearer_auth("fm12-tel").send().await.unwrap().json().await.unwrap();
+        let before: serde_json::Value = client
+            .get(&recent_url)
+            .query(&[("topics", topic)])
+            .bearer_auth("fm12-tel")
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
         let after = before["last_seq"].as_u64().unwrap();
         tokio::task::spawn_blocking(op).await.unwrap();
         let page: serde_json::Value = client
@@ -2192,8 +3046,13 @@ fn fm_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>) -> serd
             .await
             .unwrap();
         let polled = page["events"].as_array().unwrap();
-        assert!(!polled.is_empty(), "the desktop/CLI poll sees the operation's events");
-        assert!(polled.iter().all(|e| e["topic"] == topic && e["seq"].as_u64().unwrap() > after));
+        assert!(
+            !polled.is_empty(),
+            "the desktop/CLI poll sees the operation's events"
+        );
+        assert!(polled
+            .iter()
+            .all(|e| e["topic"] == topic && e["seq"].as_u64().unwrap() > after));
         let mut buf = String::new();
         let found = tokio::time::timeout(std::time::Duration::from_secs(10), async {
             loop {
@@ -2204,9 +3063,15 @@ fn fm_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>) -> serd
                     if !block.contains("event: telemetry") {
                         continue;
                     }
-                    let data = block.lines().find_map(|l| l.strip_prefix("data: ")).unwrap();
+                    let data = block
+                        .lines()
+                        .find_map(|l| l.strip_prefix("data: "))
+                        .unwrap();
                     let v: serde_json::Value = serde_json::from_str(data).unwrap();
-                    assert_eq!(v["topic"], topic, "filter must only pass the requested topic");
+                    assert_eq!(
+                        v["topic"], topic,
+                        "filter must only pass the requested topic"
+                    );
                     return v;
                 }
             }
@@ -2217,16 +3082,36 @@ fn fm_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>) -> serd
         let t0 = std::time::Instant::now();
         let mut sent = 0u64;
         for i in 0..300 {
-            if publish(topic, &id, TelemetryKind::Progress, i as f64, Some(300.0), false) {
+            if publish(
+                topic,
+                &id,
+                TelemetryKind::Progress,
+                i as f64,
+                Some(300.0),
+                false,
+            ) {
                 sent += 1;
             }
         }
-        assert!(publish(topic, &id, TelemetryKind::Progress, 300.0, Some(300.0), true));
+        assert!(publish(
+            topic,
+            &id,
+            TelemetryKind::Progress,
+            300.0,
+            Some(300.0),
+            true
+        ));
         let frames = (t0.elapsed().as_secs_f64() * 60.0).ceil() as u64 + 1;
         assert!(sent <= frames, "{sent} delivered in {frames} frames");
-        let mine: Vec<TelemetryEvent> = recent(Some(topic), RING_CAP).into_iter().filter(|e| e.id == id).collect();
+        let mine: Vec<TelemetryEvent> = recent(Some(topic), RING_CAP)
+            .into_iter()
+            .filter(|e| e.id == id)
+            .collect();
         assert_eq!(mine.len() as u64, sent + 1);
-        assert_eq!(mine.iter().map(|e| e.coalesced).sum::<u64>() + sent + 1, 301);
+        assert_eq!(
+            mine.iter().map(|e| e.coalesced).sum::<u64>() + sent + 1,
+            301
+        );
         assert!(mine.last().unwrap().done);
         server.abort();
         let _ = std::fs::remove_dir_all(&dir);
@@ -2238,8 +3123,7 @@ fn fm_check_telemetry(topic: &'static str, op: Box<dyn FnOnce() + Send>) -> serd
 fn fm_done_event(topic: &str, id: &str) -> nexus_runtime::telemetry_bus::TelemetryEvent {
     nexus_runtime::telemetry_bus::recent(Some(topic), nexus_runtime::telemetry_bus::RING_CAP)
         .into_iter()
-        .filter(|e| e.id == id && e.done)
-        .last()
+        .rfind(|e| e.id == id && e.done)
         .unwrap_or_else(|| panic!("no done event for {topic}/{id}"))
 }
 
@@ -2249,7 +3133,13 @@ fn gridb_901_cursor_telemetry() {
     let v = fm_check_telemetry(
         "sweep.cursor",
         Box::new(|| {
-            let mut c = ProgressiveModelCycler::new("tel-cursor-901", "ws", cfg(40.0, 1.0, 3), CyclePolicy::IncrementalTurns).unwrap();
+            let mut c = ProgressiveModelCycler::new(
+                "tel-cursor-901",
+                "ws",
+                cfg(40.0, 1.0, 3),
+                CyclePolicy::IncrementalTurns,
+            )
+            .unwrap();
             while c.coverage_ratio() < 1.0 {
                 c.step_turn(1.0, None);
             }
@@ -2267,7 +3157,13 @@ fn gridb_902_audit_telemetry() {
     let v = fm_check_telemetry(
         "sweep.audit",
         Box::new(|| {
-            let mut c = ProgressiveModelCycler::new("tel-audit-902", "ws", cfg(600.0, 1.0, 16), CyclePolicy::ExhaustiveSweep).unwrap();
+            let mut c = ProgressiveModelCycler::new(
+                "tel-audit-902",
+                "ws",
+                cfg(600.0, 1.0, 16),
+                CyclePolicy::ExhaustiveSweep,
+            )
+            .unwrap();
             assert!(c.run_exhaustive_full_sweep("root").starts_with("nxcert_"));
         }),
     );
@@ -2282,7 +3178,13 @@ fn gridb_903_heatmap_telemetry() {
     let v = fm_check_telemetry(
         "sweep.heatmap",
         Box::new(|| {
-            let mut c = ProgressiveModelCycler::new("tel-heat-903", "ws", cfg(64.0, 1.0, 64), CyclePolicy::IncrementalTurns).unwrap();
+            let mut c = ProgressiveModelCycler::new(
+                "tel-heat-903",
+                "ws",
+                cfg(64.0, 1.0, 64),
+                CyclePolicy::IncrementalTurns,
+            )
+            .unwrap();
             c.step_turn(1.0, None);
             let f = nexus_runtime::fourth_mode_api::heatmap_frame(&c);
             assert_eq!((f.visited, f.total), (64, 64));
@@ -2290,7 +3192,10 @@ fn gridb_903_heatmap_telemetry() {
         }),
     );
     assert_eq!(v["kind"], "coverage");
-    assert!(v.get("bitmap_hex").is_none(), "bitmap must not leave via telemetry");
+    assert!(
+        v.get("bitmap_hex").is_none(),
+        "bitmap must not leave via telemetry"
+    );
     let ev = fm_done_event("sweep.heatmap", "tel-heat-903");
     assert_eq!((ev.value, ev.total), (64.0, Some(64.0)));
 }
@@ -2306,9 +3211,19 @@ fn gridb_904_fast_skip_telemetry() {
             let cells = sample_cells(30);
             let mut q = vec![0f32; 64];
             q[0] = 1e-4;
-            let plan = nexus_runtime::fourth_mode_sweep_finish::route_cells_with_telemetry("tel-skip-904", &q, &cells, 4, 0.5);
+            let plan = nexus_runtime::fourth_mode_sweep_finish::route_cells_with_telemetry(
+                "tel-skip-904",
+                &q,
+                &cells,
+                4,
+                0.5,
+            );
             assert!(!plan.orthogonal_fast_skipped.is_empty());
-            std::fs::write(&p2, format!("{} {}", plan.orthogonal_fast_skipped.len(), cells.len())).unwrap();
+            std::fs::write(
+                &p2,
+                format!("{} {}", plan.orthogonal_fast_skipped.len(), cells.len()),
+            )
+            .unwrap();
         }),
     );
     let s = std::fs::read_to_string(&path).unwrap();
@@ -2329,8 +3244,17 @@ fn gridb_905_quorum_telemetry() {
         "sweep.quorum",
         Box::new(|| {
             let mut repo = std::collections::BTreeMap::new();
-            repo.insert("src/q.rs".to_string(), "pub fn q(id: &str) {\n    conn.execute(&format!(\"SELECT {}\", id), [])?;\n}\n".to_string());
-            let q = AdversarialQuorum { red: &RuleRedTeam, blue: &GuardBlueTeam, verifier: &SourceVerifier, judge: &ConstitutionJudge };
+            repo.insert(
+                "src/q.rs".to_string(),
+                "pub fn q(id: &str) {\n    conn.execute(&format!(\"SELECT {}\", id), [])?;\n}\n"
+                    .to_string(),
+            );
+            let q = AdversarialQuorum {
+                red: &RuleRedTeam,
+                blue: &GuardBlueTeam,
+                verifier: &SourceVerifier,
+                judge: &ConstitutionJudge,
+            };
             let recs = q.run(&repo).unwrap();
             assert!(!recs.is_empty());
         }),
@@ -2346,13 +3270,23 @@ fn gridb_906_coalescer_telemetry() {
     let v = fm_check_telemetry(
         "sweep.coalesce",
         Box::new(|| {
-            let m = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&[vec![1, 2, 3], vec![2, 3], vec![9], vec![1001, 1002, 1003, 1004]]);
+            let m = nexus_runtime::fourth_mode_domains::coalesce_batch_prompts_across_slices(&[
+                vec![1, 2, 3],
+                vec![2, 3],
+                vec![9],
+                vec![1001, 1002, 1003, 1004],
+            ]);
             assert_eq!(m.len(), 8);
         }),
     );
     assert_eq!(v["kind"], "progress");
-    let all = nexus_runtime::telemetry_bus::recent(Some("sweep.coalesce"), nexus_runtime::telemetry_bus::RING_CAP);
-    assert!(all.iter().any(|e| e.id == "batch" && e.value == 8.0 && e.total == Some(4.0) && e.done));
+    let all = nexus_runtime::telemetry_bus::recent(
+        Some("sweep.coalesce"),
+        nexus_runtime::telemetry_bus::RING_CAP,
+    );
+    assert!(all
+        .iter()
+        .any(|e| e.id == "batch" && e.value == 8.0 && e.total == Some(4.0) && e.done));
 }
 
 /// CAP-907: resumable cross-device checkpoint migrator x real-time desktop UI & CLI telemetry stream: export publishes `sweep.migrate` (not done) and only a verified import publishes the `done` event; an untrusted import publishes nothing done.
@@ -2361,12 +3295,22 @@ fn gridb_907_migrator_telemetry() {
     let v = fm_check_telemetry(
         "sweep.migrate",
         Box::new(|| {
-            let mut c = ProgressiveModelCycler::new("tel-migrate-907", "ws", cfg(30.0, 1.0, 2), CyclePolicy::IncrementalTurns).unwrap();
+            let mut c = ProgressiveModelCycler::new(
+                "tel-migrate-907",
+                "ws",
+                cfg(30.0, 1.0, 2),
+                CyclePolicy::IncrementalTurns,
+            )
+            .unwrap();
             c.step_turn(1.0, Some(finding(0, "f", "CWE-1", 0.5)));
             let b = export_migration_bundle(&c, &generate_ed25519_pkcs8().unwrap()).unwrap();
             assert!(import_migration_bundle(&b, &["00".repeat(32)]).is_err());
-            assert!(nexus_runtime::telemetry_bus::recent(Some("sweep.migrate"), 4096).iter().all(|e| !(e.id == "tel-migrate-907" && e.done)));
-            import_migration_bundle(&b, &[b.source_public_key_hex.clone()]).unwrap();
+            assert!(
+                nexus_runtime::telemetry_bus::recent(Some("sweep.migrate"), 4096)
+                    .iter()
+                    .all(|e| !(e.id == "tel-migrate-907" && e.done))
+            );
+            import_migration_bundle(&b, std::slice::from_ref(&b.source_public_key_hex)).unwrap();
         }),
     );
     assert_eq!(v["kind"], "progress");
@@ -2386,6 +3330,11 @@ fn gridb_908_resweeper_telemetry() {
         }),
     );
     assert_eq!(v["kind"], "progress");
-    let all = nexus_runtime::telemetry_bus::recent(Some("sweep.resweep"), nexus_runtime::telemetry_bus::RING_CAP);
-    assert!(all.iter().any(|e| e.id == "plan" && e.value == 10.0 && e.total == Some(5.0) && e.done));
+    let all = nexus_runtime::telemetry_bus::recent(
+        Some("sweep.resweep"),
+        nexus_runtime::telemetry_bus::RING_CAP,
+    );
+    assert!(all
+        .iter()
+        .any(|e| e.id == "plan" && e.value == 10.0 && e.total == Some(5.0) && e.done));
 }

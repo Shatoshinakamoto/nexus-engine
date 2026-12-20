@@ -40,7 +40,7 @@ pub fn measure_local_ram_bandwidth_gb_s() -> f64 {
     let buf = vec![0xA5u8; BYTES];
     let t0 = Instant::now();
     let mut acc = 0u64;
-    for chunk in buf.chunks_exact(8) {
+    for chunk in buf.as_chunks::<8>().0 {
         acc = acc.wrapping_add(u64::from_le_bytes([
             chunk[0], chunk[1], chunk[2], chunk[3], chunk[4], chunk[5], chunk[6], chunk[7],
         ]));
@@ -78,7 +78,10 @@ mod tests {
         let tps_narrow = predict_three_tier_tok_per_sec(&narrow_16gb, 3.5, 4.5, 0.05, 1);
 
         // Smaller-RAM, higher-bandwidth machine decisively beats larger-RAM, lower-bandwidth machine!
-        assert!(tps_3060 > tps_narrow * 1.5, "3060={tps_3060:.2} vs narrow={tps_narrow:.2}");
+        assert!(
+            tps_3060 > tps_narrow * 1.5,
+            "3060={tps_3060:.2} vs narrow={tps_narrow:.2}"
+        );
         assert!(tps_3060 > 10.0 && tps_narrow < 8.0);
 
         let local_gb_s = measure_local_ram_bandwidth_gb_s();

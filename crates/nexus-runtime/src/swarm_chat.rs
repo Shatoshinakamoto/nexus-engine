@@ -28,8 +28,8 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::{json, Value};
 
-use crate::server::RuntimeAppState;
 use crate::media_stream_gate::Step;
+use crate::server::RuntimeAppState;
 use crate::swarm_node::{StageGenerateRequest, TokenSink};
 
 /// Most stop strings per request (as OpenAI).
@@ -40,13 +40,40 @@ pub const MAX_STOP_BYTES: usize = 64;
 /// Body fields this route reads; any other top-level field is refused (`unsupported`) unless it is a known
 /// OpenAI field with no effect on a single, non-tool answer.
 const KNOWN: &[&str] = &[
-    "model", "messages", "max_tokens", "max_completion_tokens", "temperature", "top_p", "seed", "stop", "stream", "n", "nexus_swarm",
+    "model",
+    "messages",
+    "max_tokens",
+    "max_completion_tokens",
+    "temperature",
+    "top_p",
+    "seed",
+    "stop",
+    "stream",
+    "n",
+    "nexus_swarm",
     // Accepted and ignored: they do not change what a single text answer is.
-    "user", "stream_options", "presence_penalty", "frequency_penalty", "store", "metadata",
+    "user",
+    "stream_options",
+    "presence_penalty",
+    "frequency_penalty",
+    "store",
+    "metadata",
 ];
 
 /// Fields that would change the answer's meaning; refused so a client never assumes they ran.
-const REFUSED: &[&str] = &["tools", "tool_choice", "functions", "function_call", "response_format", "logprobs", "top_logprobs", "logit_bias", "audio", "modalities", "prediction"];
+const REFUSED: &[&str] = &[
+    "tools",
+    "tool_choice",
+    "functions",
+    "function_call",
+    "response_format",
+    "logprobs",
+    "top_logprobs",
+    "logit_bias",
+    "audio",
+    "modalities",
+    "prediction",
+];
 
 /// A parsed chat request: the staged-generation request, stop strings and whether to stream.
 #[derive(Debug)]
@@ -87,7 +114,10 @@ pub fn parse_chat(body: &Value) -> Result<ChatRequest, String> {
     if o.get("messages").is_none() {
         return Err("messages is required".into());
     }
-    let max = o.get("max_completion_tokens").or_else(|| o.get("max_tokens")).filter(|v| !v.is_null());
+    let max = o
+        .get("max_completion_tokens")
+        .or_else(|| o.get("max_tokens"))
+        .filter(|v| !v.is_null());
     if let Some(m) = max {
         gen.insert("max_tokens".into(), m.clone());
     }
@@ -101,17 +131,31 @@ pub fn parse_chat(body: &Value) -> Result<ChatRequest, String> {
             gen.insert(k.clone(), v.clone());
         }
     }
-    let gen: StageGenerateRequest = serde_json::from_value(Value::Object(gen)).map_err(|_| "a field has the wrong type".to_string())?;
+    let gen: StageGenerateRequest = serde_json::from_value(Value::Object(gen))
+        .map_err(|_| "a field has the wrong type".to_string())?;
     crate::swarm_node::parse_stage_generate(&gen)?;
     let stops: Vec<String> = match o.get("stop") {
         None | Some(Value::Null) => Vec::new(),
         Some(Value::String(s)) => vec![s.clone()],
-        Some(Value::Array(a)) => a.iter().map(|v| v.as_str().map(str::to_string).ok_or("stop entries must be strings")).collect::<Result<_, _>>()?,
+        Some(Value::Array(a)) => a
+            .iter()
+            .map(|v| {
+                v.as_str()
+                    .map(str::to_string)
+                    .ok_or("stop entries must be strings")
+            })
+            .collect::<Result<_, _>>()?,
         Some(_) => return Err("stop must be a string or a list of strings".into()),
     };
     // SECURITY: bounded stop list (CWE-400).
-    if stops.len() > MAX_STOPS || stops.iter().any(|s| s.is_empty() || s.len() > MAX_STOP_BYTES) {
-        return Err(format!("stop takes at most {MAX_STOPS} strings of 1 to {MAX_STOP_BYTES} bytes"));
+    if stops.len() > MAX_STOPS
+        || stops
+            .iter()
+            .any(|s| s.is_empty() || s.len() > MAX_STOP_BYTES)
+    {
+        return Err(format!(
+            "stop takes at most {MAX_STOPS} strings of 1 to {MAX_STOP_BYTES} bytes"
+        ));
     }
     let stream = match o.get("stream") {
         None | Some(Value::Null) => false,
@@ -134,7 +178,11 @@ pub struct TextStream {
 impl TextStream {
     /// A stream that ends at the first of `stops`.
     pub fn new(stops: Vec<String>) -> Self {
-        Self { stops, shown: String::new(), stopped: false }
+        Self {
+            stops,
+            shown: String::new(),
+            stopped: false,
+        }
     }
 
     /// Whether a stop string was reached.
@@ -152,11 +200,21 @@ impl TextStream {
         if self.stopped {
             return String::new();
         }
-        if let Some(cut) = self.stops.iter().filter_map(|s| full.find(s.as_str())).min() {
+        if let Some(cut) = self
+            .stops
+            .iter()
+            .filter_map(|s| full.find(s.as_str()))
+            .min()
+        {
             self.stopped = true;
             return self.advance(full, cut);
         }
-        let hold = self.stops.iter().map(|s| s.len().saturating_sub(1)).max().unwrap_or(0);
+        let hold = self
+            .stops
+            .iter()
+            .map(|s| s.len().saturating_sub(1))
+            .max()
+            .unwrap_or(0);
         let mut safe = full.trim_end_matches('\u{FFFD}').len().saturating_sub(hold);
         while safe > 0 && !full.is_char_boundary(safe) {
             safe -= 1;
@@ -169,7 +227,12 @@ impl TextStream {
         if self.stopped {
             return String::new();
         }
-        let end = self.stops.iter().filter_map(|s| full.find(s.as_str())).min().unwrap_or(full.len());
+        let end = self
+            .stops
+            .iter()
+            .filter_map(|s| full.find(s.as_str()))
+            .min()
+            .unwrap_or(full.len());
         self.stopped = end < full.len();
         self.advance(full, end)
     }
@@ -193,18 +256,28 @@ fn completion_id() -> String {
 }
 
 fn now_secs() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 fn err(code: StatusCode, msg: &str) -> Response {
-    (code, Json(json!({"error": {"message": msg, "type": "invalid_request_error"}}))).into_response()
+    (
+        code,
+        Json(json!({"error": {"message": msg, "type": "invalid_request_error"}})),
+    )
+        .into_response()
 }
 
 /// `POST /v1/nexus/swarm/chat/completions` (management token): OpenAI-style chat on a peer-split run (`SWM-11`).
 ///
 /// # Security
 /// See the file header: allow-listed body, fixed error texts, one run at a time, management route (CWE-306).
-pub async fn handle_chat(State(state): State<Arc<RuntimeAppState>>, Json(body): Json<Value>) -> Response {
+pub async fn handle_chat(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(body): Json<Value>,
+) -> Response {
     let req = match parse_chat(&body) {
         Ok(r) => r,
         Err(e) => return err(StatusCode::UNPROCESSABLE_ENTITY, &e),
@@ -218,7 +291,9 @@ pub async fn handle_chat(State(state): State<Arc<RuntimeAppState>>, Json(body): 
             ts.push(&tk.decode(out, true));
             !ts.stopped()
         });
-        let v = match crate::swarm_node::stage_generate_checked(&state, req.gen, false, Some(sink)).await {
+        let v = match crate::swarm_node::stage_generate_checked(&state, req.gen, false, Some(sink))
+            .await
+        {
             Ok(v) => v,
             Err((code, e)) => return err(code, &e),
         };
@@ -227,7 +302,11 @@ pub async fn handle_chat(State(state): State<Arc<RuntimeAppState>>, Json(body): 
         ts.finish(text);
         let completion = v["token_ids"].as_array().map_or(0, Vec::len);
         let prompt = v["prompt_tokens"].as_u64().unwrap_or(0);
-        let finish = if ts.stopped() { "stop" } else { v["finish_reason"].as_str().unwrap_or("stop") };
+        let finish = if ts.stopped() {
+            "stop"
+        } else {
+            v["finish_reason"].as_str().unwrap_or("stop")
+        };
         return Json(json!({
             "id": id,
             "object": "chat.completion",
@@ -247,14 +326,25 @@ pub async fn handle_chat(State(state): State<Arc<RuntimeAppState>>, Json(body): 
             json!({"id": id, "object": "chat.completion.chunk", "created": created, "model": model, "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}).to_string()
         }
     };
-    let _ = tx.send(chunk(json!({"role": "assistant", "content": ""}), Value::Null));
+    let _ = tx.send(chunk(
+        json!({"role": "assistant", "content": ""}),
+        Value::Null,
+    ));
     // One text stream shared by the per-token sink and the final step, so nothing is sent twice.
     let ts = Arc::new(std::sync::Mutex::new(TextStream::new(req.stops.clone())));
     // SWM-18 / W5-F6: SECURITY: streamed text goes out only after the content gate checked it in windows (locked
     // child-safety rule, fail closed); a block ends the run with `content_filter` and nothing more is sent.
-    let sg = Arc::new(std::sync::Mutex::new(crate::media_stream_gate::StreamGate::new(&state, "swarm-chat-stream").await));
+    let sg = Arc::new(std::sync::Mutex::new(
+        crate::media_stream_gate::StreamGate::new(&state, "swarm-chat-stream").await,
+    ));
     let blocked = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let (tx2, chunk2, ts2, sg2, blocked2) = (tx.clone(), chunk.clone(), Arc::clone(&ts), Arc::clone(&sg), Arc::clone(&blocked));
+    let (tx2, chunk2, ts2, sg2, blocked2) = (
+        tx.clone(),
+        chunk.clone(),
+        Arc::clone(&ts),
+        Arc::clone(&sg),
+        Arc::clone(&blocked),
+    );
     let sink: TokenSink = Box::new(move |tk, out| {
         let mut t = ts2.lock().unwrap_or_else(|p| p.into_inner());
         let d = t.push(&tk.decode(out, true));
@@ -295,7 +385,11 @@ pub async fn handle_chat(State(state): State<Arc<RuntimeAppState>>, Json(body): 
                         if !r.is_empty() {
                             let _ = tx.send(chunk(json!({"content": r}), Value::Null));
                         }
-                        let finish = if stopped { "stop" } else { v["finish_reason"].as_str().unwrap_or("stop") };
+                        let finish = if stopped {
+                            "stop"
+                        } else {
+                            v["finish_reason"].as_str().unwrap_or("stop")
+                        };
                         let _ = tx.send(chunk(json!({}), json!(finish)));
                     }
                     Step::Block(_) => {
@@ -307,13 +401,20 @@ pub async fn handle_chat(State(state): State<Arc<RuntimeAppState>>, Json(body): 
                 let _ = tx.send(chunk(json!({}), json!("content_filter")));
             }
             Err((_, e)) => {
-                let _ = tx.send(json!({"error": {"message": e, "type": "swarm_error"}}).to_string());
+                let _ =
+                    tx.send(json!({"error": {"message": e, "type": "swarm_error"}}).to_string());
             }
         }
         let _ = tx.send("[DONE]".into());
     });
-    let events = futures_util::stream::unfold(rx, |mut rx| async move { rx.recv().await.map(|d| (Ok::<Event, Infallible>(Event::default().data(d)), rx)) });
-    Sse::new(events).keep_alive(KeepAlive::default()).into_response()
+    let events = futures_util::stream::unfold(rx, |mut rx| async move {
+        rx.recv()
+            .await
+            .map(|d| (Ok::<Event, Infallible>(Event::default().data(d)), rx))
+    });
+    Sse::new(events)
+        .keep_alive(KeepAlive::default())
+        .into_response()
 }
 
 #[cfg(test)]
@@ -335,10 +436,22 @@ mod tests {
         .unwrap();
         assert!(r.stream);
         assert_eq!(r.stops, vec!["\n\n".to_string(), "END".into()]);
-        assert_eq!((r.gen.max_tokens, r.gen.stages, r.gen.local_layers, r.gen.top_k, r.gen.seed), (12, 2, Some(0), Some(20), Some(3)));
+        assert_eq!(
+            (
+                r.gen.max_tokens,
+                r.gen.stages,
+                r.gen.local_layers,
+                r.gen.top_k,
+                r.gen.seed
+            ),
+            (12, 2, Some(0), Some(20), Some(3))
+        );
         assert_eq!(r.gen.gate.as_deref(), Some("sffn=0.75"));
         // max_completion_tokens wins over max_tokens; a single stop string is a list of one.
-        let r = parse_chat(&body(json!({"max_tokens": 12, "max_completion_tokens": 5, "stop": "x"}))).unwrap();
+        let r = parse_chat(&body(
+            json!({"max_tokens": 12, "max_completion_tokens": 5, "stop": "x"}),
+        ))
+        .unwrap();
         assert_eq!((r.gen.max_tokens, r.stops.len(), r.stream), (5, 1, false));
     }
 
@@ -363,7 +476,10 @@ mod tests {
         ] {
             assert!(parse_chat(&body(bad.clone())).is_err(), "{bad}");
         }
-        assert!(parse_chat(&json!({"model": "m.gguf"})).is_err(), "messages are required");
+        assert!(
+            parse_chat(&json!({"model": "m.gguf"})).is_err(),
+            "messages are required"
+        );
         assert!(parse_chat(&json!([1])).is_err());
     }
 
@@ -371,7 +487,14 @@ mod tests {
     fn text_streams_hold_back_possible_stops_and_cut_at_the_first() {
         let mut t = TextStream::new(vec!["END".into()]);
         let mut out = String::new();
-        for full in ["Hel", "Hello E", "Hello EN", "Hello ENX", "Hello ENX wE", "Hello ENX wEND more"] {
+        for full in [
+            "Hel",
+            "Hello E",
+            "Hello EN",
+            "Hello ENX",
+            "Hello ENX wE",
+            "Hello ENX wEND more",
+        ] {
             out.push_str(&t.push(full));
             // Never shows text that could still turn into the stop string.
             assert!(!out.contains("END"));

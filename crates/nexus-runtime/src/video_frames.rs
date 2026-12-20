@@ -59,9 +59,17 @@ pub struct SampledVideo {
 ///
 /// # Security
 /// See the file header: every size is capped before allocation; formats are sniffed, never trusted from labels.
-pub fn sample_video(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> Result<SampledVideo, String> {
+pub fn sample_video(
+    bytes: &[u8],
+    policy: SamplingPolicy,
+    max_frames: usize,
+) -> Result<SampledVideo, String> {
     if bytes.len() > MAX_VIDEO_BYTES {
-        return Err(format!("video-too-large:{}>{}", bytes.len(), MAX_VIDEO_BYTES));
+        return Err(format!(
+            "video-too-large:{}>{}",
+            bytes.len(),
+            MAX_VIDEO_BYTES
+        ));
     }
     if max_frames == 0 {
         return Err("no picture budget left for video frames".into());
@@ -71,18 +79,30 @@ pub fn sample_video(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> 
     } else if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"AVI " {
         sample_mjpeg_avi(bytes, policy, max_frames)
     } else if bytes.len() >= 12 && &bytes[4..8] == b"ftyp" {
-        Err("mp4/mov video is not decoded natively; send an animated GIF or a Motion-JPEG AVI".into())
+        Err(
+            "mp4/mov video is not decoded natively; send an animated GIF or a Motion-JPEG AVI"
+                .into(),
+        )
     } else if bytes.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) {
-        Err("webm/mkv video is not decoded natively; send an animated GIF or a Motion-JPEG AVI".into())
+        Err(
+            "webm/mkv video is not decoded natively; send an animated GIF or a Motion-JPEG AVI"
+                .into(),
+        )
     } else {
         Err("unsupported video format; send an animated GIF or a Motion-JPEG AVI".into())
     }
 }
 
 /// The sample times for a clip of `duration_s`, capped at `max_frames` uniform points.
-fn sample_times(policy: SamplingPolicy, duration_s: f64, max_frames: usize) -> Result<Vec<f64>, String> {
+fn sample_times(
+    policy: SamplingPolicy,
+    duration_s: f64,
+    max_frames: usize,
+) -> Result<Vec<f64>, String> {
     if duration_s > MAX_MEDIA_SECONDS {
-        return Err(format!("video-too-long:{duration_s:.1}>{MAX_MEDIA_SECONDS}s"));
+        return Err(format!(
+            "video-too-long:{duration_s:.1}>{MAX_MEDIA_SECONDS}s"
+        ));
     }
     let (ts, _) = frame_timestamps(&policy, duration_s)?;
     if ts.len() <= max_frames {
@@ -92,7 +112,9 @@ fn sample_times(policy: SamplingPolicy, duration_s: f64, max_frames: usize) -> R
     if max_frames == 1 {
         return Ok(vec![0.0]);
     }
-    Ok((0..max_frames).map(|i| i as f64 * duration_s / (max_frames - 1) as f64).collect())
+    Ok((0..max_frames)
+        .map(|i| i as f64 * duration_s / (max_frames - 1) as f64)
+        .collect())
 }
 
 /// Index of the frame showing at time `t`, given each frame's start time (ascending, first = 0).
@@ -109,7 +131,12 @@ fn pick(starts: &[f64], times: &[f64]) -> Vec<usize> {
 }
 
 fn check_canvas(w: u32, h: u32) -> Result<(), String> {
-    if w == 0 || h == 0 || w > MAX_FRAME_SIDE || h > MAX_FRAME_SIDE || u64::from(w) * u64::from(h) > MAX_FRAME_PIXELS {
+    if w == 0
+        || h == 0
+        || w > MAX_FRAME_SIDE
+        || h > MAX_FRAME_SIDE
+        || u64::from(w) * u64::from(h) > MAX_FRAME_PIXELS
+    {
         return Err(format!("video-frame-size-invalid:{w}x{h}"));
     }
     Ok(())
@@ -121,23 +148,35 @@ fn gif_decoder(bytes: &[u8]) -> Result<gif::Decoder<&[u8]>, String> {
     // SECURITY: per-frame output cap (CWE-409); a frame is at most the canvas cap in RGBA.
     let limit = std::num::NonZeroU64::new(MAX_FRAME_PIXELS * 4).expect("non-zero");
     opts.set_memory_limit(gif::MemoryLimit::Bytes(limit));
-    opts.read_info(bytes).map_err(|_| "the GIF could not be decoded".to_string())
+    opts.read_info(bytes)
+        .map_err(|_| "the GIF could not be decoded".to_string())
 }
 
 /// Animated GIF: pass 1 reads every frame's delay (decoding is the only way to walk the stream); pass 2 composites
 /// the frames onto the canvas (disposal methods honoured) and keeps the sampled ones.
-fn sample_gif(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> Result<SampledVideo, String> {
+fn sample_gif(
+    bytes: &[u8],
+    policy: SamplingPolicy,
+    max_frames: usize,
+) -> Result<SampledVideo, String> {
     let mut dec = gif_decoder(bytes)?;
     let (w, h) = (u32::from(dec.width()), u32::from(dec.height()));
     check_canvas(w, h)?;
     let mut starts: Vec<f64> = Vec::new();
     let mut t = 0.0f64;
-    while let Some(f) = dec.read_next_frame().map_err(|_| "the GIF could not be decoded".to_string())? {
+    while let Some(f) = dec
+        .read_next_frame()
+        .map_err(|_| "the GIF could not be decoded".to_string())?
+    {
         if starts.len() >= MAX_SOURCE_FRAMES {
             return Err(format!("video-too-many-frames:>{MAX_SOURCE_FRAMES}"));
         }
         starts.push(t);
-        let cs = if f.delay < GIF_MIN_DELAY_CS { GIF_DEFAULT_DELAY_CS } else { f.delay };
+        let cs = if f.delay < GIF_MIN_DELAY_CS {
+            GIF_DEFAULT_DELAY_CS
+        } else {
+            f.delay
+        };
         t += f64::from(cs) / 100.0;
     }
     if starts.is_empty() {
@@ -153,9 +192,17 @@ fn sample_gif(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> Result
     let mut canvas = vec![0u8; wu * hu * 4];
     let mut snaps: std::collections::HashMap<usize, Rgb> = std::collections::HashMap::new();
     let mut i = 0usize;
-    while let Some(f) = dec.read_next_frame().map_err(|_| "the GIF could not be decoded".to_string())? {
+    while let Some(f) = dec
+        .read_next_frame()
+        .map_err(|_| "the GIF could not be decoded".to_string())?
+    {
         let before = (f.dispose == gif::DisposalMethod::Previous).then(|| canvas.clone());
-        let (fl, ft, fw, fh) = (f.left as usize, f.top as usize, f.width as usize, f.height as usize);
+        let (fl, ft, fw, fh) = (
+            f.left as usize,
+            f.top as usize,
+            f.width as usize,
+            f.height as usize,
+        );
         if f.buffer.len() < fw * fh * 4 {
             return Err("the GIF could not be decoded".into());
         }
@@ -180,10 +227,17 @@ fn sample_gif(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> Result
         }
         if indices.contains(&i) {
             let mut px = Vec::with_capacity(wu * hu * 3);
-            for c in canvas.chunks_exact(4) {
+            for c in canvas.as_chunks::<4>().0 {
                 px.extend_from_slice(&c[..3]);
             }
-            snaps.insert(i, Rgb { width: w, height: h, pixels: px });
+            snaps.insert(
+                i,
+                Rgb {
+                    width: w,
+                    height: h,
+                    pixels: px,
+                },
+            );
         }
         match f.dispose {
             gif::DisposalMethod::Background => {
@@ -208,18 +262,36 @@ fn sample_gif(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> Result
     }
     let frames = indices
         .iter()
-        .map(|k| snaps.get(k).cloned().ok_or_else(|| "the GIF could not be decoded".to_string()))
+        .map(|k| {
+            snaps
+                .get(k)
+                .cloned()
+                .ok_or_else(|| "the GIF could not be decoded".to_string())
+        })
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(SampledVideo { format: "gif", source_frames: starts.len(), duration_s: duration, timestamps: times, indices, frames })
+    Ok(SampledVideo {
+        format: "gif",
+        source_frames: starts.len(),
+        duration_s: duration,
+        timestamps: times,
+        indices,
+        frames,
+    })
 }
 
 fn le_u32(b: &[u8], at: usize) -> Option<u32> {
-    b.get(at..at.checked_add(4)?).map(|s| u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+    b.get(at..at.checked_add(4)?)
+        .map(|s| u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
 }
 
 /// Walks RIFF chunks in `b[start..end]`, calling `f(id, body_start, body_len)`; LISTs are passed with their list type
 /// as `id` (`LIST:movi`, ...). Every offset is bounds-checked (CWE-125).
-fn walk_chunks(b: &[u8], start: usize, end: usize, f: &mut dyn FnMut(&[u8], usize, usize) -> Result<(), String>) -> Result<(), String> {
+fn walk_chunks(
+    b: &[u8],
+    start: usize,
+    end: usize,
+    f: &mut dyn FnMut(&[u8], usize, usize) -> Result<(), String>,
+) -> Result<(), String> {
     let mut at = start;
     let mut guard = 0usize;
     while at.checked_add(8).is_some_and(|e| e <= end) {
@@ -230,19 +302,31 @@ fn walk_chunks(b: &[u8], start: usize, end: usize, f: &mut dyn FnMut(&[u8], usiz
         let id = &b[at..at + 4];
         let size = le_u32(b, at + 4).ok_or("the AVI could not be read")? as usize;
         let body = at + 8;
-        let body_end = body.checked_add(size).filter(|&e| e <= end).ok_or("the AVI is truncated")?;
+        let body_end = body
+            .checked_add(size)
+            .filter(|&e| e <= end)
+            .ok_or("the AVI is truncated")?;
         f(id, body, size)?;
         // Chunks are padded to an even size.
-        at = body_end.checked_add(size & 1).ok_or("the AVI could not be read")?;
+        at = body_end
+            .checked_add(size & 1)
+            .ok_or("the AVI could not be read")?;
     }
     Ok(())
 }
 
 /// Motion-JPEG AVI: reads `avih` (microseconds per frame) and the `00dc`/`00db` frame chunks of `movi` (including
 /// `rec ` groups); only the sampled frames are JPEG-decoded.
-fn sample_mjpeg_avi(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> Result<SampledVideo, String> {
+fn sample_mjpeg_avi(
+    bytes: &[u8],
+    policy: SamplingPolicy,
+    max_frames: usize,
+) -> Result<SampledVideo, String> {
     let riff_len = le_u32(bytes, 4).ok_or("the AVI could not be read")? as usize;
-    let end = riff_len.checked_add(8).map(|e| e.min(bytes.len())).ok_or("the AVI could not be read")?;
+    let end = riff_len
+        .checked_add(8)
+        .map(|e| e.min(bytes.len()))
+        .ok_or("the AVI could not be read")?;
     let mut us_per_frame: Option<u32> = None;
     let mut frames: Vec<(usize, usize)> = Vec::new();
     let mut lists: Vec<(Vec<u8>, usize, usize)> = Vec::new();
@@ -267,7 +351,11 @@ fn sample_mjpeg_avi(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> 
                 us_per_frame = le_u32(bytes, body);
             } else if id == b"LIST" && size >= 4 {
                 nested.push((bytes[body..body + 4].to_vec(), body + 4, body + size));
-            } else if movi && id.len() == 4 && (&id[2..4] == b"dc" || &id[2..4] == b"db") && size > 0 {
+            } else if movi
+                && id.len() == 4
+                && (&id[2..4] == b"dc" || &id[2..4] == b"db")
+                && size > 0
+            {
                 if frames.len() >= MAX_SOURCE_FRAMES {
                     return Err(format!("video-too-many-frames:>{MAX_SOURCE_FRAMES}"));
                 }
@@ -277,7 +365,9 @@ fn sample_mjpeg_avi(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> 
         })?;
         queue.extend(nested);
     }
-    let us = us_per_frame.filter(|&u| u > 0).ok_or("the AVI has no frame rate (avih)")?;
+    let us = us_per_frame
+        .filter(|&u| u > 0)
+        .ok_or("the AVI has no frame rate (avih)")?;
     if frames.is_empty() {
         return Err("the AVI has no video frames".into());
     }
@@ -295,11 +385,19 @@ fn sample_mjpeg_avi(bytes: &[u8], policy: SamplingPolicy, max_frames: usize) -> 
         if !jpeg.starts_with(&[0xFF, 0xD8]) {
             return Err("only Motion-JPEG AVI is decoded natively (a frame is not JPEG)".into());
         }
-        let rgb = decode_image_rgb(jpeg).map_err(|e| format!("an AVI frame could not be decoded: {e}"))?;
+        let rgb = decode_image_rgb(jpeg)
+            .map_err(|e| format!("an AVI frame could not be decoded: {e}"))?;
         check_canvas(rgb.width, rgb.height)?;
         out.push(rgb);
     }
-    Ok(SampledVideo { format: "mjpeg-avi", source_frames: frames.len(), duration_s: duration, timestamps: times, indices, frames: out })
+    Ok(SampledVideo {
+        format: "mjpeg-avi",
+        source_frames: frames.len(),
+        duration_s: duration,
+        timestamps: times,
+        indices,
+        frames: out,
+    })
 }
 
 #[cfg(test)]
@@ -322,9 +420,24 @@ mod tests {
 
     #[test]
     fn gif_frames_are_sampled_uniformly_and_composited() {
-        let colors = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [0, 255, 255], [255, 0, 255]];
+        let colors = [
+            [255, 0, 0],
+            [0, 255, 0],
+            [0, 0, 255],
+            [255, 255, 0],
+            [0, 255, 255],
+            [255, 0, 255],
+        ];
         let g = gif_of(&colors);
-        let v = sample_video(&g, SamplingPolicy { fps: None, nframes: Some(4) }, 8).unwrap();
+        let v = sample_video(
+            &g,
+            SamplingPolicy {
+                fps: None,
+                nframes: Some(4),
+            },
+            8,
+        )
+        .unwrap();
         assert_eq!(v.format, "gif");
         assert_eq!(v.source_frames, 6);
         assert!((v.duration_s - 3.0).abs() < 1e-9);
@@ -379,8 +492,12 @@ mod tests {
         let mut mp4 = vec![0, 0, 0, 24];
         mp4.extend_from_slice(b"ftypisom");
         mp4.resize(32, 0);
-        assert!(sample_video(&mp4, SamplingPolicy::default(), 8).unwrap_err().contains("mp4"));
-        assert!(sample_video(b"hello world!", SamplingPolicy::default(), 8).unwrap_err().contains("unsupported"));
+        assert!(sample_video(&mp4, SamplingPolicy::default(), 8)
+            .unwrap_err()
+            .contains("mp4"));
+        assert!(sample_video(b"hello world!", SamplingPolicy::default(), 8)
+            .unwrap_err()
+            .contains("unsupported"));
         let g = gif_of(&[[1, 2, 3]]);
         assert!(sample_video(&g, SamplingPolicy::default(), 0).is_err());
     }

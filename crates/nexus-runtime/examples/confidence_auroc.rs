@@ -81,7 +81,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 rows.push((top1, arg != next));
             }
         }
-        let name = Path::new(file).file_name().and_then(|n| n.to_str()).unwrap_or("?");
+        let name = Path::new(file)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("?");
         println!("{}", summary(name, &rows));
         all.extend(rows);
     }

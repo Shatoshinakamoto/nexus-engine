@@ -155,19 +155,20 @@ fn emb19_prospective_signed_triggers_and_rate_limits() {
     let mut tampered = signed.clone();
     tampered.body_json = tampered.body_json.replace("cargo check", "evil");
     assert_eq!(
-        pm.register(&tampered, &[pub_hex.clone()], None)
+        pm.register(&tampered, std::slice::from_ref(&pub_hex), None)
             .unwrap_err()
             .0,
         "bad_signature"
     );
-    pm.register(&signed, &[pub_hex.clone()], None).unwrap();
+    pm.register(&signed, std::slice::from_ref(&pub_hex), None)
+        .unwrap();
 
     let out1 = pm
         .evaluate_event(
             "file",
             "logs/build-1.err",
             10_000,
-            &[pub_hex.clone()],
+            std::slice::from_ref(&pub_hex),
             None,
             &ledger,
         )
@@ -179,7 +180,7 @@ fn emb19_prospective_signed_triggers_and_rate_limits() {
             "file",
             "logs/build-2.err",
             12_000,
-            &[pub_hex.clone()],
+            std::slice::from_ref(&pub_hex),
             None,
             &ledger,
         )
@@ -192,7 +193,7 @@ fn emb19_prospective_signed_triggers_and_rate_limits() {
             "file",
             "logs/build-3.err",
             16_000,
-            &[pub_hex.clone()],
+            std::slice::from_ref(&pub_hex),
             None,
             &ledger,
         )

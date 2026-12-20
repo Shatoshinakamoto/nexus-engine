@@ -81,7 +81,11 @@ pub struct ReproPackRequest {
 }
 
 fn refuse(status: StatusCode, msg: &str) -> Response {
-    (status, Json(json!({"error": {"message": msg, "type": "invalid_request_error"}}))).into_response()
+    (
+        status,
+        Json(json!({"error": {"message": msg, "type": "invalid_request_error"}})),
+    )
+        .into_response()
 }
 
 /// `POST /v1/nexus/repro/pack` handler. See the file header for the contract and controls.
@@ -118,7 +122,9 @@ pub async fn handle_v1_nexus_repro_pack(
         // SECURITY: same allow-list as artifact ids (CWE-20).
         if s.is_empty()
             || s.len() > 128
-            || !s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':' | b'.' | b'-'))
+            || !s
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':' | b'.' | b'-'))
         {
             return bad("invalid slice id");
         }
@@ -174,7 +180,9 @@ pub async fn handle_v1_nexus_repro_pack(
     let prompt = req.prompt.clone();
     let slice_ids = req.slice_ids.clone();
     let recorded = tokio::task::spawn_blocking(move || {
-        ReproCapsule::record(&engine, &path, &prompt, &params, slice_ids, checkpoint, artifacts)
+        ReproCapsule::record(
+            &engine, &path, &prompt, &params, slice_ids, checkpoint, artifacts,
+        )
     })
     .await;
     let (res, cap) = match recorded {

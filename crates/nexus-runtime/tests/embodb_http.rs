@@ -93,7 +93,7 @@ async fn off_by_default_and_token_required() {
         (s, v),
         (
             200,
-            json!({"enabled": false, "allow_write": false, "share_apps": [], "swarm_import": false, "trusted_pack_keys": []})
+            json!({"enabled": false, "allow_write": false, "share_apps": [], "swarm_import": false, "trusted_pack_keys": [], "backend": "embodb"})
         )
     );
     let (s, v) = call(&base, "GET", "/v1/nexus/embodb/status", None, true).await;

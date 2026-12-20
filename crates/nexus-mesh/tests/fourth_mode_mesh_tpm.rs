@@ -25,15 +25,30 @@ fn cap236_tpm_sealed_master_key() {
     let k1 = load_master(&blob_path, a.as_ref()).unwrap();
     let blob1 = std::fs::read(&blob_path).unwrap();
     let p = wrap::parse(&blob1).unwrap();
-    eprintln!("CAP-236: curve {:?}, kdf {:?}, blob {} B", p.curve, p.kdf, blob1.len());
-    assert!(!blob1.windows(32).any(|w| w == k1), "key never stored in the clear");
+    eprintln!(
+        "CAP-236: curve {:?}, kdf {:?}, blob {} B",
+        p.curve,
+        p.kdf,
+        blob1.len()
+    );
+    assert!(
+        !blob1.windows(32).any(|w| w == k1),
+        "key never stored in the clear"
+    );
     // Reopen: same key, blob untouched.
     let k2 = load_master(&blob_path, a.as_ref()).unwrap();
     assert_eq!(k1, k2);
-    assert_eq!(std::fs::read(&blob_path).unwrap(), blob1, "reopen does not reseal");
+    assert_eq!(
+        std::fs::read(&blob_path).unwrap(),
+        blob1,
+        "reopen does not reseal"
+    );
     // A different TPM key stands in for the same folder copied to another machine.
     let b = open_tpm("fmpc13-it-b").unwrap();
-    assert_eq!(load_master(&blob_path, b.as_ref()).unwrap_err().0, "tpm_unseal");
+    assert_eq!(
+        load_master(&blob_path, b.as_ref()).unwrap_err().0,
+        "tpm_unseal"
+    );
     // The original key still opens it (the refusal came from the key, not the file).
     assert_eq!(load_master(&blob_path, a.as_ref()).unwrap(), k1);
     // A changed byte is refused.

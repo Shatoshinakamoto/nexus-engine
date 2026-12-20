@@ -344,8 +344,10 @@ fn read_head(path: &Path) -> Result<(Header, Vec<u32>, u64), String> {
     let mut tb = vec![0u8; h.tokens * 4];
     f.read_exact(&mut tb).map_err(|_| err("too short"))?;
     let toks = tb
-        .chunks_exact(4)
-        .map(|c| u32::from_le_bytes(c.try_into().expect("4 bytes")))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| u32::from_le_bytes(*c))
         .collect();
     Ok((h, toks, m.len()))
 }
@@ -584,14 +586,18 @@ impl PrefixDisk {
         let hcopy = h.clone();
         let mut pos = 12 + hl;
         let tokens: Vec<u32> = body[pos..pos + h.tokens * 4]
-            .chunks_exact(4)
-            .map(|c| u32::from_le_bytes(c.try_into().expect("4 bytes")))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| u32::from_le_bytes(*c))
             .collect();
         pos += h.tokens * 4;
         let mut layers = Vec::with_capacity(h.layers.len());
         let floats = |s: &[u8]| -> Vec<f32> {
-            s.chunks_exact(4)
-                .map(|c| f32::from_le_bytes(c.try_into().expect("4 bytes")))
+            s.as_chunks::<4>()
+                .0
+                .iter()
+                .map(|c| f32::from_le_bytes(*c))
                 .collect()
         };
         let own = h.own_tokens();
@@ -716,12 +722,12 @@ impl PrefixDisk {
         }
         l.bytes = l.bytes.saturating_add(bytes);
         let tmp = self.cfg.dir.join("write-ledger.json.tmp");
-        let ok = serde_json::to_vec(&l)
+
+        serde_json::to_vec(&l)
             .ok()
             .and_then(|b| std::fs::write(&tmp, b).ok())
             .and_then(|_| std::fs::rename(&tmp, &path).ok())
-            .is_some();
-        ok
+            .is_some()
     }
 
     /// Writes one prefix file (call from a background thread). Skips silently when it exists, is too short, would

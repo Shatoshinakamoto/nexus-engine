@@ -73,7 +73,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 # 1.89: rusqlite 0.43 (bundled SQLite 3.54.1, RUSTSEC-2026-0459 fixed) needs it; raised 2026-11-24.
-rust-version = "1.89"
+rust-version = "1.95"
 authors = ["NEXUS Engine Contributors"]
 
 [workspace.dependencies]

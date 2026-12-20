@@ -1,0 +1,12 @@
+# Clippy configuration for the nexus-engine workspace (read by `cargo clippy`; CI runs it with -D warnings).
+# Security relevance: none directly; these thresholds only change style lints. Lints that flag correctness or
+# security problems (e.g. integer overflow, unchecked indexing in unsafe code) are untouched.
+#
+# Many runtime and storage APIs pass tuple rows (SQLite rows, tensor shapes) and long explicit argument lists
+# whose names document each value at the call site. The defaults (250 / 7) flagged 93 + 12 such sites on
+# 2026-12-19; raising them keeps those readable signatures instead of wrapping them in one-use structs.
+type-complexity-threshold = 500
+too-many-arguments-threshold = 10
+# Matches workspace.package.rust-version in Cargo.toml (1.95: code already uses std APIs stabilised in 1.95),
+# so clippy never suggests newer std APIs.
+msrv = "1.95"

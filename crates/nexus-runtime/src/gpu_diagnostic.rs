@@ -103,7 +103,12 @@ pub fn run_gpu_diagnostic(run_kernels: bool) -> std::result::Result<GpuDiagnosti
             device_id: info.device,
             backend: format!("{:?}", info.backend),
             device_type: format!("{:?}", info.device_type),
-            status: if is_hardware { "listed_not_tested" } else { "skipped_software_or_unknown" }.to_string(),
+            status: if is_hardware {
+                "listed_not_tested"
+            } else {
+                "skipped_software_or_unknown"
+            }
+            .to_string(),
             max_abs_error: None,
             q8_max_abs_error: None,
             error: None,

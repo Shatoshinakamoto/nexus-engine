@@ -835,9 +835,13 @@ fn write_gguf(
             .map_err(|_| "output could not be created".to_string())?;
         // DRV-15: the drive write guard of the current job (free-space floor, slowdown pause, automatic
         // throttle) when its caller entered one; a plain pass-through otherwise. It never changes the bytes.
-        let dir = out.parent().map(Path::to_path_buf).unwrap_or_else(|| PathBuf::from("."));
+        let dir = out
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("."));
         if let Some(g) = nexus_ollama::write_guard::current() {
-            g.check_free(&dir, total).map_err(|e| crate::grow_native::guarded_write_err(&e))?;
+            g.check_free(&dir, total)
+                .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
         }
         let mut f = std::io::BufWriter::with_capacity(
             1 << 20,
@@ -875,7 +879,8 @@ fn write_gguf(
             h.update(&bytes);
             pos += bytes.len() as u64;
         }
-        f.flush().map_err(|e| crate::grow_native::guarded_write_err(&e))?;
+        f.flush()
+            .map_err(|e| crate::grow_native::guarded_write_err(&e))?;
         drop(f);
         std::fs::rename(&part, out).map_err(|_| "output could not be finalised".to_string())?;
         Ok((format!("{:x}", h.finalize()), total))

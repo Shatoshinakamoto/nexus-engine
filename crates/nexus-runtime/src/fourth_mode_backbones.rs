@@ -68,7 +68,9 @@ pub fn matvec(m: &[f32], rows: usize, cols: usize, x: &[f32]) -> Result<Vec<f32>
     if m.len() != rows * cols || x.len() != cols {
         return Err(bad("matvec shape mismatch"));
     }
-    Ok((0..rows).map(|r| dot(&m[r * cols..(r + 1) * cols], x)).collect())
+    Ok((0..rows)
+        .map(|r| dot(&m[r * cols..(r + 1) * cols], x))
+        .collect())
 }
 
 /// Numerically stable softmax (log-sum-exp shift).
@@ -143,17 +145,28 @@ pub fn decode_byte_block_parallel(
                 return Err(bad("predictor returned a non-finite score"));
             }
             let p = softmax(&s);
-            let (b, conf) = p.iter().enumerate().fold((0usize, f32::MIN), |a, (k, v)| if *v > a.1 { (k, *v) } else { a });
+            let (b, conf) =
+                p.iter().enumerate().fold(
+                    (0usize, f32::MIN),
+                    |a, (k, v)| if *v > a.1 { (k, *v) } else { a },
+                );
             cands.push((conf, i, b as u8));
         }
         let left = steps - r;
         let take = masked.len().div_ceil(left);
-        cands.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+        cands.sort_by(|a, b| {
+            b.0.partial_cmp(&a.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.1.cmp(&b.1))
+        });
         for (_, i, b) in cands.into_iter().take(take) {
             slots[i] = Some(b);
         }
     }
-    Ok(ByteBlockDecode { bytes: slots.into_iter().map(|s| s.unwrap_or(0)).collect(), rounds })
+    Ok(ByteBlockDecode {
+        bytes: slots.into_iter().map(|s| s.unwrap_or(0)).collect(),
+        rounds,
+    })
 }
 
 // =============================================================================
@@ -177,16 +190,31 @@ impl MonetaMemory {
     /// finite, CWE-682).
     pub fn new(dim: usize, p: f32, q: f32, lambda: f32, lr: f32) -> Result<Self> {
         check_dim(dim, "moneta dim")?;
-        if !(1.0..=4.0).contains(&p) || !(1.0..=4.0).contains(&q) || !(0.0..=10.0).contains(&lambda) || !(lr > 0.0 && lr <= 1.0) {
+        if !(1.0..=4.0).contains(&p)
+            || !(1.0..=4.0).contains(&q)
+            || !(0.0..=10.0).contains(&lambda)
+            || !(lr > 0.0 && lr <= 1.0)
+        {
             return Err(bad("moneta: p,q in [1,4], lambda in [0,10], lr in (0,1]"));
         }
-        Ok(Self { dim, m: vec![0.0; dim * dim], p, q, lambda, lr })
+        Ok(Self {
+            dim,
+            m: vec![0.0; dim * dim],
+            p,
+            q,
+            lambda,
+            lr,
+        })
     }
 
     /// Objective value for one association (used by the finite-difference check).
     pub fn loss(&self, k: &[f32], v: &[f32]) -> Result<f32> {
         let mk = matvec(&self.m, self.dim, self.dim, k)?;
-        let attn: f32 = mk.iter().zip(v).map(|(a, b)| (a - b).abs().powf(self.p)).sum();
+        let attn: f32 = mk
+            .iter()
+            .zip(v)
+            .map(|(a, b)| (a - b).abs().powf(self.p))
+            .sum();
         let ret: f32 = self.m.iter().map(|w| w.abs().powf(self.q)).sum();
         Ok(attn + self.lambda * ret)
     }
@@ -203,10 +231,15 @@ impl MonetaMemory {
         let mut g = vec![0.0; self.dim * self.dim];
         for r in 0..self.dim {
             let e = mk[r] - v[r];
-            let ge = self.p * e.abs().powf(self.p - 1.0) * e.signum() * if e == 0.0 { 0.0 } else { 1.0 };
+            let ge =
+                self.p * e.abs().powf(self.p - 1.0) * e.signum() * if e == 0.0 { 0.0 } else { 1.0 };
             for c in 0..self.dim {
                 let w = self.m[r * self.dim + c];
-                let gr = if w == 0.0 { 0.0 } else { self.lambda * self.q * w.abs().powf(self.q - 1.0) * w.signum() };
+                let gr = if w == 0.0 {
+                    0.0
+                } else {
+                    self.lambda * self.q * w.abs().powf(self.q - 1.0) * w.signum()
+                };
                 g[r * self.dim + c] = ge * k[c] + gr;
             }
         }
@@ -252,7 +285,15 @@ impl PreconditionedDeltaNet {
     pub fn new(dk: usize, dv: usize, precondition: bool) -> Result<Self> {
         check_dim(dk, "dk")?;
         check_dim(dv, "dv")?;
-        Ok(Self { dk, dv, s: vec![0.0; dk * dv], key_sq_ema: vec![0.0; dk], ema: 0.9, eps: 1e-3, precondition })
+        Ok(Self {
+            dk,
+            dv,
+            s: vec![0.0; dk * dv],
+            key_sq_ema: vec![0.0; dk],
+            ema: 0.9,
+            eps: 1e-3,
+            precondition,
+        })
     }
 
     /// Current diagonal preconditioner (all ones when disabled).
@@ -260,7 +301,10 @@ impl PreconditionedDeltaNet {
         if !self.precondition {
             return vec![1.0; self.dk];
         }
-        self.key_sq_ema.iter().map(|m| 1.0 / (m + self.eps)).collect()
+        self.key_sq_ema
+            .iter()
+            .map(|m| 1.0 / (m + self.eps))
+            .collect()
     }
 
     /// `S <- S - beta (S k - v) (P k)^T / (k^T P k)`. Normalising by `k^T P k` makes one step an exact
@@ -272,7 +316,11 @@ impl PreconditionedDeltaNet {
         check_vec(k, "key")?;
         check_vec(v, "value")?;
         for (m, x) in self.key_sq_ema.iter_mut().zip(k) {
-            *m = if *m == 0.0 { x * x } else { self.ema * *m + (1.0 - self.ema) * x * x };
+            *m = if *m == 0.0 {
+                x * x
+            } else {
+                self.ema * *m + (1.0 - self.ema) * x * x
+            };
         }
         let p = self.preconditioner();
         let pk: Vec<f32> = k.iter().zip(&p).map(|(a, b)| a * b).collect();
@@ -324,7 +372,12 @@ pub struct NsaOutput {
 /// 3. sliding branch: full attention over the last `window` tokens.
 ///
 /// The three outputs are mixed by `gates`. No `n x n` score matrix is formed.
-pub fn native_sparse_attention(q: &[f32], keys: &[Vec<f32>], values: &[Vec<f32>], cfg: &NsaConfig) -> Result<NsaOutput> {
+pub fn native_sparse_attention(
+    q: &[f32],
+    keys: &[Vec<f32>],
+    values: &[Vec<f32>],
+    cfg: &NsaConfig,
+) -> Result<NsaOutput> {
     let n = keys.len();
     if n == 0 || n > MAX_TOKENS || values.len() != n || cfg.block == 0 || cfg.window == 0 {
         return Err(bad("nsa: bad shapes or config"));
@@ -355,9 +408,18 @@ pub fn native_sparse_attention(q: &[f32], keys: &[Vec<f32>], values: &[Vec<f32>]
     }
     let mut key_dots = nb;
     let comp = full_attention(q, &ck, &cv)?;
-    let mut scored: Vec<(f32, usize)> = ck.iter().enumerate().map(|(i, k)| (dot(q, k), i)).collect();
-    scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
-    let mut selected: Vec<usize> = scored.iter().take(cfg.top_blocks.max(1)).map(|s| s.1).collect();
+    let mut scored: Vec<(f32, usize)> =
+        ck.iter().enumerate().map(|(i, k)| (dot(q, k), i)).collect();
+    scored.sort_by(|a, b| {
+        b.0.partial_cmp(&a.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.1.cmp(&b.1))
+    });
+    let mut selected: Vec<usize> = scored
+        .iter()
+        .take(cfg.top_blocks.max(1))
+        .map(|s| s.1)
+        .collect();
     selected.sort_unstable();
     let mut sk = Vec::new();
     let mut sv = Vec::new();
@@ -372,8 +434,14 @@ pub fn native_sparse_attention(q: &[f32], keys: &[Vec<f32>], values: &[Vec<f32>]
     let w0 = n.saturating_sub(cfg.window);
     key_dots += n - w0;
     let slide = full_attention(q, &keys[w0..], &values[w0..])?;
-    let out = (0..comp.len()).map(|i| cfg.gates[0] * comp[i] + cfg.gates[1] * sel[i] + cfg.gates[2] * slide[i]).collect();
-    Ok(NsaOutput { out, selected_blocks: selected, key_dots })
+    let out = (0..comp.len())
+        .map(|i| cfg.gates[0] * comp[i] + cfg.gates[1] * sel[i] + cfg.gates[2] * slide[i])
+        .collect();
+    Ok(NsaOutput {
+        out,
+        selected_blocks: selected,
+        key_dots,
+    })
 }
 
 // =============================================================================
@@ -407,8 +475,21 @@ pub struct MlaCacheEntry {
 
 impl MlaLayer {
     /// Deterministic layer from a seed (tests and examples).
-    pub fn seeded(d_model: usize, heads: usize, dh: usize, dc: usize, dr: usize, seed: u64) -> Result<Self> {
-        for (v, w) in [(d_model, "d_model"), (heads, "heads"), (dh, "dh"), (dc, "dc"), (dr, "dr")] {
+    pub fn seeded(
+        d_model: usize,
+        heads: usize,
+        dh: usize,
+        dc: usize,
+        dr: usize,
+        seed: u64,
+    ) -> Result<Self> {
+        for (v, w) in [
+            (d_model, "d_model"),
+            (heads, "heads"),
+            (dh, "dh"),
+            (dc, "dc"),
+            (dr, "dr"),
+        ] {
             check_dim(v, w)?;
         }
         let mut s = seed;
@@ -436,7 +517,13 @@ impl MlaLayer {
     /// Attention output for head `hd` given its content query `q_c` (`dh`) and RoPE query `q_r`
     /// (`dr`, already rotated), using the ABSORBED form: `score = (W_uk^T q_c) . c + q_r . k_rope`.
     /// Values are reconstructed once from the weighted latent: `out = W_uv (sum p_t c_t)`.
-    pub fn attend_absorbed(&self, hd: usize, q_c: &[f32], q_r: &[f32], cache: &[MlaCacheEntry]) -> Result<Vec<f32>> {
+    pub fn attend_absorbed(
+        &self,
+        hd: usize,
+        q_c: &[f32],
+        q_r: &[f32],
+        cache: &[MlaCacheEntry],
+    ) -> Result<Vec<f32>> {
         if hd >= self.heads || q_c.len() != self.dh || q_r.len() != self.dr || cache.is_empty() {
             return Err(bad("mla: bad head or query width"));
         }
@@ -448,7 +535,10 @@ impl MlaLayer {
             }
         }
         let scale = 1.0 / ((self.dh + self.dr) as f32).sqrt();
-        let scores: Vec<f32> = cache.iter().map(|e| (dot(&q_lat, &e.c) + dot(q_r, &e.k_rope)) * scale).collect();
+        let scores: Vec<f32> = cache
+            .iter()
+            .map(|e| (dot(&q_lat, &e.c) + dot(q_r, &e.k_rope)) * scale)
+            .collect();
         let p = softmax(&scores);
         let mut c_mix = vec![0.0; self.dc];
         for (w, e) in p.iter().zip(cache) {
@@ -508,8 +598,16 @@ impl TernaryMatrix {
         check_vec(w, "weights")?;
         let mean = w.iter().map(|v| v.abs()).sum::<f32>() / w.len() as f32;
         let scale = if mean > 0.0 { mean } else { 1.0 };
-        let codes = w.iter().map(|v| (v / scale).round().clamp(-1.0, 1.0) as i8).collect();
-        Ok(Self { rows, cols, codes, scale })
+        let codes = w
+            .iter()
+            .map(|v| (v / scale).round().clamp(-1.0, 1.0) as i8)
+            .collect();
+        Ok(Self {
+            rows,
+            cols,
+            codes,
+            scale,
+        })
     }
 
     /// Multiplication-free matvec: adds or subtracts activations per code, then one scale multiply.
@@ -569,7 +667,8 @@ impl Rwkv7TernaryCell {
             return Err(bad("rwkv7 widths"));
         }
         check_vec(x, "x")?;
-        if w.iter().any(|v| !(*v > 0.0 && *v <= 1.0)) || a.iter().any(|v| !(0.0..=1.0).contains(v)) {
+        if w.iter().any(|v| !(*v > 0.0 && *v <= 1.0)) || a.iter().any(|v| !(0.0..=1.0).contains(v))
+        {
             return Err(bad("rwkv7: decay in (0,1], a in [0,1]"));
         }
         let r = self.wr.matvec_addsub(x)?;
@@ -613,7 +712,12 @@ pub struct MlstmCell {
 impl MlstmCell {
     pub fn new(dim: usize) -> Result<Self> {
         check_dim(dim, "mlstm dim")?;
-        Ok(Self { dim, c: vec![0.0; dim * dim], n: vec![0.0; dim], m: f32::NEG_INFINITY })
+        Ok(Self {
+            dim,
+            c: vec![0.0; dim * dim],
+            n: vec![0.0; dim],
+            m: f32::NEG_INFINITY,
+        })
     }
 
     /// One stabilised step with input gate pre-activation `i_pre` (exp gate) and forget gate
@@ -623,14 +727,30 @@ impl MlstmCell {
     ///
     /// Security: the stabiliser keeps every exponent `<= 0`, so hostile pre-activations (e.g. 1e4)
     /// cannot overflow (CWE-682).
-    pub fn step(&mut self, q: &[f32], k: &[f32], v: &[f32], i_pre: f32, f_pre: f32) -> Result<Vec<f32>> {
+    pub fn step(
+        &mut self,
+        q: &[f32],
+        k: &[f32],
+        v: &[f32],
+        i_pre: f32,
+        f_pre: f32,
+    ) -> Result<Vec<f32>> {
         let d = self.dim;
-        if q.len() != d || k.len() != d || v.len() != d || !i_pre.is_finite() || !f_pre.is_finite() {
+        if q.len() != d || k.len() != d || v.len() != d || !i_pre.is_finite() || !f_pre.is_finite()
+        {
             return Err(bad("mlstm: widths or gates"));
         }
-        let m_new = if self.m == f32::NEG_INFINITY { i_pre } else { (f_pre + self.m).max(i_pre) };
+        let m_new = if self.m == f32::NEG_INFINITY {
+            i_pre
+        } else {
+            (f_pre + self.m).max(i_pre)
+        };
         let ig = (i_pre - m_new).exp();
-        let fg = if self.m == f32::NEG_INFINITY { 0.0 } else { (f_pre + self.m - m_new).exp() };
+        let fg = if self.m == f32::NEG_INFINITY {
+            0.0
+        } else {
+            (f_pre + self.m - m_new).exp()
+        };
         for r in 0..d {
             for c in 0..d {
                 self.c[r * d + c] = fg * self.c[r * d + c] + ig * v[r] * k[c];
@@ -645,7 +765,13 @@ impl MlstmCell {
 }
 
 /// Unstabilised mLSTM reference in f64 (for tests; overflows for large gates by design).
-pub fn mlstm_reference_f64(qs: &[Vec<f32>], ks: &[Vec<f32>], vs: &[Vec<f32>], i_pre: &[f32], f_pre: &[f32]) -> Vec<Vec<f64>> {
+pub fn mlstm_reference_f64(
+    qs: &[Vec<f32>],
+    ks: &[Vec<f32>],
+    vs: &[Vec<f32>],
+    i_pre: &[f32],
+    f_pre: &[f32],
+) -> Vec<Vec<f64>> {
     let d = qs[0].len();
     let mut c = vec![0.0f64; d * d];
     let mut n = vec![0.0f64; d];
@@ -661,7 +787,16 @@ pub fn mlstm_reference_f64(qs: &[Vec<f32>], ks: &[Vec<f32>], vs: &[Vec<f32>], i_
         }
         let nq: f64 = (0..d).map(|i| n[i] * qs[t][i] as f64).sum();
         let den = nq.abs().max(1.0);
-        out.push((0..d).map(|r| (0..d).map(|cc| c[r * d + cc] * qs[t][cc] as f64).sum::<f64>() / den).collect());
+        out.push(
+            (0..d)
+                .map(|r| {
+                    (0..d)
+                        .map(|cc| c[r * d + cc] * qs[t][cc] as f64)
+                        .sum::<f64>()
+                        / den
+                })
+                .collect(),
+        );
     }
     out
 }
@@ -679,13 +814,19 @@ pub fn mixture_of_depths(
     mut block: impl FnMut(&[f32]) -> Vec<f32>,
 ) -> Result<(Vec<Vec<f32>>, Vec<usize>)> {
     let n = tokens.len();
-    if n == 0 || n > MAX_TOKENS || router_scores.len() != n || !(capacity > 0.0 && capacity <= 1.0) {
+    if n == 0 || n > MAX_TOKENS || router_scores.len() != n || !(capacity > 0.0 && capacity <= 1.0)
+    {
         return Err(bad("mod: shapes or capacity"));
     }
     check_vec(router_scores, "router scores")?;
     let k = ((capacity * n as f32).ceil() as usize).clamp(1, n);
     let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_by(|a, b| router_scores[*b].partial_cmp(&router_scores[*a]).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(b)));
+    idx.sort_by(|a, b| {
+        router_scores[*b]
+            .partial_cmp(&router_scores[*a])
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.cmp(b))
+    });
     let mut chosen: Vec<usize> = idx.into_iter().take(k).collect();
     chosen.sort_unstable();
     let mut out = tokens.to_vec();
@@ -714,7 +855,11 @@ pub struct PrecisionOption {
 
 /// KL(p || q) of two probability vectors (q floored at 1e-12).
 pub fn kl_divergence(p: &[f32], q: &[f32]) -> f64 {
-    p.iter().zip(q).filter(|(a, _)| **a > 0.0).map(|(a, b)| *a as f64 * ((*a as f64) / (*b as f64).max(1e-12)).ln()).sum()
+    p.iter()
+        .zip(q)
+        .filter(|(a, _)| **a > 0.0)
+        .map(|(a, b)| *a as f64 * ((*a as f64) / (*b as f64).max(1e-12)).ln())
+        .sum()
 }
 
 /// Picks one option per cell minimising total KL subject to `sum bytes <= budget` using an exact
@@ -724,7 +869,11 @@ pub fn allocate_cell_precision(cells: &[Vec<PrecisionOption>], budget: u64) -> R
     if cells.is_empty() || cells.len() > 4096 || cells.iter().any(|c| c.is_empty() || c.len() > 8) {
         return Err(bad("precision: 1..=4096 cells with 1..=8 options"));
     }
-    let g = cells.iter().flatten().fold(0u64, |a, o| gcd(a, o.bytes)).max(1);
+    let g = cells
+        .iter()
+        .flatten()
+        .fold(0u64, |a, o| gcd(a, o.bytes))
+        .max(1);
     let cap = (budget / g) as usize;
     if cap > 1 << 20 {
         return Err(bad("precision: budget table too large; coarsen byte units"));
@@ -751,7 +900,11 @@ pub fn allocate_cell_precision(cells: &[Vec<PrecisionOption>], budget: u64) -> R
         dp = nd;
         choice.push(ch);
     }
-    let (mut b, best) = dp.iter().enumerate().fold((usize::MAX, INF), |a, (i, v)| if *v < a.1 { (i, *v) } else { a });
+    let (mut b, best) =
+        dp.iter().enumerate().fold(
+            (usize::MAX, INF),
+            |a, (i, v)| if *v < a.1 { (i, *v) } else { a },
+        );
     if best == INF {
         return Err(bad("precision: no assignment fits the byte budget"));
     }
@@ -794,7 +947,14 @@ pub fn cayley_orthogonal(a: &[f32], d: usize) -> Result<Vec<f32>> {
     let mut ipa: Vec<f64> = (0..d * d).map(|x| ident(x / d, x % d) + s[x]).collect();
     let mut inv: Vec<f64> = (0..d * d).map(|x| ident(x / d, x % d)).collect();
     for col in 0..d {
-        let piv = (col..d).max_by(|x, y| ipa[x * d + col].abs().partial_cmp(&ipa[y * d + col].abs()).unwrap_or(std::cmp::Ordering::Equal)).unwrap_or(col);
+        let piv = (col..d)
+            .max_by(|x, y| {
+                ipa[x * d + col]
+                    .abs()
+                    .partial_cmp(&ipa[y * d + col].abs())
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .unwrap_or(col);
         if ipa[piv * d + col].abs() < 1e-12 {
             return Err(bad("cayley: singular (cannot happen for skew-symmetric A)"));
         }
@@ -834,7 +994,13 @@ pub fn cayley_orthogonal(a: &[f32], d: usize) -> Result<Vec<f32>> {
 /// returns `W' = R1^T W R2`. A caller that rotates inputs `x' = x R1` and un-rotates outputs
 /// `y = y' R2^T` gets exactly `x W`; when the neighbouring layers absorb `R1`/`R2` the runtime adds
 /// zero extra operations.
-pub fn fold_rotations(w: &[f32], din: usize, dout: usize, r1: &[f32], r2: &[f32]) -> Result<Vec<f32>> {
+pub fn fold_rotations(
+    w: &[f32],
+    din: usize,
+    dout: usize,
+    r1: &[f32],
+    r2: &[f32],
+) -> Result<Vec<f32>> {
     if w.len() != din * dout || r1.len() != din * din || r2.len() != dout * dout {
         return Err(bad("fold: shapes"));
     }
@@ -872,7 +1038,12 @@ pub fn quantize_symmetric_i8(x: &[f32]) -> Result<(Vec<i8>, f32)> {
     check_vec(x, "activations")?;
     let m = x.iter().fold(0.0f32, |a, v| a.max(v.abs()));
     let s = if m > 0.0 { m / 127.0 } else { 1.0 };
-    Ok((x.iter().map(|v| (v / s).round().clamp(-127.0, 127.0) as i8).collect(), s))
+    Ok((
+        x.iter()
+            .map(|v| (v / s).round().clamp(-127.0, 127.0) as i8)
+            .collect(),
+        s,
+    ))
 }
 
 /// Integer-only ternary x INT8 matvec: i32 accumulation of `+-q` per code, then ONE float multiply by
@@ -884,7 +1055,11 @@ pub fn ternary_int8_matvec(w: &TernaryMatrix, x: &[f32]) -> Result<Vec<f32>> {
     }
     Ok((0..w.rows)
         .map(|r| {
-            let acc: i32 = q.iter().enumerate().map(|(c, v)| w.codes[r * w.cols + c] as i32 * *v as i32).sum();
+            let acc: i32 = q
+                .iter()
+                .enumerate()
+                .map(|(c, v)| w.codes[r * w.cols + c] as i32 * *v as i32)
+                .sum();
             acc as f32 * s * w.scale
         })
         .collect())
@@ -943,17 +1118,27 @@ pub fn mtp_self_speculative(
             ctx.push(t);
         }
     }
-    Ok(ParallelDecode { tokens: ctx[prompt.len()..].to_vec(), model_calls: passes })
+    Ok(ParallelDecode {
+        tokens: ctx[prompt.len()..].to_vec(),
+        model_calls: passes,
+    })
 }
 
 /// Jacobi decoding of a `window`-token block: start from `init` (e.g. an n-gram cache guess, padded
 /// with 0), then iterate `y_i <- next(prompt ++ y_<i)` for all i in parallel until a fixed point.
 /// The fixed point equals greedy autoregressive output; `model_calls` counts parallel iterations.
-pub fn jacobi_decode(prompt: &[u32], window: usize, init: &[u32], mut next: impl FnMut(&[u32]) -> u32) -> Result<ParallelDecode> {
+pub fn jacobi_decode(
+    prompt: &[u32],
+    window: usize,
+    init: &[u32],
+    mut next: impl FnMut(&[u32]) -> u32,
+) -> Result<ParallelDecode> {
     if window == 0 || window > 256 || prompt.len() > MAX_TOKENS {
         return Err(bad("jacobi: window 1..=256"));
     }
-    let mut y: Vec<u32> = (0..window).map(|i| init.get(i).copied().unwrap_or(0)).collect();
+    let mut y: Vec<u32> = (0..window)
+        .map(|i| init.get(i).copied().unwrap_or(0))
+        .collect();
     let mut iters = 0;
     loop {
         iters += 1;
@@ -971,7 +1156,10 @@ pub fn jacobi_decode(prompt: &[u32], window: usize, init: &[u32], mut next: impl
             break;
         }
     }
-    Ok(ParallelDecode { tokens: y, model_calls: iters })
+    Ok(ParallelDecode {
+        tokens: y,
+        model_calls: iters,
+    })
 }
 
 /// N-gram trajectory cache: maps the last `n` tokens to the continuation that followed them.
@@ -983,20 +1171,28 @@ pub struct NgramCache {
 
 impl NgramCache {
     pub fn new(n: usize) -> Self {
-        Self { n: n.max(1), table: BTreeMap::new() }
+        Self {
+            n: n.max(1),
+            table: BTreeMap::new(),
+        }
     }
     /// Records every n-gram -> following `horizon` tokens of a verified trajectory.
     pub fn record(&mut self, seq: &[u32], horizon: usize) {
         for i in self.n..seq.len() {
             let key = seq[i - self.n..i].to_vec();
-            self.table.entry(key).or_insert_with(|| seq[i..(i + horizon).min(seq.len())].to_vec());
+            self.table
+                .entry(key)
+                .or_insert_with(|| seq[i..(i + horizon).min(seq.len())].to_vec());
         }
     }
     pub fn guess(&self, ctx: &[u32]) -> Vec<u32> {
         if ctx.len() < self.n {
             return Vec::new();
         }
-        self.table.get(&ctx[ctx.len() - self.n..]).cloned().unwrap_or_default()
+        self.table
+            .get(&ctx[ctx.len() - self.n..])
+            .cloned()
+            .unwrap_or_default()
     }
 }
 
@@ -1019,7 +1215,14 @@ pub struct YarnConfig {
 /// For pair `i`: `theta_i = base^(-2i/dim)`, `r = l_orig * theta_i / (2 pi)`; ramp `g = clamp((r -
 /// alpha)/(beta - alpha), 0, 1)`; `theta'_i = (1 - g) theta_i / s + g theta_i`.
 pub fn yarn_inv_freq(dim: usize, cfg: &YarnConfig) -> Result<Vec<f32>> {
-    if dim == 0 || dim % 2 != 0 || dim > MAX_DIM || !(cfg.scale >= 1.0) || !(cfg.beta > cfg.alpha) || !(cfg.base > 1.0) || !(cfg.l_orig > 0.0) {
+    if dim == 0
+        || !dim.is_multiple_of(2)
+        || dim > MAX_DIM
+        || !(cfg.scale >= 1.0)
+        || !(cfg.beta > cfg.alpha)
+        || !(cfg.base > 1.0)
+        || !(cfg.l_orig > 0.0)
+    {
         return Err(bad("yarn: even dim, scale >= 1, beta > alpha, base > 1"));
     }
     Ok((0..dim / 2)
@@ -1043,7 +1246,7 @@ pub fn yarn_mscale(scale: f32) -> f32 {
 
 /// Rotates consecutive pairs of `x` by `pos * base^(-2i/d) / scale` (plain RoPE when `scale = 1`).
 pub fn rope_rotate(x: &mut [f32], pos: usize, base: f32, scale: f32) -> Result<()> {
-    if x.is_empty() || x.len() % 2 != 0 {
+    if x.is_empty() || !x.len().is_multiple_of(2) {
         return Err(bad("rope: even, non-empty width"));
     }
     let d = x.len();
@@ -1080,7 +1283,10 @@ pub fn cope_positions(q: &[f32], keys: &[Vec<f32>]) -> Result<Vec<f32>> {
     if keys.is_empty() || keys.iter().any(|k| k.len() != q.len()) {
         return Err(bad("cope: shapes"));
     }
-    let gates: Vec<f32> = keys.iter().map(|k| 1.0 / (1.0 + (-dot(q, k)).exp())).collect();
+    let gates: Vec<f32> = keys
+        .iter()
+        .map(|k| 1.0 / (1.0 + (-dot(q, k)).exp()))
+        .collect();
     let mut out = vec![0.0; keys.len()];
     let mut acc = 0.0;
     for j in (0..keys.len()).rev() {
@@ -1099,7 +1305,11 @@ pub fn cope_interpolate(table: &[Vec<f32>], p: f32) -> Result<Vec<f32>> {
     let lo = (p.floor() as usize).min(table.len() - 1);
     let hi = (p.ceil() as usize).min(table.len() - 1);
     let w = p - p.floor();
-    Ok(table[lo].iter().zip(&table[hi]).map(|(a, b)| a * (1.0 - w) + b * w).collect())
+    Ok(table[lo]
+        .iter()
+        .zip(&table[hi])
+        .map(|(a, b)| a * (1.0 - w) + b * w)
+        .collect())
 }
 
 // =============================================================================
@@ -1121,7 +1331,13 @@ impl SinkKvCache {
         if window == 0 || sinks + pinned_prefix + window > MAX_TOKENS {
             return Err(bad("sink cache: window >= 1 and total bounded"));
         }
-        Ok(Self { sinks, pinned_prefix, window, entries: Vec::new(), seen: 0 })
+        Ok(Self {
+            sinks,
+            pinned_prefix,
+            window,
+            entries: Vec::new(),
+            seen: 0,
+        })
     }
 
     /// Appends one token; evicts the oldest non-pinned token once the rolling window is full.
@@ -1162,7 +1378,9 @@ pub struct RadixPrefixTree {
 
 impl Default for RadixPrefixTree {
     fn default() -> Self {
-        Self { nodes: vec![RadixNode::default()] }
+        Self {
+            nodes: vec![RadixNode::default()],
+        }
     }
 }
 
@@ -1181,18 +1399,30 @@ impl RadixPrefixTree {
             match self.nodes[node].children.get(&seq[i]).copied() {
                 None => {
                     let id = self.nodes.len();
-                    self.nodes.push(RadixNode { edge: seq[i..].to_vec(), children: BTreeMap::new(), refcount: 1 });
+                    self.nodes.push(RadixNode {
+                        edge: seq[i..].to_vec(),
+                        children: BTreeMap::new(),
+                        refcount: 1,
+                    });
                     self.nodes[node].children.insert(seq[i], id);
                     return Ok(shared);
                 }
                 Some(child) => {
                     let edge = self.nodes[child].edge.clone();
-                    let m = edge.iter().zip(&seq[i..]).take_while(|(a, b)| a == b).count();
+                    let m = edge
+                        .iter()
+                        .zip(&seq[i..])
+                        .take_while(|(a, b)| a == b)
+                        .count();
                     if m < edge.len() {
                         // split: child keeps edge[m..], new mid node holds edge[..m]
                         let mid = self.nodes.len();
                         let rc = self.nodes[child].refcount;
-                        self.nodes.push(RadixNode { edge: edge[..m].to_vec(), children: BTreeMap::new(), refcount: rc });
+                        self.nodes.push(RadixNode {
+                            edge: edge[..m].to_vec(),
+                            children: BTreeMap::new(),
+                            refcount: rc,
+                        });
                         self.nodes[child].edge = edge[m..].to_vec();
                         self.nodes[mid].children.insert(edge[m], child);
                         self.nodes[node].children.insert(edge[0], mid);
@@ -1217,8 +1447,15 @@ impl RadixPrefixTree {
         let mut node = 0;
         let mut i = 0;
         while i < seq.len() {
-            let Some(&c) = self.nodes[node].children.get(&seq[i]) else { break };
-            let m = self.nodes[c].edge.iter().zip(&seq[i..]).take_while(|(a, b)| a == b).count();
+            let Some(&c) = self.nodes[node].children.get(&seq[i]) else {
+                break;
+            };
+            let m = self.nodes[c]
+                .edge
+                .iter()
+                .zip(&seq[i..])
+                .take_while(|(a, b)| a == b)
+                .count();
             i += m;
             if m < self.nodes[c].edge.len() {
                 break;
@@ -1239,7 +1476,12 @@ impl RadixPrefixTree {
 // =============================================================================
 
 /// `y1 = x1 + F(x2)`, `y2 = x2 + G(y1)`.
-pub fn revnet_forward(x1: &[f32], x2: &[f32], f: impl Fn(&[f32]) -> Vec<f32>, g: impl Fn(&[f32]) -> Vec<f32>) -> Result<(Vec<f32>, Vec<f32>)> {
+pub fn revnet_forward(
+    x1: &[f32],
+    x2: &[f32],
+    f: impl Fn(&[f32]) -> Vec<f32>,
+    g: impl Fn(&[f32]) -> Vec<f32>,
+) -> Result<(Vec<f32>, Vec<f32>)> {
     if x1.len() != x2.len() || x1.is_empty() {
         return Err(bad("revnet: halves must match"));
     }
@@ -1251,7 +1493,12 @@ pub fn revnet_forward(x1: &[f32], x2: &[f32], f: impl Fn(&[f32]) -> Vec<f32>, g:
 }
 
 /// Exact inverse: `x2 = y2 - G(y1)`, `x1 = y1 - F(x2)`. Activations need not be stored for backprop.
-pub fn revnet_inverse(y1: &[f32], y2: &[f32], f: impl Fn(&[f32]) -> Vec<f32>, g: impl Fn(&[f32]) -> Vec<f32>) -> Result<(Vec<f32>, Vec<f32>)> {
+pub fn revnet_inverse(
+    y1: &[f32],
+    y2: &[f32],
+    f: impl Fn(&[f32]) -> Vec<f32>,
+    g: impl Fn(&[f32]) -> Vec<f32>,
+) -> Result<(Vec<f32>, Vec<f32>)> {
     if y1.len() != y2.len() || y1.is_empty() {
         return Err(bad("revnet: halves must match"));
     }
@@ -1279,10 +1526,18 @@ impl ForwardForwardCell {
     pub fn new(din: usize, dout: usize, seed: u64) -> Result<Self> {
         check_dim(din, "ff din")?;
         check_dim(dout, "ff dout")?;
-        Ok(Self { din, dout, w: seeded_vec(seed, din * dout, 0.1), threshold: 2.0, lr: 0.03 })
+        Ok(Self {
+            din,
+            dout,
+            w: seeded_vec(seed, din * dout, 0.1),
+            threshold: 2.0,
+            lr: 0.03,
+        })
     }
     fn hidden(&self, x: &[f32]) -> Vec<f32> {
-        (0..self.dout).map(|o| dot(&self.w[o * self.din..(o + 1) * self.din], x).max(0.0)).collect()
+        (0..self.dout)
+            .map(|o| dot(&self.w[o * self.din..(o + 1) * self.din], x).max(0.0))
+            .collect()
     }
     /// Goodness `sum h^2` of a ReLU layer.
     pub fn goodness(&self, x: &[f32]) -> f32 {
@@ -1332,7 +1587,10 @@ impl SteCellTrainer {
         if self.active.is_some() {
             return Err(bad("ste: another cell is already training"));
         }
-        let c = self.cells.get(cell).ok_or_else(|| bad("ste: no such cell"))?;
+        let c = self
+            .cells
+            .get(cell)
+            .ok_or_else(|| bad("ste: no such cell"))?;
         let shadow = c.dequantize();
         let bytes = shadow.len() * 4;
         self.active = Some((cell, shadow));
@@ -1342,7 +1600,10 @@ impl SteCellTrainer {
     /// One straight-through step on `y = W x` with squared loss against `target`: the forward pass
     /// uses the QUANTISED weights, the gradient is applied to the shadow (STE: d q(w)/dw := 1).
     pub fn step(&mut self, x: &[f32], target: &[f32], lr: f32) -> Result<f32> {
-        let (ci, shadow) = self.active.as_mut().ok_or_else(|| bad("ste: no active cell"))?;
+        let (ci, shadow) = self
+            .active
+            .as_mut()
+            .ok_or_else(|| bad("ste: no active cell"))?;
         let cell = &self.cells[*ci];
         if x.len() != cell.cols || target.len() != cell.rows {
             return Err(bad("ste: shapes"));
@@ -1362,7 +1623,10 @@ impl SteCellTrainer {
 
     /// Re-quantises the shadow into the cell and frees the buffer.
     pub fn commit(&mut self) -> Result<()> {
-        let (ci, shadow) = self.active.take().ok_or_else(|| bad("ste: no active cell"))?;
+        let (ci, shadow) = self
+            .active
+            .take()
+            .ok_or_else(|| bad("ste: no active cell"))?;
         let (r, c) = (self.cells[ci].rows, self.cells[ci].cols);
         self.cells[ci] = TernaryMatrix::quantize(&shadow, r, c)?;
         Ok(())
@@ -1385,14 +1649,33 @@ pub struct LotaAdapter {
 }
 
 impl LotaAdapter {
-    pub fn new(dout: usize, din: usize, rank: usize, a: Vec<i8>, b: Vec<i8>, beta: f32) -> Result<Self> {
-        if a.len() != dout * rank || b.len() != rank * din || rank == 0 || rank > 256 || !beta.is_finite() {
+    pub fn new(
+        dout: usize,
+        din: usize,
+        rank: usize,
+        a: Vec<i8>,
+        b: Vec<i8>,
+        beta: f32,
+    ) -> Result<Self> {
+        if a.len() != dout * rank
+            || b.len() != rank * din
+            || rank == 0
+            || rank > 256
+            || !beta.is_finite()
+        {
             return Err(bad("lota: shapes"));
         }
         if a.iter().chain(&b).any(|v| !(-1..=1).contains(v)) {
             return Err(bad("lota: codes must be ternary"));
         }
-        Ok(Self { dout, din, rank, a, b, beta })
+        Ok(Self {
+            dout,
+            din,
+            rank,
+            a,
+            b,
+            beta,
+        })
     }
     /// Delta applied with integer add/sub only (`B x` then `A (Bx)`), one float multiply by `beta`.
     pub fn apply_delta(&self, x: &[f32]) -> Result<Vec<f32>> {
@@ -1441,7 +1724,10 @@ pub fn log_length_scale(n: usize, gamma: f32) -> f32 {
 /// Shannon entropy (nats) of softmax(logits / t).
 pub fn softmax_entropy_t(logits: &[f32], t: f32) -> f32 {
     let p = softmax(&logits.iter().map(|l| l / t).collect::<Vec<_>>());
-    -p.iter().filter(|v| **v > 0.0).map(|v| v * v.ln()).sum::<f32>()
+    -p.iter()
+        .filter(|v| **v > 0.0)
+        .map(|v| v * v.ln())
+        .sum::<f32>()
 }
 
 /// Lowers the sampling temperature (bisection over `(t_min, 1]`) until the entropy is `<= h_max`.
@@ -1473,7 +1759,10 @@ pub fn clamp_logit_entropy(logits: &[f32], h_max: f32) -> Result<f32> {
 
 /// Dominant eigenvector of the (uncentred) covariance of `samples` by power iteration.
 pub fn dominant_direction(samples: &[Vec<f32>], iters: usize) -> Result<Vec<f32>> {
-    let d = samples.first().map(|s| s.len()).ok_or_else(|| bad("no samples"))?;
+    let d = samples
+        .first()
+        .map(|s| s.len())
+        .ok_or_else(|| bad("no samples"))?;
     if samples.iter().any(|s| s.len() != d) {
         return Err(bad("sample widths differ"));
     }
@@ -1497,17 +1786,26 @@ pub fn dominant_direction(samples: &[Vec<f32>], iters: usize) -> Result<Vec<f32>
 
 /// Finds all-zero rows of `w` (`rows x cols`) and re-initialises them to `scale * u`, where `u` is the
 /// dominant direction of the residual errors. Returns revived row indices; live rows are untouched.
-pub fn revive_dead_rows(w: &mut [f32], rows: usize, cols: usize, residuals: &[Vec<f32>], scale: f32) -> Result<Vec<usize>> {
+pub fn revive_dead_rows(
+    w: &mut [f32],
+    rows: usize,
+    cols: usize,
+    residuals: &[Vec<f32>],
+    scale: f32,
+) -> Result<Vec<usize>> {
     if w.len() != rows * cols || residuals.iter().any(|r| r.len() != cols) {
         return Err(bad("revive: shapes"));
     }
-    let dead: Vec<usize> = (0..rows).filter(|r| w[r * cols..(r + 1) * cols].iter().all(|v| *v == 0.0)).collect();
+    let dead: Vec<usize> = (0..rows)
+        .filter(|r| w[r * cols..(r + 1) * cols].iter().all(|v| *v == 0.0))
+        .collect();
     if dead.is_empty() {
         return Ok(dead);
     }
     let u = dominant_direction(residuals, 200)?;
     for &r in &dead {
-        w[r * cols..(r + 1) * cols].copy_from_slice(&u.iter().map(|x| x * scale).collect::<Vec<_>>());
+        w[r * cols..(r + 1) * cols]
+            .copy_from_slice(&u.iter().map(|x| x * scale).collect::<Vec<_>>());
     }
     Ok(dead)
 }
@@ -1588,10 +1886,14 @@ impl YocoModel {
             d,
             self_layers,
             cross_layers,
-            w_self: (0..self_layers).map(|l| seeded_vec(seed + l as u64, d * d, 0.2)).collect(),
+            w_self: (0..self_layers)
+                .map(|l| seeded_vec(seed + l as u64, d * d, 0.2))
+                .collect(),
             w_k: seeded_vec(seed + 100, d * d, 0.3),
             w_v: seeded_vec(seed + 101, d * d, 0.3),
-            w_q: (0..cross_layers).map(|l| seeded_vec(seed + 200 + l as u64, d * d, 0.3)).collect(),
+            w_q: (0..cross_layers)
+                .map(|l| seeded_vec(seed + 200 + l as u64, d * d, 0.3))
+                .collect(),
         })
     }
 
@@ -1668,10 +1970,17 @@ impl ByteDfa {
         Some(state)
     }
     pub fn validate(&self) -> Result<()> {
-        if self.trans.is_empty() || self.trans.len() > MAX_STATES || self.start >= self.trans.len() {
+        if self.trans.is_empty() || self.trans.len() > MAX_STATES || self.start >= self.trans.len()
+        {
             return Err(bad("dfa: bad state count or start"));
         }
-        if self.trans.iter().flat_map(|t| t.values()).any(|s| *s >= self.trans.len()) || self.accept.iter().any(|s| *s >= self.trans.len()) {
+        if self
+            .trans
+            .iter()
+            .flat_map(|t| t.values())
+            .any(|s| *s >= self.trans.len())
+            || self.accept.iter().any(|s| *s >= self.trans.len())
+        {
             return Err(bad("dfa: transition to unknown state"));
         }
         Ok(())
@@ -1701,7 +2010,10 @@ pub struct CompiledGrammar {
 /// from `s` stays inside the DFA. Sampling-time masking is then a table lookup (no per-token walk).
 pub fn compile_grammar_masks(dfa: ByteDfa, vocab: Vec<Vec<u8>>) -> Result<CompiledGrammar> {
     dfa.validate()?;
-    if vocab.is_empty() || vocab.len() > 1 << 20 || vocab.iter().any(|t| t.is_empty() || t.len() > 64) {
+    if vocab.is_empty()
+        || vocab.len() > 1 << 20
+        || vocab.iter().any(|t| t.is_empty() || t.len() > 64)
+    {
         return Err(bad("grammar: vocab of 1..2^20 tokens, each 1..=64 bytes"));
     }
     let words = vocab.len().div_ceil(64);
@@ -1719,13 +2031,21 @@ pub fn compile_grammar_masks(dfa: ByteDfa, vocab: Vec<Vec<u8>>) -> Result<Compil
         masks.push(TokenMask(m));
         next.push(nx);
     }
-    Ok(CompiledGrammar { dfa, vocab, masks, next })
+    Ok(CompiledGrammar {
+        dfa,
+        vocab,
+        masks,
+        next,
+    })
 }
 
 impl CompiledGrammar {
     /// Applies the precompiled mask for `state` to logits (disallowed -> -inf).
     pub fn mask_logits(&self, state: usize, logits: &mut [f32]) -> Result<()> {
-        let m = self.masks.get(state).ok_or_else(|| bad("grammar: unknown state"))?;
+        let m = self
+            .masks
+            .get(state)
+            .ok_or_else(|| bad("grammar: unknown state"))?;
         if logits.len() != self.vocab.len() {
             return Err(bad("grammar: logits width"));
         }
@@ -1754,7 +2074,11 @@ impl CompiledGrammar {
         let mut repaired = false;
         // Byte-fallback ids are repair-only: they never win normal selection, so a "repair" is
         // always visible in the returned flag instead of hiding inside ordinary sampling.
-        let fallback: BTreeSet<usize> = if allow_byte_repair { (0u8..=255).filter_map(&byte_token).collect() } else { BTreeSet::new() };
+        let fallback: BTreeSet<usize> = if allow_byte_repair {
+            (0u8..=255).filter_map(&byte_token).collect()
+        } else {
+            BTreeSet::new()
+        };
         for _ in 0..max_steps.min(MAX_TOKENS) {
             if self.dfa.accept.contains(&state) {
                 return Ok((out, repaired));
@@ -1762,7 +2086,11 @@ impl CompiledGrammar {
             let mut logits = logits_fn(&out);
             let raw = logits.clone();
             self.mask_logits(state, &mut logits)?;
-            let best = logits.iter().enumerate().filter(|(t, l)| l.is_finite() && !fallback.contains(t)).max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal));
+            let best = logits
+                .iter()
+                .enumerate()
+                .filter(|(t, l)| l.is_finite() && !fallback.contains(t))
+                .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal));
             match best {
                 Some((t, _)) => {
                     out.extend_from_slice(&self.vocab[t]);
@@ -1773,7 +2101,12 @@ impl CompiledGrammar {
                         return Err(bad("grammar deadlock: no token fits"));
                     }
                     // preferred raw token, split at the exact byte where the grammar stops accepting it
-                    let pref = raw.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal)).map(|x| x.0).unwrap_or(0);
+                    let pref = raw
+                        .iter()
+                        .enumerate()
+                        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+                        .map(|x| x.0)
+                        .unwrap_or(0);
                     let mut progressed = false;
                     for &b in &self.vocab[pref] {
                         let Some(bt) = byte_token(b) else { break };
@@ -1791,7 +2124,9 @@ impl CompiledGrammar {
                     }
                     if !progressed {
                         // take any byte the DFA accepts next (deterministic: smallest byte)
-                        let Some((&b, &ns)) = self.dfa.trans[state].iter().next() else { return Err(bad("grammar deadlock")) };
+                        let Some((&b, &ns)) = self.dfa.trans[state].iter().next() else {
+                            return Err(bad("grammar deadlock"));
+                        };
                         out.push(b);
                         state = ns;
                     }

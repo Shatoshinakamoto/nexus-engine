@@ -54,7 +54,9 @@ fn journal_tables(conn: &Connection) -> Result<Vec<(String, String, Vec<String>)
          AND name NOT LIKE 'nx\\_journal%' ESCAPE '\\' AND name NOT LIKE 'nx\\_docs\\_fts%' ESCAPE '\\'
          AND sql NOT LIKE 'CREATE VIRTUAL%' ORDER BY name",
     )?;
-    let tabs: Vec<(String, String)> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+    let tabs: Vec<(String, String)> = st
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
     let mut out = Vec::new();
     for (t, sql) in tabs {
         if !ident_ok(&t) {
@@ -136,7 +138,13 @@ impl SqliteNx {
         let mut ddl = String::new();
         for (t, _, cols) in &tabs {
             // SECURITY: column names passed ident_ok in journal_tables (CWE-89).
-            let newv = format!("json_array({})", cols.iter().map(|c| typed(c, "NEW")).collect::<Vec<_>>().join(", "));
+            let newv = format!(
+                "json_array({})",
+                cols.iter()
+                    .map(|c| typed(c, "NEW"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
             let clock = "(SELECT turn FROM nx_journal_clock WHERE id = 1), (SELECT ts FROM nx_journal_clock WHERE id = 1)";
             // SECURITY: table and column names passed ident_ok; no caller text (CWE-89).
             ddl.push_str(&format!(
@@ -156,9 +164,19 @@ impl SqliteNx {
     /// Starts turn `turn` at wall-clock `ts_ms`; later mutations carry this stamp.
     pub fn begin_turn(&self, turn: i64, ts_ms: i64) -> Result<(), StoreError> {
         let conn = self.lock();
-        let first: i64 = conn.query_row("SELECT COALESCE(MAX(seq), 0) + 1 FROM nx_journal", [], |r| r.get(0))?;
-        conn.execute("UPDATE nx_journal_clock SET turn = ?1, ts = ?2 WHERE id = 1", params![turn, ts_ms])?;
-        conn.execute("INSERT OR REPLACE INTO nx_journal_turns(turn, ts, first_seq) VALUES (?1, ?2, ?3)", params![turn, ts_ms, first])?;
+        let first: i64 = conn.query_row(
+            "SELECT COALESCE(MAX(seq), 0) + 1 FROM nx_journal",
+            [],
+            |r| r.get(0),
+        )?;
+        conn.execute(
+            "UPDATE nx_journal_clock SET turn = ?1, ts = ?2 WHERE id = 1",
+            params![turn, ts_ms],
+        )?;
+        conn.execute(
+            "INSERT OR REPLACE INTO nx_journal_turns(turn, ts, first_seq) VALUES (?1, ?2, ?3)",
+            params![turn, ts_ms, first],
+        )?;
         Ok(())
     }
 
@@ -170,7 +188,11 @@ impl SqliteNx {
     /// Last turn that started at or before `ts_ms` (timeline slider).
     pub fn turn_at(&self, ts_ms: i64) -> Result<Option<i64>, StoreError> {
         let conn = self.lock();
-        Ok(conn.query_row("SELECT MAX(turn) FROM nx_journal_turns WHERE ts <= ?1", params![ts_ms], |r| r.get(0))?)
+        Ok(conn.query_row(
+            "SELECT MAX(turn) FROM nx_journal_turns WHERE ts <= ?1",
+            params![ts_ms],
+            |r| r.get(0),
+        )?)
     }
 
     /// Rebuilds the state at the END of `turn` in a fresh in-memory database.
@@ -181,31 +203,51 @@ impl SqliteNx {
         for (_, sql, _) in &tabs {
             out.execute_batch(sql)?; // DDL text from sqlite_master of our own schema
         }
-        let mut st = conn.prepare("SELECT tbl, op, row_id, vals FROM nx_journal WHERE turn <= ?1 ORDER BY seq")?;
+        let mut st = conn.prepare(
+            "SELECT tbl, op, row_id, vals FROM nx_journal WHERE turn <= ?1 ORDER BY seq",
+        )?;
         let mut rows = st.query(params![turn])?;
-        let cols: std::collections::BTreeMap<&str, &Vec<String>> = tabs.iter().map(|(t, _, c)| (t.as_str(), c)).collect();
+        let cols: std::collections::BTreeMap<&str, &Vec<String>> =
+            tabs.iter().map(|(t, _, c)| (t.as_str(), c)).collect();
         while let Some(r) = rows.next()? {
             let t: String = r.get(0)?;
             let op: String = r.get(1)?;
             let rowid: i64 = r.get(2)?;
-            let Some(cs) = cols.get(t.as_str()) else { continue };
+            let Some(cs) = cols.get(t.as_str()) else {
+                continue;
+            };
             if op == "D" {
                 // SECURITY: t is a journaled table name (ident_ok) (CWE-89).
-                out.execute(&format!("DELETE FROM \"{t}\" WHERE rowid = ?1"), params![rowid])?;
+                out.execute(
+                    &format!("DELETE FROM \"{t}\" WHERE rowid = ?1"),
+                    params![rowid],
+                )?;
             } else {
                 let vals: String = r.get(3)?;
                 let arr: Vec<serde_json::Value> = serde_json::from_str(&vals)?;
                 if arr.len() != cs.len() {
-                    return Err(StoreError::Validation("journal row does not match the table".into()));
+                    return Err(StoreError::Validation(
+                        "journal row does not match the table".into(),
+                    ));
                 }
                 let mut bound = vec![SqlValue::Integer(rowid)];
                 for v in &arr {
                     bound.push(decode(v)?);
                 }
-                let names = cs.iter().map(|c| format!("\"{c}\"")).collect::<Vec<_>>().join(", ");
-                let qs = (2..=cs.len() + 1).map(|i| format!("?{i}")).collect::<Vec<_>>().join(", ");
+                let names = cs
+                    .iter()
+                    .map(|c| format!("\"{c}\""))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let qs = (2..=cs.len() + 1)
+                    .map(|i| format!("?{i}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 // SECURITY: identifiers from table_info (ident_ok); values bound (CWE-89).
-                out.execute(&format!("INSERT INTO \"{t}\"(rowid, {names}) VALUES (?1, {qs})"), params_from_iter(bound.iter()))?;
+                out.execute(
+                    &format!("INSERT INTO \"{t}\"(rowid, {names}) VALUES (?1, {qs})"),
+                    params_from_iter(bound.iter()),
+                )?;
             }
         }
         Ok(out)

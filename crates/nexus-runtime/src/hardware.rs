@@ -1972,7 +1972,10 @@ mod tests {
             preferred_mode: None,
             max_ram_budget_mb: None,
         };
-        assert_eq!(host.evaluate_device_tune(&req).dram_bandwidth_source, "assumed");
+        assert_eq!(
+            host.evaluate_device_tune(&req).dram_bandwidth_source,
+            "assumed"
+        );
         host.mem_bandwidth = Some(crate::mem_bandwidth::MemBandwidth {
             peak_mb_s: 12_345,
             knee_threads: 2,
@@ -2038,7 +2041,10 @@ mod tests {
         let manifest = mock_manifest_for_tiering(4, 4 * 1024 * 1024, false);
         let plan = TierPlanner::plan(&profile, Some(64), &manifest);
         let placement = plan.placement.as_ref().expect("placement plan present");
-        assert_eq!(placement.strategy, crate::placement::PlacementStrategy::CpuOnly);
+        assert_eq!(
+            placement.strategy,
+            crate::placement::PlacementStrategy::CpuOnly
+        );
         assert_eq!(placement.assignments.len(), 4);
         assert!(placement.assignments.iter().all(|a| a.device_id == "cpu"));
     }
@@ -2055,13 +2061,22 @@ mod tests {
         let manifest = mock_manifest_for_tiering(4, 1024 * 1024, false);
         let plan = TierPlanner::plan(&profile, Some(64), &manifest);
         let placement = plan.placement.as_ref().expect("placement plan present");
-        assert_eq!(placement.strategy, crate::placement::PlacementStrategy::SingleDevice);
+        assert_eq!(
+            placement.strategy,
+            crate::placement::PlacementStrategy::SingleDevice
+        );
         assert!(placement
             .assignments
             .iter()
             .all(|a| a.placement == crate::placement::PlacementKind::GpuResident));
-        assert!(placement.assignments.iter().all(|a| a.device_id.contains("7900")));
-        assert!(placement.rationale.iter().any(|r| r.contains("single-device")));
+        assert!(placement
+            .assignments
+            .iter()
+            .all(|a| a.device_id.contains("7900")));
+        assert!(placement
+            .rationale
+            .iter()
+            .any(|r| r.contains("single-device")));
     }
 
     #[test]

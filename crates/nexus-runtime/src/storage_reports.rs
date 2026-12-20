@@ -145,7 +145,10 @@ pub fn remember_write(report: nexus_ollama::write_guard::WriteReport) {
 /// Remembers the integrity outcomes of the last checked run (DRV-10; replaces the previous ones).
 pub fn remember_integrity(items: Vec<IntegrityItem>) {
     if let Ok(mut g) = LAST.lock() {
-        g.integrity = Some(Stamped { finished_at: now_secs(), report: items });
+        g.integrity = Some(Stamped {
+            finished_at: now_secs(),
+            report: items,
+        });
     }
 }
 
@@ -161,7 +164,11 @@ pub fn snapshot_json(
             serde_json::to_value(&g.write).unwrap_or(serde_json::Value::Null),
             serde_json::to_value(&g.integrity).unwrap_or(serde_json::Value::Null),
         ),
-        Err(_) => (serde_json::Value::Null, serde_json::Value::Null, serde_json::Value::Null),
+        Err(_) => (
+            serde_json::Value::Null,
+            serde_json::Value::Null,
+            serde_json::Value::Null,
+        ),
     };
     serde_json::json!({
         "read": read,

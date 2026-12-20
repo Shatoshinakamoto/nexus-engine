@@ -67,26 +67,36 @@ impl LoraOverlay {
                 if t.name.ends_with(".lora_B.weight") {
                     continue;
                 }
-                return Err(RuntimeError::InvalidInput("adapter holds a tensor that is not a LoRA factor".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "adapter holds a tensor that is not a LoRA factor".into(),
+                ));
             };
             let target = format!("{stem}.weight");
             // SECURITY: the same allow-list as the .nxu verifier: only attention / MLP projections (CWE-20).
             if !nxu::is_allowed_target(&target) {
-                return Err(RuntimeError::InvalidInput("adapter targets a tensor adapters may not change".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "adapter targets a tensor adapters may not change".into(),
+                ));
             }
             let b = by_name
                 .get(format!("{stem}.lora_B.weight").as_str())
-                .ok_or_else(|| RuntimeError::InvalidInput("adapter has lora_A without lora_B".into()))?;
-            let entry = file
-                .tensor_entry(&target)
-                .ok_or_else(|| RuntimeError::InvalidInput("adapter targets a tensor the base does not have".into()))?;
+                .ok_or_else(|| {
+                    RuntimeError::InvalidInput("adapter has lora_A without lora_B".into())
+                })?;
+            let entry = file.tensor_entry(&target).ok_or_else(|| {
+                RuntimeError::InvalidInput("adapter targets a tensor the base does not have".into())
+            })?;
             if entry.shape.len() != 2 || t.shape.len() != 2 || b.shape.len() != 2 {
-                return Err(RuntimeError::InvalidInput("adapter tensors must be 2-D".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "adapter tensors must be 2-D".into(),
+                ));
             }
             let (out, inp) = (entry.shape[0], entry.shape[1]);
             let r = t.shape[0];
             if t.shape[1] != inp || b.shape != [out, r] || r == 0 || rank.is_some_and(|x| x != r) {
-                return Err(RuntimeError::InvalidInput("adapter shape does not match the base tensor".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "adapter shape does not match the base tensor".into(),
+                ));
             }
             rank = Some(r);
             total = total
@@ -96,15 +106,33 @@ impl LoraOverlay {
             let a = decode_checked(t)?;
             let bv = decode_checked(b)?;
             if a.len() != r * inp || bv.len() != out * r {
-                return Err(RuntimeError::InvalidInput("adapter byte length does not match its shape".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "adapter byte length does not match its shape".into(),
+                ));
             }
-            pairs.insert(target, Pair { a, b: bv, r, inp, out });
+            pairs.insert(
+                target,
+                Pair {
+                    a,
+                    b: bv,
+                    r,
+                    inp,
+                    out,
+                },
+            );
         }
-        let r = rank.ok_or_else(|| RuntimeError::InvalidInput("adapter has no LoRA pairs".into()))?;
+        let r =
+            rank.ok_or_else(|| RuntimeError::InvalidInput("adapter has no LoRA pairs".into()))?;
         if !(alpha.is_finite() && alpha > 0.0) {
-            return Err(RuntimeError::InvalidInput("LoRA alpha must be positive".into()));
+            return Err(RuntimeError::InvalidInput(
+                "LoRA alpha must be positive".into(),
+            ));
         }
-        Ok(Self { pairs, scale: alpha / r as f32, update_id: None })
+        Ok(Self {
+            pairs,
+            scale: alpha / r as f32,
+            update_id: None,
+        })
     }
 
     /// Verifies a `.nxu` update against the loaded base and builds its overlay.
@@ -122,16 +150,22 @@ impl LoraOverlay {
             .get(..8)
             .and_then(|b| <[u8; 8]>::try_from(b).ok())
             .map(u64::from_le_bytes)
-            .ok_or_else(|| RuntimeError::Format("truncated update".into()))? as usize;
+            .ok_or_else(|| RuntimeError::Format("truncated update".into()))?
+            as usize;
         let data = bytes
             .get(8usize.saturating_add(hlen)..)
             .ok_or_else(|| RuntimeError::Format("truncated update".into()))?;
         let mut tensors = Vec::with_capacity(parsed.tensors.len());
         for (name, t) in &parsed.tensors {
-            let raw = data
-                .get(t.start..t.end)
-                .ok_or_else(|| RuntimeError::Format("update tensor outside its data section".into()))?;
-            tensors.push(AdapterTensor { name: name.clone(), dtype: t.dtype, shape: t.shape.clone(), data: raw.to_vec() });
+            let raw = data.get(t.start..t.end).ok_or_else(|| {
+                RuntimeError::Format("update tensor outside its data section".into())
+            })?;
+            tensors.push(AdapterTensor {
+                name: name.clone(),
+                dtype: t.dtype,
+                shape: t.shape.clone(),
+                data: raw.to_vec(),
+            });
         }
         let alpha = verified.manifest.alpha_milli as f32 / 1000.0;
         let mut overlay = Self::from_tensors(base.file, &tensors, alpha)?;
@@ -172,9 +206,13 @@ impl LoraOverlay {
         let Some(p) = self.pairs.get(name) else {
             return Ok(None);
         };
-        let total = p.out.checked_mul(p.inp).filter(|&t| t <= MAX_OVERLAY_VALUES).ok_or_else(|| {
-            RuntimeError::Format("adapter correction is too large to expand".into())
-        })?;
+        let total = p
+            .out
+            .checked_mul(p.inp)
+            .filter(|&t| t <= MAX_OVERLAY_VALUES)
+            .ok_or_else(|| {
+                RuntimeError::Format("adapter correction is too large to expand".into())
+            })?;
         let mut d = vec![0f32; total];
         for o in 0..p.out {
             let brow = &p.b[o * p.r..(o + 1) * p.r];
@@ -201,7 +239,9 @@ impl LoraOverlay {
             return Ok(());
         };
         if x.len() != p.inp || out.len() != p.out {
-            return Err(RuntimeError::Format("adapter input or output width mismatch".into()));
+            return Err(RuntimeError::Format(
+                "adapter input or output width mismatch".into(),
+            ));
         }
         let mut ax = vec![0f32; p.r];
         for (k, slot) in ax.iter_mut().enumerate() {
@@ -217,14 +257,22 @@ impl LoraOverlay {
 }
 
 fn decode_checked(t: &AdapterTensor) -> Result<Vec<f32>> {
-    let want = t.shape.iter().product::<usize>().checked_mul(t.dtype.bytes());
+    let want = t
+        .shape
+        .iter()
+        .product::<usize>()
+        .checked_mul(t.dtype.bytes());
     if want != Some(t.data.len()) {
-        return Err(RuntimeError::InvalidInput("adapter byte length does not match its shape".into()));
+        return Err(RuntimeError::InvalidInput(
+            "adapter byte length does not match its shape".into(),
+        ));
     }
     let v = decode(t.dtype, &t.data);
     // SECURITY: a NaN or infinity would spread through every later activation (CWE-754).
     if v.iter().any(|x| !x.is_finite()) {
-        return Err(RuntimeError::InvalidInput("adapter holds non-finite values".into()));
+        return Err(RuntimeError::InvalidInput(
+            "adapter holds non-finite values".into(),
+        ));
     }
     Ok(v)
 }
@@ -246,7 +294,12 @@ impl<'a> NexusBase<'a> {
             .iter()
             .map(|e| e.shape.iter().product::<usize>() as u64)
             .sum();
-        Self { file, sha256, arch: file.manifest().architecture.family.clone(), params }
+        Self {
+            file,
+            sha256,
+            arch: file.manifest().architecture.family.clone(),
+            params,
+        }
     }
 
     /// The family id recorded in updates for this base.
@@ -276,7 +329,12 @@ impl BaseView for NexusBase<'_> {
     fn frobenius(&self, name: &str) -> Option<f64> {
         let e = self.file.tensor_entry(name)?;
         let v = self.file.read_tensor_f32_entry(e).ok()?;
-        Some(v.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>().sqrt())
+        Some(
+            v.iter()
+                .map(|x| (*x as f64) * (*x as f64))
+                .sum::<f64>()
+                .sqrt(),
+        )
     }
 }
 
@@ -304,10 +362,20 @@ mod tests {
 
     #[test]
     fn apply_adds_scaled_low_rank_product() {
-        let p = Pair { a: vec![1.0, 0.0, 0.0, 1.0], b: vec![2.0, 0.0, 0.0, 3.0, 1.0, 1.0], r: 2, inp: 2, out: 3 };
+        let p = Pair {
+            a: vec![1.0, 0.0, 0.0, 1.0],
+            b: vec![2.0, 0.0, 0.0, 3.0, 1.0, 1.0],
+            r: 2,
+            inp: 2,
+            out: 3,
+        };
         let mut pairs = HashMap::new();
         pairs.insert("t.weight".to_string(), p);
-        let ov = LoraOverlay { pairs, scale: 0.5, update_id: None };
+        let ov = LoraOverlay {
+            pairs,
+            scale: 0.5,
+            update_id: None,
+        };
         let mut out = vec![1.0f32; 3];
         ov.apply("t.weight", &[2.0, 4.0], &mut out).unwrap();
         // A x = (2, 4) * 0.5 = (1, 2); B (1, 2) = (2, 6, 3); plus 1.
@@ -320,7 +388,12 @@ mod tests {
 
     #[test]
     fn non_finite_adapter_is_refused() {
-        let t = AdapterTensor { name: "x".into(), dtype: Dt::F32, shape: vec![1, 1], data: f32::NAN.to_le_bytes().to_vec() };
+        let t = AdapterTensor {
+            name: "x".into(),
+            dtype: Dt::F32,
+            shape: vec![1, 1],
+            data: f32::NAN.to_le_bytes().to_vec(),
+        };
         assert!(decode_checked(&t).is_err());
     }
 }

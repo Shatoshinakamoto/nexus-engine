@@ -50,7 +50,12 @@ impl GeGlu {
     fn new(vs: nn::VarBuilder, dim_in: usize, dim_out: usize, exact: bool) -> Result<Self> {
         let proj = nn::linear(dim_in, dim_out * 2, vs.pp("proj"))?;
         let span = tracing::span!(tracing::Level::TRACE, "geglu");
-        Ok(Self { proj, exact, fast: super::fast::building_fast(), span })
+        Ok(Self {
+            proj,
+            exact,
+            fast: super::fast::building_fast(),
+            span,
+        })
     }
 }
 
@@ -61,7 +66,11 @@ impl Module for GeGlu {
             return super::fast::geglu_erf(&self.proj.forward(xs)?);
         }
         let hidden_states_and_gate = self.proj.forward(xs)?.chunk(2, D::Minus1)?;
-        let gate = if self.exact { hidden_states_and_gate[1].gelu_erf()? } else { hidden_states_and_gate[1].gelu()? };
+        let gate = if self.exact {
+            hidden_states_and_gate[1].gelu_erf()?
+        } else {
+            hidden_states_and_gate[1].gelu()?
+        };
         &hidden_states_and_gate[0] * gate
     }
 }
@@ -79,7 +88,13 @@ impl FeedForward {
     // https://github.com/huggingface/diffusers/blob/d3d22ce5a894becb951eec03e663951b28d45135/src/diffusers/models/attention.py#L347
     /// Creates a new feed-forward layer based on some given input dimension, some
     /// output dimension, and a multiplier to be used for the intermediary layer.
-    fn new(vs: nn::VarBuilder, dim: usize, dim_out: Option<usize>, mult: usize, exact_gelu: bool) -> Result<Self> {
+    fn new(
+        vs: nn::VarBuilder,
+        dim: usize,
+        dim_out: Option<usize>,
+        mult: usize,
+        exact_gelu: bool,
+    ) -> Result<Self> {
         let inner_dim = dim * mult;
         let dim_out = dim_out.unwrap_or(dim);
         let vs = vs.pp("net");

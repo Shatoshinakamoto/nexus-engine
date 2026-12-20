@@ -109,13 +109,19 @@ pub fn log_mel(samples: &[f32], filters: &[f32], n_mels: usize) -> Result<(Vec<f
     }
     // SECURITY: bounded work per clip (CWE-400).
     if samples.len() > MAX_AUDIO_SECONDS * SAMPLE_RATE {
-        return Err(RuntimeError::InvalidInput(format!("audio clips are limited to {MAX_AUDIO_SECONDS} seconds")));
+        return Err(RuntimeError::InvalidInput(format!(
+            "audio clips are limited to {MAX_AUDIO_SECONDS} seconds"
+        )));
     }
     if samples.iter().any(|s| !s.is_finite()) {
-        return Err(RuntimeError::InvalidInput("the audio clip has non-finite samples".into()));
+        return Err(RuntimeError::InvalidInput(
+            "the audio clip has non-finite samples".into(),
+        ));
     }
     if filters.len() != n_mels * BINS {
-        return Err(RuntimeError::Format("audio encoder: mel filter bank has the wrong size".into()));
+        return Err(RuntimeError::Format(
+            "audio encoder: mel filter bank has the wrong size".into(),
+        ));
     }
     let windows = samples.len().div_ceil(WINDOW_SAMPLES);
     let total = windows * WINDOW_SAMPLES;
@@ -185,13 +191,14 @@ impl VoxtralAudio {
     /// `4 * params` bytes of RAM (Voxtral Mini: ~2.7 GB), so it happens on the first clip only.
     pub fn load(file: &NexusFile, spec: &AudioSpec, text_hidden: usize) -> Result<Self> {
         // SECURITY: re-check the manifest geometry (CWE-400).
-        spec.validate(text_hidden).map_err(|e| RuntimeError::Format(format!("audio encoder: {e}")))?;
+        spec.validate(text_hidden)
+            .map_err(|e| RuntimeError::Format(format!("audio encoder: {e}")))?;
         let device = Device::Cpu;
         let (h, f, m) = (spec.hidden, spec.ff, spec.n_mels);
         let get = |name: &str, shapes: &[&[usize]], as_shape: &[usize]| -> Result<Tensor> {
-            let entry = file
-                .tensor_entry(name)
-                .ok_or_else(|| RuntimeError::Format(format!("audio encoder: missing tensor '{name}'")))?;
+            let entry = file.tensor_entry(name).ok_or_else(|| {
+                RuntimeError::Format(format!("audio encoder: missing tensor '{name}'"))
+            })?;
             if !shapes.iter().any(|s| entry.shape == *s) {
                 return Err(RuntimeError::Format(format!(
                     "audio encoder: tensor '{name}' has shape {:?}, expected {shapes:?}",
@@ -239,8 +246,14 @@ impl VoxtralAudio {
                 }
             } else {
                 Projector::Voxtral {
-                    mlp1_w: one("mm.a.mlp.1.weight", &[spec.projection_dim, h * spec.stack_factor])?,
-                    mlp2_w: one("mm.a.mlp.2.weight", &[spec.projection_dim, spec.projection_dim])?,
+                    mlp1_w: one(
+                        "mm.a.mlp.1.weight",
+                        &[spec.projection_dim, h * spec.stack_factor],
+                    )?,
+                    mlp2_w: one(
+                        "mm.a.mlp.2.weight",
+                        &[spec.projection_dim, spec.projection_dim],
+                    )?,
                 }
             },
             spec: spec.clone(),
@@ -263,7 +276,9 @@ impl VoxtralAudio {
         if !self.masks_padding() {
             return Ok(windows * self.spec.tokens_per_window());
         }
-        Ok((0..windows).map(|w| qwen2a_tokens(window_valid_frames(n_samples, w))).sum())
+        Ok((0..windows)
+            .map(|w| qwen2a_tokens(window_valid_frames(n_samples, w)))
+            .sum())
     }
 
     /// Whether padding frames are masked and their tokens dropped (Qwen2-Audio, PRC-21).
@@ -305,16 +320,28 @@ impl VoxtralAudio {
         let mut out = Vec::with_capacity(self.token_count(samples.len())?);
         for w in 0..frames / WINDOW_FRAMES {
             // Qwen2-Audio: real mel frames of this window (the rest is padding, masked out, PRC-21).
-            let valid = self.masks_padding().then(|| window_valid_frames(samples.len(), w));
-            let x = mel.narrow(1, w * WINDOW_FRAMES, WINDOW_FRAMES).and_then(|t| t.unsqueeze(0)).map_err(ce)?;
+            let valid = self
+                .masks_padding()
+                .then(|| window_valid_frames(samples.len(), w));
+            let x = mel
+                .narrow(1, w * WINDOW_FRAMES, WINDOW_FRAMES)
+                .and_then(|t| t.unsqueeze(0))
+                .map_err(ce)?;
             let x = x.contiguous().map_err(ce)?;
             match cache {
                 Some(c) => {
-                    let vals = x.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(ce)?;
+                    let vals = x
+                        .flatten_all()
+                        .and_then(|t| t.to_vec1::<f32>())
+                        .map_err(ce)?;
                     // The real-frame count changes the output (masking), so it is part of the key (CWE-345).
                     let valid_bytes = (valid.unwrap_or(0) as u64).to_le_bytes();
                     let key = crate::reuse_cache::key(
-                        if valid.is_some() { "qwen2a-window/v1" } else { "voxtral-window/v1" },
+                        if valid.is_some() {
+                            "qwen2a-window/v1"
+                        } else {
+                            "voxtral-window/v1"
+                        },
                         &[bytemuck::cast_slice(&vals), &valid_bytes],
                     );
                     let toks = c.get_or_compute(
@@ -329,7 +356,9 @@ impl VoxtralAudio {
         }
         // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
         if out.iter().flatten().any(|v| !v.is_finite()) {
-            return Err(RuntimeError::Format("audio encoder produced non-finite values".into()));
+            return Err(RuntimeError::Format(
+                "audio encoder produced non-finite values".into(),
+            ));
         }
         Ok(out)
     }
@@ -352,7 +381,9 @@ impl VoxtralAudio {
         // [1, h, 1500] -> [1500, h] plus learned positions.
         let n = x.dim(2).map_err(ce)?;
         if n != sp.max_positions {
-            return Err(RuntimeError::Format("audio encoder: unexpected frame count".into()));
+            return Err(RuntimeError::Format(
+                "audio encoder: unexpected frame count".into(),
+            ));
         }
         let mut x = x
             .squeeze(0)
@@ -369,23 +400,40 @@ impl VoxtralAudio {
         let feat_len = valid.map(|v| (v.max(1) - 1) / 2 + 1);
         let key_mask = match feat_len {
             Some(fl) if fl < n => {
-                let row: Vec<f32> = (0..n).map(|j| if j < fl { 0.0 } else { f32::NEG_INFINITY }).collect();
+                let row: Vec<f32> = (0..n)
+                    .map(|j| if j < fl { 0.0 } else { f32::NEG_INFINITY })
+                    .collect();
                 Some(Tensor::from_vec(row, (1, n), &self.device).map_err(ce)?)
             }
             _ => None,
         };
         for b in &self.blocks {
             let y = candle_nn::ops::layer_norm(&x, &b.ln1_w, &b.ln1_b, eps).map_err(ce)?;
-            let q = y.matmul(&b.q_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.q_b)).map_err(ce)?;
+            let q = y
+                .matmul(&b.q_w.t().map_err(ce)?)
+                .and_then(|t| t.broadcast_add(&b.q_b))
+                .map_err(ce)?;
             let k = y.matmul(&b.k_w.t().map_err(ce)?).map_err(ce)?;
-            let v = y.matmul(&b.v_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.v_b)).map_err(ce)?;
+            let v = y
+                .matmul(&b.v_w.t().map_err(ce)?)
+                .and_then(|t| t.broadcast_add(&b.v_b))
+                .map_err(ce)?;
             // One head at a time keeps the score matrix at 1500 x 1500 floats (CWE-400). No mask: the encoder
             // attends over the whole window in both directions.
             let mut outs = Vec::with_capacity(heads);
             for hi in 0..heads {
-                let qh = q.narrow(1, hi * hd, hd).and_then(|t| t.contiguous()).map_err(ce)?;
-                let kh = k.narrow(1, hi * hd, hd).and_then(|t| t.contiguous()).map_err(ce)?;
-                let vh = v.narrow(1, hi * hd, hd).and_then(|t| t.contiguous()).map_err(ce)?;
+                let qh = q
+                    .narrow(1, hi * hd, hd)
+                    .and_then(|t| t.contiguous())
+                    .map_err(ce)?;
+                let kh = k
+                    .narrow(1, hi * hd, hd)
+                    .and_then(|t| t.contiguous())
+                    .map_err(ce)?;
+                let vh = v
+                    .narrow(1, hi * hd, hd)
+                    .and_then(|t| t.contiguous())
+                    .map_err(ce)?;
                 let scores = qh
                     .matmul(&kh.t().map_err(ce)?.contiguous().map_err(ce)?)
                     .and_then(|t| t.affine(scale, 0.0))
@@ -398,7 +446,10 @@ impl VoxtralAudio {
                 outs.push(probs.matmul(&vh).map_err(ce)?);
             }
             let attn = Tensor::cat(&outs, 1).map_err(ce)?;
-            let o = attn.matmul(&b.o_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.o_b)).map_err(ce)?;
+            let o = attn
+                .matmul(&b.o_w.t().map_err(ce)?)
+                .and_then(|t| t.broadcast_add(&b.o_b))
+                .map_err(ce)?;
             x = x.add(&o).map_err(ce)?;
             let y = candle_nn::ops::layer_norm(&x, &b.ln2_w, &b.ln2_b, eps).map_err(ce)?;
             let d = y
@@ -426,7 +477,9 @@ impl VoxtralAudio {
             // Qwen2-Audio: average of each frame pair (`AvgPool1d(2, 2)`), final LayerNorm, Linear with bias; keep
             // the tokens of real frames only (`(feat_len - 2) / 2 + 1`).
             Projector::Qwen2a { fc_w, fc_b } => {
-                let keep = feat_len.map_or(tokens, |fl| fl.saturating_sub(2) / 2 + 1).min(tokens);
+                let keep = feat_len
+                    .map_or(tokens, |fl| fl.saturating_sub(2) / 2 + 1)
+                    .min(tokens);
                 let x = x
                     .reshape((tokens, sp.stack_factor, h))
                     .and_then(|t| t.mean(1))
@@ -444,7 +497,10 @@ impl VoxtralAudio {
 /// Real mel frames in window `w` of a clip of `n_samples`: Hugging Face's feature mask keeps one frame per started
 /// 160-sample hop (`ceil(n / 160)` frames overall), at most one window's 3000 (PRC-21).
 fn window_valid_frames(n_samples: usize, w: usize) -> usize {
-    n_samples.div_ceil(HOP).saturating_sub(w * WINDOW_FRAMES).clamp(1, WINDOW_FRAMES)
+    n_samples
+        .div_ceil(HOP)
+        .saturating_sub(w * WINDOW_FRAMES)
+        .clamp(1, WINDOW_FRAMES)
 }
 
 /// Qwen2-Audio soft tokens for `valid` real mel frames (Hugging Face `_get_feat_extract_output_lengths`).
@@ -461,15 +517,20 @@ mod tests {
     #[test]
     fn log_mel_shapes_and_tone_peak() {
         let filters = crate::speech_asr_candle::mel_filter_bank(128);
-        let tone: Vec<f32> =
-            (0..SAMPLE_RATE).map(|i| (2.0 * std::f32::consts::PI * 1000.0 * i as f32 / 16000.0).sin()).collect();
+        let tone: Vec<f32> = (0..SAMPLE_RATE)
+            .map(|i| (2.0 * std::f32::consts::PI * 1000.0 * i as f32 / 16000.0).sin())
+            .collect();
         let (mel, frames) = log_mel(&tone, &filters, 128).unwrap();
         assert_eq!(frames, 3000);
         assert_eq!(mel.len(), 128 * 3000);
         // Frame 50 (inside the tone): the loudest bin is the one whose filter peaks nearest 1 kHz.
         let col: Vec<f32> = (0..128).map(|m| mel[m * frames + 50]).collect();
         let best = (0..128).max_by(|&a, &b| col[a].total_cmp(&col[b])).unwrap();
-        let peak = |m: usize| (0..BINS).max_by(|&a, &b| filters[m * BINS + a].total_cmp(&filters[m * BINS + b])).unwrap();
+        let peak = |m: usize| {
+            (0..BINS)
+                .max_by(|&a, &b| filters[m * BINS + a].total_cmp(&filters[m * BINS + b]))
+                .unwrap()
+        };
         let hz = peak(best) as f32 * 16000.0 / 400.0;
         assert!((hz - 1000.0).abs() <= 80.0, "peak bin at {hz} Hz");
         // Values lie in the normalised range: max is (max + 4) / 4, floor is 2 lower.

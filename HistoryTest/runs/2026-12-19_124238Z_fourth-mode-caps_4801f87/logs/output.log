@@ -1,0 +1,748 @@
+warning: value assigned to `hist` is never read
+    --> crates/nexus-runtime/src/lora_train.rs:1872:17
+     |
+1872 |                 hist = Tensor::cat(
+     |                 ^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `ssm` is never read
+   --> crates/nexus-runtime/src/lora_train.rs:299:5
+    |
+273 | struct LayerWeights {
+    |        ------------ field in this struct
+...
+299 |     ssm: Option<SsmAux>,
+    |     ^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `norm`, `mamba1`, `mamba2`, `gdn`, and `shortconv` are never read
+   --> crates/nexus-runtime/src/lora_train.rs:311:5
+    |
+309 | struct SsmAux {
+    |        ------ fields in this struct
+310 |     /// `ssm_norm` weight (Mamba-1/Mamba-2 `[d_inner]`, GDN `[value_dim]`), absent when the manifest omits it.
+311 |     norm: Option<Tensor>,
+    |     ^^^^
+312 |     /// Mamba-1 (S6) layer tensors, `None` for other architectures.
+313 |     mamba1: Option<Mamba1Aux>,
+    |     ^^^^^^
+314 |     /// Mamba-2 (ZYXBCDT fused) layer tensors, `None` for other architectures.
+315 |     mamba2: Option<Mamba2Aux>,
+    |     ^^^^^^
+316 |     /// Gated DeltaNet layer tensors, `None` for other architectures.
+317 |     gdn: Option<GdnAux>,
+    |     ^^^
+318 |     /// LFM2 short-conv kernel `[L, hidden]`, `None` for other architectures.
+319 |     shortconv: Option<ShortConvAux>,
+    |     ^^^^^^^^^
+    |
+    = note: `SsmAux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: multiple fields are never read
+   --> crates/nexus-runtime/src/lora_train.rs:327:5
+    |
+326 | struct Mamba1Aux {
+    |        --------- fields in this struct
+327 |     conv_weight: Tensor,
+    |     ^^^^^^^^^^^
+328 |     conv_bias: Option<Tensor>,
+    |     ^^^^^^^^^
+329 |     x_proj: FrozenLinear,
+    |     ^^^^^^
+330 |     dt_proj: FrozenLinear,
+    |     ^^^^^^^
+331 |     dt_proj_bias: Option<Tensor>,
+    |     ^^^^^^^^^^^^
+332 |     a_log: Tensor,
+    |     ^^^^^
+333 |     d_skip: Tensor,
+    |     ^^^^^^
+334 |     d_inner: usize,
+    |     ^^^^^^^
+335 |     d_conv: usize,
+    |     ^^^^^^
+336 |     d_state: usize,
+    |     ^^^^^^^
+337 |     dt_rank: usize,
+    |     ^^^^^^^
+    |
+    = note: `Mamba1Aux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: multiple fields are never read
+   --> crates/nexus-runtime/src/lora_train.rs:344:5
+    |
+343 | struct Mamba2Aux {
+    |        --------- fields in this struct
+344 |     conv_weight: Tensor,
+    |     ^^^^^^^^^^^
+345 |     conv_bias: Option<Tensor>,
+    |     ^^^^^^^^^
+346 |     dt_bias: Tensor,
+    |     ^^^^^^^
+347 |     a: Tensor,
+    |     ^
+348 |     d_skip: Tensor,
+    |     ^^^^^^
+349 |     /// Grouped RMS norm weight `[d_inner]`, applied after the `silu(z)` gate (engine: `mamba2_step` step 3).
+350 |     norm_weight: Tensor,
+    |     ^^^^^^^^^^^
+351 |     d_inner: usize,
+    |     ^^^^^^^
+352 |     conv_ch: usize,
+    |     ^^^^^^^
+353 |     d_conv: usize,
+    |     ^^^^^^
+354 |     d_state: usize,
+    |     ^^^^^^^
+355 |     n_head: usize,
+    |     ^^^^^^
+356 |     n_group: usize,
+    |     ^^^^^^^
+    |
+    = note: `Mamba2Aux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: fields `conv_weight`, `a`, `dt_bias`, `norm_weight`, and `spec` are never read
+   --> crates/nexus-runtime/src/lora_train.rs:363:5
+    |
+362 | struct GdnAux {
+    |        ------ fields in this struct
+363 |     conv_weight: Tensor,
+    |     ^^^^^^^^^^^
+364 |     a: Tensor,
+    |     ^
+365 |     dt_bias: Tensor,
+    |     ^^^^^^^
+366 |     /// Per-value-head gated RMSNorm weight, length `head_v_dim` (engine: `gdn_step` step 4).
+367 |     norm_weight: Tensor,
+    |     ^^^^^^^^^^^
+368 |     spec: nexus_ollama::GatedDeltaSpec,
+    |     ^^^^
+    |
+    = note: `GdnAux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: fields `kernel` and `kernel_width` are never read
+   --> crates/nexus-runtime/src/lora_train.rs:374:5
+    |
+373 | struct ShortConvAux {
+    |        ------------ fields in this struct
+374 |     kernel: Tensor,
+    |     ^^^^^^
+375 |     kernel_width: usize,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `ShortConvAux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: struct `Mamba1State` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:713:8
+    |
+713 | struct Mamba1State {
+    |        ^^^^^^^^^^^
+
+warning: associated items `new` and `conv` are never used
+   --> crates/nexus-runtime/src/lora_train.rs:723:8
+    |
+721 | impl Mamba1State {
+    | ---------------- associated items in this implementation
+722 |     /// Allocates a zero window and zero recurrent matrix; the dtype comes from the training dtype.
+723 |     fn new(d_inner: usize, d_conv: usize, d_state: usize, dtype: DType) -> Self {
+    |        ^^^
+...
+741 |     fn conv(&mut self, aux: &Mamba1Aux, x: &Tensor) -> Result<Tensor> {
+    |        ^^^^
+
+warning: struct `Mamba2State` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:772:8
+    |
+772 | struct Mamba2State {
+    |        ^^^^^^^^^^^
+
+warning: associated items `new` and `conv` are never used
+   --> crates/nexus-runtime/src/lora_train.rs:779:8
+    |
+777 | impl Mamba2State {
+    | ---------------- associated items in this implementation
+778 |     /// Allocates a zero window and zero recurrent matrix for the given geometry.
+779 |     fn new(
+    |        ^^^
+...
+802 |     fn conv(&mut self, aux: &Mamba2Aux, x: &Tensor) -> Result<Tensor> {
+    |        ^^^^
+
+warning: struct `GdnState` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:832:8
+    |
+832 | struct GdnState {
+    |        ^^^^^^^^
+
+warning: associated function `new` is never used
+   --> crates/nexus-runtime/src/lora_train.rs:839:8
+    |
+836 | impl GdnState {
+    | ------------- associated function in this implementation
+...
+839 |     fn new(spec: &nexus_ollama::GatedDeltaSpec, dtype: DType) -> Self {
+    |        ^^^
+
+warning: struct `ShortConvState` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:847:8
+    |
+847 | struct ShortConvState {
+    |        ^^^^^^^^^^^^^^
+
+warning: associated items `new` and `conv` are never used
+   --> crates/nexus-runtime/src/lora_train.rs:853:8
+    |
+851 | impl ShortConvState {
+    | ------------------- associated items in this implementation
+852 |     /// Allocates a zero `[hidden, L-1]` window.
+853 |     fn new(l: usize, hidden: usize, dtype: DType) -> Self {
+    |        ^^^
+...
+864 |     fn conv(&mut self, aux: &ShortConvAux, x: &Tensor) -> Result<Tensor> {
+    |        ^^^^
+
+warning: associated items `softplus`, `gdn_normalize`, and `ssm_mixer_forward` are never used
+    --> crates/nexus-runtime/src/lora_train.rs:1651:8
+     |
+ 887 | impl<'e> LoraTrainer<'e> {
+     | ------------------------ associated items in this implementation
+...
+1651 |     fn softplus(x: &Tensor) -> Result<Tensor> {
+     |        ^^^^^^^^
+...
+1658 |     fn gdn_normalize(q: &Tensor, k: &Tensor, scale: f64) -> Result<(Tensor, Tensor)> {
+     |        ^^^^^^^^^^^^^
+...
+1681 |     fn ssm_mixer_forward(&self, lw: &LayerWeights, x: &Tensor, _ctx: &SeqCtx) -> Result<Tensor> {
+     |        ^^^^^^^^^^^^^^^^^
+
+warning: `nexus-runtime` (lib) generated 16 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.37s
+     Running tests/fourth_mode_xiv_layer.rs (target/debug/deps/fourth_mode_xiv_layer-a275823f3e36153c)
+
+running 33 tests
+test xiv_api_shape_progress_sse_and_ws_every_endpoint ... ok
+test xiv_api_shape_schema_validation_every_endpoint ... ok
+test xiv_grid_slices_pin_locks_cells_in_ram ... ok
+test xiv_api_shape_sdk_compat_every_endpoint ... ok
+test xiv_grid_slices_pin_large_region_bounded ... ok
+test xiv_layer_audit_chain_every_endpoint ... ok
+test xiv_layer_binary_frame_every_endpoint ... ok
+test xiv_layer_as_of_every_endpoint ... ok
+test xiv_layer_dry_run_every_get_endpoint ... ok
+test xiv_layer_budget_every_endpoint ... ok
+test xiv_layer_epistemic_sweep_state_growth ... ok
+test xiv_layer_dry_run_every_post_endpoint ... ok
+test xiv_layer_error_envelope_schema_triggered_endpoints ... ok
+test xiv_layer_error_envelope_every_endpoint ... ok
+test xiv_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_layer_idempotency_every_endpoint ... ok
+test xiv_layer_merkle_etag_every_endpoint ... ok
+test xiv_layer_receipt_every_endpoint ... ok
+test xiv_layer_scrub_every_endpoint ... ok
+test xiv_layer_sla_contract_every_post_endpoint ... ok
+test xiv_grid_convert_linearize_ssm_distils_attention ... ok
+test xiv_layer_policy_hooks_every_endpoint ... ok
+test xiv_layer_sla_header_bounds_sweep_growth_latent ... ok
+test xiv_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_layer_sla_header_every_get_endpoint ... ok
+test xiv_layer_streamed_answers_frames_and_receipts ... ok
+test xiv_layer_tenant_scoped_sweeps ... ok
+test xiv_layer_telemetry_stream_every_endpoint ... ok
+test xiv_layer_trace_every_endpoint ... ok
+test xiv_layer_verifier_gate_every_endpoint ... ok
+test xiv_layer_streamed_endpoints_qualities ... ok
+test xiv_layer_webhook_every_endpoint ... ok
+test xiv_layer_tenant_isolation_every_endpoint ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.19s
+
+warning: value assigned to `hist` is never read
+    --> crates/nexus-runtime/src/lora_train.rs:1872:17
+     |
+1872 |                 hist = Tensor::cat(
+     |                 ^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `ssm` is never read
+   --> crates/nexus-runtime/src/lora_train.rs:299:5
+    |
+273 | struct LayerWeights {
+    |        ------------ field in this struct
+...
+299 |     ssm: Option<SsmAux>,
+    |     ^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `norm`, `mamba1`, `mamba2`, `gdn`, and `shortconv` are never read
+   --> crates/nexus-runtime/src/lora_train.rs:311:5
+    |
+309 | struct SsmAux {
+    |        ------ fields in this struct
+310 |     /// `ssm_norm` weight (Mamba-1/Mamba-2 `[d_inner]`, GDN `[value_dim]`), absent when the manifest omits it.
+311 |     norm: Option<Tensor>,
+    |     ^^^^
+312 |     /// Mamba-1 (S6) layer tensors, `None` for other architectures.
+313 |     mamba1: Option<Mamba1Aux>,
+    |     ^^^^^^
+314 |     /// Mamba-2 (ZYXBCDT fused) layer tensors, `None` for other architectures.
+315 |     mamba2: Option<Mamba2Aux>,
+    |     ^^^^^^
+316 |     /// Gated DeltaNet layer tensors, `None` for other architectures.
+317 |     gdn: Option<GdnAux>,
+    |     ^^^
+318 |     /// LFM2 short-conv kernel `[L, hidden]`, `None` for other architectures.
+319 |     shortconv: Option<ShortConvAux>,
+    |     ^^^^^^^^^
+    |
+    = note: `SsmAux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: multiple fields are never read
+   --> crates/nexus-runtime/src/lora_train.rs:327:5
+    |
+326 | struct Mamba1Aux {
+    |        --------- fields in this struct
+327 |     conv_weight: Tensor,
+    |     ^^^^^^^^^^^
+328 |     conv_bias: Option<Tensor>,
+    |     ^^^^^^^^^
+329 |     x_proj: FrozenLinear,
+    |     ^^^^^^
+330 |     dt_proj: FrozenLinear,
+    |     ^^^^^^^
+331 |     dt_proj_bias: Option<Tensor>,
+    |     ^^^^^^^^^^^^
+332 |     a_log: Tensor,
+    |     ^^^^^
+333 |     d_skip: Tensor,
+    |     ^^^^^^
+334 |     d_inner: usize,
+    |     ^^^^^^^
+335 |     d_conv: usize,
+    |     ^^^^^^
+336 |     d_state: usize,
+    |     ^^^^^^^
+337 |     dt_rank: usize,
+    |     ^^^^^^^
+    |
+    = note: `Mamba1Aux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: multiple fields are never read
+   --> crates/nexus-runtime/src/lora_train.rs:344:5
+    |
+343 | struct Mamba2Aux {
+    |        --------- fields in this struct
+344 |     conv_weight: Tensor,
+    |     ^^^^^^^^^^^
+345 |     conv_bias: Option<Tensor>,
+    |     ^^^^^^^^^
+346 |     dt_bias: Tensor,
+    |     ^^^^^^^
+347 |     a: Tensor,
+    |     ^
+348 |     d_skip: Tensor,
+    |     ^^^^^^
+349 |     /// Grouped RMS norm weight `[d_inner]`, applied after the `silu(z)` gate (engine: `mamba2_step` step 3).
+350 |     norm_weight: Tensor,
+    |     ^^^^^^^^^^^
+351 |     d_inner: usize,
+    |     ^^^^^^^
+352 |     conv_ch: usize,
+    |     ^^^^^^^
+353 |     d_conv: usize,
+    |     ^^^^^^
+354 |     d_state: usize,
+    |     ^^^^^^^
+355 |     n_head: usize,
+    |     ^^^^^^
+356 |     n_group: usize,
+    |     ^^^^^^^
+    |
+    = note: `Mamba2Aux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: fields `conv_weight`, `a`, `dt_bias`, `norm_weight`, and `spec` are never read
+   --> crates/nexus-runtime/src/lora_train.rs:363:5
+    |
+362 | struct GdnAux {
+    |        ------ fields in this struct
+363 |     conv_weight: Tensor,
+    |     ^^^^^^^^^^^
+364 |     a: Tensor,
+    |     ^
+365 |     dt_bias: Tensor,
+    |     ^^^^^^^
+366 |     /// Per-value-head gated RMSNorm weight, length `head_v_dim` (engine: `gdn_step` step 4).
+367 |     norm_weight: Tensor,
+    |     ^^^^^^^^^^^
+368 |     spec: nexus_ollama::GatedDeltaSpec,
+    |     ^^^^
+    |
+    = note: `GdnAux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: fields `kernel` and `kernel_width` are never read
+   --> crates/nexus-runtime/src/lora_train.rs:374:5
+    |
+373 | struct ShortConvAux {
+    |        ------------ fields in this struct
+374 |     kernel: Tensor,
+    |     ^^^^^^
+375 |     kernel_width: usize,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `ShortConvAux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: struct `Mamba1State` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:713:8
+    |
+713 | struct Mamba1State {
+    |        ^^^^^^^^^^^
+
+warning: associated items `new` and `conv` are never used
+   --> crates/nexus-runtime/src/lora_train.rs:723:8
+    |
+721 | impl Mamba1State {
+    | ---------------- associated items in this implementation
+722 |     /// Allocates a zero window and zero recurrent matrix; the dtype comes from the training dtype.
+723 |     fn new(d_inner: usize, d_conv: usize, d_state: usize, dtype: DType) -> Self {
+    |        ^^^
+...
+741 |     fn conv(&mut self, aux: &Mamba1Aux, x: &Tensor) -> Result<Tensor> {
+    |        ^^^^
+
+warning: struct `Mamba2State` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:772:8
+    |
+772 | struct Mamba2State {
+    |        ^^^^^^^^^^^
+
+warning: associated items `new` and `conv` are never used
+   --> crates/nexus-runtime/src/lora_train.rs:779:8
+    |
+777 | impl Mamba2State {
+    | ---------------- associated items in this implementation
+778 |     /// Allocates a zero window and zero recurrent matrix for the given geometry.
+779 |     fn new(
+    |        ^^^
+...
+802 |     fn conv(&mut self, aux: &Mamba2Aux, x: &Tensor) -> Result<Tensor> {
+    |        ^^^^
+
+warning: struct `GdnState` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:832:8
+    |
+832 | struct GdnState {
+    |        ^^^^^^^^
+
+warning: associated function `new` is never used
+   --> crates/nexus-runtime/src/lora_train.rs:839:8
+    |
+836 | impl GdnState {
+    | ------------- associated function in this implementation
+...
+839 |     fn new(spec: &nexus_ollama::GatedDeltaSpec, dtype: DType) -> Self {
+    |        ^^^
+
+warning: struct `ShortConvState` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:847:8
+    |
+847 | struct ShortConvState {
+    |        ^^^^^^^^^^^^^^
+
+warning: associated items `new` and `conv` are never used
+   --> crates/nexus-runtime/src/lora_train.rs:853:8
+    |
+851 | impl ShortConvState {
+    | ------------------- associated items in this implementation
+852 |     /// Allocates a zero `[hidden, L-1]` window.
+853 |     fn new(l: usize, hidden: usize, dtype: DType) -> Self {
+    |        ^^^
+...
+864 |     fn conv(&mut self, aux: &ShortConvAux, x: &Tensor) -> Result<Tensor> {
+    |        ^^^^
+
+warning: associated items `softplus`, `gdn_normalize`, and `ssm_mixer_forward` are never used
+    --> crates/nexus-runtime/src/lora_train.rs:1651:8
+     |
+ 887 | impl<'e> LoraTrainer<'e> {
+     | ------------------------ associated items in this implementation
+...
+1651 |     fn softplus(x: &Tensor) -> Result<Tensor> {
+     |        ^^^^^^^^
+...
+1658 |     fn gdn_normalize(q: &Tensor, k: &Tensor, scale: f64) -> Result<(Tensor, Tensor)> {
+     |        ^^^^^^^^^^^^^
+...
+1681 |     fn ssm_mixer_forward(&self, lw: &LayerWeights, x: &Tensor, _ctx: &SeqCtx) -> Result<Tensor> {
+     |        ^^^^^^^^^^^^^^^^^
+
+warning: `nexus-runtime` (lib) generated 16 warnings
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized] target(s) in 2.42s
+     Running tests/fourth_mode_xiv_proxy_layer.rs (target/debug/deps/fourth_mode_xiv_proxy_layer-ce2e0f1727b52473)
+
+running 25 tests
+test xiv_proxy_api_shape_schema_validation_every_endpoint ... ok
+test xiv_proxy_api_shape_progress_sse_and_ws_every_endpoint ... ok
+test xiv_proxy_layer_audit_chain_every_endpoint ... ok
+test xiv_proxy_api_shape_sdk_compat_every_endpoint ... ok
+test xiv_proxy_layer_as_of_every_endpoint ... ok
+test xiv_proxy_layer_binary_frame_every_endpoint ... ok
+test xiv_proxy_layer_dry_run_get_endpoints ... ok
+test xiv_proxy_layer_error_envelope_every_endpoint ... ok
+test xiv_proxy_layer_error_envelope_schema_triggered ... ok
+test xiv_proxy_layer_dry_run_every_post_endpoint ... ok
+test xiv_proxy_layer_budget_every_endpoint ... ok
+test xiv_proxy_layer_idempotency_every_endpoint ... ok
+test xiv_proxy_layer_merkle_etag_every_endpoint ... ok
+test xiv_proxy_layer_receipt_every_endpoint ... ok
+test xiv_proxy_layer_scrub_every_endpoint ... ok
+test xiv_proxy_layer_policy_hooks_every_endpoint ... ok
+test xiv_proxy_layer_sla_header_bounds_db_group ... ok
+test xiv_proxy_layer_mutual_ed25519_every_endpoint ... ok
+test xiv_proxy_layer_telemetry_stream_every_endpoint ... ok
+test xiv_proxy_layer_sla_header_every_endpoint ... ok
+test xiv_proxy_layer_trace_every_endpoint ... ok
+test xiv_proxy_layer_cancel_preempt_every_post_endpoint ... ok
+test xiv_proxy_layer_verifier_gate_every_endpoint ... ok
+test xiv_proxy_layer_tenant_isolation_every_endpoint ... ok
+test xiv_proxy_layer_webhook_every_endpoint ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.37s
+
+warning: value assigned to `hist` is never read
+    --> crates/nexus-runtime/src/lora_train.rs:1872:17
+     |
+1872 |                 hist = Tensor::cat(
+     |                 ^^^^
+     |
+     = help: maybe it is overwritten before being read?
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `ssm` is never read
+   --> crates/nexus-runtime/src/lora_train.rs:299:5
+    |
+273 | struct LayerWeights {
+    |        ------------ field in this struct
+...
+299 |     ssm: Option<SsmAux>,
+    |     ^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `norm`, `mamba1`, `mamba2`, `gdn`, and `shortconv` are never read
+   --> crates/nexus-runtime/src/lora_train.rs:311:5
+    |
+309 | struct SsmAux {
+    |        ------ fields in this struct
+310 |     /// `ssm_norm` weight (Mamba-1/Mamba-2 `[d_inner]`, GDN `[value_dim]`), absent when the manifest omits it.
+311 |     norm: Option<Tensor>,
+    |     ^^^^
+312 |     /// Mamba-1 (S6) layer tensors, `None` for other architectures.
+313 |     mamba1: Option<Mamba1Aux>,
+    |     ^^^^^^
+314 |     /// Mamba-2 (ZYXBCDT fused) layer tensors, `None` for other architectures.
+315 |     mamba2: Option<Mamba2Aux>,
+    |     ^^^^^^
+316 |     /// Gated DeltaNet layer tensors, `None` for other architectures.
+317 |     gdn: Option<GdnAux>,
+    |     ^^^
+318 |     /// LFM2 short-conv kernel `[L, hidden]`, `None` for other architectures.
+319 |     shortconv: Option<ShortConvAux>,
+    |     ^^^^^^^^^
+    |
+    = note: `SsmAux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: multiple fields are never read
+   --> crates/nexus-runtime/src/lora_train.rs:327:5
+    |
+326 | struct Mamba1Aux {
+    |        --------- fields in this struct
+327 |     conv_weight: Tensor,
+    |     ^^^^^^^^^^^
+328 |     conv_bias: Option<Tensor>,
+    |     ^^^^^^^^^
+329 |     x_proj: FrozenLinear,
+    |     ^^^^^^
+330 |     dt_proj: FrozenLinear,
+    |     ^^^^^^^
+331 |     dt_proj_bias: Option<Tensor>,
+    |     ^^^^^^^^^^^^
+332 |     a_log: Tensor,
+    |     ^^^^^
+333 |     d_skip: Tensor,
+    |     ^^^^^^
+334 |     d_inner: usize,
+    |     ^^^^^^^
+335 |     d_conv: usize,
+    |     ^^^^^^
+336 |     d_state: usize,
+    |     ^^^^^^^
+337 |     dt_rank: usize,
+    |     ^^^^^^^
+    |
+    = note: `Mamba1Aux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: multiple fields are never read
+   --> crates/nexus-runtime/src/lora_train.rs:344:5
+    |
+343 | struct Mamba2Aux {
+    |        --------- fields in this struct
+344 |     conv_weight: Tensor,
+    |     ^^^^^^^^^^^
+345 |     conv_bias: Option<Tensor>,
+    |     ^^^^^^^^^
+346 |     dt_bias: Tensor,
+    |     ^^^^^^^
+347 |     a: Tensor,
+    |     ^
+348 |     d_skip: Tensor,
+    |     ^^^^^^
+349 |     /// Grouped RMS norm weight `[d_inner]`, applied after the `silu(z)` gate (engine: `mamba2_step` step 3).
+350 |     norm_weight: Tensor,
+    |     ^^^^^^^^^^^
+351 |     d_inner: usize,
+    |     ^^^^^^^
+352 |     conv_ch: usize,
+    |     ^^^^^^^
+353 |     d_conv: usize,
+    |     ^^^^^^
+354 |     d_state: usize,
+    |     ^^^^^^^
+355 |     n_head: usize,
+    |     ^^^^^^
+356 |     n_group: usize,
+    |     ^^^^^^^
+    |
+    = note: `Mamba2Aux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: fields `conv_weight`, `a`, `dt_bias`, `norm_weight`, and `spec` are never read
+   --> crates/nexus-runtime/src/lora_train.rs:363:5
+    |
+362 | struct GdnAux {
+    |        ------ fields in this struct
+363 |     conv_weight: Tensor,
+    |     ^^^^^^^^^^^
+364 |     a: Tensor,
+    |     ^
+365 |     dt_bias: Tensor,
+    |     ^^^^^^^
+366 |     /// Per-value-head gated RMSNorm weight, length `head_v_dim` (engine: `gdn_step` step 4).
+367 |     norm_weight: Tensor,
+    |     ^^^^^^^^^^^
+368 |     spec: nexus_ollama::GatedDeltaSpec,
+    |     ^^^^
+    |
+    = note: `GdnAux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: fields `kernel` and `kernel_width` are never read
+   --> crates/nexus-runtime/src/lora_train.rs:374:5
+    |
+373 | struct ShortConvAux {
+    |        ------------ fields in this struct
+374 |     kernel: Tensor,
+    |     ^^^^^^
+375 |     kernel_width: usize,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `ShortConvAux` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: struct `Mamba1State` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:713:8
+    |
+713 | struct Mamba1State {
+    |        ^^^^^^^^^^^
+
+warning: associated items `new` and `conv` are never used
+   --> crates/nexus-runtime/src/lora_train.rs:723:8
+    |
+721 | impl Mamba1State {
+    | ---------------- associated items in this implementation
+722 |     /// Allocates a zero window and zero recurrent matrix; the dtype comes from the training dtype.
+723 |     fn new(d_inner: usize, d_conv: usize, d_state: usize, dtype: DType) -> Self {
+    |        ^^^
+...
+741 |     fn conv(&mut self, aux: &Mamba1Aux, x: &Tensor) -> Result<Tensor> {
+    |        ^^^^
+
+warning: struct `Mamba2State` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:772:8
+    |
+772 | struct Mamba2State {
+    |        ^^^^^^^^^^^
+
+warning: associated items `new` and `conv` are never used
+   --> crates/nexus-runtime/src/lora_train.rs:779:8
+    |
+777 | impl Mamba2State {
+    | ---------------- associated items in this implementation
+778 |     /// Allocates a zero window and zero recurrent matrix for the given geometry.
+779 |     fn new(
+    |        ^^^
+...
+802 |     fn conv(&mut self, aux: &Mamba2Aux, x: &Tensor) -> Result<Tensor> {
+    |        ^^^^
+
+warning: struct `GdnState` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:832:8
+    |
+832 | struct GdnState {
+    |        ^^^^^^^^
+
+warning: associated function `new` is never used
+   --> crates/nexus-runtime/src/lora_train.rs:839:8
+    |
+836 | impl GdnState {
+    | ------------- associated function in this implementation
+...
+839 |     fn new(spec: &nexus_ollama::GatedDeltaSpec, dtype: DType) -> Self {
+    |        ^^^
+
+warning: struct `ShortConvState` is never constructed
+   --> crates/nexus-runtime/src/lora_train.rs:847:8
+    |
+847 | struct ShortConvState {
+    |        ^^^^^^^^^^^^^^
+
+warning: associated items `new` and `conv` are never used
+   --> crates/nexus-runtime/src/lora_train.rs:853:8
+    |
+851 | impl ShortConvState {
+    | ------------------- associated items in this implementation
+852 |     /// Allocates a zero `[hidden, L-1]` window.
+853 |     fn new(l: usize, hidden: usize, dtype: DType) -> Self {
+    |        ^^^
+...
+864 |     fn conv(&mut self, aux: &ShortConvAux, x: &Tensor) -> Result<Tensor> {
+    |        ^^^^
+
+warning: associated items `softplus`, `gdn_normalize`, and `ssm_mixer_forward` are never used
+    --> crates/nexus-runtime/src/lora_train.rs:1651:8
+     |
+ 887 | impl<'e> LoraTrainer<'e> {
+     | ------------------------ associated items in this implementation
+...
+1651 |     fn softplus(x: &Tensor) -> Result<Tensor> {
+     |        ^^^^^^^^
+...
+1658 |     fn gdn_normalize(q: &Tensor, k: &Tensor, scale: f64) -> Result<(Tensor, Tensor)> {
+     |        ^^^^^^^^^^^^^
+...
+1681 |     fn ssm_mixer_forward(&self, lw: &LayerWeights, x: &Tensor, _ctx: &SeqCtx) -> Result<Tensor> {
+     |        ^^^^^^^^^^^^^^^^^
+
+warning: `nexus-runtime` (lib) generated 16 warnings
+   Compiling nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `test` profile [unoptimized] target(s) in 1.34s
+     Running tests/router_builds.rs (target/debug/deps/router_builds-e0b4c19b456e8670)
+
+running 1 test
+test proxy_router_builds_with_defaults_and_with_every_opt_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

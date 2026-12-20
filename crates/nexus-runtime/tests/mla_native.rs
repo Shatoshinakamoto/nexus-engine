@@ -31,34 +31,65 @@ impl Rng {
 }
 
 /// Reference: expand every cached latent into this head's key and value, then ordinary softmax attention.
-fn expanded_head(q_nope: &[f32], q_pe: &[f32], w_h: &[f32], cache: &[Vec<f32>], g: &MlaHeadGeometry, scale: f32) -> Vec<f32> {
+fn expanded_head(
+    q_nope: &[f32],
+    q_pe: &[f32],
+    w_h: &[f32],
+    cache: &[Vec<f32>],
+    g: &MlaHeadGeometry,
+    scale: f32,
+) -> Vec<f32> {
     let row = |i: usize| &w_h[i * g.r..(i + 1) * g.r];
-    let dot = |a: &[f32], b: &[f32]| a.iter().zip(b).map(|(x, y)| (*x as f64) * (*y as f64)).sum::<f64>();
+    let dot = |a: &[f32], b: &[f32]| {
+        a.iter()
+            .zip(b)
+            .map(|(x, y)| (*x as f64) * (*y as f64))
+            .sum::<f64>()
+    };
     let mut scores = Vec::new();
     let mut values = Vec::new();
     for e in cache {
         let (c, k_pe) = e.split_at(g.r);
         let k_nope: Vec<f64> = (0..g.dn).map(|i| dot(row(i), c)).collect();
         let v: Vec<f64> = (0..g.dv).map(|j| dot(row(g.dn + j), c)).collect();
-        let s = (q_nope.iter().zip(&k_nope).map(|(a, b)| *a as f64 * b).sum::<f64>() + dot(q_pe, k_pe)) * scale as f64;
+        let s = (q_nope
+            .iter()
+            .zip(&k_nope)
+            .map(|(a, b)| *a as f64 * b)
+            .sum::<f64>()
+            + dot(q_pe, k_pe))
+            * scale as f64;
         scores.push(s);
         values.push(v);
     }
     let max = scores.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
     let ex: Vec<f64> = scores.iter().map(|s| (s - max).exp()).collect();
     let sum: f64 = ex.iter().sum();
-    (0..g.dv).map(|j| ex.iter().zip(&values).map(|(p, v)| p / sum * v[j]).sum::<f64>() as f32).collect()
+    (0..g.dv)
+        .map(|j| {
+            ex.iter()
+                .zip(&values)
+                .map(|(p, v)| p / sum * v[j])
+                .sum::<f64>() as f32
+        })
+        .collect()
 }
 
 #[test]
 fn absorbed_mla_equals_expanded_attention() {
-    let g = MlaHeadGeometry { dn: 12, dr: 4, dv: 10, r: 16 };
+    let g = MlaHeadGeometry {
+        dn: 12,
+        dr: 4,
+        dv: 10,
+        r: 16,
+    };
     let stride = g.r + g.dr;
     let mut rng = Rng(0x5eed_1234_abcd_ef01);
     // 2.5 pages of cached tokens so the page arithmetic is exercised.
     let seq = KV_PAGE_TOKENS * 2 + KV_PAGE_TOKENS / 2;
     let cache: Vec<Vec<f32>> = (0..seq).map(|_| rng.vec(stride)).collect();
-    let mut pages: Vec<Vec<f32>> = vec![vec![0.0; KV_PAGE_TOKENS * stride]; seq.div_ceil(KV_PAGE_TOKENS)];
+    let mut pages: Vec<Vec<f32>> =
+        vec![vec![0.0; KV_PAGE_TOKENS * stride]; seq.div_ceil(KV_PAGE_TOKENS)];
     for (t, e) in cache.iter().enumerate() {
         let off = (t % KV_PAGE_TOKENS) * stride;
         pages[t / KV_PAGE_TOKENS][off..off + stride].copy_from_slice(e);
@@ -78,14 +109,39 @@ fn absorbed_mla_equals_expanded_attention() {
     // Fail closed on a geometry that does not match the inputs.
     let mut out = vec![0.0; g.dv];
     let bad = MlaHeadGeometry { dn: 11, ..g };
-    assert!(mla_attend_head(&rng.vec(12), &rng.vec(4), &rng.vec(26 * 16), &page_refs, seq, &bad, 0.3, &mut out).is_err());
-    assert!(mla_attend_head(&rng.vec(12), &rng.vec(4), &rng.vec(22 * 16), &page_refs, seq + 1_000, &g, 0.3, &mut out).is_err());
+    assert!(mla_attend_head(
+        &rng.vec(12),
+        &rng.vec(4),
+        &rng.vec(26 * 16),
+        &page_refs,
+        seq,
+        &bad,
+        0.3,
+        &mut out
+    )
+    .is_err());
+    assert!(mla_attend_head(
+        &rng.vec(12),
+        &rng.vec(4),
+        &rng.vec(22 * 16),
+        &page_refs,
+        seq + 1_000,
+        &g,
+        0.3,
+        &mut out
+    )
+    .is_err());
 }
 
 #[test]
 fn deepseek_routing_rules() {
     // DeepSeek-V2: softmax over all experts, top-k, weights NOT renormalised, scale 1.
-    let v2 = MoeRouting { gating: "softmax".into(), norm_topk: false, scale: 1.0, groups: None };
+    let v2 = MoeRouting {
+        gating: "softmax".into(),
+        norm_topk: false,
+        scale: 1.0,
+        groups: None,
+    };
     let logits = [1.0f32, 3.0, 2.0, 0.0];
     let got = route_experts_with(&v2, &logits, None, 2).unwrap();
     let z: f32 = logits.iter().map(|x| x.exp()).sum();
@@ -94,22 +150,39 @@ fn deepseek_routing_rules() {
 
     // DeepSeek-V3: sigmoid scores; the bias changes which experts win but not their weights; 4 groups of 2, best 2
     // groups by the sum of their top two; renormalised and scaled by 2.5.
-    let v3 = MoeRouting { gating: "sigmoid".into(), norm_topk: true, scale: 2.5, groups: Some((4, 2)) };
+    let v3 = MoeRouting {
+        gating: "sigmoid".into(),
+        norm_topk: true,
+        scale: 2.5,
+        groups: Some((4, 2)),
+    };
     let logits = [0.0f32, 0.1, 2.0, -3.0, 0.5, 0.4, 1.5, 1.4];
     let bias = [0.0f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 5.0];
     let got = route_experts_with(&v3, &logits, Some(&bias), 2).unwrap();
     // Group scores with bias: g0 0.5+0.525, g1 0.881+0.047, g2 0.622+0.599, g3 0.818+5.80 -> keep g3 and g2.
     let ids: Vec<usize> = got.iter().map(|(i, _)| *i).collect();
-    assert_eq!(ids, vec![7, 6], "expert 2 has the best raw score but its group is not kept");
+    assert_eq!(
+        ids,
+        vec![7, 6],
+        "expert 2 has the best raw score but its group is not kept"
+    );
     let sig = |x: f32| 1.0 / (1.0 + (-x).exp());
     let (a, b) = (sig(1.4), sig(1.5));
-    assert!((got[0].1 - 2.5 * a / (a + b)).abs() < 1e-5 && (got[1].1 - 2.5 * b / (a + b)).abs() < 1e-5);
+    assert!(
+        (got[0].1 - 2.5 * a / (a + b)).abs() < 1e-5 && (got[1].1 - 2.5 * b / (a + b)).abs() < 1e-5
+    );
 
     // Fail closed: bias of the wrong length, groups that do not divide the experts, unknown gating.
     assert!(route_experts_with(&v3, &logits, Some(&bias[..7]), 2).is_err());
-    let bad_groups = MoeRouting { groups: Some((3, 1)), ..v3.clone() };
+    let bad_groups = MoeRouting {
+        groups: Some((3, 1)),
+        ..v3.clone()
+    };
     assert!(route_experts_with(&bad_groups, &logits, None, 2).is_err());
-    let bad_gate = MoeRouting { gating: "relu".into(), ..v2 };
+    let bad_gate = MoeRouting {
+        gating: "relu".into(),
+        ..v2
+    };
     assert!(route_experts_with(&bad_gate, &logits, None, 2).is_err());
 }
 
@@ -160,21 +233,30 @@ fn real_deepseek_engine_matches_reference_model() {
     for t in &m.tensors {
         let hf = hf_name(&t.name).unwrap_or_else(|| panic!("no HF name for {}", t.name));
         let data = engine.file().read_tensor_f32(&t.name).expect("read tensor");
-        tensors.insert(hf, Tensor::from_vec(data, t.shape.as_slice(), &dev).unwrap());
+        tensors.insert(
+            hf,
+            Tensor::from_vec(data, t.shape.as_slice(), &dev).unwrap(),
+        );
     }
     if !tensors.contains_key("lm_head.weight") {
         let e = tensors["model.embed_tokens.weight"].clone();
         tensors.insert("lm_head.weight".into(), e);
     }
     let moe_layer = m.layers.iter().find(|l| l.num_experts.is_some());
-    let first_dense = m.layers.iter().take_while(|l| l.num_experts.is_none()).count();
+    let first_dense = m
+        .layers
+        .iter()
+        .take_while(|l| l.num_experts.is_none())
+        .count();
     let moe_inter = moe_layer.map(|l| {
         let name = &l.tensors["expert.0.gate_proj"];
         m.tensors.iter().find(|t| &t.name == name).unwrap().shape[0]
     });
-    let shared = moe_layer.and_then(|l| l.tensors.get("shared.gate_proj")).map(|name| {
-        m.tensors.iter().find(|t| &t.name == name).unwrap().shape[0] / moe_inter.unwrap()
-    });
+    let shared = moe_layer
+        .and_then(|l| l.tensors.get("shared.gate_proj"))
+        .map(|name| {
+            m.tensors.iter().find(|t| &t.name == name).unwrap().shape[0] / moe_inter.unwrap()
+        });
     let routing = arch.variant.moe_routing.clone().expect("routing");
     let factor = arch.variant.rope_yarn_factor.expect("yarn") as f64;
     // mscale_all_dim from the attention scale: scale = get_mscale(f, m)^2 / sqrt(head_dim).
@@ -196,9 +278,11 @@ fn real_deepseek_engine_matches_reference_model() {
         "kv_lora_rank": mla.kv_lora_rank, "v_head_dim": mla.v_head_dim, "qk_nope_head_dim": mla.qk_nope_dim,
         "n_group": 1, "topk_group": 1,
     });
-    let cfg: candle_transformers::models::deepseek2::DeepSeekV2Config = serde_json::from_value(cfg).unwrap();
+    let cfg: candle_transformers::models::deepseek2::DeepSeekV2Config =
+        serde_json::from_value(cfg).unwrap();
     let vb = candle_nn::VarBuilder::from_tensors(tensors, DType::F32, &dev);
-    let mut reference = candle_transformers::models::deepseek2::DeepSeekV2::new(&cfg, vb).expect("reference model");
+    let mut reference =
+        candle_transformers::models::deepseek2::DeepSeekV2::new(&cfg, vb).expect("reference model");
 
     let ids = engine
         .prompt_token_ids("def fibonacci(n):\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n")
@@ -210,19 +294,44 @@ fn real_deepseek_engine_matches_reference_model() {
     for (pos, &tok) in ids.iter().enumerate() {
         let ours = engine.forward_token(tok, pos, &mut state).unwrap();
         // The reference runs the whole prefix each time (no cache), an independent path for every position.
-        let input = Tensor::new(&ids[..=pos], &dev).unwrap().unsqueeze(0).unwrap();
+        let input = Tensor::new(&ids[..=pos], &dev)
+            .unwrap()
+            .unsqueeze(0)
+            .unwrap();
         reference.clear_kv_cache();
-        let theirs: Vec<f32> = reference.forward(&input, 0).unwrap().flatten_all().unwrap().to_vec1().unwrap();
+        let theirs: Vec<f32> = reference
+            .forward(&input, 0)
+            .unwrap()
+            .flatten_all()
+            .unwrap()
+            .to_vec1()
+            .unwrap();
         let range = theirs.iter().cloned().fold(f32::NEG_INFINITY, f32::max)
             - theirs.iter().cloned().fold(f32::INFINITY, f32::min);
-        let diff = ours.iter().zip(&theirs).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+        let diff = ours
+            .iter()
+            .zip(&theirs)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0f32, f32::max);
         worst = worst.max(diff / range);
-        let am = |v: &[f32]| v.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap().0;
+        let am = |v: &[f32]| {
+            v.iter()
+                .enumerate()
+                .max_by(|a, b| a.1.total_cmp(b.1))
+                .unwrap()
+                .0
+        };
         agree += usize::from(am(&ours) == am(&theirs));
         eprintln!("pos {pos}: max |diff| {diff:.5} over a logit range of {range:.2}");
     }
-    eprintln!("REAL DeepSeek: worst relative diff {worst:.6}, argmax agreement {agree}/{}", ids.len());
-    assert!(worst < 2e-3, "native MLA differs from the reference by {worst} of the logit range");
+    eprintln!(
+        "REAL DeepSeek: worst relative diff {worst:.6}, argmax agreement {agree}/{}",
+        ids.len()
+    );
+    assert!(
+        worst < 2e-3,
+        "native MLA differs from the reference by {worst} of the logit range"
+    );
     assert_eq!(agree, ids.len());
 }
 
@@ -242,10 +351,19 @@ fn real_deepseek_tokenizer_matches_hugging_face() {
     let mut checked = 0;
     for case in fixture["cases"].as_array().unwrap() {
         let text = case["text"].as_str().unwrap();
-        let want: Vec<u32> = case["ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as u32).collect();
+        let want: Vec<u32> = case["ids"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_u64().unwrap() as u32)
+            .collect();
         let got = engine.tokenizer().encode(text, false);
         assert_eq!(got, want, "token ids differ for {text:?}");
-        assert_eq!(engine.tokenizer().decode(&got, false), text, "decode does not round-trip {text:?}");
+        assert_eq!(
+            engine.tokenizer().decode(&got, false),
+            text,
+            "decode does not round-trip {text:?}"
+        );
         checked += 1;
     }
     eprintln!("REAL DeepSeek tokenizer: {checked} texts match the Hugging Face ids");

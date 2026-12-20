@@ -14,29 +14,100 @@
 use std::sync::Arc;
 
 const TOKEN: &str = "fmv-xiv-profile-token";
-const XIV_SOL_A: &str = "add an explicit lifetime parameter to parse_header and return a borrowed slice";
+const XIV_SOL_A: &str =
+    "add an explicit lifetime parameter to parse_header and return a borrowed slice";
 const XIV_SOL_B: &str = "pip install pyyaml inside the project venv then rerun the import";
 
 /// (profile row, group name, routes) for the groups proved in this file.
 const ROLLBACK_GROUPS: &[(u32, &str, &[(&str, &str)])] = &[
-    (1817, "slicer", &[("POST", "/v1/nexus/slices/configure"), ("POST", "/v1/nexus/models/carve")]),
-    (1818, "sweeps", &[("POST", "/v1/nexus/sweeps/start"), ("POST", "/v1/nexus/sweeps/{id}/pause"), ("POST", "/v1/nexus/sweeps/{id}/resume"), ("GET", "/v1/nexus/sweeps/{id}/heatmap")]),
-    (1819, "state", &[("POST", "/v1/nexus/state/fork"), ("POST", "/v1/nexus/state/revert"), ("POST", "/v1/nexus/state/diff"), ("POST", "/v1/nexus/state/merge")]),
-    (1820, "growth", &[("POST", "/v1/nexus/growth/consolidate"), ("POST", "/v1/nexus/growth/unlearn"), ("GET", "/v1/nexus/growth/stacktrace/{id}")]),
-    (1821, "convert", &[("POST", "/v1/nexus/convert/stream"), ("POST", "/v1/nexus/harvest/teacher"), ("POST", "/v1/nexus/chimera/graft")]),
-    (1822, "mesh", &[("POST", "/v1/nexus/mesh/peers"), ("POST", "/v1/nexus/mesh/sync"), ("POST", "/v1/nexus/skills/export"), ("POST", "/v1/nexus/skills/import")]),
-    (1824, "sla-workspace", &[("POST", "/v1/nexus/workspaces/create"), ("POST", "/v1/nexus/state/fork#sla")]),
+    (
+        1817,
+        "slicer",
+        &[
+            ("POST", "/v1/nexus/slices/configure"),
+            ("POST", "/v1/nexus/models/carve"),
+        ],
+    ),
+    (
+        1818,
+        "sweeps",
+        &[
+            ("POST", "/v1/nexus/sweeps/start"),
+            ("POST", "/v1/nexus/sweeps/{id}/pause"),
+            ("POST", "/v1/nexus/sweeps/{id}/resume"),
+            ("GET", "/v1/nexus/sweeps/{id}/heatmap"),
+        ],
+    ),
+    (
+        1819,
+        "state",
+        &[
+            ("POST", "/v1/nexus/state/fork"),
+            ("POST", "/v1/nexus/state/revert"),
+            ("POST", "/v1/nexus/state/diff"),
+            ("POST", "/v1/nexus/state/merge"),
+        ],
+    ),
+    (
+        1820,
+        "growth",
+        &[
+            ("POST", "/v1/nexus/growth/consolidate"),
+            ("POST", "/v1/nexus/growth/unlearn"),
+            ("GET", "/v1/nexus/growth/stacktrace/{id}"),
+        ],
+    ),
+    (
+        1821,
+        "convert",
+        &[
+            ("POST", "/v1/nexus/convert/stream"),
+            ("POST", "/v1/nexus/harvest/teacher"),
+            ("POST", "/v1/nexus/chimera/graft"),
+        ],
+    ),
+    (
+        1822,
+        "mesh",
+        &[
+            ("POST", "/v1/nexus/mesh/peers"),
+            ("POST", "/v1/nexus/mesh/sync"),
+            ("POST", "/v1/nexus/skills/export"),
+            ("POST", "/v1/nexus/skills/import"),
+        ],
+    ),
+    (
+        1824,
+        "sla-workspace",
+        &[
+            ("POST", "/v1/nexus/workspaces/create"),
+            ("POST", "/v1/nexus/state/fork#sla"),
+        ],
+    ),
 ];
 
 /// Canary rows: the same groups minus the ones with a streamed answer (sweep heatmap, convert/stream).
-const CANARY_ROWS: &[(u32, u32)] = &[(1841, 1817), (1843, 1819), (1844, 1820), (1846, 1822), (1848, 1824)];
+const CANARY_ROWS: &[(u32, u32)] = &[
+    (1841, 1817),
+    (1843, 1819),
+    (1844, 1820),
+    (1846, 1822),
+    (1848, 1824),
+];
 
 /// Body for a route; `#sla` marks a POST that carries a per-request `sla_contract` (the governor of group 7).
 fn route_body(m: &str, p: &str) -> (String, Vec<u8>) {
     if let Some(path) = p.strip_suffix("#sla") {
         return (path.to_string(), br#"{"branch_name": "sla-branch", "ssm_delta": [0.5], "sla_contract": {"max_latency_ms": 60000}}"#.to_vec());
     }
-    (p.to_string(), if m == "POST" { b"{}".to_vec() } else { Vec::new() })
+    (
+        p.to_string(),
+        if m == "POST" {
+            b"{}".to_vec()
+        } else {
+            Vec::new()
+        },
+    )
 }
 
 struct Srv {
@@ -46,16 +117,32 @@ struct Srv {
     state: Arc<nexus_runtime::server::RuntimeAppState>,
 }
 
-async fn server(tag: &str, model: bool, setup: impl FnOnce(&nexus_runtime::xiv_layer::LayerState, &std::path::Path)) -> Srv {
+async fn server(
+    tag: &str,
+    model: bool,
+    setup: impl FnOnce(&nexus_runtime::xiv_layer::LayerState, &std::path::Path),
+) -> Srv {
     use nexus_runtime::server::{build_router, RuntimeAppState};
-    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivengine_{tag}_{}", std::process::id()));
+    let dir =
+        std::env::temp_dir().join(format!("nexus_fmv_xivengine_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     if model {
-        use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+        use nexus_ollama::{
+            build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy,
+        };
         let gguf = dir.join("m.gguf");
         build_synthetic_transformer_gguf(&gguf).unwrap();
-        compile_gguf(&gguf, &dir.join("m.nexus"), &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+        compile_gguf(
+            &gguf,
+            &dir.join("m.nexus"),
+            &CompileOptions {
+                policy: QuantPolicy::Q8_0,
+                group_size: 32,
+                verify_digest: false,
+            },
+        )
+        .unwrap();
         std::fs::remove_file(&gguf).unwrap();
     }
     let mut st = RuntimeAppState::with_persistence(&dir, Some(512), Some(dir.join("state.json")));
@@ -67,7 +154,12 @@ async fn server(tag: &str, model: bool, setup: impl FnOnce(&nexus_runtime::xiv_l
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    Srv { base, dir, layer, state: st }
+    Srv {
+        base,
+        dir,
+        layer,
+        state: st,
+    }
 }
 
 struct Reply {
@@ -77,13 +169,22 @@ struct Reply {
 }
 
 fn url(base: &str, path: &str) -> String {
-    format!("{base}{}", path.replace("{id}", "probe1").replace("{job_id}", "probe1"))
+    format!(
+        "{base}{}",
+        path.replace("{id}", "probe1").replace("{job_id}", "probe1")
+    )
 }
 
 async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str, &str)]) -> Reply {
     let c = nexus_tls::http_client();
     let u = url(base, path);
-    let mut r = if method == "POST" { c.post(u).header("content-type", "application/json").body(body.to_vec()) } else { c.get(u) };
+    let mut r = if method == "POST" {
+        c.post(u)
+            .header("content-type", "application/json")
+            .body(body.to_vec())
+    } else {
+        c.get(u)
+    };
     r = r.bearer_auth(TOKEN);
     for (k, v) in extra {
         r = r.header(*k, *v);
@@ -92,10 +193,19 @@ async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str,
     let status = r.status().as_u16();
     let headers = r.headers().clone();
     let body = r.bytes().await.unwrap().to_vec();
-    Reply { status, headers, body }
+    Reply {
+        status,
+        headers,
+        body,
+    }
 }
 
-async fn post_json(base: &str, path: &str, v: serde_json::Value, extra: &[(&str, &str)]) -> (Reply, serde_json::Value) {
+async fn post_json(
+    base: &str,
+    path: &str,
+    v: serde_json::Value,
+    extra: &[(&str, &str)],
+) -> (Reply, serde_json::Value) {
     let r = call(base, "POST", path, v.to_string().as_bytes(), extra).await;
     let j = serde_json::from_slice(&r.body).unwrap_or(serde_json::Value::Null);
     (r, j)
@@ -105,22 +215,17 @@ fn h<'a>(r: &'a Reply, k: &str) -> Option<&'a str> {
     r.headers.get(k).and_then(|v| v.to_str().ok())
 }
 
-fn body_for(method: &str) -> Vec<u8> {
-    if method == "POST" { b"{}".to_vec() } else { Vec::new() }
-}
-
-async fn runs(base: &str) -> u64 {
-    let r = call(base, "GET", "/v1/nexus/layer/stats", b"", &[]).await;
-    serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"].as_u64().unwrap()
-}
-
 /// Appends 12 verified dataset rows (two families) and returns the consolidate inputs.
 async fn growth_rows(base: &str) -> serde_json::Map<String, serde_json::Value> {
     use serde_json::json;
     let mut inputs = serde_json::Map::new();
     for i in 0..12 {
         let fam_a = i % 2 == 0;
-        let (dom, sol, lin, peer) = if fam_a { ("rust", XIV_SOL_A, "linA", "peerA") } else { ("python", XIV_SOL_B, "linB", "peerB") };
+        let (dom, sol, lin, peer) = if fam_a {
+            ("rust", XIV_SOL_A, "linA", "peerA")
+        } else {
+            ("python", XIV_SOL_B, "linB", "peerB")
+        };
         let row = json!({"row": {
             "row_id": "", "domain_tags": [dom], "problem_ast_hash": format!("ast-{i}"),
             "failed_attempt_dpo_negative": null, "verified_solution_dpo_positive": sol,
@@ -132,7 +237,9 @@ async fn growth_rows(base: &str) -> serde_json::Map<String, serde_json::Value> {
         let text = if fam_a {
             format!("rust error E0106 borrow checker missing lifetime specifier in parse_header case {i}")
         } else {
-            format!("python ModuleNotFoundError no module named yaml when importing config case {i}")
+            format!(
+                "python ModuleNotFoundError no module named yaml when importing config case {i}"
+            )
         };
         inputs.insert(v["row_id"].as_str().unwrap().to_string(), json!(text));
     }
@@ -146,7 +253,6 @@ fn consolidate_body(inputs: &serde_json::Map<String, serde_json::Value>) -> serd
             {"prompt": "python import fails: no module named yaml", "expect": XIV_SOL_B}
         ], "baseline_pass_rate": 1.0, "tolerance": 0.0})
 }
-
 
 /// CAP-1817 CAP-1818 CAP-1819 CAP-1820 CAP-1821 CAP-1822 CAP-1824: Transactional rollback and crash-recovery savepoint per API group
 /// (slicer configure + carve; sweeps start/pause/resume + heatmap; Cognitive Git fork/revert/diff/merge; evolution consolidate/
@@ -168,10 +274,27 @@ async fn xiv_profile_rollback_per_group() {
         for (m, p) in routes.iter() {
             let (path, body) = route_body(m, p);
             let d0 = digest().await;
-            let r = call(base, m, &path, &body, &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+            let r = call(
+                base,
+                m,
+                &path,
+                &body,
+                &[
+                    ("x-nexus-savepoint", "1"),
+                    ("x-nexus-fault", "after-handler"),
+                ],
+            )
+            .await;
             let v = h(&r, "x-nexus-savepoint").unwrap_or("").to_string();
-            let us: Option<u128> = v.split(';').find_map(|kv| kv.strip_prefix("restore_us=")).and_then(|x| x.parse().ok());
-            if r.status == 500 && v.starts_with("rolled-back;reason=fault_injected") && digest().await == d0 && us.is_some() {
+            let us: Option<u128> = v
+                .split(';')
+                .find_map(|kv| kv.strip_prefix("restore_us="))
+                .and_then(|x| x.parse().ok());
+            if r.status == 500
+                && v.starts_with("rolled-back;reason=fault_injected")
+                && digest().await == d0
+                && us.is_some()
+            {
                 times.push(us.unwrap());
             } else {
                 bad.push(format!("{row} {group} {m} {path}: {} {v}", r.status));
@@ -181,40 +304,110 @@ async fn xiv_profile_rollback_per_group() {
     assert!(bad.is_empty(), "{bad:?}");
     times.sort_unstable();
     let median = times[times.len() / 2];
-    eprintln!("restore_us over {} group routes: min {} median {} max {}", times.len(), times[0], median, times[times.len() - 1]);
+    eprintln!(
+        "restore_us over {} group routes: min {} median {} max {}",
+        times.len(),
+        times[0],
+        median,
+        times[times.len() - 1]
+    );
     assert!(median > 0, "recovery time is measured");
     // The runtime's persisted Fourth Mode state file, parsed (serde_json::Value maps are key-sorted, so HashMap order
     // does not matter): after a rollback it must equal the pre-call file (crash recovery restarts from it).
-    let sf = s.state.state_file.clone().expect("the test runtime persists its state");
-    let state_file = || -> serde_json::Value { std::fs::read(&sf).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(serde_json::Value::Null) };
+    let sf = s
+        .state
+        .state_file
+        .clone()
+        .expect("the test runtime persists its state");
+    let state_file = || -> serde_json::Value {
+        std::fs::read(&sf)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or(serde_json::Value::Null)
+    };
     let restore_us = |r: &Reply| -> u128 {
-        h(r, "x-nexus-savepoint").unwrap_or("").split(';').find_map(|kv| kv.strip_prefix("restore_us=")).and_then(|x| x.parse().ok()).expect("restore_us")
+        h(r, "x-nexus-savepoint")
+            .unwrap_or("")
+            .split(';')
+            .find_map(|kv| kv.strip_prefix("restore_us="))
+            .and_then(|x| x.parse().ok())
+            .expect("restore_us")
     };
     let mut mut_times: Vec<u128> = Vec::new();
     // Journal rows closed as rolled_back for every faulted call.
-    let j: serde_json::Value = serde_json::from_slice(&call(base, "GET", "/v1/nexus/layer/savepoints", b"", &[]).await.body).unwrap();
+    let j: serde_json::Value = serde_json::from_slice(
+        &call(base, "GET", "/v1/nexus/layer/savepoints", b"", &[])
+            .await
+            .body,
+    )
+    .unwrap();
     let rows = j["savepoints"].as_array().unwrap();
-    assert!(rows.iter().filter(|r| r["outcome"] == "rolled_back" && r["reason"] == "fault_injected").count() >= times.len());
+    assert!(
+        rows.iter()
+            .filter(|r| r["outcome"] == "rolled_back" && r["reason"] == "fault_injected")
+            .count()
+            >= times.len()
+    );
     // Real mutations are reverted.
     let start = json!({"sweep_id": "rb1", "workspace_id": "ws", "config": {"total_model_b": 20.0, "core_trunk_b": 0.5, "slice_size_b": 1.0, "concurrency_m": 2, "quorum_mode": "parallel_sweep"}, "policy": "incremental_turns"});
     let d0 = digest().await;
     let f0 = state_file();
-    let (r, _) = post_json(base, "/v1/nexus/sweeps/start", start.clone(), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    let (r, _) = post_json(
+        base,
+        "/v1/nexus/sweeps/start",
+        start.clone(),
+        &[
+            ("x-nexus-savepoint", "1"),
+            ("x-nexus-fault", "after-handler"),
+        ],
+    )
+    .await;
     assert_eq!(r.status, 500);
     assert_eq!(digest().await, d0, "sweep start must be reverted");
-    assert_eq!(state_file(), f0, "the persisted state file must match the restored memory");
+    assert_eq!(
+        state_file(),
+        f0,
+        "the persisted state file must match the restored memory"
+    );
     mut_times.push(restore_us(&r));
-    assert_eq!(call(base, "POST", "/v1/nexus/sweeps/rb1/pause", b"{}", &[]).await.status, 404, "the reverted sweep does not exist");
-    let (r, _) = post_json(base, "/v1/nexus/sweeps/start", start, &[("x-nexus-savepoint", "1")]).await;
+    assert_eq!(
+        call(base, "POST", "/v1/nexus/sweeps/rb1/pause", b"{}", &[])
+            .await
+            .status,
+        404,
+        "the reverted sweep does not exist"
+    );
+    let (r, _) = post_json(
+        base,
+        "/v1/nexus/sweeps/start",
+        start,
+        &[("x-nexus-savepoint", "1")],
+    )
+    .await;
     assert_eq!(r.status, 200);
-    assert!(h(&r, "x-nexus-savepoint").unwrap().starts_with("committed;"));
+    assert!(h(&r, "x-nexus-savepoint")
+        .unwrap()
+        .starts_with("committed;"));
     let inputs = growth_rows(base).await;
     let d1 = digest().await;
     let f1 = state_file();
-    let (r, _) = post_json(base, "/v1/nexus/growth/consolidate", consolidate_body(&inputs), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    let (r, _) = post_json(
+        base,
+        "/v1/nexus/growth/consolidate",
+        consolidate_body(&inputs),
+        &[
+            ("x-nexus-savepoint", "1"),
+            ("x-nexus-fault", "after-handler"),
+        ],
+    )
+    .await;
     assert_eq!(r.status, 500);
     assert_eq!(digest().await, d1, "consolidate must be reverted");
-    assert_eq!(state_file(), f1, "the persisted state file must match the restored memory");
+    assert_eq!(
+        state_file(),
+        f1,
+        "the persisted state file must match the restored memory"
+    );
     mut_times.push(restore_us(&r));
     eprintln!("restore_us after real mutations (sweep start, consolidate): {mut_times:?}");
     // The < 1 ms promise: the median recovery over every faulted call, real mutations included, stays under 1 ms
@@ -223,7 +416,11 @@ async fn xiv_profile_rollback_per_group() {
     all.extend(mut_times.iter().copied());
     all.sort_unstable();
     let med = all[all.len() / 2];
-    eprintln!("restore_us over {} rollbacks: median {med} max {}", all.len(), all[all.len() - 1]);
+    eprintln!(
+        "restore_us over {} rollbacks: median {med} max {}",
+        all.len(),
+        all[all.len() - 1]
+    );
     assert!(med < 1000, "median recovery {med} us is not under 1 ms");
 }
 
@@ -237,19 +434,31 @@ async fn xiv_profile_canary_per_group() {
     let s = server("canary", true, |_, _| {}).await;
     let base = &s.base;
     let engine = nexus_runtime::NexusEngine::load_universal(s.dir.join("m.nexus"), None).unwrap();
-    let params = nexus_runtime::GenParams { max_tokens: 2, temperature: 0.0, top_k: 0, top_p: 1.0, seed: 0, ..nexus_runtime::GenParams::default() };
-    let prompts: Vec<(String, String)> = (0..128).map(|i| {
-        let p = format!("w{} x{} page {i}", i % 7, i % 5);
-        let e = engine.generate(&p, &params, |_, _| true).unwrap().text;
-        (p, e)
-    }).collect();
+    let params = nexus_runtime::GenParams {
+        max_tokens: 2,
+        temperature: 0.0,
+        top_k: 0,
+        top_p: 1.0,
+        seed: 0,
+        ..nexus_runtime::GenParams::default()
+    };
+    let prompts: Vec<(String, String)> = (0..128)
+        .map(|i| {
+            let p = format!("w{} x{} page {i}", i % 7, i % 5);
+            let e = engine.generate(&p, &params, |_, _| true).unwrap().text;
+            (p, e)
+        })
+        .collect();
     use nexus_runtime::xiv_engine_host::install_canary;
     let mut fail_suite = prompts.clone();
     for (_, e) in fail_suite.iter_mut().take(64) {
         e.push_str(" <regressed>");
     }
     let digest = || async { s.layer.engine.host_digest().await.unwrap() };
-    let groups: Vec<(u32, &[(&str, &str)])> = CANARY_ROWS.iter().map(|(row, rb)| (*row, ROLLBACK_GROUPS.iter().find(|g| g.0 == *rb).unwrap().2)).collect();
+    let groups: Vec<(u32, &[(&str, &str)])> = CANARY_ROWS
+        .iter()
+        .map(|(row, rb)| (*row, ROLLBACK_GROUPS.iter().find(|g| g.0 == *rb).unwrap().2))
+        .collect();
     let mut bad = Vec::new();
     install_canary(&s.state, "m.nexus", prompts.clone(), 1.0, 0.0, 2, None).unwrap();
     for (row, routes) in &groups {
@@ -258,8 +467,14 @@ async fn xiv_profile_canary_per_group() {
             let plain = call(base, m, &path, &body, &[]).await;
             let r = call(base, m, &path, &body, &[("x-nexus-canary", "1")]).await;
             let v = h(&r, "x-nexus-canary").unwrap_or("");
-            if !(v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some()) {
-                bad.push(format!("pass {row} {path}: {} vs {} {v}", r.status, plain.status));
+            if !(v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=")
+                && r.status == plain.status
+                && h(&r, "x-nexus-savepoint").is_some())
+            {
+                bad.push(format!(
+                    "pass {row} {path}: {} vs {} {v}",
+                    r.status, plain.status
+                ));
             }
         }
     }
@@ -272,22 +487,40 @@ async fn xiv_profile_canary_per_group() {
             let r = call(base, m, &path, &body, &[("x-nexus-canary", "1")]).await;
             let v = h(&r, "x-nexus-canary").unwrap_or("");
             let expect = if plain < 400 { 409 } else { plain };
-            if !(v.starts_with("regression;rate=0.5000;baseline=1.0000;prompts=128") && r.status == expect && digest().await == d0
-                && h(&r, "x-nexus-savepoint").map_or(false, |x| x.starts_with("rolled-back"))) {
-                bad.push(format!("fail {row} {path}: {} (plain {plain}) {v}", r.status));
+            if !(v.starts_with("regression;rate=0.5000;baseline=1.0000;prompts=128")
+                && r.status == expect
+                && digest().await == d0
+                && h(&r, "x-nexus-savepoint").is_some_and(|x| x.starts_with("rolled-back")))
+            {
+                bad.push(format!(
+                    "fail {row} {path}: {} (plain {plain}) {v}",
+                    r.status
+                ));
             }
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
 }
 
-fn fake_root(dir: &std::path::Path, name: &str, avail_kb: u64, total_kb: u64) -> std::path::PathBuf {
+fn fake_root(
+    dir: &std::path::Path,
+    name: &str,
+    avail_kb: u64,
+    total_kb: u64,
+) -> std::path::PathBuf {
     let r = dir.join(name);
-    nexus_runtime::fourth_mode_deep_grid::write_fake_sysfs(&r, avail_kb, total_kb, 40_000, 95_000, None).unwrap();
+    nexus_runtime::fourth_mode_deep_grid::write_fake_sysfs(
+        &r, avail_kb, total_kb, 40_000, 95_000, None,
+    )
+    .unwrap();
     r
 }
 
-async fn slow_post(base: &str, path: &str, extra: &[(&str, &str)]) -> tokio::task::JoinHandle<String> {
+async fn slow_post(
+    base: &str,
+    path: &str,
+    extra: &[(&str, &str)],
+) -> tokio::task::JoinHandle<String> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let addr = base.trim_start_matches("http://").to_string();
     let mut head = format!("POST {path} HTTP/1.1\r\nhost: {addr}\r\nauthorization: Bearer {TOKEN}\r\ncontent-type: application/json\r\ncontent-length: 4096\r\nconnection: close\r\n");
@@ -299,7 +532,8 @@ async fn slow_post(base: &str, path: &str, extra: &[(&str, &str)]) -> tokio::tas
         let mut c = tokio::net::TcpStream::connect(&addr).await.unwrap();
         c.write_all(head.as_bytes()).await.unwrap();
         let mut out = Vec::new();
-        let _ = tokio::time::timeout(std::time::Duration::from_secs(10), c.read_to_end(&mut out)).await;
+        let _ =
+            tokio::time::timeout(std::time::Duration::from_secs(10), c.read_to_end(&mut out)).await;
         String::from_utf8_lossy(&out).to_string()
     })
 }
@@ -325,7 +559,11 @@ async fn xiv_profile_proprioception_slicer_and_sweeps() {
     let bp: &[(&str, &str)] = &[("x-nexus-backpressure", "1")];
     let plan = json!({"total_model_b": 600.0, "core_trunk_b": 0.5, "slice_size_b": 8.0, "concurrency_m": 4, "quorum_mode": "parallel_sweep"});
     let (dm, df) = (32usize, 32usize);
-    let vals = |k: u64, n: usize| -> Vec<f32> { (0..n).map(|i| (((i as u64 * 2654435761 + k) % 1000) as f32 / 500.0) - 1.0).collect() };
+    let vals = |k: u64, n: usize| -> Vec<f32> {
+        (0..n)
+            .map(|i| (((i as u64 * 2654435761 + k) % 1000) as f32 / 500.0) - 1.0)
+            .collect()
+    };
     let carve = json!({"d_model": dm, "d_ff": df, "neurons_per_cell": 2, "gate": vals(1, dm * df), "up": vals(2, dm * df), "down": vals(3, dm * df), "domain_query": vals(4, 64), "budget_cells": 8});
     let start = |id: &str| json!({"sweep_id": id, "workspace_id": "ws", "config": plan.clone(), "policy": "incremental_turns"});
     let mut out = Vec::new();
@@ -334,43 +572,105 @@ async fn xiv_profile_proprioception_slicer_and_sweeps() {
         let (r1, v1) = post_json(base, "/v1/nexus/slices/configure", plan.clone(), bp).await;
         let (r2, v2) = post_json(base, "/v1/nexus/models/carve", carve.clone(), bp).await;
         let (r3, v3) = post_json(base, "/v1/nexus/sweeps/start", start(name), bp).await;
-        assert_eq!((r1.status, r2.status, r3.status), (200, 200, 200), "{name}: {v1} {v2} {v3}");
+        assert_eq!(
+            (r1.status, r2.status, r3.status),
+            (200, 200, 200),
+            "{name}: {v1} {v2} {v3}"
+        );
         for r in [&r1, &r2, &r3] {
-            assert!(h(r, "x-nexus-proprioception").unwrap().starts_with(&format!("factor={factor};")), "{name}");
+            assert!(
+                h(r, "x-nexus-proprioception")
+                    .unwrap()
+                    .starts_with(&format!("factor={factor};")),
+                "{name}"
+            );
         }
-        for (m, p) in [("POST", format!("/v1/nexus/sweeps/{name}/pause")), ("POST", format!("/v1/nexus/sweeps/{name}/resume")), ("GET", format!("/v1/nexus/sweeps/{name}/heatmap?max_events=1&interval_ms=50"))] {
+        for (m, p) in [
+            ("POST", format!("/v1/nexus/sweeps/{name}/pause")),
+            ("POST", format!("/v1/nexus/sweeps/{name}/resume")),
+            (
+                "GET",
+                format!("/v1/nexus/sweeps/{name}/heatmap?max_events=1&interval_ms=50"),
+            ),
+        ] {
             let r = call(base, m, &p, if m == "POST" { b"{}" } else { b"" }, bp).await;
             assert_eq!(r.status, 200, "{name} {p}");
-            assert!(h(&r, "x-nexus-proprioception").unwrap().starts_with(&format!("factor={factor};")), "{name} {p}");
+            assert!(
+                h(&r, "x-nexus-proprioception")
+                    .unwrap()
+                    .starts_with(&format!("factor={factor};")),
+                "{name} {p}"
+            );
         }
-        assert_eq!(v2["carved_cell_ids"].as_array().unwrap().len() as u64, v2["budget_cells_granted"].as_u64().unwrap());
-        out.push((v1["config"]["slice_size_b"].as_f64().unwrap(), v2["budget_cells_granted"].as_u64().unwrap(), v3["ram_ceiling"]["granted"]["slice_size_b"].as_f64().unwrap()));
+        assert_eq!(
+            v2["carved_cell_ids"].as_array().unwrap().len() as u64,
+            v2["budget_cells_granted"].as_u64().unwrap()
+        );
+        out.push((
+            v1["config"]["slice_size_b"].as_f64().unwrap(),
+            v2["budget_cells_granted"].as_u64().unwrap(),
+            v3["ram_ceiling"]["granted"]["slice_size_b"]
+                .as_f64()
+                .unwrap(),
+        ));
     }
     let ((c1, k1, w1), (c2, k2, w2)) = (out[0], out[1]);
     assert_eq!((k1, k2), (8, 4), "carve width follows the factor");
-    assert!(c2 < c1 && w2 < w1, "#B must step down under pressure: configure {c1}->{c2}, sweep start {w1}->{w2}");
+    assert!(
+        c2 < c1 && w2 < w1,
+        "#B must step down under pressure: configure {c1}->{c2}, sweep start {w1}->{w2}"
+    );
     // Concurrency follows the factor: 2 cores at 0.50 -> one call at a time.
     s.layer.engine.set_proprio(Some(tight.clone()), 2);
     let slow = slow_post(base, "/v1/nexus/sweeps/start", bp).await;
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    let shed = call(base, "GET", "/v1/nexus/sweeps/tight/heatmap?max_events=1&interval_ms=50", b"", bp).await;
+    let shed = call(
+        base,
+        "GET",
+        "/v1/nexus/sweeps/tight/heatmap?max_events=1&interval_ms=50",
+        b"",
+        bp,
+    )
+    .await;
     assert_eq!((shed.status, h(&shed, "retry-after")), (503, Some("1")));
     slow.abort();
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     // Critical headroom: writes of both groups shed before the handler, the heatmap read still served.
     s.layer.engine.set_proprio(Some(critical.clone()), 4);
-    for p in ["/v1/nexus/slices/configure", "/v1/nexus/models/carve", "/v1/nexus/sweeps/start", "/v1/nexus/sweeps/tight/pause", "/v1/nexus/sweeps/tight/resume"] {
+    for p in [
+        "/v1/nexus/slices/configure",
+        "/v1/nexus/models/carve",
+        "/v1/nexus/sweeps/start",
+        "/v1/nexus/sweeps/tight/pause",
+        "/v1/nexus/sweeps/tight/resume",
+    ] {
         let r = call(base, "POST", p, b"{}", bp).await;
         assert_eq!(r.status, 503, "{p}");
-        assert!(String::from_utf8_lossy(&r.body).contains("backpressure_shed"), "{p}");
+        assert!(
+            String::from_utf8_lossy(&r.body).contains("backpressure_shed"),
+            "{p}"
+        );
     }
-    let r = call(base, "GET", "/v1/nexus/sweeps/tight/heatmap?max_events=1&interval_ms=50", b"", bp).await;
+    let r = call(
+        base,
+        "GET",
+        "/v1/nexus/sweeps/tight/heatmap?max_events=1&interval_ms=50",
+        b"",
+        bp,
+    )
+    .await;
     assert_eq!(r.status, 200);
-    assert!(h(&r, "x-nexus-proprioception").unwrap().starts_with("factor=0.25;level=3"));
+    assert!(h(&r, "x-nexus-proprioception")
+        .unwrap()
+        .starts_with("factor=0.25;level=3"));
 }
 
 /// One binary latent exchange with the management token and optional layer headers.
-async fn latent(base: &str, packet: &nexus_runtime::latent_bus::LatentPacket, extra: &[(&str, &str)]) -> Reply {
+async fn latent(
+    base: &str,
+    packet: &nexus_runtime::latent_bus::LatentPacket,
+    extra: &[(&str, &str)],
+) -> Reply {
     let c = nexus_tls::http_client();
     let mut r = c
         .post(format!("{base}/v1/nexus/latent/exchange"))
@@ -384,7 +684,11 @@ async fn latent(base: &str, packet: &nexus_runtime::latent_bus::LatentPacket, ex
     let status = r.status().as_u16();
     let headers = r.headers().clone();
     let body = r.bytes().await.unwrap().to_vec();
-    Reply { status, headers, body }
+    Reply {
+        status,
+        headers,
+        body,
+    }
 }
 
 /// CAP-1823: Transactional rollback and crash-recovery savepoint for the co-processor group, runtime half (the binary latent bus;
@@ -395,18 +699,38 @@ async fn latent(base: &str, packet: &nexus_runtime::latent_bus::LatentPacket, ex
 #[tokio::test]
 async fn xiv_profile_rollback_latent_exchange() {
     use nexus_runtime::latent_bus::LatentPacket;
-    let s = server("rollback_latent", false, |l, _| l.engine.set_fault_injection(true)).await;
+    let s = server("rollback_latent", false, |l, _| {
+        l.engine.set_fault_injection(true)
+    })
+    .await;
     let base = &s.base;
     let pkt = LatentPacket::new("slice-a", "slice-b", &[0.25, -0.5, 1.0, 0.125]);
     let mut times = Vec::new();
     for _ in 0..9 {
         let d0 = s.layer.engine.host_digest().await.unwrap();
-        let r = latent(base, &pkt, &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+        let r = latent(
+            base,
+            &pkt,
+            &[
+                ("x-nexus-savepoint", "1"),
+                ("x-nexus-fault", "after-handler"),
+            ],
+        )
+        .await;
         let v = h(&r, "x-nexus-savepoint").unwrap_or("").to_string();
         assert_eq!(r.status, 500, "{v}");
         assert!(v.starts_with("rolled-back;reason=fault_injected"), "{v}");
-        assert_eq!(s.layer.engine.host_digest().await.unwrap(), d0, "the queued packet is rolled back");
-        times.push(v.split(';').find_map(|kv| kv.strip_prefix("restore_us=")).and_then(|x| x.parse::<u128>().ok()).expect("restore_us"));
+        assert_eq!(
+            s.layer.engine.host_digest().await.unwrap(),
+            d0,
+            "the queued packet is rolled back"
+        );
+        times.push(
+            v.split(';')
+                .find_map(|kv| kv.strip_prefix("restore_us="))
+                .and_then(|x| x.parse::<u128>().ok())
+                .expect("restore_us"),
+        );
     }
     // Nothing is waiting for slice-b after the faulted calls.
     let r = latent(base, &LatentPacket::poll("slice-b"), &[]).await;
@@ -415,7 +739,9 @@ async fn xiv_profile_rollback_latent_exchange() {
     // Without a fault the savepoint commits and the packet is delivered byte-exact.
     let r = latent(base, &pkt, &[("x-nexus-savepoint", "1")]).await;
     assert!(r.status < 300, "{}", r.status);
-    assert!(h(&r, "x-nexus-savepoint").unwrap_or("").starts_with("committed;"));
+    assert!(h(&r, "x-nexus-savepoint")
+        .unwrap_or("")
+        .starts_with("committed;"));
     let r = latent(base, &LatentPacket::poll("slice-b"), &[]).await;
     assert_eq!(r.status, 200);
     assert_eq!(r.body, pkt.encode().unwrap());
@@ -427,7 +753,12 @@ async fn xiv_profile_rollback_latent_exchange() {
 
 /// Parses `k=v;k=v` uncertainty headers.
 fn unc(r: &Reply, k: &str) -> std::collections::BTreeMap<String, String> {
-    h(r, k).unwrap_or("").split(';').filter_map(|kv| kv.split_once('=')).map(|(a, b)| (a.to_string(), b.to_string())).collect()
+    h(r, k)
+        .unwrap_or("")
+        .split(';')
+        .filter_map(|kv| kv.split_once('='))
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .collect()
 }
 
 fn uf(m: &std::collections::BTreeMap<String, String>, k: &str) -> f64 {
@@ -438,7 +769,10 @@ fn uf(m: &std::collections::BTreeMap<String, String>, k: &str) -> f64 {
 struct Lcg(u64);
 impl Lcg {
     fn next_f64(&mut self) -> f64 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         (self.0 >> 11) as f64 / (1u64 << 53) as f64
     }
 }
@@ -458,11 +792,28 @@ async fn xiv_profile_epistemic_slicer() {
     let ep: &[(&str, &str)] = &[("x-nexus-epistemic", "1")];
     // configure: a plan that fits the RAM ceiling (no scale-down), so the granted plan equals the request.
     let cfg = json!({"total_model_b": 4.0, "core_trunk_b": 0.5, "slice_size_b": 0.5, "concurrency_m": 2, "quorum_mode": "parallel_sweep"});
-    let r = call(base, "POST", "/v1/nexus/slices/configure", cfg.to_string().as_bytes(), ep).await;
+    let r = call(
+        base,
+        "POST",
+        "/v1/nexus/slices/configure",
+        cfg.to_string().as_bytes(),
+        ep,
+    )
+    .await;
     assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
-    assert!(h(&r, "x-nexus-ram-ceiling").unwrap_or("").contains("\"scaled_down\":false"), "{:?}", h(&r, "x-nexus-ram-ceiling"));
+    assert!(
+        h(&r, "x-nexus-ram-ceiling")
+            .unwrap_or("")
+            .contains("\"scaled_down\":false"),
+        "{:?}",
+        h(&r, "x-nexus-ram-ceiling")
+    );
     let hop = unc(&r, "x-nexus-uncertainty-hop");
-    assert_eq!(hop.get("model").map(String::as_str), Some("plan-fpc-bound"), "{hop:?}");
+    assert_eq!(
+        hop.get("model").map(String::as_str),
+        Some("plan-fpc-bound"),
+        "{hop:?}"
+    );
     let (big_n, n) = (7.0f64, 2.0f64); // ceil((4.0 - 0.5) / 0.5) = 7 slices, M = 2 per cycle
     let bound = 0.25 / n * (big_n - n) / (big_n - 1.0);
     assert!((uf(&hop, "epistemic") - bound).abs() < 1e-12, "{hop:?}");
@@ -486,57 +837,155 @@ async fn xiv_profile_epistemic_slicer() {
             covered += usize::from((est - p).abs() <= 2.0 * bound.sqrt() + 1e-12);
             trials += 1;
         }
-        assert!(sq / 500.0 <= bound * 1.15, "population with {k} findings: variance {} above the bound {bound}", sq / 500.0);
+        assert!(
+            sq / 500.0 <= bound * 1.15,
+            "population with {k} findings: variance {} above the bound {bound}",
+            sq / 500.0
+        );
     }
-    assert!(covered as f64 / trials as f64 >= 0.95, "coverage {covered}/{trials}");
+    assert!(
+        covered as f64 / trials as f64 >= 0.95,
+        "coverage {covered}/{trials}"
+    );
     // Two hops: the incoming bound is added.
-    let r2 = call(base, "POST", "/v1/nexus/slices/configure", cfg.to_string().as_bytes(), &[("x-nexus-epistemic", "1"), ("x-nexus-uncertainty-in", "0.5,0.01,0.02"), ("x-nexus-uncertainty-hops", "1")]).await;
+    let r2 = call(
+        base,
+        "POST",
+        "/v1/nexus/slices/configure",
+        cfg.to_string().as_bytes(),
+        &[
+            ("x-nexus-epistemic", "1"),
+            ("x-nexus-uncertainty-in", "0.5,0.01,0.02"),
+            ("x-nexus-uncertainty-hops", "1"),
+        ],
+    )
+    .await;
     let out = unc(&r2, "x-nexus-uncertainty");
-    assert!((uf(&out, "epistemic") - (0.02 + bound)).abs() < 1e-12 && (uf(&out, "aleatoric") - 0.26).abs() < 1e-12, "{out:?}");
+    assert!(
+        (uf(&out, "epistemic") - (0.02 + bound)).abs() < 1e-12
+            && (uf(&out, "aleatoric") - 0.26).abs() < 1e-12,
+        "{out:?}"
+    );
     assert_eq!(out.get("hops").map(String::as_str), Some("2"));
 
     // carve: random FFN, 8 cells of 8 neurons.
     let (d_model, d_ff, npc) = (16usize, 64usize, 8usize);
     let mut g = Lcg(0xca7e);
-    let mut w = |n: usize| -> Vec<f32> { (0..n).map(|_| ((g.next_f64() * 2.0 - 1.0) * 0.5) as f32).collect() };
+    let mut w = |n: usize| -> Vec<f32> {
+        (0..n)
+            .map(|_| ((g.next_f64() * 2.0 - 1.0) * 0.5) as f32)
+            .collect()
+    };
     let (gate, up, down) = (w(d_model * d_ff), w(d_model * d_ff), w(d_model * d_ff));
     let query: Vec<f32> = w(64);
-    let body = |budget: usize| json!({"d_model": d_model, "d_ff": d_ff, "neurons_per_cell": npc, "gate": gate, "up": up, "down": down, "domain_query": query, "budget_cells": budget}).to_string();
+    let body = |budget: usize| {
+        json!({"d_model": d_model, "d_ff": d_ff, "neurons_per_cell": npc, "gate": gate, "up": up, "down": down, "domain_query": query, "budget_cells": budget}).to_string()
+    };
     let carve = |budget: usize| {
         let b = body(budget);
-        async move { call(base, "POST", "/v1/nexus/models/carve", b.as_bytes(), &[("x-nexus-epistemic", "1")]).await }
+        async move {
+            call(
+                base,
+                "POST",
+                "/v1/nexus/models/carve",
+                b.as_bytes(),
+                &[("x-nexus-epistemic", "1")],
+            )
+            .await
+        }
     };
     let r3 = carve(3).await;
     assert_eq!(r3.status, 200, "{}", String::from_utf8_lossy(&r3.body));
     let h3 = unc(&r3, "x-nexus-uncertainty-hop");
-    assert_eq!(h3.get("model").map(String::as_str), Some("carve-truncation-mc"), "{h3:?}");
+    assert_eq!(
+        h3.get("model").map(String::as_str),
+        Some("carve-truncation-mc"),
+        "{h3:?}"
+    );
     let (e3, a3, m3) = (uf(&h3, "epistemic"), uf(&h3, "aleatoric"), uf(&h3, "mean"));
     assert!(e3 > 0.0 && a3 > 0.0 && m3 > 0.0 && m3 < 1.0, "{h3:?}");
     // Held-out check: fresh probes, independent seed, on the same parent cells.
     let j: serde_json::Value = serde_json::from_slice(&r3.body).unwrap();
-    let ids: Vec<u32> = j["carved_cell_ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap() as u32).collect();
-    let parent = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(0, d_model, d_ff, npc, &gate, &up, &down, "carve-route", "unknown").unwrap();
-    let idx: Vec<usize> = ids.iter().map(|id| parent.iter().position(|c| c.cell_id == *id).unwrap()).collect();
-    let (trunc, quant, _, _) = nexus_runtime::xiv_epistemic::carve_gaps(&parent, &idx, &gate, &up, &down, d_model, d_ff, 0xbeef_0001, 256).unwrap();
-    assert!(trunc > e3 / 2.0 && trunc < e3 * 2.0, "held-out truncation {trunc} vs reported {e3}");
-    assert!(quant > a3 / 2.0 && quant < a3 * 2.0, "held-out quantization {quant} vs reported {a3}");
+    let ids: Vec<u32> = j["carved_cell_ids"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_u64().unwrap() as u32)
+        .collect();
+    let parent = nexus_ollama::safetensors_nx::compile_ffn_to_cell_major(
+        0,
+        d_model,
+        d_ff,
+        npc,
+        &gate,
+        &up,
+        &down,
+        "carve-route",
+        "unknown",
+    )
+    .unwrap();
+    let idx: Vec<usize> = ids
+        .iter()
+        .map(|id| parent.iter().position(|c| c.cell_id == *id).unwrap())
+        .collect();
+    let (trunc, quant, _, _) = nexus_runtime::xiv_epistemic::carve_gaps(
+        &parent,
+        &idx,
+        &gate,
+        &up,
+        &down,
+        d_model,
+        d_ff,
+        0xbeef_0001,
+        256,
+    )
+    .unwrap();
+    assert!(
+        trunc > e3 / 2.0 && trunc < e3 * 2.0,
+        "held-out truncation {trunc} vs reported {e3}"
+    );
+    assert!(
+        quant > a3 / 2.0 && quant < a3 * 2.0,
+        "held-out quantization {quant} vs reported {a3}"
+    );
     // Keeping every cell leaves nothing unknown; a smaller budget knows less.
     let all = unc(&carve(8).await, "x-nexus-uncertainty-hop");
     assert_eq!(uf(&all, "epistemic"), 0.0, "{all:?}");
     let one = unc(&carve(1).await, "x-nexus-uncertainty-hop");
     assert!(uf(&one, "epistemic") > e3, "{one:?} vs {h3:?}");
     // Without the header nothing is computed or added.
-    assert!(h(&call(base, "POST", "/v1/nexus/models/carve", body(3).as_bytes(), &[]).await, "x-nexus-uncertainty").is_none());
+    assert!(h(
+        &call(
+            base,
+            "POST",
+            "/v1/nexus/models/carve",
+            body(3).as_bytes(),
+            &[]
+        )
+        .await,
+        "x-nexus-uncertainty"
+    )
+    .is_none());
 }
 
 /// Tenant folders under `<models>/.tenants/` (names only).
 fn tenant_folders(dir: &std::path::Path) -> std::collections::BTreeSet<String> {
-    std::fs::read_dir(dir.join(".tenants")).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect()).unwrap_or_default()
+    std::fs::read_dir(dir.join(".tenants"))
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.file_name().to_string_lossy().to_string())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// The `data:` JSON events of an SSE body.
 fn sse_events(body: &[u8]) -> Vec<serde_json::Value> {
-    String::from_utf8_lossy(body).lines().filter_map(|l| l.strip_prefix("data:")).filter_map(|d| serde_json::from_str(d.trim()).ok()).collect()
+    String::from_utf8_lossy(body)
+        .lines()
+        .filter_map(|l| l.strip_prefix("data:"))
+        .filter_map(|d| serde_json::from_str(d.trim()).ok())
+        .collect()
 }
 
 /// CAP-1837: Multi-tenant namespace isolation for the convert / harvest / chimera group (`POST /v1/nexus/convert/stream` + its job scorecard,
@@ -555,31 +1004,84 @@ async fn xiv_profile_tenant_convert_harvest_graft() {
     let b: &[(&str, &str)] = &[("x-nexus-tenant", "globex")];
     // First calls create each tenant's private folder (and find nothing there).
     let before = tenant_folders(&s.dir);
-    let r = call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "src.gguf", "out": "a.nxm"}).to_string().as_bytes(), a).await;
-    assert_eq!(r.status, 404, "the shared folder's files are not the tenant's: {}", String::from_utf8_lossy(&r.body));
-    let fa: Vec<String> = tenant_folders(&s.dir).difference(&before).cloned().collect();
+    let r = call(
+        base,
+        "POST",
+        "/v1/nexus/convert/stream",
+        json!({"source": "src.gguf", "out": "a.nxm"})
+            .to_string()
+            .as_bytes(),
+        a,
+    )
+    .await;
+    assert_eq!(
+        r.status,
+        404,
+        "the shared folder's files are not the tenant's: {}",
+        String::from_utf8_lossy(&r.body)
+    );
+    let fa: Vec<String> = tenant_folders(&s.dir)
+        .difference(&before)
+        .cloned()
+        .collect();
     assert_eq!(fa.len(), 1);
     let dir_a = s.dir.join(".tenants").join(&fa[0]);
     let before = tenant_folders(&s.dir);
-    assert_eq!(call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "src.gguf", "out": "b.nxm"}).to_string().as_bytes(), b).await.status, 404);
-    let fb: Vec<String> = tenant_folders(&s.dir).difference(&before).cloned().collect();
+    assert_eq!(
+        call(
+            base,
+            "POST",
+            "/v1/nexus/convert/stream",
+            json!({"source": "src.gguf", "out": "b.nxm"})
+                .to_string()
+                .as_bytes(),
+            b
+        )
+        .await
+        .status,
+        404
+    );
+    let fb: Vec<String> = tenant_folders(&s.dir)
+        .difference(&before)
+        .cloned()
+        .collect();
     assert_eq!(fb.len(), 1);
     assert_ne!(fa[0], fb[0]);
     assert!(fa[0].starts_with("t-") && fa[0].len() == 18);
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        assert_eq!(std::fs::metadata(&dir_a).unwrap().permissions().mode() & 0o777, 0o700);
+        assert_eq!(
+            std::fs::metadata(&dir_a).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
     }
 
     // Harvest: the teacher m.nexus is in the shared folder only -> not found for tenant A until it is in A's folder.
-    let probes: Vec<serde_json::Value> = (0..6).map(|i| json!({"prompt": format!("probe {i}: hello world number {i}")})).collect();
+    let probes: Vec<serde_json::Value> = (0..6)
+        .map(|i| json!({"prompt": format!("probe {i}: hello world number {i}")}))
+        .collect();
     let hv = json!({"teacher_model": "m.nexus", "probes": probes, "max_tokens": 6, "layer": 9, "domain": "tenant-harvest"}).to_string();
-    assert_eq!(call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), a).await.status, 404);
+    assert_eq!(
+        call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), a)
+            .await
+            .status,
+        404
+    );
     std::fs::copy(s.dir.join("m.nexus"), dir_a.join("m.nexus")).unwrap();
     let shared_rows = s.state.dataset_ledger.read().await.rows.len();
-    let shared_plane = std::fs::read_dir(s.dir.join(".growth")).map(|r| r.count()).unwrap_or(0);
-    let loaded = || async { serde_json::from_slice::<serde_json::Value>(&call(base, "GET", "/api/ps", b"", &[]).await.body).unwrap()["models"].as_array().map(|v| v.len()).unwrap_or(0) };
+    let shared_plane = std::fs::read_dir(s.dir.join(".growth"))
+        .map(|r| r.count())
+        .unwrap_or(0);
+    let loaded = || async {
+        serde_json::from_slice::<serde_json::Value>(
+            &call(base, "GET", "/api/ps", b"", &[]).await.body,
+        )
+        .unwrap()["models"]
+            .as_array()
+            .map(|v| v.len())
+            .unwrap_or(0)
+    };
     let engines_before = loaded().await;
     let r = call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), a).await;
     assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
@@ -587,32 +1089,120 @@ async fn xiv_profile_tenant_convert_harvest_graft() {
     let n = j["harvested"].as_u64().unwrap() as usize;
     assert!(n >= 2, "{j}");
     assert_eq!(j["student"]["hot_swapped"], true, "{j}");
-    assert_eq!(s.state.dataset_ledger.read().await.rows.len(), shared_rows, "the shared ledger is untouched");
-    let led: serde_json::Value = serde_json::from_slice(&std::fs::read(dir_a.join("dataset_ledger.json")).unwrap()).unwrap();
-    assert_eq!(led["rows"].as_object().unwrap().len(), n, "the rows are in the tenant's own ledger");
-    assert!(dir_a.join(".growth").is_dir(), "student cells trained into the tenant's own growth plane");
-    assert_eq!(std::fs::read_dir(s.dir.join(".growth")).map(|r| r.count()).unwrap_or(0), shared_plane, "shared plane untouched");
-    assert_eq!(loaded().await, engines_before, "the tenant's teacher did not enter the shared engine cache");
+    assert_eq!(
+        s.state.dataset_ledger.read().await.rows.len(),
+        shared_rows,
+        "the shared ledger is untouched"
+    );
+    let led: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir_a.join("dataset_ledger.json")).unwrap()).unwrap();
+    assert_eq!(
+        led["rows"].as_object().unwrap().len(),
+        n,
+        "the rows are in the tenant's own ledger"
+    );
+    assert!(
+        dir_a.join(".growth").is_dir(),
+        "student cells trained into the tenant's own growth plane"
+    );
+    assert_eq!(
+        std::fs::read_dir(s.dir.join(".growth"))
+            .map(|r| r.count())
+            .unwrap_or(0),
+        shared_plane,
+        "shared plane untouched"
+    );
+    assert_eq!(
+        loaded().await,
+        engines_before,
+        "the tenant's teacher did not enter the shared engine cache"
+    );
     // Tenant B cannot use A's teacher; an unscoped caller still uses the shared folder and shared ledger.
-    assert_eq!(call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), b).await.status, 404);
-    let r = call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), &[]).await;
+    assert_eq!(
+        call(base, "POST", "/v1/nexus/harvest/teacher", hv.as_bytes(), b)
+            .await
+            .status,
+        404
+    );
+    let r = call(
+        base,
+        "POST",
+        "/v1/nexus/harvest/teacher",
+        hv.as_bytes(),
+        &[],
+    )
+    .await;
     assert_eq!(r.status, 200);
-    assert!(s.state.dataset_ledger.read().await.rows.len() > shared_rows, "unscoped harvest writes the shared ledger as before");
-    assert_eq!(loaded().await, engines_before + 1, "the unscoped teacher does use the shared cache (the check above is live)");
+    assert!(
+        s.state.dataset_ledger.read().await.rows.len() > shared_rows,
+        "unscoped harvest writes the shared ledger as before"
+    );
+    assert_eq!(
+        loaded().await,
+        engines_before + 1,
+        "the unscoped teacher does use the shared cache (the check above is live)"
+    );
 
     // Convert: a GGUF in A's folder converts into A's folder; its scorecard is A's alone.
     nexus_ollama::build_synthetic_transformer_gguf(&dir_a.join("src.gguf")).unwrap();
-    let r = call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "src.gguf", "out": "a.nxm"}).to_string().as_bytes(), a).await;
+    let r = call(
+        base,
+        "POST",
+        "/v1/nexus/convert/stream",
+        json!({"source": "src.gguf", "out": "a.nxm"})
+            .to_string()
+            .as_bytes(),
+        a,
+    )
+    .await;
     assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
-    let done = sse_events(&r.body).into_iter().find(|e| e["phase"] == "done").expect("done event");
+    let done = sse_events(&r.body)
+        .into_iter()
+        .find(|e| e["phase"] == "done")
+        .expect("done event");
     let job = done["job_id"].as_str().unwrap().to_string();
     assert!(dir_a.join("a.nxm").is_file() && !s.dir.join("a.nxm").exists());
     let sc = format!("/v1/nexus/convert/{job}/scorecard");
     assert_eq!(call(base, "GET", &sc, b"", a).await.status, 200);
-    assert_eq!(call(base, "GET", &sc, b"", b).await.status, 404, "another tenant cannot read the job");
-    assert_eq!(call(base, "GET", &sc, b"", &[]).await.status, 404, "an unscoped caller cannot read the job");
-    assert_eq!(call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "src.gguf", "out": "x.nxm"}).to_string().as_bytes(), &[]).await.status, 404, "A's source is not in the shared folder");
-    assert_eq!(call(base, "POST", "/v1/nexus/convert/stream", json!({"source": "ollama:any", "out": "o.nxm"}).to_string().as_bytes(), a).await.status, 403);
+    assert_eq!(
+        call(base, "GET", &sc, b"", b).await.status,
+        404,
+        "another tenant cannot read the job"
+    );
+    assert_eq!(
+        call(base, "GET", &sc, b"", &[]).await.status,
+        404,
+        "an unscoped caller cannot read the job"
+    );
+    assert_eq!(
+        call(
+            base,
+            "POST",
+            "/v1/nexus/convert/stream",
+            json!({"source": "src.gguf", "out": "x.nxm"})
+                .to_string()
+                .as_bytes(),
+            &[]
+        )
+        .await
+        .status,
+        404,
+        "A's source is not in the shared folder"
+    );
+    assert_eq!(
+        call(
+            base,
+            "POST",
+            "/v1/nexus/convert/stream",
+            json!({"source": "ollama:any", "out": "o.nxm"})
+                .to_string()
+                .as_bytes(),
+            a
+        )
+        .await
+        .status,
+        403
+    );
 
     // Graft: base and donor in A's folder; the chimera and its sidecar stay there; B and an unscoped caller find no base.
     nexus_ollama::build_synthetic_moe_safetensors(&dir_a.join("base-a")).unwrap();
@@ -624,9 +1214,28 @@ async fn xiv_profile_tenant_convert_harvest_graft() {
     let gb = json!({"base": "base-a", "donors": ["donor-b"], "plan": [{"target": target, "donor": "donor-b"}], "align": false, "out": "chimera.nxm", "policy": "q8_0"}).to_string();
     let r = call(base, "POST", "/v1/nexus/chimera/graft", gb.as_bytes(), a).await;
     assert_eq!(r.status, 200, "{}", String::from_utf8_lossy(&r.body));
-    assert!(dir_a.join("chimera.nxm").is_file() && dir_a.join("chimera.nxm.chimera.json").is_file());
+    assert!(
+        dir_a.join("chimera.nxm").is_file() && dir_a.join("chimera.nxm.chimera.json").is_file()
+    );
     assert!(!s.dir.join("chimera.nxm").exists());
-    assert_eq!(call(base, "POST", "/v1/nexus/chimera/graft", gb.as_bytes(), b).await.status / 100, 4);
-    assert_eq!(call(base, "POST", "/v1/nexus/chimera/graft", gb.as_bytes(), &[]).await.status / 100, 4);
-    assert!(!s.dir.join(".tenants").join(&fb[0]).join("chimera.nxm").exists());
+    assert_eq!(
+        call(base, "POST", "/v1/nexus/chimera/graft", gb.as_bytes(), b)
+            .await
+            .status
+            / 100,
+        4
+    );
+    assert_eq!(
+        call(base, "POST", "/v1/nexus/chimera/graft", gb.as_bytes(), &[])
+            .await
+            .status
+            / 100,
+        4
+    );
+    assert!(!s
+        .dir
+        .join(".tenants")
+        .join(&fb[0])
+        .join("chimera.nxm")
+        .exists());
 }

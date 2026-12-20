@@ -330,7 +330,8 @@ impl WhisperAsr {
             },
             no_timestamps: tok(m::NO_TIMESTAMPS_TOKEN)?,
             // SECURITY: only the exact value `1` turns skipping on; anything else keeps every window (fail safe).
-            skip_silent_windows: std::env::var("NEXUS_ASR_SKIP_SILENT").is_ok_and(|v| v.trim() == "1"),
+            skip_silent_windows: std::env::var("NEXUS_ASR_SKIP_SILENT")
+                .is_ok_and(|v| v.trim() == "1"),
             filters: mel_filter_bank(config.num_mel_bins),
             model,
             tokenizer,
@@ -760,8 +761,12 @@ mod tests {
     #[ignore = "needs a Whisper folder and a WAV clip; a CPU timing, run by hand"]
     fn rcr12_batched_whisper() {
         let dir = std::env::var("NEXUS_RCR12_WHISPER_DIR").expect("set NEXUS_RCR12_WHISPER_DIR");
-        let wav = std::fs::read(std::env::var("NEXUS_RCR12_WAV").expect("set NEXUS_RCR12_WAV")).unwrap();
-        let n: usize = std::env::var("NEXUS_RCR12_N").ok().and_then(|v| v.parse().ok()).unwrap_or(4);
+        let wav =
+            std::fs::read(std::env::var("NEXUS_RCR12_WAV").expect("set NEXUS_RCR12_WAV")).unwrap();
+        let n: usize = std::env::var("NEXUS_RCR12_N")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(4);
         let steps = 24usize;
         let mut asr = WhisperAsr::load(Path::new(&dir)).unwrap();
         let pcm = decode_wav_to_mono_16k(&wav).unwrap();
@@ -788,11 +793,17 @@ mod tests {
         // Decoder: `steps` greedy-shaped steps (the sequence grows by one token each step), N sessions.
         let step = |asr: &mut WhisperAsr, f: &Tensor, b: usize, len: usize| -> Tensor {
             let ids: Vec<u32> = (0..len).map(|k| *tokens.get(k).unwrap_or(&440)).collect();
-            let t = Tensor::new(ids.as_slice(), &dev).unwrap().unsqueeze(0).unwrap();
+            let t = Tensor::new(ids.as_slice(), &dev)
+                .unwrap()
+                .unsqueeze(0)
+                .unwrap();
             let t = Tensor::cat(&vec![&t; b], 0).unwrap();
             let ys = asr.model.decoder.forward(&t, f, len == 2).unwrap();
             let (_, seq, _) = ys.dims3().unwrap();
-            asr.model.decoder.final_linear(&ys.i((.., seq - 1..)).unwrap()).unwrap()
+            asr.model
+                .decoder
+                .final_linear(&ys.i((.., seq - 1..)).unwrap())
+                .unwrap()
         };
         let t2 = std::time::Instant::now();
         let mut first_sep = None;
@@ -940,13 +951,16 @@ mod tests {
     fn only_quiet_windows_without_speech_count_as_silent() {
         assert!(window_is_silent(&vec![0.0f32; 16_000 * 30]));
         // Faint hiss far below the peak limit: silent.
-        let hiss: Vec<f32> = (0..16_000 * 30).map(|i| ((i as u64 * 7919 % 101) as f32 / 101.0 - 0.5) * 1e-3).collect();
+        let hiss: Vec<f32> = (0..16_000 * 30)
+            .map(|i| ((i as u64 * 7919 % 101) as f32 / 101.0 - 0.5) * 1e-3)
+            .collect();
         assert!(window_is_silent(&hiss));
         // A loud tone (any loud content) is always kept.
-        let tone: Vec<f32> = (0..16_000 * 30).map(|i| (i as f32 * 0.1).sin() * 0.3).collect();
+        let tone: Vec<f32> = (0..16_000 * 30)
+            .map(|i| (i as f32 * 0.1).sin() * 0.3)
+            .collect();
         assert!(!window_is_silent(&tone));
         // NaN input never counts as silent (the comparison fails closed).
         assert!(!window_is_silent(&[f32::NAN; 4800]));
     }
-
 }

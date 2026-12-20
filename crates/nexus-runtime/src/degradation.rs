@@ -44,7 +44,13 @@ pub enum Mode {
 
 impl Mode {
     /// Highest to lowest.
-    pub const LADDER: [Mode; 5] = [Mode::Mode4, Mode::Mode3, Mode::Mode2, Mode::Mode1, Mode::ReadonlyEvidence];
+    pub const LADDER: [Mode; 5] = [
+        Mode::Mode4,
+        Mode::Mode3,
+        Mode::Mode2,
+        Mode::Mode1,
+        Mode::ReadonlyEvidence,
+    ];
 
     /// RAM the mode needs, MB (policy defaults: a 600B sliced sweep's working set, routed large
     /// slices, a mid slice, the ~156 MB 0.5B sentinel, and the evidence search).
@@ -99,24 +105,50 @@ pub struct Ladder {
 
 impl Default for Ladder {
     fn default() -> Self {
-        Self { offered: vec![Mode::Mode4, Mode::Mode3, Mode::Mode2, Mode::Mode1], need_mb: Mode::LADDER.iter().map(|m| (*m, m.default_need_mb())).collect(), evidence_budget_tokens: 400 }
+        Self {
+            offered: vec![Mode::Mode4, Mode::Mode3, Mode::Mode2, Mode::Mode1],
+            need_mb: Mode::LADDER
+                .iter()
+                .map(|m| (*m, m.default_need_mb()))
+                .collect(),
+            evidence_budget_tokens: 400,
+        }
     }
 }
 
 impl Ladder {
     fn need(&self, m: Mode) -> u64 {
-        self.need_mb.iter().find(|(x, _)| *x == m).map(|(_, n)| *n).unwrap_or_else(|| m.default_need_mb())
+        self.need_mb
+            .iter()
+            .find(|(x, _)| *x == m)
+            .map(|(_, n)| *n)
+            .unwrap_or_else(|| m.default_need_mb())
     }
 
     /// The modes that fit in `free_mb`, highest first (always ends with `ReadonlyEvidence`).
     pub fn feasible(&self, free_mb: u64) -> Vec<Mode> {
-        Mode::LADDER.iter().copied().filter(|m| *m == Mode::ReadonlyEvidence || (self.offered.contains(m) && self.need(*m) <= free_mb)).collect()
+        Mode::LADDER
+            .iter()
+            .copied()
+            .filter(|m| {
+                *m == Mode::ReadonlyEvidence
+                    || (self.offered.contains(m) && self.need(*m) <= free_mb)
+            })
+            .collect()
     }
 
     /// Serves `request`: tries every feasible mode from the top; the evidence tier always answers.
-    pub fn serve(&self, request: &str, free_mb: u64, exec: &mut dyn ModeExecutor, store: &nexus_store::NexusStore) -> Result<Served> {
+    pub fn serve(
+        &self,
+        request: &str,
+        free_mb: u64,
+        exec: &mut dyn ModeExecutor,
+        store: &nexus_store::NexusStore,
+    ) -> Result<Served> {
         if request.is_empty() || request.len() > MAX_REQUEST_BYTES {
-            return Err(RuntimeError::InvalidInput("degradation: request must be 1..=65536 bytes".into()));
+            return Err(RuntimeError::InvalidInput(
+                "degradation: request must be 1..=65536 bytes".into(),
+            ));
         }
         let mut steps = Vec::new();
         for m in Mode::LADDER {
@@ -124,34 +156,67 @@ impl Ladder {
                 break;
             }
             if !self.offered.contains(&m) {
-                steps.push(Step { mode: m, outcome: "not offered".into() });
+                steps.push(Step {
+                    mode: m,
+                    outcome: "not offered".into(),
+                });
                 continue;
             }
             let need = self.need(m);
             if need > free_mb {
                 // SECURITY: never start a mode that does not fit (CWE-400, no OOM killer).
-                steps.push(Step { mode: m, outcome: format!("skipped: needs {need} MB, {free_mb} MB free") });
+                steps.push(Step {
+                    mode: m,
+                    outcome: format!("skipped: needs {need} MB, {free_mb} MB free"),
+                });
                 continue;
             }
             match exec.serve(m, request) {
-                Ok(answer) => return Ok(Served { mode: m, answer, steps }),
-                Err(e) => steps.push(Step { mode: m, outcome: format!("failed: {}", clean(&e)) }),
+                Ok(answer) => {
+                    return Ok(Served {
+                        mode: m,
+                        answer,
+                        steps,
+                    })
+                }
+                Err(e) => steps.push(Step {
+                    mode: m,
+                    outcome: format!("failed: {}", clean(&e)),
+                }),
             }
         }
         // Readonly evidence search: deterministic, model-free.
-        let hits = store.recall_memories(None, request, None, self.evidence_budget_tokens).map_err(|e| RuntimeError::InvalidInput(format!("degradation: evidence search failed: {e}")))?;
+        let hits = store
+            .recall_memories(None, request, None, self.evidence_budget_tokens)
+            .map_err(|e| {
+                RuntimeError::InvalidInput(format!("degradation: evidence search failed: {e}"))
+            })?;
         let answer = if hits.is_empty() {
             "No model is available right now and the evidence store has no match.".to_string()
         } else {
-            hits.iter().map(|h| format!("[evidence {}] {}", h.memory.id, h.memory.content)).collect::<Vec<_>>().join("\n")
+            hits.iter()
+                .map(|h| format!("[evidence {}] {}", h.memory.id, h.memory.content))
+                .collect::<Vec<_>>()
+                .join("\n")
         };
-        Ok(Served { mode: Mode::ReadonlyEvidence, answer, steps })
+        Ok(Served {
+            mode: Mode::ReadonlyEvidence,
+            answer,
+            steps,
+        })
     }
 
     /// `serve` with the live RAM reading (`power_budget::read_headroom`); unknown RAM counts as 0
     /// free, so only the evidence tier runs (fail safe).
-    pub fn serve_live(&self, request: &str, exec: &mut dyn ModeExecutor, store: &nexus_store::NexusStore) -> Result<Served> {
-        let free = crate::power_budget::read_headroom().ram_available_mb.unwrap_or(0);
+    pub fn serve_live(
+        &self,
+        request: &str,
+        exec: &mut dyn ModeExecutor,
+        store: &nexus_store::NexusStore,
+    ) -> Result<Served> {
+        let free = crate::power_budget::read_headroom()
+            .ram_available_mb
+            .unwrap_or(0);
         self.serve(request, free, exec, store)
     }
 }

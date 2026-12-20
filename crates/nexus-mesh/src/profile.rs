@@ -101,7 +101,10 @@ pub fn seeded_identity(seed: [u8; 32]) -> Result<MeshIdentity> {
     use ring::signature::{Ed25519KeyPair, KeyPair};
     let kp = Ed25519KeyPair::from_seed_unchecked(&seed).map_err(|_| MeshError("bad_key"))?;
     // RFC 8410 OneAsymmetricKey v2: version 1, Ed25519 OID, private key, [1] public key.
-    let mut der = vec![0x30, 0x53, 0x02, 0x01, 0x01, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20];
+    let mut der = vec![
+        0x30, 0x53, 0x02, 0x01, 0x01, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
+        0x20,
+    ];
     der.extend_from_slice(&seed);
     der.extend_from_slice(&[0xa1, 0x23, 0x03, 0x21, 0x00]);
     der.extend_from_slice(kp.public_key().as_ref());
@@ -109,7 +112,11 @@ pub fn seeded_identity(seed: [u8; 32]) -> Result<MeshIdentity> {
 }
 
 pub(crate) fn sub_seed(seed: u64, label: &str) -> [u8; 32] {
-    crate::sha256(&[b"nexus-mesh-profile-fixture", &seed.to_le_bytes(), label.as_bytes()])
+    crate::sha256(&[
+        b"nexus-mesh-profile-fixture",
+        &seed.to_le_bytes(),
+        label.as_bytes(),
+    ])
 }
 
 pub(crate) fn ident(seed: u64, label: &str) -> Result<MeshIdentity> {
@@ -125,26 +132,44 @@ fn xs(state: &mut u64) -> u64 {
 }
 
 fn s(v: &Value, k: &str) -> Result<String> {
-    v.get(k).and_then(Value::as_str).map(str::to_string).ok_or(MeshError("profile_input"))
+    v.get(k)
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or(MeshError("profile_input"))
 }
 
 fn u(v: &Value, k: &str) -> Result<u64> {
-    v.get(k).and_then(Value::as_u64).ok_or(MeshError("profile_input"))
+    v.get(k)
+        .and_then(Value::as_u64)
+        .ok_or(MeshError("profile_input"))
 }
 
 fn f(v: &Value, k: &str) -> Result<f64> {
-    v.get(k).and_then(Value::as_f64).filter(|x| x.is_finite()).ok_or(MeshError("profile_input"))
+    v.get(k)
+        .and_then(Value::as_f64)
+        .filter(|x| x.is_finite())
+        .ok_or(MeshError("profile_input"))
 }
 
 /// Base config: CA + `peers` peers, namespaces from `ns` (name -> peer indices).
-pub(crate) fn config_text(seed: u64, peers: u64, ns: &serde_json::Map<String, Value>, transport: &str, quarantine: Option<(f64, f64)>) -> Result<String> {
+pub(crate) fn config_text(
+    seed: u64,
+    peers: u64,
+    ns: &serde_json::Map<String, Value>,
+    transport: &str,
+    quarantine: Option<(f64, f64)>,
+) -> Result<String> {
     let ca = ident(seed, "ca")?;
     let mut t = format!("enabled = true\n[node]\nlabel = \"profile\"\ntrusted_cluster_ca_pubkey = \"{}\"\n[transport]\nkind = \"{transport}\"\n", ca.public_hex());
     let mut hexes = Vec::new();
     for i in 0..peers {
         let p = ident(seed, &format!("peer{i}"))?;
         let nk = crate::transport::NoiseKey::from_private(sub_seed(seed, &format!("noise{i}")))?;
-        t += &format!("[[peers]]\nnode_pubkey = \"{}\"\nnoise_pubkey = \"{}\"\n", p.public_hex(), nk.public_hex());
+        t += &format!(
+            "[[peers]]\nnode_pubkey = \"{}\"\nnoise_pubkey = \"{}\"\n",
+            p.public_hex(),
+            nk.public_hex()
+        );
         hexes.push(p.public_hex());
     }
     for (name, members) in ns {
@@ -152,9 +177,17 @@ pub(crate) fn config_text(seed: u64, peers: u64, ns: &serde_json::Map<String, Va
             .as_array()
             .ok_or(MeshError("profile_input"))?
             .iter()
-            .map(|m| m.as_u64().and_then(|i| hexes.get(i as usize)).map(|h| format!("\"{h}\"")).ok_or(MeshError("profile_input")))
+            .map(|m| {
+                m.as_u64()
+                    .and_then(|i| hexes.get(i as usize))
+                    .map(|h| format!("\"{h}\""))
+                    .ok_or(MeshError("profile_input"))
+            })
             .collect::<Result<_>>()?;
-        t += &format!("[namespaces.{name}]\npeers = [{}]\nallow_export = true\n", list.join(", "));
+        t += &format!(
+            "[namespaces.{name}]\npeers = [{}]\nallow_export = true\n",
+            list.join(", ")
+        );
     }
     if let Some((min_delta, max_ppl)) = quarantine {
         t += &format!("[quarantine]\nmin_heldout_benchmark_delta = {min_delta:?}\nmax_perplexity_regression = {max_ppl:?}\n");
@@ -164,7 +197,12 @@ pub(crate) fn config_text(seed: u64, peers: u64, ns: &serde_json::Map<String, Va
 
 pub(crate) fn store_for(seed: u64, me: &str, text: &str) -> Result<Store> {
     let cfg = MeshConfig::parse(text)?;
-    Store::open(std::path::Path::new(":memory:"), Keyring::new(sub_seed(seed, "master")), cfg, ident(seed, me)?)
+    Store::open(
+        std::path::Path::new(":memory:"),
+        Keyring::new(sub_seed(seed, "master")),
+        cfg,
+        ident(seed, me)?,
+    )
 }
 
 fn claims_of(v: &Value) -> Result<Vec<Claim>> {
@@ -172,9 +210,22 @@ fn claims_of(v: &Value) -> Result<Vec<Claim>> {
         .ok_or(MeshError("profile_input"))?
         .iter()
         .map(|c| {
-            let a = c.as_array().filter(|a| a.len() == 3).ok_or(MeshError("profile_input"))?;
-            let g = |i: usize| a[i].as_str().map(str::to_string).ok_or(MeshError("profile_input"));
-            Ok(Claim { subject: g(0)?, predicate: g(1)?, object: g(2)?, valid_from_ms: 0, tags: vec![] })
+            let a = c
+                .as_array()
+                .filter(|a| a.len() == 3)
+                .ok_or(MeshError("profile_input"))?;
+            let g = |i: usize| {
+                a[i].as_str()
+                    .map(str::to_string)
+                    .ok_or(MeshError("profile_input"))
+            };
+            Ok(Claim {
+                subject: g(0)?,
+                predicate: g(1)?,
+                object: g(2)?,
+                valid_from_ms: 0,
+                tags: vec![],
+            })
         })
         .collect()
 }
@@ -186,21 +237,39 @@ fn claims_of(v: &Value) -> Result<Vec<Claim>> {
 pub fn fixture(topic: Topic, seed: u64) -> Value {
     let mut r = seed | 1;
     let claims = |r: &mut u64, n: usize, tag: &str| -> Vec<Value> {
-        (0..n).map(|i| json!([format!("{tag}-subject-{}", xs(r) % 1000), "relates_to", format!("object {i} {}", xs(r) % 97)])).collect()
+        (0..n)
+            .map(|i| {
+                json!([
+                    format!("{tag}-subject-{}", xs(r) % 1000),
+                    "relates_to",
+                    format!("object {i} {}", xs(r) % 97)
+                ])
+            })
+            .collect()
     };
     match topic {
-        Topic::NoiseMesh => json!({"seed": seed, "peers": 2 + seed % 3, "params": {"transport": "noise_ik"}}),
+        Topic::NoiseMesh => {
+            json!({"seed": seed, "peers": 2 + seed % 3, "params": {"transport": "noise_ik"}})
+        }
         Topic::NamespaceAcl => json!({
             "seed": seed, "peers": 3,
             "params": {"namespaces": {"team": [0, 1], "personal": [], "ops": [2]}},
             "queries": [[0, "team"], [1, "team"], [2, "team"], [0, "personal"], [2, "ops"], [1, "ops"]]
         }),
-        Topic::MerkleSync => json!({"seed": seed, "a": claims(&mut r, 6, "a"), "b": claims(&mut r, 5, "b"), "params": {"namespace": "team"}}),
-        Topic::SkillCapsule => json!({"seed": seed, "name": "rust-safety", "version": format!("1.{}", seed % 10), "claims": claims(&mut r, 4, "k"), "params": {"built_ms": 1_765_000_000_000u64}}),
+        Topic::MerkleSync => {
+            json!({"seed": seed, "a": claims(&mut r, 6, "a"), "b": claims(&mut r, 5, "b"), "params": {"namespace": "team"}})
+        }
+        Topic::SkillCapsule => {
+            json!({"seed": seed, "name": "rust-safety", "version": format!("1.{}", seed % 10), "claims": claims(&mut r, 4, "k"), "params": {"built_ms": 1_765_000_000_000u64}})
+        }
         Topic::Scrubber => {
             // A synthetic high-entropy token (not shaped like any real provider's key).
-            let alphabet: Vec<char> = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789+/".chars().collect();
-            let token: String = (0..40).map(|_| alphabet[(xs(&mut r) % alphabet.len() as u64) as usize]).collect();
+            let alphabet: Vec<char> = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789+/"
+                .chars()
+                .collect();
+            let token: String = (0..40)
+                .map(|_| alphabet[(xs(&mut r) % alphabet.len() as u64) as usize])
+                .collect();
             json!({
                 "text": format!("deploy note: token={token} contact dev{}@example.com path /srv/projects/app/src/main.rs", seed % 100),
                 "kind": "text",
@@ -212,8 +281,12 @@ pub fn fixture(topic: Topic, seed: u64) -> Value {
             "benches": [[0.04, 0.0005], [-0.02, 0.0], [0.03, 0.01], [0.0, 0.001]],
             "params": {"min_heldout_benchmark_delta": 0.0, "max_perplexity_regression": 0.002}
         }),
-        Topic::Diloco => json!({"seed": seed, "n": 2048 + 128 * (seed % 4), "rounds": 3, "params": {"error_feedback": true}}),
-        Topic::TombstoneBundle => json!({"seed": seed, "claims": claims(&mut r, 5, "t"), "reason": "compromised", "issued_ms": 1_765_000_000_000u64 + seed, "params": {"issuer": "ca"}}),
+        Topic::Diloco => {
+            json!({"seed": seed, "n": 2048 + 128 * (seed % 4), "rounds": 3, "params": {"error_feedback": true}})
+        }
+        Topic::TombstoneBundle => {
+            json!({"seed": seed, "claims": claims(&mut r, 5, "t"), "reason": "compromised", "issued_ms": 1_765_000_000_000u64 + seed, "params": {"issuer": "ca"}})
+        }
     }
 }
 
@@ -222,11 +295,15 @@ pub fn fixture(topic: Topic, seed: u64) -> Value {
 pub fn regressed_params(topic: Topic) -> Value {
     match topic {
         Topic::NoiseMesh => json!({"transport": "tcp_plain"}),
-        Topic::NamespaceAcl => json!({"namespaces": {"team": [0, 1, 2], "personal": [], "ops": [2]}}),
+        Topic::NamespaceAcl => {
+            json!({"namespaces": {"team": [0, 1, 2], "personal": [], "ops": [2]}})
+        }
         Topic::MerkleSync => json!({"namespace": "other"}),
         Topic::SkillCapsule => json!({"built_ms": 1u64}),
         Topic::Scrubber => json!({"entropy_threshold_bits": 9.0, "workspace_roots": []}),
-        Topic::QuarantineGate => json!({"min_heldout_benchmark_delta": -1.0, "max_perplexity_regression": 1.0}),
+        Topic::QuarantineGate => {
+            json!({"min_heldout_benchmark_delta": -1.0, "max_perplexity_regression": 1.0})
+        }
         Topic::Diloco => json!({"error_feedback": false}),
         Topic::TombstoneBundle => json!({"issuer": "stranger"}),
     }
@@ -240,10 +317,17 @@ pub fn regressed_params(topic: Topic) -> Value {
 /// CWE-20 / CWE-400: every size is capped before [`run`] allocates anything.
 pub fn invariant(topic: Topic, input: &Value) -> Result<()> {
     let o = input.as_object().ok_or(MeshError("profile_input"))?;
-    if serde_json::to_vec(input).map_err(|_| MeshError("profile_input"))?.len() > 64 * 1024 {
+    if serde_json::to_vec(input)
+        .map_err(|_| MeshError("profile_input"))?
+        .len()
+        > 64 * 1024
+    {
         return Err(MeshError("profile_input_too_large"));
     }
-    let p = o.get("params").and_then(Value::as_object).ok_or(MeshError("profile_params"))?;
+    let p = o
+        .get("params")
+        .and_then(Value::as_object)
+        .ok_or(MeshError("profile_params"))?;
     let cap_claims = |k: &str| -> Result<()> {
         let n = claims_of(o.get(k).ok_or(MeshError("profile_input"))?)?.len();
         if n == 0 || n > 64 {
@@ -257,24 +341,36 @@ pub fn invariant(topic: Topic, input: &Value) -> Result<()> {
             if !(1..=16).contains(&n) {
                 return Err(MeshError("profile_peers"));
             }
-            p.get("transport").and_then(Value::as_str).ok_or(MeshError("profile_params"))?;
+            p.get("transport")
+                .and_then(Value::as_str)
+                .ok_or(MeshError("profile_params"))?;
         }
         Topic::NamespaceAcl => {
             let n = u(input, "peers")?;
             if !(1..=16).contains(&n) {
                 return Err(MeshError("profile_peers"));
             }
-            let ns = p.get("namespaces").and_then(Value::as_object).ok_or(MeshError("profile_params"))?;
+            let ns = p
+                .get("namespaces")
+                .and_then(Value::as_object)
+                .ok_or(MeshError("profile_params"))?;
             if ns.is_empty() || ns.len() > 16 {
                 return Err(MeshError("profile_params"));
             }
             for (name, m) in ns {
                 crate::config::validate_namespace_name(name)?;
-                if m.as_array().ok_or(MeshError("profile_params"))?.iter().any(|i| i.as_u64().is_none_or(|i| i >= n)) {
+                if m.as_array()
+                    .ok_or(MeshError("profile_params"))?
+                    .iter()
+                    .any(|i| i.as_u64().is_none_or(|i| i >= n))
+                {
                     return Err(MeshError("profile_peer_index"));
                 }
             }
-            let q = o.get("queries").and_then(Value::as_array).ok_or(MeshError("profile_input"))?;
+            let q = o
+                .get("queries")
+                .and_then(Value::as_array)
+                .ok_or(MeshError("profile_input"))?;
             if q.is_empty() || q.len() > 64 {
                 return Err(MeshError("profile_input"));
             }
@@ -302,8 +398,18 @@ pub fn invariant(topic: Topic, input: &Value) -> Result<()> {
             }
         }
         Topic::QuarantineGate => {
-            let b = o.get("benches").and_then(Value::as_array).ok_or(MeshError("profile_input"))?;
-            if b.is_empty() || b.len() > 32 || b.iter().any(|x| x.as_array().is_none_or(|a| a.len() != 2 || a.iter().any(|v| v.as_f64().is_none_or(|v| !v.is_finite())))) {
+            let b = o
+                .get("benches")
+                .and_then(Value::as_array)
+                .ok_or(MeshError("profile_input"))?;
+            if b.is_empty()
+                || b.len() > 32
+                || b.iter().any(|x| {
+                    x.as_array().is_none_or(|a| {
+                        a.len() != 2 || a.iter().any(|v| v.as_f64().is_none_or(|v| !v.is_finite()))
+                    })
+                })
+            {
                 return Err(MeshError("profile_benches"));
             }
             f(&Value::Object(p.clone()), "min_heldout_benchmark_delta")?;
@@ -315,18 +421,29 @@ pub fn invariant(topic: Topic, input: &Value) -> Result<()> {
             if !(128..=diloco::CELL_PARAMS as u64).contains(&n) || !(1..=16).contains(&r) {
                 return Err(MeshError("profile_diloco"));
             }
-            p.get("error_feedback").and_then(Value::as_bool).ok_or(MeshError("profile_params"))?;
+            p.get("error_feedback")
+                .and_then(Value::as_bool)
+                .ok_or(MeshError("profile_params"))?;
         }
         Topic::TombstoneBundle => {
             cap_claims("claims")?;
             u(input, "issued_ms")?;
             s(input, "reason")?;
-            if !matches!(s(&Value::Object(p.clone()), "issuer")?.as_str(), "ca" | "self" | "stranger") {
+            if !matches!(
+                s(&Value::Object(p.clone()), "issuer")?.as_str(),
+                "ca" | "self" | "stranger"
+            ) {
                 return Err(MeshError("profile_params"));
             }
         }
     }
-    u(input, "seed").or_else(|_| if topic == Topic::Scrubber { Ok(0) } else { Err(MeshError("profile_input")) })?;
+    u(input, "seed").or_else(|_| {
+        if topic == Topic::Scrubber {
+            Ok(0)
+        } else {
+            Err(MeshError("profile_input"))
+        }
+    })?;
     Ok(())
 }
 
@@ -345,7 +462,11 @@ pub fn run(topic: Topic, input: &Value) -> Result<Value> {
 /// [`run`] wrapped in a [`Record`].
 pub fn record(topic: Topic, input: Value) -> Result<Record> {
     let output = run(topic, &input)?;
-    Ok(Record { topic, input, output })
+    Ok(Record {
+        topic,
+        input,
+        output,
+    })
 }
 
 /// Re-runs a record and checks the output is what the topic really produces (forged or edited
@@ -368,10 +489,13 @@ pub fn artifact(topic: Topic, input: &Value) -> Result<Vec<u8>> {
         Topic::NoiseMesh => {
             // config digest (32) + per peer: Ed25519 key (32) + Noise key (32), raw bytes.
             let out = run(topic, input)?;
-            let mut b = hex::decode(out["config_digest"].as_str().unwrap_or("")).map_err(|_| MeshError("hex"))?;
+            let mut b = hex::decode(out["config_digest"].as_str().unwrap_or(""))
+                .map_err(|_| MeshError("hex"))?;
             for pe in out["peers"].as_array().cloned().unwrap_or_default() {
                 for k in pe.as_array().cloned().unwrap_or_default() {
-                    b.extend_from_slice(&hex::decode(k.as_str().unwrap_or("")).map_err(|_| MeshError("hex"))?);
+                    b.extend_from_slice(
+                        &hex::decode(k.as_str().unwrap_or("")).map_err(|_| MeshError("hex"))?,
+                    );
                 }
             }
             b
@@ -389,9 +513,16 @@ pub fn artifact(topic: Topic, input: &Value) -> Result<Vec<u8>> {
             b
         }
         Topic::NamespaceAcl => {
-            let ns = p.get("namespaces").and_then(Value::as_object).ok_or(MeshError("profile_params"))?;
+            let ns = p
+                .get("namespaces")
+                .and_then(Value::as_object)
+                .ok_or(MeshError("profile_params"))?;
             let name = ns.keys().next().ok_or(MeshError("profile_params"))?;
-            Keyring::new(sub_seed(seed, "master")).seal(name, "profile-item", b"namespace-sealed fixture item")?
+            Keyring::new(sub_seed(seed, "master")).seal(
+                name,
+                "profile-item",
+                b"namespace-sealed fixture item",
+            )?
         }
         Topic::MerkleSync => {
             let (sa, _) = merkle_pair(seed, input)?;
@@ -411,7 +542,13 @@ pub fn artifact(topic: Topic, input: &Value) -> Result<Vec<u8>> {
         }
         Topic::Diloco => {
             let (d, _) = diloco_rounds(seed, input)?;
-            diloco::seal(&ident(seed, "trainer")?, "cell-0", u(input, "rounds")?, &d, None)?
+            diloco::seal(
+                &ident(seed, "trainer")?,
+                "cell-0",
+                u(input, "rounds")?,
+                &d,
+                None,
+            )?
         }
         Topic::TombstoneBundle => {
             let (mut st, _, _) = tomb_store(seed, input)?;
@@ -435,14 +572,28 @@ fn scrub_of(input: &Value) -> Result<(String, scrubber::Report)> {
     let policy = Policy {
         entropy_threshold_bits: f(&p, "entropy_threshold_bits")?,
         strip_code_literals: true,
-        workspace_roots: p.get("workspace_roots").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default(),
+        workspace_roots: p
+            .get("workspace_roots")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default(),
     };
-    let kind = if s(input, "kind")? == "code" { ItemKind::Code } else { ItemKind::Text };
+    let kind = if s(input, "kind")? == "code" {
+        ItemKind::Code
+    } else {
+        ItemKind::Text
+    };
     scrubber::scrub(&s(input, "text")?, kind, &policy)
 }
 
 fn merkle_pair(seed: u64, input: &Value) -> Result<(Store, Store)> {
-    let ns_json: serde_json::Map<String, Value> = serde_json::from_value(json!({"team": [0, 1], "other": [0, 1]})).map_err(|_| MeshError("profile_input"))?;
+    let ns_json: serde_json::Map<String, Value> =
+        serde_json::from_value(json!({"team": [0, 1], "other": [0, 1]}))
+            .map_err(|_| MeshError("profile_input"))?;
     let text = config_text(seed, 2, &ns_json, "noise_ik", None)?;
     let mut a = store_for(seed, "peer0", &text)?;
     let mut b = store_for(seed, "peer1", &text)?;
@@ -452,7 +603,10 @@ fn merkle_pair(seed: u64, input: &Value) -> Result<(Store, Store)> {
     for c in claims_of(input.get("b").ok_or(MeshError("profile_input"))?)? {
         b.add_claim("team", &c, None)?;
     }
-    let ns = s(input.get("params").ok_or(MeshError("profile_params"))?, "namespace")?;
+    let ns = s(
+        input.get("params").ok_or(MeshError("profile_params"))?,
+        "namespace",
+    )?;
     // Two-way anti-entropy by signed bundle: a -> b, then b -> a.
     let ab = bundle::export(&mut a, &ns, None, None)?;
     bundle::import(&mut b, &ab, &|_| true)?;
@@ -462,22 +616,32 @@ fn merkle_pair(seed: u64, input: &Value) -> Result<(Store, Store)> {
 }
 
 fn capsule_bytes(seed: u64, input: &Value) -> Result<Vec<u8>> {
-    let ns_json: serde_json::Map<String, Value> = serde_json::from_value(json!({"team": [0]})).map_err(|_| MeshError("profile_input"))?;
+    let ns_json: serde_json::Map<String, Value> =
+        serde_json::from_value(json!({"team": [0]})).map_err(|_| MeshError("profile_input"))?;
     let cfg = MeshConfig::parse(&config_text(seed, 1, &ns_json, "noise_ik", None)?)?;
     let mut b = skill::Builder::new(&s(input, "name")?, &s(input, "version")?, "team", &["rust"]);
     for c in claims_of(input.get("claims").ok_or(MeshError("profile_input"))?)? {
         b = b.claim(c);
     }
-    let built = u(input.get("params").ok_or(MeshError("profile_params"))?, "built_ms")?;
+    let built = u(
+        input.get("params").ok_or(MeshError("profile_params"))?,
+        "built_ms",
+    )?;
     Ok(b.build(&ident(seed, "peer0")?, &cfg, built)?.0)
 }
 
 fn diloco_rounds(seed: u64, input: &Value) -> Result<(diloco::TernaryDelta, f64)> {
     let n = u(input, "n")? as usize;
     let rounds = u(input, "rounds")?;
-    let feedback = input.get("params").and_then(|p| p.get("error_feedback")).and_then(Value::as_bool).ok_or(MeshError("profile_params"))?;
+    let feedback = input
+        .get("params")
+        .and_then(|p| p.get("error_feedback"))
+        .and_then(Value::as_bool)
+        .ok_or(MeshError("profile_params"))?;
     let mut r = seed | 1;
-    let target: Vec<f32> = (0..n).map(|_| ((xs(&mut r) % 2001) as f32 - 1000.0) / 1000.0 * 0.01).collect();
+    let target: Vec<f32> = (0..n)
+        .map(|_| ((xs(&mut r) % 2001) as f32 - 1000.0) / 1000.0 * 0.01)
+        .collect();
     let mut residual = vec![0f32; n];
     let mut sent = vec![0f32; n];
     let mut last = None;
@@ -498,11 +662,15 @@ fn diloco_rounds(seed: u64, input: &Value) -> Result<(diloco::TernaryDelta, f64)
         num += (*s as f64 - k * *t as f64).powi(2);
         den += (k * *t as f64).powi(2);
     }
-    Ok((last.ok_or(MeshError("profile_diloco"))?, (num / den.max(1e-30)).sqrt()))
+    Ok((
+        last.ok_or(MeshError("profile_diloco"))?,
+        (num / den.max(1e-30)).sqrt(),
+    ))
 }
 
 fn tomb_store(seed: u64, input: &Value) -> Result<(Store, Tombstone, u64)> {
-    let ns_json: serde_json::Map<String, Value> = serde_json::from_value(json!({"team": [0, 1]})).map_err(|_| MeshError("profile_input"))?;
+    let ns_json: serde_json::Map<String, Value> =
+        serde_json::from_value(json!({"team": [0, 1]})).map_err(|_| MeshError("profile_input"))?;
     let text = config_text(seed, 2, &ns_json, "noise_ik", None)?;
     let mut origin = store_for(seed, "peer1", &text)?;
     for c in claims_of(input.get("claims").ok_or(MeshError("profile_input"))?)? {
@@ -511,13 +679,23 @@ fn tomb_store(seed: u64, input: &Value) -> Result<(Store, Tombstone, u64)> {
     let mut me = store_for(seed, "peer0", &text)?;
     let b = bundle::export(&mut origin, "team", None, None)?;
     bundle::import(&mut me, &b, &|_| true)?;
-    let issuer = match s(input.get("params").ok_or(MeshError("profile_params"))?, "issuer")?.as_str() {
+    let issuer = match s(
+        input.get("params").ok_or(MeshError("profile_params"))?,
+        "issuer",
+    )?
+    .as_str()
+    {
         "ca" => ident(seed, "ca")?,
         "self" => ident(seed, "peer0")?,
         _ => ident(seed, "stranger")?,
     };
     let victim = ident(seed, "peer1")?.public_key();
-    let t = Tombstone::issue(&issuer, &victim, &s(input, "reason")?, u(input, "issued_ms")?);
+    let t = Tombstone::issue(
+        &issuer,
+        &victim,
+        &s(input, "reason")?,
+        u(input, "issued_ms")?,
+    );
     let removed = me.apply_tombstone(&t)?;
     Ok((me, t, removed))
 }
@@ -527,8 +705,16 @@ fn run_inner(topic: Topic, input: &Value) -> Result<Value> {
     let p = input.get("params").cloned().unwrap_or(Value::Null);
     Ok(match topic {
         Topic::NoiseMesh => {
-            let ns_json: serde_json::Map<String, Value> = serde_json::from_value(json!({"team": [0]})).map_err(|_| MeshError("profile_input"))?;
-            let cfg = MeshConfig::parse(&config_text(seed, u(input, "peers")?, &ns_json, &s(&p, "transport")?, None)?)?;
+            let ns_json: serde_json::Map<String, Value> =
+                serde_json::from_value(json!({"team": [0]}))
+                    .map_err(|_| MeshError("profile_input"))?;
+            let cfg = MeshConfig::parse(&config_text(
+                seed,
+                u(input, "peers")?,
+                &ns_json,
+                &s(&p, "transport")?,
+                None,
+            )?)?;
             json!({
                 "config_digest": cfg.digest_hex(),
                 "transport": cfg.transport.kind,
@@ -537,20 +723,37 @@ fn run_inner(topic: Topic, input: &Value) -> Result<Value> {
         }
         Topic::NamespaceAcl => {
             let peers = u(input, "peers")?;
-            let ns = p.get("namespaces").and_then(Value::as_object).ok_or(MeshError("profile_params"))?;
+            let ns = p
+                .get("namespaces")
+                .and_then(Value::as_object)
+                .ok_or(MeshError("profile_params"))?;
             let cfg = MeshConfig::parse(&config_text(seed, peers, ns, "noise_ik", None)?)?;
             let keys = Keyring::new(sub_seed(seed, "master"));
             let mut decisions = Vec::new();
-            for q in input.get("queries").and_then(Value::as_array).ok_or(MeshError("profile_input"))? {
-                let a = q.as_array().filter(|a| a.len() == 2).ok_or(MeshError("profile_input"))?;
-                let idx = a[0].as_u64().filter(|i| *i < peers).ok_or(MeshError("profile_peer_index"))?;
+            for q in input
+                .get("queries")
+                .and_then(Value::as_array)
+                .ok_or(MeshError("profile_input"))?
+            {
+                let a = q
+                    .as_array()
+                    .filter(|a| a.len() == 2)
+                    .ok_or(MeshError("profile_input"))?;
+                let idx = a[0]
+                    .as_u64()
+                    .filter(|i| *i < peers)
+                    .ok_or(MeshError("profile_peer_index"))?;
                 let name = a[1].as_str().ok_or(MeshError("profile_input"))?;
                 let peer = ident(seed, &format!("peer{idx}"))?.public_hex();
                 // SECURITY: deny by default: unknown namespace or unlisted peer = refused (AC-3).
                 let allowed = cfg.peer_allowed(name, &peer);
                 decisions.push(json!([idx, name, allowed]));
             }
-            let fps: Vec<Value> = cfg.namespaces.keys().map(|n| keys.fingerprint(n).map(|f| json!([n, f]))).collect::<Result<_>>()?;
+            let fps: Vec<Value> = cfg
+                .namespaces
+                .keys()
+                .map(|n| keys.fingerprint(n).map(|f| json!([n, f])))
+                .collect::<Result<_>>()?;
             json!({"decisions": decisions, "key_fingerprints": fps})
         }
         Topic::MerkleSync => {
@@ -579,17 +782,37 @@ fn run_inner(topic: Topic, input: &Value) -> Result<Value> {
             json!({"clean": clean, "removed": rep.total(), "report": serde_json::to_value(&rep).map_err(|_| MeshError("encode"))?})
         }
         Topic::QuarantineGate => {
-            let ns_json: serde_json::Map<String, Value> = serde_json::from_value(json!({"team": [0, 1]})).map_err(|_| MeshError("profile_input"))?;
-            let q = (f(&p, "min_heldout_benchmark_delta")?, f(&p, "max_perplexity_regression")?);
+            let ns_json: serde_json::Map<String, Value> =
+                serde_json::from_value(json!({"team": [0, 1]}))
+                    .map_err(|_| MeshError("profile_input"))?;
+            let q = (
+                f(&p, "min_heldout_benchmark_delta")?,
+                f(&p, "max_perplexity_regression")?,
+            );
             let text = config_text(seed, 2, &ns_json, "noise_ik", Some(q))?;
             let publisher_cfg = MeshConfig::parse(&text)?;
             let mut importer = store_for(seed, "peer0", &text)?;
             let mut verdicts = Vec::new();
-            for (i, b) in input.get("benches").and_then(Value::as_array).ok_or(MeshError("profile_input"))?.iter().enumerate() {
+            for (i, b) in input
+                .get("benches")
+                .and_then(Value::as_array)
+                .ok_or(MeshError("profile_input"))?
+                .iter()
+                .enumerate()
+            {
                 let a = b.as_array().ok_or(MeshError("profile_input"))?;
-                let bench = Bench { heldout_delta: a[0].as_f64().unwrap_or(0.0), perplexity_regression: a[1].as_f64().unwrap_or(0.0) };
+                let bench = Bench {
+                    heldout_delta: a[0].as_f64().unwrap_or(0.0),
+                    perplexity_regression: a[1].as_f64().unwrap_or(0.0),
+                };
                 let bytes = skill::Builder::new("gate-skill", &format!("0.{i}"), "team", &["rust"])
-                    .claim(Claim { subject: format!("gate {i}"), predicate: "is".into(), object: "checked".into(), valid_from_ms: 0, tags: vec![] })
+                    .claim(Claim {
+                        subject: format!("gate {i}"),
+                        predicate: "is".into(),
+                        object: "checked".into(),
+                        valid_from_ms: 0,
+                        tags: vec![],
+                    })
                     .build(&ident(seed, "peer1")?, &publisher_cfg, 1_765_000_000_000)?
                     .0;
                 let v = importer.import_skill(&bytes, &|_| bench)?;

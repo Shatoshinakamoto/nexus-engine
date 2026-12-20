@@ -18,14 +18,18 @@
 // =============================================================================
 
 use crate::error::RuntimeError;
-use crate::fourth_mode_sweep_engine::{export_migration_bundle, import_migration_bundle, validate_sweep_id, SweepMigrationBundle};
+use crate::fourth_mode_sweep_engine::{
+    export_migration_bundle, import_migration_bundle, validate_sweep_id, SweepMigrationBundle,
+};
 use crate::server::{ApiError, RuntimeAppState};
 use axum::extract::{Path as AxPath, Query, State};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
-use axum::Json;
 use axum::Extension;
-use nexus_ollama::safetensors_nx::{carve_submodel_cells, compile_ffn_to_cell_major, compute_cells_merkle_root, CellMajorMicroCell};
+use axum::Json;
+use nexus_ollama::safetensors_nx::{
+    carve_submodel_cells, compile_ffn_to_cell_major, compute_cells_merkle_root, CellMajorMicroCell,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -58,26 +62,38 @@ fn paused() -> &'static Mutex<BTreeSet<String>> {
 
 /// True when `/sweeps/{id}/pause` was called and not resumed. The step route refuses paused sweeps.
 pub fn is_paused(sweep_id: &str) -> bool {
-    paused().lock().map(|p| p.contains(sweep_id)).unwrap_or(true)
+    paused()
+        .lock()
+        .map(|p| p.contains(sweep_id))
+        .unwrap_or(true)
 }
 
 /// This runtime's migration signing key (per process, from the OS CSPRNG; never written to disk or logged).
 fn runtime_key() -> &'static Vec<u8> {
     static K: OnceLock<Vec<u8>> = OnceLock::new();
-    K.get_or_init(|| crate::fourth_mode_core::generate_ed25519_pkcs8().expect("Ed25519 key generation"))
+    K.get_or_init(|| {
+        crate::fourth_mode_core::generate_ed25519_pkcs8().expect("Ed25519 key generation")
+    })
 }
 
 /// Public key (hex) of this runtime's migration key; included in every export.
 pub fn runtime_public_key_hex() -> String {
     use ring::signature::{Ed25519KeyPair, KeyPair};
-    Ed25519KeyPair::from_pkcs8(runtime_key()).map(|k| hex::encode(k.public_key().as_ref())).unwrap_or_default()
+    Ed25519KeyPair::from_pkcs8(runtime_key())
+        .map(|k| hex::encode(k.public_key().as_ref()))
+        .unwrap_or_default()
 }
 
 fn trusted_keys() -> Vec<String> {
     let mut v = vec![runtime_public_key_hex()];
     if let Ok(s) = std::env::var("NEXUS_SWEEP_TRUSTED_KEYS") {
         // SECURITY: only well-formed 32-byte hex keys are accepted from the environment (CWE-20).
-        v.extend(s.split(',').map(str::trim).filter(|k| k.len() == 64 && k.bytes().all(|c| c.is_ascii_hexdigit())).map(str::to_lowercase));
+        v.extend(
+            s.split(',')
+                .map(str::trim)
+                .filter(|k| k.len() == 64 && k.bytes().all(|c| c.is_ascii_hexdigit()))
+                .map(str::to_lowercase),
+        );
     }
     v
 }
@@ -100,10 +116,23 @@ pub(crate) struct CarveRequest {
 /// `POST /v1/nexus/models/carve`: compiles the given FFN to cell-major micro-cells, keeps the parent
 /// in memory under a new `carve_id`, and returns the `budget_cells` cells closest to the domain query
 /// as a standalone miniature model.
-pub(crate) async fn handle_models_carve(ep: Option<Extension<crate::xiv_layer::EpistemicSlot>>, Json(req): Json<CarveRequest>) -> ApiResult<Json<serde_json::Value>> {
-    let n = req.d_model.checked_mul(req.d_ff).ok_or_else(|| bad("size overflow"))?;
-    if n == 0 || n > CARVE_MAX_ELEMENTS || req.gate.len() != n || req.up.len() != n || req.down.len() != n {
-        return Err(bad("gate/up/down must each hold d_model * d_ff values (at most 1,048,576)"));
+pub(crate) async fn handle_models_carve(
+    ep: Option<Extension<crate::xiv_layer::EpistemicSlot>>,
+    Json(req): Json<CarveRequest>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let n = req
+        .d_model
+        .checked_mul(req.d_ff)
+        .ok_or_else(|| bad("size overflow"))?;
+    if n == 0
+        || n > CARVE_MAX_ELEMENTS
+        || req.gate.len() != n
+        || req.up.len() != n
+        || req.down.len() != n
+    {
+        return Err(bad(
+            "gate/up/down must each hold d_model * d_ff values (at most 1,048,576)",
+        ));
     }
     if req.domain_query.len() != 64 || req.domain_query.iter().any(|v| !v.is_finite()) {
         return Err(bad("domain_query must be 64 finite values"));
@@ -111,7 +140,17 @@ pub(crate) async fn handle_models_carve(ep: Option<Extension<crate::xiv_layer::E
     if req.budget_cells == 0 || req.budget_cells > 4096 {
         return Err(bad("budget_cells must be 1..=4096"));
     }
-    let parent = compile_ffn_to_cell_major(0, req.d_model, req.d_ff, req.neurons_per_cell, &req.gate, &req.up, &req.down, "carve-route", "unknown")?;
+    let parent = compile_ffn_to_cell_major(
+        0,
+        req.d_model,
+        req.d_ff,
+        req.neurons_per_cell,
+        &req.gate,
+        &req.up,
+        &req.down,
+        "carve-route",
+        "unknown",
+    )?;
     // Profile row 1849: under proprioception backpressure (`x-nexus-backpressure: 1`) the carved model's active cell width
     // follows the live headroom: floor(budget_cells * width factor), at least one cell. Without the header the factor is 1.
     let factor = crate::xiv_engine::width_factor().clamp(0.0, 1.0) as f64;
@@ -120,25 +159,56 @@ pub(crate) async fn handle_models_carve(ep: Option<Extension<crate::xiv_layer::E
     // Profile row 1857: with `x-nexus-epistemic: 1` the carve reports what the carved model loses against its parent
     // (Monte Carlo truncation gap) and the parent's quantization residual, on a blocking thread (bounded work).
     if let Some(Extension(slot)) = ep {
-        let idx: Vec<usize> = carved.iter().filter_map(|c| parent.iter().position(|p| p.cell_id == c.cell_id)).collect();
-        let (pc, g, u, d, dm, df) = (parent.clone(), req.gate.clone(), req.up.clone(), req.down.clone(), req.d_model, req.d_ff);
-        if let Ok(Some(h)) = tokio::task::spawn_blocking(move || crate::xiv_epistemic::carve_hop(&pc, &idx, &g, &u, &d, dm, df)).await {
+        let idx: Vec<usize> = carved
+            .iter()
+            .filter_map(|c| parent.iter().position(|p| p.cell_id == c.cell_id))
+            .collect();
+        let (pc, g, u, d, dm, df) = (
+            parent.clone(),
+            req.gate.clone(),
+            req.up.clone(),
+            req.down.clone(),
+            req.d_model,
+            req.d_ff,
+        );
+        if let Ok(Some(h)) = tokio::task::spawn_blocking(move || {
+            crate::xiv_epistemic::carve_hop(&pc, &idx, &g, &u, &d, dm, df)
+        })
+        .await
+        {
             slot.record(h);
         }
     }
     let root = hex::encode(compute_cells_merkle_root(&parent));
-    let carve_id = format!("nxcarve_{}", &hex::encode(ring::digest::digest(&ring::digest::SHA256, format!("{root}:{:?}", std::time::SystemTime::now()).as_bytes()))[..24]);
+    let carve_id = format!(
+        "nxcarve_{}",
+        &hex::encode(ring::digest::digest(
+            &ring::digest::SHA256,
+            format!("{root}:{:?}", std::time::SystemTime::now()).as_bytes()
+        ))[..24]
+    );
     {
-        let mut m = carves().lock().map_err(|_| bad("carve registry unavailable"))?;
+        let mut m = carves()
+            .lock()
+            .map_err(|_| bad("carve registry unavailable"))?;
         let order = m.values().map(|r| r.order).max().unwrap_or(0) + 1;
         while m.len() >= CARVE_MAX_RECORDS {
-            let oldest = m.iter().min_by_key(|(_, r)| r.order).map(|(k, _)| k.clone());
+            let oldest = m
+                .iter()
+                .min_by_key(|(_, r)| r.order)
+                .map(|(k, _)| k.clone());
             match oldest {
                 Some(k) => m.remove(&k),
                 None => break,
             };
         }
-        m.insert(carve_id.clone(), CarveRecord { parent: parent.clone(), order });
+        m.insert(
+            carve_id.clone(),
+            CarveRecord {
+                parent: parent.clone(),
+                order,
+            },
+        );
     }
     Ok(Json(serde_json::json!({
         "carve_id": carve_id,
@@ -164,15 +234,23 @@ pub(crate) struct MergeDeltaRequest {
 
 /// `POST /v1/nexus/models/merge-delta`: writes the cells a carved model changed back into its parent.
 /// Refused when the parent changed since the carve or a cell shape differs.
-pub(crate) async fn handle_models_merge_delta(Json(req): Json<MergeDeltaRequest>) -> ApiResult<Json<serde_json::Value>> {
+pub(crate) async fn handle_models_merge_delta(
+    Json(req): Json<MergeDeltaRequest>,
+) -> ApiResult<Json<serde_json::Value>> {
     if req.carved_cells.len() > 4096 {
         return Err(bad("too many cells"));
     }
-    let mut m = carves().lock().map_err(|_| bad("carve registry unavailable"))?;
-    let rec = m.get_mut(&req.carve_id).ok_or_else(|| ApiError(RuntimeError::ModelNotFound("unknown carve_id".into())))?;
+    let mut m = carves()
+        .lock()
+        .map_err(|_| bad("carve registry unavailable"))?;
+    let rec = m
+        .get_mut(&req.carve_id)
+        .ok_or_else(|| ApiError(RuntimeError::ModelNotFound("unknown carve_id".into())))?;
     // SECURITY: refuse a delta carved from an older parent (lost-update / stale merge, CWE-367).
     if hex::encode(compute_cells_merkle_root(&rec.parent)) != req.parent_merkle_root {
-        return Err(bad("parent changed since this carve (parent_merkle_root mismatch); carve again"));
+        return Err(bad(
+            "parent changed since this carve (parent_merkle_root mismatch); carve again",
+        ));
     }
     let delta = crate::fourth_mode_core::extract_carved_delta(&rec.parent, &req.carved_cells)?;
     let merged = crate::fourth_mode_core::reintegrate_carved_delta(&rec.parent, &delta)?;
@@ -199,7 +277,10 @@ pub(crate) async fn handle_sweep_lifecycle(
 ) -> ApiResult<Json<serde_json::Value>> {
     validate_sweep_id(&id)?;
     // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
-    let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
+    let id = match &scope {
+        Some(Extension(t)) => t.scope(&id),
+        None => id,
+    };
     match action.as_str() {
         "pause" | "resume" => {
             match state.active_sweeps.read().await.get(&id) {
@@ -273,23 +354,46 @@ pub(crate) async fn handle_sweep_certificate(
 ) -> ApiResult<Json<serde_json::Value>> {
     validate_sweep_id(&id)?;
     // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
-    let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
-    let root = q.get("codebase_merkle_root").cloned().unwrap_or_else(|| "merkle_root_default".into());
+    let id = match &scope {
+        Some(Extension(t)) => t.scope(&id),
+        None => id,
+    };
+    let root = q
+        .get("codebase_merkle_root")
+        .cloned()
+        .unwrap_or_else(|| "merkle_root_default".into());
     // SECURITY: the root is echoed into a hash and a JSON field, so it is length- and charset-bounded (CWE-20).
-    if root.len() > 128 || !root.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
-        return Err(bad("codebase_merkle_root must be 1..=128 chars of [A-Za-z0-9_-]"));
+    if root.len() > 128
+        || !root
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    {
+        return Err(bad(
+            "codebase_merkle_root must be 1..=128 chars of [A-Za-z0-9_-]",
+        ));
     }
     let sweeps = state.active_sweeps.read().await;
-    let c = sweeps.get(&id).ok_or_else(|| ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found"))))?;
-    Ok(Json(serde_json::to_value(c.build_proof_of_coverage_certificate(&root)).map_err(|_| bad("certificate not serialisable"))?))
+    let c = sweeps.get(&id).ok_or_else(|| {
+        ApiError(RuntimeError::ModelNotFound(format!(
+            "sweep '{id}' not found"
+        )))
+    })?;
+    Ok(Json(
+        serde_json::to_value(c.build_proof_of_coverage_certificate(&root))
+            .map_err(|_| bad("certificate not serialisable"))?,
+    ))
 }
-
 
 // ----------------------------------------------------------------------------- Domain XIV grid: manifest + verify
 
 fn carve_id_ok(id: &str) -> ApiResult<()> {
     // SECURITY: ids are caller input used as map keys (CWE-20).
-    if id.is_empty() || id.len() > 128 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.')) {
+    if id.is_empty()
+        || id.len() > 128
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+    {
         return Err(bad("carve_id must be 1..=128 chars of [A-Za-z0-9._-]"));
     }
     Ok(())
@@ -297,17 +401,25 @@ fn carve_id_ok(id: &str) -> ApiResult<()> {
 
 /// `GET /v1/nexus/models/manifest?carve_id=...`: the cell manifest of a carved model's parent: per-cell leaf digest
 /// and shape plus the Merkle root over them (inspection only; no weights leave the process).
-pub(crate) async fn handle_models_manifest(Query(q): Query<std::collections::HashMap<String, String>>) -> ApiResult<Json<serde_json::Value>> {
+pub(crate) async fn handle_models_manifest(
+    Query(q): Query<std::collections::HashMap<String, String>>,
+) -> ApiResult<Json<serde_json::Value>> {
     let id = q.get("carve_id").cloned().unwrap_or_default();
     carve_id_ok(&id)?;
-    let m = carves().lock().map_err(|_| bad("carve registry unavailable"))?;
-    let rec = m.get(&id).ok_or_else(|| ApiError(RuntimeError::ModelNotFound("unknown carve_id".into())))?;
+    let m = carves()
+        .lock()
+        .map_err(|_| bad("carve registry unavailable"))?;
+    let rec = m
+        .get(&id)
+        .ok_or_else(|| ApiError(RuntimeError::ModelNotFound("unknown carve_id".into())))?;
     let cells: Vec<_> = rec
         .parent
         .iter()
         .map(|c| serde_json::json!({"layer_idx": c.layer_idx, "cell_id": c.cell_id, "neuron_start": c.neuron_start, "neuron_count": c.neuron_count, "d_model": c.d_model, "leaf_sha256": hex::encode(c.merkle_leaf_sha256), "spdx_license": c.spdx_license, "generation": c.generation}))
         .collect();
-    Ok(Json(serde_json::json!({"carve_id": id, "cells": cells, "cell_count": rec.parent.len(), "merkle_root": hex::encode(compute_cells_merkle_root(&rec.parent))})))
+    Ok(Json(
+        serde_json::json!({"carve_id": id, "cells": cells, "cell_count": rec.parent.len(), "merkle_root": hex::encode(compute_cells_merkle_root(&rec.parent))}),
+    ))
 }
 
 #[derive(Debug, Deserialize)]
@@ -320,14 +432,30 @@ pub(crate) struct VerifyMerkleRequest {
 
 /// `POST /v1/nexus/models/verify-merkle`: recomputes every cell's leaf digest from its payload and the Merkle root,
 /// and reports the cells whose payload no longer matches their stored digest (tamper / bit-rot detection).
-pub(crate) async fn handle_models_verify_merkle(Json(req): Json<VerifyMerkleRequest>) -> ApiResult<Json<serde_json::Value>> {
+pub(crate) async fn handle_models_verify_merkle(
+    Json(req): Json<VerifyMerkleRequest>,
+) -> ApiResult<Json<serde_json::Value>> {
     carve_id_ok(&req.carve_id)?;
-    let m = carves().lock().map_err(|_| bad("carve registry unavailable"))?;
-    let rec = m.get(&req.carve_id).ok_or_else(|| ApiError(RuntimeError::ModelNotFound("unknown carve_id".into())))?;
-    let corrupt: Vec<u32> = rec.parent.iter().filter(|c| !c.verify_integrity()).map(|c| c.cell_id).collect();
+    let m = carves()
+        .lock()
+        .map_err(|_| bad("carve registry unavailable"))?;
+    let rec = m
+        .get(&req.carve_id)
+        .ok_or_else(|| ApiError(RuntimeError::ModelNotFound("unknown carve_id".into())))?;
+    let corrupt: Vec<u32> = rec
+        .parent
+        .iter()
+        .filter(|c| !c.verify_integrity())
+        .map(|c| c.cell_id)
+        .collect();
     let root = hex::encode(compute_cells_merkle_root(&rec.parent));
-    let matches = req.expected_root.as_ref().map(|e| e.eq_ignore_ascii_case(&root));
-    Ok(Json(serde_json::json!({"carve_id": req.carve_id, "verified": corrupt.is_empty() && matches != Some(false), "cells_checked": rec.parent.len(), "corrupt_cell_ids": corrupt, "merkle_root": root, "root_matches_expected": matches})))
+    let matches = req
+        .expected_root
+        .as_ref()
+        .map(|e| e.eq_ignore_ascii_case(&root));
+    Ok(Json(
+        serde_json::json!({"carve_id": req.carve_id, "verified": corrupt.is_empty() && matches != Some(false), "cells_checked": rec.parent.len(), "corrupt_cell_ids": corrupt, "merkle_root": root, "root_matches_expected": matches}),
+    ))
 }
 
 // ----------------------------------------------------------------------------- CAP-526 heatmap SSE
@@ -366,18 +494,39 @@ pub struct HeatmapFrame {
 /// (`sweep.heatmap`, CAP-903) so the desktop and CLI see the same numbers as the per-sweep SSE route.
 /// Only counts and the sanitised sweep id are published, never the bitmap or findings (CWE-200).
 /// Records the sweep group's hop (profile row 1858) when the layer asked for it.
-pub fn record_sweep_hop(ep: Option<&Extension<crate::xiv_layer::EpistemicSlot>>, c: &crate::fourth_mode::ProgressiveModelCycler) {
+pub fn record_sweep_hop(
+    ep: Option<&Extension<crate::xiv_layer::EpistemicSlot>>,
+    c: &crate::fourth_mode::ProgressiveModelCycler,
+) {
     if let Some(Extension(slot)) = ep {
         let visited = c.visited_bitmap.iter().filter(|b| **b).count();
-        slot.record(crate::xiv_epistemic::sweep_hop(visited, c.visited_bitmap.len(), c.findings.len()));
+        slot.record(crate::xiv_epistemic::sweep_hop(
+            visited,
+            c.visited_bitmap.len(),
+            c.findings.len(),
+        ));
     }
 }
 
 pub fn heatmap_frame(c: &crate::fourth_mode::ProgressiveModelCycler) -> HeatmapFrame {
     let visited = c.visited_bitmap.iter().filter(|b| **b).count();
     let total = c.visited_bitmap.len();
-    crate::telemetry_bus::publish("sweep.heatmap", &crate::telemetry_bus::id_of(&c.sweep_id), crate::telemetry_bus::TelemetryKind::Coverage, visited as f64, Some(total as f64), visited == total);
-    HeatmapFrame { bitmap_hex: pack_bitmap_hex(&c.visited_bitmap), visited, total, coverage_ratio: c.coverage_ratio(), cursor_position: c.cursor_position, findings: c.findings.len() }
+    crate::telemetry_bus::publish(
+        "sweep.heatmap",
+        &crate::telemetry_bus::id_of(&c.sweep_id),
+        crate::telemetry_bus::TelemetryKind::Coverage,
+        visited as f64,
+        Some(total as f64),
+        visited == total,
+    );
+    HeatmapFrame {
+        bitmap_hex: pack_bitmap_hex(&c.visited_bitmap),
+        visited,
+        total,
+        coverage_ratio: c.coverage_ratio(),
+        cursor_position: c.cursor_position,
+        findings: c.findings.len(),
+    }
 }
 
 /// `GET /v1/nexus/sweeps/{id}/heatmap`: Server-Sent Events. The first `heatmap` event is sent at once;
@@ -392,15 +541,23 @@ pub(crate) async fn handle_sweep_heatmap(
 ) -> ApiResult<Response> {
     validate_sweep_id(&id)?;
     // Profile row 1834: a tenant's path id is scoped to its (tenant, workspace) namespace (set by the quality layer).
-    let id = match &scope { Some(Extension(t)) => t.scope(&id), None => id };
+    let id = match &scope {
+        Some(Extension(t)) => t.scope(&id),
+        None => id,
+    };
     let max_events = q.max_events.unwrap_or(1).clamp(1, 200);
     let interval = std::time::Duration::from_millis(q.interval_ms.unwrap_or(500).clamp(50, 5000));
     match state.active_sweeps.read().await.get(&id) {
-        None => return Err(ApiError(RuntimeError::ModelNotFound(format!("sweep '{id}' not found")))),
+        None => {
+            return Err(ApiError(RuntimeError::ModelNotFound(format!(
+                "sweep '{id}' not found"
+            ))))
+        }
         // Profile row 1858: uncertainty as of the first heatmap frame (the stream itself is not buffered).
         Some(c) => record_sweep_hop(ep.as_ref(), c),
     }
-    let (tx, rx) = tokio::sync::mpsc::channel::<std::result::Result<Event, std::convert::Infallible>>(8);
+    let (tx, rx) =
+        tokio::sync::mpsc::channel::<std::result::Result<Event, std::convert::Infallible>>(8);
     tokio::spawn(async move {
         let mut last: Option<(String, usize)> = None;
         let mut sent = 0usize;
@@ -412,7 +569,11 @@ pub(crate) async fn handle_sweep_heatmap(
                 sweeps.get(&id).map(heatmap_frame)
             };
             let Some(frame) = snap else {
-                let _ = tx.send(Ok(Event::default().event("end").data(r#"{"reason":"sweep removed"}"#))).await;
+                let _ = tx
+                    .send(Ok(Event::default()
+                        .event("end")
+                        .data(r#"{"reason":"sweep removed"}"#)))
+                    .await;
                 return;
             };
             let bits = frame.bitmap_hex.clone();
@@ -423,7 +584,11 @@ pub(crate) async fn handle_sweep_heatmap(
                     "coverage_ratio": frame.coverage_ratio, "cursor_position": frame.cursor_position, "findings": findings,
                     "paused": is_paused(&id),
                 });
-                if tx.send(Ok(Event::default().event("heatmap").data(data.to_string()))).await.is_err() {
+                if tx
+                    .send(Ok(Event::default().event("heatmap").data(data.to_string())))
+                    .await
+                    .is_err()
+                {
                     return;
                 }
                 sent += 1;
@@ -431,12 +596,20 @@ pub(crate) async fn handle_sweep_heatmap(
             }
             tokio::time::sleep(interval).await;
         }
-        let _ = tx.send(Ok(Event::default().event("end").data(r#"{"reason":"done"}"#))).await;
+        let _ = tx
+            .send(Ok(Event::default()
+                .event("end")
+                .data(r#"{"reason":"done"}"#)))
+            .await;
     });
     let stream = tokio_stream_from(rx);
-    Ok(Sse::new(stream).keep_alive(KeepAlive::default()).into_response())
+    Ok(Sse::new(stream)
+        .keep_alive(KeepAlive::default())
+        .into_response())
 }
 
-fn tokio_stream_from<T: Send + 'static>(mut rx: tokio::sync::mpsc::Receiver<T>) -> impl futures_util::Stream<Item = T> {
+fn tokio_stream_from<T: Send + 'static>(
+    mut rx: tokio::sync::mpsc::Receiver<T>,
+) -> impl futures_util::Stream<Item = T> {
     futures_util::stream::poll_fn(move |cx| rx.poll_recv(cx))
 }

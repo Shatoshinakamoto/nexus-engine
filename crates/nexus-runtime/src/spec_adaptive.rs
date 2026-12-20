@@ -196,7 +196,16 @@ mod tests {
         let b = DraftTuner::with_costs(&shared);
         // Costly widths are known from the first round: with acceptance at the prior, no drafts pay off.
         assert_eq!(b.cost(5), 50.0);
-        assert_eq!(b.choose(8), DraftTuner { acc: 1.0, prop: 2.0, cost: shared, in_flight: None }.choose(8));
+        assert_eq!(
+            b.choose(8),
+            DraftTuner {
+                acc: 1.0,
+                prop: 2.0,
+                cost: shared,
+                in_flight: None
+            }
+            .choose(8)
+        );
         let unseeded = DraftTuner::new();
         assert_ne!(unseeded.cost(5), 50.0);
         // SECURITY: corrupt entries are ignored, not trusted.

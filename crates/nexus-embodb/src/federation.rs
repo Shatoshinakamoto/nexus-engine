@@ -43,11 +43,7 @@ impl CommonsPackEnvelope {
     pub fn signing_bytes(&self) -> Vec<u8> {
         format!(
             "emb40|{}|{}|{}|{}|{}",
-            self.pack_id,
-            self.app_id,
-            self.app_version,
-            self.payload_sha256,
-            self.reshare_allowed
+            self.pack_id, self.app_id, self.app_version, self.payload_sha256, self.reshare_allowed
         )
         .into_bytes()
     }
@@ -61,7 +57,11 @@ impl CommonsPackEnvelope {
         if self.reshare_allowed {
             return Err("EMB-40 refused: commons packs must set reshare_allowed=false".into());
         }
-        verify_ed25519_hex(&self.publisher_pubkey_hex, &self.signing_bytes(), &self.signature_hex)
+        verify_ed25519_hex(
+            &self.publisher_pubkey_hex,
+            &self.signing_bytes(),
+            &self.signature_hex,
+        )
     }
 }
 
@@ -262,7 +262,11 @@ impl NetworkConsent {
     }
 
     /// Checks revocation list, expiry, and Ed25519 signature on every use (`EMB-47`).
-    pub fn verify_active(&self, revoked_ids: &HashSet<String>, now_epoch_s: u64) -> Result<(), String> {
+    pub fn verify_active(
+        &self,
+        revoked_ids: &HashSet<String>,
+        now_epoch_s: u64,
+    ) -> Result<(), String> {
         if revoked_ids.contains(&self.consent_id) {
             return Err("EMB-47 refused: consent has been revoked".into());
         }
@@ -331,10 +335,25 @@ mod tests {
         assert_eq!(score_pack_reputation(&votes), (3, 3));
 
         // EMB-42: App-update early warning k-anonymity
-        let outcomes = vec![("n1", false), ("n2", false), ("n3", false), ("n4", false), ("n5", true)];
-        let warn = evaluate_app_update_warning("excel", "16.1", &outcomes, DEFAULT_K_ANONYMITY, 0.5).unwrap();
+        let outcomes = vec![
+            ("n1", false),
+            ("n2", false),
+            ("n3", false),
+            ("n4", false),
+            ("n5", true),
+        ];
+        let warn =
+            evaluate_app_update_warning("excel", "16.1", &outcomes, DEFAULT_K_ANONYMITY, 0.5)
+                .unwrap();
         assert!(warn.switch_to_fallback);
-        assert!(evaluate_app_update_warning("excel", "16.1", &outcomes[..3], DEFAULT_K_ANONYMITY, 0.5).is_none());
+        assert!(evaluate_app_update_warning(
+            "excel",
+            "16.1",
+            &outcomes[..3],
+            DEFAULT_K_ANONYMITY,
+            0.5
+        )
+        .is_none());
 
         // EMB-43: Remote hands refuses irreversible steps
         let safe_task = RemoteHandsTask {

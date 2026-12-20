@@ -42,7 +42,11 @@ pub struct ConfidenceTracker {
 
 /// Top-1 softmax probability of `logits` at temperature 1: `1 / sum(exp(l - max))`. `None` if no finite logit.
 pub fn top1_probability(logits: &[f32]) -> Option<f32> {
-    let max = logits.iter().copied().filter(|v| v.is_finite()).fold(f32::NEG_INFINITY, f32::max);
+    let max = logits
+        .iter()
+        .copied()
+        .filter(|v| v.is_finite())
+        .fold(f32::NEG_INFINITY, f32::max);
     if !max.is_finite() {
         return None;
     }
@@ -58,7 +62,9 @@ pub fn top1_probability(logits: &[f32]) -> Option<f32> {
 impl ConfidenceTracker {
     /// Adds one sampled step's raw logits.
     pub fn observe(&mut self, logits: &[f32]) {
-        let Some(p) = top1_probability(logits) else { return };
+        let Some(p) = top1_probability(logits) else {
+            return;
+        };
         if self.steps == 0 || p < self.min {
             self.min = p;
         }
@@ -130,8 +136,16 @@ pub fn token_probability(logits: &[f32], tok: u32) -> Option<f32> {
     if !l.is_finite() {
         return Some(0.0);
     }
-    let max = logits.iter().copied().filter(|v| v.is_finite()).fold(f32::NEG_INFINITY, f32::max);
-    let sum: f64 = logits.iter().filter(|v| v.is_finite()).map(|&v| ((v - max) as f64).exp()).sum();
+    let max = logits
+        .iter()
+        .copied()
+        .filter(|v| v.is_finite())
+        .fold(f32::NEG_INFINITY, f32::max);
+    let sum: f64 = logits
+        .iter()
+        .filter(|v| v.is_finite())
+        .map(|&v| ((v - max) as f64).exp())
+        .sum();
     Some((((l - max) as f64).exp() / sum) as f32)
 }
 

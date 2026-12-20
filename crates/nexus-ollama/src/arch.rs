@@ -268,7 +268,11 @@ impl AltUpSpec {
         (2..=8).contains(&self.inputs)
             && self.active < self.inputs
             && self.sparsity.len() == layers
-            && self.sparsity.iter().flatten().all(|s| s.is_finite() && (-8.0..=8.0).contains(s))
+            && self
+                .sparsity
+                .iter()
+                .flatten()
+                .all(|s| s.is_finite() && (-8.0..=8.0).contains(s))
     }
 }
 
@@ -315,7 +319,7 @@ impl GatedDeltaSpec {
     pub fn is_valid(&self) -> bool {
         (1..=256).contains(&self.k_heads)
             && (1..=512).contains(&self.v_heads)
-            && self.v_heads % self.k_heads == 0
+            && self.v_heads.is_multiple_of(self.k_heads)
             && (1..=1024).contains(&self.head_k_dim)
             && (1..=1024).contains(&self.head_v_dim)
             && (2..=16).contains(&self.conv_kernel)
@@ -351,7 +355,7 @@ impl MlaSpec {
         let ok = (1..=4096).contains(&self.kv_lora_rank)
             && (1..=1024).contains(&self.qk_nope_dim)
             && (2..=1024).contains(&self.qk_rope_dim)
-            && self.qk_rope_dim % 2 == 0
+            && self.qk_rope_dim.is_multiple_of(2)
             && (1..=1024).contains(&self.v_head_dim)
             && self.qk_nope_dim + self.qk_rope_dim == head_dim
             && self.q_lora_rank.is_none_or(|r| (1..=16384).contains(&r));
@@ -405,10 +409,17 @@ pub const NATIVE_EMBEDDING_FAMILIES: &[&str] = &["qwen3", "qwen2", "llama", "gem
 ///
 /// # Security
 /// Unknown pooling types and `dense.*` tensors with impossible shapes are refused (CWE-754, CWE-20).
-pub fn gguf_embedding_spec(gguf: &GgufFile, family: &str, hidden: usize, ctx: usize) -> Result<Option<EmbeddingSpec>> {
+pub fn gguf_embedding_spec(
+    gguf: &GgufFile,
+    family: &str,
+    hidden: usize,
+    ctx: usize,
+) -> Result<Option<EmbeddingSpec>> {
     let meta = |suffix: &str| gguf.get_meta(&format!("{family}.{suffix}"));
     let pooling = meta("pooling_type").and_then(|v| v.as_usize()).unwrap_or(0);
-    let causal = meta("attention.causal").and_then(|v| v.as_bool()).unwrap_or(true);
+    let causal = meta("attention.causal")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
     if pooling == 0 && causal {
         return Ok(None);
     }
@@ -417,21 +428,34 @@ pub fn gguf_embedding_spec(gguf: &GgufFile, family: &str, hidden: usize, ctx: us
         2 => "cls",
         3 => "last",
         0 => return fmt_err("embedding model declares no pooling type"),
-        other => return fmt_err(format!("embedding pooling type {other} is not supported (mean, cls, last are)")),
+        other => {
+            return fmt_err(format!(
+                "embedding pooling type {other} is not supported (mean, cls, last are)"
+            ))
+        }
     };
     // sentence-transformers Dense modules: `dense.0.weight`, `dense.1.weight`, ... chained from the model width.
     let mut dense = Vec::new();
     let mut width = hidden;
     for i in 0..8 {
         let name = format!("dense.{i}.weight");
-        let Some(t) = gguf.tensors.iter().find(|t| t.name == name) else { break };
-        if t.row_major_shape.len() != 2 || t.row_major_shape[1] != width || t.row_major_shape[0] == 0 {
-            return fmt_err(format!("embedding projection '{name}' does not chain from width {width}"));
+        let Some(t) = gguf.tensors.iter().find(|t| t.name == name) else {
+            break;
+        };
+        if t.row_major_shape.len() != 2
+            || t.row_major_shape[1] != width
+            || t.row_major_shape[0] == 0
+        {
+            return fmt_err(format!(
+                "embedding projection '{name}' does not chain from width {width}"
+            ));
         }
         width = t.row_major_shape[0];
         dense.push(name);
     }
-    let window = meta("attention.sliding_window").and_then(|v| v.as_usize()).filter(|&w| w > 0);
+    let window = meta("attention.sliding_window")
+        .and_then(|v| v.as_usize())
+        .filter(|&w| w > 0);
     let max_tokens = match (causal, window) {
         (false, Some(w)) => w.min(ctx),
         _ => ctx,
@@ -492,8 +516,14 @@ pub struct VisionSpec {
 }
 
 /// Vision projector types (`clip.projector_type`) with a native implementation.
-pub const SUPPORTED_VISION_PROJECTORS: [&str; 6] =
-    ["gemma3", "idefics3", "qwen2vl_merger", "qwen2.5vl_merger", "qwen3vl_merger", "pixtral"];
+pub const SUPPORTED_VISION_PROJECTORS: [&str; 6] = [
+    "gemma3",
+    "idefics3",
+    "qwen2vl_merger",
+    "qwen2.5vl_merger",
+    "qwen3vl_merger",
+    "pixtral",
+];
 
 impl VisionSpec {
     /// Side of the square window each soft token covers, in patches (Gemma 3: 4x4 average pool; Idefics3: the
@@ -514,7 +544,10 @@ impl VisionSpec {
     /// resized to multiples of `patch_size * merge` with at most `image_size^2` pixels, and each 2 x 2 patch window
     /// becomes one token). `tokens_per_image` is then the largest count, for a square picture.
     pub fn dynamic_resolution(&self) -> bool {
-        matches!(self.projector.as_str(), "qwen2vl_merger" | "qwen2.5vl_merger" | "qwen3vl_merger")
+        matches!(
+            self.projector.as_str(),
+            "qwen2vl_merger" | "qwen2.5vl_merger" | "qwen3vl_merger"
+        )
     }
 
     /// Qwen2.5-VL window side in merged tokens: the 112-pixel attention window (Hugging Face `window_size`, llama.cpp
@@ -534,14 +567,15 @@ impl VisionSpec {
                 SUPPORTED_VISION_PROJECTORS.join(", ")
             ));
         }
-        let patches_side = if self.patch_size > 0 { self.image_size / self.patch_size } else { 0 };
+        // 0 when patch_size is 0 (the config is then refused below).
+        let patches_side = self.image_size.checked_div(self.patch_size).unwrap_or(0);
         let pooled_side = (self.tokens_per_image as f64).sqrt() as usize;
         let ok = (64..=2048).contains(&self.image_size)
             && (2..=64).contains(&self.patch_size)
-            && self.image_size % self.patch_size == 0
+            && self.image_size.is_multiple_of(self.patch_size)
             && (1..=4096).contains(&self.hidden)
             && (1..=64).contains(&self.heads)
-            && self.hidden % self.heads == 0
+            && self.hidden.is_multiple_of(self.heads)
             && (1..=16384).contains(&self.ff)
             && (1..=64).contains(&self.layers)
             && self.eps.is_finite()
@@ -550,7 +584,7 @@ impl VisionSpec {
             && self.image_mean.iter().all(|m| m.is_finite())
             && pooled_side > 0
             && pooled_side * pooled_side == self.tokens_per_image
-            && patches_side % pooled_side == 0
+            && patches_side.is_multiple_of(pooled_side)
             && self.projection_dim == text_hidden
             // SECURITY: a window pattern only on the tower that implements it, and within the block count (CWE-20).
             && match self.window_pattern {
@@ -568,7 +602,7 @@ impl VisionSpec {
             // axial 2-D rotary split covers (four equal quarters, CWE-20).
             && (self.projector != "pixtral"
                 || ((pooled_side == patches_side || pooled_side * 2 == patches_side)
-                    && (self.hidden / self.heads) % 4 == 0));
+                    && (self.hidden / self.heads).is_multiple_of(4)));
         if !ok {
             return fmt_err("vision encoder geometry is outside the supported bounds");
         }
@@ -628,7 +662,7 @@ impl AudioSpec {
         let ok = (64..=256).contains(&self.n_mels)
             && (1..=4096).contains(&self.hidden)
             && (1..=64).contains(&self.heads)
-            && self.hidden % self.heads == 0
+            && self.hidden.is_multiple_of(self.heads)
             && (1..=16384).contains(&self.ff)
             && (1..=64).contains(&self.layers)
             && self.eps.is_finite()
@@ -644,7 +678,7 @@ impl AudioSpec {
                 self.max_positions == 1500
                     // Qwen2-Audio's pool is fixed at stride 2 (Hugging Face `AvgPool1d(2, 2)`).
                     && (self.projector != "qwen2a" || self.stack_factor == 2)
-                    && self.max_positions % self.stack_factor == 0
+                    && self.max_positions.is_multiple_of(self.stack_factor)
             };
         if !ok {
             return fmt_err("audio encoder geometry is outside the supported bounds");
@@ -663,7 +697,9 @@ impl ArchVariant {
     /// same kind (sliding or global) before `kv_shared_from`. `None` when that source would not exist.
     pub fn kv_source_layer(&self, index: usize) -> Option<usize> {
         match self.kv_shared_from {
-            Some(n) if index >= n => n.checked_sub(if self.is_sliding_layer(index) { 2 } else { 1 }),
+            Some(n) if index >= n => {
+                n.checked_sub(if self.is_sliding_layer(index) { 2 } else { 1 })
+            }
             _ => Some(index),
         }
     }
@@ -919,20 +955,41 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "attn_output.bias" => Some((format!("layers.{idx}.attn.o_proj.bias"), "o_bias".into())),
         // gpt-oss attention sinks: one learned logit per head that joins the softmax (MA-24).
         "attn_sinks.weight" => Some((format!("layers.{idx}.attn.sinks"), "attn_sinks".into())),
-        "ffn_gate_inp.bias" => Some((format!("layers.{idx}.moe.router.bias"), "router_bias".into())),
+        "ffn_gate_inp.bias" => Some((
+            format!("layers.{idx}.moe.router.bias"),
+            "router_bias".into(),
+        )),
         // DeepSeek-V2/V3 multi-head latent attention (NRT-3). Names follow the HF checkpoints so that LoRA targets
         // match the `.nxu` allow-list (`q_a_proj`, `q_b_proj`, `kv_a_proj_with_mqa`, `kv_b_proj`).
-        "attn_q_a.weight" => Some((format!("layers.{idx}.attn.q_a_proj.weight"), "q_a_proj".into())),
-        "attn_q_a_norm.weight" => Some((format!("layers.{idx}.attn.q_a_norm.weight"), "q_a_norm".into())),
-        "attn_q_b.weight" => Some((format!("layers.{idx}.attn.q_b_proj.weight"), "q_b_proj".into())),
+        "attn_q_a.weight" => Some((
+            format!("layers.{idx}.attn.q_a_proj.weight"),
+            "q_a_proj".into(),
+        )),
+        "attn_q_a_norm.weight" => Some((
+            format!("layers.{idx}.attn.q_a_norm.weight"),
+            "q_a_norm".into(),
+        )),
+        "attn_q_b.weight" => Some((
+            format!("layers.{idx}.attn.q_b_proj.weight"),
+            "q_b_proj".into(),
+        )),
         "attn_kv_a_mqa.weight" => Some((
             format!("layers.{idx}.attn.kv_a_proj_with_mqa.weight"),
             "kv_a_proj_with_mqa".into(),
         )),
-        "attn_kv_a_norm.weight" => Some((format!("layers.{idx}.attn.kv_a_norm.weight"), "kv_a_norm".into())),
-        "attn_kv_b.weight" => Some((format!("layers.{idx}.attn.kv_b_proj.weight"), "kv_b_proj".into())),
+        "attn_kv_a_norm.weight" => Some((
+            format!("layers.{idx}.attn.kv_a_norm.weight"),
+            "kv_a_norm".into(),
+        )),
+        "attn_kv_b.weight" => Some((
+            format!("layers.{idx}.attn.kv_b_proj.weight"),
+            "kv_b_proj".into(),
+        )),
         // DeepSeek-V3 selection bias: added to the sigmoid scores to choose experts, never to their weights.
-        "exp_probs_b.bias" => Some((format!("layers.{idx}.moe.router.select_bias"), "expert_select_bias".into())),
+        "exp_probs_b.bias" => Some((
+            format!("layers.{idx}.moe.router.select_bias"),
+            "expert_select_bias".into(),
+        )),
         // Fused Q/K/V (Phi-3/4): split into q/k/v_proj by the compiler, see `fused_parts`.
         "attn_qkv.weight" => Some((
             format!("layers.{idx}.attn.qkv_proj.weight"),
@@ -963,50 +1020,127 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         )),
         "ffn_gate_inp.weight" => Some((format!("layers.{idx}.moe.router.weight"), "router".into())),
         // Qwen2-MoE / Qwen3.5-MoE shared-expert gate: one vector, `sigmoid(w . x)` scales the shared expert.
-        "ffn_gate_inp_shexp.weight" => Some((format!("layers.{idx}.moe.shared.gate_inp"), "shared.gate_inp".into())),
+        "ffn_gate_inp_shexp.weight" => Some((
+            format!("layers.{idx}.moe.shared.gate_inp"),
+            "shared.gate_inp".into(),
+        )),
         // LFM2 gated short convolution (NRT-3): input projection to `B, C, x`, depthwise causal conv, output projection.
-        "shortconv.in_proj.weight" => Some((format!("layers.{idx}.shortconv.in_proj.weight"), "sc_in".into())),
-        "shortconv.conv.weight" => Some((format!("layers.{idx}.shortconv.conv.weight"), "sc_conv".into())),
-        "shortconv.out_proj.weight" => Some((format!("layers.{idx}.shortconv.out_proj.weight"), "sc_out".into())),
+        "shortconv.in_proj.weight" => Some((
+            format!("layers.{idx}.shortconv.in_proj.weight"),
+            "sc_in".into(),
+        )),
+        "shortconv.conv.weight" => Some((
+            format!("layers.{idx}.shortconv.conv.weight"),
+            "sc_conv".into(),
+        )),
+        "shortconv.out_proj.weight" => Some((
+            format!("layers.{idx}.shortconv.out_proj.weight"),
+            "sc_out".into(),
+        )),
         // Gated DeltaNet (Qwen3.5), separate-tensor layout: output gate `z`, write strength `beta`, decay `alpha`.
         "attn_gate.weight" => Some((format!("layers.{idx}.gdn.in_proj_z.weight"), "gdn_z".into())),
-        "ssm_beta.weight" => Some((format!("layers.{idx}.gdn.in_proj_b.weight"), "gdn_beta".into())),
-        "ssm_alpha.weight" => Some((format!("layers.{idx}.gdn.in_proj_a.weight"), "gdn_alpha".into())),
+        "ssm_beta.weight" => Some((
+            format!("layers.{idx}.gdn.in_proj_b.weight"),
+            "gdn_beta".into(),
+        )),
+        "ssm_alpha.weight" => Some((
+            format!("layers.{idx}.gdn.in_proj_a.weight"),
+            "gdn_alpha".into(),
+        )),
         // Fused Gated DeltaNet inputs: split into the parts above by the compiler (`fused_parts`); named here so the
         // unmapped-tensor guard knows them.
-        "attn_qkv_gate.weight" => Some((format!("layers.{idx}.gdn.in_proj_qkvz.weight"), "gdn_qkvz".into())),
-        "ssm_beta_alpha.weight" => Some((format!("layers.{idx}.gdn.in_proj_ba.weight"), "gdn_ba".into())),
+        "attn_qkv_gate.weight" => Some((
+            format!("layers.{idx}.gdn.in_proj_qkvz.weight"),
+            "gdn_qkvz".into(),
+        )),
+        "ssm_beta_alpha.weight" => Some((
+            format!("layers.{idx}.gdn.in_proj_ba.weight"),
+            "gdn_ba".into(),
+        )),
         // Dense MLP biases (Granite Code, an IBM `llama` GGUF with biased projections): added after each projection.
-        "ffn_gate.bias" => Some((format!("layers.{idx}.mlp.gate_proj.bias"), "gate_bias".into())),
+        "ffn_gate.bias" => Some((
+            format!("layers.{idx}.mlp.gate_proj.bias"),
+            "gate_bias".into(),
+        )),
         "ffn_up.bias" => Some((format!("layers.{idx}.mlp.up_proj.bias"), "up_bias".into())),
-        "ffn_down.bias" => Some((format!("layers.{idx}.mlp.down_proj.bias"), "down_bias".into())),
+        "ffn_down.bias" => Some((
+            format!("layers.{idx}.mlp.down_proj.bias"),
+            "down_bias".into(),
+        )),
         // Gemma 4: one scalar that multiplies the whole residual stream at the end of the layer.
-        "layer_output_scale.weight" => Some((format!("layers.{idx}.out_scale"), "out_scale".into())),
+        "layer_output_scale.weight" => {
+            Some((format!("layers.{idx}.out_scale"), "out_scale".into()))
+        }
         // Gemma 4 E2B/E4B per-layer embeddings (NRT-3): input gate, projection back to the hidden size, and its norm.
         "inp_gate.weight" => Some((format!("layers.{idx}.ple.gate.weight"), "ple_gate".into())),
         "proj.weight" => Some((format!("layers.{idx}.ple.proj.weight"), "ple_proj".into())),
-        "post_norm.weight" => Some((format!("layers.{idx}.ple.post_norm.weight"), "ple_post_norm".into())),
+        "post_norm.weight" => Some((
+            format!("layers.{idx}.ple.post_norm.weight"),
+            "ple_post_norm".into(),
+        )),
         // Gemma 3n (PRC-21b): AltUp predict/correct coefficients, router and its norm, correction scale, and the
         // Laurel low-rank residual branch.
-        "altup_correct_coef.weight" => Some((format!("layers.{idx}.altup.correct_coef.weight"), "altup_correct_coef".into())),
-        "altup_correct_scale.weight" => Some((format!("layers.{idx}.altup.correct_scale.weight"), "altup_correct_scale".into())),
-        "altup_predict_coef.weight" => Some((format!("layers.{idx}.altup.predict_coef.weight"), "altup_predict_coef".into())),
-        "altup_router.weight" => Some((format!("layers.{idx}.altup.router.weight"), "altup_router".into())),
-        "altup_router_norm.weight" => Some((format!("layers.{idx}.altup.router_norm.weight"), "altup_router_norm".into())),
+        "altup_correct_coef.weight" => Some((
+            format!("layers.{idx}.altup.correct_coef.weight"),
+            "altup_correct_coef".into(),
+        )),
+        "altup_correct_scale.weight" => Some((
+            format!("layers.{idx}.altup.correct_scale.weight"),
+            "altup_correct_scale".into(),
+        )),
+        "altup_predict_coef.weight" => Some((
+            format!("layers.{idx}.altup.predict_coef.weight"),
+            "altup_predict_coef".into(),
+        )),
+        "altup_router.weight" => Some((
+            format!("layers.{idx}.altup.router.weight"),
+            "altup_router".into(),
+        )),
+        "altup_router_norm.weight" => Some((
+            format!("layers.{idx}.altup.router_norm.weight"),
+            "altup_router_norm".into(),
+        )),
         "laurel_l.weight" => Some((format!("layers.{idx}.laurel.l.weight"), "laurel_l".into())),
         "laurel_r.weight" => Some((format!("layers.{idx}.laurel.r.weight"), "laurel_r".into())),
-        "laurel_post_norm.weight" => Some((format!("layers.{idx}.laurel.post_norm.weight"), "laurel_post_norm".into())),
+        "laurel_post_norm.weight" => Some((
+            format!("layers.{idx}.laurel.post_norm.weight"),
+            "laurel_post_norm".into(),
+        )),
         // Gemma 4 26B-A4B MoE (NRT-3): router input scale, per-expert output scale, and the norms around the dense
         // MLP (`post_ffn_norm_1`) and the expert block (`pre_ffn_norm_2`, `post_ffn_norm_2`).
-        "ffn_gate_inp.scale" => Some((format!("layers.{idx}.moe.router.scale"), "router_scale".into())),
-        "ffn_down_exps.scale" => Some((format!("layers.{idx}.moe.experts.scale"), "expert_scale".into())),
-        "pre_ffw_norm_2.weight" => Some((format!("layers.{idx}.pre_ffn_norm_2.weight"), "pre_ffn_norm_2".into())),
-        "post_ffw_norm_1.weight" => Some((format!("layers.{idx}.post_ffn_norm_1.weight"), "post_ffn_norm_1".into())),
-        "post_ffw_norm_2.weight" => Some((format!("layers.{idx}.post_ffn_norm_2.weight"), "post_ffn_norm_2".into())),
+        "ffn_gate_inp.scale" => Some((
+            format!("layers.{idx}.moe.router.scale"),
+            "router_scale".into(),
+        )),
+        "ffn_down_exps.scale" => Some((
+            format!("layers.{idx}.moe.experts.scale"),
+            "expert_scale".into(),
+        )),
+        "pre_ffw_norm_2.weight" => Some((
+            format!("layers.{idx}.pre_ffn_norm_2.weight"),
+            "pre_ffn_norm_2".into(),
+        )),
+        "post_ffw_norm_1.weight" => Some((
+            format!("layers.{idx}.post_ffn_norm_1.weight"),
+            "post_ffn_norm_1".into(),
+        )),
+        "post_ffw_norm_2.weight" => Some((
+            format!("layers.{idx}.post_ffn_norm_2.weight"),
+            "post_ffn_norm_2".into(),
+        )),
         // Shared expert (Granite 4 hybrid MoE, Qwen2-MoE style): a dense SwiGLU added to every token's MoE output.
-        "ffn_gate_shexp.weight" => Some((format!("layers.{idx}.moe.shared.gate_proj.weight"), "shared.gate_proj".into())),
-        "ffn_up_shexp.weight" => Some((format!("layers.{idx}.moe.shared.up_proj.weight"), "shared.up_proj".into())),
-        "ffn_down_shexp.weight" => Some((format!("layers.{idx}.moe.shared.down_proj.weight"), "shared.down_proj".into())),
+        "ffn_gate_shexp.weight" => Some((
+            format!("layers.{idx}.moe.shared.gate_proj.weight"),
+            "shared.gate_proj".into(),
+        )),
+        "ffn_up_shexp.weight" => Some((
+            format!("layers.{idx}.moe.shared.up_proj.weight"),
+            "shared.up_proj".into(),
+        )),
+        "ffn_down_shexp.weight" => Some((
+            format!("layers.{idx}.moe.shared.down_proj.weight"),
+            "shared.down_proj".into(),
+        )),
         // GGUF Mamba/SSM tensors
         "ssm_norm.weight" => Some((format!("layers.{idx}.ssm_norm.weight"), "ssm_norm".into())),
         "ssm_in.weight" => Some((format!("layers.{idx}.ssm.in_proj.weight"), "in_proj".into())),
@@ -1074,9 +1208,15 @@ fn map_hf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
         "self_attn.q_proj.weight" | "attn.q_proj.weight" => {
             Some((format!("layers.{idx}.attn.q_proj.weight"), "q_proj".into()))
         }
-        "mlp.gate_proj.bias" => Some((format!("layers.{idx}.mlp.gate_proj.bias"), "gate_bias".into())),
+        "mlp.gate_proj.bias" => Some((
+            format!("layers.{idx}.mlp.gate_proj.bias"),
+            "gate_bias".into(),
+        )),
         "mlp.up_proj.bias" => Some((format!("layers.{idx}.mlp.up_proj.bias"), "up_bias".into())),
-        "mlp.down_proj.bias" => Some((format!("layers.{idx}.mlp.down_proj.bias"), "down_bias".into())),
+        "mlp.down_proj.bias" => Some((
+            format!("layers.{idx}.mlp.down_proj.bias"),
+            "down_bias".into(),
+        )),
         "self_attn.q_proj.bias" | "attn.q_proj.bias" => {
             Some((format!("layers.{idx}.attn.q_proj.bias"), "q_bias".into()))
         }
@@ -1397,8 +1537,12 @@ pub(crate) fn packed_experts(raw: &str, shape: &[usize]) -> Result<Option<Packed
         .map_err(|_| Error::Format(format!("invalid packed expert layer in '{raw}'")))?;
     let gate_up = role_suffix == "gate_up_proj";
     // SECURITY: a fused gate/up slab must split into two equal halves (CWE-20).
-    if shape.len() != 3 || shape[0] == 0 || shape[0] > 4096 || shape[1] == 0 || shape[2] == 0
-        || (gate_up && shape[1] % 2 != 0)
+    if shape.len() != 3
+        || shape[0] == 0
+        || shape[0] > 4096
+        || shape[1] == 0
+        || shape[2] == 0
+        || (gate_up && !shape[1].is_multiple_of(2))
     {
         return fmt_err(format!(
             "invalid packed expert shape for '{raw}': {shape:?}"
@@ -1416,7 +1560,10 @@ pub(crate) fn packed_experts(raw: &str, shape: &[usize]) -> Result<Option<Packed
 
 /// Stacked per-expert biases (gpt-oss `blk.N.ffn_{gate,up,down}_exps.bias`, `[experts, rows]`), split into one bias
 /// per expert: `(layer, role_suffix, experts, rows)`. Malformed recognised tensors fail (MA-24).
-pub(crate) fn packed_expert_biases(raw: &str, shape: &[usize]) -> Result<Option<(usize, &'static str, usize, usize)>> {
+pub(crate) fn packed_expert_biases(
+    raw: &str,
+    shape: &[usize],
+) -> Result<Option<(usize, &'static str, usize, usize)>> {
     let Some(rest) = raw.strip_prefix("blk.") else {
         return Ok(None);
     };
@@ -1433,7 +1580,9 @@ pub(crate) fn packed_expert_biases(raw: &str, shape: &[usize]) -> Result<Option<
         .parse::<usize>()
         .map_err(|_| Error::Format(format!("invalid packed expert layer in '{raw}'")))?;
     if shape.len() != 2 || shape[0] == 0 || shape[0] > 4096 || shape[1] == 0 {
-        return fmt_err(format!("invalid packed expert bias shape for '{raw}': {shape:?}"));
+        return fmt_err(format!(
+            "invalid packed expert bias shape for '{raw}': {shape:?}"
+        ));
     }
     Ok(Some((layer, suffix, shape[0], shape[1])))
 }
@@ -1441,7 +1590,10 @@ pub(crate) fn packed_expert_biases(raw: &str, shape: &[usize]) -> Result<Option<
 /// Canonical name and role of expert `e`'s bias from [`packed_expert_biases`].
 pub(crate) fn expert_bias_name(layer: usize, suffix: &str, e: usize) -> (String, String) {
     let proj = suffix.trim_end_matches("_bias");
-    (format!("layers.{layer}.moe.experts.{e}.{proj}_proj.bias"), format!("expert.{e}.{suffix}"))
+    (
+        format!("layers.{layer}.moe.experts.{e}.{proj}_proj.bias"),
+        format!("expert.{e}.{suffix}"),
+    )
 }
 
 fn gguf_rope_interleaved(family: &str) -> bool {
@@ -1483,7 +1635,10 @@ pub(crate) fn gguf_block_index(name: &str) -> Option<usize> {
 /// (`nextn_predict_layers`) that follow the main stack. `None` when `block_count` is missing.
 pub(crate) fn gguf_main_layers(gguf: &GgufFile) -> Option<usize> {
     let family = gguf.architecture().unwrap_or("llama").to_lowercase();
-    let u = |suffix: &str| gguf.get_meta(&format!("{family}.{suffix}")).and_then(|v| v.as_usize());
+    let u = |suffix: &str| {
+        gguf.get_meta(&format!("{family}.{suffix}"))
+            .and_then(|v| v.as_usize())
+    };
     Some(u("block_count")?.saturating_sub(u("nextn_predict_layers").unwrap_or(0)))
 }
 
@@ -1493,14 +1648,19 @@ pub(crate) fn gguf_main_layers(gguf: &GgufFile) -> Option<usize> {
 /// # Security
 /// Every value is bounds-checked by [`GatedDeltaSpec::is_valid`] before it sizes an allocation (CWE-190, CWE-400).
 pub(crate) fn gguf_gated_delta(gguf: &GgufFile, family: &str) -> Option<GatedDeltaSpec> {
-    let u = |suffix: &str| gguf.get_meta(&format!("{family}.{suffix}")).and_then(|v| v.as_usize());
+    let u = |suffix: &str| {
+        gguf.get_meta(&format!("{family}.{suffix}"))
+            .and_then(|v| v.as_usize())
+    };
     let v_heads = u("ssm.time_step_rank")?;
     let inner = u("ssm.inner_size")?;
     let spec = GatedDeltaSpec {
         k_heads: u("ssm.group_count")?,
         v_heads,
         head_k_dim: u("ssm.state_size")?,
-        head_v_dim: inner.checked_div(v_heads).filter(|d| d * v_heads == inner)?,
+        head_v_dim: inner
+            .checked_div(v_heads)
+            .filter(|d| d * v_heads == inner)?,
         conv_kernel: u("ssm.conv_kernel")?,
         // llama.cpp's converter reorders value heads into the tiled order for every `qwen35*` file it writes.
         v_tiled: true,
@@ -1580,8 +1740,12 @@ pub(crate) fn fused_geometry_gguf(gguf: &GgufFile) -> Option<FusedGeometry> {
         ff,
         // Phi-3/4 and GLM-4 store gate and up as one `ffn_up` of `2 * ff` rows, gate first (llama.cpp swiglu order).
         split_gate_up: matches!(family.as_str(), "phi3" | "glm4") && !has_gate && ff > 0,
-        gdn: if matches!(family.as_str(), "qwen35" | "qwen35moe") { gguf_gated_delta(gguf, &family) } else { None }
-            .map(|g| (g.conv_dim(), g.value_dim(), g.v_heads)),
+        gdn: if matches!(family.as_str(), "qwen35" | "qwen35moe") {
+            gguf_gated_delta(gguf, &family)
+        } else {
+            None
+        }
+        .map(|g| (g.conv_dim(), g.value_dim(), g.v_heads)),
     })
 }
 
@@ -1650,7 +1814,12 @@ pub(crate) fn fused_parts(
             }
             // The separate layout names the DeltaNet `q | k | v` input `attn_qkv` too: keep it whole.
             "attn_qkv.weight" if two_d && rows == conv => {
-                return Ok(Some(vec![part("gdn.in_proj_qkv.weight", "gdn_qkv", 0, conv)]));
+                return Ok(Some(vec![part(
+                    "gdn.in_proj_qkv.weight",
+                    "gdn_qkv",
+                    0,
+                    conv,
+                )]));
             }
             _ => {}
         }
@@ -1818,11 +1987,19 @@ fn gguf_variant(
             // `shared_kv_layers` is written as a float by llama.cpp's converter (10.0); accept an exact integer only.
             let shared = gguf
                 .get_meta(&key("attention.shared_kv_layers"))
-                .and_then(|x| x.as_usize().or_else(|| x.as_f32().filter(|f| f.fract() == 0.0 && *f >= 0.0).map(|f| f as usize)))
+                .and_then(|x| {
+                    x.as_usize().or_else(|| {
+                        x.as_f32()
+                            .filter(|f| f.fract() == 0.0 && *f >= 0.0)
+                            .map(|f| f as usize)
+                    })
+                })
                 .unwrap_or(0);
             if shared > 0 {
                 let Some(first) = blocks.checked_sub(shared).filter(|&n| n >= 2) else {
-                    return fmt_err("Gemma 3n shared_kv_layers leaves fewer than two layers with their own K/V");
+                    return fmt_err(
+                        "Gemma 3n shared_kv_layers leaves fewer than two layers with their own K/V",
+                    );
                 };
                 v.kv_shared_from = Some(first);
             }
@@ -1830,22 +2007,39 @@ fn gguf_variant(
             let inputs = u("altup.num_inputs").unwrap_or(4);
             let active = u("altup.active_idx").unwrap_or(0);
             // `-inf` (the quantile of sparsity 0) marks a dense layer; any other non-finite value is refused below.
-            let sparsity: Vec<Option<f32>> = match gguf.get_meta(&key("activation_sparsity_scale")) {
+            let sparsity: Vec<Option<f32>> = match gguf.get_meta(&key("activation_sparsity_scale"))
+            {
                 Some(crate::gguf::GgufValue::Array(items)) => items
                     .iter()
                     .filter_map(|x| x.as_f32())
-                    .map(|m| if m == f32::NEG_INFINITY { None } else { Some(m) })
+                    .map(|m| {
+                        if m == f32::NEG_INFINITY {
+                            None
+                        } else {
+                            Some(m)
+                        }
+                    })
                     .collect(),
                 _ => Vec::new(),
             };
-            let spec = AltUpSpec { inputs, active, sparsity };
+            let spec = AltUpSpec {
+                inputs,
+                active,
+                sparsity,
+            };
             if !spec.is_valid(blocks) {
-                return fmt_err("Gemma 3n AltUp / activation-sparsity metadata is missing or out of range");
+                return fmt_err(
+                    "Gemma 3n AltUp / activation-sparsity metadata is missing or out of range",
+                );
             }
             v.altup = Some(spec);
             v.embed_scale = Some((hidden as f32).sqrt());
             v.ffn_activation = Some("gelu_tanh".into());
-            v.final_softcap = Some(f("final_logit_softcapping").filter(|x| *x > 0.0).unwrap_or(30.0));
+            v.final_softcap = Some(
+                f("final_logit_softcapping")
+                    .filter(|x| *x > 0.0)
+                    .unwrap_or(30.0),
+            );
             v.attn_scale = Some(1.0);
             v.v_norm = true;
             v.sliding_window = window;
@@ -1866,7 +2060,11 @@ fn gguf_variant(
                 if ple > 4096 {
                     return fmt_err("Gemma 4 per-layer embedding width out of range");
                 }
-                for t in ["per_layer_token_embd.weight", "per_layer_model_proj.weight", "per_layer_proj_norm.weight"] {
+                for t in [
+                    "per_layer_token_embd.weight",
+                    "per_layer_model_proj.weight",
+                    "per_layer_proj_norm.weight",
+                ] {
                     if !gguf.tensors.iter().any(|x| x.name == t) {
                         return fmt_err(format!("Gemma 4 per-layer embeddings without '{t}'"));
                     }
@@ -1878,7 +2076,9 @@ fn gguf_variant(
                 // At least one sliding and one global layer must keep their own K/V before the shared ones.
                 let first = blocks.checked_sub(shared).filter(|&n| n >= 2);
                 let Some(first) = first else {
-                    return fmt_err("Gemma 4 shared_kv_layers leaves fewer than two layers with their own K/V");
+                    return fmt_err(
+                        "Gemma 4 shared_kv_layers leaves fewer than two layers with their own K/V",
+                    );
                 };
                 v.kv_shared_from = Some(first);
             }
@@ -1927,7 +2127,10 @@ fn gguf_variant(
             v.attn_scale = f("attention.scale").filter(|x| *x > 0.0);
             v.residual_scale = f("residual_scale").filter(|x| *x > 0.0);
             v.logit_scale = f("logit_scale").filter(|x| *x > 0.0);
-            v.no_rope = !gguf.get_meta(&key("rope.scaling.finetuned")).and_then(|x| x.as_bool()).unwrap_or(false);
+            v.no_rope = !gguf
+                .get_meta(&key("rope.scaling.finetuned"))
+                .and_then(|x| x.as_bool())
+                .unwrap_or(false);
             v.ssm_groups = Some(u("ssm.group_count").unwrap_or(1));
             v.rope_dim = None;
         }
@@ -1962,9 +2165,14 @@ fn gguf_variant(
             // `full_attention_interval` layers with Q/K norms and partial NeoX RoPE (`rope_dim` above).
             v.attn_output_gate = true;
             v.gated_delta = Some(gguf_gated_delta(gguf, family).ok_or_else(|| {
-                Error::Format(format!("'{family}' file has missing or out-of-range Gated DeltaNet (ssm.*) metadata"))
+                Error::Format(format!(
+                    "'{family}' file has missing or out-of-range Gated DeltaNet (ssm.*) metadata"
+                ))
             })?);
-            v.shared_expert_gated = gguf.tensors.iter().any(|t| t.name.ends_with(".ffn_gate_inp_shexp.weight"));
+            v.shared_expert_gated = gguf
+                .tensors
+                .iter()
+                .any(|t| t.name.ends_with(".ffn_gate_inp_shexp.weight"));
         }
         "deepseek2" => {
             // DeepSeek-V2/V3 (llama.cpp `build_deepseek2`, NRT-3): multi-head latent attention, YaRN RoPE on the rotary
@@ -1985,11 +2193,15 @@ fn gguf_variant(
             v.mla = Some(spec);
             let mut mscale = 1.0f32;
             if scaling_type.as_deref() == Some("yarn") {
-                if let Some(factor) = f("rope.scaling.factor").filter(|x| x.is_finite() && *x > 1.0) {
+                if let Some(factor) = f("rope.scaling.factor").filter(|x| x.is_finite() && *x > 1.0)
+                {
                     v.rope_yarn_factor = Some(factor);
-                    v.rope_original_ctx = u("rope.scaling.original_context_length").filter(|&n| n > 0).or(Some(4096));
+                    v.rope_original_ctx = u("rope.scaling.original_context_length")
+                        .filter(|&n| n > 0)
+                        .or(Some(4096));
                     v.rope_attn_factor = Some(1.0 / (1.0 + 0.1 * factor.ln()));
-                    let log_mul = f("rope.scaling.yarn_log_multiplier").filter(|x| x.is_finite() && *x >= 0.0);
+                    let log_mul = f("rope.scaling.yarn_log_multiplier")
+                        .filter(|x| x.is_finite() && *x >= 0.0);
                     mscale = 1.0 + log_mul.unwrap_or(0.0) * factor.ln();
                 }
             } else if scaling_type.as_deref().is_some_and(|t| t != "none") {
@@ -2003,19 +2215,32 @@ fn gguf_variant(
             let gating = match u("expert_gating_func").unwrap_or(1) {
                 1 => "softmax",
                 2 => "sigmoid",
-                other => return Err(Error::Unsupported(format!("DeepSeek expert gating function {other} is not supported"))),
+                other => {
+                    return Err(Error::Unsupported(format!(
+                        "DeepSeek expert gating function {other} is not supported"
+                    )))
+                }
             };
             let norm_topk = gguf
                 .get_meta(&key("expert_weights_norm"))
                 .and_then(|x| x.as_bool())
                 .unwrap_or(false);
-            let scale = f("expert_weights_scale").filter(|x| x.is_finite() && *x > 0.0).unwrap_or(1.0);
+            let scale = f("expert_weights_scale")
+                .filter(|x| x.is_finite() && *x > 0.0)
+                .unwrap_or(1.0);
             let groups = match (u("expert_group_count"), u("expert_group_used_count")) {
                 (Some(g), Some(k)) if g > 1 && k >= 1 && k <= g => Some((g, k)),
-                (Some(g), _) if g > 1 => return fmt_err("DeepSeek expert groups declared without a valid used count"),
+                (Some(g), _) if g > 1 => {
+                    return fmt_err("DeepSeek expert groups declared without a valid used count")
+                }
                 _ => None,
             };
-            v.moe_routing = Some(MoeRouting { gating: gating.into(), norm_topk, scale, groups });
+            v.moe_routing = Some(MoeRouting {
+                gating: gating.into(),
+                norm_topk,
+                scale,
+                groups,
+            });
             // The rotary size describes the rotary part only; the engine reads it from `mla`.
             v.rope_dim = None;
         }
@@ -2026,10 +2251,15 @@ fn gguf_variant(
             v.moe_routing = Some(MoeRouting {
                 gating: "softmax".into(),
                 norm_topk: false,
-                scale: f("expert_weights_scale").filter(|x| x.is_finite() && *x > 0.0).unwrap_or(1.0),
+                scale: f("expert_weights_scale")
+                    .filter(|x| x.is_finite() && *x > 0.0)
+                    .unwrap_or(1.0),
                 groups: None,
             });
-            v.shared_expert_gated = gguf.tensors.iter().any(|t| t.name.ends_with(".ffn_gate_inp_shexp.weight"));
+            v.shared_expert_gated = gguf
+                .tensors
+                .iter()
+                .any(|t| t.name.ends_with(".ffn_gate_inp_shexp.weight"));
         }
         "granite" | "granitemoe" => {
             // Granite 3: four scalars (llama.cpp `build_granite`): embedding times `embedding_scale`, attention score
@@ -2046,9 +2276,11 @@ fn gguf_variant(
             // YaRN context extension (Ministral 3 / `mistral3`, Qwen with YaRN). Without it the RoPE frequencies are
             // wrong at every position, not only past the original context.
             if scaling_type.as_deref() == Some("yarn") {
-                if let Some(factor) = f("rope.scaling.factor").filter(|x| x.is_finite() && *x > 1.0) {
+                if let Some(factor) = f("rope.scaling.factor").filter(|x| x.is_finite() && *x > 1.0)
+                {
                     v.rope_yarn_factor = Some(factor);
-                    v.rope_original_ctx = u("rope.scaling.original_context_length").filter(|&n| n > 0);
+                    v.rope_original_ctx =
+                        u("rope.scaling.original_context_length").filter(|&n| n > 0);
                     // llama.cpp writes `yarn_beta_fast` / `yarn_beta_slow` (mistral3); older files `beta_fast`.
                     let beta = |k: &str| {
                         f(&format!("rope.scaling.yarn_{k}"))
@@ -2057,20 +2289,27 @@ fn gguf_variant(
                     };
                     let (beta_fast, beta_slow) = (beta("beta_fast"), beta("beta_slow"));
                     if beta_fast.is_some() || beta_slow.is_some() {
-                        v.rope_yarn_beta = Some((beta_fast.unwrap_or(32.0), beta_slow.unwrap_or(1.0)));
+                        v.rope_yarn_beta =
+                            Some((beta_fast.unwrap_or(32.0), beta_slow.unwrap_or(1.0)));
                     }
                     // PRC-18b: llama.cpp stores Hugging Face's `mscale_all_dim` as `yarn_log_multiplier` (with
                     // `mscale` assumed 1, `llama_model::get_yarn_attn_factor`); Ministral 3 has both at 1, so its
                     // cos/sin keep magnitude 1.
-                    let log_mul = f("rope.scaling.yarn_log_multiplier").filter(|x| x.is_finite() && *x >= 0.0);
-                    let (mscale, mscale_all) = match (f("rope.scaling.mscale"), f("rope.scaling.mscale_all_dim"), log_mul) {
+                    let log_mul = f("rope.scaling.yarn_log_multiplier")
+                        .filter(|x| x.is_finite() && *x >= 0.0);
+                    let (mscale, mscale_all) = match (
+                        f("rope.scaling.mscale"),
+                        f("rope.scaling.mscale_all_dim"),
+                        log_mul,
+                    ) {
                         (None, None, Some(m)) => (Some(1.0), Some(m)),
                         (a, b, _) => (a, b),
                     };
                     v.rope_attn_factor = yarn_attn_correction(factor, mscale, mscale_all);
                     // Llama-4 style attention temperature (PRC-18b), counted in original-context windows.
                     if let (Some(beta), Some(floor)) = (
-                        f("attention.temperature_scale").filter(|x| x.is_finite() && *x > 0.0 && *x <= 10.0),
+                        f("attention.temperature_scale")
+                            .filter(|x| x.is_finite() && *x > 0.0 && *x <= 10.0),
                         v.rope_original_ctx,
                     ) {
                         v.attn_temperature = Some((beta, floor));
@@ -2090,17 +2329,30 @@ fn gguf_variant(
 ///
 /// # Security
 /// Non-finite or non-positive inputs fall back to the default instead of producing NaN logits (CWE-754).
-fn yarn_attn_correction(factor: f32, mscale: Option<f32>, mscale_all_dim: Option<f32>) -> Option<f32> {
+fn yarn_attn_correction(
+    factor: f32,
+    mscale: Option<f32>,
+    mscale_all_dim: Option<f32>,
+) -> Option<f32> {
     if mscale.is_none() && mscale_all_dim.is_none() {
         return None;
     }
-    let get = |m: f32| if factor <= 1.0 { 1.0 } else { 0.1 * m * factor.ln() + 1.0 };
+    let get = |m: f32| {
+        if factor <= 1.0 {
+            1.0
+        } else {
+            0.1 * m * factor.ln() + 1.0
+        }
+    };
     let m = mscale.filter(|x| x.is_finite() && *x >= 0.0).unwrap_or(1.0);
-    let m_all = mscale_all_dim.filter(|x| x.is_finite() && *x >= 0.0).unwrap_or(0.0);
+    let m_all = mscale_all_dim
+        .filter(|x| x.is_finite() && *x >= 0.0)
+        .unwrap_or(0.0);
     let hf = get(m) / get(m_all);
     let kernel = get(1.0);
     let correction = hf / kernel;
-    (correction.is_finite() && correction > 0.0 && (correction - 1.0).abs() > 1e-6).then_some(correction)
+    (correction.is_finite() && correction > 0.0 && (correction - 1.0).abs() > 1e-6)
+        .then_some(correction)
 }
 
 /// Reads `attention.head_count_kv`, which Granite 4 (and llama.cpp's hybrid converters) write as one value per layer,
@@ -2117,7 +2369,11 @@ fn kv_heads_from(v: Option<&crate::gguf::GgufValue>) -> Result<Option<usize>> {
         return Ok(None);
     };
     if let crate::gguf::GgufValue::Array(items) = v {
-        let mut counts: Vec<usize> = items.iter().filter_map(|x| x.as_usize()).filter(|&n| n > 0).collect();
+        let mut counts: Vec<usize> = items
+            .iter()
+            .filter_map(|x| x.as_usize())
+            .filter(|&n| n > 0)
+            .collect();
         counts.dedup();
         counts.sort_unstable();
         counts.dedup();
@@ -2139,25 +2395,54 @@ fn gemma4_sliding_pattern(gguf: &GgufFile, family: &str, blocks: usize) -> Resul
     sliding_period_from(gguf.get_meta(&key), &key, blocks)
 }
 
-fn sliding_period_from(meta: Option<&crate::gguf::GgufValue>, key: &str, blocks: usize) -> Result<usize> {
+fn sliding_period_from(
+    meta: Option<&crate::gguf::GgufValue>,
+    key: &str,
+    blocks: usize,
+) -> Result<usize> {
     let flags: Vec<bool> = match meta {
-        Some(crate::gguf::GgufValue::Array(items)) => items.iter().filter_map(|x| x.as_bool()).collect(),
-        Some(other) => return other.as_usize().filter(|&n| n > 0).ok_or_else(|| Error::Format(format!("bad {key}"))),
+        Some(crate::gguf::GgufValue::Array(items)) => {
+            items.iter().filter_map(|x| x.as_bool()).collect()
+        }
+        Some(other) => {
+            return other
+                .as_usize()
+                .filter(|&n| n > 0)
+                .ok_or_else(|| Error::Format(format!("bad {key}")))
+        }
         None => return Ok(6),
     };
     if flags.len() != blocks {
-        return fmt_err(format!("{key} has {} entries for {blocks} layers", flags.len()));
+        return fmt_err(format!(
+            "{key} has {} entries for {blocks} layers",
+            flags.len()
+        ));
     }
-    let n = flags.iter().position(|slides| !slides).map(|i| i + 1).unwrap_or(blocks + 1);
-    if flags.iter().enumerate().any(|(i, &slides)| slides != (i % n < n - 1)) {
-        return fmt_err(format!("{key} is not a repeating local/global pattern; not supported"));
+    let n = flags
+        .iter()
+        .position(|slides| !slides)
+        .map(|i| i + 1)
+        .unwrap_or(blocks + 1);
+    if flags
+        .iter()
+        .enumerate()
+        .any(|(i, &slides)| slides != (i % n < n - 1))
+    {
+        return fmt_err(format!(
+            "{key} is not a repeating local/global pattern; not supported"
+        ));
     }
     Ok(n)
 }
 
 /// Gemma 4 KV-head counts `(sliding, global)` from the per-layer `attention.head_count_kv` list (CWE-754 on a
 /// layer that does not follow its kind).
-fn gemma4_kv_heads(gguf: &GgufFile, family: &str, blocks: usize, pattern: usize) -> Result<(usize, usize)> {
+fn gemma4_kv_heads(
+    gguf: &GgufFile,
+    family: &str,
+    blocks: usize,
+    pattern: usize,
+) -> Result<(usize, usize)> {
     let key = format!("{family}.attention.head_count_kv");
     gemma4_kv_from(gguf.get_meta(&key), &key, blocks, pattern)
 }
@@ -2169,7 +2454,9 @@ fn gemma4_kv_from(
     pattern: usize,
 ) -> Result<(usize, usize)> {
     let list: Vec<usize> = match meta {
-        Some(crate::gguf::GgufValue::Array(items)) => items.iter().filter_map(|x| x.as_usize()).collect(),
+        Some(crate::gguf::GgufValue::Array(items)) => {
+            items.iter().filter_map(|x| x.as_usize()).collect()
+        }
         Some(other) => {
             let n = other.as_usize().unwrap_or(0);
             vec![n; blocks]
@@ -2180,10 +2467,26 @@ fn gemma4_kv_from(
         return fmt_err(format!("{key} does not give one non-zero count per layer"));
     }
     let slides = |i: usize| i % pattern < pattern - 1;
-    let swa = list.iter().enumerate().find(|(i, _)| slides(*i)).map(|(_, &n)| n).unwrap_or(list[0]);
-    let glob = list.iter().enumerate().find(|(i, _)| !slides(*i)).map(|(_, &n)| n).unwrap_or(swa);
-    if list.iter().enumerate().any(|(i, &n)| n != if slides(i) { swa } else { glob }) {
-        return fmt_err(format!("{key} differs between layers of the same kind; not supported"));
+    let swa = list
+        .iter()
+        .enumerate()
+        .find(|(i, _)| slides(*i))
+        .map(|(_, &n)| n)
+        .unwrap_or(list[0]);
+    let glob = list
+        .iter()
+        .enumerate()
+        .find(|(i, _)| !slides(*i))
+        .map(|(_, &n)| n)
+        .unwrap_or(swa);
+    if list
+        .iter()
+        .enumerate()
+        .any(|(i, &n)| n != if slides(i) { swa } else { glob })
+    {
+        return fmt_err(format!(
+            "{key} differs between layers of the same kind; not supported"
+        ));
     }
     Ok((swa, glob))
 }
@@ -2232,7 +2535,9 @@ fn refused_family_reason(gguf: &GgufFile, family: &str) -> Option<String> {
         _ => {}
     }
     let pooling = meta("pooling_type").and_then(|v| v.as_usize()).unwrap_or(0);
-    let causal = meta("attention.causal").and_then(|v| v.as_bool()).unwrap_or(true);
+    let causal = meta("attention.causal")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
     // NRT-2: decoder-family embedders run natively (pooling read by `gguf_embedding_spec`).
     if NATIVE_EMBEDDING_FAMILIES.contains(&family) {
         return None;
@@ -2316,10 +2621,18 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     // engine's shared-KV check (no K/V in a shared layer) holds and no unused projection runs.
     let gemma3n_shared_from = (family == "gemma3n")
         .then(|| {
-            let shared = gguf.get_meta(&format!("{family}.attention.shared_kv_layers")).and_then(|x| {
-                x.as_usize().or_else(|| x.as_f32().filter(|f| f.fract() == 0.0 && *f >= 0.0).map(|f| f as usize))
-            })?;
-            meta_usize("block_count")?.checked_sub(shared).filter(|_| shared > 0)
+            let shared = gguf
+                .get_meta(&format!("{family}.attention.shared_kv_layers"))
+                .and_then(|x| {
+                    x.as_usize().or_else(|| {
+                        x.as_f32()
+                            .filter(|f| f.fract() == 0.0 && *f >= 0.0)
+                            .map(|f| f as usize)
+                    })
+                })?;
+            meta_usize("block_count")?
+                .checked_sub(shared)
+                .filter(|_| shared > 0)
         })
         .flatten();
     for t in &gguf.tensors {
@@ -2329,7 +2642,12 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
         }
         if let (Some(first), Some(i)) = (gemma3n_shared_from, gguf_block_index(&t.name)) {
             let tail = t.name.splitn(3, '.').nth(2).unwrap_or("");
-            if i >= first && matches!(tail, "attn_k.weight" | "attn_v.weight" | "attn_k_norm.weight") {
+            if i >= first
+                && matches!(
+                    tail,
+                    "attn_k.weight" | "attn_v.weight" | "attn_k_norm.weight"
+                )
+            {
                 continue;
             }
         }
@@ -2338,7 +2656,9 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
                 "architecture '{family}' is not supported: {why}"
             )));
         }
-        if let Some((layer, suffix, experts, _rows)) = packed_expert_biases(&t.name, &t.row_major_shape)? {
+        if let Some((layer, suffix, experts, _rows)) =
+            packed_expert_biases(&t.name, &t.row_major_shape)?
+        {
             let roles = layer_maps.entry(layer).or_default();
             for e in 0..experts {
                 let (name, role) = expert_bias_name(layer, suffix, e);
@@ -2419,7 +2739,9 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
             }
             // gpt-oss names its pre-MoE norm `post_attention_norm` (llama.cpp feeds it to the MoE, not a sandwich norm).
             // gpt-oss and Qwen3.5 name their pre-FFN norm `post_attention_norm` (llama.cpp feeds it to the FFN).
-            let role = if matches!(family.as_str(), "gpt-oss" | "qwen35" | "qwen35moe") && role == "post_attn_norm" {
+            let role = if matches!(family.as_str(), "gpt-oss" | "qwen35" | "qwen35moe")
+                && role == "post_attn_norm"
+            {
                 "ffn_norm".to_string()
             } else {
                 role
@@ -2454,10 +2776,19 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     );
 
     // LFM2 (NRT-3): the final norm is stored as `token_embd_norm`; without it the graph would skip a norm (CWE-754).
-    if family == "lfm2" && !gguf.tensors.iter().any(|t| t.name == "token_embd_norm.weight") {
+    if family == "lfm2"
+        && !gguf
+            .tensors
+            .iter()
+            .any(|t| t.name == "token_embd_norm.weight")
+    {
         return fmt_err("LFM2 file has no final norm ('token_embd_norm.weight')");
     }
-    let num_layers = if main_layers != usize::MAX { main_layers } else { layers.len().max(1) };
+    let num_layers = if main_layers != usize::MAX {
+        main_layers
+    } else {
+        layers.len().max(1)
+    };
     let hidden_size = meta_usize("embedding_length").unwrap_or(inferred_hidden);
     if hidden_size == 0 {
         return fmt_err("unable to determine model hidden_size from GGUF metadata or embeddings");
@@ -2487,7 +2818,11 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
         gguf_kv_heads(gguf, &family)?.unwrap_or(num_attention_heads)
     };
     // Gemma 4's `key_length` is the global layers' head size; the base `head_dim` is the sliding layers'.
-    let key_length_key = if family == "gemma4" { "attention.key_length_swa" } else { "attention.key_length" };
+    let key_length_key = if family == "gemma4" {
+        "attention.key_length_swa"
+    } else {
+        "attention.key_length"
+    };
     let head_dim = hidden_size
         .checked_div(num_attention_heads)
         .map(|d| meta_usize(key_length_key).unwrap_or(d))
@@ -2747,7 +3082,9 @@ mod packed_expert_tests {
         bytes[at..at + key.len()].copy_from_slice(b"general.architectXre");
         let bad = dir.join("no-arch.gguf");
         std::fs::write(&bad, &bytes).unwrap();
-        let err = super::classify_gguf(&crate::gguf::GgufFile::open(&bad).unwrap()).unwrap_err().to_string();
+        let err = super::classify_gguf(&crate::gguf::GgufFile::open(&bad).unwrap())
+            .unwrap_err()
+            .to_string();
         assert!(err.contains("architecture unknown"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -2833,12 +3170,24 @@ mod packed_expert_tests {
         );
         assert_eq!(
             expert_bias_name(3, "down_bias", 7),
-            ("layers.3.moe.experts.7.down_proj.bias".to_string(), "expert.7.down_bias".to_string())
+            (
+                "layers.3.moe.experts.7.down_proj.bias".to_string(),
+                "expert.7.down_bias".to_string()
+            )
         );
         assert!(packed_expert_biases("blk.3.ffn_up_exps.bias", &[32]).is_err());
-        assert!(packed_expert_biases("blk.3.ffn_up_exps.weight", &[32, 2, 2]).unwrap().is_none());
+        assert!(
+            packed_expert_biases("blk.3.ffn_up_exps.weight", &[32, 2, 2])
+                .unwrap()
+                .is_none()
+        );
         assert!(check_unmapped_layer_tensors(
-            ["blk.0.attn_sinks.weight", "blk.0.attn_output.bias", "blk.0.ffn_gate_inp.bias"].into_iter()
+            [
+                "blk.0.attn_sinks.weight",
+                "blk.0.attn_output.bias",
+                "blk.0.ffn_gate_inp.bias"
+            ]
+            .into_iter()
         )
         .is_ok());
         assert!(!gguf_rope_interleaved("gpt-oss"));
@@ -2851,9 +3200,16 @@ mod packed_expert_tests {
         // Ollama vision-language GGUFs (Gemma 3, Qwen3-VL, Ministral 3) carry `v.` and `mm.` tensors.
         assert!(is_multimodal_tower_tensor("v.blk.0.attn_k.bias"));
         assert!(is_multimodal_tower_tensor("mm.linear_1.weight"));
-        assert!(is_multimodal_tower_tensor("model.vision_tower.blocks.0.attn.qkv.weight"));
+        assert!(is_multimodal_tower_tensor(
+            "model.vision_tower.blocks.0.attn.qkv.weight"
+        ));
         assert!(check_unmapped_layer_tensors(
-            ["v.blk.0.attn_k.weight", "v.patch_conv.weight", "mm.patch_merger.merging_layer.weight"].into_iter()
+            [
+                "v.blk.0.attn_k.weight",
+                "v.patch_conv.weight",
+                "mm.patch_merger.merging_layer.weight"
+            ]
+            .into_iter()
         )
         .is_ok());
         // A text layer tensor is never skipped by the tower rule, so the check stays fail-closed.
@@ -2866,7 +3222,11 @@ mod packed_expert_tests {
             ("blk.3.ffn_down.bias", "down_bias"),
             ("model.layers.3.mlp.down_proj.bias", "down_bias"),
         ] {
-            assert_eq!(canonicalize_tensor_name(raw).1, Some((3, role.to_string())), "{raw}");
+            assert_eq!(
+                canonicalize_tensor_name(raw).1,
+                Some((3, role.to_string())),
+                "{raw}"
+            );
         }
     }
 
@@ -2881,7 +3241,10 @@ mod packed_expert_tests {
         // mscale = 1 and no mscale_all_dim gives the default again.
         assert_eq!(yarn_attn_correction(16.0, Some(1.0), None), None);
         // Bad values never produce NaN.
-        assert_eq!(yarn_attn_correction(16.0, Some(f32::NAN), Some(f32::NAN)), None);
+        assert_eq!(
+            yarn_attn_correction(16.0, Some(f32::NAN), Some(f32::NAN)),
+            None
+        );
     }
 
     /// MA-25 / Gemma 4: per-layer KV-head lists and sliding patterns are read exactly or refused.
@@ -2891,11 +3254,20 @@ mod packed_expert_tests {
         use crate::gguf::GgufValue as V;
         let arr = |xs: &[u32]| V::Array(xs.iter().map(|&x| V::U32(x)).collect());
         // Granite 4 hybrid: 0 for Mamba-2 layers, one shared count for attention layers.
-        assert_eq!(kv_heads_from(Some(&arr(&[0, 0, 4, 0, 4]))).unwrap(), Some(4));
+        assert_eq!(
+            kv_heads_from(Some(&arr(&[0, 0, 4, 0, 4]))).unwrap(),
+            Some(4)
+        );
         assert!(kv_heads_from(Some(&arr(&[0, 2, 4]))).is_err());
         assert_eq!(kv_heads_from(Some(&V::U32(8))).unwrap(), Some(8));
         // Gemma 4 12B: five sliding layers then one global, twice.
-        let flags = V::Array([true, true, true, true, true, false].repeat(2).into_iter().map(V::Bool).collect());
+        let flags = V::Array(
+            [true, true, true, true, true, false]
+                .repeat(2)
+                .into_iter()
+                .map(V::Bool)
+                .collect(),
+        );
         assert_eq!(sliding_period_from(Some(&flags), "k", 12).unwrap(), 6);
         assert!(sliding_period_from(Some(&flags), "k", 13).is_err());
         let odd = V::Array([true, false, true, true].into_iter().map(V::Bool).collect());
@@ -2984,12 +3356,17 @@ mod packed_expert_tests {
             )
         );
         // Gemma 4 fused gate/up slab: two roles per expert, and an odd row count is refused.
-        let fused = packed_experts("blk.2.ffn_gate_up_exps.weight", &[4, 1408, 2816]).unwrap().unwrap();
+        let fused = packed_experts("blk.2.ffn_gate_up_exps.weight", &[4, 1408, 2816])
+            .unwrap()
+            .unwrap();
         assert!(fused.gate_up);
         assert_eq!(fused.part_suffixes(), &["gate_proj", "up_proj"]);
         assert_eq!(
             fused.part_name_and_role(3, "up_proj"),
-            ("layers.2.moe.experts.3.up_proj.weight".to_string(), "expert.3.up_proj".to_string())
+            (
+                "layers.2.moe.experts.3.up_proj.weight".to_string(),
+                "expert.3.up_proj".to_string()
+            )
         );
         assert!(packed_experts("blk.2.ffn_gate_up_exps.weight", &[4, 1407, 2816]).is_err());
         assert_eq!(spec.part_suffixes(), &["down_proj"]);
@@ -3018,11 +3395,20 @@ mod packed_expert_tests {
         assert_eq!(v.kv_source_layer(15), Some(13)); // sliding -> last sliding with own K/V
         assert_eq!(v.kv_source_layer(19), Some(14)); // global -> last global with own K/V
         assert_eq!(v.kv_source_layer(34), Some(14));
-        let none = ArchVariant { kv_shared_from: Some(1), sliding_window: Some(4), ..ArchVariant::default() };
+        let none = ArchVariant {
+            kv_shared_from: Some(1),
+            sliding_window: Some(4),
+            ..ArchVariant::default()
+        };
         assert_eq!(none.kv_source_layer(1), None);
         // The three per-layer embedding tensors are mapped, so the unmapped-tensor guard passes them.
         assert!(check_unmapped_layer_tensors(
-            ["blk.0.inp_gate.weight", "blk.0.proj.weight", "blk.0.post_norm.weight"].into_iter()
+            [
+                "blk.0.inp_gate.weight",
+                "blk.0.proj.weight",
+                "blk.0.post_norm.weight"
+            ]
+            .into_iter()
         )
         .is_ok());
     }
@@ -3034,11 +3420,30 @@ mod packed_expert_tests {
         use super::AltUpSpec;
         let mut sparsity = vec![Some(1.6448534f32); 10];
         sparsity.extend(vec![None; 20]);
-        let ok = AltUpSpec { inputs: 4, active: 0, sparsity };
+        let ok = AltUpSpec {
+            inputs: 4,
+            active: 0,
+            sparsity,
+        };
         assert!(ok.is_valid(30));
         assert!(!ok.is_valid(29), "one entry per layer");
-        assert!(!AltUpSpec { inputs: 4, active: 4, ..ok.clone() }.is_valid(30), "active copy inside the copies");
-        assert!(!AltUpSpec { inputs: 64, ..ok.clone() }.is_valid(30), "bounded copy count");
+        assert!(
+            !AltUpSpec {
+                inputs: 4,
+                active: 4,
+                ..ok.clone()
+            }
+            .is_valid(30),
+            "active copy inside the copies"
+        );
+        assert!(
+            !AltUpSpec {
+                inputs: 64,
+                ..ok.clone()
+            }
+            .is_valid(30),
+            "bounded copy count"
+        );
         let mut nan = ok.clone();
         nan.sparsity[0] = Some(f32::NAN);
         assert!(!nan.is_valid(30), "non-finite multiplier");

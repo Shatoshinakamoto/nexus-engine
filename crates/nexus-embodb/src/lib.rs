@@ -28,6 +28,16 @@
 //! `trusted_schema=OFF`).
 //!
 //! Dependencies: rusqlite, serde, serde_json, sha2, hex, getrandom (all workspace pins).
+// Style lints allowed crate-wide (decided 2026-12-19 when CI clippy became blocking):
+// - needless_range_loop: kernel and tensor loops index several arrays with one counter; iterator zips read worse.
+// - neg_cmp_op_on_partial_ord: `!(a > b)` is used on purpose so NaN takes the safe branch.
+// - result_large_err / large_enum_variant: error and route enums are built once per request, not in hot loops.
+#![allow(
+    clippy::needless_range_loop,
+    clippy::neg_cmp_op_on_partial_ord,
+    clippy::result_large_err,
+    clippy::large_enum_variant
+)]
 
 pub mod affordance;
 pub mod atlas;

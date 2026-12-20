@@ -485,3 +485,12 @@ Unit tests `sweep_plus::tests` (12), `sweep_sources::tests` (6), `sweep_exec` (e
 `crates/nexus-runtime/tests/sweep_routes_http.rs` (stream, document, dataset, folder, map-merge, policy, auto,
 model defaults), desktop `claude-ui/tests/retrieval.test.ts` (18) and `claude-rust` core: run
 [`2026-12-07_212114Z_runtime-sweep_772f8d4`](../../HistoryTest/runs/2026-12-07_212114Z_runtime-sweep_772f8d4/RUN.md). Real-model cloud run of SWP-B4 and the extras: §8, "2026-12-07 cloud run" table.
+
+
+## NXDB store as a sweep source (NXDB-46, 2026-12-19)
+
+`source: {"nxdb": {"store": "<name>"}}` on `/v1/nexus/sweep/run` and `/sweep/stream` sweeps a store registered in `nxdb.json`
+(needs `enabled: true`). The `nxdb sweep-slices` helper (nexus-database repo) returns the store's documents ordered by the question
+(topic probability x best rare word run: on a 120-partition test store the answering partition moved from mean rank 61.0 to 1.05), the
+runtime cuts long documents into 1500-character slices and sweeps them like any other source. Same jail and gates as the NXDB chat hook
+(`docs/features/nxdb-chat-context.md`). Real sweep benchmark on NXDB slices: PC-NXDB-46-1.

@@ -103,11 +103,17 @@ fn bad(r: impl Into<String>) -> (StatusCode, String) {
 }
 
 /// Reads a digest-keyed upload (PNG or JPEG) and checks its digest (CWE-22, NIST SI-7).
-fn read_upload(models_dir: &std::path::Path, handle: &str) -> Result<Vec<u8>, (StatusCode, String)> {
+fn read_upload(
+    models_dir: &std::path::Path,
+    handle: &str,
+) -> Result<Vec<u8>, (StatusCode, String)> {
     let root = models_dir.join(crate::api_surface::MEDIA_ROOT_DIR);
     for mime in ["image/png", "image/jpeg"] {
-        let rel = crate::api_surface::upload_relative_name(handle, mime).map_err(|_| bad("init-handle-invalid"))?;
-        let Ok(path) = crate::api_surface::contained_media_path(&root, &rel) else { continue };
+        let rel = crate::api_surface::upload_relative_name(handle, mime)
+            .map_err(|_| bad("init-handle-invalid"))?;
+        let Ok(path) = crate::api_surface::contained_media_path(&root, &rel) else {
+            continue;
+        };
         let meta = std::fs::metadata(&path).map_err(|_| bad("init-handle-unreadable"))?;
         if meta.len() > MAX_INIT_BYTES {
             return Err(bad("init-image-too-large"));
@@ -123,14 +129,27 @@ fn read_upload(models_dir: &std::path::Path, handle: &str) -> Result<Vec<u8>, (S
 }
 
 /// Pixel gate of one frame (fails closed).
-async fn gate_pixels(state: &Arc<RuntimeAppState>, px: Vec<u8>, w: u32, h: u32, prompt: &str, component: &str)
-    -> Result<Vec<String>, (StatusCode, String)> {
+async fn gate_pixels(
+    state: &Arc<RuntimeAppState>,
+    px: Vec<u8>,
+    w: u32,
+    h: u32,
+    prompt: &str,
+    component: &str,
+) -> Result<Vec<String>, (StatusCode, String)> {
     let gate = state.content_gate.read().await.clone();
     let registry = state.media_safety.read().await.registry.clone();
     let p = prompt.to_string();
-    let d = tokio::task::spawn_blocking(move || gate.check_image_for_prompt(&registry, &px, w, h, false, &p))
-        .await
-        .map_err(|_| (StatusCode::FORBIDDEN, "content-blocked:ms-child-safety-block:gate-task-failed".to_string()))?;
+    let d = tokio::task::spawn_blocking(move || {
+        gate.check_image_for_prompt(&registry, &px, w, h, false, &p)
+    })
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::FORBIDDEN,
+            "content-blocked:ms-child-safety-block:gate-task-failed".to_string(),
+        )
+    })?;
     match d {
         GateDecision::Allow { checked_by, .. } => Ok(checked_by),
         deny => Err((StatusCode::FORBIDDEN, log_block(&deny, component))),
@@ -142,9 +161,14 @@ async fn gate_pixels(state: &Arc<RuntimeAppState>, px: Vec<u8>, w: u32, h: u32, 
 /// # Errors
 /// `(status, reason)` with a fixed reason: a limit (400), consent or content gate (403), a missing upload (404),
 /// no image classifier (503), or a render failure (500).
-pub async fn produce_video(state: &Arc<RuntimeAppState>, req: VideoGen) -> Result<VideoOut, (StatusCode, String)> {
-    let dir = crate::image_diffusion_sd::find_sd2_multistep_dir(&state.models_dir)
-        .ok_or((StatusCode::SERVICE_UNAVAILABLE, crate::video_audio_backend::render_refusal().to_string()))?;
+pub async fn produce_video(
+    state: &Arc<RuntimeAppState>,
+    req: VideoGen,
+) -> Result<VideoOut, (StatusCode, String)> {
+    let dir = crate::image_diffusion_sd::find_sd2_multistep_dir(&state.models_dir).ok_or((
+        StatusCode::SERVICE_UNAVAILABLE,
+        crate::video_audio_backend::render_refusal().to_string(),
+    ))?;
     let task = req.task.as_str();
     let wants_init = matches!(task, "image-to-video" | "image-text-to-video");
     if !wants_init && task != "text-to-video" {
@@ -157,7 +181,11 @@ pub async fn produce_video(state: &Arc<RuntimeAppState>, req: VideoGen) -> Resul
     let motion = DEFAULT_MOTION * req.motion_bucket_id.unwrap_or(127).min(255) as f32 / 127.0;
     let strength = req.strength.unwrap_or(DEFAULT_I2V_STRENGTH);
     // Image-to-video without words: an empty prompt is the unconditional embedding.
-    let prompt = if task == "image-to-video" { String::new() } else { req.prompt.clone() };
+    let prompt = if task == "image-to-video" {
+        String::new()
+    } else {
+        req.prompt.clone()
+    };
     if task != "image-to-video" && prompt.trim().is_empty() {
         return Err(bad("prompt-required"));
     }
@@ -186,7 +214,14 @@ pub async fn produce_video(state: &Arc<RuntimeAppState>, req: VideoGen) -> Resul
     // Consent: an outside picture takes the face-identity scope (like image-to-image); text-to-video needs none,
     // but an offered id must be valid.
     if let Some(c) = req.consent_id.as_deref() {
-        if state.media_safety.read().await.consents.check(c, ConsentScope::FaceIdentity).is_err() {
+        if state
+            .media_safety
+            .read()
+            .await
+            .consents
+            .check(c, ConsentScope::FaceIdentity)
+            .is_err()
+        {
             return Err((StatusCode::FORBIDDEN, "consent-invalid-or-revoked".into()));
         }
     }
@@ -196,7 +231,11 @@ pub async fn produce_video(state: &Arc<RuntimeAppState>, req: VideoGen) -> Resul
             "consent-required:an outside starting picture needs a face-identity consent".into(),
         ));
     }
-    let job = if wants_init { "face-identity" } else { "video-generate" };
+    let job = if wants_init {
+        "face-identity"
+    } else {
+        "video-generate"
+    };
     consent_gate(state, job, MediaKind::Video, req.consent_id.as_deref())
         .await
         .map_err(|e| (StatusCode::FORBIDDEN, e))?;
@@ -210,14 +249,26 @@ pub async fn produce_video(state: &Arc<RuntimeAppState>, req: VideoGen) -> Resul
     // 1. Text gates.
     let mut checked_by = Vec::new();
     if !prompt.trim().is_empty() {
-        checked_by = gate_text(state, MediaKind::Video, &prompt, Stage::Prompt, "production-video")
-            .await
-            .map_err(|r| (StatusCode::FORBIDDEN, r))?;
+        checked_by = gate_text(
+            state,
+            MediaKind::Video,
+            &prompt,
+            Stage::Prompt,
+            "production-video",
+        )
+        .await
+        .map_err(|r| (StatusCode::FORBIDDEN, r))?;
     }
     if !req.negative.trim().is_empty() {
-        gate_text(state, MediaKind::Video, &req.negative, Stage::Prompt, "production-video")
-            .await
-            .map_err(|r| (StatusCode::FORBIDDEN, r))?;
+        gate_text(
+            state,
+            MediaKind::Video,
+            &req.negative,
+            Stage::Prompt,
+            "production-video",
+        )
+        .await
+        .map_err(|r| (StatusCode::FORBIDDEN, r))?;
     }
     // 2. The starting picture: digest-checked read, decode, fit to the size, pixel gate.
     let init_px = match (&req.init_image_handle, wants_init) {
@@ -225,10 +276,25 @@ pub async fn produce_video(state: &Arc<RuntimeAppState>, req: VideoGen) -> Resul
             let (md, h2) = (state.models_dir.clone(), h.clone());
             let bytes = tokio::task::spawn_blocking(move || read_upload(&md, &h2))
                 .await
-                .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "init-task-failed".to_string()))??;
-            let rgb = crate::image_codec::decode_image_rgb(&bytes).map_err(|e| bad(format!("init-image-invalid:{e}")))?;
-            let rgb = crate::image_codec::resize_rgb(&rgb, width, height).map_err(|e| bad(format!("init-image-invalid:{e}")))?;
-            gate_pixels(state, rgb.pixels.clone(), width, height, &prompt, "production-video-input").await?;
+                .map_err(|_| {
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        "init-task-failed".to_string(),
+                    )
+                })??;
+            let rgb = crate::image_codec::decode_image_rgb(&bytes)
+                .map_err(|e| bad(format!("init-image-invalid:{e}")))?;
+            let rgb = crate::image_codec::resize_rgb(&rgb, width, height)
+                .map_err(|e| bad(format!("init-image-invalid:{e}")))?;
+            gate_pixels(
+                state,
+                rgb.pixels.clone(),
+                width,
+                height,
+                &prompt,
+                "production-video-input",
+            )
+            .await?;
             Some(rgb.pixels)
         }
         _ => None,
@@ -238,44 +304,76 @@ pub async fn produce_video(state: &Arc<RuntimeAppState>, req: VideoGen) -> Resul
         Some(s) => s,
         None => {
             let mut b = [0u8; 8];
-            getrandom::getrandom(&mut b)
-                .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "random-source-unavailable".to_string()))?;
+            getrandom::getrandom(&mut b).map_err(|_| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "random-source-unavailable".to_string(),
+                )
+            })?;
             u64::from_le_bytes(b)
         }
     };
     let st = state.clone();
     let (p2, n2) = (prompt.clone(), req.negative.clone());
-    let (steps, guidance) = (req.steps.unwrap_or(DEFAULT_STEPS), req.guidance.unwrap_or(DEFAULT_GUIDANCE));
-    let rendered = tokio::task::spawn_blocking(move || -> Result<(Vec<Vec<u8>>, VideoReport, String), String> {
-        // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
-        let _in_use = st.generator_use.touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
-        let mut slot = st.image_sd2_engine.lock().map_err(|_| "engine-lock-poisoned".to_string())?;
-        if slot.is_none() {
-            *slot = Some(SdPipeline::load(&dir)?);
-        }
-        let engine = slot.as_ref().ok_or("engine-missing")?;
-        let vr = VideoRequest {
-            prompt: &p2,
-            negative: &n2,
-            width,
-            height,
-            frames,
-            steps,
-            guidance,
-            motion: (motion, motion),
-            seed,
-            init: init_px.as_deref().map(|p| (p, strength)),
-        };
-        let (frames, rep) = engine.generate_video(&vr, &mut |_, _| true)?;
-        Ok((frames, rep, engine.model_sha256.clone()))
-    })
+    let (steps, guidance) = (
+        req.steps.unwrap_or(DEFAULT_STEPS),
+        req.guidance.unwrap_or(DEFAULT_GUIDANCE),
+    );
+    let rendered = tokio::task::spawn_blocking(
+        move || -> Result<(Vec<Vec<u8>>, VideoReport, String), String> {
+            // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+            let _in_use = st
+                .generator_use
+                .touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
+            let mut slot = st
+                .image_sd2_engine
+                .lock()
+                .map_err(|_| "engine-lock-poisoned".to_string())?;
+            if slot.is_none() {
+                *slot = Some(SdPipeline::load(&dir)?);
+            }
+            let engine = slot.as_ref().ok_or("engine-missing")?;
+            let vr = VideoRequest {
+                prompt: &p2,
+                negative: &n2,
+                width,
+                height,
+                frames,
+                steps,
+                guidance,
+                motion: (motion, motion),
+                seed,
+                init: init_px.as_deref().map(|p| (p, strength)),
+            };
+            let (frames, rep) = engine.generate_video(&vr, &mut |_, _| true)?;
+            Ok((frames, rep, engine.model_sha256.clone()))
+        },
+    )
     .await
-    .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "generation-task-failed".to_string()))?
-    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("generation-failed:{e}")))?;
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "generation-task-failed".to_string(),
+        )
+    })?
+    .map_err(|e| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("generation-failed:{e}"),
+        )
+    })?;
     let (px_frames, report, model_sha) = rendered;
     // 4. Every frame passes the pixel gate (the prompt gives the child-safety context).
     for (i, px) in px_frames.iter().enumerate() {
-        let by = gate_pixels(state, px.clone(), width, height, &prompt, "production-video").await?;
+        let by = gate_pixels(
+            state,
+            px.clone(),
+            width,
+            height,
+            &prompt,
+            "production-video",
+        )
+        .await?;
         if i == 0 {
             for b in by {
                 if !checked_by.contains(&b) {
@@ -287,18 +385,45 @@ pub async fn produce_video(state: &Arc<RuntimeAppState>, req: VideoGen) -> Resul
     // 5. Encode, mark, store.
     let temporal_change = crate::video_zero::temporal_change(&px_frames);
     let n_frames = px_frames.len();
-    let gif = tokio::task::spawn_blocking(move || crate::video_zero::encode_gif(&px_frames, width, height, fps))
-        .await
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "encode-task-failed".to_string()))?
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
-    let record = finish_output(state, "video", "gif", gif, MODEL_NAME, &model_sha, BACKEND, req.consent_id.as_deref())
-        .await
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    let gif = tokio::task::spawn_blocking(move || {
+        crate::video_zero::encode_gif(&px_frames, width, height, fps)
+    })
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "encode-task-failed".to_string(),
+        )
+    })?
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
+    let record = finish_output(
+        state,
+        "video",
+        "gif",
+        gif,
+        MODEL_NAME,
+        &model_sha,
+        BACKEND,
+        req.consent_id.as_deref(),
+    )
+    .await
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;
     let (d2, id) = (state.models_dir.clone(), record.id.clone());
-    let (_, stored) = tokio::task::spawn_blocking(move || crate::media_output_registry::read_output(&d2, &id))
-        .await
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "stored-output-unreadable".to_string()))?
-        .map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "stored-output-unreadable".to_string()))?;
+    let (_, stored) =
+        tokio::task::spawn_blocking(move || crate::media_output_registry::read_output(&d2, &id))
+            .await
+            .map_err(|_| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "stored-output-unreadable".to_string(),
+                )
+            })?
+            .map_err(|_| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "stored-output-unreadable".to_string(),
+                )
+            })?;
     Ok(VideoOut {
         record,
         gif: stored,

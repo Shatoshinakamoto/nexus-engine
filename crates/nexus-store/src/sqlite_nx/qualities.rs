@@ -160,7 +160,12 @@ pub trait AtomicStore {
 
     /// Runs `op` under `sla`: SQLite work past the deadline is interrupted and the call fails;
     /// a finished result larger than `max_output_bytes` (per `size`) or late is refused.
-    fn with_sla<T>(&self, sla: &Sla, op: impl FnOnce() -> Result<T, StoreError>, size: impl Fn(&T) -> usize) -> Result<T, StoreError>;
+    fn with_sla<T>(
+        &self,
+        sla: &Sla,
+        op: impl FnOnce() -> Result<T, StoreError>,
+        size: impl Fn(&T) -> usize,
+    ) -> Result<T, StoreError>;
 
     /// Whole-database digest (see [`digest_conn`]).
     fn db_digest(&self) -> Result<String, StoreError>;
@@ -194,17 +199,21 @@ fn sla_run<T>(
         let late = start.elapsed() > limit;
         match r {
             Err(_) if late => Err(bad(format!("SLA: deadline of {} ms exceeded", sla.max_ms))),
-            Err(StoreError::Sqlite(e)) if e.sqlite_error_code() == Some(rusqlite::ErrorCode::OperationInterrupted) => {
+            Err(StoreError::Sqlite(e))
+                if e.sqlite_error_code() == Some(rusqlite::ErrorCode::OperationInterrupted) =>
+            {
                 Err(bad(format!("SLA: deadline of {} ms exceeded", sla.max_ms)))
             }
             Err(e) => Err(e),
             Ok(_) if late => Err(bad(format!("SLA: deadline of {} ms exceeded", sla.max_ms))),
-            Ok(v) if size(&v) > sla.max_output_bytes => Err(bad(format!("SLA: result exceeds {} bytes", sla.max_output_bytes))),
+            Ok(v) if size(&v) > sla.max_output_bytes => Err(bad(format!(
+                "SLA: result exceeds {} bytes",
+                sla.max_output_bytes
+            ))),
             Ok(v) => Ok(v),
         }
     })?
 }
-
 
 macro_rules! atomic_store {
     ($ty:ty) => {
@@ -216,7 +225,12 @@ macro_rules! atomic_store {
             ) -> Result<TransitionOutcome<T>, StoreError> {
                 self.conn.transition(body, verify)
             }
-            fn with_sla<T>(&self, sla: &Sla, op: impl FnOnce() -> Result<T, StoreError>, size: impl Fn(&T) -> usize) -> Result<T, StoreError> {
+            fn with_sla<T>(
+                &self,
+                sla: &Sla,
+                op: impl FnOnce() -> Result<T, StoreError>,
+                size: impl Fn(&T) -> usize,
+            ) -> Result<T, StoreError> {
                 sla_run(&self.conn, sla, op, size)
             }
             fn db_digest(&self) -> Result<String, StoreError> {
@@ -255,7 +269,8 @@ pub enum Cell<'a> {
 }
 
 fn align_up(n: usize) -> Option<usize> {
-    n.checked_add(FRAME_ALIGN - 1).map(|x| x / FRAME_ALIGN * FRAME_ALIGN)
+    n.checked_add(FRAME_ALIGN - 1)
+        .map(|x| x / FRAME_ALIGN * FRAME_ALIGN)
 }
 
 /// Encodes a result table as a frame.
@@ -271,11 +286,18 @@ fn align_up(n: usize) -> Option<usize> {
 ///
 /// # Errors
 /// `Validation` for too many columns, a long column name, ragged rows or an oversized frame.
-pub fn encode_frame(topic: u16, columns: &[&str], rows: &[Vec<Cell<'_>>]) -> Result<Vec<u8>, StoreError> {
+pub fn encode_frame(
+    topic: u16,
+    columns: &[&str],
+    rows: &[Vec<Cell<'_>>],
+) -> Result<Vec<u8>, StoreError> {
     if columns.is_empty() || columns.len() > MAX_FRAME_COLS {
         return Err(bad("frame needs 1..=1024 columns"));
     }
-    if columns.iter().any(|c| c.is_empty() || c.len() > MAX_COL_NAME) {
+    if columns
+        .iter()
+        .any(|c| c.is_empty() || c.len() > MAX_COL_NAME)
+    {
         return Err(bad("column names must be 1..=63 bytes"));
     }
     if rows.iter().any(|r| r.len() != columns.len()) {
@@ -283,7 +305,11 @@ pub fn encode_frame(topic: u16, columns: &[&str], rows: &[Vec<Cell<'_>>]) -> Res
     }
     let n_cols = columns.len();
     let cells_off = FRAME_ALIGN + n_cols * FRAME_ALIGN;
-    let cell_bytes = rows.len().checked_mul(n_cols).and_then(|x| x.checked_mul(CELL_BYTES)).ok_or_else(|| bad("frame too large"))?;
+    let cell_bytes = rows
+        .len()
+        .checked_mul(n_cols)
+        .and_then(|x| x.checked_mul(CELL_BYTES))
+        .ok_or_else(|| bad("frame too large"))?;
     let heap_off = align_up(cells_off + cell_bytes).ok_or_else(|| bad("frame too large"))?;
     let heap_len: usize = rows
         .iter()
@@ -324,7 +350,8 @@ pub fn encode_frame(topic: u16, columns: &[&str], rows: &[Vec<Cell<'_>>]) -> Res
                 Cell::Blob(b) => (4, heap_ref(heap_pos, b.len())),
             };
             if let Cell::Text(s) = cell {
-                out[heap_off + heap_pos..heap_off + heap_pos + s.len()].copy_from_slice(s.as_bytes());
+                out[heap_off + heap_pos..heap_off + heap_pos + s.len()]
+                    .copy_from_slice(s.as_bytes());
                 heap_pos += s.len();
             } else if let Cell::Blob(b) = cell {
                 out[heap_off + heap_pos..heap_off + heap_pos + b.len()].copy_from_slice(b);
@@ -386,10 +413,17 @@ impl<'a> FrameView<'a> {
         let heap_off = usize::try_from(rd_u64(buf, 32)).map_err(|_| bad("bad offset"))?;
         let heap_len = usize::try_from(rd_u64(buf, 40)).map_err(|_| bad("bad length"))?;
         let total = usize::try_from(rd_u64(buf, 48)).map_err(|_| bad("bad length"))?;
-        if total != buf.len() || n_cols == 0 || n_cols > MAX_FRAME_COLS || buf[56..64].iter().any(|b| *b != 0) {
+        if total != buf.len()
+            || n_cols == 0
+            || n_cols > MAX_FRAME_COLS
+            || buf[56..64].iter().any(|b| *b != 0)
+        {
             return Err(bad("frame header inconsistent"));
         }
-        if cells_off != FRAME_ALIGN + n_cols * FRAME_ALIGN || cells_off % FRAME_ALIGN != 0 || heap_off % FRAME_ALIGN != 0 {
+        if cells_off != FRAME_ALIGN + n_cols * FRAME_ALIGN
+            || cells_off % FRAME_ALIGN != 0
+            || heap_off % FRAME_ALIGN != 0
+        {
             return Err(bad("frame sections misaligned"));
         }
         let cells_end = n_rows
@@ -397,7 +431,9 @@ impl<'a> FrameView<'a> {
             .and_then(|x| x.checked_mul(CELL_BYTES))
             .and_then(|x| x.checked_add(cells_off))
             .ok_or_else(|| bad("frame too large"))?;
-        let heap_end = heap_off.checked_add(heap_len).ok_or_else(|| bad("frame too large"))?;
+        let heap_end = heap_off
+            .checked_add(heap_len)
+            .ok_or_else(|| bad("frame too large"))?;
         if cells_end > heap_off || heap_end > total {
             return Err(bad("frame sections overlap or overflow"));
         }
@@ -408,7 +444,14 @@ impl<'a> FrameView<'a> {
                 return Err(bad("bad column descriptor"));
             }
         }
-        let v = Self { buf, topic, n_cols, n_rows, cells_off, heap_off };
+        let v = Self {
+            buf,
+            topic,
+            n_cols,
+            n_rows,
+            cells_off,
+            heap_off,
+        };
         for i in 0..n_rows * n_cols {
             let p = cells_off + i * CELL_BYTES;
             if buf[p + 1..p + 8].iter().any(|b| *b != 0) {
@@ -422,7 +465,9 @@ impl<'a> FrameView<'a> {
                     if end > heap_len {
                         return Err(bad("cell points outside the heap"));
                     }
-                    if buf[p] == 3 && std::str::from_utf8(&buf[heap_off + o..heap_off + end]).is_err() {
+                    if buf[p] == 3
+                        && std::str::from_utf8(&buf[heap_off + o..heap_off + end]).is_err()
+                    {
                         return Err(bad("text cell is not UTF-8"));
                     }
                 }
@@ -483,7 +528,11 @@ impl<'a> FrameView<'a> {
 /// # Security
 /// create_new (no clobbering, no symlink following into an existing file), 0600 (CWE-276),
 /// exact-size check on read (CWE-20). Contents never logged.
-fn load_or_create_secret(path: &Path, make: impl FnOnce() -> Result<Vec<u8>, StoreError>, valid: impl Fn(&[u8]) -> bool) -> Result<Vec<u8>, StoreError> {
+fn load_or_create_secret(
+    path: &Path,
+    make: impl FnOnce() -> Result<Vec<u8>, StoreError>,
+    valid: impl Fn(&[u8]) -> bool,
+) -> Result<Vec<u8>, StoreError> {
     if path.exists() {
         let b = std::fs::read(path).map_err(|_| bad("key file unreadable"))?;
         if !valid(&b) {
@@ -500,8 +549,11 @@ fn load_or_create_secret(path: &Path, make: impl FnOnce() -> Result<Vec<u8>, Sto
         opts.mode(0o600);
     }
     use std::io::Write;
-    let mut f = opts.open(path).map_err(|_| bad("key file cannot be created"))?;
-    f.write_all(&b).map_err(|_| bad("key file cannot be written"))?;
+    let mut f = opts
+        .open(path)
+        .map_err(|_| bad("key file cannot be created"))?;
+    f.write_all(&b)
+        .map_err(|_| bad("key file cannot be written"))?;
     f.sync_all().map_err(|_| bad("key file cannot be synced"))?;
     Ok(b)
 }
@@ -517,7 +569,11 @@ pub struct ProvenanceSigner {
 
 impl std::fmt::Debug for ProvenanceSigner {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "ProvenanceSigner(public={})", hex::encode(self.kp.public_key().as_ref()))
+        write!(
+            f,
+            "ProvenanceSigner(public={})",
+            hex::encode(self.kp.public_key().as_ref())
+        )
     }
 }
 
@@ -535,7 +591,13 @@ pub struct ProvenanceReceipt {
     pub signature: String,
 }
 
-fn lineage_digest(topic: &str, tenant: &str, input_sha: &str, slices: &[String], output_sha: &str) -> String {
+fn lineage_digest(
+    topic: &str,
+    tenant: &str,
+    input_sha: &str,
+    slices: &[String],
+    output_sha: &str,
+) -> String {
     let mut h = Sha256::new();
     let mut put = |b: &[u8]| {
         h.update((b.len() as u64).to_le_bytes());
@@ -561,13 +623,18 @@ impl ProvenanceSigner {
     pub fn generate() -> Result<(Self, Vec<u8>), StoreError> {
         let rng = SystemRandom::new();
         let doc = Ed25519KeyPair::generate_pkcs8(&rng).map_err(|_| bad("key generation failed"))?;
-        let kp = Ed25519KeyPair::from_pkcs8(doc.as_ref()).map_err(|_| bad("key generation failed"))?;
+        let kp =
+            Ed25519KeyPair::from_pkcs8(doc.as_ref()).map_err(|_| bad("key generation failed"))?;
         Ok((Self { kp }, doc.as_ref().to_vec()))
     }
 
     /// Loads the PKCS#8 key at `path`, or creates one (0600).
     pub fn load_or_create(path: &Path) -> Result<Self, StoreError> {
-        let b = load_or_create_secret(path, || Ok(Self::generate()?.1), |b| Ed25519KeyPair::from_pkcs8(b).is_ok())?;
+        let b = load_or_create_secret(
+            path,
+            || Ok(Self::generate()?.1),
+            |b| Ed25519KeyPair::from_pkcs8(b).is_ok(),
+        )?;
         let kp = Ed25519KeyPair::from_pkcs8(&b).map_err(|_| bad("bad key file"))?;
         Ok(Self { kp })
     }
@@ -579,14 +646,26 @@ impl ProvenanceSigner {
 
     /// Signs the lineage of one operation: `input` (canonical request bytes), the ids of the
     /// rows / documents / symbols it touched, and `output` (canonical result bytes).
-    pub fn sign(&self, topic: &str, tenant: &str, input: &[u8], slice_ids: &[String], output: &[u8]) -> Result<ProvenanceReceipt, StoreError> {
+    pub fn sign(
+        &self,
+        topic: &str,
+        tenant: &str,
+        input: &[u8],
+        slice_ids: &[String],
+        output: &[u8],
+    ) -> Result<ProvenanceReceipt, StoreError> {
         validate_tenant(tenant)?;
-        if topic.is_empty() || topic.len() > 64 || slice_ids.len() > MAX_SLICE_IDS || slice_ids.iter().any(|s| s.len() > 512) {
+        if topic.is_empty()
+            || topic.len() > 64
+            || slice_ids.len() > MAX_SLICE_IDS
+            || slice_ids.iter().any(|s| s.len() > 512)
+        {
             return Err(bad("receipt fields out of range"));
         }
         let input_sha256 = hex::encode(Sha256::digest(input));
         let output_sha256 = hex::encode(Sha256::digest(output));
-        let lineage_digest = lineage_digest(topic, tenant, &input_sha256, slice_ids, &output_sha256);
+        let lineage_digest =
+            lineage_digest(topic, tenant, &input_sha256, slice_ids, &output_sha256);
         let sig = self.kp.sign(lineage_digest.as_bytes());
         Ok(ProvenanceReceipt {
             topic: topic.into(),
@@ -606,7 +685,12 @@ impl ProvenanceSigner {
 ///
 /// # Errors
 /// `Validation` naming the first mismatch: key, input, output, digest or signature.
-pub fn verify_receipt(r: &ProvenanceReceipt, input: &[u8], output: &[u8], trusted_public_key: &[u8]) -> Result<(), StoreError> {
+pub fn verify_receipt(
+    r: &ProvenanceReceipt,
+    input: &[u8],
+    output: &[u8],
+    trusted_public_key: &[u8],
+) -> Result<(), StoreError> {
     if r.public_key != hex::encode(trusted_public_key) {
         return Err(bad("receipt was not signed by the trusted key"));
     }
@@ -616,7 +700,15 @@ pub fn verify_receipt(r: &ProvenanceReceipt, input: &[u8], output: &[u8], truste
     if r.output_sha256 != hex::encode(Sha256::digest(output)) {
         return Err(bad("receipt output does not match"));
     }
-    if r.lineage_digest != lineage_digest(&r.topic, &r.tenant, &r.input_sha256, &r.slice_ids, &r.output_sha256) {
+    if r.lineage_digest
+        != lineage_digest(
+            &r.topic,
+            &r.tenant,
+            &r.input_sha256,
+            &r.slice_ids,
+            &r.output_sha256,
+        )
+    {
         return Err(bad("receipt lineage digest does not match its fields"));
     }
     let sig = hex::decode(&r.signature).map_err(|_| bad("bad signature encoding"))?;
@@ -639,7 +731,11 @@ impl SqliteNx {
     }
 
     /// Reads a receipt of `tenant` by lineage digest (another tenant's receipt is not found).
-    pub fn provenance(&self, tenant: &str, lineage_digest: &str) -> Result<Option<ProvenanceReceipt>, StoreError> {
+    pub fn provenance(
+        &self,
+        tenant: &str,
+        lineage_digest: &str,
+    ) -> Result<Option<ProvenanceReceipt>, StoreError> {
         validate_tenant(tenant)?;
         let conn = self.lock();
         let s: Option<String> = conn
@@ -682,7 +778,9 @@ impl RootKey {
             path,
             || {
                 let mut k = vec![0u8; 32];
-                SystemRandom::new().fill(&mut k).map_err(|_| bad("OS random source unavailable"))?;
+                SystemRandom::new()
+                    .fill(&mut k)
+                    .map_err(|_| bad("OS random source unavailable"))?;
                 Ok(k)
             },
             |b| b.len() == 32,
@@ -701,7 +799,10 @@ pub struct TenantScope {
 }
 
 fn scope_id_ok(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
 impl TenantScope {
@@ -710,7 +811,10 @@ impl TenantScope {
         if !scope_id_ok(tenant) || !scope_id_ok(workspace) {
             return Err(bad("tenant and workspace must match [a-z0-9_-]{1,64}"));
         }
-        Ok(Self { tenant: tenant.into(), workspace: workspace.into() })
+        Ok(Self {
+            tenant: tenant.into(),
+            workspace: workspace.into(),
+        })
     }
     pub fn tenant(&self) -> &str {
         &self.tenant
@@ -773,31 +877,48 @@ impl ScopeKeys {
         if key.len() > 4096 {
             return Err(bad("key too long"));
         }
-        Ok(format!("t:{}", hex::encode(hmac_parts(&self.name_key, &[key.as_bytes()]))))
+        Ok(format!(
+            "t:{}",
+            hex::encode(hmac_parts(&self.name_key, &[key.as_bytes()]))
+        ))
     }
     /// The SQLite-NX `tenant` column value for this scope: `s` + 40 hex (passes
     /// `validate_tenant`). Different scopes never share rows; the plain tenant name never
     /// appears in the database.
     pub fn db_tenant(&self) -> String {
-        format!("s{}", &hex::encode(hmac_parts(&self.name_key, &[b"sqlite-nx/db-tenant"]))[..40])
+        format!(
+            "s{}",
+            &hex::encode(hmac_parts(&self.name_key, &[b"sqlite-nx/db-tenant"]))[..40]
+        )
     }
     /// 64-hex object id of `id` inside this scope (content-addressed artifact ids, cache keys):
     /// the same content stored by two scopes gets two unrelated ids.
     pub fn scoped_id(&self, id: &str) -> String {
-        hex::encode(hmac_parts(&self.name_key, &[b"sqlite-nx/object", id.as_bytes()]))
+        hex::encode(hmac_parts(
+            &self.name_key,
+            &[b"sqlite-nx/object", id.as_bytes()],
+        ))
     }
     /// AES-256-GCM seal: nonce(12) || ciphertext+tag; the scope is associated data.
     pub fn seal(&self, plain: &[u8]) -> Result<Vec<u8>, StoreError> {
         if plain.len() > MAX_SEALED_VALUE {
             return Err(bad("value too large"));
         }
-        let key = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &self.seal_key).map_err(|_| bad("bad key"))?);
+        let key = LessSafeKey::new(
+            UnboundKey::new(&AES_256_GCM, &self.seal_key).map_err(|_| bad("bad key"))?,
+        );
         let mut nonce = [0u8; NONCE_LEN];
         // SECURITY: fresh random nonce per seal (CWE-323).
-        SystemRandom::new().fill(&mut nonce).map_err(|_| bad("OS random source unavailable"))?;
+        SystemRandom::new()
+            .fill(&mut nonce)
+            .map_err(|_| bad("OS random source unavailable"))?;
         let mut buf = plain.to_vec();
-        key.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::from(self.scope.encode()), &mut buf)
-            .map_err(|_| bad("seal failed"))?;
+        key.seal_in_place_append_tag(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(self.scope.encode()),
+            &mut buf,
+        )
+        .map_err(|_| bad("seal failed"))?;
         let mut out = nonce.to_vec();
         out.extend_from_slice(&buf);
         Ok(out)
@@ -807,8 +928,11 @@ impl ScopeKeys {
         if sealed.len() < NONCE_LEN + 16 || sealed.len() > MAX_SEALED_VALUE + NONCE_LEN + 16 {
             return Err(bad("sealed value has a bad size"));
         }
-        let key = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &self.seal_key).map_err(|_| bad("bad key"))?);
-        let nonce = Nonce::try_assume_unique_for_key(&sealed[..NONCE_LEN]).map_err(|_| bad("bad nonce"))?;
+        let key = LessSafeKey::new(
+            UnboundKey::new(&AES_256_GCM, &self.seal_key).map_err(|_| bad("bad key"))?,
+        );
+        let nonce =
+            Nonce::try_assume_unique_for_key(&sealed[..NONCE_LEN]).map_err(|_| bad("bad nonce"))?;
         let mut buf = sealed[NONCE_LEN..].to_vec();
         let plain = key
             .open_in_place(nonce, Aad::from(self.scope.encode()), &mut buf)
@@ -830,7 +954,9 @@ pub struct CanarySuite<'a, D> {
 
 impl<D> std::fmt::Debug for CanarySuite<'_, D> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_list().entries(self.probes.iter().map(|p| &p.0)).finish()
+        f.debug_list()
+            .entries(self.probes.iter().map(|p| &p.0))
+            .finish()
     }
 }
 
@@ -841,7 +967,12 @@ pub enum CanaryOutcome<T> {
     Accepted(T),
     /// Probes regressed (or the change failed): the change was rolled back. `healed` says the
     /// probes match their baselines again after the revert.
-    Reverted { failed: Vec<String>, healed: bool, rollback: Duration, error: Option<String> },
+    Reverted {
+        failed: Vec<String>,
+        healed: bool,
+        rollback: Duration,
+        error: Option<String>,
+    },
 }
 
 /// Most probes per suite (CWE-400).
@@ -853,7 +984,12 @@ impl<'a, D: AtomicStore> CanarySuite<'a, D> {
     }
 
     /// Adds a probe and records its baseline output digest on `db` now.
-    pub fn add(&mut self, db: &D, name: &str, run: impl Fn(&D) -> Result<Vec<u8>, StoreError> + 'a) -> Result<(), StoreError> {
+    pub fn add(
+        &mut self,
+        db: &D,
+        name: &str,
+        run: impl Fn(&D) -> Result<Vec<u8>, StoreError> + 'a,
+    ) -> Result<(), StoreError> {
         if self.probes.len() >= MAX_PROBES || name.is_empty() || name.len() > 128 {
             return Err(bad("probe limit or name length exceeded"));
         }
@@ -866,14 +1002,22 @@ impl<'a, D: AtomicStore> CanarySuite<'a, D> {
     pub fn check(&self, db: &D) -> Vec<String> {
         self.probes
             .iter()
-            .filter(|(_, f, base)| f(db).map(|o| <[u8; 32]>::from(Sha256::digest(o)) != *base).unwrap_or(true))
+            .filter(|(_, f, base)| {
+                f(db)
+                    .map(|o| <[u8; 32]>::from(Sha256::digest(o)) != *base)
+                    .unwrap_or(true)
+            })
             .map(|(n, _, _)| n.clone())
             .collect()
     }
 
     /// Applies `change` inside a transition, re-runs every probe inside it, and commits only if
     /// all match; otherwise rolls back and re-checks (self-healing fallback).
-    pub fn guarded<T>(&self, db: &D, change: impl FnOnce(&D) -> Result<T, StoreError>) -> Result<CanaryOutcome<T>, StoreError> {
+    pub fn guarded<T>(
+        &self,
+        db: &D,
+        change: impl FnOnce(&D) -> Result<T, StoreError>,
+    ) -> Result<CanaryOutcome<T>, StoreError> {
         let failed = std::cell::RefCell::new(Vec::new());
         let out = db.transition(
             || {
@@ -887,7 +1031,12 @@ impl<'a, D: AtomicStore> CanarySuite<'a, D> {
             TransitionOutcome::Committed(v) => CanaryOutcome::Accepted(v),
             TransitionOutcome::RolledBack { rollback, error } => {
                 let healed = self.check(db).is_empty();
-                CanaryOutcome::Reverted { failed: failed.into_inner(), healed, rollback, error }
+                CanaryOutcome::Reverted {
+                    failed: failed.into_inner(),
+                    healed,
+                    rollback,
+                    error,
+                }
             }
         })
     }
@@ -953,7 +1102,14 @@ fn read_capped(p: &Path) -> Option<String> {
 fn meminfo_kb(text: &str, key: &str) -> Option<u64> {
     text.lines()
         .find(|l| l.starts_with(key) && l[key.len()..].starts_with(':'))
-        .and_then(|l| l[key.len() + 1..].trim().trim_end_matches("kB").trim().parse().ok())
+        .and_then(|l| {
+            l[key.len() + 1..]
+                .trim()
+                .trim_end_matches("kB")
+                .trim()
+                .parse()
+                .ok()
+        })
 }
 
 fn milli_c(s: &str) -> Option<f32> {
@@ -968,34 +1124,61 @@ pub fn read_headroom() -> Headroom {
     if cfg!(target_os = "linux") {
         read_headroom_from(Path::new("/"))
     } else {
-        Headroom { measured: false, ram_available_mb: None, ram_total_mb: None, hottest_c: None, limit_c: None, on_battery: None, battery_pct: None }
+        Headroom {
+            measured: false,
+            ram_available_mb: None,
+            ram_total_mb: None,
+            hottest_c: None,
+            limit_c: None,
+            on_battery: None,
+            battery_pct: None,
+        }
     }
 }
 
 /// Reads headroom from `root` laid out like `/` (tests use fake trees).
 pub fn read_headroom_from(root: &Path) -> Headroom {
     let mem = read_capped(&root.join("proc/meminfo"));
-    let avail = mem.as_deref().and_then(|m| meminfo_kb(m, "MemAvailable")).map(|k| k / 1024);
-    let total = mem.as_deref().and_then(|m| meminfo_kb(m, "MemTotal")).map(|k| k / 1024);
+    let avail = mem
+        .as_deref()
+        .and_then(|m| meminfo_kb(m, "MemAvailable"))
+        .map(|k| k / 1024);
+    let total = mem
+        .as_deref()
+        .and_then(|m| meminfo_kb(m, "MemTotal"))
+        .map(|k| k / 1024);
     let mut hottest: Option<(f32, f32)> = None;
     if let Ok(rd) = std::fs::read_dir(root.join("sys/class/thermal")) {
-        let mut zones: Vec<_> = rd.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("thermal_zone")).collect();
+        let mut zones: Vec<_> = rd
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with("thermal_zone"))
+            .collect();
         zones.sort_by_key(|e| e.file_name());
         for z in zones.into_iter().take(MAX_ZONES) {
             let p = z.path();
-            let Some(t) = read_capped(&p.join("temp")).and_then(|s| milli_c(&s)) else { continue };
+            let Some(t) = read_capped(&p.join("temp")).and_then(|s| milli_c(&s)) else {
+                continue;
+            };
             let mut limit: Option<f32> = None;
             let mut critical: Option<f32> = None;
             for i in 0..16 {
-                let Some(kind) = read_capped(&p.join(format!("trip_point_{i}_type"))) else { break };
-                let Some(tc) = read_capped(&p.join(format!("trip_point_{i}_temp"))).and_then(|s| milli_c(&s)) else { continue };
+                let Some(kind) = read_capped(&p.join(format!("trip_point_{i}_type"))) else {
+                    break;
+                };
+                let Some(tc) =
+                    read_capped(&p.join(format!("trip_point_{i}_temp"))).and_then(|s| milli_c(&s))
+                else {
+                    continue;
+                };
                 match kind.trim() {
                     "passive" | "hot" => limit = Some(limit.map_or(tc, |l: f32| l.min(tc))),
                     "critical" => critical = Some(tc),
                     _ => {}
                 }
             }
-            let lim = limit.or(critical.map(|c| c - 15.0)).unwrap_or(DEFAULT_LIMIT_C);
+            let lim = limit
+                .or(critical.map(|c| c - 15.0))
+                .unwrap_or(DEFAULT_LIMIT_C);
             if hottest.is_none_or(|(ht, hl)| t - lim > ht - hl) {
                 hottest = Some((t, lim));
             }
@@ -1013,7 +1196,9 @@ pub fn read_headroom_from(root: &Path) -> Headroom {
             }
             let status = read_capped(&p.join("status")).unwrap_or_default();
             on_battery = Some(status.trim() == "Discharging");
-            pct = read_capped(&p.join("capacity")).and_then(|c| c.trim().parse::<u8>().ok()).filter(|c| *c <= 100);
+            pct = read_capped(&p.join("capacity"))
+                .and_then(|c| c.trim().parse::<u8>().ok())
+                .filter(|c| *c <= 100);
             break;
         }
     }
@@ -1038,7 +1223,15 @@ pub fn scale(h: &Headroom, cores: usize) -> PowerScale {
     if let (Some(a), Some(t)) = (h.ram_available_mb, h.ram_total_mb) {
         if t > 0 {
             let frac = a as f32 / t as f32;
-            let r = if frac < 0.10 { 0.25 } else if frac < 0.20 { 0.5 } else if frac < 0.35 { 0.75 } else { 1.0 };
+            let r = if frac < 0.10 {
+                0.25
+            } else if frac < 0.20 {
+                0.5
+            } else if frac < 0.35 {
+                0.75
+            } else {
+                1.0
+            };
             if r < 1.0 {
                 reasons.push(format!("RAM: {:.0}% free -> x{r}", frac * 100.0));
             }
@@ -1046,7 +1239,13 @@ pub fn scale(h: &Headroom, cores: usize) -> PowerScale {
         }
     }
     if let (Some(c), Some(l)) = (h.hottest_c, h.limit_c) {
-        let r = if c >= l { 0.25 } else if c >= l - 5.0 { 0.5 } else { 1.0 };
+        let r = if c >= l {
+            0.25
+        } else if c >= l - 5.0 {
+            0.5
+        } else {
+            1.0
+        };
         if r < 1.0 {
             reasons.push(format!("thermal: {c:.0} C vs limit {l:.0} C -> x{r}"));
         }
@@ -1054,7 +1253,13 @@ pub fn scale(h: &Headroom, cores: usize) -> PowerScale {
     }
     if h.on_battery == Some(true) {
         if let Some(p) = h.battery_pct {
-            let r = if p <= 10 { 0.25 } else if p <= 20 { 0.5 } else { 1.0 };
+            let r = if p <= 10 {
+                0.25
+            } else if p <= 20 {
+                0.5
+            } else {
+                1.0
+            };
             if r < 1.0 {
                 reasons.push(format!("battery: {p}% discharging -> x{r}"));
             }
@@ -1062,18 +1267,28 @@ pub fn scale(h: &Headroom, cores: usize) -> PowerScale {
         }
     }
     let conc = ((cores as f32 * f).floor() as usize).clamp(1, cores);
-    PowerScale { width_factor: f, max_concurrency: conc, reasons }
+    PowerScale {
+        width_factor: f,
+        max_concurrency: conc,
+        reasons,
+    }
 }
 
 /// Live scale for this machine.
 pub fn current_scale() -> PowerScale {
-    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let cores = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1);
     scale(&read_headroom(), cores)
 }
 
 /// Runs `f` over `items` with at most `scale.max_concurrency` threads at once and returns the
 /// results in input order plus the peak number of workers that actually ran concurrently.
-pub fn run_scaled<T: Send, R: Send>(scale: &PowerScale, items: Vec<T>, f: impl Fn(T) -> R + Sync) -> (Vec<R>, usize) {
+pub fn run_scaled<T: Send, R: Send>(
+    scale: &PowerScale,
+    items: Vec<T>,
+    f: impl Fn(T) -> R + Sync,
+) -> (Vec<R>, usize) {
     use std::sync::atomic::{AtomicUsize, Ordering};
     let workers = scale.max_concurrency.max(1).min(items.len().max(1));
     let (active, peak) = (AtomicUsize::new(0), AtomicUsize::new(0));
@@ -1082,12 +1297,17 @@ pub fn run_scaled<T: Send, R: Send>(scale: &PowerScale, items: Vec<T>, f: impl F
     std::thread::scope(|s| {
         for _ in 0..workers {
             s.spawn(|| loop {
-                let Some((i, it)) = queue.lock().unwrap_or_else(|e| e.into_inner()).pop() else { break };
+                let Some((i, it)) = queue.lock().unwrap_or_else(|e| e.into_inner()).pop() else {
+                    break;
+                };
                 let now = active.fetch_add(1, Ordering::SeqCst) + 1;
                 peak.fetch_max(now, Ordering::SeqCst);
                 let r = f(it);
                 active.fetch_sub(1, Ordering::SeqCst);
-                results.lock().unwrap_or_else(|e| e.into_inner()).push((i, r));
+                results
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .push((i, r));
             });
         }
     });
@@ -1131,19 +1351,29 @@ pub fn decompose(slices: &[Estimate]) -> Result<Uncertainty, StoreError> {
     if slices.is_empty() || slices.len() > MAX_SLICES {
         return Err(bad("need 1..=4096 slice estimates"));
     }
-    if slices.iter().any(|e| !e.mean.is_finite() || !e.var.is_finite() || e.var < 0.0) {
+    if slices
+        .iter()
+        .any(|e| !e.mean.is_finite() || !e.var.is_finite() || e.var < 0.0)
+    {
         return Err(bad("estimate must be finite with var >= 0"));
     }
     let k = slices.len() as f64;
     let mean = slices.iter().map(|e| e.mean).sum::<f64>() / k;
     let aleatoric = slices.iter().map(|e| e.var).sum::<f64>() / k;
     let epistemic = (slices.iter().map(|e| (e.mean - mean).powi(2)).sum::<f64>() / k).max(0.0);
-    Ok(Uncertainty { mean, aleatoric, epistemic })
+    Ok(Uncertainty {
+        mean,
+        aleatoric,
+        epistemic,
+    })
 }
 
 /// Mean over dimensions of the population variance across states (epistemic); per-state noise
 /// variances averaged as aleatoric (0 if None).
-pub fn vector_divergence(states: &[Vec<f32>], noise_var: Option<&[f64]>) -> Result<Uncertainty, StoreError> {
+pub fn vector_divergence(
+    states: &[Vec<f32>],
+    noise_var: Option<&[f64]>,
+) -> Result<Uncertainty, StoreError> {
     if states.is_empty() || states.len() > MAX_SLICES {
         return Err(bad("need 1..=4096 states"));
     }
@@ -1164,14 +1394,28 @@ pub fn vector_divergence(states: &[Vec<f32>], noise_var: Option<&[f64]>) -> Resu
     for j in 0..d {
         let m = states.iter().map(|s| s[j] as f64).sum::<f64>() / k;
         grand += m;
-        epi += states.iter().map(|s| (s[j] as f64 - m).powi(2)).sum::<f64>() / k;
+        epi += states
+            .iter()
+            .map(|s| (s[j] as f64 - m).powi(2))
+            .sum::<f64>()
+            / k;
     }
-    let ale = noise_var.map(|nv| nv.iter().sum::<f64>() / k).unwrap_or(0.0);
-    Ok(Uncertainty { mean: grand / d as f64, aleatoric: ale, epistemic: (epi / d as f64).max(0.0) })
+    let ale = noise_var
+        .map(|nv| nv.iter().sum::<f64>() / k)
+        .unwrap_or(0.0);
+    Ok(Uncertainty {
+        mean: grand / d as f64,
+        aleatoric: ale,
+        epistemic: (epi / d as f64).max(0.0),
+    })
 }
 
 /// Carries `input` through y = gain * x + hop (independent terms).
-pub fn propagate_affine(input: Uncertainty, gain: f64, hop: Uncertainty) -> Result<Uncertainty, StoreError> {
+pub fn propagate_affine(
+    input: Uncertainty,
+    gain: f64,
+    hop: Uncertainty,
+) -> Result<Uncertainty, StoreError> {
     if !gain.is_finite() {
         return Err(bad("gain must be finite"));
     }
@@ -1184,19 +1428,33 @@ pub fn propagate_affine(input: Uncertainty, gain: f64, hop: Uncertainty) -> Resu
 }
 
 /// Carries uncertainty through (gain, hop) stages in order.
-pub fn propagate_pipeline(input: Uncertainty, stages: &[(f64, Uncertainty)]) -> Result<Uncertainty, StoreError> {
+pub fn propagate_pipeline(
+    input: Uncertainty,
+    stages: &[(f64, Uncertainty)],
+) -> Result<Uncertainty, StoreError> {
     if stages.len() > MAX_SLICES {
         return Err(bad("too many stages"));
     }
-    stages.iter().try_fold(input, |u, (g, h)| propagate_affine(u, *g, *h))
+    stages
+        .iter()
+        .try_fold(input, |u, (g, h)| propagate_affine(u, *g, *h))
 }
 
 /// Fraction of outcomes inside mean +/- z * sqrt(total).
 pub fn coverage(bounds: &[Uncertainty], outcomes: &[f64], z: f64) -> Result<f64, StoreError> {
-    if bounds.is_empty() || bounds.len() != outcomes.len() || !z.is_finite() || z <= 0.0 || outcomes.iter().any(|x| !x.is_finite()) {
+    if bounds.is_empty()
+        || bounds.len() != outcomes.len()
+        || !z.is_finite()
+        || z <= 0.0
+        || outcomes.iter().any(|x| !x.is_finite())
+    {
         return Err(bad("bounds and outcomes must pair up; z > 0"));
     }
-    let inside = bounds.iter().zip(outcomes).filter(|(b, y)| (**y - b.mean).abs() <= z * b.total().sqrt()).count();
+    let inside = bounds
+        .iter()
+        .zip(outcomes)
+        .filter(|(b, y)| (**y - b.mean).abs() <= z * b.total().sqrt())
+        .count();
     Ok(inside as f64 / bounds.len() as f64)
 }
 
@@ -1220,7 +1478,15 @@ mod tests {
 
     #[test]
     fn power_policy_matches_runtime_constants() {
-        let h = Headroom { measured: true, ram_available_mb: Some(1), ram_total_mb: Some(100), hottest_c: None, limit_c: None, on_battery: None, battery_pct: None };
+        let h = Headroom {
+            measured: true,
+            ram_available_mb: Some(1),
+            ram_total_mb: Some(100),
+            hottest_c: None,
+            limit_c: None,
+            on_battery: None,
+            battery_pct: None,
+        };
         assert_eq!(scale(&h, 8).width_factor, 0.25);
     }
 }

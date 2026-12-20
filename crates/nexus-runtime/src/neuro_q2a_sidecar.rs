@@ -90,7 +90,12 @@ pub fn routed_experts(file: &NexusFile) -> Vec<ExpertSpec> {
         let mut ids: Vec<usize> = l
             .tensors
             .keys()
-            .filter_map(|r| r.strip_prefix("expert.")?.strip_suffix(".gate_proj")?.parse().ok())
+            .filter_map(|r| {
+                r.strip_prefix("expert.")?
+                    .strip_suffix(".gate_proj")?
+                    .parse()
+                    .ok()
+            })
             .collect();
         ids.sort_unstable();
         'experts: for e in ids {
@@ -98,8 +103,12 @@ pub fn routed_experts(file: &NexusFile) -> Vec<ExpertSpec> {
             let mut shapes = [(0usize, 0usize); 3];
             let mut dtype = None;
             for (i, p) in ["gate_proj", "up_proj", "down_proj"].iter().enumerate() {
-                let Some(n) = l.tensors.get(&format!("expert.{e}.{p}")) else { continue 'experts };
-                let Some(t) = file.tensor_entry(n) else { continue 'experts };
+                let Some(n) = l.tensors.get(&format!("expert.{e}.{p}")) else {
+                    continue 'experts;
+                };
+                let Some(t) = file.tensor_entry(n) else {
+                    continue 'experts;
+                };
                 if !matches!(t.dtype, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0)
                     || dtype.is_some_and(|d| d != t.dtype)
                     || t.shape.len() != 2
@@ -113,7 +122,13 @@ pub fn routed_experts(file: &NexusFile) -> Vec<ExpertSpec> {
                 shapes[i] = (t.shape[0], t.shape[1]);
             }
             if let Some(dtype) = dtype {
-                out.push(ExpertSpec { layer: l.index, expert: e, names, shapes, dtype });
+                out.push(ExpertSpec {
+                    layer: l.index,
+                    expert: e,
+                    names,
+                    shapes,
+                    dtype,
+                });
             }
         }
     }
@@ -143,7 +158,9 @@ pub fn model_identity(file: &NexusFile, experts: &[ExpertSpec]) -> Result<[u8; 3
     }
     let step = experts.len().div_ceil(IDENTITY_SAMPLES).max(1);
     for x in experts.iter().step_by(step) {
-        let e = file.tensor_entry(&x.names[0]).ok_or("sidecar: expert tensor missing")?;
+        let e = file
+            .tensor_entry(&x.names[0])
+            .ok_or("sidecar: expert tensor missing")?;
         let b = file.tensor_bytes(e).map_err(|e| format!("sidecar: {e}"))?;
         h.update(&b[..b.len().min(SAMPLE_BYTES)]);
     }
@@ -171,7 +188,11 @@ pub struct BuildReport {
 /// # Errors
 /// `out` or the partial file already exists (never overwritten, `CWE-59`), a model with no eligible routed experts,
 /// too many experts, an unreadable tensor, or an I/O error.
-pub fn build(file: &NexusFile, out: &Path, mut progress: impl FnMut(usize, usize)) -> Result<BuildReport, String> {
+pub fn build(
+    file: &NexusFile,
+    out: &Path,
+    mut progress: impl FnMut(usize, usize),
+) -> Result<BuildReport, String> {
     use rayon::prelude::*;
     let t0 = std::time::Instant::now();
     if out.exists() {
@@ -219,16 +240,27 @@ pub fn build(file: &NexusFile, out: &Path, mut progress: impl FnMut(usize, usize
                 .map(|x| {
                     let mut src = [&[][..]; 3];
                     for (i, s) in src.iter_mut().enumerate() {
-                        let e = file.tensor_entry(&x.names[i]).ok_or("sidecar: expert tensor missing")?;
+                        let e = file
+                            .tensor_entry(&x.names[i])
+                            .ok_or("sidecar: expert tensor missing")?;
                         // SECURITY: mapped bytes, never a DRV-5 RAM copy; they are advised away below (CWE-119).
-                        *s = file.tensor_file_bytes(e).map_err(|e| format!("sidecar: {e}"))?;
+                        *s = file
+                            .tensor_file_bytes(e)
+                            .map_err(|e| format!("sidecar: {e}"))?;
                     }
-                    let c = crate::neuro_elastic::build_copy(x.dtype == NexusTensorDtype::Q8_0, 2, src)?;
+                    let c = crate::neuro_elastic::build_copy(
+                        x.dtype == NexusTensorDtype::Q8_0,
+                        2,
+                        src,
+                    )?;
                     let read: u64 = src.iter().map(|s| s.len() as u64).sum();
                     // Hand the source pages back (only file-backed ones; RAM-held tensors would read back as
                     // zeros, CWE-119).
                     for (i, s) in src.iter().enumerate() {
-                        if file.tensor_entry(&x.names[i]).is_some_and(|e| file.tensor_is_file_backed(e)) {
+                        if file
+                            .tensor_entry(&x.names[i])
+                            .is_some_and(|e| file.tensor_is_file_backed(e))
+                        {
                             crate::neuro_elastic::release_pages(s);
                         }
                     }
@@ -282,7 +314,9 @@ pub fn build(file: &NexusFile, out: &Path, mut progress: impl FnMut(usize, usize
         Ok(r) => {
             if out.exists() {
                 let _ = std::fs::remove_file(&partial);
-                return Err("sidecar: the output appeared during the build (refusing to overwrite)".into());
+                return Err(
+                    "sidecar: the output appeared during the build (refusing to overwrite)".into(),
+                );
             }
             std::fs::rename(&partial, out).map_err(|e| format!("sidecar: rename failed: {e}"))?;
             Ok(r)
@@ -305,7 +339,10 @@ pub struct Q2aSidecar {
 
 impl std::fmt::Debug for Q2aSidecar {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Q2aSidecar").field("path", &self.path).field("experts", &self.entries.len()).finish()
+        f.debug_struct("Q2aSidecar")
+            .field("path", &self.path)
+            .field("experts", &self.entries.len())
+            .finish()
     }
 }
 
@@ -316,14 +353,16 @@ impl Q2aSidecar {
     /// Not a regular file, wrong magic or digest, another model, or any range or length that does not match.
     pub fn open(path: &Path, file: &NexusFile) -> Result<Self, String> {
         // SECURITY: symlink_metadata, so a link is refused rather than followed to another file (CWE-59).
-        let meta = std::fs::symlink_metadata(path).map_err(|_| "sidecar: file not found".to_string())?;
+        let meta =
+            std::fs::symlink_metadata(path).map_err(|_| "sidecar: file not found".to_string())?;
         if !meta.file_type().is_file() {
             return Err("sidecar: not a regular file".into());
         }
         let f = std::fs::File::open(path).map_err(|e| format!("sidecar: cannot open: {e}"))?;
         // SAFETY of the mapping: read-only; the engine never writes it. Another process truncating the file while
         // it is mapped could fault, as with model files; the sidecar is the operator's own local file.
-        let map = unsafe { memmap2::Mmap::map(&f) }.map_err(|e| format!("sidecar: cannot map: {e}"))?;
+        let map =
+            unsafe { memmap2::Mmap::map(&f) }.map_err(|e| format!("sidecar: cannot map: {e}"))?;
         let len = map.len();
         if len < HEADER + 32 || &map[..8] != MAGIC {
             return Err("sidecar: not a NEXUS Q2A sidecar (bad magic)".into());
@@ -344,7 +383,8 @@ impl Q2aSidecar {
             return Err("sidecar: index digest mismatch (damaged or edited)".into());
         }
         let experts = routed_experts(file);
-        let by_key: HashMap<(usize, usize), &ExpertSpec> = experts.iter().map(|x| ((x.layer, x.expert), x)).collect();
+        let by_key: HashMap<(usize, usize), &ExpertSpec> =
+            experts.iter().map(|x| ((x.layer, x.expert), x)).collect();
         if map[8..40] != model_identity(file, &experts)? {
             return Err("sidecar: built for another model".into());
         }
@@ -353,16 +393,25 @@ impl Q2aSidecar {
         for k in 0..n {
             let e = HEADER + k * ENTRY;
             let layer = u32::from_le_bytes(map[e..e + 4].try_into().unwrap_or_default()) as usize;
-            let expert = u32::from_le_bytes(map[e + 4..e + 8].try_into().unwrap_or_default()) as usize;
-            let spec = by_key.get(&(layer, expert)).ok_or("sidecar: entry for an expert the model does not have")?;
+            let expert =
+                u32::from_le_bytes(map[e + 4..e + 8].try_into().unwrap_or_default()) as usize;
+            let spec = by_key
+                .get(&(layer, expert))
+                .ok_or("sidecar: entry for an expert the model does not have")?;
             let mut r = [(0usize, 0usize); 3];
             for (i, slot) in r.iter_mut().enumerate() {
                 let o = rd64(e + 8 + i * 16);
                 let l = rd64(e + 16 + i * 16);
-                let (o, l) = (usize::try_from(o).map_err(|_| "sidecar: bad offset")?, usize::try_from(l).map_err(|_| "sidecar: bad length")?);
+                let (o, l) = (
+                    usize::try_from(o).map_err(|_| "sidecar: bad offset")?,
+                    usize::try_from(l).map_err(|_| "sidecar: bad length")?,
+                );
                 // SECURITY: every range after the index, inside the file, and exactly the Q2A size of its
                 // projection, so a kernel never reads past a matrix (CWE-125).
-                if o < data_start || o.checked_add(l).is_none_or(|end| end > len) || l != spec.q2a_len(i) {
+                if o < data_start
+                    || o.checked_add(l).is_none_or(|end| end > len)
+                    || l != spec.q2a_len(i)
+                {
                     return Err("sidecar: range outside the file or of the wrong size".into());
                 }
                 *slot = (o, l);
@@ -373,7 +422,11 @@ impl Q2aSidecar {
                 return Err("sidecar: duplicate entry".into());
             }
         }
-        Ok(Self { map: Arc::new(map), entries, path: path.to_path_buf() })
+        Ok(Self {
+            map: Arc::new(map),
+            entries,
+            path: path.to_path_buf(),
+        })
     }
 
     /// Number of experts in the sidecar.
@@ -426,7 +479,10 @@ pub fn from_env(file: &NexusFile) -> Option<Arc<Q2aSidecar>> {
     }
     match Q2aSidecar::open(Path::new(&p), file) {
         Ok(s) => {
-            eprintln!("[nexus-runtime] elastic sidecar: {} experts at 2 bits", s.len());
+            eprintln!(
+                "[nexus-runtime] elastic sidecar: {} experts at 2 bits",
+                s.len()
+            );
             Some(Arc::new(s))
         }
         Err(e) => {

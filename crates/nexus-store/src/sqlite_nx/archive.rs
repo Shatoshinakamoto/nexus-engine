@@ -73,10 +73,21 @@ fn zerr<E>(_: E) -> StoreError {
 impl SqliteNx {
     /// Trains and stores a dictionary of at most `dict_bytes` from `samples`; it becomes the
     /// tenant's current dictionary. Returns its id (first 16 hex of its SHA-256).
-    pub fn archive_train(&self, tenant: &str, samples: &[Vec<u8>], dict_bytes: usize, now: i64) -> Result<String, StoreError> {
+    pub fn archive_train(
+        &self,
+        tenant: &str,
+        samples: &[Vec<u8>],
+        dict_bytes: usize,
+        now: i64,
+    ) -> Result<String, StoreError> {
         validate_tenant(tenant)?;
-        if samples.len() < 8 || samples.len() > 100_000 || samples.iter().map(Vec::len).sum::<usize>() > 256 << 20 {
-            return Err(StoreError::Validation("need 8..=100000 samples, <= 256 MiB total".into()));
+        if samples.len() < 8
+            || samples.len() > 100_000
+            || samples.iter().map(Vec::len).sum::<usize>() > 256 << 20
+        {
+            return Err(StoreError::Validation(
+                "need 8..=100000 samples, <= 256 MiB total".into(),
+            ));
         }
         let size = dict_bytes.clamp(1 << 10, 1 << 20);
         let dict = zstd::dict::from_samples(samples, size).map_err(zerr)?;
@@ -89,7 +100,10 @@ impl SqliteNx {
     }
 
     /// Newest dictionary of a tenant.
-    pub fn archive_current_dict(&self, tenant: &str) -> Result<Option<(String, Vec<u8>)>, StoreError> {
+    pub fn archive_current_dict(
+        &self,
+        tenant: &str,
+    ) -> Result<Option<(String, Vec<u8>)>, StoreError> {
         let conn = self.lock();
         Ok(conn
             .query_row(
@@ -139,7 +153,10 @@ impl SqliteNx {
             .optional()?
             .ok_or_else(|| StoreError::NotFound(format!("archive key {key}")))?
         };
-        let cap = usize::try_from(raw_len).ok().filter(|n| *n <= MAX_RAW).ok_or_else(|| StoreError::Validation("bad raw length".into()))?;
+        let cap = usize::try_from(raw_len)
+            .ok()
+            .filter(|n| *n <= MAX_RAW)
+            .ok_or_else(|| StoreError::Validation("bad raw length".into()))?;
         let out = match dict_id {
             Some(id) => {
                 let dict: Vec<u8> = self.lock().query_row(
@@ -154,7 +171,9 @@ impl SqliteNx {
         };
         // SECURITY: integrity check of the restored bytes (NIST SI-7).
         if out.len() != cap || hex::encode(Sha256::digest(&out)) != sha {
-            return Err(StoreError::Validation("archived payload failed its integrity check".into()));
+            return Err(StoreError::Validation(
+                "archived payload failed its integrity check".into(),
+            ));
         }
         Ok(out)
     }

@@ -35,7 +35,13 @@ fn bad(m: &str) -> RuntimeError {
 }
 
 /// Tool classes an envelope can allow.
-pub const TOOL_CLASSES: [&str; 5] = ["readonly", "sandbox_test", "edit_staging", "network_fetch", "shell"];
+pub const TOOL_CLASSES: [&str; 5] = [
+    "readonly",
+    "sandbox_test",
+    "edit_staging",
+    "network_fetch",
+    "shell",
+];
 
 /// The signed overnight policy.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -56,16 +62,26 @@ impl GoalEnvelope {
         if self.goal.is_empty() || self.goal.len() > 4096 {
             return Err(bad("goal must be 1..=4096 bytes"));
         }
-        if !(self.max_wall_hours.is_finite() && self.max_wall_hours > 0.0 && self.max_wall_hours <= 24.0) {
+        if !(self.max_wall_hours.is_finite()
+            && self.max_wall_hours > 0.0
+            && self.max_wall_hours <= 24.0)
+        {
             return Err(bad("max_wall_hours must be in (0, 24]"));
         }
-        if !(self.max_watt_hours.is_finite() && self.max_watt_hours > 0.0 && self.max_watt_hours <= 10_000.0) {
+        if !(self.max_watt_hours.is_finite()
+            && self.max_watt_hours > 0.0
+            && self.max_watt_hours <= 10_000.0)
+        {
             return Err(bad("max_watt_hours must be in (0, 10000]"));
         }
         if self.max_steps == 0 || self.max_steps > 100_000 {
             return Err(bad("max_steps must be 1..=100000"));
         }
-        if self.allowed_tools.iter().any(|t| !TOOL_CLASSES.contains(&t.as_str())) {
+        if self
+            .allowed_tools
+            .iter()
+            .any(|t| !TOOL_CLASSES.contains(&t.as_str()))
+        {
             return Err(bad("unknown tool class in allowed_tools"));
         }
         Ok(())
@@ -131,7 +147,14 @@ pub struct GoalReport {
 /// Runs the envelope. `trusted_key_hex` is the owner's Ed25519 public key; `energy_wh` returns
 /// the energy used since the start (RAPL / battery meter); `clock` returns elapsed time (the real
 /// clock in production, a test clock in tests).
-pub fn run_goal(env: &GoalEnvelope, sig: &ProvenanceBinding, trusted_key_hex: &str, agents: &mut [&mut dyn GoalAgent], energy_wh: &mut dyn FnMut() -> f64, clock: &mut dyn FnMut() -> Duration) -> Result<GoalReport> {
+pub fn run_goal(
+    env: &GoalEnvelope,
+    sig: &ProvenanceBinding,
+    trusted_key_hex: &str,
+    agents: &mut [&mut dyn GoalAgent],
+    energy_wh: &mut dyn FnMut() -> f64,
+    clock: &mut dyn FnMut() -> Duration,
+) -> Result<GoalReport> {
     // SECURITY: no run without the owner's signature over exactly this envelope (CWE-347).
     env.validate()?;
     verify_provenance(env, sig, trusted_key_hex)?;
@@ -139,7 +162,14 @@ pub fn run_goal(env: &GoalEnvelope, sig: &ProvenanceBinding, trusted_key_hex: &s
         return Err(bad("1..=16 agents"));
     }
     let max_wall = Duration::from_secs_f64(env.max_wall_hours * 3600.0);
-    let mut rep = GoalReport { stop: StopReason::AgentsDone, executed: 0, refused: None, watt_hours: 0.0, wall_ms: 0, by_agent: Vec::new() };
+    let mut rep = GoalReport {
+        stop: StopReason::AgentsDone,
+        executed: 0,
+        refused: None,
+        watt_hours: 0.0,
+        wall_ms: 0,
+        by_agent: Vec::new(),
+    };
     let mut idle_agents = 0usize;
     let mut turn = 0usize;
     loop {
@@ -172,7 +202,7 @@ pub fn run_goal(env: &GoalEnvelope, sig: &ProvenanceBinding, trusted_key_hex: &s
         };
         idle_agents = 0;
         // SECURITY: deny by default (NIST AC-6).
-        if !env.allowed_tools.iter().any(|t| *t == action.tool) {
+        if !env.allowed_tools.contains(&action.tool) {
             rep.stop = StopReason::ToolRefused;
             rep.refused = Some(action);
             return Ok(rep);

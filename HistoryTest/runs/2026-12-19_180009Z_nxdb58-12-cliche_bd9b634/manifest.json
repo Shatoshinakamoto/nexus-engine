@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "be8e7fc22e5466253ec0a6634c2ba71c8b5c28e1254168d522af69de07dfddf9",
+   "size": 2444
+  },
+  "command.txt": {
+   "sha256": "bcdf5db3910e517fff20f53b7cf684aab5b0aa31d9aa0550a6611daafe73c363",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "03dcbdb63126c6fc9884fb71d167652bfa3e45f366a5b0aaeb569394bcd7d0aa",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "10285a1c96f2bb8fcd4e58f970f550ba4b9b264c560a53246e2a633b81aa3cdf",
+   "size": 98
+  },
+  "results/res/r15.json": {
+   "sha256": "e668e94e6158073ceb5358c46fbce891ac5bcd1d0431a1f13293573103c2d71e",
+   "size": 10575
+  },
+  "results/res/r15.log": {
+   "sha256": "9ca22950defda88b1c442e8dff1358e881406ce766213b410e852896c3a3f0fc",
+   "size": 6446
+  },
+  "results/res/summary.json": {
+   "sha256": "767f1f5be91b8898f1708a3166efc0bee41504e695332ddfdbadf2ec88205969",
+   "size": 10322
+  },
+  "results/summary.txt": {
+   "sha256": "3de195c0ef8652e710f4036d1d688a1ce448588be94c1241dd17f466dd975f3c",
+   "size": 274
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c66d840ee1d7fcd65e2313982818c209be39fbbdde2e5087e6921ef52dac7b0b",
+  "run_id": "2026-12-19_173702Z_nxdb58-9-board_fa16ac9"
+ },
+ "run": {
+  "area": "nxdb58-12-cliche",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bd9b634a7a76726342e4e86f55540d398cf505d6",
+  "count_unit": "",
+  "date_utc": "2026-12-19T18:00:09Z",
+  "dirty": true,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "bd9b634a7",
+  "id": "2026-12-19_180009Z_nxdb58-12-cliche_bd9b634",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-58.12 cliche library retest on fitting tasks (accuracy rule)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

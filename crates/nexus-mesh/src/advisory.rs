@@ -32,7 +32,19 @@ use crate::{MeshError, Result};
 /// Namespace the advisory claims live in.
 pub const NAMESPACE: &str = "advisories";
 /// Ecosystems accepted (OSV names).
-pub const ECOSYSTEMS: &[&str] = &["crates.io", "PyPI", "npm", "Go", "Maven", "NuGet", "RubyGems", "Packagist", "Debian", "Alpine", "Red Hat"];
+pub const ECOSYSTEMS: &[&str] = &[
+    "crates.io",
+    "PyPI",
+    "npm",
+    "Go",
+    "Maven",
+    "NuGet",
+    "RubyGems",
+    "Packagist",
+    "Debian",
+    "Alpine",
+    "Red Hat",
+];
 const MAX_ADVISORY: usize = 256 * 1024;
 const MAX_BATCH: usize = 2000;
 
@@ -97,7 +109,12 @@ impl Batch {
     /// Signs a batch on the sentinel node.
     pub fn sign(sentinel: &MeshIdentity, source: &str, advisories: Vec<String>) -> Self {
         let sig = hex::encode(sentinel.sign(Purpose::Advisory, &batch_body(source, &advisories)));
-        Self { source: source.into(), advisories, sentinel: sentinel.public_hex(), sig }
+        Self {
+            source: source.into(),
+            advisories,
+            sentinel: sentinel.public_hex(),
+            sig,
+        }
     }
 }
 
@@ -120,7 +137,11 @@ fn valid_id(id: &str) -> bool {
         Some(x) => x,
         None => return false,
     };
-    (2..=10).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_uppercase()) && !rest.is_empty() && rest.len() <= 40 && rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+    (2..=10).contains(&p.len())
+        && p.bytes().all(|b| b.is_ascii_uppercase())
+        && !rest.is_empty()
+        && rest.len() <= 40
+        && rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
 fn clean_text(s: &str) -> String {
@@ -139,13 +160,21 @@ fn clean_text(s: &str) -> String {
 }
 
 fn valid_version(v: &str) -> bool {
-    !v.is_empty() && v.len() <= 64 && v.bytes().all(|b| b.is_ascii_alphanumeric() || b".-+~:_".contains(&b))
+    !v.is_empty()
+        && v.len() <= 64
+        && v.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b".-+~:_".contains(&b))
 }
 
 /// Ingests a signed batch on the sentinel (or any node that trusts it) into `advisories`.
 ///
 /// Errors: `batch_sig`, `sentinel_not_trusted`, `batch_too_large`, store errors.
-pub fn ingest(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u64) -> Result<IngestReport> {
+pub fn ingest(
+    store: &mut Store,
+    b: &Batch,
+    sentinels: &[[u8; 32]],
+    now_ms: u64,
+) -> Result<IngestReport> {
     ingest_inner(store, b, sentinels, now_ms, None)
 }
 
@@ -157,14 +186,31 @@ pub fn ingest(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u64)
 /// The signature and sentinel checks run BEFORE anything is archived, so an unsigned feed
 /// cannot fill the archive (CWE-400). The archived raw bytes are never put in a model's
 /// context; only the compiled, validated claims replicate (OWASP LLM01).
-pub fn ingest_via_airlock(store: &mut Store, archive: &nexus_store::NexusStore, b: &Batch, sentinels: &[[u8; 32]], now_ms: u64) -> Result<IngestReport> {
+pub fn ingest_via_airlock(
+    store: &mut Store,
+    archive: &nexus_store::NexusStore,
+    b: &Batch,
+    sentinels: &[[u8; 32]],
+    now_ms: u64,
+) -> Result<IngestReport> {
     ingest_inner(store, b, sentinels, now_ms, Some(archive))
 }
 
-fn ingest_inner(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u64, archive: Option<&nexus_store::NexusStore>) -> Result<IngestReport> {
+fn ingest_inner(
+    store: &mut Store,
+    b: &Batch,
+    sentinels: &[[u8; 32]],
+    now_ms: u64,
+    archive: Option<&nexus_store::NexusStore>,
+) -> Result<IngestReport> {
     let pk: [u8; 32] = crate::parse_hex(&b.sentinel).map_err(|_| MeshError("batch_sig"))?;
     let sig = hex::decode(&b.sig).map_err(|_| MeshError("batch_sig"))?;
-    if !verify(&pk, Purpose::Advisory, &batch_body(&b.source, &b.advisories), &sig) {
+    if !verify(
+        &pk,
+        Purpose::Advisory,
+        &batch_body(&b.source, &b.advisories),
+        &sig,
+    ) {
         return Err(MeshError("batch_sig"));
     }
     if !sentinels.contains(&pk) {
@@ -187,9 +233,16 @@ fn ingest_inner(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u6
         let doc: &str = match archive {
             Some(a) => {
                 let args = serde_json::json!({"source": b.source, "index": i}).to_string();
-                match nexus_airlock::Airlock::with_threshold(0).intercept("mesh.advisory_feed", &args, doc.as_bytes(), None, a) {
+                match nexus_airlock::Airlock::with_threshold(0).intercept(
+                    "mesh.advisory_feed",
+                    &args,
+                    doc.as_bytes(),
+                    None,
+                    a,
+                ) {
                     Ok(nexus_airlock::AirlockOutcome::Intercepted { artifact_id, .. }) => {
-                        rep.airlock_artifacts.push((label.clone(), artifact_id.clone()));
+                        rep.airlock_artifacts
+                            .push((label.clone(), artifact_id.clone()));
                         artifact = Some(artifact_id);
                     }
                     Ok(_) => {}
@@ -215,27 +268,56 @@ fn ingest_inner(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u6
             continue;
         }
         // RFC 3339 date prefix check and no far-future timestamps (feed poisoning).
-        let year: u64 = osv.modified.get(0..4).and_then(|y| y.parse().ok()).unwrap_or(0);
+        let year: u64 = osv
+            .modified
+            .get(0..4)
+            .and_then(|y| y.parse().ok())
+            .unwrap_or(0);
         let this_year = 1970 + now_ms / (365_250 * 86_400);
         if osv.modified.len() < 10 || year < 1990 || year > this_year + 1 {
-            rep.quarantined.push((osv.id.clone(), "bad_modified".into()));
+            rep.quarantined
+                .push((osv.id.clone(), "bad_modified".into()));
             continue;
         }
-        if osv.affected.is_empty() || osv.affected.iter().any(|a| !ECOSYSTEMS.contains(&a.package.ecosystem.as_str()) || a.package.name.is_empty() || a.package.name.len() > 214) {
+        if osv.affected.is_empty()
+            || osv.affected.iter().any(|a| {
+                !ECOSYSTEMS.contains(&a.package.ecosystem.as_str())
+                    || a.package.name.is_empty()
+                    || a.package.name.len() > 214
+            })
+        {
             rep.quarantined.push((osv.id.clone(), "ecosystem".into()));
             continue;
         }
         let mut claims = Vec::new();
         if let Some(s) = &osv.summary {
-            claims.push(Claim { subject: osv.id.clone(), predicate: "summary".into(), object: clean_text(s), valid_from_ms: now_ms, tags: vec![] });
+            claims.push(Claim {
+                subject: osv.id.clone(),
+                predicate: "summary".into(),
+                object: clean_text(s),
+                valid_from_ms: now_ms,
+                tags: vec![],
+            });
         }
         for al in &osv.aliases {
-            claims.push(Claim { subject: osv.id.clone(), predicate: "alias".into(), object: al.clone(), valid_from_ms: now_ms, tags: vec![] });
+            claims.push(Claim {
+                subject: osv.id.clone(),
+                predicate: "alias".into(),
+                object: al.clone(),
+                valid_from_ms: now_ms,
+                tags: vec![],
+            });
         }
         let mut ok = true;
         for a in &osv.affected {
             let pkg = format!("{}|{}", a.package.ecosystem, a.package.name);
-            claims.push(Claim { subject: pkg.clone(), predicate: "affected_by".into(), object: osv.id.clone(), valid_from_ms: now_ms, tags: vec![] });
+            claims.push(Claim {
+                subject: pkg.clone(),
+                predicate: "affected_by".into(),
+                object: osv.id.clone(),
+                valid_from_ms: now_ms,
+                tags: vec![],
+            });
             for r in &a.ranges {
                 if !(r.kind == "SEMVER" || r.kind == "ECOSYSTEM") {
                     continue;
@@ -249,7 +331,13 @@ fn ingest_inner(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u6
                         if !valid_version(&intro) || !valid_version(f) {
                             ok = false;
                         }
-                        claims.push(Claim { subject: osv.id.clone(), predicate: "range".into(), object: format!("{pkg}|{intro}|{f}"), valid_from_ms: now_ms, tags: vec![] });
+                        claims.push(Claim {
+                            subject: osv.id.clone(),
+                            predicate: "range".into(),
+                            object: format!("{pkg}|{intro}|{f}"),
+                            valid_from_ms: now_ms,
+                            tags: vec![],
+                        });
                     }
                 }
             }
@@ -260,7 +348,13 @@ fn ingest_inner(store: &mut Store, b: &Batch, sentinels: &[[u8; 32]], now_ms: u6
         }
         if let Some(id) = &artifact {
             // Provenance: which archived raw document this advisory was compiled from.
-            claims.push(Claim { subject: osv.id.clone(), predicate: "airlock_artifact".into(), object: id.clone(), valid_from_ms: now_ms, tags: vec![] });
+            claims.push(Claim {
+                subject: osv.id.clone(),
+                predicate: "airlock_artifact".into(),
+                object: id.clone(),
+                valid_from_ms: now_ms,
+                tags: vec![],
+            });
         }
         for c in &claims {
             store.add_claim(NAMESPACE, c, None)?;
@@ -277,7 +371,10 @@ fn cmp_version(a: &str, b: &str) -> std::cmp::Ordering {
     let pa: Vec<&str> = a.split(['.', '-', '+']).collect();
     let pb: Vec<&str> = b.split(['.', '-', '+']).collect();
     for i in 0..pa.len().max(pb.len()) {
-        let (x, y) = (pa.get(i).copied().unwrap_or("0"), pb.get(i).copied().unwrap_or("0"));
+        let (x, y) = (
+            pa.get(i).copied().unwrap_or("0"),
+            pb.get(i).copied().unwrap_or("0"),
+        );
         let o = match (x.parse::<u64>(), y.parse::<u64>()) {
             (Ok(m), Ok(n)) => m.cmp(&n),
             _ => x.cmp(y),
@@ -302,7 +399,10 @@ pub fn affected(store: &Store, ecosystem: &str, name: &str, version: &str) -> Re
             continue;
         }
         let (intro, fixed) = (parts[2], parts[3]);
-        if cmp_version(version, intro) != std::cmp::Ordering::Less && cmp_version(version, fixed) == std::cmp::Ordering::Less && !out.contains(&c.subject) {
+        if cmp_version(version, intro) != std::cmp::Ordering::Less
+            && cmp_version(version, fixed) == std::cmp::Ordering::Less
+            && !out.contains(&c.subject)
+        {
             out.push(c.subject.clone());
         }
     }

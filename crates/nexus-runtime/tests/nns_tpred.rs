@@ -18,17 +18,30 @@ use nexus_runtime::neuro_trained_predictor::TrainOptions;
 use nexus_runtime::{BatchToken, NexusEngine};
 
 fn synthetic_q8(tag: &str) -> NexusEngine {
-    let d = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nns_tpred_{tag}_{}", std::process::id()));
+    let d = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("nns_tpred_{tag}_{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     let (src, out) = (d.join("s.gguf"), d.join("m.nexus"));
     build_synthetic_transformer_gguf(&src).unwrap();
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     NexusEngine::load(&out, None).unwrap()
 }
 
 fn logits(engine: &NexusEngine, ids: &[u32]) -> Vec<Vec<f32>> {
     let mut st = engine.new_state().unwrap();
-    ids.iter().enumerate().map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap()).collect()
+    ids.iter()
+        .enumerate()
+        .map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap())
+        .collect()
 }
 
 #[test]
@@ -38,8 +51,15 @@ fn tpred_is_a_no_op_until_trained_and_capture_is_off_by_default() {
     let dense = logits(&engine, &seq);
     // NNS-SR-1: no capture unless asked.
     assert!(engine.take_ffn_capture().is_empty());
-    engine.set_activation_gate(ActivationGate { mode: GateMode::TrainedPredict(0.5), profile: false });
-    assert_eq!(logits(&engine, &seq), dense, "no trained predictor: every layer must run dense");
+    engine.set_activation_gate(ActivationGate {
+        mode: GateMode::TrainedPredict(0.5),
+        profile: false,
+    });
+    assert_eq!(
+        logits(&engine, &seq),
+        dense,
+        "no trained predictor: every layer must run dense"
+    );
 
     engine.set_activation_gate(ActivationGate::default());
     engine.set_ffn_capture(true);
@@ -47,37 +67,76 @@ fn tpred_is_a_no_op_until_trained_and_capture_is_off_by_default() {
     let cap = engine.take_ffn_capture();
     assert!(!cap.is_empty(), "capture recorded nothing");
     let reports = engine
-        .train_ffn_predictors(&cap, TrainOptions { rank: 8, epochs: 3, batch: 16, ..Default::default() })
+        .train_ffn_predictors(
+            &cap,
+            TrainOptions {
+                rank: 8,
+                epochs: 3,
+                batch: 16,
+                ..Default::default()
+            },
+        )
         .unwrap();
     assert!(!reports.is_empty(), "no layer was trained");
     {
         assert_eq!(engine.trained_predictor_layers(), reports.len());
         // keep=1 runs every neuron, so tpred must equal pred=1 (same row kernels and input-major down projection;
         // both differ from dense only by the input-major copy's rounding).
-        engine.set_activation_gate(ActivationGate { mode: GateMode::Predict(1.0), profile: false });
+        engine.set_activation_gate(ActivationGate {
+            mode: GateMode::Predict(1.0),
+            profile: false,
+        });
         let want = logits(&engine, &seq);
-        engine.set_activation_gate(ActivationGate { mode: GateMode::TrainedPredict(1.0), profile: false });
+        engine.set_activation_gate(ActivationGate {
+            mode: GateMode::TrainedPredict(1.0),
+            profile: false,
+        });
         let full = logits(&engine, &seq);
         for (a, b) in full.iter().zip(&want) {
             for (x, y) in a.iter().zip(b) {
-                assert!((x - y).abs() <= 1e-4 * (1.0 + y.abs()), "keep=1 must match pred=1: {x} vs {y}");
+                assert!(
+                    (x - y).abs() <= 1e-4 * (1.0 + y.abs()),
+                    "keep=1 must match pred=1: {x} vs {y}"
+                );
             }
         }
     }
-    assert!(engine.train_ffn_predictors(&cap, TrainOptions { rank: 0, ..Default::default() }).is_err());
-    assert_eq!(ActivationGate::parse_mode("tpred=0.5").unwrap(), GateMode::TrainedPredict(0.5));
+    assert!(engine
+        .train_ffn_predictors(
+            &cap,
+            TrainOptions {
+                rank: 0,
+                ..Default::default()
+            }
+        )
+        .is_err());
+    assert_eq!(
+        ActivationGate::parse_mode("tpred=0.5").unwrap(),
+        GateMode::TrainedPredict(0.5)
+    );
     assert!(ActivationGate::parse_mode("tpred=0").is_err());
     assert!(ActivationGate::parse_mode("tpred=2").is_err());
 }
 
 #[test]
 fn real_model_trained_predictor() {
-    let (Ok(path), Ok(corpus)) = (std::env::var("NEXUS_NNS_MODEL"), std::env::var("NEXUS_NNS_CORPUS")) else {
+    let (Ok(path), Ok(corpus)) = (
+        std::env::var("NEXUS_NNS_MODEL"),
+        std::env::var("NEXUS_NNS_CORPUS"),
+    ) else {
         eprintln!("SKIPPED: NEXUS_NNS_MODEL and NEXUS_NNS_CORPUS are not both set");
         return;
     };
-    let env_n = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
-    let (n_train, n_eval) = (env_n("NEXUS_NNS_TRAIN_TOKENS", 4096), env_n("NEXUS_NNS_EVAL_TOKENS", 512));
+    let env_n = |k: &str, d: usize| {
+        std::env::var(k)
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(d)
+    };
+    let (n_train, n_eval) = (
+        env_n("NEXUS_NNS_TRAIN_TOKENS", 4096),
+        env_n("NEXUS_NNS_EVAL_TOKENS", 512),
+    );
     let rank = env_n("NEXUS_NNS_TPRED_RANK", 64);
     let epochs = env_n("NEXUS_NNS_TPRED_EPOCHS", 20);
     // SECURITY: read at most 64 MiB of corpus (CWE-400).
@@ -87,12 +146,22 @@ fn real_model_trained_predictor() {
     let engine = NexusEngine::load(&path, None).expect("load model");
     // Training text from the start, evaluation text from the end: disjoint.
     let head: String = text.chars().take(n_train * 8).collect();
-    let tail_start = text.char_indices().rev().nth(n_eval * 8).map(|(i, _)| i).unwrap_or(0);
+    let tail_start = text
+        .char_indices()
+        .rev()
+        .nth(n_eval * 8)
+        .map(|(i, _)| i)
+        .unwrap_or(0);
     let mut train_ids = engine.prompt_token_ids(&head).expect("tokenize");
     train_ids.truncate(n_train);
-    let mut eval_ids = engine.prompt_token_ids(&text[tail_start..]).expect("tokenize");
+    let mut eval_ids = engine
+        .prompt_token_ids(&text[tail_start..])
+        .expect("tokenize");
     eval_ids.truncate(n_eval);
-    assert!(eval_ids.len() > 64 && train_ids.len() > 256, "corpus too short");
+    assert!(
+        eval_ids.len() > 64 && train_ids.len() > 256,
+        "corpus too short"
+    );
 
     // Capture: windows of 512 tokens through the batched path (same FFN code as decode).
     let t0 = std::time::Instant::now();
@@ -103,16 +172,27 @@ fn real_model_trained_predictor() {
             let items: Vec<BatchToken> = chunk
                 .iter()
                 .enumerate()
-                .map(|(j, &t)| BatchToken { state: 0, token: t, pos: c * 64 + j, want_logits: false })
+                .map(|(j, &t)| BatchToken {
+                    state: 0,
+                    token: t,
+                    pos: c * 64 + j,
+                    want_logits: false,
+                })
                 .collect();
-            engine.forward_batch(&mut [&mut st], &items).expect("capture pass");
+            engine
+                .forward_batch(&mut [&mut st], &items)
+                .expect("capture pass");
         }
     }
     let cap = engine.take_ffn_capture();
     assert!(!cap.is_empty(), "the batched pass recorded no FFN inputs");
     let capture_s = t0.elapsed().as_secs_f64();
     let t1 = std::time::Instant::now();
-    let opts = TrainOptions { rank, epochs, ..Default::default() };
+    let opts = TrainOptions {
+        rank,
+        epochs,
+        ..Default::default()
+    };
     let reports = engine.train_ffn_predictors(&cap, opts).expect("train");
     let train_s = t1.elapsed().as_secs_f64();
     drop(cap);
@@ -133,7 +213,10 @@ fn real_model_trained_predictor() {
     let (mut base_ms, mut base_argmax) = (0.0f64, Vec::new());
     for label in list.split(',').map(str::trim) {
         let mode = ActivationGate::parse_mode(label).expect("setting");
-        engine.set_activation_gate(ActivationGate { mode, profile: false });
+        engine.set_activation_gate(ActivationGate {
+            mode,
+            profile: false,
+        });
         let _ = logits(&engine, &eval_ids[..16]);
         let t = std::time::Instant::now();
         let all = logits(&engine, &eval_ids);
@@ -143,7 +226,13 @@ fn real_model_trained_predictor() {
         for (p, l) in all.iter().enumerate() {
             let m = l.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
             let lse = m as f64 + l.iter().map(|v| ((v - m) as f64).exp()).sum::<f64>().ln();
-            argmax.push(l.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|x| x.0).unwrap());
+            argmax.push(
+                l.iter()
+                    .enumerate()
+                    .max_by(|a, b| a.1.total_cmp(b.1))
+                    .map(|x| x.0)
+                    .unwrap(),
+            );
             if p + 1 < eval_ids.len() {
                 nll += lse - l[eval_ids[p + 1] as usize] as f64;
             }
@@ -153,10 +242,17 @@ fn real_model_trained_predictor() {
             base_ms = ms;
             base_argmax = argmax.clone();
         }
-        let agree = argmax.iter().zip(&base_argmax).filter(|(a, b)| a == b).count() as f64 / argmax.len() as f64;
+        let agree = argmax
+            .iter()
+            .zip(&base_argmax)
+            .filter(|(a, b)| a == b)
+            .count() as f64
+            / argmax.len() as f64;
         eprintln!("{label:>11}: ppl {ppl:8.3}  agree {agree:.3}  {ms:7.2} ms/tok");
-        rows.push(serde_json::json!({"setting": label, "perplexity": ppl, "next_token_agreement": agree,
-            "ms_per_token": ms, "speedup_vs_off": base_ms / ms}));
+        rows.push(
+            serde_json::json!({"setting": label, "perplexity": ppl, "next_token_agreement": agree,
+            "ms_per_token": ms, "speedup_vs_off": base_ms / ms}),
+        );
     }
     engine.set_activation_gate(ActivationGate::default());
     println!(

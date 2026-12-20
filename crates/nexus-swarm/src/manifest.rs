@@ -121,7 +121,8 @@ pub enum ManifestError {
 fn valid_group(g: &str) -> bool {
     !g.is_empty()
         && g.len() <= MAX_GROUP_LEN
-        && g.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_.[])-".contains(&b))
+        && g.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_.[])-".contains(&b))
 }
 
 /// Build a manifest.
@@ -160,8 +161,13 @@ pub fn build(
             return Err(ManifestError::EmptySlice);
         }
         for r in ranges {
-            let shard = shards.get(r.shard as usize).ok_or(ManifestError::OutOfBounds)?;
-            let end = r.offset.checked_add(r.len).ok_or(ManifestError::OutOfBounds)?;
+            let shard = shards
+                .get(r.shard as usize)
+                .ok_or(ManifestError::OutOfBounds)?;
+            let end = r
+                .offset
+                .checked_add(r.len)
+                .ok_or(ManifestError::OutOfBounds)?;
             if r.len == 0 || end > shard.bytes {
                 return Err(ManifestError::OutOfBounds);
             }
@@ -187,7 +193,14 @@ pub fn build(
             let mut at = from;
             while at < to {
                 let len = (to - at).min(META_SLICE_BYTES);
-                slices_in.push((format!("meta.{si}.{n}"), vec![Range { shard: si, offset: at, len }]));
+                slices_in.push((
+                    format!("meta.{si}.{n}"),
+                    vec![Range {
+                        shard: si,
+                        offset: at,
+                        len,
+                    }],
+                ));
                 n += 1;
                 at += len;
             }
@@ -211,15 +224,26 @@ pub fn build(
             let mut done = 0u64;
             while done < r.len {
                 let n = (r.len - done).min(buf.len() as u64) as usize;
-                read(r.shard, r.offset + done, &mut buf[..n]).map_err(|_| ManifestError::ReadFailed)?;
+                read(r.shard, r.offset + done, &mut buf[..n])
+                    .map_err(|_| ManifestError::ReadFailed)?;
                 h.update(&buf[..n]);
                 done += n as u64;
             }
             bytes += r.len;
         }
-        slices.push(Slice { group, ranges, bytes, sha256: h.finalize().into() });
+        slices.push(Slice {
+            group,
+            ranges,
+            bytes,
+            sha256: h.finalize().into(),
+        });
     }
-    Ok(Manifest { format, base_sha256, shards, slices })
+    Ok(Manifest {
+        format,
+        base_sha256,
+        shards,
+        slices,
+    })
 }
 
 /// Append a length-checked u32.
@@ -272,7 +296,9 @@ impl Manifest {
     /// Check a received slice before it leaves quarantine (`SWM-SR-6`).
     pub fn verify_slice(&self, index: usize, bytes: &[u8]) -> bool {
         match self.slices.get(index) {
-            Some(s) => s.bytes == bytes.len() as u64 && <[u8; 32]>::from(Sha256::digest(bytes)) == s.sha256,
+            Some(s) => {
+                s.bytes == bytes.len() as u64 && <[u8; 32]>::from(Sha256::digest(bytes)) == s.sha256
+            }
             None => false,
         }
     }
@@ -332,7 +358,10 @@ pub fn decode(b: &[u8]) -> Result<Manifest, ManifestError> {
     }
     let mut shards = Vec::with_capacity(n_shards);
     for _ in 0..n_shards {
-        shards.push(Shard { bytes: r.u64()?, sha256: r.h32()? });
+        shards.push(Shard {
+            bytes: r.u64()?,
+            sha256: r.h32()?,
+        });
     }
     let n_slices = r.u32()? as usize;
     // Each slice needs at least 1 + 1 + 4 + 20 + 32 bytes.
@@ -343,7 +372,9 @@ pub fn decode(b: &[u8]) -> Result<Manifest, ManifestError> {
     let mut all: Vec<Range> = Vec::new();
     for _ in 0..n_slices {
         let gl = r.u8()? as usize;
-        let group = std::str::from_utf8(r.take(gl)?).map_err(|_| ManifestError::BadGroup)?.to_string();
+        let group = std::str::from_utf8(r.take(gl)?)
+            .map_err(|_| ManifestError::BadGroup)?
+            .to_string();
         if !valid_group(&group) {
             return Err(ManifestError::BadGroup);
         }
@@ -357,18 +388,34 @@ pub fn decode(b: &[u8]) -> Result<Manifest, ManifestError> {
         let mut ranges = Vec::with_capacity(n_ranges);
         let mut bytes = 0u64;
         for _ in 0..n_ranges {
-            let rg = Range { shard: r.u32()?, offset: r.u64()?, len: r.u64()? };
-            let shard = shards.get(rg.shard as usize).ok_or(ManifestError::OutOfBounds)?;
-            let end = rg.offset.checked_add(rg.len).ok_or(ManifestError::OutOfBounds)?;
+            let rg = Range {
+                shard: r.u32()?,
+                offset: r.u64()?,
+                len: r.u64()?,
+            };
+            let shard = shards
+                .get(rg.shard as usize)
+                .ok_or(ManifestError::OutOfBounds)?;
+            let end = rg
+                .offset
+                .checked_add(rg.len)
+                .ok_or(ManifestError::OutOfBounds)?;
             if rg.len == 0 || end > shard.bytes {
                 return Err(ManifestError::OutOfBounds);
             }
-            bytes = bytes.checked_add(rg.len).ok_or(ManifestError::OutOfBounds)?;
+            bytes = bytes
+                .checked_add(rg.len)
+                .ok_or(ManifestError::OutOfBounds)?;
             ranges.push(rg);
             all.push(rg);
         }
         let sha256 = r.h32()?;
-        slices.push(Slice { group, ranges, bytes, sha256 });
+        slices.push(Slice {
+            group,
+            ranges,
+            bytes,
+            sha256,
+        });
     }
     if r.at != b.len() {
         return Err(ManifestError::NotCanonical);
@@ -385,7 +432,11 @@ pub fn decode(b: &[u8]) -> Result<Manifest, ManifestError> {
             expect = (expect.0 + 1, 0);
         }
         if rg.offset != expect.1 {
-            return Err(if rg.offset < expect.1 { ManifestError::Overlap } else { ManifestError::NotCanonical });
+            return Err(if rg.offset < expect.1 {
+                ManifestError::Overlap
+            } else {
+                ManifestError::NotCanonical
+            });
         }
         expect.1 = rg.offset + rg.len;
     }
@@ -395,7 +446,12 @@ pub fn decode(b: &[u8]) -> Result<Manifest, ManifestError> {
         }
         expect = (expect.0 + 1, 0);
     }
-    Ok(Manifest { format, base_sha256, shards, slices })
+    Ok(Manifest {
+        format,
+        base_sha256,
+        shards,
+        slices,
+    })
 }
 
 /// Which slices a node has: one bit per slice, sent in `have` messages (`SWM-8`).
@@ -408,7 +464,10 @@ pub struct HaveMap {
 impl HaveMap {
     /// An empty map for `n` slices.
     pub fn new(n: usize) -> Self {
-        Self { n, bits: vec![0; n.div_ceil(64)] }
+        Self {
+            n,
+            bits: vec![0; n.div_ceil(64)],
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -464,7 +523,15 @@ impl HaveMap {
 pub fn rarest_first(local: &HaveMap, peers: &[HaveMap]) -> Vec<usize> {
     let mut wanted: Vec<(usize, usize)> = (0..local.len())
         .filter(|&i| !local.has(i))
-        .map(|i| (peers.iter().filter(|p| p.len() == local.len() && p.has(i)).count(), i))
+        .map(|i| {
+            (
+                peers
+                    .iter()
+                    .filter(|p| p.len() == local.len() && p.has(i))
+                    .count(),
+                i,
+            )
+        })
         .filter(|(c, _)| *c > 0)
         .collect();
     wanted.sort();
@@ -477,20 +544,63 @@ mod tests {
 
     /// Two in-memory "files" and a reader over them.
     fn files() -> Vec<Vec<u8>> {
-        vec![(0..1000u32).map(|i| (i * 7) as u8).collect(), (0..300u32).map(|i| (i * 13) as u8).collect()]
+        vec![
+            (0..1000u32).map(|i| (i * 7) as u8).collect(),
+            (0..300u32).map(|i| (i * 13) as u8).collect(),
+        ]
     }
 
     fn make(files: &[Vec<u8>]) -> Manifest {
-        let shards = files.iter().map(|f| Shard { bytes: f.len() as u64, sha256: Sha256::digest(f).into() }).collect();
+        let shards = files
+            .iter()
+            .map(|f| Shard {
+                bytes: f.len() as u64,
+                sha256: Sha256::digest(f).into(),
+            })
+            .collect();
         let tensors = vec![
-            ("head".to_string(), vec![Range { shard: 0, offset: 100, len: 200 }]),
-            ("blk.0.core".to_string(), vec![Range { shard: 0, offset: 300, len: 600 }, Range { shard: 1, offset: 0, len: 50 }]),
-            ("tail".to_string(), vec![Range { shard: 1, offset: 60, len: 200 }]),
+            (
+                "head".to_string(),
+                vec![Range {
+                    shard: 0,
+                    offset: 100,
+                    len: 200,
+                }],
+            ),
+            (
+                "blk.0.core".to_string(),
+                vec![
+                    Range {
+                        shard: 0,
+                        offset: 300,
+                        len: 600,
+                    },
+                    Range {
+                        shard: 1,
+                        offset: 0,
+                        len: 50,
+                    },
+                ],
+            ),
+            (
+                "tail".to_string(),
+                vec![Range {
+                    shard: 1,
+                    offset: 60,
+                    len: 200,
+                }],
+            ),
         ];
-        build(SourceFormat::Gguf, [9u8; 32], shards, tensors, |s, off, buf| {
-            buf.copy_from_slice(&files[s as usize][off as usize..off as usize + buf.len()]);
-            Ok(())
-        })
+        build(
+            SourceFormat::Gguf,
+            [9u8; 32],
+            shards,
+            tensors,
+            |s, off, buf| {
+                buf.copy_from_slice(&files[s as usize][off as usize..off as usize + buf.len()]);
+                Ok(())
+            },
+        )
         .unwrap()
     }
 
@@ -500,7 +610,10 @@ mod tests {
         let m = make(&f);
         // Tensor slices + gaps [0,100) [900,1000) in file 0 and [50,60) [260,300) in file 1.
         assert_eq!(m.slices.len(), 7);
-        assert_eq!(m.slices.iter().map(|s| s.bytes).sum::<u64>(), m.total_bytes());
+        assert_eq!(
+            m.slices.iter().map(|s| s.bytes).sum::<u64>(),
+            m.total_bytes()
+        );
         let enc = m.encode();
         let d = decode(&enc).unwrap();
         assert_eq!(d, m);
@@ -510,7 +623,9 @@ mod tests {
         for (i, s) in m.slices.iter().enumerate() {
             let mut bytes = Vec::new();
             for r in &s.ranges {
-                bytes.extend_from_slice(&f[r.shard as usize][r.offset as usize..(r.offset + r.len) as usize]);
+                bytes.extend_from_slice(
+                    &f[r.shard as usize][r.offset as usize..(r.offset + r.len) as usize],
+                );
             }
             assert!(m.verify_slice(i, &bytes));
             let mut at = 0;
@@ -542,37 +657,125 @@ mod tests {
     #[test]
     fn build_refuses_bad_ranges() {
         let f = files();
-        let shards: Vec<Shard> = f.iter().map(|x| Shard { bytes: x.len() as u64, sha256: [0; 32] }).collect();
+        let shards: Vec<Shard> = f
+            .iter()
+            .map(|x| Shard {
+                bytes: x.len() as u64,
+                sha256: [0; 32],
+            })
+            .collect();
         let rd = |_: u32, _: u64, _: &mut [u8]| Ok(());
         let one = |g: &str, r: Range| vec![(g.to_string(), vec![r])];
         assert_eq!(
-            build(SourceFormat::Gguf, [0; 32], shards.clone(), one("x", Range { shard: 0, offset: 900, len: 101 }), rd)
-                .unwrap_err(),
+            build(
+                SourceFormat::Gguf,
+                [0; 32],
+                shards.clone(),
+                one(
+                    "x",
+                    Range {
+                        shard: 0,
+                        offset: 900,
+                        len: 101
+                    }
+                ),
+                rd
+            )
+            .unwrap_err(),
             ManifestError::OutOfBounds
         );
         assert_eq!(
-            build(SourceFormat::Gguf, [0; 32], shards.clone(), one("x", Range { shard: 2, offset: 0, len: 1 }), rd)
-                .unwrap_err(),
+            build(
+                SourceFormat::Gguf,
+                [0; 32],
+                shards.clone(),
+                one(
+                    "x",
+                    Range {
+                        shard: 2,
+                        offset: 0,
+                        len: 1
+                    }
+                ),
+                rd
+            )
+            .unwrap_err(),
             ManifestError::OutOfBounds
         );
         assert_eq!(
-            build(SourceFormat::Gguf, [0; 32], shards.clone(), one("x", Range { shard: 0, offset: u64::MAX, len: 2 }), rd)
-                .unwrap_err(),
+            build(
+                SourceFormat::Gguf,
+                [0; 32],
+                shards.clone(),
+                one(
+                    "x",
+                    Range {
+                        shard: 0,
+                        offset: u64::MAX,
+                        len: 2
+                    }
+                ),
+                rd
+            )
+            .unwrap_err(),
             ManifestError::OutOfBounds
         );
         let two = vec![
-            ("a".to_string(), vec![Range { shard: 0, offset: 0, len: 10 }]),
-            ("b".to_string(), vec![Range { shard: 0, offset: 5, len: 10 }]),
+            (
+                "a".to_string(),
+                vec![Range {
+                    shard: 0,
+                    offset: 0,
+                    len: 10,
+                }],
+            ),
+            (
+                "b".to_string(),
+                vec![Range {
+                    shard: 0,
+                    offset: 5,
+                    len: 10,
+                }],
+            ),
         ];
-        assert_eq!(build(SourceFormat::Gguf, [0; 32], shards.clone(), two, rd).unwrap_err(), ManifestError::Overlap);
         assert_eq!(
-            build(SourceFormat::Gguf, [0; 32], shards.clone(), one("../etc", Range { shard: 0, offset: 0, len: 1 }), rd)
-                .unwrap_err(),
+            build(SourceFormat::Gguf, [0; 32], shards.clone(), two, rd).unwrap_err(),
+            ManifestError::Overlap
+        );
+        assert_eq!(
+            build(
+                SourceFormat::Gguf,
+                [0; 32],
+                shards.clone(),
+                one(
+                    "../etc",
+                    Range {
+                        shard: 0,
+                        offset: 0,
+                        len: 1
+                    }
+                ),
+                rd
+            )
+            .unwrap_err(),
             ManifestError::BadGroup
         );
         assert_eq!(
-            build(SourceFormat::Gguf, [0; 32], shards, one("meta.0.0", Range { shard: 0, offset: 0, len: 1 }), rd)
-                .unwrap_err(),
+            build(
+                SourceFormat::Gguf,
+                [0; 32],
+                shards,
+                one(
+                    "meta.0.0",
+                    Range {
+                        shard: 0,
+                        offset: 0,
+                        len: 1
+                    }
+                ),
+                rd
+            )
+            .unwrap_err(),
             ManifestError::BadGroup
         );
     }
@@ -581,7 +784,10 @@ mod tests {
     fn decode_refuses_malformed() {
         let m = make(&files());
         let enc = m.encode();
-        assert_eq!(decode(&enc[..enc.len() - 1]).unwrap_err(), ManifestError::Truncated);
+        assert_eq!(
+            decode(&enc[..enc.len() - 1]).unwrap_err(),
+            ManifestError::Truncated
+        );
         let mut long = enc.clone();
         long.push(0);
         assert_eq!(decode(&long).unwrap_err(), ManifestError::NotCanonical);
@@ -596,7 +802,10 @@ mod tests {
         // Drop the last slice: a gap appears, refused.
         let mut gap = m.clone();
         gap.slices.pop();
-        assert_eq!(decode(&gap.encode()).unwrap_err(), ManifestError::NotCanonical);
+        assert_eq!(
+            decode(&gap.encode()).unwrap_err(),
+            ManifestError::NotCanonical
+        );
         // Duplicate a slice: overlap, refused.
         let mut dup = m.clone();
         let s = dup.slices[0].clone();

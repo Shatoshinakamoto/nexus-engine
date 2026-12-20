@@ -201,7 +201,6 @@ fn words_as_bytes_mut(words: &mut [u64]) -> &mut [u8] {
     unsafe { std::slice::from_raw_parts_mut(words.as_mut_ptr().cast::<u8>(), words.len() * 8) }
 }
 
-
 /// PRC-64: A ref-counted handle to a cached tensor copy in RAM (`LruHotCache`).
 /// Safe to hold across concurrent kernel reads; memory is freed when the last handle drops.
 #[derive(Clone)]
@@ -290,7 +289,9 @@ impl LruHotCache {
                 });
             }
         }
-        let reads = self.reads[idx].fetch_add(1, Ordering::Relaxed).saturating_add(1);
+        let reads = self.reads[idx]
+            .fetch_add(1, Ordering::Relaxed)
+            .saturating_add(1);
         self.misses.fetch_add(1, Ordering::Relaxed);
         if reads < self.min_hits {
             return None;
@@ -463,5 +464,4 @@ mod tests {
         drop(h1);
         drop(h2);
     }
-
 }

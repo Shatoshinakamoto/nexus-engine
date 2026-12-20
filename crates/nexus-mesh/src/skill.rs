@@ -139,7 +139,10 @@ pub struct Builder {
 
 fn digest(b: &[u8]) -> SectionDigest {
     use sha2::{Digest, Sha256};
-    SectionDigest { sha256: hex::encode(Sha256::digest(b)), len: b.len() as u64 }
+    SectionDigest {
+        sha256: hex::encode(Sha256::digest(b)),
+        len: b.len() as u64,
+    }
 }
 
 fn jsonl<T: Serialize>(items: &[T]) -> Result<Vec<u8>> {
@@ -215,16 +218,27 @@ impl Builder {
     /// Errors: `bad_skill_name`, `bad_version`, `bad_tag`, `unknown_namespace`,
     /// `export_not_allowed`, `bad_cell`, `bad_centroid`, `dp_required`, `dp_budget`,
     /// `capsule_too_large`, scrubber errors.
-    pub fn build(self, id: &MeshIdentity, cfg: &MeshConfig, now_ms: u64) -> Result<(Vec<u8>, Report)> {
+    pub fn build(
+        self,
+        id: &MeshIdentity,
+        cfg: &MeshConfig,
+        now_ms: u64,
+    ) -> Result<(Vec<u8>, Report)> {
         validate_name(&self.name)?;
         let tel_name = self.name.clone();
-        if self.version.is_empty() || self.version.len() > 32 || !self.version.bytes().all(|b| b.is_ascii_graphic()) {
+        if self.version.is_empty()
+            || self.version.len() > 32
+            || !self.version.bytes().all(|b| b.is_ascii_graphic())
+        {
             return Err(MeshError("bad_version"));
         }
         for t in &self.tags {
             crate::config::validate_tag(t)?;
         }
-        let ns = cfg.namespaces.get(&self.namespace).ok_or(MeshError("unknown_namespace"))?;
+        let ns = cfg
+            .namespaces
+            .get(&self.namespace)
+            .ok_or(MeshError("unknown_namespace"))?;
         if !ns.allow_export {
             // SECURITY: deny by default; exports need an explicit per-namespace switch (AC-4).
             return Err(MeshError("export_not_allowed"));
@@ -271,7 +285,10 @@ impl Builder {
             let (e, r2) = scrubber::scrub(&t.expected, ItemKind::Text, &policy)?;
             report.merge(&r1);
             report.merge(&r2);
-            heldout.push(HeldOutTest { input: i, expected: e });
+            heldout.push(HeldOutTest {
+                input: i,
+                expected: e,
+            });
         }
 
         let cells_blob: Vec<u8> = self.cells.concat();
@@ -300,11 +317,22 @@ impl Builder {
                 digest(&rows_blob),
                 digest(&held_blob),
             ],
-            scrub_counts: report.redactions.iter().map(|(k, v)| (k.to_string(), *v)).collect(),
+            scrub_counts: report
+                .redactions
+                .iter()
+                .map(|(k, v)| (k.to_string(), *v))
+                .collect(),
             dp: self.dp,
         };
         let man = serde_json::to_vec(&manifest).map_err(|_| MeshError("encode"))?;
-        let parts: [&[u8]; 6] = [&man, &cells_blob, &cent_blob, &claims_blob, &rows_blob, &held_blob];
+        let parts: [&[u8]; 6] = [
+            &man,
+            &cells_blob,
+            &cent_blob,
+            &claims_blob,
+            &rows_blob,
+            &held_blob,
+        ];
         let body_hash = crate::sha256(&parts);
         let sig = id.sign(Purpose::Skill, &body_hash);
         let mut payload = Vec::new();
@@ -316,7 +344,14 @@ impl Builder {
             return Err(MeshError("capsule_too_large"));
         }
         let framed = frame::encode(FrameKind::Skill, &payload)?;
-        crate::telemetry::emit("mesh.skill", &tel_name, crate::telemetry::Kind::Progress, framed.len() as f64, Some(MAX_CAPSULE_BYTES as f64), true);
+        crate::telemetry::emit(
+            "mesh.skill",
+            &tel_name,
+            crate::telemetry::Kind::Progress,
+            framed.len() as f64,
+            Some(MAX_CAPSULE_BYTES as f64),
+            true,
+        );
         Ok((framed, report))
     }
 }
@@ -338,7 +373,8 @@ impl Capsule {
         if !rd.done() {
             return Err(MeshError("capsule_fields"));
         }
-        let manifest: Manifest = serde_json::from_slice(f[0]).map_err(|_| MeshError("capsule_manifest"))?;
+        let manifest: Manifest =
+            serde_json::from_slice(f[0]).map_err(|_| MeshError("capsule_manifest"))?;
         if manifest.format != FORMAT || manifest.sections.len() != 5 {
             return Err(MeshError("capsule_format"));
         }

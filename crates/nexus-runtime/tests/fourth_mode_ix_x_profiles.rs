@@ -37,7 +37,11 @@ unsafe impl GlobalAlloc for Meter {
         let _ = LIVE.try_with(|c| {
             let v = c.get() + l.size() as isize;
             c.set(v);
-            let _ = PEAK.try_with(|p| if v > p.get() { p.set(v) });
+            let _ = PEAK.try_with(|p| {
+                if v > p.get() {
+                    p.set(v)
+                }
+            });
         });
         unsafe { System.alloc(l) }
     }
@@ -65,20 +69,38 @@ fn kinds(evs: &[TypedEvent]) -> Vec<&'static str> {
 #[test]
 fn profile_new_bases_binary_frames() {
     let evs = honest_new();
-    assert_eq!(kinds(&evs), ["interrupt", "type_trap", "contrastive", "abstain", "ec05", "unlearn"]);
+    assert_eq!(
+        kinds(&evs),
+        [
+            "interrupt",
+            "type_trap",
+            "contrastive",
+            "abstain",
+            "ec05",
+            "unlearn"
+        ]
+    );
     for ev in &evs {
         let f = encode_frame(ev).unwrap();
         assert_eq!(f.len() % FRAME_ALIGN, 0);
         let v = view_frame(&f).unwrap();
         assert_eq!(v.payload[0] >> 5, 5, "payload is a CBOR map");
         let (base, p) = (f.as_ptr() as usize, v.payload.as_ptr() as usize);
-        assert!(p >= base + 64 && p + v.payload.len() <= base + f.len(), "zero-copy view");
+        assert!(
+            p >= base + 64 && p + v.payload.len() <= base + f.len(),
+            "zero-copy view"
+        );
         assert_eq!(&decode_frame(&f).unwrap(), ev);
         for bit in 0..f.len() * 8 {
             let mut g = f.clone();
             g[bit / 8] ^= 1 << (bit % 8);
             if let Ok(d) = decode_frame(&g) {
-                assert_eq!(&d, ev, "bit {bit} changed a {} event undetected", ev.kind_name());
+                assert_eq!(
+                    &d,
+                    ev,
+                    "bit {bit} changed a {} event undetected",
+                    ev.kind_name()
+                );
             }
         }
         assert!(decode_frame(&f[..f.len() - 1]).is_err());
@@ -124,10 +146,22 @@ fn profile_new_bases_lineage_binding() {
     for (ev, bad) in honest_new().iter().zip(forged_new().iter()) {
         let l = bind_lineage(&inputs, &slices, ev, Some(&signer)).unwrap();
         assert!(verify_lineage(&l, &inputs, &slices, ev, Some(&key)));
-        assert!(!verify_lineage(&l, &inputs, &slices, ev, Some(&other.public_key_hex())));
+        assert!(!verify_lineage(
+            &l,
+            &inputs,
+            &slices,
+            ev,
+            Some(&other.public_key_hex())
+        ));
         assert!(!verify_lineage(&l, &inputs, &slices, bad, Some(&key)));
         assert!(!verify_lineage(&l, &inputs, &[3, 17], ev, Some(&key)));
-        assert!(!verify_lineage(&l, &[b"prompt: check the stor", b"econtext: src/store.rs"], &slices, ev, Some(&key)));
+        assert!(!verify_lineage(
+            &l,
+            &[b"prompt: check the stor", b"econtext: src/store.rs"],
+            &slices,
+            ev,
+            Some(&key)
+        ));
     }
 }
 
@@ -137,37 +171,140 @@ fn profile_new_bases_canary() {
     use nexus_runtime::fourth_mode::eval_deterministic_compute_trap;
     use nexus_runtime::fourth_mode_audit_slices::{argmax, contrastive_scores, ContrastConfig};
     // Interrupt engine
-    let probes: Vec<(String, f64)> = ["1+2", "2*21", "7%4", "(1+2)*3"].iter().map(|e| (e.to_string(), eval_deterministic_compute_trap(e).unwrap())).collect();
-    let mut g = CanaryGuard::new("v1", Box::new(|e: &String| eval_deterministic_compute_trap(e).unwrap()), probes).unwrap();
-    assert!(!g.try_promote("bad", Box::new(|e: &String| eval_deterministic_compute_trap(e).unwrap() + 1e-9)).promoted);
+    let probes: Vec<(String, f64)> = ["1+2", "2*21", "7%4", "(1+2)*3"]
+        .iter()
+        .map(|e| (e.to_string(), eval_deterministic_compute_trap(e).unwrap()))
+        .collect();
+    let mut g = CanaryGuard::new(
+        "v1",
+        Box::new(|e: &String| eval_deterministic_compute_trap(e).unwrap()),
+        probes,
+    )
+    .unwrap();
+    assert!(
+        !g.try_promote(
+            "bad",
+            Box::new(|e: &String| eval_deterministic_compute_trap(e).unwrap() + 1e-9)
+        )
+        .promoted
+    );
     assert_eq!(g.call(&"2*21".to_string()), 42.0);
-    assert!(g.try_promote("v2", Box::new(|e: &String| eval_deterministic_compute_trap(e).unwrap())).promoted);
+    assert!(
+        g.try_promote(
+            "v2",
+            Box::new(|e: &String| eval_deterministic_compute_trap(e).unwrap())
+        )
+        .promoted
+    );
     // Type checker
     let twin = vec![("src/store.rs".to_string(), TWIN_FILE.to_string())];
     let t2 = twin.clone();
-    let probes = vec![(GENERATED.to_string(), type_traps_for(&twin, GENERATED).unwrap()), ("fn f() {\n let s = Store::new();\n let x = s.artifact_exists(1);\n}\n".to_string(), vec![])];
-    let mut g = CanaryGuard::new("v1", Box::new(move |c: &String| type_traps_for(&t2, c).unwrap()), probes).unwrap();
-    assert!(!g.try_promote("silent", Box::new(|_c: &String| vec![])).promoted);
+    let probes = vec![
+        (
+            GENERATED.to_string(),
+            type_traps_for(&twin, GENERATED).unwrap(),
+        ),
+        (
+            "fn f() {\n let s = Store::new();\n let x = s.artifact_exists(1);\n}\n".to_string(),
+            vec![],
+        ),
+    ];
+    let mut g = CanaryGuard::new(
+        "v1",
+        Box::new(move |c: &String| type_traps_for(&t2, c).unwrap()),
+        probes,
+    )
+    .unwrap();
+    assert!(
+        !g.try_promote("silent", Box::new(|_c: &String| vec![]))
+            .promoted
+    );
     // Contrastive step
-    let cfg = ContrastConfig { alpha: 0.5, beta: 0.5 };
-    let pick = move |(e, a): &(Vec<f32>, Vec<f32>)| argmax(&contrastive_scores(e, a, cfg).unwrap()).unwrap();
-    let probes = vec![((vec![2.0, 1.9, 0.0], vec![3.0, 0.5, 0.0]), 1usize), ((vec![0.0, 5.0, 0.0], vec![0.0, 5.0, 0.0]), 1)];
+    let cfg = ContrastConfig {
+        alpha: 0.5,
+        beta: 0.5,
+    };
+    let pick = move |(e, a): &(Vec<f32>, Vec<f32>)| {
+        argmax(&contrastive_scores(e, a, cfg).unwrap()).unwrap()
+    };
+    let probes = vec![
+        ((vec![2.0, 1.9, 0.0], vec![3.0, 0.5, 0.0]), 1usize),
+        ((vec![0.0, 5.0, 0.0], vec![0.0, 5.0, 0.0]), 1),
+    ];
     let mut g = CanaryGuard::new("v1", Box::new(pick), probes).unwrap();
-    assert!(!g.try_promote("greedy", Box::new(|(e, _): &(Vec<f32>, Vec<f32>)| argmax(e).unwrap())).promoted);
+    assert!(
+        !g.try_promote(
+            "greedy",
+            Box::new(|(e, _): &(Vec<f32>, Vec<f32>)| argmax(e).unwrap())
+        )
+        .promoted
+    );
     // Abstention, EC-05, unlearning: candidate flips one decision.
-    let ab = |h: &Vec<f32>| nexus_runtime::fourth_mode::TypedOutputPorts::evaluate_step(h, "x", None, Default::default(), None, 0.1).unwrap().h_epistemic.should_abstain_and_ask;
-    let probes = vec![(vec![5.0, -5.0, 5.0, -5.0], ab(&vec![5.0, -5.0, 5.0, -5.0])), (vec![0.5; 4], ab(&vec![0.5; 4]))];
+    let ab = |h: &Vec<f32>| {
+        nexus_runtime::fourth_mode::TypedOutputPorts::evaluate_step(
+            h,
+            "x",
+            None,
+            Default::default(),
+            None,
+            0.1,
+        )
+        .unwrap()
+        .h_epistemic
+        .should_abstain_and_ask
+    };
+    let probes = vec![
+        (vec![5.0, -5.0, 5.0, -5.0], ab(&vec![5.0, -5.0, 5.0, -5.0])),
+        (vec![0.5; 4], ab(&vec![0.5; 4])),
+    ];
     let mut g = CanaryGuard::new("v1", Box::new(ab), probes).unwrap();
-    assert!(!g.try_promote("never", Box::new(|_h: &Vec<f32>| false)).promoted);
+    assert!(
+        !g.try_promote("never", Box::new(|_h: &Vec<f32>| false))
+            .promoted
+    );
     let known = vec!["a1".to_string()];
     let k2 = known.clone();
-    let probes = vec![(("completed".to_string(), Some("a1".to_string())), true), (("completed".to_string(), None), false)];
-    let mut g = CanaryGuard::new("v1", Box::new(move |(s, p): &(String, Option<String>)| ec05_accepts(s, p.as_deref(), &k2)), probes).unwrap();
-    assert!(!g.try_promote("lax", Box::new(|_: &(String, Option<String>)| true)).promoted);
-    let unl = |(rows, rev): &(Vec<(String, String)>, String)| rows.iter().filter(|r| &r.1 != rev).map(|r| r.0.clone()).collect::<Vec<_>>();
-    let probes = vec![((vec![("r1".to_string(), "L1".to_string()), ("r2".to_string(), "L2".to_string())], "L1".to_string()), vec!["r2".to_string()])];
+    let probes = vec![
+        (("completed".to_string(), Some("a1".to_string())), true),
+        (("completed".to_string(), None), false),
+    ];
+    let mut g = CanaryGuard::new(
+        "v1",
+        Box::new(move |(s, p): &(String, Option<String>)| ec05_accepts(s, p.as_deref(), &k2)),
+        probes,
+    )
+    .unwrap();
+    assert!(
+        !g.try_promote("lax", Box::new(|_: &(String, Option<String>)| true))
+            .promoted
+    );
+    let unl = |(rows, rev): &(Vec<(String, String)>, String)| {
+        rows.iter()
+            .filter(|r| &r.1 != rev)
+            .map(|r| r.0.clone())
+            .collect::<Vec<_>>()
+    };
+    let probes = vec![(
+        (
+            vec![
+                ("r1".to_string(), "L1".to_string()),
+                ("r2".to_string(), "L2".to_string()),
+            ],
+            "L1".to_string(),
+        ),
+        vec!["r2".to_string()],
+    )];
     let mut g = CanaryGuard::new("v1", Box::new(unl), probes).unwrap();
-    assert!(!g.try_promote("noop", Box::new(|(rows, _): &(Vec<(String, String)>, String)| rows.iter().map(|r| r.0.clone()).collect())).promoted);
+    assert!(
+        !g.try_promote(
+            "noop",
+            Box::new(|(rows, _): &(Vec<(String, String)>, String)| rows
+                .iter()
+                .map(|r| r.0.clone())
+                .collect())
+        )
+        .promoted
+    );
     assert_eq!(g.active_name, "v1");
 }
 
@@ -176,8 +313,15 @@ fn profile_new_bases_canary() {
 fn profile_sla_all_bases() {
     let signer = Arc::new(NxSigner::generate().unwrap());
     let n = honest16(&signer).len();
-    assert_eq!(n, 17, "11 older events (two for the SAT/regex base) + 6 new");
-    let c = SlaContract { max_input_bytes: 64 * 1024, max_output_bytes: 64 * 1024, max_latency: Duration::from_secs(5) };
+    assert_eq!(
+        n, 17,
+        "11 older events (two for the SAT/regex base) + 6 new"
+    );
+    let c = SlaContract {
+        max_input_bytes: 64 * 1024,
+        max_output_bytes: 64 * 1024,
+        max_latency: Duration::from_secs(5),
+    };
     for i in 0..n {
         let s = Arc::clone(&signer);
         let out = run_under_sla(&c, 1024, move || {
@@ -185,12 +329,23 @@ fn profile_sla_all_bases() {
             // Run the primitive (the fixture builds each event by running it).
             let ev = honest16(&s).swap_remove(i);
             let peak = meter_peak();
-            assert!(peak < 4 << 20, "event {i}: peak heap {peak} B over the 4 MiB budget");
+            assert!(
+                peak < 4 << 20,
+                "event {i}: peak heap {peak} B over the 4 MiB budget"
+            );
             Ok(ev)
         });
         match out {
-            SlaOutcome::Ok { event, latency_us, frame_bytes } => {
-                assert!(verify_event(&event, &artifacts()).is_ok(), "{}", event.kind_name());
+            SlaOutcome::Ok {
+                event,
+                latency_us,
+                frame_bytes,
+            } => {
+                assert!(
+                    verify_event(&event, &artifacts()).is_ok(),
+                    "{}",
+                    event.kind_name()
+                );
                 assert!(frame_bytes <= c.max_output_bytes);
                 assert!(latency_us < 5_000_000);
             }
@@ -205,13 +360,24 @@ fn profile_sla_all_bases() {
             Ok(honest16(&s).swap_remove(i))
         });
         assert!(matches!(out, SlaOutcome::Refused { .. }));
-        assert!(!ran.load(Ordering::SeqCst), "operation ran despite the refusal");
+        assert!(
+            !ran.load(Ordering::SeqCst),
+            "operation ran despite the refusal"
+        );
         // Output over the contract.
-        let tight = SlaContract { max_output_bytes: 63, ..c };
+        let tight = SlaContract {
+            max_output_bytes: 63,
+            ..c
+        };
         let s = Arc::clone(&signer);
-        assert!(matches!(run_under_sla(&tight, 10, move || Ok(honest16(&s).swap_remove(i))), SlaOutcome::Breach { ref kind, .. } if kind == "output"));
+        assert!(
+            matches!(run_under_sla(&tight, 10, move || Ok(honest16(&s).swap_remove(i))), SlaOutcome::Breach { ref kind, .. } if kind == "output")
+        );
         // Stalled: the caller is answered at the deadline.
-        let fast = SlaContract { max_latency: Duration::from_millis(50), ..c };
+        let fast = SlaContract {
+            max_latency: Duration::from_millis(50),
+            ..c
+        };
         let s = Arc::clone(&signer);
         let t = Instant::now();
         let out = run_under_sla(&fast, 10, move || {
@@ -219,8 +385,14 @@ fn profile_sla_all_bases() {
             Ok(honest16(&s).swap_remove(i))
         });
         let waited = t.elapsed();
-        assert!(matches!(out, SlaOutcome::Breach { ref kind, .. } if kind == "latency"), "{out:?}");
-        assert!(waited < Duration::from_millis(300), "caller waited {waited:?} past a 50 ms deadline");
+        assert!(
+            matches!(out, SlaOutcome::Breach { ref kind, .. } if kind == "latency"),
+            "{out:?}"
+        );
+        assert!(
+            waited < Duration::from_millis(300),
+            "caller waited {waited:?} past a 50 ms deadline"
+        );
     }
 }
 
@@ -255,7 +427,11 @@ fn profile_rollback_savepoints_all_bases() {
         let r = EventJournal::recover(&path).unwrap();
         assert_eq!(r.events, evs[..half], "torn at byte {cut}");
         assert_eq!(r.savepoint, Some(sp0));
-        assert_eq!(std::fs::metadata(&path).unwrap().len(), after_sp0, "tail cut off");
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().len(),
+            after_sp0,
+            "tail cut off"
+        );
         cut += step;
     }
     // Intact file: everything, at the second savepoint.
@@ -278,12 +454,19 @@ fn profile_rollback_savepoints_all_bases() {
     let mut want = evs[..half].to_vec();
     want.push(evs[0].clone());
     assert_eq!(EventJournal::recover(&path).unwrap().events, want);
-    assert!(EventJournal::open(&path).unwrap().0.rollback_to(99).is_err());
+    assert!(EventJournal::open(&path)
+        .unwrap()
+        .0
+        .rollback_to(99)
+        .is_err());
     #[cfg(unix)]
     {
         let link = dir.join("link.nxj");
         std::os::unix::fs::symlink(&path, &link).unwrap();
-        assert!(EventJournal::recover(&link).is_err(), "symlinked journal refused");
+        assert!(
+            EventJournal::recover(&link).is_err(),
+            "symlinked journal refused"
+        );
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -294,7 +477,11 @@ fn profile_telemetry_desktop_and_cli_all_bases() {
     use nexus_runtime::server::{build_router, RuntimeAppState};
     use nexus_runtime::telemetry_tail::{tail, TailOptions};
     const TOKEN: &str = "fm-ixx-tel";
-    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .unwrap();
     rt.block_on(async {
         let dir = std::env::temp_dir().join(format!("fm_ixx_tel_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
@@ -306,11 +493,36 @@ fn profile_telemetry_desktop_and_cli_all_bases() {
         let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let client = nexus_tls::http_client();
         let recent = format!("{base}/v1/nexus/telemetry/recent");
-        assert_eq!(client.get(&recent).query(&[("topics", TELEMETRY_TOPIC)]).send().await.unwrap().status().as_u16(), 401);
-        let page: serde_json::Value = client.get(&recent).query(&[("topics", TELEMETRY_TOPIC)]).bearer_auth(TOKEN).send().await.unwrap().json().await.unwrap();
+        assert_eq!(
+            client
+                .get(&recent)
+                .query(&[("topics", TELEMETRY_TOPIC)])
+                .send()
+                .await
+                .unwrap()
+                .status()
+                .as_u16(),
+            401
+        );
+        let page: serde_json::Value = client
+            .get(&recent)
+            .query(&[("topics", TELEMETRY_TOPIC)])
+            .bearer_auth(TOKEN)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
         let after = page["last_seq"].as_u64().unwrap_or(0);
         // SSE subscriber first, then commit all sixteen bases through the gate.
-        let mut sse = client.get(format!("{base}/v1/nexus/telemetry/stream")).query(&[("topics", TELEMETRY_TOPIC)]).bearer_auth(TOKEN).send().await.unwrap();
+        let mut sse = client
+            .get(format!("{base}/v1/nexus/telemetry/stream"))
+            .query(&[("topics", TELEMETRY_TOPIC)])
+            .bearer_auth(TOKEN)
+            .send()
+            .await
+            .unwrap();
         assert_eq!(sse.status().as_u16(), 200);
         tokio::time::sleep(Duration::from_millis(100)).await;
         tokio::task::spawn_blocking(|| {
@@ -338,9 +550,34 @@ fn profile_telemetry_desktop_and_cli_all_bases() {
             .await
             .unwrap();
         let evs = page["events"].as_array().unwrap();
-        let ids: std::collections::BTreeSet<&str> = evs.iter().filter(|e| e["seq"].as_u64().unwrap() > after).map(|e| e["id"].as_str().unwrap()).collect();
-        for k in ["head", "math", "sat", "regex", "copy_span", "proof", "uncertainty", "contradicts", "firewall", "bisect", "supply_guard", "interrupt", "type_trap", "contrastive", "abstain", "ec05", "unlearn"] {
-            assert!(ids.contains(k), "{k} missing from the desktop telemetry feed: {ids:?}");
+        let ids: std::collections::BTreeSet<&str> = evs
+            .iter()
+            .filter(|e| e["seq"].as_u64().unwrap() > after)
+            .map(|e| e["id"].as_str().unwrap())
+            .collect();
+        for k in [
+            "head",
+            "math",
+            "sat",
+            "regex",
+            "copy_span",
+            "proof",
+            "uncertainty",
+            "contradicts",
+            "firewall",
+            "bisect",
+            "supply_guard",
+            "interrupt",
+            "type_trap",
+            "contrastive",
+            "abstain",
+            "ec05",
+            "unlearn",
+        ] {
+            assert!(
+                ids.contains(k),
+                "{k} missing from the desktop telemetry feed: {ids:?}"
+            );
         }
         assert!(evs.iter().all(|e| e["topic"] == TELEMETRY_TOPIC));
         // SSE stream delivered at least one of them.
@@ -358,11 +595,20 @@ fn profile_telemetry_desktop_and_cli_all_bases() {
         .unwrap_or(false);
         assert!(got, "no SSE telemetry frame");
         // CLI tail prints them.
-        let opts = TailOptions { url: base.clone(), topics: TELEMETRY_TOPIC.into(), interval_ms: 100, polls: Some(1), stats: false };
+        let opts = TailOptions {
+            url: base.clone(),
+            topics: TELEMETRY_TOPIC.into(),
+            interval_ms: 100,
+            polls: Some(1),
+            stats: false,
+        };
         let mut out = Vec::new();
         let n = tail(&opts, Some(TOKEN), &mut out).await.unwrap();
         let text = String::from_utf8(out).unwrap();
-        assert!(n >= 17 && text.contains("fourth_mode_ix_x type_trap"), "{text}");
+        assert!(
+            n >= 17 && text.contains("fourth_mode_ix_x type_trap"),
+            "{text}"
+        );
         server.abort();
         let _ = std::fs::remove_dir_all(&dir);
     });
@@ -380,7 +626,10 @@ fn profile_tenant_isolation_all_bases() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        assert_eq!(std::fs::metadata(&kp).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            std::fs::metadata(&kp).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
     }
     let a = ScopeKeys::derive(&root, &TenantScope::new("acme", "ws-1").unwrap());
     let b = ScopeKeys::derive(&root, &TenantScope::new("globex", "ws-1").unwrap());
@@ -396,8 +645,14 @@ fn profile_tenant_isolation_all_bases() {
     }
     assert_eq!(log.read(&a).unwrap(), evs);
     assert_eq!(log.read(&b).unwrap().len(), evs.len().div_ceil(2));
-    assert!(log.read(&c).unwrap().is_empty(), "another workspace sees nothing");
-    let (na, nb) = (a.namespaced("fourth_mode_ix_x/events").unwrap(), b.namespaced("fourth_mode_ix_x/events").unwrap());
+    assert!(
+        log.read(&c).unwrap().is_empty(),
+        "another workspace sees nothing"
+    );
+    let (na, nb) = (
+        a.namespaced("fourth_mode_ix_x/events").unwrap(),
+        b.namespaced("fourth_mode_ix_x/events").unwrap(),
+    );
     assert_ne!(na, nb);
     let blob = log.vault().raw(&na).unwrap().to_vec();
     assert!(b.open(&blob).is_err(), "A's log does not open under B");
@@ -410,11 +665,20 @@ fn profile_tenant_isolation_all_bases() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-fn fake_root(tag: &str, avail_kb: u64, temp_mc: i64, battery: Option<(&str, u8)>) -> std::path::PathBuf {
+fn fake_root(
+    tag: &str,
+    avail_kb: u64,
+    temp_mc: i64,
+    battery: Option<(&str, u8)>,
+) -> std::path::PathBuf {
     let root = std::env::temp_dir().join(format!("fm_ixx_power_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("proc")).unwrap();
-    std::fs::write(root.join("proc/meminfo"), format!("MemTotal: 16000000 kB\nMemAvailable: {avail_kb} kB\n")).unwrap();
+    std::fs::write(
+        root.join("proc/meminfo"),
+        format!("MemTotal: 16000000 kB\nMemAvailable: {avail_kb} kB\n"),
+    )
+    .unwrap();
     let z = root.join("sys/class/thermal/thermal_zone0");
     std::fs::create_dir_all(&z).unwrap();
     std::fs::write(z.join("temp"), temp_mc.to_string()).unwrap();
@@ -450,9 +714,14 @@ fn profile_power_scaled_batches_all_bases() {
         let requested = honest16(&signer).len();
         let running = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let max_seen = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let ops: Vec<Box<dyn FnOnce() -> nexus_runtime::Result<TypedEvent> + Send>> = (0..requested)
+        let ops: Vec<Box<dyn FnOnce() -> nexus_runtime::Result<TypedEvent> + Send>> = (0
+            ..requested)
             .map(|i| {
-                let (sg, r, m) = (Arc::clone(&signer), Arc::clone(&running), Arc::clone(&max_seen));
+                let (sg, r, m) = (
+                    Arc::clone(&signer),
+                    Arc::clone(&running),
+                    Arc::clone(&max_seen),
+                );
                 Box::new(move || {
                     let now = r.fetch_add(1, Ordering::SeqCst) + 1;
                     m.fetch_max(now, Ordering::SeqCst);
@@ -466,7 +735,10 @@ fn profile_power_scaled_batches_all_bases() {
         let out = run_power_scaled(&s, ops).unwrap();
         let expect = ((requested as f32 * want) as usize).clamp(1, requested);
         assert_eq!(out.len(), expect, "{tag}");
-        assert!(max_seen.load(Ordering::SeqCst) <= s.max_concurrency, "{tag}: wave wider than allowed");
+        assert!(
+            max_seen.load(Ordering::SeqCst) <= s.max_concurrency,
+            "{tag}: wave wider than allowed"
+        );
         for e in &out {
             assert!(verify_event(e, &artifacts()).is_ok());
         }
@@ -476,10 +748,14 @@ fn profile_power_scaled_batches_all_bases() {
 
 fn entropy(counts: &[usize]) -> f64 {
     let n: usize = counts.iter().sum();
-    counts.iter().filter(|&&c| c > 0).map(|&c| {
-        let p = c as f64 / n as f64;
-        -p * p.ln()
-    }).sum()
+    counts
+        .iter()
+        .filter(|&&c| c > 0)
+        .map(|&c| {
+            let p = c as f64 / n as f64;
+            -p * p.ln()
+        })
+        .sum()
 }
 
 /// CAP-1472 CAP-1473 CAP-1474 CAP-1475 CAP-1476 CAP-1549 CAP-1550 CAP-1551 CAP-1552 CAP-1553: cross-slice epistemic divergence for the 6-port head, interrupt engine, math trap, SAT trap, COPY_SPAN, uncertainty split, abstention, EC-05, CONTRADICTS and firewall: agreeing slices score zero, disagreeing slices score the closed-form value (between-slice variance for numeric outputs, vote entropy = mutual information for discrete claims), and mixed kinds are refused.
@@ -489,16 +765,37 @@ fn profile_divergence_ten_bases() {
     let other = NxSigner::generate().unwrap();
     let h = honest16(&signer);
     let f = forged16(&signer, &other);
-    let pick = |name: &str, v: &[TypedEvent]| v.iter().find(|e| e.kind_name() == name).unwrap().clone();
-    for name in ["head", "interrupt", "math", "sat", "copy_span", "uncertainty", "abstain", "ec05", "contradicts", "firewall"] {
+    let pick =
+        |name: &str, v: &[TypedEvent]| v.iter().find(|e| e.kind_name() == name).unwrap().clone();
+    for name in [
+        "head",
+        "interrupt",
+        "math",
+        "sat",
+        "copy_span",
+        "uncertainty",
+        "abstain",
+        "ec05",
+        "contradicts",
+        "firewall",
+    ] {
         let good = pick(name, &h);
         let bad = pick(name, &f);
         // 5 agreeing slices: no epistemic disagreement.
         let same = vec![good.clone(); 5];
         let d = event_divergence(&same).unwrap();
-        assert!(d.epistemic.abs() < 1e-12 && d.agreement == 1.0, "{name}: {d:?}");
+        assert!(
+            d.epistemic.abs() < 1e-12 && d.agreement == 1.0,
+            "{name}: {d:?}"
+        );
         // 3 vs 2 split.
-        let mixed = vec![good.clone(), good.clone(), good.clone(), bad.clone(), bad.clone()];
+        let mixed = vec![
+            good.clone(),
+            good.clone(),
+            good.clone(),
+            bad.clone(),
+            bad.clone(),
+        ];
         let d = event_divergence(&mixed).unwrap();
         assert!((d.agreement - 0.6).abs() < 1e-12, "{name}");
         match (event_vector(&good), event_vector(&bad)) {
@@ -512,7 +809,11 @@ fn profile_divergence_ten_bases() {
                     epi += xs.iter().map(|x| (x - m).powi(2)).sum::<f64>() / k;
                 }
                 let want = epi / a.len() as f64;
-                assert!((d.epistemic - want).abs() < 1e-9, "{name}: {} vs {want}", d.epistemic);
+                assert!(
+                    (d.epistemic - want).abs() < 1e-9,
+                    "{name}: {} vs {want}",
+                    d.epistemic
+                );
             }
             (Some(_), Some(_)) => {
                 // forged variant changed only a non-vector field: vector divergence is zero
@@ -521,19 +822,39 @@ fn profile_divergence_ten_bases() {
             _ => {
                 assert_eq!(d.method, "votes", "{name}");
                 let want = entropy(&[3, 2]);
-                assert!((d.epistemic - want).abs() < 1e-6, "{name}: {} vs {want}", d.epistemic);
+                assert!(
+                    (d.epistemic - want).abs() < 1e-6,
+                    "{name}: {} vs {want}",
+                    d.epistemic
+                );
             }
         }
     }
     // The six-port head with different hidden states per slice: positive divergence.
     let hs: Vec<TypedEvent> = (0..4)
         .map(|i| match pick("head", &h) {
-            TypedEvent::Head { ports, candidate_text, abstain_threshold, .. } => TypedEvent::Head { ports, hidden_state: vec![i as f32; 8], candidate_text, abstain_threshold },
+            TypedEvent::Head {
+                ports,
+                candidate_text,
+                abstain_threshold,
+                ..
+            } => TypedEvent::Head {
+                ports,
+                hidden_state: vec![i as f32; 8],
+                candidate_text,
+                abstain_threshold,
+            },
             _ => unreachable!(),
         })
         .collect();
     let d = event_divergence(&hs).unwrap();
-    assert!((d.epistemic - 1.25).abs() < 1e-9, "variance of 0,1,2,3 = 1.25: {d:?}");
-    assert!(event_divergence(&[h[0].clone(), h[1].clone()]).is_err(), "mixed kinds refused");
+    assert!(
+        (d.epistemic - 1.25).abs() < 1e-9,
+        "variance of 0,1,2,3 = 1.25: {d:?}"
+    );
+    assert!(
+        event_divergence(&[h[0].clone(), h[1].clone()]).is_err(),
+        "mixed kinds refused"
+    );
     assert!(event_divergence(&[h[0].clone()]).is_err());
 }

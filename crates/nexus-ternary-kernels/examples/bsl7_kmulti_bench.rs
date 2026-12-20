@@ -25,8 +25,13 @@ fn main() {
             }
         }
         for n in [2usize, 4, 8] {
-            let xs_own: Vec<Vec<f32>> =
-                (0..n).map(|_| (0..cols).map(|_| (next() % 2001) as f32 / 1000.0 - 1.0).collect()).collect();
+            let xs_own: Vec<Vec<f32>> = (0..n)
+                .map(|_| {
+                    (0..cols)
+                        .map(|_| (next() % 2001) as f32 / 1000.0 - 1.0)
+                        .collect()
+                })
+                .collect();
             let xs: Vec<&[f32]> = xs_own.iter().map(|v| v.as_slice()).collect();
             let mut o = vec![vec![0.0f32; rows]; n];
             let (mut ts, mut tm) = (Vec::new(), Vec::new());
@@ -42,7 +47,9 @@ fn main() {
                 ts.push(t.elapsed().as_secs_f64());
                 let mut outs: Vec<&mut [f32]> = o.iter_mut().map(|v| v.as_mut_slice()).collect();
                 let t = Instant::now();
-                try_matvec_k_multi(kind, rows, cols, &data, &xs, &mut outs).expect("AVX2").unwrap();
+                try_matvec_k_multi(kind, rows, cols, &data, &xs, &mut outs)
+                    .expect("AVX2")
+                    .unwrap();
                 tm.push(t.elapsed().as_secs_f64());
             }
             ts.sort_by(f64::total_cmp);

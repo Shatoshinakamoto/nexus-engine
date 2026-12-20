@@ -66,16 +66,30 @@ pub struct DeviceKeys {
 
 impl std::fmt::Debug for DeviceKeys {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "DeviceKeys(public={}, private=<redacted>)", hex::encode(self.public))
+        write!(
+            f,
+            "DeviceKeys(public={}, private=<redacted>)",
+            hex::encode(self.public)
+        )
     }
 }
 
 impl DeviceKeys {
     /// Fresh X25519 key pair from snow's resolver (OS CSPRNG).
     pub fn generate() -> Result<Self> {
-        let kp = snow::Builder::new(params()?).generate_keypair().map_err(|_| bad("key generation failed"))?;
-        let private: [u8; 32] = kp.private.as_slice().try_into().map_err(|_| bad("bad key length"))?;
-        let public: [u8; 32] = kp.public.as_slice().try_into().map_err(|_| bad("bad key length"))?;
+        let kp = snow::Builder::new(params()?)
+            .generate_keypair()
+            .map_err(|_| bad("key generation failed"))?;
+        let private: [u8; 32] = kp
+            .private
+            .as_slice()
+            .try_into()
+            .map_err(|_| bad("bad key length"))?;
+        let public: [u8; 32] = kp
+            .public
+            .as_slice()
+            .try_into()
+            .map_err(|_| bad("bad key length"))?;
         Ok(Self { private, public })
     }
 }
@@ -109,7 +123,12 @@ fn clean(s: &str, cap: usize) -> String {
 }
 
 /// Seals `ev` for one device public key.
-pub fn seal_for(device: &str, device_public: &[u8; 32], seq: u64, ev: &StatusEvent) -> Result<SealedEvent> {
+pub fn seal_for(
+    device: &str,
+    device_public: &[u8; 32],
+    seq: u64,
+    ev: &StatusEvent,
+) -> Result<SealedEvent> {
     let plain = serde_json::to_vec(ev).map_err(|_| bad("encode"))?;
     let mut hs = snow::Builder::new(params()?)
         .prologue(&prologue(device, seq))
@@ -119,20 +138,33 @@ pub fn seal_for(device: &str, device_public: &[u8; 32], seq: u64, ev: &StatusEve
         .build_initiator()
         .map_err(|_| bad("noise init"))?;
     let mut buf = vec![0u8; plain.len() + 128];
-    let n = hs.write_message(&plain, &mut buf).map_err(|_| bad("seal failed"))?;
+    let n = hs
+        .write_message(&plain, &mut buf)
+        .map_err(|_| bad("seal failed"))?;
     buf.truncate(n);
-    Ok(SealedEvent { seq, device: device.to_string(), ciphertext: base64::engine::general_purpose::STANDARD.encode(buf) })
+    Ok(SealedEvent {
+        seq,
+        device: device.to_string(),
+        ciphertext: base64::engine::general_purpose::STANDARD.encode(buf),
+    })
 }
 
 /// Device side: opens a sealed event addressed to `device`, refusing replays (`seq <= last_seq`).
-pub fn open(keys: &DeviceKeys, device: &str, sealed: &SealedEvent, last_seq: &mut u64) -> Result<StatusEvent> {
+pub fn open(
+    keys: &DeviceKeys,
+    device: &str,
+    sealed: &SealedEvent,
+    last_seq: &mut u64,
+) -> Result<StatusEvent> {
     if sealed.device != device {
         return Err(bad("event is addressed to another device"));
     }
     if sealed.seq <= *last_seq {
         return Err(bad("replayed or out-of-order event"));
     }
-    let msg = base64::engine::general_purpose::STANDARD.decode(&sealed.ciphertext).map_err(|_| bad("not base64"))?;
+    let msg = base64::engine::general_purpose::STANDARD
+        .decode(&sealed.ciphertext)
+        .map_err(|_| bad("not base64"))?;
     if msg.len() > 4096 {
         return Err(bad("event too large"));
     }
@@ -144,7 +176,9 @@ pub fn open(keys: &DeviceKeys, device: &str, sealed: &SealedEvent, last_seq: &mu
         .build_responder()
         .map_err(|_| bad("noise init"))?;
     let mut out = vec![0u8; msg.len()];
-    let n = hs.read_message(&msg, &mut out).map_err(|_| bad("event does not open with this device key (wrong device, changed bytes or replay)"))?;
+    let n = hs.read_message(&msg, &mut out).map_err(|_| {
+        bad("event does not open with this device key (wrong device, changed bytes or replay)")
+    })?;
     let ev: StatusEvent = serde_json::from_slice(&out[..n]).map_err(|_| bad("bad event body"))?;
     *last_seq = sealed.seq;
     Ok(ev)
@@ -166,7 +200,10 @@ pub struct NotifyHub {
 }
 
 fn valid_id(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
 impl NotifyHub {
@@ -175,8 +212,11 @@ impl NotifyHub {
         if !valid_id(id) {
             return Err(bad("device id must be [a-z0-9_-]{1,64}"));
         }
-        let raw = hex::decode(public_hex).map_err(|_| bad("public key must be 64 hex characters"))?;
-        let public: [u8; 32] = raw.try_into().map_err(|_| bad("public key must be 32 bytes"))?;
+        let raw =
+            hex::decode(public_hex).map_err(|_| bad("public key must be 64 hex characters"))?;
+        let public: [u8; 32] = raw
+            .try_into()
+            .map_err(|_| bad("public key must be 32 bytes"))?;
         if public == [0u8; 32] {
             return Err(bad("all-zero public key"));
         }
@@ -192,7 +232,14 @@ impl NotifyHub {
             self.pump_telemetry()?;
         }
         let queue = self.devices.remove(id).map(|d| d.queue).unwrap_or_default();
-        self.devices.insert(id.to_string(), Device { kind, public, queue });
+        self.devices.insert(
+            id.to_string(),
+            Device {
+                kind,
+                public,
+                queue,
+            },
+        );
         Ok(())
     }
     /// Removes a device and its queue.
@@ -200,11 +247,20 @@ impl NotifyHub {
         self.devices.remove(id).is_some()
     }
     pub fn devices(&self) -> Vec<(String, DeviceKind)> {
-        self.devices.iter().map(|(k, d)| (k.clone(), d.kind)).collect()
+        self.devices
+            .iter()
+            .map(|(k, d)| (k.clone(), d.kind))
+            .collect()
     }
     /// Seals `ev` for every device; returns how many were sealed.
     pub fn notify(&mut self, ev: &StatusEvent) -> Result<usize> {
-        let ev = StatusEvent { kind: clean(&ev.kind, 32), title: clean(&ev.title, 120), detail: clean(&ev.detail, 512), job_id: clean(&ev.job_id, 64), at_unix_ms: ev.at_unix_ms };
+        let ev = StatusEvent {
+            kind: clean(&ev.kind, 32),
+            title: clean(&ev.title, 120),
+            detail: clean(&ev.detail, 512),
+            job_id: clean(&ev.job_id, 64),
+            at_unix_ms: ev.at_unix_ms,
+        };
         let mut n = 0;
         for (id, d) in self.devices.iter_mut() {
             self.seq += 1;
@@ -219,20 +275,46 @@ impl NotifyHub {
     }
     /// Sealed events for `device` with `seq > after` (at most `max`).
     pub fn poll(&self, device: &str, after: u64, max: usize) -> Result<Vec<SealedEvent>> {
-        let d = self.devices.get(device).ok_or_else(|| bad("unknown device"))?;
-        Ok(d.queue.iter().filter(|e| e.seq > after).take(max.min(MAX_QUEUE)).cloned().collect())
+        let d = self
+            .devices
+            .get(device)
+            .ok_or_else(|| bad("unknown device"))?;
+        Ok(d.queue
+            .iter()
+            .filter(|e| e.seq > after)
+            .take(max.min(MAX_QUEUE))
+            .cloned()
+            .collect())
     }
     /// Turns new `done` telemetry events on `sweep.*` and `approval.gate` into sealed pushes.
     pub fn pump_telemetry(&mut self) -> Result<usize> {
         // `since` filters by exact topic; the prefix match on `sweep.` is done below.
-        let (events, last) = crate::telemetry_bus::since(self.telemetry_after, &[], crate::telemetry_bus::RING_CAP);
+        let (events, last) =
+            crate::telemetry_bus::since(self.telemetry_after, &[], crate::telemetry_bus::RING_CAP);
         self.telemetry_after = last.max(self.telemetry_after);
         let mut n = 0;
         for e in events {
             let ev = if e.topic == "approval.gate" {
-                Some(StatusEvent { kind: "approval_pending".into(), title: "Approval needed".into(), detail: format!("job {} is paused on an approval gate", e.id), job_id: e.id.clone(), at_unix_ms: e.at_unix_ms })
+                Some(StatusEvent {
+                    kind: "approval_pending".into(),
+                    title: "Approval needed".into(),
+                    detail: format!("job {} is paused on an approval gate", e.id),
+                    job_id: e.id.clone(),
+                    at_unix_ms: e.at_unix_ms,
+                })
             } else if e.topic.starts_with("sweep.") && e.done {
-                Some(StatusEvent { kind: "sweep_complete".into(), title: "Sweep finished".into(), detail: format!("{} finished ({} of {})", e.topic, e.value, e.total.unwrap_or(e.value)), job_id: e.id.clone(), at_unix_ms: e.at_unix_ms })
+                Some(StatusEvent {
+                    kind: "sweep_complete".into(),
+                    title: "Sweep finished".into(),
+                    detail: format!(
+                        "{} finished ({} of {})",
+                        e.topic,
+                        e.value,
+                        e.total.unwrap_or(e.value)
+                    ),
+                    job_id: e.id.clone(),
+                    at_unix_ms: e.at_unix_ms,
+                })
             } else {
                 None
             };
@@ -262,11 +344,17 @@ pub struct RegisterDevice {
 
 fn http_err(status: axum::http::StatusCode, msg: &str) -> axum::response::Response {
     use axum::response::IntoResponse;
-    (status, axum::Json(serde_json::json!({"error": {"message": msg, "type": "invalid_request_error"}}))).into_response()
+    (
+        status,
+        axum::Json(serde_json::json!({"error": {"message": msg, "type": "invalid_request_error"}})),
+    )
+        .into_response()
 }
 
 /// `POST /v1/nexus/notify/devices`: registers a device public key (management route).
-pub async fn handle_register(axum::Json(req): axum::Json<RegisterDevice>) -> axum::response::Response {
+pub async fn handle_register(
+    axum::Json(req): axum::Json<RegisterDevice>,
+) -> axum::response::Response {
     use axum::response::IntoResponse;
     let mut h = hub().lock().unwrap_or_else(|p| p.into_inner());
     match h.register(&req.id, req.kind, &req.public_key_hex) {
@@ -284,7 +372,10 @@ pub struct RevokeDevice {
 /// `POST /v1/nexus/notify/revoke`: removes a device and its queued events.
 pub async fn handle_revoke(axum::Json(req): axum::Json<RevokeDevice>) -> axum::response::Response {
     use axum::response::IntoResponse;
-    let removed = hub().lock().unwrap_or_else(|p| p.into_inner()).revoke(&req.id);
+    let removed = hub()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .revoke(&req.id);
     axum::Json(serde_json::json!({"revoked": removed})).into_response()
 }
 
@@ -297,14 +388,22 @@ pub struct PollQuery {
 
 /// `GET /v1/nexus/notify/poll?device=&after=`: turns new sweep / approval telemetry into sealed
 /// events, then returns this device's ciphertexts (management read route).
-pub async fn handle_poll(q: std::result::Result<axum::extract::Query<PollQuery>, axum::extract::rejection::QueryRejection>) -> axum::response::Response {
+pub async fn handle_poll(
+    q: std::result::Result<
+        axum::extract::Query<PollQuery>,
+        axum::extract::rejection::QueryRejection,
+    >,
+) -> axum::response::Response {
     use axum::response::IntoResponse;
     let Ok(axum::extract::Query(q)) = q else {
         return http_err(axum::http::StatusCode::BAD_REQUEST, "invalid query");
     };
     let mut h = hub().lock().unwrap_or_else(|p| p.into_inner());
     if let Err(e) = h.pump_telemetry() {
-        return http_err(axum::http::StatusCode::INTERNAL_SERVER_ERROR, &e.to_string());
+        return http_err(
+            axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            &e.to_string(),
+        );
     }
     match h.poll(&q.device, q.after.unwrap_or(0), MAX_QUEUE) {
         Ok(ev) => axum::Json(serde_json::json!({"device": q.device, "events": ev})).into_response(),

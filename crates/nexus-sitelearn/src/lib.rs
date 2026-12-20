@@ -53,6 +53,8 @@ pub mod render;
 pub mod robots;
 pub mod scope;
 pub mod scrub;
+/// NXDB-53: where learned pages go (catdb database or NXDB store).
+pub mod sink;
 pub mod sitemap;
 /// Owner-only file ACLs on Windows for the signing key (the Unix side uses mode 0600).
 #[cfg(windows)]

@@ -135,13 +135,21 @@ projectors inside a llamafile are not used (text only).
   native runtime. `is_nxdb_model_folder` (content check: a directory holding `model.nxdbp`) is used by
   the scanner, `open_if_direct` and `/api/show`, and `open_nxdb_model` opens it.
 - The folder is opened through `nexus_nxdb::model::Model::open` (strict schema, allow-listed partition
-  paths, per-chunk SHA-256), rebuilt to the exact source GGUF with SHA-256/size verification
-  (NIST SI-7), and loaded through the proven GGUF direct-load path. Logits are bit-identical to the
-  source GGUF (proved on a synthetic GGUF fixture). The rebuilt bytes are written to a private temp
-  file and removed after loading (CWE-377/459).
-- Limitations of this step: GGUF-sourced folders via the GGUF loader; no per-token MoE expert-only
-  reads yet, no non-GGUF source formats, and no both-way convert with `.nexus`/`.nxm`/`.dbrt` in the
-  engine yet (see the NXDB-50/60 roadmap rows).
+  paths, per-chunk SHA-256). When every tensor is one extent of a partition file, the partitions are
+  mapped zero-copy (`nexus_ollama::open_nxdb_parts_direct`). A stacked MoE expert tensor is stored as one
+  segment per expert; since 2026-12-19 (`NXDB-50` audit) it is zero-copy too when those segments lie
+  back to back (each expert a multiple of the 4 KiB alignment, true for real models), and its extent is
+  mapped without readahead (`madvise(MADV_RANDOM)`), so a token reads only the experts its router picks.
+  Only a model whose experts are not contiguous (tiny synthetic test models) still takes the verified
+  fallback: rebuilt to the exact source GGUF with SHA-256/size verification (NIST SI-7) into a private
+  temp file that is removed after loading (CWE-377/459). `verify_digest` hashes every partition chunk
+  before use. Logits are bit-identical to the source GGUF on both paths.
+- Measured (`examples/nxdb50_moe_reads.rs`, Granite 3.1 1B-A400M Q8_0, 32 experts / top-8, cold page
+  cache, cloud): load 0.09 s, logits bit-identical; one token makes 328 MB of the 1,283 MB expert bytes
+  resident (ideal 321 MB = 24 layers x 8 experts x 3 tensors) plus the 137 MB of dense tensors; before
+  the readahead advice it was 443 MB, and before the zero-copy expert path the loader read the whole
+  model and wrote a 1.42 GB temp copy before the first token. 8 tokens: 810 MB.
+- Limitations: GGUF-sourced folders via the GGUF loader; no non-GGUF source formats.
 
 ## 5. Dependencies
 
@@ -192,6 +200,10 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - Unit and integration tests: `crates/nexus-runtime/tests/direct_load.rs` (14 tests, 3 for split sets), `direct_load::tests`,
   `ollama_direct_compat.rs` (`/api/show` for a direct model, load / unload through `/api/generate`; 2026-12-06, run [`2026-12-06_202636Z`](../../HistoryTest/runs/2026-12-06_202636Z_runtime-ollama-compat_7cb9901/RUN.md)),
   `claude-ui/tests/direct-load.test.ts`, Rust shell parity fixtures.
+- `NXDB-50` audit (2026-12-19): `crates/nexus-runtime/tests/nxdb_model_families.rs` — every family of the
+  DBRT-NX-1 synthetic suite (dense in 4 policies, Gemma 2, Granite, Granite MoE, packed MoE, DeepSeek 2/3, Qwen 3.5
+  dense / MoE / fused, Gemma 4 MoE) loads from an NXDB folder with the same tensors and bit-identical logits,
+  NXDB -> `.dbrt` / `.nexus` keep the logits, NXDB -> GGUF export byte-identical ([`2026-12-19_143248Z_runtime-nxdb50_8c6ff4b`](../../HistoryTest/runs/2026-12-19_143248Z_runtime-nxdb50_8c6ff4b/RUN.md)).
 - `NXDB-50/60` step 1: `crates/nexus-runtime/tests/nxdb_direct_load.rs` — bit-identical logits to the
   source GGUF for a folder imported with `nxdb model import`, `/api/show` digest, and a non-model folder
   refused (`HistoryTest/runs/2026-12-16_112738Z_runtime_e26a063`).

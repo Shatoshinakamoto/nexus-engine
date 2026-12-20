@@ -25,7 +25,8 @@ use nexus_runtime::nxu::{self, BaseRef, SignRequest, Stats, VerifyPolicy};
 use nexus_runtime::NexusEngine;
 
 fn tmp(label: &str) -> PathBuf {
-    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lora_dp_{label}_{}", std::process::id()));
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("lora_dp_{label}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -36,13 +37,24 @@ fn synthetic(label: &str) -> (NexusEngine, PathBuf) {
     let src = dir.join("s.gguf");
     let out = dir.join("m.nexus");
     build_synthetic_transformer_gguf(&src).unwrap();
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false }).unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::F16,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     (NexusEngine::load(&out, None).unwrap(), out)
 }
 
 /// Eight short rows that all teach the same continuation, so a noisy average still points one way.
 fn rows() -> Vec<TrainExample> {
-    (0..8u32).map(|i| TrainExample::prompt_answer(&[1, 17 + i, 42, 5], &[99, 3, 64, 8])).collect()
+    (0..8u32)
+        .map(|i| TrainExample::prompt_answer(&[1, 17 + i, 42, 5], &[99, 3, 64, 8]))
+        .collect()
 }
 
 fn mean_loss(tr: &LoraTrainer<'_>, rows: &[TrainExample]) -> f64 {
@@ -50,16 +62,32 @@ fn mean_loss(tr: &LoraTrainer<'_>, rows: &[TrainExample]) -> f64 {
 }
 
 fn adapter(tr: &LoraTrainer<'_>) -> Vec<Vec<u8>> {
-    tr.adapter_tensors().unwrap().into_iter().map(|t| t.data).collect()
+    tr.adapter_tensors()
+        .unwrap()
+        .into_iter()
+        .map(|t| t.data)
+        .collect()
 }
 
-const DP: DpParams = DpParams { noise_multiplier: 0.8, clip_norm: 1.0, delta: 1e-5 };
+const DP: DpParams = DpParams {
+    noise_multiplier: 0.8,
+    clip_norm: 1.0,
+    delta: 1e-5,
+};
 
 #[test]
 fn dp_training_learns_and_signs_its_epsilon() {
     let (engine, path) = synthetic("learn");
     let data = rows();
-    let mut tr = LoraTrainer::new(&engine, LoraConfig { rank: 4, lr: 2e-2, ..LoraConfig::default() }).unwrap();
+    let mut tr = LoraTrainer::new(
+        &engine,
+        LoraConfig {
+            rank: 4,
+            lr: 2e-2,
+            ..LoraConfig::default()
+        },
+    )
+    .unwrap();
     let before = mean_loss(&tr, &data);
     let dp = LoraDp::new(DP, 4, data.len()).unwrap();
     assert!((dp.q - 0.5).abs() < 1e-12 && (dp.expected - 4.0).abs() < 1e-12);
@@ -67,7 +95,10 @@ fn dp_training_learns_and_signs_its_epsilon() {
         dp.step(&mut tr, &data).unwrap();
     }
     let after = mean_loss(&tr, &data);
-    assert!(after < before * 0.8, "DP training did not learn: {before} -> {after}");
+    assert!(
+        after < before * 0.8,
+        "DP training did not learn: {before} -> {after}"
+    );
     assert_eq!(tr.steps(), 80, "every step counts, empty samples included");
 
     // The claim is the accountant's epsilon for exactly these steps, rounded up, with the clip norm.
@@ -82,10 +113,19 @@ fn dp_training_learns_and_signs_its_epsilon() {
     let base = NexusBase::new(engine.file(), sha.clone());
     let now = nxu::unix_now();
     let req = SignRequest {
-        base: BaseRef { sha256: sha, arch: base.arch_id().to_string(), params: base.param_count() },
+        base: BaseRef {
+            sha256: sha,
+            arch: base.arch_id().to_string(),
+            params: base.param_count(),
+        },
         alpha_milli: (tr.config().alpha * 1000.0) as u64,
         parent: None,
-        stats: Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli: Some(eps_milli), clip_norm_milli: clip_milli },
+        stats: Stats {
+            rows: tr.rows(),
+            steps: tr.steps(),
+            dp_epsilon_milli: Some(eps_milli),
+            clip_norm_milli: clip_milli,
+        },
         issued_at: now,
         lifetime_s: 3600,
     };
@@ -104,13 +144,22 @@ fn dp_training_learns_and_signs_its_epsilon() {
 fn dp_noise_is_fresh_while_plain_training_repeats() {
     let (engine, _) = synthetic("fresh");
     let data = rows();
-    let cfg = LoraConfig { rank: 4, lr: 1e-2, seed: 7, ..LoraConfig::default() };
+    let cfg = LoraConfig {
+        rank: 4,
+        lr: 1e-2,
+        seed: 7,
+        ..LoraConfig::default()
+    };
     let plain = || {
         let mut tr = LoraTrainer::new(&engine, cfg.clone()).unwrap();
         tr.step(&data[..4]).unwrap();
         adapter(&tr)
     };
-    assert_eq!(plain(), plain(), "plain training from one seed is reproducible");
+    assert_eq!(
+        plain(),
+        plain(),
+        "plain training from one seed is reproducible"
+    );
     // With q = 1 every row is sampled, so only the noise can make the two runs differ.
     let noisy = || {
         let mut tr = LoraTrainer::new(&engine, cfg.clone()).unwrap();
@@ -119,15 +168,27 @@ fn dp_noise_is_fresh_while_plain_training_repeats() {
         dp.step(&mut tr, &data).unwrap();
         adapter(&tr)
     };
-    assert_ne!(noisy(), noisy(), "DP noise must come from the OS CSPRNG, not the seed");
+    assert_ne!(
+        noisy(),
+        noisy(),
+        "DP noise must come from the OS CSPRNG, not the seed"
+    );
 }
 
 #[test]
 fn swept_dp_training_runs_and_stays_finite() {
     let (engine, _) = synthetic("swept");
     let data = rows();
-    let mut tr =
-        LoraTrainer::with_mode(&engine, LoraConfig { rank: 4, lr: 1e-2, ..LoraConfig::default() }, TrainMode::Swept).unwrap();
+    let mut tr = LoraTrainer::with_mode(
+        &engine,
+        LoraConfig {
+            rank: 4,
+            lr: 1e-2,
+            ..LoraConfig::default()
+        },
+        TrainMode::Swept,
+    )
+    .unwrap();
     let dp = LoraDp::new(DP, 4, data.len()).unwrap();
     for _ in 0..3 {
         if let Some(l) = dp.step(&mut tr, &data).unwrap() {
@@ -140,16 +201,52 @@ fn swept_dp_training_runs_and_stays_finite() {
 
 #[test]
 fn bad_dp_settings_are_refused_before_training() {
-    assert!(LoraDp::new(DpParams { noise_multiplier: 0.1, ..DP }, 4, 8).is_err());
-    assert!(LoraDp::new(DpParams { clip_norm: 0.0, ..DP }, 4, 8).is_err());
+    assert!(LoraDp::new(
+        DpParams {
+            noise_multiplier: 0.1,
+            ..DP
+        },
+        4,
+        8
+    )
+    .is_err());
+    assert!(LoraDp::new(
+        DpParams {
+            clip_norm: 0.0,
+            ..DP
+        },
+        4,
+        8
+    )
+    .is_err());
     assert!(LoraDp::new(DpParams { delta: 0.01, ..DP }, 4, 8).is_err());
     assert!(LoraDp::new(DP, 4, 0).is_err());
     assert!(LoraDp::new(DP, 0, 8).is_err());
     let (engine, _) = synthetic("bad");
-    let mut tr = LoraTrainer::new(&engine, LoraConfig { rank: 4, ..LoraConfig::default() }).unwrap();
+    let mut tr = LoraTrainer::new(
+        &engine,
+        LoraConfig {
+            rank: 4,
+            ..LoraConfig::default()
+        },
+    )
+    .unwrap();
     let rng = nexus_runtime::dp::DpRng::default();
-    assert!(tr.step_dp(&rows(), &DP, 0.5, &rng).is_err(), "expected batch below 1");
-    assert!(tr.step_dp(&rows(), &DpParams { noise_multiplier: f64::NAN, ..DP }, 4.0, &rng).is_err());
+    assert!(
+        tr.step_dp(&rows(), &DP, 0.5, &rng).is_err(),
+        "expected batch below 1"
+    );
+    assert!(tr
+        .step_dp(
+            &rows(),
+            &DpParams {
+                noise_multiplier: f64::NAN,
+                ..DP
+            },
+            4.0,
+            &rng
+        )
+        .is_err());
     assert_eq!(tr.steps(), 0, "a refused step changes nothing");
 }
 
@@ -158,7 +255,9 @@ fn the_training_job_signs_the_dp_claim() {
     let (_, model) = synthetic("job");
     let dir = model.parent().unwrap().to_path_buf();
     let data = dir.join("data.jsonl");
-    let lines: String = (0..8).map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n")).collect();
+    let lines: String = (0..8)
+        .map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n"))
+        .collect();
     std::fs::write(&data, lines).unwrap();
     let out = dir.join("dp.nxu");
     let ledger = dir.join("ledger");
@@ -174,7 +273,17 @@ fn the_training_job_signs_the_dp_claim() {
         dp_max_epsilon: Some(50.0),
         ..Default::default()
     };
-    let rep = train_lora_job(&model, &data, None, &out, &dir.join("k.pk8"), &settings, &|| None, &|_, _, _| {}).unwrap();
+    let rep = train_lora_job(
+        &model,
+        &data,
+        None,
+        &out,
+        &dir.join("k.pk8"),
+        &settings,
+        &|| None,
+        &|_, _, _| {},
+    )
+    .unwrap();
     let eps = nexus_runtime::dp::epsilon(0.25, 0.8, 4, 1e-5).unwrap().0;
     assert!((rep.dp_epsilon.unwrap() - eps).abs() < 1e-12, "{rep:?}");
     assert_eq!(rep.dp_delta, Some(1e-5));
@@ -193,7 +302,10 @@ fn the_training_job_signs_the_dp_claim() {
     let mut pol = VerifyPolicy::at(nxu::unix_now());
     pol.max_dp_epsilon = Some(eps + 0.01);
     let v = nxu::verify(&bytes, &base, &pol).unwrap();
-    assert_eq!(v.manifest.stats.dp_epsilon_milli, Some((eps * 1000.0).ceil() as u64));
+    assert_eq!(
+        v.manifest.stats.dp_epsilon_milli,
+        Some((eps * 1000.0).ceil() as u64)
+    );
     assert_eq!(v.manifest.stats.clip_norm_milli, 1000);
 
     // Without DP the job claims nothing.
@@ -204,31 +316,84 @@ fn the_training_job_signs_the_dp_claim() {
         None,
         &plain,
         &dir.join("k.pk8"),
-        &LoraJobSettings { dp: None, ..settings.clone() },
+        &LoraJobSettings {
+            dp: None,
+            ..settings.clone()
+        },
         &|| None,
         &|_, _, _| {},
     )
     .unwrap();
     assert!(rep.dp_epsilon.is_none());
-    assert!(serde_json::to_value(&rep).unwrap().get("dp_epsilon").is_none());
-    let v = nxu::verify(&std::fs::read(&plain).unwrap(), &base, &VerifyPolicy::at(nxu::unix_now())).unwrap();
+    assert!(serde_json::to_value(&rep)
+        .unwrap()
+        .get("dp_epsilon")
+        .is_none());
+    let v = nxu::verify(
+        &std::fs::read(&plain).unwrap(),
+        &base,
+        &VerifyPolicy::at(nxu::unix_now()),
+    )
+    .unwrap();
     assert_eq!(v.manifest.stats.dp_epsilon_milli, None);
 
     // The same data again: the ledger composes both runs; a budget below that total refuses the run before training.
-    let again = train_lora_job(&model, &data, None, &dir.join("dp2.nxu"), &dir.join("k.pk8"), &settings, &|| None, &|_, _, _| {})
-        .unwrap();
+    let again = train_lora_job(
+        &model,
+        &data,
+        None,
+        &dir.join("dp2.nxu"),
+        &dir.join("k.pk8"),
+        &settings,
+        &|| None,
+        &|_, _, _| {},
+    )
+    .unwrap();
     let two = again.dp_epsilon_total.unwrap();
-    assert!(two > eps && two < 2.0 * eps, "composed {two} vs one run {eps}");
-    let tight = LoraJobSettings { dp_max_epsilon: Some(two), ..settings.clone() };
-    let err = train_lora_job(&model, &data, None, &dir.join("dp3.nxu"), &dir.join("k.pk8"), &tight, &|| None, &|_, _, _| {})
-        .unwrap_err();
+    assert!(
+        two > eps && two < 2.0 * eps,
+        "composed {two} vs one run {eps}"
+    );
+    let tight = LoraJobSettings {
+        dp_max_epsilon: Some(two),
+        ..settings.clone()
+    };
+    let err = train_lora_job(
+        &model,
+        &data,
+        None,
+        &dir.join("dp3.nxu"),
+        &dir.join("k.pk8"),
+        &tight,
+        &|| None,
+        &|_, _, _| {},
+    )
+    .unwrap_err();
     assert!(err.contains("above the budget"), "{err}");
-    assert!(!dir.join("dp3.nxu").exists(), "a refused run writes nothing");
+    assert!(
+        !dir.join("dp3.nxu").exists(),
+        "a refused run writes nothing"
+    );
 
     // Out-of-range DP is refused before any file is read.
-    let bad = LoraJobSettings { dp: Some(DpParams { noise_multiplier: 50.0, ..DP }), ..settings };
-    let err = train_lora_job(&model, &data, None, &dir.join("x.nxu"), &dir.join("k.pk8"), &bad, &|| None, &|_, _, _| {})
-        .unwrap_err();
+    let bad = LoraJobSettings {
+        dp: Some(DpParams {
+            noise_multiplier: 50.0,
+            ..DP
+        }),
+        ..settings
+    };
+    let err = train_lora_job(
+        &model,
+        &data,
+        None,
+        &dir.join("x.nxu"),
+        &dir.join("k.pk8"),
+        &bad,
+        &|| None,
+        &|_, _, _| {},
+    )
+    .unwrap_err();
     assert_eq!(err, "lora-dp-out-of-range");
     let _ = std::fs::remove_dir_all(&dir);
 }

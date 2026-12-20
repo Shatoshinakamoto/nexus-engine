@@ -146,7 +146,8 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
         // bytes; the sidecar is then re-bound to those bytes.
         // SECURITY: fail closed - a build that promises Content Credentials never stores an
         // output without them (the request answers the fixed refusal instead).
-        match crate::c2pa_manifest::mime_for_ext(a.ext).filter(|_| crate::c2pa_manifest::enabled()) {
+        match crate::c2pa_manifest::mime_for_ext(a.ext).filter(|_| crate::c2pa_manifest::enabled())
+        {
             Some(mime) => {
                 let info = crate::c2pa_manifest::GenerationInfo {
                     media: a.media,
@@ -156,7 +157,8 @@ pub fn store_output(models_dir: &Path, a: StoreArgs<'_>) -> Result<OutputRecord,
                     created_utc: &created,
                     payload_sha256: &m.mark.payload_sha256,
                 };
-                let with = crate::c2pa_manifest::embed(models_dir, &m.bytes, mime, &info).map_err(str::to_string)?;
+                let with = crate::c2pa_manifest::embed(models_dir, &m.bytes, mime, &info)
+                    .map_err(str::to_string)?;
                 let sc = crate::media_provenance::sidecar_json(&m.mark, m.embedded, &with, true)
                     .map_err(str::to_string)?;
                 (with, Some(sc), m.embedded, signed, true)

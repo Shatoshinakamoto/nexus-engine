@@ -40,7 +40,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut rows = Vec::new();
     let t0 = std::time::Instant::now();
     for i in 0..n {
-        let prompt = format!("{system}\n\nQuestion {i}: summarise point {i} of the text above in one sentence.");
+        let prompt = format!(
+            "{system}\n\nQuestion {i}: summarise point {i} of the text above in one sentence."
+        );
         let ids = engine.tokenizer().encode(&prompt, true);
         let mut s = engine.begin_session(ids, &params, SpecOptions::off())?;
         while !s.prefill(256)? {}
@@ -60,8 +62,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Scheduler view: every session pays for every page. Unique view: shared prefix pages counted once (all
     // sessions share the same system prompt, so the largest shared count is the common prefix).
     let charged: usize = sessions.iter().map(|s| s.kv_pages()).sum();
-    let max_shared = sessions.iter().map(|s| s.shared_kv_pages()).max().unwrap_or(0);
-    let unique: usize = sessions.iter().map(|s| s.kv_pages() - s.shared_kv_pages()).sum::<usize>() + max_shared;
+    let max_shared = sessions
+        .iter()
+        .map(|s| s.shared_kv_pages())
+        .max()
+        .unwrap_or(0);
+    let unique: usize = sessions
+        .iter()
+        .map(|s| s.kv_pages() - s.shared_kv_pages())
+        .sum::<usize>()
+        + max_shared;
     let bytes_charged: usize = sessions.iter().map(|s| s.kv_stored_bytes()).sum();
     let per_page = bytes_charged as f64 / charged.max(1) as f64;
     println!(

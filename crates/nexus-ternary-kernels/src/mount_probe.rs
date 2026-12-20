@@ -48,7 +48,8 @@ static SIMD_TRUSTED: AtomicBool = AtomicBool::new(true);
 
 /// SHA-256 over the expected outputs (f32 little-endian, kernels in probe order). Changing the
 /// probe vectors requires updating this pin on purpose (see `reference_digest_is_pinned`).
-pub const REFERENCE_SHA256: &str = "77f08921501fe573e8390f864050bce0d980b8c93e49b6b8cba07a4c2c8c9700";
+pub const REFERENCE_SHA256: &str =
+    "77f08921501fe573e8390f864050bce0d980b8c93e49b6b8cba07a4c2c8c9700";
 
 /// Fixed seed of the probe vector stream ("NXKAT1" in ASCII).
 const SEED: u64 = 0x4E58_4B41_5431;
@@ -104,7 +105,8 @@ pub struct KernelSet {
     /// FP32 dot product (attention scores).
     pub dot: fn(&[f32], &[f32]) -> f32,
     /// Grouped 1.58-bit ternary matvec.
-    pub ternary: fn(usize, usize, usize, &[f32], &[u8], &[f32], &mut [f32]) -> Result<(), TernaryError>,
+    pub ternary:
+        fn(usize, usize, usize, &[f32], &[u8], &[f32], &mut [f32]) -> Result<(), TernaryError>,
     /// Q8_0 matvec.
     pub q8: fn(usize, usize, &[u8], &[f32], &mut [f32]) -> Result<(), TernaryError>,
     /// F16 matvec.
@@ -209,7 +211,9 @@ impl SplitMix {
 /// Activations in [-127, 127] with the first value of every 32-block forced to 127, so the
 /// opt-in int8 kernel quantises with scale exactly 1.0 (exact, see the file header).
 fn activations(rng: &mut SplitMix, n: usize) -> Vec<i64> {
-    (0..n).map(|i| if i % 32 == 0 { 127 } else { rng.int(127) }).collect()
+    (0..n)
+        .map(|i| if i % 32 == 0 { 127 } else { rng.int(127) })
+        .collect()
 }
 
 fn build_vectors() -> Vectors {
@@ -321,7 +325,15 @@ fn probe_set(v: &Vectors, set: &KernelSet) -> Vec<String> {
         bad.push("dot_f32".to_string());
     }
     let mut out = vec![0.0f32; TERN_ROWS];
-    let ok = (set.ternary)(TERN_ROWS, TERN_COLS, TERN_GROUP, &v.tern_scales, &v.tern_packed, &v.tern_x, &mut out);
+    let ok = (set.ternary)(
+        TERN_ROWS,
+        TERN_COLS,
+        TERN_GROUP,
+        &v.tern_scales,
+        &v.tern_packed,
+        &v.tern_x,
+        &mut out,
+    );
     if ok.is_err() || !same_bits(&out, &v.expected.tern) {
         bad.push("ternary".to_string());
     }
@@ -369,7 +381,11 @@ pub fn probe_with_fallback(active: &KernelSet, fallback: &KernelSet) -> MountPro
     // SECURITY: the reference itself must match the pinned digest before it can judge kernels
     // (protects against a corrupted build of this file approving a wrong kernel, NIST SI-7).
     if reference_digest(&v.expected) != REFERENCE_SHA256 {
-        return finish(ProbeVerdict::Failed, vec!["reference_digest".into()], active_path());
+        return finish(
+            ProbeVerdict::Failed,
+            vec!["reference_digest".into()],
+            active_path(),
+        );
     }
     let bad = probe_set(&v, active);
     if bad.is_empty() {

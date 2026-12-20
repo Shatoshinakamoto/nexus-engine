@@ -139,7 +139,11 @@ impl NexusStore {
     ///
     /// SECURITY: the version check and the write run in one IMMEDIATE transaction, so two agents
     /// on separate connections cannot both pass the check (CWE-362, lost update).
-    pub fn cas_task_node(&self, node: &TaskNode, expected_version: u64) -> Result<CasOutcome, StoreError> {
+    pub fn cas_task_node(
+        &self,
+        node: &TaskNode,
+        expected_version: u64,
+    ) -> Result<CasOutcome, StoreError> {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -152,7 +156,9 @@ impl NexusStore {
             .optional()?
             .unwrap_or(0) as u64;
         if current != expected_version {
-            return Ok(CasOutcome::Conflict { current_version: current });
+            return Ok(CasOutcome::Conflict {
+                current_version: current,
+            });
         }
         Self::upsert_task_node_in(&tx, node)?;
         let next = current + 1;
@@ -218,12 +224,20 @@ pub fn validate_resource(resource: &str) -> Result<(), StoreError> {
         if seg.is_empty() || seg == "." || seg == ".." {
             return Err(invalid("resource has an empty, '.' or '..' segment"));
         }
-        if !seg.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-')) {
-            return Err(invalid("resource segment has characters outside [A-Za-z0-9._-]"));
+        if !seg
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+        {
+            return Err(invalid(
+                "resource segment has characters outside [A-Za-z0-9._-]",
+            ));
         }
     }
     if let Some(sym) = symbol {
-        if sym.is_empty() || !sym.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') || sym.contains("::") {
+        if sym.is_empty()
+            || !sym.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+            || sym.contains("::")
+        {
             return Err(invalid("symbol must be [A-Za-z0-9_]+"));
         }
     }
@@ -237,7 +251,8 @@ pub fn resources_overlap(a: &str, b: &str) -> bool {
         inner == outer
             || (inner.len() > outer.len()
                 && inner.starts_with(outer)
-                && (inner[outer.len()..].starts_with('/') || inner[outer.len()..].starts_with("::")))
+                && (inner[outer.len()..].starts_with('/')
+                    || inner[outer.len()..].starts_with("::")))
     }
     within(a, b) || within(b, a)
 }
@@ -245,7 +260,9 @@ pub fn resources_overlap(a: &str, b: &str) -> bool {
 fn check_holder(holder: &str) -> Result<(), StoreError> {
     if holder.is_empty()
         || holder.len() > MAX_HOLDER_LEN
-        || !holder.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+        || !holder
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
     {
         return Err(invalid("holder must be 1..=128 bytes of [A-Za-z0-9._:-]"));
     }
@@ -281,9 +298,13 @@ impl NexusStore {
         let mut conn = self.lock_conn();
         ensure_schema(&conn)?;
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        tx.execute("DELETE FROM nx_leases WHERE expires_ms <= ?1", params![now_ms])?;
+        tx.execute(
+            "DELETE FROM nx_leases WHERE expires_ms <= ?1",
+            params![now_ms],
+        )?;
         let live: Vec<(String, String, String)> = {
-            let mut st = tx.prepare("SELECT holder, resource, mode FROM nx_leases WHERE holder <> ?1")?;
+            let mut st =
+                tx.prepare("SELECT holder, resource, mode FROM nx_leases WHERE holder <> ?1")?;
             let rows = st.query_map(params![holder], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
             rows.collect::<Result<_, _>>()?
         };
@@ -291,7 +312,10 @@ impl NexusStore {
             for (other, res, other_mode) in &live {
                 let both_read = *mode == LeaseMode::Read && other_mode == "read";
                 if !both_read && resources_overlap(want, res) {
-                    return Ok(LeaseOutcome::Busy { resource: (*want).to_string(), held_by: other.clone() });
+                    return Ok(LeaseOutcome::Busy {
+                        resource: (*want).to_string(),
+                        held_by: other.clone(),
+                    });
                 }
             }
         }
@@ -373,7 +397,12 @@ fn check_text(t: &str, what: &str) -> Result<(), StoreError> {
 
 impl NexusStore {
     /// Records a hypothesis for `task_id`. Allowed for a new task or after a refutation.
-    pub fn formulate_hypothesis(&self, task_id: &str, hypothesis: &str, now_ms: i64) -> Result<(), StoreError> {
+    pub fn formulate_hypothesis(
+        &self,
+        task_id: &str,
+        hypothesis: &str,
+        now_ms: i64,
+    ) -> Result<(), StoreError> {
         check_holder(task_id)?;
         check_text(hypothesis, "hypothesis")?;
         let conn = self.lock_conn();
@@ -389,7 +418,9 @@ impl NexusStore {
             params![task_id, hypothesis, now_ms],
         )?;
         if n == 0 {
-            return Err(invalid("a hypothesis is already open for this task; run its experiment first"));
+            return Err(invalid(
+                "a hypothesis is already open for this task; run its experiment first",
+            ));
         }
         Ok(())
     }
@@ -414,15 +445,27 @@ impl NexusStore {
             params![task_id, command, exit_code, digest, now_ms],
         )?;
         if n == 0 {
-            return Err(invalid("record a hypothesis before running the reproduction"));
+            return Err(invalid(
+                "record a hypothesis before running the reproduction",
+            ));
         }
         Ok(())
     }
 
     /// Concludes the experiment: confirmed or refuted, with evidence text.
-    pub fn conclude_hypothesis(&self, task_id: &str, confirmed: bool, evidence: &str, now_ms: i64) -> Result<(), StoreError> {
+    pub fn conclude_hypothesis(
+        &self,
+        task_id: &str,
+        confirmed: bool,
+        evidence: &str,
+        now_ms: i64,
+    ) -> Result<(), StoreError> {
         check_text(evidence, "evidence")?;
-        let state = if confirmed { "HYPOTHESIS_CONFIRMED" } else { "HYPOTHESIS_REFUTED" };
+        let state = if confirmed {
+            "HYPOTHESIS_CONFIRMED"
+        } else {
+            "HYPOTHESIS_REFUTED"
+        };
         let conn = self.lock_conn();
         ensure_schema(&conn)?;
         let n = conn.execute(
@@ -441,7 +484,11 @@ impl NexusStore {
         let conn = self.lock_conn();
         ensure_schema(&conn)?;
         let s: Option<String> = conn
-            .query_row("SELECT state FROM nx_debug_tasks WHERE task_id = ?1", params![task_id], |r| r.get(0))
+            .query_row(
+                "SELECT state FROM nx_debug_tasks WHERE task_id = ?1",
+                params![task_id],
+                |r| r.get(0),
+            )
             .optional()?;
         s.map(|s| DebugState::parse(&s)).transpose()
     }
@@ -480,7 +527,8 @@ impl NexusStore {
         now_ms: i64,
     ) -> Result<LeaseOutcome, StoreError> {
         self.permit_mutation(task_id)?;
-        let reqs: Vec<(&str, LeaseMode)> = resources.iter().map(|r| (*r, LeaseMode::Write)).collect();
+        let reqs: Vec<(&str, LeaseMode)> =
+            resources.iter().map(|r| (*r, LeaseMode::Write)).collect();
         self.acquire_leases(holder, &reqs, ttl_ms, now_ms)
     }
 }

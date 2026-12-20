@@ -123,7 +123,11 @@ pub fn backends_installed(models_dir: &std::path::Path) -> bool {
 }
 
 fn refuse(status: StatusCode, msg: &str) -> Response {
-    (status, Json(json!({"error": {"message": msg, "type": "realtime"}}))).into_response()
+    (
+        status,
+        Json(json!({"error": {"message": msg, "type": "realtime"}})),
+    )
+        .into_response()
 }
 
 /// `GET /v1/nexus/realtime/ws` - upgrades to the realtime voice channel.
@@ -143,17 +147,27 @@ pub async fn handle_realtime_ws(
     let asr_name = q.asr_model.clone().unwrap_or_default();
     // SECURITY: CWE-22 - the Whisper name is allow-listed inside find_whisper_dir and only joined below the
     // models folder; an unknown name falls back to the first installed folder, never to a path.
-    let Some(asr_dir) = crate::speech_transcribe::find_whisper_dir(&state.models_dir, &asr_name) else {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, crate::realtime::channel_refusal());
+    let Some(asr_dir) = crate::speech_transcribe::find_whisper_dir(&state.models_dir, &asr_name)
+    else {
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            crate::realtime::channel_refusal(),
+        );
     };
     if crate::ogec_vits::find_vits_text_dir(&state.models_dir).is_none()
         && crate::ogec_tts::find_parler_dir(&state.models_dir).is_none()
     {
-        return refuse(StatusCode::SERVICE_UNAVAILABLE, crate::realtime::channel_refusal());
+        return refuse(
+            StatusCode::SERVICE_UNAVAILABLE,
+            crate::realtime::channel_refusal(),
+        );
     }
     // SECURITY: CWE-400 - a fixed number of channels; the slot is released when the session ends.
     let Some(slot) = ChannelSlot::acquire() else {
-        return refuse(StatusCode::TOO_MANY_REQUESTS, "realtime-channels-busy:8 channels are open");
+        return refuse(
+            StatusCode::TOO_MANY_REQUESTS,
+            "realtime-channels-busy:8 channels are open",
+        );
     };
     let engine = match state.get_or_load_engine(&q.model).await {
         Ok(e) => e,
@@ -370,11 +384,20 @@ struct ResponseClock {
 enum Out {
     Event(Value),
     /// An audio delta of a response; dropped if that response is no longer the active one (the flush).
-    Audio { clock: Arc<ResponseClock>, ev: Value },
+    Audio {
+        clock: Arc<ResponseClock>,
+        ev: Value,
+    },
     /// The cancellation notice; the writer fills in the measured flush time.
-    Cancelled { detected: Instant, ev: Value },
+    Cancelled {
+        detected: Instant,
+        ev: Value,
+    },
     /// The final `response.done`; the writer fills in the measured delays.
-    Done { clock: Arc<ResponseClock>, ev: Value },
+    Done {
+        clock: Arc<ResponseClock>,
+        ev: Value,
+    },
     /// A summary of the session's delays (`nexus.delays.get`).
     Delays,
 }
@@ -431,16 +454,24 @@ async fn writer(
                 ev
             }
             Out::Done { clock, mut ev } => {
-                let first = clock.first_audio.get().map(|t| ms(t.duration_since(clock.turn_end)));
+                let first = clock
+                    .first_audio
+                    .get()
+                    .map(|t| ms(t.duration_since(clock.turn_end)));
                 ev["response"]["nexus_delays"]["first_audio_latency_ms"] = json!(first);
-                ev["response"]["nexus_delays"]["turn_to_done_ms"] = json!(ms(clock.turn_end.elapsed()));
+                ev["response"]["nexus_delays"]["turn_to_done_ms"] =
+                    json!(ms(clock.turn_end.elapsed()));
                 if let (Some(b), Some(f)) = (clock.barge_in_at, clock.first_audio.get()) {
                     ev["response"]["nexus_delays"]["roundtrip_ms"] = json!(ms(f.duration_since(b)));
                 }
                 ev
             }
             Out::Delays => {
-                let d = shared.delays.lock().unwrap_or_else(|p| p.into_inner()).clone();
+                let d = shared
+                    .delays
+                    .lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .clone();
                 json!({"type": "nexus.delays", "delays": d,
                        "flush_budget_ms": FLUSH_BUDGET_MS,
                        "dropped_audio_frames": shared.dropped_audio_frames.load(Ordering::Relaxed)})
@@ -519,7 +550,12 @@ struct InputBuffer {
 
 impl InputBuffer {
     fn new() -> Self {
-        Self { samples: Vec::new(), start: 0, total: 0, turn_start: None }
+        Self {
+            samples: Vec::new(),
+            start: 0,
+            total: 0,
+            turn_start: None,
+        }
     }
     fn push(&mut self, s: &[f32]) {
         self.samples.extend_from_slice(s);
@@ -547,7 +583,9 @@ impl InputBuffer {
         out
     }
     fn turn_len(&self) -> u64 {
-        self.turn_start.map(|t| self.total.saturating_sub(t)).unwrap_or(0)
+        self.turn_start
+            .map(|t| self.total.saturating_sub(t))
+            .unwrap_or(0)
     }
     fn clear(&mut self) {
         self.start = self.total;
@@ -571,7 +609,9 @@ fn decode_chunk(b64: &str) -> Result<Vec<f32>, &'static str> {
         return Err("audio-invalid:PCM16 has an even number of bytes");
     }
     Ok(bytes
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0)
         .collect())
 }
@@ -589,7 +629,11 @@ async fn cancel_active(ctx: &Ctx, detected: Instant, reason: &str) -> bool {
     }
     let _ = a.clock.cancelled_at.set(detected);
     if reason == "turn_detected" {
-        ctx.shared.delays.lock().unwrap_or_else(|p| p.into_inner()).barge_ins += 1;
+        ctx.shared
+            .delays
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .barge_ins += 1;
     }
     let _ = ctx
         .tx
@@ -657,7 +701,11 @@ async fn session(
             Message::Close(_) => break,
             Message::Binary(_) => {
                 let _ = tx
-                    .send(Out::Event(error_event("binary-unsupported", "send JSON text events", None)))
+                    .send(Out::Event(error_event(
+                        "binary-unsupported",
+                        "send JSON text events",
+                        None,
+                    )))
                     .await;
                 continue;
             }
@@ -667,12 +715,19 @@ async fn session(
             Ok(e) => e,
             Err(_) => {
                 let _ = tx
-                    .send(Out::Event(error_event("event-invalid", "the event is not valid JSON with a type", None)))
+                    .send(Out::Event(error_event(
+                        "event-invalid",
+                        "the event is not valid JSON with a type",
+                        None,
+                    )))
                     .await;
                 continue;
             }
         };
-        let eid = ev.event_id.as_deref().map(|s| s.chars().take(64).collect::<String>());
+        let eid = ev
+            .event_id
+            .as_deref()
+            .map(|s| s.chars().take(64).collect::<String>());
         let eid = eid.as_deref();
         let mut turn_done: Option<Instant> = None;
         match ev.kind.as_str() {
@@ -681,7 +736,10 @@ async fn session(
                     .session
                     .clone()
                     .ok_or_else(|| "session-missing".to_string())
-                    .and_then(|v| serde_json::from_value::<SessionUpdate>(v).map_err(|_| "session-invalid:unknown or mistyped setting".to_string()))
+                    .and_then(|v| {
+                        serde_json::from_value::<SessionUpdate>(v)
+                            .map_err(|_| "session-invalid:unknown or mistyped setting".to_string())
+                    })
                     .and_then(|u| apply_update(&settings, u));
                 match parsed {
                     Ok(s) => {
@@ -691,23 +749,35 @@ async fn session(
                         }
                         settings = s;
                         let _ = tx
-                            .send(Out::Event(json!({"type": "session.updated", "session": settings.to_json()})))
+                            .send(Out::Event(
+                                json!({"type": "session.updated", "session": settings.to_json()}),
+                            ))
                             .await;
                     }
                     Err(e) => {
-                        let _ = tx.send(Out::Event(error_event("session-invalid", &e, eid))).await;
+                        let _ = tx
+                            .send(Out::Event(error_event("session-invalid", &e, eid)))
+                            .await;
                     }
                 }
             }
             "input_audio_buffer.append" => {
                 let Some(b64) = ev.audio.as_deref() else {
-                    let _ = tx.send(Out::Event(error_event("audio-missing", "append needs audio", eid))).await;
+                    let _ = tx
+                        .send(Out::Event(error_event(
+                            "audio-missing",
+                            "append needs audio",
+                            eid,
+                        )))
+                        .await;
                     continue;
                 };
                 let samples = match decode_chunk(b64) {
                     Ok(s) => s,
                     Err(e) => {
-                        let _ = tx.send(Out::Event(error_event("audio-invalid", e, eid))).await;
+                        let _ = tx
+                            .send(Out::Event(error_event("audio-invalid", e, eid)))
+                            .await;
                         continue;
                     }
                 };
@@ -723,22 +793,31 @@ async fn session(
                             VadEvent::SpeechStarted { at_ms, .. } => {
                                 let detected = Instant::now();
                                 // Barge-in: the caller speaks over the live response.
-                                let speaking = ctx.current.lock().unwrap_or_else(|p| p.into_inner()).is_some();
+                                let speaking = ctx
+                                    .current
+                                    .lock()
+                                    .unwrap_or_else(|p| p.into_inner())
+                                    .is_some();
                                 if speaking && settings.interrupt_response {
                                     cancel_active(&ctx, detected, "turn_detected").await;
                                     last_barge_in = Some(detected);
                                 }
-                                let start = at_ms.saturating_sub(pad) * INPUT_SAMPLE_RATE as u64 / 1000;
+                                let start =
+                                    at_ms.saturating_sub(pad) * INPUT_SAMPLE_RATE as u64 / 1000;
                                 buf.turn_start = Some(start.max(buf.start));
                                 let _ = tx
-                                    .send(Out::Event(json!({"type": "input_audio_buffer.speech_started",
-                                        "audio_start_ms": at_ms})))
+                                    .send(Out::Event(
+                                        json!({"type": "input_audio_buffer.speech_started",
+                                        "audio_start_ms": at_ms}),
+                                    ))
                                     .await;
                             }
                             VadEvent::SpeechStopped { at_ms, .. } => {
                                 let _ = tx
-                                    .send(Out::Event(json!({"type": "input_audio_buffer.speech_stopped",
-                                        "audio_end_ms": at_ms})))
+                                    .send(Out::Event(
+                                        json!({"type": "input_audio_buffer.speech_stopped",
+                                        "audio_end_ms": at_ms}),
+                                    ))
                                     .await;
                                 turn_done = Some(Instant::now());
                             }
@@ -749,10 +828,13 @@ async fn session(
                     buf.turn_start = Some(buf.start);
                 }
                 // SECURITY: CWE-400 - a turn longer than 30 s is committed at that length.
-                if turn_done.is_none() && buf.turn_len() >= (MAX_TURN_SECONDS * INPUT_SAMPLE_RATE) as u64 {
+                if turn_done.is_none()
+                    && buf.turn_len() >= (MAX_TURN_SECONDS * INPUT_SAMPLE_RATE) as u64
+                {
                     turn_done = Some(Instant::now());
                 }
-                let keep = (settings.vad.map(|p| p.prefix_padding_ms).unwrap_or(300) as usize + 2000)
+                let keep = (settings.vad.map(|p| p.prefix_padding_ms).unwrap_or(300) as usize
+                    + 2000)
                     * INPUT_SAMPLE_RATE
                     / 1000;
                 buf.trim_idle(keep);
@@ -760,7 +842,11 @@ async fn session(
             "input_audio_buffer.commit" => {
                 if buf.samples.is_empty() {
                     let _ = tx
-                        .send(Out::Event(error_event("buffer-empty", "nothing to commit", eid)))
+                        .send(Out::Event(error_event(
+                            "buffer-empty",
+                            "nothing to commit",
+                            eid,
+                        )))
                         .await;
                     continue;
                 }
@@ -771,22 +857,40 @@ async fn session(
                 if let Some(p) = settings.vad {
                     vad = StreamingVad::new(p).ok();
                 }
-                let _ = tx.send(Out::Event(json!({"type": "input_audio_buffer.cleared"}))).await;
+                let _ = tx
+                    .send(Out::Event(json!({"type": "input_audio_buffer.cleared"})))
+                    .await;
             }
             "response.create" => match pending_turn.take() {
                 Some((audio, end)) => {
-                    start_response(&ctx, &settings, &mut next_id, audio, end, last_barge_in.take()).await;
+                    start_response(
+                        &ctx,
+                        &settings,
+                        &mut next_id,
+                        audio,
+                        end,
+                        last_barge_in.take(),
+                    )
+                    .await;
                 }
                 None => {
                     let _ = tx
-                        .send(Out::Event(error_event("nothing-to-answer", "commit a turn first", eid)))
+                        .send(Out::Event(error_event(
+                            "nothing-to-answer",
+                            "commit a turn first",
+                            eid,
+                        )))
                         .await;
                 }
             },
             "response.cancel" => {
                 if !cancel_active(&ctx, Instant::now(), "client_cancelled").await {
                     let _ = tx
-                        .send(Out::Event(error_event("no-active-response", "no response is live", eid)))
+                        .send(Out::Event(error_event(
+                            "no-active-response",
+                            "no response is live",
+                            eid,
+                        )))
                         .await;
                 }
             }
@@ -796,7 +900,9 @@ async fn session(
             other => {
                 let msg = format!("event-unknown (allowed: {})", CLIENT_EVENTS.join(", "));
                 let _ = other;
-                let _ = tx.send(Out::Event(error_event("event-unknown", &msg, eid))).await;
+                let _ = tx
+                    .send(Out::Event(error_event("event-unknown", &msg, eid)))
+                    .await;
             }
         }
         if let Some(end) = turn_done {
@@ -810,7 +916,15 @@ async fn session(
                     "audio_ms": audio.len() as u64 * 1000 / INPUT_SAMPLE_RATE as u64})))
                 .await;
             if settings.create_response {
-                start_response(&ctx, &settings, &mut next_id, audio, end, last_barge_in.take()).await;
+                start_response(
+                    &ctx,
+                    &settings,
+                    &mut next_id,
+                    audio,
+                    end,
+                    last_barge_in.take(),
+                )
+                .await;
             } else {
                 pending_turn = Some((audio, end));
             }
@@ -835,7 +949,12 @@ async fn start_response(
     barge_in_at: Option<Instant>,
 ) {
     // One response at a time: a new turn replaces a response that was not interrupted.
-    if ctx.current.lock().unwrap_or_else(|p| p.into_inner()).is_some() {
+    if ctx
+        .current
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .is_some()
+    {
         cancel_active(ctx, Instant::now(), "replaced_by_new_turn").await;
     }
     let id = *next_id;
@@ -867,7 +986,10 @@ async fn start_response(
         let mut cur = c.current.lock().unwrap_or_else(|p| p.into_inner());
         if cur.as_ref().is_some_and(|a| a.id == id) {
             *cur = None;
-            c.shared.active.compare_exchange(id, 0, Ordering::AcqRel, Ordering::Acquire).ok();
+            c.shared
+                .active
+                .compare_exchange(id, 0, Ordering::AcqRel, Ordering::Acquire)
+                .ok();
         }
     });
 }
@@ -886,7 +1008,11 @@ fn split_sentence(buf: &mut String, flush: bool) -> Option<String> {
     }
     if cut.is_none() && buf.chars().count() >= MAX_SENTENCE_CHARS {
         // Long run without punctuation: cut at the last space within the cap.
-        let limit = buf.char_indices().nth(MAX_SENTENCE_CHARS).map(|(i, _)| i).unwrap_or(buf.len());
+        let limit = buf
+            .char_indices()
+            .nth(MAX_SENTENCE_CHARS)
+            .map(|(i, _)| i)
+            .unwrap_or(buf.len());
         cut = Some(buf[..limit].rfind(' ').map(|i| i + 1).unwrap_or(limit));
     }
     if cut.is_none() && flush && !buf.trim().is_empty() {
@@ -918,23 +1044,41 @@ async fn run_response(
     let rid = format!("resp_{id}");
     let t0 = Instant::now();
     // 1. Write the turn down (native Whisper).
-    let asr = match crate::speech_transcribe::load_asr(&ctx.state, &ctx.asr_dir, &ctx.asr_key).await {
+    let asr = match crate::speech_transcribe::load_asr(&ctx.state, &ctx.asr_dir, &ctx.asr_key).await
+    {
         Ok(a) => a,
         Err(()) => {
-            let _ = tx.send(Out::Event(error_event("asr-unavailable", "the speech model could not be loaded", None))).await;
+            let _ = tx
+                .send(Out::Event(error_event(
+                    "asr-unavailable",
+                    "the speech model could not be loaded",
+                    None,
+                )))
+                .await;
             return;
         }
     };
     let lang = settings.language.clone();
     let res = tokio::task::spawn_blocking(move || {
         let mut g = asr.lock().map_err(|_| "engine-poisoned".to_string())?;
-        g.run(&audio, lang.as_deref(), crate::speech_asr_candle::Task::Transcribe, false)
+        g.run(
+            &audio,
+            lang.as_deref(),
+            crate::speech_asr_candle::Task::Transcribe,
+            false,
+        )
     })
     .await;
     let transcript = match res {
         Ok(Ok(t)) => t.text.trim().to_string(),
         _ => {
-            let _ = tx.send(Out::Event(error_event("transcription-failed", "the turn could not be transcribed", None))).await;
+            let _ = tx
+                .send(Out::Event(error_event(
+                    "transcription-failed",
+                    "the turn could not be transcribed",
+                    None,
+                )))
+                .await;
             return;
         }
     };
@@ -943,16 +1087,30 @@ async fn run_response(
         return;
     }
     // SECURITY: W5-F6 - the transcript passes the content gate before it is sent or answered.
-    if crate::media_produce::gate_text(&ctx.state, MediaKind::Voice, &transcript, Stage::Prompt, "realtime-transcript")
-        .await
-        .is_err()
+    if crate::media_produce::gate_text(
+        &ctx.state,
+        MediaKind::Voice,
+        &transcript,
+        Stage::Prompt,
+        "realtime-transcript",
+    )
+    .await
+    .is_err()
     {
-        let _ = tx.send(Out::Event(error_event("content-blocked", "the turn was blocked by the content gate", None))).await;
+        let _ = tx
+            .send(Out::Event(error_event(
+                "content-blocked",
+                "the turn was blocked by the content gate",
+                None,
+            )))
+            .await;
         return;
     }
     let _ = tx
-        .send(Out::Event(json!({"type": "conversation.item.input_audio_transcription.completed",
-            "item_id": format!("item_{id}"), "transcript": transcript, "nexus_asr_ms": asr_ms})))
+        .send(Out::Event(
+            json!({"type": "conversation.item.input_audio_transcription.completed",
+            "item_id": format!("item_{id}"), "transcript": transcript, "nexus_asr_ms": asr_ms}),
+        ))
         .await;
     if transcript.is_empty() || !speakable(&transcript) {
         let _ = tx
@@ -965,12 +1123,26 @@ async fn run_response(
         return;
     }
     let _ = tx
-        .send(Out::Event(json!({"type": "response.created", "response": {"id": rid, "status": "in_progress"}})))
+        .send(Out::Event(
+            json!({"type": "response.created", "response": {"id": rid, "status": "in_progress"}}),
+        ))
         .await;
     // 2. The chat model writes the answer; complete sentences go to the voice while it keeps writing.
-    let mut messages = vec![ChatMessageInput { role: "system".into(), content: settings.instructions.clone() }];
-    messages.extend(ctx.history.lock().unwrap_or_else(|p| p.into_inner()).iter().cloned());
-    messages.push(ChatMessageInput { role: "user".into(), content: transcript.clone() });
+    let mut messages = vec![ChatMessageInput {
+        role: "system".into(),
+        content: settings.instructions.clone(),
+    }];
+    messages.extend(
+        ctx.history
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .iter()
+            .cloned(),
+    );
+    messages.push(ChatMessageInput {
+        role: "user".into(),
+        content: transcript.clone(),
+    });
     let params = GenParams {
         max_tokens: settings.max_tokens,
         temperature: 0.0,
@@ -1000,7 +1172,8 @@ async fn run_response(
         if let Some(s) = split_sentence(&mut pending, true) {
             let _ = sent_tx.blocking_send(s);
         }
-        r.map(|g| (g.generated_tokens, g.tokens_per_sec)).map_err(|_| ())
+        r.map(|g| (g.generated_tokens, g.tokens_per_sec))
+            .map_err(|_| ())
     });
     // 3. Speak each sentence as it arrives.
     let mut spoken = String::new();
@@ -1018,17 +1191,25 @@ async fn run_response(
         }
         // SECURITY: OGEC-SR-1 / W5-F6 - the sentence passes the output gate before its text is sent; the voice
         // gates it again before it speaks (realtime_speak).
-        if crate::media_produce::gate_text(&ctx.state, MediaKind::Voice, &sentence, Stage::Output, "realtime-answer")
-            .await
-            .is_err()
+        if crate::media_produce::gate_text(
+            &ctx.state,
+            MediaKind::Voice,
+            &sentence,
+            Stage::Output,
+            "realtime-answer",
+        )
+        .await
+        .is_err()
         {
             failed = Some("content-blocked");
             cancel.store(true, Ordering::Release);
             break;
         }
         let _ = tx
-            .send(Out::Event(json!({"type": "response.audio_transcript.delta", "response_id": rid,
-                "delta": format!("{}{}", if spoken.is_empty() { "" } else { " " }, sentence)})))
+            .send(Out::Event(
+                json!({"type": "response.audio_transcript.delta", "response_id": rid,
+                "delta": format!("{}{}", if spoken.is_empty() { "" } else { " " }, sentence)}),
+            ))
             .await;
         if !spoken.is_empty() {
             spoken.push(' ');
@@ -1047,7 +1228,11 @@ async fn run_response(
                     "delta": base64::engine::general_purpose::STANDARD.encode(&b),
                     "sample_rate": rh.load(Ordering::Relaxed)});
                 // SECURITY: OGEC-SR-4 - a closed queue means the caller left: stop the voice.
-                tx2.blocking_send(Out::Audio { clock: Arc::clone(&clock2), ev }).is_ok()
+                tx2.blocking_send(Out::Audio {
+                    clock: Arc::clone(&clock2),
+                    ev,
+                })
+                .is_ok()
             });
         let ts = Instant::now();
         // The sample rate is known once the engine is chosen; VITS is 22.05 kHz, Parler 44.1 kHz.
@@ -1059,7 +1244,14 @@ async fn run_response(
             },
             Ordering::Relaxed,
         );
-        match crate::ogec_speech::realtime_speak(&ctx.state, &sentence, Arc::clone(&cancel), on_chunk).await {
+        match crate::ogec_speech::realtime_speak(
+            &ctx.state,
+            &sentence,
+            Arc::clone(&cancel),
+            on_chunk,
+        )
+        .await
+        {
             Ok((samples, sha, rate, model, backend)) => {
                 all_audio.extend_from_slice(&samples);
                 voice.get_or_insert((sha, rate, model, backend));
@@ -1085,9 +1277,15 @@ async fn run_response(
     // Keep the conversation (the part the caller actually heard counts as said).
     {
         let mut h = ctx.history.lock().unwrap_or_else(|p| p.into_inner());
-        h.push_back(ChatMessageInput { role: "user".into(), content: transcript.clone() });
+        h.push_back(ChatMessageInput {
+            role: "user".into(),
+            content: transcript.clone(),
+        });
         if !spoken.is_empty() {
-            h.push_back(ChatMessageInput { role: "assistant".into(), content: spoken.clone() });
+            h.push_back(ChatMessageInput {
+                role: "assistant".into(),
+                content: spoken.clone(),
+            });
         }
         while h.len() > MAX_HISTORY_MESSAGES {
             h.pop_front();
@@ -1096,13 +1294,21 @@ async fn run_response(
     if let Some(at) = cancelled_at {
         // The engines have stopped; say how long that took (the flush itself was measured by the writer).
         let _ = tx
-            .send(Out::Event(json!({"type": "nexus.response.stopped", "response_id": rid,
-                "engine_stop_ms": ms(at.elapsed())})))
+            .send(Out::Event(
+                json!({"type": "nexus.response.stopped", "response_id": rid,
+                "engine_stop_ms": ms(at.elapsed())}),
+            ))
             .await;
         return;
     }
     if let Some(code) = failed {
-        let _ = tx.send(Out::Event(error_event(code, "the answer could not be spoken", None))).await;
+        let _ = tx
+            .send(Out::Event(error_event(
+                code,
+                "the answer could not be spoken",
+                None,
+            )))
+            .await;
         let _ = tx
             .send(Out::Done {
                 clock,
@@ -1116,12 +1322,20 @@ async fn run_response(
     let mut output = Value::Null;
     if let Some((sha, rate, model, backend)) = &voice {
         let wav = crate::audio_musicgen_candle::encode_wav_mono16(&all_audio, *rate);
-        if let Ok(rec) = crate::media_produce::finish_output(&ctx.state, "speech", "wav", wav, model, sha, backend, None).await {
+        if let Ok(rec) = crate::media_produce::finish_output(
+            &ctx.state, "speech", "wav", wav, model, sha, backend, None,
+        )
+        .await
+        {
             output = json!({"id": rec.id, "provenance": rec.provenance, "model": model, "sample_rate": rate,
                 "seconds": all_audio.len() as f64 / *rate as f64});
         }
     }
-    let _ = tx.send(Out::Event(json!({"type": "response.audio.done", "response_id": rid}))).await;
+    let _ = tx
+        .send(Out::Event(
+            json!({"type": "response.audio.done", "response_id": rid}),
+        ))
+        .await;
     let _ = tx
         .send(Out::Event(json!({"type": "response.audio_transcript.done", "response_id": rid, "transcript": spoken})))
         .await;
@@ -1145,24 +1359,34 @@ mod tests {
     #[test]
     fn sentences_split_on_punctuation_and_length() {
         let mut b = String::from("Hello there. How are");
-        assert_eq!(split_sentence(&mut b, false).as_deref(), Some("Hello there."));
+        assert_eq!(
+            split_sentence(&mut b, false).as_deref(),
+            Some("Hello there.")
+        );
         assert_eq!(split_sentence(&mut b, false), None);
         b.push_str(" you?");
         assert_eq!(split_sentence(&mut b, false), None, "no space after ? yet");
-        assert_eq!(split_sentence(&mut b, true).as_deref(), Some("How are you?"));
+        assert_eq!(
+            split_sentence(&mut b, true).as_deref(),
+            Some("How are you?")
+        );
         let mut long = "word ".repeat(200);
         let s = split_sentence(&mut long, false).unwrap();
         assert!(s.chars().count() <= MAX_SENTENCE_CHARS);
         // Decimal numbers are not sentence ends.
         let mut n = String::from("It is 3.5 metres. Yes");
-        assert_eq!(split_sentence(&mut n, false).as_deref(), Some("It is 3.5 metres."));
+        assert_eq!(
+            split_sentence(&mut n, false).as_deref(),
+            Some("It is 3.5 metres.")
+        );
     }
 
     #[test]
     fn chunks_are_bounded_and_aligned() {
         assert!(decode_chunk("AA==").is_err(), "odd byte count");
         assert!(decode_chunk("not base64!").is_err());
-        let big = base64::engine::general_purpose::STANDARD.encode(vec![0u8; MAX_AUDIO_CHUNK_BYTES + 2]);
+        let big =
+            base64::engine::general_purpose::STANDARD.encode(vec![0u8; MAX_AUDIO_CHUNK_BYTES + 2]);
         assert!(decode_chunk(&big).is_err());
         let ok = base64::engine::general_purpose::STANDARD.encode([0x00u8, 0x40, 0x00, 0xC0]);
         assert_eq!(decode_chunk(&ok).unwrap(), vec![0.5, -0.5]);
@@ -1171,15 +1395,26 @@ mod tests {
     #[test]
     fn settings_updates_are_range_checked() {
         let s = Settings::default();
-        let u: SessionUpdate = serde_json::from_value(json!({"turn_detection": {"type": "server_vad",
-            "silence_duration_ms": 10}})).unwrap();
-        assert_eq!(apply_update(&s, u).unwrap_err(), "silence-duration-out-of-range");
+        let u: SessionUpdate =
+            serde_json::from_value(json!({"turn_detection": {"type": "server_vad",
+            "silence_duration_ms": 10}}))
+            .unwrap();
+        assert_eq!(
+            apply_update(&s, u).unwrap_err(),
+            "silence-duration-out-of-range"
+        );
         let u: SessionUpdate = serde_json::from_value(json!({"turn_detection": null})).unwrap();
         assert!(apply_update(&s, u).unwrap().vad.is_none());
-        let u: SessionUpdate = serde_json::from_value(json!({"max_response_output_tokens": 0})).unwrap();
+        let u: SessionUpdate =
+            serde_json::from_value(json!({"max_response_output_tokens": 0})).unwrap();
         assert!(apply_update(&s, u).is_err());
-        assert!(serde_json::from_value::<SessionUpdate>(json!({"voice": "x"})).is_err(), "unknown keys refused");
-        let u: SessionUpdate = serde_json::from_value(json!({"input_audio_transcription": {"language": "../x"}})).unwrap();
+        assert!(
+            serde_json::from_value::<SessionUpdate>(json!({"voice": "x"})).is_err(),
+            "unknown keys refused"
+        );
+        let u: SessionUpdate =
+            serde_json::from_value(json!({"input_audio_transcription": {"language": "../x"}}))
+                .unwrap();
         assert!(apply_update(&s, u).is_err());
     }
 

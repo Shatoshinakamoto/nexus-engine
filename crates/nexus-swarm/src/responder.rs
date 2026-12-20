@@ -89,7 +89,10 @@ struct Bucket {
 
 impl Bucket {
     fn full(burst: f64, now: Instant) -> Self {
-        Self { tokens: burst, last: now }
+        Self {
+            tokens: burst,
+            last: now,
+        }
     }
 
     /// Refill for the elapsed time and take one token if there is one.
@@ -127,7 +130,12 @@ impl Responder {
     pub fn new(cfg: ResponderConfig) -> Self {
         let now = Instant::now();
         let global = Bucket::full(cfg.global_burst, now);
-        Self { cfg, buckets: HashMap::new(), global, stats: Stats::default() }
+        Self {
+            cfg,
+            buckets: HashMap::new(),
+            global,
+            stats: Stats::default(),
+        }
     }
 
     /// Current counters.
@@ -201,7 +209,10 @@ impl Responder {
 
     /// Apply the global and per-prefix buckets; count and refuse when either is empty or the table is full.
     fn admit(&mut self, src: SocketAddr, now: Instant) -> bool {
-        if !self.global.take(self.cfg.global_rate, self.cfg.global_burst, now) {
+        if !self
+            .global
+            .take(self.cfg.global_rate, self.cfg.global_burst, now)
+        {
             self.stats.dropped_rate_limited += 1;
             return false;
         }
@@ -215,7 +226,10 @@ impl Responder {
             }
         }
         let (rate, burst) = (self.cfg.per_prefix_rate, self.cfg.per_prefix_burst);
-        let bucket = self.buckets.entry(key).or_insert_with(|| Bucket::full(burst, now));
+        let bucket = self
+            .buckets
+            .entry(key)
+            .or_insert_with(|| Bucket::full(burst, now));
         if bucket.take(rate, burst, now) {
             true
         } else {
@@ -226,8 +240,10 @@ impl Responder {
 
     /// Forget prefixes whose bucket would be full again (idle long enough to carry no state).
     fn prune(&mut self, now: Instant) {
-        let refill = Duration::from_secs_f64(self.cfg.per_prefix_burst / self.cfg.per_prefix_rate.max(1e-9));
-        self.buckets.retain(|_, b| now.saturating_duration_since(b.last) < refill);
+        let refill =
+            Duration::from_secs_f64(self.cfg.per_prefix_burst / self.cfg.per_prefix_rate.max(1e-9));
+        self.buckets
+            .retain(|_, b| now.saturating_duration_since(b.last) < refill);
     }
 }
 
@@ -269,7 +285,9 @@ mod tests {
         let mut r = Responder::new(ResponderConfig::default());
         let txid = [9u8; 12];
         let req = stun::build_binding_request(&txid);
-        let ans = r.handle(src("8.8.4.4:5555"), &req, Instant::now()).expect("answered");
+        let ans = r
+            .handle(src("8.8.4.4:5555"), &req, Instant::now())
+            .expect("answered");
         let p = stun::parse(&ans).unwrap();
         assert_eq!(p.txid, txid);
         assert_eq!(p.xor_mapped, Some(src("8.8.4.4:5555")));
@@ -285,7 +303,9 @@ mod tests {
         req[2..4].copy_from_slice(&0u16.to_be_bytes());
         let mut r = Responder::new(ResponderConfig::default());
         let a4 = r.handle(src("8.8.8.8:1"), &req, Instant::now()).unwrap();
-        let a6 = r.handle(src("[2606:4700::1]:1"), &req, Instant::now()).unwrap();
+        let a6 = r
+            .handle(src("[2606:4700::1]:1"), &req, Instant::now())
+            .unwrap();
         assert_eq!((a4.len(), a6.len()), (32, 44));
     }
 
@@ -293,10 +313,17 @@ mod tests {
     fn drops_reserved_sources_in_public_mode_only() {
         let req = stun::build_binding_request(&[2u8; 12]);
         let mut r = Responder::new(ResponderConfig::default());
-        assert!(r.handle(src("192.168.1.5:1"), &req, Instant::now()).is_none());
+        assert!(r
+            .handle(src("192.168.1.5:1"), &req, Instant::now())
+            .is_none());
         assert_eq!(r.stats().dropped_reserved_source, 1);
-        let mut lan = Responder::new(ResponderConfig { public_only: false, ..Default::default() });
-        assert!(lan.handle(src("192.168.1.5:1"), &req, Instant::now()).is_some());
+        let mut lan = Responder::new(ResponderConfig {
+            public_only: false,
+            ..Default::default()
+        });
+        assert!(lan
+            .handle(src("192.168.1.5:1"), &req, Instant::now())
+            .is_some());
     }
 
     #[test]
@@ -311,15 +338,31 @@ mod tests {
         ind[0..2].copy_from_slice(&stun::BINDING_INDICATION.to_be_bytes());
         ind[2..4].copy_from_slice(&0u16.to_be_bytes());
         assert!(r.handle(src("8.8.8.8:1"), &ind, now).is_none());
-        assert!(r.handle(src("8.8.8.8:1"), b"GET / HTTP/1.1\r\n\r\n", now).is_none());
-        assert!(r.handle(src("8.8.8.8:1"), &vec![0u8; MAX_REQUEST_LEN + 4], now).is_none());
+        assert!(r
+            .handle(src("8.8.8.8:1"), b"GET / HTTP/1.1\r\n\r\n", now)
+            .is_none());
+        assert!(r
+            .handle(src("8.8.8.8:1"), &vec![0u8; MAX_REQUEST_LEN + 4], now)
+            .is_none());
         let s = r.stats();
-        assert_eq!((s.answered, s.dropped_not_request, s.dropped_malformed, s.dropped_oversize), (0, 2, 1, 1));
+        assert_eq!(
+            (
+                s.answered,
+                s.dropped_not_request,
+                s.dropped_malformed,
+                s.dropped_oversize
+            ),
+            (0, 2, 1, 1)
+        );
     }
 
     #[test]
     fn rate_limits_per_prefix_and_refills() {
-        let cfg = ResponderConfig { per_prefix_rate: 1.0, per_prefix_burst: 3.0, ..Default::default() };
+        let cfg = ResponderConfig {
+            per_prefix_rate: 1.0,
+            per_prefix_burst: 3.0,
+            ..Default::default()
+        };
         let mut r = Responder::new(cfg);
         let req = stun::build_binding_request(&[4u8; 12]);
         let t0 = Instant::now();
@@ -341,16 +384,25 @@ mod tests {
     fn global_limit_and_table_cap_fail_closed() {
         let req = stun::build_binding_request(&[5u8; 12]);
         let t0 = Instant::now();
-        let mut g = Responder::new(ResponderConfig { global_rate: 1.0, global_burst: 2.0, ..Default::default() });
+        let mut g = Responder::new(ResponderConfig {
+            global_rate: 1.0,
+            global_burst: 2.0,
+            ..Default::default()
+        });
         assert!(g.handle(src("1.0.0.1:1"), &req, t0).is_some());
         assert!(g.handle(src("2.0.0.1:1"), &req, t0).is_some());
         assert!(g.handle(src("3.0.0.1:1"), &req, t0).is_none());
-        let mut t = Responder::new(ResponderConfig { max_tracked_prefixes: 2, ..Default::default() });
+        let mut t = Responder::new(ResponderConfig {
+            max_tracked_prefixes: 2,
+            ..Default::default()
+        });
         assert!(t.handle(src("1.0.0.1:1"), &req, t0).is_some());
         assert!(t.handle(src("2.0.0.1:1"), &req, t0).is_some());
         assert!(t.handle(src("3.0.0.1:1"), &req, t0).is_none());
         assert_eq!(t.stats().dropped_table_full, 1);
         // After the idle period the old prefixes are pruned and a new one fits.
-        assert!(t.handle(src("3.0.0.1:1"), &req, t0 + Duration::from_secs(5)).is_some());
+        assert!(t
+            .handle(src("3.0.0.1:1"), &req, t0 + Duration::from_secs(5))
+            .is_some());
     }
 }

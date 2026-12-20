@@ -68,7 +68,12 @@ pub struct Bundle {
 /// `since_root`: a root recorded earlier with `snapshot_root` (incremental), or None (full).
 /// `for_peer`: the intended receiver (checked against the namespace allow-list) or None.
 /// Records a new snapshot root so the next export can start from it.
-pub fn export(store: &mut Store, ns: &str, since_root: Option<&str>, for_peer: Option<&str>) -> Result<Vec<u8>> {
+pub fn export(
+    store: &mut Store,
+    ns: &str,
+    since_root: Option<&str>,
+    for_peer: Option<&str>,
+) -> Result<Vec<u8>> {
     let items = store.export_items(ns, None, since_root, for_peer)?;
     let root = store.snapshot_root(ns)?;
     let tombstones = store.mesh_tombstones()?;
@@ -99,7 +104,12 @@ pub fn export(store: &mut Store, ns: &str, since_root: Option<&str>, for_peer: O
         return Err(MeshError("bundle_too_large"));
     }
     let bytes = frame::encode(FrameKind::Bundle, &payload)?;
-    store.audit("export_bundle", for_peer.unwrap_or(""), ns, serde_json::json!({"bundle": hex::encode(body), "items": items.len()}))?;
+    store.audit(
+        "export_bundle",
+        for_peer.unwrap_or(""),
+        ns,
+        serde_json::json!({"bundle": hex::encode(body), "items": items.len()}),
+    )?;
     Ok(bytes)
 }
 
@@ -134,17 +144,27 @@ pub fn inspect(bytes: &[u8]) -> Result<Bundle> {
     if items.len() != header.items as usize {
         return Err(MeshError("bundle_items"));
     }
-    let tombstones: Vec<Tombstone> = serde_json::from_slice(tb).map_err(|_| MeshError("bundle_tombstones"))?;
+    let tombstones: Vec<Tombstone> =
+        serde_json::from_slice(tb).map_err(|_| MeshError("bundle_tombstones"))?;
     if tombstones.len() > 10_000 {
         return Err(MeshError("bundle_tombstones"));
     }
-    Ok(Bundle { header, items, tombstones, id: hex::encode(body) })
+    Ok(Bundle {
+        header,
+        items,
+        tombstones,
+        id: hex::encode(body),
+    })
 }
 
 /// Imports a bundle into `store`: CA-signed tombstones first (so revoked origins are refused in
 /// the same pass), then the items through the quarantine path. Self-issued tombstones inside a
 /// bundle are ignored (they are local-only by design).
-pub fn import(store: &mut Store, bytes: &[u8], verify_row: &dyn Fn(&GeneralizedRecord) -> bool) -> Result<(ImportReport, u32)> {
+pub fn import(
+    store: &mut Store,
+    bytes: &[u8],
+    verify_row: &dyn Fn(&GeneralizedRecord) -> bool,
+) -> Result<(ImportReport, u32)> {
     let b = inspect(bytes)?;
     let ca = hex::encode(store.config().ca_pubkey());
     let mut applied = 0u32;
@@ -154,6 +174,13 @@ pub fn import(store: &mut Store, bytes: &[u8], verify_row: &dyn Fn(&GeneralizedR
         }
     }
     let rep = store.import_items(&b.header.origin, &b.id, &b.items, verify_row)?;
-    crate::telemetry::emit("mesh.sync", &b.header.namespace, crate::telemetry::Kind::Progress, f64::from(rep.accepted + rep.duplicates), Some(b.items.len() as f64), true);
+    crate::telemetry::emit(
+        "mesh.sync",
+        &b.header.namespace,
+        crate::telemetry::Kind::Progress,
+        f64::from(rep.accepted + rep.duplicates),
+        Some(b.items.len() as f64),
+        true,
+    );
     Ok((rep, applied))
 }

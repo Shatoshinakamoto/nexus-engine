@@ -596,7 +596,12 @@ fn run_skills(db: &mut CatDb, c: SkillsCmd) -> Result<serde_json::Value, CatDbEr
                 }
             }))
         }
-        SkillsCmd::Import { from, collection, upstream, out } => {
+        SkillsCmd::Import {
+            from,
+            collection,
+            upstream,
+            out,
+        } => {
             let set = skills::import_dir(&from, &collection, &upstream)?;
             let taught = skills::teach_set(db, &set)?;
             if let Some(out) = out {
@@ -625,7 +630,9 @@ fn run_skills(db: &mut CatDb, c: SkillsCmd) -> Result<serde_json::Value, CatDbEr
                 "tools_requested_by": set.skills.iter().filter(|s| !s.tools_requested.is_empty()).count(),
             }))
         }
-        SkillsCmd::Pick { task, k } => Ok(serde_json::json!({"picks": skills::pick(db, &task, k)?})),
+        SkillsCmd::Pick { task, k } => {
+            Ok(serde_json::json!({"picks": skills::pick(db, &task, k)?}))
+        }
     }
 }
 
@@ -633,7 +640,11 @@ fn run_skills(db: &mut CatDb, c: SkillsCmd) -> Result<serde_json::Value, CatDbEr
 fn run_roles(db: &mut CatDb, c: RolesCmd) -> Result<serde_json::Value, CatDbError> {
     use nexus_catdb::roles;
     match c {
-        RolesCmd::Import { from, upstream, out } => {
+        RolesCmd::Import {
+            from,
+            upstream,
+            out,
+        } => {
             let roster = roles::import_dir(&from, &upstream)?;
             let taught = roles::teach_roster(db, &roster)?;
             if let Some(out) = out {
@@ -676,7 +687,11 @@ fn run_roles(db: &mut CatDb, c: RolesCmd) -> Result<serde_json::Value, CatDbErro
             // as a suggestion list the person chooses from, so this says how often a right-division role is on
             // screen. It is reported next to (never instead of) the pre-declared top-1 gate.
             let mut in_list = 0usize;
-            for (i, line) in text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty()) {
+            for (i, line) in text
+                .lines()
+                .enumerate()
+                .filter(|(_, l)| !l.trim().is_empty())
+            {
                 #[derive(serde::Deserialize)]
                 struct Row {
                     task: String,
@@ -694,7 +709,9 @@ fn run_roles(db: &mut CatDb, c: RolesCmd) -> Result<serde_json::Value, CatDbErro
                     correct += 1;
                     e.1 += 1;
                 } else {
-                    misses.push(serde_json::json!({"line": i + 1, "expected": r.division, "got": got}));
+                    misses.push(
+                        serde_json::json!({"line": i + 1, "expected": r.division, "got": got}),
+                    );
                 }
             }
             Ok(serde_json::json!({
@@ -768,7 +785,10 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                 nexus_catdb::model_summary::LoopbackChat::new(&p.endpoint, &p.model, p.timeout)
                     .map(|c| c.with_max_tokens(300))
             };
-            let sources = |p: &NotebookPick| Sources { documents: p.docs.clone(), categories: p.categories.clone() };
+            let sources = |p: &NotebookPick| Sources {
+                documents: p.docs.clone(),
+                categories: p.categories.clone(),
+            };
             match c {
                 NotebookCmd::Ask { question, pick } => {
                     let a = db.notebook_ask(&sources(&pick), &question, &chat(&pick)?)?;
@@ -792,7 +812,9 @@ fn run(cli: Cli) -> Result<serde_json::Value, CatDbError> {
                 }
                 NotebookCmd::Passage { id } => {
                     let (category, source, text) = db.passage_text(id)?;
-                    Ok(serde_json::json!({"id": id, "category": category, "source": source, "text": text}))
+                    Ok(
+                        serde_json::json!({"id": id, "category": category, "source": source, "text": text}),
+                    )
                 }
             }
         }

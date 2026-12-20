@@ -119,7 +119,10 @@ impl Shared {
     fn shut(&self) {
         self.closed.send_replace(true);
         // Dropping the senders wakes every waiting `request` with an error.
-        self.pending.lock().unwrap_or_else(|p| p.into_inner()).clear();
+        self.pending
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clear();
     }
 }
 
@@ -154,7 +157,11 @@ impl RelayedLink {
         let (mut rd, mut wr) = tokio::io::split(io);
         let (out_tx, mut out_rx) = mpsc::channel::<Vec<u8>>(64);
         let (in_tx, in_rx) = mpsc::channel::<(u32, Vec<u8>)>(MAX_IN_FLIGHT);
-        let shared = Arc::new(Shared { pending: Mutex::new(HashMap::new()), out: out_tx, closed: watch::channel(false).0 });
+        let shared = Arc::new(Shared {
+            pending: Mutex::new(HashMap::new()),
+            out: out_tx,
+            closed: watch::channel(false).0,
+        });
         let sh = Arc::clone(&shared);
         let writer = tokio::spawn(async move {
             while let Some(rec) = out_rx.recv().await {
@@ -191,7 +198,11 @@ impl RelayedLink {
                         }
                     }
                     REC_ANSWER | REC_RESET => {
-                        let tx = sh.pending.lock().unwrap_or_else(|p| p.into_inner()).remove(&id);
+                        let tx = sh
+                            .pending
+                            .lock()
+                            .unwrap_or_else(|p| p.into_inner())
+                            .remove(&id);
                         if let Some(tx) = tx {
                             let _ = tx.send((kind == REC_ANSWER).then_some(body));
                         }
@@ -216,12 +227,30 @@ impl RelayedLink {
         if *self.shared.closed.borrow() {
             return Err(TransportError::Closed);
         }
-        let _permit = self.permits.acquire().await.map_err(|_| TransportError::Closed)?;
+        let _permit = self
+            .permits
+            .acquire()
+            .await
+            .map_err(|_| TransportError::Closed)?;
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = oneshot::channel();
-        self.shared.pending.lock().unwrap_or_else(|p| p.into_inner()).insert(id, tx);
-        if self.shared.out.send(record(REC_REQUEST, id, &wire)).await.is_err() {
-            self.shared.pending.lock().unwrap_or_else(|p| p.into_inner()).remove(&id);
+        self.shared
+            .pending
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(id, tx);
+        if self
+            .shared
+            .out
+            .send(record(REC_REQUEST, id, &wire))
+            .await
+            .is_err()
+        {
+            self.shared
+                .pending
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .remove(&id);
             return Err(TransportError::Closed);
         }
         match rx.await {
@@ -235,7 +264,13 @@ impl RelayedLink {
     /// The peer's next framed request.
     pub(crate) async fn next_request(&self) -> Option<(Vec<u8>, RelayedReply)> {
         let (id, wire) = self.incoming.lock().await.recv().await?;
-        Some((wire, RelayedReply { id, out: self.shared.out.clone() }))
+        Some((
+            wire,
+            RelayedReply {
+                id,
+                out: self.shared.out.clone(),
+            },
+        ))
     }
 
     pub(crate) fn close(&self) {
@@ -268,7 +303,10 @@ pub(crate) struct RelayedReply {
 
 impl RelayedReply {
     pub(crate) async fn send(self, wire: Vec<u8>) -> Result<(), TransportError> {
-        self.out.send(record(REC_ANSWER, self.id, &wire)).await.map_err(|_| TransportError::Closed)
+        self.out
+            .send(record(REC_ANSWER, self.id, &wire))
+            .await
+            .map_err(|_| TransportError::Closed)
     }
 
     pub(crate) async fn reset(self) {
@@ -298,7 +336,9 @@ fn status_error(s: u8) -> RelayError {
 }
 
 /// The single peer key of an inner TLS session, if it is exactly one Ed25519 raw key.
-fn inner_peer_key(certs: Option<&[rustls::pki_types::CertificateDer<'static>]>) -> Option<[u8; 32]> {
+fn inner_peer_key(
+    certs: Option<&[rustls::pki_types::CertificateDer<'static>]>,
+) -> Option<[u8; 32]> {
     match certs? {
         [one] => transport::key_from_spki(one.as_ref()),
         _ => None,
@@ -316,7 +356,9 @@ pub async fn listen(relay: &Session) -> Result<(), RelayError> {
     }
     let conn = relay.connection().ok_or(RelayError::BadAnswer)?;
     let (mut s, mut r) = conn.open_bi().await.map_err(|_| RelayError::Closed)?;
-    s.write_all(&[VERSION, OP_LISTEN]).await.map_err(|_| RelayError::Closed)?;
+    s.write_all(&[VERSION, OP_LISTEN])
+        .await
+        .map_err(|_| RelayError::Closed)?;
     let _ = s.finish();
     match read_status(&mut r, HEADER_TIMEOUT).await? {
         STATUS_OK => Ok(()),
@@ -333,7 +375,12 @@ pub async fn listen(relay: &Session) -> Result<(), RelayError> {
 /// # Security
 /// The relay picks which stream to splice us to, so the inner TLS handshake pins `target`: a relay that routes us
 /// elsewhere gets a failed handshake, never a session (CWE-300, NIST IA-3).
-pub async fn connect(relay: &Session, ep: &SwarmEndpoint, target: [u8; 32], deadline: Duration) -> Result<Session, RelayError> {
+pub async fn connect(
+    relay: &Session,
+    ep: &SwarmEndpoint,
+    target: [u8; 32],
+    deadline: Duration,
+) -> Result<Session, RelayError> {
     if kill::is_engaged() {
         return Err(RelayError::Killed);
     }
@@ -347,7 +394,8 @@ pub async fn connect(relay: &Session, ep: &SwarmEndpoint, target: [u8; 32], dead
             STATUS_OK => {}
             other => return Err(status_error(other)),
         }
-        let cfg = transport::tls_client_config(ep.identity(), target, RELAYED_ALPN).map_err(|_| RelayError::Handshake)?;
+        let cfg = transport::tls_client_config(ep.identity(), target, RELAYED_ALPN)
+            .map_err(|_| RelayError::Handshake)?;
         let name = ServerName::try_from("nexus-swarm").map_err(|_| RelayError::Handshake)?;
         let tls = tokio_rustls::TlsConnector::from(Arc::new(cfg))
             .connect(name, tokio::io::join(r, s))
@@ -355,13 +403,22 @@ pub async fn connect(relay: &Session, ep: &SwarmEndpoint, target: [u8; 32], dead
             .map_err(|_| RelayError::Handshake)?;
         let (_, c) = tls.get_ref();
         // Defence in depth: the verifier pinned `target`; check the session's key and protocol too.
-        if c.alpn_protocol() != Some(RELAYED_ALPN) || inner_peer_key(c.peer_certificates()) != Some(target) {
+        if c.alpn_protocol() != Some(RELAYED_ALPN)
+            || inner_peer_key(c.peer_certificates()) != Some(target)
+        {
             return Err(RelayError::Handshake);
         }
         let max = ep.options().max_message;
-        Ok(Session::relayed(RelayedLink::start(Box::new(tls), max), conn.remote_address(), target, max))
+        Ok(Session::relayed(
+            RelayedLink::start(Box::new(tls), max),
+            conn.remote_address(),
+            target,
+            max,
+        ))
     };
-    tokio::time::timeout(deadline, work).await.unwrap_or(Err(RelayError::Timeout))
+    tokio::time::timeout(deadline, work)
+        .await
+        .unwrap_or(Err(RelayError::Timeout))
 }
 
 /// Relayed calls arriving for this node on one relay session. Dropping it stops listening.
@@ -390,17 +447,25 @@ impl RelayListener {
                     return;
                 }
                 // SECURITY: a bounded number of handshakes at once; extra calls are dropped (CWE-770).
-                let Ok(permit) = Arc::clone(&gate).try_acquire_owned() else { continue };
+                let Ok(permit) = Arc::clone(&gate).try_acquire_owned() else {
+                    continue;
+                };
                 let (ep, tx) = (Arc::clone(&ep), tx.clone());
                 tokio::spawn(async move {
                     let _permit = permit;
-                    if let Ok(Ok(sess)) = tokio::time::timeout(HANDSHAKE_TIMEOUT, answer_call(s, r, &ep, relay_addr)).await {
+                    if let Ok(Ok(sess)) =
+                        tokio::time::timeout(HANDSHAKE_TIMEOUT, answer_call(s, r, &ep, relay_addr))
+                            .await
+                    {
                         let _ = tx.send(sess).await;
                     }
                 });
             }
         });
-        Ok(Self { rx: tokio::sync::Mutex::new(rx), task })
+        Ok(Self {
+            rx: tokio::sync::Mutex::new(rx),
+            task,
+        })
     }
 
     /// The next relayed session, or `None` once the relay session has closed.
@@ -415,9 +480,17 @@ impl Drop for RelayListener {
     }
 }
 
-async fn answer_call(mut s: SendStream, mut r: RecvStream, ep: &SwarmEndpoint, relay_addr: SocketAddr) -> Result<Session, RelayError> {
+async fn answer_call(
+    mut s: SendStream,
+    mut r: RecvStream,
+    ep: &SwarmEndpoint,
+    relay_addr: SocketAddr,
+) -> Result<Session, RelayError> {
     let mut head = [0u8; 34];
-    tokio::time::timeout(HEADER_TIMEOUT, r.read_exact(&mut head)).await.map_err(|_| RelayError::Timeout)?.map_err(|_| RelayError::Closed)?;
+    tokio::time::timeout(HEADER_TIMEOUT, r.read_exact(&mut head))
+        .await
+        .map_err(|_| RelayError::Timeout)?
+        .map_err(|_| RelayError::Closed)?;
     if head[0] != VERSION || head[1] != OP_INCOMING {
         let _ = s.reset(VarInt::from_u32(3));
         return Err(RelayError::BadAnswer);
@@ -434,16 +507,27 @@ async fn answer_call(mut s: SendStream, mut r: RecvStream, ep: &SwarmEndpoint, r
             return Err(RelayError::Refused);
         }
     }
-    s.write_all(&[STATUS_OK]).await.map_err(|_| RelayError::Closed)?;
-    let cfg = transport::tls_server_config(ep.identity(), &policy, RELAYED_ALPN).map_err(|_| RelayError::Handshake)?;
-    let tls = tokio_rustls::TlsAcceptor::from(Arc::new(cfg)).accept(tokio::io::join(r, s)).await.map_err(|_| RelayError::Handshake)?;
+    s.write_all(&[STATUS_OK])
+        .await
+        .map_err(|_| RelayError::Closed)?;
+    let cfg = transport::tls_server_config(ep.identity(), &policy, RELAYED_ALPN)
+        .map_err(|_| RelayError::Handshake)?;
+    let tls = tokio_rustls::TlsAcceptor::from(Arc::new(cfg))
+        .accept(tokio::io::join(r, s))
+        .await
+        .map_err(|_| RelayError::Handshake)?;
     let (_, c) = tls.get_ref();
     if c.alpn_protocol() != Some(RELAYED_ALPN) {
         return Err(RelayError::Handshake);
     }
     let key = inner_peer_key(c.peer_certificates()).ok_or(RelayError::Handshake)?;
     let max = ep.options().max_message;
-    Ok(Session::relayed(RelayedLink::start(Box::new(tls), max), relay_addr, key, max))
+    Ok(Session::relayed(
+        RelayedLink::start(Box::new(tls), max),
+        relay_addr,
+        key,
+        max,
+    ))
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -537,7 +621,9 @@ pub struct RelayServer {
 
 impl std::fmt::Debug for RelayServer {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("RelayServer").field("limits", &self.limits).finish_non_exhaustive()
+        f.debug_struct("RelayServer")
+            .field("limits", &self.limits)
+            .finish_non_exhaustive()
     }
 }
 
@@ -563,7 +649,11 @@ impl Drop for Slot<'_> {
                 if *n == 0 {
                     act.remove(&k);
                     // No splices left for this node: forget its rate bucket so the map stays bounded.
-                    self.relay.buckets.lock().unwrap_or_else(|p| p.into_inner()).remove(&k);
+                    self.relay
+                        .buckets
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .remove(&k);
                 }
             }
         }
@@ -595,7 +685,11 @@ impl RelayServer {
     pub fn counters(&self) -> RelayCounters {
         let g = |a: &AtomicU64| a.load(Ordering::Relaxed);
         RelayCounters {
-            listeners: self.listeners.lock().unwrap_or_else(|p| p.into_inner()).len() as u64,
+            listeners: self
+                .listeners
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .len() as u64,
             active_splices: self.total.load(Ordering::Relaxed) as u64,
             splices: g(&self.c.splices),
             refused_quota: g(&self.c.refused_quota),
@@ -614,21 +708,34 @@ impl RelayServer {
     }
 
     async fn client(self: Arc<Self>, s: Session) {
-        let Some(conn) = s.connection().cloned() else { return };
+        let Some(conn) = s.connection().cloned() else {
+            return;
+        };
         let node = s.peer_key();
         // QUIC caps streams per connection (32), so one client cannot open unbounded work here (CWE-770).
         while let Ok((send, recv)) = conn.accept_bi().await {
             tokio::spawn(Arc::clone(&self).stream(node, conn.clone(), send, recv));
         }
         let mut l = self.listeners.lock().unwrap_or_else(|p| p.into_inner());
-        if l.get(&node).is_some_and(|c| c.stable_id() == conn.stable_id()) {
+        if l.get(&node)
+            .is_some_and(|c| c.stable_id() == conn.stable_id())
+        {
             l.remove(&node);
         }
     }
 
-    async fn stream(self: Arc<Self>, node: [u8; 32], conn: Connection, mut send: SendStream, mut recv: RecvStream) {
+    async fn stream(
+        self: Arc<Self>,
+        node: [u8; 32],
+        conn: Connection,
+        mut send: SendStream,
+        mut recv: RecvStream,
+    ) {
         let mut head = [0u8; 2];
-        let ok = matches!(tokio::time::timeout(HEADER_TIMEOUT, recv.read_exact(&mut head)).await, Ok(Ok(())));
+        let ok = matches!(
+            tokio::time::timeout(HEADER_TIMEOUT, recv.read_exact(&mut head)).await,
+            Ok(Ok(()))
+        );
         if !ok || head[0] != VERSION {
             self.c.bad_requests.fetch_add(1, Ordering::Relaxed);
             let _ = send.reset(VarInt::from_u32(3));
@@ -652,7 +759,10 @@ impl RelayServer {
             }
             OP_CONNECT => {
                 let mut target = [0u8; 32];
-                let ok = matches!(tokio::time::timeout(HEADER_TIMEOUT, recv.read_exact(&mut target)).await, Ok(Ok(())));
+                let ok = matches!(
+                    tokio::time::timeout(HEADER_TIMEOUT, recv.read_exact(&mut target)).await,
+                    Ok(Ok(()))
+                );
                 if !ok || target == node {
                     self.c.bad_requests.fetch_add(1, Ordering::Relaxed);
                     let _ = send.write_all(&[STATUS_BAD_REQUEST]).await;
@@ -685,12 +795,23 @@ impl RelayServer {
         Some(Slot { relay: self, a, b })
     }
 
-    async fn connect(&self, caller: [u8; 32], target: [u8; 32], mut c_send: SendStream, c_recv: RecvStream) {
+    async fn connect(
+        &self,
+        caller: [u8; 32],
+        target: [u8; 32],
+        mut c_send: SendStream,
+        c_recv: RecvStream,
+    ) {
         let Some(slot) = self.reserve(caller, target) else {
             self.c.refused_quota.fetch_add(1, Ordering::Relaxed);
             return refuse(&mut c_send, STATUS_REFUSED).await;
         };
-        let callee = self.listeners.lock().unwrap_or_else(|p| p.into_inner()).get(&target).cloned();
+        let callee = self
+            .listeners
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(&target)
+            .cloned();
         let Some(callee) = callee else {
             self.c.not_found.fetch_add(1, Ordering::Relaxed);
             return refuse(&mut c_send, STATUS_NOT_FOUND).await;
@@ -762,7 +883,9 @@ impl RelayServer {
             };
             last.store(start.elapsed().as_millis() as u64, Ordering::Relaxed);
             // SECURITY: per-splice byte cap (CWE-770).
-            if used.fetch_add(n as u64, Ordering::Relaxed) + n as u64 > self.limits.max_bytes_per_splice {
+            if used.fetch_add(n as u64, Ordering::Relaxed) + n as u64
+                > self.limits.max_bytes_per_splice
+            {
                 self.c.cut_byte_cap.fetch_add(1, Ordering::Relaxed);
                 break false;
             }
@@ -774,7 +897,9 @@ impl RelayServer {
             if to.write_all(&buf[..n]).await.is_err() {
                 break false;
             }
-            self.c.bytes_forwarded.fetch_add(n as u64, Ordering::Relaxed);
+            self.c
+                .bytes_forwarded
+                .fetch_add(n as u64, Ordering::Relaxed);
         };
         if ok {
             let _ = to.finish();
@@ -792,7 +917,10 @@ impl RelayServer {
         loop {
             let wait = {
                 let mut b = self.buckets.lock().unwrap_or_else(|p| p.into_inner());
-                let e = b.entry(node).or_insert(Bucket { tokens: burst, at: Instant::now() });
+                let e = b.entry(node).or_insert(Bucket {
+                    tokens: burst,
+                    at: Instant::now(),
+                });
                 let now = Instant::now();
                 e.tokens = (e.tokens + now.duration_since(e.at).as_secs_f64() * rate).min(burst);
                 e.at = now;
@@ -830,7 +958,11 @@ mod tests {
 
     #[test]
     fn quota_slots_are_released() {
-        let r = RelayServer::new(RelayLimits { max_splices: 2, max_splices_per_node: 1, ..Default::default() });
+        let r = RelayServer::new(RelayLimits {
+            max_splices: 2,
+            max_splices_per_node: 1,
+            ..Default::default()
+        });
         let (a, b, c, d) = ([1; 32], [2; 32], [3; 32], [4; 32]);
         let s1 = r.reserve(a, b).expect("first");
         assert!(r.reserve(a, c).is_none(), "per-node cap");

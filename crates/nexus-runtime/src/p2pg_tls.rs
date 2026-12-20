@@ -411,7 +411,8 @@ impl Channel {
     /// # Errors
     /// `PayloadTooLarge`, or `InvalidTransition` when the write fails or times out (the channel is then closed).
     pub fn send_latent(&mut self, seq: u64, payload: &[u8], timeout_ms: i64) -> TlsResult<()> {
-        let bytes = nexus_p2pg::latent::encode_frame(self.session_id, seq, payload, self.max_payload)?;
+        let bytes =
+            nexus_p2pg::latent::encode_frame(self.session_id, seq, payload, self.max_payload)?;
         let _ = self.conn.tcp().set_write_timeout(Some(ms(timeout_ms)));
         if self.conn.write_all(&bytes).is_err() {
             self.close();

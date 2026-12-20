@@ -60,7 +60,12 @@ pub struct PonderConfig {
 
 impl Default for PonderConfig {
     fn default() -> Self {
-        Self { tau_exit: 0.9, min_exit_layer: 4, ponder_entropy: 1.5, p_max: 4 }
+        Self {
+            tau_exit: 0.9,
+            min_exit_layer: 4,
+            ponder_entropy: 1.5,
+            p_max: 4,
+        }
     }
 }
 
@@ -95,10 +100,16 @@ pub fn entropy_nats(logits: &[f32]) -> f32 {
 /// Decodes one token: runs layers until `H_halt` allows an exit (never before
 /// `min_exit_layer`), then, if the token's entropy is high, ponders up to `p_max` steps,
 /// stopping as soon as the entropy falls to the threshold.
-pub fn ponder_decode_step<S: PonderStack>(stack: &S, cfg: &PonderConfig, h: &mut [f32]) -> Result<TokenTrace> {
+pub fn ponder_decode_step<S: PonderStack>(
+    stack: &S,
+    cfg: &PonderConfig,
+    h: &mut [f32],
+) -> Result<TokenTrace> {
     let n = stack.n_layers();
     if n == 0 || n > 4096 || cfg.p_max > 64 || h.is_empty() {
-        return Err(bad("layer count 1..4096, p_max <= 64, non-empty hidden state"));
+        return Err(bad(
+            "layer count 1..4096, p_max <= 64, non-empty hidden state",
+        ));
     }
     let mut layers_run = 0;
     let mut exited_early = false;
@@ -124,7 +135,14 @@ pub fn ponder_decode_step<S: PonderStack>(stack: &S, cfg: &PonderConfig, h: &mut
         after = entropy_nats(&logits);
         steps += 1;
     }
-    Ok(TokenTrace { layers_run, exited_early, ponder_steps: steps, entropy_before_ponder: before, entropy_after_ponder: after, logits })
+    Ok(TokenTrace {
+        layers_run,
+        exited_early,
+        ponder_steps: steps,
+        entropy_before_ponder: before,
+        entropy_after_ponder: after,
+        logits,
+    })
 }
 
 // =============================================================================
@@ -155,20 +173,30 @@ pub fn fim_prompt(family: FimFamily, prefix: &str, suffix: &str) -> Result<Strin
         return Err(bad("prefix / suffix above 1 MiB"));
     }
     let sentinels: &[&str] = match family {
-        FimFamily::Qwen => &["<|fim_prefix|>", "<|fim_suffix|>", "<|fim_middle|>", "<|fim_pad|>"],
+        FimFamily::Qwen => &[
+            "<|fim_prefix|>",
+            "<|fim_suffix|>",
+            "<|fim_middle|>",
+            "<|fim_pad|>",
+        ],
         FimFamily::StarCoder => &["<fim_prefix>", "<fim_suffix>", "<fim_middle>", "<fim_pad>"],
         FimFamily::CodeLlama => &["<PRE>", "<SUF>", "<MID>", "<EOT>"],
         FimFamily::DeepSeek => &["<｜fim▁begin｜>", "<｜fim▁hole｜>", "<｜fim▁end｜>"],
     };
     // SECURITY: sentinel strings in untrusted text would re-shape the prompt (CWE-74).
-    if sentinels.iter().any(|s| prefix.contains(s) || suffix.contains(s)) {
+    if sentinels
+        .iter()
+        .any(|s| prefix.contains(s) || suffix.contains(s))
+    {
         return Err(bad("prefix or suffix contains a FIM sentinel"));
     }
     Ok(match family {
         FimFamily::Qwen => format!("<|fim_prefix|>{prefix}<|fim_suffix|>{suffix}<|fim_middle|>"),
         FimFamily::StarCoder => format!("<fim_prefix>{prefix}<fim_suffix>{suffix}<fim_middle>"),
         FimFamily::CodeLlama => format!("<PRE> {prefix} <SUF>{suffix} <MID>"),
-        FimFamily::DeepSeek => format!("<｜fim▁begin｜>{prefix}<｜fim▁hole｜>{suffix}<｜fim▁end｜>"),
+        FimFamily::DeepSeek => {
+            format!("<｜fim▁begin｜>{prefix}<｜fim▁hole｜>{suffix}<｜fim▁end｜>")
+        }
     })
 }
 
@@ -191,7 +219,13 @@ pub struct SuffixAnchor {
 }
 
 fn depth(s: &str) -> i64 {
-    s.chars().map(|c| match c { '(' | '[' | '{' => 1, ')' | ']' | '}' => -1, _ => 0 }).sum()
+    s.chars()
+        .map(|c| match c {
+            '(' | '[' | '{' => 1,
+            ')' | ']' | '}' => -1,
+            _ => 0,
+        })
+        .sum()
 }
 
 impl SuffixAnchor {
@@ -200,9 +234,19 @@ impl SuffixAnchor {
             return Err(bad("prefix / suffix above 1 MiB or zero overlap"));
         }
         // The reverse scan: walk the suffix from the right keeping its non-whitespace head.
-        let mut sig: Vec<char> = suffix.chars().rev().filter(|c| !c.is_whitespace()).collect();
+        let mut sig: Vec<char> = suffix
+            .chars()
+            .rev()
+            .filter(|c| !c.is_whitespace())
+            .collect();
         sig.reverse();
-        Ok(Self { sig, min_overlap, need_balance: -depth(suffix) - depth(prefix), middle: String::new(), done_at: None })
+        Ok(Self {
+            sig,
+            min_overlap,
+            need_balance: -depth(suffix) - depth(prefix),
+            middle: String::new(),
+            done_at: None,
+        })
     }
 
     /// Feeds generated middle text; returns true once the middle has converged onto the suffix
@@ -214,7 +258,11 @@ impl SuffixAnchor {
         self.middle.push_str(chunk);
         // Find the earliest start position in the middle whose non-whitespace text equals a
         // prefix of the suffix signature of at least `min_overlap` chars and runs to the end.
-        let chars: Vec<(usize, char)> = self.middle.char_indices().filter(|(_, c)| !c.is_whitespace()).collect();
+        let chars: Vec<(usize, char)> = self
+            .middle
+            .char_indices()
+            .filter(|(_, c)| !c.is_whitespace())
+            .collect();
         let need = self.min_overlap.min(self.sig.len());
         if need == 0 {
             return false;
@@ -225,7 +273,12 @@ impl SuffixAnchor {
                 break;
             }
             let k = tail.min(self.sig.len());
-            if chars[s..s + k].iter().map(|(_, c)| *c).eq(self.sig[..k].iter().cloned()) && tail <= self.sig.len() {
+            if chars[s..s + k]
+                .iter()
+                .map(|(_, c)| *c)
+                .eq(self.sig[..k].iter().cloned())
+                && tail <= self.sig.len()
+            {
                 // Converged only if the middle before `s` already balances the brackets.
                 let before = &self.middle[..chars[s].0];
                 if depth(before) == self.need_balance {

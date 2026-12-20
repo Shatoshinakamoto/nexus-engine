@@ -273,6 +273,8 @@ fn decode_rans(body: &[u8], count: usize) -> Result<Vec<u8>, RansError> {
         }
         Ok(())
     };
+    // chunks_exact_mut (not as_chunks_mut): the tail after the loop is read with into_remainder().
+    #[allow(clippy::chunks_exact_to_as_chunks)]
     let mut chunks = out.chunks_exact_mut(LANES);
     for c in &mut chunks {
         step(&mut state[0], &mut c[0])?;

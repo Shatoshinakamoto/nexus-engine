@@ -212,12 +212,18 @@ mod tests {
         // Private memory already fills RAM: the reading stays as low as the OS says, so the copy is refused.
         let tight = room_without_paging(G * 2 / 5, 128 * G, 125 * G);
         assert_eq!(tight, G * 2 / 5);
-        assert!(matches!(decide(4 * G, tight, 200 * G), Verdict::WouldPage { .. }));
+        assert!(matches!(
+            decide(4 * G, tight, 200 * G),
+            Verdict::WouldPage { .. }
+        ));
         // Unknown commit charge or total keeps the plain reading.
         assert_eq!(room_without_paging(3 * G, 128 * G, 0), 3 * G);
         assert_eq!(room_without_paging(3 * G, 0, 10 * G), 3 * G);
         // The commit limit still wins: a copy that cannot be committed is refused however much RAM is reclaimable.
-        assert!(matches!(decide(4 * G, 92 * G, 5 * G), Verdict::WouldFail { .. }));
+        assert!(matches!(
+            decide(4 * G, 92 * G, 5 * G),
+            Verdict::WouldFail { .. }
+        ));
     }
 
     #[test]

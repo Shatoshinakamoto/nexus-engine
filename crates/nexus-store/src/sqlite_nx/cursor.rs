@@ -81,7 +81,9 @@ fn parse_slot(t: SlotType, raw: &str) -> Result<Value, StoreError> {
         SlotType::Int => Value::from(raw.trim().parse::<i64>().map_err(|_| bad())?),
         SlotType::Real => {
             let f = raw.trim().parse::<f64>().map_err(|_| bad())?;
-            serde_json::Number::from_f64(f).map(Value::Number).ok_or_else(bad)?
+            serde_json::Number::from_f64(f)
+                .map(Value::Number)
+                .ok_or_else(bad)?
         }
         SlotType::Text => {
             if raw.len() > 4096 {
@@ -94,8 +96,17 @@ fn parse_slot(t: SlotType, raw: &str) -> Result<Value, StoreError> {
 
 /// Maps a template name onto the telemetry id allow-list `[a-z0-9_.:-]{1,64}`.
 fn tel_id(name: &str) -> String {
-    let v: String = name.chars().map(|c| c.to_ascii_lowercase()).filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '-')).take(64).collect();
-    if v.is_empty() { "template".into() } else { v }
+    let v: String = name
+        .chars()
+        .map(|c| c.to_ascii_lowercase())
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '-'))
+        .take(64)
+        .collect();
+    if v.is_empty() {
+        "template".into()
+    } else {
+        v
+    }
 }
 
 fn typed_default(t: SlotType) -> Value {
@@ -108,10 +119,17 @@ fn typed_default(t: SlotType) -> Value {
 
 impl CursorCatalog {
     /// Registers a template after a dry run through the read-only sandbox.
-    pub fn register(&self, db: &SqliteNx, tenant: &str, t: CursorTemplate) -> Result<(), StoreError> {
+    pub fn register(
+        &self,
+        db: &SqliteNx,
+        tenant: &str,
+        t: CursorTemplate,
+    ) -> Result<(), StoreError> {
         super::validate_text("template name", &t.name, 64)?;
         if t.slots.len() > 16 || t.key.len() > 8192 || t.key.iter().any(|x| !x.is_finite()) {
-            return Err(StoreError::Validation("too many slots or bad key vector".into()));
+            return Err(StoreError::Validation(
+                "too many slots or bad key vector".into(),
+            ));
         }
         let probe: Vec<Value> = t.slots.iter().map(|s| typed_default(s.1)).collect();
         db.sandboxed_select(tenant, &t.sql, &probe, 1)?; // refuses anything not read-only
@@ -150,20 +168,28 @@ impl CursorCatalog {
         let (name, bound_by) = match delta.get("db.template") {
             Some(n) => (n.clone(), "name".to_string()),
             None => {
-                let raw = delta.get("db.h").ok_or_else(|| StoreError::Validation("state patch names no db.template / db.h".into()))?;
+                let raw = delta.get("db.h").ok_or_else(|| {
+                    StoreError::Validation("state patch names no db.template / db.h".into())
+                })?;
                 let h: Vec<f32> = raw
                     .split(',')
                     .take(8193)
                     .map(|x| x.trim().parse::<f32>())
                     .collect::<Result<_, _>>()
-                    .map_err(|_| StoreError::Validation("db.h must be comma-separated floats".into()))?;
-                let (n, c) = self.bind_by_vector(&h).ok_or_else(|| StoreError::Validation("no template close enough to the hidden state".into()))?;
+                    .map_err(|_| {
+                        StoreError::Validation("db.h must be comma-separated floats".into())
+                    })?;
+                let (n, c) = self.bind_by_vector(&h).ok_or_else(|| {
+                    StoreError::Validation("no template close enough to the hidden state".into())
+                })?;
                 (n, format!("vector:{c:.3}"))
             }
         };
         let t = {
             let m = self.templates.lock().unwrap_or_else(|e| e.into_inner());
-            m.get(&name).cloned().ok_or_else(|| StoreError::NotFound(format!("cursor template {name}")))?
+            m.get(&name)
+                .cloned()
+                .ok_or_else(|| StoreError::NotFound(format!("cursor template {name}")))?
         };
         // SECURITY: only declared slots may appear; every declared slot must be present (CWE-20).
         for k in delta.keys() {
@@ -175,18 +201,28 @@ impl CursorCatalog {
         }
         let mut params = Vec::with_capacity(t.slots.len() + 2);
         for (s, ty) in &t.slots {
-            let raw = delta.get(&format!("db.slot.{s}")).ok_or_else(|| StoreError::Validation(format!("missing slot {s}")))?;
+            let raw = delta
+                .get(&format!("db.slot.{s}"))
+                .ok_or_else(|| StoreError::Validation(format!("missing slot {s}")))?;
             params.push(parse_slot(*ty, raw)?);
         }
         let offset: usize = match delta.get("db.offset") {
-            Some(o) => o.trim().parse().map_err(|_| StoreError::Validation("db.offset must be an integer".into()))?,
+            Some(o) => o
+                .trim()
+                .parse()
+                .map_err(|_| StoreError::Validation("db.offset must be an integer".into()))?,
             None => 0,
         };
         let page = slots.clamp(1, MAX_CURSOR_SLOTS);
         // Page with LIMIT/OFFSET bound as the last two parameters around the operator SQL.
         let n = t.slots.len();
         // SECURITY: t.sql is operator-registered and sandbox-checked; n is a usize; values stay bound (CWE-89).
-        let paged = format!("SELECT * FROM ({}) LIMIT ?{} OFFSET ?{}", t.sql, n + 1, n + 2);
+        let paged = format!(
+            "SELECT * FROM ({}) LIMIT ?{} OFFSET ?{}",
+            t.sql,
+            n + 1,
+            n + 2
+        );
         params.push(Value::from(page as i64 + 1)); // one extra row tells whether more exist
         params.push(Value::from(offset.min(1 << 40) as i64));
         let res = db.sandboxed_select(tenant, &paged, &params, page + 1)?;
@@ -196,7 +232,14 @@ impl CursorCatalog {
         let concept_map = super::sandbox::table_concept_map(&res.columns, &rows);
         // Telemetry (off unless enabled): rows delivered so far for this template; done on the last page.
         // SECURITY: the id is the operator's template name mapped to the telemetry allow-list, no row data (CWE-200).
-        crate::telemetry::publish("db.cursor", &tel_id(&name), crate::telemetry::TelemetryKind::Progress, (offset + rows.len()) as f64, None, !more);
+        crate::telemetry::publish(
+            "db.cursor",
+            &tel_id(&name),
+            crate::telemetry::TelemetryKind::Progress,
+            (offset + rows.len()) as f64,
+            None,
+            !more,
+        );
         Ok(LatentCursor {
             template: name,
             bound_by,

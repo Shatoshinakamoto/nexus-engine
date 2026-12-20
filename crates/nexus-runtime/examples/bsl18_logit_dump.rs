@@ -34,8 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             engine.forward_token_no_logits(t, pos, &mut state)?;
         }
         let mut tok = *ids.last().unwrap_or(&0);
-        let mut pos = ids.len() - 1;
-        for _ in 0..steps {
+        for pos in (ids.len() - 1..).take(steps) {
             let logits = engine.forward_token(tok, pos, &mut state)?;
             vocab = logits.len();
             for v in &logits {
@@ -45,12 +44,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             tok = logits
                 .iter()
                 .enumerate()
-                .fold(
-                    (0usize, f32::NEG_INFINITY),
-                    |b, (i, &v)| if v > b.1 { (i, v) } else { b },
-                )
+                .fold((0usize, f32::NEG_INFINITY), |b, (i, &v)| {
+                    if v > b.1 {
+                        (i, v)
+                    } else {
+                        b
+                    }
+                })
                 .0 as u32;
-            pos += 1;
         }
     }
     out.flush()?;

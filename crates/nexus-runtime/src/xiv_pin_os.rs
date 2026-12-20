@@ -55,7 +55,12 @@ impl Drop for LockedMap {
 #[cfg(unix)]
 mod imp {
     pub fn lock(m: &memmap2::Mmap) -> Result<usize, String> {
-        m.lock().map(|_| 0).map_err(|e| format!("mlock refused ({:?}); raise RLIMIT_MEMLOCK or pin fewer cells", e.kind()))
+        m.lock().map(|_| 0).map_err(|e| {
+            format!(
+                "mlock refused ({:?}); raise RLIMIT_MEMLOCK or pin fewer cells",
+                e.kind()
+            )
+        })
     }
 
     pub fn unlock(m: &memmap2::Mmap, _ws_added: usize) {
@@ -71,7 +76,8 @@ mod imp {
         let len = base + m.len() - start;
         let mut vec = vec![0u8; len.div_ceil(page)];
         // SAFETY: [start, start+len) covers the live mapping `m` (aligned down to its page); `vec` has one byte per page.
-        let rc = unsafe { libc::mincore(start as *mut libc::c_void, len, vec.as_mut_ptr() as *mut _) };
+        let rc =
+            unsafe { libc::mincore(start as *mut libc::c_void, len, vec.as_mut_ptr() as *mut _) };
         if rc != 0 {
             return 0;
         }
@@ -84,8 +90,12 @@ mod imp {
     use std::sync::Mutex;
     use windows_sys::Win32::Foundation::{GetLastError, ERROR_WORKING_SET_QUOTA};
     use windows_sys::Win32::System::Memory::{VirtualLock, VirtualUnlock};
-    use windows_sys::Win32::System::ProcessStatus::{QueryWorkingSetEx, PSAPI_WORKING_SET_EX_INFORMATION};
-    use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessWorkingSetSize, SetProcessWorkingSetSize};
+    use windows_sys::Win32::System::ProcessStatus::{
+        QueryWorkingSetEx, PSAPI_WORKING_SET_EX_INFORMATION,
+    };
+    use windows_sys::Win32::System::Threading::{
+        GetCurrentProcess, GetProcessWorkingSetSize, SetProcessWorkingSetSize,
+    };
 
     /// Slack added on top of the region when the working-set minimum is raised (page tables, guard pages).
     const WS_SLACK: usize = 64 * 1024;
@@ -113,13 +123,25 @@ mod imp {
         // SAFETY: GetCurrentProcess is a pseudo-handle; out-pointers are valid locals.
         let proc_ = unsafe { GetCurrentProcess() };
         if unsafe { GetProcessWorkingSetSize(proc_, &mut min, &mut max) } == 0 {
-            return Err(format!("cannot read the working-set size (error {})", unsafe { GetLastError() }));
+            return Err(format!(
+                "cannot read the working-set size (error {})",
+                unsafe { GetLastError() }
+            ));
         }
         let new_min = min.checked_add(delta).ok_or("working-set size overflow")?;
-        let new_max = if max < new_min.saturating_add(WS_SLACK) { new_min.checked_add(delta).ok_or("working-set size overflow")? } else { max };
+        let new_max = if max < new_min.saturating_add(WS_SLACK) {
+            new_min
+                .checked_add(delta)
+                .ok_or("working-set size overflow")?
+        } else {
+            max
+        };
         // SAFETY: plain values; the call fails cleanly (FALSE) on missing privilege or no memory.
         if unsafe { SetProcessWorkingSetSize(proc_, new_min, new_max) } == 0 {
-            return Err(format!("Windows refused to raise the working set by {delta} bytes (error {})", unsafe { GetLastError() }));
+            return Err(format!(
+                "Windows refused to raise the working set by {delta} bytes (error {})",
+                unsafe { GetLastError() }
+            ));
         }
         Ok(())
     }
@@ -152,7 +174,9 @@ mod imp {
                     }
                 }
             }
-            Err(code) => Err(format!("VirtualLock refused (error {code}); pin fewer cells")),
+            Err(code) => Err(format!(
+                "VirtualLock refused (error {code}); pin fewer cells"
+            )),
         }
     }
 
@@ -176,7 +200,10 @@ mod imp {
         while done < pages {
             let n = (pages - done).min(4096);
             let mut info: Vec<PSAPI_WORKING_SET_EX_INFORMATION> = (0..n)
-                .map(|i| PSAPI_WORKING_SET_EX_INFORMATION { VirtualAddress: (start + (done + i) * PAGE) as *mut _, ..Default::default() })
+                .map(|i| PSAPI_WORKING_SET_EX_INFORMATION {
+                    VirtualAddress: (start + (done + i) * PAGE) as *mut _,
+                    ..Default::default()
+                })
                 .collect();
             let cb = (n * std::mem::size_of::<PSAPI_WORKING_SET_EX_INFORMATION>()) as u32;
             // SAFETY: `info` holds `n` initialised entries and `cb` is exactly their byte size.
@@ -184,7 +211,10 @@ mod imp {
                 return 0;
             }
             // Bit 0 of the block = Valid (the page is in the working set, i.e. resident).
-            resident += info.iter().filter(|e| unsafe { e.VirtualAttributes.Flags } & 1 == 1).count();
+            resident += info
+                .iter()
+                .filter(|e| unsafe { e.VirtualAttributes.Flags } & 1 == 1)
+                .count();
             done += n;
         }
         ((resident * PAGE).min(m.len() + (base - start))) as u64

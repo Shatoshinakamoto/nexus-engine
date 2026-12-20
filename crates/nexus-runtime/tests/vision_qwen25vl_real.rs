@@ -20,16 +20,31 @@ use nexus_runtime::{ChatMessageInput, GenParams, NexusEngine};
 use std::path::PathBuf;
 
 fn pic(name: &str) -> nexus_runtime::image_codec::Rgb {
-    let dir = PathBuf::from(std::env::var("NEXUS_REAL_PICS").expect("NEXUS_REAL_PICS names the picture folder"));
+    let dir = PathBuf::from(
+        std::env::var("NEXUS_REAL_PICS").expect("NEXUS_REAL_PICS names the picture folder"),
+    );
     decode_png_rgb(&std::fs::read(dir.join(name)).unwrap()).unwrap()
 }
 
 fn ask(engine: &NexusEngine, picture: &str, question: &str) -> String {
-    let msgs = vec![ChatMessageInput { role: "user".into(), content: question.into() }];
-    let params = GenParams { max_tokens: 48, temperature: 0.0, ..GenParams::default() };
+    let msgs = vec![ChatMessageInput {
+        role: "user".into(),
+        content: question.into(),
+    }];
+    let params = GenParams {
+        max_tokens: 48,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
     let t0 = std::time::Instant::now();
-    let r = engine.generate_chat_images(&msgs, &[(0, pic(picture))], &params, |_, _| true).unwrap();
-    eprintln!("{picture} / {question:?} -> {:?} ({:.1} s)", r.text, t0.elapsed().as_secs_f64());
+    let r = engine
+        .generate_chat_images(&msgs, &[(0, pic(picture))], &params, |_, _| true)
+        .unwrap();
+    eprintln!(
+        "{picture} / {question:?} -> {:?} ({:.1} s)",
+        r.text,
+        t0.elapsed().as_secs_f64()
+    );
     r.text.to_lowercase()
 }
 
@@ -40,7 +55,13 @@ fn qwen25vl_matches_reference_and_reads_pictures() {
         return;
     };
     let engine = NexusEngine::load(&path, None).unwrap();
-    let v = engine.manifest().architecture.variant.vision.clone().expect("vision projector converted");
+    let v = engine
+        .manifest()
+        .architecture
+        .variant
+        .vision
+        .clone()
+        .expect("vision projector converted");
     assert_eq!(v.projector, "qwen2.5vl_merger");
     assert_eq!(v.window_pattern, Some(8));
 
@@ -50,12 +71,24 @@ fn qwen25vl_matches_reference_and_reads_pictures() {
         let t0 = std::time::Instant::now();
         let (tokens, grid) = engine.encode_image_span(&img).unwrap();
         let grid = grid.expect("dynamic-resolution grid");
-        assert_eq!(grid, (r["rows"].as_u64().unwrap() as usize, r["cols"].as_u64().unwrap() as usize));
+        assert_eq!(
+            grid,
+            (
+                r["rows"].as_u64().unwrap() as usize,
+                r["cols"].as_u64().unwrap() as usize
+            )
+        );
         let want: Vec<Vec<f64>> = r["tokens"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|row| row.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect())
+            .map(|row| {
+                row.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| x.as_f64().unwrap())
+                    .collect()
+            })
             .collect();
         assert_eq!(tokens.len(), want.len());
         let range = want.iter().flatten().fold(0f64, |m, x| m.max(x.abs()));
@@ -70,16 +103,32 @@ fn qwen25vl_matches_reference_and_reads_pictures() {
             grid.1,
             t0.elapsed().as_secs_f64()
         );
-        assert!(d < 1e-3 * range, "soft tokens differ from the reference by {d}");
+        assert!(
+            d < 1e-3 * range,
+            "soft tokens differ from the reference by {d}"
+        );
     }
 
-    let a = ask(&engine, "shapes-364x252.png", "Name each shape in this picture with its colour.");
+    let a = ask(
+        &engine,
+        "shapes-364x252.png",
+        "Name each shape in this picture with its colour.",
+    );
     let hits = [("circle", "red"), ("square", "blue"), ("triangle", "green")]
         .iter()
-        .filter(|(s, c)| (a.contains(s) || (*s == "square" && a.contains("rectangle"))) && a.contains(c))
+        .filter(|(s, c)| {
+            (a.contains(s) || (*s == "square" && a.contains("rectangle"))) && a.contains(c)
+        })
         .count();
     assert!(hits >= 2, "{a}");
-    let b = ask(&engine, "squares-wide.png", "List the colours of the squares from left to right, separated by commas.");
-    let found = ["red", "green", "blue", "yellow", "black", "orange"].iter().filter(|c| b.contains(*c)).count();
+    let b = ask(
+        &engine,
+        "squares-wide.png",
+        "List the colours of the squares from left to right, separated by commas.",
+    );
+    let found = ["red", "green", "blue", "yellow", "black", "orange"]
+        .iter()
+        .filter(|c| b.contains(*c))
+        .count();
     assert!(found >= 5, "{b}");
 }

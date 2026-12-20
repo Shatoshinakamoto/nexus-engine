@@ -50,12 +50,12 @@ use crate::engine::NexusEngine;
 use crate::error::{Result, RuntimeError};
 use crate::fourth_mode_nli::NliModel;
 use crate::sampler::GenParams;
-use tracing::debug;
 use crate::tokenizer::ChatMessageInput;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::time::Instant;
+use tracing::debug;
 
 /// Most slices one sweep accepts (CWE-770).
 pub const MAX_SLICES: usize = 4096;
@@ -994,7 +994,10 @@ pub(crate) fn answer_short_form(ans: &str) -> String {
         return ans.trim().to_string();
     }
     // Prefer the last sentence if it is short (2..=8 words): that is usually the answer itself.
-    let last_sentence = ans.rsplit_once('.').map(|(p, _)| p.trim()).filter(|s| !s.is_empty());
+    let last_sentence = ans
+        .rsplit_once('.')
+        .map(|(p, _)| p.trim())
+        .filter(|s| !s.is_empty());
     if let Some(s) = last_sentence {
         let sw: Vec<&str> = s.split_whitespace().collect();
         if (2..=8).contains(&sw.len()) {
@@ -1149,7 +1152,15 @@ pub fn run_sweep_checked<M: CycleModel>(
     resume: Option<SweepState>,
     evidence_check: &NliModel,
 ) -> Result<SweepReport> {
-    run_sweep_observed(model, question, slices, opts, resume, &mut |_| true, Some(evidence_check))
+    run_sweep_observed(
+        model,
+        question,
+        slices,
+        opts,
+        resume,
+        &mut |_| true,
+        Some(evidence_check),
+    )
 }
 
 /// [`run_sweep`] with a callback after every cycle (SWP-14 progress streaming).
@@ -1346,7 +1357,8 @@ pub fn run_sweep_observed<M: CycleModel>(
                         // measures the bridge as 0.087 while the gold cat slice scores 0.046, so a bare
                         // floor cannot tell them apart, and the contradiction cap (0.032 vs 0.82) is the
                         // separating signal for such answers.
-                        let short_words = short.split_whitespace().filter(|w| !w.is_empty()).count();
+                        let short_words =
+                            short.split_whitespace().filter(|w| !w.is_empty()).count();
                         let contains = short_words > 0
                             && slice.text.to_lowercase().contains(&short.to_lowercase());
                         // The measured thresholds (0.35 / 0.30) live on the extras struct, but the

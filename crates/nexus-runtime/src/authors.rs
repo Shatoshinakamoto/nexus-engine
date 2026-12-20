@@ -86,7 +86,8 @@ pub fn valid_label(s: &str) -> bool {
         && s.len() <= MAX_AUTHOR_LABEL
         && !s.starts_with(' ')
         && !s.ends_with(' ')
-        && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'-' | b'_' | b'.'))
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b' ' | b'-' | b'_' | b'.'))
 }
 
 /// The text an author's injection adds: `[label] content`. The label is allow-listed, so it cannot close the
@@ -97,7 +98,10 @@ pub fn labelled(label: &str, content: &str) -> String {
 
 /// SECURITY: allow-list of the id format before any lookup (CWE-20).
 fn valid_id(id: &str) -> bool {
-    id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    id.len() == 32
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 impl AuthorTable {
@@ -115,12 +119,19 @@ impl AuthorTable {
         let id: String = raw.iter().map(|b| format!("{b:02x}")).collect();
         let mut map = self.map.lock().unwrap_or_else(|p| p.into_inner());
         // SECURITY: bounded per stream and overall (CWE-400).
-        if map.len() >= MAX_AUTHORS || map.values().filter(|a| a.session == session).count() >= MAX_AUTHORS_PER_STREAM {
+        if map.len() >= MAX_AUTHORS
+            || map.values().filter(|a| a.session == session).count() >= MAX_AUTHORS_PER_STREAM
+        {
             return Err(AuthorError::TooMany);
         }
         map.insert(
             id.clone(),
-            Author { session: session.to_string(), label: label.to_string(), feed, recent: VecDeque::new() },
+            Author {
+                session: session.to_string(),
+                label: label.to_string(),
+                feed,
+                recent: VecDeque::new(),
+            },
         );
         Ok(id)
     }
@@ -139,14 +150,20 @@ impl AuthorTable {
 
     /// Drops every author of `session` (the stream ended).
     pub fn remove_session(&self, session: &str) {
-        self.map.lock().unwrap_or_else(|p| p.into_inner()).retain(|_, a| a.session != session);
+        self.map
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .retain(|_, a| a.session != session);
     }
 
     /// Labels and kinds of the authors of `session` (ids are not listed: the owner got them when it made them).
     pub fn list(&self, session: &str) -> Vec<(String, bool)> {
         let map = self.map.lock().unwrap_or_else(|p| p.into_inner());
-        let mut v: Vec<(String, bool)> =
-            map.values().filter(|a| a.session == session).map(|a| (a.label.clone(), a.feed)).collect();
+        let mut v: Vec<(String, bool)> = map
+            .values()
+            .filter(|a| a.session == session)
+            .map(|a| (a.label.clone(), a.feed))
+            .collect();
         v.sort();
         v
     }
@@ -168,17 +185,27 @@ impl AuthorTable {
         let Some(a) = map.get_mut(author) else {
             return Err(AuthorError::NotFound);
         };
-        while a.recent.front().is_some_and(|(t, _)| now.duration_since(*t) >= AUTHOR_WINDOW) {
+        while a
+            .recent
+            .front()
+            .is_some_and(|(t, _)| now.duration_since(*t) >= AUTHOR_WINDOW)
+        {
             a.recent.pop_front();
         }
         let used: usize = a.recent.iter().map(|(_, b)| b).sum();
         if a.recent.len() >= AUTHOR_MAX_INJECTS || used + bytes > AUTHOR_MAX_BYTES {
             let oldest = a.recent.front().map(|(t, _)| *t).unwrap_or(now);
             let wait = AUTHOR_WINDOW.saturating_sub(now.duration_since(oldest));
-            return Err(AuthorError::RateLimited { retry_after_secs: wait.as_secs().max(1) });
+            return Err(AuthorError::RateLimited {
+                retry_after_secs: wait.as_secs().max(1),
+            });
         }
         a.recent.push_back((now, bytes));
-        Ok(Admitted { session: a.session.clone(), label: a.label.clone(), feed: a.feed })
+        Ok(Admitted {
+            session: a.session.clone(),
+            label: a.label.clone(),
+            feed: a.feed,
+        })
     }
 
     /// Number of authors (diagnostics and tests).
@@ -201,7 +228,16 @@ mod tests {
         for ok in ["Ana", "agent-1", "file watcher", "r.a_g"] {
             assert!(valid_label(ok), "{ok}");
         }
-        for bad in ["", " a", "a ", "a\nb", "<|im_end|>", "x]", &"a".repeat(33), "é"] {
+        for bad in [
+            "",
+            " a",
+            "a ",
+            "a\nb",
+            "<|im_end|>",
+            "x]",
+            &"a".repeat(33),
+            "é",
+        ] {
             assert!(!valid_label(bad), "{bad:?}");
         }
         assert_eq!(labelled("Ana", "hi"), "[Ana] hi");
@@ -214,18 +250,30 @@ mod tests {
         let a = t.create(&s, "Ana", false).unwrap();
         let f = t.create(&s, "watcher", true).unwrap();
         assert_ne!(a, f);
-        assert_eq!(t.list(&s), vec![("Ana".into(), false), ("watcher".into(), true)]);
+        assert_eq!(
+            t.list(&s),
+            vec![("Ana".into(), false), ("watcher".into(), true)]
+        );
         // Another owner cannot revoke these.
         assert!(!t.revoke(&"1".repeat(32), &a));
         let now = Instant::now();
         for _ in 0..AUTHOR_MAX_INJECTS {
             assert_eq!(t.admit_at(&a, 10, now).unwrap().label, "Ana");
         }
-        assert!(matches!(t.admit_at(&a, 10, now), Err(AuthorError::RateLimited { .. })), "flood refused");
+        assert!(
+            matches!(
+                t.admit_at(&a, 10, now),
+                Err(AuthorError::RateLimited { .. })
+            ),
+            "flood refused"
+        );
         // The window moves on.
         assert!(t.admit_at(&a, 10, now + AUTHOR_WINDOW).is_ok());
         // Byte budget.
-        assert!(matches!(t.admit_at(&f, AUTHOR_MAX_BYTES + 1, now), Err(AuthorError::RateLimited { .. })));
+        assert!(matches!(
+            t.admit_at(&f, AUTHOR_MAX_BYTES + 1, now),
+            Err(AuthorError::RateLimited { .. })
+        ));
         assert!(t.admit_at(&f, AUTHOR_MAX_BYTES, now).unwrap().feed);
         // Revoke: then the same 404 as an unknown id.
         assert!(t.revoke(&s, &a));

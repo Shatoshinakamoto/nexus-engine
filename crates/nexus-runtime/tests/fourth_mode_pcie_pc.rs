@@ -18,7 +18,10 @@ fn pc_cap021_placement_from_real_adapters() {
     let mut engines: Vec<Engine> = Vec::new();
     for a in &adapters {
         let info = a.get_info();
-        println!("adapter: {} ({:?}, {:?})", info.name, info.device_type, info.backend);
+        println!(
+            "adapter: {} ({:?}, {:?})",
+            info.name, info.device_type, info.backend
+        );
         match info.device_type {
             wgpu::DeviceType::DiscreteGpu => engines.push(Engine::DGpu),
             wgpu::DeviceType::IntegratedGpu => engines.push(Engine::IGpu),
@@ -36,7 +39,12 @@ fn pc_cap021_placement_from_real_adapters() {
     engines.dedup();
     let p = plan_placement(&engines).unwrap();
     println!("engines {engines:?} -> placement {p:?}");
-    assert!(engines.iter().any(|e| matches!(e, Engine::DGpu | Engine::IGpu)), "the PC has a hardware GPU");
+    assert!(
+        engines
+            .iter()
+            .any(|e| matches!(e, Engine::DGpu | Engine::IGpu)),
+        "the PC has a hardware GPU"
+    );
     if engines.contains(&Engine::DGpu) {
         assert_eq!(p.attention, Engine::DGpu);
     }
@@ -58,7 +66,8 @@ impl DmaQueueProbe for RoundTripProbe {
         self.pool.table.forget(id);
         let t = Instant::now();
         let page = self.page.clone();
-        let ok = self.pool.page_in(&[id], &|_| Ok(page.clone())).is_ok() && self.pool.gather(id as usize * PAGE_BYTES / 4, 16).is_ok();
+        let ok = self.pool.page_in(&[id], &|_| Ok(page.clone())).is_ok()
+            && self.pool.gather(id as usize * PAGE_BYTES / 4, 16).is_ok();
         let ms = t.elapsed().as_secs_f64() * 1e3;
         self.samples.push(ms);
         if ok {
@@ -75,9 +84,18 @@ impl DmaQueueProbe for RoundTripProbe {
 fn pc_cap022_valve_on_real_round_trip_latency() {
     let pool = GpuPagePool::open(4).unwrap();
     println!("adapter: {}", pool.adapter_name);
-    let mut probe = RoundTripProbe { pool, page: vec![7u8; PAGE_BYTES], n: 0, samples: Vec::new() };
+    let mut probe = RoundTripProbe {
+        pool,
+        page: vec![7u8; PAGE_BYTES],
+        n: 0,
+        samples: Vec::new(),
+    };
     let mut valve = CongestionValve::new(2.0).unwrap();
-    let cell = nexus_runtime::fourth_mode_grid::build_topic_tile(nexus_runtime::fourth_mode_grid::GridTopic::CellMajorTile, 7).unwrap();
+    let cell = nexus_runtime::fourth_mode_grid::build_topic_tile(
+        nexus_runtime::fourth_mode_grid::GridTopic::CellMajorTile,
+        7,
+    )
+    .unwrap();
     let x: Vec<f32> = (0..cell.cols).map(|i| i as f32 * 0.01).collect();
     let mut link = LinkMeter::default();
     let mut reference = None;
@@ -88,9 +106,23 @@ fn pc_cap022_valve_on_real_round_trip_latency() {
     }
     let mut s = probe.samples.clone();
     s.sort_by(f64::total_cmp);
-    println!("round trip ms: p50 {:.3} p95 {:.3} max {:.3}; routes device {} host {}", s[s.len() / 2], s[s.len() * 95 / 100], s[s.len() - 1], link.cells_on_device, link.cells_on_host);
-    assert!(s.iter().all(|v| v.is_finite() && *v < 1500.0), "every round trip finished inside the bounded wait");
-    assert_eq!(link.bytes_over_link, link.cells_on_host * (cell.rows * 2) as u64 + link.cells_on_device * (cell.rows * cell.cols * 4) as u64);
+    println!(
+        "round trip ms: p50 {:.3} p95 {:.3} max {:.3}; routes device {} host {}",
+        s[s.len() / 2],
+        s[s.len() * 95 / 100],
+        s[s.len() - 1],
+        link.cells_on_device,
+        link.cells_on_host
+    );
+    assert!(
+        s.iter().all(|v| v.is_finite() && *v < 1500.0),
+        "every round trip finished inside the bounded wait"
+    );
+    assert_eq!(
+        link.bytes_over_link,
+        link.cells_on_host * (cell.rows * 2) as u64
+            + link.cells_on_device * (cell.rows * cell.cols * 4) as u64
+    );
 }
 
 /// Grid topic 9 on real hardware: the waterfall cache's L1 tier is a GPU storage-buffer page pool (real VRAM).
@@ -99,15 +131,30 @@ fn pc_cap022_valve_on_real_round_trip_latency() {
 fn pc_topic9_waterfall_with_vram_l1() {
     let tier = GpuTier::open(4).unwrap();
     println!("adapter: {}", tier.adapter_name());
-    let mut c = WaterfallCache::with_device_tier(2, 3, Box::new(MemColdStore::default()), Box::new(tier)).unwrap();
+    let mut c =
+        WaterfallCache::with_device_tier(2, 3, Box::new(MemColdStore::default()), Box::new(tier))
+            .unwrap();
     let cell = |i: u32| -> Vec<u8> { (0..4096u32).map(|j| ((i * 131 + j) % 251) as u8).collect() };
     for i in 0..8u32 {
         c.insert_cold(i, &cell(i)).unwrap();
     }
     for _ in 0..4 {
         for i in 0..8u32 {
-            c.observe(i, if i < 2 { 1.0 } else if i < 5 { 0.4 } else { 0.01 });
-            assert_eq!(c.get(i).unwrap(), cell(i), "cell {i} reads back exactly through every tier");
+            c.observe(
+                i,
+                if i < 2 {
+                    1.0
+                } else if i < 5 {
+                    0.4
+                } else {
+                    0.01
+                },
+            );
+            assert_eq!(
+                c.get(i).unwrap(),
+                cell(i),
+                "cell {i} reads back exactly through every tier"
+            );
         }
     }
     assert_eq!(c.tier_of(0), Some(Tier::L1Device));
@@ -117,5 +164,8 @@ fn pc_topic9_waterfall_with_vram_l1() {
     for _ in 0..16 {
         assert_eq!(c.get(0).unwrap(), cell(0));
     }
-    println!("16 L1 (VRAM) reads in {:.3} ms", t.elapsed().as_secs_f64() * 1e3);
+    println!(
+        "16 L1 (VRAM) reads in {:.3} ms",
+        t.elapsed().as_secs_f64() * 1e3
+    );
 }

@@ -26,7 +26,9 @@ fn main() {
     );
     let n = body.len() / 2;
     let e: Vec<u8> = body
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|w| ((u16::from_le_bytes([w[0], w[1]]) >> 7) & 0xFF) as u8)
         .collect();
     let enc = nexus_weightpack::rans::encode(&e);

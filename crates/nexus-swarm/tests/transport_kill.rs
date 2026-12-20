@@ -16,12 +16,24 @@ use nexus_swarm::transport::{EndpointOptions, SwarmEndpoint, TransportError};
 
 #[tokio::test]
 async fn kill_switch_closes_sessions_and_blocks_new_endpoints() {
-    let on = CapabilitySwitches { enabled: true, ..Default::default() };
-    let lab = || EndpointOptions { lab: true, ..Default::default() };
+    let on = CapabilitySwitches {
+        enabled: true,
+        ..Default::default()
+    };
+    let lab = || EndpointOptions {
+        lab: true,
+        ..Default::default()
+    };
     let mk = || {
         let id = Arc::new(NodeIdentity::ephemeral().unwrap());
         let k = id.public_key();
-        let ep = SwarmEndpoint::bind(std::net::UdpSocket::bind("127.0.0.1:0").unwrap(), id, &on, lab()).unwrap();
+        let ep = SwarmEndpoint::bind(
+            std::net::UdpSocket::bind("127.0.0.1:0").unwrap(),
+            id,
+            &on,
+            lab(),
+        )
+        .unwrap();
         (Arc::new(ep), k)
     };
     let (a, _) = mk();
@@ -44,14 +56,28 @@ async fn kill_switch_closes_sessions_and_blocks_new_endpoints() {
 
     kill::engage();
     // The session closes and the accept loop ends.
-    tokio::time::timeout(Duration::from_secs(5), s.closed()).await.unwrap();
-    assert_eq!(tokio::time::timeout(Duration::from_secs(5), accepted).await.unwrap().unwrap(), 1);
+    tokio::time::timeout(Duration::from_secs(5), s.closed())
+        .await
+        .unwrap();
+    assert_eq!(
+        tokio::time::timeout(Duration::from_secs(5), accepted)
+            .await
+            .unwrap()
+            .unwrap(),
+        1
+    );
     assert!(s.request(b"ping").await.is_err());
     // No new endpoint and no new dial while the switch is engaged.
     let id = Arc::new(NodeIdentity::ephemeral().unwrap());
     let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    assert_eq!(SwarmEndpoint::bind(sock, id, &on, lab()).unwrap_err(), TransportError::Killed);
-    assert_eq!(a.connect(b.local_addr().unwrap(), bk).await.unwrap_err(), TransportError::Killed);
+    assert_eq!(
+        SwarmEndpoint::bind(sock, id, &on, lab()).unwrap_err(),
+        TransportError::Killed
+    );
+    assert_eq!(
+        a.connect(b.local_addr().unwrap(), bk).await.unwrap_err(),
+        TransportError::Killed
+    );
 
     // Releasing (the user turns the swarm on again) allows a fresh endpoint.
     kill::release();

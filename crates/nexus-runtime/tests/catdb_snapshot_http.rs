@@ -76,7 +76,12 @@ async fn public_snapshot_lifecycle_signing_range_rate_limit_and_privacy() {
     // Enable catdb, create db, teach public & private lessons categories
     let (st, _) = post(&base, "/v1/nexus/catdb/config", json!({"enabled": true})).await;
     assert_eq!(st, 200);
-    let (st, _) = post(&base, "/v1/nexus/catdb/op", json!({"op": "create", "db": "docs"})).await;
+    let (st, _) = post(
+        &base,
+        "/v1/nexus/catdb/op",
+        json!({"op": "create", "db": "docs"}),
+    )
+    .await;
     assert_eq!(st, 200);
     let (st, _) = post(
         &base,
@@ -169,16 +174,10 @@ async fn public_snapshot_lifecycle_signing_range_rate_limit_and_privacy() {
     .await;
     assert!(untrusted_err.is_err());
 
-    let (mbody, ext_bytes) = fetch_and_verify_remote_extent(
-        &client,
-        &base,
-        "docs",
-        "main",
-        &[pk],
-        &local_snap,
-    )
-    .await
-    .unwrap();
+    let (mbody, ext_bytes) =
+        fetch_and_verify_remote_extent(&client, &base, "docs", "main", &[pk], &local_snap)
+            .await
+            .unwrap();
     assert_eq!(mbody.db, "docs");
     assert!(!ext_bytes.is_empty());
 

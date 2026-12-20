@@ -59,7 +59,9 @@ pub fn decode_data_url_picture(url: &str) -> Result<Rgb, RuntimeError> {
         .or_else(|| url.strip_prefix("data:image/jpeg;base64,"))
         .or_else(|| url.strip_prefix("data:image/jpg;base64,"))
         .ok_or_else(|| {
-            RuntimeError::InvalidInput("an image must be a data:image/png;base64, or data:image/jpeg;base64, URL".into())
+            RuntimeError::InvalidInput(
+                "an image must be a data:image/png;base64, or data:image/jpeg;base64, URL".into(),
+            )
         })?;
     decode_base64_picture(rest)
 }
@@ -109,13 +111,20 @@ pub fn clips_from_base64_wav(
         .iter()
         .map(|(idx, b64)| {
             let ord = non_system_ordinal(messages, *idx).ok_or_else(|| {
-                RuntimeError::InvalidInput("audio is accepted in user and assistant messages only".into())
+                RuntimeError::InvalidInput(
+                    "audio is accepted in user and assistant messages only".into(),
+                )
             })?;
-            let bytes = base64_decode(b64, crate::embed_rerank::MAX_AUDIO_PART_BYTES)
-                .map_err(|_| RuntimeError::InvalidInput("an audio part is not valid base64 or is too large".into()))?;
+            let bytes =
+                base64_decode(b64, crate::embed_rerank::MAX_AUDIO_PART_BYTES).map_err(|_| {
+                    RuntimeError::InvalidInput(
+                        "an audio part is not valid base64 or is too large".into(),
+                    )
+                })?;
             // WAV, or FLAC/MP3/Ogg Vorbis/MP4 AAC decoded first (UNX-RUN-06, 2026-12-08); bounded either way.
-            let pcm = crate::audio_decode::decode_any_to_mono_16k(bytes)
-                .map_err(|e| RuntimeError::InvalidInput(format!("an audio part could not be decoded: {e}")))?;
+            let pcm = crate::audio_decode::decode_any_to_mono_16k(bytes).map_err(|e| {
+                RuntimeError::InvalidInput(format!("an audio part could not be decoded: {e}"))
+            })?;
             Ok((ord, pcm.samples))
         })
         .collect()
@@ -137,12 +146,21 @@ pub fn frames_from_video_parts(
     messages: &[ChatMessageInput],
     parts: &[(usize, crate::embed_rerank::InputVideoValue)],
     budget: usize,
-) -> Result<(Vec<(usize, Rgb)>, Vec<(usize, String)>, Vec<serde_json::Value>), RuntimeError> {
+) -> Result<
+    (
+        Vec<(usize, Rgb)>,
+        Vec<(usize, String)>,
+        Vec<serde_json::Value>,
+    ),
+    RuntimeError,
+> {
     let mut left = budget;
     let (mut frames, mut notes, mut report) = (Vec::new(), Vec::new(), Vec::new());
     for (n, (idx, part)) in parts.iter().enumerate() {
         let ord = non_system_ordinal(messages, *idx).ok_or_else(|| {
-            RuntimeError::InvalidInput("video is accepted in user and assistant messages only".into())
+            RuntimeError::InvalidInput(
+                "video is accepted in user and assistant messages only".into(),
+            )
         })?;
         // Split what is left evenly over the remaining videos so the first cannot starve the second.
         let share = left / (parts.len() - n).max(1);
@@ -151,11 +169,19 @@ pub fn frames_from_video_parts(
                 "no room for video frames: at most {MAX_CHAT_IMAGES} pictures per request"
             )));
         }
-        let bytes = base64_decode(&part.data, crate::video_frames::MAX_VIDEO_BYTES)
-            .map_err(|_| RuntimeError::InvalidInput("a video part is not valid base64 or is too large".into()))?;
-        let policy = crate::av::SamplingPolicy { fps: part.fps, nframes: part.frames };
-        let v = crate::video_frames::sample_video(&bytes, policy, share)
-            .map_err(|e| RuntimeError::InvalidInput(format!("a video part could not be used: {e}")))?;
+        let bytes =
+            base64_decode(&part.data, crate::video_frames::MAX_VIDEO_BYTES).map_err(|_| {
+                RuntimeError::InvalidInput(
+                    "a video part is not valid base64 or is too large".into(),
+                )
+            })?;
+        let policy = crate::av::SamplingPolicy {
+            fps: part.fps,
+            nframes: part.frames,
+        };
+        let v = crate::video_frames::sample_video(&bytes, policy, share).map_err(|e| {
+            RuntimeError::InvalidInput(format!("a video part could not be used: {e}"))
+        })?;
         left -= v.frames.len();
         let times: Vec<String> = v.timestamps.iter().map(|t| format!("{t:.1}s")).collect();
         notes.push((
@@ -229,7 +255,9 @@ mod tests {
     fn hostile_audio_is_refused() {
         let m = [msg("system"), msg("user")];
         for (idx, b64) in [(1usize, "@@@"), (1, "aGVsbG8="), (0, "UklGRg==")] {
-            let err = clips_from_base64_wav(&m, &[(idx, b64.to_string())]).unwrap_err().to_string();
+            let err = clips_from_base64_wav(&m, &[(idx, b64.to_string())])
+                .unwrap_err()
+                .to_string();
             assert!(!err.contains("hello"), "{err}");
         }
         let many: Vec<(usize, String)> = (0..5).map(|_| (1, String::new())).collect();

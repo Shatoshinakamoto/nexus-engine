@@ -170,7 +170,8 @@ pub fn write_safetensors_nx_page_aligned(
         Entry(usize),
         Pad(usize),
     }
-    let mut plan: Vec<(String, String, Vec<usize>, Payload)> = Vec::with_capacity(entries.len() * 2);
+    let mut plan: Vec<(String, String, Vec<usize>, Payload)> =
+        Vec::with_capacity(entries.len() * 2);
     let mut cursor: usize = 0;
     for (idx, entry) in entries.iter().enumerate() {
         // SECURITY: the padding prefix is reserved so readers can skip padding safely (CWE-694).
@@ -249,7 +250,10 @@ pub fn write_safetensors_nx_page_aligned(
         .ok_or_else(|| Error::Format("Header length overflow".into()))?;
     let rem = total_prefix % SAFETENSORS_NX_PAGE_ALIGNMENT;
     if rem != 0 {
-        header_bytes.resize(header_bytes.len() + SAFETENSORS_NX_PAGE_ALIGNMENT - rem, b' ');
+        header_bytes.resize(
+            header_bytes.len() + SAFETENSORS_NX_PAGE_ALIGNMENT - rem,
+            b' ',
+        );
     }
     let total_bytes = 8usize
         .checked_add(header_bytes.len())
@@ -771,10 +775,19 @@ impl CellMajorMicroCell {
     /// two u32 coordinates and one f32 value, rounded up). Used by the
     /// growth storage cap; it is a lower bound on the stored size.
     pub fn payload_bytes(&self) -> u64 {
-        let packed = (self.gate_packed.len() + self.up_packed.len() + self.down_transposed_packed.len()) as u64;
-        let scales = (self.gate_scales.len() + self.up_scales.len() + self.down_scales.len() + self.concept_centroid.len()) as u64 * 4;
+        let packed = (self.gate_packed.len()
+            + self.up_packed.len()
+            + self.down_transposed_packed.len()) as u64;
+        let scales = (self.gate_scales.len()
+            + self.up_scales.len()
+            + self.down_scales.len()
+            + self.concept_centroid.len()) as u64
+            * 4;
         let supers = self.super_weights.len() as u64 * 12;
-        packed.saturating_add(scales).saturating_add(supers).saturating_add(32)
+        packed
+            .saturating_add(scales)
+            .saturating_add(supers)
+            .saturating_add(32)
     }
 }
 
@@ -799,7 +812,9 @@ pub struct CatGrowthCap {
 impl CellAllocationTable {
     /// Total stored cell payload bytes.
     pub fn cell_payload_bytes(&self) -> u64 {
-        self.cells.iter().fold(0u64, |a, c| a.saturating_add(c.payload_bytes()))
+        self.cells
+            .iter()
+            .fold(0u64, |a, c| a.saturating_add(c.payload_bytes()))
     }
 
     /// [`Self::trigger_expert_mitosis`] under user growth caps: the child's
@@ -821,7 +836,9 @@ impl CellAllocationTable {
             .cells
             .iter()
             .find(|c| c.cell_id == parent_cell_id)
-            .ok_or_else(|| Error::Format(format!("Parent cell {parent_cell_id} not found in CAT")))?;
+            .ok_or_else(|| {
+                Error::Format(format!("Parent cell {parent_cell_id} not found in CAT"))
+            })?;
         // The child copies the parent's shape (down scales zeroed, no super weights).
         let child_params = 3u128
             .saturating_mul(parent.neuron_count as u128)
@@ -831,7 +848,11 @@ impl CellAllocationTable {
             .saturating_sub(parent.super_weights.len() as u64 * 12);
         if let Some(max) = cap.max_total_parameters {
             let now = self
-                .calculate_determined_model_size(cap.trunk_parameters, cap.dynamic_concept_slots, cap.d_model)
+                .calculate_determined_model_size(
+                    cap.trunk_parameters,
+                    cap.dynamic_concept_slots,
+                    cap.d_model,
+                )
                 .total_determined_parameters;
             if now.saturating_add(child_params) > max {
                 return Err(Error::Format(
@@ -1487,7 +1508,8 @@ pub fn recover_corrupted_cell_from_raid_parity(
 /// scales, in that order) into one byte stripe member for full-cell Neural RAID (`CAP-027`).
 pub fn cell_raid_payload(cell: &CellMajorMicroCell) -> Vec<u8> {
     let mut out = Vec::with_capacity(
-        cell.gate_packed.len() * 3 + (cell.gate_scales.len() + cell.up_scales.len() + cell.down_scales.len()) * 4,
+        cell.gate_packed.len() * 3
+            + (cell.gate_scales.len() + cell.up_scales.len() + cell.down_scales.len()) * 4,
     );
     out.extend_from_slice(&cell.gate_packed);
     for s in &cell.gate_scales {
@@ -1561,7 +1583,9 @@ pub fn recover_cell_from_full_raid_parity(
     ];
     let need: usize = lens.iter().sum();
     if acc.len() < need {
-        return Err(Error::Format("RAID parity shorter than the cell payload".into()));
+        return Err(Error::Format(
+            "RAID parity shorter than the cell payload".into(),
+        ));
     }
     let mut pos = 0usize;
     let mut take = |n: usize| {
@@ -1570,7 +1594,9 @@ pub fn recover_cell_from_full_raid_parity(
         s
     };
     let floats = |b: Vec<u8>| -> Vec<f32> {
-        b.chunks_exact(4)
+        b.as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect()
     };
@@ -1744,14 +1770,23 @@ mod tests {
     #[test]
     fn test_expert_mitosis_within_user_growth_caps() {
         let d_model = 64usize;
-        let gate: Vec<f32> = (0..16 * d_model).map(|i| ((i % 7) as f32 - 3.0) * 0.1).collect();
-        let up: Vec<f32> = (0..16 * d_model).map(|i| ((i % 5) as f32 - 2.0) * 0.1).collect();
-        let down: Vec<f32> = (0..d_model * 16).map(|i| ((i % 3) as f32 - 1.0) * 0.1).collect();
+        let gate: Vec<f32> = (0..16 * d_model)
+            .map(|i| ((i % 7) as f32 - 3.0) * 0.1)
+            .collect();
+        let up: Vec<f32> = (0..16 * d_model)
+            .map(|i| ((i % 5) as f32 - 2.0) * 0.1)
+            .collect();
+        let down: Vec<f32> = (0..d_model * 16)
+            .map(|i| ((i % 3) as f32 - 1.0) * 0.1)
+            .collect();
         let cells =
-            compile_ffn_to_cell_major(0, d_model, 16, 8, &gate, &up, &down, "base", "Apache-2.0").unwrap();
+            compile_ffn_to_cell_major(0, d_model, 16, 8, &gate, &up, &down, "base", "Apache-2.0")
+                .unwrap();
         let mut cat = CellAllocationTable::new(cells);
         let per_cell = cat.cells[0].exact_parameter_count();
-        let base = cat.calculate_determined_model_size(1000, 0, d_model as u64).total_determined_parameters;
+        let base = cat
+            .calculate_determined_model_size(1000, 0, d_model as u64)
+            .total_determined_parameters;
         // Room for exactly one more cell.
         let cap = CatGrowthCap {
             trunk_parameters: 1000,
@@ -1760,20 +1795,36 @@ mod tests {
             max_total_parameters: Some(base + per_cell),
             max_cell_bytes: None,
         };
-        let id = cat.trigger_expert_mitosis_within(&cap, 0, 1.0, "l1").unwrap();
+        let id = cat
+            .trigger_expert_mitosis_within(&cap, 0, 1.0, "l1")
+            .unwrap();
         assert!(id > 0);
         let before = cat.cells.len();
-        let err = cat.trigger_expert_mitosis_within(&cap, 0, 1.0, "l2").unwrap_err();
+        let err = cat
+            .trigger_expert_mitosis_within(&cap, 0, 1.0, "l2")
+            .unwrap_err();
         assert!(err.to_string().contains("parameter cap"));
         assert_eq!(cat.cells.len(), before);
         // Storage cap: current bytes only, no room for a child.
         let bytes = cat.cell_payload_bytes();
-        let cap2 = CatGrowthCap { max_total_parameters: None, max_cell_bytes: Some(bytes), ..cap };
-        assert!(cat.trigger_expert_mitosis_within(&cap2, 0, 1.0, "l3").is_err());
+        let cap2 = CatGrowthCap {
+            max_total_parameters: None,
+            max_cell_bytes: Some(bytes),
+            ..cap
+        };
+        assert!(cat
+            .trigger_expert_mitosis_within(&cap2, 0, 1.0, "l3")
+            .is_err());
         assert_eq!(cat.cells.len(), before);
         // No caps: allowed.
-        let open = CatGrowthCap { max_total_parameters: None, max_cell_bytes: None, ..cap };
-        assert!(cat.trigger_expert_mitosis_within(&open, 0, 1.0, "l4").is_ok());
+        let open = CatGrowthCap {
+            max_total_parameters: None,
+            max_cell_bytes: None,
+            ..cap
+        };
+        assert!(cat
+            .trigger_expert_mitosis_within(&open, 0, 1.0, "l4")
+            .is_ok());
     }
 
     #[test]

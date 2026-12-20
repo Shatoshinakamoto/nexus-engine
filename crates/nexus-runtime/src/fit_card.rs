@@ -407,7 +407,9 @@ impl FitCard {
                 {
                     return Err("measured-width-costs-invalid");
                 }
-                if m.batch_width.is_some_and(|b| b == 0 || b > crate::batch_width::MAX_BATCH_SEARCH as u64) {
+                if m.batch_width
+                    .is_some_and(|b| b == 0 || b > crate::batch_width::MAX_BATCH_SEARCH as u64)
+                {
                     return Err("measured-batch-width-invalid");
                 }
             }
@@ -466,7 +468,13 @@ pub fn parse_and_verify(bytes: &[u8]) -> Result<(FitCard, Option<String>), &'sta
 /// 0 = not measured). Entries past the table are ignored.
 pub fn width_cost_table(m: &MeasuredCard) -> crate::spec_adaptive::CostTable {
     let mut t = [0.0; crate::spec_adaptive::MAX_WIDTH + 1];
-    for (w, &us) in m.width_cost_us.iter().enumerate().skip(1).take(crate::spec_adaptive::MAX_WIDTH) {
+    for (w, &us) in m
+        .width_cost_us
+        .iter()
+        .enumerate()
+        .skip(1)
+        .take(crate::spec_adaptive::MAX_WIDTH)
+    {
         t[w] = us as f64 / 1000.0;
     }
     t
@@ -487,8 +495,11 @@ pub fn width_cost_table(m: &MeasuredCard) -> crate::spec_adaptive::CostTable {
 /// (CWE-20, CWE-400, NIST SI-7). SEG 0 integrity itself is checked only by a full-file verify
 /// (`verify_nxm_v2_preimage_sha256`); an unsigned embedded card is therefore advisory, a signed one is
 /// self-authenticating and the caller decides which key ids to trust.
-pub fn nxm_model_card(path: &std::path::Path) -> Result<Option<(FitCard, Option<String>)>, &'static str> {
-    let seg0 = nexus_ollama::compile_nxm_v2::read_nxm_v2_seg0_json(path).map_err(|_| "nxm-unreadable")?;
+pub fn nxm_model_card(
+    path: &std::path::Path,
+) -> Result<Option<(FitCard, Option<String>)>, &'static str> {
+    let seg0 =
+        nexus_ollama::compile_nxm_v2::read_nxm_v2_seg0_json(path).map_err(|_| "nxm-unreadable")?;
     let v: serde_json::Value = serde_json::from_str(&seg0).map_err(|_| "nxm-unreadable")?;
     let Some(card) = v.get("fit_card") else {
         return Ok(None);
@@ -520,7 +531,8 @@ mod tests {
     fn key() -> SigningKey {
         let d = std::env::temp_dir().join(format!("nexus-fitcard-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).expect(&format!("Failed to create temp dir: {}", d.display()));
+        std::fs::create_dir_all(&d)
+            .unwrap_or_else(|_| panic!("Failed to create temp dir: {}", d.display()));
         let k = SigningKey::load_or_create_at(&d.join("ed25519.pk8"))
             .expect("Failed to load or create signing key");
         let _ = std::fs::remove_dir_all(&d);
@@ -666,7 +678,8 @@ mod tests {
     fn committed_fixture_cards_verify() {
         // Cards made by `nexus-fit --card ... --sign` in the cloud (2026-12-07). They must keep
         // verifying on every machine and after every format change.
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/fit_cards");
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/fit_cards");
         for kind in ["machine", "model", "measured"] {
             let bytes = std::fs::read(dir.join(format!("{kind}.json"))).unwrap();
             let (card, key) = parse_and_verify(&bytes).unwrap();
@@ -686,7 +699,10 @@ mod tests {
     fn measured_card_keeps_width_costs_and_batch_width_signed() {
         // PRC-45b: the fields round-trip, are covered by the signature, and are omitted when empty.
         let plain = serde_json::to_string(&measured()).unwrap();
-        assert!(!plain.contains("width_cost_us") && !plain.contains("batch_width"), "old cards unchanged");
+        assert!(
+            !plain.contains("width_cost_us") && !plain.contains("batch_width"),
+            "old cards unchanged"
+        );
         let mut c = measured();
         if let CardBody::Measured(m) = &mut c.card {
             m.width_cost_us = vec![0, 9000, 25000, 31000];
@@ -696,7 +712,9 @@ mod tests {
         let bytes = serde_json::to_vec(&c).unwrap();
         let (back, k) = parse_and_verify(&bytes).unwrap();
         assert!(k.is_some());
-        let CardBody::Measured(m) = &back.card else { unreachable!() };
+        let CardBody::Measured(m) = &back.card else {
+            unreachable!()
+        };
         let t = width_cost_table(m);
         assert_eq!((t[1], t[3], t[4]), (9.0, 31.0, 0.0));
         // SECURITY: an edited width table breaks the signature (NIST SI-7).
@@ -708,12 +726,12 @@ mod tests {
     #[test]
     fn impossible_width_tables_are_refused() {
         for (wc, bw) in [
-            (vec![5u64, 1], None),            // index 0 must be 0
-            (vec![0u64, 0], None),            // a measured width cannot take 0 us
-            (vec![0u64; 18], None),           // longer than 16 widths
-            (vec![0u64, 700_000_000], None),  // over 10 minutes
-            (Vec::new(), Some(0u64)),         // batch width 0
-            (Vec::new(), Some(65u64)),        // above the search range
+            (vec![5u64, 1], None),           // index 0 must be 0
+            (vec![0u64, 0], None),           // a measured width cannot take 0 us
+            (vec![0u64; 18], None),          // longer than 16 widths
+            (vec![0u64, 700_000_000], None), // over 10 minutes
+            (Vec::new(), Some(0u64)),        // batch width 0
+            (Vec::new(), Some(65u64)),       // above the search range
         ] {
             let mut c = measured();
             if let CardBody::Measured(m) = &mut c.card {

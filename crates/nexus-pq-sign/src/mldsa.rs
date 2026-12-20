@@ -292,7 +292,10 @@ mod tests {
         {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o660)).unwrap();
-            assert_eq!(PqSigningKey::load_or_create_at(&p).unwrap_err(), "pq-key-file-not-private");
+            assert_eq!(
+                PqSigningKey::load_or_create_at(&p).unwrap_err(),
+                "pq-key-file-not-private"
+            );
             std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
         }
         // A damaged key is an error and is never replaced.

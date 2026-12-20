@@ -47,7 +47,9 @@ pub struct SealedCell {
 }
 
 fn aead(key: &[u8]) -> Result<LessSafeKey> {
-    Ok(LessSafeKey::new(UnboundKey::new(&AES_256_GCM, key).map_err(|_| MeshError("aead_key"))?))
+    Ok(LessSafeKey::new(
+        UnboundKey::new(&AES_256_GCM, key).map_err(|_| MeshError("aead_key"))?,
+    ))
 }
 
 /// Seals `cell` for `owner` and splits the key into `n` shares, any `t` of which recover it.
@@ -68,26 +70,48 @@ pub fn seal(cell: &[u8], owner: &[u8; 32], t: u8, n: u8) -> Result<(SealedCell, 
     let cell_id = hex::encode(crate::sha256(&[cell]));
     let mut buf = cell.to_vec();
     aead(&key)?
-        .seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::from(cell_id.as_bytes()), &mut buf)
+        .seal_in_place_append_tag(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(cell_id.as_bytes()),
+            &mut buf,
+        )
         .map_err(|_| MeshError("aead"))?;
-    let shares: Vec<Vec<u8>> = Sharks(t).dealer(&key).take(n as usize).map(|s| Vec::from(&s)).collect();
+    let shares: Vec<Vec<u8>> = Sharks(t)
+        .dealer(&key)
+        .take(n as usize)
+        .map(|s| Vec::from(&s))
+        .collect();
     key.iter_mut().for_each(|b| *b = 0);
     let mut sealed = nonce.to_vec();
     sealed.extend_from_slice(&buf);
-    Ok((SealedCell { cell_id, t, n, owner: hex::encode(owner), sealed: hex::encode(sealed) }, shares))
+    Ok((
+        SealedCell {
+            cell_id,
+            t,
+            n,
+            owner: hex::encode(owner),
+            sealed: hex::encode(sealed),
+        },
+        shares,
+    ))
 }
 
 /// Mounts a sealed cell from collected shares. Errors: `threshold_not_met`, `bad_share`,
 /// `cell_open` (wrong shares or tampered cell).
 pub fn mount(c: &SealedCell, shares: &[Vec<u8>]) -> Result<Vec<u8>> {
-    let parsed: Vec<Share> = shares.iter().map(|b| Share::try_from(b.as_slice()).map_err(|_| MeshError("bad_share"))).collect::<Result<_>>()?;
+    let parsed: Vec<Share> = shares
+        .iter()
+        .map(|b| Share::try_from(b.as_slice()).map_err(|_| MeshError("bad_share")))
+        .collect::<Result<_>>()?;
     let mut idx: Vec<u8> = shares.iter().filter_map(|b| b.first().copied()).collect();
     idx.sort_unstable();
     idx.dedup();
     if idx.len() < c.t as usize {
         return Err(MeshError("threshold_not_met"));
     }
-    let key = Sharks(c.t).recover(parsed.iter()).map_err(|_| MeshError("threshold_not_met"))?;
+    let key = Sharks(c.t)
+        .recover(parsed.iter())
+        .map_err(|_| MeshError("threshold_not_met"))?;
     let raw = hex::decode(&c.sealed).map_err(|_| MeshError("cell_open"))?;
     if raw.len() < 12 + 16 {
         return Err(MeshError("cell_open"));
@@ -96,7 +120,11 @@ pub fn mount(c: &SealedCell, shares: &[Vec<u8>]) -> Result<Vec<u8>> {
     let mut buf = ct.to_vec();
     let nonce: [u8; 12] = nonce.try_into().map_err(|_| MeshError("cell_open"))?;
     let pt = aead(&key)?
-        .open_in_place(Nonce::assume_unique_for_key(nonce), Aad::from(c.cell_id.as_bytes()), &mut buf)
+        .open_in_place(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(c.cell_id.as_bytes()),
+            &mut buf,
+        )
         .map_err(|_| MeshError("cell_open"))?;
     if hex::encode(crate::sha256(&[pt])) != c.cell_id {
         return Err(MeshError("cell_open"));
@@ -104,7 +132,8 @@ pub fn mount(c: &SealedCell, shares: &[Vec<u8>]) -> Result<Vec<u8>> {
     Ok(pt.to_vec())
 }
 
-const CUSTODY: &str = "CREATE TABLE IF NOT EXISTS share_custody(cell_id TEXT PRIMARY KEY, owner TEXT NOT NULL,
+const CUSTODY: &str =
+    "CREATE TABLE IF NOT EXISTS share_custody(cell_id TEXT PRIMARY KEY, owner TEXT NOT NULL,
   namespace TEXT NOT NULL, sealed TEXT NOT NULL)";
 
 impl Store {
@@ -127,23 +156,48 @@ impl Store {
     /// Releases the held share to `requester` only if it is the cell's owner and not revoked.
     /// Errors: `no_share`, `not_owner`, `revoked`.
     pub fn release_share(&mut self, cell_id: &str, requester: &str) -> Result<Vec<u8>> {
-        self.conn().execute_batch(CUSTODY).map_err(|_| MeshError("db"))?;
+        self.conn()
+            .execute_batch(CUSTODY)
+            .map_err(|_| MeshError("db"))?;
         let row: Option<(String, String, String)> = self
             .conn()
-            .query_row("SELECT owner, namespace, sealed FROM share_custody WHERE cell_id = ?1", params![cell_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .query_row(
+                "SELECT owner, namespace, sealed FROM share_custody WHERE cell_id = ?1",
+                params![cell_id],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
             .optional()
             .map_err(|_| MeshError("db"))?;
         let (owner, ns, sealed) = row.ok_or(MeshError("no_share"))?;
         if owner != requester {
-            self.audit("share_release_refused", requester, &ns, serde_json::json!({"cell": cell_id, "reason": "not_owner"}))?;
+            self.audit(
+                "share_release_refused",
+                requester,
+                &ns,
+                serde_json::json!({"cell": cell_id, "reason": "not_owner"}),
+            )?;
             return Err(MeshError("not_owner"));
         }
         if self.revoked(requester)? {
-            self.audit("share_release_refused", requester, &ns, serde_json::json!({"cell": cell_id, "reason": "revoked"}))?;
+            self.audit(
+                "share_release_refused",
+                requester,
+                &ns,
+                serde_json::json!({"cell": cell_id, "reason": "revoked"}),
+            )?;
             return Err(MeshError("revoked"));
         }
-        let share = self.keys().open(&ns, &format!("share:{cell_id}"), &hex::decode(sealed).map_err(|_| MeshError("bad_share"))?)?;
-        self.audit("share_released", requester, &ns, serde_json::json!({"cell": cell_id}))?;
+        let share = self.keys().open(
+            &ns,
+            &format!("share:{cell_id}"),
+            &hex::decode(sealed).map_err(|_| MeshError("bad_share"))?,
+        )?;
+        self.audit(
+            "share_released",
+            requester,
+            &ns,
+            serde_json::json!({"cell": cell_id}),
+        )?;
         Ok(share)
     }
 }

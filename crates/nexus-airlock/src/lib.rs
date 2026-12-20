@@ -550,7 +550,10 @@ impl Airlock {
 /// # Security
 /// Same allow-listed prefixes, bounds checks and ReDoS limits as `query_artifact`
 /// (`CWE-20`, `CWE-125`, `CWE-1333`).
-pub(crate) fn dispatch_artifact_query(artifact: &Artifact, trimmed_query: &str) -> Result<ArtifactQueryResult, AirlockError> {
+pub(crate) fn dispatch_artifact_query(
+    artifact: &Artifact,
+    trimmed_query: &str,
+) -> Result<ArtifactQueryResult, AirlockError> {
     if let Some(range_spec) = trimmed_query.strip_prefix("lines:") {
         execute_lines_query(artifact, trimmed_query, range_spec.trim())
     } else if let Some(jp_spec) = trimmed_query.strip_prefix("jsonpath:") {

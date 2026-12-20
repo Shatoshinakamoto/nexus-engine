@@ -12,8 +12,12 @@ use nexus_runtime::fourth_mode_nli::NliModel;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let dir = Path::new(args.first().ok_or("usage: nli_gate_probe <nli_model_dir> <cases.json>")?);
-    let cases: Vec<serde_json::Value> = serde_json::from_slice(&std::fs::read(args.get(1).ok_or("missing cases file")?)?)?;
+    let dir = Path::new(
+        args.first()
+            .ok_or("usage: nli_gate_probe <nli_model_dir> <cases.json>")?,
+    );
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_slice(&std::fs::read(args.get(1).ok_or("missing cases file")?)?)?;
     let model = NliModel::load(dir)?;
     let labels = &model.labels;
     println!("labels={labels:?}");

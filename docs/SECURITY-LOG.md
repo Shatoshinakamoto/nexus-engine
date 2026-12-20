@@ -1,3 +1,152 @@
+## 2026-12-19 — CI fetches MariaDB and test models with checksum pins
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-494 considered)
+- **Severity:** n/a
+- **Affected:** `.github/workflows/ci.yml` (rust job)
+- **What changed:** MariaDB 11.4.14 is downloaded from archive.mariadb.org and checked with `sha256sum -c` against a
+  pinned hash before use; real test models come only from `scripts/real/models.lock.json` through
+  `scripts/real/fetch_models.py` (pinned revisions and hashes). `npm ci --ignore-scripts` for claude-ui.
+- **Why it is secure now:** downloaded code and data are integrity-checked before they run in CI (NIST SI-7, SLSA);
+  install scripts do not run (CWE-829).
+- **Verification:** local replay 2026-12-19: federation tests with the fetched MariaDB, real-model tests 5/5 in release.
+
+## 2026-12-19 — Swarm training role mask overflow; CI lint gates made blocking
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-190 (integer overflow in a shift), CWE-248 (uncaught panic in a worker thread), CWE-400
+- **Severity:** not scored; a peer-supplied training config could panic the stage's training thread (denial of service of
+  swarm training on that node) once `LORA_ROLES` exceeded 16 entries. KEV no.
+- **Affected:** `crates/nexus-runtime/src/swarm_stage.rs`; `.github/workflows/ci.yml`; `clippy.toml`; workspace `Cargo.toml`.
+- **What changed:** the u16 role mask is decoded with `checked_shl`/`checked_shr`, so no input can overflow the shift; unknown
+  bits are still refused (CWE-20). CI `cargo fmt` and `cargo clippy -D warnings` now fail the build instead of only reporting
+  (SSDF PW.7, PW.8), and the rust job no longer runs out of disk before tests.
+- **Why it is secure now:** the decode is total over every u16 value; the lint gates stop new warnings from landing silently.
+- **Verification:** `cargo +stable fmt --all -- --check` OK; `cargo +stable clippy --workspace --all-targets -- -D warnings` exit 0;
+  `cargo test -p nexus-runtime --test swarm_stage_lab --test swarm_shard_ring_lab` 20/20 (both failed before the fix).
+
+## 2026-12-19 — NXDB sweep source through the jailed helper (NXDB-46)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-78, CWE-214, CWE-400, CWE-59
+- **Severity:** n/a (new route source); KEV no
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs`, `server.rs` (`SweepSourceSpec::Nxdb`)
+- **What changed:** a sweep can run over a registered NXDB store. The request names a store, never a path; deny by default (master switch off = 409
+  `nxdb_disabled`); the helper runs in the same read-only jail, empty environment, question on stdin only (cut to the sweep's 4096 bytes), output
+  capped at 3x the sweep text cap and timed out at 20 s; its JSON is parsed strictly, ids must be 1..=100 printable bytes, texts stay data (the sweep prompt
+  marks them, the server gates every slice).
+- **Why it is secure now:** least privilege and confinement (NIST AC-3, SC-39), input validation at the boundary (ASVS V5, CWE-20).
+- **Verification:** `cargo test -p nexus-runtime --lib nxdb_routes` 13 passed, `--lib sweep` 51 passed; nxdb-side `sweep_export` test.
+
+## 2026-12-19 — Swarm sharing on the NXDB backend keeps EMB-15's controls (NXDB-58.15)
+- **Type:** hardening (feature extended with its controls)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-88, CWE-345, CWE-347, CWE-400, CWE-732; OWASP LLM06
+- **Severity:** none (no vulnerability fixed; the share stays off unless `share_skills`, consent and `share_apps` are set)
+- **Affected:** `crates/nexus-runtime/src/{embodb_share.rs,embodb_nxdb.rs,embodb_routes.rs}`
+- **What changed:** with `backend: "nxdb"`, the pack is exported by `nxdb body pack export --out -` in the read-only
+  jail (fixed argv, empty environment, stdout capped at the swarm's 64 MiB pack cap, 60 s limit); app names starting
+  with `-` are refused so a name cannot act as a flag. Received packs are verified first with nexus-embodb's checks
+  (signatures, person's trusted keys, digests, v2 content), written owner-only to `<data dir>/nxdb-inbox/<sha256>.pack`
+  (create_new, no-follow, 0600 in a 0700 folder, a link folder refused), and imported by the writer helper through a
+  JSON-RPC method that is not a tool (models cannot reach it); the helper verifies again. The file is deleted
+  whatever the outcome. The inbox is a read-only root of the writer jail.
+- **Why it is secure now:** deny by default (NIST AC-3), least privilege and process isolation (NIST AC-6, SC-39),
+  integrity before use, twice (NIST SI-7), no file name from the wire (CWE-22), bounded work (CWE-400).
+- **Verification:** `NXDB_BIN=<abs nxdb> cargo test -p nexus-runtime --test embodb_swarm_lab_nxdb --test embodb_swarm_lab
+  --test embodb_http_nxdb` (HistoryTest run linked in docs/features/embodied-databases.md).
+
+## 2026-12-19 — Embodied routes on the NXDB body run in a jailed helper (NXDB-58.13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-209, CWE-400, CWE-732, OWASP LLM06
+- **Severity:** none (new opt-in backend behind the existing off-by-default switch)
+- **Affected:** `crates/nexus-runtime/src/{embodb_nxdb.rs,embodb_routes.rs,embodb_share.rs,nxdb_routes.rs}`
+- **What changed:** the NXDB backend starts `nxdb` (absolute `NEXUS_NXDB_BIN` or the runtime's sibling only, argv
+  without a shell) inside the read-only jail, or the Landlock store-writer jail when `allow_write` is on (refused
+  with `jail_unavailable` where Landlock is missing, never run unjailed). Write tools are not offered while read-only.
+  Replies are matched by id, capped at 8 MiB a line, 30 s a call; error codes from the helper must match
+  `[a-z0-9_]{1,48}` or become `bad_answer`; a failed or late helper is killed and restarted on the next request.
+  The body folder is created 0700.
+- **Why it is secure now:** no command injection path (CWE-78); the helper can write only inside the body folder
+  (NIST AC-6, CWE-732); helper text cannot reach clients as raw errors (CWE-209); bounded reads and timeouts
+  (CWE-400); config changes are AU-2 logged with the backend.
+- **Verification:** `HistoryTest/runs/2026-12-19_191529Z_embodb-nxdb58-13_f455b1e` (embodb_http 2 + embodb_http_nxdb 1 passed, gitleaks clean); unit
+  `embodb_nxdb::tests::answers_are_checked` passed; clippy clean on the changed files.
+
+## 2026-12-19 — Desktop NXDB store changes limited to allow-listed operations (NXDB-52)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-200, CWE-400, CWE-915, CWE-79
+- **Severity:** none (new feature behind the existing off-by-default switch)
+- **Affected:** `claude-ui/src/{shared/endpoints.ts,lib/nxdb.ts,components/NxdbStores.tsx,bridge/types.ts,bridge/mock.ts}`,
+  `claude-rust/core/src/{endpoints.rs,methods.rs}`
+- **What changed:** new window action `nxdbOp` accepts only the seven `nxdb store op` operations and their documented
+  keys (both shells, parity-checked); the store is a registered name, never a path; a picked file sends only its
+  base name and text, is size-checked before it is read and must be Markdown or text; links are http(s) without
+  credentials; forget is one document at a time after a confirmation; results render as React text.
+- **Why it is secure now:** mass assignment and path injection are refused in the window and again by the runtime
+  and `nxdb` (CWE-915, CWE-22); writes still run only in the Landlock store-writer jail (`jail_unavailable`
+  elsewhere), so the window gains no new file-system reach (NIST AC-6).
+- **Verification:** claude-ui `npm test` 602 passed / 0 failed (`HistoryTest/runs/2026-12-19_144943Z_claude-ui-nxdb52_e048257`); `cargo test -p claude-rust-core` 655 passed (parity
+  fixtures regenerated with `generate-fixtures.ts`).
+
+## 2026-12-19 — NXDB MoE models no longer write a temp copy of the whole model (NXDB-50)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-377, CWE-459, CWE-125, CWE-190, CWE-345
+- **Severity:** none (no vulnerability; less data written outside the model folder)
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs`, `crates/nexus-ollama/src/direct.rs`
+- **What changed:** MoE NXDB folders with contiguous expert segments are mapped read-only in place instead of being
+  rebuilt into a temp GGUF. Each expert segment's length must equal the schema's per-expert share and the extent the
+  tensor's size (checked arithmetic; an uneven split is refused); readahead advice ranges are bounds-checked.
+- **Why it is secure now:** no 1.4 GB+ temp copy of model weights left behind on a crash (CWE-377/459); a manifest
+  cannot make one tensor read another's bytes (CWE-345/436); `verify_digest` still hashes every chunk (NIST SI-7).
+- **Verification:** `2026-12-19_143248Z_runtime-nxdb50_8c6ff4b` (1,499 passed), nexus-ollama lib 192 passed, Granite 1B MoE logits bit-identical.
+
+## 2026-12-19 — Site learning can write into NXDB stores with fixed error codes (NXDB-53)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-209, CWE-367, CWE-20
+- **Severity:** none (new opt-in target; default unchanged)
+- **Affected:** `crates/nexus-sitelearn/src/{sink.rs,learner.rs,config.rs}`
+- **What changed:** `sink: "nxdb"` writes learned pages into `<data dir>/<name>.nxdb`. The path comes from the
+  allow-listed database name only; the seed corpus for a new store is created with `create_new` and removed; NXDB
+  error text (may hold paths) becomes `empty_text` / `not_found` / `nxdb`; an unknown `sink` refuses the config;
+  catdb-only features refuse with `catdb_only` instead of creating an empty catdb file.
+- **Why it is secure now:** no request-controlled path (CWE-22, ASVS V12.3), no internal detail in errors (CWE-209),
+  no race over an existing file (CWE-367); NXDB re-checks topic syntax and size, and verifies every partition read
+  (NIST SI-7). Scrubbing, robots, SSRF and quota rules are unchanged and run before either sink.
+- **Verification:** `cargo test -p nexus-sitelearn` (all pass, incl. the new e2e and unit tests); HistoryTest run
+  listed in `docs/features/site-learning.md` section 8.
+
+## 2026-12-19 — NXDB store writes run in a Landlock jail confined to the store folder (NXDB-52)
+- **Type:** hardening (new write path for agents and the desktop)
+- **CVE / CWE / advisory:** none; considered CWE-22, CWE-78, CWE-117, CWE-214, CWE-400, CWE-636, CWE-732, CWE-915
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/isolation.rs`, `nxdb_routes.rs`, `server.rs`
+- **What changed:** the new op route runs write operations in `nxdb store op --write` under a Landlock ruleset built
+  in the runtime (changes only beneath the store folder; reads/execution only under system folders and the
+  helper's folder), a seccomp filter denying the network, symlinks, ownership changes, mounts, ptrace and io_uring,
+  and rlimits. A write that cannot be jailed is refused. Reads keep the read-only jail. Requests go on stdin;
+  helper error codes are charset-checked.
+- **Why it is secure now:** least privilege for the writer (NIST AC-6), process isolation (NIST SC-39), fail closed
+  (CWE-636).
+- **Verification:** `cargo test -p nexus-runtime --lib` (1,474 passed), including
+  `isolation::tests::the_store_writer_jail_changes_only_its_store` and
+  `nxdb_routes::tests::op_writes_change_only_the_store_and_reads_change_nothing` on a Landlock ABI 7 kernel;
+  `op_route_with_the_real_nxdb_helper` with `NXDB_BIN` set.
+
+## 2026-12-19 — SQLite-NX state database encrypted with a TPM-sealed key (CAP-280)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-312 (cleartext storage), CWE-345, CWE-732
+- **Severity:** n/a (new opt-in protection)
+- **Affected:** crates/nexus-mesh/src/hwdb.rs (new, feature `sqlite-nx`), crates/nexus-mesh/Cargo.toml (feature)
+- **What changed:** a state database can be stored as a page-encrypted image whose key is sealed by a non-exportable TPM 2.0 ECDH key. Opening reads at most 1 GiB, authenticates every page, never writes plaintext, and refuses a missing key blob instead of creating a new key. Files are written atomically and made owner-only.
+- **Why it is secure now:** data at rest is bound to the machine's TPM (NIST SC-28, SC-12, SP 800-38D AES-256-GCM via ring); fail closed on any unseal or page error (CWE-636).
+- **Verification:** cloud: `cargo test -p nexus-mesh --features sqlite-nx --lib hwdb` (software sealer). Run `HistoryTest/runs/2026-12-19_125632Z_mesh_875cb30`. PC: FM-PC-VII-3 (pending).
+
+## 2026-12-19 — Error envelope now covers strict-schema refusals
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-209 (information exposure through error messages), CWE-117
+- **Severity:** low (opt-in feature; the echoed text was the caller's own key, capped at 256 chars and JSON-encoded)
+- **Affected:** crates/nexus-runtime/src/xiv_api_shape.rs (also compiled into nexus-proxy), `api_shape_middleware`
+- **What changed:** the API-shape middleware sits outside the quality layer, so its `400 schema_*` refusals never passed the layer's opt-in error envelope and kept a `pointer` with caller-chosen text. With `x-nexus-error-envelope: 1` these refusals are now rewritten into the same fixed four-field envelope (`code`, fixed `message`, `status`, random 16-hex `request_id`); bodies are read with a 64 KiB cap; answers the layer already sanitised are untouched.
+- **Why it is secure now:** a caller who asks for sanitised errors gets them from every layer, with no caller-controlled text (OWASP ASVS V7.4, NIST SI-11).
+- **Verification:** `xiv_layer_error_envelope_schema_triggered_endpoints` (runtime, 7 routes) and `xiv_proxy_layer_error_envelope_schema_triggered`; run `HistoryTest/runs/2026-12-19_124238Z_fourth-mode-caps_4801f87` (33/33 + 25/25 + 1/1).
+
 ## 2026-12-19 — ARTEX isolated AGPL-3.0 dependency: licence containment + pin integrity (`ARX-11`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependency; no deployed service changed). Controls: CWE-494/CWE-347 (pinned

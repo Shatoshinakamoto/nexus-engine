@@ -121,8 +121,10 @@ fn read_lat(p: &Path) -> Tensor {
         die("lat size");
     }
     let v: Vec<f32> = b[8..]
-        .chunks_exact(4)
-        .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| f32::from_le_bytes(*c))
         .collect();
     Tensor::from_vec(v, (1, 4, h, w), &Device::Cpu).unwrap()
 }

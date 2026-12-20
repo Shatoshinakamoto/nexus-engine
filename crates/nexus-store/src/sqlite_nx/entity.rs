@@ -103,7 +103,9 @@ pub fn name_tokens(name: &str) -> Vec<String> {
         // camelCase boundary: lower->Upper, or Upper followed by lower after an Upper run.
         let boundary = c.is_uppercase()
             && !cur.is_empty()
-            && (chars[i - 1].is_lowercase() || chars.get(i + 1).is_some_and(|n| n.is_lowercase()) && chars[i - 1].is_uppercase());
+            && (chars[i - 1].is_lowercase()
+                || chars.get(i + 1).is_some_and(|n| n.is_lowercase())
+                    && chars[i - 1].is_uppercase());
         if boundary {
             toks.push(std::mem::take(&mut cur));
         }
@@ -146,14 +148,24 @@ impl SqliteNx {
         let mut conn = self.lock();
         let tx = crate::conncell::begin_write(&mut conn, rusqlite::TransactionBehavior::Immediate)?;
         if let Some(eid) = tx
-            .query_row("SELECT entity_id FROM nx_entity_aliases WHERE tenant = ?1 AND alias = ?2", params![tenant, name], |r| {
-                r.get::<_, String>(0)
-            })
+            .query_row(
+                "SELECT entity_id FROM nx_entity_aliases WHERE tenant = ?1 AND alias = ?2",
+                params![tenant, name],
+                |r| r.get::<_, String>(0),
+            )
             .optional()?
         {
-            let canonical: String =
-                tx.query_row("SELECT canonical FROM nx_entities WHERE tenant = ?1 AND entity_id = ?2", params![tenant, eid], |r| r.get(0))?;
-            return Ok(Resolution { entity_id: eid, canonical, method: "existing-alias".into(), cosine: 1.0 });
+            let canonical: String = tx.query_row(
+                "SELECT canonical FROM nx_entities WHERE tenant = ?1 AND entity_id = ?2",
+                params![tenant, eid],
+                |r| r.get(0),
+            )?;
+            return Ok(Resolution {
+                entity_id: eid,
+                canonical,
+                method: "existing-alias".into(),
+                cosine: 1.0,
+            });
         }
         let key = block_key(name);
         if key.is_empty() {
@@ -163,7 +175,9 @@ impl SqliteNx {
         // 1+2: lexical block, then high-threshold embedding check against the canonical form.
         let cands: Vec<(String, String)> = {
             let mut st = tx.prepare("SELECT entity_id, canonical FROM nx_entities WHERE tenant = ?1 AND block_key = ?2 LIMIT 64")?;
-            let v = st.query_map(params![tenant, key], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+            let v = st
+                .query_map(params![tenant, key], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<Result<_, _>>()?;
             v
         };
         let mut best: Option<(String, String, f64)> = None;
@@ -182,7 +196,9 @@ impl SqliteNx {
                     "SELECT short_name FROM nx_twin_symbols WHERE tenant = ?1 AND path = ?2
                      AND kind IN ('struct','enum','trait') ORDER BY line LIMIT 16",
                 )?;
-                let v = st.query_map(params![tenant, name], |r| r.get(0))?.collect::<Result<_, _>>()?;
+                let v = st
+                    .query_map(params![tenant, name], |r| r.get(0))?
+                    .collect::<Result<_, _>>()?;
                 v
             };
             for d in defs {
@@ -191,11 +207,16 @@ impl SqliteNx {
                     let mut st = tx.prepare(
                         "SELECT entity_id, canonical FROM nx_entities WHERE tenant = ?1 AND block_key = ?2 LIMIT 64",
                     )?;
-                    let v = st.query_map(params![tenant, block_key(&d)], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+                    let v = st
+                        .query_map(params![tenant, block_key(&d)], |r| {
+                            Ok((r.get(0)?, r.get(1)?))
+                        })?
+                        .collect::<Result<_, _>>()?;
                     v
                 };
                 // The definition's normal form must equal the entity's (exact symbol match).
-                if let Some((eid, canonical)) = hits.into_iter().find(|(_, c)| normal_form(c) == dn) {
+                if let Some((eid, canonical)) = hits.into_iter().find(|(_, c)| normal_form(c) == dn)
+                {
                     best = Some((eid, canonical, 1.0));
                     method = "ast-symbol";
                     break;
@@ -208,7 +229,12 @@ impl SqliteNx {
                     "INSERT INTO nx_entity_aliases(tenant, alias, entity_id, method) VALUES (?1, ?2, ?3, ?4)",
                     params![tenant, name, eid, method],
                 )?;
-                Resolution { entity_id: eid, canonical, method: method.into(), cosine: cos }
+                Resolution {
+                    entity_id: eid,
+                    canonical,
+                    method: method.into(),
+                    cosine: cos,
+                }
             }
             None => {
                 let eid = entity_id_for(tenant, name);
@@ -220,7 +246,12 @@ impl SqliteNx {
                     "INSERT INTO nx_entity_aliases(tenant, alias, entity_id, method) VALUES (?1, ?2, ?3, 'canonical')",
                     params![tenant, name, eid],
                 )?;
-                Resolution { entity_id: eid, canonical: name.to_string(), method: "canonical".into(), cosine: 1.0 }
+                Resolution {
+                    entity_id: eid,
+                    canonical: name.to_string(),
+                    method: "canonical".into(),
+                    cosine: 1.0,
+                }
             }
         };
         tx.commit()?;
@@ -228,11 +259,17 @@ impl SqliteNx {
     }
 
     /// All aliases of an entity with the method that merged each one, sorted by alias.
-    pub fn entity_aliases(&self, tenant: &str, entity_id: &str) -> Result<Vec<(String, String)>, StoreError> {
+    pub fn entity_aliases(
+        &self,
+        tenant: &str,
+        entity_id: &str,
+    ) -> Result<Vec<(String, String)>, StoreError> {
         validate_tenant(tenant)?;
         let conn = self.lock();
         let mut st = conn.prepare("SELECT alias, method FROM nx_entity_aliases WHERE tenant = ?1 AND entity_id = ?2 ORDER BY alias")?;
-        let v = st.query_map(params![tenant, entity_id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+        let v = st
+            .query_map(params![tenant, entity_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
         Ok(v)
     }
 

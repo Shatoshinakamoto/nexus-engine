@@ -118,7 +118,11 @@ pub enum TypedEvent {
     },
     /// Mid-forward-pass compute-trap interrupt (CAP-322 base): the expression a layer raised
     /// and the exact value injected back.
-    Interrupt { layer: u32, expr: String, value: f64 },
+    Interrupt {
+        layer: u32,
+        expr: String,
+        value: f64,
+    },
     /// Live type-checker co-loop (CAP-330 base): the twin's source files, the generated code
     /// and the traps raised as (line, receiver type, member name), in order.
     TypeTrap {
@@ -175,14 +179,20 @@ pub fn ec05_accepts(status: &str, provenance_id: Option<&str>, known_ids: &[Stri
 
 /// Re-runs the CAP-330 type checker over a twin and generated code; returns the traps as
 /// (line, receiver type, member name).
-pub fn type_traps_for(twin: &[(String, String)], code: &str) -> Result<Vec<(usize, String, String)>> {
+pub fn type_traps_for(
+    twin: &[(String, String)],
+    code: &str,
+) -> Result<Vec<(usize, String, String)>> {
     let mut t = crate::fourth_mode_type_trap::ProjectTwin::default();
     for (path, src) in twin {
         t.index_source(path, src)?;
     }
     let mut c = crate::fourth_mode_type_trap::TypeTrapChecker::new(&t);
     // Statements are checked at their terminator; a final unterminated line is not checked.
-    Ok(c.push(code)?.into_iter().map(|x| (x.line, x.receiver_type, x.name)).collect())
+    Ok(c.push(code)?
+        .into_iter()
+        .map(|x| (x.line, x.receiver_type, x.name))
+        .collect())
 }
 
 impl TypedEvent {
@@ -273,7 +283,7 @@ pub fn encode_frame(ev: &TypedEvent) -> Result<Vec<u8>> {
 /// Validates a frame without copying: magic, version, alignment, length, padding and
 /// payload digest. Returns the borrowed payload.
 pub fn view_frame(buf: &[u8]) -> Result<FrameView<'_>> {
-    if buf.len() < FRAME_ALIGN || buf.len() % FRAME_ALIGN != 0 {
+    if buf.len() < FRAME_ALIGN || !buf.len().is_multiple_of(FRAME_ALIGN) {
         return Err(bad("frame length is not a positive multiple of 64"));
     }
     if &buf[..4] != MAGIC || u16::from_le_bytes([buf[4], buf[5]]) != VERSION {
@@ -509,7 +519,10 @@ pub fn verify_event(
             let sc = crate::fourth_mode_audit_slices::contrastive_scores(
                 expert,
                 amateur,
-                crate::fourth_mode_audit_slices::ContrastConfig { alpha: *alpha, beta: *beta },
+                crate::fourth_mode_audit_slices::ContrastConfig {
+                    alpha: *alpha,
+                    beta: *beta,
+                },
             )
             .map_err(|e| e.to_string())?;
             if crate::fourth_mode_audit_slices::argmax(&sc) != Some(*token as usize) {
@@ -559,7 +572,9 @@ pub fn verify_event(
                 .map(|(id, _)| id.clone())
                 .collect();
             if &want != remaining {
-                return Err("remaining rows do not equal the rows minus the revoked lineage".into());
+                return Err(
+                    "remaining rows do not equal the rows minus the revoked lineage".into(),
+                );
             }
         }
     }
@@ -703,8 +718,12 @@ pub fn telemetry_summary(ev: &TypedEvent) -> serde_json::Value {
         TypedEvent::TypeTrap { traps, .. } => json!({"traps": traps.len()}),
         TypedEvent::Contrastive { token, beta, .. } => json!({"token": token, "beta": beta}),
         TypedEvent::Abstain { abstained, .. } => json!({"abstained": abstained}),
-        TypedEvent::Ec05 { status, accepted, .. } => json!({"status": status, "accepted": accepted}),
-        TypedEvent::Unlearn { rows, remaining, .. } => json!({"removed": rows.len() - remaining.len(), "remaining": remaining.len()}),
+        TypedEvent::Ec05 {
+            status, accepted, ..
+        } => json!({"status": status, "accepted": accepted}),
+        TypedEvent::Unlearn {
+            rows, remaining, ..
+        } => json!({"removed": rows.len() - remaining.len(), "remaining": remaining.len()}),
     }
 }
 

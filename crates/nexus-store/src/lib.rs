@@ -41,19 +41,19 @@
 //   - `thiserror`: Structured error reporting without leaking internal state.
 // =============================================================================
 
+pub mod audit_chain;
+#[cfg(feature = "sqlite-nx")]
+pub mod capsule;
 /// Owner-gated connection cell: atomic transitions and SLA deadlines (fourth mode Domain VII profiles).
 pub mod conncell;
-pub mod audit_chain;
-/// Database telemetry bus (CAP-1286..1293): off by default, streamed by the proxy over SSE.
-pub mod telemetry;
 /// Multi-agent coordination on the task graph (fourth mode CAP-418..420): CAS, leases, hypothesis gate.
 pub mod coordination;
 pub mod failure_memory;
 /// Fourth-mode embedded database engine (Domain VII); opt-in with the `sqlite-nx` feature.
 #[cfg(feature = "sqlite-nx")]
 pub mod sqlite_nx;
-#[cfg(feature = "sqlite-nx")]
-pub mod capsule;
+/// Database telemetry bus (CAP-1286..1293): off by default, streamed by the proxy over SSE.
+pub mod telemetry;
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
@@ -911,7 +911,14 @@ impl NexusStore {
         if telemetry::enabled() {
             static LOOKUPS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
             let n = LOOKUPS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-            telemetry::publish("db.exists", "lookups", telemetry::TelemetryKind::Progress, n as f64, None, false);
+            telemetry::publish(
+                "db.exists",
+                "lookups",
+                telemetry::TelemetryKind::Progress,
+                n as f64,
+                None,
+                false,
+            );
         }
         let conn = self.lock_conn();
         // CAP-248: cached statement + covering index `idx_artifacts_exists` (no BLOB page read).
@@ -2095,7 +2102,11 @@ impl NexusStore {
     /// # Security
     /// Bounded work per call (`CWE-400`); bound parameters only (`CWE-89`); dependent memory
     /// links are cleared in the same transaction so no dangling foreign key remains.
-    pub fn prune_expired_artifacts_batch(&self, now_ms: i64, max_rows: usize) -> Result<usize, StoreError> {
+    pub fn prune_expired_artifacts_batch(
+        &self,
+        now_ms: i64,
+        max_rows: usize,
+    ) -> Result<usize, StoreError> {
         if now_ms <= 0 {
             return Ok(0);
         }
@@ -2119,7 +2130,10 @@ impl NexusStore {
              WHERE source_artifact_id IN (SELECT id FROM temp.nx_gc_batch)",
             [],
         )?;
-        let deleted = tx.execute("DELETE FROM artifacts WHERE id IN (SELECT id FROM temp.nx_gc_batch)", [])?;
+        let deleted = tx.execute(
+            "DELETE FROM artifacts WHERE id IN (SELECT id FROM temp.nx_gc_batch)",
+            [],
+        )?;
         tx.execute("DELETE FROM temp.nx_gc_batch", [])?;
         tx.commit()?;
         Ok(deleted)

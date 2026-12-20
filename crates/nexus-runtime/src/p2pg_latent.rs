@@ -35,7 +35,10 @@ pub const MAX_LATENT_SESSIONS: usize = 1024;
 
 fn refused(_: crate::mesh_egress::EgressRefused) -> P2pgError {
     // SECURITY: the refusal carries no matched text (CWE-209, CWE-532).
-    P2pgError::new(ErrorCode::InvalidArgument, "latent packet id carries a likely secret")
+    P2pgError::new(
+        ErrorCode::InvalidArgument,
+        "latent packet id carries a likely secret",
+    )
 }
 
 /// The wire packet for `t`, after the outbound text check on its ids.
@@ -82,20 +85,31 @@ pub struct LatentSender {
 impl LatentSender {
     /// A sender signing with `identity` (the key the peer lists for our TLS peer id).
     pub fn new(identity: Identity, limits: LatentLimits) -> Self {
-        Self { identity, limits, next_seq: 0 }
+        Self {
+            identity,
+            limits,
+            next_seq: 0,
+        }
     }
 
     /// Checks, seals and sends `t` on `ch`; the sequence advances only after a successful send.
     ///
     /// # Errors
     /// Egress refusal, packet checks, `Overflow` at the last sequence, or the channel's send errors.
-    pub fn send(&mut self, ch: &mut Channel, t: &LatentThoughtPacket, timeout_ms: i64) -> Result<(), P2pgError> {
+    pub fn send(
+        &mut self,
+        ch: &mut Channel,
+        t: &LatentThoughtPacket,
+        timeout_ms: i64,
+    ) -> Result<(), P2pgError> {
         let p = packet_from_thought(t)?;
         let seq = self.next_seq;
         let payload = latent::seal_latent(&self.identity, ch.session_id(), seq, &p, &self.limits)?;
         ch.send_latent(seq, &payload, timeout_ms)?;
         // SECURITY: checked increment, no wrap back to a used sequence (CWE-190, CWE-294).
-        self.next_seq = seq.checked_add(1).ok_or(P2pgError::new(ErrorCode::Overflow, "sequence"))?;
+        self.next_seq = seq
+            .checked_add(1)
+            .ok_or(P2pgError::new(ErrorCode::Overflow, "sequence"))?;
         Ok(())
     }
 }
@@ -110,7 +124,11 @@ pub struct LatentReceiver {
 impl LatentReceiver {
     /// A receiver trusting the keys in `verifier`.
     pub fn new(verifier: Verifier, limits: LatentLimits) -> Self {
-        Self { verifier, limits, guard: SequenceGuard::new(MAX_LATENT_SESSIONS) }
+        Self {
+            verifier,
+            limits,
+            guard: SequenceGuard::new(MAX_LATENT_SESSIONS),
+        }
     }
 
     /// The payload cap to give the channel for these limits.
@@ -123,14 +141,28 @@ impl LatentReceiver {
     ///
     /// # Errors
     /// Framing, `BadSignature`, `SequenceReplay` / `SequenceGap`, body checks, or a frame for another session.
-    pub fn recv(&mut self, ch: &mut Channel, timeout_ms: i64) -> Result<LatentThoughtPacket, P2pgError> {
+    pub fn recv(
+        &mut self,
+        ch: &mut Channel,
+        timeout_ms: i64,
+    ) -> Result<LatentThoughtPacket, P2pgError> {
         let f = ch.recv_latent(timeout_ms)?;
         // SECURITY: a bound channel takes frames of its own session only (CWE-345).
         if ch.session_id() != 0 && f.session_id != ch.session_id() {
-            return Err(P2pgError::new(ErrorCode::InvalidTransition, "latent frame for another session"));
+            return Err(P2pgError::new(
+                ErrorCode::InvalidTransition,
+                "latent frame for another session",
+            ));
         }
         // SECURITY: verify against the TLS peer id before touching the sequence state (CWE-290, CWE-347).
-        let p = latent::open_latent(&self.verifier, ch.peer_id(), f.session_id, f.sequence, &f.payload, &self.limits)?;
+        let p = latent::open_latent(
+            &self.verifier,
+            ch.peer_id(),
+            f.session_id,
+            f.sequence,
+            &f.payload,
+            &self.limits,
+        )?;
         self.guard.accept(f.session_id, f.sequence)?;
         Ok(thought_from_packet(p))
     }
@@ -158,8 +190,14 @@ mod tests {
     #[test]
     fn nxlp_bytes_match_the_runtime_encoder() {
         let t = thought("slice-1");
-        assert_eq!(latent::encode_nxlp(&t.anchor_vector_512d, 0.2), t.to_wire_bytes());
-        assert_eq!(LatentThoughtPacket::from_wire_bytes(&t.to_wire_bytes()).unwrap(), t.anchor_vector_512d);
+        assert_eq!(
+            latent::encode_nxlp(&t.anchor_vector_512d, 0.2),
+            t.to_wire_bytes()
+        );
+        assert_eq!(
+            LatentThoughtPacket::from_wire_bytes(&t.to_wire_bytes()).unwrap(),
+            t.anchor_vector_512d
+        );
     }
 
     #[test]
@@ -167,7 +205,8 @@ mod tests {
         assert!(packet_from_thought(&thought("slice-1")).is_ok());
         assert!(packet_from_thought(&thought("sk-AAAABBBBCCCCDDDD")).is_err());
         let mut t = thought("slice-1");
-        t.provenance_artifact_ids.push("hf_AAAABBBBCCCCDDDDEEEE".into());
+        t.provenance_artifact_ids
+            .push("hf_AAAABBBBCCCCDDDDEEEE".into());
         let e = packet_from_thought(&t).unwrap_err();
         assert!(!format!("{e:?}").contains("AAAA"));
     }

@@ -62,7 +62,11 @@ pub struct SliceAggregate {
 }
 
 fn decode(t: &AdapterTensor) -> Result<Vec<f32>> {
-    let n: usize = t.shape.iter().try_fold(1usize, |a, &d| a.checked_mul(d)).ok_or_else(|| bad("adapter shape overflows"))?;
+    let n: usize = t
+        .shape
+        .iter()
+        .try_fold(1usize, |a, &d| a.checked_mul(d))
+        .ok_or_else(|| bad("adapter shape overflows"))?;
     // SECURITY: declared shape must match the bytes (CWE-130).
     if n.checked_mul(t.dtype.bytes()) != Some(t.data.len()) {
         return Err(bad("adapter bytes do not match the shape"));
@@ -79,7 +83,10 @@ fn bad(m: &str) -> RuntimeError {
 }
 
 /// Pair a trainer's tensors into factored deltas per target (`<stem>.weight`), with scale `alpha / rank`.
-fn factors(tensors: &[AdapterTensor], alpha: f32) -> Result<(usize, BTreeMap<String, TargetDelta>)> {
+fn factors(
+    tensors: &[AdapterTensor],
+    alpha: f32,
+) -> Result<(usize, BTreeMap<String, TargetDelta>)> {
     let mut a: BTreeMap<&str, &AdapterTensor> = BTreeMap::new();
     let mut b: BTreeMap<&str, &AdapterTensor> = BTreeMap::new();
     for t in tensors {
@@ -100,7 +107,9 @@ fn factors(tensors: &[AdapterTensor], alpha: f32) -> Result<(usize, BTreeMap<Str
     let mut rank = None;
     let mut out = BTreeMap::new();
     for (stem, ta) in a {
-        let tb = b.get(stem).ok_or_else(|| bad("adapter tensors are not complete pairs"))?;
+        let tb = b
+            .get(stem)
+            .ok_or_else(|| bad("adapter tensors are not complete pairs"))?;
         // SECURITY: A is [r, in], B is [out, r], one rank for every target (CWE-20).
         let (&[r, inp], &[outd, rb]) = (ta.shape.as_slice(), tb.shape.as_slice()) else {
             return Err(bad("adapter tensors must be two-dimensional"));
@@ -109,7 +118,17 @@ fn factors(tensors: &[AdapterTensor], alpha: f32) -> Result<(usize, BTreeMap<Str
             return Err(bad("adapter ranks or shapes do not agree"));
         }
         rank = Some(r);
-        out.insert(format!("{stem}.weight"), TargetDelta::Factored(LoraFactors { out: outd, inp, rank: r, scale: alpha / r as f32, a: decode(ta)?, b: decode(tb)? }));
+        out.insert(
+            format!("{stem}.weight"),
+            TargetDelta::Factored(LoraFactors {
+                out: outd,
+                inp,
+                rank: r,
+                scale: alpha / r as f32,
+                a: decode(ta)?,
+                b: decode(tb)?,
+            }),
+        );
     }
     Ok((rank.unwrap_or(0), out))
 }
@@ -124,7 +143,11 @@ fn factors(tensors: &[AdapterTensor], alpha: f32) -> Result<(usize, BTreeMap<Str
 ///
 /// # Security
 /// See the module header: inputs checked before any math; a poisoned minority is clipped and trimmed.
-pub fn aggregate_slice(trainers: &[TrainerAdapters], alpha: f32, method: Method) -> Result<SliceAggregate> {
+pub fn aggregate_slice(
+    trainers: &[TrainerAdapters],
+    alpha: f32,
+    method: Method,
+) -> Result<SliceAggregate> {
     if trainers.len() < 3 || trainers.len() > MAX_TRAINERS {
         return Err(bad("robust aggregation needs 3 to 64 trainers"));
     }
@@ -144,10 +167,20 @@ pub fn aggregate_slice(trainers: &[TrainerAdapters], alpha: f32, method: Method)
             return Err(bad("trainers used different ranks"));
         }
         rank = r;
-        cands.push(Candidate { update_id: format!("trainer-{i}"), peer: hex::encode(t.peer), issued_at: i as i64, deltas });
+        cands.push(Candidate {
+            update_id: format!("trainer-{i}"),
+            peer: hex::encode(t.peer),
+            issued_at: i as i64,
+            deltas,
+        });
     }
-    let params = Params { method, out_rank: rank, ..Params::default() };
-    let agg = aggregate::aggregate(cands, &params).map_err(|e| RuntimeError::InvalidInput(format!("aggregation: {e}")))?;
+    let params = Params {
+        method,
+        out_rank: rank,
+        ..Params::default()
+    };
+    let agg = aggregate::aggregate(cands, &params)
+        .map_err(|e| RuntimeError::InvalidInput(format!("aggregation: {e}")))?;
     // Factors are scale 1 (delta = B A); the trainers' adapters are scaled alpha / r, so B carries r / alpha.
     let back = rank as f32 / alpha;
     let mut tensors = Vec::new();
@@ -157,15 +190,31 @@ pub fn aggregate_slice(trainers: &[TrainerAdapters], alpha: f32, method: Method)
         let inp = f.a.len() / r.max(1);
         let out = f.b.len() / r.max(1);
         let b: Vec<f32> = f.b.iter().map(|v| v * back).collect();
-        tensors.push(AdapterTensor { name: format!("{stem}.lora_A.weight"), dtype: Dt::F32, shape: vec![r, inp], data: crate::native_io::encode(Dt::F32, &f.a) });
-        tensors.push(AdapterTensor { name: format!("{stem}.lora_B.weight"), dtype: Dt::F32, shape: vec![out, r], data: crate::native_io::encode(Dt::F32, &b) });
+        tensors.push(AdapterTensor {
+            name: format!("{stem}.lora_A.weight"),
+            dtype: Dt::F32,
+            shape: vec![r, inp],
+            data: crate::native_io::encode(Dt::F32, &f.a),
+        });
+        tensors.push(AdapterTensor {
+            name: format!("{stem}.lora_B.weight"),
+            dtype: Dt::F32,
+            shape: vec![out, r],
+            data: crate::native_io::encode(Dt::F32, &b),
+        });
     }
     if !agg.skipped_targets.is_empty() {
         // SECURITY: a slice is combined whole or not at all; a half-combined slice would load stale targets.
         return Err(bad("some targets had too few trainers"));
     }
     let max_refactor_error = agg.refactor_rel_error.values().copied().fold(0.0, f64::max);
-    Ok(SliceAggregate { layers, tensors, method: agg.method, contributions: agg.contributions, max_refactor_error })
+    Ok(SliceAggregate {
+        layers,
+        tensors,
+        method: agg.method,
+        contributions: agg.contributions,
+        max_refactor_error,
+    })
 }
 
 #[cfg(test)]
@@ -173,22 +222,40 @@ mod tests {
     use super::*;
 
     fn t(name: &str, shape: Vec<usize>, vals: &[f32]) -> AdapterTensor {
-        AdapterTensor { name: name.into(), dtype: Dt::F32, shape, data: crate::native_io::encode(Dt::F32, vals) }
+        AdapterTensor {
+            name: name.into(),
+            dtype: Dt::F32,
+            shape,
+            data: crate::native_io::encode(Dt::F32, vals),
+        }
     }
 
     /// One rank-1 target `blk.0.attn_q` of shape [2, 3]: A = a, B = b.
     fn trainer(peer: u8, a: [f32; 3], b: [f32; 2]) -> TrainerAdapters {
-        TrainerAdapters { peer: [peer; 32], layers: 0..1, tensors: vec![t("blk.0.attn_q.lora_A.weight", vec![1, 3], &a), t("blk.0.attn_q.lora_B.weight", vec![2, 1], &b)] }
+        TrainerAdapters {
+            peer: [peer; 32],
+            layers: 0..1,
+            tensors: vec![
+                t("blk.0.attn_q.lora_A.weight", vec![1, 3], &a),
+                t("blk.0.attn_q.lora_B.weight", vec![2, 1], &b),
+            ],
+        }
     }
 
     fn dense(s: &SliceAggregate, alpha: f32) -> Vec<f32> {
-        let f = |n: &str| -> Vec<f32> { crate::native_io::decode(Dt::F32, &s.tensors.iter().find(|x| x.name.ends_with(n)).unwrap().data) };
+        let f = |n: &str| -> Vec<f32> {
+            crate::native_io::decode(
+                Dt::F32,
+                &s.tensors.iter().find(|x| x.name.ends_with(n)).unwrap().data,
+            )
+        };
         let (a, b) = (f("lora_A.weight"), f("lora_B.weight"));
         let r = a.len() / 3;
         let mut d = vec![0.0f32; 6];
         for o in 0..2 {
             for i in 0..3 {
-                d[o * 3 + i] = (0..r).map(|k| b[o * r + k] * a[k * 3 + i]).sum::<f32>() * alpha / r as f32;
+                d[o * 3 + i] =
+                    (0..r).map(|k| b[o * r + k] * a[k * 3 + i]).sum::<f32>() * alpha / r as f32;
             }
         }
         d
@@ -196,39 +263,86 @@ mod tests {
 
     #[test]
     fn a_poisoned_trainer_is_clipped_and_trimmed() {
-        let honest = [trainer(1, [1.0, 0.0, 0.0], [1.0, 0.0]), trainer(2, [1.1, 0.0, 0.0], [1.0, 0.0]), trainer(3, [0.9, 0.0, 0.0], [1.0, 0.0]), trainer(4, [1.0, 0.0, 0.0], [1.05, 0.0])];
+        let honest = [
+            trainer(1, [1.0, 0.0, 0.0], [1.0, 0.0]),
+            trainer(2, [1.1, 0.0, 0.0], [1.0, 0.0]),
+            trainer(3, [0.9, 0.0, 0.0], [1.0, 0.0]),
+            trainer(4, [1.0, 0.0, 0.0], [1.05, 0.0]),
+        ];
         let mut all = honest.to_vec();
         all.push(trainer(9, [0.0, 0.0, 500.0], [0.0, -500.0]));
-        for m in [Method::TrimmedMean { trim_milli: 200 }, Method::Median, Method::MultiKrum { f: 1 }] {
+        for m in [
+            Method::TrimmedMean { trim_milli: 200 },
+            Method::Median,
+            Method::MultiKrum { f: 1 },
+        ] {
             let s = aggregate_slice(&all, 2.0, m).unwrap();
             let d = dense(&s, 2.0);
             // The honest effective delta is about 2.0 at [0][0]; the poisoned one lives at [1][2].
-            assert!((d[0] - 2.0).abs() < 0.25, "{}: honest direction kept: {d:?}", s.method);
+            assert!(
+                (d[0] - 2.0).abs() < 0.25,
+                "{}: honest direction kept: {d:?}",
+                s.method
+            );
             assert!(d[5].abs() < 0.5, "{}: poison bounded: {d:?}", s.method);
-            let bad = s.contributions.iter().find(|c| c.peer == hex::encode([9u8; 32])).unwrap();
-            assert!(bad.clipped || !bad.counted, "{}: poisoned trainer clipped or dropped", s.method);
+            let bad = s
+                .contributions
+                .iter()
+                .find(|c| c.peer == hex::encode([9u8; 32]))
+                .unwrap();
+            assert!(
+                bad.clipped || !bad.counted,
+                "{}: poisoned trainer clipped or dropped",
+                s.method
+            );
         }
     }
 
     #[test]
     fn malformed_or_mismatched_trainers_are_refused() {
-        let ok = [trainer(1, [1.0, 0.0, 0.0], [1.0, 0.0]), trainer(2, [1.0, 0.0, 0.0], [1.0, 0.0]), trainer(3, [1.0, 0.0, 0.0], [1.0, 0.0])];
-        assert!(aggregate_slice(&ok[..2], 2.0, Method::Median).is_err(), "fewer than three");
+        let ok = [
+            trainer(1, [1.0, 0.0, 0.0], [1.0, 0.0]),
+            trainer(2, [1.0, 0.0, 0.0], [1.0, 0.0]),
+            trainer(3, [1.0, 0.0, 0.0], [1.0, 0.0]),
+        ];
+        assert!(
+            aggregate_slice(&ok[..2], 2.0, Method::Median).is_err(),
+            "fewer than three"
+        );
         assert!(aggregate_slice(&ok, 0.0, Method::Median).is_err(), "alpha");
         let mut other = ok.to_vec();
         other[2].layers = 1..2;
-        assert!(aggregate_slice(&other, 2.0, Method::Median).is_err(), "different slices");
+        assert!(
+            aggregate_slice(&other, 2.0, Method::Median).is_err(),
+            "different slices"
+        );
         let mut half = ok.to_vec();
         half[1].tensors.pop();
-        assert!(aggregate_slice(&half, 2.0, Method::Median).is_err(), "missing B");
+        assert!(
+            aggregate_slice(&half, 2.0, Method::Median).is_err(),
+            "missing B"
+        );
         let mut nan = ok.to_vec();
-        nan[0].tensors[0] = t("blk.0.attn_q.lora_A.weight", vec![1, 3], &[f32::NAN, 0.0, 0.0]);
-        assert!(aggregate_slice(&nan, 2.0, Method::Median).is_err(), "non-finite");
+        nan[0].tensors[0] = t(
+            "blk.0.attn_q.lora_A.weight",
+            vec![1, 3],
+            &[f32::NAN, 0.0, 0.0],
+        );
+        assert!(
+            aggregate_slice(&nan, 2.0, Method::Median).is_err(),
+            "non-finite"
+        );
         let mut short = ok.to_vec();
         short[0].tensors[0].data.pop();
-        assert!(aggregate_slice(&short, 2.0, Method::Median).is_err(), "bytes vs shape");
+        assert!(
+            aggregate_slice(&short, 2.0, Method::Median).is_err(),
+            "bytes vs shape"
+        );
         let mut odd = ok.to_vec();
         odd[0].tensors[0].name = "blk.0.attn_q.weight".into();
-        assert!(aggregate_slice(&odd, 2.0, Method::Median).is_err(), "not a lora tensor");
+        assert!(
+            aggregate_slice(&odd, 2.0, Method::Median).is_err(),
+            "not a lora tensor"
+        );
     }
 }

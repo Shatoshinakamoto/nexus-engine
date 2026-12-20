@@ -109,11 +109,7 @@ pub async fn route_handler(
     let q = words(&b.query);
     let mut scored: Vec<(usize, &nexus_store::ToolCard)> = cards
         .iter()
-        .filter(|c| {
-            b.class
-                .as_deref()
-                .map_or(true, |k| k == c.side_effect_level)
-        })
+        .filter(|c| b.class.as_deref().is_none_or(|k| k == c.side_effect_level))
         .map(|c| {
             let name = words(&c.tool_name);
             let rest = words(&format!("{} {}", c.one_line_purpose, c.capability_tags));

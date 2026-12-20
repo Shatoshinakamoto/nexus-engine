@@ -53,7 +53,11 @@ fn start_site(hits: Arc<AtomicUsize>) -> u16 {
                 "/kb/a.html" => ("text/html", "<title>Sea ice</title><p>Sea ice forms when ocean water freezes; brine channels drain salt.</p>".to_string()),
                 _ => ("text/plain", String::new()),
             };
-            let status = if body.is_empty() { "404 Not Found" } else { "200 OK" };
+            let status = if body.is_empty() {
+                "404 Not Found"
+            } else {
+                "200 OK"
+            };
             let _ = s.write_all(
                 format!("HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len())
                     .as_bytes(),
@@ -97,7 +101,13 @@ fn free_lan_port(base: u16) -> u16 {
 }
 
 async fn manager(tag: &str, port: u16, share_sites: bool) -> SwarmManager {
-    let s = SwarmSettings { enabled: true, consent_version: CONSENT_VERSION, lan_listen: true, share_sites, ..Default::default() };
+    let s = SwarmSettings {
+        enabled: true,
+        consent_version: CONSENT_VERSION,
+        lan_listen: true,
+        share_sites,
+        ..Default::default()
+    };
     let id = Arc::new(NodeIdentity::ephemeral().unwrap());
     let dir = std::env::temp_dir().join(format!("nexus_sl_swarm_{tag}_{}", std::process::id()));
     let mut cfg = ManagerConfig::new(s, id, dir);
@@ -121,7 +131,8 @@ async fn next_blob(st: &mut ShareState) -> nexus_swarm::topic::ReceivedBlob {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node() {
-    let root = Scratch(std::env::temp_dir().join(format!("nexus_sl_swarm_files_{}", std::process::id())));
+    let root =
+        Scratch(std::env::temp_dir().join(format!("nexus_sl_swarm_files_{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&root.0);
     let hits = Arc::new(AtomicUsize::new(0));
     let site_port = start_site(Arc::clone(&hits));
@@ -131,8 +142,15 @@ async fn a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node() {
     let dir_a = root.0.join("a");
     std::fs::create_dir_all(&dir_a).unwrap();
     let mut sl_a = SiteLearner::with_resolver(config(site_port), &dir_a, resolver()).unwrap();
-    let req = LearnRequest { url: format!("{base}/kb/"), requested_by: "u".into(), catdb: "ice".into(), ..Default::default() };
-    let RequestOutcome::Accepted { site_id, .. } = sl_a.request(&req).await.unwrap() else { panic!() };
+    let req = LearnRequest {
+        url: format!("{base}/kb/"),
+        requested_by: "u".into(),
+        catdb: "ice".into(),
+        ..Default::default()
+    };
+    let RequestOutcome::Accepted { site_id, .. } = sl_a.request(&req).await.unwrap() else {
+        panic!()
+    };
     for _ in 0..12 {
         sl_a.tick(Duration::from_secs(3)).await.unwrap();
         if sl_a.ledger().site(site_id).unwrap().status == "idle" {
@@ -148,8 +166,14 @@ async fn a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node() {
     let ma = manager("a", lan, true).await;
     let mb = manager("b", lan, true).await;
     let md = manager("d", lan, false).await;
-    assert!(md.publish_site_bundle(vec![1; 10]).is_err(), "switch off: nothing published");
-    assert!(md.subscribe_site_bundles().is_err(), "switch off: nothing collected");
+    assert!(
+        md.publish_site_bundle(vec![1; 10]).is_err(),
+        "switch off: nothing published"
+    );
+    assert!(
+        md.subscribe_site_bundles().is_err(),
+        "switch off: nothing collected"
+    );
 
     // Node B trusts A and imports into `ice`; node C (same swarm view as B) trusts nobody.
     let dir_b = root.0.join("b");
@@ -167,12 +191,24 @@ async fn a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node() {
 
     let blob = next_blob(&mut st_b).await;
     let r = receive(&mut sl_b, Some("ice"), &blob);
-    let Received::Imported { site_id: sb, pages } = r else { panic!("{r:?}") };
+    let Received::Imported { site_id: sb, pages } = r else {
+        panic!("{r:?}")
+    };
     assert_eq!(pages, 2);
-    assert_eq!(sl_b.ledger().site(sb).unwrap().origin.as_deref(), Some(key_a.as_str()));
+    assert_eq!(
+        sl_b.ledger().site(sb).unwrap().origin.as_deref(),
+        Some(key_a.as_str())
+    );
     let again = sl_b.request(&req).await.unwrap();
-    assert!(matches!(again, RequestOutcome::AlreadyLearned { .. }), "{again:?}");
-    assert_eq!(hits.load(Ordering::SeqCst), served, "the import made no request to the site");
+    assert!(
+        matches!(again, RequestOutcome::AlreadyLearned { .. }),
+        "{again:?}"
+    );
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        served,
+        "the import made no request to the site"
+    );
     // B never re-shares an imported site.
     assert_eq!(st_b.sync(&sl_b, &mb), 0);
 
@@ -180,13 +216,28 @@ async fn a_crawl_shared_over_the_swarm_is_imported_once_by_a_trusting_node() {
     let dir_c = root.0.join("c");
     std::fs::create_dir_all(&dir_c).unwrap();
     let mut sl_c = SiteLearner::with_resolver(config(site_port), &dir_c, resolver()).unwrap();
-    assert_eq!(receive(&mut sl_c, Some("ice"), &blob), Received::Ignored("untrusted_publisher"));
-    assert_eq!(receive(&mut sl_c, None, &blob), Received::Ignored("import_off"));
+    assert_eq!(
+        receive(&mut sl_c, Some("ice"), &blob),
+        Received::Ignored("untrusted_publisher")
+    );
+    assert_eq!(
+        receive(&mut sl_c, None, &blob),
+        Received::Ignored("import_off")
+    );
     let mut bad = blob.clone();
-    bad.bytes = String::from_utf8(bad.bytes).unwrap().replace("brine", "BRINE").into_bytes();
-    assert_eq!(receive(&mut sl_b, Some("ice"), &bad), Received::Bad("bad_bundle"));
+    bad.bytes = String::from_utf8(bad.bytes)
+        .unwrap()
+        .replace("brine", "BRINE")
+        .into_bytes();
+    assert_eq!(
+        receive(&mut sl_b, Some("ice"), &bad),
+        Received::Bad("bad_bundle")
+    );
     bad.bytes = b"{not json".to_vec();
-    assert_eq!(receive(&mut sl_b, Some("ice"), &bad), Received::Bad("malformed"));
+    assert_eq!(
+        receive(&mut sl_b, Some("ice"), &bad),
+        Received::Bad("malformed")
+    );
 
     // Forgetting the site on A withdraws its bundle.
     sl_a.forget_site(site_id, false).unwrap();

@@ -91,27 +91,51 @@ impl Coordinator {
     /// Partitions `slices` over `nodes` (hex key, capacity weight 1..=100) in proportion to
     /// capacity. Errors: `bad_sweep`.
     pub fn new(sweep: &str, slices: u32, nodes: &[(String, u32)], lease_ms: u64) -> Result<Self> {
-        if sweep.is_empty() || sweep.len() > 64 || !sweep.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-            || slices == 0 || slices > MAX_SLICES || nodes.is_empty() || nodes.len() > MAX_NODES
-            || nodes.iter().any(|(_, w)| *w == 0 || *w > 100) || lease_ms == 0
+        if sweep.is_empty()
+            || sweep.len() > 64
+            || !sweep
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            || slices == 0
+            || slices > MAX_SLICES
+            || nodes.is_empty()
+            || nodes.len() > MAX_NODES
+            || nodes.iter().any(|(_, w)| *w == 0 || *w > 100)
+            || lease_ms == 0
         {
             return Err(MeshError("bad_sweep"));
         }
         let total: u32 = nodes.iter().map(|(_, w)| w).sum();
-        let mut queues: BTreeMap<String, VecDeque<u32>> = nodes.iter().map(|(n, _)| (n.clone(), VecDeque::new())).collect();
+        let mut queues: BTreeMap<String, VecDeque<u32>> = nodes
+            .iter()
+            .map(|(n, _)| (n.clone(), VecDeque::new()))
+            .collect();
         // Weighted round robin: interleave so every node starts on its own share immediately.
         let mut credit: Vec<f64> = vec![0.0; nodes.len()];
         for s in 0..slices {
             for (i, (_, w)) in nodes.iter().enumerate() {
                 credit[i] += *w as f64 / total as f64;
             }
-            let (best, _) = credit.iter().enumerate().fold((0, f64::MIN), |a, (i, c)| if *c > a.1 { (i, *c) } else { a });
+            let (best, _) =
+                credit.iter().enumerate().fold(
+                    (0, f64::MIN),
+                    |a, (i, c)| if *c > a.1 { (i, *c) } else { a },
+                );
             credit[best] -= 1.0;
             if let Some(q) = queues.get_mut(&nodes[best].0) {
                 q.push_back(s);
             }
         }
-        Ok(Self { sweep: sweep.into(), slices, queues, leases: BTreeMap::new(), done: BTreeSet::new(), lease_ms, taken: BTreeMap::new(), stolen: BTreeMap::new() })
+        Ok(Self {
+            sweep: sweep.into(),
+            slices,
+            queues,
+            leases: BTreeMap::new(),
+            done: BTreeSet::new(),
+            lease_ms,
+            taken: BTreeMap::new(),
+            stolen: BTreeMap::new(),
+        })
     }
 
     /// Hands the next slice to `node`: its own queue first, else steal from the back of the
@@ -126,7 +150,12 @@ impl Coordinator {
         let s = match own {
             Some(s) => Some(s),
             None => {
-                let victim = self.queues.iter().filter(|(_, q)| !q.is_empty()).max_by_key(|(_, q)| q.len()).map(|(k, _)| k.clone());
+                let victim = self
+                    .queues
+                    .iter()
+                    .filter(|(_, q)| !q.is_empty())
+                    .max_by_key(|(_, q)| q.len())
+                    .map(|(k, _)| k.clone());
                 match victim {
                     Some(v) => {
                         *self.stolen.entry(node.into()).or_default() += 1;
@@ -146,10 +175,21 @@ impl Coordinator {
     /// Returns slices whose lease expired (their node went away) to the front of the longest-
     /// idle queue so another node picks them up next.
     pub fn expire(&mut self, now_ms: u64) {
-        let expired: Vec<u32> = self.leases.iter().filter(|(s, (_, exp))| *exp <= now_ms && !self.done.contains(s)).map(|(s, _)| *s).collect();
+        let expired: Vec<u32> = self
+            .leases
+            .iter()
+            .filter(|(s, (_, exp))| *exp <= now_ms && !self.done.contains(s))
+            .map(|(s, _)| *s)
+            .collect();
         for s in expired {
             if let Some((owner, _)) = self.leases.remove(&s) {
-                let target = self.queues.iter().filter(|(k, _)| **k != owner).min_by_key(|(_, q)| q.len()).map(|(k, _)| k.clone()).unwrap_or(owner);
+                let target = self
+                    .queues
+                    .iter()
+                    .filter(|(k, _)| **k != owner)
+                    .min_by_key(|(_, q)| q.len())
+                    .map(|(k, _)| k.clone())
+                    .unwrap_or(owner);
                 if let Some(q) = self.queues.get_mut(&target) {
                     q.push_front(s);
                 }
@@ -166,7 +206,12 @@ impl Coordinator {
         }
         let pk: [u8; 32] = crate::parse_hex(&r.node).map_err(|_| MeshError("unknown_node"))?;
         let sig = hex::decode(&r.sig).map_err(|_| MeshError("result_sig"))?;
-        if !verify(&pk, Purpose::SweepResult, &result_body(&r.sweep, r.slice, &r.findings), &sig) {
+        if !verify(
+            &pk,
+            Purpose::SweepResult,
+            &result_body(&r.sweep, r.slice, &r.findings),
+            &sig,
+        ) {
             return Err(MeshError("result_sig"));
         }
         if r.sweep != self.sweep {
@@ -216,7 +261,14 @@ impl Coordinator {
 pub fn ledger(store: &Store, sweep: &str) -> Result<Vec<(u32, String, String)>> {
     let c = store.conn();
     c.execute_batch(LEDGER).map_err(|_| MeshError("db"))?;
-    let mut st = c.prepare("SELECT slice, node, findings FROM mesh_sweep_ledger WHERE sweep = ?1 ORDER BY slice").map_err(|_| MeshError("db"))?;
-    let rows = st.query_map(params![sweep], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(|_| MeshError("db"))?;
-    rows.collect::<std::result::Result<Vec<_>, _>>().map_err(|_| MeshError("db"))
+    let mut st = c
+        .prepare(
+            "SELECT slice, node, findings FROM mesh_sweep_ledger WHERE sweep = ?1 ORDER BY slice",
+        )
+        .map_err(|_| MeshError("db"))?;
+    let rows = st
+        .query_map(params![sweep], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .map_err(|_| MeshError("db"))?;
+    rows.collect::<std::result::Result<Vec<_>, _>>()
+        .map_err(|_| MeshError("db"))
 }

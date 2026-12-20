@@ -1,0 +1,11 @@
+id: 2026-12-19_135143Z_sitelearn-nxdb53_1a07007
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 64
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 46.6
+commit: 1a070075ee4e3118349dd445b72275c8ab3bc258
+machine: cloud

@@ -44,7 +44,10 @@ impl RewindForkSession {
     }
 
     /// Roll back to `self.base` and inject the failing test diagnostic for the next fork wave.
-    pub fn rewind_and_inject(&mut self, failure_diagnostic: impl Into<String>) -> Result<&StateCheckpoint, String> {
+    pub fn rewind_and_inject(
+        &mut self,
+        failure_diagnostic: impl Into<String>,
+    ) -> Result<&StateCheckpoint, String> {
         if self.rewind_count >= self.max_rewinds {
             return Err("rewind budget exhausted".into());
         }

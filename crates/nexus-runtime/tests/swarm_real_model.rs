@@ -36,7 +36,8 @@ fn real_gguf() -> Option<PathBuf> {
 }
 
 fn tmp(tag: &str) -> PathBuf {
-    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("swarm_real_{tag}_{}", std::process::id()));
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("swarm_real_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -50,16 +51,35 @@ fn sha_file(p: &Path) -> [u8; 32] {
 }
 
 fn lab_endpoint() -> Arc<SwarmEndpoint> {
-    let sw = CapabilitySwitches { enabled: true, ..Default::default() };
+    let sw = CapabilitySwitches {
+        enabled: true,
+        ..Default::default()
+    };
     let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-    Arc::new(SwarmEndpoint::bind(sock, Arc::new(NodeIdentity::ephemeral().unwrap()), &sw, EndpointOptions { lab: true, ..Default::default() }).unwrap())
+    Arc::new(
+        SwarmEndpoint::bind(
+            sock,
+            Arc::new(NodeIdentity::ephemeral().unwrap()),
+            &sw,
+            EndpointOptions {
+                lab: true,
+                ..Default::default()
+            },
+        )
+        .unwrap(),
+    )
 }
 
 fn pin(ep: &SwarmEndpoint) -> String {
     format!("{}@{}", ep.node_id(), ep.local_addr().unwrap())
 }
 
-async fn manager(tag: &str, rendezvous: &str, relays: Vec<String>, relay_only: bool) -> SwarmManager {
+async fn manager(
+    tag: &str,
+    rendezvous: &str,
+    relays: Vec<String>,
+    relay_only: bool,
+) -> SwarmManager {
     let s = SwarmSettings {
         enabled: true,
         consent_version: CONSENT_VERSION,
@@ -70,7 +90,11 @@ async fn manager(tag: &str, rendezvous: &str, relays: Vec<String>, relay_only: b
         ..Default::default()
     };
     s.validate().unwrap();
-    let mut cfg = ManagerConfig::new(s, Arc::new(NodeIdentity::ephemeral().unwrap()), tmp(&format!("{tag}_state")));
+    let mut cfg = ManagerConfig::new(
+        s,
+        Arc::new(NodeIdentity::ephemeral().unwrap()),
+        tmp(&format!("{tag}_state")),
+    );
     cfg.bind = "127.0.0.1:0".parse().unwrap();
     cfg.lan = None;
     cfg.announce_every = Duration::from_millis(300);
@@ -82,8 +106,15 @@ async fn manager(tag: &str, rendezvous: &str, relays: Vec<String>, relay_only: b
 /// Greedy tokens for a fixed prompt (same parameters for both files).
 fn tokens(path: &Path) -> Vec<u32> {
     let engine = NexusEngine::load(path, None).unwrap();
-    let params = GenParams { max_tokens: 12, temperature: 0.0, ..Default::default() };
-    engine.generate("The capital of France is", &params, |_, _| true).unwrap().token_ids
+    let params = GenParams {
+        max_tokens: 12,
+        temperature: 0.0,
+        ..Default::default()
+    };
+    engine
+        .generate("The capital of France is", &params, |_, _| true)
+        .unwrap()
+        .token_ids
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -98,20 +129,35 @@ async fn real_gguf_is_shared_directly_and_through_a_relay() {
     let t = Instant::now();
     let m = gguf_manifest(&src, SWARM_SLICE_BYTES, None).unwrap();
     let swarm = m.swarm_id();
-    eprintln!("manifest: {} slices, {:.1} s", m.slices.len(), t.elapsed().as_secs_f64());
+    eprintln!(
+        "manifest: {} slices, {:.1} s",
+        m.slices.len(),
+        t.elapsed().as_secs_f64()
+    );
 
     // Rendezvous for discovery and a relay for the data path when direct dials are off.
     let rv = lab_endpoint();
-    let table = Arc::new(PeerTable::new(hex::decode(rv.node_id()).unwrap().try_into().unwrap(), 1000));
+    let table = Arc::new(PeerTable::new(
+        hex::decode(rv.node_id()).unwrap().try_into().unwrap(),
+        1000,
+    ));
     let dir = Arc::new(Directory::new(table, true, || true));
     let rv2 = Arc::clone(&rv);
     tokio::spawn(async move {
         while let Some(s) = rv2.accept().await {
-            tokio::spawn(discovery::serve_node_session(s, None, Some(Arc::clone(&dir))));
+            tokio::spawn(discovery::serve_node_session(
+                s,
+                None,
+                Some(Arc::clone(&dir)),
+            ));
         }
     });
     let relay_ep = lab_endpoint();
-    let relay = RelayServer::new(RelayLimits { node_bytes_per_sec: 512 << 20, max_bytes_per_splice: 64 << 30, ..Default::default() });
+    let relay = RelayServer::new(RelayLimits {
+        node_bytes_per_sec: 512 << 20,
+        max_bytes_per_splice: 64 << 30,
+        ..Default::default()
+    });
     tokio::spawn(Arc::clone(&relay).serve(Arc::clone(&relay_ep)));
     let (rv_pin, relay_pin) = (pin(&rv), pin(&relay_ep));
 
@@ -127,7 +173,10 @@ async fn real_gguf_is_shared_directly_and_through_a_relay() {
     let b = manager("b", &rv_pin, vec![], false).await;
     let dest_b = tmp("b_models");
     let t = Instant::now();
-    let r = b.fetch(swarm, &dest_b, vec![name.clone()], Duration::from_secs(20)).await.unwrap();
+    let r = b
+        .fetch(swarm, &dest_b, vec![name.clone()], Duration::from_secs(20))
+        .await
+        .unwrap();
     let direct_s = t.elapsed().as_secs_f64();
     assert!(r.complete, "direct fetch incomplete");
     assert_eq!(sha_file(&dest_b.join(&name)), want, "direct copy differs");
@@ -140,20 +189,38 @@ async fn real_gguf_is_shared_directly_and_through_a_relay() {
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
-    assert!(a.status().relay_connected && c.status().relay_connected, "not registered at the relay");
+    assert!(
+        a.status().relay_connected && c.status().relay_connected,
+        "not registered at the relay"
+    );
     let dest_c = tmp("c_models");
     let t = Instant::now();
-    let r = c.fetch(swarm, &dest_c, vec![name.clone()], Duration::from_secs(20)).await.unwrap();
+    let r = c
+        .fetch(swarm, &dest_c, vec![name.clone()], Duration::from_secs(20))
+        .await
+        .unwrap();
     let relay_s = t.elapsed().as_secs_f64();
     assert!(r.complete, "relayed fetch incomplete");
     let copy = dest_c.join(&name);
     assert_eq!(sha_file(&copy), want, "relayed copy differs");
     let counters = relay.counters();
-    assert!(counters.bytes_forwarded >= size, "the relay did not carry the file: {counters:?}");
+    assert!(
+        counters.bytes_forwarded >= size,
+        "the relay did not carry the file: {counters:?}"
+    );
 
     // The downloaded copy is the same model: same swarm id and the same tokens natively.
-    assert_eq!(gguf_manifest(&copy, SWARM_SLICE_BYTES, None).unwrap().swarm_id(), swarm);
-    assert_eq!(tokens(&copy), want_tokens, "the downloaded model generates different tokens");
+    assert_eq!(
+        gguf_manifest(&copy, SWARM_SLICE_BYTES, None)
+            .unwrap()
+            .swarm_id(),
+        swarm
+    );
+    assert_eq!(
+        tokens(&copy),
+        want_tokens,
+        "the downloaded model generates different tokens"
+    );
     eprintln!(
         "RESULT file_bytes={size} direct_s={direct_s:.2} relay_s={relay_s:.2} direct_MiBps={:.1} relay_MiBps={:.1} relay_bytes_forwarded={} tokens={}",
         size as f64 / 1048576.0 / direct_s,

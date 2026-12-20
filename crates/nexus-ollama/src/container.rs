@@ -47,8 +47,8 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::error::{Error, Result};
 use crate::dbrt::{open_dbrt_from_handle, DbrtModel, DBRT_MAGIC};
+use crate::error::{Error, Result};
 use crate::nexus_format::{NexusFile, NEXUS_MAGIC};
 use crate::safetensors_nx::{NxmV2Container, NXM_V2_MAGIC};
 
@@ -330,7 +330,10 @@ pub fn open_container(path: impl AsRef<Path>, max_nxm_bytes: u64) -> Result<Open
         }
         ContainerKind::Dbrt => {
             // SECURITY: parsed and mapped from the same handle the magic came from (CWE-367).
-            Ok(OpenedContainer::Dbrt(Box::new(open_dbrt_from_handle(path.to_path_buf(), &mut file)?)))
+            Ok(OpenedContainer::Dbrt(Box::new(open_dbrt_from_handle(
+                path.to_path_buf(),
+                &mut file,
+            )?)))
         }
         ContainerKind::NxmV2 => {
             // SECURITY: refuse before reading when the file is over the cap (CWE-400).

@@ -29,41 +29,81 @@ static UTTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::n
 
 #[derive(Debug)]
 enum Ev {
-    MouthChunk { at: Instant },
-    MouthDone { at: Instant, cancelled: bool, chunks: usize, first_chunk_ms: Option<f64> },
-    EarsWake { wait_us: u128 },
-    BargeIn { at: Instant, speech_ms: u64, detected_ms: u64 },
-    Heard { text: String, asr_s: f64 },
+    MouthChunk {
+        at: Instant,
+    },
+    MouthDone {
+        at: Instant,
+        cancelled: bool,
+        chunks: usize,
+        first_chunk_ms: Option<f64>,
+    },
+    EarsWake {
+        wait_us: u128,
+    },
+    BargeIn {
+        at: Instant,
+        speech_ms: u64,
+        detected_ms: u64,
+    },
+    Heard {
+        text: String,
+        asr_s: f64,
+    },
 }
 
 /// (summed utime + stime in clock ticks, of threads whose name starts with `prefix`).
 fn thread_ticks(prefix: &str) -> u64 {
     let mut ticks = 0;
-    for e in std::fs::read_dir("/proc/self/task").into_iter().flatten().flatten() {
-        if !std::fs::read_to_string(e.path().join("comm")).unwrap_or_default().starts_with(prefix) {
+    for e in std::fs::read_dir("/proc/self/task")
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        if !std::fs::read_to_string(e.path().join("comm"))
+            .unwrap_or_default()
+            .starts_with(prefix)
+        {
             continue;
         }
         let stat = std::fs::read_to_string(e.path().join("stat")).unwrap_or_default();
-        let f: Vec<&str> = stat.rsplit_once(')').map(|x| x.1).unwrap_or("").split_whitespace().collect();
-        ticks += f.get(11).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0) + f.get(12).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+        let f: Vec<&str> = stat
+            .rsplit_once(')')
+            .map(|x| x.1)
+            .unwrap_or("")
+            .split_whitespace()
+            .collect();
+        ticks += f.get(11).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0)
+            + f.get(12).and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
     }
     ticks
 }
 
 fn rss_mib() -> f64 {
     let s = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-    s.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0) / 1024.0
+    s.lines()
+        .find(|l| l.starts_with("VmRSS:"))
+        .and_then(|l| l.split_whitespace().nth(1))
+        .and_then(|v| v.parse::<f64>().ok())
+        .unwrap_or(0.0)
+        / 1024.0
 }
 
 #[test]
 fn listen_while_speaking_with_barge_in() {
-    let (Ok(wdir), Ok(pdir), Ok(clip)) =
-        (std::env::var("NEXUS_REAL_WHISPER_DIR"), std::env::var("NEXUS_REAL_PARLER_DIR"), std::env::var("NEXUS_REAL_AUDIO"))
-    else {
-        eprintln!("skipped: NEXUS_REAL_WHISPER_DIR, NEXUS_REAL_PARLER_DIR or NEXUS_REAL_AUDIO not set");
+    let (Ok(wdir), Ok(pdir), Ok(clip)) = (
+        std::env::var("NEXUS_REAL_WHISPER_DIR"),
+        std::env::var("NEXUS_REAL_PARLER_DIR"),
+        std::env::var("NEXUS_REAL_AUDIO"),
+    ) else {
+        eprintln!(
+            "skipped: NEXUS_REAL_WHISPER_DIR, NEXUS_REAL_PARLER_DIR or NEXUS_REAL_AUDIO not set"
+        );
         return;
     };
-    let pcm = decode_wav_to_mono_16k(&std::fs::read(&clip).unwrap()).unwrap().samples;
+    let pcm = decode_wav_to_mono_16k(&std::fs::read(&clip).unwrap())
+        .unwrap()
+        .samples;
     let rss0 = rss_mib();
     let mux = ThalamusMux::new(ThalamusConfig::default()).unwrap();
     let (tx, rx) = channel::<Ev>();
@@ -72,20 +112,34 @@ fn listen_while_speaking_with_barge_in() {
     let mut tts = ParlerTts::load(std::path::Path::new(&pdir)).unwrap();
     let mtx = tx.clone();
     mux.attach("mouth", &[PacketKind::Text], move |env, d| {
-        let Packet::Text(text) = env.packet else { return };
+        let Packet::Text(text) = env.packet else {
+            return;
+        };
         d.clear_interrupt();
         tts.set_cancel_flag(Some(d.interrupt_flag()));
-        let plan = StreamPlan { chunk_frames: 25, context_frames: 25, lookahead_frames: 3 };
+        let plan = StreamPlan {
+            chunk_frames: 25,
+            context_frames: 25,
+            lookahead_frames: 3,
+        };
         let mut n = 0;
         let rep = tts.generate_streaming(&text, "", 7, 1.0, 30.0, plan, &mut |_c| {
             n += 1;
             let _ = mtx.send(Ev::MouthChunk { at: Instant::now() });
             true
         });
-        let (cancelled, first) = rep.as_ref().map(|r| (r.cancelled, r.first_chunk_ms)).unwrap_or((false, None));
+        let (cancelled, first) = rep
+            .as_ref()
+            .map(|r| (r.cancelled, r.first_chunk_ms))
+            .unwrap_or((false, None));
         // A cancel flag raised mid-step may also surface as an error string; either way the mouth stopped.
         let cancelled = cancelled || (rep.is_err() && d.interrupted());
-        let _ = mtx.send(Ev::MouthDone { at: Instant::now(), cancelled, chunks: n, first_chunk_ms: first });
+        let _ = mtx.send(Ev::MouthDone {
+            at: Instant::now(),
+            cancelled,
+            chunks: n,
+            first_chunk_ms: first,
+        });
     })
     .unwrap();
 
@@ -100,7 +154,10 @@ fn listen_while_speaking_with_barge_in() {
             while let Ok(u) = urx.recv() {
                 let t0 = Instant::now();
                 let text = asr.transcribe(&u, Some("en")).unwrap_or_default();
-                let _ = atx.send(Ev::Heard { text, asr_s: t0.elapsed().as_secs_f64() });
+                let _ = atx.send(Ev::Heard {
+                    text,
+                    asr_s: t0.elapsed().as_secs_f64(),
+                });
             }
         })
         .unwrap();
@@ -109,8 +166,12 @@ fn listen_while_speaking_with_barge_in() {
     let mut in_speech = false;
     let etx = tx.clone();
     mux.attach("ears", &[PacketKind::Audio], move |env, d| {
-        let _ = etx.send(Ev::EarsWake { wait_us: env.sent_at.elapsed().as_micros() });
-        let Packet::Audio(samples) = env.packet else { return };
+        let _ = etx.send(Ev::EarsWake {
+            wait_us: env.sent_at.elapsed().as_micros(),
+        });
+        let Packet::Audio(samples) = env.packet else {
+            return;
+        };
         let events = vad.push(&samples);
         // Keep audio from the start so the utterance's first word is not lost to the confirmation delay.
         heard.extend_from_slice(&samples);
@@ -119,8 +180,13 @@ fn listen_while_speaking_with_barge_in() {
                 VadEvent::SpeechStarted { at_ms, detected_ms } if !in_speech => {
                     in_speech = true;
                     // SECURITY-relevant behaviour: barge-in stops the response at once (CWE-400 on the engine).
-                    d.interrupt_flag().store(true, std::sync::atomic::Ordering::Release);
-                    let _ = etx.send(Ev::BargeIn { at: Instant::now(), speech_ms: at_ms, detected_ms });
+                    d.interrupt_flag()
+                        .store(true, std::sync::atomic::Ordering::Release);
+                    let _ = etx.send(Ev::BargeIn {
+                        at: Instant::now(),
+                        speech_ms: at_ms,
+                        detected_ms,
+                    });
                 }
                 VadEvent::SpeechStopped { .. } if in_speech => {
                     in_speech = false;
@@ -141,7 +207,9 @@ fn listen_while_speaking_with_barge_in() {
     // Wait until the mouth is actually speaking.
     let mut events = Vec::new();
     loop {
-        let e = rx.recv_timeout(Duration::from_secs(600)).expect("first speech chunk");
+        let e = rx
+            .recv_timeout(Duration::from_secs(600))
+            .expect("first speech chunk");
         let is_chunk = matches!(e, Ev::MouthChunk { .. });
         events.push(e);
         if is_chunk {
@@ -152,7 +220,11 @@ fn listen_while_speaking_with_barge_in() {
     // Microphone: 100 ms packets at real-time pace, then 1 s of silence so the VAD closes the utterance.
     // `NEXUS_NNS_DUPLEX_LEAD_S` (0..=20, default 3) seconds of room silence come first, so the mouth keeps talking
     // while the ears listen before the person speaks.
-    let lead: usize = std::env::var("NEXUS_NNS_DUPLEX_LEAD_S").ok().and_then(|v| v.parse().ok()).filter(|v| *v <= 20).unwrap_or(3);
+    let lead: usize = std::env::var("NEXUS_NNS_DUPLEX_LEAD_S")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .filter(|v| *v <= 20)
+        .unwrap_or(3);
     let mut mic = vec![0.0f32; lead * 16_000];
     mic.extend_from_slice(&pcm);
     mic.extend(std::iter::repeat_n(0.0f32, 16_000));
@@ -171,26 +243,84 @@ fn listen_while_speaking_with_barge_in() {
         std::thread::sleep(Duration::from_millis(20));
     }
     loop {
-        let heard = events.iter().filter(|e| matches!(e, Ev::Heard { .. })).count();
+        let heard = events
+            .iter()
+            .filter(|e| matches!(e, Ev::Heard { .. }))
+            .count();
         let done = events.iter().any(|e| matches!(e, Ev::MouthDone { .. }));
         let utterances = UTTER.load(std::sync::atomic::Ordering::Acquire);
         if done && heard == utterances {
             break;
         }
         let left = deadline.saturating_duration_since(Instant::now());
-        assert!(!left.is_zero(), "timed out waiting for transcripts and mouth end: {events:?}");
+        assert!(
+            !left.is_zero(),
+            "timed out waiting for transcripts and mouth end: {events:?}"
+        );
         if let Ok(e) = rx.recv_timeout(left) {
             events.push(e);
         }
     }
-    let waits: Vec<u128> = events.iter().filter_map(|e| if let Ev::EarsWake { wait_us } = e { Some(*wait_us) } else { None }).collect();
-    let barge = events.iter().find_map(|e| if let Ev::BargeIn { at, speech_ms, detected_ms } = e { Some((*at, *speech_ms, *detected_ms)) } else { None });
-    let done = events.iter().find_map(|e| if let Ev::MouthDone { at, cancelled, chunks, first_chunk_ms } = e { Some((*at, *cancelled, *chunks, *first_chunk_ms)) } else { None }).unwrap();
-    let heard: Vec<(String, f64)> = events.iter().filter_map(|e| if let Ev::Heard { text, asr_s } = e { Some((text.trim().to_string(), *asr_s)) } else { None }).collect();
-    let text = heard.iter().map(|h| h.0.as_str()).collect::<Vec<_>>().join(" ");
+    let waits: Vec<u128> = events
+        .iter()
+        .filter_map(|e| {
+            if let Ev::EarsWake { wait_us } = e {
+                Some(*wait_us)
+            } else {
+                None
+            }
+        })
+        .collect();
+    let barge = events.iter().find_map(|e| {
+        if let Ev::BargeIn {
+            at,
+            speech_ms,
+            detected_ms,
+        } = e
+        {
+            Some((*at, *speech_ms, *detected_ms))
+        } else {
+            None
+        }
+    });
+    let done = events
+        .iter()
+        .find_map(|e| {
+            if let Ev::MouthDone {
+                at,
+                cancelled,
+                chunks,
+                first_chunk_ms,
+            } = e
+            {
+                Some((*at, *cancelled, *chunks, *first_chunk_ms))
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let heard: Vec<(String, f64)> = events
+        .iter()
+        .filter_map(|e| {
+            if let Ev::Heard { text, asr_s } = e {
+                Some((text.trim().to_string(), *asr_s))
+            } else {
+                None
+            }
+        })
+        .collect();
+    let text = heard
+        .iter()
+        .map(|h| h.0.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
     let asr_s = heard.iter().map(|h| h.1).sum::<f64>();
-    let chunks_during_mic = events.iter().filter(|e| matches!(e, Ev::MouthChunk { at } if *at >= t_mic)).count();
-    let barge_ms = barge.map(|(at, _, _)| done.0.saturating_duration_since(at).as_secs_f64() * 1000.0);
+    let chunks_during_mic = events
+        .iter()
+        .filter(|e| matches!(e, Ev::MouthChunk { at } if *at >= t_mic))
+        .count();
+    let barge_ms =
+        barge.map(|(at, _, _)| done.0.saturating_duration_since(at).as_secs_f64() * 1000.0);
     let mut sorted = waits.clone();
     sorted.sort_unstable();
     let p50 = sorted.get(sorted.len() / 2).copied().unwrap_or(0);
@@ -208,16 +338,22 @@ fn listen_while_speaking_with_barge_in() {
     eprintln!("barge-in: speech at {:?} ms detected at {:?} ms, mouth stopped {:?} ms after detection (cancelled {}), chunks {}", barge.map(|b| b.1), barge.map(|b| b.2), barge_ms, done.1, done.2);
     eprintln!("heard ({asr_s:.1} s): {text}");
     eprintln!("idle receptor CPU over 3 s: {idle_ticks} ticks; RSS {rss0:.0} -> loaded {rss_loaded:.0} -> idle {rss_idle:.0} MiB; mux {:?}", mux.stats());
-    println!("NNS_DUPLEX {}", serde_json::json!({
+    println!(
+        "NNS_DUPLEX {}",
+        serde_json::json!({
         "speaking_after_s": speaking_after, "lead_silence_s": lead, "mouth_chunks_while_listening": chunks_during_mic,
         "ears_packets": waits.len(), "ears_wake_us": {"p50": p50, "p99": p99, "max": max},
         "barge_in": {"speech_ms": barge.map(|b| b.1), "detected_ms": barge.map(|b| b.2), "mouth_stop_ms": barge_ms, "cancelled": done.1},
         "mouth_chunks": done.2, "mouth_first_chunk_ms": done.3, "transcript": text, "utterances": heard.len(), "asr_s": asr_s,
-        "idle_ticks_3s": idle_ticks, "rss_mib": {"start": rss0, "loaded": rss_loaded, "idle": rss_idle}, "stats": mux.stats()}));
+        "idle_ticks_3s": idle_ticks, "rss_mib": {"start": rss0, "loaded": rss_loaded, "idle": rss_idle}, "stats": mux.stats()})
+    );
 
     assert!(barge.is_some(), "the VAD must hear the speech");
     assert!(done.1, "barge-in must cancel the speech");
-    assert!(text.to_lowercase().contains("country"), "transcript: {text}");
+    assert!(
+        text.to_lowercase().contains("country"),
+        "transcript: {text}"
+    );
     assert_eq!(idle_ticks, 0, "idle receptors must not use CPU");
     drop(mux);
     asr_thread.join().unwrap();

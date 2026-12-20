@@ -19,9 +19,9 @@ use nexus_mesh::frame::{self, FrameKind};
 use nexus_mesh::gossip::{self, Dial, Request, Response};
 use nexus_mesh::identity::{MeshIdentity, NodeCert, Role};
 use nexus_mesh::namespace::Keyring;
+use nexus_mesh::now_ms;
 use nexus_mesh::store::{Claim, Store};
 use nexus_mesh::transport::{self, Local, NoiseKey};
-use nexus_mesh::now_ms;
 
 // ----------------------------------------------------------------------------- helpers
 
@@ -40,8 +40,24 @@ fn ca() -> MeshIdentity {
 fn node(ca: &MeshIdentity, label: &str) -> Node {
     let id = MeshIdentity::generate().unwrap();
     let now = now_ms();
-    let cert = NodeCert::issue(ca, &id.public_key(), label, vec!["team".into()], true, Role::Member, now - 1000, now + 86_400_000).unwrap();
-    Node { pk8: id.pkcs8().to_vec(), hex: id.public_hex(), pk: id.public_key(), noise: NoiseKey::generate().unwrap(), cert }
+    let cert = NodeCert::issue(
+        ca,
+        &id.public_key(),
+        label,
+        vec!["team".into()],
+        true,
+        Role::Member,
+        now - 1000,
+        now + 86_400_000,
+    )
+    .unwrap();
+    Node {
+        pk8: id.pkcs8().to_vec(),
+        hex: id.public_hex(),
+        pk: id.public_key(),
+        noise: NoiseKey::generate().unwrap(),
+        cert,
+    }
 }
 
 fn ident(n: &Node) -> MeshIdentity {
@@ -52,29 +68,64 @@ fn ident(n: &Node) -> MeshIdentity {
 fn cfg(ca: &MeshIdentity, known: &[&Node], team_peers: &[&Node]) -> MeshConfig {
     let mut s = format!("enabled = true\n[node]\nlabel = \"n\"\ntrusted_cluster_ca_pubkey = \"{}\"\n[transport]\nkind = \"noise_ik\"\n", ca.public_hex());
     for p in known {
-        s += &format!("[[peers]]\nnode_pubkey = \"{}\"\nnoise_pubkey = \"{}\"\n", p.hex, p.noise.public_hex());
+        s += &format!(
+            "[[peers]]\nnode_pubkey = \"{}\"\nnoise_pubkey = \"{}\"\n",
+            p.hex,
+            p.noise.public_hex()
+        );
     }
-    let list: Vec<String> = team_peers.iter().map(|p| format!("\"{}\"", p.hex)).collect();
-    s += &format!("[namespaces.team]\npeers = [{}]\nallow_export = true\n", list.join(", "));
+    let list: Vec<String> = team_peers
+        .iter()
+        .map(|p| format!("\"{}\"", p.hex))
+        .collect();
+    s += &format!(
+        "[namespaces.team]\npeers = [{}]\nallow_export = true\n",
+        list.join(", ")
+    );
     MeshConfig::parse(&s).unwrap()
 }
 
 fn store(ca: &MeshIdentity, me: &Node, known: &[&Node], team: &[&Node]) -> Store {
-    Store::open(std::path::Path::new(":memory:"), Keyring::new([9u8; 32]), cfg(ca, known, team), ident(me)).unwrap()
+    Store::open(
+        std::path::Path::new(":memory:"),
+        Keyring::new([9u8; 32]),
+        cfg(ca, known, team),
+        ident(me),
+    )
+    .unwrap()
 }
 
 fn claim(s: &str, p: &str, o: &str) -> Claim {
-    Claim { subject: s.into(), predicate: p.into(), object: o.into(), valid_from_ms: 0, tags: vec![] }
+    Claim {
+        subject: s.into(),
+        predicate: p.into(),
+        object: o.into(),
+        valid_from_ms: 0,
+        tags: vec![],
+    }
 }
 
 /// Starts a node that accepts sessions forever and serves each with `gossip::serve`.
-fn serve_forever(listener: TcpListener, ca_pk: [u8; 32], n: Arc<Node>, known: Vec<[u8; 32]>, st: Arc<Mutex<Store>>) {
+fn serve_forever(
+    listener: TcpListener,
+    ca_pk: [u8; 32],
+    n: Arc<Node>,
+    known: Vec<[u8; 32]>,
+    st: Arc<Mutex<Store>>,
+) {
     thread::spawn(move || {
         let id = ident(&n);
         for s in listener.incoming() {
             let Ok(s) = s else { continue };
             let allowed = |pk: &[u8; 32]| known.contains(pk);
-            let local = Local { id: &id, cert: &n.cert, noise: &n.noise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
+            let local = Local {
+                id: &id,
+                cert: &n.cert,
+                noise: &n.noise,
+                ca: ca_pk,
+                allowed: &allowed,
+                now_ms: now_ms(),
+            };
             if let Ok(mut ch) = transport::accept(s, &local) {
                 let mut g = st.lock().unwrap();
                 let _ = gossip::serve(&mut ch, &mut g);
@@ -103,7 +154,14 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
     let server = thread::spawn(move || {
         let id = MeshIdentity::from_pkcs8(&bpk8).unwrap();
         let allowed = |pk: &[u8; 32]| *pk == apk;
-        let local = Local { id: &id, cert: &bcert, noise: &bnoise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
+        let local = Local {
+            id: &id,
+            cert: &bcert,
+            noise: &bnoise,
+            ca: ca_pk,
+            allowed: &allowed,
+            now_ms: now_ms(),
+        };
         let (s, _) = l.accept().unwrap();
         let mut ch = transport::accept(s, &local).unwrap();
         let msg = ch.recv(1 << 20).unwrap();
@@ -119,16 +177,33 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
     });
     let ida = ident(&a);
     let allowed = |pk: &[u8; 32]| *pk == b.pk;
-    let local = Local { id: &ida, cert: &a.cert, noise: &a.noise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
-    let mut ch = transport::connect(TcpStream::connect(addr).unwrap(), &local, &b.noise.public(), &b.pk).unwrap();
+    let local = Local {
+        id: &ida,
+        cert: &a.cert,
+        noise: &a.noise,
+        ca: ca_pk,
+        allowed: &allowed,
+        now_ms: now_ms(),
+    };
+    let mut ch = transport::connect(
+        TcpStream::connect(addr).unwrap(),
+        &local,
+        &b.noise.public(),
+        &b.pk,
+    )
+    .unwrap();
     assert_eq!(ch.peer.pubkey, b.pk);
     let payload = vec![0x5au8; 100_000]; // spans two Noise messages
-    ch.send(&frame::encode(FrameKind::Rpc, &payload).unwrap()).unwrap();
+    ch.send(&frame::encode(FrameKind::Rpc, &payload).unwrap())
+        .unwrap();
     let back = ch.recv(1 << 20).unwrap();
     let got = frame::decode(&back, FrameKind::Rpc, 1 << 20).unwrap();
     assert_eq!(&got[..100_000], &payload[..]);
     assert_eq!(&got[100_000..], b"|ack");
-    ch.send(&[0u8; 64]).unwrap();
+    // The server refuses this message on its length alone and closes the session, possibly before the
+    // last bytes are written; a broken pipe here is that refusal racing the write, so only the server's
+    // verdict below is asserted (it failed intermittently with MeshError("io") on loaded runners).
+    let _ = ch.send(&[0u8; 64]);
     let (peer_seen, h_server, e) = server.join().unwrap();
     assert_eq!(peer_seen, a.pk);
     assert_eq!(h_server, ch.handshake_hash);
@@ -177,11 +252,24 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
     let srv = thread::spawn(move || {
         let id = MeshIdentity::from_pkcs8(&bpk8).unwrap();
         let allowed = |pk: &[u8; 32]| *pk == apk;
-        let local = Local { id: &id, cert: &bcert, noise: &bnoise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
+        let local = Local {
+            id: &id,
+            cert: &bcert,
+            noise: &bnoise,
+            ca: ca_pk,
+            allowed: &allowed,
+            now_ms: now_ms(),
+        };
         let (s, _) = ls.accept().unwrap();
         transport::accept(s, &local).err().map(|e| e.0)
     });
-    assert!(transport::connect(TcpStream::connect(proxy_addr).unwrap(), &local, &b.noise.public(), &b.pk).is_err());
+    assert!(transport::connect(
+        TcpStream::connect(proxy_addr).unwrap(),
+        &local,
+        &b.noise.public(),
+        &b.pk
+    )
+    .is_err());
     assert_eq!(srv.join().unwrap(), Some("noise_decrypt"));
 
     // Refusals: (1) b does not know a; (2) a node certified by another CA; (3) a dials with the
@@ -192,23 +280,44 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
     let cases: Vec<(&Node, [u8; 32], [u8; 32], bool, &str)> = vec![
         (&a, b.noise.public(), b.pk, false, "peer_not_allowed"),
         (&c, b.noise.public(), b.pk, true, "cert_sig"),
-        (&a, NoiseKey::generate().unwrap().public(), b.pk, true, "noise_handshake"),
+        (
+            &a,
+            NoiseKey::generate().unwrap().public(),
+            b.pk,
+            true,
+            "noise_handshake",
+        ),
         (&a, b.noise.public(), c.pk, true, "wrong_peer"),
     ];
     for (who, noise_pk, expect, b_allows, server_code) in cases {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = l.local_addr().unwrap();
-        let (bpk8, bcert, bnoise, who_pk) = (b.pk8.clone(), b.cert.clone(), b.noise.clone(), who.pk);
+        let (bpk8, bcert, bnoise, who_pk) =
+            (b.pk8.clone(), b.cert.clone(), b.noise.clone(), who.pk);
         let srv = thread::spawn(move || {
             let id = MeshIdentity::from_pkcs8(&bpk8).unwrap();
             let allowed = move |pk: &[u8; 32]| b_allows && *pk == who_pk;
-            let local = Local { id: &id, cert: &bcert, noise: &bnoise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
+            let local = Local {
+                id: &id,
+                cert: &bcert,
+                noise: &bnoise,
+                ca: ca_pk,
+                allowed: &allowed,
+                now_ms: now_ms(),
+            };
             let (s, _) = l.accept().unwrap();
             transport::accept(s, &local).err().map(|e| e.0)
         });
         let wid = ident(who);
         let allow_all = |_: &[u8; 32]| true;
-        let lw = Local { id: &wid, cert: &who.cert, noise: &who.noise, ca: ca_pk, allowed: &allow_all, now_ms: now_ms() };
+        let lw = Local {
+            id: &wid,
+            cert: &who.cert,
+            noise: &who.noise,
+            ca: ca_pk,
+            allowed: &allow_all,
+            now_ms: now_ms(),
+        };
         let r = transport::connect(TcpStream::connect(addr).unwrap(), &lw, &noise_pk, &expect);
         assert!(r.is_err(), "{server_code}");
         let srv_err = srv.join().unwrap();
@@ -229,7 +338,11 @@ fn cap1169_noise_ik_transport_with_binary_frames() {
 #[test]
 fn cap231_offline_first_gossip_converges() {
     let ca = ca();
-    let (a, b, c) = (Arc::new(node(&ca, "a")), Arc::new(node(&ca, "b")), Arc::new(node(&ca, "c")));
+    let (a, b, c) = (
+        Arc::new(node(&ca, "a")),
+        Arc::new(node(&ca, "b")),
+        Arc::new(node(&ca, "c")),
+    );
     let all = [&*a, &*b, &*c];
     let known: Vec<[u8; 32]> = all.iter().map(|n| n.pk).collect();
     let sa = Arc::new(Mutex::new(store(&ca, &a, &[&b, &c], &[&b, &c])));
@@ -240,21 +353,47 @@ fn cap231_offline_first_gossip_converges() {
     let lb = TcpListener::bind("127.0.0.1:0").unwrap();
     let (aa, ab) = (la.local_addr().unwrap(), lb.local_addr().unwrap());
     // c is offline: reserve a port and close it so dials to it are refused.
-    let dead: SocketAddr = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+    let dead: SocketAddr = TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap();
     serve_forever(la, ca_pk, a.clone(), known.clone(), sa.clone());
     serve_forever(lb, ca_pk, b.clone(), known.clone(), sb.clone());
-    let dial = |n: &Node, addr: SocketAddr| Dial { addr, pubkey: n.pk, noise: n.noise.public() };
+    let dial = |n: &Node, addr: SocketAddr| Dial {
+        addr,
+        pubkey: n.pk,
+        noise: n.noise.public(),
+    };
 
     // Offline work on every node.
-    sa.lock().unwrap().add_claim("team", &claim("svc-a", "uses", "tls13"), None).unwrap();
-    sa.lock().unwrap().add_claim("team", &claim("svc-a", "port", "8443"), None).unwrap();
-    sb.lock().unwrap().add_claim("team", &claim("svc-b", "uses", "grpc"), None).unwrap();
-    sc.lock().unwrap().add_claim("team", &claim("svc-c", "uses", "sqlite"), None).unwrap();
+    sa.lock()
+        .unwrap()
+        .add_claim("team", &claim("svc-a", "uses", "tls13"), None)
+        .unwrap();
+    sa.lock()
+        .unwrap()
+        .add_claim("team", &claim("svc-a", "port", "8443"), None)
+        .unwrap();
+    sb.lock()
+        .unwrap()
+        .add_claim("team", &claim("svc-b", "uses", "grpc"), None)
+        .unwrap();
+    sc.lock()
+        .unwrap()
+        .add_claim("team", &claim("svc-c", "uses", "sqlite"), None)
+        .unwrap();
 
     let tick = |st: &Arc<Mutex<Store>>, me: &Node, peers: Vec<Dial>| {
         let id = ident(me);
         let allowed = |pk: &[u8; 32]| known.contains(pk);
-        let local = Local { id: &id, cert: &me.cert, noise: &me.noise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
+        let local = Local {
+            id: &id,
+            cert: &me.cert,
+            noise: &me.noise,
+            ca: ca_pk,
+            allowed: &allowed,
+            now_ms: now_ms(),
+        };
         // The store lock is taken for the tick only; the peer's server thread locks its own store.
         let mut g = st.lock().unwrap();
         gossip::tick(&mut g, &local, &peers, "team")
@@ -262,7 +401,10 @@ fn cap231_offline_first_gossip_converges() {
     let r = tick(&sa, &a, vec![dial(&b, ab), dial(&c, dead)]);
     assert_eq!((r.reached, r.unreachable, r.pulled, r.pushed), (1, 1, 1, 2));
     // a keeps working offline after the failed dial.
-    sa.lock().unwrap().add_claim("team", &claim("svc-a", "owner", "team-x"), None).unwrap();
+    sa.lock()
+        .unwrap()
+        .add_claim("team", &claim("svc-a", "owner", "team-x"), None)
+        .unwrap();
 
     // c comes online on a new port.
     let lc = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -273,7 +415,10 @@ fn cap231_offline_first_gossip_converges() {
     tick(&sb, &b, vec![dial(&a, aa), dial(&c, ac)]);
     tick(&sa, &a, vec![dial(&b, ab), dial(&c, ac)]);
 
-    let roots: Vec<String> = [&sa, &sb, &sc].iter().map(|s| s.lock().unwrap().root("team").unwrap()).collect();
+    let roots: Vec<String> = [&sa, &sb, &sc]
+        .iter()
+        .map(|s| s.lock().unwrap().root("team").unwrap())
+        .collect();
     assert!(roots.windows(2).all(|w| w[0] == w[1]), "{roots:?}");
     for s in [&sa, &sb, &sc] {
         assert_eq!(s.lock().unwrap().claims("team").unwrap().len(), 5);
@@ -293,23 +438,47 @@ fn cap231_offline_first_gossip_converges() {
 #[test]
 fn cap217_federated_consultation() {
     let ca = ca();
-    let (a, b, c) = (Arc::new(node(&ca, "a")), Arc::new(node(&ca, "b")), Arc::new(node(&ca, "c")));
+    let (a, b, c) = (
+        Arc::new(node(&ca, "a")),
+        Arc::new(node(&ca, "b")),
+        Arc::new(node(&ca, "c")),
+    );
     let known = vec![a.pk, c.pk];
     // b: a is in `team`, c is a known peer but not in `team`.
     let sb = Arc::new(Mutex::new(store(&ca, &b, &[&a, &c], &[&a])));
     {
         let mut g = sb.lock().unwrap();
-        g.add_claim("team", &claim("libfoo-2.1", "affected_by", "heap overflow in parser"), None).unwrap();
-        g.add_claim("team", &claim("libfoo-2.2", "fixes", "heap overflow in parser"), None).unwrap();
-        g.add_claim("team", &claim("libbar", "license", "MIT"), None).unwrap();
-        g.append_row("team", &nexus_mesh::scrubber::GeneralizedRecord {
-            problem: "private incident write-up for libfoo".into(),
-            solution_pattern: "pin libfoo to 2.2".into(),
-            verifier_receipt: "0123456789abcdef0123456789abcdef".into(),
-            tags: vec![],
-        }, None).unwrap();
+        g.add_claim(
+            "team",
+            &claim("libfoo-2.1", "affected_by", "heap overflow in parser"),
+            None,
+        )
+        .unwrap();
+        g.add_claim(
+            "team",
+            &claim("libfoo-2.2", "fixes", "heap overflow in parser"),
+            None,
+        )
+        .unwrap();
+        g.add_claim("team", &claim("libbar", "license", "MIT"), None)
+            .unwrap();
+        g.append_row(
+            "team",
+            &nexus_mesh::scrubber::GeneralizedRecord {
+                problem: "private incident write-up for libfoo".into(),
+                solution_pattern: "pin libfoo to 2.2".into(),
+                verifier_receipt: "0123456789abcdef0123456789abcdef".into(),
+                tags: vec![],
+            },
+            None,
+        )
+        .unwrap();
     }
-    let honey = { let mut g = sb.lock().unwrap(); let t = g.seed_honey("team").unwrap(); g.honey_needle(&t).unwrap() };
+    let honey = {
+        let mut g = sb.lock().unwrap();
+        let t = g.seed_honey("team").unwrap();
+        g.honey_needle(&t).unwrap()
+    };
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = l.local_addr().unwrap();
     serve_forever(l, ca.public_key(), b.clone(), known, sb.clone());
@@ -317,9 +486,23 @@ fn cap217_federated_consultation() {
     let ask = |who: &Node, q: &ConsultQuery| -> Response {
         let id = ident(who);
         let allowed = |_: &[u8; 32]| true;
-        let local = Local { id: &id, cert: &who.cert, noise: &who.noise, ca: ca.public_key(), allowed: &allowed, now_ms: now_ms() };
-        let mut ch = transport::connect(TcpStream::connect(addr).unwrap(), &local, &b.noise.public(), &b.pk).unwrap();
-        ch.send_json(&Request::Consult { query: q.clone() }).unwrap();
+        let local = Local {
+            id: &id,
+            cert: &who.cert,
+            noise: &who.noise,
+            ca: ca.public_key(),
+            allowed: &allowed,
+            now_ms: now_ms(),
+        };
+        let mut ch = transport::connect(
+            TcpStream::connect(addr).unwrap(),
+            &local,
+            &b.noise.public(),
+            &b.pk,
+        )
+        .unwrap();
+        ch.send_json(&Request::Consult { query: q.clone() })
+            .unwrap();
         let r: Response = ch.recv_json(1 << 20).unwrap();
         let _ = ch.send_json(&Request::Bye);
         r
@@ -351,13 +534,43 @@ fn cap217_federated_consultation() {
     };
     // Non-member of the namespace.
     let idc = ident(&c);
-    assert_eq!(code(ask(&c, &ConsultQuery::new(&idc, "team", "libfoo", now_ms(), 60_000).unwrap())), "peer_not_allowed");
+    assert_eq!(
+        code(ask(
+            &c,
+            &ConsultQuery::new(&idc, "team", "libfoo", now_ms(), 60_000).unwrap()
+        )),
+        "peer_not_allowed"
+    );
     // Expired, over-long TTL, and a query signed by someone else than the channel peer.
-    assert_eq!(code(ask(&a, &ConsultQuery::new(&ida, "team", "libfoo", now_ms() - 120_000, 60_000).unwrap())), "query_expired");
-    assert_eq!(code(ask(&a, &ConsultQuery::new(&ida, "team", "libfoo", now_ms(), 3_600_000).unwrap())), "bad_ttl");
-    assert_eq!(code(ask(&a, &ConsultQuery::new(&idc, "team", "libfoo", now_ms(), 60_000).unwrap())), "query_sig");
+    assert_eq!(
+        code(ask(
+            &a,
+            &ConsultQuery::new(&ida, "team", "libfoo", now_ms() - 120_000, 60_000).unwrap()
+        )),
+        "query_expired"
+    );
+    assert_eq!(
+        code(ask(
+            &a,
+            &ConsultQuery::new(&ida, "team", "libfoo", now_ms(), 3_600_000).unwrap()
+        )),
+        "bad_ttl"
+    );
+    assert_eq!(
+        code(ask(
+            &a,
+            &ConsultQuery::new(&idc, "team", "libfoo", now_ms(), 60_000).unwrap()
+        )),
+        "query_sig"
+    );
     // Honey-token probe: the peer is quarantined and gets nothing.
-    assert_eq!(code(ask(&a, &ConsultQuery::new(&ida, "team", &honey, now_ms(), 60_000).unwrap())), "peer_quarantined");
+    assert_eq!(
+        code(ask(
+            &a,
+            &ConsultQuery::new(&ida, "team", &honey, now_ms(), 60_000).unwrap()
+        )),
+        "peer_quarantined"
+    );
 }
 
 // ----------------------------------------------------------------------------- mesh sweep
@@ -366,8 +579,21 @@ fn cap217_federated_consultation() {
 fn call(who: &Node, ca_pk: [u8; 32], addr: SocketAddr, server: &Node, req: &Request) -> Response {
     let id = ident(who);
     let allowed = |_: &[u8; 32]| true;
-    let local = Local { id: &id, cert: &who.cert, noise: &who.noise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
-    let mut ch = transport::connect(TcpStream::connect(addr).unwrap(), &local, &server.noise.public(), &server.pk).unwrap();
+    let local = Local {
+        id: &id,
+        cert: &who.cert,
+        noise: &who.noise,
+        ca: ca_pk,
+        allowed: &allowed,
+        now_ms: now_ms(),
+    };
+    let mut ch = transport::connect(
+        TcpStream::connect(addr).unwrap(),
+        &local,
+        &server.noise.public(),
+        &server.pk,
+    )
+    .unwrap();
     ch.send_json(req).unwrap();
     let r: Response = ch.recv_json(1 << 20).unwrap();
     let _ = ch.send_json(&Request::Bye);
@@ -384,11 +610,18 @@ fn cap218_mesh_sweep_coordinator() {
     use nexus_mesh::sweep::{self, Coordinator, SliceResult};
     let ca = ca();
     let primary = Arc::new(node(&ca, "primary"));
-    let workers: Vec<Arc<Node>> = ["desktop", "laptop", "mini"].iter().map(|l| Arc::new(node(&ca, l))).collect();
+    let workers: Vec<Arc<Node>> = ["desktop", "laptop", "mini"]
+        .iter()
+        .map(|l| Arc::new(node(&ca, l)))
+        .collect();
     let known: Vec<[u8; 32]> = workers.iter().map(|w| w.pk).collect();
     let wrefs: Vec<&Node> = workers.iter().map(|w| &**w).collect();
     let st = store(&ca, &primary, &wrefs, &wrefs);
-    let nodes: Vec<(String, u32)> = workers.iter().zip([60u32, 25, 15]).map(|(w, c)| (w.hex.clone(), c)).collect();
+    let nodes: Vec<(String, u32)> = workers
+        .iter()
+        .zip([60u32, 25, 15])
+        .map(|(w, c)| (w.hex.clone(), c))
+        .collect();
     let coord = Coordinator::new("audit-600", 600, &nodes, 400).unwrap();
     let shared = Arc::new(Mutex::new((st, coord)));
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -404,7 +637,14 @@ fn cap218_mesh_sweep_coordinator() {
                 thread::spawn(move || {
                     let id = ident(&primary);
                     let allowed = |pk: &[u8; 32]| known.contains(pk);
-                    let local = Local { id: &id, cert: &primary.cert, noise: &primary.noise, ca: ca_pk, allowed: &allowed, now_ms: now_ms() };
+                    let local = Local {
+                        id: &id,
+                        cert: &primary.cert,
+                        noise: &primary.noise,
+                        ca: ca_pk,
+                        allowed: &allowed,
+                        now_ms: now_ms(),
+                    };
                     if let Ok(mut ch) = transport::accept(s, &local) {
                         let mut g = shared.lock().unwrap();
                         let (st, co) = &mut *g;
@@ -424,7 +664,15 @@ fn cap218_mesh_sweep_coordinator() {
             let mut mine = 0u32;
             let mut idle = 0;
             loop {
-                let slice = match call(&w, ca_pk, addr, &primary, &Request::SweepTake { sweep: "audit-600".into() }) {
+                let slice = match call(
+                    &w,
+                    ca_pk,
+                    addr,
+                    &primary,
+                    &Request::SweepTake {
+                        sweep: "audit-600".into(),
+                    },
+                ) {
                     Response::SweepSlice { slice } => slice,
                     other => panic!("{other:?}"),
                 };
@@ -441,8 +689,19 @@ fn cap218_mesh_sweep_coordinator() {
                     return mine; // vanished while holding slice `s`
                 }
                 thread::sleep(std::time::Duration::from_millis([0, 15, 30][i]));
-                let r = SliceResult::new(&id, "audit-600", s, &format!("{{\"slice\":{s},\"issues\":[]}}"));
-                match call(&w, ca_pk, addr, &primary, &Request::SweepSubmit { result: r }) {
+                let r = SliceResult::new(
+                    &id,
+                    "audit-600",
+                    s,
+                    &format!("{{\"slice\":{s},\"issues\":[]}}"),
+                );
+                match call(
+                    &w,
+                    ca_pk,
+                    addr,
+                    &primary,
+                    &Request::SweepSubmit { result: r },
+                ) {
                     Response::SweepAck { stored: true } => mine += 1,
                     other => panic!("{other:?}"),
                 }
@@ -465,12 +724,25 @@ fn cap218_mesh_sweep_coordinator() {
     // Duplicate, forged and foreign results.
     let w0 = &workers[0];
     let dup = SliceResult::new(&ident(w0), "audit-600", 5, "{}");
-    assert!(matches!(call(w0, ca_pk, addr, &primary, &Request::SweepSubmit { result: dup }), Response::SweepAck { stored: false }));
+    assert!(matches!(
+        call(
+            w0,
+            ca_pk,
+            addr,
+            &primary,
+            &Request::SweepSubmit { result: dup }
+        ),
+        Response::SweepAck { stored: false }
+    ));
     let forged = SliceResult::new(&ident(&workers[1]), "audit-600", 5, "{}");
-    assert!(matches!(call(w0, ca_pk, addr, &primary, &Request::SweepSubmit { result: forged }), Response::Error { code } if code == "node_mismatch"));
+    assert!(
+        matches!(call(w0, ca_pk, addr, &primary, &Request::SweepSubmit { result: forged }), Response::Error { code } if code == "node_mismatch")
+    );
     let mut bad = SliceResult::new(&ident(w0), "audit-600", 6, "{}");
     bad.findings = "{\"tampered\":true}".into();
-    assert!(matches!(call(w0, ca_pk, addr, &primary, &Request::SweepSubmit { result: bad }), Response::Error { code } if code == "result_sig"));
+    assert!(
+        matches!(call(w0, ca_pk, addr, &primary, &Request::SweepSubmit { result: bad }), Response::Error { code } if code == "result_sig")
+    );
 }
 
 // ----------------------------------------------------------------------------- threshold cells
@@ -487,28 +759,56 @@ fn cap219_threshold_gated_cell() {
     let ca = ca();
     let laptop = Arc::new(node(&ca, "laptop"));
     let other = Arc::new(node(&ca, "other"));
-    let holders: Vec<Arc<Node>> = (0..3).map(|i| Arc::new(node(&ca, &format!("h{i}")))).collect();
+    let holders: Vec<Arc<Node>> = (0..3)
+        .map(|i| Arc::new(node(&ca, &format!("h{i}"))))
+        .collect();
     let cell: Vec<u8> = (0..8192u32).map(|i| (i * 7 % 251) as u8).collect();
     let (sealed, shares) = threshold::seal(&cell, &laptop.pk, 2, 3).unwrap();
-    assert!(!hex::decode(&sealed.sealed).unwrap().windows(32).any(|w| w == &cell[..32]));
-    assert_eq!(threshold::mount(&sealed, &[]).unwrap_err().0, "threshold_not_met");
-    assert_eq!(threshold::mount(&sealed, &shares[..1]).unwrap_err().0, "threshold_not_met");
+    assert!(!hex::decode(&sealed.sealed)
+        .unwrap()
+        .windows(32)
+        .any(|w| w == &cell[..32]));
+    assert_eq!(
+        threshold::mount(&sealed, &[]).unwrap_err().0,
+        "threshold_not_met"
+    );
+    assert_eq!(
+        threshold::mount(&sealed, &shares[..1]).unwrap_err().0,
+        "threshold_not_met"
+    );
     let mut addrs = Vec::new();
     let mut stores = Vec::new();
     for (h, sh) in holders.iter().zip(&shares) {
         let st = store(&ca, h, &[&laptop, &other], &[&laptop, &other]);
         let st = Arc::new(Mutex::new(st));
-        st.lock().unwrap().hold_share("team", &sealed.cell_id, &laptop.hex, sh).unwrap();
+        st.lock()
+            .unwrap()
+            .hold_share("team", &sealed.cell_id, &laptop.hex, sh)
+            .unwrap();
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         addrs.push(l.local_addr().unwrap());
-        serve_forever(l, ca.public_key(), h.clone(), vec![laptop.pk, other.pk], st.clone());
+        serve_forever(
+            l,
+            ca.public_key(),
+            h.clone(),
+            vec![laptop.pk, other.pk],
+            st.clone(),
+        );
         stores.push(st);
     }
     let collect = |who: &Node, which: &[usize]| -> (Vec<Vec<u8>>, Vec<String>) {
         let mut got = Vec::new();
         let mut errs = Vec::new();
         for &i in which {
-            match call(who, ca.public_key(), addrs[i], &holders[i], &Request::ShareRelease { cell_id: sealed.cell_id.clone() }) {
+            match call(
+                who,
+                ca.public_key(),
+                addrs[i],
+                &holders[i],
+                &Request::ShareRelease {
+                    cell_id: sealed.cell_id.clone(),
+                },
+            ) {
                 Response::Share { share } => got.push(hex::decode(share).unwrap()),
                 Response::Error { code } => errs.push(code),
                 o => panic!("{o:?}"),
@@ -519,17 +819,26 @@ fn cap219_threshold_gated_cell() {
     let (two, _) = collect(&laptop, &[0, 2]);
     assert_eq!(threshold::mount(&sealed, &two).unwrap(), cell);
     let (one, _) = collect(&laptop, &[1]);
-    assert_eq!(threshold::mount(&sealed, &one).unwrap_err().0, "threshold_not_met");
+    assert_eq!(
+        threshold::mount(&sealed, &one).unwrap_err().0,
+        "threshold_not_met"
+    );
     let (none, errs) = collect(&other, &[0, 1]);
     assert!(none.is_empty() && errs.iter().all(|e| e == "not_owner"));
     // A wrong share set (shares of a different cell) does not open it.
     let (_, other_shares) = threshold::seal(&cell, &laptop.pk, 2, 3).unwrap();
-    assert_eq!(threshold::mount(&sealed, &other_shares[..2]).unwrap_err().0, "cell_open");
+    assert_eq!(
+        threshold::mount(&sealed, &other_shares[..2]).unwrap_err().0,
+        "cell_open"
+    );
     // CA revokes the laptop (stolen): holders refuse.
     let t = Tombstone::issue(&ca, &laptop.pk, "stolen", now_ms());
     for s in &stores {
         s.lock().unwrap().apply_tombstone(&t).unwrap();
     }
     let (after, errs) = collect(&laptop, &[0, 1, 2]);
-    assert!(after.is_empty() && errs.iter().all(|e| e == "revoked"), "{errs:?}");
+    assert!(
+        after.is_empty() && errs.iter().all(|e| e == "revoked"),
+        "{errs:?}"
+    );
 }

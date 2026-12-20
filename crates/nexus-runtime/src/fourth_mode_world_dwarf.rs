@@ -38,7 +38,11 @@ impl<'a> Cur<'a> {
         Self { b, p: 0 }
     }
     fn take(&mut self, n: usize) -> Result<&'a [u8]> {
-        let e = self.p.checked_add(n).filter(|e| *e <= self.b.len()).ok_or_else(|| bad("dwarf: read past end"))?;
+        let e = self
+            .p
+            .checked_add(n)
+            .filter(|e| *e <= self.b.len())
+            .ok_or_else(|| bad("dwarf: read past end"))?;
         let s = &self.b[self.p..e];
         self.p = e;
         Ok(s)
@@ -56,7 +60,9 @@ impl<'a> Cur<'a> {
     }
     fn u64(&mut self) -> Result<u64> {
         let s = self.take(8)?;
-        Ok(u64::from_le_bytes(s.try_into().map_err(|_| bad("dwarf: u64"))?))
+        Ok(u64::from_le_bytes(
+            s.try_into().map_err(|_| bad("dwarf: u64"))?,
+        ))
     }
     fn uleb(&mut self) -> Result<u64> {
         let mut v = 0u64;
@@ -93,17 +99,31 @@ impl<'a> Cur<'a> {
     }
     fn cstr(&mut self) -> Result<String> {
         let rest = &self.b[self.p.min(self.b.len())..];
-        let n = rest.iter().position(|c| *c == 0).ok_or_else(|| bad("dwarf: unterminated string"))?;
-        let s = String::from_utf8_lossy(&rest[..n]).chars().take(4096).collect();
+        let n = rest
+            .iter()
+            .position(|c| *c == 0)
+            .ok_or_else(|| bad("dwarf: unterminated string"))?;
+        let s = String::from_utf8_lossy(&rest[..n])
+            .chars()
+            .take(4096)
+            .collect();
         self.p += n + 1;
         Ok(s)
     }
 }
 
 fn cstr_at(b: &[u8], off: usize) -> Result<String> {
-    let rest = b.get(off..).ok_or_else(|| bad("dwarf: string offset out of range"))?;
-    let n = rest.iter().position(|c| *c == 0).ok_or_else(|| bad("dwarf: unterminated string"))?;
-    Ok(String::from_utf8_lossy(&rest[..n]).chars().take(4096).collect())
+    let rest = b
+        .get(off..)
+        .ok_or_else(|| bad("dwarf: string offset out of range"))?;
+    let n = rest
+        .iter()
+        .position(|c| *c == 0)
+        .ok_or_else(|| bad("dwarf: unterminated string"))?;
+    Ok(String::from_utf8_lossy(&rest[..n])
+        .chars()
+        .take(4096)
+        .collect())
 }
 
 /// One ELF section.
@@ -151,7 +171,11 @@ impl ElfDwarf {
         let mut best: Option<&LineRow> = None;
         for w in self.lines.windows(2) {
             let (a, b) = (&w[0], &w[1]);
-            if !a.end_sequence && a.addr <= addr && addr < b.addr && best.map(|x| a.addr >= x.addr).unwrap_or(true) {
+            if !a.end_sequence
+                && a.addr <= addr
+                && addr < b.addr
+                && best.map(|x| a.addr >= x.addr).unwrap_or(true)
+            {
                 best = Some(a);
             }
         }
@@ -159,7 +183,10 @@ impl ElfDwarf {
     }
     /// The function symbol covering an address.
     pub fn addr_to_function(&self, addr: u64) -> Option<&str> {
-        self.functions.iter().find(|f| f.addr <= addr && addr < f.addr.saturating_add(f.size.max(1))).map(|f| f.name.as_str())
+        self.functions
+            .iter()
+            .find(|f| f.addr <= addr && addr < f.addr.saturating_add(f.size.max(1)))
+            .map(|f| f.name.as_str())
     }
 }
 
@@ -169,7 +196,9 @@ fn section_data(elf: &[u8], s: &ElfSection) -> Result<Vec<u8>> {
     }
     let start = usize::try_from(s.offset).map_err(|_| bad("elf: offset"))?;
     let len = usize::try_from(s.size).map_err(|_| bad("elf: size"))?;
-    let raw = elf.get(start..start.checked_add(len).ok_or_else(|| bad("elf: overflow"))?).ok_or_else(|| bad("elf: section outside the file"))?;
+    let raw = elf
+        .get(start..start.checked_add(len).ok_or_else(|| bad("elf: overflow"))?)
+        .ok_or_else(|| bad("elf: section outside the file"))?;
     if s.flags & 0x800 != 0 {
         // SHF_COMPRESSED: Elf64_Chdr { ch_type u32, reserved u32, ch_size u64, ch_addralign u64 }
         let mut c = Cur::new(raw);
@@ -179,7 +208,8 @@ fn section_data(elf: &[u8], s: &ElfSection) -> Result<Vec<u8>> {
             return Err(bad("elf: unsupported section compression"));
         }
         let cap = (size as usize).min(256 * 1024 * 1024);
-        let out = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(&raw[24..], cap).map_err(|_| bad("elf: compressed section inflate failed or too large"))?;
+        let out = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(&raw[24..], cap)
+            .map_err(|_| bad("elf: compressed section inflate failed or too large"))?;
         return Ok(out);
     }
     Ok(raw.to_vec())
@@ -208,15 +238,30 @@ pub fn dissect_elf_dwarf(elf: &[u8]) -> Result<ElfDwarf> {
     }
     let mut raw = Vec::with_capacity(shnum);
     for i in 0..shnum {
-        let off = shoff.checked_add(i * 64).ok_or_else(|| bad("elf: overflow"))?;
-        let mut c = Cur::new(elf.get(off..off + 64).ok_or_else(|| bad("elf: section header outside the file"))?);
+        let off = shoff
+            .checked_add(i * 64)
+            .ok_or_else(|| bad("elf: overflow"))?;
+        let mut c = Cur::new(
+            elf.get(off..off + 64)
+                .ok_or_else(|| bad("elf: section header outside the file"))?,
+        );
         let name = c.u32()?;
         let kind = c.u32()?;
         let flags = c.u64()?;
         let addr = c.u64()?;
         let offset = c.u64()?;
         let size = c.u64()?;
-        raw.push((name, ElfSection { name: String::new(), kind, flags, addr, offset, size }));
+        raw.push((
+            name,
+            ElfSection {
+                name: String::new(),
+                kind,
+                flags,
+                addr,
+                offset,
+                size,
+            },
+        ));
     }
     let shstr = section_data(elf, &raw[shstrndx].1)?;
     let mut sections = Vec::with_capacity(shnum);
@@ -225,12 +270,16 @@ pub fn dissect_elf_dwarf(elf: &[u8]) -> Result<ElfDwarf> {
         sections.push(s);
     }
     let find = |n: &str| sections.iter().find(|s| s.name == n);
-    let get = |n: &str| -> Result<Vec<u8>> { find(n).map(|s| section_data(elf, s)).unwrap_or(Ok(Vec::new())) };
+    let get = |n: &str| -> Result<Vec<u8>> {
+        find(n)
+            .map(|s| section_data(elf, s))
+            .unwrap_or(Ok(Vec::new()))
+    };
     // Function symbols from .symtab (falls back to .dynsym).
     let mut functions = Vec::new();
     for (tab, strs) in [(".symtab", ".strtab"), (".dynsym", ".dynstr")] {
         let (st, ss) = (get(tab)?, get(strs)?);
-        for ent in st.chunks_exact(24).take(1_000_000) {
+        for ent in st.as_chunks::<24>().0.iter().take(1_000_000) {
             let mut c = Cur::new(ent);
             let name = c.u32()? as usize;
             let info = c.u8()?;
@@ -239,7 +288,11 @@ pub fn dissect_elf_dwarf(elf: &[u8]) -> Result<ElfDwarf> {
             let value = c.u64()?;
             let size = c.u64()?;
             if info & 0xf == 2 && value != 0 {
-                functions.push(ElfFunc { name: cstr_at(&ss, name).unwrap_or_default(), addr: value, size });
+                functions.push(ElfFunc {
+                    name: cstr_at(&ss, name).unwrap_or_default(),
+                    addr: value,
+                    size,
+                });
             }
         }
         if !functions.is_empty() {
@@ -250,11 +303,26 @@ pub fn dissect_elf_dwarf(elf: &[u8]) -> Result<ElfDwarf> {
     let line = get(".debug_line")?;
     let line_str = get(".debug_line_str")?;
     let dstr = get(".debug_str")?;
-    let lines = if line.is_empty() { Vec::new() } else { parse_debug_line(&line, &line_str, &dstr)? };
-    Ok(ElfDwarf { machine, sections, functions, lines })
+    let lines = if line.is_empty() {
+        Vec::new()
+    } else {
+        parse_debug_line(&line, &line_str, &dstr)?
+    };
+    Ok(ElfDwarf {
+        machine,
+        sections,
+        functions,
+        lines,
+    })
 }
 
-fn read_form(c: &mut Cur, form: u64, off64: bool, line_str: &[u8], dstr: &[u8]) -> Result<(Option<String>, Option<u64>)> {
+fn read_form(
+    c: &mut Cur,
+    form: u64,
+    off64: bool,
+    line_str: &[u8],
+    dstr: &[u8],
+) -> Result<(Option<String>, Option<u64>)> {
     Ok(match form {
         0x08 => (Some(c.cstr()?), None),
         0x1f => {
@@ -294,7 +362,10 @@ pub fn parse_debug_line(sec: &[u8], line_str: &[u8], dstr: &[u8]) -> Result<Vec<
             len = c.u64()?;
         }
         let unit_start = c.p;
-        let unit_end = unit_start.checked_add(usize::try_from(len).map_err(|_| bad("dwarf: unit length"))?).filter(|e| *e <= sec.len()).ok_or_else(|| bad("dwarf: unit past the section"))?;
+        let unit_end = unit_start
+            .checked_add(usize::try_from(len).map_err(|_| bad("dwarf: unit length"))?)
+            .filter(|e| *e <= sec.len())
+            .ok_or_else(|| bad("dwarf: unit past the section"))?;
         let version = c.u16()?;
         if !(2..=5).contains(&version) {
             return Err(bad("dwarf: unsupported line table version"));
@@ -305,7 +376,10 @@ pub fn parse_debug_line(sec: &[u8], line_str: &[u8], dstr: &[u8]) -> Result<Vec<
             let _seg = c.u8()?;
         }
         let hlen = if off64 { c.u64()? } else { c.u32()? as u64 };
-        let prog_start = c.p.checked_add(hlen as usize).filter(|p| *p <= unit_end).ok_or_else(|| bad("dwarf: header length"))?;
+        let prog_start =
+            c.p.checked_add(hlen as usize)
+                .filter(|p| *p <= unit_end)
+                .ok_or_else(|| bad("dwarf: header length"))?;
         let min_inst = c.u8()? as u64;
         if version >= 4 {
             let _max_ops = c.u8()?;
@@ -322,7 +396,9 @@ pub fn parse_debug_line(sec: &[u8], line_str: &[u8], dstr: &[u8]) -> Result<Vec<
         let mut files: Vec<(String, u64)> = Vec::new();
         if version >= 5 {
             let fmt_count = c.u8()?;
-            let fmts: Vec<(u64, u64)> = (0..fmt_count).map(|_| Ok((c.uleb()?, c.uleb()?))).collect::<Result<_>>()?;
+            let fmts: Vec<(u64, u64)> = (0..fmt_count)
+                .map(|_| Ok((c.uleb()?, c.uleb()?)))
+                .collect::<Result<_>>()?;
             let n = c.uleb()?;
             if n > 4096 {
                 return Err(bad("dwarf: too many directories"));
@@ -338,7 +414,9 @@ pub fn parse_debug_line(sec: &[u8], line_str: &[u8], dstr: &[u8]) -> Result<Vec<
                 dirs.push(path);
             }
             let fmt_count = c.u8()?;
-            let fmts: Vec<(u64, u64)> = (0..fmt_count).map(|_| Ok((c.uleb()?, c.uleb()?))).collect::<Result<_>>()?;
+            let fmts: Vec<(u64, u64)> = (0..fmt_count)
+                .map(|_| Ok((c.uleb()?, c.uleb()?)))
+                .collect::<Result<_>>()?;
             let n = c.uleb()?;
             if n > 4096 {
                 return Err(bad("dwarf: too many files"));
@@ -385,11 +463,27 @@ pub fn parse_debug_line(sec: &[u8], line_str: &[u8], dstr: &[u8]) -> Result<Vec<
         let name_of = |i: u64| -> String {
             files
                 .get(i as usize)
-                .map(|(f, d)| if f.starts_with('/') || dirs.get(*d as usize).map(|x| x.is_empty()).unwrap_or(true) { f.clone() } else { format!("{}/{}", dirs[*d as usize], f) })
+                .map(|(f, d)| {
+                    if f.starts_with('/')
+                        || dirs.get(*d as usize).map(|x| x.is_empty()).unwrap_or(true)
+                    {
+                        f.clone()
+                    } else {
+                        format!("{}/{}", dirs[*d as usize], f)
+                    }
+                })
                 .unwrap_or_else(|| format!("<file {i}>"))
         };
         c.p = prog_start;
-        let fresh = || (0u64, if version >= 5 { 0u64 } else { 1u64 }, 1u64, 0u64, default_is_stmt);
+        let fresh = || {
+            (
+                0u64,
+                if version >= 5 { 0u64 } else { 1u64 },
+                1u64,
+                0u64,
+                default_is_stmt,
+            )
+        };
         let (mut addr, mut file, mut line, mut col, mut is_stmt) = fresh();
         while c.p < unit_end {
             let op = c.u8()?;
@@ -426,7 +520,10 @@ pub fn parse_debug_line(sec: &[u8], line_str: &[u8], dstr: &[u8]) -> Result<Vec<
                     5 => col = c.uleb()?,
                     6 => is_stmt = !is_stmt,
                     7 | 10 | 11 => {}
-                    8 => addr = addr.wrapping_add(((255 - opcode_base) as u64 / line_range) * min_inst),
+                    8 => {
+                        addr =
+                            addr.wrapping_add(((255 - opcode_base) as u64 / line_range) * min_inst)
+                    }
                     9 => addr = addr.wrapping_add(c.u16()? as u64),
                     _ => {
                         for _ in 0..std_lens.get(op as usize - 1).copied().unwrap_or(0) {
@@ -436,7 +533,14 @@ pub fn parse_debug_line(sec: &[u8], line_str: &[u8], dstr: &[u8]) -> Result<Vec<
                 }
             }
             if emit {
-                rows.push(LineRow { addr, file: name_of(file), line, column: col, is_stmt, end_sequence: end });
+                rows.push(LineRow {
+                    addr,
+                    file: name_of(file),
+                    line,
+                    column: col,
+                    is_stmt,
+                    end_sequence: end,
+                });
                 if rows.len() > MAX_ROWS {
                     return Err(bad("dwarf: too many line rows"));
                 }
@@ -454,8 +558,16 @@ pub fn parse_debug_line(sec: &[u8], line_str: &[u8], dstr: &[u8]) -> Result<Vec<
 /// unit for `file` with rows `(addr, line)` and a `.symtab` with one function covering them.
 /// Deterministic; used as a fixture.
 pub fn write_elf_with_lines(file: &str, func: &str, rows: &[(u64, u64)]) -> Result<Vec<u8>> {
-    if rows.is_empty() || rows.len() > 10_000 || file.is_empty() || file.len() > 255 || func.len() > 255 || rows.windows(2).any(|w| w[1].0 <= w[0].0) {
-        return Err(bad("elf writer: rows must be 1..10000 increasing addresses"));
+    if rows.is_empty()
+        || rows.len() > 10_000
+        || file.is_empty()
+        || file.len() > 255
+        || func.len() > 255
+        || rows.windows(2).any(|w| w[1].0 <= w[0].0)
+    {
+        return Err(bad(
+            "elf writer: rows must be 1..10000 increasing addresses",
+        ));
     }
     // Line program.
     let mut prog = Vec::new();
@@ -507,7 +619,7 @@ pub fn write_elf_with_lines(file: &str, func: &str, rows: &[(u64, u64)]) -> Resu
     let (n_dl, n_sh, n_sym, n_str) = (1u32, 13u32, 23u32, 31u32);
     let mut out = vec![0u8; 64];
     let place = |data: &[u8], out: &mut Vec<u8>| -> u64 {
-        while out.len() % 8 != 0 {
+        while !out.len().is_multiple_of(8) {
             out.push(0);
         }
         let o = out.len() as u64;
@@ -518,22 +630,23 @@ pub fn write_elf_with_lines(file: &str, func: &str, rows: &[(u64, u64)]) -> Resu
     let o_sh = place(names, &mut out);
     let o_sym = place(&symtab, &mut out);
     let o_str = place(&strtab, &mut out);
-    while out.len() % 8 != 0 {
+    while !out.len().is_multiple_of(8) {
         out.push(0);
     }
     let shoff = out.len() as u64;
-    let sh = |name: u32, kind: u32, off: u64, size: u64, link: u32, entsize: u64, out: &mut Vec<u8>| {
-        out.extend_from_slice(&name.to_le_bytes());
-        out.extend_from_slice(&kind.to_le_bytes());
-        out.extend_from_slice(&0u64.to_le_bytes());
-        out.extend_from_slice(&0u64.to_le_bytes());
-        out.extend_from_slice(&off.to_le_bytes());
-        out.extend_from_slice(&size.to_le_bytes());
-        out.extend_from_slice(&link.to_le_bytes());
-        out.extend_from_slice(&if kind == 2 { 1u32 } else { 0 }.to_le_bytes());
-        out.extend_from_slice(&1u64.to_le_bytes());
-        out.extend_from_slice(&entsize.to_le_bytes());
-    };
+    let sh =
+        |name: u32, kind: u32, off: u64, size: u64, link: u32, entsize: u64, out: &mut Vec<u8>| {
+            out.extend_from_slice(&name.to_le_bytes());
+            out.extend_from_slice(&kind.to_le_bytes());
+            out.extend_from_slice(&0u64.to_le_bytes());
+            out.extend_from_slice(&0u64.to_le_bytes());
+            out.extend_from_slice(&off.to_le_bytes());
+            out.extend_from_slice(&size.to_le_bytes());
+            out.extend_from_slice(&link.to_le_bytes());
+            out.extend_from_slice(&if kind == 2 { 1u32 } else { 0 }.to_le_bytes());
+            out.extend_from_slice(&1u64.to_le_bytes());
+            out.extend_from_slice(&entsize.to_le_bytes());
+        };
     sh(0, 0, 0, 0, 0, 0, &mut out);
     sh(n_dl, 1, o_dl, dl.len() as u64, 0, 0, &mut out);
     sh(n_sh, 3, o_sh, names.len() as u64, 0, 0, &mut out);

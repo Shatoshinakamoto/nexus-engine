@@ -23,8 +23,8 @@
 // Dependencies: `serde`, `serde_json`, `sha2`, `hex`, `crate::{error, nexus_format, safetensors, safetensors_nx}`.
 // =============================================================================
 
-use crate::error::{fmt_err, Error, Result};
 use crate::dbrt::{open_dbrt_from_handle, DbrtModel, DBRT_MAGIC};
+use crate::error::{fmt_err, Error, Result};
 use crate::nexus_format::{NexusFile, NexusManifest, NEXUS_HEADER_SIZE, NEXUS_MAGIC};
 use crate::safetensors::SafetensorsModel;
 use crate::safetensors_nx::{
@@ -231,7 +231,11 @@ impl UniversalContainer {
         Self::open_handle_inner(path_hint, file, false)
     }
 
-    fn open_handle_inner(path_hint: PathBuf, file: &mut File, path_reopen_ok: bool) -> Result<Self> {
+    fn open_handle_inner(
+        path_hint: PathBuf,
+        file: &mut File,
+        path_reopen_ok: bool,
+    ) -> Result<Self> {
         let path_buf = path_hint;
         // The caller's handle may have been read already; start at the front.
         file.seek(SeekFrom::Start(0))?;

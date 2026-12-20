@@ -18,7 +18,9 @@
 // =============================================================================
 
 use nexus_runtime::serving::{InjectBudget, InjectKind, InjectWhen};
-use nexus_runtime::tool_calls::{format_tools_prompt_block_hermes, NormalizedToolChoice, ToolDefinition};
+use nexus_runtime::tool_calls::{
+    format_tools_prompt_block_hermes, NormalizedToolChoice, ToolDefinition,
+};
 use nexus_runtime::{ChatMessageInput, GenParams, NexusEngine, SpecOptions};
 
 #[test]
@@ -29,7 +31,10 @@ fn late_tool_result_is_answered_in_the_same_stream() {
     };
     let engine = NexusEngine::load_universal(&path, None).expect("load model");
     let tok = engine.tokenizer();
-    assert!(tok.supports_hermes_tools(), "{path}: not a Hermes tool template");
+    assert!(
+        tok.supports_hermes_tools(),
+        "{path}: not a Hermes tool template"
+    );
     let tool: ToolDefinition = serde_json::from_value(serde_json::json!({
         "type": "function",
         "function": {
@@ -41,20 +46,37 @@ fn late_tool_result_is_answered_in_the_same_stream() {
     .unwrap();
     let system = format!(
         "{}{}",
-        tok.chatml_default_system().unwrap_or("You are a helpful assistant."),
+        tok.chatml_default_system()
+            .unwrap_or("You are a helpful assistant."),
         format_tools_prompt_block_hermes(&[tool], &NormalizedToolChoice::Auto)
     );
     let msgs = vec![
-        ChatMessageInput { role: "system".into(), content: system },
-        ChatMessageInput { role: "user".into(), content: "What is the temperature in Paris right now?".into() },
+        ChatMessageInput {
+            role: "system".into(),
+            content: system,
+        },
+        ChatMessageInput {
+            role: "user".into(),
+            content: "What is the temperature in Paris right now?".into(),
+        },
     ];
     let result = "{\"city\": \"Paris\", \"temp_c\": 21}";
     let inj = tok.tool_result_injection(result).expect("tool turn");
-    let params = GenParams { max_tokens: 96, temperature: 0.0, ..GenParams::default() };
+    let params = GenParams {
+        max_tokens: 96,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
     let injector = engine.new_injector();
     // Queued at once: it waits for the tool-call turn to end on the model's stop token.
     injector
-        .inject_kind(&inj, Vec::new(), InjectKind::Turn, InjectWhen::AfterAnswer, InjectBudget::default())
+        .inject_kind(
+            &inj,
+            Vec::new(),
+            InjectKind::Turn,
+            InjectWhen::AfterAnswer,
+            InjectBudget::default(),
+        )
         .unwrap();
     let mut ids = Vec::new();
     let r = engine
@@ -64,7 +86,10 @@ fn late_tool_result_is_answered_in_the_same_stream() {
         })
         .unwrap();
     let at = injector.follow_ups_applied_at();
-    eprintln!("MPX-TOOL model={path} finish={} applied_at={at:?}", r.finish_reason);
+    eprintln!(
+        "MPX-TOOL model={path} finish={} applied_at={at:?}",
+        r.finish_reason
+    );
     assert_eq!(at.len(), 1, "tool result not attached; text={:?}", r.text);
     let n = at[0];
     let call = tok.decode(&ids[..n], false);
@@ -76,7 +101,9 @@ fn late_tool_result_is_answered_in_the_same_stream() {
     let mut long = engine.chat_prompt_token_ids(&msgs).unwrap();
     long.extend_from_slice(&ids[..n]);
     long.extend_from_slice(&inj);
-    let mut b = engine.begin_session(long, &params, SpecOptions::off()).unwrap();
+    let mut b = engine
+        .begin_session(long, &params, SpecOptions::off())
+        .unwrap();
     while b.needs_prefill() {
         b.prefill(64).unwrap();
     }
@@ -88,7 +115,11 @@ fn late_tool_result_is_answered_in_the_same_stream() {
         })
         .unwrap();
     }
-    assert_eq!(&ids[n..], &want[..], "answer differs from the one-prompt conversation");
+    assert_eq!(
+        &ids[n..],
+        &want[..],
+        "answer differs from the one-prompt conversation"
+    );
     let uses = answer.contains("21");
     eprintln!("MPX-TOOL uses_result={uses}");
     assert!(uses, "the answer does not use the tool result: {answer:?}");

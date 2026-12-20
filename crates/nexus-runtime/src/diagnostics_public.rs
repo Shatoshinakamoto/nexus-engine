@@ -289,7 +289,7 @@ pub fn build(
         .filter(|g| g.len() >= MIN_RUNS)
         .collect();
     // Most-used first; the label order then says nothing about the names.
-    groups.sort_by(|a, b| b.len().cmp(&a.len()));
+    groups.sort_by_key(|a| std::cmp::Reverse(a.len()));
     groups.truncate(MAX_MODELS);
     let total: usize = groups.iter().map(Vec::len).sum();
     if total < MIN_RUNS {
@@ -591,7 +591,9 @@ async fn tick(
     }
     // SECURITY: the one wire-side secret check for outbound text (p2p porting plan C2, CWE-798); the report is
     // typed and should never hold one, so a hit means a bug upstream: share nothing.
-    if crate::mesh_egress::guard_bytes(crate::mesh_egress::EgressPath::PublicDiagnostics, &bytes).is_err() {
+    if crate::mesh_egress::guard_bytes(crate::mesh_egress::EgressPath::PublicDiagnostics, &bytes)
+        .is_err()
+    {
         withdraw(Some("self_check_failed"));
         return None;
     }

@@ -295,7 +295,9 @@ impl Episodes {
         for row in rows {
             let (label, blob) = row.map_err(sq)?;
             let refm: Vec<u32> = blob
-                .as_chunks::<4>().0.iter()
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                 .collect();
             let score = align_score(&q, &refm);

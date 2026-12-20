@@ -71,7 +71,9 @@ impl Drop for BusyGuard {
         // The idle period starts when the work ENDS, not when the request arrived.
         note_activity();
         // Saturating: never wraps below zero even if guards were mismatched (CWE-191).
-        let _ = IN_FLIGHT.try_update(Ordering::AcqRel, Ordering::Acquire, |n| Some(n.saturating_sub(1)));
+        let _ = IN_FLIGHT.try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+            Some(n.saturating_sub(1))
+        });
     }
 }
 
@@ -87,7 +89,10 @@ pub fn idle_for() -> Duration {
 
 /// Idle time from `NEXUS_IDLE_SUSPEND_SECS` (`None` = off). Bounded parse (CWE-20).
 pub fn configured_idle() -> Option<Duration> {
-    match std::env::var("NEXUS_IDLE_SUSPEND_SECS").ok().map(|v| v.trim().parse::<u64>()) {
+    match std::env::var("NEXUS_IDLE_SUSPEND_SECS")
+        .ok()
+        .map(|v| v.trim().parse::<u64>())
+    {
         Some(Ok(0)) => None,
         Some(Ok(s)) if s <= 86_400 => Some(Duration::from_secs(s)),
         _ => Some(DEFAULT_IDLE),
@@ -120,7 +125,16 @@ pub struct IdlePeriod {
 impl IdlePeriod {
     /// Fresh controller at time `now_ms` with activity at `now_ms`.
     pub fn new(idle_after: Duration, now_ms: u64) -> Self {
-        Self { idle_after_ms: u64::try_from(idle_after.as_millis()).unwrap_or(u64::MAX).min(86_400_000), now_ms, last_activity_ms: now_ms, suspended_for_activity_ms: None, suspensions: 0, released_bytes: 0 }
+        Self {
+            idle_after_ms: u64::try_from(idle_after.as_millis())
+                .unwrap_or(u64::MAX)
+                .min(86_400_000),
+            now_ms,
+            last_activity_ms: now_ms,
+            suspended_for_activity_ms: None,
+            suspensions: 0,
+            released_bytes: 0,
+        }
     }
 
     /// Consistency: activity not in the future, suspension mark not after the last activity, idle
@@ -133,7 +147,10 @@ impl IdlePeriod {
         if self.last_activity_ms > self.now_ms {
             return Err(bad("activity in the future"));
         }
-        if self.suspended_for_activity_ms.is_some_and(|s| s > self.last_activity_ms) {
+        if self
+            .suspended_for_activity_ms
+            .is_some_and(|s| s > self.last_activity_ms)
+        {
             return Err(bad("suspension mark after the last activity"));
         }
         if self.suspended_for_activity_ms.is_some() && self.suspensions == 0 {
@@ -150,7 +167,8 @@ impl IdlePeriod {
     /// True when the weights should be released now: idle long enough and not yet suspended in
     /// this idle period.
     pub fn due(&self) -> bool {
-        self.idle_ms() >= self.idle_after_ms && self.suspended_for_activity_ms != Some(self.last_activity_ms)
+        self.idle_ms() >= self.idle_after_ms
+            && self.suspended_for_activity_ms != Some(self.last_activity_ms)
     }
 
     /// Records a suspension of this idle period that released `released` bytes.
@@ -246,7 +264,12 @@ pub fn resident_weight_bytes(engine: &NexusEngine) -> Option<u64> {
             pm.seek(SeekFrom::Start(first.checked_mul(8)?)).ok()?;
             pm.read_exact(&mut buf).ok()?;
             // Bit 63 of each little-endian entry is "page present in this process".
-            let present = buf.chunks_exact(8).filter(|c| c[7] & 0x80 != 0).count();
+            let present = buf
+                .as_chunks::<8>()
+                .0
+                .iter()
+                .filter(|c| c[7] & 0x80 != 0)
+                .count();
             Some(present as u64 * page)
         }
         ok.then_some(total)
@@ -262,14 +285,24 @@ pub fn resident_weight_bytes(engine: &NexusEngine) -> Option<u64> {
 pub fn suspend_engine(engine: &NexusEngine) -> SuspendReport {
     let resident_before = resident_weight_bytes(engine);
     let mut released = 0u64;
-    let (tensors, file_backed_bytes) =
-        for_each_file_backed(engine, |b| released = released.saturating_add(crate::neuro_elastic::release_pages(b)));
-    SuspendReport { tensors, file_backed_bytes, released_bytes: released, resident_before, resident_after: resident_weight_bytes(engine) }
+    let (tensors, file_backed_bytes) = for_each_file_backed(engine, |b| {
+        released = released.saturating_add(crate::neuro_elastic::release_pages(b))
+    });
+    SuspendReport {
+        tensors,
+        file_backed_bytes,
+        released_bytes: released,
+        resident_before,
+        resident_after: resident_weight_bytes(engine),
+    }
 }
 
 /// Suspends every engine once per idle period when the idle clock passed `idle`; returns what was
 /// done (empty when not idle long enough or already suspended in this idle period).
-pub fn maybe_suspend<'a>(engines: impl IntoIterator<Item = &'a NexusEngine>, idle: Duration) -> Vec<SuspendReport> {
+pub fn maybe_suspend<'a>(
+    engines: impl IntoIterator<Item = &'a NexusEngine>,
+    idle: Duration,
+) -> Vec<SuspendReport> {
     let mut period = snapshot(idle);
     // SECURITY (CWE-400 / availability): never release weight pages under a running request; the
     // prompt would fault every page back in mid-prefill (seen on the PC check of NTI-115).
@@ -283,7 +316,14 @@ pub fn maybe_suspend<'a>(engines: impl IntoIterator<Item = &'a NexusEngine>, idl
     SUSPENSIONS.store(period.suspensions, Ordering::Release);
     RELEASED_TOTAL.store(period.released_bytes, Ordering::Release);
     // Telemetry quality: numbers only (CWE-200).
-    crate::telemetry_bus::publish("idle.suspend", "runtime", crate::telemetry_bus::TelemetryKind::Progress, released as f64, Some(reports.len() as f64), true);
+    crate::telemetry_bus::publish(
+        "idle.suspend",
+        "runtime",
+        crate::telemetry_bus::TelemetryKind::Progress,
+        released as f64,
+        Some(reports.len() as f64),
+        true,
+    );
     // SECURITY (AU-3): fixed-format line, numbers only.
     eprintln!("[nexus-runtime] CAP-421 idle suspension: released {released} bytes of weight pages from {} model(s)", reports.len());
     reports
@@ -292,14 +332,19 @@ pub fn maybe_suspend<'a>(engines: impl IntoIterator<Item = &'a NexusEngine>, idl
 /// Axum middleware: every request counts as activity and as in-flight work until its handler returns.
 /// A streamed body keeps running after that; the generation worker holds its own `busy()` guard
 /// (through `request_cancel::CancelGuard`), so streams stay covered too.
-pub async fn activity_middleware(req: axum::extract::Request, next: axum::middleware::Next) -> axum::response::Response {
+pub async fn activity_middleware(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
     let _busy = busy();
     next.run(req).await
 }
 
 /// Spawns the idle checker for `state` (no-op when `NEXUS_IDLE_SUSPEND_SECS=0`).
 pub fn spawn_idle_task(state: std::sync::Arc<crate::server::RuntimeAppState>) {
-    let Some(idle) = configured_idle() else { return };
+    let Some(idle) = configured_idle() else {
+        return;
+    };
     note_activity();
     let tick = (idle / 4).clamp(Duration::from_millis(250), Duration::from_secs(5));
     tokio::spawn(async move {
@@ -312,7 +357,10 @@ pub fn spawn_idle_task(state: std::sync::Arc<crate::server::RuntimeAppState>) {
             if engines.is_empty() {
                 continue;
             }
-            let _ = tokio::task::spawn_blocking(move || maybe_suspend(engines.iter().map(|e| e.as_ref()), idle)).await;
+            let _ = tokio::task::spawn_blocking(move || {
+                maybe_suspend(engines.iter().map(|e| e.as_ref()), idle)
+            })
+            .await;
         }
     });
 }

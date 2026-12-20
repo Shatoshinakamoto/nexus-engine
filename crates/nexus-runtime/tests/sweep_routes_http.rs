@@ -40,7 +40,11 @@ async fn serve(dir: &Path) -> String {
     let src = dir.join("dense.gguf");
     build_synthetic_transformer_gguf(&src).unwrap();
     widen_context(&src, 4096);
-    let opts = CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false };
+    let opts = CompileOptions {
+        policy: QuantPolicy::Q8_0,
+        group_size: 32,
+        verify_digest: false,
+    };
     compile_gguf(&src, &models.join("tiny.nexus"), &opts).unwrap();
     let state = Arc::new(RuntimeAppState::new(&models, Some(512)));
     let app = build_router(state);
@@ -75,13 +79,20 @@ fn widen_context(gguf: &Path, ctx: u32) {
 }
 
 async fn post(base: &str, path: &str, body: Value) -> (u16, String) {
-    let r = nexus_tls::http_client().post(format!("{base}{path}")).json(&body).send().await.unwrap();
+    let r = nexus_tls::http_client()
+        .post(format!("{base}{path}"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
     let st = r.status().as_u16();
     (st, r.text().await.unwrap())
 }
 
 fn short_text() -> String {
-    (0..6).map(|i| format!("Section {i}. The harbour keeps rope and lamp oil number {i}. ")).collect()
+    (0..6)
+        .map(|i| format!("Section {i}. The harbour keeps rope and lamp oil number {i}. "))
+        .collect()
 }
 
 /// Small options so the tiny model's 512-token context always fits.
@@ -91,7 +102,10 @@ fn small() -> Value {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
-    let s = Scratch(PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sweep_routes_{}", std::process::id())));
+    let s = Scratch(
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("sweep_routes_{}", std::process::id())),
+    );
     let base = serve(&s.0).await;
 
     // SWP-C8: auto router reasons are reported; plain run shape unchanged.
@@ -104,8 +118,19 @@ async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
     .await;
     assert_eq!(st, 200, "{body}");
     let v: Value = serde_json::from_str(&body).unwrap();
-    assert!(v["report"]["cycles"].as_array().is_some_and(|c| !c.is_empty()), "{v}");
-    assert!(v["resolved"]["router"][0].as_str().unwrap().starts_with("auto:"), "{v}");
+    assert!(
+        v["report"]["cycles"]
+            .as_array()
+            .is_some_and(|c| !c.is_empty()),
+        "{v}"
+    );
+    assert!(
+        v["resolved"]["router"][0]
+            .as_str()
+            .unwrap()
+            .starts_with("auto:"),
+        "{v}"
+    );
     assert_eq!(v["extras"]["order_source"], "options");
 
     // SWP-18: a governor policy drives the sweep.
@@ -134,15 +159,29 @@ async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
     let cycles = body.matches("event: cycle").count();
     assert_eq!(cycles, 2, "{body}");
     assert_eq!(body.matches("event: done").count(), 1, "{body}");
-    let done = body.split("event: done\n").nth(1).unwrap().lines().next().unwrap();
+    let done = body
+        .split("event: done\n")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .next()
+        .unwrap();
     let dv: Value = serde_json::from_str(done.strip_prefix("data: ").unwrap()).unwrap();
     assert_eq!(dv["report"]["cycles"].as_array().unwrap().len(), 2);
 
     // SWP-15: an ingested document is swept directly.
     let doc = "The lighthouse keeper paints the door violet every spring. ".repeat(30);
-    let (st, body) = post(&base, "/v1/nexus/documents/ingest", json!({ "name": "notes.txt", "text": doc })).await;
+    let (st, body) = post(
+        &base,
+        "/v1/nexus/documents/ingest",
+        json!({ "name": "notes.txt", "text": doc }),
+    )
+    .await;
     assert_eq!(st, 200, "{body}");
-    let doc_id = serde_json::from_str::<Value>(&body).unwrap()["outcome"]["doc_id"].as_str().unwrap().to_string();
+    let doc_id = serde_json::from_str::<Value>(&body).unwrap()["outcome"]["doc_id"]
+        .as_str()
+        .unwrap()
+        .to_string();
     let (st, body) = post(
         &base,
         "/v1/nexus/sweep/run",
@@ -151,7 +190,13 @@ async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
     .await;
     assert_eq!(st, 200, "{body}");
     let v: Value = serde_json::from_str(&body).unwrap();
-    assert!(v["report"]["cycles"][0]["slice_ids"][0].as_str().unwrap().starts_with("notes.txt#"), "{v}");
+    assert!(
+        v["report"]["cycles"][0]["slice_ids"][0]
+            .as_str()
+            .unwrap()
+            .starts_with("notes.txt#"),
+        "{v}"
+    );
     let (st, _) = post(
         &base,
         "/v1/nexus/sweep/run",
@@ -172,11 +217,18 @@ async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
     // SWP-16: folders are off until a root is approved; then code slices carry path:line ids.
     let proj = s.0.join("proj");
     fs::create_dir_all(proj.join("src")).unwrap();
-    fs::write(proj.join("src/lib.rs"), "fn alpha() {\n    1\n}\n\nfn beta() {\n    2\n}\n").unwrap();
+    fs::write(
+        proj.join("src/lib.rs"),
+        "fn alpha() {\n    1\n}\n\nfn beta() {\n    2\n}\n",
+    )
+    .unwrap();
     let folder = json!({ "model": "tiny", "question": "What does beta return?", "source": { "folder": { "path": "proj/src" } },
                          "options": small() });
     let (st, body) = post(&base, "/v1/nexus/sweep/run", folder.clone()).await;
-    assert!(st >= 400 && body.contains("NEXUS_SWEEP_ROOTS"), "{st} {body}");
+    assert!(
+        st >= 400 && body.contains("NEXUS_SWEEP_ROOTS"),
+        "{st} {body}"
+    );
     // SAFETY(test): this test function is the only one in this binary, so no other thread reads the variable.
     std::env::set_var("NEXUS_SWEEP_ROOTS", &proj);
     let (st, body) = post(&base, "/v1/nexus/sweep/run", folder).await;
@@ -187,9 +239,18 @@ async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
         .as_array()
         .unwrap()
         .iter()
-        .flat_map(|c| c["slice_ids"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()))
+        .flat_map(|c| {
+            c["slice_ids"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_str().unwrap().to_string())
+        })
         .collect();
-    assert!(ids.iter().all(|i| i == "lib.rs:1" || i == "lib.rs:5"), "{ids:?}");
+    assert!(
+        ids.iter().all(|i| i == "lib.rs:1" || i == "lib.rs:5"),
+        "{ids:?}"
+    );
     let (st, _) = post(
         &base,
         "/v1/nexus/sweep/run",
@@ -229,7 +290,11 @@ async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
     .await;
     assert_eq!(st, 200, "{body}");
     assert!(s.0.join("models/tiny-sweep.nexus").is_file());
-    assert_eq!(fs::read(s.0.join("models/tiny.nexus")).unwrap(), before, "source model must not change");
+    assert_eq!(
+        fs::read(s.0.join("models/tiny.nexus")).unwrap(),
+        before,
+        "source model must not change"
+    );
     let (st, _) = post(
         &base,
         "/v1/nexus/retrieval/model-defaults",
@@ -244,7 +309,12 @@ async fn sweep_routes_cover_stream_sources_extras_and_model_defaults() {
     )
     .await;
     assert!(st >= 400, "invalid profile refused");
-    let (st, body) = post(&base, "/v1/nexus/retrieval/resolve", json!({ "model": "tiny-sweep" })).await;
+    let (st, body) = post(
+        &base,
+        "/v1/nexus/retrieval/resolve",
+        json!({ "model": "tiny-sweep" }),
+    )
+    .await;
     assert_eq!(st, 200, "{body}");
     let v: Value = serde_json::from_str(&body).unwrap();
     assert_eq!(v["model_defaults_from"], "manifest", "{v}");

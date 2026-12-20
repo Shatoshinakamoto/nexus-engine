@@ -126,12 +126,21 @@ fn validate_out_path(path: &Path) -> Result<(), String> {
 }
 
 /// Quantize a row-major `f32` matrix into symmetric Q4_0 nibbles (`[-7, 7]` stored as `q + 8`).
-pub fn quantize_f32_to_q4_expert(expert_id: usize, rows: usize, cols: usize, weights: &[f32]) -> Result<Q4ExpertTensor, String> {
-    if rows == 0 || cols == 0 || weights.len() != rows.saturating_mul(cols) || weights.len() > MAX_MATRIX_FLOATS {
+pub fn quantize_f32_to_q4_expert(
+    expert_id: usize,
+    rows: usize,
+    cols: usize,
+    weights: &[f32],
+) -> Result<Q4ExpertTensor, String> {
+    if rows == 0
+        || cols == 0
+        || weights.len() != rows.saturating_mul(cols)
+        || weights.len() > MAX_MATRIX_FLOATS
+    {
         return Err("invalid dense weight matrix dimensions for Q4 quantization (CWE-20)".into());
     }
     let mut scales = Vec::with_capacity(rows);
-    let mut packed_nibbles = Vec::with_capacity((weights.len() + 1) / 2);
+    let mut packed_nibbles = Vec::with_capacity(weights.len().div_ceil(2));
     let mut pending_hi: Option<u8> = None;
 
     for r in 0..rows {
@@ -175,7 +184,11 @@ pub fn matvec_q4_expert(expert: &Q4ExpertTensor, input: &[f32]) -> Result<Vec<f3
         let mut acc = 0.0f32;
         for c in 0..expert.cols {
             let byte = expert.packed_nibbles[flat_idx / 2];
-            let nibble = if flat_idx % 2 == 0 { byte & 0x0F } else { byte >> 4 };
+            let nibble = if flat_idx.is_multiple_of(2) {
+                byte & 0x0F
+            } else {
+                byte >> 4
+            };
             let q = (nibble as i32 - 8) as f32;
             acc += (q * scale) * input[c];
             flat_idx += 1;
@@ -192,11 +205,15 @@ pub fn quantize_f32_to_ternary2_expert(
     cols: usize,
     weights: &[f32],
 ) -> Result<Ternary2BitExpertTensor, String> {
-    if rows == 0 || cols == 0 || weights.len() != rows.saturating_mul(cols) || weights.len() > MAX_MATRIX_FLOATS {
+    if rows == 0
+        || cols == 0
+        || weights.len() != rows.saturating_mul(cols)
+        || weights.len() > MAX_MATRIX_FLOATS
+    {
         return Err("invalid matrix dimensions for ternary quantization (CWE-20)".into());
     }
     let mut row_scales = Vec::with_capacity(rows);
-    let mut packed_trits = Vec::with_capacity((weights.len() + 3) / 4);
+    let mut packed_trits = Vec::with_capacity(weights.len().div_ceil(4));
     let mut cur_byte = 0u8;
     let mut slot = 0usize;
 
@@ -249,7 +266,10 @@ pub fn quantize_f32_to_ternary2_expert(
 }
 
 /// Compute real matrix-vector dot product directly from 2-bit packed ternary expert weights.
-pub fn matvec_ternary2_expert(expert: &Ternary2BitExpertTensor, input: &[f32]) -> Result<Vec<f32>, String> {
+pub fn matvec_ternary2_expert(
+    expert: &Ternary2BitExpertTensor,
+    input: &[f32],
+) -> Result<Vec<f32>, String> {
     if input.len() != expert.cols {
         return Err("input vector length mismatch for ternary expert".into());
     }
@@ -282,7 +302,11 @@ pub struct EngramHashTable {
 
 fn align_up(v: u64, align: u64) -> u64 {
     let r = v % align;
-    if r == 0 { v } else { v + (align - r) }
+    if r == 0 {
+        v
+    } else {
+        v + (align - r)
+    }
 }
 
 fn engram_record_sha(key: u64, bytes: &[u8]) -> [u8; 32] {
@@ -389,12 +413,14 @@ impl EngramHashTable {
             let mut page0 = vec![0u8; NXENGM_PAGE_BYTES];
             page0[0..40].copy_from_slice(&meta40);
             page0[40..72].copy_from_slice(&head_sha);
-            f.write_all(&page0).map_err(|e| format!("write header: {e}"))?;
+            f.write_all(&page0)
+                .map_err(|e| format!("write header: {e}"))?;
             file_hasher.update(&page0);
 
             for (_, off, raw, _) in &layout {
                 if !raw.is_empty() {
-                    f.write_all(raw).map_err(|e| format!("write engram payload: {e}"))?;
+                    f.write_all(raw)
+                        .map_err(|e| format!("write engram payload: {e}"))?;
                     file_hasher.update(raw);
                 }
                 let next = align_up(*off + (raw.len() as u64).max(1), align);
@@ -414,13 +440,15 @@ impl EngramHashTable {
                 idx_buf.extend_from_slice(sha);
             }
             if !idx_buf.is_empty() {
-                f.write_all(&idx_buf).map_err(|e| format!("write index: {e}"))?;
+                f.write_all(&idx_buf)
+                    .map_err(|e| format!("write index: {e}"))?;
                 file_hasher.update(&idx_buf);
             }
             let tail = (total_bytes - (index_offset + index_len)) as usize;
             if tail > 0 {
                 let zeros = vec![0u8; tail];
-                f.write_all(&zeros).map_err(|e| format!("write tail: {e}"))?;
+                f.write_all(&zeros)
+                    .map_err(|e| format!("write tail: {e}"))?;
                 file_hasher.update(&zeros);
             }
             f.sync_all().map_err(|e| format!("fsync failed: {e}"))?;
@@ -442,7 +470,8 @@ impl EngramHashTable {
             return Err("invalid NXENGM01 file alignment".into());
         }
         let mut head = [0u8; 72];
-        f.read_exact(&mut head).map_err(|e| format!("read header: {e}"))?;
+        f.read_exact(&mut head)
+            .map_err(|e| format!("read header: {e}"))?;
         if head[0..8] != NXENGM_MAGIC {
             return Err("bad NXENGM01 magic".into());
         }
@@ -459,26 +488,33 @@ impl EngramHashTable {
         let mut row = [0u8; NXENGM_INDEX_ENTRY_BYTES];
         while lo < hi {
             let mid = lo + (hi - lo) / 2;
-            f.seek(SeekFrom::Start(index_offset + mid * (NXENGM_INDEX_ENTRY_BYTES as u64)))
-                .map_err(|e| format!("seek idx: {e}"))?;
-            f.read_exact(&mut row).map_err(|e| format!("read idx: {e}"))?;
+            f.seek(SeekFrom::Start(
+                index_offset + mid * (NXENGM_INDEX_ENTRY_BYTES as u64),
+            ))
+            .map_err(|e| format!("seek idx: {e}"))?;
+            f.read_exact(&mut row)
+                .map_err(|e| format!("read idx: {e}"))?;
             let k = u64::from_le_bytes(row[0..8].try_into().expect("8b"));
             if k == target_key {
                 let off = u64::from_le_bytes(row[8..16].try_into().expect("8b"));
                 let len = u64::from_le_bytes(row[16..24].try_into().expect("8b")) as usize;
                 let mut want_sha = [0u8; 32];
                 want_sha.copy_from_slice(&row[24..56]);
-                if len % 4 != 0 || len > 16 * 1024 * 1024 {
+                if !len.is_multiple_of(4) || len > 16 * 1024 * 1024 {
                     return Err("corrupt engram float vector length".into());
                 }
                 let mut raw = vec![0u8; len];
-                f.seek(SeekFrom::Start(off)).map_err(|e| format!("seek data: {e}"))?;
-                f.read_exact(&mut raw).map_err(|e| format!("read data: {e}"))?;
+                f.seek(SeekFrom::Start(off))
+                    .map_err(|e| format!("seek data: {e}"))?;
+                f.read_exact(&mut raw)
+                    .map_err(|e| format!("read data: {e}"))?;
                 if engram_record_sha(k, &raw) != want_sha {
                     return Err("NXENGM01 record SHA-256 mismatch (CWE-345)".into());
                 }
                 let floats = raw
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                     .collect();
                 return Ok(Some(floats));
@@ -516,8 +552,14 @@ pub fn convert_dense_matrix_to_three_tier_disk(
         return Err("invalid output stem (CWE-20)".into());
     }
     let experts = total_experts.clamp(2, 256);
-    if total_rows < experts || total_rows % experts != 0 || cols == 0 || dense_weights.len() != total_rows * cols {
-        return Err("total_rows must be divisible by total_experts and match dense_weights.len()".into());
+    if total_rows < experts
+        || !total_rows.is_multiple_of(experts)
+        || cols == 0
+        || dense_weights.len() != total_rows * cols
+    {
+        return Err(
+            "total_rows must be divisible by total_experts and match dense_weights.len()".into(),
+        );
     }
     let rows_per_expert = total_rows / experts;
     let hot_n = hot_expert_count.clamp(1, experts);
@@ -532,7 +574,12 @@ pub fn convert_dense_matrix_to_three_tier_disk(
         if e < hot_n {
             hot_experts.push(quantize_f32_to_q4_expert(e, rows_per_expert, cols, slice)?);
         } else {
-            warm_experts.push(quantize_f32_to_ternary2_expert(e, rows_per_expert, cols, slice)?);
+            warm_experts.push(quantize_f32_to_ternary2_expert(
+                e,
+                rows_per_expert,
+                cols,
+                slice,
+            )?);
         }
     }
 
@@ -554,7 +601,8 @@ pub fn convert_dense_matrix_to_three_tier_disk(
     };
 
     let manifest_path = out_dir.join(format!("{stem}.nxm3tier.json"));
-    let json_bytes = serde_json::to_vec_pretty(&manifest).map_err(|e| format!("serialize manifest: {e}"))?;
+    let json_bytes =
+        serde_json::to_vec_pretty(&manifest).map_err(|e| format!("serialize manifest: {e}"))?;
     std::fs::write(&manifest_path, json_bytes).map_err(|e| format!("write manifest: {e}"))?;
     Ok(manifest)
 }
@@ -565,19 +613,24 @@ mod tests {
 
     #[test]
     fn converts_70b_dense_and_763b_moe_into_12gb_vram_three_tier_layout_with_engram() {
-        let plan_763b = plan_dense_or_moe_to_three_tier("DeepSeek-V4.1-Flash-763B", 763.0, 256, 8, 12.0, 0.10);
+        let plan_763b =
+            plan_dense_or_moe_to_three_tier("DeepSeek-V4.1-Flash-763B", 763.0, 256, 8, 12.0, 0.10);
         assert!(plan_763b.fits_target_vram);
         assert!(plan_763b.hot_vram_gb <= 9.01);
         assert!(plan_763b.warm_ram_gb < 180.0);
         assert!(plan_763b.cold_nvme_engram_gb > 15.0);
 
-        let plan_70b = plan_dense_or_moe_to_three_tier("Llama-3-70B-Upcycled-MoE", 70.0, 16, 2, 12.0, 0.15);
+        let plan_70b =
+            plan_dense_or_moe_to_three_tier("Llama-3-70B-Upcycled-MoE", 70.0, 16, 2, 12.0, 0.15);
         assert!(plan_70b.fits_target_vram);
         assert!(plan_70b.warm_ram_gb < 15.0);
 
         let mut engram = EngramHashTable::new();
         engram.insert_engram(&[101, 2048, 77], vec![0.25, -0.5, 1.0]);
-        assert_eq!(engram.lookup_engram(&[101, 2048, 77]), Some(&[0.25, -0.5, 1.0][..]));
+        assert_eq!(
+            engram.lookup_engram(&[101, 2048, 77]),
+            Some(&[0.25, -0.5, 1.0][..])
+        );
         assert_eq!(engram.lookup_engram(&[999, 1]), None);
     }
 
@@ -618,7 +671,8 @@ mod tests {
 
         // Reload manifest from disk and run real quantized matvec inference
         let reloaded: ThreeTierConvertedManifest =
-            serde_json::from_slice(&std::fs::read(dir.join("model_3tier.nxm3tier.json")).unwrap()).unwrap();
+            serde_json::from_slice(&std::fs::read(dir.join("model_3tier.nxm3tier.json")).unwrap())
+                .unwrap();
         let x = [1.0f32, 0.5, -0.5, 0.25];
         let y_hot = matvec_q4_expert(&reloaded.hot_experts[0], &x).unwrap();
         let y_warm = matvec_ternary2_expert(&reloaded.warm_experts[0], &x).unwrap();
@@ -633,7 +687,10 @@ mod tests {
             EngramHashTable::lookup_on_disk(&engram_path, &[42, 1337]).unwrap(),
             Some(vec![0.5, -0.25, 1.25, 0.0])
         );
-        assert_eq!(EngramHashTable::lookup_on_disk(&engram_path, &[99, 99]).unwrap(), None);
+        assert_eq!(
+            EngramHashTable::lookup_on_disk(&engram_path, &[99, 99]).unwrap(),
+            None
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

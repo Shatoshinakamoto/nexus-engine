@@ -92,7 +92,11 @@ impl EpistemicStream {
         while !context.is_char_boundary(cut) {
             cut -= 1;
         }
-        let ym = if yellow_min.is_finite() && (0.0..=1.0).contains(&yellow_min) { yellow_min } else { YELLOW_MIN };
+        let ym = if yellow_min.is_finite() && (0.0..=1.0).contains(&yellow_min) {
+            yellow_min
+        } else {
+            YELLOW_MIN
+        };
         Self {
             context: context[..cut].to_string(),
             yellow_min: ym,
@@ -205,10 +209,26 @@ impl EpistemicStream {
                 if rs < piece_start {
                     back = Some((rs, self.run_id));
                 }
-                cols.push((start, end, highlight_for(&SpanOrigin::CopySpan, self.yellow_min), "copy_span", p, self.run_id));
+                cols.push((
+                    start,
+                    end,
+                    highlight_for(&SpanOrigin::CopySpan, self.yellow_min),
+                    "copy_span",
+                    p,
+                    self.run_id,
+                ));
             } else {
-                let origin = SpanOrigin::Inferred { p_supported: p.unwrap_or(f32::NAN) };
-                cols.push((start, end, highlight_for(&origin, self.yellow_min), "inferred", p, 0));
+                let origin = SpanOrigin::Inferred {
+                    p_supported: p.unwrap_or(f32::NAN),
+                };
+                cols.push((
+                    start,
+                    end,
+                    highlight_for(&origin, self.yellow_min),
+                    "inferred",
+                    p,
+                    0,
+                ));
             }
         }
         let mut merged: Vec<(u64, u64, Highlight, &'static str, Option<f32>, u64)> = Vec::new();
@@ -225,7 +245,11 @@ impl EpistemicStream {
         let mut out = Vec::with_capacity(merged.len() + 1);
         if let Some((rs, id)) = back {
             // The copy run started in an earlier piece: one green span from its start up to the green text here.
-            let first_end = merged.iter().find(|m| m.5 == id).map(|m| m.1).unwrap_or(piece_start);
+            let first_end = merged
+                .iter()
+                .find(|m| m.5 == id)
+                .map(|m| m.1)
+                .unwrap_or(piece_start);
             out.push(json!({ "start": rs, "end": first_end, "h": "green", "o": "copy_span" }));
             if let Some(m) = merged.iter_mut().find(|m| m.5 == id) {
                 m.0 = first_end; // folded into the span above

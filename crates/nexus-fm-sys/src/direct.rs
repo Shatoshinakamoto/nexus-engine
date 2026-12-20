@@ -30,22 +30,38 @@ pub fn open_direct(path: &Path) -> Result<(File, bool)> {
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        match std::fs::OpenOptions::new().read(true).custom_flags(libc::O_DIRECT).open(path) {
+        match std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_DIRECT)
+            .open(path)
+        {
             Ok(f) => return Ok((f, true)),
             // EINVAL: filesystem does not support O_DIRECT; fall back to buffered and report it.
             Err(e) if e.raw_os_error() == Some(libc::EINVAL) => {}
-            Err(e) => return Err(crate::SysError::Os { op: "open(O_DIRECT)", source: e }),
+            Err(e) => {
+                return Err(crate::SysError::Os {
+                    op: "open(O_DIRECT)",
+                    source: e,
+                })
+            }
         }
     }
     #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
         use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_NO_BUFFERING;
-        if let Ok(f) = std::fs::OpenOptions::new().read(true).custom_flags(FILE_FLAG_NO_BUFFERING).open(path) {
+        if let Ok(f) = std::fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(FILE_FLAG_NO_BUFFERING)
+            .open(path)
+        {
             return Ok((f, true));
         }
     }
-    let f = File::open(path).map_err(|e| crate::SysError::Os { op: "open", source: e })?;
+    let f = File::open(path).map_err(|e| crate::SysError::Os {
+        op: "open",
+        source: e,
+    })?;
     Ok((f, false))
 }
 
@@ -69,15 +85,25 @@ pub struct VectoredReport {
 ///
 /// Security: all preconditions are checked before any pointer is handed to the kernel (CWE-119, CWE-787);
 /// short reads are errors, never silently zero-filled data (CWE-252).
-pub fn read_cells_vectored(file: &File, file_len: u64, offsets: &[u64], cell_bytes: usize) -> Result<(Vec<AlignedBuf>, VectoredReport)> {
+pub fn read_cells_vectored(
+    file: &File,
+    file_len: u64,
+    offsets: &[u64],
+    cell_bytes: usize,
+) -> Result<(Vec<AlignedBuf>, VectoredReport)> {
     if cell_bytes == 0 || !cell_bytes.is_multiple_of(PAGE) || cell_bytes > crate::MAX_BUFFER {
         return Err(invalid("cell_bytes must be a positive multiple of 4096"));
     }
     if offsets.is_empty() || offsets.len() > MAX_VECTORED_CELLS {
-        return Err(invalid(format!("1..={MAX_VECTORED_CELLS} offsets per call")));
+        return Err(invalid(format!(
+            "1..={MAX_VECTORED_CELLS} offsets per call"
+        )));
     }
     for &o in offsets {
-        if o % cell_bytes as u64 != 0 || o.checked_add(cell_bytes as u64).is_none_or(|end| end > file_len) {
+        if o % cell_bytes as u64 != 0
+            || o.checked_add(cell_bytes as u64)
+                .is_none_or(|end| end > file_len)
+        {
             return Err(invalid("offset not cell aligned or past end of file"));
         }
     }
@@ -87,13 +113,18 @@ pub fn read_cells_vectored(file: &File, file_len: u64, offsets: &[u64], cell_byt
     if order.windows(2).any(|w| offsets[w[0]] == offsets[w[1]]) {
         return Err(invalid("duplicate offset"));
     }
-    let mut bufs: Vec<AlignedBuf> = offsets.iter().map(|_| AlignedBuf::new(cell_bytes)).collect::<Result<_>>()?;
+    let mut bufs: Vec<AlignedBuf> = offsets
+        .iter()
+        .map(|_| AlignedBuf::new(cell_bytes))
+        .collect::<Result<_>>()?;
     let mut report = VectoredReport::default();
     // Merge sorted offsets into contiguous runs.
     let mut runs: Vec<Vec<usize>> = Vec::new();
     for &i in &order {
         match runs.last_mut() {
-            Some(run) if offsets[*run.last().unwrap_or(&i)] + cell_bytes as u64 == offsets[i] => run.push(i),
+            Some(run) if offsets[*run.last().unwrap_or(&i)] + cell_bytes as u64 == offsets[i] => {
+                run.push(i)
+            }
             _ => runs.push(vec![i]),
         }
     }
@@ -106,14 +137,35 @@ pub fn read_cells_vectored(file: &File, file_len: u64, offsets: &[u64], cell_byt
 }
 
 #[cfg(target_os = "linux")]
-fn read_run(file: &File, start: u64, run: &[usize], bufs: &mut [AlignedBuf], cell: usize, rep: &mut VectoredReport) -> Result<()> {
+fn read_run(
+    file: &File,
+    start: u64,
+    run: &[usize],
+    bufs: &mut [AlignedBuf],
+    cell: usize,
+    rep: &mut VectoredReport,
+) -> Result<()> {
     use std::os::fd::AsRawFd;
-    let iov: Vec<libc::iovec> = run.iter().map(|&i| libc::iovec { iov_base: bufs[i].as_mut_ptr().cast(), iov_len: cell }).collect();
+    let iov: Vec<libc::iovec> = run
+        .iter()
+        .map(|&i| libc::iovec {
+            iov_base: bufs[i].as_mut_ptr().cast(),
+            iov_len: cell,
+        })
+        .collect();
     let want = (cell * run.len()) as isize;
     let off = i64::try_from(start).map_err(|_| invalid("offset too large"))?;
     // SECURITY: iovecs point at live, exclusively borrowed, page-aligned buffers of exactly `cell` bytes.
     // SAFETY: fd is open for the duration; iov array outlives the call; lengths match the buffers.
-    let mut n = unsafe { libc::preadv2(file.as_raw_fd(), iov.as_ptr(), iov.len() as i32, off, libc::RWF_NOWAIT) };
+    let mut n = unsafe {
+        libc::preadv2(
+            file.as_raw_fd(),
+            iov.as_ptr(),
+            iov.len() as i32,
+            off,
+            libc::RWF_NOWAIT,
+        )
+    };
     rep.syscalls += 1;
     if n == want {
         rep.nowait_served += 1;
@@ -122,7 +174,12 @@ fn read_run(file: &File, start: u64, run: &[usize], bufs: &mut [AlignedBuf], cel
     let err = std::io::Error::last_os_error();
     // EAGAIN: data not ready without blocking; EOPNOTSUPP/EINVAL: kernel or fs without RWF_NOWAIT.
     // A short non-blocking read is retried whole with a blocking call (simpler than resuming mid-iovec).
-    if n >= 0 || matches!(err.raw_os_error(), Some(libc::EAGAIN) | Some(libc::EOPNOTSUPP) | Some(libc::EINVAL)) {
+    if n >= 0
+        || matches!(
+            err.raw_os_error(),
+            Some(libc::EAGAIN) | Some(libc::EOPNOTSUPP) | Some(libc::EINVAL)
+        )
+    {
         // SAFETY: as above.
         n = unsafe { libc::preadv2(file.as_raw_fd(), iov.as_ptr(), iov.len() as i32, off, 0) };
         rep.syscalls += 1;
@@ -135,16 +192,31 @@ fn read_run(file: &File, start: u64, run: &[usize], bufs: &mut [AlignedBuf], cel
         }
         return Err(invalid("short read"));
     }
-    Err(crate::SysError::Os { op: "preadv2(RWF_NOWAIT)", source: err })
+    Err(crate::SysError::Os {
+        op: "preadv2(RWF_NOWAIT)",
+        source: err,
+    })
 }
 
 #[cfg(windows)]
-fn read_run(file: &File, start: u64, run: &[usize], bufs: &mut [AlignedBuf], cell: usize, rep: &mut VectoredReport) -> Result<()> {
+fn read_run(
+    file: &File,
+    start: u64,
+    run: &[usize],
+    bufs: &mut [AlignedBuf],
+    cell: usize,
+    rep: &mut VectoredReport,
+) -> Result<()> {
     use std::os::windows::fs::FileExt;
     // Windows has no preadv2; each cell is one positioned read (seek_read uses an OVERLAPPED offset).
     for (k, &i) in run.iter().enumerate() {
         let off = start + (k * cell) as u64;
-        let n = file.seek_read(bufs[i].as_mut_slice(), off).map_err(|e| crate::SysError::Os { op: "ReadFile", source: e })?;
+        let n = file
+            .seek_read(bufs[i].as_mut_slice(), off)
+            .map_err(|e| crate::SysError::Os {
+                op: "ReadFile",
+                source: e,
+            })?;
         rep.syscalls += 1;
         rep.blocking_retries += 1;
         if n != cell {
@@ -155,10 +227,21 @@ fn read_run(file: &File, start: u64, run: &[usize], bufs: &mut [AlignedBuf], cel
 }
 
 #[cfg(all(unix, not(target_os = "linux")))]
-fn read_run(file: &File, start: u64, run: &[usize], bufs: &mut [AlignedBuf], cell: usize, rep: &mut VectoredReport) -> Result<()> {
+fn read_run(
+    file: &File,
+    start: u64,
+    run: &[usize],
+    bufs: &mut [AlignedBuf],
+    cell: usize,
+    rep: &mut VectoredReport,
+) -> Result<()> {
     use std::os::unix::fs::FileExt;
     for (k, &i) in run.iter().enumerate() {
-        file.read_exact_at(bufs[i].as_mut_slice(), start + (k * cell) as u64).map_err(|e| crate::SysError::Os { op: "pread", source: e })?;
+        file.read_exact_at(bufs[i].as_mut_slice(), start + (k * cell) as u64)
+            .map_err(|e| crate::SysError::Os {
+                op: "pread",
+                source: e,
+            })?;
         rep.syscalls += 1;
         rep.blocking_retries += 1;
     }
@@ -174,7 +257,9 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nexus_fm_sys_direct_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("cells.bin");
-        let data: Vec<u8> = (0..cells * PAGE).map(|i| (i / PAGE * 7 + i % 251) as u8).collect();
+        let data: Vec<u8> = (0..cells * PAGE)
+            .map(|i| (i / PAGE * 7 + i % 251) as u8)
+            .collect();
         std::fs::File::create(&p).unwrap().write_all(&data).unwrap();
         (p, data)
     }

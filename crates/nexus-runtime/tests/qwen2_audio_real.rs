@@ -24,7 +24,9 @@ const QUESTION: &str = "What does the speaker say?";
 
 fn clip() -> Vec<f32> {
     let p = std::env::var("NEXUS_REAL_AUDIO").expect("NEXUS_REAL_AUDIO names a 16 kHz mono WAV");
-    decode_wav_to_mono_16k(&std::fs::read(p).unwrap()).unwrap().samples
+    decode_wav_to_mono_16k(&std::fs::read(p).unwrap())
+        .unwrap()
+        .samples
 }
 
 #[test]
@@ -34,26 +36,52 @@ fn qwen2_audio_matches_reference_and_listens() {
         return;
     };
     let engine = NexusEngine::load(&path, None).unwrap();
-    let a = engine.manifest().architecture.variant.audio.clone().expect("audio projector converted");
+    let a = engine
+        .manifest()
+        .architecture
+        .variant
+        .audio
+        .clone()
+        .expect("audio projector converted");
     assert_eq!(a.projector, "qwen2a");
     let pcm = clip();
-    let msgs = vec![ChatMessageInput { role: "user".into(), content: QUESTION.into() }];
+    let msgs = vec![ChatMessageInput {
+        role: "user".into(),
+        content: QUESTION.into(),
+    }];
 
     if let Ok(refp) = std::env::var("NEXUS_QWEN2A_REF") {
         let r: serde_json::Value = serde_json::from_slice(&std::fs::read(refp).unwrap()).unwrap();
         // Prompt ids: identical to the reference processor (the soft-token run included).
-        let want_ids: Vec<u32> = r["ids"].as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as u32).collect();
+        let want_ids: Vec<u32> = r["ids"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_u64().unwrap() as u32)
+            .collect();
         let n = r["n_tokens"].as_u64().unwrap() as usize;
-        assert_eq!(engine.audio_token_count(pcm.len()).unwrap(), n, "soft-token count");
+        assert_eq!(
+            engine.audio_token_count(pcm.len()).unwrap(),
+            n,
+            "soft-token count"
+        );
         let t0 = std::time::Instant::now();
-        let (ids, spans) = engine.chat_prompt_with_audio(&msgs, &[(0, pcm.clone())]).unwrap();
+        let (ids, spans) = engine
+            .chat_prompt_with_audio(&msgs, &[(0, pcm.clone())])
+            .unwrap();
         assert_eq!(ids, want_ids, "prompt ids differ from Qwen2AudioProcessor");
         let got = &spans[0].embeds;
         let want: Vec<Vec<f64>> = r["tokens"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|row| row.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect())
+            .map(|row| {
+                row.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| x.as_f64().unwrap())
+                    .collect()
+            })
             .collect();
         assert_eq!(got.len(), want.len());
         let range = want.iter().flatten().fold(0f64, |m, x| m.max(x.abs()));
@@ -80,7 +108,10 @@ fn qwen2_audio_matches_reference_and_listens() {
             .fold(1f64, f64::min);
         eprintln!("worst token cosine {worst_cos:.7}");
         // Same bar as the Voxtral tower (32 float32 blocks against float64): 1% of the range, cosine > 0.9999.
-        assert!(d < 1e-2 * range, "soft tokens differ from the reference by {d}");
+        assert!(
+            d < 1e-2 * range,
+            "soft tokens differ from the reference by {d}"
+        );
         assert!(worst_cos > 0.9999, "worst cosine {worst_cos}");
         // Log-mel features of the first frames against WhisperFeatureExtractor.
         let (mel, frames) = engine.audio_features(&pcm).unwrap();
@@ -88,7 +119,13 @@ fn qwen2_audio_matches_reference_and_listens() {
             .as_array()
             .unwrap()
             .iter()
-            .map(|row| row.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect())
+            .map(|row| {
+                row.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|x| x.as_f64().unwrap())
+                    .collect()
+            })
             .collect();
         let md = fm
             .iter()
@@ -100,11 +137,24 @@ fn qwen2_audio_matches_reference_and_listens() {
         assert!(md < 1e-3, "log-mel differs by {md}");
     }
 
-    let params = GenParams { max_tokens: 48, temperature: 0.0, ..GenParams::default() };
+    let params = GenParams {
+        max_tokens: 48,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
     let t0 = std::time::Instant::now();
-    let r = engine.generate_chat_audio(&msgs, &[(0, pcm)], &params, |_, _| true).unwrap();
-    eprintln!("{QUESTION:?} -> {:?} ({:.1} s)", r.text, t0.elapsed().as_secs_f64());
+    let r = engine
+        .generate_chat_audio(&msgs, &[(0, pcm)], &params, |_, _| true)
+        .unwrap();
+    eprintln!(
+        "{QUESTION:?} -> {:?} ({:.1} s)",
+        r.text,
+        t0.elapsed().as_secs_f64()
+    );
     let t = r.text.to_lowercase();
-    let hits = ["country", "ask", "what you can do"].iter().filter(|w| t.contains(*w)).count();
+    let hits = ["country", "ask", "what you can do"]
+        .iter()
+        .filter(|w| t.contains(*w))
+        .count();
     assert!(hits >= 2, "{t}");
 }

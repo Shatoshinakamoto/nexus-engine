@@ -277,7 +277,11 @@ mod tests {
         let py_passive =
             select_tools_grounded(&mut store, &["python"], &["http"], Some("CWE-89"), false)
                 .expect("grounded python passive");
-        let ids_passive: Vec<&str> = py_passive.recommendations.iter().map(|r| r.tool.id).collect();
+        let ids_passive: Vec<&str> = py_passive
+            .recommendations
+            .iter()
+            .map(|r| r.tool.id)
+            .collect();
         assert!(ids_passive.contains(&"semgrep"));
         assert!(ids_passive.contains(&"bandit"));
         assert!(!ids_passive.contains(&"sqlmap"));
@@ -301,7 +305,11 @@ mod tests {
         let rust_docker =
             select_tools_grounded(&mut store, &["rust"], &["docker"], Some("CWE-1104"), false)
                 .expect("grounded rust docker");
-        let rust_ids: Vec<&str> = rust_docker.recommendations.iter().map(|r| r.tool.id).collect();
+        let rust_ids: Vec<&str> = rust_docker
+            .recommendations
+            .iter()
+            .map(|r| r.tool.id)
+            .collect();
         assert!(rust_ids.contains(&"cargo-audit"));
         assert!(rust_ids.contains(&"trivy"));
         assert!(rust_ids.contains(&"gitleaks"));

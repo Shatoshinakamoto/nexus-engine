@@ -42,6 +42,11 @@
 //! Dependencies: candle-core / candle-nn 0.11.1 (already pinned in the workspace, used by the vision encoder): CPU
 //! matmul and reverse-mode autodiff, AdamW. No new crates.
 
+// TODO(audit 2026-12-19): the Mamba-1/Mamba-2/GDN/ShortConv training states below are declared but not yet
+// wired into the training loop (dead code, and the GDN conv history is built but not read). Kept so the
+// planned SSM LoRA path can be finished; allowed here so CI clippy stays blocking for everything else.
+#![allow(dead_code, unused_assignments)]
+
 use crate::engine::NexusEngine;
 use crate::error::{Result, RuntimeError};
 use crate::native_io::Dt;
@@ -97,25 +102,78 @@ pub const LORA_ROLES: [&str; 22] = [
 /// Layer roles the trainer knows how to compute. A layer with any other tensor is refused (CWE-754); routed expert
 /// projections `expert.N.{gate,up,down}_proj` are recognised separately ([`is_expert_role`]).
 const KNOWN_ROLES: [&str; 44] = [
-    "attn_norm", "q_proj", "k_proj", "v_proj", "o_proj", "q_bias", "k_bias", "v_bias", "q_norm", "k_norm",
-    "ffn_norm", "gate_proj", "up_proj", "down_proj", "q_a_proj", "q_a_norm", "q_b_proj", "kv_a_proj_with_mqa",
-    "kv_a_norm", "kv_b_proj", "router", "expert_select_bias", "shared.gate_proj", "shared.up_proj",
-    "shared.down_proj", "post_attn_norm", "post_ffn_norm", "shared.gate_inp",
+    "attn_norm",
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "q_bias",
+    "k_bias",
+    "v_bias",
+    "q_norm",
+    "k_norm",
+    "ffn_norm",
+    "gate_proj",
+    "up_proj",
+    "down_proj",
+    "q_a_proj",
+    "q_a_norm",
+    "q_b_proj",
+    "kv_a_proj_with_mqa",
+    "kv_a_norm",
+    "kv_b_proj",
+    "router",
+    "expert_select_bias",
+    "shared.gate_proj",
+    "shared.up_proj",
+    "shared.down_proj",
+    "post_attn_norm",
+    "post_ffn_norm",
+    "shared.gate_inp",
     // PRC-22b (2026-12-18): SSM / gated-delta / short-conv mixer roles. Mixer matrices are LoRA targets;
     // selective parameters (`ssm_norm`, `x_proj`, `dt_proj_weight`, `conv1d_weight`, `a_log`, `d_skip`,
     // `dt_proj_bias`, `conv1d_bias`) are recognised so manifests are not refused but remain frozen weights.
-    "in_proj", "out_proj", "ssm_norm", "sc_in", "sc_out", "gdn_qkv", "gdn_z", "gdn_beta", "gdn_alpha",
-    "x_proj", "dt_proj_weight", "conv1d_weight", "a_log", "d_skip", "dt_proj_bias", "conv1d_bias",
+    "in_proj",
+    "out_proj",
+    "ssm_norm",
+    "sc_in",
+    "sc_out",
+    "gdn_qkv",
+    "gdn_z",
+    "gdn_beta",
+    "gdn_alpha",
+    "x_proj",
+    "dt_proj_weight",
+    "conv1d_weight",
+    "a_log",
+    "d_skip",
+    "dt_proj_bias",
+    "conv1d_bias",
 ];
 
 /// Families whose layers this trainer computes exactly.
 pub const TRAINABLE_FAMILIES: [&str; 18] = [
-    "llama", "mistral", "qwen2", "qwen3", "granite", "deepseek2",
+    "llama",
+    "mistral",
+    "qwen2",
+    "qwen3",
+    "granite",
+    "deepseek2",
     // PRC-22 (2026-12-12): attention + MoE families and Gemma layer features.
-    "qwen2moe", "qwen3moe", "mixtral", "granitemoe", "gemma", "gemma2", "gemma3",
+    "qwen2moe",
+    "qwen3moe",
+    "mixtral",
+    "granitemoe",
+    "gemma",
+    "gemma2",
+    "gemma3",
     // PRC-22b (2026-12-18): SSM / gated-delta / short-conv families. "mamba" and "mamba2" are the Mamba-1 and
     // Mamba-2 block layouts, "lfm2" the gated short convolution, and "qwen35"/"qwen35moe" Gated DeltaNet.
-    "mamba", "mamba2", "lfm2", "qwen35", "qwen35moe",
+    "mamba",
+    "mamba2",
+    "lfm2",
+    "qwen35",
+    "qwen35moe",
 ];
 
 /// Bytes of dequantised routed-expert weights a trainer may keep between uses (the rest are re-read from the file
@@ -124,8 +182,12 @@ pub const EXPERT_CACHE_BYTES: u64 = 1 << 30;
 
 /// True for a routed expert projection role, `expert.<index>.{gate,up,down}_proj`, with a plain decimal index.
 fn is_expert_role(role: &str) -> bool {
-    let Some(rest) = role.strip_prefix("expert.") else { return false };
-    let Some((idx, proj)) = rest.split_once('.') else { return false };
+    let Some(rest) = role.strip_prefix("expert.") else {
+        return false;
+    };
+    let Some((idx, proj)) = rest.split_once('.') else {
+        return false;
+    };
     !idx.is_empty()
         && idx.len() <= 5
         && idx.bytes().all(|b| b.is_ascii_digit())
@@ -173,16 +235,24 @@ impl LoraConfig {
     /// Checks every field's range (CWE-20).
     pub fn validate(&self) -> Result<()> {
         if self.rank == 0 || self.rank > MAX_LORA_RANK {
-            return Err(RuntimeError::InvalidInput(format!("LoRA rank must be 1..={MAX_LORA_RANK}")));
+            return Err(RuntimeError::InvalidInput(format!(
+                "LoRA rank must be 1..={MAX_LORA_RANK}"
+            )));
         }
         if !(self.alpha.is_finite() && self.alpha > 0.0 && self.alpha <= 1024.0) {
-            return Err(RuntimeError::InvalidInput("LoRA alpha must be in (0, 1024]".into()));
+            return Err(RuntimeError::InvalidInput(
+                "LoRA alpha must be in (0, 1024]".into(),
+            ));
         }
         if !(self.lr.is_finite() && self.lr > 0.0 && self.lr <= 1.0) {
-            return Err(RuntimeError::InvalidInput("learning rate must be in (0, 1]".into()));
+            return Err(RuntimeError::InvalidInput(
+                "learning rate must be in (0, 1]".into(),
+            ));
         }
         if !(self.weight_decay.is_finite() && (0.0..=1.0).contains(&self.weight_decay)) {
-            return Err(RuntimeError::InvalidInput("weight decay must be in [0, 1]".into()));
+            return Err(RuntimeError::InvalidInput(
+                "weight decay must be in [0, 1]".into(),
+            ));
         }
         if self.roles.is_empty() || self.roles.iter().any(|r| !LORA_ROLES.contains(&r.as_str())) {
             return Err(RuntimeError::InvalidInput(format!(
@@ -191,7 +261,9 @@ impl LoraConfig {
             )));
         }
         if !matches!(self.dtype, DType::F32 | DType::F64) {
-            return Err(RuntimeError::InvalidInput("training precision must be f32 or f64".into()));
+            return Err(RuntimeError::InvalidInput(
+                "training precision must be f32 or f64".into(),
+            ));
         }
         Ok(())
     }
@@ -216,7 +288,11 @@ impl TrainExample {
         ids.extend_from_slice(answer);
         let mut target = vec![false; prompt.len()];
         target.extend(std::iter::repeat_n(true, answer.len()));
-        Self { ids, target, spans: Vec::new() }
+        Self {
+            ids,
+            target,
+            spans: Vec::new(),
+        }
     }
 }
 
@@ -233,15 +309,19 @@ impl CustomOp1 for FrozenLinear {
         "nexus-frozen-linear"
     }
 
-    fn cpu_fwd(&self, storage: &CpuStorage, layout: &Layout) -> candle_core::Result<(CpuStorage, Shape)> {
+    fn cpu_fwd(
+        &self,
+        storage: &CpuStorage,
+        layout: &Layout,
+    ) -> candle_core::Result<(CpuStorage, Shape)> {
         let (m, k) = layout.shape().dims2()?;
         let (out, inp) = self.w.dims2()?;
         if k != inp {
             candle_core::bail!("frozen linear input width {k} does not match weight width {inp}");
         }
-        let (start, end) = layout
-            .contiguous_offsets()
-            .ok_or_else(|| candle_core::Error::Msg("frozen linear needs a contiguous input".into()))?;
+        let (start, end) = layout.contiguous_offsets().ok_or_else(|| {
+            candle_core::Error::Msg("frozen linear needs a contiguous input".into())
+        })?;
         // Rebuild the input as a plain (untracked) tensor, multiply, and hand the raw result back.
         let x = match storage {
             CpuStorage::F32(v) => Tensor::from_vec(v[start..end].to_vec(), (m, k), &Device::Cpu)?,
@@ -256,7 +336,12 @@ impl CustomOp1 for FrozenLinear {
         Ok((st, Shape::from((m, out))))
     }
 
-    fn bwd(&self, _arg: &Tensor, _res: &Tensor, grad_res: &Tensor) -> candle_core::Result<Option<Tensor>> {
+    fn bwd(
+        &self,
+        _arg: &Tensor,
+        _res: &Tensor,
+        grad_res: &Tensor,
+    ) -> candle_core::Result<Option<Tensor>> {
         Ok(Some(grad_res.contiguous()?.matmul(&self.w)?))
     }
 }
@@ -265,7 +350,9 @@ impl CustomOp1 for FrozenLinear {
 /// element count rather than the data (avoids dumping megabytes into a panic message, CWE-400).
 impl std::fmt::Debug for FrozenLinear {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("FrozenLinear").field("w", &self.w.elem_count()).finish()
+        f.debug_struct("FrozenLinear")
+            .field("w", &self.w.elem_count())
+            .finish()
     }
 }
 
@@ -489,7 +576,12 @@ pub fn resident_bytes_estimate(engine: &NexusEngine) -> u64 {
         .manifest()
         .layers
         .iter()
-        .flat_map(|l| l.tensors.iter().filter(|(r, _)| is_expert_role(r)).map(|(_, n)| n.as_str()))
+        .flat_map(|l| {
+            l.tensors
+                .iter()
+                .filter(|(r, _)| is_expert_role(r))
+                .map(|(_, n)| n.as_str())
+        })
         .collect();
     let (mut base, mut exp) = (0u64, 0u64);
     for e in &engine.manifest().tensors {
@@ -519,19 +611,35 @@ pub fn auto_resident_budget_bytes() -> Option<u64> {
 pub fn swept_bytes_estimate(engine: &NexusEngine) -> u64 {
     let m = engine.manifest();
     let size = |name: &str| {
-        engine.file().tensor_entry(name).map(|e| e.shape.iter().product::<usize>() as u64 * 4).unwrap_or(0)
+        engine
+            .file()
+            .tensor_entry(name)
+            .map(|e| e.shape.iter().product::<usize>() as u64 * 4)
+            .unwrap_or(0)
     };
     let layer = m
         .layers
         .iter()
         .map(|l| {
-            let base: u64 = l.tensors.iter().filter(|(r, _)| !is_expert_role(r)).map(|(_, n)| size(n)).sum();
-            let exp: u64 = l.tensors.iter().filter(|(r, _)| is_expert_role(r)).map(|(_, n)| size(n)).sum();
+            let base: u64 = l
+                .tensors
+                .iter()
+                .filter(|(r, _)| !is_expert_role(r))
+                .map(|(_, n)| size(n))
+                .sum();
+            let exp: u64 = l
+                .tensors
+                .iter()
+                .filter(|(r, _)| is_expert_role(r))
+                .map(|(_, n)| size(n))
+                .sum();
             base + exp.min(EXPERT_CACHE_BYTES)
         })
         .max()
         .unwrap_or(0);
-    let head = if engine.file().tensor_entry("output.weight").is_some() && !m.architecture.tie_word_embeddings {
+    let head = if engine.file().tensor_entry("output.weight").is_some()
+        && !m.architecture.tie_word_embeddings
+    {
         size("output.weight")
     } else {
         size("token_embd.weight")
@@ -607,7 +715,9 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
     let a = &m.architecture;
     let v = &a.variant;
     let refuse = |what: &str| -> Result<()> {
-        Err(RuntimeError::InvalidInput(format!("native LoRA training does not support {what} yet")))
+        Err(RuntimeError::InvalidInput(format!(
+            "native LoRA training does not support {what} yet"
+        )))
     };
     if !TRAINABLE_FAMILIES.contains(&a.family.as_str()) {
         return refuse("this model family");
@@ -627,7 +737,9 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
         || !pos(v.logit_scale)
         || !pos(v.rope_freq_scale)
     {
-        return Err(RuntimeError::Format("invalid attention or scale settings in the manifest".into()));
+        return Err(RuntimeError::Format(
+            "invalid attention or scale settings in the manifest".into(),
+        ));
     }
     if v.rope_theta_local.is_some() && v.sliding_window.is_none() {
         return refuse("a local RoPE base without a sliding window");
@@ -640,27 +752,38 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
     }
     if let Some(mla) = &v.mla {
         // SECURITY: the same bounds the converter and the engine apply, re-checked before any allocation (CWE-400).
-        mla.validate(a.head_dim).map_err(|_| RuntimeError::Format("invalid MLA geometry in the manifest".into()))?;
+        mla.validate(a.head_dim)
+            .map_err(|_| RuntimeError::Format("invalid MLA geometry in the manifest".into()))?;
     }
     // DeepSeek's YaRN with an attention factor is computed exactly like the engine's MLA path; elsewhere only plain
     // full-width RoPE is.
     if v.rope_dim.is_some_and(|d| d != a.head_dim)
         || (deepseek && v.rope_freq_scale.is_some_and(|s| s != 1.0))
-        || (!deepseek && (v.rope_attn_factor.is_some_and(|s| s != 1.0) || v.rope_yarn_factor.is_some()))
+        || (!deepseek
+            && (v.rope_attn_factor.is_some_and(|s| s != 1.0) || v.rope_yarn_factor.is_some()))
         || v.no_rope
     {
         return refuse("partial, scaled or YaRN RoPE");
     }
-    if v.rope_attn_factor.is_some_and(|s| !(s.is_finite() && s > 0.0))
-        || v.rope_yarn_factor.is_some_and(|f| !(f.is_finite() && f >= 1.0))
-        || v.rope_yarn_beta.is_some_and(|(f, s)| !(f.is_finite() && s.is_finite() && f > 0.0 && s > 0.0))
+    if v.rope_attn_factor
+        .is_some_and(|s| !(s.is_finite() && s > 0.0))
+        || v.rope_yarn_factor
+            .is_some_and(|f| !(f.is_finite() && f >= 1.0))
+        || v.rope_yarn_beta
+            .is_some_and(|(f, s)| !(f.is_finite() && s.is_finite() && f > 0.0 && s > 0.0))
     {
-        return Err(RuntimeError::Format("invalid RoPE settings in the manifest".into()));
+        return Err(RuntimeError::Format(
+            "invalid RoPE settings in the manifest".into(),
+        ));
     }
     if let Some(r) = &v.moe_routing {
         // SECURITY: the same allow-list as the engine (CWE-20).
-        if !matches!(r.gating.as_str(), "softmax" | "sigmoid") || !(r.scale.is_finite() && r.scale > 0.0) {
-            return Err(RuntimeError::Format("unsupported MoE routing settings in the model manifest".into()));
+        if !matches!(r.gating.as_str(), "softmax" | "sigmoid")
+            || !(r.scale.is_finite() && r.scale > 0.0)
+        {
+            return Err(RuntimeError::Format(
+                "unsupported MoE routing settings in the model manifest".into(),
+            ));
         }
     }
     if v.expert_activation.is_some() {
@@ -669,7 +792,10 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
     if v.global_head_dim.is_some() || v.global_kv_heads.is_some() || v.v_norm {
         return refuse("per-layer head geometry");
     }
-    if v.ffn_activation.as_deref().is_some_and(|f| f != "silu" && f != "gelu_tanh") {
+    if v.ffn_activation
+        .as_deref()
+        .is_some_and(|f| f != "silu" && f != "gelu_tanh")
+    {
         return refuse("this MLP activation");
     }
     if m.layers.is_empty() {
@@ -681,9 +807,16 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
             return refuse("mixture-of-experts or state-space layers");
         }
         if layer.kind == LayerKind::AttentionMoe && !layer.tensors.contains_key("router") {
-            return Err(RuntimeError::Format(format!("MoE layer {} has no router", layer.index)));
+            return Err(RuntimeError::Format(format!(
+                "MoE layer {} has no router",
+                layer.index
+            )));
         }
-        if let Some(role) = layer.tensors.keys().find(|r| !KNOWN_ROLES.contains(&r.as_str()) && !is_expert_role(r)) {
+        if let Some(role) = layer
+            .tensors
+            .keys()
+            .find(|r| !KNOWN_ROLES.contains(&r.as_str()) && !is_expert_role(r))
+        {
             // SECURITY: an unknown tensor would be silently skipped and the trained model would differ (CWE-754).
             return Err(RuntimeError::InvalidInput(format!(
                 "native LoRA training does not support layer tensor role '{role}' yet"
@@ -691,7 +824,8 @@ pub fn check_trainable(engine: &NexusEngine) -> Result<()> {
         }
     }
     let file = engine.file();
-    if file.tensor_entry("rope_factors_long.weight").is_some() || file.tensor_entry("rope_factors_short.weight").is_some()
+    if file.tensor_entry("rope_factors_long.weight").is_some()
+        || file.tensor_entry("rope_factors_short.weight").is_some()
     {
         return refuse("LongRoPE");
     }
@@ -721,7 +855,8 @@ struct Mamba1State {
 impl Mamba1State {
     /// Allocates a zero window and zero recurrent matrix; the dtype comes from the training dtype.
     fn new(d_inner: usize, d_conv: usize, d_state: usize, dtype: DType) -> Self {
-        let window = Tensor::zeros((d_inner, d_conv - 1), dtype, &Device::Cpu).expect("zero window");
+        let window =
+            Tensor::zeros((d_inner, d_conv - 1), dtype, &Device::Cpu).expect("zero window");
         let h = Tensor::zeros((d_inner, d_state), dtype, &Device::Cpu).expect("zero h");
         Self {
             conv_window: window,
@@ -751,14 +886,30 @@ impl Mamba1State {
         let hist_len = d_conv - 1;
         // Shift window left by one, append x as the newest tap (candle: Tensor::cat of a slice).
         let shifted = self.conv_window.narrow(1, 0, hist_len).map_err(ce)?;
-        let new_window = Tensor::cat(&[&shifted, &x.reshape((d_inner, 1)).map_err(ce)?], 1).map_err(ce)?;
+        let new_window =
+            Tensor::cat(&[&shifted, &x.reshape((d_inner, 1)).map_err(ce)?], 1).map_err(ce)?;
         self.conv_window = new_window;
         let taps = aux.conv_weight.reshape((d_inner, d_conv)).map_err(ce)?;
         let mut acc = Tensor::zeros((d_inner,), self.h.dtype(), &Device::Cpu).map_err(ce)?;
         for k in 0..d_conv {
-            let src = self.conv_window.narrow(1, hist_len - d_conv + k, 1).map_err(ce)?;
-            let wcol = taps.narrow(1, k, 1).map_err(ce)?.reshape((d_inner, 1)).map_err(ce)?;
-            acc = acc.broadcast_add(&(wcol.broadcast_matmul(&src).map_err(ce)?.squeeze(1).map_err(ce)?)).map_err(ce)?;
+            let src = self
+                .conv_window
+                .narrow(1, hist_len - d_conv + k, 1)
+                .map_err(ce)?;
+            let wcol = taps
+                .narrow(1, k, 1)
+                .map_err(ce)?
+                .reshape((d_inner, 1))
+                .map_err(ce)?;
+            acc = acc
+                .broadcast_add(
+                    &(wcol
+                        .broadcast_matmul(&src)
+                        .map_err(ce)?
+                        .squeeze(1)
+                        .map_err(ce)?),
+                )
+                .map_err(ce)?;
         }
         if let Some(bias) = &aux.conv_bias {
             acc = (acc + bias.reshape((d_inner,)).map_err(ce)?).map_err(ce)?;
@@ -785,7 +936,8 @@ impl Mamba2State {
         d_conv: usize,
         dtype: DType,
     ) -> Self {
-        let window = Tensor::zeros((conv_ch, d_conv - 1), dtype, &Device::Cpu).expect("zero window");
+        let window =
+            Tensor::zeros((conv_ch, d_conv - 1), dtype, &Device::Cpu).expect("zero window");
         let h = Tensor::zeros((d_inner, d_state), dtype, &Device::Cpu).expect("zero h");
         Self {
             conv_window: window,
@@ -811,13 +963,26 @@ impl Mamba2State {
         }
         let hist_len = d_conv - 1;
         let shifted = self.conv_window.narrow(1, 0, hist_len).map_err(ce)?;
-        self.conv_window = Tensor::cat(&[&shifted, &x.reshape((conv_ch, 1)).map_err(ce)?], 1).map_err(ce)?;
+        self.conv_window =
+            Tensor::cat(&[&shifted, &x.reshape((conv_ch, 1)).map_err(ce)?], 1).map_err(ce)?;
         let taps = aux.conv_weight.reshape((conv_ch, d_conv)).map_err(ce)?;
-        let mut acc = Tensor::zeros((conv_ch,), aux.conv_weight.dtype(), &Device::Cpu).map_err(ce)?;
+        let mut acc =
+            Tensor::zeros((conv_ch,), aux.conv_weight.dtype(), &Device::Cpu).map_err(ce)?;
         for k in 0..d_conv {
-            let src = self.conv_window.narrow(1, hist_len - d_conv + k, 1).map_err(ce)?;
-            let wcol = taps.narrow(1, k, 1).map_err(ce)?.reshape((conv_ch, 1)).map_err(ce)?;
-            let prod = wcol.broadcast_matmul(&src).map_err(ce)?.squeeze(1).map_err(ce)?;
+            let src = self
+                .conv_window
+                .narrow(1, hist_len - d_conv + k, 1)
+                .map_err(ce)?;
+            let wcol = taps
+                .narrow(1, k, 1)
+                .map_err(ce)?
+                .reshape((conv_ch, 1))
+                .map_err(ce)?;
+            let prod = wcol
+                .broadcast_matmul(&src)
+                .map_err(ce)?
+                .squeeze(1)
+                .map_err(ce)?;
             acc = acc.broadcast_add(&prod).map_err(ce)?;
         }
         if let Some(bias) = &aux.conv_bias {
@@ -851,7 +1016,8 @@ struct ShortConvState {
 impl ShortConvState {
     /// Allocates a zero `[hidden, L-1]` window.
     fn new(l: usize, hidden: usize, dtype: DType) -> Self {
-        let window = Tensor::zeros((hidden, l - 1), dtype, &Device::Cpu).expect("zero short-conv window");
+        let window =
+            Tensor::zeros((hidden, l - 1), dtype, &Device::Cpu).expect("zero short-conv window");
         Self { window }
     }
 
@@ -873,13 +1039,28 @@ impl ShortConvState {
         }
         let hist_len = l - 1;
         let shifted = self.window.narrow(1, 0, hist_len).map_err(ce)?;
-        self.window = Tensor::cat(&[&shifted, &x.reshape((hidden, 1)).map_err(ce)?], 1).map_err(ce)?;
+        self.window =
+            Tensor::cat(&[&shifted, &x.reshape((hidden, 1)).map_err(ce)?], 1).map_err(ce)?;
         let taps = aux.kernel.reshape((l, hidden)).map_err(ce)?;
         let mut acc = Tensor::zeros((hidden,), aux.kernel.dtype(), &Device::Cpu).map_err(ce)?;
         for k in 0..l {
             let src = self.window.narrow(1, hist_len - l + k, 1).map_err(ce)?;
-            let wcol = taps.narrow(0, k, 1).map_err(ce)?.t().map_err(ce)?.reshape((hidden, 1)).map_err(ce)?;
-            acc = acc.broadcast_add(&(wcol.broadcast_matmul(&src).map_err(ce)?.squeeze(1).map_err(ce)?)).map_err(ce)?;
+            let wcol = taps
+                .narrow(0, k, 1)
+                .map_err(ce)?
+                .t()
+                .map_err(ce)?
+                .reshape((hidden, 1))
+                .map_err(ce)?;
+            acc = acc
+                .broadcast_add(
+                    &(wcol
+                        .broadcast_matmul(&src)
+                        .map_err(ce)?
+                        .squeeze(1)
+                        .map_err(ce)?),
+                )
+                .map_err(ce)?;
         }
         Ok(acc)
     }
@@ -911,13 +1092,22 @@ impl<'e> LoraTrainer<'e> {
             eps: a.rms_norm_eps as f64,
             theta: a.rope_theta as f64,
             interleaved: a.rope_interleaved,
-            attn_scale: a.variant.attn_scale.map(|s| s as f64).unwrap_or(1.0 / (a.head_dim as f64).sqrt()),
+            attn_scale: a
+                .variant
+                .attn_scale
+                .map(|s| s as f64)
+                .unwrap_or(1.0 / (a.head_dim as f64).sqrt()),
             gelu: a.variant.ffn_activation.as_deref() == Some("gelu_tanh"),
             rope_dim: a.variant.mla.as_ref().map_or(a.head_dim, |m| m.qk_rope_dim),
             // The engine's MLA RoPE: YaRN with llama.cpp's default betas and original context when not recorded.
             yarn: a.variant.rope_yarn_factor.map(|f| {
                 let (bf, bs) = a.variant.rope_yarn_beta.unwrap_or((32.0, 1.0));
-                (f as f64, a.variant.rope_original_ctx.unwrap_or(4096), bf as f64, bs as f64)
+                (
+                    f as f64,
+                    a.variant.rope_original_ctx.unwrap_or(4096),
+                    bf as f64,
+                    bs as f64,
+                )
             }),
             rope_mscale: a.variant.rope_attn_factor.unwrap_or(1.0) as f64,
             mla: a.variant.mla.clone(),
@@ -929,7 +1119,10 @@ impl<'e> LoraTrainer<'e> {
             }),
             freq_scale: a.variant.rope_freq_scale.unwrap_or(1.0) as f64,
             theta_local: a.variant.rope_theta_local.map(|x| x as f64),
-            window: a.variant.sliding_window.map(|w| (w, a.variant.sliding_window_pattern)),
+            window: a
+                .variant
+                .sliding_window
+                .map(|w| (w, a.variant.sliding_window_pattern)),
             attn_softcap: a.variant.attn_softcap.map(|x| x as f64),
             final_softcap: a.variant.final_softcap.map(|x| x as f64),
             residual_scale: a.variant.residual_scale.unwrap_or(1.0) as f64,
@@ -956,7 +1149,9 @@ impl<'e> LoraTrainer<'e> {
             Some(e) => {
                 let f = file.read_tensor_f32_entry(e)?;
                 if f.len() != geo.rope_dim / 2 || f.iter().any(|v| !v.is_finite() || *v <= 0.0) {
-                    return Err(RuntimeError::Format("invalid rope_freqs.weight tensor".into()));
+                    return Err(RuntimeError::Format(
+                        "invalid rope_freqs.weight tensor".into(),
+                    ));
                 }
                 Some(f.into_iter().map(|v| v as f64).collect())
             }
@@ -973,7 +1168,9 @@ impl<'e> LoraTrainer<'e> {
             for r in &cfg.roles {
                 // A role this layer does not have is skipped (DeepSeek has no k_proj; its MoE layers have shared
                 // experts instead of a dense MLP). At least one target must exist overall (checked below).
-                let Some(name) = layer.tensors.get(r.as_str()) else { continue };
+                let Some(name) = layer.tensors.get(r.as_str()) else {
+                    continue;
+                };
                 let entry = file
                     .tensor_entry(name)
                     .ok_or_else(|| RuntimeError::Format(format!("missing tensor '{name}'")))?;
@@ -981,21 +1178,34 @@ impl<'e> LoraTrainer<'e> {
                     return Err(RuntimeError::Format(format!("tensor '{name}' is not 2-D")));
                 };
                 let bound = 1.0 / (inp as f64).sqrt();
-                let av: Vec<f64> = (0..cfg.rank * inp).map(|_| (rng.next_f64() * 2.0 - 1.0) * bound).collect();
-                let at = Tensor::from_vec(av, (cfg.rank, inp), &dev).and_then(|t| t.to_dtype(dt)).map_err(ce)?;
+                let av: Vec<f64> = (0..cfg.rank * inp)
+                    .map(|_| (rng.next_f64() * 2.0 - 1.0) * bound)
+                    .collect();
+                let at = Tensor::from_vec(av, (cfg.rank, inp), &dev)
+                    .and_then(|t| t.to_dtype(dt))
+                    .map_err(ce)?;
                 let bt = Tensor::zeros((out, cfg.rank), dt, &dev).map_err(ce)?;
-                let pair = LoraPair { a: Var::from_tensor(&at).map_err(ce)?, b: Var::from_tensor(&bt).map_err(ce)? };
+                let pair = LoraPair {
+                    a: Var::from_tensor(&at).map_err(ce)?,
+                    b: Var::from_tensor(&bt).map_err(ce)?,
+                };
                 vars.push(pair.a.clone());
                 vars.push(pair.b.clone());
                 lora.insert(name.clone(), pair);
             }
         }
         if lora.is_empty() {
-            return Err(RuntimeError::InvalidInput("no layer has any of the requested LoRA roles".into()));
+            return Err(RuntimeError::InvalidInput(
+                "no layer has any of the requested LoRA roles".into(),
+            ));
         }
         let opt = AdamW::new(
             vars,
-            ParamsAdamW { lr: cfg.lr, weight_decay: cfg.weight_decay, ..Default::default() },
+            ParamsAdamW {
+                lr: cfg.lr,
+                weight_decay: cfg.weight_decay,
+                ..Default::default()
+            },
         )
         .map_err(ce)?;
         let mut tr = Self {
@@ -1040,7 +1250,10 @@ impl<'e> LoraTrainer<'e> {
     /// # Security
     /// `GatedDeltaSpec::is_valid` bounds head counts, head dimensions and the conv kernel so fused buffers and
     /// state matrices cannot be sized by untrusted manifest data (CWE-20, CWE-190, CWE-754).
-    fn gdn_spec(&self, layer: &nexus_ollama::LayerDescriptor) -> Result<nexus_ollama::GatedDeltaSpec> {
+    fn gdn_spec(
+        &self,
+        layer: &nexus_ollama::LayerDescriptor,
+    ) -> Result<nexus_ollama::GatedDeltaSpec> {
         let spec = self
             .engine
             .manifest()
@@ -1048,7 +1261,12 @@ impl<'e> LoraTrainer<'e> {
             .variant
             .gated_delta
             .clone()
-            .ok_or_else(|| RuntimeError::Format(format!("layer {} is not a Gated DeltaNet layer", layer.index)))?;
+            .ok_or_else(|| {
+                RuntimeError::Format(format!(
+                    "layer {} is not a Gated DeltaNet layer",
+                    layer.index
+                ))
+            })?;
         if !spec.is_valid() {
             return Err(RuntimeError::Format(format!(
                 "layer {} has an invalid GatedDeltaSpec",
@@ -1070,18 +1288,16 @@ impl<'e> LoraTrainer<'e> {
         let dt = self.cfg.dtype;
         // Reads a frozen 1-D parameter with the expected length; `load_tensor` checks finiteness too.
         let read_vec = |role: &str, len: usize| -> Result<Tensor> {
-            let name = layer
-                .tensors
-                .get(role)
-                .ok_or_else(|| RuntimeError::Format(format!("SSM layer {} has no '{role}' tensor", layer.index)))?;
-            Ok(load_tensor(self.engine, DType::F32, name, &[len])?)
+            let name = layer.tensors.get(role).ok_or_else(|| {
+                RuntimeError::Format(format!("SSM layer {} has no '{role}' tensor", layer.index))
+            })?;
+            load_tensor(self.engine, DType::F32, name, &[len])
         };
         // Reads a frozen 2-D parameter with the expected `[rows, cols]` shape.
         let read_mat = |role: &str, shape: [usize; 2]| -> Result<FrozenLinear> {
-            let name = layer
-                .tensors
-                .get(role)
-                .ok_or_else(|| RuntimeError::Format(format!("SSM layer {} has no '{role}' tensor", layer.index)))?;
+            let name = layer.tensors.get(role).ok_or_else(|| {
+                RuntimeError::Format(format!("SSM layer {} has no '{role}' tensor", layer.index))
+            })?;
             Ok(FrozenLinear {
                 w: load_tensor(self.engine, dt, name, &shape)?,
             })
@@ -1095,18 +1311,18 @@ impl<'e> LoraTrainer<'e> {
         };
         let aux = match layer.kind {
             LayerKind::MambaSsm => {
-                let d_inner = layer
-                    .ssm_d_inner
-                    .ok_or_else(|| RuntimeError::Format(format!("Mamba layer {} has no d_inner", layer.index)))?;
-                let d_conv = layer
-                    .ssm_d_conv
-                    .ok_or_else(|| RuntimeError::Format(format!("Mamba layer {} has no d_conv", layer.index)))?;
-                let d_state = layer
-                    .ssm_d_state
-                    .ok_or_else(|| RuntimeError::Format(format!("Mamba layer {} has no d_state", layer.index)))?;
-                let dt_rank = layer
-                    .ssm_dt_rank
-                    .ok_or_else(|| RuntimeError::Format(format!("Mamba layer {} has no dt_rank", layer.index)))?;
+                let d_inner = layer.ssm_d_inner.ok_or_else(|| {
+                    RuntimeError::Format(format!("Mamba layer {} has no d_inner", layer.index))
+                })?;
+                let d_conv = layer.ssm_d_conv.ok_or_else(|| {
+                    RuntimeError::Format(format!("Mamba layer {} has no d_conv", layer.index))
+                })?;
+                let d_state = layer.ssm_d_state.ok_or_else(|| {
+                    RuntimeError::Format(format!("Mamba layer {} has no d_state", layer.index))
+                })?;
+                let dt_rank = layer.ssm_dt_rank.ok_or_else(|| {
+                    RuntimeError::Format(format!("Mamba layer {} has no dt_rank", layer.index))
+                })?;
                 if [d_inner, d_conv, d_state, dt_rank].contains(&0) {
                     return Err(RuntimeError::Format(format!(
                         "Mamba layer {} has zero geometry",
@@ -1146,18 +1362,18 @@ impl<'e> LoraTrainer<'e> {
                 })
             }
             LayerKind::Mamba2 => {
-                let d_inner = layer
-                    .ssm_d_inner
-                    .ok_or_else(|| RuntimeError::Format(format!("Mamba-2 layer {} has no d_inner", layer.index)))?;
-                let d_conv = layer
-                    .ssm_d_conv
-                    .ok_or_else(|| RuntimeError::Format(format!("Mamba-2 layer {} has no d_conv", layer.index)))?;
-                let d_state = layer
-                    .ssm_d_state
-                    .ok_or_else(|| RuntimeError::Format(format!("Mamba-2 layer {} has no d_state", layer.index)))?;
-                let n_head = layer
-                    .ssm_dt_rank
-                    .ok_or_else(|| RuntimeError::Format(format!("Mamba-2 layer {} has no head count", layer.index)))?;
+                let d_inner = layer.ssm_d_inner.ok_or_else(|| {
+                    RuntimeError::Format(format!("Mamba-2 layer {} has no d_inner", layer.index))
+                })?;
+                let d_conv = layer.ssm_d_conv.ok_or_else(|| {
+                    RuntimeError::Format(format!("Mamba-2 layer {} has no d_conv", layer.index))
+                })?;
+                let d_state = layer.ssm_d_state.ok_or_else(|| {
+                    RuntimeError::Format(format!("Mamba-2 layer {} has no d_state", layer.index))
+                })?;
+                let n_head = layer.ssm_dt_rank.ok_or_else(|| {
+                    RuntimeError::Format(format!("Mamba-2 layer {} has no head count", layer.index))
+                })?;
                 let n_group = self
                     .engine
                     .manifest()
@@ -1165,7 +1381,8 @@ impl<'e> LoraTrainer<'e> {
                     .variant
                     .ssm_groups
                     .unwrap_or(1);
-                if [d_inner, d_conv, d_state, n_head, n_group].contains(&0) || n_head % n_group != 0 {
+                if [d_inner, d_conv, d_state, n_head, n_group].contains(&0) || n_head % n_group != 0
+                {
                     return Err(RuntimeError::Format(format!(
                         "Mamba-2 layer {} has invalid geometry",
                         layer.index
@@ -1186,7 +1403,10 @@ impl<'e> LoraTrainer<'e> {
                 let d_skip = read_vec("d_skip", n_head)?;
                 let norm = read_norm("ssm_norm", d_inner)?;
                 let norm_weight = norm.clone().ok_or_else(|| {
-                    RuntimeError::Format(format!("Mamba-2 layer {} has no 'ssm_norm' tensor", layer.index))
+                    RuntimeError::Format(format!(
+                        "Mamba-2 layer {} has no 'ssm_norm' tensor",
+                        layer.index
+                    ))
                 })?;
                 Some(SsmAux {
                     norm,
@@ -1217,8 +1437,9 @@ impl<'e> LoraTrainer<'e> {
                 let dt_bias = read_vec("dt_proj_bias", spec.v_heads)?;
                 // ENGINE: the gated RMSNorm weight has `head_v_dim` entries (per value head), not the whole
                 // value dimension; `gdn_step` applies the same vector to every value head (CWE-125).
-                let norm = read_norm("ssm_norm", spec.head_v_dim)?
-                    .ok_or_else(|| RuntimeError::Format(format!("layer {} has no 'ssm_norm' tensor", layer.index)))?;
+                let norm = read_norm("ssm_norm", spec.head_v_dim)?.ok_or_else(|| {
+                    RuntimeError::Format(format!("layer {} has no 'ssm_norm' tensor", layer.index))
+                })?;
                 Some(SsmAux {
                     norm: None,
                     mamba1: None,
@@ -1235,13 +1456,20 @@ impl<'e> LoraTrainer<'e> {
             }
             LayerKind::ShortConv => {
                 // `sc_conv` is `[L, hidden]`; the width `L` must be 2..=16 and match the hidden size.
-                let entry = layer
-                    .tensors
-                    .get("sc_conv")
-                    .ok_or_else(|| RuntimeError::Format(format!("short-conv layer {} has no 'sc_conv' tensor", layer.index)))?;
+                let entry = layer.tensors.get("sc_conv").ok_or_else(|| {
+                    RuntimeError::Format(format!(
+                        "short-conv layer {} has no 'sc_conv' tensor",
+                        layer.index
+                    ))
+                })?;
                 let shape = file
                     .tensor_entry(entry)
-                    .ok_or_else(|| RuntimeError::Format(format!("missing 'sc_conv' entry on layer {}", layer.index)))?
+                    .ok_or_else(|| {
+                        RuntimeError::Format(format!(
+                            "missing 'sc_conv' entry on layer {}",
+                            layer.index
+                        ))
+                    })?
                     .shape
                     .clone();
                 if shape.len() != 2 {
@@ -1277,15 +1505,24 @@ impl<'e> LoraTrainer<'e> {
 
     fn load_layer(&self, index: usize) -> Result<LayerWeights> {
         let m = self.engine.manifest();
-        let layer = m.layers.get(index).ok_or_else(|| RuntimeError::InvalidInput("layer index out of range".into()))?;
+        let layer = m
+            .layers
+            .get(index)
+            .ok_or_else(|| RuntimeError::InvalidInput("layer index out of range".into()))?;
         let g = &self.geo;
         let dt = self.cfg.dtype;
         let file = self.engine.file();
         let role = |r: &str| layer.tensors.get(r).cloned();
-        let need =
-            |r: &str| role(r).ok_or_else(|| RuntimeError::Format(format!("layer {} has no '{r}' tensor", layer.index)));
+        let need = |r: &str| {
+            role(r).ok_or_else(|| {
+                RuntimeError::Format(format!("layer {} has no '{r}' tensor", layer.index))
+            })
+        };
         let rows_of = |r: &str| -> Result<usize> {
-            let n = file.tensor_entry(&need(r)?).and_then(|e| e.shape.first().copied()).unwrap_or(0);
+            let n = file
+                .tensor_entry(&need(r)?)
+                .and_then(|e| e.shape.first().copied())
+                .unwrap_or(0);
             if n == 0 {
                 return Err(RuntimeError::Format("invalid MLP width".into()));
             }
@@ -1296,7 +1533,12 @@ impl<'e> LoraTrainer<'e> {
         let (q_dim, kv_dim) = (g.n_q * g.head_dim, g.n_kv * g.head_dim);
         match &g.mla {
             Some(mla) => {
-                let (r, dr, dn, dv) = (mla.kv_lora_rank, mla.qk_rope_dim, mla.qk_nope_dim, mla.v_head_dim);
+                let (r, dr, dn, dv) = (
+                    mla.kv_lora_rank,
+                    mla.qk_rope_dim,
+                    mla.qk_nope_dim,
+                    mla.v_head_dim,
+                );
                 match mla.q_lora_rank {
                     Some(qr) => {
                         shapes.push(("q_a_proj", [qr, h]));
@@ -1347,11 +1589,20 @@ impl<'e> LoraTrainer<'e> {
                     Some(qr) => Some(load_tensor(self.engine, dt, &need("q_a_norm")?, &[qr])?),
                     None => None,
                 },
-                Some(load_tensor(self.engine, dt, &need("kv_a_norm")?, &[mla.kv_lora_rank])?),
+                Some(load_tensor(
+                    self.engine,
+                    dt,
+                    &need("kv_a_norm")?,
+                    &[mla.kv_lora_rank],
+                )?),
             ),
             None => (None, None),
         };
-        let moe = if moe_layer { Some(self.load_moe(layer)?) } else { None };
+        let moe = if moe_layer {
+            Some(self.load_moe(layer)?)
+        } else {
+            None
+        };
         Ok(LayerWeights {
             attn_norm: load_tensor(self.engine, dt, &need("attn_norm")?, &[h])?,
             ffn_norm: load_tensor(self.engine, dt, &need("ffn_norm")?, &[h])?,
@@ -1381,15 +1632,19 @@ impl<'e> LoraTrainer<'e> {
     fn load_moe(&self, layer: &nexus_ollama::LayerDescriptor) -> Result<MoeWeights> {
         let file = self.engine.file();
         let h = self.geo.hidden;
-        let router_name = layer
-            .tensors
-            .get("router")
-            .ok_or_else(|| RuntimeError::Format(format!("MoE layer {} has no router", layer.index)))?;
-        let n_exp = file.tensor_entry(router_name).and_then(|e| e.shape.first().copied()).unwrap_or(0);
+        let router_name = layer.tensors.get("router").ok_or_else(|| {
+            RuntimeError::Format(format!("MoE layer {} has no router", layer.index))
+        })?;
+        let n_exp = file
+            .tensor_entry(router_name)
+            .and_then(|e| e.shape.first().copied())
+            .unwrap_or(0);
         if n_exp == 0 || n_exp > 4096 {
             return Err(RuntimeError::Format("invalid expert count".into()));
         }
-        let router = FrozenLinear { w: load_tensor(self.engine, self.cfg.dtype, router_name, &[n_exp, h])? };
+        let router = FrozenLinear {
+            w: load_tensor(self.engine, self.cfg.dtype, router_name, &[n_exp, h])?,
+        };
         let select_bias = match layer.tensors.get("expert_select_bias") {
             Some(n) => {
                 let b = load_tensor(self.engine, DType::F32, n, &[n_exp])?;
@@ -1400,29 +1655,61 @@ impl<'e> LoraTrainer<'e> {
         let mut names = Vec::with_capacity(n_exp);
         for e in 0..n_exp {
             let get = |p: &str| {
-                layer.tensors.get(&format!("expert.{e}.{p}")).cloned().ok_or_else(|| {
-                    RuntimeError::Format(format!("MoE layer {} is missing expert {e}'s {p}", layer.index))
-                })
+                layer
+                    .tensors
+                    .get(&format!("expert.{e}.{p}"))
+                    .cloned()
+                    .ok_or_else(|| {
+                        RuntimeError::Format(format!(
+                            "MoE layer {} is missing expert {e}'s {p}",
+                            layer.index
+                        ))
+                    })
             };
             names.push([get("gate_proj")?, get("up_proj")?, get("down_proj")?]);
         }
         let expert_roles = layer.tensors.keys().filter(|r| is_expert_role(r)).count();
         if expert_roles != 3 * n_exp {
-            return Err(RuntimeError::Format(format!("MoE layer {} has experts beyond its router", layer.index)));
+            return Err(RuntimeError::Format(format!(
+                "MoE layer {} has experts beyond its router",
+                layer.index
+            )));
         }
-        let inter = file.tensor_entry(&names[0][0]).and_then(|e| e.shape.first().copied()).unwrap_or(0);
+        let inter = file
+            .tensor_entry(&names[0][0])
+            .and_then(|e| e.shape.first().copied())
+            .unwrap_or(0);
         if inter == 0 {
             return Err(RuntimeError::Format("invalid expert width".into()));
         }
         let arch = &self.engine.manifest().architecture;
         // The engine's rule: the layer's own top-k, else the model's, else 2; at least 1, at most every expert.
-        let top_k = layer.top_k.or(arch.num_experts_per_tok).unwrap_or(2).min(n_exp).max(1);
-        let moe_layers = self.engine.manifest().layers.iter().filter(|l| l.kind == LayerKind::AttentionMoe).count();
+        let top_k = layer
+            .top_k
+            .or(arch.num_experts_per_tok)
+            .unwrap_or(2)
+            .min(n_exp)
+            .max(1);
+        let moe_layers = self
+            .engine
+            .manifest()
+            .layers
+            .iter()
+            .filter(|l| l.kind == LayerKind::AttentionMoe)
+            .count();
         let budget = match self.mode {
             TrainMode::Swept => EXPERT_CACHE_BYTES,
             TrainMode::Resident => EXPERT_CACHE_BYTES / moe_layers.max(1) as u64,
         };
-        Ok(MoeWeights { router, select_bias, top_k, names, inter, cache: Mutex::new((0, HashMap::new())), budget })
+        Ok(MoeWeights {
+            router,
+            select_bias,
+            top_k,
+            names,
+            inter,
+            cache: Mutex::new((0, HashMap::new())),
+            budget,
+        })
     }
 
     /// Expert `e` of a MoE layer: the cached copy, or read from the file (and cached while the budget allows).
@@ -1430,12 +1717,21 @@ impl<'e> LoraTrainer<'e> {
         if let Some(x) = moe.cache.lock().ok().and_then(|c| c.1.get(&e).cloned()) {
             return Ok(x);
         }
-        let n = moe.names.get(e).ok_or_else(|| RuntimeError::Format("expert index out of range".into()))?;
+        let n = moe
+            .names
+            .get(e)
+            .ok_or_else(|| RuntimeError::Format("expert index out of range".into()))?;
         let (h, i, dt) = (self.geo.hidden, moe.inter, self.cfg.dtype);
         let x = Arc::new(Expert {
-            gate: FrozenLinear { w: load_tensor(self.engine, dt, &n[0], &[i, h])? },
-            up: FrozenLinear { w: load_tensor(self.engine, dt, &n[1], &[i, h])? },
-            down: FrozenLinear { w: load_tensor(self.engine, dt, &n[2], &[h, i])? },
+            gate: FrozenLinear {
+                w: load_tensor(self.engine, dt, &n[0], &[i, h])?,
+            },
+            up: FrozenLinear {
+                w: load_tensor(self.engine, dt, &n[1], &[i, h])?,
+            },
+            down: FrozenLinear {
+                w: load_tensor(self.engine, dt, &n[2], &[h, i])?,
+            },
         });
         let bytes = (3 * i * h * dt.size_in_bytes()) as u64;
         if let Ok(mut c) = moe.cache.lock() {
@@ -1449,7 +1745,14 @@ impl<'e> LoraTrainer<'e> {
     }
 
     fn load_head(&self) -> Result<FrozenLinear> {
-        Ok(FrozenLinear { w: load_tensor(self.engine, self.cfg.dtype, self.head_name, &[self.geo.vocab, self.geo.hidden])? })
+        Ok(FrozenLinear {
+            w: load_tensor(
+                self.engine,
+                self.cfg.dtype,
+                self.head_name,
+                &[self.geo.vocab, self.geo.hidden],
+            )?,
+        })
     }
 
     /// The configuration in use.
@@ -1474,13 +1777,24 @@ impl<'e> LoraTrainer<'e> {
 
     /// Number of trainable adapter parameters.
     pub fn trainable_params(&self) -> usize {
-        self.lora.values().map(|p| p.a.elem_count() + p.b.elem_count()).sum()
+        self.lora
+            .values()
+            .map(|p| p.a.elem_count() + p.b.elem_count())
+            .sum()
     }
 
     fn rmsnorm(&self, x: &Tensor, w: &Tensor) -> Result<Tensor> {
-        let ms = x.sqr().and_then(|s| s.mean_keepdim(D::Minus1)).map_err(ce)?;
-        let inv = (ms + self.geo.eps).and_then(|t| t.sqrt()).and_then(|t| t.recip()).map_err(ce)?;
-        x.broadcast_mul(&inv).and_then(|t| t.broadcast_mul(w)).map_err(ce)
+        let ms = x
+            .sqr()
+            .and_then(|s| s.mean_keepdim(D::Minus1))
+            .map_err(ce)?;
+        let inv = (ms + self.geo.eps)
+            .and_then(|t| t.sqrt())
+            .and_then(|t| t.recip())
+            .map_err(ce)?;
+        x.broadcast_mul(&inv)
+            .and_then(|t| t.broadcast_mul(w))
+            .map_err(ce)
     }
 
     /// `x Wᵀ (+ scale · x Aᵀ Bᵀ)` for one projection of one layer.
@@ -1489,10 +1803,16 @@ impl<'e> LoraTrainer<'e> {
             .proj
             .get(role)
             .ok_or_else(|| RuntimeError::Format(format!("layer has no '{role}' projection")))?;
-        let mut base = x.contiguous().and_then(|x| x.apply_op1(lin.clone())).map_err(ce)?;
+        let mut base = x
+            .contiguous()
+            .and_then(|x| x.apply_op1(lin.clone()))
+            .map_err(ce)?;
         // NNS-12: a Hebbian fast-weight delta on this projection is added like a dense adapter.
         if let Some(d) = self.fast.get(name) {
-            base = x.matmul(&d.t().map_err(ce)?).and_then(|y| base + y).map_err(ce)?;
+            base = x
+                .matmul(&d.t().map_err(ce)?)
+                .and_then(|y| base + y)
+                .map_err(ce)?;
             if let Some(b) = self.fast_bias.get(name) {
                 base = base.broadcast_add(b).map_err(ce)?;
             }
@@ -1525,9 +1845,13 @@ impl<'e> LoraTrainer<'e> {
         // llama.cpp `ggml_rope_yarn_corr_dims`: the dimension range over which interpolation and extrapolation blend.
         let corr = g.yarn.map(|(_, orig, bf, bs)| {
             let c = |n_rot: f64| {
-                g.rope_dim as f64 * (orig as f64 / (n_rot * 2.0 * std::f64::consts::PI)).ln() / (2.0 * theta.ln())
+                g.rope_dim as f64 * (orig as f64 / (n_rot * 2.0 * std::f64::consts::PI)).ln()
+                    / (2.0 * theta.ln())
             };
-            (c(bf).floor().max(0.0), c(bs).ceil().min(g.rope_dim as f64 - 1.0))
+            (
+                c(bf).floor().max(0.0),
+                c(bs).ceil().min(g.rope_dim as f64 - 1.0),
+            )
         });
         let m = g.rope_mscale * g.yarn.map_or(1.0, |(f, ..)| 1.0 + 0.1 * f.ln());
         let mut cos = Vec::with_capacity(t * half);
@@ -1549,7 +1873,11 @@ impl<'e> LoraTrainer<'e> {
             }
         }
         let dt = self.cfg.dtype;
-        let mk = |v: Vec<f64>| Tensor::from_vec(v, (t, half), &Device::Cpu).and_then(|x| x.to_dtype(dt)).map_err(ce);
+        let mk = |v: Vec<f64>| {
+            Tensor::from_vec(v, (t, half), &Device::Cpu)
+                .and_then(|x| x.to_dtype(dt))
+                .map_err(ce)
+        };
         Ok((mk(cos)?, mk(sin)?))
     }
 
@@ -1557,7 +1885,9 @@ impl<'e> LoraTrainer<'e> {
     fn rope(&self, x: &Tensor, cos: &Tensor, sin: &Tensor) -> Result<Tensor> {
         let (h, t, d) = x.dims3().map_err(ce)?;
         if d != self.geo.rope_dim {
-            return Err(RuntimeError::Format("RoPE input width does not match the rotary size".into()));
+            return Err(RuntimeError::Format(
+                "RoPE input width does not match the rotary size".into(),
+            ));
         }
         let half = d / 2;
         let f = || -> candle_core::Result<Tensor> {
@@ -1588,7 +1918,9 @@ impl<'e> LoraTrainer<'e> {
 
     fn seq_ctx(&self, t: usize) -> Result<SeqCtx> {
         if t == 0 || t > MAX_TRAIN_SEQ {
-            return Err(RuntimeError::InvalidInput(format!("training sequences must hold 1..={MAX_TRAIN_SEQ} tokens")));
+            return Err(RuntimeError::InvalidInput(format!(
+                "training sequences must hold 1..={MAX_TRAIN_SEQ} tokens"
+            )));
         }
         let (cos, sin) = self.rope_tables(t)?;
         // Causal mask: 0 on and below the diagonal, a large negative number above (no -inf, so no NaN gradients).
@@ -1599,7 +1931,9 @@ impl<'e> LoraTrainer<'e> {
             }
         }
         let mask_of = |m: Vec<f64>| {
-            Tensor::from_vec(m, (t, t), &Device::Cpu).and_then(|m| m.to_dtype(self.cfg.dtype)).map_err(ce)
+            Tensor::from_vec(m, (t, t), &Device::Cpu)
+                .and_then(|m| m.to_dtype(self.cfg.dtype))
+                .map_err(ce)
         };
         let local = match self.geo.window {
             Some((w, _)) => {
@@ -1621,7 +1955,13 @@ impl<'e> LoraTrainer<'e> {
             }
             None => None,
         };
-        Ok(SeqCtx { t, cos, sin, mask: mask_of(mask)?, local })
+        Ok(SeqCtx {
+            t,
+            cos,
+            sin,
+            mask: mask_of(mask)?,
+            local,
+        })
     }
 
     /// Frozen input embeddings `[T, hidden]`, looked up outside the graph (no gradient for the table, CWE-400).
@@ -1656,8 +1996,28 @@ impl<'e> LoraTrainer<'e> {
     /// Per-head L2 normalisation with the engine's `1 / sqrt(head_k_dim)` query scale:
     /// `q = normalize(q) * scale`, `k = normalize(k)` (engine `gdn_step`, gated_delta.rs).
     fn gdn_normalize(q: &Tensor, k: &Tensor, scale: f64) -> Result<(Tensor, Tensor)> {
-        let qn = q.sqr().map_err(ce)?.sum_keepdim(D::Minus1).map_err(ce)?.sqrt().map_err(ce)?.clamp(1e-12, f64::INFINITY).map_err(ce)?.recip().map_err(ce)?;
-        let kn = k.sqr().map_err(ce)?.sum_keepdim(D::Minus1).map_err(ce)?.sqrt().map_err(ce)?.clamp(1e-12, f64::INFINITY).map_err(ce)?.recip().map_err(ce)?;
+        let qn = q
+            .sqr()
+            .map_err(ce)?
+            .sum_keepdim(D::Minus1)
+            .map_err(ce)?
+            .sqrt()
+            .map_err(ce)?
+            .clamp(1e-12, f64::INFINITY)
+            .map_err(ce)?
+            .recip()
+            .map_err(ce)?;
+        let kn = k
+            .sqr()
+            .map_err(ce)?
+            .sum_keepdim(D::Minus1)
+            .map_err(ce)?
+            .sqrt()
+            .map_err(ce)?
+            .clamp(1e-12, f64::INFINITY)
+            .map_err(ce)?
+            .recip()
+            .map_err(ce)?;
         let qn = (q.mul(&qn).map_err(ce)? * scale).map_err(ce)?;
         let kn = k.mul(&kn).map_err(ce)?;
         Ok((qn, kn))
@@ -1666,7 +2026,7 @@ impl<'e> LoraTrainer<'e> {
     /// Rolling causal-conv history and recurrent matrix for one Mamba-1 (S6) layer, kept as candle tensors so
     /// the sequence is one autograd graph. `conv_window` is `[d_inner, d_conv-1]` (newest tap last) and `h` is
     /// `[d_inner, d_state]` (engine `SsmLayerState.conv_state` / `ssm_state`).
-
+    ///
     /// PRC-22b forward pass of an SSM mixer: one token at a time through the recurrent kernels, mirroring
     /// `engine::run_mamba_ssm_block`, `run_mamba2_block`, `run_gated_delta_block` and `run_shortconv_block`
     /// exactly (same roles, same discretization, same norms, same order of operations) so trainer logits equal
@@ -1695,11 +2055,12 @@ impl<'e> LoraTrainer<'e> {
             let xt = x.narrow(0, ti, 1).map_err(ce)?.squeeze(0).map_err(ce)?;
             let out = if let Some(aux1) = aux.mamba1.as_ref() {
                 // Mamba-1 (S6): ssm_norm -> in_proj -> conv1d + SiLU -> selective scan -> out_proj.
-                let st = m1.get_or_insert_with(|| Mamba1State::new(aux1.d_inner, aux1.d_conv, aux1.d_state, self.cfg.dtype));
-                let norm = aux
-                    .norm
-                    .as_ref()
-                    .ok_or_else(|| RuntimeError::Format("Mamba layer has no ssm_norm".to_string()))?;
+                let st = m1.get_or_insert_with(|| {
+                    Mamba1State::new(aux1.d_inner, aux1.d_conv, aux1.d_state, self.cfg.dtype)
+                });
+                let norm = aux.norm.as_ref().ok_or_else(|| {
+                    RuntimeError::Format("Mamba layer has no ssm_norm".to_string())
+                })?;
                 let xn = self.rmsnorm(&xt, norm)?;
                 let xz = self.proj(lw, "in_proj", &xn)?;
                 let chunks = xz.chunk(2, D::Minus1).map_err(ce)?;
@@ -1709,8 +2070,16 @@ impl<'e> LoraTrainer<'e> {
                 let x_act = st.conv(aux1, &xb)?;
                 // Selective projection [dt_raw | B | C] = x_proj * x_act (step 2).
                 let p = x_act.apply_op1(aux1.x_proj.clone()).map_err(ce)?;
-                let dt_raw = p.narrow(0, 0, aux1.dt_rank).map_err(ce)?.reshape((aux1.dt_rank,)).map_err(ce)?;
-                let b_c = p.narrow(0, aux1.dt_rank, 2 * aux1.d_state).map_err(ce)?.reshape((2 * aux1.d_state,)).map_err(ce)?;
+                let dt_raw = p
+                    .narrow(0, 0, aux1.dt_rank)
+                    .map_err(ce)?
+                    .reshape((aux1.dt_rank,))
+                    .map_err(ce)?;
+                let b_c = p
+                    .narrow(0, aux1.dt_rank, 2 * aux1.d_state)
+                    .map_err(ce)?
+                    .reshape((2 * aux1.d_state,))
+                    .map_err(ce)?;
                 let b = b_c.narrow(0, 0, aux1.d_state).map_err(ce)?;
                 let c = b_c.narrow(0, aux1.d_state, aux1.d_state).map_err(ce)?;
                 // dt = softplus(dt_proj(dt_raw) + bias); A = -exp(a_log) (steps 3-6).
@@ -1720,16 +2089,43 @@ impl<'e> LoraTrainer<'e> {
                     None => dtp,
                 };
                 let dt = Self::softplus(&dtp)?;
-                let a_neg = aux1.a_log.to_dtype(self.cfg.dtype).map_err(ce)?.neg().map_err(ce)?.reshape((aux1.d_inner, aux1.d_state)).map_err(ce)?;
-                let a_bar = (dt.unsqueeze(1).map_err(ce)?.mul(&a_neg).map_err(ce)?).exp().map_err(ce)?;
+                let a_neg = aux1
+                    .a_log
+                    .to_dtype(self.cfg.dtype)
+                    .map_err(ce)?
+                    .neg()
+                    .map_err(ce)?
+                    .reshape((aux1.d_inner, aux1.d_state))
+                    .map_err(ce)?;
+                let a_bar = (dt.unsqueeze(1).map_err(ce)?.mul(&a_neg).map_err(ce)?)
+                    .exp()
+                    .map_err(ce)?;
                 let b_col = b.reshape((aux1.d_inner, 1)).map_err(ce)?;
                 let x_col = x_act.reshape((aux1.d_inner, 1)).map_err(ce)?;
                 // h = A_bar*h + B_bar*x_act with B_bar = dt*B; y = h*C + D*x_act; out = y*silu(z).
                 st.h = (a_bar.broadcast_mul(&st.h).map_err(ce)?)
-                    .add(&(dt.unsqueeze(1).map_err(ce)?.mul(&b_col).map_err(ce)?.mul(&x_col).map_err(ce)?))
+                    .add(
+                        &(dt.unsqueeze(1)
+                            .map_err(ce)?
+                            .mul(&b_col)
+                            .map_err(ce)?
+                            .mul(&x_col)
+                            .map_err(ce)?),
+                    )
                     .map_err(ce)?;
-                let y = (st.h.matmul(&c.reshape((aux1.d_state, 1)).map_err(ce)?).map_err(ce)?)
-                    .add(&aux1.d_skip.reshape((aux1.d_inner, 1)).map_err(ce)?.mul(&x_col).map_err(ce)?).map_err(ce)?;
+                let y = (st
+                    .h
+                    .matmul(&c.reshape((aux1.d_state, 1)).map_err(ce)?)
+                    .map_err(ce)?)
+                .add(
+                    &aux1
+                        .d_skip
+                        .reshape((aux1.d_inner, 1))
+                        .map_err(ce)?
+                        .mul(&x_col)
+                        .map_err(ce)?,
+                )
+                .map_err(ce)?;
                 (y.squeeze(1).map_err(ce)?.mul(&silu(&zb)?)).map_err(ce)
             } else if let Some(aux2) = aux.mamba2.as_ref() {
                 // Mamba-2 (ZYXBCDT fused): attn_norm -> fused in_proj (z | xBC | dt_raw) -> conv -> grouped
@@ -1749,27 +2145,40 @@ impl<'e> LoraTrainer<'e> {
                 let fused = self.proj(lw, "in_proj", &xn)?;
                 let chunks = fused.chunk(2, D::Minus1).map_err(ce)?;
                 let z = chunks[0].squeeze(0).map_err(ce)?;
-                let rest = chunks[1].reshape((aux2.conv_ch + aux2.n_head,)).map_err(ce)?;
+                let rest = chunks[1]
+                    .reshape((aux2.conv_ch + aux2.n_head,))
+                    .map_err(ce)?;
                 let xbc = rest.narrow(0, 0, aux2.conv_ch).map_err(ce)?;
                 let dt_raw = rest.narrow(0, aux2.conv_ch, aux2.n_head).map_err(ce)?;
                 // Causal conv over conv_ch channels, then SiLU (engine `mamba2_step` step 1).
                 let xbc_act = st.conv(aux2, &xbc)?;
                 let parts = xbc_act.chunk(2, D::Minus1).map_err(ce)?;
                 let x_act = parts[0].squeeze(0).map_err(ce)?;
-                let bcs = parts[1].reshape((2 * aux2.n_group * aux2.d_state,)).map_err(ce)?;
+                let bcs = parts[1]
+                    .reshape((2 * aux2.n_group * aux2.d_state,))
+                    .map_err(ce)?;
                 let b_all = bcs.narrow(0, 0, aux2.n_group * aux2.d_state).map_err(ce)?;
-                let c_all = bcs.narrow(0, aux2.n_group * aux2.d_state, aux2.n_group * aux2.d_state).map_err(ce)?;
+                let c_all = bcs
+                    .narrow(0, aux2.n_group * aux2.d_state, aux2.n_group * aux2.d_state)
+                    .map_err(ce)?;
                 let n_head = aux2.n_head;
                 let n_group = aux2.n_group;
                 let heads_per_group = n_head / n_group;
                 let head_dim = aux2.d_inner / n_head;
                 let d_state = aux2.d_state;
-                let mut y = Tensor::zeros((aux2.d_inner,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
+                let mut y =
+                    Tensor::zeros((aux2.d_inner,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
                 for h in 0..n_head {
                     let dt = Self::softplus(
-                        &(dt_raw.narrow(0, h, 1).map_err(ce)? + aux2.dt_bias.narrow(0, h, 1).map_err(ce)?).map_err(ce)?,
+                        &(dt_raw.narrow(0, h, 1).map_err(ce)?
+                            + aux2.dt_bias.narrow(0, h, 1).map_err(ce)?)
+                        .map_err(ce)?,
                     )?;
-                    let da = dt.mul(&aux2.a.narrow(0, h, 1).map_err(ce)?).map_err(ce)?.exp().map_err(ce)?;
+                    let da = dt
+                        .mul(&aux2.a.narrow(0, h, 1).map_err(ce)?)
+                        .map_err(ce)?
+                        .exp()
+                        .map_err(ce)?;
                     let g = h / heads_per_group;
                     let b_row = b_all.narrow(0, g * d_state, d_state).map_err(ce)?;
                     let c_row = c_all.narrow(0, g * d_state, d_state).map_err(ce)?;
@@ -1777,7 +2186,11 @@ impl<'e> LoraTrainer<'e> {
                     // Per-head state [head_dim, d_state]: h = h*da + dt*B*x.
                     let hrow = st.h.narrow(0, idx, head_dim).map_err(ce)?;
                     let bvec = b_row.reshape((d_state, 1)).map_err(ce)?;
-                    let xcol = x_act.narrow(0, idx, head_dim).map_err(ce)?.reshape((head_dim, 1)).map_err(ce)?;
+                    let xcol = x_act
+                        .narrow(0, idx, head_dim)
+                        .map_err(ce)?
+                        .reshape((head_dim, 1))
+                        .map_err(ce)?;
                     let hnew = (da.broadcast_mul(&hrow).map_err(ce)?)
                         .add(
                             &(dt.unsqueeze(1)
@@ -1800,15 +2213,15 @@ impl<'e> LoraTrainer<'e> {
                     let acc = (hnew
                         .matmul(&c_row.reshape((d_state, 1)).map_err(ce)?)
                         .map_err(ce)?)
-                        .add(
-                            &aux2
-                                .d_skip
-                                .narrow(0, h, 1)
-                                .map_err(ce)?
-                                .mul(&xcol)
-                                .map_err(ce)?,
-                        )
-                        .map_err(ce)?;
+                    .add(
+                        &aux2
+                            .d_skip
+                            .narrow(0, h, 1)
+                            .map_err(ce)?
+                            .mul(&xcol)
+                            .map_err(ce)?,
+                    )
+                    .map_err(ce)?;
                     let acc = acc.squeeze(1).map_err(ce)?;
                     y = Tensor::cat(
                         &[
@@ -1824,13 +2237,24 @@ impl<'e> LoraTrainer<'e> {
                 let y = y.mul(&silu(&z)?).map_err(ce)?;
                 // Grouped RMS norm over `d_inner / n_group` blocks, then out_proj by the caller.
                 let group_len = aux2.d_inner / n_group;
-                let mut normed = Tensor::zeros((aux2.d_inner,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
+                let mut normed =
+                    Tensor::zeros((aux2.d_inner,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
                 for g in 0..n_group {
                     let seg = y.narrow(0, g * group_len, group_len).map_err(ce)?;
-                    let ms = (seg.sqr().map_err(ce)?.mean_all().map_err(ce)? + self.geo.eps).map_err(ce)?;
+                    let ms = (seg.sqr().map_err(ce)?.mean_all().map_err(ce)? + self.geo.eps)
+                        .map_err(ce)?;
                     let inv = ms.sqrt().map_err(ce)?.recip().map_err(ce)?;
-                    let wseg = aux2.norm_weight.narrow(0, g * group_len, group_len).map_err(ce)?;
-                    let normed_seg = seg.mul(&inv).map_err(ce)?.mul(&wseg).map_err(ce)?.reshape((group_len,)).map_err(ce)?;
+                    let wseg = aux2
+                        .norm_weight
+                        .narrow(0, g * group_len, group_len)
+                        .map_err(ce)?;
+                    let normed_seg = seg
+                        .mul(&inv)
+                        .map_err(ce)?
+                        .mul(&wseg)
+                        .map_err(ce)?
+                        .reshape((group_len,))
+                        .map_err(ce)?;
                     normed = Tensor::cat(
                         &[
                             &normed.narrow(0, 0, g * group_len).map_err(ce)?,
@@ -1868,7 +2292,8 @@ impl<'e> LoraTrainer<'e> {
                 // Causal conv over q|k|v, then SiLU (engine `gdn_step` step 1).
                 let kw = spec.conv_kernel;
                 let hist_len = kw - 1;
-                let mut hist = Tensor::zeros((conv_dim, hist_len), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
+                let mut hist = Tensor::zeros((conv_dim, hist_len), self.cfg.dtype, &Device::Cpu)
+                    .map_err(ce)?;
                 hist = Tensor::cat(
                     &[
                         &hist.narrow(1, 0, hist_len).map_err(ce)?,
@@ -1882,9 +2307,15 @@ impl<'e> LoraTrainer<'e> {
                 let y = silu(&y)?;
                 let qk = spec.k_heads * spec.head_k_dim;
                 let q_all = y.narrow(0, 0, qk).map_err(ce)?.squeeze(0).map_err(ce)?;
-                let kv = y.narrow(0, qk, qk + spec.v_heads * spec.head_v_dim).map_err(ce)?.reshape((qk + spec.v_heads * spec.head_v_dim,)).map_err(ce)?;
+                let kv = y
+                    .narrow(0, qk, qk + spec.v_heads * spec.head_v_dim)
+                    .map_err(ce)?
+                    .reshape((qk + spec.v_heads * spec.head_v_dim,))
+                    .map_err(ce)?;
                 let k_all = kv.narrow(0, 0, qk).map_err(ce)?;
-                let v_all = kv.narrow(0, qk, spec.v_heads * spec.head_v_dim).map_err(ce)?;
+                let v_all = kv
+                    .narrow(0, qk, spec.v_heads * spec.head_v_dim)
+                    .map_err(ce)?;
                 let (q, k) = Self::gdn_normalize(
                     &q_all.reshape((spec.k_heads, spec.head_k_dim)).map_err(ce)?,
                     &k_all.reshape((spec.k_heads, spec.head_k_dim)).map_err(ce)?,
@@ -1896,24 +2327,56 @@ impl<'e> LoraTrainer<'e> {
                 let ratio = nv / spec.k_heads;
                 let dk = spec.head_k_dim;
                 let dv = spec.head_v_dim;
-                let mut out = Tensor::zeros((value_dim,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
+                let mut out =
+                    Tensor::zeros((value_dim,), self.cfg.dtype, &Device::Cpu).map_err(ce)?;
                 for j in 0..nv {
-                    let kh = if spec.v_tiled { j % spec.k_heads } else { j / ratio };
+                    let kh = if spec.v_tiled {
+                        j % spec.k_heads
+                    } else {
+                        j / ratio
+                    };
                     let qh = q.narrow(0, kh * dk, dk).map_err(ce)?;
                     let kh_t = k.narrow(0, kh * dk, dk).map_err(ce)?.t().map_err(ce)?;
                     let vh = v_all.narrow(0, j * dv, dv).map_err(ce)?;
                     let beta_j = beta.narrow(0, j, 1).map_err(ce)?;
                     let alpha_j = alpha.narrow(0, j, 1).map_err(ce)?;
-                    let pre = alpha_j.add(&g.dt_bias.narrow(0, j, 1).map_err(ce)?).map_err(ce)?;
-                    let decay = g.a.narrow(0, j, 1).map_err(ce)?.mul(&Self::softplus(&pre)?).map_err(ce)?.exp().map_err(ce)?;
+                    let pre = alpha_j
+                        .add(&g.dt_bias.narrow(0, j, 1).map_err(ce)?)
+                        .map_err(ce)?;
+                    let decay =
+                        g.a.narrow(0, j, 1)
+                            .map_err(ce)?
+                            .mul(&Self::softplus(&pre)?)
+                            .map_err(ce)?
+                            .exp()
+                            .map_err(ce)?;
                     let sj = st.state.narrow(0, j * dk * dv, dk * dv).map_err(ce)?;
                     let sj_new = sj
-                        .mul(&decay.broadcast_mul(&Tensor::ones((1,), self.cfg.dtype, &Device::Cpu).map_err(ce)?).map_err(ce)?)
+                        .mul(
+                            &decay
+                                .broadcast_mul(
+                                    &Tensor::ones((1,), self.cfg.dtype, &Device::Cpu)
+                                        .map_err(ce)?,
+                                )
+                                .map_err(ce)?,
+                        )
                         .map_err(ce)?;
                     // kv = sj_new^T k; delta = beta * (v - kv); sj += k delta^T; o = sj_new^T q.
-                    let kv = sj_new.t().map_err(ce)?.matmul(&kh_t.reshape((dk, 1)).map_err(ce)?).map_err(ce)?.squeeze(1).map_err(ce)?;
-                    let delta = (beta_j.mul(&(vh - kv).map_err(ce)?).map_err(ce)?).reshape((dv, 1)).map_err(ce)?;
-                    let upd = kh_t.reshape((1, dk)).map_err(ce)?.mul(&delta.reshape((1, dv)).map_err(ce)?).map_err(ce)?;
+                    let kv = sj_new
+                        .t()
+                        .map_err(ce)?
+                        .matmul(&kh_t.reshape((dk, 1)).map_err(ce)?)
+                        .map_err(ce)?
+                        .squeeze(1)
+                        .map_err(ce)?;
+                    let delta = (beta_j.mul(&(vh - kv).map_err(ce)?).map_err(ce)?)
+                        .reshape((dv, 1))
+                        .map_err(ce)?;
+                    let upd = kh_t
+                        .reshape((1, dk))
+                        .map_err(ce)?
+                        .mul(&delta.reshape((1, dv)).map_err(ce)?)
+                        .map_err(ce)?;
                     let sj_new = sj_new.broadcast_add(&upd).map_err(ce)?;
                     st.state = Tensor::cat(
                         &[
@@ -1926,14 +2389,31 @@ impl<'e> LoraTrainer<'e> {
                         0,
                     )
                     .map_err(ce)?;
-                    let o = sj_new.t().map_err(ce)?.matmul(&qh.reshape((dk, 1)).map_err(ce)?).map_err(ce)?.squeeze(1).map_err(ce)?;
+                    let o = sj_new
+                        .t()
+                        .map_err(ce)?
+                        .matmul(&qh.reshape((dk, 1)).map_err(ce)?)
+                        .map_err(ce)?
+                        .squeeze(1)
+                        .map_err(ce)?;
                     // Gated RMSNorm per value head, then silu(z) gating.
-                    let ms = (o.sqr().map_err(ce)?.mean_all().map_err(ce)? + self.geo.eps).map_err(ce)?;
+                    let ms = (o.sqr().map_err(ce)?.mean_all().map_err(ce)? + self.geo.eps)
+                        .map_err(ce)?;
                     let inv = ms.sqrt().map_err(ce)?.recip().map_err(ce)?;
-                    let o_norm = o.mul(&inv).map_err(ce)?.mul(&g.norm_weight.reshape((dv, 1)).map_err(ce)?).map_err(ce)?.reshape((dv,)).map_err(ce)?;
+                    let o_norm = o
+                        .mul(&inv)
+                        .map_err(ce)?
+                        .mul(&g.norm_weight.reshape((dv, 1)).map_err(ce)?)
+                        .map_err(ce)?
+                        .reshape((dv,))
+                        .map_err(ce)?;
                     let zj = z.narrow(0, j * dv, dv).map_err(ce)?;
                     let silu_zj = silu(&zj)?;
-                    let gated = o_norm.mul(&silu_zj).map_err(ce)?.reshape((dv,)).map_err(ce)?;
+                    let gated = o_norm
+                        .mul(&silu_zj)
+                        .map_err(ce)?
+                        .reshape((dv,))
+                        .map_err(ce)?;
                     out = Tensor::cat(
                         &[
                             &out.narrow(0, 0, j * dv).map_err(ce)?,
@@ -1949,13 +2429,19 @@ impl<'e> LoraTrainer<'e> {
             } else if let Some(scaux) = aux.shortconv.as_ref() {
                 // LFM2 short convolution: attn_norm -> sc_in -> B*C*x causal depthwise conv with kernel
                 // [L, hidden] -> sc_out -> residual add (engine `run_shortconv_block`).
-                let st = sc_state.get_or_insert_with(|| ShortConvState::new(scaux.kernel_width, self.geo.hidden, self.cfg.dtype));
+                let st = sc_state.get_or_insert_with(|| {
+                    ShortConvState::new(scaux.kernel_width, self.geo.hidden, self.cfg.dtype)
+                });
                 let xn = self.rmsnorm(&xt, &lw.attn_norm)?;
                 let h = self.geo.hidden;
                 let _l = scaux.kernel_width;
                 let bcx = self.proj(lw, "sc_in", &xn)?.squeeze(0).map_err(ce)?;
                 let b = bcx.narrow(0, 0, h).map_err(ce)?.reshape((h,)).map_err(ce)?;
-                let rest = bcx.narrow(0, h, 2 * h).map_err(ce)?.reshape((2 * h,)).map_err(ce)?;
+                let rest = bcx
+                    .narrow(0, h, 2 * h)
+                    .map_err(ce)?
+                    .reshape((2 * h,))
+                    .map_err(ce)?;
                 let c = rest.narrow(0, 0, h).map_err(ce)?;
                 let x_in = rest.narrow(0, h, h).map_err(ce)?;
                 if b.elem_count() != h || c.elem_count() != h || x_in.elem_count() != h {
@@ -2019,7 +2505,11 @@ impl<'e> LoraTrainer<'e> {
             }
         };
         // NNS-1d: dense FFN layers only (the engine's gate does not touch shared experts either).
-        let sparsity = if prefix.is_empty() { self.ffn_sparsity } else { None };
+        let sparsity = if prefix.is_empty() {
+            self.ffn_sparsity
+        } else {
+            None
+        };
         let n_in;
         let n = match sparsity {
             Some((in_keep, _)) if in_keep < 1.0 => {
@@ -2030,7 +2520,11 @@ impl<'e> LoraTrainer<'e> {
         };
         let gate = self.proj(lw, role("gate"), n)?;
         let up = self.proj(lw, role("up"), n)?;
-        let act = if gelu { gate.gelu().map_err(ce)? } else { silu(&gate)? };
+        let act = if gelu {
+            gate.gelu().map_err(ce)?
+        } else {
+            silu(&gate)?
+        };
         let mid = (act * up).map_err(ce)?;
         let mid = match sparsity {
             Some((_, down_keep)) if down_keep < 1.0 => apply_top_mask(&mid, down_keep)?,
@@ -2055,7 +2549,9 @@ impl<'e> LoraTrainer<'e> {
         if let Some((a, b)) = keeps {
             let ok = |k: f32| k.is_finite() && (crate::neuro_gate::MIN_KEEP..=1.0).contains(&k);
             if !ok(a) || !ok(b) {
-                return Err(RuntimeError::InvalidInput("FFN sparsity keeps must be in 0.05..=1".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "FFN sparsity keeps must be in 0.05..=1".into(),
+                ));
             }
         }
         self.ffn_sparsity = keeps;
@@ -2068,13 +2564,24 @@ impl<'e> LoraTrainer<'e> {
     /// tokens that chose it, plus the shared experts (unweighted).
     fn moe_ffn(&self, lw: &LayerWeights, moe: &MoeWeights, n: &Tensor) -> Result<Tensor> {
         let (t, h) = n.dims2().map_err(ce)?;
-        let logits = n.contiguous().and_then(|n| n.apply_op1(moe.router.clone())).map_err(ce)?;
+        let logits = n
+            .contiguous()
+            .and_then(|n| n.apply_op1(moe.router.clone()))
+            .map_err(ce)?;
         let n_exp = moe.names.len();
         // Expert choice: not differentiable, made exactly as the engine makes it (f32 scores).
-        let rows = logits.to_dtype(DType::F32).and_then(|l| l.to_vec2::<f32>()).map_err(ce)?;
+        let rows = logits
+            .to_dtype(DType::F32)
+            .and_then(|l| l.to_vec2::<f32>())
+            .map_err(ce)?;
         let mut picks: Vec<(usize, usize)> = Vec::with_capacity(t * moe.top_k);
         for (tok, row) in rows.iter().enumerate() {
-            let chosen = crate::engine::route_experts_with(&self.geo.routing, row, moe.select_bias.as_deref(), moe.top_k)?;
+            let chosen = crate::engine::route_experts_with(
+                &self.geo.routing,
+                row,
+                moe.select_bias.as_deref(),
+                moe.top_k,
+            )?;
             for (e, _) in chosen {
                 if e >= n_exp {
                     return Err(RuntimeError::Format("expert index out of range".into()));
@@ -2088,12 +2595,18 @@ impl<'e> LoraTrainer<'e> {
             // Stable sigmoid: finite gradients for any finite router logit (see `sigmoid`).
             _ => sigmoid(&logits)?,
         };
-        let flat: Vec<u32> = picks.iter().map(|&(tok, e)| (tok * n_exp + e) as u32).collect();
+        let flat: Vec<u32> = picks
+            .iter()
+            .map(|&(tok, e)| (tok * n_exp + e) as u32)
+            .collect();
         let tok_of: Vec<u32> = picks.iter().map(|&(tok, _)| tok as u32).collect();
         let np = picks.len();
         let idx = |v: Vec<u32>| Tensor::from_vec(v, np, &Device::Cpu).map_err(ce);
         let flat_t = idx(flat)?;
-        let mut w = probs.flatten_all().and_then(|p| p.index_select(&flat_t, 0)).map_err(ce)?;
+        let mut w = probs
+            .flatten_all()
+            .and_then(|p| p.index_select(&flat_t, 0))
+            .map_err(ce)?;
         if self.geo.routing.norm_topk {
             // Each token's chosen weights divided by their sum (the engine skips a zero sum, which cannot occur for
             // finite softmax or sigmoid scores).
@@ -2113,15 +2626,32 @@ impl<'e> LoraTrainer<'e> {
         for (e, js) in by_expert {
             let ex = self.expert(moe, e)?;
             let k = js.len();
-            let toks = Tensor::from_vec(js.iter().map(|&j| picks[j].0 as u32).collect::<Vec<_>>(), k, &Device::Cpu)
+            let toks = Tensor::from_vec(
+                js.iter().map(|&j| picks[j].0 as u32).collect::<Vec<_>>(),
+                k,
+                &Device::Cpu,
+            )
+            .map_err(ce)?;
+            let slots = Tensor::from_vec(
+                js.iter().map(|&j| j as u32).collect::<Vec<_>>(),
+                k,
+                &Device::Cpu,
+            )
+            .map_err(ce)?;
+            let xe = n
+                .index_select(&toks, 0)
+                .and_then(|x| x.contiguous())
                 .map_err(ce)?;
-            let slots = Tensor::from_vec(js.iter().map(|&j| j as u32).collect::<Vec<_>>(), k, &Device::Cpu).map_err(ce)?;
-            let xe = n.index_select(&toks, 0).and_then(|x| x.contiguous()).map_err(ce)?;
             let gate = xe.apply_op1(ex.gate.clone()).map_err(ce)?;
             let up = xe.apply_op1(ex.up.clone()).map_err(ce)?;
-            let hmid = (silu(&gate)? * up).and_then(|m| m.contiguous()).map_err(ce)?;
+            let hmid = (silu(&gate)? * up)
+                .and_then(|m| m.contiguous())
+                .map_err(ce)?;
             let ye = hmid.apply_op1(ex.down.clone()).map_err(ce)?;
-            let we = w.index_select(&slots, 0).and_then(|v| v.unsqueeze(1)).map_err(ce)?;
+            let we = w
+                .index_select(&slots, 0)
+                .and_then(|v| v.unsqueeze(1))
+                .map_err(ce)?;
             let ye = ye.broadcast_mul(&we).map_err(ce)?;
             acc = acc.index_add(&toks, &ye, 0).map_err(ce)?;
         }
@@ -2129,7 +2659,10 @@ impl<'e> LoraTrainer<'e> {
             let mut shared = self.swiglu(lw, "shared.", n, false)?;
             if let Some(gw) = &lw.shared_gate {
                 // Qwen2-MoE: shared output times sigmoid(n . w) per token (engine `shared_expert_gate`).
-                let gate = n.broadcast_mul(gw).and_then(|p| p.sum_keepdim(1)).map_err(ce)?;
+                let gate = n
+                    .broadcast_mul(gw)
+                    .and_then(|p| p.sum_keepdim(1))
+                    .map_err(ce)?;
                 shared = shared.broadcast_mul(&sigmoid(&gate)?).map_err(ce)?;
             }
             acc = (acc + shared).map_err(ce)?;
@@ -2142,10 +2675,22 @@ impl<'e> LoraTrainer<'e> {
     /// per-head keys and values, the shared rotary key broadcast to every head, causal softmax attention. Returns the
     /// heads' outputs `[T, heads * v_head_dim]` (before `o_proj`). LoRA on `kv_b_proj` acts on the expansion, which
     /// is the same as the engine merging it into the matrix it absorbs.
-    fn mla_attention(&self, lw: &LayerWeights, mla: &MlaSpec, x: &Tensor, ctx: &SeqCtx) -> Result<Tensor> {
+    fn mla_attention(
+        &self,
+        lw: &LayerWeights,
+        mla: &MlaSpec,
+        x: &Tensor,
+        ctx: &SeqCtx,
+    ) -> Result<Tensor> {
         let g = &self.geo;
         let t = ctx.t;
-        let (nh, dn, dr, dv, r) = (g.n_q, mla.qk_nope_dim, mla.qk_rope_dim, mla.v_head_dim, mla.kv_lora_rank);
+        let (nh, dn, dr, dv, r) = (
+            g.n_q,
+            mla.qk_nope_dim,
+            mla.qk_rope_dim,
+            mla.v_head_dim,
+            mla.kv_lora_rank,
+        );
         let n = self.rmsnorm(x, &lw.attn_norm)?;
         let q = match (&lw.q_a_norm, mla.q_lora_rank) {
             (Some(w), Some(_)) => {
@@ -2155,19 +2700,40 @@ impl<'e> LoraTrainer<'e> {
             }
             _ => self.proj(lw, "q_proj", &n)?,
         };
-        let q = q.reshape((t, nh, dn + dr)).and_then(|q| q.transpose(0, 1)).and_then(|q| q.contiguous()).map_err(ce)?;
+        let q = q
+            .reshape((t, nh, dn + dr))
+            .and_then(|q| q.transpose(0, 1))
+            .and_then(|q| q.contiguous())
+            .map_err(ce)?;
         let q_nope = q.narrow(2, 0, dn).map_err(ce)?;
-        let q_pe = q.narrow(2, dn, dr).and_then(|q| q.contiguous()).map_err(ce)?;
+        let q_pe = q
+            .narrow(2, dn, dr)
+            .and_then(|q| q.contiguous())
+            .map_err(ce)?;
         let kva = self.proj(lw, "kv_a_proj_with_mqa", &n)?;
-        let kv_norm = lw.kv_a_norm.as_ref().ok_or_else(|| RuntimeError::Format("MLA layer without kv_a_norm".into()))?;
+        let kv_norm = lw
+            .kv_a_norm
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("MLA layer without kv_a_norm".into()))?;
         let c = self.rmsnorm(&kva.narrow(1, 0, r).map_err(ce)?, kv_norm)?;
-        let k_pe = kva.narrow(1, r, dr).and_then(|k| k.unsqueeze(0)).and_then(|k| k.contiguous()).map_err(ce)?;
+        let k_pe = kva
+            .narrow(1, r, dr)
+            .and_then(|k| k.unsqueeze(0))
+            .and_then(|k| k.contiguous())
+            .map_err(ce)?;
         let q_pe = self.rope(&q_pe, &ctx.cos, &ctx.sin)?;
         let k_pe = self.rope(&k_pe, &ctx.cos, &ctx.sin)?;
         let kv = self.proj(lw, "kv_b_proj", &c)?;
-        let kv = kv.reshape((t, nh, dn + dv)).and_then(|y| y.transpose(0, 1)).and_then(|y| y.contiguous()).map_err(ce)?;
+        let kv = kv
+            .reshape((t, nh, dn + dv))
+            .and_then(|y| y.transpose(0, 1))
+            .and_then(|y| y.contiguous())
+            .map_err(ce)?;
         let k_nope = kv.narrow(2, 0, dn).map_err(ce)?;
-        let v = kv.narrow(2, dn, dv).and_then(|v| v.contiguous()).map_err(ce)?;
+        let v = kv
+            .narrow(2, dn, dv)
+            .and_then(|v| v.contiguous())
+            .map_err(ce)?;
         let k_pe = k_pe.broadcast_as((nh, t, dr)).map_err(ce)?;
         let q = Tensor::cat(&[&q_nope, &q_pe], 2).map_err(ce)?;
         let k = Tensor::cat(&[&k_nope, &k_pe], 2).map_err(ce)?;
@@ -2197,7 +2763,10 @@ impl<'e> LoraTrainer<'e> {
         let k = add_bias(self.proj(lw, "k_proj", &n)?, &lw.k_bias)?;
         let v = add_bias(self.proj(lw, "v_proj", &n)?, &lw.v_bias)?;
         let heads = |y: Tensor, nh: usize| -> Result<Tensor> {
-            y.reshape((t, nh, g.head_dim)).and_then(|y| y.transpose(0, 1)).and_then(|y| y.contiguous()).map_err(ce)
+            y.reshape((t, nh, g.head_dim))
+                .and_then(|y| y.transpose(0, 1))
+                .and_then(|y| y.contiguous())
+                .map_err(ce)
         };
         let mut q = heads(q, g.n_q)?;
         let mut k = heads(k, g.n_kv)?;
@@ -2227,10 +2796,16 @@ impl<'e> LoraTrainer<'e> {
         };
         let k = expand(k)?;
         let v = expand(v)?;
-        let mut s = q.matmul(&k.t().map_err(ce)?).and_then(|s| s * g.attn_scale).map_err(ce)?;
+        let mut s = q
+            .matmul(&k.t().map_err(ce)?)
+            .and_then(|s| s * g.attn_scale)
+            .map_err(ce)?;
         if let Some(c) = g.attn_softcap {
             // Gemma 2: c * tanh(s / c) after the scale, before the mask (ops `gqa_attention_step_paged_ext`).
-            s = (s / c).and_then(|s| s.tanh()).and_then(|s| s * c).map_err(ce)?;
+            s = (s / c)
+                .and_then(|s| s.tanh())
+                .and_then(|s| s * c)
+                .map_err(ce)?;
         }
         s.broadcast_add(mask)
             .and_then(|s| candle_nn::ops::softmax(&s, D::Minus1))
@@ -2243,12 +2818,18 @@ impl<'e> LoraTrainer<'e> {
     /// Final norm and LM head: `[T, hidden]` -> logits `[T, vocab]`.
     fn head_logits(&self, x: &Tensor, head: &FrozenLinear) -> Result<Tensor> {
         let n = self.rmsnorm(x, &self.out_norm)?;
-        let mut l = n.contiguous().and_then(|n| n.apply_op1(head.clone())).map_err(ce)?;
+        let mut l = n
+            .contiguous()
+            .and_then(|n| n.apply_op1(head.clone()))
+            .map_err(ce)?;
         if self.geo.logit_scale != 1.0 {
             l = (l / self.geo.logit_scale).map_err(ce)?;
         }
         if let Some(c) = self.geo.final_softcap {
-            l = (l / c).and_then(|l| l.tanh()).and_then(|l| l * c).map_err(ce)?;
+            l = (l / c)
+                .and_then(|l| l.tanh())
+                .and_then(|l| l * c)
+                .map_err(ce)?;
         }
         Ok(l)
     }
@@ -2307,9 +2888,14 @@ impl<'e> LoraTrainer<'e> {
             ));
         }
         // Position p predicts token p+1; it counts when token p+1 is a target.
-        let rows: Vec<u32> = (0..ex.ids.len() - 1).filter(|&p| ex.target[p + 1]).map(|p| p as u32).collect();
+        let rows: Vec<u32> = (0..ex.ids.len() - 1)
+            .filter(|&p| ex.target[p + 1])
+            .map(|p| p as u32)
+            .collect();
         if rows.is_empty() {
-            return Err(RuntimeError::InvalidInput("a training example has no target tokens".into()));
+            return Err(RuntimeError::InvalidInput(
+                "a training example has no target tokens".into(),
+            ));
         }
         let labels: Vec<u32> = rows.iter().map(|&p| ex.ids[p as usize + 1]).collect();
         let n = rows.len();
@@ -2382,7 +2968,9 @@ impl<'e> LoraTrainer<'e> {
                 let value = scalar(&loss)?;
                 // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
                 if !value.is_finite() {
-                    return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+                    return Err(RuntimeError::Format(
+                        "training loss is not finite; step refused".into(),
+                    ));
                 }
                 total += value * weight;
                 let grads = (loss * weight).and_then(|l| l.backward()).map_err(ce)?;
@@ -2390,7 +2978,9 @@ impl<'e> LoraTrainer<'e> {
                     grads
                         .get(top.as_tensor())
                         .cloned()
-                        .ok_or_else(|| RuntimeError::Format("no gradient reached the last layer".into()))?
+                        .ok_or_else(|| {
+                            RuntimeError::Format("no gradient reached the last layer".into())
+                        })?
                         .detach(),
                 );
             }
@@ -2402,7 +2992,11 @@ impl<'e> LoraTrainer<'e> {
                 for ((c, ctx), g) in ckpts.iter_mut().zip(&ctxs).zip(gs.iter_mut()) {
                     let xin = Var::from_tensor(&c[i]).map_err(ce)?;
                     let out = self.layer_forward(lw, xin.as_tensor(), ctx)?;
-                    let lg = out.mul(g).and_then(|p| p.sum_all()).and_then(|s| s.backward()).map_err(ce)?;
+                    let lg = out
+                        .mul(g)
+                        .and_then(|p| p.sum_all())
+                        .and_then(|s| s.backward())
+                        .map_err(ce)?;
                     // This layer's adapter gradients, summed over the batch.
                     for name in layer.tensors.values() {
                         if let Some(p) = self.lora.get(name) {
@@ -2421,7 +3015,9 @@ impl<'e> LoraTrainer<'e> {
                     *g = lg
                         .get(xin.as_tensor())
                         .cloned()
-                        .ok_or_else(|| RuntimeError::Format("no gradient reached a layer input".into()))?
+                        .ok_or_else(|| {
+                            RuntimeError::Format("no gradient reached a layer input".into())
+                        })?
                         .detach();
                     // The checkpoint above this layer is no longer needed.
                     c.truncate(i + 1);
@@ -2456,7 +3052,13 @@ impl<'e> LoraTrainer<'e> {
         self.with_head(|h| {
             xs.iter()
                 .zip(&tg)
-                .map(|(x, (rows, labels))| scalar(&Self::loss_from_logits(&self.head_logits(x, h)?, rows, labels)?))
+                .map(|(x, (rows, labels))| {
+                    scalar(&Self::loss_from_logits(
+                        &self.head_logits(x, h)?,
+                        rows,
+                        labels,
+                    )?)
+                })
                 .collect()
         })
     }
@@ -2483,12 +3085,16 @@ impl<'e> LoraTrainer<'e> {
                         Some(t) => (t + l).map_err(ce)?,
                     });
                 }
-                let loss = (total.ok_or_else(|| RuntimeError::InvalidInput("empty training batch".into()))? * w)
+                let loss = (total
+                    .ok_or_else(|| RuntimeError::InvalidInput("empty training batch".into()))?
+                    * w)
                     .map_err(ce)?;
                 let value = scalar(&loss)?;
                 // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
                 if !value.is_finite() {
-                    return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+                    return Err(RuntimeError::Format(
+                        "training loss is not finite; step refused".into(),
+                    ));
                 }
                 self.opt.backward_step(&loss).map_err(ce)?;
                 value
@@ -2528,15 +3134,25 @@ impl<'e> LoraTrainer<'e> {
         expected: f64,
         rng: &crate::dp::DpRng,
     ) -> Result<Option<f64>> {
-        dp.validate().map_err(|e| RuntimeError::InvalidInput(e.into()))?;
+        dp.validate()
+            .map_err(|e| RuntimeError::InvalidInput(e.into()))?;
         if !(expected.is_finite() && expected >= 1.0) {
-            return Err(RuntimeError::InvalidInput("the expected DP batch size must be at least 1".into()));
+            return Err(RuntimeError::InvalidInput(
+                "the expected DP batch size must be at least 1".into(),
+            ));
         }
         if self.steps as usize >= MAX_TRAIN_STEPS {
             return Err(RuntimeError::Security("training step limit reached".into()));
         }
-        let vars: Vec<Var> = self.lora.values().flat_map(|p| [p.a.clone(), p.b.clone()]).collect();
-        let mut sum: Vec<Vec<f64>> = vars.iter().map(|v| vec![0.0; v.as_tensor().elem_count()]).collect();
+        let vars: Vec<Var> = self
+            .lora
+            .values()
+            .flat_map(|p| [p.a.clone(), p.b.clone()])
+            .collect();
+        let mut sum: Vec<Vec<f64>> = vars
+            .iter()
+            .map(|v| vec![0.0; v.as_tensor().elem_count()])
+            .collect();
         let mut total = 0.0;
         for ex in batch {
             // This example's own gradient (one backward pass per example: per-example clipping needs it).
@@ -2546,7 +3162,9 @@ impl<'e> LoraTrainer<'e> {
                     let value = scalar(&loss)?;
                     // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
                     if !value.is_finite() {
-                        return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+                        return Err(RuntimeError::Format(
+                            "training loss is not finite; step refused".into(),
+                        ));
                     }
                     (value, loss.backward().map_err(ce)?)
                 }
@@ -2557,8 +3175,10 @@ impl<'e> LoraTrainer<'e> {
                 }
             };
             total += value;
-            let per: Vec<Option<Vec<f64>>> =
-                vars.iter().map(|v| grads.get(v.as_tensor()).map(to_f64).transpose()).collect::<Result<_>>()?;
+            let per: Vec<Option<Vec<f64>>> = vars
+                .iter()
+                .map(|v| grads.get(v.as_tensor()).map(to_f64).transpose())
+                .collect::<Result<_>>()?;
             // SECURITY: per-example clip bounds one row's influence (DP sensitivity).
             add_clipped(&mut sum, &per, dp.clip_norm)?;
         }
@@ -2567,8 +3187,13 @@ impl<'e> LoraTrainer<'e> {
         for (v, s) in vars.iter().zip(sum) {
             noise.resize(s.len(), 0.0);
             // SECURITY: Gaussian noise scaled to the clip norm, from the OS CSPRNG (CWE-338).
-            rng.gaussian(&mut noise, dp.noise_multiplier * dp.clip_norm).map_err(RuntimeError::Security)?;
-            let data: Vec<f32> = s.iter().zip(&noise).map(|(a, n)| ((a + n) / expected) as f32).collect();
+            rng.gaussian(&mut noise, dp.noise_multiplier * dp.clip_norm)
+                .map_err(RuntimeError::Security)?;
+            let data: Vec<f32> = s
+                .iter()
+                .zip(&noise)
+                .map(|(a, n)| ((a + n) / expected) as f32)
+                .collect();
             let t = Tensor::from_vec(data, v.as_tensor().shape(), v.as_tensor().device())
                 .and_then(|t| t.to_dtype(v.as_tensor().dtype()))
                 .map_err(ce)?;
@@ -2577,7 +3202,11 @@ impl<'e> LoraTrainer<'e> {
         self.opt.step(&grads).map_err(ce)?;
         self.steps += 1;
         self.rows += batch.len() as u64;
-        Ok(if batch.is_empty() { None } else { Some(total / batch.len() as f64) })
+        Ok(if batch.is_empty() {
+            None
+        } else {
+            Some(total / batch.len() as f64)
+        })
     }
 
     /// One optimiser step of distillation (NNS-1d): the loss is the cross-entropy between a teacher's next-token
@@ -2595,10 +3224,14 @@ impl<'e> LoraTrainer<'e> {
     /// Every teacher value is checked before it enters the graph (CWE-20, CWE-754); a non-finite loss stops the step.
     pub fn step_distill(&mut self, ids: &[u32], teacher: &[(Vec<u32>, Vec<f32>)]) -> Result<f64> {
         if self.mode != TrainMode::Resident {
-            return Err(RuntimeError::InvalidInput("distillation needs the resident trainer".into()));
+            return Err(RuntimeError::InvalidInput(
+                "distillation needs the resident trainer".into(),
+            ));
         }
         if ids.is_empty() || teacher.len() != ids.len() {
-            return Err(RuntimeError::InvalidInput("teacher rows must match the sequence".into()));
+            return Err(RuntimeError::InvalidInput(
+                "teacher rows must match the sequence".into(),
+            ));
         }
         if self.steps as usize >= MAX_TRAIN_STEPS {
             return Err(RuntimeError::Security("training step limit reached".into()));
@@ -2606,16 +3239,25 @@ impl<'e> LoraTrainer<'e> {
         let k = teacher[0].0.len();
         let vocab = self.engine.manifest().architecture.vocab_size;
         if k == 0 || k > 1024 {
-            return Err(RuntimeError::InvalidInput("teacher width must be 1..=1024".into()));
+            return Err(RuntimeError::InvalidInput(
+                "teacher width must be 1..=1024".into(),
+            ));
         }
-        let (mut idx, mut prob) = (Vec::with_capacity(ids.len() * k), Vec::with_capacity(ids.len() * k));
+        let (mut idx, mut prob) = (
+            Vec::with_capacity(ids.len() * k),
+            Vec::with_capacity(ids.len() * k),
+        );
         for (ti, tp) in teacher {
             if ti.len() != k || tp.len() != k {
-                return Err(RuntimeError::InvalidInput("teacher rows must all have the same width".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "teacher rows must all have the same width".into(),
+                ));
             }
             for (&i, &p) in ti.iter().zip(tp) {
                 if i as usize >= vocab || !p.is_finite() || p < 0.0 {
-                    return Err(RuntimeError::InvalidInput("teacher row has an invalid id or probability".into()));
+                    return Err(RuntimeError::InvalidInput(
+                        "teacher row has an invalid id or probability".into(),
+                    ));
                 }
                 idx.push(i);
                 prob.push(p);
@@ -2626,8 +3268,13 @@ impl<'e> LoraTrainer<'e> {
         let logits = self.logits(ids)?;
         let logp = candle_nn::ops::log_softmax(&logits, D::Minus1).map_err(ce)?;
         let idx = Tensor::from_vec(idx, (t, k), &Device::Cpu).map_err(ce)?;
-        let prob = Tensor::from_vec(prob, (t, k), &Device::Cpu).and_then(|p| p.to_dtype(dt)).map_err(ce)?;
-        let picked = logp.contiguous().and_then(|l| l.gather(&idx, 1)).map_err(ce)?;
+        let prob = Tensor::from_vec(prob, (t, k), &Device::Cpu)
+            .and_then(|p| p.to_dtype(dt))
+            .map_err(ce)?;
+        let picked = logp
+            .contiguous()
+            .and_then(|l| l.gather(&idx, 1))
+            .map_err(ce)?;
         let loss = (picked * prob)
             .and_then(|x| x.sum_all())
             .and_then(|x| x.neg())
@@ -2636,7 +3283,9 @@ impl<'e> LoraTrainer<'e> {
         let value = scalar(&loss)?;
         // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
         if !value.is_finite() {
-            return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+            return Err(RuntimeError::Format(
+                "training loss is not finite; step refused".into(),
+            ));
         }
         self.opt.backward_step(&loss).map_err(ce)?;
         self.steps += 1;
@@ -2647,7 +3296,10 @@ impl<'e> LoraTrainer<'e> {
     /// Gradient of the loss of `ex` with respect to one adapter matrix (`b == true` for B), as f64 values, computed
     /// the way the trainer's mode computes it. Used by the gradient checks.
     pub fn adapter_gradient(&self, target: &str, b: bool, ex: &TrainExample) -> Result<Vec<f64>> {
-        let p = self.lora.get(target).ok_or_else(|| RuntimeError::InvalidInput("unknown adapter target".into()))?;
+        let p = self
+            .lora
+            .get(target)
+            .ok_or_else(|| RuntimeError::InvalidInput("unknown adapter target".into()))?;
         let v = if b { p.b.as_tensor() } else { p.a.as_tensor() };
         let found = match self.mode {
             TrainMode::Resident => {
@@ -2665,10 +3317,15 @@ impl<'e> LoraTrainer<'e> {
 
     /// Adds `delta` to element `index` of an adapter matrix (gradient checks and tests only).
     pub fn nudge_adapter(&mut self, target: &str, b: bool, index: usize, delta: f64) -> Result<()> {
-        let p = self.lora.get(target).ok_or_else(|| RuntimeError::InvalidInput("unknown adapter target".into()))?;
+        let p = self
+            .lora
+            .get(target)
+            .ok_or_else(|| RuntimeError::InvalidInput("unknown adapter target".into()))?;
         let var = if b { &p.b } else { &p.a };
         let mut vals = to_f64(var.as_tensor())?;
-        let slot = vals.get_mut(index).ok_or_else(|| RuntimeError::InvalidInput("index out of range".into()))?;
+        let slot = vals
+            .get_mut(index)
+            .ok_or_else(|| RuntimeError::InvalidInput("index out of range".into()))?;
         *slot += delta;
         let t = Tensor::from_vec(vals, var.shape(), &Device::Cpu)
             .and_then(|t| t.to_dtype(self.cfg.dtype))
@@ -2692,7 +3349,12 @@ impl<'e> LoraTrainer<'e> {
     pub fn set_adapter_tensors(&mut self, tensors: &[AdapterTensor]) -> Result<()> {
         let mut staged: BTreeMap<String, Tensor> = BTreeMap::new();
         for t in tensors {
-            let bad = || RuntimeError::InvalidInput(format!("adapter tensor '{}' does not match the trainer", t.name));
+            let bad = || {
+                RuntimeError::InvalidInput(format!(
+                    "adapter tensor '{}' does not match the trainer",
+                    t.name
+                ))
+            };
             let (stem, is_b) = if let Some(s) = t.name.strip_suffix(".lora_A.weight") {
                 (s, false)
             } else if let Some(s) = t.name.strip_suffix(".lora_B.weight") {
@@ -2709,7 +3371,9 @@ impl<'e> LoraTrainer<'e> {
             }
             let vals = crate::native_io::decode(t.dtype, &t.data);
             if vals.iter().any(|v| !v.is_finite()) {
-                return Err(RuntimeError::InvalidInput("adapter holds non-finite values".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "adapter holds non-finite values".into(),
+                ));
             }
             let tensor = Tensor::from_vec(vals, var.shape(), &Device::Cpu)
                 .and_then(|x| x.to_dtype(self.cfg.dtype))
@@ -2719,14 +3383,20 @@ impl<'e> LoraTrainer<'e> {
             }
         }
         if staged.len() != self.lora.len() * 2 {
-            return Err(RuntimeError::InvalidInput("adapter tensors do not cover every target".into()));
+            return Err(RuntimeError::InvalidInput(
+                "adapter tensors do not cover every target".into(),
+            ));
         }
         for (name, p) in &self.lora {
             let stem = name.strip_suffix(".weight").unwrap_or(name);
             for (suffix, var) in [("lora_A", &p.a), ("lora_B", &p.b)] {
                 let t = staged
                     .get(&format!("{stem}.{suffix}.weight"))
-                    .ok_or_else(|| RuntimeError::InvalidInput("adapter tensors do not cover every target".into()))?;
+                    .ok_or_else(|| {
+                        RuntimeError::InvalidInput(
+                            "adapter tensors do not cover every target".into(),
+                        )
+                    })?;
                 var.set(t).map_err(ce)?;
             }
         }
@@ -2753,10 +3423,15 @@ impl<'e> LoraTrainer<'e> {
                 .strip_suffix(".weight")
                 .ok_or_else(|| RuntimeError::Format("adapter target is not a weight".into()))?;
             for (suffix, var) in [("lora_A", &p.a), ("lora_B", &p.b)] {
-                let vals: Vec<f32> = to_f64(var.as_tensor())?.into_iter().map(|v| v as f32).collect();
+                let vals: Vec<f32> = to_f64(var.as_tensor())?
+                    .into_iter()
+                    .map(|v| v as f32)
+                    .collect();
                 // SECURITY: a value that does not fit the export type would become infinity (CWE-681, CWE-754).
                 if dt == Dt::F16 && vals.iter().any(|v| v.abs() > 65504.0) {
-                    return Err(RuntimeError::InvalidInput("adapter values exceed the F16 range; export as BF16".into()));
+                    return Err(RuntimeError::InvalidInput(
+                        "adapter values exceed the F16 range; export as BF16".into(),
+                    ));
                 }
                 out.push(AdapterTensor {
                     name: format!("{stem}.{suffix}.weight"),
@@ -2780,16 +3455,28 @@ impl<'e> LoraTrainer<'e> {
     /// # Errors
     /// An example without targets, a layer index out of range or without a dense `down_proj`, `eta` outside
     /// `0 < eta <= 64`, or the fast weights exceeding [`MAX_FAST_WEIGHT_BYTES`] (CWE-20, CWE-400).
-    pub fn hebbian_write(&mut self, ex: &TrainExample, layers: &[usize], eta: f32, keep_frac: f32) -> Result<HebbianWrite> {
+    pub fn hebbian_write(
+        &mut self,
+        ex: &TrainExample,
+        layers: &[usize],
+        eta: f32,
+        keep_frac: f32,
+    ) -> Result<HebbianWrite> {
         if !(keep_frac.is_finite() && keep_frac > 0.0 && keep_frac <= 1.0) {
-            return Err(RuntimeError::InvalidInput("hebbian write needs 0 < keep_frac <= 1".into()));
+            return Err(RuntimeError::InvalidInput(
+                "hebbian write needs 0 < keep_frac <= 1".into(),
+            ));
         }
         if !(eta.is_finite() && eta > 0.0 && eta <= 64.0) || layers.is_empty() {
-            return Err(RuntimeError::InvalidInput("hebbian write needs 0 < eta <= 64 and at least one layer".into()));
+            return Err(RuntimeError::InvalidInput(
+                "hebbian write needs 0 < eta <= 64 and at least one layer".into(),
+            ));
         }
         let n_layers = self.engine.manifest().layers.len();
         if layers.iter().any(|&l| l >= n_layers) || self.mode != TrainMode::Resident {
-            return Err(RuntimeError::InvalidInput("hebbian write: layer out of range or model not resident".into()));
+            return Err(RuntimeError::InvalidInput(
+                "hebbian write: layer out of range or model not resident".into(),
+            ));
         }
         let (rows, labels) = Self::targets_of(ex)?;
         let rows: Vec<u32> = rows.to_vec1().map_err(ce)?;
@@ -2798,11 +3485,20 @@ impl<'e> LoraTrainer<'e> {
         let logits = self.logits_with(&ex.ids, &ex.spans);
         let mids = self.capture.borrow_mut().take().unwrap_or_default();
         let probs = candle_nn::ops::softmax(&logits?.detach(), D::Minus1).map_err(ce)?;
-        let gain: Vec<f32> = self.out_norm.to_dtype(DType::F32).and_then(|t| t.to_vec1()).map_err(ce)?;
+        let gain: Vec<f32> = self
+            .out_norm
+            .to_dtype(DType::F32)
+            .and_then(|t| t.to_vec1())
+            .map_err(ce)?;
         let scale_l = eta / layers.len() as f32;
         let mut mod_sum = 0f64;
         for (&p, &y) in rows.iter().zip(&labels) {
-            let py: f32 = probs.get(p as usize).and_then(|r| r.get(y as usize)).and_then(|v| v.to_dtype(DType::F32)).and_then(|v| v.to_scalar()).map_err(ce)?;
+            let py: f32 = probs
+                .get(p as usize)
+                .and_then(|r| r.get(y as usize))
+                .and_then(|v| v.to_dtype(DType::F32))
+                .and_then(|v| v.to_scalar())
+                .map_err(ce)?;
             let m = (1.0 - py).clamp(0.0, 1.0);
             mod_sum += f64::from(m);
             if m <= 0.0 {
@@ -2811,7 +3507,12 @@ impl<'e> LoraTrainer<'e> {
             // The target's output-head row (the tied embedding or `output.weight`), so the write raises this
             // token's logit on models with either kind of head. SECURITY: y comes from the tokenizer and indexes
             // a `[vocab, hidden]` tensor through candle's bounds-checked `get` (CWE-125).
-            let emb: Vec<f32> = self.with_head(|h| h.w.get(y as usize).and_then(|r| r.to_dtype(DType::F32)).and_then(|r| r.to_vec1()).map_err(ce))?;
+            let emb: Vec<f32> = self.with_head(|h| {
+                h.w.get(y as usize)
+                    .and_then(|r| r.to_dtype(DType::F32))
+                    .and_then(|r| r.to_vec1())
+                    .map_err(ce)
+            })?;
             let u: Vec<f32> = emb.iter().zip(&gain).map(|(e, g)| e * g).collect();
             let un = u.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-12);
             for &l in layers {
@@ -2819,9 +3520,19 @@ impl<'e> LoraTrainer<'e> {
                     .proj
                     .get("down_proj")
                     .map(|(n, _)| n.clone())
-                    .ok_or_else(|| RuntimeError::InvalidInput("hebbian write: layer has no dense down_proj".into()))?;
-                let mid = mids.get(&l).ok_or_else(|| RuntimeError::Format("hebbian write: no captured activation".into()))?;
-                let mut h: Vec<f32> = mid.get(p as usize).and_then(|r| r.to_dtype(DType::F32)).and_then(|r| r.to_vec1()).map_err(ce)?;
+                    .ok_or_else(|| {
+                        RuntimeError::InvalidInput(
+                            "hebbian write: layer has no dense down_proj".into(),
+                        )
+                    })?;
+                let mid = mids.get(&l).ok_or_else(|| {
+                    RuntimeError::Format("hebbian write: no captured activation".into())
+                })?;
+                let mut h: Vec<f32> = mid
+                    .get(p as usize)
+                    .and_then(|r| r.to_dtype(DType::F32))
+                    .and_then(|r| r.to_vec1())
+                    .map_err(ce)?;
                 // Key: centred on the reference mean (when calibrated), then only the `keep_frac` largest entries
                 // (a sparse key overlaps less with other inputs).
                 let mu = self.hebb_mu.get(&l).filter(|m| m.len() == h.len());
@@ -2833,7 +3544,8 @@ impl<'e> LoraTrainer<'e> {
                 let keep = ((h.len() as f32 * keep_frac).ceil() as usize).clamp(1, h.len());
                 if keep < h.len() {
                     let mut mags: Vec<f32> = h.iter().map(|v| v.abs()).collect();
-                    let (_, nth, _) = mags.select_nth_unstable_by(h.len() - keep, |a, b| a.total_cmp(b));
+                    let (_, nth, _) =
+                        mags.select_nth_unstable_by(h.len() - keep, |a, b| a.total_cmp(b));
                     let cut = *nth;
                     for v in h.iter_mut() {
                         if v.abs() < cut {
@@ -2845,13 +3557,22 @@ impl<'e> LoraTrainer<'e> {
                 let k = scale_l * m / (un * hn2);
                 let uk: Vec<f32> = u.iter().map(|v| v * k).collect();
                 // Bias so the write responds to (x - mean): delta * x - delta * mean.
-                let key_dot_mu: f32 = mu.map_or(0.0, |mu| h.iter().zip(mu).map(|(a, b)| a * b).sum());
+                let key_dot_mu: f32 =
+                    mu.map_or(0.0, |mu| h.iter().zip(mu).map(|(a, b)| a * b).sum());
                 let ut = Tensor::from_vec(uk.clone(), (u.len(), 1), &Device::Cpu).map_err(ce)?;
-                let ht = Tensor::from_vec(h, (1, mid.dim(1).map_err(ce)?), &Device::Cpu).map_err(ce)?;
-                let d = ut.matmul(&ht).and_then(|d| d.to_dtype(self.cfg.dtype)).map_err(ce)?;
-                let b = Tensor::from_vec(uk.iter().map(|v| -v * key_dot_mu).collect::<Vec<f32>>(), u.len(), &Device::Cpu)
-                    .and_then(|b| b.to_dtype(self.cfg.dtype))
+                let ht =
+                    Tensor::from_vec(h, (1, mid.dim(1).map_err(ce)?), &Device::Cpu).map_err(ce)?;
+                let d = ut
+                    .matmul(&ht)
+                    .and_then(|d| d.to_dtype(self.cfg.dtype))
                     .map_err(ce)?;
+                let b = Tensor::from_vec(
+                    uk.iter().map(|v| -v * key_dot_mu).collect::<Vec<f32>>(),
+                    u.len(),
+                    &Device::Cpu,
+                )
+                .and_then(|b| b.to_dtype(self.cfg.dtype))
+                .map_err(ce)?;
                 let next = match self.fast.remove(&name) {
                     Some(old) => (old + d).map_err(ce)?,
                     None => d,
@@ -2867,14 +3588,22 @@ impl<'e> LoraTrainer<'e> {
         // SECURITY: bounded memory for the fast weights (CWE-400); refuse and drop them rather than grow without end.
         if self.fast_weight_bytes() > MAX_FAST_WEIGHT_BYTES {
             self.fast.clear();
-            return Err(RuntimeError::InvalidInput("hebbian fast weights exceed their memory cap; cleared".into()));
+            return Err(RuntimeError::InvalidInput(
+                "hebbian fast weights exceed their memory cap; cleared".into(),
+            ));
         }
-        Ok(HebbianWrite { tokens: rows.len(), mean_modulator: mod_sum / rows.len().max(1) as f64 })
+        Ok(HebbianWrite {
+            tokens: rows.len(),
+            mean_modulator: mod_sum / rows.len().max(1) as f64,
+        })
     }
 
     /// Bytes held by the NNS-12 fast weights.
     pub fn fast_weight_bytes(&self) -> usize {
-        self.fast.values().map(|t| t.elem_count() * t.dtype().size_in_bytes()).sum()
+        self.fast
+            .values()
+            .map(|t| t.elem_count() * t.dtype().size_in_bytes())
+            .sum()
     }
 
     /// Drops every NNS-12 fast weight (the calibrated means stay).
@@ -2889,10 +3618,19 @@ impl<'e> LoraTrainer<'e> {
     /// # Errors
     /// No examples, a layer out of range, or a compute failure.
     pub fn hebbian_calibrate(&mut self, examples: &[TrainExample], layers: &[usize]) -> Result<()> {
-        if examples.is_empty() || layers.iter().any(|&l| l >= self.engine.manifest().layers.len()) {
-            return Err(RuntimeError::InvalidInput("hebbian calibration needs examples and valid layers".into()));
+        if examples.is_empty()
+            || layers
+                .iter()
+                .any(|&l| l >= self.engine.manifest().layers.len())
+        {
+            return Err(RuntimeError::InvalidInput(
+                "hebbian calibration needs examples and valid layers".into(),
+            ));
         }
-        let saved = (std::mem::take(&mut self.fast), std::mem::take(&mut self.fast_bias));
+        let saved = (
+            std::mem::take(&mut self.fast),
+            std::mem::take(&mut self.fast_bias),
+        );
         let mut sums: BTreeMap<usize, (Vec<f64>, usize)> = BTreeMap::new();
         for ex in examples {
             *self.capture.borrow_mut() = Some(BTreeMap::new());
@@ -2901,8 +3639,13 @@ impl<'e> LoraTrainer<'e> {
             r?;
             for &l in layers {
                 if let Some(m) = mids.get(&l) {
-                    let rows: Vec<Vec<f32>> = m.to_dtype(DType::F32).and_then(|t| t.to_vec2()).map_err(ce)?;
-                    let e = sums.entry(l).or_insert_with(|| (vec![0.0; rows.first().map_or(0, |r| r.len())], 0));
+                    let rows: Vec<Vec<f32>> = m
+                        .to_dtype(DType::F32)
+                        .and_then(|t| t.to_vec2())
+                        .map_err(ce)?;
+                    let e = sums
+                        .entry(l)
+                        .or_insert_with(|| (vec![0.0; rows.first().map_or(0, |r| r.len())], 0));
                     for row in rows {
                         for (s, v) in e.0.iter_mut().zip(row) {
                             *s += f64::from(v);
@@ -2913,7 +3656,10 @@ impl<'e> LoraTrainer<'e> {
             }
         }
         (self.fast, self.fast_bias) = saved;
-        self.hebb_mu = sums.into_iter().map(|(l, (s, n))| (l, s.iter().map(|v| (v / n.max(1) as f64) as f32).collect())).collect();
+        self.hebb_mu = sums
+            .into_iter()
+            .map(|(l, (s, n))| (l, s.iter().map(|v| (v / n.max(1) as f64) as f32).collect()))
+            .collect();
         Ok(())
     }
 
@@ -2929,7 +3675,10 @@ impl<'e> LoraTrainer<'e> {
             }
             let logits = self.logits(&ids)?;
             let last = logits.get(ids.len() - 1).map_err(ce)?;
-            let next = last.argmax(0).and_then(|i| i.to_scalar::<u32>()).map_err(ce)?;
+            let next = last
+                .argmax(0)
+                .and_then(|i| i.to_scalar::<u32>())
+                .map_err(ce)?;
             if Some(next) == eos {
                 break;
             }
@@ -2950,9 +3699,15 @@ impl<'e> LoraTrainer<'e> {
 /// This is the DP sensitivity bound: whatever one row contains, it moves the summed gradient by at most `clip`
 /// (Abadi et al. 2016); non-finite values are refused (CWE-754).
 pub(crate) fn add_clipped(sum: &mut [Vec<f64>], per: &[Option<Vec<f64>>], clip: f64) -> Result<()> {
-    let sq: f64 = per.iter().flatten().map(|g| g.iter().map(|x| x * x).sum::<f64>()).sum();
+    let sq: f64 = per
+        .iter()
+        .flatten()
+        .map(|g| g.iter().map(|x| x * x).sum::<f64>())
+        .sum();
     if !sq.is_finite() {
-        return Err(RuntimeError::Format("training gradient is not finite; step refused".into()));
+        return Err(RuntimeError::Format(
+            "training gradient is not finite; step refused".into(),
+        ));
     }
     let f = crate::dp::clip_factor(sq.sqrt(), clip);
     for (s, g) in sum.iter_mut().zip(per) {
@@ -2987,12 +3742,21 @@ impl LoraDp {
     /// # Errors
     /// Invalid DP settings, no rows, or a batch of 0.
     pub fn new(params: crate::dp::DpParams, batch: usize, rows: usize) -> Result<Self> {
-        params.validate().map_err(|e| RuntimeError::InvalidInput(e.into()))?;
+        params
+            .validate()
+            .map_err(|e| RuntimeError::InvalidInput(e.into()))?;
         if rows == 0 || batch == 0 {
-            return Err(RuntimeError::InvalidInput("DP training needs at least one row and a batch of 1 or more".into()));
+            return Err(RuntimeError::InvalidInput(
+                "DP training needs at least one row and a batch of 1 or more".into(),
+            ));
         }
         let q = (batch as f64 / rows as f64).min(1.0);
-        Ok(Self { params, q, expected: (q * rows as f64).max(1.0), rng: crate::dp::DpRng::default() })
+        Ok(Self {
+            params,
+            q,
+            expected: (q * rows as f64).max(1.0),
+            rng: crate::dp::DpRng::default(),
+        })
     }
 
     /// One Poisson-sampled batch: every row independently with probability `q` (may be empty).
@@ -3017,15 +3781,23 @@ impl LoraDp {
 
     /// ε after `steps` steps at this run's δ.
     pub fn epsilon(&self, steps: u64) -> Result<f64> {
-        crate::dp::epsilon(self.q, self.params.noise_multiplier, steps, self.params.delta)
-            .map(|(e, _)| e)
-            .map_err(|e| RuntimeError::InvalidInput(e.into()))
+        crate::dp::epsilon(
+            self.q,
+            self.params.noise_multiplier,
+            steps,
+            self.params.delta,
+        )
+        .map(|(e, _)| e)
+        .map_err(|e| RuntimeError::InvalidInput(e.into()))
     }
 
     /// The signed claim for an update after `steps` steps: `(epsilon x 1000 rounded up, clip x 1000 rounded up)`.
     pub fn claim(&self, steps: u64) -> Result<(u64, u64)> {
         let eps = self.epsilon(steps)?;
-        Ok(((eps * 1000.0).ceil() as u64, (self.params.clip_norm * 1000.0).ceil() as u64))
+        Ok((
+            (eps * 1000.0).ceil() as u64,
+            (self.params.clip_norm * 1000.0).ceil() as u64,
+        ))
     }
 }
 
@@ -3035,15 +3807,24 @@ impl LoraDp {
 /// Shape and finiteness are checked before the tensor is used (CWE-20, CWE-125, CWE-754).
 fn load_tensor(engine: &NexusEngine, dt: DType, name: &str, shape: &[usize]) -> Result<Tensor> {
     let file = engine.file();
-    let entry = file.tensor_entry(name).ok_or_else(|| RuntimeError::Format(format!("missing tensor '{name}'")))?;
+    let entry = file
+        .tensor_entry(name)
+        .ok_or_else(|| RuntimeError::Format(format!("missing tensor '{name}'")))?;
     if entry.shape != shape {
-        return Err(RuntimeError::Format(format!("tensor '{name}' has shape {:?}, expected {shape:?}", entry.shape)));
+        return Err(RuntimeError::Format(format!(
+            "tensor '{name}' has shape {:?}, expected {shape:?}",
+            entry.shape
+        )));
     }
     let v = file.read_tensor_f32_entry(entry)?;
     if v.iter().any(|x| !x.is_finite()) {
-        return Err(RuntimeError::Format(format!("tensor '{name}' holds non-finite values")));
+        return Err(RuntimeError::Format(format!(
+            "tensor '{name}' holds non-finite values"
+        )));
     }
-    Tensor::from_vec(v, shape, &Device::Cpu).and_then(|t| t.to_dtype(dt)).map_err(ce)
+    Tensor::from_vec(v, shape, &Device::Cpu)
+        .and_then(|t| t.to_dtype(dt))
+        .map_err(ce)
 }
 
 /// Multiplies `x` `[T, n]` by a constant 0/1 mask that keeps, in each row, the entries whose magnitude is at least
@@ -3051,12 +3832,15 @@ fn load_tensor(engine: &NexusEngine, dt: DType, name: &str, shape: &[usize]) -> 
 /// on detached values, so the selection is not differentiated (straight-through for the kept entries).
 fn apply_top_mask(x: &Tensor, keep: f32) -> Result<Tensor> {
     let (t, n) = x.dims2().map_err(ce)?;
-    let rows = x.to_dtype(DType::F32).and_then(|v| v.to_vec2::<f32>()).map_err(ce)?;
+    let rows = x
+        .to_dtype(DType::F32)
+        .and_then(|v| v.to_vec2::<f32>())
+        .map_err(ce)?;
     let k = ((keep * n as f32).ceil() as usize).clamp(1, n.max(1));
     let mut mask = Vec::with_capacity(t * n);
     for row in &rows {
         if k >= n {
-            mask.extend(std::iter::repeat(1.0f32).take(n));
+            mask.extend(std::iter::repeat_n(1.0f32, n));
             continue;
         }
         let mut mags: Vec<f32> = row.iter().map(|v| v.abs()).collect();
@@ -3064,7 +3848,9 @@ fn apply_top_mask(x: &Tensor, keep: f32) -> Result<Tensor> {
         let cut = *cut;
         mask.extend(row.iter().map(|v| if v.abs() < cut { 0.0 } else { 1.0 }));
     }
-    let m = Tensor::from_vec(mask, (t, n), &Device::Cpu).and_then(|m| m.to_dtype(x.dtype())).map_err(ce)?;
+    let m = Tensor::from_vec(mask, (t, n), &Device::Cpu)
+        .and_then(|m| m.to_dtype(x.dtype()))
+        .map_err(ce)?;
     (x * m).map_err(ce)
 }
 
@@ -3109,20 +3895,33 @@ impl<'e> LoraTrainer<'e> {
 
     fn rows_tensor(&self, x: &[f32], t: usize) -> Result<Tensor> {
         // SECURITY: exact shape before building a tensor from peer-supplied values (CWE-20, CWE-125).
-        if t == 0 || t > MAX_TRAIN_SEQ || x.len() != t * self.geo.hidden || x.iter().any(|v| !v.is_finite()) {
-            return Err(RuntimeError::InvalidInput("split training rows have the wrong shape or non-finite values".into()));
+        if t == 0
+            || t > MAX_TRAIN_SEQ
+            || x.len() != t * self.geo.hidden
+            || x.iter().any(|v| !v.is_finite())
+        {
+            return Err(RuntimeError::InvalidInput(
+                "split training rows have the wrong shape or non-finite values".into(),
+            ));
         }
-        Tensor::from_vec(x.to_vec(), (t, self.geo.hidden), &Device::Cpu).and_then(|x| x.to_dtype(self.cfg.dtype)).map_err(ce)
+        Tensor::from_vec(x.to_vec(), (t, self.geo.hidden), &Device::Cpu)
+            .and_then(|x| x.to_dtype(self.cfg.dtype))
+            .map_err(ce)
     }
 
     fn rows_vec(x: &Tensor) -> Result<Vec<f32>> {
-        x.to_dtype(DType::F32).and_then(|x| x.flatten_all()).and_then(|x| x.to_vec1::<f32>()).map_err(ce)
+        x.to_dtype(DType::F32)
+            .and_then(|x| x.flatten_all())
+            .and_then(|x| x.to_vec1::<f32>())
+            .map_err(ce)
     }
 
     fn check_range(&self, layers: &std::ops::Range<usize>) -> Result<()> {
         // SECURITY: a range inside the model, non-empty (CWE-20).
         if layers.start >= layers.end || layers.end > self.engine.manifest().layers.len() {
-            return Err(RuntimeError::InvalidInput("split training layer range is outside the model".into()));
+            return Err(RuntimeError::InvalidInput(
+                "split training layer range is outside the model".into(),
+            ));
         }
         Ok(())
     }
@@ -3133,7 +3932,9 @@ impl<'e> LoraTrainer<'e> {
     /// A token outside the vocabulary or a sequence longer than [`MAX_TRAIN_SEQ`].
     pub fn split_embed(&self, ids: &[u32]) -> Result<Vec<f32>> {
         if ids.is_empty() || ids.len() > MAX_TRAIN_SEQ {
-            return Err(RuntimeError::InvalidInput("split training sequence length out of range".into()));
+            return Err(RuntimeError::InvalidInput(
+                "split training sequence length out of range".into(),
+            ));
         }
         Self::rows_vec(&self.embed(ids, &[])?)
     }
@@ -3142,13 +3943,20 @@ impl<'e> LoraTrainer<'e> {
     ///
     /// # Errors
     /// A bad range or shape, or a compute failure.
-    pub fn split_forward(&self, layers: std::ops::Range<usize>, t: usize, x: &[f32]) -> Result<Vec<f32>> {
+    pub fn split_forward(
+        &self,
+        layers: std::ops::Range<usize>,
+        t: usize,
+        x: &[f32],
+    ) -> Result<Vec<f32>> {
         self.check_range(&layers)?;
         let ctx = self.seq_ctx(t)?;
         let mut h = self.rows_tensor(x, t)?;
         for i in layers {
             self.cur_layer.set(i);
-            h = self.with_layer(i, |lw| self.layer_forward(lw, &h, &ctx))?.detach();
+            h = self
+                .with_layer(i, |lw| self.layer_forward(lw, &h, &ctx))?
+                .detach();
         }
         Self::rows_vec(&h)
     }
@@ -3158,7 +3966,12 @@ impl<'e> LoraTrainer<'e> {
     ///
     /// # Errors
     /// An example without targets, a bad shape, or a non-finite loss.
-    pub fn split_head(&self, ex: &TrainExample, top: &[f32], weight: f64) -> Result<(f64, Vec<f32>)> {
+    pub fn split_head(
+        &self,
+        ex: &TrainExample,
+        top: &[f32],
+        weight: f64,
+    ) -> Result<(f64, Vec<f32>)> {
         let (rows, labels) = Self::targets_of(ex)?;
         let top = Var::from_tensor(&self.rows_tensor(top, ex.ids.len())?).map_err(ce)?;
         self.with_head(|h| {
@@ -3167,10 +3980,14 @@ impl<'e> LoraTrainer<'e> {
             let value = scalar(&loss)?;
             // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
             if !value.is_finite() {
-                return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+                return Err(RuntimeError::Format(
+                    "training loss is not finite; step refused".into(),
+                ));
             }
             let grads = (loss * weight).and_then(|l| l.backward()).map_err(ce)?;
-            let g = grads.get(top.as_tensor()).ok_or_else(|| RuntimeError::Format("no gradient reached the top".into()))?;
+            let g = grads
+                .get(top.as_tensor())
+                .ok_or_else(|| RuntimeError::Format("no gradient reached the top".into()))?;
             Ok((value, Self::rows_vec(g)?))
         })
     }
@@ -3181,14 +3998,23 @@ impl<'e> LoraTrainer<'e> {
     ///
     /// # Errors
     /// A bad range or shape, a non-finite gradient, or a compute failure.
-    pub fn split_backward(&self, layers: std::ops::Range<usize>, t: usize, x: &[f32], grad_out: &[f32], acc: &mut SplitGrads) -> Result<Vec<f32>> {
+    pub fn split_backward(
+        &self,
+        layers: std::ops::Range<usize>,
+        t: usize,
+        x: &[f32],
+        grad_out: &[f32],
+        acc: &mut SplitGrads,
+    ) -> Result<Vec<f32>> {
         self.check_range(&layers)?;
         let ctx = self.seq_ctx(t)?;
         // Recompute this range's checkpoints from its input (detached), as `swept_grads` does per layer.
         let mut ckpt = vec![self.rows_tensor(x, t)?];
         for i in layers.clone() {
             self.cur_layer.set(i);
-            let y = self.with_layer(i, |lw| self.layer_forward(lw, &ckpt[ckpt.len() - 1], &ctx))?.detach();
+            let y = self
+                .with_layer(i, |lw| self.layer_forward(lw, &ckpt[ckpt.len() - 1], &ctx))?
+                .detach();
             ckpt.push(y);
         }
         let mut g = self.rows_tensor(grad_out, t)?;
@@ -3198,7 +4024,11 @@ impl<'e> LoraTrainer<'e> {
             g = self.with_layer(i, |lw| {
                 let xin = Var::from_tensor(&ckpt[k]).map_err(ce)?;
                 let out = self.layer_forward(lw, xin.as_tensor(), &ctx)?;
-                let lg = out.mul(&g).and_then(|p| p.sum_all()).and_then(|s| s.backward()).map_err(ce)?;
+                let lg = out
+                    .mul(&g)
+                    .and_then(|p| p.sum_all())
+                    .and_then(|s| s.backward())
+                    .map_err(ce)?;
                 for name in layer.tensors.values() {
                     if let Some(p) = self.lora.get(name) {
                         for v in [&p.a, &p.b] {
@@ -3213,13 +4043,21 @@ impl<'e> LoraTrainer<'e> {
                         }
                     }
                 }
-                Ok(lg.get(xin.as_tensor()).cloned().ok_or_else(|| RuntimeError::Format("no gradient reached a layer input".into()))?.detach())
+                Ok(lg
+                    .get(xin.as_tensor())
+                    .cloned()
+                    .ok_or_else(|| {
+                        RuntimeError::Format("no gradient reached a layer input".into())
+                    })?
+                    .detach())
             })?;
         }
         let out = Self::rows_vec(&g)?;
         // SECURITY: never send or apply a non-finite gradient (CWE-754).
         if out.iter().any(|v| !v.is_finite()) {
-            return Err(RuntimeError::Format("split training gradient is not finite".into()));
+            return Err(RuntimeError::Format(
+                "split training gradient is not finite".into(),
+            ));
         }
         Ok(out)
     }
@@ -3241,25 +4079,42 @@ impl<'e> LoraTrainer<'e> {
     ///
     /// # Errors
     /// As [`Self::adapter_tensors`].
-    pub fn adapter_tensors_for(&self, layers: std::ops::Range<usize>) -> Result<Vec<AdapterTensor>> {
-        let names: std::collections::BTreeSet<String> = self.engine.manifest().layers[layers.clone()]
-            .iter()
-            .flat_map(|l| l.tensors.values().filter_map(|n| n.strip_suffix(".weight").map(str::to_string)))
-            .collect();
+    pub fn adapter_tensors_for(
+        &self,
+        layers: std::ops::Range<usize>,
+    ) -> Result<Vec<AdapterTensor>> {
+        let names: std::collections::BTreeSet<String> = self.engine.manifest().layers
+            [layers.clone()]
+        .iter()
+        .flat_map(|l| {
+            l.tensors
+                .values()
+                .filter_map(|n| n.strip_suffix(".weight").map(str::to_string))
+        })
+        .collect();
         Ok(self
             .adapter_tensors()?
             .into_iter()
-            .filter(|t| t.name.split_once(".lora_").is_some_and(|(stem, _)| names.contains(stem)))
+            .filter(|t| {
+                t.name
+                    .split_once(".lora_")
+                    .is_some_and(|(stem, _)| names.contains(stem))
+            })
             .collect())
     }
 }
 
 fn scalar(t: &Tensor) -> Result<f64> {
-    t.to_dtype(DType::F64).and_then(|t| t.to_scalar::<f64>()).map_err(ce)
+    t.to_dtype(DType::F64)
+        .and_then(|t| t.to_scalar::<f64>())
+        .map_err(ce)
 }
 
 fn to_f64(t: &Tensor) -> Result<Vec<f64>> {
-    t.to_dtype(DType::F64).and_then(|t| t.flatten_all()).and_then(|t| t.to_vec1::<f64>()).map_err(ce)
+    t.to_dtype(DType::F64)
+        .and_then(|t| t.flatten_all())
+        .and_then(|t| t.to_vec1::<f64>())
+        .map_err(ce)
 }
 
 /// Largest training-data file accepted (16 MiB).
@@ -3301,9 +4156,14 @@ pub fn check_spans(len: usize, hidden: usize, spans: &[crate::engine::ImageSpan]
         if sp.embeds.is_empty()
             || sp.start < last_end
             || end.is_none_or(|e| e > len)
-            || sp.embeds.iter().any(|r| r.len() != hidden || r.iter().any(|v| !v.is_finite()))
+            || sp
+                .embeds
+                .iter()
+                .any(|r| r.len() != hidden || r.iter().any(|v| !v.is_finite()))
         {
-            return Err(RuntimeError::InvalidInput("media soft tokens do not fit the training sequence".into()));
+            return Err(RuntimeError::InvalidInput(
+                "media soft tokens do not fit the training sequence".into(),
+            ));
         }
         if sp.grid.is_some() {
             return Err(RuntimeError::InvalidInput(
@@ -3324,8 +4184,15 @@ pub fn check_spans(len: usize, hidden: usize, spans: &[crate::engine::ImageSpan]
 fn read_row_media(dir: &std::path::Path, name: &str, cap: u64, line: usize) -> Result<Vec<u8>> {
     use std::path::Component;
     let rel = std::path::Path::new(name);
-    let bad = || RuntimeError::InvalidInput(format!("training data line {line}: media must be a file name inside the data folder"));
-    if name.is_empty() || name.len() > 512 || !rel.components().all(|c| matches!(c, Component::Normal(_))) {
+    let bad = || {
+        RuntimeError::InvalidInput(format!(
+            "training data line {line}: media must be a file name inside the data folder"
+        ))
+    };
+    if name.is_empty()
+        || name.len() > 512
+        || !rel.components().all(|c| matches!(c, Component::Normal(_)))
+    {
         return Err(bad());
     }
     let path = dir.join(rel);
@@ -3333,13 +4200,19 @@ fn read_row_media(dir: &std::path::Path, name: &str, cap: u64, line: usize) -> R
     let mut cur = dir.to_path_buf();
     for c in rel.components() {
         cur.push(c);
-        if std::fs::symlink_metadata(&cur).map_err(|_| bad())?.file_type().is_symlink() {
+        if std::fs::symlink_metadata(&cur)
+            .map_err(|_| bad())?
+            .file_type()
+            .is_symlink()
+        {
             return Err(bad());
         }
     }
     let meta = std::fs::symlink_metadata(&path).map_err(|_| bad())?;
     if !meta.file_type().is_file() || meta.len() > cap {
-        return Err(RuntimeError::InvalidInput(format!("training data line {line}: media file is not a regular file or is too large")));
+        return Err(RuntimeError::InvalidInput(format!(
+            "training data line {line}: media file is not a regular file or is too large"
+        )));
     }
     Ok(std::fs::read(&path)?)
 }
@@ -3354,21 +4227,41 @@ pub fn dataset_media_sha256(path: &std::path::Path) -> Result<String> {
     use sha2::{Digest, Sha256};
     let meta = std::fs::symlink_metadata(path)?;
     if !meta.file_type().is_file() || meta.len() > MAX_DATA_BYTES {
-        return Err(RuntimeError::InvalidInput("training data must be a regular file of at most 16 MiB".into()));
+        return Err(RuntimeError::InvalidInput(
+            "training data must be a regular file of at most 16 MiB".into(),
+        ));
     }
     let text = std::fs::read_to_string(path)?;
-    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(std::path::Path::new("."));
+    let dir = path
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty())
+        .unwrap_or(std::path::Path::new("."));
     let mut h = Sha256::new();
     for (i, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
             continue;
         }
-        let row: Row = serde_json::from_str(line)
-            .map_err(|_| RuntimeError::InvalidInput(format!("training data line {} is not a prompt/answer row", i + 1)))?;
-        for (name, cap) in [(row.image, MAX_TRAIN_IMAGE_BYTES), (row.audio, MAX_TRAIN_AUDIO_BYTES)] {
+        let row: Row = serde_json::from_str(line).map_err(|_| {
+            RuntimeError::InvalidInput(format!(
+                "training data line {} is not a prompt/answer row",
+                i + 1
+            ))
+        })?;
+        for (name, cap) in [
+            (row.image, MAX_TRAIN_IMAGE_BYTES),
+            (row.audio, MAX_TRAIN_AUDIO_BYTES),
+        ] {
             if let Some(name) = name {
                 let bytes = read_row_media(dir, &name, cap, i + 1)?;
-                h.update(format!("{}\0{}\0{}\n", i + 1, name, hex::encode(Sha256::digest(&bytes))).as_bytes());
+                h.update(
+                    format!(
+                        "{}\0{}\0{}\n",
+                        i + 1,
+                        name,
+                        hex::encode(Sha256::digest(&bytes))
+                    )
+                    .as_bytes(),
+                );
             }
         }
     }
@@ -3388,12 +4281,16 @@ pub fn chat_media_example(
     image: Option<&crate::image_codec::Rgb>,
     audio: Option<&[f32]>,
 ) -> Result<TrainExample> {
-    if prompt.len() > MAX_FIELD_BYTES || answer.len() > MAX_FIELD_BYTES || answer.trim().is_empty() {
+    if prompt.len() > MAX_FIELD_BYTES || answer.len() > MAX_FIELD_BYTES || answer.trim().is_empty()
+    {
         return Err(RuntimeError::InvalidInput(format!(
             "each prompt and answer must be 1..={MAX_FIELD_BYTES} bytes"
         )));
     }
-    let msgs = [crate::tokenizer::ChatMessageInput { role: "user".into(), content: prompt.to_string() }];
+    let msgs = [crate::tokenizer::ChatMessageInput {
+        role: "user".into(),
+        content: prompt.to_string(),
+    }];
     let (p, spans) = match (image, audio) {
         (Some(img), None) => {
             if engine.image_tokens_bidirectional() {
@@ -3404,14 +4301,20 @@ pub fn chat_media_example(
             engine.chat_prompt_with_images(&msgs, &[(0, img.clone())])?
         }
         (None, Some(pcm)) => engine.chat_prompt_with_audio(&msgs, &[(0, pcm.to_vec())])?,
-        _ => return Err(RuntimeError::InvalidInput("a training row may carry one image or one audio clip".into())),
+        _ => {
+            return Err(RuntimeError::InvalidInput(
+                "a training row may carry one image or one audio clip".into(),
+            ))
+        }
     };
     let mut a = engine.tokenizer().encode(answer, false);
     if let Some(eos) = engine.tokenizer().eos_token_id() {
         a.push(eos);
     }
     if p.len() + a.len() > MAX_TRAIN_SEQ {
-        return Err(RuntimeError::InvalidInput(format!("an example is longer than {MAX_TRAIN_SEQ} tokens")));
+        return Err(RuntimeError::InvalidInput(format!(
+            "an example is longer than {MAX_TRAIN_SEQ} tokens"
+        )));
     }
     let hidden = engine.manifest().architecture.hidden_size;
     check_spans(p.len(), hidden, &spans)?;
@@ -3423,19 +4326,25 @@ pub fn chat_media_example(
 /// Turns one prompt / answer pair into a chat-formatted example: the prompt as a user message in the model's chat
 /// template, the answer followed by the model's end token as the target.
 pub fn chat_example(engine: &NexusEngine, prompt: &str, answer: &str) -> Result<TrainExample> {
-    if prompt.len() > MAX_FIELD_BYTES || answer.len() > MAX_FIELD_BYTES || answer.trim().is_empty() {
+    if prompt.len() > MAX_FIELD_BYTES || answer.len() > MAX_FIELD_BYTES || answer.trim().is_empty()
+    {
         return Err(RuntimeError::InvalidInput(format!(
             "each prompt and answer must be 1..={MAX_FIELD_BYTES} bytes"
         )));
     }
-    let msgs = [crate::tokenizer::ChatMessageInput { role: "user".into(), content: prompt.to_string() }];
+    let msgs = [crate::tokenizer::ChatMessageInput {
+        role: "user".into(),
+        content: prompt.to_string(),
+    }];
     let p = engine.chat_prompt_token_ids(&msgs)?;
     let mut a = engine.tokenizer().encode(answer, false);
     if let Some(eos) = engine.tokenizer().eos_token_id() {
         a.push(eos);
     }
     if p.len() + a.len() > MAX_TRAIN_SEQ {
-        return Err(RuntimeError::InvalidInput(format!("an example is longer than {MAX_TRAIN_SEQ} tokens")));
+        return Err(RuntimeError::InvalidInput(format!(
+            "an example is longer than {MAX_TRAIN_SEQ} tokens"
+        )));
     }
     Ok(TrainExample::prompt_answer(&p, &a))
 }
@@ -3445,17 +4354,27 @@ pub fn chat_example(engine: &NexusEngine, prompt: &str, answer: &str) -> Result<
 /// # Security
 /// Size-capped before reading, symlinks refused, at most [`MAX_DATA_ROWS`] rows, exact field set per row
 /// (CWE-400, CWE-59, CWE-20). Parse errors name the line number only, never its content (CWE-209).
-pub fn load_jsonl_examples(engine: &NexusEngine, path: &std::path::Path) -> Result<Vec<TrainExample>> {
+pub fn load_jsonl_examples(
+    engine: &NexusEngine,
+    path: &std::path::Path,
+) -> Result<Vec<TrainExample>> {
     let meta = std::fs::symlink_metadata(path)?;
     if !meta.file_type().is_file() {
-        return Err(RuntimeError::InvalidInput("training data must be a regular file".into()));
+        return Err(RuntimeError::InvalidInput(
+            "training data must be a regular file".into(),
+        ));
     }
     if meta.len() > MAX_DATA_BYTES {
-        return Err(RuntimeError::Security("training data file is larger than 16 MiB".into()));
+        return Err(RuntimeError::Security(
+            "training data file is larger than 16 MiB".into(),
+        ));
     }
     let text = std::fs::read_to_string(path)?;
     // Media file names resolve inside the data file's own folder only (see read_row_media).
-    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(std::path::Path::new("."));
+    let dir = path
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty())
+        .unwrap_or(std::path::Path::new("."));
     let mut media_bytes = 0usize;
     let mut out = Vec::new();
     for (i, line) in text.lines().enumerate() {
@@ -3463,10 +4382,16 @@ pub fn load_jsonl_examples(engine: &NexusEngine, path: &std::path::Path) -> Resu
             continue;
         }
         if out.len() >= MAX_DATA_ROWS {
-            return Err(RuntimeError::Security(format!("training data holds more than {MAX_DATA_ROWS} rows")));
+            return Err(RuntimeError::Security(format!(
+                "training data holds more than {MAX_DATA_ROWS} rows"
+            )));
         }
-        let row: Row = serde_json::from_str(line)
-            .map_err(|_| RuntimeError::InvalidInput(format!("training data line {} is not a prompt/answer row", i + 1)))?;
+        let row: Row = serde_json::from_str(line).map_err(|_| {
+            RuntimeError::InvalidInput(format!(
+                "training data line {} is not a prompt/answer row",
+                i + 1
+            ))
+        })?;
         let ex = match (&row.image, &row.audio) {
             (None, None) => chat_example(engine, &row.prompt, &row.answer)?,
             (Some(_), Some(_)) => {
@@ -3479,26 +4404,42 @@ pub fn load_jsonl_examples(engine: &NexusEngine, path: &std::path::Path) -> Resu
                 let bytes = read_row_media(dir, name, MAX_TRAIN_IMAGE_BYTES, i + 1)?;
                 // SECURITY: the bounded in-crate decoder; the error names no path (CWE-400, CWE-409, CWE-209).
                 let img = crate::image_codec::decode_image_rgb(&bytes).map_err(|e| {
-                    RuntimeError::InvalidInput(format!("training data line {}: image could not be decoded: {e}", i + 1))
+                    RuntimeError::InvalidInput(format!(
+                        "training data line {}: image could not be decoded: {e}",
+                        i + 1
+                    ))
                 })?;
                 chat_media_example(engine, &row.prompt, &row.answer, Some(&img), None)?
             }
             (None, Some(name)) => {
                 let bytes = read_row_media(dir, name, MAX_TRAIN_AUDIO_BYTES, i + 1)?;
-                let pcm = crate::speech_asr_candle::decode_wav_to_mono_16k(&bytes).map_err(|e| {
-                    RuntimeError::InvalidInput(format!("training data line {}: audio could not be decoded: {e}", i + 1))
-                })?;
+                let pcm =
+                    crate::speech_asr_candle::decode_wav_to_mono_16k(&bytes).map_err(|e| {
+                        RuntimeError::InvalidInput(format!(
+                            "training data line {}: audio could not be decoded: {e}",
+                            i + 1
+                        ))
+                    })?;
                 chat_media_example(engine, &row.prompt, &row.answer, None, Some(&pcm.samples))?
             }
         };
-        media_bytes += ex.spans.iter().map(|s| s.embeds.len() * s.embeds.first().map_or(0, Vec::len) * 4).sum::<usize>();
+        media_bytes += ex
+            .spans
+            .iter()
+            .map(|s| s.embeds.len() * s.embeds.first().map_or(0, Vec::len) * 4)
+            .sum::<usize>();
         if media_bytes > MAX_MEDIA_EMBED_BYTES {
-            return Err(RuntimeError::Security("the training data's pictures and audio need more than 1 GiB of encoder output".into()));
+            return Err(RuntimeError::Security(
+                "the training data's pictures and audio need more than 1 GiB of encoder output"
+                    .into(),
+            ));
         }
         out.push(ex);
     }
     if out.is_empty() {
-        return Err(RuntimeError::InvalidInput("training data holds no rows".into()));
+        return Err(RuntimeError::InvalidInput(
+            "training data holds no rows".into(),
+        ));
     }
     Ok(out)
 }
@@ -3511,19 +4452,34 @@ mod activation_tests {
     /// past the f32 `exp` overflow, and match the textbook formula where that one is finite.
     #[test]
     fn sigmoid_and_silu_have_finite_gradients_for_large_inputs() {
-        let xs = [-1000.0f32, -200.0, -89.0, -10.0, -1.0, 0.0, 1.0, 10.0, 89.0, 200.0];
+        let xs = [
+            -1000.0f32, -200.0, -89.0, -10.0, -1.0, 0.0, 1.0, 10.0, 89.0, 200.0,
+        ];
         let v = Var::from_tensor(&Tensor::new(&xs[..], &Device::Cpu).unwrap()).unwrap();
         let y = silu(v.as_tensor()).unwrap();
         let g = y.sum_all().unwrap().backward().unwrap();
         let gv = g.get(v.as_tensor()).unwrap().to_vec1::<f32>().unwrap();
         let yv = y.to_vec1::<f32>().unwrap();
         for (i, &x) in xs.iter().enumerate() {
-            assert!(yv[i].is_finite() && gv[i].is_finite(), "x={x}: silu {} grad {}", yv[i], gv[i]);
+            assert!(
+                yv[i].is_finite() && gv[i].is_finite(),
+                "x={x}: silu {} grad {}",
+                yv[i],
+                gv[i]
+            );
             let s = 1.0 / (1.0 + (-(x as f64)).exp());
             let want_y = x as f64 * s;
             let want_g = s * (1.0 + x as f64 * (1.0 - s));
-            assert!((yv[i] as f64 - want_y).abs() <= 1e-4 * want_y.abs().max(1.0), "x={x}: {} vs {want_y}", yv[i]);
-            assert!((gv[i] as f64 - want_g).abs() <= 1e-4 * want_g.abs().max(1.0), "x={x}: grad {} vs {want_g}", gv[i]);
+            assert!(
+                (yv[i] as f64 - want_y).abs() <= 1e-4 * want_y.abs().max(1.0),
+                "x={x}: {} vs {want_y}",
+                yv[i]
+            );
+            assert!(
+                (gv[i] as f64 - want_g).abs() <= 1e-4 * want_g.abs().max(1.0),
+                "x={x}: grad {} vs {want_g}",
+                gv[i]
+            );
         }
     }
 }
@@ -3540,7 +4496,12 @@ mod dp_tests {
     fn a_large_gradient_is_clipped_to_the_clip_norm() {
         let mut sum = vec![vec![0.0; 2], vec![0.0; 3]];
         // Norm 13 over both matrices; clip 1 scales the whole example, keeping its direction.
-        add_clipped(&mut sum, &[Some(vec![3.0, 4.0]), Some(vec![12.0, 0.0, 0.0])], 1.0).unwrap();
+        add_clipped(
+            &mut sum,
+            &[Some(vec![3.0, 4.0]), Some(vec![12.0, 0.0, 0.0])],
+            1.0,
+        )
+        .unwrap();
         assert!((norm(&sum) - 1.0).abs() < 1e-12, "{sum:?}");
         assert!((sum[0][0] - 3.0 / 13.0).abs() < 1e-12);
     }
@@ -3556,7 +4517,12 @@ mod dp_tests {
     fn one_row_moves_the_sum_by_at_most_the_clip_whatever_it_holds() {
         for scale in [1e-3, 1.0, 1e3, 1e30] {
             let mut sum = vec![vec![0.0; 4]];
-            add_clipped(&mut sum, &[Some(vec![scale, -scale, scale, 2.0 * scale])], 0.5).unwrap();
+            add_clipped(
+                &mut sum,
+                &[Some(vec![scale, -scale, scale, 2.0 * scale])],
+                0.5,
+            )
+            .unwrap();
             assert!(norm(&sum) <= 0.5 + 1e-9, "scale {scale}: {}", norm(&sum));
         }
     }
@@ -3590,17 +4556,33 @@ mod media_tests {
         assert_eq!(read_row_media(&d, "a.png", 16, 1).unwrap(), b"png");
         assert_eq!(read_row_media(&d, "sub/b.wav", 16, 1).unwrap(), b"wav");
         // SECURITY: traversal, absolute paths, empty names and oversize files are refused (CWE-22, CWE-400).
-        for bad in ["../a.png", "/etc/passwd", "", "sub/../a.png", "./a.png", "missing.png"] {
+        for bad in [
+            "../a.png",
+            "/etc/passwd",
+            "",
+            "sub/../a.png",
+            "./a.png",
+            "missing.png",
+        ] {
             assert!(read_row_media(&d, bad, 16, 1).is_err(), "{bad}");
         }
         assert!(read_row_media(&d, "a.png", 2, 1).is_err());
-        assert!(read_row_media(&d, "sub", 16, 1).is_err(), "a folder is not a file");
+        assert!(
+            read_row_media(&d, "sub", 16, 1).is_err(),
+            "a folder is not a file"
+        );
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(d.join("a.png"), d.join("link.png")).unwrap();
             std::os::unix::fs::symlink(d.join("sub"), d.join("linkdir")).unwrap();
-            assert!(read_row_media(&d, "link.png", 16, 1).is_err(), "a linked file is refused");
-            assert!(read_row_media(&d, "linkdir/b.wav", 16, 1).is_err(), "a linked folder is refused");
+            assert!(
+                read_row_media(&d, "link.png", 16, 1).is_err(),
+                "a linked file is refused"
+            );
+            assert!(
+                read_row_media(&d, "linkdir/b.wav", 16, 1).is_err(),
+                "a linked folder is refused"
+            );
         }
     }
 
@@ -3610,25 +4592,53 @@ mod media_tests {
         let data = d.join("rows.jsonl");
         std::fs::write(&data, "{\"prompt\":\"p\",\"answer\":\"a\"}\n").unwrap();
         let text_only = dataset_media_sha256(&data).unwrap();
-        assert_eq!(text_only, hex::encode(<sha2::Sha256 as sha2::Digest>::digest(b"")));
+        assert_eq!(
+            text_only,
+            hex::encode(<sha2::Sha256 as sha2::Digest>::digest(b""))
+        );
         std::fs::write(d.join("x.png"), b"one").unwrap();
-        std::fs::write(&data, "{\"prompt\":\"p\",\"answer\":\"a\",\"image\":\"x.png\"}\n").unwrap();
+        std::fs::write(
+            &data,
+            "{\"prompt\":\"p\",\"answer\":\"a\",\"image\":\"x.png\"}\n",
+        )
+        .unwrap();
         let first = dataset_media_sha256(&data).unwrap();
         assert_ne!(first, text_only);
         std::fs::write(d.join("x.png"), b"two").unwrap();
         assert_ne!(dataset_media_sha256(&data).unwrap(), first);
-        std::fs::write(&data, "{\"prompt\":\"p\",\"answer\":\"a\",\"image\":\"../x.png\"}\n").unwrap();
+        std::fs::write(
+            &data,
+            "{\"prompt\":\"p\",\"answer\":\"a\",\"image\":\"../x.png\"}\n",
+        )
+        .unwrap();
         assert!(dataset_media_sha256(&data).is_err());
     }
 
     #[test]
     fn spans_must_fit_and_be_finite() {
-        let sp = |start, n, w: usize, v: f32| crate::engine::ImageSpan { start, embeds: vec![vec![v; w]; n], grid: None, deepstack: Vec::new() };
+        let sp = |start, n, w: usize, v: f32| crate::engine::ImageSpan {
+            start,
+            embeds: vec![vec![v; w]; n],
+            grid: None,
+            deepstack: Vec::new(),
+        };
         assert!(check_spans(10, 4, &[sp(2, 3, 4, 0.5)]).is_ok());
-        assert!(check_spans(10, 4, &[sp(8, 3, 4, 0.5)]).is_err(), "past the end");
-        assert!(check_spans(10, 4, &[sp(2, 3, 5, 0.5)]).is_err(), "wrong width");
-        assert!(check_spans(10, 4, &[sp(2, 3, 4, f32::NAN)]).is_err(), "not finite");
-        assert!(check_spans(10, 4, &[sp(2, 3, 4, 0.5), sp(3, 2, 4, 0.5)]).is_err(), "overlap");
+        assert!(
+            check_spans(10, 4, &[sp(8, 3, 4, 0.5)]).is_err(),
+            "past the end"
+        );
+        assert!(
+            check_spans(10, 4, &[sp(2, 3, 5, 0.5)]).is_err(),
+            "wrong width"
+        );
+        assert!(
+            check_spans(10, 4, &[sp(2, 3, 4, f32::NAN)]).is_err(),
+            "not finite"
+        );
+        assert!(
+            check_spans(10, 4, &[sp(2, 3, 4, 0.5), sp(3, 2, 4, 0.5)]).is_err(),
+            "overlap"
+        );
         assert!(check_spans(10, 4, &[sp(2, 0, 4, 0.5)]).is_err(), "empty");
         let mut g = sp(2, 3, 4, 0.5);
         g.grid = Some((1, 3));

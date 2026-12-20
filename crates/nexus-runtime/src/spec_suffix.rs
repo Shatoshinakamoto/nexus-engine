@@ -134,7 +134,10 @@ impl SuffixDrafter {
             return;
         }
         if n >= 3 {
-            self.tri.entry(tri_key(&self.hist[n - 3..])).or_default().push(n as u32);
+            self.tri
+                .entry(tri_key(&self.hist[n - 3..]))
+                .or_default()
+                .push(n as u32);
         }
         if n >= LONG_ORDER {
             self.long
@@ -192,7 +195,7 @@ impl SuffixDrafter {
                 return;
             }
             let m = this.match_len(end);
-            if m >= MIN_MATCH && best.map_or(true, |(bm, be)| m > bm || (m == bm && end > be)) {
+            if m >= MIN_MATCH && best.is_none_or(|(bm, be)| m > bm || (m == bm && end > be)) {
                 best = Some((m, end));
             }
         };
@@ -263,7 +266,8 @@ impl BucketPolicy {
     /// Estimated per-draft acceptance for a match of length `m`.
     pub fn rate(&self, m: usize) -> f64 {
         let b = bucket(m);
-        ((self.ok[b] + PRIOR_N * PRIOR_Q[b]) / (self.ok[b] + self.bad[b] + PRIOR_N)).clamp(0.01, 0.99)
+        ((self.ok[b] + PRIOR_N * PRIOR_Q[b]) / (self.ok[b] + self.bad[b] + PRIOR_N))
+            .clamp(0.01, 0.99)
     }
 
     /// Draft length in `0..=max_k` for a proposal whose match is `m` tokens long: the most expected tokens per
@@ -435,11 +439,13 @@ mod tests {
                 while j < MAX_MATCH && j < end && t[end - 1 - j] == t[n - 1 - j] {
                     j += 1;
                 }
-                if j >= MIN_MATCH && best.map_or(true, |(bm, be)| j > bm || (j == bm && end > be)) {
+                if j >= MIN_MATCH && best.is_none_or(|(bm, be)| j > bm || (j == bm && end > be)) {
                     best = Some((j, end));
                 }
             }
-            let want = best.map(|(_, e)| t[e..(e + 4).min(n)].to_vec()).unwrap_or_default();
+            let want = best
+                .map(|(_, e)| t[e..(e + 4).min(n)].to_vec())
+                .unwrap_or_default();
             // With an alphabet of 6, trigrams repeat often, so the brute-force best may be outside the ways; when the
             // index proposes, it must be a genuine continuation of a match of at least MIN_MATCH.
             if got != want {

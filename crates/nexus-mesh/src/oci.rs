@@ -83,9 +83,15 @@ fn put_blob(dir: &Path, b: &[u8]) -> Result<String> {
 }
 
 fn get_blob(dir: &Path, digest: &str, max: u64) -> Result<Vec<u8>> {
-    let h = digest.strip_prefix("sha256:").ok_or(MeshError("oci_digest"))?;
+    let h = digest
+        .strip_prefix("sha256:")
+        .ok_or(MeshError("oci_digest"))?;
     // SECURITY: allow-list the blob name (64 lowercase hex) before touching the path (CWE-22).
-    if h.len() != 64 || !h.bytes().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()) {
+    if h.len() != 64
+        || !h
+            .bytes()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+    {
         return Err(MeshError("oci_digest"));
     }
     let p = dir.join("blobs/sha256").join(h);
@@ -106,31 +112,65 @@ fn get_blob(dir: &Path, digest: &str, max: u64) -> Result<Vec<u8>> {
 pub fn export_layout(dir: &Path, capsule: &[u8]) -> Result<String> {
     let c = Capsule::parse(capsule)?;
     std::fs::create_dir_all(dir.join("blobs/sha256")).map_err(|_| MeshError("oci_write"))?;
-    crate::write_atomic(&dir.join("oci-layout"), br#"{"imageLayoutVersion":"1.0.0"}"#)?;
+    crate::write_atomic(
+        &dir.join("oci-layout"),
+        br#"{"imageLayoutVersion":"1.0.0"}"#,
+    )?;
     let cfg = b"{}";
     let cfg_h = put_blob(dir, cfg)?;
     let cap_h = put_blob(dir, capsule)?;
     let mut ann = std::collections::BTreeMap::new();
-    ann.insert("org.opencontainers.image.title".to_string(), format!("{}-{}.nxskill", c.manifest.name, c.manifest.version));
+    ann.insert(
+        "org.opencontainers.image.title".to_string(),
+        format!("{}-{}.nxskill", c.manifest.name, c.manifest.version),
+    );
     let m = Manifest {
         schema_version: 2,
         media_type: MANIFEST_MEDIA.into(),
         artifact_type: ARTIFACT_TYPE.into(),
-        config: Descriptor { media_type: EMPTY_MEDIA.into(), digest: format!("sha256:{cfg_h}"), size: cfg.len() as u64, annotations: Default::default(), artifact_type: None },
-        layers: vec![Descriptor { media_type: CAPSULE_MEDIA.into(), digest: format!("sha256:{cap_h}"), size: capsule.len() as u64, annotations: ann, artifact_type: None }],
+        config: Descriptor {
+            media_type: EMPTY_MEDIA.into(),
+            digest: format!("sha256:{cfg_h}"),
+            size: cfg.len() as u64,
+            annotations: Default::default(),
+            artifact_type: None,
+        },
+        layers: vec![Descriptor {
+            media_type: CAPSULE_MEDIA.into(),
+            digest: format!("sha256:{cap_h}"),
+            size: capsule.len() as u64,
+            annotations: ann,
+            artifact_type: None,
+        }],
     };
     let mb = serde_json::to_vec(&m).map_err(|_| MeshError("encode"))?;
     let mh = put_blob(dir, &mb)?;
     let mut idx: Index = match std::fs::read(dir.join("index.json")) {
-        Ok(b) if (b.len() as u64) <= MAX_JSON => serde_json::from_slice(&b).map_err(|_| MeshError("oci_index"))?,
-        _ => Index { schema_version: 2, media_type: Some("application/vnd.oci.image.index.v1+json".into()), manifests: vec![] },
+        Ok(b) if (b.len() as u64) <= MAX_JSON => {
+            serde_json::from_slice(&b).map_err(|_| MeshError("oci_index"))?
+        }
+        _ => Index {
+            schema_version: 2,
+            media_type: Some("application/vnd.oci.image.index.v1+json".into()),
+            manifests: vec![],
+        },
     };
     let tag = format!("{}:{}", c.manifest.name, c.manifest.version);
-    idx.manifests.retain(|d| d.annotations.get("org.opencontainers.image.ref.name") != Some(&tag));
+    idx.manifests
+        .retain(|d| d.annotations.get("org.opencontainers.image.ref.name") != Some(&tag));
     let mut ann = std::collections::BTreeMap::new();
     ann.insert("org.opencontainers.image.ref.name".to_string(), tag);
-    idx.manifests.push(Descriptor { media_type: MANIFEST_MEDIA.into(), digest: format!("sha256:{mh}"), size: mb.len() as u64, annotations: ann, artifact_type: Some(ARTIFACT_TYPE.into()) });
-    crate::write_atomic(&dir.join("index.json"), &serde_json::to_vec_pretty(&idx).map_err(|_| MeshError("encode"))?)?;
+    idx.manifests.push(Descriptor {
+        media_type: MANIFEST_MEDIA.into(),
+        digest: format!("sha256:{mh}"),
+        size: mb.len() as u64,
+        annotations: ann,
+        artifact_type: Some(ARTIFACT_TYPE.into()),
+    });
+    crate::write_atomic(
+        &dir.join("index.json"),
+        &serde_json::to_vec_pretty(&idx).map_err(|_| MeshError("encode"))?,
+    )?;
     Ok(format!("sha256:{mh}"))
 }
 
@@ -156,7 +196,10 @@ pub fn import_layout(dir: &Path, name: &str, version: &str) -> Result<Vec<u8>> {
         .ok_or(MeshError("oci_tag_missing"))?;
     let mb = get_blob(dir, &d.digest, MAX_JSON)?;
     let m: Manifest = serde_json::from_slice(&mb).map_err(|_| MeshError("oci_manifest"))?;
-    if m.artifact_type != ARTIFACT_TYPE || m.layers.len() != 1 || m.layers[0].media_type != CAPSULE_MEDIA {
+    if m.artifact_type != ARTIFACT_TYPE
+        || m.layers.len() != 1
+        || m.layers[0].media_type != CAPSULE_MEDIA
+    {
         return Err(MeshError("oci_manifest"));
     }
     let cap = get_blob(dir, &m.layers[0].digest, MAX_CAPSULE)?;
@@ -209,7 +252,13 @@ pub fn export_ipfs_blocks(dir: &Path, capsule: &[u8]) -> Result<Vec<String>> {
         cids.push(cid);
     }
     let list = serde_json::json!({"capsule_id": c.capsule_id, "len": capsule.len(), "cids": cids});
-    crate::write_atomic(&dir.join(format!("{}-{}.cids.json", c.manifest.name, c.manifest.version)), &serde_json::to_vec_pretty(&list).map_err(|_| MeshError("encode"))?)?;
+    crate::write_atomic(
+        &dir.join(format!(
+            "{}-{}.cids.json",
+            c.manifest.name, c.manifest.version
+        )),
+        &serde_json::to_vec_pretty(&list).map_err(|_| MeshError("encode"))?,
+    )?;
     Ok(cids)
 }
 
@@ -221,10 +270,14 @@ pub fn import_ipfs_blocks(dir: &Path, cids: &[String]) -> Result<Vec<u8>> {
     let mut out = Vec::new();
     for cid in cids {
         // SECURITY: CID allow-list (multibase b + base32 alphabet, fixed length) before the path.
-        if cid.len() != 59 || !cid.starts_with('b') || !cid.bytes().skip(1).all(|c| B32.contains(&c)) {
+        if cid.len() != 59
+            || !cid.starts_with('b')
+            || !cid.bytes().skip(1).all(|c| B32.contains(&c))
+        {
             return Err(MeshError("ipfs_cid"));
         }
-        let b = std::fs::read(dir.join("blocks").join(cid)).map_err(|_| MeshError("ipfs_missing_block"))?;
+        let b = std::fs::read(dir.join("blocks").join(cid))
+            .map_err(|_| MeshError("ipfs_missing_block"))?;
         if b.len() > crate::cas::PAGE || cid_raw(&b) != *cid {
             return Err(MeshError("ipfs_block_mismatch"));
         }

@@ -1,3 +1,13 @@
+// Style lints allowed crate-wide (decided 2026-12-19 when CI clippy became blocking):
+// - needless_range_loop: kernel and tensor loops index several arrays with one counter; iterator zips read worse.
+// - neg_cmp_op_on_partial_ord: `!(a > b)` is used on purpose so NaN takes the safe branch.
+// - result_large_err / large_enum_variant: error and route enums are built once per request, not in hot loops.
+#![allow(
+    clippy::needless_range_loop,
+    clippy::neg_cmp_op_on_partial_ord,
+    clippy::result_large_err,
+    clippy::large_enum_variant
+)]
 // =============================================================================
 // File: crates/nexus-ollama/src/main.rs
 // Purpose: CLI entrypoint for `nexus-ollama` — local Ollama store discovery,
@@ -866,9 +876,20 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             println!("{}", serde_json::to_string_pretty(&h)?);
             Ok(())
         }
-        Commands::DriveLatency { block_mib, stall_ms, max_gib, compare, out, files } => {
+        Commands::DriveLatency {
+            block_mib,
+            stall_ms,
+            max_gib,
+            compare,
+            out,
+            files,
+        } => {
             use nexus_ollama::stall_probe as sp;
-            let cfg = sp::LatencyConfig { block_mib, stall_ms, max_gib };
+            let cfg = sp::LatencyConfig {
+                block_mib,
+                stall_ms,
+                max_gib,
+            };
             // Load the earlier report first so a bad one fails before hours of reading.
             let before = compare.as_deref().map(sp::load_report).transpose()?;
             let rep = sp::drive_latency(&files, &cfg, &|| false)?;
@@ -891,9 +912,21 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             }
             Ok(())
         }
-        Commands::MemSoak { gib, workers, minutes, out } => {
+        Commands::MemSoak {
+            gib,
+            workers,
+            minutes,
+            out,
+        } => {
             use nexus_ollama::stall_probe as sp;
-            let rep = sp::mem_soak(&sp::SoakConfig { gib, workers, minutes }, &|| false)?;
+            let rep = sp::mem_soak(
+                &sp::SoakConfig {
+                    gib,
+                    workers,
+                    minutes,
+                },
+                &|| false,
+            )?;
             if let Some(o) = &out {
                 write_new_json(o, &rep)?;
             }
@@ -904,7 +937,10 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             Ok(())
         }
         Commands::GpuRead => {
-            println!("{}", serde_json::to_string_pretty(&nexus_ollama::gpu_telemetry::read())?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&nexus_ollama::gpu_telemetry::read())?
+            );
             Ok(())
         }
         Commands::IntegrityCheck {
@@ -945,15 +981,30 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             Ok(())
         }
 
-        Commands::DbrtPack { source, output, transcode, models_dir } => {
+        Commands::DbrtPack {
+            source,
+            output,
+            transcode,
+            models_dir,
+        } => {
             let policy = QuantPolicy::from_str(&transcode)?;
             // SECURITY: only engine-runnable policies are accepted for transcoding (allow-list, CWE-20).
-            if !matches!(policy, QuantPolicy::Q8_0 | QuantPolicy::Q4_0 | QuantPolicy::F16) {
-                return Err(nexus_ollama::Error::Format("--transcode must be q8_0, q4_0 or f16".into()));
+            if !matches!(
+                policy,
+                QuantPolicy::Q8_0 | QuantPolicy::Q4_0 | QuantPolicy::F16
+            ) {
+                return Err(nexus_ollama::Error::Format(
+                    "--transcode must be q8_0, q4_0 or f16".into(),
+                ));
             }
             let file = open_any_model(&source, models_dir.as_deref(), policy)?;
             let report = nexus_ollama::write_dbrt(&file, &output)?;
-            println!("{}", serde_json::to_string_pretty(&serde_json::json!({"written": output.display().to_string(), "report": report}))?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(
+                    &serde_json::json!({"written": output.display().to_string(), "report": report})
+                )?
+            );
             Ok(())
         }
 
@@ -962,7 +1013,10 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             // SECURITY: weights are checked before they are copied into a new container (CWE-345).
             m.verify_tensors()?;
             let bytes = nexus_ollama::write_nexus(m.file(), &output)?;
-            println!("{}", serde_json::json!({"written": output.display().to_string(), "file_bytes": bytes}));
+            println!(
+                "{}",
+                serde_json::json!({"written": output.display().to_string(), "file_bytes": bytes})
+            );
             Ok(())
         }
 
@@ -970,14 +1024,17 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             let m = nexus_ollama::open_dbrt(&input)?;
             m.verify_tensors()?;
             let mf = m.file().manifest();
-            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
-                "verified": true,
-                "format": m.header().format,
-                "file_size_bytes": m.file_size(),
-                "tensors": mf.tensors.len(),
-                "family": mf.architecture.family,
-                "meta": m.header().meta,
-            }))?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "verified": true,
+                    "format": m.header().format,
+                    "file_size_bytes": m.file_size(),
+                    "tensors": mf.tensors.len(),
+                    "family": mf.architecture.family,
+                    "meta": m.header().meta,
+                }))?
+            );
             Ok(())
         }
 
@@ -1020,7 +1077,9 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 || write_cfg.resource.enabled
                 || write_cfg.resource.gpu
             {
-                Some(std::sync::Arc::new(nexus_ollama::write_guard::WriteGuard::new(write_cfg)?))
+                Some(std::sync::Arc::new(
+                    nexus_ollama::write_guard::WriteGuard::new(write_cfg)?,
+                ))
             } else {
                 None
             };
@@ -1050,7 +1109,13 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     }
                     nexus_ollama::compile_gguf_with_mmproj(Path::new(&source), &mm, &output, &opts)?
                 }
-                None => compile_auto_format(&source, models_dir.as_deref(), &output, &opts, parsed_format)?,
+                None => compile_auto_format(
+                    &source,
+                    models_dir.as_deref(),
+                    &output,
+                    &opts,
+                    parsed_format,
+                )?,
             };
             let summary = serde_json::json!({
                 "output": output.display().to_string(),
@@ -1089,7 +1154,9 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 Some(p) => {
                     let len = std::fs::metadata(p)?.len();
                     if len > nexus_ollama::compile_nxm_v2::MAX_EMBEDDED_FIT_CARD_BYTES as u64 {
-                        return Err(nexus_ollama::Error::Format("--fit-card file is larger than 64 KiB".into()));
+                        return Err(nexus_ollama::Error::Format(
+                            "--fit-card file is larger than 64 KiB".into(),
+                        ));
                     }
                     let v: serde_json::Value = serde_json::from_slice(&std::fs::read(p)?)?;
                     nexus_ollama::compile_nxm_v2::check_fit_card_shape(&v)?;
@@ -1122,11 +1189,19 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                 });
             let report = if is_gguf {
                 nexus_ollama::compile_nxm_v2::compile_gguf_to_nxm_v2_with_card(
-                    &source, &output, &opts, cap, card_json.as_ref(),
+                    &source,
+                    &output,
+                    &opts,
+                    cap,
+                    card_json.as_ref(),
                 )?
             } else {
                 nexus_ollama::compile_nxm_v2::compile_safetensors_to_nxm_v2_with_card(
-                    &source, &output, &opts, cap, card_json.as_ref(),
+                    &source,
+                    &output,
+                    &opts,
+                    cap,
+                    card_json.as_ref(),
                 )?
             };
             println!(
@@ -1298,7 +1373,8 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
             let guard = if storage_cfg.any_on() {
                 let kind = nexus_ollama::storage_guard::drive_kind(&model);
                 Some(std::sync::Arc::new(
-                    nexus_ollama::storage_guard::StorageGuard::new(storage_cfg, kind)?.watch_drive(&model),
+                    nexus_ollama::storage_guard::StorageGuard::new(storage_cfg, kind)?
+                        .watch_drive(&model),
                 ))
             } else {
                 None
@@ -2014,7 +2090,10 @@ fn open_any_model(
     models_dir_override: Option<&Path>,
     policy: QuantPolicy,
 ) -> nexus_ollama::Result<nexus_ollama::NexusFile> {
-    let opts = nexus_ollama::DirectLoadOptions { transcode: policy, ..Default::default() };
+    let opts = nexus_ollama::DirectLoadOptions {
+        transcode: policy,
+        ..Default::default()
+    };
     if let Some(tag) = source.strip_prefix("ollama:") {
         let dir = discover_models_dir(models_dir_override)
             .ok_or_else(|| nexus_ollama::Error::NotFound("no Ollama models folder found".into()))?;
@@ -2024,19 +2103,23 @@ fn open_any_model(
     if p.is_file() && sniff_container_file(p).is_ok() {
         let file = match UniversalContainer::open(p)? {
             UniversalContainer::NexusV1 { file, .. } => file,
-            UniversalContainer::NxmV2(nxm) => nxm
-                .embedded_nexus
-                .ok_or_else(|| nexus_ollama::Error::Unsupported("this .nxm file has no compiled weights".into()))?,
+            UniversalContainer::NxmV2(nxm) => nxm.embedded_nexus.ok_or_else(|| {
+                nexus_ollama::Error::Unsupported("this .nxm file has no compiled weights".into())
+            })?,
             UniversalContainer::Dbrt(m) => {
                 m.verify_tensors()?;
                 return Ok(m.into_file());
             }
             UniversalContainer::SafetensorsNx { .. } => {
-                return Err(nexus_ollama::Error::Unsupported("compile SafeTensors-NX shards first".into()))
+                return Err(nexus_ollama::Error::Unsupported(
+                    "compile SafeTensors-NX shards first".into(),
+                ))
             }
         };
         if let nexus_ollama::PayloadVerification::NotRecorded = file.verify_payload_digest()? {
-            eprintln!("warning: the source records no payload digest; its weights were not verified");
+            eprintln!(
+                "warning: the source records no payload digest; its weights were not verified"
+            );
         }
         return Ok(file);
     }

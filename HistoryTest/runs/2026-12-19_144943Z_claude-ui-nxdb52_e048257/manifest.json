@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c3c639556c632e3f85933965bd9d21693fee95ec384d3364c18d1624628f8794",
+   "size": 1360
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "1c4982a8b9688c79444aa60513c2fd28f8e3560f9e66202f883887fd5e8d5cdf",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "f0551ec2841993047460b9bc0899c5c9e601cf5f26a597d2166057e2de69ecca",
+   "size": 128062
+  },
+  "results/summary.txt": {
+   "sha256": "f87f9c707deb1b24a22e5b1176ab5a39f18f8c585e7e82989cecb0702d2e744f",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ebc6ca3471e5cde41ab976e23738db50ccbd6e5529cfba883e3e244e296a5e2f",
+  "run_id": "2026-12-19_143248Z_runtime-nxdb50_8c6ff4b"
+ },
+ "run": {
+  "area": "claude-ui-nxdb52",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e048257fb5e20dde867fbcb27dc788e6aeeec2a2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-19T14:49:43Z",
+  "dirty": true,
+  "duration_s": 18.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-19_144943Z_claude-ui-nxdb52_e048257",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 602,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui-nxdb52",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -26,8 +26,11 @@ fn redact(a: SocketAddr) -> String {
 #[tokio::main]
 async fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let names: Vec<String> =
-        if args.is_empty() { DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect() } else { args };
+    let names: Vec<String> = if args.is_empty() {
+        DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect()
+    } else {
+        args
+    };
     let opts = QueryOptions::default();
     let sock = UdpSocket::bind("0.0.0.0:0").await.expect("bind");
     let mut servers = Vec::new();

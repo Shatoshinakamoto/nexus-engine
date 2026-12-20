@@ -10,7 +10,10 @@ use clap::Parser;
 use std::net::IpAddr;
 
 #[derive(Parser)]
-#[command(name = "nexus-router9", about = "NEXUS 9router port: combos and fallback over local and cloud models")]
+#[command(
+    name = "nexus-router9",
+    about = "NEXUS 9router port: combos and fallback over local and cloud models"
+)]
 struct Args {
     /// Address to listen on. Non-loopback needs NEXUS_ROUTER9_KEY.
     #[arg(long, default_value = "127.0.0.1")]
@@ -33,7 +36,10 @@ async fn main() {
     nexus_tls::install_default_provider();
     let a = Args::parse();
     if a.print_default_config {
-        println!("{}", serde_json::to_string_pretty(&nexus_router9::Config::default()).unwrap_or_default());
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&nexus_router9::Config::default()).unwrap_or_default()
+        );
         return;
     }
     let ip: IpAddr = match a.host.parse() {
@@ -44,7 +50,11 @@ async fn main() {
         }
     };
     // SECURITY: refuse a network bind without a client key (CWE-306).
-    if !ip.is_loopback() && std::env::var("NEXUS_ROUTER9_KEY").map(|k| k.len() < 16).unwrap_or(true) {
+    if !ip.is_loopback()
+        && std::env::var("NEXUS_ROUTER9_KEY")
+            .map(|k| k.len() < 16)
+            .unwrap_or(true)
+    {
         eprintln!("refusing to listen on {ip} without NEXUS_ROUTER9_KEY (16+ characters)");
         std::process::exit(2);
     }
@@ -65,7 +75,11 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    eprintln!("nexus-router9 listening on http://{ip}:{} (config {})", a.port, path.display());
+    eprintln!(
+        "nexus-router9 listening on http://{ip}:{} (config {})",
+        a.port,
+        path.display()
+    );
     // LAT-P2: TCP_NODELAY on accepted sockets so streamed chunks leave at once (same bytes, timing only).
     if let Err(e) = axum::serve(listener, app).tcp_nodelay(true).await {
         eprintln!("server stopped: {e}");

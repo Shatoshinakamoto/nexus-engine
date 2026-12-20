@@ -69,7 +69,11 @@ fn pack(epoch: u32, tasks: usize, next: usize) -> u64 {
 }
 #[inline]
 fn unpack(h: u64) -> (u32, usize, usize) {
-    ((h >> 32) as u32, ((h >> 16) & 0xFFFF) as usize, (h & 0xFFFF) as usize)
+    (
+        (h >> 32) as u32,
+        ((h >> 16) & 0xFFFF) as usize,
+        (h & 0xFFFF) as usize,
+    )
 }
 
 struct Job<'a> {
@@ -151,7 +155,11 @@ fn claim_and_run(shared: &Shared) {
         }
         // Read the pointer BEFORE the claim; it is used only if the claim below succeeds.
         let ptr = shared.job.load(SeqCst);
-        if shared.head.compare_exchange(h, h + 1, SeqCst, SeqCst).is_err() {
+        if shared
+            .head
+            .compare_exchange(h, h + 1, SeqCst, SeqCst)
+            .is_err()
+        {
             continue;
         }
         // SAFETY (CWE-416): the CAS succeeded on `h`, so the head word did not change between our load of `h` and the
@@ -231,7 +239,9 @@ pub(crate) fn dispatch(threads: usize, tasks: usize, run: &(dyn Fn(usize) + Sync
     let erased = &job as *const Job<'_> as *mut Job<'static>;
     shared.job.store(erased, SeqCst);
     let (epoch, _, _) = unpack(shared.head.load(SeqCst));
-    shared.head.store(pack(epoch.wrapping_add(1), tasks, 0), SeqCst);
+    shared
+        .head
+        .store(pack(epoch.wrapping_add(1), tasks, 0), SeqCst);
     shared.generation.fetch_add(1, SeqCst);
     if shared.sleepers.load(SeqCst) > 0 && pool.threads > 1 {
         let _g = shared.lock.lock().unwrap_or_else(|e| e.into_inner());
@@ -262,18 +272,26 @@ mod tests {
         let h = pack(7, 300, 299);
         assert_eq!(unpack(h), (7, 300, 299));
         assert_eq!(unpack(h + 1), (7, 300, 300));
-        assert_eq!(unpack(pack(u32::MAX, MAX_TASKS, 0)), (u32::MAX, MAX_TASKS, 0));
+        assert_eq!(
+            unpack(pack(u32::MAX, MAX_TASKS, 0)),
+            (u32::MAX, MAX_TASKS, 0)
+        );
     }
 
     #[test]
     fn every_task_runs_once_across_many_jobs() {
         for round in 0..3000u32 {
-            let hits: Vec<AtomicU32> = (0..(round as usize % 9 + 2)).map(|_| AtomicU32::new(0)).collect();
+            let hits: Vec<AtomicU32> = (0..(round as usize % 9 + 2))
+                .map(|_| AtomicU32::new(0))
+                .collect();
             let r = dispatch(4, hits.len(), &|i| {
                 hits[i].fetch_add(round % 3 + 1, SeqCst);
             });
             if r.is_some() {
-                assert!(hits.iter().all(|h| h.load(SeqCst) == round % 3 + 1), "round {round}");
+                assert!(
+                    hits.iter().all(|h| h.load(SeqCst) == round % 3 + 1),
+                    "round {round}"
+                );
             }
             if round == 1500 {
                 std::thread::sleep(Duration::from_millis(30));

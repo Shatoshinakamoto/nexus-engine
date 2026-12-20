@@ -228,7 +228,12 @@ impl SqliteNx {
     /// # Errors
     /// `Validation` for a bad id, empty/oversized bytes, or an id already bound to other bytes
     /// (sources are content-pinned: replacing them would silently move every span).
-    pub fn put_source(&self, tenant: &str, artifact_id: &str, bytes: &[u8]) -> Result<String, StoreError> {
+    pub fn put_source(
+        &self,
+        tenant: &str,
+        artifact_id: &str,
+        bytes: &[u8],
+    ) -> Result<String, StoreError> {
         validate_tenant(tenant)?;
         valid_artifact_id(artifact_id)?;
         if bytes.is_empty() || bytes.len() > MAX_BODY_BYTES {
@@ -269,7 +274,9 @@ impl SqliteNx {
         validate_text("object", &c.object, MAX_BODY_BYTES)?;
         let valid_until = c.valid_until.unwrap_or(TIME_MAX);
         if c.valid_from >= valid_until {
-            return Err(StoreError::Validation("valid_from must be < valid_until".into()));
+            return Err(StoreError::Validation(
+                "valid_from must be < valid_until".into(),
+            ));
         }
         let prov = match &c.span {
             None => None,
@@ -311,7 +318,9 @@ impl SqliteNx {
         if now == TIME_MAX {
             return Err(StoreError::Validation("now out of range".into()));
         }
-        let id: i64 = tx.query_row("SELECT COALESCE(MAX(id), 0) + 1 FROM nx_claims", [], |r| r.get(0))?;
+        let id: i64 = tx.query_row("SELECT COALESCE(MAX(id), 0) + 1 FROM nx_claims", [], |r| {
+            r.get(0)
+        })?;
         let prev: String = tx
             .query_row(
                 "SELECT seal FROM nx_claims WHERE tenant = ?1 ORDER BY id DESC LIMIT 1",
@@ -320,7 +329,16 @@ impl SqliteNx {
             )
             .optional()?
             .unwrap_or_else(|| "genesis".to_string());
-        let seal = seal_bytes(self.seal_key(), tenant, id, c, valid_until, now, &prov, &prev);
+        let seal = seal_bytes(
+            self.seal_key(),
+            tenant,
+            id,
+            c,
+            valid_until,
+            now,
+            &prov,
+            &prev,
+        );
         // SECURITY: every value bound (CWE-89).
         tx.execute(
             "INSERT INTO nx_claims (id, tenant, subject, predicate, object, valid_from, valid_until, \
@@ -369,7 +387,13 @@ impl SqliteNx {
     /// # Errors
     /// `NotFound` for a claim outside this tenant, `Validation` when it is already superseded
     /// or `now` is not after its recorded_at.
-    pub fn supersede_claim(&self, tenant: &str, old_id: i64, c: &ClaimInput, now: i64) -> Result<i64, StoreError> {
+    pub fn supersede_claim(
+        &self,
+        tenant: &str,
+        old_id: i64,
+        c: &ClaimInput,
+        now: i64,
+    ) -> Result<i64, StoreError> {
         validate_tenant(tenant)?;
         let mut conn = self.lock();
         let tx = crate::conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
@@ -380,12 +404,15 @@ impl SqliteNx {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
-        let (recorded_at, superseded_at) = row.ok_or_else(|| StoreError::NotFound("claim".into()))?;
+        let (recorded_at, superseded_at) =
+            row.ok_or_else(|| StoreError::NotFound("claim".into()))?;
         if superseded_at != TIME_MAX {
             return Err(StoreError::Validation("claim already superseded".into()));
         }
         if now <= recorded_at {
-            return Err(StoreError::Validation("now must be after the claim's recorded_at".into()));
+            return Err(StoreError::Validation(
+                "now must be after the claim's recorded_at".into(),
+            ));
         }
         let new_id = self.insert_claim_tx(&tx, tenant, c, now)?;
         tx.execute(
@@ -402,13 +429,24 @@ impl SqliteNx {
     }
 
     /// Adds a `supports` or `contradicts` edge between two claims of the same tenant.
-    pub fn link_claims(&self, tenant: &str, from: i64, to: i64, relation: &str, now: i64) -> Result<i64, StoreError> {
+    pub fn link_claims(
+        &self,
+        tenant: &str,
+        from: i64,
+        to: i64,
+        relation: &str,
+        now: i64,
+    ) -> Result<i64, StoreError> {
         validate_tenant(tenant)?;
         if !CALLER_RELATIONS.contains(&relation) {
-            return Err(StoreError::Validation("relation must be supports or contradicts".into()));
+            return Err(StoreError::Validation(
+                "relation must be supports or contradicts".into(),
+            ));
         }
         if from == to {
-            return Err(StoreError::Validation("a claim cannot relate to itself".into()));
+            return Err(StoreError::Validation(
+                "a claim cannot relate to itself".into(),
+            ));
         }
         let mut conn = self.lock();
         let tx = crate::conncell::begin_write(&mut conn, TransactionBehavior::Immediate)?;
@@ -431,7 +469,12 @@ impl SqliteNx {
     }
 
     /// Marks a contradiction edge resolved at `now` (it stays visible for earlier known_at).
-    pub fn resolve_contradiction(&self, tenant: &str, edge_id: i64, now: i64) -> Result<(), StoreError> {
+    pub fn resolve_contradiction(
+        &self,
+        tenant: &str,
+        edge_id: i64,
+        now: i64,
+    ) -> Result<(), StoreError> {
         validate_tenant(tenant)?;
         let n = self.lock().execute(
             "UPDATE nx_claim_edges SET resolved_at = ?1 WHERE tenant = ?2 AND id = ?3 \
@@ -465,22 +508,44 @@ impl SqliteNx {
         );
         let mut st = conn.prepare(&sql)?;
         let rows = st
-            .query_map(params![tenant, subject, predicate, valid_at, known_at], row_to_claim)?
+            .query_map(
+                params![tenant, subject, predicate, valid_at, known_at],
+                row_to_claim,
+            )?
             .collect::<Result<Vec<_>, _>>()?;
         // Telemetry (off unless enabled): claims in the point-in-time view; never their text (CWE-200).
-        crate::telemetry::publish("db.ledger", "as_of", crate::telemetry::TelemetryKind::Progress, rows.len() as f64, None, true);
+        crate::telemetry::publish(
+            "db.ledger",
+            "as_of",
+            crate::telemetry::TelemetryKind::Progress,
+            rows.len() as f64,
+            None,
+            true,
+        );
         Ok(rows)
     }
 
-    fn claim_by_id(conn: &rusqlite::Connection, tenant: &str, id: i64) -> Result<Option<Claim>, StoreError> {
+    fn claim_by_id(
+        conn: &rusqlite::Connection,
+        tenant: &str,
+        id: i64,
+    ) -> Result<Option<Claim>, StoreError> {
         // SECURITY: CLAIM_COLS is a compile-time constant; values bound (CWE-89).
         let sql = format!("SELECT {CLAIM_COLS} FROM nx_claims WHERE tenant = ?1 AND id = ?2");
-        Ok(conn.query_row(&sql, params![tenant, id], row_to_claim).optional()?)
+        Ok(conn
+            .query_row(&sql, params![tenant, id], row_to_claim)
+            .optional()?)
     }
 
     /// Entity view (CAP-258): the subject's claims as of (valid_at, known_at) plus every
     /// `contradicts` edge recorded by known_at, unresolved at known_at, touching one of them.
-    pub fn entity_view(&self, tenant: &str, subject: &str, valid_at: i64, known_at: i64) -> Result<EntityView, StoreError> {
+    pub fn entity_view(
+        &self,
+        tenant: &str,
+        subject: &str,
+        valid_at: i64,
+        known_at: i64,
+    ) -> Result<EntityView, StoreError> {
         let claims = self.claims_as_of(tenant, subject, None, valid_at, known_at)?;
         let ids: BTreeSet<i64> = claims.iter().map(|c| c.id).collect();
         let conn = self.lock();
@@ -489,7 +554,13 @@ impl SqliteNx {
              AND recorded_at <= ?2 AND (resolved_at IS NULL OR resolved_at > ?2) ORDER BY id",
         )?;
         let edges = st
-            .query_map(params![tenant, known_at], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))?
+            .query_map(params![tenant, known_at], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, i64>(2)?,
+                ))
+            })?
             .collect::<Result<Vec<_>, _>>()?;
         let mut open = Vec::new();
         for (edge_id, a, b) in edges {
@@ -502,15 +573,28 @@ impl SqliteNx {
             } else {
                 Self::claim_by_id(&conn, tenant, other)?
             };
-            open.push(OpenContradiction { edge_id, claim_a: a, claim_b: b, counterpart });
+            open.push(OpenContradiction {
+                edge_id,
+                claim_a: a,
+                claim_b: b,
+                counterpart,
+            });
         }
-        Ok(EntityView { claims, open_contradictions: open })
+        Ok(EntityView {
+            claims,
+            open_contradictions: open,
+        })
     }
 
     /// Multi-hop provenance lineage (CAP-257): breadth-first over `supports` edges into
     /// `claim_id` (claims that support it, then claims that support those ...), up to
     /// `max_hops` (capped at [`MAX_LINEAGE_HOPS`]). Each hop re-hashes its source span.
-    pub fn lineage(&self, tenant: &str, claim_id: i64, max_hops: usize) -> Result<Vec<LineageHop>, StoreError> {
+    pub fn lineage(
+        &self,
+        tenant: &str,
+        claim_id: i64,
+        max_hops: usize,
+    ) -> Result<Vec<LineageHop>, StoreError> {
         validate_tenant(tenant)?;
         let max_hops = max_hops.min(MAX_LINEAGE_HOPS);
         let conn = self.lock();
@@ -542,7 +626,8 @@ impl SqliteNx {
         let mut order: Vec<(usize, i64)> = seen.iter().map(|(&id, &h)| (h, id)).collect();
         order.sort();
         for (hop, id) in order {
-            let claim = Self::claim_by_id(&conn, tenant, id)?.ok_or_else(|| StoreError::NotFound("claim".into()))?;
+            let claim = Self::claim_by_id(&conn, tenant, id)?
+                .ok_or_else(|| StoreError::NotFound("claim".into()))?;
             let span_ok = match &claim.provenance {
                 None => false,
                 Some(p) => {
@@ -555,11 +640,17 @@ impl SqliteNx {
                         .optional()?;
                     bytes.is_some_and(|b| {
                         p.end_byte <= b.len()
-                            && hex::encode(Sha256::digest(&b[p.start_byte..p.end_byte])) == p.span_sha256
+                            && hex::encode(Sha256::digest(&b[p.start_byte..p.end_byte]))
+                                == p.span_sha256
                     })
                 }
             };
-            out.push(LineageHop { claim_id: id, hop, provenance: claim.provenance, span_ok });
+            out.push(LineageHop {
+                claim_id: id,
+                hop,
+                provenance: claim.provenance,
+                span_ok,
+            });
         }
         Ok(out)
     }
@@ -577,14 +668,25 @@ impl SqliteNx {
         let sql = format!("SELECT {CLAIM_COLS}, seal FROM nx_claims WHERE tenant = ?1 ORDER BY id");
         let mut st = conn.prepare(&sql)?;
         let rows = st
-            .query_map(params![tenant], |r| Ok((row_to_claim(r)?, r.get::<_, String>(8)?, r.get::<_, String>(15)?)))?
+            .query_map(params![tenant], |r| {
+                Ok((
+                    row_to_claim(r)?,
+                    r.get::<_, String>(8)?,
+                    r.get::<_, String>(15)?,
+                ))
+            })?
             .collect::<Result<Vec<_>, _>>()?;
         let mut sup = conn.prepare(
             "SELECT e.to_claim, e.recorded_at, n.recorded_at FROM nx_claim_edges e \
              JOIN nx_claims n ON n.id = e.from_claim WHERE e.tenant = ?1 AND e.relation = 'supersedes'",
         )?;
         let edges: BTreeMap<i64, (i64, i64)> = sup
-            .query_map(params![tenant], |r| Ok((r.get::<_, i64>(0)?, (r.get::<_, i64>(1)?, r.get::<_, i64>(2)?))))?
+            .query_map(params![tenant], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    (r.get::<_, i64>(1)?, r.get::<_, i64>(2)?),
+                ))
+            })?
             .collect::<Result<_, _>>()?;
         let mut broken = BTreeSet::new();
         let mut prev = "genesis".to_string();
@@ -597,7 +699,16 @@ impl SqliteNx {
                 valid_until: None,
                 span: None,
             };
-            let want = seal_bytes(self.seal_key(), tenant, c.id, &input, c.valid_until, c.recorded_at, &c.provenance, prev_seal);
+            let want = seal_bytes(
+                self.seal_key(),
+                tenant,
+                c.id,
+                &input,
+                c.valid_until,
+                c.recorded_at,
+                &c.provenance,
+                prev_seal,
+            );
             // SECURITY: constant-time compare of MAC tags (CWE-208).
             let mac_ok = ct_eq(want.as_bytes(), seal.as_bytes());
             if !mac_ok || *prev_seal != prev {
@@ -612,6 +723,9 @@ impl SqliteNx {
             }
             prev = seal.clone();
         }
-        Ok(SealReport { rows_checked: rows.len(), broken: broken.into_iter().collect() })
+        Ok(SealReport {
+            rows_checked: rows.len(),
+            broken: broken.into_iter().collect(),
+        })
     }
 }

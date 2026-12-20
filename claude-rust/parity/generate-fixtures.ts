@@ -653,6 +653,7 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "nxdbConfigSet",
   "nxdbList",
   "nxdbContext",
+  "nxdbOp",
   "telemetryRecent",
   "firingRecent",
   "firingCapture",

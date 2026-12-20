@@ -14,7 +14,10 @@
 use nexus_runtime::{ChatMessageInput, GenParams, NexusEngine};
 
 fn msg(role: &str, content: &str) -> ChatMessageInput {
-    ChatMessageInput { role: role.into(), content: content.into() }
+    ChatMessageInput {
+        role: role.into(),
+        content: content.into(),
+    }
 }
 
 #[test]
@@ -32,32 +35,55 @@ fn second_turn_resumes_the_first_on_a_real_model() {
             (i * 5) % 9
         ));
     }
-    let params = GenParams { max_tokens: 48, temperature: 0.0, ..GenParams::default() };
-    let first = vec![msg("user", &format!("{doc}\n\nWhich station logged the most rain? Answer in one sentence."))];
+    let params = GenParams {
+        max_tokens: 48,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
+    let first = vec![msg(
+        "user",
+        &format!("{doc}\n\nWhich station logged the most rain? Answer in one sentence."),
+    )];
     let inj = e.new_injector();
     inj.set_linger_secs(120).unwrap();
-    let r1 = e.generate_chat_injectable(&first, &params, &inj, |_, _| true).unwrap();
+    let r1 = e
+        .generate_chat_injectable(&first, &params, &inj, |_, _| true)
+        .unwrap();
     let (id, kept) = inj.linger_report().expect("linger id");
     eprintln!("MPX-LINGER model={path}");
-    eprintln!("MPX-LINGER turn1 prompt={} kept={kept} ttft_ms={:.0} answer={:?}", r1.prompt_tokens, r1.ttft_ms, r1.text);
+    eprintln!(
+        "MPX-LINGER turn1 prompt={} kept={kept} ttft_ms={:.0} answer={:?}",
+        r1.prompt_tokens, r1.ttft_ms, r1.text
+    );
 
     let second = vec![
         first[0].clone(),
         msg("assistant", &r1.text),
-        msg("user", "And which station was the warmest? Answer in one sentence."),
+        msg(
+            "user",
+            "And which station was the warmest? Answer in one sentence.",
+        ),
     ];
     let n2 = e.chat_prompt_token_ids(&second).unwrap().len();
     // Fresh first, so the resumed run cannot benefit from a warmer cache.
     let fresh = e.generate_chat(&second, &params, |_, _| true).unwrap();
     let inj2 = e.new_injector();
     inj2.set_resume(&id).unwrap();
-    let r2 = e.generate_chat_injectable(&second, &params, &inj2, |_, _| true).unwrap();
+    let r2 = e
+        .generate_chat_injectable(&second, &params, &inj2, |_, _| true)
+        .unwrap();
     let reused = inj2.resumed_tokens();
     eprintln!(
         "MPX-LINGER turn2 prompt={n2} reused={reused} ttft_ms resumed={:.0} fresh={:.0}",
         r2.ttft_ms, fresh.ttft_ms
     );
     eprintln!("MPX-LINGER turn2 answer={:?}", r2.text);
-    assert_eq!(r2.token_ids, fresh.token_ids, "resumed answer differs from the fresh one");
-    assert!(reused >= r1.prompt_tokens, "the first turn was prefilled again (reused {reused})");
+    assert_eq!(
+        r2.token_ids, fresh.token_ids,
+        "resumed answer differs from the fresh one"
+    );
+    assert!(
+        reused >= r1.prompt_tokens,
+        "the first turn was prefilled again (reused {reused})"
+    );
 }

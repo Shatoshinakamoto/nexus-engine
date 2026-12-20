@@ -40,7 +40,11 @@ fn every_pinned_agent_file_imports() {
     // Plan gate (NTI-12): 100% of the upstream agent files import.
     assert!(r.errors.is_empty(), "import errors: {:?}", r.errors);
     assert_eq!(r.files_seen, r.profiles.len());
-    assert_eq!(r.profiles.len(), 283, "the pinned commit has 283 agent files");
+    assert_eq!(
+        r.profiles.len(),
+        283,
+        "the pinned commit has 283 agent files"
+    );
     assert_eq!(r.divisions.len(), 18, "divisions.json lists 18 divisions");
     // Slugs are unique, so every profile gets its own category.
     let mut cats: Vec<String> = r.profiles.iter().map(roles::role_category).collect();
@@ -54,8 +58,16 @@ fn every_pinned_agent_file_imports() {
         assert_eq!(p.sha256.len(), 64);
     }
     // SECURITY: the one profile at this commit that says to override instructions is flagged, not obeyed.
-    let flagged: Vec<&str> = r.profiles.iter().filter(|p| !p.flags.is_empty()).map(|p| p.slug.as_str()).collect();
-    assert!(flagged.contains(&"engineering-prompt-engineer"), "{flagged:?}");
+    let flagged: Vec<&str> = r
+        .profiles
+        .iter()
+        .filter(|p| !p.flags.is_empty())
+        .map(|p| p.slug.as_str())
+        .collect();
+    assert!(
+        flagged.contains(&"engineering-prompt-engineer"),
+        "{flagged:?}"
+    );
 }
 
 #[test]
@@ -81,7 +93,13 @@ fn labelled_tasks_route_no_worse_than_measured() {
     assert_eq!(n, 50);
     // Measured 2026-12-12: top-1 32/50 (64%), right division among the 5 suggestions 44/50 (88%).
     // Regression floors only; the plan's 80% top-1 gate is NOT met and is not claimed here.
-    assert!(top1 >= 30, "top-1 {top1}/50 fell below the regression floor");
-    assert!(listed >= 42, "in-suggestions {listed}/50 fell below the regression floor");
+    assert!(
+        top1 >= 30,
+        "top-1 {top1}/50 fell below the regression floor"
+    );
+    assert!(
+        listed >= 42,
+        "in-suggestions {listed}/50 fell below the regression floor"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

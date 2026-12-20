@@ -90,7 +90,8 @@ const ENDPOINTS: &[(usize, &str, &str)] = &[
 /// Endpoints whose success answer is a stream (SSE): body transforms (wire, deterministic lock) are not applied to them.
 const STREAMING: &[usize] = &[11, 36, 70];
 
-const XIV_SOL_A: &str = "add an explicit lifetime parameter to parse_header and return a borrowed slice";
+const XIV_SOL_A: &str =
+    "add an explicit lifetime parameter to parse_header and return a borrowed slice";
 const XIV_SOL_B: &str = "pip install pyyaml inside the project venv then rerun the import";
 
 struct Srv {
@@ -100,16 +101,32 @@ struct Srv {
     state: Arc<nexus_runtime::server::RuntimeAppState>,
 }
 
-async fn server(tag: &str, model: bool, setup: impl FnOnce(&nexus_runtime::xiv_layer::LayerState, &std::path::Path)) -> Srv {
+async fn server(
+    tag: &str,
+    model: bool,
+    setup: impl FnOnce(&nexus_runtime::xiv_layer::LayerState, &std::path::Path),
+) -> Srv {
     use nexus_runtime::server::{build_router, RuntimeAppState};
-    let dir = std::env::temp_dir().join(format!("nexus_fmv_xivengine_{tag}_{}", std::process::id()));
+    let dir =
+        std::env::temp_dir().join(format!("nexus_fmv_xivengine_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     if model {
-        use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+        use nexus_ollama::{
+            build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy,
+        };
         let gguf = dir.join("m.gguf");
         build_synthetic_transformer_gguf(&gguf).unwrap();
-        compile_gguf(&gguf, &dir.join("m.nexus"), &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+        compile_gguf(
+            &gguf,
+            &dir.join("m.nexus"),
+            &CompileOptions {
+                policy: QuantPolicy::Q8_0,
+                group_size: 32,
+                verify_digest: false,
+            },
+        )
+        .unwrap();
         std::fs::remove_file(&gguf).unwrap();
     }
     let mut st = RuntimeAppState::with_persistence(&dir, Some(512), Some(dir.join("state.json")));
@@ -121,7 +138,12 @@ async fn server(tag: &str, model: bool, setup: impl FnOnce(&nexus_runtime::xiv_l
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
-    Srv { base, dir, layer, state: st }
+    Srv {
+        base,
+        dir,
+        layer,
+        state: st,
+    }
 }
 
 struct Reply {
@@ -131,13 +153,22 @@ struct Reply {
 }
 
 fn url(base: &str, path: &str) -> String {
-    format!("{base}{}", path.replace("{id}", "probe1").replace("{job_id}", "probe1"))
+    format!(
+        "{base}{}",
+        path.replace("{id}", "probe1").replace("{job_id}", "probe1")
+    )
 }
 
 async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str, &str)]) -> Reply {
     let c = nexus_tls::http_client();
     let u = url(base, path);
-    let mut r = if method == "POST" { c.post(u).header("content-type", "application/json").body(body.to_vec()) } else { c.get(u) };
+    let mut r = if method == "POST" {
+        c.post(u)
+            .header("content-type", "application/json")
+            .body(body.to_vec())
+    } else {
+        c.get(u)
+    };
     r = r.bearer_auth(TOKEN);
     for (k, v) in extra {
         r = r.header(*k, *v);
@@ -146,10 +177,19 @@ async fn call(base: &str, method: &str, path: &str, body: &[u8], extra: &[(&str,
     let status = r.status().as_u16();
     let headers = r.headers().clone();
     let body = r.bytes().await.unwrap().to_vec();
-    Reply { status, headers, body }
+    Reply {
+        status,
+        headers,
+        body,
+    }
 }
 
-async fn post_json(base: &str, path: &str, v: serde_json::Value, extra: &[(&str, &str)]) -> (Reply, serde_json::Value) {
+async fn post_json(
+    base: &str,
+    path: &str,
+    v: serde_json::Value,
+    extra: &[(&str, &str)],
+) -> (Reply, serde_json::Value) {
     let r = call(base, "POST", path, v.to_string().as_bytes(), extra).await;
     let j = serde_json::from_slice(&r.body).unwrap_or(serde_json::Value::Null);
     (r, j)
@@ -160,12 +200,18 @@ fn h<'a>(r: &'a Reply, k: &str) -> Option<&'a str> {
 }
 
 fn body_for(method: &str) -> Vec<u8> {
-    if method == "POST" { b"{}".to_vec() } else { Vec::new() }
+    if method == "POST" {
+        b"{}".to_vec()
+    } else {
+        Vec::new()
+    }
 }
 
 async fn runs(base: &str) -> u64 {
     let r = call(base, "GET", "/v1/nexus/layer/stats", b"", &[]).await;
-    serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"].as_u64().unwrap()
+    serde_json::from_slice::<serde_json::Value>(&r.body).unwrap()["handler_runs"]
+        .as_u64()
+        .unwrap()
 }
 
 fn art(bytes: &[u8]) -> String {
@@ -175,7 +221,10 @@ fn art(bytes: &[u8]) -> String {
 /// Prints the generated doc-line ids for a column over `idxs` (used when the checked set changes).
 #[allow(dead_code)]
 fn ids(idxs: &[usize], q: usize) -> String {
-    idxs.iter().map(|i| format!("CAP-{}", 14861 + i * 25 + q - 1)).collect::<Vec<_>>().join(" ")
+    idxs.iter()
+        .map(|i| format!("CAP-{}", 14861 + i * 25 + q - 1))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Appends 12 verified dataset rows (two families) and returns the consolidate inputs.
@@ -184,7 +233,11 @@ async fn growth_rows(base: &str) -> serde_json::Map<String, serde_json::Value> {
     let mut inputs = serde_json::Map::new();
     for i in 0..12 {
         let fam_a = i % 2 == 0;
-        let (dom, sol, lin, peer) = if fam_a { ("rust", XIV_SOL_A, "linA", "peerA") } else { ("python", XIV_SOL_B, "linB", "peerB") };
+        let (dom, sol, lin, peer) = if fam_a {
+            ("rust", XIV_SOL_A, "linA", "peerA")
+        } else {
+            ("python", XIV_SOL_B, "linB", "peerB")
+        };
         let row = json!({"row": {
             "row_id": "", "domain_tags": [dom], "problem_ast_hash": format!("ast-{i}"),
             "failed_attempt_dpo_negative": null, "verified_solution_dpo_positive": sol,
@@ -196,7 +249,9 @@ async fn growth_rows(base: &str) -> serde_json::Map<String, serde_json::Value> {
         let text = if fam_a {
             format!("rust error E0106 borrow checker missing lifetime specifier in parse_header case {i}")
         } else {
-            format!("python ModuleNotFoundError no module named yaml when importing config case {i}")
+            format!(
+                "python ModuleNotFoundError no module named yaml when importing config case {i}"
+            )
         };
         inputs.insert(v["row_id"].as_str().unwrap().to_string(), json!(text));
     }
@@ -227,12 +282,18 @@ async fn xiv_engine_wire_every_endpoint() {
     let wire = std::env::temp_dir().join(format!("nexus_fmv_xivwire_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&wire);
     let w2 = wire.clone();
-    let s = server("wire", false, move |l, _| l.engine.set_wire_dir(&w2).unwrap()).await;
+    let s = server("wire", false, move |l, _| {
+        l.engine.set_wire_dir(&w2).unwrap()
+    })
+    .await;
     let base = &s.base;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        assert_eq!(std::fs::metadata(&wire).unwrap().permissions().mode() & 0o777, 0o700);
+        assert_eq!(
+            std::fs::metadata(&wire).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
     }
     // Request artifacts: a valid JSON body and a non-JSON body.
     let put = |b: &[u8]| {
@@ -269,7 +330,9 @@ async fn xiv_engine_wire_every_endpoint() {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            ok &= std::fs::metadata(wire.join(&name)).map(|m| m.permissions().mode() & 0o777 == 0o600).unwrap_or(false);
+            ok &= std::fs::metadata(wire.join(&name))
+                .map(|m| m.permissions().mode() & 0o777 == 0o600)
+                .unwrap_or(false);
         }
         if *m == "POST" {
             ok &= d["request_sha256"].as_str() == Some(hex::encode(Sha256::digest(b"{}")).as_str());
@@ -279,20 +342,49 @@ async fn xiv_engine_wire_every_endpoint() {
             ok &= pb.status == rb.status && pb.body == rb.body;
             // Refusals.
             std::fs::write(wire.join("art_000000000000"), b"{}").unwrap();
-            ok &= call(base, m, p, b"", &[("x-nexus-wire-in", "art_000000000000")]).await.status == 422;
-            ok &= call(base, m, p, b"", &[("x-nexus-wire-in", "art_111111111111")]).await.status == 404;
-            ok &= call(base, m, p, b"", &[("x-nexus-wire-in", "art_../../etc/x")]).await.status == 400;
-            ok &= call(base, m, p, b"{}", &[("x-nexus-wire-in", a_json.as_str())]).await.status == 400;
+            ok &= call(base, m, p, b"", &[("x-nexus-wire-in", "art_000000000000")])
+                .await
+                .status
+                == 422;
+            ok &= call(base, m, p, b"", &[("x-nexus-wire-in", "art_111111111111")])
+                .await
+                .status
+                == 404;
+            ok &= call(base, m, p, b"", &[("x-nexus-wire-in", "art_../../etc/x")])
+                .await
+                .status
+                == 400;
+            ok &= call(base, m, p, b"{}", &[("x-nexus-wire-in", a_json.as_str())])
+                .await
+                .status
+                == 400;
         }
-        ok &= call(base, m, p, &body_for(m), &[("x-nexus-wire", "tcp")]).await.status == 400;
+        ok &= call(base, m, p, &body_for(m), &[("x-nexus-wire", "tcp")])
+            .await
+            .status
+            == 400;
         if !ok {
-            bad.push(format!("{idx} {m} {p}: {} vs {} {:?}", r.status, plain.status, d));
+            bad.push(format!(
+                "{idx} {m} {p}: {} vs {} {:?}",
+                r.status, plain.status, d
+            ));
         }
         checked.push(*idx);
     }
     assert!(bad.is_empty(), "{bad:?}");
     let s2 = server("wire_off", false, |_, _| {}).await;
-    assert_eq!(call(&s2.base, "GET", "/v1/nexus/state/commits", b"", &[("x-nexus-wire", "shm")]).await.status, 501);
+    assert_eq!(
+        call(
+            &s2.base,
+            "GET",
+            "/v1/nexus/state/commits",
+            b"",
+            &[("x-nexus-wire", "shm")]
+        )
+        .await
+        .status,
+        501
+    );
     assert_eq!(checked.len(), ENDPOINTS.len() - STREAMING.len());
 }
 
@@ -311,53 +403,131 @@ async fn xiv_engine_wire_every_endpoint() {
 #[tokio::test]
 async fn xiv_engine_savepoint_every_endpoint() {
     use serde_json::json;
-    let s = server("savepoint", false, |l, _| l.engine.set_fault_injection(true)).await;
+    let s = server("savepoint", false, |l, _| {
+        l.engine.set_fault_injection(true)
+    })
+    .await;
     let base = &s.base;
     let digest = || async { s.layer.engine.host_digest().await.unwrap() };
     let mut bad = Vec::new();
     for (idx, m, p) in ENDPOINTS {
         let d0 = digest().await;
         let before = runs(base).await;
-        let r = call(base, m, p, &body_for(m), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+        let r = call(
+            base,
+            m,
+            p,
+            &body_for(m),
+            &[
+                ("x-nexus-savepoint", "1"),
+                ("x-nexus-fault", "after-handler"),
+            ],
+        )
+        .await;
         let after = runs(base).await;
         let d1 = digest().await;
-        let ok = r.status == 500 && String::from_utf8_lossy(&r.body).contains("fault_injected") && h(&r, "x-nexus-savepoint").map_or(false, |v| v.starts_with("rolled-back;reason=fault_injected")) && d1 == d0 && after == before + 1;
+        let ok = r.status == 500
+            && String::from_utf8_lossy(&r.body).contains("fault_injected")
+            && h(&r, "x-nexus-savepoint")
+                .is_some_and(|v| v.starts_with("rolled-back;reason=fault_injected"))
+            && d1 == d0
+            && after == before + 1;
         // Handler error without a fault: rolled back too; success: committed.
         let e = call(base, m, p, &body_for(m), &[("x-nexus-savepoint", "1")]).await;
         let ev = h(&e, "x-nexus-savepoint").unwrap_or("");
-        let ok2 = if e.status >= 400 { ev.starts_with("rolled-back;reason=handler_error") && digest().await == d0 } else { ev.starts_with("committed;") };
+        let ok2 = if e.status >= 400 {
+            ev.starts_with("rolled-back;reason=handler_error") && digest().await == d0
+        } else {
+            ev.starts_with("committed;")
+        };
         if !(ok && ok2) {
-            bad.push(format!("{idx} {m} {p}: {} {:?} digest_same={} runs {before}->{after} | {} {ev}", r.status, h(&r, "x-nexus-savepoint"), d0 == d1, e.status));
+            bad.push(format!(
+                "{idx} {m} {p}: {} {:?} digest_same={} runs {before}->{after} | {} {ev}",
+                r.status,
+                h(&r, "x-nexus-savepoint"),
+                d0 == d1,
+                e.status
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
     // Journal: every call above has a closed row.
-    let j: serde_json::Value = serde_json::from_slice(&call(base, "GET", "/v1/nexus/layer/savepoints", b"", &[]).await.body).unwrap();
+    let j: serde_json::Value = serde_json::from_slice(
+        &call(base, "GET", "/v1/nexus/layer/savepoints", b"", &[])
+            .await
+            .body,
+    )
+    .unwrap();
     let rows = j["savepoints"].as_array().unwrap();
     assert!(rows.len() >= ENDPOINTS.len() * 2, "{}", rows.len());
-    assert!(rows.iter().all(|r| r["outcome"] != "open" && r["before_digest"].as_str().unwrap().len() == 64));
-    assert!(rows.iter().filter(|r| r["outcome"] == "rolled_back" && r["reason"] == "fault_injected").count() >= ENDPOINTS.len());
+    assert!(rows
+        .iter()
+        .all(|r| r["outcome"] != "open" && r["before_digest"].as_str().unwrap().len() == 64));
+    assert!(
+        rows.iter()
+            .filter(|r| r["outcome"] == "rolled_back" && r["reason"] == "fault_injected")
+            .count()
+            >= ENDPOINTS.len()
+    );
 
     // Real mutations. 1) Cognitive Git fork (SSM neural state).
     let fork = json!({"branch_name": "sp", "ssm_delta": [1.0, 2.0], "new_bindings": {"x": "1"}});
     let d0 = digest().await;
-    let (r, _) = post_json(base, "/v1/nexus/state/fork", fork.clone(), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    let (r, _) = post_json(
+        base,
+        "/v1/nexus/state/fork",
+        fork.clone(),
+        &[
+            ("x-nexus-savepoint", "1"),
+            ("x-nexus-fault", "after-handler"),
+        ],
+    )
+    .await;
     assert_eq!(r.status, 500);
     assert_eq!(digest().await, d0, "fork must be reverted");
-    let (_, commits) = { let r = call(base, "GET", "/v1/nexus/state/commits", b"", &[]).await; (r.status, String::from_utf8_lossy(&r.body).to_string()) };
+    let (_, commits) = {
+        let r = call(base, "GET", "/v1/nexus/state/commits", b"", &[]).await;
+        (r.status, String::from_utf8_lossy(&r.body).to_string())
+    };
     assert!(!commits.contains("\"sp\""), "{commits}");
-    let (r, v) = post_json(base, "/v1/nexus/state/fork", fork, &[("x-nexus-savepoint", "1")]).await;
+    let (r, v) = post_json(
+        base,
+        "/v1/nexus/state/fork",
+        fork,
+        &[("x-nexus-savepoint", "1")],
+    )
+    .await;
     assert_eq!(r.status, 200, "{v}");
-    assert!(h(&r, "x-nexus-savepoint").unwrap().starts_with("committed;"));
+    assert!(h(&r, "x-nexus-savepoint")
+        .unwrap()
+        .starts_with("committed;"));
     assert_ne!(digest().await, d0);
     // 2) Dataset append + 3) growth consolidate (micro-cells, plane overlay file under .growth).
     let inputs = growth_rows(base).await;
     let d1 = digest().await;
-    let (r, v) = post_json(base, "/v1/nexus/growth/consolidate", consolidate_body(&inputs), &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    let (r, v) = post_json(
+        base,
+        "/v1/nexus/growth/consolidate",
+        consolidate_body(&inputs),
+        &[
+            ("x-nexus-savepoint", "1"),
+            ("x-nexus-fault", "after-handler"),
+        ],
+    )
+    .await;
     assert_eq!(r.status, 500, "{v}");
     assert_eq!(digest().await, d1, "consolidate must be reverted");
-    assert!(!s.dir.join(".growth").join("plane.nxdelta").exists(), "the overlay file written by the handler is removed");
-    let (r, v) = post_json(base, "/v1/nexus/growth/consolidate", consolidate_body(&inputs), &[("x-nexus-savepoint", "1")]).await;
+    assert!(
+        !s.dir.join(".growth").join("plane.nxdelta").exists(),
+        "the overlay file written by the handler is removed"
+    );
+    let (r, v) = post_json(
+        base,
+        "/v1/nexus/growth/consolidate",
+        consolidate_body(&inputs),
+        &[("x-nexus-savepoint", "1")],
+    )
+    .await;
     assert_eq!(r.status, 200, "{v}");
     assert_eq!(v["hot_swapped"], true, "{v}");
     assert!(s.dir.join(".growth").join("plane.nxdelta").exists());
@@ -365,15 +535,54 @@ async fn xiv_engine_savepoint_every_endpoint() {
         "verified_solution_dpo_positive": "x", "verifier_proof_hash": "proof-sp", "origin_trust": "VERIFIED_SANDBOX_TEST", "surprise_score": 0.5,
         "spdx_license": "MIT", "merkle_lineage_hash": "linSP", "origin_peer_pubkey": "peerSP"}, "verifier_passed": true});
     let d2 = digest().await;
-    let (r, _) = post_json(base, "/v1/nexus/datasets/append", row, &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await;
+    let (r, _) = post_json(
+        base,
+        "/v1/nexus/datasets/append",
+        row,
+        &[
+            ("x-nexus-savepoint", "1"),
+            ("x-nexus-fault", "after-handler"),
+        ],
+    )
+    .await;
     assert_eq!(r.status, 500);
     assert_eq!(digest().await, d2, "append must be reverted");
-    let ledger = String::from_utf8_lossy(&call(base, "GET", "/v1/nexus/datasets/ledger", b"", &[]).await.body).to_string();
+    let ledger = String::from_utf8_lossy(
+        &call(base, "GET", "/v1/nexus/datasets/ledger", b"", &[])
+            .await
+            .body,
+    )
+    .to_string();
     assert!(!ledger.contains("linSP"), "{ledger}");
     // Fault injection needs the operator switch; a malformed header is 400.
     let off = server("savepoint_off", false, |_, _| {}).await;
-    assert_eq!(call(&off.base, "POST", "/v1/nexus/state/fork", b"{}", &[("x-nexus-savepoint", "1"), ("x-nexus-fault", "after-handler")]).await.status, 403);
-    assert_eq!(call(&off.base, "POST", "/v1/nexus/state/fork", b"{}", &[("x-nexus-savepoint", "yes")]).await.status, 400);
+    assert_eq!(
+        call(
+            &off.base,
+            "POST",
+            "/v1/nexus/state/fork",
+            b"{}",
+            &[
+                ("x-nexus-savepoint", "1"),
+                ("x-nexus-fault", "after-handler")
+            ]
+        )
+        .await
+        .status,
+        403
+    );
+    assert_eq!(
+        call(
+            &off.base,
+            "POST",
+            "/v1/nexus/state/fork",
+            b"{}",
+            &[("x-nexus-savepoint", "yes")]
+        )
+        .await
+        .status,
+        400
+    );
 }
 
 // -------------------------------------------------------------------------------------------------------------------
@@ -398,11 +607,22 @@ async fn xiv_engine_attribution_every_endpoint() {
         let nodes = h(&r, "x-nexus-engram-nodes").unwrap_or("?");
         let summary = h(&r, "x-nexus-attribution").unwrap_or("");
         let count = |v: &str| if v == "none" { 0 } else { v.split(',').count() };
-        let ok = summary.starts_with(&format!("cells={};engrams={};truncated=false;digest=", count(cells), count(nodes)))
-            && summary.rsplit("digest=").next().map_or(false, |d| d.len() == 16)
-            && cells != "?" && nodes != "?";
+        let ok = summary.starts_with(&format!(
+            "cells={};engrams={};truncated=false;digest=",
+            count(cells),
+            count(nodes)
+        )) && summary
+            .rsplit("digest=")
+            .next()
+            .is_some_and(|d| d.len() == 16)
+            && cells != "?"
+            && nodes != "?";
         let plain = call(base, m, p, &body_for(m), &[]).await;
-        let ok2 = h(&plain, "x-nexus-cells").is_none() && call(base, m, p, &body_for(m), &[("x-nexus-attribution", "on")]).await.status == 400;
+        let ok2 = h(&plain, "x-nexus-cells").is_none()
+            && call(base, m, p, &body_for(m), &[("x-nexus-attribution", "on")])
+                .await
+                .status
+                == 400;
         if !(ok && ok2) {
             bad.push(format!("{idx} {m} {p}: {cells} | {nodes} | {summary}"));
         }
@@ -410,33 +630,77 @@ async fn xiv_engine_attribution_every_endpoint() {
     assert!(bad.is_empty(), "{bad:?}");
     // Exactness on real cell work.
     let inputs = growth_rows(base).await;
-    let (r, v) = post_json(base, "/v1/nexus/growth/consolidate", consolidate_body(&inputs), &[("x-nexus-attribution", "1")]).await;
+    let (r, v) = post_json(
+        base,
+        "/v1/nexus/growth/consolidate",
+        consolidate_body(&inputs),
+        &[("x-nexus-attribution", "1")],
+    )
+    .await;
     assert_eq!(r.status, 200, "{v}");
-    let added: Vec<String> = v["cells_added"].as_array().unwrap().iter().map(|c| c.as_str().unwrap().to_string()).collect();
+    let added: Vec<String> = v["cells_added"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c.as_str().unwrap().to_string())
+        .collect();
     assert!(!added.is_empty());
-    let reported: Vec<String> = h(&r, "x-nexus-cells").unwrap().split(',').map(str::to_string).collect();
+    let reported: Vec<String> = h(&r, "x-nexus-cells")
+        .unwrap()
+        .split(',')
+        .map(str::to_string)
+        .collect();
     for c in &added {
         assert!(reported.contains(c), "{c} not in {reported:?}");
     }
-    assert!(reported.iter().all(|c| c.starts_with("cell_l")), "{reported:?}");
+    assert!(
+        reported.iter().all(|c| c.starts_with("cell_l")),
+        "{reported:?}"
+    );
     let (r, v) = post_json(base, "/v1/nexus/engrams/build", json!({"name": "rust-errors", "facts": [{"key": "lifetime specifier", "value": "E0106 needs a named lifetime", "doc_id": "doc-e0106"}]}), &[]).await;
     assert_eq!(r.status, 200, "{v}");
-    let (r, _) = post_json(base, "/v1/nexus/engrams/mount", json!({"name": "rust-errors"}), &[("x-nexus-attribution", "1")]).await;
+    let (r, _) = post_json(
+        base,
+        "/v1/nexus/engrams/mount",
+        json!({"name": "rust-errors"}),
+        &[("x-nexus-attribution", "1")],
+    )
+    .await;
     assert_eq!(r.status, 200);
     assert_eq!(h(&r, "x-nexus-engram-nodes"), Some("seg4:rust-errors"));
     assert_eq!(h(&r, "x-nexus-cells"), Some("none"));
     let (r, a) = post_json(base, "/v1/nexus/growth/respond", json!({"prompt": "rust borrow checker missing lifetime specifier in parse_header", "top_k": 4}), &[("x-nexus-attribution", "1")]).await;
     assert_eq!(r.status, 200, "{a}");
     let id = a["response_id"].as_str().unwrap();
-    let t = call(base, "GET", &format!("/v1/nexus/growth/stacktrace/{id}"), b"", &[("x-nexus-attribution", "1")]).await;
+    let t = call(
+        base,
+        "GET",
+        &format!("/v1/nexus/growth/stacktrace/{id}"),
+        b"",
+        &[("x-nexus-attribution", "1")],
+    )
+    .await;
     assert_eq!(t.status, 200);
     let tv: serde_json::Value = serde_json::from_slice(&t.body).unwrap();
-    let routed = tv["activated_cells"][0]["cell_id"].as_str().unwrap().to_string();
+    let routed = tv["activated_cells"][0]["cell_id"]
+        .as_str()
+        .unwrap()
+        .to_string();
     // The respond call names exactly the routed cell; its engram citations name the mounted pack's keys.
     assert_eq!(h(&r, "x-nexus-cells"), Some(routed.as_str()));
     for c in tv["engram_citations"].as_array().unwrap() {
-        let node = format!("seg4:{}#{}", c["pack"].as_str().unwrap(), c["key"].as_str().unwrap());
-        assert!(h(&r, "x-nexus-engram-nodes").unwrap().split(',').any(|n| n == node), "{node}");
+        let node = format!(
+            "seg4:{}#{}",
+            c["pack"].as_str().unwrap(),
+            c["key"].as_str().unwrap()
+        );
+        assert!(
+            h(&r, "x-nexus-engram-nodes")
+                .unwrap()
+                .split(',')
+                .any(|n| n == node),
+            "{node}"
+        );
     }
     // The stack-trace read names every activated cell of that response.
     let listed: Vec<&str> = h(&t, "x-nexus-cells").unwrap().split(',').collect();
@@ -449,9 +713,17 @@ async fn xiv_engine_attribution_every_endpoint() {
 // Column 16: proprioception backpressure
 // -------------------------------------------------------------------------------------------------------------------
 
-fn fake_root(dir: &std::path::Path, name: &str, avail_kb: u64, total_kb: u64) -> std::path::PathBuf {
+fn fake_root(
+    dir: &std::path::Path,
+    name: &str,
+    avail_kb: u64,
+    total_kb: u64,
+) -> std::path::PathBuf {
     let r = dir.join(name);
-    nexus_runtime::fourth_mode_deep_grid::write_fake_sysfs(&r, avail_kb, total_kb, 40_000, 95_000, None).unwrap();
+    nexus_runtime::fourth_mode_deep_grid::write_fake_sysfs(
+        &r, avail_kb, total_kb, 40_000, 95_000, None,
+    )
+    .unwrap();
     r
 }
 
@@ -476,48 +748,107 @@ async fn xiv_engine_backpressure_every_endpoint() {
     for (idx, m, p) in ENDPOINTS {
         s.layer.engine.set_proprio(Some(healthy.clone()), 4);
         let a = call(base, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
-        let mut ok = h(&a, "x-nexus-proprioception").map_or(false, |v| v.starts_with("factor=1.00;level=0;ram_free=0.800;concurrency=4;measured=true"));
+        let mut ok = h(&a, "x-nexus-proprioception").is_some_and(|v| {
+            v.starts_with("factor=1.00;level=0;ram_free=0.800;concurrency=4;measured=true")
+        });
         s.layer.engine.set_proprio(Some(tight.clone()), 4);
         let b = call(base, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
-        ok &= h(&b, "x-nexus-proprioception").map_or(false, |v| v.starts_with("factor=0.50;level=2;ram_free=0.150;concurrency=2")) && b.status != 503;
+        ok &= h(&b, "x-nexus-proprioception")
+            .is_some_and(|v| v.starts_with("factor=0.50;level=2;ram_free=0.150;concurrency=2"))
+            && b.status != 503;
         s.layer.engine.set_proprio(Some(critical.clone()), 4);
         let before = runs(base).await;
         let c = call(base, m, p, &body_for(m), &[("x-nexus-backpressure", "1")]).await;
         let after = runs(base).await;
         if *m == "GET" {
-            ok &= c.status != 503 && after == before + 1 && h(&c, "x-nexus-proprioception").map_or(false, |v| v.starts_with("factor=0.25;level=3"));
+            ok &= c.status != 503
+                && after == before + 1
+                && h(&c, "x-nexus-proprioception")
+                    .is_some_and(|v| v.starts_with("factor=0.25;level=3"));
         } else {
-            ok &= c.status == 503 && String::from_utf8_lossy(&c.body).contains("backpressure_shed") && h(&c, "retry-after") == Some("5") && after == before;
+            ok &= c.status == 503
+                && String::from_utf8_lossy(&c.body).contains("backpressure_shed")
+                && h(&c, "retry-after") == Some("5")
+                && after == before;
         }
-        ok &= call(base, m, p, &body_for(m), &[("x-nexus-backpressure", "2")]).await.status == 400;
+        ok &= call(base, m, p, &body_for(m), &[("x-nexus-backpressure", "2")])
+            .await
+            .status
+            == 400;
         if !ok {
-            bad.push(format!("{idx} {m} {p}: {:?} / {:?} {} / {} {:?}", h(&a, "x-nexus-proprioception"), h(&b, "x-nexus-proprioception"), b.status, c.status, h(&c, "x-nexus-proprioception")));
+            bad.push(format!(
+                "{idx} {m} {p}: {:?} / {:?} {} / {} {:?}",
+                h(&a, "x-nexus-proprioception"),
+                h(&b, "x-nexus-proprioception"),
+                b.status,
+                c.status,
+                h(&c, "x-nexus-proprioception")
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
     // #B step-down on the real slice planner: same plan, healthy vs tight headroom.
     let plan = serde_json::json!({"total_model_b": 600.0, "core_trunk_b": 0.5, "slice_size_b": 8.0, "concurrency_m": 4, "quorum_mode": "parallel_sweep"});
     s.layer.engine.set_proprio(Some(healthy.clone()), 4);
-    let (r1, v1) = post_json(base, "/v1/nexus/slices/configure", plan.clone(), &[("x-nexus-backpressure", "1")]).await;
+    let (r1, v1) = post_json(
+        base,
+        "/v1/nexus/slices/configure",
+        plan.clone(),
+        &[("x-nexus-backpressure", "1")],
+    )
+    .await;
     s.layer.engine.set_proprio(Some(tight.clone()), 4);
-    let (r2, v2) = post_json(base, "/v1/nexus/slices/configure", plan, &[("x-nexus-backpressure", "1")]).await;
+    let (r2, v2) = post_json(
+        base,
+        "/v1/nexus/slices/configure",
+        plan,
+        &[("x-nexus-backpressure", "1")],
+    )
+    .await;
     assert_eq!((r1.status, r2.status), (200, 200), "{v1} {v2}");
     let b1 = v1["config"]["slice_size_b"].as_f64().unwrap();
     let b2 = v2["config"]["slice_size_b"].as_f64().unwrap();
     assert!(b2 < b1, "#B must step down under pressure: {b1} -> {b2}");
     // Concurrency cap: 2 cores at factor 0.50 -> cap 1; a slow upload holds the slot, the next call is shed.
     s.layer.engine.set_proprio(Some(tight.clone()), 2);
-    let slow = slow_post(base, "/v1/nexus/state/fork", &[("x-nexus-backpressure", "1")]).await;
+    let slow = slow_post(
+        base,
+        "/v1/nexus/state/fork",
+        &[("x-nexus-backpressure", "1")],
+    )
+    .await;
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    let shed = call(base, "GET", "/v1/nexus/state/commits", b"", &[("x-nexus-backpressure", "1")]).await;
+    let shed = call(
+        base,
+        "GET",
+        "/v1/nexus/state/commits",
+        b"",
+        &[("x-nexus-backpressure", "1")],
+    )
+    .await;
     assert_eq!(shed.status, 503, "{}", String::from_utf8_lossy(&shed.body));
     assert_eq!(h(&shed, "retry-after"), Some("1"));
     slow.abort();
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    assert_ne!(call(base, "GET", "/v1/nexus/state/commits", b"", &[("x-nexus-backpressure", "1")]).await.status, 503);
+    assert_ne!(
+        call(
+            base,
+            "GET",
+            "/v1/nexus/state/commits",
+            b"",
+            &[("x-nexus-backpressure", "1")]
+        )
+        .await
+        .status,
+        503
+    );
 }
 
-async fn slow_post(base: &str, path: &str, extra: &[(&str, &str)]) -> tokio::task::JoinHandle<String> {
+async fn slow_post(
+    base: &str,
+    path: &str,
+    extra: &[(&str, &str)],
+) -> tokio::task::JoinHandle<String> {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let addr = base.trim_start_matches("http://").to_string();
     let mut head = format!("POST {path} HTTP/1.1\r\nhost: {addr}\r\nauthorization: Bearer {TOKEN}\r\ncontent-type: application/json\r\ncontent-length: 4096\r\nconnection: close\r\n");
@@ -529,7 +860,8 @@ async fn slow_post(base: &str, path: &str, extra: &[(&str, &str)]) -> tokio::tas
         let mut c = tokio::net::TcpStream::connect(&addr).await.unwrap();
         c.write_all(head.as_bytes()).await.unwrap();
         let mut out = Vec::new();
-        let _ = tokio::time::timeout(std::time::Duration::from_secs(10), c.read_to_end(&mut out)).await;
+        let _ =
+            tokio::time::timeout(std::time::Duration::from_secs(10), c.read_to_end(&mut out)).await;
         String::from_utf8_lossy(&out).to_string()
     })
 }
@@ -551,7 +883,10 @@ async fn xiv_engine_deterministic_every_endpoint() {
     assert_eq!(fixed_decimal(to_fixed(0.5).unwrap()), "0.5");
     assert_eq!(fixed_decimal(to_fixed(-3.25).unwrap()), "-3.25");
     assert_eq!(to_fixed(0.1), to_fixed(0.1 + 1e-12));
-    assert_eq!(canonical_json(br#"{"z":0.30000000000000004,"a":{"y":2,"x":[1.5]}}"#).unwrap(), canonical_json(br#"{"a":{"x":[1.5],"y":2},"z":0.3}"#).unwrap());
+    assert_eq!(
+        canonical_json(br#"{"z":0.30000000000000004,"a":{"y":2,"x":[1.5]}}"#).unwrap(),
+        canonical_json(br#"{"a":{"x":[1.5],"y":2},"z":0.3}"#).unwrap()
+    );
     let s1 = server("det1", false, |_, _| {}).await;
     let s2 = server("det2", false, |_, _| {}).await;
     let mut bad = Vec::new();
@@ -567,12 +902,38 @@ async fn xiv_engine_deterministic_every_endpoint() {
         let a = call(&s1.base, m, p, &body_for(m), &hdrs).await;
         let b = call(&s2.base, m, p, &body_for(m), &hdrs).await;
         let dig = hex::encode(Sha256::digest(&a.body));
-        let canon = canonical_json(&a.body).map_or(true, |c| c == a.body);
-        let ok = a.status == b.status && a.body == b.body && h(&a, "x-nexus-output-digest") == Some(dig.as_str()) && h(&b, "x-nexus-output-digest") == Some(dig.as_str())
-            && h(&a, "x-nexus-seed") == Some("7") && h(&a, "x-nexus-deterministic").is_some() && canon
-            && call(&s1.base, m, p, &body_for(m), &[("x-nexus-deterministic", "1"), ("x-nexus-seed", "-1")]).await.status == 400;
+        let canon = canonical_json(&a.body).is_none_or(|c| c == a.body);
+        let ok = a.status == b.status
+            && a.body == b.body
+            && h(&a, "x-nexus-output-digest") == Some(dig.as_str())
+            && h(&b, "x-nexus-output-digest") == Some(dig.as_str())
+            && h(&a, "x-nexus-seed") == Some("7")
+            && h(&a, "x-nexus-deterministic").is_some()
+            && canon
+            && call(
+                &s1.base,
+                m,
+                p,
+                &body_for(m),
+                &[("x-nexus-deterministic", "1"), ("x-nexus-seed", "-1")],
+            )
+            .await
+            .status
+                == 400;
         if !ok {
-            bad.push(format!("{idx} {m} {p}: {} {} | {} | {}", a.status, b.status, String::from_utf8_lossy(&a.body).chars().take(200).collect::<String>(), String::from_utf8_lossy(&b.body).chars().take(200).collect::<String>()));
+            bad.push(format!(
+                "{idx} {m} {p}: {} {} | {} | {}",
+                a.status,
+                b.status,
+                String::from_utf8_lossy(&a.body)
+                    .chars()
+                    .take(200)
+                    .collect::<String>(),
+                String::from_utf8_lossy(&b.body)
+                    .chars()
+                    .take(200)
+                    .collect::<String>()
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
@@ -596,16 +957,52 @@ async fn xiv_engine_canary_every_endpoint() {
     let base = &s.base;
     // Expected answers computed independently on the same engine.
     let engine = nexus_runtime::NexusEngine::load_universal(s.dir.join("m.nexus"), None).unwrap();
-    let params = nexus_runtime::GenParams { max_tokens: 2, temperature: 0.0, top_k: 0, top_p: 1.0, seed: 0, ..nexus_runtime::GenParams::default() };
-    let prompts: Vec<(String, String)> = (0..128).map(|i| {
-        let p = format!("w{} x{} page {i}", i % 7, i % 5);
-        let e = engine.generate(&p, &params, |_, _| true).unwrap().text;
-        (p, e)
-    }).collect();
+    let params = nexus_runtime::GenParams {
+        max_tokens: 2,
+        temperature: 0.0,
+        top_k: 0,
+        top_p: 1.0,
+        seed: 0,
+        ..nexus_runtime::GenParams::default()
+    };
+    let prompts: Vec<(String, String)> = (0..128)
+        .map(|i| {
+            let p = format!("w{} x{} page {i}", i % 7, i % 5);
+            let e = engine.generate(&p, &params, |_, _| true).unwrap().text;
+            (p, e)
+        })
+        .collect();
     use nexus_runtime::xiv_engine_host::install_canary;
-    assert!(install_canary(&s.state, "m.nexus", prompts[..127].to_vec(), 1.0, 0.0, 2, None).is_err(), "127 prompts refused");
-    assert!(install_canary(&s.state, "m.nexus", prompts.clone(), 1.0, 0.0, 2, Some(&"0".repeat(64))).is_err(), "wrong sealed hash refused");
-    assert!(install_canary(&s.state, "../m.nexus", prompts.clone(), 1.0, 0.0, 2, None).is_err(), "model outside the folder refused");
+    assert!(
+        install_canary(
+            &s.state,
+            "m.nexus",
+            prompts[..127].to_vec(),
+            1.0,
+            0.0,
+            2,
+            None
+        )
+        .is_err(),
+        "127 prompts refused"
+    );
+    assert!(
+        install_canary(
+            &s.state,
+            "m.nexus",
+            prompts.clone(),
+            1.0,
+            0.0,
+            2,
+            Some(&"0".repeat(64))
+        )
+        .is_err(),
+        "wrong sealed hash refused"
+    );
+    assert!(
+        install_canary(&s.state, "../m.nexus", prompts.clone(), 1.0, 0.0, 2, None).is_err(),
+        "model outside the folder refused"
+    );
     let mut fail_suite = prompts.clone();
     for (_, e) in fail_suite.iter_mut().take(64) {
         e.push_str(" <regressed>");
@@ -627,9 +1024,14 @@ async fn xiv_engine_canary_every_endpoint() {
         let plain = call(base, m, p, &body_for(m), &[]).await;
         let r = call(base, m, p, &body_for(m), &[("x-nexus-canary", "1")]).await;
         let v = h(&r, "x-nexus-canary").unwrap_or("");
-        let ok = v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=") && r.status == plain.status && h(&r, "x-nexus-savepoint").is_some();
+        let ok = v.starts_with("pass;rate=1.0000;baseline=1.0000;prompts=128;sealed=")
+            && r.status == plain.status
+            && h(&r, "x-nexus-savepoint").is_some();
         if !ok {
-            bad.push(format!("pass {idx} {m} {p}: {} vs {} {v}", r.status, plain.status));
+            bad.push(format!(
+                "pass {idx} {m} {p}: {} vs {} {v}",
+                r.status, plain.status
+            ));
         }
         checked.push(*idx);
     }
@@ -643,27 +1045,60 @@ async fn xiv_engine_canary_every_endpoint() {
         let d0b = digest().await;
         let r = call(base, m, p, &body_for(m), &[("x-nexus-canary", "1")]).await;
         let v = h(&r, "x-nexus-canary").unwrap_or("");
-        let expect_status = if plain_status < 400 { 409 } else { plain_status };
+        let expect_status = if plain_status < 400 {
+            409
+        } else {
+            plain_status
+        };
         let ok = v.starts_with("regression;rate=0.5000;baseline=1.0000;prompts=128")
-            && r.status == expect_status && digest().await == d0b
-            && h(&r, "x-nexus-savepoint").map_or(false, |s| s.starts_with("rolled-back"));
+            && r.status == expect_status
+            && digest().await == d0b
+            && h(&r, "x-nexus-savepoint").is_some_and(|s| s.starts_with("rolled-back"));
         let _ = d0;
         if !ok {
-            bad.push(format!("fail {idx} {m} {p}: {} (plain {plain_status}) {v} {:?}", r.status, h(&r, "x-nexus-savepoint")));
+            bad.push(format!(
+                "fail {idx} {m} {p}: {} (plain {plain_status}) {v} {:?}",
+                r.status,
+                h(&r, "x-nexus-savepoint")
+            ));
         }
     }
     assert!(bad.is_empty(), "{bad:?}");
     // A real mutation: kept under the passing suite, reverted under the failing one.
-    let fork = serde_json::json!({"branch_name": "cn", "ssm_delta": [1.0], "new_bindings": {"k": "v"}});
+    let fork =
+        serde_json::json!({"branch_name": "cn", "ssm_delta": [1.0], "new_bindings": {"k": "v"}});
     let d0 = digest().await;
-    let (r, _) = post_json(base, "/v1/nexus/state/fork", fork.clone(), &[("x-nexus-canary", "1")]).await;
+    let (r, _) = post_json(
+        base,
+        "/v1/nexus/state/fork",
+        fork.clone(),
+        &[("x-nexus-canary", "1")],
+    )
+    .await;
     assert_eq!(r.status, 409);
     assert_eq!(digest().await, d0);
     install_on_server(prompts.clone());
-    let (r, v) = post_json(base, "/v1/nexus/state/fork", fork, &[("x-nexus-canary", "1")]).await;
+    let (r, v) = post_json(
+        base,
+        "/v1/nexus/state/fork",
+        fork,
+        &[("x-nexus-canary", "1")],
+    )
+    .await;
     assert_eq!(r.status, 200, "{v}");
     assert_ne!(digest().await, d0);
     let none = server("canary_off", false, |_, _| {}).await;
-    assert_eq!(call(&none.base, "GET", "/v1/nexus/state/commits", b"", &[("x-nexus-canary", "1")]).await.status, 501);
+    assert_eq!(
+        call(
+            &none.base,
+            "GET",
+            "/v1/nexus/state/commits",
+            b"",
+            &[("x-nexus-canary", "1")]
+        )
+        .await
+        .status,
+        501
+    );
     assert_eq!(checked.len(), ENDPOINTS.len() - STREAMING.len());
 }

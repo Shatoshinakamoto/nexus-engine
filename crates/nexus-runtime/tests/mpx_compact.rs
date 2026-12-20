@@ -31,7 +31,8 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn new(label: &str) -> Self {
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mpx13_{label}_{}_{id}", std::process::id()));
+        let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("mpx13_{label}_{}_{id}", std::process::id()));
         fs::create_dir_all(&p).unwrap();
         Self(p)
     }
@@ -47,8 +48,16 @@ fn engine(dir: &Path) -> NexusEngine {
     let src = dir.join("dense.gguf");
     build_synthetic_transformer_gguf(&src).unwrap();
     let out = dir.join("dense.nexus");
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false })
-        .unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     NexusEngine::load(&out, Some(512)).unwrap()
 }
 
@@ -57,15 +66,26 @@ const HEAD: usize = 16;
 const TAIL: usize = 64;
 
 fn greedy() -> GenParams {
-    GenParams { max_tokens: BUDGET, temperature: 0.0, repetition_penalty: 1.0, ..GenParams::default() }
+    GenParams {
+        max_tokens: BUDGET,
+        temperature: 0.0,
+        repetition_penalty: 1.0,
+        ..GenParams::default()
+    }
 }
 
 /// Bans the model's stop tokens so the synthetic answer runs to its budget.
 fn no_stop(e: &NexusEngine) -> LiveParams {
     let vocab = e.manifest().architecture.vocab_size as u32;
-    let bias: Vec<(u32, f32)> = (0..vocab).filter(|&t| e.tokenizer().is_stop_token(t)).map(|t| (t, -100.0)).collect();
+    let bias: Vec<(u32, f32)> = (0..vocab)
+        .filter(|&t| e.tokenizer().is_stop_token(t))
+        .map(|t| (t, -100.0))
+        .collect();
     assert!(!bias.is_empty() && bias.len() <= 300);
-    LiveParams { logit_bias: Some(bias), ..LiveParams::default() }
+    LiveParams {
+        logit_bias: Some(bias),
+        ..LiveParams::default()
+    }
 }
 
 /// A prompt of about 400 tokens (the window is 512).
@@ -84,8 +104,14 @@ fn long_prompt(e: &NexusEngine) -> Vec<u32> {
 
 /// Session API run; returns (tokens, compaction points as emitted counts, the compacted prompt of the first
 /// compaction and the tokens emitted between the first and second compaction).
-fn run_session(e: &NexusEngine, prompt: &[u32], compact: bool) -> (Vec<u32>, Vec<usize>, Option<(Vec<u32>, Vec<u32>)>) {
-    let mut s = e.begin_session(prompt.to_vec(), &greedy(), SpecOptions::off()).unwrap();
+fn run_session(
+    e: &NexusEngine,
+    prompt: &[u32],
+    compact: bool,
+) -> (Vec<u32>, Vec<usize>, Option<(Vec<u32>, Vec<u32>)>) {
+    let mut s = e
+        .begin_session(prompt.to_vec(), &greedy(), SpecOptions::off())
+        .unwrap();
     s.set_live_params(&no_stop(e)).unwrap();
     if compact {
         s.set_compaction(HEAD, TAIL).unwrap();
@@ -129,17 +155,48 @@ fn compaction_runs_past_the_window_and_continues_exactly() {
     let prompt = long_prompt(&e);
     let (plain, none, _) = run_session(&e, &prompt, false);
     assert!(none.is_empty());
-    assert!(plain.len() < BUDGET, "without compaction the window ends the answer ({} tokens)", plain.len());
+    assert!(
+        plain.len() < BUDGET,
+        "without compaction the window ends the answer ({} tokens)",
+        plain.len()
+    );
     let (got, points, segment) = run_session(&e, &prompt, true);
-    eprintln!("prompt {} plain {} compacted {} at {points:?}", prompt.len(), plain.len(), got.len());
-    assert_eq!(got.len(), BUDGET, "compaction lets the answer reach max_tokens");
+    eprintln!(
+        "prompt {} plain {} compacted {} at {points:?}",
+        prompt.len(),
+        plain.len(),
+        got.len()
+    );
+    assert_eq!(
+        got.len(),
+        BUDGET,
+        "compaction lets the answer reach max_tokens"
+    );
     assert!(!points.is_empty());
-    assert_eq!(got[..points[0]], plain[..points[0]], "before the first compaction the runs are the same");
+    assert_eq!(
+        got[..points[0]],
+        plain[..points[0]],
+        "before the first compaction the runs are the same"
+    );
     // After a compaction the answer equals a fresh session on the compacted context.
     let (compacted, seg) = segment.unwrap();
-    let marker = e.tokenizer().decode(&compacted[HEAD..compacted.len() - TAIL], false);
-    assert!(marker.contains("earlier tokens were left out"), "labelled marker: {marker:?}");
-    let mut f = e.begin_session(compacted, &GenParams { max_tokens: seg.len(), ..greedy() }, SpecOptions::off()).unwrap();
+    let marker = e
+        .tokenizer()
+        .decode(&compacted[HEAD..compacted.len() - TAIL], false);
+    assert!(
+        marker.contains("earlier tokens were left out"),
+        "labelled marker: {marker:?}"
+    );
+    let mut f = e
+        .begin_session(
+            compacted,
+            &GenParams {
+                max_tokens: seg.len(),
+                ..greedy()
+            },
+            SpecOptions::off(),
+        )
+        .unwrap();
     f.set_live_params(&no_stop(&e)).unwrap();
     let mut fresh = Vec::new();
     while f.needs_prefill() {
@@ -152,7 +209,10 @@ fn compaction_runs_past_the_window_and_continues_exactly() {
         })
         .unwrap();
     }
-    assert_eq!(fresh, seg, "continuation differs from a fresh run on the compacted context");
+    assert_eq!(
+        fresh, seg,
+        "continuation differs from a fresh run on the compacted context"
+    );
 }
 
 #[test]
@@ -173,15 +233,24 @@ fn serial_and_batched_paths_match_the_session_api() {
             })
             .unwrap();
         // The streamed tokens are the whole answer too (nothing lost or repeated across compaction and preemption).
-        assert_eq!(streamed, r.token_ids, "streamed tokens differ from the result");
+        assert_eq!(
+            streamed, r.token_ids,
+            "streamed tokens differ from the result"
+        );
         let at: Vec<usize> = inj.compactions().iter().map(|(n, _)| *n).collect();
         (r.token_ids, at)
     };
     let (serial, at) = run(&e, prompt.clone());
     assert_eq!(serial, want, "serial path differs");
     assert_eq!(at, points);
-    e.enable_batching(BatchingConfig { enabled: true, kv_tokens: 800, max_running: 3, prefill_chunk: 16, ..BatchingConfig::default() })
-        .unwrap();
+    e.enable_batching(BatchingConfig {
+        enabled: true,
+        kv_tokens: 800,
+        max_running: 3,
+        prefill_chunk: 16,
+        ..BatchingConfig::default()
+    })
+    .unwrap();
     let workers: Vec<_> = (0..2)
         .map(|_| {
             let e = Arc::clone(&e);
@@ -203,8 +272,13 @@ fn off_by_default_and_bad_sizes_refused() {
     let e = engine(&s.0);
     let inj = e.new_injector();
     assert!(inj.set_compaction(0, 8).is_err(), "tail too small");
-    let mut sess = e.begin_session(vec![1, 2, 3], &greedy(), SpecOptions::off()).unwrap();
-    assert!(sess.set_compaction(200, 200).is_err(), "more than half the window");
+    let mut sess = e
+        .begin_session(vec![1, 2, 3], &greedy(), SpecOptions::off())
+        .unwrap();
+    assert!(
+        sess.set_compaction(200, 200).is_err(),
+        "more than half the window"
+    );
     assert!(!sess.wants_compaction());
     assert!(sess.compact().is_err(), "off unless asked");
 }

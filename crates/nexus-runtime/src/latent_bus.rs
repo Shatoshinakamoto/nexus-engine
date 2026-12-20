@@ -105,8 +105,13 @@ fn check_id(id: &str, max: usize, what: &str) -> Result<()> {
     if id.is_empty() || id.len() > max {
         return Err(bad(&format!("{what} must be 1..={max} bytes")));
     }
-    if !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-')) {
-        return Err(bad(&format!("{what} has characters outside [A-Za-z0-9._:-]")));
+    if !id
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+    {
+        return Err(bad(&format!(
+            "{what} has characters outside [A-Za-z0-9._:-]"
+        )));
     }
     Ok(())
 }
@@ -155,17 +160,26 @@ impl LatentPacket {
         if self.anchors.iter().any(|v| !v.is_finite()) {
             return Err(bad("non-finite anchor value"));
         }
-        for (v, name) in [(self.sigma_aleatoric, "sigma_aleatoric"), (self.sigma_epistemic, "sigma_epistemic")] {
+        for (v, name) in [
+            (self.sigma_aleatoric, "sigma_aleatoric"),
+            (self.sigma_epistemic, "sigma_epistemic"),
+        ] {
             if !v.is_finite() || v < 0.0 {
                 return Err(bad(&format!("{name} must be finite and >= 0")));
             }
         }
-        for (v, name) in [(self.p_supported, "p_supported"), (self.p_contradicted, "p_contradicted")] {
+        for (v, name) in [
+            (self.p_supported, "p_supported"),
+            (self.p_contradicted, "p_contradicted"),
+        ] {
             if !v.is_finite() || !(0.0..=1.0).contains(&v) {
                 return Err(bad(&format!("{name} must be in 0..=1")));
             }
         }
-        for (ids, what) in [(&self.provenance_ids, "provenance id"), (&self.task_node_ids, "task node id")] {
+        for (ids, what) in [
+            (&self.provenance_ids, "provenance id"),
+            (&self.task_node_ids, "task node id"),
+        ] {
             if ids.len() > MAX_IDS {
                 return Err(bad("too many ids (max 64)"));
             }
@@ -190,7 +204,12 @@ impl LatentPacket {
         for v in &self.anchors {
             b.extend_from_slice(&v.to_le_bytes());
         }
-        for v in [self.sigma_aleatoric, self.sigma_epistemic, self.p_supported, self.p_contradicted] {
+        for v in [
+            self.sigma_aleatoric,
+            self.sigma_epistemic,
+            self.p_supported,
+            self.p_contradicted,
+        ] {
             b.extend_from_slice(&v.to_le_bytes());
         }
         for ids in [&self.provenance_ids, &self.task_node_ids] {
@@ -279,7 +298,11 @@ struct Reader<'a> {
 
 impl Reader<'_> {
     fn take<const N: usize>(&mut self) -> Result<[u8; N]> {
-        let end = self.at.checked_add(N).filter(|&e| e <= self.b.len()).ok_or_else(|| bad("truncated"))?;
+        let end = self
+            .at
+            .checked_add(N)
+            .filter(|&e| e <= self.b.len())
+            .ok_or_else(|| bad("truncated"))?;
         let mut out = [0u8; N];
         out.copy_from_slice(&self.b[self.at..end]);
         self.at = end;
@@ -288,7 +311,11 @@ impl Reader<'_> {
 
     fn string(&mut self) -> Result<String> {
         let n = self.take::<1>()?[0] as usize;
-        let end = self.at.checked_add(n).filter(|&e| e <= self.b.len()).ok_or_else(|| bad("truncated"))?;
+        let end = self
+            .at
+            .checked_add(n)
+            .filter(|&e| e <= self.b.len())
+            .ok_or_else(|| bad("truncated"))?;
         let s = std::str::from_utf8(&self.b[self.at..end]).map_err(|_| bad("id is not UTF-8"))?;
         self.at = end;
         Ok(s.to_string())
@@ -357,7 +384,9 @@ impl LatentBus {
         let packet = LatentPacket::decode(bytes)?;
         let delivered = packet.flags & FLAG_POLL == 0;
         if delivered {
-            if !self.mailboxes.contains_key(&packet.recipient) && self.mailboxes.len() >= MAX_MAILBOXES {
+            if !self.mailboxes.contains_key(&packet.recipient)
+                && self.mailboxes.len() >= MAX_MAILBOXES
+            {
                 return Err(bad("bus is full (1,024 mailboxes)"));
             }
             if self.queued_bytes + bytes.len() > MAX_BUS_BYTES {
@@ -383,8 +412,19 @@ impl LatentBus {
             self.queued_bytes -= r.len();
         }
         // CAP-1597 telemetry: one exchange; value = sender backlog (ids and counts only, CWE-200).
-        crate::telemetry_bus::publish("latent_bus.exchange", &crate::telemetry_bus::id_of(&packet.sender), crate::telemetry_bus::TelemetryKind::Progress, sender_backlog as f64, None, false);
-        Ok(ExchangeOutcome { delivered, reply, sender_backlog })
+        crate::telemetry_bus::publish(
+            "latent_bus.exchange",
+            &crate::telemetry_bus::id_of(&packet.sender),
+            crate::telemetry_bus::TelemetryKind::Progress,
+            sender_backlog as f64,
+            None,
+            false,
+        );
+        Ok(ExchangeOutcome {
+            delivered,
+            reply,
+            sender_backlog,
+        })
     }
 }
 
@@ -393,7 +433,9 @@ mod tests {
     use super::*;
 
     fn sample() -> LatentPacket {
-        let a: Vec<f32> = (0..DEFAULT_ANCHOR_DIM).map(|i| (i as f32 - 256.0) / 64.0).collect();
+        let a: Vec<f32> = (0..DEFAULT_ANCHOR_DIM)
+            .map(|i| (i as f32 - 256.0) / 64.0)
+            .collect();
         let mut p = LatentPacket::new("1b:parser", "1b:cwe-auditor", &a);
         p.sigma_epistemic = 0.25;
         p.provenance_ids = vec!["art_0123456789ab".into()];

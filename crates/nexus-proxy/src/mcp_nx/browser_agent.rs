@@ -1145,10 +1145,9 @@ pub fn resolve_relative(base: &str, link: &str) -> Option<String> {
     }
     let (scheme, rest) = if let Some(r) = base.strip_prefix("https://") {
         ("https://", r)
-    } else if let Some(r) = base.strip_prefix("http://") {
-        ("http://", r)
     } else {
-        return None;
+        let r = base.strip_prefix("http://")?;
+        ("http://", r)
     };
     let auth_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let authority = &rest[..auth_end];

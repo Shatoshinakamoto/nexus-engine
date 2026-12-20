@@ -16,11 +16,17 @@ fn max_sessions_flag_enables_batching_once_and_refuses_bad_values() {
     assert!(set_cli_max_sessions(0).is_err());
     assert!(set_cli_max_sessions(MAX_CLI_SESSIONS + 1).is_err());
     std::env::remove_var("NEXUS_BATCHING");
-    assert!(!BatchingConfig::from_env().enabled, "batching stays off by default");
+    assert!(
+        !BatchingConfig::from_env().enabled,
+        "batching stays off by default"
+    );
 
     set_cli_max_sessions(6).expect("first value is accepted");
     let c = BatchingConfig::from_env();
-    assert!(c.enabled, "the flag turns batching on without NEXUS_BATCHING");
+    assert!(
+        c.enabled,
+        "the flag turns batching on without NEXUS_BATCHING"
+    );
     assert_eq!(c.max_running, 6);
 
     // Set-once: a second value is refused and the first one stays.

@@ -45,7 +45,14 @@ use nexus_mesh::{bundle, MeshError};
 use crate::server::RuntimeAppState;
 
 /// Forwards one nexus-mesh telemetry event to the shared runtime telemetry bus (CAP-1209..1216).
-fn forward_mesh_telemetry(topic: &str, id: &str, kind: nexus_mesh::telemetry::Kind, value: f64, total: Option<f64>, done: bool) {
+fn forward_mesh_telemetry(
+    topic: &str,
+    id: &str,
+    kind: nexus_mesh::telemetry::Kind,
+    value: f64,
+    total: Option<f64>,
+    done: bool,
+) {
     use crate::telemetry_bus::{publish, TelemetryKind};
     let k = match kind {
         nexus_mesh::telemetry::Kind::Progress => TelemetryKind::Progress,
@@ -75,7 +82,8 @@ fn err(e: MeshError) -> Response {
     let status = match e.0 {
         "mesh_disabled" => StatusCode::CONFLICT,
         "config_missing" | "not_in_registry" => StatusCode::NOT_FOUND,
-        "peer_not_allowed" | "revoked" | "peer_low_trust" | "export_not_allowed" | "peer_quarantined" => StatusCode::FORBIDDEN,
+        "peer_not_allowed" | "revoked" | "peer_low_trust" | "export_not_allowed"
+        | "peer_quarantined" => StatusCode::FORBIDDEN,
         "store" | "io" | "rng" | "kdf" | "seal" | "encode" => StatusCode::INTERNAL_SERVER_ERROR,
         _ => StatusCode::BAD_REQUEST,
     };
@@ -83,7 +91,9 @@ fn err(e: MeshError) -> Response {
 }
 
 fn b64d(s: &str) -> Result<Vec<u8>, MeshError> {
-    base64::engine::general_purpose::STANDARD.decode(s.as_bytes()).map_err(|_| MeshError("bad_base64"))
+    base64::engine::general_purpose::STANDARD
+        .decode(s.as_bytes())
+        .map_err(|_| MeshError("bad_base64"))
 }
 
 fn b64e(b: &[u8]) -> String {
@@ -161,14 +171,19 @@ pub struct ConfigPost {
 }
 
 /// `POST /v1/nexus/mesh/config`: validates and (unless `dry_run`) writes the config atomically.
-pub async fn handle_config_post(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<ConfigPost>) -> Response {
+pub async fn handle_config_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(b): Json<ConfigPost>,
+) -> Response {
     let cfg = match MeshConfig::parse(&b.toml) {
         Ok(c) => c,
         Err(e) => return err(e),
     };
     if !b.dry_run {
         let _g = MESH_LOCK.lock().await;
-        if let Err(e) = nexus_mesh::write_atomic(&mesh_dir(&state).join(CONFIG_FILE), b.toml.as_bytes()) {
+        if let Err(e) =
+            nexus_mesh::write_atomic(&mesh_dir(&state).join(CONFIG_FILE), b.toml.as_bytes())
+        {
             return err(e);
         }
     }
@@ -212,12 +227,20 @@ pub enum PeersPost {
 }
 
 /// `POST /v1/nexus/mesh/peers`.
-pub async fn handle_peers_post(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<PeersPost>) -> Response {
+pub async fn handle_peers_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(b): Json<PeersPost>,
+) -> Response {
     with_node(state, move |n| {
         let t = match b {
             PeersPost::Revoke { peer, reason } => {
                 let pk: [u8; 32] = nexus_mesh::parse_hex(&peer)?;
-                Tombstone::issue(n.store.identity(), &pk, reason.as_deref().unwrap_or("revoked"), nexus_mesh::now_ms())
+                Tombstone::issue(
+                    n.store.identity(),
+                    &pk,
+                    reason.as_deref().unwrap_or("revoked"),
+                    nexus_mesh::now_ms(),
+                )
             }
             PeersPost::ApplyTombstone { tombstone } => tombstone,
         };
@@ -271,7 +294,10 @@ pub enum SyncPost {
 ///
 /// Rows received here pass when the scrubber finds nothing and the receipt is well-formed; the
 /// runtime has no per-row test runner yet (documented limit; capsules use the measured bench).
-pub async fn handle_sync_post(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<SyncPost>) -> Response {
+pub async fn handle_sync_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(b): Json<SyncPost>,
+) -> Response {
     with_node(state, move |n| {
         let s = &mut n.store;
         Ok(match b {
@@ -309,7 +335,10 @@ pub struct AuditQuery {
 }
 
 /// `GET /v1/nexus/mesh/audit`: audit tail plus chain verification.
-pub async fn handle_audit_get(State(state): State<Arc<RuntimeAppState>>, Query(q): Query<AuditQuery>) -> Response {
+pub async fn handle_audit_get(
+    State(state): State<Arc<RuntimeAppState>>,
+    Query(q): Query<AuditQuery>,
+) -> Response {
     let limit = q.limit.unwrap_or(50).min(1000);
     with_node(state, move |n| {
         let records = n.store.verify_audit_chain()?;
@@ -320,7 +349,10 @@ pub async fn handle_audit_get(State(state): State<Arc<RuntimeAppState>>, Query(q
 
 /// `POST /v1/nexus/mesh/audit`: verify the chain only.
 pub async fn handle_audit_post(State(state): State<Arc<RuntimeAppState>>) -> Response {
-    with_node(state, |n| Ok(json!({"chain_ok": true, "records": n.store.verify_audit_chain()?}))).await
+    with_node(state, |n| {
+        Ok(json!({"chain_ok": true, "records": n.store.verify_audit_chain()?}))
+    })
+    .await
 }
 
 /// Body of `POST /v1/nexus/skills/export`.
@@ -364,7 +396,10 @@ fn yes() -> bool {
 }
 
 /// `POST /v1/nexus/skills/export`: builds a signed capsule after mandatory scrubbing.
-pub async fn handle_skills_export(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<SkillExport>) -> Response {
+pub async fn handle_skills_export(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(b): Json<SkillExport>,
+) -> Response {
     with_node(state, move |n| {
         if b.cells_b64.len() != b.centroids.len() || b.cells_b64.len() > 2048 {
             return Err(MeshError("bad_cells"));
@@ -428,8 +463,10 @@ pub struct BenchIn {
 pub async fn handle_skills_inspect(Json(b): Json<SkillBytes>) -> Response {
     let r = (|| -> Result<Value, MeshError> {
         let c = Capsule::parse(&b64d(&b.capsule_b64)?)?;
-        Ok(json!({"capsule_id": c.capsule_id, "manifest": c.manifest, "rows": c.rows, "claims": c.claims,
-                  "heldout": c.heldout, "cells": c.cells.len()}))
+        Ok(
+            json!({"capsule_id": c.capsule_id, "manifest": c.manifest, "rows": c.rows, "claims": c.claims,
+                  "heldout": c.heldout, "cells": c.cells.len()}),
+        )
     })();
     match r {
         Ok(v) => Json(v).into_response(),
@@ -475,7 +512,10 @@ pub struct ApproveBody {
 /// Security: default deny: `confirmed` must be true and `digest` must equal the digest this runtime rebuilds from the
 /// same bytes, so an approval can only cover the exact lines shown (CWE-345, CISA Secure by Design); the desktop sends
 /// this as a SENSITIVE action (native confirmation); the signing is audited in the mesh store (NIST AU-2).
-pub async fn handle_skills_approve(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<ApproveBody>) -> Response {
+pub async fn handle_skills_approve(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(b): Json<ApproveBody>,
+) -> Response {
     with_node(state, move |n| {
         if !b.confirmed {
             return Err(MeshError("approval_not_confirmed"));
@@ -485,27 +525,40 @@ pub async fn handle_skills_approve(State(state): State<Arc<RuntimeAppState>>, Js
             return Err(MeshError("preview_digest_mismatch"));
         }
         let a = nexus_mesh::preview::approve(n.store.identity(), &p);
-        n.store.audit("approve_publish", "", "", json!({"capsule": p.capsule_id, "digest": p.digest}))?;
+        n.store.audit(
+            "approve_publish",
+            "",
+            "",
+            json!({"capsule": p.capsule_id, "digest": p.digest}),
+        )?;
         Ok(json!({"approval": a}))
     })
     .await
 }
 
 /// `POST /v1/nexus/skills/import`: imports through the quarantine gate (`CAP-209`).
-pub async fn handle_skills_import(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<SkillBytes>) -> Response {
+pub async fn handle_skills_import(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(b): Json<SkillBytes>,
+) -> Response {
     with_node(state, move |n| {
         let bytes = b64d(&b.capsule_b64)?;
         let bench = b.bench;
         let v = n.store.import_skill(&bytes, &move |_| match bench {
-            Some(x) => Bench { heldout_delta: x.heldout_delta, perplexity_regression: x.perplexity_regression },
+            Some(x) => Bench {
+                heldout_delta: x.heldout_delta,
+                perplexity_regression: x.perplexity_regression,
+            },
             // SECURITY: no measurement, no mount (fail closed).
-            None => Bench { heldout_delta: f64::NAN, perplexity_regression: f64::NAN },
+            None => Bench {
+                heldout_delta: f64::NAN,
+                perplexity_regression: f64::NAN,
+            },
         })?;
         Ok(json!({"verdict": v}))
     })
     .await
 }
-
 
 /// Body of `POST /v1/nexus/mesh/consult`.
 #[derive(Debug, Deserialize)]
@@ -519,12 +572,15 @@ pub struct ConsultPost {
 
 /// `POST /v1/nexus/mesh/consult` (Domain XIV grid): answers a signed, scoped, zero-retention consultation from a
 /// peer with cited claims and a signature, on the same ACL path as sync. Management token required (CWE-306).
-pub async fn handle_consult_post(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<ConsultPost>) -> Response {
+pub async fn handle_consult_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(b): Json<ConsultPost>,
+) -> Response {
     with_node(state, move |n| {
         // SECURITY: the asker key is parsed strictly; the engine checks signature, freshness, ACL, revocation.
         let asker: [u8; 32] = nexus_mesh::parse_hex(&b.asker)?;
         let a = nexus_mesh::consult::answer(&mut n.store, &asker, &b.query)?;
-        Ok(serde_json::to_value(a).map_err(|_| MeshError("encode"))?)
+        serde_json::to_value(a).map_err(|_| MeshError("encode"))
     })
     .await
 }
@@ -546,13 +602,21 @@ pub struct TombstonePost {
 
 /// `POST /v1/nexus/mesh/tombstone` (Domain XIV grid): revokes a peer and returns the signed tombstone so it can be
 /// handed to other nodes; applying one received out of band uses the `tombstone` field.
-pub async fn handle_tombstone_post(State(state): State<Arc<RuntimeAppState>>, Json(b): Json<TombstonePost>) -> Response {
+pub async fn handle_tombstone_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(b): Json<TombstonePost>,
+) -> Response {
     with_node(state, move |n| {
         let t = match (b.tombstone, b.peer) {
             (Some(t), _) => t,
             (None, Some(peer)) => {
                 let pk: [u8; 32] = nexus_mesh::parse_hex(&peer)?;
-                Tombstone::issue(n.store.identity(), &pk, b.reason.as_deref().unwrap_or("revoked"), nexus_mesh::now_ms())
+                Tombstone::issue(
+                    n.store.identity(),
+                    &pk,
+                    b.reason.as_deref().unwrap_or("revoked"),
+                    nexus_mesh::now_ms(),
+                )
             }
             (None, None) => return Err(MeshError("bad_request")),
         };

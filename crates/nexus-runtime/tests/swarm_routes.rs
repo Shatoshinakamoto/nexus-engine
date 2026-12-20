@@ -122,7 +122,10 @@ fn swarm_routes_are_off_by_default_need_consent_and_token_and_kill() {
         assert_eq!(status_code(&r), 401, "{r}");
         let r = http(port, "GET", "/v1/nexus/swarm/peers", Some(TOKEN), "").unwrap();
         assert_eq!(status_code(&r), 200, "{r}");
-        assert!(r.contains("\"running\":false") && r.contains("\"peers\":[]"), "{r}");
+        assert!(
+            r.contains("\"running\":false") && r.contains("\"peers\":[]"),
+            "{r}"
+        );
 
         // SECURITY: changes need the management token (CWE-306).
         let r = http(
@@ -262,7 +265,11 @@ fn tiny_gguf(path: &Path) {
         b.extend_from_slice(&(s.len() as u64).to_le_bytes());
         b.extend_from_slice(s.as_bytes());
     }
-    let tensors = [("token_embd.weight", 64u64), ("blk.0.attn_q.weight", 128), ("output.weight", 64)];
+    let tensors = [
+        ("token_embd.weight", 64u64),
+        ("blk.0.attn_q.weight", 128),
+        ("output.weight", 64),
+    ];
     let mut b = Vec::new();
     b.extend_from_slice(b"GGUF");
     b.extend_from_slice(&3u32.to_le_bytes());
@@ -294,7 +301,10 @@ fn wait_status(port: u16, what: &str, pred: impl Fn(&str) -> bool) -> String {
         if pred(&st) {
             return st;
         }
-        assert!(Instant::now() < deadline, "timed out waiting for {what}: {st}");
+        assert!(
+            Instant::now() < deadline,
+            "timed out waiting for {what}: {st}"
+        );
         std::thread::sleep(Duration::from_millis(200));
     }
 }
@@ -316,10 +326,22 @@ fn swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill() {
     nexus_swarm::settings::save(&settings, &s).unwrap();
     let model = d.join("models").join("tiny.gguf");
     tiny_gguf(&model);
-    let swarm = hex::encode(nexus_runtime::swarm_node::gguf_manifest(&model).unwrap().0.swarm_id());
+    let swarm = hex::encode(
+        nexus_runtime::swarm_node::gguf_manifest(&model)
+            .unwrap()
+            .0
+            .swarm_id(),
+    );
     let port = free_port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
-        .args(["serve", "--host", "127.0.0.1", "--port", &port.to_string(), "--models-dir"])
+        .args([
+            "serve",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            &port.to_string(),
+            "--models-dir",
+        ])
         .arg(d.join("models"))
         .env("NEXUS_SWARM_SETTINGS", &settings)
         .env("NEXUS_GROWTH_LIMITS", d.join("growth-limits.json"))
@@ -332,17 +354,28 @@ fn swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill() {
         .unwrap();
     let result = std::panic::catch_unwind(|| {
         // The manager starts on its own and joins the model's swarm.
-        let st = wait_status(port, "the model's swarm", |st| st.contains("\"networking\":\"running\"") && st.contains(&swarm));
+        let st = wait_status(port, "the model's swarm", |st| {
+            st.contains("\"networking\":\"running\"") && st.contains(&swarm)
+        });
         assert!(st.contains("\"state\":\"on\""), "{st}");
         assert!(!st.contains(d.to_str().unwrap()), "no paths: {st}");
         // Fetch requests: token required, bad shapes refused.
-        let body = format!("{{\"swarm\":\"{}\",\"names\":[\"copy.gguf\"]}}", "ab".repeat(32));
+        let body = format!(
+            "{{\"swarm\":\"{}\",\"names\":[\"copy.gguf\"]}}",
+            "ab".repeat(32)
+        );
         let r = http(port, "POST", "/v1/nexus/swarm/fetch", None, &body).unwrap();
         assert_eq!(status_code(&r), 401, "{r}");
         for bad in [
             "{\"swarm\":\"zz\",\"names\":[\"a.gguf\"]}".to_string(),
-            format!("{{\"swarm\":\"{}\",\"names\":[\"../a.gguf\"]}}", "ab".repeat(32)),
-            format!("{{\"swarm\":\"{}\",\"names\":[\"a.gguf\"],\"dest\":\"/tmp\"}}", "ab".repeat(32)),
+            format!(
+                "{{\"swarm\":\"{}\",\"names\":[\"../a.gguf\"]}}",
+                "ab".repeat(32)
+            ),
+            format!(
+                "{{\"swarm\":\"{}\",\"names\":[\"a.gguf\"],\"dest\":\"/tmp\"}}",
+                "ab".repeat(32)
+            ),
         ] {
             let r = http(port, "POST", "/v1/nexus/swarm/fetch", Some(TOKEN), &bad).unwrap();
             assert!(matches!(status_code(&r), 400 | 422), "{bad}: {r}");
@@ -350,18 +383,30 @@ fn swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill() {
         // A swarm nobody offers: accepted, then reported as "no peers"; nothing is written.
         let r = http(port, "POST", "/v1/nexus/swarm/fetch", Some(TOKEN), &body).unwrap();
         assert_eq!(status_code(&r), 202, "{r}");
-        wait_status(port, "the fetch result", |st| st.contains("swarm-fetch-failed: swarm-no-peers"));
+        wait_status(port, "the fetch result", |st| {
+            st.contains("swarm-fetch-failed: swarm-no-peers")
+        });
         assert!(!d.join("models").join("copy.gguf").exists());
         // Deleting the model leaves its swarm (checked on the next rescan, forced here by a settings change).
         std::fs::remove_file(&model).unwrap();
-        let r = http(port, "POST", "/v1/nexus/swarm/settings", Some(TOKEN), "{\"seed\":true}").unwrap();
+        let r = http(
+            port,
+            "POST",
+            "/v1/nexus/swarm/settings",
+            Some(TOKEN),
+            "{\"seed\":true}",
+        )
+        .unwrap();
         assert_eq!(status_code(&r), 200, "{r}");
         wait_status(port, "leaving the swarm", |st| st.contains("\"swarms\":[]"));
         // Kill: the manager stops, and fetch is refused.
         let r = http(port, "POST", "/v1/nexus/swarm/kill", Some(TOKEN), "").unwrap();
         assert_eq!(status_code(&r), 200, "{r}");
         let st = http(port, "GET", "/v1/nexus/swarm/status", None, "").unwrap();
-        assert!(st.contains("\"networking\":\"not running\"") && st.contains("\"state\":\"killed\""), "{st}");
+        assert!(
+            st.contains("\"networking\":\"not running\"") && st.contains("\"state\":\"killed\""),
+            "{st}"
+        );
         let r = http(port, "POST", "/v1/nexus/swarm/fetch", Some(TOKEN), &body).unwrap();
         assert_eq!(status_code(&r), 409, "{r}");
     });

@@ -287,7 +287,10 @@ impl SsmLayerState {
         d_state: usize,
     ) -> Result<Self, TernaryError> {
         if d_inner == 0 || conv_channels == 0 || d_conv == 0 || d_state == 0 {
-            return Err(TernaryError::ZeroDimensions { rows: d_inner, cols: d_state });
+            return Err(TernaryError::ZeroDimensions {
+                rows: d_inner,
+                cols: d_state,
+            });
         }
         let conv_len = conv_channels
             .checked_mul(d_conv)
@@ -373,10 +376,16 @@ pub fn mamba2_step(
         .and_then(|v| v.checked_add(n_head))
         .ok_or_else(|| TernaryError::CorruptData("Mamba-2 in_proj size overflow".into()))?;
     if zxbcdt.len() != total {
-        return Err(TernaryError::InputLengthMismatch { expected: total, found: zxbcdt.len() });
+        return Err(TernaryError::InputLengthMismatch {
+            expected: total,
+            found: zxbcdt.len(),
+        });
     }
     if out.len() != d_inner {
-        return Err(TernaryError::InputLengthMismatch { expected: d_inner, found: out.len() });
+        return Err(TernaryError::InputLengthMismatch {
+            expected: d_inner,
+            found: out.len(),
+        });
     }
     let conv_len = conv_ch
         .checked_mul(d_conv)
@@ -425,7 +434,8 @@ pub fn mamba2_step(
 
     // 2. Per-head selective scan.
     let mut y = vec![0.0f32; d_inner];
-    #[allow(clippy::needless_range_loop)] // `h` indexes five per-head arrays and the head's slice of the state.
+    #[allow(clippy::needless_range_loop)]
+    // `h` indexes five per-head arrays and the head's slice of the state.
     for h in 0..n_head {
         let dt = softplus(dt_raw[h] + weights.dt_bias[h]);
         let da = (dt * weights.a[h]).exp();

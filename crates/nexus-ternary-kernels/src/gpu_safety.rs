@@ -16,14 +16,16 @@
 //!    reset device is released instead of being held until someone kills the process (CWE-835, CWE-400).
 //!  - GS-5 low-power device request limits (`device_limits`), no extra features, no debug or validation layers.
 //!  - GS-6 hardware adapters only: software rasterizers are reported but never used (`is_hardware`).
-//! Dependencies: `wgpu` (already a dependency of this crate), the standard library.
+//!    Dependencies: `wgpu` (already a dependency of this crate), the standard library.
 
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 /// GS-1: the only backends NEXUS opens: Vulkan, DX12 (when compiled in) and Metal. OpenGL and browser WebGPU are
 /// excluded on purpose.
-pub const BACKENDS: wgpu::Backends = wgpu::Backends::VULKAN.union(wgpu::Backends::DX12).union(wgpu::Backends::METAL);
+pub const BACKENDS: wgpu::Backends = wgpu::Backends::VULKAN
+    .union(wgpu::Backends::DX12)
+    .union(wgpu::Backends::METAL);
 
 /// GS-3: the most multiply-adds one GPU submission may do (256 Mi). A Q8_0 matvec of 151 936 x 896 (a 0.5B model's
 /// output matrix) is about 136 Mi; even a slow integrated GPU finishes 256 Mi in well under 100 ms.
@@ -61,7 +63,9 @@ pub fn enumerate_adapters() -> Result<Vec<wgpu::Adapter>, String> {
 pub fn is_hardware(info: &wgpu::AdapterInfo) -> bool {
     matches!(
         info.device_type,
-        wgpu::DeviceType::DiscreteGpu | wgpu::DeviceType::IntegratedGpu | wgpu::DeviceType::VirtualGpu
+        wgpu::DeviceType::DiscreteGpu
+            | wgpu::DeviceType::IntegratedGpu
+            | wgpu::DeviceType::VirtualGpu
     )
 }
 
@@ -120,7 +124,9 @@ pub fn wait_for_map(
         let _ = device.poll(wgpu::PollType::Poll);
         match receiver.try_recv() {
             Ok(r) => return r.map_err(|e| format!("GPU readback failed: {e}")),
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => return Err("GPU readback channel closed".into()),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                return Err("GPU readback channel closed".into())
+            }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
         if Instant::now() >= deadline {

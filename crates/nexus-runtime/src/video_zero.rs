@@ -77,7 +77,11 @@ pub struct VideoRequest<'a> {
 /// Range checks (CWE-20 / CWE-400); the error names the setting.
 pub fn check(req: &VideoRequest<'_>) -> Result<(), String> {
     let (w, h) = (req.width, req.height);
-    if !(MIN_SIDE..=MAX_VIDEO_SIDE).contains(&w) || !(MIN_SIDE..=MAX_VIDEO_SIDE).contains(&h) || w % 64 != 0 || h % 64 != 0 {
+    if !(MIN_SIDE..=MAX_VIDEO_SIDE).contains(&w)
+        || !(MIN_SIDE..=MAX_VIDEO_SIDE).contains(&h)
+        || w % 64 != 0
+        || h % 64 != 0
+    {
         return Err("size-out-of-range:sides are multiples of 64 in 64..=512".into());
     }
     if !(2..=MAX_FRAMES).contains(&req.frames) {
@@ -121,7 +125,10 @@ fn reflect(i: i64, n: i64) -> usize {
 /// `warp_single_latent` samples `coords + flow`).
 fn translate(lat: &Tensor, sx: f32, sy: f32) -> Result<Tensor, String> {
     let (_, c, h, w) = lat.dims4().map_err(e2s)?;
-    let v = lat.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(e2s)?;
+    let v = lat
+        .flatten_all()
+        .and_then(|t| t.to_vec1::<f32>())
+        .map_err(e2s)?;
     let (dx, dy) = (sx.round() as i64, sy.round() as i64);
     let mut out = vec![0f32; v.len()];
     for ch in 0..c {
@@ -136,7 +143,12 @@ fn translate(lat: &Tensor, sx: f32, sy: f32) -> Result<Tensor, String> {
     Tensor::from_vec(out, (1, c, h, w), lat.device()).map_err(e2s)
 }
 
-fn noise(rng: &mut Rng, n: usize, shape: (usize, usize, usize, usize), dev: &candle_core::Device) -> Result<Tensor, String> {
+fn noise(
+    rng: &mut Rng,
+    n: usize,
+    shape: (usize, usize, usize, usize),
+    dev: &candle_core::Device,
+) -> Result<Tensor, String> {
     let v: Vec<f32> = (0..n).map(|_| rng.normal()).collect();
     Tensor::from_vec(v, shape, dev).map_err(e2s)
 }
@@ -172,7 +184,11 @@ impl SdPipeline {
         let (lw, lh) = (w / 8, h / 8);
         let guided = req.guidance > 1.0;
         let cond = self.embed_text(req.prompt)?;
-        let uncond = if guided { Some(self.embed_text(req.negative)?) } else { None };
+        let uncond = if guided {
+            Some(self.embed_text(req.negative)?)
+        } else {
+            None
+        };
         // DDIM, eta 0, the model's own offset; the same scheduler as pictures.
         let steps = req.steps as usize;
         let cfg = DDIMSchedulerConfig {
@@ -202,27 +218,48 @@ impl SdPipeline {
         let mut done = 0usize;
         let total;
         // One guided U-Net step over a batch of `n` latents (cross-frame attention when n > 1).
-        let unet_step = |sched: &mut Box<dyn candle_transformers::models::stable_diffusion::schedulers::Scheduler>,
+        let unet_step = |sched: &mut Box<
+            dyn candle_transformers::models::stable_diffusion::schedulers::Scheduler,
+        >,
                          x: &Tensor,
                          t: usize,
                          n: usize|
          -> Result<Tensor, String> {
             let text = match &uncond {
-                Some(u) => Tensor::cat(&[&u.repeat((n, 1, 1)).map_err(e2s)?, &cond.repeat((n, 1, 1)).map_err(e2s)?], 0).map_err(e2s)?,
+                Some(u) => Tensor::cat(
+                    &[
+                        &u.repeat((n, 1, 1)).map_err(e2s)?,
+                        &cond.repeat((n, 1, 1)).map_err(e2s)?,
+                    ],
+                    0,
+                )
+                .map_err(e2s)?,
                 None => cond.repeat((n, 1, 1)).map_err(e2s)?,
             };
-            let input = if guided { Tensor::cat(&[x, x], 0).map_err(e2s)? } else { x.clone() };
+            let input = if guided {
+                Tensor::cat(&[x, x], 0).map_err(e2s)?
+            } else {
+                x.clone()
+            };
             let input = sched.scale_model_input(input, t).map_err(e2s)?;
-            let out = crate::sd_blocks::attention::with_cross_frame(n, || self.unet_forward(&input, t as f64, &text))?;
+            let out = crate::sd_blocks::attention::with_cross_frame(n, || {
+                self.unet_forward(&input, t as f64, &text)
+            })?;
             let eps = if guided {
                 let parts = out.chunk(2, 0).map_err(e2s)?;
-                (&parts[0] + ((&parts[1] - &parts[0]).map_err(e2s)? * req.guidance).map_err(e2s)?).map_err(e2s)?
+                (&parts[0] + ((&parts[1] - &parts[0]).map_err(e2s)? * req.guidance).map_err(e2s)?)
+                    .map_err(e2s)?
             } else {
                 out
             };
             sched.step(&eps, t, x).map_err(e2s)
         };
-        let mut report = VideoReport { frames: f, steps: req.steps, motion_latent_px: (mx, my), ..Default::default() };
+        let mut report = VideoReport {
+            frames: f,
+            steps: req.steps,
+            motion_latent_px: (mx, my),
+            ..Default::default()
+        };
         let (mut x, start) = match req.init {
             None => {
                 // Text2Video-Zero split (diffusers defaults t0 = 44, t1 = 47 of 50 steps): the first frame alone for
@@ -230,7 +267,8 @@ impl SdPipeline {
                 let k1 = ((steps * 2 + 25) / 50).max(1);
                 let k0 = ((steps * 5 + 25) / 50).max(k1 + 1).min(steps - 1);
                 total = k0 + (steps - k1);
-                let mut x1 = (noise(&mut rng, 4 * lw * lh, one, &dev)? * sched.init_noise_sigma()).map_err(e2s)?;
+                let mut x1 = (noise(&mut rng, 4 * lw * lh, one, &dev)? * sched.init_noise_sigma())
+                    .map_err(e2s)?;
                 let mut x1_t1 = None;
                 for (i, &t) in ts[..k0].iter().enumerate() {
                     if i == k1 {
@@ -250,19 +288,30 @@ impl SdPipeline {
                 for k in 1..f {
                     let warped = translate(&x1, mx * k as f32, my * k as f32)?;
                     let e = noise(&mut rng, 4 * lw * lh, one, &dev)?;
-                    let back = ((warped * ratio.sqrt()).map_err(e2s)? + (e * (1.0 - ratio).sqrt()).map_err(e2s)?).map_err(e2s)?;
+                    let back = ((warped * ratio.sqrt()).map_err(e2s)?
+                        + (e * (1.0 - ratio).sqrt()).map_err(e2s)?)
+                    .map_err(e2s)?;
                     frames.push(back);
                 }
                 report.first_frame_steps = k0;
-                (Tensor::cat(&frames.iter().collect::<Vec<_>>(), 0).map_err(e2s)?, k1)
+                (
+                    Tensor::cat(&frames.iter().collect::<Vec<_>>(), 0).map_err(e2s)?,
+                    k1,
+                )
             }
             Some((px, strength)) => {
                 // Image-to-video: the picture is the first frame; later frames start from the translated picture,
                 // all noised to the strength's step with the same (translated) noise, then denoised together.
-                let t = Tensor::from_vec(px.iter().map(|&v| v as f32 / 127.5 - 1.0).collect::<Vec<f32>>(), (1, h, w, 3), &dev)
-                    .and_then(|t| t.permute((0, 3, 1, 2)))
-                    .and_then(|t| t.contiguous())
-                    .map_err(e2s)?;
+                let t = Tensor::from_vec(
+                    px.iter()
+                        .map(|&v| v as f32 / 127.5 - 1.0)
+                        .collect::<Vec<f32>>(),
+                    (1, h, w, 3),
+                    &dev,
+                )
+                .and_then(|t| t.permute((0, 3, 1, 2)))
+                .and_then(|t| t.contiguous())
+                .map_err(e2s)?;
                 let z0 = (self.vae_encode_sample(&t)? * VAE_SCALE).map_err(e2s)?;
                 let skip = ((steps as f64) * (1.0 - strength)).round() as usize;
                 let start = skip.min(steps - 1);
@@ -274,9 +323,15 @@ impl SdPipeline {
                     let (sx, sy) = (mx * k as f32, my * k as f32);
                     let zk = translate(&z0, sx, sy)?;
                     let ek = translate(&e, sx, sy)?;
-                    frames.push(((zk * a.sqrt()).map_err(e2s)? + (ek * (1.0 - a).sqrt()).map_err(e2s)?).map_err(e2s)?);
+                    frames.push(
+                        ((zk * a.sqrt()).map_err(e2s)? + (ek * (1.0 - a).sqrt()).map_err(e2s)?)
+                            .map_err(e2s)?,
+                    );
                 }
-                (Tensor::cat(&frames.iter().collect::<Vec<_>>(), 0).map_err(e2s)?, start)
+                (
+                    Tensor::cat(&frames.iter().collect::<Vec<_>>(), 0).map_err(e2s)?,
+                    start,
+                )
             }
         };
         // All frames together from `start`, cross-frame attention on.
@@ -367,7 +422,12 @@ fn quantize(px: &[u8], w: usize, h: usize) -> Vec<u8> {
 ///
 /// # Errors
 /// A frame of the wrong size, no frames, or an encoder failure (fixed strings).
-pub fn encode_gif(frames: &[Vec<u8>], width: u32, height: u32, fps: f64) -> Result<Vec<u8>, String> {
+pub fn encode_gif(
+    frames: &[Vec<u8>],
+    width: u32,
+    height: u32,
+    fps: f64,
+) -> Result<Vec<u8>, String> {
     let (w, h) = (width as usize, height as usize);
     if frames.is_empty() || w == 0 || h == 0 || w > u16::MAX as usize || h > u16::MAX as usize {
         return Err("gif-input-invalid".into());
@@ -378,19 +438,24 @@ pub fn encode_gif(frames: &[Vec<u8>], width: u32, height: u32, fps: f64) -> Resu
     let pal = palette();
     let mut buf = Vec::new();
     {
-        let mut enc = gif::Encoder::new(&mut buf, w as u16, h as u16, &pal).map_err(|_| "gif-encode-failed".to_string())?;
-        enc.set_repeat(gif::Repeat::Infinite).map_err(|_| "gif-encode-failed".to_string())?;
+        let mut enc = gif::Encoder::new(&mut buf, w as u16, h as u16, &pal)
+            .map_err(|_| "gif-encode-failed".to_string())?;
+        enc.set_repeat(gif::Repeat::Infinite)
+            .map_err(|_| "gif-encode-failed".to_string())?;
         let delay = (100.0 / fps).round().clamp(2.0, 100.0) as u16;
         for px in frames {
             if px.len() != w * h * 3 {
                 return Err("gif-frame-size-mismatch".into());
             }
-            let mut fr = gif::Frame::default();
-            fr.width = w as u16;
-            fr.height = h as u16;
-            fr.delay = delay;
-            fr.buffer = std::borrow::Cow::Owned(quantize(px, w, h));
-            enc.write_frame(&fr).map_err(|_| "gif-encode-failed".to_string())?;
+            let fr = gif::Frame {
+                width: w as u16,
+                height: h as u16,
+                delay,
+                buffer: std::borrow::Cow::Owned(quantize(px, w, h)),
+                ..gif::Frame::default()
+            };
+            enc.write_frame(&fr)
+                .map_err(|_| "gif-encode-failed".to_string())?;
         }
     }
     Ok(buf)
@@ -403,7 +468,11 @@ pub fn temporal_change(frames: &[Vec<u8>]) -> f64 {
     }
     let mut sum = 0f64;
     for p in frames.windows(2) {
-        let d: u64 = p[0].iter().zip(&p[1]).map(|(a, b)| (*a as i32 - *b as i32).unsigned_abs() as u64).sum();
+        let d: u64 = p[0]
+            .iter()
+            .zip(&p[1])
+            .map(|(a, b)| (*a as i32 - *b as i32).unsigned_abs() as u64)
+            .sum();
         sum += d as f64 / p[0].len().max(1) as f64;
     }
     sum / (frames.len() - 1) as f64
@@ -428,7 +497,12 @@ mod tests {
         let dev = candle_core::Device::Cpu;
         let v: Vec<f32> = (0..4).map(|i| i as f32).collect();
         let t = Tensor::from_vec(v, (1, 1, 1, 4), &dev).unwrap();
-        let s = translate(&t, 1.0, 0.0).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap();
+        let s = translate(&t, 1.0, 0.0)
+            .unwrap()
+            .flatten_all()
+            .unwrap()
+            .to_vec1::<f32>()
+            .unwrap();
         assert_eq!(s, vec![1.0, 2.0, 3.0, 3.0]);
     }
 
@@ -436,28 +510,65 @@ mod tests {
     fn gif_round_trips_through_the_video_reader() {
         let (w, h) = (64u32, 64u32);
         let frames: Vec<Vec<u8>> = (0..3u8)
-            .map(|k| (0..w * h).flat_map(|i| [(i % 64) as u8 * 4, k * 100, 255 - k * 80]).collect())
+            .map(|k| {
+                (0..w * h)
+                    .flat_map(|i| [(i % 64) as u8 * 4, k * 100, 255 - k * 80])
+                    .collect()
+            })
             .collect();
         let gif = encode_gif(&frames, w, h, 8.0).unwrap();
         assert_eq!(&gif[..6], b"GIF89a");
-        let v = crate::video_frames::sample_video(&gif, crate::av::SamplingPolicy { fps: None, nframes: Some(4) }, 8).unwrap();
+        let v = crate::video_frames::sample_video(
+            &gif,
+            crate::av::SamplingPolicy {
+                fps: None,
+                nframes: Some(4),
+            },
+            8,
+        )
+        .unwrap();
         assert_eq!(v.source_frames, 3);
         // Dithered palette: each channel within one palette step of the source.
-        let pos = v.indices.iter().position(|&i| i == 1).expect("frame 1 sampled");
+        let pos = v
+            .indices
+            .iter()
+            .position(|&i| i == 1)
+            .expect("frame 1 sampled");
         let f1 = &v.frames[pos];
-        let err: f64 = f1.pixels.iter().zip(&frames[1]).map(|(a, b)| (*a as f64 - *b as f64).abs()).sum::<f64>()
+        let err: f64 = f1
+            .pixels
+            .iter()
+            .zip(&frames[1])
+            .map(|(a, b)| (*a as f64 - *b as f64).abs())
+            .sum::<f64>()
             / frames[1].len() as f64;
         assert!(err < 30.0, "mean error {err}");
         assert!(encode_gif(&frames, w, h, 0.0).is_err());
         assert!(encode_gif(&[vec![0u8; 5]], w, h, 8.0).is_err());
         assert!(temporal_change(&frames) > 10.0);
         // The provenance mark rides in the GIF and reads back; the clip still decodes with all its frames.
-        let m = crate::media_provenance::mark_output_signed(&gif, "video", "sd2-multistep", "ab", "t", "2026-12-08T00:00:00Z", None)
-            .unwrap();
+        let m = crate::media_provenance::mark_output_signed(
+            &gif,
+            "video",
+            "sd2-multistep",
+            "ab",
+            "t",
+            "2026-12-08T00:00:00Z",
+            None,
+        )
+        .unwrap();
         assert!(m.embedded);
         let back = crate::media_provenance::read_mark(&m.bytes).unwrap();
         assert_eq!(back.generator, m.mark.generator);
-        let v2 = crate::video_frames::sample_video(&m.bytes, crate::av::SamplingPolicy { fps: None, nframes: Some(4) }, 8).unwrap();
+        let v2 = crate::video_frames::sample_video(
+            &m.bytes,
+            crate::av::SamplingPolicy {
+                fps: None,
+                nframes: Some(4),
+            },
+            8,
+        )
+        .unwrap();
         assert_eq!(v2.source_frames, 3);
         // A truncated GIF is refused, not read past its end.
         assert!(crate::media_provenance::read_mark(&m.bytes[..20]).is_err());
@@ -466,14 +577,53 @@ mod tests {
     #[test]
     fn limits_are_named() {
         let px = vec![0u8; 64 * 64 * 3];
-        let ok = VideoRequest { prompt: "a", negative: "", width: 256, height: 256, frames: 8, steps: 20, guidance: 7.5,
-            motion: (12.0, 12.0), seed: 1, init: None };
+        let ok = VideoRequest {
+            prompt: "a",
+            negative: "",
+            width: 256,
+            height: 256,
+            frames: 8,
+            steps: 20,
+            guidance: 7.5,
+            motion: (12.0, 12.0),
+            seed: 1,
+            init: None,
+        };
         assert!(check(&ok).is_ok());
-        assert!(check(&VideoRequest { frames: 17, ..ok.clone() }).unwrap_err().starts_with("frames"));
-        assert!(check(&VideoRequest { width: 576, ..ok.clone() }).unwrap_err().starts_with("size"));
-        assert!(check(&VideoRequest { width: 512, height: 512, frames: 16, ..ok.clone() }).unwrap_err().starts_with("video-too-large"));
-        assert!(check(&VideoRequest { motion: (f32::NAN, 0.0), ..ok.clone() }).unwrap_err().starts_with("motion"));
-        assert!(check(&VideoRequest { init: Some((&px, 0.5)), ..ok.clone() }).unwrap_err().starts_with("init-image"));
-        assert!(check(&VideoRequest { steps: 3, ..ok }).unwrap_err().starts_with("steps"));
+        assert!(check(&VideoRequest {
+            frames: 17,
+            ..ok.clone()
+        })
+        .unwrap_err()
+        .starts_with("frames"));
+        assert!(check(&VideoRequest {
+            width: 576,
+            ..ok.clone()
+        })
+        .unwrap_err()
+        .starts_with("size"));
+        assert!(check(&VideoRequest {
+            width: 512,
+            height: 512,
+            frames: 16,
+            ..ok.clone()
+        })
+        .unwrap_err()
+        .starts_with("video-too-large"));
+        assert!(check(&VideoRequest {
+            motion: (f32::NAN, 0.0),
+            ..ok.clone()
+        })
+        .unwrap_err()
+        .starts_with("motion"));
+        assert!(check(&VideoRequest {
+            init: Some((&px, 0.5)),
+            ..ok.clone()
+        })
+        .unwrap_err()
+        .starts_with("init-image"));
+        assert!(check(&VideoRequest { steps: 3, ..ok })
+            .unwrap_err()
+            .starts_with("steps"));
     }
 }

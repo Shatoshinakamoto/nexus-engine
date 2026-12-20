@@ -59,7 +59,11 @@ impl DynamicSlicePlanner {
             total_slices: total_slices.max(1),
             mode,
             cursor: 0,
-            seed: if seed == 0 { 0x9E37_79B9_7F4A_7C15 } else { seed },
+            seed: if seed == 0 {
+                0x9E37_79B9_7F4A_7C15
+            } else {
+                seed
+            },
             user_pool: Vec::new(),
             peer_count: 1,
         }
@@ -227,10 +231,7 @@ pub fn compress_mcp_tool_schema(input: &str) -> TokenCompressionResult {
     for filler in STOP_FILLERS {
         cleaned = cleaned.replace(filler, "");
     }
-    let collapsed = cleaned
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
+    let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
     let compressed_bytes = collapsed.len();
     let savings_pct = if original_bytes == 0 {
         0.0
@@ -303,7 +304,11 @@ pub fn default_kali_pentest_catalog() -> Vec<KaliPentestProfile> {
             language_or_scope: "universal-network".into(),
             os_target: "linux".into(),
             image_tag: "nexus/kali-pentest-lab:net-2026".into(),
-            allowlisted_tools: vec!["nmap-localhost".into(), "nuclei-offline".into(), "decepticon-sim".into()],
+            allowlisted_tools: vec![
+                "nmap-localhost".into(),
+                "nuclei-offline".into(),
+                "decepticon-sim".into(),
+            ],
             offline_lab_only: true,
         },
         KaliPentestProfile {
@@ -362,7 +367,8 @@ mod tests {
             .with_user_pool(vec![2, 5, 9]);
         assert_eq!(pool.next_batch(budget), vec![2, 5]);
 
-        let mut dist = DynamicSlicePlanner::new(12, SliceMode::DistributedPeerSlice, 1).with_peers(3);
+        let mut dist =
+            DynamicSlicePlanner::new(12, SliceMode::DistributedPeerSlice, 1).with_peers(3);
         assert_eq!(dist.next_batch(budget), vec![0, 1, 2, 3]);
         assert_eq!(dist.next_batch(budget), vec![4, 5, 6, 7]);
     }

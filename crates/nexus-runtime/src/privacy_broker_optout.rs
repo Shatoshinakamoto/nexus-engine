@@ -37,7 +37,11 @@ pub fn validate_privacy_email(email: &str) -> Result<(), String> {
         || e.contains('\r')
         || e.contains('\n')
         || !e.contains('@')
-        || !e.split('@').nth(1).map(|d| d.contains('.')).unwrap_or(false)
+        || !e
+            .split('@')
+            .nth(1)
+            .map(|d| d.contains('.'))
+            .unwrap_or(false)
     {
         return Err("invalid broker privacy email (CWE-20/CWE-93)".into());
     }
@@ -97,7 +101,8 @@ mod tests {
         assert!(dry.dry_run_only);
         assert_eq!(dry.audit_receipt_sha256.len(), 64);
 
-        let confirmed = draft_broker_deletion_request(&broker, "Jane Doe", "CA, USA", true).unwrap();
+        let confirmed =
+            draft_broker_deletion_request(&broker, "Jane Doe", "CA, USA", true).unwrap();
         assert!(!confirmed.dry_run_only);
 
         // Header injection (CRLF) must be refused (CWE-93)

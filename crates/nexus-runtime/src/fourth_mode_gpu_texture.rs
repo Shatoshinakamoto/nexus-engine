@@ -100,17 +100,29 @@ pub struct TextureJob {
 impl TextureJob {
     /// Reads a job from JSON (`w`, `h`, `patch`, `dim`, `mean`, `scale_log2`, `embed_log2`, `weight_seed`).
     pub fn from_json(v: &Value) -> Result<Self> {
-        let g = |k: &str| v.get(k).cloned().ok_or_else(|| bad(format!("gpu texture: `{k}` missing")));
+        let g = |k: &str| {
+            v.get(k)
+                .cloned()
+                .ok_or_else(|| bad(format!("gpu texture: `{k}` missing")))
+        };
         let de = |k: &str| -> Result<Value> { g(k) };
         let j = TextureJob {
-            w: serde_json::from_value(de("w")?).map_err(|_| bad("gpu texture: `w` must be an integer"))?,
-            h: serde_json::from_value(de("h")?).map_err(|_| bad("gpu texture: `h` must be an integer"))?,
-            patch: serde_json::from_value(de("patch")?).map_err(|_| bad("gpu texture: `patch` must be an integer"))?,
-            dim: serde_json::from_value(de("dim")?).map_err(|_| bad("gpu texture: `dim` must be an integer"))?,
-            mean: serde_json::from_value(de("mean")?).map_err(|_| bad("gpu texture: `mean` must be 3 integers"))?,
-            scale_log2: serde_json::from_value(de("scale_log2")?).map_err(|_| bad("gpu texture: `scale_log2` must be an integer"))?,
-            embed_log2: serde_json::from_value(de("embed_log2")?).map_err(|_| bad("gpu texture: `embed_log2` must be an integer"))?,
-            weight_seed: serde_json::from_value(de("weight_seed")?).map_err(|_| bad("gpu texture: `weight_seed` must be an integer"))?,
+            w: serde_json::from_value(de("w")?)
+                .map_err(|_| bad("gpu texture: `w` must be an integer"))?,
+            h: serde_json::from_value(de("h")?)
+                .map_err(|_| bad("gpu texture: `h` must be an integer"))?,
+            patch: serde_json::from_value(de("patch")?)
+                .map_err(|_| bad("gpu texture: `patch` must be an integer"))?,
+            dim: serde_json::from_value(de("dim")?)
+                .map_err(|_| bad("gpu texture: `dim` must be an integer"))?,
+            mean: serde_json::from_value(de("mean")?)
+                .map_err(|_| bad("gpu texture: `mean` must be 3 integers"))?,
+            scale_log2: serde_json::from_value(de("scale_log2")?)
+                .map_err(|_| bad("gpu texture: `scale_log2` must be an integer"))?,
+            embed_log2: serde_json::from_value(de("embed_log2")?)
+                .map_err(|_| bad("gpu texture: `embed_log2` must be an integer"))?,
+            weight_seed: serde_json::from_value(de("weight_seed")?)
+                .map_err(|_| bad("gpu texture: `weight_seed` must be an integer"))?,
         };
         j.validate()?;
         Ok(j)
@@ -121,8 +133,14 @@ impl TextureJob {
         if !(self.patch == 8 || self.patch == 16) {
             return Err(bad("gpu texture: patch must be 8 or 16"));
         }
-        if !(8..=MAX_SIDE).contains(&self.w) || !(8..=MAX_SIDE).contains(&self.h) || self.w % self.patch != 0 || self.h % self.patch != 0 {
-            return Err(bad(format!("gpu texture: sides must be 8..={MAX_SIDE} and multiples of the patch")));
+        if !(8..=MAX_SIDE).contains(&self.w)
+            || !(8..=MAX_SIDE).contains(&self.h)
+            || !self.w.is_multiple_of(self.patch)
+            || !self.h.is_multiple_of(self.patch)
+        {
+            return Err(bad(format!(
+                "gpu texture: sides must be 8..={MAX_SIDE} and multiples of the patch"
+            )));
         }
         if !(1..=MAX_DIM).contains(&self.dim) {
             return Err(bad(format!("gpu texture: dim must be 1..={MAX_DIM}")));
@@ -131,7 +149,9 @@ impl TextureJob {
             return Err(bad("gpu texture: mean must be 0..=255"));
         }
         if !(-16..=0).contains(&self.scale_log2) || !(-24..=0).contains(&self.embed_log2) {
-            return Err(bad("gpu texture: scale_log2 in -16..=0 and embed_log2 in -24..=0"));
+            return Err(bad(
+                "gpu texture: scale_log2 in -16..=0 and embed_log2 in -24..=0",
+            ));
         }
         Ok(())
     }
@@ -181,7 +201,10 @@ impl TextureTensor {
 /// A deterministic RGBA8 test frame: gradients plus a bright box whose place depends on `seed`.
 pub fn seeded_rgba(w: u32, h: u32, seed: u64) -> Vec<u8> {
     let mut v = Vec::with_capacity(w as usize * h as usize * 4);
-    let (bx, by) = ((seed as u32).wrapping_mul(37) % w.max(1), (seed as u32).wrapping_mul(23) % h.max(1));
+    let (bx, by) = (
+        (seed as u32).wrapping_mul(37) % w.max(1),
+        (seed as u32).wrapping_mul(23) % h.max(1),
+    );
     for y in 0..h {
         for x in 0..w {
             let inbox = x >= bx && x < bx + 24 && y >= by && y < by + 16;
@@ -215,7 +238,10 @@ pub fn ternary_weights(seed: u64, dim: usize, k: usize) -> Vec<i32> {
 fn check_frame(job: &TextureJob, rgba: &[u8]) -> Result<()> {
     job.validate()?;
     // SECURITY: exact length, computed with checked math (CWE-131, CWE-190).
-    let want = job.pixels().checked_mul(4).ok_or_else(|| bad("gpu texture: size overflow"))?;
+    let want = job
+        .pixels()
+        .checked_mul(4)
+        .ok_or_else(|| bad("gpu texture: size overflow"))?;
     if rgba.len() != want {
         return Err(bad("gpu texture: frame length is not w * h * 4"));
     }
@@ -225,7 +251,12 @@ fn check_frame(job: &TextureJob, rgba: &[u8]) -> Result<()> {
 /// The independent CPU reference: same math, same order, plain loops.
 pub fn texture_to_tensor_cpu(job: &TextureJob, rgba: &[u8]) -> Result<TextureTensor> {
     check_frame(job, rgba)?;
-    let (w, h, p, n) = (job.w as usize, job.h as usize, job.patch as usize, job.pixels());
+    let (w, h, p, n) = (
+        job.w as usize,
+        job.h as usize,
+        job.patch as usize,
+        job.pixels(),
+    );
     let (scale, escale) = (job.scale(), job.embed_scale());
     let mut tensor = vec![0f32; 3 * n];
     for y in 0..h {
@@ -322,7 +353,10 @@ struct Ctx {
 /// first hardware adapter. Software rasterizers are never used (GS-6).
 fn pick_adapter() -> Result<wgpu::Adapter> {
     let all = gpu_safety::enumerate_adapters().map_err(|e| bad(format!("gpu texture: {e}")))?;
-    let hw: Vec<wgpu::Adapter> = all.into_iter().filter(|a| gpu_safety::is_hardware(&a.get_info())).collect();
+    let hw: Vec<wgpu::Adapter> = all
+        .into_iter()
+        .filter(|a| gpu_safety::is_hardware(&a.get_info()))
+        .collect();
     if hw.is_empty() {
         return Err(bad("gpu texture: no hardware GPU adapter"));
     }
@@ -330,10 +364,15 @@ fn pick_adapter() -> Result<wgpu::Adapter> {
         Ok(sel) if !sel.trim().is_empty() => {
             let sel = sel.trim();
             if let Ok(i) = sel.parse::<usize>() {
-                return hw.into_iter().nth(i).ok_or_else(|| bad("gpu texture: NEXUS_GPU_ADAPTER index out of range"));
+                return hw
+                    .into_iter()
+                    .nth(i)
+                    .ok_or_else(|| bad("gpu texture: NEXUS_GPU_ADAPTER index out of range"));
             }
             let lower = sel.to_lowercase();
-            hw.into_iter().find(|a| a.get_info().name.to_lowercase().contains(&lower)).ok_or_else(|| bad("gpu texture: no adapter matches NEXUS_GPU_ADAPTER"))
+            hw.into_iter()
+                .find(|a| a.get_info().name.to_lowercase().contains(&lower))
+                .ok_or_else(|| bad("gpu texture: no adapter matches NEXUS_GPU_ADAPTER"))
         }
         _ => Ok(hw.into_iter().next().expect("checked non-empty")),
     }
@@ -353,7 +392,10 @@ fn build_ctx() -> Result<Ctx> {
         trace: wgpu::Trace::Off,
     }))
     .map_err(|e| bad(format!("gpu texture: request_device failed: {e}")))?;
-    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("xii-texture-tensor"), source: wgpu::ShaderSource::Wgsl(SHADER.into()) });
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("xii-texture-tensor"),
+        source: wgpu::ShaderSource::Wgsl(SHADER.into()),
+    });
     let mk = |entry: &str| {
         device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some(entry),
@@ -365,7 +407,14 @@ fn build_ctx() -> Result<Ctx> {
         })
     };
     let (to_tensor, embed) = (mk("to_tensor"), mk("embed_patches"));
-    Ok(Ctx { device, queue, adapter: info.name.clone(), backend: format!("{:?}", info.backend), to_tensor, embed })
+    Ok(Ctx {
+        device,
+        queue,
+        adapter: info.name.clone(),
+        backend: format!("{:?}", info.backend),
+        to_tensor,
+        embed,
+    })
 }
 
 fn ctx() -> &'static Mutex<Option<Ctx>> {
@@ -389,7 +438,9 @@ pub struct GpuRunInfo {
 /// submission that does not finish within `gpu_safety::SUBMISSION_TIMEOUT` (the device is then dropped).
 pub fn texture_to_tensor_gpu(job: &TextureJob, rgba: &[u8]) -> Result<(TextureTensor, GpuRunInfo)> {
     if !gpu_cells_enabled() {
-        return Err(bad("GPU work is opt-in: set NEXUS_GPU_CELLS=1 (owner's yes) to run GPU texture jobs"));
+        return Err(bad(
+            "GPU work is opt-in: set NEXUS_GPU_CELLS=1 (owner's yes) to run GPU texture jobs",
+        ));
     }
     check_frame(job, rgba)?;
     // SECURITY (GS-3): the projection is the big pass: patches * dim outputs x k multiply-adds each.
@@ -406,11 +457,19 @@ pub fn texture_to_tensor_gpu(job: &TextureJob, rgba: &[u8]) -> Result<(TextureTe
     let (n, dimn) = (job.pixels(), job.patches() * job.dim as usize);
     let (tensor_bytes, embed_bytes) = ((3 * n * 4) as u64, (dimn * 4) as u64);
     let lim = c.device.limits();
-    let max_sto = lim.max_buffer_size.min(u64::from(lim.max_storage_buffer_binding_size));
-    if tensor_bytes > max_sto || embed_bytes > max_sto || job.w > lim.max_texture_dimension_2d || job.h > lim.max_texture_dimension_2d {
+    let max_sto = lim.max_buffer_size.min(lim.max_storage_buffer_binding_size);
+    if tensor_bytes > max_sto
+        || embed_bytes > max_sto
+        || job.w > lim.max_texture_dimension_2d
+        || job.h > lim.max_texture_dimension_2d
+    {
         return Err(bad("gpu texture: job exceeds the device limits"));
     }
-    let size = wgpu::Extent3d { width: job.w, height: job.h, depth_or_array_layers: 1 };
+    let size = wgpu::Extent3d {
+        width: job.w,
+        height: job.h,
+        depth_or_array_layers: 1,
+    };
     let tex = c.device.create_texture(&wgpu::TextureDescriptor {
         label: Some("xii-frame"),
         size,
@@ -423,45 +482,117 @@ pub fn texture_to_tensor_gpu(job: &TextureJob, rgba: &[u8]) -> Result<(TextureTe
     });
     // The single host -> device transfer: the frame into the texture.
     c.queue.write_texture(
-        wgpu::TexelCopyTextureInfo { texture: &tex, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+        wgpu::TexelCopyTextureInfo {
+            texture: &tex,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
         rgba,
-        wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4 * job.w), rows_per_image: Some(job.h) },
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(4 * job.w),
+            rows_per_image: Some(job.h),
+        },
         size,
     );
     let view = tex.create_view(&wgpu::TextureViewDescriptor::default());
     use wgpu::util::DeviceExt;
     let mut params = [0u32; 12];
-    params[..7].copy_from_slice(&[job.w, job.h, job.patch, job.dim, job.mean[0], job.mean[1], job.mean[2]]);
+    params[..7].copy_from_slice(&[
+        job.w,
+        job.h,
+        job.patch,
+        job.dim,
+        job.mean[0],
+        job.mean[1],
+        job.mean[2],
+    ]);
     let s = job.scale().to_bits();
     params[8..12].copy_from_slice(&[s, s, s, job.embed_scale().to_bits()]);
-    let ubuf = c.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("xii-params"), contents: bytemuck::cast_slice(&params), usage: wgpu::BufferUsages::UNIFORM });
+    let ubuf = c
+        .device
+        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("xii-params"),
+            contents: bytemuck::cast_slice(&params),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
     let wts = ternary_weights(job.weight_seed, job.dim as usize, job.k());
-    let wbuf = c.device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("xii-ternary"), contents: bytemuck::cast_slice(&wts), usage: wgpu::BufferUsages::STORAGE });
-    let tbuf = c.device.create_buffer(&wgpu::BufferDescriptor { label: Some("xii-tensor"), size: tensor_bytes, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
-    let ebuf = c.device.create_buffer(&wgpu::BufferDescriptor { label: Some("xii-embed"), size: embed_bytes, usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
-    let staging = c.device.create_buffer(&wgpu::BufferDescriptor { label: Some("xii-readback"), size: tensor_bytes + embed_bytes, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let wbuf = c
+        .device
+        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("xii-ternary"),
+            contents: bytemuck::cast_slice(&wts),
+            usage: wgpu::BufferUsages::STORAGE,
+        });
+    let tbuf = c.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("xii-tensor"),
+        size: tensor_bytes,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+        mapped_at_creation: false,
+    });
+    let ebuf = c.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("xii-embed"),
+        size: embed_bytes,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+        mapped_at_creation: false,
+    });
+    let staging = c.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("xii-readback"),
+        size: tensor_bytes + embed_bytes,
+        usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
     let g1 = c.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("xii-tensor-bind"),
         layout: &c.to_tensor.get_bind_group_layout(0),
         entries: &[
-            wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
-            wgpu::BindGroupEntry { binding: 1, resource: tbuf.as_entire_binding() },
-            wgpu::BindGroupEntry { binding: 3, resource: ubuf.as_entire_binding() },
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: wgpu::BindingResource::TextureView(&view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: tbuf.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: ubuf.as_entire_binding(),
+            },
         ],
     });
     let g2 = c.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("xii-embed-bind"),
         layout: &c.embed.get_bind_group_layout(0),
         entries: &[
-            wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
-            wgpu::BindGroupEntry { binding: 2, resource: wbuf.as_entire_binding() },
-            wgpu::BindGroupEntry { binding: 3, resource: ubuf.as_entire_binding() },
-            wgpu::BindGroupEntry { binding: 4, resource: ebuf.as_entire_binding() },
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: wgpu::BindingResource::TextureView(&view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: wbuf.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 3,
+                resource: ubuf.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 4,
+                resource: ebuf.as_entire_binding(),
+            },
         ],
     });
-    let mut enc = c.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("xii-texture-tensor") });
+    let mut enc = c
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("xii-texture-tensor"),
+        });
     {
-        let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("xii-to-tensor"), timestamp_writes: None });
+        let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor {
+            label: Some("xii-to-tensor"),
+            timestamp_writes: None,
+        });
         pass.set_pipeline(&c.to_tensor);
         pass.set_bind_group(0, &g1, &[]);
         pass.dispatch_workgroups(job.w.div_ceil(8), job.h.div_ceil(8), 1);
@@ -483,12 +614,25 @@ pub fn texture_to_tensor_gpu(job: &TextureJob, rgba: &[u8]) -> Result<(TextureTe
         *guard = None;
         return Err(bad(format!("gpu texture: {e}")));
     }
-    let mapped = slice.get_mapped_range().map_err(|e| bad(format!("gpu texture: readback map failed: {e}")))?;
-    let all: &[f32] = bytemuck::try_cast_slice(&mapped).map_err(|e| bad(format!("gpu texture: readback alignment: {e}")))?;
-    let out = TextureTensor { tensor: all[..3 * n].to_vec(), embed: all[3 * n..].to_vec() };
+    let mapped = slice
+        .get_mapped_range()
+        .map_err(|e| bad(format!("gpu texture: readback map failed: {e}")))?;
+    let all: &[f32] = bytemuck::try_cast_slice(&mapped)
+        .map_err(|e| bad(format!("gpu texture: readback alignment: {e}")))?;
+    let out = TextureTensor {
+        tensor: all[..3 * n].to_vec(),
+        embed: all[3 * n..].to_vec(),
+    };
     drop(mapped);
     staging.unmap();
-    Ok((out, GpuRunInfo { adapter: c.adapter.clone(), backend: c.backend.clone(), millis: t0.elapsed().as_secs_f64() * 1e3 }))
+    Ok((
+        out,
+        GpuRunInfo {
+            adapter: c.adapter.clone(),
+            backend: c.backend.clone(),
+            millis: t0.elapsed().as_secs_f64() * 1e3,
+        },
+    ))
 }
 
 /// The topic primitive (XII topic 7 / deep topic 4 "gpu" op): runs the job on the GPU, proves every bit
@@ -498,19 +642,35 @@ pub fn texture_to_tensor_gpu(job: &TextureJob, rgba: &[u8]) -> Result<(TextureTe
 /// Input: the job fields plus `seed` (frame content, [`seeded_rgba`]).
 pub fn ingest(input: &Value) -> Result<Value> {
     let job = TextureJob::from_json(input)?;
-    let seed: u64 = input.get("seed").and_then(Value::as_u64).ok_or_else(|| bad("gpu texture: `seed` missing"))?;
+    let seed: u64 = input
+        .get("seed")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| bad("gpu texture: `seed` missing"))?;
     let rgba = seeded_rgba(job.w, job.h, seed);
     let (gpu, _info) = texture_to_tensor_gpu(&job, &rgba)?;
     let cpu = texture_to_tensor_cpu(&job, &rgba)?;
     // SECURITY: fail closed on any bit difference from the independent reference (NIST SI-7).
-    if gpu.tensor.iter().map(|x| x.to_bits()).ne(cpu.tensor.iter().map(|x| x.to_bits())) || gpu.embed.iter().map(|x| x.to_bits()).ne(cpu.embed.iter().map(|x| x.to_bits())) {
-        return Err(sec("gpu texture: GPU result differs from the CPU reference"));
+    if gpu
+        .tensor
+        .iter()
+        .map(|x| x.to_bits())
+        .ne(cpu.tensor.iter().map(|x| x.to_bits()))
+        || gpu
+            .embed
+            .iter()
+            .map(|x| x.to_bits())
+            .ne(cpu.embed.iter().map(|x| x.to_bits()))
+    {
+        return Err(sec(
+            "gpu texture: GPU result differs from the CPU reference",
+        ));
     }
     Ok(summary(&job, &cpu))
 }
 
 /// `path` text of records produced by the Linux DMA-BUF import path (`fourth_mode_dmabuf`).
-pub const DMABUF_PATH: &str = "dma-buf fd imported into Vulkan memory, compute reads it in place (no host copy)";
+pub const DMABUF_PATH: &str =
+    "dma-buf fd imported into Vulkan memory, compute reads it in place (no host copy)";
 
 /// `path` text of records produced by the WebGPU texture path.
 pub const PATH: &str = "texture->storage on one device (no host round trip)";
@@ -535,10 +695,15 @@ pub fn verify_summary(input: &Value, output: &Value) -> Result<()> {
 /// [`verify_summary`] for a named ingestion path.
 pub fn verify_summary_path(input: &Value, output: &Value, path: &str) -> Result<()> {
     let job = TextureJob::from_json(input)?;
-    let seed: u64 = input.get("seed").and_then(Value::as_u64).ok_or_else(|| bad("gpu texture: `seed` missing"))?;
+    let seed: u64 = input
+        .get("seed")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| bad("gpu texture: `seed` missing"))?;
     let cpu = texture_to_tensor_cpu(&job, &seeded_rgba(job.w, job.h, seed))?;
     if &summary_with_path(&job, &cpu, path) != output {
-        return Err(sec("gpu texture: recorded summary does not match the CPU reference"));
+        return Err(sec(
+            "gpu texture: recorded summary does not match the CPU reference",
+        ));
     }
     Ok(())
 }
@@ -563,7 +728,10 @@ mod tests {
         // Spot check: pixel 0, channel 0 = (v - 128) / 128.
         assert_eq!(r.tensor[0], (rgba[0] as f32 - 128.0) / 128.0);
         assert!(texture_to_tensor_cpu(&j, &rgba[..rgba.len() - 1]).is_err());
-        for bad in [json!({"w": 7}), json!({"w": 64, "h": 48, "patch": 12, "dim": 8, "mean": [0,0,0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1})] {
+        for bad in [
+            json!({"w": 7}),
+            json!({"w": 64, "h": 48, "patch": 12, "dim": 8, "mean": [0,0,0], "scale_log2": 0, "embed_log2": 0, "weight_seed": 1}),
+        ] {
             assert!(TextureJob::from_json(&bad).is_err());
         }
         let mut big = fixture_job(0);
@@ -577,7 +745,12 @@ mod tests {
     #[test]
     fn shader_validates_without_a_gpu() {
         let m = naga::front::wgsl::parse_str(SHADER).unwrap_or_else(|e| panic!("{e}"));
-        naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::default()).validate(&m).unwrap();
+        naga::valid::Validator::new(
+            naga::valid::ValidationFlags::all(),
+            naga::valid::Capabilities::default(),
+        )
+        .validate(&m)
+        .unwrap();
         let names: Vec<&str> = m.entry_points.iter().map(|e| e.name.as_str()).collect();
         assert_eq!(names, ["to_tensor", "embed_patches"]);
     }
@@ -585,7 +758,10 @@ mod tests {
     #[test]
     fn gpu_refuses_without_opt_in_or_when_cancelled() {
         if !gpu_cells_enabled() {
-            assert!(ingest(&fixture_job(0)).unwrap_err().to_string().contains("opt-in"));
+            assert!(ingest(&fixture_job(0))
+                .unwrap_err()
+                .to_string()
+                .contains("opt-in"));
         }
         cancel();
         assert!(check_cancel().is_err());

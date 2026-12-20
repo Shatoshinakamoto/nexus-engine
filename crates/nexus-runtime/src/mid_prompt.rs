@@ -17,8 +17,8 @@
 // =============================================================================
 
 use crate::engine::{GenSession, GenerationResult, NexusEngine, SessionCheckpoint, SpecOptions};
-use crate::sampler::GenParams;
 use crate::error::Result;
+use crate::sampler::GenParams;
 use crate::serving::{Injector, MAX_UNDO_POINTS};
 use crate::tokenizer::ChatMessageInput;
 
@@ -36,7 +36,11 @@ use crate::tokenizer::ChatMessageInput;
 ///
 /// # Errors
 /// A step fails, or the session refuses an injection (context full); the request then ends with that error.
-pub(crate) fn drive<F>(mut session: GenSession<'_>, injector: &Injector, mut on_token: F) -> Result<GenerationResult>
+pub(crate) fn drive<F>(
+    mut session: GenSession<'_>,
+    injector: &Injector,
+    mut on_token: F,
+) -> Result<GenerationResult>
 where
     F: FnMut(u32, &str) -> bool,
 {
@@ -52,7 +56,9 @@ where
             if !session.can_follow_up() {
                 break;
             }
-            let Some(q) = injector.take_follow_up() else { break };
+            let Some(q) = injector.take_follow_up() else {
+                break;
+            };
             // The checkpoint holds the finished answer, so undoing the follow-up ends the request there again.
             let cp = session.checkpoint();
             // SECURITY: `apply` re-opens only after a stop-token end and re-checks the tokens (CWE-20, CWE-754).

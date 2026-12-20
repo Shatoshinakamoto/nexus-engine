@@ -100,7 +100,11 @@ impl CweRule {
         if self.patterns.is_empty() || self.patterns.len() > MAX_PATTERNS {
             return Err(ZkError::Rule("1..=16 patterns"));
         }
-        if self.patterns.iter().any(|p| p.is_empty() || p.len() > MAX_PATTERN_BYTES) {
+        if self
+            .patterns
+            .iter()
+            .any(|p| p.is_empty() || p.len() > MAX_PATTERN_BYTES)
+        {
             return Err(ZkError::Rule("each pattern 1..=32 bytes"));
         }
         Ok(())
@@ -113,7 +117,9 @@ impl CweRule {
 
     /// Plain (non-zero-knowledge) evaluation: true when a forbidden pattern occurs (the check FAILED).
     pub fn violated_by(&self, file: &[u8]) -> bool {
-        self.patterns.iter().any(|p| file.windows(p.len()).any(|w| w == p.as_bytes()))
+        self.patterns
+            .iter()
+            .any(|p| file.windows(p.len()).any(|w| w == p.as_bytes()))
     }
 }
 
@@ -135,7 +141,10 @@ impl Circuit<Scalar> for DisclosureCircuit {
         for i in 0..self.len {
             for j in (0..8).rev() {
                 let v = self.file.as_ref().map(|f| (f[i] >> j) & 1 == 1);
-                bits.push(Boolean::from(AllocatedBit::alloc(cs.namespace(|| format!("bit {i} {j}")), v)?));
+                bits.push(Boolean::from(AllocatedBit::alloc(
+                    cs.namespace(|| format!("bit {i} {j}")),
+                    v,
+                )?));
             }
         }
         // Public: SHA-256 of the file.
@@ -160,15 +169,25 @@ impl Circuit<Scalar> for DisclosureCircuit {
                     }
                 }
                 // any = any OR m = NOT(NOT any AND NOT m)
-                any = Boolean::and(cs.namespace(|| format!("or {k} {i}")), &any.not(), &m.not())?.not();
+                any = Boolean::and(cs.namespace(|| format!("or {k} {i}")), &any.not(), &m.not())?
+                    .not();
             }
         }
         // Public verdict bit, forced equal to `any`.
         let claim = cs.alloc_input(
             || "verdict",
-            || self.claim.map(|c| if c { Scalar::ONE } else { Scalar::ZERO }).ok_or(SynthesisError::AssignmentMissing),
+            || {
+                self.claim
+                    .map(|c| if c { Scalar::ONE } else { Scalar::ZERO })
+                    .ok_or(SynthesisError::AssignmentMissing)
+            },
         )?;
-        cs.enforce(|| "verdict is the real result", |lc| lc + claim, |lc| lc + CS::one(), |_| any.lc(CS::one(), Scalar::ONE));
+        cs.enforce(
+            || "verdict is the real result",
+            |lc| lc + claim,
+            |lc| lc + CS::one(),
+            |_| any.lc(CS::one(), Scalar::ONE),
+        );
         Ok(())
     }
 }
@@ -197,10 +216,20 @@ pub fn setup(rule: &CweRule, len: usize) -> Result<Setup, ZkError> {
     if len == 0 || len > MAX_FILE_BYTES {
         return Err(ZkError::FileSize);
     }
-    let c = DisclosureCircuit { rule: rule.clone(), len, file: None, claim: None };
+    let c = DisclosureCircuit {
+        rule: rule.clone(),
+        len,
+        file: None,
+        claim: None,
+    };
     let mut rng = rand::rng();
-    let params = groth16::generate_random_parameters::<Bls12, _, _>(c, &mut rng).map_err(|_| ZkError::Synthesis)?;
-    Ok(Setup { rule: rule.clone(), len, params })
+    let params = groth16::generate_random_parameters::<Bls12, _, _>(c, &mut rng)
+        .map_err(|_| ZkError::Synthesis)?;
+    Ok(Setup {
+        rule: rule.clone(),
+        len,
+        params,
+    })
 }
 
 /// The redacted audit proof package: everything an outside party receives.
@@ -232,9 +261,15 @@ pub fn prove_claim(setup: &Setup, file: &[u8], fail: bool) -> Result<Disclosure,
     if file.len() != setup.len {
         return Err(ZkError::FileSize);
     }
-    let c = DisclosureCircuit { rule: setup.rule.clone(), len: setup.len, file: Some(file.to_vec()), claim: Some(fail) };
+    let c = DisclosureCircuit {
+        rule: setup.rule.clone(),
+        len: setup.len,
+        file: Some(file.to_vec()),
+        claim: Some(fail),
+    };
     let mut rng = rand::rng();
-    let proof = groth16::create_random_proof(c, &setup.params, &mut rng).map_err(|_| ZkError::Synthesis)?;
+    let proof =
+        groth16::create_random_proof(c, &setup.params, &mut rng).map_err(|_| ZkError::Synthesis)?;
     let mut pb = Vec::with_capacity(PROOF_BYTES);
     proof.write(&mut pb).map_err(|_| ZkError::Io)?;
     Ok(Disclosure {
@@ -265,7 +300,11 @@ pub fn verify(setup: &Setup, d: &Disclosure) -> Result<bool, ZkError> {
     if d.format != FORMAT {
         return Err(ZkError::Malformed("format"));
     }
-    if d.rule != setup.rule || d.rule_sha256 != setup.rule.digest() || d.file_len != setup.len || d.vk_sha256 != setup.vk_digest()? {
+    if d.rule != setup.rule
+        || d.rule_sha256 != setup.rule.digest()
+        || d.file_len != setup.len
+        || d.vk_sha256 != setup.vk_digest()?
+    {
         return Err(ZkError::Mismatch);
     }
     let fail = match d.verdict.as_str() {
@@ -285,9 +324,11 @@ pub fn verify(setup: &Setup, d: &Disclosure) -> Result<bool, ZkError> {
     }
     let pb = hex::decode(&d.proof_hex).map_err(|_| ZkError::Malformed("proof hex"))?;
     // SECURITY: `Proof::read` checks every point is on the curve and in the prime-order subgroup.
-    let proof = groth16::Proof::<Bls12>::read(&pb[..]).map_err(|_| ZkError::Malformed("proof points"))?;
+    let proof =
+        groth16::Proof::<Bls12>::read(&pb[..]).map_err(|_| ZkError::Malformed("proof points"))?;
     let pvk = groth16::prepare_verifying_key(&setup.params.vk);
-    groth16::verify_proof(&pvk, &proof, &public_inputs(&digest, fail)).map_err(|_| ZkError::Mismatch)?;
+    groth16::verify_proof(&pvk, &proof, &public_inputs(&digest, fail))
+        .map_err(|_| ZkError::Mismatch)?;
     Ok(fail)
 }
 
@@ -299,9 +340,14 @@ pub fn constraint_count(rule: &CweRule, len: usize) -> Result<usize, ZkError> {
         return Err(ZkError::FileSize);
     }
     let mut cs = Counter::default();
-    DisclosureCircuit { rule: rule.clone(), len, file: None, claim: None }
-        .synthesize(&mut cs)
-        .map_err(|_| ZkError::Synthesis)?;
+    DisclosureCircuit {
+        rule: rule.clone(),
+        len,
+        file: None,
+        claim: None,
+    }
+    .synthesize(&mut cs)
+    .map_err(|_| ZkError::Synthesis)?;
     Ok(cs.constraints)
 }
 
@@ -321,7 +367,9 @@ impl ConstraintSystem<Scalar> for Counter {
         AR: Into<String>,
     {
         self.vars += 1;
-        Ok(bellman::Variable::new_unchecked(bellman::Index::Aux(self.vars)))
+        Ok(bellman::Variable::new_unchecked(bellman::Index::Aux(
+            self.vars,
+        )))
     }
     fn alloc_input<F, A, AR>(&mut self, _: A, _: F) -> Result<bellman::Variable, SynthesisError>
     where
@@ -330,7 +378,9 @@ impl ConstraintSystem<Scalar> for Counter {
         AR: Into<String>,
     {
         self.vars += 1;
-        Ok(bellman::Variable::new_unchecked(bellman::Index::Input(self.vars)))
+        Ok(bellman::Variable::new_unchecked(bellman::Index::Input(
+            self.vars,
+        )))
     }
     fn enforce<A, AR, LA, LB, LC>(&mut self, _: A, _: LA, _: LB, _: LC)
     where

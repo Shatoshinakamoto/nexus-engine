@@ -135,14 +135,20 @@ pub fn validate(req: &DecisionRequest) -> Result<(Vec<String>, ScoringMode)> {
         }
         _ => req.options.clone(),
     };
-    let max = if req.kind == DecisionKind::Score { MAX_SCORE_LEVELS } else { MAX_OPTIONS };
+    let max = if req.kind == DecisionKind::Score {
+        MAX_SCORE_LEVELS
+    } else {
+        MAX_OPTIONS
+    };
     if options.len() < 2 || options.len() > max {
         return bad(&format!("needs 2..={max} options"));
     }
     let mut seen = std::collections::BTreeSet::new();
     for o in &options {
         if o.trim().is_empty() || o.len() > MAX_OPTION_BYTES || !clean(o) || o.contains('\n') {
-            return bad("each option must be one line of 1..=1024 bytes without control characters");
+            return bad(
+                "each option must be one line of 1..=1024 bytes without control characters",
+            );
         }
         if !seen.insert(o.trim().to_lowercase()) {
             return bad("options must be distinct");
@@ -161,13 +167,24 @@ pub fn validate(req: &DecisionRequest) -> Result<(Vec<String>, ScoringMode)> {
 }
 
 /// The user-message text for a request (what the model reads).
-pub fn render_question(kind: DecisionKind, mode: ScoringMode, question: &str, options: &[String]) -> String {
-    let mut s = String::with_capacity(question.len() + options.iter().map(|o| o.len() + 8).sum::<usize>() + 96);
+pub fn render_question(
+    kind: DecisionKind,
+    mode: ScoringMode,
+    question: &str,
+    options: &[String],
+) -> String {
+    let mut s = String::with_capacity(
+        question.len() + options.iter().map(|o| o.len() + 8).sum::<usize>() + 96,
+    );
     s.push_str(question.trim());
     match (kind, mode) {
         (DecisionKind::YesNo, _) => s.push_str("\n\nAnswer with yes or no only."),
         (_, ScoringMode::Label) => {
-            s.push_str(if kind == DecisionKind::Score { "\n\nScale:\n" } else { "\n\nOptions:\n" });
+            s.push_str(if kind == DecisionKind::Score {
+                "\n\nScale:\n"
+            } else {
+                "\n\nOptions:\n"
+            });
             for (i, o) in options.iter().enumerate() {
                 s.push(LETTERS[i] as char);
                 s.push_str(". ");
@@ -177,7 +194,11 @@ pub fn render_question(kind: DecisionKind, mode: ScoringMode, question: &str, op
             s.push_str("\nAnswer with the letter of the best option only.");
         }
         (_, ScoringMode::Sequence) => {
-            s.push_str(if kind == DecisionKind::Score { "\n\nScale:\n" } else { "\n\nOptions:\n" });
+            s.push_str(if kind == DecisionKind::Score {
+                "\n\nScale:\n"
+            } else {
+                "\n\nOptions:\n"
+            });
             for o in options {
                 s.push_str("- ");
                 s.push_str(o.trim());
@@ -212,10 +233,16 @@ pub fn label_spellings(kind: DecisionKind, i: usize, option: &str) -> Vec<String
 /// Numerically safe log-softmax of a logit row. Errors on a non-finite logit (fail closed).
 pub fn log_softmax(logits: &[f32]) -> Result<Vec<f64>> {
     if logits.is_empty() || logits.iter().any(|x| !x.is_finite()) {
-        return Err(RuntimeError::InvalidInput("decision: model produced a non-finite logit".into()));
+        return Err(RuntimeError::InvalidInput(
+            "decision: model produced a non-finite logit".into(),
+        ));
     }
     let m = logits.iter().fold(f32::NEG_INFINITY, |a, &b| a.max(b)) as f64;
-    let lse = m + logits.iter().map(|&x| (x as f64 - m).exp()).sum::<f64>().ln();
+    let lse = m + logits
+        .iter()
+        .map(|&x| (x as f64 - m).exp())
+        .sum::<f64>()
+        .ln();
     Ok(logits.iter().map(|&x| x as f64 - lse).collect())
 }
 
@@ -236,15 +263,26 @@ pub fn normalise(logprobs: &[f64]) -> Vec<f64> {
 
 /// Parses a generated answer back to an option index (for comparison with generation): label mode reads the first
 /// standalone letter / yes / no; sequence mode matches the option text case-insensitively.
-pub fn parse_generated(kind: DecisionKind, mode: ScoringMode, text: &str, options: &[String]) -> Option<usize> {
+pub fn parse_generated(
+    kind: DecisionKind,
+    mode: ScoringMode,
+    text: &str,
+    options: &[String],
+) -> Option<usize> {
     let t = text.trim();
     if kind == DecisionKind::YesNo {
-        let w: String = t.chars().take_while(|c| c.is_alphabetic()).collect::<String>().to_lowercase();
+        let w: String = t
+            .chars()
+            .take_while(|c| c.is_alphabetic())
+            .collect::<String>()
+            .to_lowercase();
         return options.iter().position(|o| *o == w);
     }
     match mode {
         ScoringMode::Label => {
-            let first = t.split(|c: char| !c.is_ascii_alphanumeric()).find(|w| !w.is_empty())?;
+            let first = t
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .find(|w| !w.is_empty())?;
             if first.len() == 1 {
                 let c = first.chars().next()?;
                 let i = LETTERS.iter().position(|&l| l as char == c)?;
@@ -255,16 +293,26 @@ pub fn parse_generated(kind: DecisionKind, mode: ScoringMode, text: &str, option
         }
         ScoringMode::Sequence => {
             let lt = t.to_lowercase();
-            options.iter().position(|o| lt.starts_with(&o.trim().to_lowercase()))
+            options
+                .iter()
+                .position(|o| lt.starts_with(&o.trim().to_lowercase()))
         }
     }
 }
 
 /// Prompt token ids for a request (chat template or plain text with an "Answer:" cue).
-pub fn prompt_ids(engine: &NexusEngine, req: &DecisionRequest, options: &[String], mode: ScoringMode) -> Result<Vec<u32>> {
+pub fn prompt_ids(
+    engine: &NexusEngine,
+    req: &DecisionRequest,
+    options: &[String],
+    mode: ScoringMode,
+) -> Result<Vec<u32>> {
     let text = render_question(req.kind, mode, &req.question, options);
     if req.chat {
-        engine.chat_prompt_token_ids(&[ChatMessageInput { role: "user".into(), content: text }])
+        engine.chat_prompt_token_ids(&[ChatMessageInput {
+            role: "user".into(),
+            content: text,
+        }])
     } else {
         engine.prompt_token_ids(&format!("{text}\nAnswer:"))
     }
@@ -289,11 +337,22 @@ pub fn generate_for_comparison(
         stop_sequences: vec!["\n".into()],
     };
     let g = if req.chat {
-        engine.generate_chat(&[ChatMessageInput { role: "user".into(), content: text }], &params, |_, _| true)?
+        engine.generate_chat(
+            &[ChatMessageInput {
+                role: "user".into(),
+                content: text,
+            }],
+            &params,
+            |_, _| true,
+        )?
     } else {
         engine.generate(&format!("{text}\nAnswer:"), &params, |_, _| true)?
     };
-    Ok((parse_generated(req.kind, mode, &g.text, &options), g.generated_tokens, g.total_ms))
+    Ok((
+        parse_generated(req.kind, mode, &g.text, &options),
+        g.generated_tokens,
+        g.total_ms,
+    ))
 }
 
 /// Runs one decision on `engine`: one prefill of the question, then label probabilities (label mode) or option
@@ -329,7 +388,11 @@ pub fn decide(engine: &NexusEngine, req: &DecisionRequest) -> Result<DecisionRes
                     .collect();
                 ids_i.sort_unstable();
                 ids_i.dedup();
-                if ids_i.is_empty() || ids_i.iter().any(|t| !used.insert(*t) || *t as usize >= first.len()) {
+                if ids_i.is_empty()
+                    || ids_i
+                        .iter()
+                        .any(|t| !used.insert(*t) || *t as usize >= first.len())
+                {
                     return Err(RuntimeError::InvalidInput(
                         "decision: this tokenizer has no unique single-token label for an option; use sequence mode"
                             .into(),
@@ -346,16 +409,19 @@ pub fn decide(engine: &NexusEngine, req: &DecisionRequest) -> Result<DecisionRes
             for o in &options {
                 let oi = tok.encode(o.trim(), false);
                 if oi.is_empty() || oi.len() > MAX_OPTION_TOKENS {
-                    return Err(RuntimeError::InvalidInput("decision: option must be 1..=64 tokens".into()));
+                    return Err(RuntimeError::InvalidInput(
+                        "decision: option must be 1..=64 tokens".into(),
+                    ));
                 }
-                let mut lp = *first
-                    .get(oi[0] as usize)
-                    .ok_or_else(|| RuntimeError::InvalidInput("decision: token outside the vocabulary".into()))?;
+                let mut lp = *first.get(oi[0] as usize).ok_or_else(|| {
+                    RuntimeError::InvalidInput("decision: token outside the vocabulary".into())
+                })?;
                 if oi.len() > 1 {
                     // SECURITY/perf: the KV pages are shared by reference until written, so the copy is cheap and
                     // each option sees exactly the same prefill state.
                     let mut s = state.clone();
-                    let rows = engine.forward_chain(&oi[..oi.len() - 1], ids.len(), &mut s, true)?;
+                    let rows =
+                        engine.forward_chain(&oi[..oi.len() - 1], ids.len(), &mut s, true)?;
                     for (row, next) in rows.iter().zip(&oi[1..]) {
                         let ls = log_softmax(row)?;
                         lp += ls.get(*next as usize).copied().unwrap_or(f64::NEG_INFINITY);
@@ -368,13 +434,17 @@ pub fn decide(engine: &NexusEngine, req: &DecisionRequest) -> Result<DecisionRes
         }
     };
     let probs = normalise(&logprobs);
-    let (chosen, confidence) = probs
-        .iter()
-        .copied()
-        .enumerate()
-        .fold((0, f64::NEG_INFINITY), |a, (i, p)| if p > a.1 { (i, p) } else { a });
-    let expected_level =
-        (req.kind == DecisionKind::Score).then(|| probs.iter().enumerate().map(|(i, p)| i as f64 * p).sum());
+    let (chosen, confidence) =
+        probs
+            .iter()
+            .copied()
+            .enumerate()
+            .fold(
+                (0, f64::NEG_INFINITY),
+                |a, (i, p)| if p > a.1 { (i, p) } else { a },
+            );
+    let expected_level = (req.kind == DecisionKind::Score)
+        .then(|| probs.iter().enumerate().map(|(i, p)| i as f64 * p).sum());
     Ok(DecisionResult {
         kind: req.kind,
         mode,
@@ -408,27 +478,64 @@ mod tests {
 
     #[test]
     fn validation_caps_and_modes() {
-        assert_eq!(validate(&req(DecisionKind::Choice, &["a", "b"])).unwrap().1, ScoringMode::Label);
+        assert_eq!(
+            validate(&req(DecisionKind::Choice, &["a", "b"])).unwrap().1,
+            ScoringMode::Label
+        );
         let many: Vec<String> = (0..30).map(|i| format!("opt {i}")).collect();
-        let r = DecisionRequest { options: many.clone(), ..req(DecisionKind::Choice, &[]) };
+        let r = DecisionRequest {
+            options: many.clone(),
+            ..req(DecisionKind::Choice, &[])
+        };
         assert_eq!(validate(&r).unwrap().1, ScoringMode::Sequence);
-        let r = DecisionRequest { options: many, mode: Some(ScoringMode::Label), ..req(DecisionKind::Choice, &[]) };
+        let r = DecisionRequest {
+            options: many,
+            mode: Some(ScoringMode::Label),
+            ..req(DecisionKind::Choice, &[])
+        };
         assert!(validate(&r).is_err(), "label mode over 26 options");
         let r = DecisionRequest {
             options: (0..256).map(|i| format!("o{i}")).collect(),
             ..req(DecisionKind::Choice, &[])
         };
         assert!(validate(&r).is_err(), "over 255 options");
-        assert!(validate(&req(DecisionKind::Choice, &["a"])).is_err(), "one option");
-        assert!(validate(&req(DecisionKind::Choice, &["a", "A "])).is_err(), "duplicates");
-        assert!(validate(&req(DecisionKind::Choice, &["a", "b\u{1b}[2J"])).is_err(), "escape");
-        assert!(validate(&req(DecisionKind::Choice, &["a", "two\nlines"])).is_err(), "newline");
-        assert!(validate(&req(DecisionKind::Choice, &["a", &"x".repeat(1025)])).is_err(), "long option");
-        assert!(validate(&req(DecisionKind::YesNo, &["a", "b"])).is_err(), "yes_no takes no options");
-        assert_eq!(validate(&req(DecisionKind::YesNo, &[])).unwrap().0, vec!["yes", "no"]);
-        let r = DecisionRequest { options: (0..12).map(|i| format!("l{i}")).collect(), ..req(DecisionKind::Score, &[]) };
+        assert!(
+            validate(&req(DecisionKind::Choice, &["a"])).is_err(),
+            "one option"
+        );
+        assert!(
+            validate(&req(DecisionKind::Choice, &["a", "A "])).is_err(),
+            "duplicates"
+        );
+        assert!(
+            validate(&req(DecisionKind::Choice, &["a", "b\u{1b}[2J"])).is_err(),
+            "escape"
+        );
+        assert!(
+            validate(&req(DecisionKind::Choice, &["a", "two\nlines"])).is_err(),
+            "newline"
+        );
+        assert!(
+            validate(&req(DecisionKind::Choice, &["a", &"x".repeat(1025)])).is_err(),
+            "long option"
+        );
+        assert!(
+            validate(&req(DecisionKind::YesNo, &["a", "b"])).is_err(),
+            "yes_no takes no options"
+        );
+        assert_eq!(
+            validate(&req(DecisionKind::YesNo, &[])).unwrap().0,
+            vec!["yes", "no"]
+        );
+        let r = DecisionRequest {
+            options: (0..12).map(|i| format!("l{i}")).collect(),
+            ..req(DecisionKind::Score, &[])
+        };
         assert!(validate(&r).is_err(), "score over 11 levels");
-        let r = DecisionRequest { question: "x".repeat(MAX_QUESTION_BYTES + 1), ..req(DecisionKind::YesNo, &[]) };
+        let r = DecisionRequest {
+            question: "x".repeat(MAX_QUESTION_BYTES + 1),
+            ..req(DecisionKind::YesNo, &[])
+        };
         assert!(validate(&r).is_err(), "huge question");
     }
 
@@ -437,8 +544,14 @@ mod tests {
         let o: Vec<String> = vec!["red".into(), "blue".into()];
         let s = render_question(DecisionKind::Choice, ScoringMode::Label, "Sky colour?", &o);
         assert!(s.contains("A. red\nB. blue\n") && s.ends_with("letter of the best option only."));
-        assert_eq!(label_spellings(DecisionKind::Choice, 1, "blue"), vec![" B", "B"]);
-        assert_eq!(label_spellings(DecisionKind::YesNo, 0, "yes"), vec![" yes", "yes", " Yes", "Yes"]);
+        assert_eq!(
+            label_spellings(DecisionKind::Choice, 1, "blue"),
+            vec![" B", "B"]
+        );
+        assert_eq!(
+            label_spellings(DecisionKind::YesNo, 0, "yes"),
+            vec![" yes", "yes", " Yes", "Yes"]
+        );
         let s = render_question(DecisionKind::Score, ScoringMode::Sequence, "How sure?", &o);
         assert!(s.contains("Scale:\n- red\n- blue\n"));
     }
@@ -457,13 +570,41 @@ mod tests {
     #[test]
     fn generated_answers_parse_back() {
         let o: Vec<String> = vec!["red".into(), "blue".into(), "green".into()];
-        assert_eq!(parse_generated(DecisionKind::Choice, ScoringMode::Label, " B. blue", &o), Some(1));
-        assert_eq!(parse_generated(DecisionKind::Choice, ScoringMode::Label, "The answer is C", &o), None);
-        assert_eq!(parse_generated(DecisionKind::Choice, ScoringMode::Label, "D", &o), None);
-        assert_eq!(parse_generated(DecisionKind::Choice, ScoringMode::Sequence, "Green, because", &o), Some(2));
+        assert_eq!(
+            parse_generated(DecisionKind::Choice, ScoringMode::Label, " B. blue", &o),
+            Some(1)
+        );
+        assert_eq!(
+            parse_generated(
+                DecisionKind::Choice,
+                ScoringMode::Label,
+                "The answer is C",
+                &o
+            ),
+            None
+        );
+        assert_eq!(
+            parse_generated(DecisionKind::Choice, ScoringMode::Label, "D", &o),
+            None
+        );
+        assert_eq!(
+            parse_generated(
+                DecisionKind::Choice,
+                ScoringMode::Sequence,
+                "Green, because",
+                &o
+            ),
+            Some(2)
+        );
         let yn: Vec<String> = vec!["yes".into(), "no".into()];
-        assert_eq!(parse_generated(DecisionKind::YesNo, ScoringMode::Label, "No.", &yn), Some(1));
-        assert_eq!(parse_generated(DecisionKind::YesNo, ScoringMode::Label, "Maybe", &yn), None);
+        assert_eq!(
+            parse_generated(DecisionKind::YesNo, ScoringMode::Label, "No.", &yn),
+            Some(1)
+        );
+        assert_eq!(
+            parse_generated(DecisionKind::YesNo, ScoringMode::Label, "Maybe", &yn),
+            None
+        );
     }
 
     /// Real model check (ignored by default): the label-mode probabilities equal a softmax over the prefill logits
@@ -487,7 +628,14 @@ mod tests {
         assert_eq!(r.chosen, 1, "{r:?}");
         assert!((r.probs.iter().sum::<f64>() - 1.0).abs() < 1e-9);
         assert!(r.label_mass.unwrap() > 0.5, "{r:?}");
-        let s = decide(&engine, &DecisionRequest { mode: Some(ScoringMode::Sequence), ..q }).unwrap();
+        let s = decide(
+            &engine,
+            &DecisionRequest {
+                mode: Some(ScoringMode::Sequence),
+                ..q
+            },
+        )
+        .unwrap();
         assert_eq!(s.chosen, 1, "{s:?}");
         let yn = DecisionRequest {
             kind: DecisionKind::YesNo,

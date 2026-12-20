@@ -135,7 +135,9 @@ pub fn attend_compressed_heads(
         }
         // BSL-16: rotated pages also need the head layout the rotation was made for.
         KvPageBuf::Q8R { q, d } => {
-            crate::kv_store::k8v5_supported(stride, group) && q.len() >= need && d.len() >= need / 32
+            crate::kv_store::k8v5_supported(stride, group)
+                && q.len() >= need
+                && d.len() >= need / 32
         }
         KvPageBuf::Q5R { qs, qh, d, m } => {
             crate::kv_store::k8v5_supported(stride, group)
@@ -244,7 +246,14 @@ fn attend_rotated(
     first: usize,
     out: &mut [f32],
 ) -> Result<()> {
-    let KvGeometry { seq_len, n_q, n_kv, head_dim, stride, group } = geo;
+    let KvGeometry {
+        seq_len,
+        n_q,
+        n_kv,
+        head_dim,
+        stride,
+        group,
+    } = geo;
     let g = n_q / n_kv;
     let h0 = heads.start;
     DECODE_BUFS.with(|cell| -> Result<()> {
@@ -263,8 +272,22 @@ fn attend_rotated(
             for t in first..seq_len {
                 let (page, slot) = (t / KV_PAGE_TOKENS, t % KV_PAGE_TOKENS);
                 let dst = t * head_dim..(t + 1) * head_dim;
-                k_pages[page].decode_head_rotated_into(slot, stride, group, start, centre, &mut kbuf[dst.clone()]);
-                v_pages[page].decode_head_rotated_into(slot, stride, group, start, None, &mut vbuf[dst]);
+                k_pages[page].decode_head_rotated_into(
+                    slot,
+                    stride,
+                    group,
+                    start,
+                    centre,
+                    &mut kbuf[dst.clone()],
+                );
+                v_pages[page].decode_head_rotated_into(
+                    slot,
+                    stride,
+                    group,
+                    start,
+                    None,
+                    &mut vbuf[dst],
+                );
             }
             // Turn the queries of this KV head into the rotated space.
             qr.clear();
@@ -440,7 +463,9 @@ mod tests {
     fn k8v5_bit_identical_to_rebuilt_pages() {
         let (n_q, n_kv, hd) = (4, 2, 32);
         let stride = n_kv * hd;
-        let q: Vec<f32> = (0..n_q * hd).map(|i| ((i * 13) % 17) as f32 * 0.1 - 0.8).collect();
+        let q: Vec<f32> = (0..n_q * hd)
+            .map(|i| ((i * 13) % 17) as f32 * 0.1 - 0.8)
+            .collect();
         for n in [1usize, 16, 33] {
             let k = build_role(KvStore::K8V5, n, stride, hd, None, false);
             let v = build_role(KvStore::K8V5, n, stride, hd, None, true);
@@ -451,18 +476,62 @@ mod tests {
             let vp: Vec<&[f32]> = vr.iter().map(|x| x.as_slice()).collect();
             let opts = AttentionOptions::default();
             let mut want = vec![0.0; n_q * hd];
-            gqa_attention_step_paged_ext(&q, &kp, &vp, KV_PAGE_TOKENS, n, n_q, n_kv, hd, opts, &mut want).unwrap();
+            gqa_attention_step_paged_ext(
+                &q,
+                &kp,
+                &vp,
+                KV_PAGE_TOKENS,
+                n,
+                n_q,
+                n_kv,
+                hd,
+                opts,
+                &mut want,
+            )
+            .unwrap();
             let mut got = vec![0.0; n_q * hd];
-            let geo = KvGeometry { seq_len: n, n_q, n_kv, head_dim: hd, stride, group: hd };
+            let geo = KvGeometry {
+                seq_len: n,
+                n_q,
+                n_kv,
+                head_dim: hd,
+                stride,
+                group: hd,
+            };
             attend_compressed(&q, &k, &v, None, geo, opts, &mut got).unwrap();
             // The rotated fast path equals attention over rebuilt pages up to float rounding.
-            assert!(want.iter().zip(&got).all(|(a, b)| (a - b).abs() <= 1e-4 * (1.0 + a.abs())), "n={n}");
+            assert!(
+                want.iter()
+                    .zip(&got)
+                    .all(|(a, b)| (a - b).abs() <= 1e-4 * (1.0 + a.abs())),
+                "n={n}"
+            );
             // With sinks it takes the row-by-row path, which is bit-identical to rebuilt pages.
             let sinks = vec![0.3f32; n_q];
-            let so = AttentionOptions { sinks: Some(&sinks), ..Default::default() };
-            gqa_attention_step_paged_ext(&q, &kp, &vp, KV_PAGE_TOKENS, n, n_q, n_kv, hd, so, &mut want).unwrap();
+            let so = AttentionOptions {
+                sinks: Some(&sinks),
+                ..Default::default()
+            };
+            gqa_attention_step_paged_ext(
+                &q,
+                &kp,
+                &vp,
+                KV_PAGE_TOKENS,
+                n,
+                n_q,
+                n_kv,
+                hd,
+                so,
+                &mut want,
+            )
+            .unwrap();
             attend_compressed(&q, &k, &v, None, geo, so, &mut got).unwrap();
-            assert!(want.iter().zip(&got).all(|(a, b)| a.to_bits() == b.to_bits()), "sinks n={n}");
+            assert!(
+                want.iter()
+                    .zip(&got)
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                "sinks n={n}"
+            );
             // A head size the rotation was not made for is refused, not misread.
             let bad = KvGeometry { group: 16, ..geo };
             assert!(attend_compressed(&q, &k, &v, None, bad, opts, &mut got).is_err());
@@ -474,8 +543,12 @@ mod tests {
     fn k8v5_centred_with_f32_first_page_matches_rebuilt_pages() {
         let (n_q, n_kv, hd) = (4, 2, 64);
         let stride = n_kv * hd;
-        let centre: Vec<f32> = (0..stride).map(|d| if d % hd == 5 { 30.0 } else { d as f32 * 0.01 }).collect();
-        let q: Vec<f32> = (0..n_q * hd).map(|i| ((i * 13) % 17) as f32 * 0.05 - 0.4).collect();
+        let centre: Vec<f32> = (0..stride)
+            .map(|d| if d % hd == 5 { 30.0 } else { d as f32 * 0.01 })
+            .collect();
+        let q: Vec<f32> = (0..n_q * hd)
+            .map(|i| ((i * 13) % 17) as f32 * 0.05 - 0.4)
+            .collect();
         let n = 50;
         let mut kp = Vec::new();
         let mut vp = Vec::new();
@@ -485,24 +558,64 @@ mod tests {
                 kp.push(KvPageBuf::new(st, stride, hd));
                 vp.push(KvPageBuf::new_value(st, stride, hd));
             }
-            let k: Vec<f32> = (0..stride).map(|d| centre[d] + ((t * 31 + d * 7) % 23) as f32 * 0.07 - 0.8).collect();
-            let v: Vec<f32> = (0..stride).map(|d| ((t * 17 + d * 5) % 19) as f32 * 0.1 - 0.9).collect();
+            let k: Vec<f32> = (0..stride)
+                .map(|d| centre[d] + ((t * 31 + d * 7) % 23) as f32 * 0.07 - 0.8)
+                .collect();
+            let v: Vec<f32> = (0..stride)
+                .map(|d| ((t * 17 + d * 5) % 19) as f32 * 0.1 - 0.9)
+                .collect();
             let c = (t >= KV_PAGE_TOKENS).then_some(centre.as_slice());
-            kp.last_mut().unwrap().write_row(t % KV_PAGE_TOKENS, stride, hd, &k, c);
-            vp.last_mut().unwrap().write_row(t % KV_PAGE_TOKENS, stride, hd, &v, None);
+            kp.last_mut()
+                .unwrap()
+                .write_row(t % KV_PAGE_TOKENS, stride, hd, &k, c);
+            vp.last_mut()
+                .unwrap()
+                .write_row(t % KV_PAGE_TOKENS, stride, hd, &v, None);
         }
-        let (k, v): (Vec<_>, Vec<_>) = (kp.into_iter().map(Arc::new).collect(), vp.into_iter().map(Arc::new).collect());
+        let (k, v): (Vec<_>, Vec<_>) = (
+            kp.into_iter().map(Arc::new).collect(),
+            vp.into_iter().map(Arc::new).collect(),
+        );
         let kr = rebuilt(&k, n, stride, hd, Some(&centre));
         let vr = rebuilt(&v, n, stride, hd, None);
         let kref: Vec<&[f32]> = kr.iter().map(|x| x.as_slice()).collect();
         let vref: Vec<&[f32]> = vr.iter().map(|x| x.as_slice()).collect();
-        for opts in [AttentionOptions::default(), AttentionOptions { window: Some(20), ..Default::default() }] {
+        for opts in [
+            AttentionOptions::default(),
+            AttentionOptions {
+                window: Some(20),
+                ..Default::default()
+            },
+        ] {
             let mut want = vec![0.0; n_q * hd];
-            gqa_attention_step_paged_ext(&q, &kref, &vref, KV_PAGE_TOKENS, n, n_q, n_kv, hd, opts, &mut want).unwrap();
-            let geo = KvGeometry { seq_len: n, n_q, n_kv, head_dim: hd, stride, group: hd };
+            gqa_attention_step_paged_ext(
+                &q,
+                &kref,
+                &vref,
+                KV_PAGE_TOKENS,
+                n,
+                n_q,
+                n_kv,
+                hd,
+                opts,
+                &mut want,
+            )
+            .unwrap();
+            let geo = KvGeometry {
+                seq_len: n,
+                n_q,
+                n_kv,
+                head_dim: hd,
+                stride,
+                group: hd,
+            };
             let mut got = vec![0.0; n_q * hd];
             attend_compressed(&q, &k, &v, Some(&centre), geo, opts, &mut got).unwrap();
-            let worst = want.iter().zip(&got).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+            let worst = want
+                .iter()
+                .zip(&got)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0f32, f32::max);
             assert!(worst < 1e-4, "{opts:?} worst {worst}");
         }
     }

@@ -9,17 +9,60 @@ use nexus_swarm::manifest::{self, Range, Shard, SourceFormat};
 fn main() {
     let dir = std::path::PathBuf::from(std::env::args().nth(1).expect("output folder"));
     std::fs::create_dir_all(&dir).expect("create folder");
-    let files: Vec<Vec<u8>> = vec![(0..600u32).map(|i| i as u8).collect(), (0..200u32).map(|i| (i * 3) as u8).collect()];
-    let shards = files.iter().map(|f| Shard { bytes: f.len() as u64, sha256: [1u8; 32] }).collect();
-    let tensors = vec![
-        ("head".to_string(), vec![Range { shard: 0, offset: 64, len: 100 }]),
-        ("blk.0.experts[0..4)".to_string(), vec![Range { shard: 0, offset: 200, len: 300 }, Range { shard: 1, offset: 0, len: 20 }]),
-        ("tail".to_string(), vec![Range { shard: 1, offset: 40, len: 100 }]),
+    let files: Vec<Vec<u8>> = vec![
+        (0..600u32).map(|i| i as u8).collect(),
+        (0..200u32).map(|i| (i * 3) as u8).collect(),
     ];
-    let m = manifest::build(SourceFormat::Gguf, [2u8; 32], shards, tensors, |s, off, buf| {
-        buf.copy_from_slice(&files[s as usize][off as usize..off as usize + buf.len()]);
-        Ok(())
-    })
+    let shards = files
+        .iter()
+        .map(|f| Shard {
+            bytes: f.len() as u64,
+            sha256: [1u8; 32],
+        })
+        .collect();
+    let tensors = vec![
+        (
+            "head".to_string(),
+            vec![Range {
+                shard: 0,
+                offset: 64,
+                len: 100,
+            }],
+        ),
+        (
+            "blk.0.experts[0..4)".to_string(),
+            vec![
+                Range {
+                    shard: 0,
+                    offset: 200,
+                    len: 300,
+                },
+                Range {
+                    shard: 1,
+                    offset: 0,
+                    len: 20,
+                },
+            ],
+        ),
+        (
+            "tail".to_string(),
+            vec![Range {
+                shard: 1,
+                offset: 40,
+                len: 100,
+            }],
+        ),
+    ];
+    let m = manifest::build(
+        SourceFormat::Gguf,
+        [2u8; 32],
+        shards,
+        tensors,
+        |s, off, buf| {
+            buf.copy_from_slice(&files[s as usize][off as usize..off as usize + buf.len()]);
+            Ok(())
+        },
+    )
     .expect("build");
     let good = m.encode();
     let write = |name: &str, b: &[u8]| std::fs::write(dir.join(name), b).expect("write");

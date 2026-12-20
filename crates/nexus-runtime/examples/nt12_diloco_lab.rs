@@ -35,14 +35,55 @@ use nexus_runtime::NexusEngine;
 use std::time::Instant;
 
 const NAMES: [&str; 16] = [
-    "Zorvan", "Melisk", "Tavrin", "Quenna", "Bostel", "Irvane", "Kaltho", "Seyrin", "Dravel", "Ommira", "Pellis",
-    "Fendro", "Yarith", "Ulvane", "Corvex", "Nimrel",
+    "Zorvan", "Melisk", "Tavrin", "Quenna", "Bostel", "Irvane", "Kaltho", "Seyrin", "Dravel",
+    "Ommira", "Pellis", "Fendro", "Yarith", "Ulvane", "Corvex", "Nimrel",
 ];
 const ATTRS: [(&str, [&str; 8]); 4] = [
-    ("favourite colour", ["teal", "amber", "violet", "scarlet", "olive", "indigo", "coral", "silver"]),
-    ("home town", ["Brisk Harbour", "Lowmere", "Ashford Vale", "Kestrel Point", "Dunmore", "Fallow Ridge", "Senna Cove", "Orrin Gate"]),
-    ("pet", ["a grey owl", "a red fox", "a tortoise", "a black cat", "a white goat", "a parrot", "a ferret", "a hedgehog"]),
-    ("job", ["a lighthouse keeper", "a glassblower", "a cartographer", "a beekeeper", "a clockmaker", "a ferry pilot", "a weaver", "a botanist"]),
+    (
+        "favourite colour",
+        [
+            "teal", "amber", "violet", "scarlet", "olive", "indigo", "coral", "silver",
+        ],
+    ),
+    (
+        "home town",
+        [
+            "Brisk Harbour",
+            "Lowmere",
+            "Ashford Vale",
+            "Kestrel Point",
+            "Dunmore",
+            "Fallow Ridge",
+            "Senna Cove",
+            "Orrin Gate",
+        ],
+    ),
+    (
+        "pet",
+        [
+            "a grey owl",
+            "a red fox",
+            "a tortoise",
+            "a black cat",
+            "a white goat",
+            "a parrot",
+            "a ferret",
+            "a hedgehog",
+        ],
+    ),
+    (
+        "job",
+        [
+            "a lighthouse keeper",
+            "a glassblower",
+            "a cartographer",
+            "a beekeeper",
+            "a clockmaker",
+            "a ferry pilot",
+            "a weaver",
+            "a botanist",
+        ],
+    ),
 ];
 
 /// 64 invented facts, deterministic. Fact i belongs to worker `i % workers` (round-robin: every worker gets every
@@ -52,7 +93,10 @@ fn facts() -> Vec<(String, String)> {
     for (ni, name) in NAMES.iter().enumerate() {
         for (ai, (attr, vals)) in ATTRS.iter().enumerate() {
             let v = vals[(ni * 3 + ai * 5) % vals.len()];
-            out.push((format!("What is the {attr} of {name}?"), format!("{name}'s {attr} is {v}.")));
+            out.push((
+                format!("What is the {attr} of {name}?"),
+                format!("{name}'s {attr} is {v}."),
+            ));
         }
     }
     out
@@ -78,7 +122,12 @@ fn pack(layout: &[AdapterTensor], vals: &[Vec<f32>]) -> Vec<AdapterTensor> {
     layout
         .iter()
         .zip(vals)
-        .map(|(t, v)| AdapterTensor { name: t.name.clone(), dtype: Dt::F32, shape: t.shape.clone(), data: encode(Dt::F32, v) })
+        .map(|(t, v)| AdapterTensor {
+            name: t.name.clone(),
+            dtype: Dt::F32,
+            shape: t.shape.clone(),
+            data: encode(Dt::F32, v),
+        })
         .collect()
 }
 
@@ -92,10 +141,16 @@ fn run(
     outer: &str,
 ) -> (f64, usize, f64) {
     let t0 = Instant::now();
-    let cfg = LoraConfig { rank: 8, lr: 1e-3, ..LoraConfig::default() };
+    let cfg = LoraConfig {
+        rank: 8,
+        lr: 1e-3,
+        ..LoraConfig::default()
+    };
     // Every worker starts from the same seed, so the shared adapter starts identical on all of them.
-    let mut workers: Vec<LoraTrainer<'_>> =
-        shards.iter().map(|_| LoraTrainer::new(engine, cfg.clone()).expect("trainer")).collect();
+    let mut workers: Vec<LoraTrainer<'_>> = shards
+        .iter()
+        .map(|_| LoraTrainer::new(engine, cfg.clone()).expect("trainer"))
+        .collect();
     let layout = workers[0].adapter_tensors().expect("tensors");
     let mut shared: Vec<Vec<f32>> = layout.iter().map(|t| decode(t.dtype, &t.data)).collect();
     let mut momentum: Vec<Vec<f32>> = shared.iter().map(|v| vec![0f32; v.len()]).collect();
@@ -109,7 +164,10 @@ fn run(
             tr.set_adapter_tensors(&start).expect("set");
             for _ in 0..h {
                 let s = &shards[w];
-                let batch = [s[cursor[w] % s.len()].clone(), s[(cursor[w] + 1) % s.len()].clone()];
+                let batch = [
+                    s[cursor[w] % s.len()].clone(),
+                    s[(cursor[w] + 1) % s.len()].clone(),
+                ];
                 cursor[w] += 2;
                 tr.step(&batch).expect("step");
             }
@@ -128,7 +186,9 @@ fn run(
             shared = avg;
         }
     }
-    workers[0].set_adapter_tensors(&pack(&layout, &shared)).expect("set");
+    workers[0]
+        .set_adapter_tensors(&pack(&layout, &shared))
+        .expect("set");
     let losses = workers[0].eval_losses(all).expect("eval");
     let loss = losses.iter().sum::<f64>() / losses.len() as f64;
     (loss, rounds, t0.elapsed().as_secs_f64())
@@ -136,21 +196,48 @@ fn run(
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let model = args.get(1).expect("usage: nt12_diloco_lab MODEL.nexus [T] [H,H,..] [WORKERS]");
+    let model = args
+        .get(1)
+        .expect("usage: nt12_diloco_lab MODEL.nexus [T] [H,H,..] [WORKERS]");
     // SECURITY: clamp operator-supplied counts (CWE-400).
-    let total: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(32).clamp(1, 512);
+    let total: usize = args
+        .get(2)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(32)
+        .clamp(1, 512);
     let hs: Vec<usize> = args
         .get(3)
         .map(|s| s.split(',').filter_map(|x| x.parse().ok()).collect())
         .unwrap_or_else(|| vec![1, 8, 32]);
-    let nw: usize = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(4).clamp(2, 8);
+    let nw: usize = args
+        .get(4)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(4)
+        .clamp(2, 8);
     let engine = NexusEngine::load(std::path::Path::new(model), None).expect("model");
     let facts = facts();
-    let examples: Vec<TrainExample> =
-        facts.iter().map(|(p, a)| chat_example(&engine, p, a).expect("example")).collect();
-    let shards: Vec<Vec<TrainExample>> =
-        (0..nw).map(|w| examples.iter().enumerate().filter(|(i, _)| i % nw == w).map(|(_, e)| e.clone()).collect()).collect();
-    let probe = LoraTrainer::new(&engine, LoraConfig { rank: 8, ..LoraConfig::default() }).expect("trainer");
+    let examples: Vec<TrainExample> = facts
+        .iter()
+        .map(|(p, a)| chat_example(&engine, p, a).expect("example"))
+        .collect();
+    let shards: Vec<Vec<TrainExample>> = (0..nw)
+        .map(|w| {
+            examples
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| i % nw == w)
+                .map(|(_, e)| e.clone())
+                .collect()
+        })
+        .collect();
+    let probe = LoraTrainer::new(
+        &engine,
+        LoraConfig {
+            rank: 8,
+            ..LoraConfig::default()
+        },
+    )
+    .expect("trainer");
     let base_losses = probe.eval_losses(&examples).expect("eval");
     let base = base_losses.iter().sum::<f64>() / base_losses.len() as f64;
     let adapter_bf16_bytes: usize = probe.trainable_params() * 2;

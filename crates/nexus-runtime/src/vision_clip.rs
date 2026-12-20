@@ -58,7 +58,9 @@ fn e2s<E: std::fmt::Display>(_: E) -> String {
 }
 
 fn usize_in(v: &serde_json::Value, key: &str, lo: usize, hi: usize) -> Result<usize, String> {
-    let n = v[key].as_u64().ok_or_else(|| format!("clip-config-missing:{key}"))? as usize;
+    let n = v[key]
+        .as_u64()
+        .ok_or_else(|| format!("clip-config-missing:{key}"))? as usize;
     if (lo..=hi).contains(&n) {
         Ok(n)
     } else {
@@ -68,7 +70,9 @@ fn usize_in(v: &serde_json::Value, key: &str, lo: usize, hi: usize) -> Result<us
 
 /// True when `dir` looks like a CLIP folder this backend can load (files present, `model_type` clip).
 pub fn is_clip_folder(dir: &Path) -> bool {
-    ["config.json", "model.safetensors", "tokenizer.json"].iter().all(|f| dir.join(f).is_file())
+    ["config.json", "model.safetensors", "tokenizer.json"]
+        .iter()
+        .all(|f| dir.join(f).is_file())
         && std::fs::read(dir.join("config.json"))
             .ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
@@ -79,10 +83,17 @@ pub fn is_clip_folder(dir: &Path) -> bool {
 /// sub-folder whose name starts with `clip` and that [`is_clip_folder`] accepts. Symlinks are never followed.
 pub fn find_clip_dir(models_dir: &Path, name: Option<&str>) -> Result<PathBuf, String> {
     let ok_name = |n: &str| {
-        !n.is_empty() && n.len() <= 128 && n.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) && !n.starts_with('.')
+        !n.is_empty()
+            && n.len() <= 128
+            && n.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+            && !n.starts_with('.')
     };
     let usable = |p: &Path| {
-        std::fs::symlink_metadata(p).map(|m| m.file_type().is_dir()).unwrap_or(false) && is_clip_folder(p)
+        std::fs::symlink_metadata(p)
+            .map(|m| m.file_type().is_dir())
+            .unwrap_or(false)
+            && is_clip_folder(p)
     };
     if let Some(n) = name {
         // SECURITY: CWE-22 - a plain folder name, never a path.
@@ -90,7 +101,11 @@ pub fn find_clip_dir(models_dir: &Path, name: Option<&str>) -> Result<PathBuf, S
             return Err("clip-model-name-invalid".into());
         }
         let p = models_dir.join(n);
-        return if usable(&p) { Ok(p) } else { Err("clip-model-not-found".into()) };
+        return if usable(&p) {
+            Ok(p)
+        } else {
+            Err("clip-model-not-found".into())
+        };
     }
     let mut names: Vec<String> = std::fs::read_dir(models_dir)
         .map_err(|_| "clip-model-not-found".to_string())?
@@ -116,7 +131,8 @@ impl ClipBackend {
             return Err("not-a-clip-folder".into());
         }
         let cfg: serde_json::Value = serde_json::from_slice(
-            &std::fs::read(dir.join("config.json")).map_err(|_| "clip-config-unreadable".to_string())?,
+            &std::fs::read(dir.join("config.json"))
+                .map_err(|_| "clip-config-unreadable".to_string())?,
         )
         .map_err(|_| "clip-config-invalid".to_string())?;
         let (t, v) = (&cfg["text_config"], &cfg["vision_config"]);
@@ -129,7 +145,10 @@ impl ClipBackend {
             }
         }
         let projection_dim = usize_in(&cfg, "projection_dim", 64, 2048)?;
-        let max_positions = t["max_position_embeddings"].as_u64().unwrap_or(77).clamp(8, 512) as usize;
+        let max_positions = t["max_position_embeddings"]
+            .as_u64()
+            .unwrap_or(77)
+            .clamp(8, 512) as usize;
         let text_config = text_model::ClipTextConfig {
             vocab_size: usize_in(t, "vocab_size", 1000, 300_000)?,
             embed_dim: usize_in(t, "hidden_size", 64, 4096)?,
@@ -159,7 +178,10 @@ impl ClipBackend {
             logit_scale_init_value: cfg["logit_scale_init_value"].as_f64().unwrap_or(2.6592) as f32,
             image_size,
         };
-        let (mut mean, mut std) = ([0.481_454_66, 0.457_827_5, 0.408_210_73], [0.268_629_54, 0.261_302_58, 0.275_777_1]);
+        let (mut mean, mut std) = (
+            [0.481_454_66, 0.457_827_5, 0.408_210_73],
+            [0.268_629_54, 0.261_302_6, 0.275_777_1],
+        );
         if let Some(pp) = std::fs::read(dir.join("preprocessor_config.json"))
             .ok()
             .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
@@ -177,7 +199,9 @@ impl ClipBackend {
             }
         }
         let wpath = dir.join("model.safetensors");
-        let len = std::fs::metadata(&wpath).map_err(|_| "clip-weights-missing".to_string())?.len();
+        let len = std::fs::metadata(&wpath)
+            .map_err(|_| "clip-weights-missing".to_string())?
+            .len();
         if len > MAX_CLIP_BYTES {
             return Err("clip-weights-too-large".into());
         }
@@ -187,7 +211,10 @@ impl ClipBackend {
         let vb = VarBuilder::from_buffered_safetensors(bytes, DType::F32, &device)
             .map_err(|_| "clip-weights-invalid".to_string())?;
         let logit_scale_exp = if vb.contains_tensor("logit_scale") {
-            vb.get(&[], "logit_scale").and_then(|t| t.to_scalar::<f32>()).map_err(|_| "clip-weights-invalid".to_string())?.exp()
+            vb.get(&[], "logit_scale")
+                .and_then(|t| t.to_scalar::<f32>())
+                .map_err(|_| "clip-weights-invalid".to_string())?
+                .exp()
         } else {
             config.logit_scale_init_value.exp()
         };
@@ -195,9 +222,15 @@ impl ClipBackend {
         if !logit_scale_exp.is_finite() || !(1.0..=1000.0).contains(&logit_scale_exp) {
             return Err("clip-logit-scale-out-of-range".into());
         }
-        let model = clip::ClipModel::new(vb, &config).map_err(|_| "clip-weights-invalid".to_string())?;
-        let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json")).map_err(|_| "clip-tokenizer-invalid".to_string())?;
-        let name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("clip").to_string();
+        let model =
+            clip::ClipModel::new(vb, &config).map_err(|_| "clip-weights-invalid".to_string())?;
+        let tokenizer = Tokenizer::from_file(dir.join("tokenizer.json"))
+            .map_err(|_| "clip-tokenizer-invalid".to_string())?;
+        let name = dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("clip")
+            .to_string();
         Ok(Self {
             model,
             tokenizer,
@@ -221,7 +254,11 @@ impl ClipBackend {
         if w == 0 || h == 0 || img.pixels.len() != w * h * 3 {
             return Err("image-invalid".into());
         }
-        let (nw, nh) = if w <= h { (s, (s as u64 * h as u64 / w as u64) as usize) } else { ((s as u64 * w as u64 / h as u64) as usize, s) };
+        let (nw, nh) = if w <= h {
+            (s, (s as u64 * h as u64 / w as u64) as usize)
+        } else {
+            ((s as u64 * w as u64 / h as u64) as usize, s)
+        };
         let resized = resize_bicubic_u8(&img.pixels, w, h, nw.max(s), nh.max(s));
         let (rw, rh) = (nw.max(s), nh.max(s));
         let (top, left) = ((rh - s) / 2, (rw - s) / 2);
@@ -230,7 +267,8 @@ impl ClipBackend {
             for x in 0..s {
                 let src = ((top + y) * rw + left + x) * 3;
                 for c in 0..3 {
-                    out[c * s * s + y * s + x] = (resized[src + c] as f32 / 255.0 - self.mean[c]) / self.std[c];
+                    out[c * s * s + y * s + x] =
+                        (resized[src + c] as f32 / 255.0 - self.mean[c]) / self.std[c];
                 }
             }
         }
@@ -241,13 +279,19 @@ impl ClipBackend {
     pub fn embed_image(&self, img: &Rgb) -> Result<Vec<f32>, String> {
         let px = self.pixel_values(img)?;
         let f = self.model.get_image_features(&px).map_err(e2s)?;
-        clip::div_l2_norm(&f).and_then(|t| t.flatten_all()).and_then(|t| t.to_vec1::<f32>()).map_err(e2s)
+        clip::div_l2_norm(&f)
+            .and_then(|t| t.flatten_all())
+            .and_then(|t| t.to_vec1::<f32>())
+            .map_err(e2s)
     }
 
     /// The L2-normalised text embedding (one text, start/end tokens from the tokenizer, cut to the model's positions
     /// with the end token kept last so the pooled position is right).
     pub fn embed_text(&self, text: &str) -> Result<Vec<f32>, String> {
-        let enc = self.tokenizer.encode(text, true).map_err(|_| "tokenize-failed".to_string())?;
+        let enc = self
+            .tokenizer
+            .encode(text, true)
+            .map_err(|_| "tokenize-failed".to_string())?;
         let mut ids: Vec<u32> = enc.get_ids().to_vec();
         if ids.is_empty() {
             return Err("tokenize-failed".into());
@@ -260,7 +304,10 @@ impl ClipBackend {
         let n = ids.len();
         let t = Tensor::from_vec(ids, (1, n), &self.device).map_err(e2s)?;
         let f = self.model.get_text_features(&t).map_err(e2s)?;
-        clip::div_l2_norm(&f).and_then(|t| t.flatten_all()).and_then(|t| t.to_vec1::<f32>()).map_err(e2s)
+        clip::div_l2_norm(&f)
+            .and_then(|t| t.flatten_all())
+            .and_then(|t| t.to_vec1::<f32>())
+            .map_err(e2s)
     }
 
     /// `exp(logit_scale)` of the model (CLIP's learned temperature, 100 for the OpenAI models).
@@ -270,7 +317,11 @@ impl ClipBackend {
 
     /// Zero-shot scores of `labels` for `img`: softmax over `logit_scale * cosine`, highest first, with the
     /// raw cosine kept per label. Labels are validated (count, length, display-safe).
-    pub fn zero_shot(&self, img: &Rgb, labels: &[String]) -> Result<Vec<crate::vision::LabeledScore>, String> {
+    pub fn zero_shot(
+        &self,
+        img: &Rgb,
+        labels: &[String],
+    ) -> Result<Vec<crate::vision::LabeledScore>, String> {
         if labels.is_empty() {
             return Err("labels-empty".into());
         }
@@ -278,7 +329,10 @@ impl ClipBackend {
             return Err(format!("labels-cap-hit:{}>{}", labels.len(), MAX_LABELS));
         }
         for l in labels {
-            if l.trim().is_empty() || l.chars().count() > MAX_LABEL_CHARS || l.chars().any(char::is_control) {
+            if l.trim().is_empty()
+                || l.chars().count() > MAX_LABEL_CHARS
+                || l.chars().any(char::is_control)
+            {
                 return Err("label-invalid".into());
             }
         }
@@ -295,9 +349,18 @@ impl ClipBackend {
         let mut out: Vec<crate::vision::LabeledScore> = labels
             .iter()
             .zip(sims.iter().zip(&exps))
-            .map(|(l, (s, e))| crate::vision::LabeledScore { label: l.clone(), similarity: *s, score: e / total, rank: 0 })
+            .map(|(l, (s, e))| crate::vision::LabeledScore {
+                label: l.clone(),
+                similarity: *s,
+                score: e / total,
+                rank: 0,
+            })
             .collect();
-        out.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+        out.sort_by(|a, b| {
+            b.score
+                .partial_cmp(&a.score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         for (i, s) in out.iter_mut().enumerate() {
             s.rank = i + 1;
         }
@@ -306,11 +369,14 @@ impl ClipBackend {
 }
 
 /// One cached backend per process (the last folder used): loading CLIP takes a second or two and ~600 MB.
-static CACHE: std::sync::Mutex<Option<(PathBuf, std::sync::Arc<ClipBackend>)>> = std::sync::Mutex::new(None);
+static CACHE: std::sync::Mutex<Option<(PathBuf, std::sync::Arc<ClipBackend>)>> =
+    std::sync::Mutex::new(None);
 
 /// The backend for `dir`, loaded once and reused (blocking: call from `spawn_blocking`).
 pub fn cached(dir: &Path) -> Result<std::sync::Arc<ClipBackend>, String> {
-    let mut g = CACHE.lock().map_err(|_| "clip-cache-poisoned".to_string())?;
+    let mut g = CACHE
+        .lock()
+        .map_err(|_| "clip-cache-poisoned".to_string())?;
     if let Some((p, b)) = g.as_ref() {
         if p == dir {
             return Ok(std::sync::Arc::clone(b));
@@ -354,7 +420,9 @@ pub fn resize_bicubic_u8(src: &[u8], w: usize, h: usize, nw: usize, nh: usize) -
                 let center = (i as f64 + 0.5) * scale;
                 let lo = (center - support + 0.5).floor().max(0.0) as usize;
                 let hi = ((center + support + 0.5).floor() as usize).min(src);
-                let mut ws: Vec<f64> = (lo..hi).map(|j| cubic((j as f64 - center + 0.5) / fscale)).collect();
+                let mut ws: Vec<f64> = (lo..hi)
+                    .map(|j| cubic((j as f64 - center + 0.5) / fscale))
+                    .collect();
                 let sum: f64 = ws.iter().sum();
                 if sum != 0.0 {
                     ws.iter_mut().for_each(|v| *v /= sum);
@@ -417,9 +485,18 @@ mod tests {
     fn folder_lookup_refuses_paths_and_missing_models() {
         let dir = std::env::temp_dir().join(format!("nexus-clip-find-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        assert_eq!(find_clip_dir(&dir, Some("../etc")).unwrap_err(), "clip-model-name-invalid");
-        assert_eq!(find_clip_dir(&dir, Some("clip-x")).unwrap_err(), "clip-model-not-found");
-        assert_eq!(find_clip_dir(&dir, None).unwrap_err(), "clip-model-not-found");
+        assert_eq!(
+            find_clip_dir(&dir, Some("../etc")).unwrap_err(),
+            "clip-model-name-invalid"
+        );
+        assert_eq!(
+            find_clip_dir(&dir, Some("clip-x")).unwrap_err(),
+            "clip-model-not-found"
+        );
+        assert_eq!(
+            find_clip_dir(&dir, None).unwrap_err(),
+            "clip-model-not-found"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

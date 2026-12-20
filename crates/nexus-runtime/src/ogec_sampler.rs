@@ -127,7 +127,12 @@ impl PatchProfiler {
 
     /// The step hook: records statistics and, when `tau > 0`, returns the
     /// prediction with frozen patches replaced by their last computed one.
-    pub fn on_step(&mut self, step: usize, _x: &Tensor, eps: &Tensor) -> Result<Option<Tensor>, String> {
+    pub fn on_step(
+        &mut self,
+        step: usize,
+        _x: &Tensor,
+        eps: &Tensor,
+    ) -> Result<Option<Tensor>, String> {
         let (n, c, h, w) = eps.dims4().map_err(e2s)?;
         if n != 1 || c != 4 {
             return Err("profiler-shape".into());
@@ -137,7 +142,10 @@ impl PatchProfiler {
             Some(s) if s != (h, w) => return Err("profiler-shape".into()),
             _ => {}
         }
-        let cur = eps.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(e2s)?;
+        let cur = eps
+            .flatten_all()
+            .and_then(|t| t.to_vec1::<f32>())
+            .map_err(e2s)?;
         let (ph, pw) = (h.div_ceil(self.patch), w.div_ceil(self.patch));
         let npatch = ph * pw;
         if self.frozen.is_empty() {
@@ -157,7 +165,12 @@ impl PatchProfiler {
         sorted.sort_by(|a, b| a.total_cmp(b));
         let frac_below = REPORT_TAUS
             .iter()
-            .map(|&t| (t, change.iter().filter(|&&c| c < t).count() as f32 / npatch as f32))
+            .map(|&t| {
+                (
+                    t,
+                    change.iter().filter(|&&c| c < t).count() as f32 / npatch as f32,
+                )
+            })
             .collect();
         // Freeze: a patch whose prediction stopped changing keeps its last
         // computed prediction from now on (already-frozen patches stay so).
@@ -213,7 +226,15 @@ mod tests {
     #[test]
     fn patch_norms_sum_squares_per_patch() {
         // 4 channels of a 2x4 plane, patch 2 -> two patches.
-        let v: Vec<f32> = (0..32).map(|i| if i % 8 < 2 || (i % 8 >= 4 && i % 8 < 6) { 1.0 } else { 0.0 }).collect();
+        let v: Vec<f32> = (0..32)
+            .map(|i| {
+                if i % 8 < 2 || (i % 8 >= 4 && i % 8 < 6) {
+                    1.0
+                } else {
+                    0.0
+                }
+            })
+            .collect();
         let n = patch_norms(&v, 2, 4, 2);
         assert_eq!(n.len(), 2);
         assert!((n[0] - 4.0f32.sqrt() * 2.0).abs() < 1e-6, "{n:?}");
@@ -270,9 +291,11 @@ mod tests {
     #[test]
     fn shape_change_is_refused() {
         let mut p = PatchProfiler::new(2, 0.1).unwrap();
-        p.on_step(0, &t(vec![0.0; 64], 4, 4), &t(vec![1.0; 64], 4, 4)).unwrap();
+        p.on_step(0, &t(vec![0.0; 64], 4, 4), &t(vec![1.0; 64], 4, 4))
+            .unwrap();
         assert_eq!(
-            p.on_step(1, &t(vec![0.0; 128], 4, 8), &t(vec![1.0; 128], 4, 8)).unwrap_err(),
+            p.on_step(1, &t(vec![0.0; 128], 4, 8), &t(vec![1.0; 128], 4, 8))
+                .unwrap_err(),
             "profiler-shape"
         );
     }

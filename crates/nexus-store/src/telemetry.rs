@@ -44,7 +44,16 @@ pub const MAX_TOPICS: usize = 32;
 pub const FRAME: Duration = Duration::from_nanos(16_666_667);
 
 /// Topic names the store publishes.
-pub const TOPICS: [&str; 8] = ["db.cursor", "db.hybrid", "db.ledger", "db.twin", "db.twin_sync", "db.exists", "db.subgoal", "db.sandbox"];
+pub const TOPICS: [&str; 8] = [
+    "db.cursor",
+    "db.hybrid",
+    "db.ledger",
+    "db.twin",
+    "db.twin_sync",
+    "db.exists",
+    "db.subgoal",
+    "db.sandbox",
+];
 
 /// Kind of metric.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -98,7 +107,14 @@ static ENABLED: AtomicBool = AtomicBool::new(false);
 fn bus() -> std::sync::MutexGuard<'static, Bus> {
     static BUS: OnceLock<Mutex<Bus>> = OnceLock::new();
     BUS.get_or_init(|| {
-        Mutex::new(Bus { seq: 0, ring: VecDeque::new(), last_sent: HashMap::new(), pending: HashMap::new(), subs: Vec::new(), stats: TelemetryStats::default() })
+        Mutex::new(Bus {
+            seq: 0,
+            ring: VecDeque::new(),
+            last_sent: HashMap::new(),
+            pending: HashMap::new(),
+            subs: Vec::new(),
+            stats: TelemetryStats::default(),
+        })
     })
     .lock()
     .unwrap_or_else(|e| e.into_inner())
@@ -116,24 +132,46 @@ pub fn enabled() -> bool {
 
 /// `[a-z0-9_.:-]{1,64}`.
 pub fn valid_name(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b':' | b'-'))
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b':' | b'-')
+        })
 }
 
 /// Publishes one metric. Returns true when delivered now; false when off, coalesced or invalid.
-pub fn publish(topic: &str, id: &str, kind: TelemetryKind, value: f64, total: Option<f64>, done: bool) -> bool {
+pub fn publish(
+    topic: &str,
+    id: &str,
+    kind: TelemetryKind,
+    value: f64,
+    total: Option<f64>,
+    done: bool,
+) -> bool {
     if !enabled() {
         return false;
     }
     let mut b = bus();
     b.stats.published += 1;
     // SECURITY: allow-listed names, finite numbers only (CWE-20, CWE-117).
-    if !valid_name(topic) || !valid_name(id) || !value.is_finite() || total.is_some_and(|t| !t.is_finite()) {
+    if !valid_name(topic)
+        || !valid_name(id)
+        || !value.is_finite()
+        || total.is_some_and(|t| !t.is_finite())
+    {
         b.stats.dropped_invalid += 1;
         return false;
     }
     let now = Instant::now();
     let key = format!("{topic}/{id}");
-    let upd = Pending { topic: topic.to_string(), id: id.to_string(), kind, value, total, done };
+    let upd = Pending {
+        topic: topic.to_string(),
+        id: id.to_string(),
+        kind,
+        value,
+        total,
+        done,
+    };
     if !done {
         if let Some(last) = b.last_sent.get(&key) {
             if now.duration_since(*last) < FRAME {
@@ -175,7 +213,10 @@ fn deliver(b: &mut Bus, key: String, p: Pending, coalesced: u64, now: Instant) {
     b.seq += 1;
     let ev = TelemetryEvent {
         seq: b.seq,
-        at_unix_ms: SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0),
+        at_unix_ms: SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0),
         topic: p.topic,
         id: p.id,
         kind: p.kind,
@@ -225,7 +266,11 @@ pub fn flush_due() -> usize {
     let due: Vec<String> = b
         .pending
         .keys()
-        .filter(|k| b.last_sent.get(*k).is_none_or(|t| now.duration_since(*t) >= FRAME))
+        .filter(|k| {
+            b.last_sent
+                .get(*k)
+                .is_none_or(|t| now.duration_since(*t) >= FRAME)
+        })
         .cloned()
         .collect();
     for k in &due {
@@ -250,7 +295,10 @@ pub struct Subscription {
 impl Subscription {
     /// Waits up to `timeout` for the next event. `Err(Timeout)` lets a bridge thread check
     /// whether its client is still there; `Err(Disconnected)` cannot happen while attached.
-    pub fn recv_timeout(&self, timeout: Duration) -> Result<TelemetryEvent, std::sync::mpsc::RecvTimeoutError> {
+    pub fn recv_timeout(
+        &self,
+        timeout: Duration,
+    ) -> Result<TelemetryEvent, std::sync::mpsc::RecvTimeoutError> {
         self.rx.recv_timeout(timeout)
     }
 
@@ -293,7 +341,14 @@ pub fn subscribers() -> usize {
 /// Up to `n` most recent events of `topic` (or all), oldest first.
 pub fn recent(topic: Option<&str>, n: usize) -> Vec<TelemetryEvent> {
     let b = bus();
-    let mut v: Vec<TelemetryEvent> = b.ring.iter().rev().filter(|e| topic.is_none_or(|t| e.topic == t)).take(n.min(RING_CAP)).cloned().collect();
+    let mut v: Vec<TelemetryEvent> = b
+        .ring
+        .iter()
+        .rev()
+        .filter(|e| topic.is_none_or(|t| e.topic == t))
+        .take(n.min(RING_CAP))
+        .cloned()
+        .collect();
     v.reverse();
     v
 }
@@ -326,7 +381,9 @@ pub fn stats() -> TelemetryStats {
 
 /// Parses `topics=a,b` (empty = all). Errors on more than MAX_TOPICS or an invalid name.
 pub fn parse_filter(q: Option<&str>) -> Result<Vec<String>, &'static str> {
-    let Some(q) = q.filter(|s| !s.is_empty()) else { return Ok(Vec::new()) };
+    let Some(q) = q.filter(|s| !s.is_empty()) else {
+        return Ok(Vec::new());
+    };
     let v: Vec<String> = q.split(',').map(|s| s.trim().to_string()).collect();
     if v.len() > MAX_TOPICS {
         return Err("too many topics (max 32)");
@@ -357,7 +414,14 @@ mod tests {
         enable(true);
         let sub = subscribe().unwrap();
         for i in 0..=50u32 {
-            publish("unit.flush", "burst", TelemetryKind::Progress, f64::from(i), Some(50.0), false);
+            publish(
+                "unit.flush",
+                "burst",
+                TelemetryKind::Progress,
+                f64::from(i),
+                Some(50.0),
+                false,
+            );
         }
         std::thread::sleep(FRAME + Duration::from_millis(5));
         flush_due();

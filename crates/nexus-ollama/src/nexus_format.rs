@@ -423,10 +423,13 @@ pub fn rewrite_manifest(
     let before = file.manifest();
     if serde_json::to_value(&before.tensors)? != serde_json::to_value(&manifest.tensors)?
         || serde_json::to_value(&before.layers)? != serde_json::to_value(&manifest.layers)?
-        || serde_json::to_value(&before.architecture)? != serde_json::to_value(&manifest.architecture)?
+        || serde_json::to_value(&before.architecture)?
+            != serde_json::to_value(&manifest.architecture)?
         || before.payload_sha256 != manifest.payload_sha256
     {
-        return fmt_err("a manifest rewrite may not change tensors, layers, architecture or the payload digest");
+        return fmt_err(
+            "a manifest rewrite may not change tensors, layers, architecture or the payload digest",
+        );
     }
     if let Some(r) = &manifest.retrieval {
         if serde_json::to_vec(r)?.len() > MAX_RETRIEVAL_DEFAULTS_BYTES {
@@ -487,14 +490,19 @@ pub fn rewrite_manifest(
         if dst.exists() {
             return fmt_err(format!("output '{}' already exists", dst.display()));
         }
-        let f = fs::OpenOptions::new().write(true).create_new(true).open(&staging)?;
+        let f = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&staging)?;
         let mut out = BufWriter::new(f);
         out.write_all(&header.to_bytes())?;
         out.write_all(&manifest_bytes)?;
         out.write_all(&[0u8; NEXUS_ALIGNMENT][..pad as usize])?;
         out.write_all(payload)?;
         out.flush()?;
-        out.into_inner().map_err(|e| Error::Io(e.into_error()))?.sync_all()?;
+        out.into_inner()
+            .map_err(|e| Error::Io(e.into_error()))?
+            .sync_all()?;
         Ok(())
     })();
     if let Err(e) = res {
@@ -757,15 +765,22 @@ impl NexusPayloadStaging {
                 copy_hash.update(&copy_buf[..n]);
                 out.write_all(&copy_buf[..n])?;
             }
-            if manifest.payload_sha256.as_deref() != Some(hex::encode(copy_hash.finalize()).as_str()) {
+            if manifest.payload_sha256.as_deref()
+                != Some(hex::encode(copy_hash.finalize()).as_str())
+            {
                 return Err(Error::Digest {
-                    what: "staged payload (read twice, different bytes: check the drive and memory)".into(),
+                    what:
+                        "staged payload (read twice, different bytes: check the drive and memory)"
+                            .into(),
                     expected: manifest.payload_sha256.clone().unwrap_or_default(),
                     actual: "changed between reads".into(),
                 });
             }
             out.flush()?;
-            let inner_file = out.into_inner().map_err(|e| Error::Io(e.into_error()))?.into_inner();
+            let inner_file = out
+                .into_inner()
+                .map_err(|e| Error::Io(e.into_error()))?
+                .into_inner();
             inner_file.sync_all()?;
             Ok(())
         })();
@@ -884,7 +899,10 @@ impl DirectRegionData {
         let mut words = vec![0u64; bytes.len().div_ceil(8)].into_boxed_slice();
         let view: &mut [u8] = bytemuck_bytes_mut(&mut words);
         view[..bytes.len()].copy_from_slice(bytes);
-        Self::Owned { words, len: bytes.len() }
+        Self::Owned {
+            words,
+            len: bytes.len(),
+        }
     }
 
     /// The region's bytes.
@@ -1155,7 +1173,10 @@ impl NexusFile {
                 t_end <= r.start + r.data.bytes().len() as u64
             };
             if !inside && t.byte_len > 0 {
-                return fmt_err(format!("tensor '{}' is not inside one loaded region", t.name));
+                return fmt_err(format!(
+                    "tensor '{}' is not inside one loaded region",
+                    t.name
+                ));
             }
             if tensor_index.insert(t.name.clone(), i).is_some() {
                 return fmt_err(format!("duplicate tensor name '{}'", t.name));
@@ -1275,7 +1296,12 @@ impl NexusFile {
         let off = (entry as *const NexusTensorEntry as usize).checked_sub(base)?;
         let idx = off / size;
         // SECURITY: confirm the address really is that element (CWE-125); safe code only.
-        (off % size == 0).then_some(idx).filter(|&i| self.manifest.tensors.get(i).is_some_and(|e| std::ptr::eq(e, entry)))
+        (off % size == 0).then_some(idx).filter(|&i| {
+            self.manifest
+                .tensors
+                .get(i)
+                .is_some_and(|e| std::ptr::eq(e, entry))
+        })
     }
 
     /// DRV-5: turns on RAM copies of the named tensors (only file-backed ones are eligible; at most `budget` bytes;
@@ -1293,7 +1319,9 @@ impl NexusFile {
                 }
             }
         }
-        self.hot.set(crate::hot_cache::HotCache::new(eligible, budget, min_hits)).is_ok()
+        self.hot
+            .set(crate::hot_cache::HotCache::new(eligible, budget, min_hits))
+            .is_ok()
     }
 
     /// DRV-5: counters of the hot cache, or `None` when it is off.
@@ -1331,13 +1359,20 @@ impl NexusFile {
                 let region = idx
                     .checked_sub(1)
                     .and_then(|i| regions.get(i))
-                    .ok_or_else(|| Error::Format(format!("tensor '{}' outside the loaded regions", entry.name)))?;
+                    .ok_or_else(|| {
+                        Error::Format(format!(
+                            "tensor '{}' outside the loaded regions",
+                            entry.name
+                        ))
+                    })?;
                 let bytes = region.data.bytes();
                 let lo = (abs_start - region.start) as usize;
                 let hi = lo
                     .checked_add(entry.byte_len as usize)
                     .filter(|h| *h <= bytes.len())
-                    .ok_or_else(|| Error::Format(format!("tensor '{}' crosses a loaded region", entry.name)))?;
+                    .ok_or_else(|| {
+                        Error::Format(format!("tensor '{}' crosses a loaded region", entry.name))
+                    })?;
                 Ok(&bytes[lo..hi])
             }
         }
@@ -1445,7 +1480,8 @@ mod header_tests {
     fn publish_no_replace_keeps_an_existing_output_and_its_bytes() {
         // Remediation backlog item 5: the published file appears only when the name is free; an existing output
         // (or a link placed there) is never replaced, and the staging file does not linger after a refusal.
-        let dir = std::env::temp_dir().join(format!("nexus-publish-{}-{}", std::process::id(), line!()));
+        let dir =
+            std::env::temp_dir().join(format!("nexus-publish-{}-{}", std::process::id(), line!()));
         fs::create_dir_all(&dir).unwrap();
         let dst = dir.join("out.nexus");
         let t1 = dir.join(".out.a.tmp");
@@ -1457,7 +1493,11 @@ mod header_tests {
         fs::write(&t2, b"second").unwrap();
         let err = publish_no_replace(&t2, &dst).unwrap_err().to_string();
         assert!(err.contains("already exists"), "{err}");
-        assert_eq!(fs::read(&dst).unwrap(), b"first", "the existing output must keep its bytes");
+        assert_eq!(
+            fs::read(&dst).unwrap(),
+            b"first",
+            "the existing output must keep its bytes"
+        );
         assert!(!t2.exists(), "the refused staging file is removed");
         #[cfg(unix)]
         {
@@ -1468,7 +1508,11 @@ mod header_tests {
             let t3 = dir.join(".out.c.tmp");
             fs::write(&t3, b"third").unwrap();
             assert!(publish_no_replace(&t3, &link).is_err());
-            assert_eq!(fs::read(&victim).unwrap(), b"keep", "a symlink at the output is never followed");
+            assert_eq!(
+                fs::read(&victim).unwrap(),
+                b"keep",
+                "a symlink at the output is never followed"
+            );
         }
         let _ = fs::remove_dir_all(&dir);
     }

@@ -49,26 +49,53 @@ use crate::error::{Result, RuntimeError};
 /// Positions are checked against `max_seq_len` and the RoPE limit before any weight is read. Together with the
 /// swarm layer's "positions grow strictly" rule this bounds a stage's KV cache to one context length, whatever a
 /// peer sends (CWE-400, CWE-20).
-pub fn run_rows(engine: &NexusEngine, state: &mut InferenceState, positions: &[usize], hidden: &mut [f32], layers: Range<usize>) -> Result<()> {
+pub fn run_rows(
+    engine: &NexusEngine,
+    state: &mut InferenceState,
+    positions: &[usize],
+    hidden: &mut [f32],
+    layers: Range<usize>,
+) -> Result<()> {
     let dim = engine.embedding_dim();
     if positions.is_empty() || hidden.len() != positions.len() * dim {
-        return Err(RuntimeError::InvalidInput("stage rows do not match positions".into()));
+        return Err(RuntimeError::InvalidInput(
+            "stage rows do not match positions".into(),
+        ));
     }
     let max = engine.manifest().architecture.max_seq_len;
     for &p in positions {
         // SECURITY: bounded context per stage (CWE-400) and valid RoPE positions (CWE-20).
         if p >= max {
-            return Err(RuntimeError::InvalidInput("stage position past the context length".into()));
+            return Err(RuntimeError::InvalidInput(
+                "stage position past the context length".into(),
+            ));
         }
         engine.check_rope_limit(p)?;
     }
     // PRC-35: a state that sends experts to peers runs token by token (the batched MoE pass has no offload).
-    if positions.len() > 1 && !state.has_expert_offload() && batched_forward_enabled() && engine.batched_forward_supported() && engine.batched_prefill_fits_ram() {
+    if positions.len() > 1
+        && !state.has_expert_offload()
+        && batched_forward_enabled()
+        && engine.batched_forward_supported()
+        && engine.batched_prefill_fits_ram()
+    {
         // SECURITY: at most `MAX_BATCH_ITEMS` rows per batched call (the engine's own cap, CWE-400); chunks run in
         // position order on the same state, as consecutive prompt chunks do in `forward_batch`.
-        for (pos_chunk, hid_chunk) in positions.chunks(crate::MAX_BATCH_ITEMS).zip(hidden.chunks_mut(crate::MAX_BATCH_ITEMS * dim)) {
-            let items: Vec<BatchToken> = pos_chunk.iter().map(|&pos| BatchToken { state: 0, token: 0, pos, want_logits: false }).collect();
-            let mut rows: Vec<Vec<f32>> = hid_chunk.chunks_exact(dim).map(<[f32]>::to_vec).collect();
+        for (pos_chunk, hid_chunk) in positions
+            .chunks(crate::MAX_BATCH_ITEMS)
+            .zip(hidden.chunks_mut(crate::MAX_BATCH_ITEMS * dim))
+        {
+            let items: Vec<BatchToken> = pos_chunk
+                .iter()
+                .map(|&pos| BatchToken {
+                    state: 0,
+                    token: 0,
+                    pos,
+                    want_logits: false,
+                })
+                .collect();
+            let mut rows: Vec<Vec<f32>> =
+                hid_chunk.chunks_exact(dim).map(<[f32]>::to_vec).collect();
             engine.forward_batch_layers(&mut [&mut *state], &items, &mut rows, layers.clone())?;
             for (dst, src) in hid_chunk.chunks_exact_mut(dim).zip(rows) {
                 dst.copy_from_slice(&src);
@@ -114,7 +141,10 @@ pub fn profile_gate_setting(id: &[u8; 32]) -> String {
 fn profile_ref(setting: &str) -> Option<&str> {
     let r = setting.strip_prefix("profile=")?;
     // SECURITY: exact length, lowercase hex only (CWE-20).
-    (r.len() == PROFILE_REF_HEX && r.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))).then_some(r)
+    (r.len() == PROFILE_REF_HEX
+        && r.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+    .then_some(r)
 }
 
 impl EngineStageBackend {
@@ -125,7 +155,10 @@ impl EngineStageBackend {
 
     /// Offer stages of `engine` under `swarm` (the swarm id of its files, `swarm_manifest::gguf_manifest`).
     pub fn insert(&self, swarm: [u8; 32], engine: Arc<NexusEngine>) {
-        self.models.lock().unwrap_or_else(|p| p.into_inner()).insert(swarm, engine);
+        self.models
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(swarm, engine);
     }
 
     /// Offer stages of the model file at `path` under `swarm`; it is loaded when a peer first opens a stage.
@@ -134,7 +167,10 @@ impl EngineStageBackend {
     /// Only files the swarm node already shares are registered (GGUF files directly in the models folder); the
     /// path never comes from the network (CWE-22).
     pub fn register_path(&self, swarm: [u8; 32], path: std::path::PathBuf) {
-        self.paths.lock().unwrap_or_else(|p| p.into_inner()).insert(swarm, path);
+        self.paths
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(swarm, path);
     }
 
     /// Make gate profile `profile` (id `id`, the SHA-256 of its `.nxn`) available to stages of `swarm` (`SWM-17`).
@@ -142,7 +178,12 @@ impl EngineStageBackend {
     /// # Security
     /// The caller must have verified the profile (`swarm_profile::verify_received` / `nxn::parse_and_verify`: trusted
     /// signer, base digest of this model; CWE-345). At most [`MAX_STAGE_PROFILES`] per swarm (CWE-400).
-    pub fn add_profile(&self, swarm: [u8; 32], id: [u8; 32], profile: crate::neuro_gate::GateProfile) {
+    pub fn add_profile(
+        &self,
+        swarm: [u8; 32],
+        id: [u8; 32],
+        profile: crate::neuro_gate::GateProfile,
+    ) {
         let mut g = self.profiles.lock().unwrap_or_else(|p| p.into_inner());
         let list = g.entry(swarm).or_default();
         list.retain(|(i, _)| i != &id);
@@ -154,25 +195,48 @@ impl EngineStageBackend {
 
     /// The profile of `swarm` that a `profile=<16 hex>` setting names, if held. Two held profiles sharing the
     /// reference are refused as ambiguous.
-    pub fn profile_for(&self, swarm: &[u8; 32], setting: &str) -> Option<Arc<crate::neuro_gate::GateProfile>> {
+    pub fn profile_for(
+        &self,
+        swarm: &[u8; 32],
+        setting: &str,
+    ) -> Option<Arc<crate::neuro_gate::GateProfile>> {
         let r = profile_ref(setting)?;
         let g = self.profiles.lock().unwrap_or_else(|p| p.into_inner());
-        let mut hits = g.get(swarm)?.iter().filter(|(i, _)| hex::encode(i).starts_with(r));
+        let mut hits = g
+            .get(swarm)?
+            .iter()
+            .filter(|(i, _)| hex::encode(i).starts_with(r));
         let first = hits.next()?;
         hits.next().is_none().then(|| Arc::clone(&first.1))
     }
 
     /// The adapters a training stage of `swarm` last saved here (`SWM-19`): its layer range and tensors, for the node
     /// owner to sign as a `.nxu` (`crate::nxu::build_update`) and share.
-    pub fn trained_adapters(&self, swarm: &[u8; 32]) -> Option<(Range<usize>, Vec<crate::nxu::AdapterTensor>)> {
-        self.trained.lock().unwrap_or_else(|p| p.into_inner()).get(swarm).cloned()
+    pub fn trained_adapters(
+        &self,
+        swarm: &[u8; 32],
+    ) -> Option<(Range<usize>, Vec<crate::nxu::AdapterTensor>)> {
+        self.trained
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(swarm)
+            .cloned()
     }
 
     /// Stop offering `swarm`. Stages already open keep their engine until they close.
     pub fn remove(&self, swarm: &[u8; 32]) {
-        self.models.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
-        self.paths.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
-        self.profiles.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
+        self.models
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(swarm);
+        self.paths
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(swarm);
+        self.profiles
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(swarm);
         let mut l = self.lazy.lock().unwrap_or_else(|p| p.into_inner());
         if l.as_ref().is_some_and(|(s, _)| s == swarm) {
             *l = None;
@@ -182,7 +246,12 @@ impl EngineStageBackend {
     /// The engine for `swarm`: an inserted one, the loaded lazy one, or the registered file loaded now (replacing
     /// the previous lazy model).
     fn engine(&self, swarm: &[u8; 32]) -> std::result::Result<Arc<NexusEngine>, Status> {
-        if let Some(e) = self.models.lock().unwrap_or_else(|p| p.into_inner()).get(swarm) {
+        if let Some(e) = self
+            .models
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(swarm)
+        {
             return Ok(Arc::clone(e));
         }
         let mut lazy = self.lazy.lock().unwrap_or_else(|p| p.into_inner());
@@ -191,7 +260,13 @@ impl EngineStageBackend {
                 return Ok(Arc::clone(e));
             }
         }
-        let path = self.paths.lock().unwrap_or_else(|p| p.into_inner()).get(swarm).cloned().ok_or(Status::UnknownSwarm)?;
+        let path = self
+            .paths
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(swarm)
+            .cloned()
+            .ok_or(Status::UnknownSwarm)?;
         // Drop the previous model before loading the next one, so two never sit in memory together.
         *lazy = None;
         let e = Arc::new(NexusEngine::load(&path, None).map_err(|_| Status::Busy)?);
@@ -209,9 +284,15 @@ impl EngineStageBackend {
 /// # Security
 /// The bytes are read once with a size cap and verified (trusted signer, this model's base digest) before they are
 /// hashed and offered, so the id always names verified content (CWE-345, CWE-367). Never turns a gate on (NNS-D3).
-pub fn install_autoloaded_profile(backend: &EngineStageBackend, swarm: [u8; 32], engine: &NexusEngine, model: &std::path::Path) -> Option<[u8; 32]> {
+pub fn install_autoloaded_profile(
+    backend: &EngineStageBackend,
+    swarm: [u8; 32],
+    engine: &NexusEngine,
+    model: &std::path::Path,
+) -> Option<[u8; 32]> {
     use sha2::Digest;
-    let path = crate::nxn::autoload_path(std::env::var(crate::nxn::ENV_NXN).ok().as_deref(), model)?;
+    let path =
+        crate::nxn::autoload_path(std::env::var(crate::nxn::ENV_NXN).ok().as_deref(), model)?;
     let trusted = crate::nxn::autoload_trusted_keys().ok()?;
     let bytes = crate::nxn::read_capped(&path).ok()?;
     let base = engine.base_payload_sha256()?;
@@ -244,23 +325,44 @@ pub fn shared_backend() -> Arc<EngineStageBackend> {
 pub fn stage_gate(setting: &str) -> std::result::Result<crate::neuro_gate::ActivationGate, Status> {
     use crate::neuro_gate::GateMode;
     if profile_ref(setting).is_some() {
-        return Ok(crate::neuro_gate::ActivationGate { mode: GateMode::Profile, profile: false });
+        return Ok(crate::neuro_gate::ActivationGate {
+            mode: GateMode::Profile,
+            profile: false,
+        });
     }
-    let mode = crate::neuro_gate::ActivationGate::parse_mode(setting).map_err(|_| Status::BadRequest)?;
+    let mode =
+        crate::neuro_gate::ActivationGate::parse_mode(setting).map_err(|_| Status::BadRequest)?;
     match mode {
-        GateMode::Off | GateMode::Keep(_) | GateMode::Threshold(_) | GateMode::SparseDown(_) | GateMode::SparseFfn(_) | GateMode::Predict(_) => {
-            Ok(crate::neuro_gate::ActivationGate { mode, profile: false })
-        }
+        GateMode::Off
+        | GateMode::Keep(_)
+        | GateMode::Threshold(_)
+        | GateMode::SparseDown(_)
+        | GateMode::SparseFfn(_)
+        | GateMode::Predict(_) => Ok(crate::neuro_gate::ActivationGate {
+            mode,
+            profile: false,
+        }),
         _ => Err(Status::BadRequest),
     }
 }
 
 impl StageBackend for EngineStageBackend {
-    fn open(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> std::result::Result<Box<dyn StageRun>, Status> {
+    fn open(
+        &self,
+        swarm: &[u8; 32],
+        layers: Range<u32>,
+        dim: u32,
+    ) -> std::result::Result<Box<dyn StageRun>, Status> {
         self.open_gated(swarm, layers, dim, None)
     }
 
-    fn open_gated(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32, gate: Option<&str>) -> std::result::Result<Box<dyn StageRun>, Status> {
+    fn open_gated(
+        &self,
+        swarm: &[u8; 32],
+        layers: Range<u32>,
+        dim: u32,
+        gate: Option<&str>,
+    ) -> std::result::Result<Box<dyn StageRun>, Status> {
         if gate == Some(nexus_swarm::stage::TRAIN_SETTING) {
             return self.open_train(swarm, layers, dim);
         }
@@ -275,7 +377,10 @@ impl StageBackend for EngineStageBackend {
         let engine = self.engine(swarm)?;
         let total = engine.manifest().layers.len();
         // SECURITY: range and width against the loaded model before any state is built (CWE-20, CWE-125).
-        if layers.start >= layers.end || layers.end as usize > total || dim as usize != engine.embedding_dim() {
+        if layers.start >= layers.end
+            || layers.end as usize > total
+            || dim as usize != engine.embedding_dim()
+        {
             return Err(Status::BadRequest);
         }
         let mut state = engine.new_state().map_err(|_| Status::Busy)?;
@@ -283,7 +388,11 @@ impl StageBackend for EngineStageBackend {
         // `None` keeps following the engine gate, exactly as before.
         state.set_gate(gate);
         state.set_gate_profile(own_profile);
-        Ok(Box::new(EngineStage { engine, state, layers: layers.start as usize..layers.end as usize }))
+        Ok(Box::new(EngineStage {
+            engine,
+            state,
+            layers: layers.start as usize..layers.end as usize,
+        }))
     }
 }
 
@@ -298,15 +407,29 @@ impl StageRun for EngineStage {
     fn run(&mut self, positions: &[u32], hidden: &mut [f32]) -> std::result::Result<(), Status> {
         let pos: Vec<usize> = positions.iter().map(|&p| p as usize).collect();
         // Batched when exact and faster, else token by token: the computation a whole local pass does for these layers.
-        run_rows(&self.engine, &mut self.state, &pos, hidden, self.layers.clone()).map_err(|_| Status::BadRequest)
+        run_rows(
+            &self.engine,
+            &mut self.state,
+            &pos,
+            hidden,
+            self.layers.clone(),
+        )
+        .map_err(|_| Status::BadRequest)
     }
 
     /// PRC-35 expert-sharded stages: routed experts of one MoE layer of this stage's range for one normed row,
     /// computed with this stage's state (its gate), exactly as one node computes them inside the layer.
-    fn experts(&mut self, layer: u32, x: &[f32], experts: &[u16]) -> std::result::Result<Vec<f32>, Status> {
+    fn experts(
+        &mut self,
+        layer: u32,
+        x: &[f32],
+        experts: &[u16],
+    ) -> std::result::Result<Vec<f32>, Status> {
         let ids: Vec<usize> = experts.iter().map(|&e| e as usize).collect();
         // SECURITY: the engine checks layer kind, expert indexes and width against the loaded model (CWE-129).
-        self.engine.moe_expert_outputs(layer as usize, x, &ids, &mut self.state).map_err(|_| Status::BadRequest)
+        self.engine
+            .moe_expert_outputs(layer as usize, x, &ids, &mut self.state)
+            .map_err(|_| Status::BadRequest)
     }
 }
 
@@ -319,7 +442,9 @@ pub enum Segment {
 }
 
 /// Future returned by a [`Reopen`] factory.
-pub type ReopenFuture = std::pin::Pin<Box<dyn std::future::Future<Output = std::result::Result<RemoteStage, Status>> + Send>>;
+pub type ReopenFuture = std::pin::Pin<
+    Box<dyn std::future::Future<Output = std::result::Result<RemoteStage, Status>> + Send>,
+>;
 
 /// Opens a stage for a layer range on another peer, leaving out the peers given (`SWM-16` failover). The route
 /// builds it from the swarm handle (`FetchHandle::open_stage_excluding`) with the same model, width and gate.
@@ -380,12 +505,16 @@ impl<'e> StagedGeneration<'e> {
             };
             // SECURITY: each layer exactly once, in order (CWE-664).
             if r.start != next || r.end <= r.start {
-                return Err(RuntimeError::InvalidInput("stage plan must cover the layers in order without gaps".into()));
+                return Err(RuntimeError::InvalidInput(
+                    "stage plan must cover the layers in order without gaps".into(),
+                ));
             }
             next = r.end;
         }
         if next != total {
-            return Err(RuntimeError::InvalidInput("stage plan does not cover every layer".into()));
+            return Err(RuntimeError::InvalidInput(
+                "stage plan does not cover every layer".into(),
+            ));
         }
         let n = plan.len();
         Ok(Self {
@@ -452,11 +581,17 @@ impl<'e> StagedGeneration<'e> {
     ///
     /// # Security
     /// Fail closed: a refused gate combination is an error, never a silently different answer (CWE-754).
-    pub fn set_expert_offload(&mut self, offload: Arc<dyn crate::engine::ExpertOffload>) -> Result<()> {
+    pub fn set_expert_offload(
+        &mut self,
+        offload: Arc<dyn crate::engine::ExpertOffload>,
+    ) -> Result<()> {
         if self.state.gate.is_some() || self.state.gate_profile.is_some() {
-            return Err(RuntimeError::InvalidInput("expert shards do not run with a per-generation gate".into()));
+            return Err(RuntimeError::InvalidInput(
+                "expert shards do not run with a per-generation gate".into(),
+            ));
         }
-        self.state.set_expert_offload(Some(crate::engine::ExpertOffloadRef(offload)));
+        self.state
+            .set_expert_offload(Some(crate::engine::ExpertOffloadRef(offload)));
         Ok(())
     }
 
@@ -472,11 +607,15 @@ impl<'e> StagedGeneration<'e> {
             return;
         }
         let Some(reopen) = &self.reopen else { return };
-        let Segment::Remote(old) = &self.plan[i] else { return };
+        let Segment::Remote(old) = &self.plan[i] else {
+            return;
+        };
         let layers = old.layers.clone();
         let mut exclude = self.excluded.clone();
         exclude.push(old.peer_key());
-        let Ok(st) = reopen(layers.clone(), exclude).await else { return };
+        let Ok(st) = reopen(layers.clone(), exclude).await else {
+            return;
+        };
         // SECURITY: the replacement runs exactly the same range (CWE-664).
         let mut ok = st.layers == layers;
         for (p, h) in &self.replay[i] {
@@ -491,7 +630,9 @@ impl<'e> StagedGeneration<'e> {
             st.close().await;
             return;
         }
-        let Segment::Remote(old) = std::mem::replace(&mut self.plan[i], Segment::Remote(st)) else { return };
+        let Segment::Remote(old) = std::mem::replace(&mut self.plan[i], Segment::Remote(st)) else {
+            return;
+        };
         self.excluded.push(old.peer_key());
         old.close().await;
         self.migrations += 1;
@@ -522,13 +663,24 @@ impl<'e> StagedGeneration<'e> {
 
     /// Segment `i`'s peer failed with `first` on `input`: open the layers on another peer, replay what the old
     /// peer had seen, and run `input` there into `hidden`.
-    async fn fail_over(&mut self, i: usize, positions: &[u32], input: &[f32], hidden: &mut [f32], first: Status) -> Result<()> {
+    async fn fail_over(
+        &mut self,
+        i: usize,
+        positions: &[u32],
+        input: &[f32],
+        hidden: &mut [f32],
+        first: Status,
+    ) -> Result<()> {
         let fail = |e: Status| RuntimeError::InvalidInput(format!("stage peer: {e}"));
         if self.replay_dropped || self.failovers + self.migrations >= MAX_FAILOVERS {
             return Err(fail(first));
         }
-        let Some(reopen) = &self.reopen else { return Err(fail(first)) };
-        let Segment::Remote(old) = &self.plan[i] else { return Err(fail(first)) };
+        let Some(reopen) = &self.reopen else {
+            return Err(fail(first));
+        };
+        let Segment::Remote(old) = &self.plan[i] else {
+            return Err(fail(first));
+        };
         let layers = old.layers.clone();
         self.excluded.push(old.peer_key());
         let mut last = first;
@@ -594,9 +746,16 @@ impl<'e> StagedGeneration<'e> {
         }
         let dim = self.engine.embedding_dim();
         // PRC-33: on a ring, tiles of the ring's size (a long prompt does not hold a peer for its whole prefill).
-        let tile = self.ring.as_ref().map_or(nexus_swarm::stage::MAX_STAGE_ITEMS, |r| r.ring().tile_rows());
+        let tile = self
+            .ring
+            .as_ref()
+            .map_or(nexus_swarm::stage::MAX_STAGE_ITEMS, |r| {
+                r.ring().tile_rows()
+            });
         for chunk in tokens.chunks(tile) {
-            let positions: Vec<u32> = (0..chunk.len()).map(|i| (self.next_pos + i) as u32).collect();
+            let positions: Vec<u32> = (0..chunk.len())
+                .map(|i| (self.next_pos + i) as u32)
+                .collect();
             let mut hidden = Vec::with_capacity(chunk.len() * dim);
             for &t in chunk {
                 hidden.extend(self.engine.token_embedding(t)?);
@@ -615,7 +774,14 @@ impl<'e> StagedGeneration<'e> {
                 let t0 = std::time::Instant::now();
                 let mut slow = false;
                 let ran = match &self.ring {
-                    Some(r) => r.tile(s.peer_key(), positions.len(), s.run(&positions, &mut hidden)).await.unwrap_or_else(Err),
+                    Some(r) => r
+                        .tile(
+                            s.peer_key(),
+                            positions.len(),
+                            s.run(&positions, &mut hidden),
+                        )
+                        .await
+                        .unwrap_or_else(Err),
                     None => s.run(&positions, &mut hidden).await,
                 };
                 match ran {
@@ -624,7 +790,10 @@ impl<'e> StagedGeneration<'e> {
                         None => return Err(RuntimeError::InvalidInput(format!("stage peer: {e}"))),
                     },
                     // SWM-16: only one-token decode steps are timed (a prompt chunk is slow by nature).
-                    Ok(()) => slow = positions.len() == 1 && self.slow_limit.is_some_and(|l| t0.elapsed() > l),
+                    Ok(()) => {
+                        slow = positions.len() == 1
+                            && self.slow_limit.is_some_and(|l| t0.elapsed() > l)
+                    }
                 }
                 self.slow_strikes[i] = if slow { self.slow_strikes[i] + 1 } else { 0 };
                 if let Some(inp) = input {
@@ -649,8 +818,18 @@ impl<'e> StagedGeneration<'e> {
     ///
     /// # Errors
     /// As [`Self::feed`].
-    pub async fn generate_greedy(&mut self, prompt: &[u32], max_tokens: usize, inject: Option<(usize, Vec<u32>)>) -> Result<Vec<u32>> {
-        let params = crate::GenParams { max_tokens, temperature: 0.0, repetition_penalty: 1.0, ..Default::default() };
+    pub async fn generate_greedy(
+        &mut self,
+        prompt: &[u32],
+        max_tokens: usize,
+        inject: Option<(usize, Vec<u32>)>,
+    ) -> Result<Vec<u32>> {
+        let params = crate::GenParams {
+            max_tokens,
+            temperature: 0.0,
+            repetition_penalty: 1.0,
+            ..Default::default()
+        };
         self.generate(prompt, &params, inject).await
     }
 
@@ -666,8 +845,14 @@ impl<'e> StagedGeneration<'e> {
     /// # Security
     /// Parameters are validated before any compute (CWE-20); output length is bounded by `max_tokens`, which
     /// `validate` caps (CWE-400).
-    pub async fn generate(&mut self, prompt: &[u32], params: &crate::GenParams, inject: Option<(usize, Vec<u32>)>) -> Result<Vec<u32>> {
-        self.generate_with(prompt, params, inject, &mut |_| true).await
+    pub async fn generate(
+        &mut self,
+        prompt: &[u32],
+        params: &crate::GenParams,
+        inject: Option<(usize, Vec<u32>)>,
+    ) -> Result<Vec<u32>> {
+        self.generate_with(prompt, params, inject, &mut |_| true)
+            .await
     }
 
     /// As [`Self::generate`], calling `on_token` with the tokens emitted so far after each new token; generation
@@ -675,7 +860,13 @@ impl<'e> StagedGeneration<'e> {
     ///
     /// # Errors
     /// As [`Self::generate`].
-    pub async fn generate_with(&mut self, prompt: &[u32], params: &crate::GenParams, inject: Option<(usize, Vec<u32>)>, on_token: &mut (dyn FnMut(&[u32]) -> bool + Send)) -> Result<Vec<u32>> {
+    pub async fn generate_with(
+        &mut self,
+        prompt: &[u32],
+        params: &crate::GenParams,
+        inject: Option<(usize, Vec<u32>)>,
+        on_token: &mut (dyn FnMut(&[u32]) -> bool + Send),
+    ) -> Result<Vec<u32>> {
         params.validate()?;
         let eos = self.engine.tokenizer().eos_token_id();
         let mut sampler = crate::sampler::Sampler::new(params.seed);
@@ -740,12 +931,20 @@ impl StageRun for TrainStage {
 }
 
 impl EngineStageBackend {
-    fn open_train(&self, swarm: &[u8; 32], layers: Range<u32>, dim: u32) -> std::result::Result<Box<dyn StageRun>, Status> {
+    fn open_train(
+        &self,
+        swarm: &[u8; 32],
+        layers: Range<u32>,
+        dim: u32,
+    ) -> std::result::Result<Box<dyn StageRun>, Status> {
         let engine = self.engine(swarm)?;
         let total = engine.manifest().layers.len();
         // SECURITY: range and width against the loaded model, and a model the trainer supports, before any thread
         // starts (CWE-20).
-        if layers.start >= layers.end || layers.end as usize > total || dim as usize != engine.embedding_dim() {
+        if layers.start >= layers.end
+            || layers.end as usize > total
+            || dim as usize != engine.embedding_dim()
+        {
             return Err(Status::BadRequest);
         }
         crate::lora_train::check_trainable(&engine).map_err(|_| Status::BadRequest)?;
@@ -776,15 +975,47 @@ fn train_worker(
     while let Ok((op, reply)) = rx.recv() {
         let out: std::result::Result<Vec<f32>, Status> = match (op, tr.as_mut()) {
             (TrainOp::Config(c), None) => {
-                let roles: Vec<String> = LORA_ROLES.iter().enumerate().filter(|(i, _)| c.roles & (1 << i) != 0).map(|(_, r)| r.to_string()).collect();
-                // SECURITY: no bits beyond the known roles (CWE-20).
-                if roles.is_empty() || c.roles >> LORA_ROLES.len() != 0 {
+                let roles: Vec<String> = LORA_ROLES
+                    .iter()
+                    .enumerate()
+                    // The wire bitmask is a u16, so only the first 16 roles are addressable over the swarm;
+                    // LORA_ROLES grew to 22 on 2026-12-18 (SSM roles), and a plain `1 << i` overflowed and
+                    // panicked the training thread for i >= 16. `checked_shl` keeps it total (CWE-190).
+                    // TODO(swarm): widen the wire mask (protocol version bump) to address the SSM roles.
+                    .filter(|(i, _)| {
+                        u16::try_from(*i)
+                            .ok()
+                            .and_then(|i| 1u16.checked_shl(u32::from(i)))
+                            .is_some_and(|bit| c.roles & bit != 0)
+                    })
+                    .map(|(_, r)| r.to_string())
+                    .collect();
+                // SECURITY: no bits beyond the known roles (CWE-20). With 16 or more known roles every u16
+                // bit is a known role, so the shift (which would overflow) is skipped.
+                let unknown_bits = u32::try_from(LORA_ROLES.len())
+                    .ok()
+                    .and_then(|n| c.roles.checked_shr(n))
+                    .unwrap_or(0);
+                if roles.is_empty() || unknown_bits != 0 {
                     Err(Status::BadRequest)
                 } else {
-                    let cfg = LoraConfig { rank: c.rank as usize, alpha: c.alpha, roles, lr: c.lr, weight_decay: c.weight_decay, seed: c.seed, dtype: candle_core::DType::F32 };
+                    let cfg = LoraConfig {
+                        rank: c.rank as usize,
+                        alpha: c.alpha,
+                        roles,
+                        lr: c.lr,
+                        weight_decay: c.weight_decay,
+                        seed: c.seed,
+                        dtype: candle_core::DType::F32,
+                    };
                     // Resident when the whole model fits the RAM budget, else swept (one layer in memory at a time).
-                    let fits = crate::lora_train::auto_resident_budget_bytes().is_some_and(|b| crate::lora_train::resident_bytes_estimate(&engine) <= b);
-                    let mode = if fits { TrainMode::Resident } else { TrainMode::Swept };
+                    let fits = crate::lora_train::auto_resident_budget_bytes()
+                        .is_some_and(|b| crate::lora_train::resident_bytes_estimate(&engine) <= b);
+                    let mode = if fits {
+                        TrainMode::Resident
+                    } else {
+                        TrainMode::Swept
+                    };
                     match LoraTrainer::with_mode(&engine, cfg, mode) {
                         Ok(t) => {
                             tr = Some(t);
@@ -797,7 +1028,9 @@ fn train_worker(
             // Configured once, before anything else.
             (TrainOp::Config(_), Some(_)) | (_, None) => Err(Status::BadRequest),
             (TrainOp::Forward { example, t, rows }, Some(tr)) => {
-                let out = tr.split_forward(range.clone(), t, &rows).map_err(|_| Status::BadRequest);
+                let out = tr
+                    .split_forward(range.clone(), t, &rows)
+                    .map_err(|_| Status::BadRequest);
                 if out.is_ok() {
                     // SECURITY: bounded by MAX_TRAIN_EXAMPLES (the parser caps the index) (CWE-400).
                     kept.insert(example, (t, rows));
@@ -805,18 +1038,26 @@ fn train_worker(
                 out
             }
             (TrainOp::Backward { example, t, grad }, Some(tr)) => match kept.get(&example) {
-                Some((kt, x)) if *kt == t => tr.split_backward(range.clone(), t, x, &grad, &mut acc).map_err(|_| Status::BadRequest),
+                Some((kt, x)) if *kt == t => tr
+                    .split_backward(range.clone(), t, x, &grad, &mut acc)
+                    .map_err(|_| Status::BadRequest),
                 _ => Err(Status::BadRequest),
             },
             (TrainOp::Apply, Some(tr)) => {
-                let r = tr.split_apply(&acc).map(|_| Vec::new()).map_err(|_| Status::BadRequest);
+                let r = tr
+                    .split_apply(&acc)
+                    .map(|_| Vec::new())
+                    .map_err(|_| Status::BadRequest);
                 acc = SplitGrads::default();
                 kept.clear();
                 r
             }
             (TrainOp::Save, Some(tr)) => match tr.adapter_tensors_for(range.clone()) {
                 Ok(t) => {
-                    trained.lock().unwrap_or_else(|p| p.into_inner()).insert(swarm, (range.clone(), t));
+                    trained
+                        .lock()
+                        .unwrap_or_else(|p| p.into_inner())
+                        .insert(swarm, (range.clone(), t));
                     Ok(Vec::new())
                 }
                 Err(_) => Err(Status::Busy),
@@ -825,4 +1066,3 @@ fn train_worker(
         let _ = reply.send(out);
     }
 }
-

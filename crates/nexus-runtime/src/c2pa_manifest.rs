@@ -57,7 +57,10 @@ pub struct GenerationInfo<'a> {
 /// True when this build carries the feature and the owner has not switched it off with
 /// `NEXUS_C2PA=0`.
 pub fn enabled() -> bool {
-    cfg!(feature = "c2pa") && std::env::var("NEXUS_C2PA").map(|v| v != "0").unwrap_or(true)
+    cfg!(feature = "c2pa")
+        && std::env::var("NEXUS_C2PA")
+            .map(|v| v != "0")
+            .unwrap_or(true)
 }
 
 /// MIME type for a stored output extension, or `None` when C2PA does not cover it
@@ -100,27 +103,37 @@ mod imp {
     /// Returns (chain PEM = end entity then root, end-entity private key PEM).
     fn make_identity() -> Result<(String, String), &'static str> {
         use rcgen::{
-            BasicConstraints, CertificateParams, DistinguishedName, DnType, ExtendedKeyUsagePurpose,
-            IsCa, Issuer, KeyPair, KeyUsagePurpose, PKCS_ECDSA_P256_SHA256,
+            BasicConstraints, CertificateParams, DistinguishedName, DnType,
+            ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair, KeyUsagePurpose,
+            PKCS_ECDSA_P256_SHA256,
         };
         let y = this_year();
         let mut dn = DistinguishedName::new();
         dn.push(DnType::CommonName, "NEXUS Engine local C2PA root");
         dn.push(DnType::OrganizationName, "NEXUS Engine installation");
-        let mut ca = CertificateParams::new(Vec::<String>::new()).map_err(|_| "c2pa-identity-failed")?;
+        let mut ca =
+            CertificateParams::new(Vec::<String>::new()).map_err(|_| "c2pa-identity-failed")?;
         ca.distinguished_name = dn;
         ca.is_ca = IsCa::Ca(BasicConstraints::Constrained(0));
-        ca.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::CrlSign, KeyUsagePurpose::DigitalSignature];
+        ca.key_usages = vec![
+            KeyUsagePurpose::KeyCertSign,
+            KeyUsagePurpose::CrlSign,
+            KeyUsagePurpose::DigitalSignature,
+        ];
         ca.not_before = rcgen::date_time_ymd(y - 1, 1, 1);
         ca.not_after = rcgen::date_time_ymd(y + 10, 1, 1);
         // SECURITY: keys from ring's system random source (NIST SC-12).
-        let ca_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(|_| "c2pa-identity-failed")?;
-        let ca_cert = ca.self_signed(&ca_key).map_err(|_| "c2pa-identity-failed")?;
+        let ca_key =
+            KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(|_| "c2pa-identity-failed")?;
+        let ca_cert = ca
+            .self_signed(&ca_key)
+            .map_err(|_| "c2pa-identity-failed")?;
 
         let mut edn = DistinguishedName::new();
         edn.push(DnType::CommonName, "NEXUS Engine generator");
         edn.push(DnType::OrganizationName, "NEXUS Engine installation");
-        let mut ee = CertificateParams::new(Vec::<String>::new()).map_err(|_| "c2pa-identity-failed")?;
+        let mut ee =
+            CertificateParams::new(Vec::<String>::new()).map_err(|_| "c2pa-identity-failed")?;
         ee.distinguished_name = edn;
         ee.is_ca = IsCa::ExplicitNoCa;
         // SECURITY: the C2PA certificate profile wants digitalSignature and a specific EKU (not anyEKU).
@@ -129,10 +142,16 @@ mod imp {
         ee.use_authority_key_identifier_extension = true;
         ee.not_before = rcgen::date_time_ymd(y - 1, 1, 1);
         ee.not_after = rcgen::date_time_ymd(y + 10, 1, 1);
-        let ee_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(|_| "c2pa-identity-failed")?;
+        let ee_key =
+            KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).map_err(|_| "c2pa-identity-failed")?;
         let issuer = Issuer::new(ca, ca_key);
-        let ee_cert = ee.signed_by(&ee_key, &issuer).map_err(|_| "c2pa-identity-failed")?;
-        Ok((format!("{}{}", ee_cert.pem(), ca_cert.pem()), ee_key.serialize_pem()))
+        let ee_cert = ee
+            .signed_by(&ee_key, &issuer)
+            .map_err(|_| "c2pa-identity-failed")?;
+        Ok((
+            format!("{}{}", ee_cert.pem(), ca_cert.pem()),
+            ee_key.serialize_pem(),
+        ))
     }
 
     /// Loads the installation identity, creating it on first use.
@@ -143,7 +162,10 @@ mod imp {
     pub fn load_or_create(models_dir: &Path) -> Result<(Vec<u8>, Vec<u8>), &'static str> {
         let dir = identity_dir(models_dir);
         let read = |d: &Path| -> Option<(Vec<u8>, Vec<u8>)> {
-            Some((std::fs::read(d.join("chain.pem")).ok()?, std::fs::read(d.join("key.pem")).ok()?))
+            Some((
+                std::fs::read(d.join("chain.pem")).ok()?,
+                std::fs::read(d.join("key.pem")).ok()?,
+            ))
         };
         if let Some(found) = read(&dir) {
             return Ok(found);
@@ -184,7 +206,9 @@ mod imp {
 
     fn getrandom_fill(buf: &mut [u8]) -> Result<(), &'static str> {
         use ring::rand::SecureRandom;
-        ring::rand::SystemRandom::new().fill(buf).map_err(|_| "c2pa-identity-failed")
+        ring::rand::SystemRandom::new()
+            .fill(buf)
+            .map_err(|_| "c2pa-identity-failed")
     }
 
     fn hex8(b: &[u8]) -> String {
@@ -216,7 +240,12 @@ mod imp {
     }
 
     /// Embeds a signed manifest into `bytes` (already NEXUS-marked).
-    pub fn embed(models_dir: &Path, bytes: &[u8], mime: &str, info: &GenerationInfo<'_>) -> Result<Vec<u8>, &'static str> {
+    pub fn embed(
+        models_dir: &Path,
+        bytes: &[u8],
+        mime: &str,
+        info: &GenerationInfo<'_>,
+    ) -> Result<Vec<u8>, &'static str> {
         let (chain, key) = load_or_create(models_dir)?;
         let signer = c2pa::create_signer::from_keys(&chain, &key, SigningAlg::Es256, None)
             .map_err(|_| "c2pa-signer-failed")?;
@@ -235,7 +264,9 @@ mod imp {
             .with_definition(def.to_string())
             .map_err(|_| "c2pa-manifest-failed")?;
         // The created action with the IPTC trainedAlgorithmicMedia source type (EU AI Act Art. 50(2)).
-        b.set_intent(BuilderIntent::Create(DigitalSourceType::TrainedAlgorithmicMedia));
+        b.set_intent(BuilderIntent::Create(
+            DigitalSourceType::TrainedAlgorithmicMedia,
+        ));
         b.add_assertion(
             NEXUS_ASSERTION,
             &serde_json::json!({
@@ -251,7 +282,8 @@ mod imp {
         .map_err(|_| "c2pa-manifest-failed")?;
         let mut src = Cursor::new(bytes.to_vec());
         let mut dst = Cursor::new(Vec::with_capacity(bytes.len() + 32 * 1024));
-        b.sign(signer.as_ref(), mime, &mut src, &mut dst).map_err(|_| "c2pa-sign-failed")?;
+        b.sign(signer.as_ref(), mime, &mut src, &mut dst)
+            .map_err(|_| "c2pa-sign-failed")?;
         Ok(dst.into_inner())
     }
 
@@ -295,7 +327,12 @@ mod imp {
 }
 
 /// Embeds a C2PA manifest (feature `c2pa`); without the feature it refuses by name.
-pub fn embed(models_dir: &Path, bytes: &[u8], mime: &str, info: &GenerationInfo<'_>) -> Result<Vec<u8>, &'static str> {
+pub fn embed(
+    models_dir: &Path,
+    bytes: &[u8],
+    mime: &str,
+    info: &GenerationInfo<'_>,
+) -> Result<Vec<u8>, &'static str> {
     #[cfg(feature = "c2pa")]
     {
         imp::embed(models_dir, bytes, mime, info)
@@ -336,7 +373,9 @@ mod tests {
     }
 
     fn tiny_png() -> Vec<u8> {
-        let rgb: Vec<u8> = (0..16 * 16).flat_map(|i| [(i % 256) as u8, 40, 200]).collect();
+        let rgb: Vec<u8> = (0..16 * 16)
+            .flat_map(|i| [(i % 256) as u8, 40, 200])
+            .collect();
         crate::image_diffusion_candle::encode_png_rgb(&rgb, 16, 16).unwrap()
     }
 
@@ -362,17 +401,33 @@ mod tests {
     #[test]
     fn a_png_gets_a_valid_manifest_and_an_edit_breaks_it() {
         let dir = TempDir::new("png");
-        let marked = crate::media_provenance::mark_output(&tiny_png(), "image", "sd2-multistep", "ab", "test",
-            "2026-12-08T00:00:00Z").unwrap();
+        let marked = crate::media_provenance::mark_output(
+            &tiny_png(),
+            "image",
+            "sd2-multistep",
+            "ab",
+            "test",
+            "2026-12-08T00:00:00Z",
+        )
+        .unwrap();
         let out = embed(dir.path(), &marked.bytes, "image/png", &info()).unwrap();
         // The NEXUS mark is still readable after the manifest went in.
-        assert_eq!(crate::media_provenance::read_mark(&out).unwrap(), marked.mark);
+        assert_eq!(
+            crate::media_provenance::read_mark(&out).unwrap(),
+            marked.mark
+        );
         let s = read_summary(&out, "image/png").unwrap();
         let codes = s["status_codes"].to_string();
-        assert!(codes.contains("claimSignature.validated") || s["validation_state"] == "Valid", "{s}");
+        assert!(
+            codes.contains("claimSignature.validated") || s["validation_state"] == "Valid",
+            "{s}"
+        );
         assert!(!codes.contains("dataHash.mismatch"), "{s}");
         assert_eq!(s["nexus_generation"]["model"], "sd2-multistep");
-        assert!(s["actions"].to_string().contains("trainedAlgorithmicMedia"), "{s}");
+        assert!(
+            s["actions"].to_string().contains("trainedAlgorithmicMedia"),
+            "{s}"
+        );
         // The key file is owner-only.
         #[cfg(unix)]
         {
@@ -389,7 +444,10 @@ mod tests {
         // The second output reuses the same identity.
         let chain1 = std::fs::read(dir.path().join("provenance-signing/c2pa/chain.pem")).unwrap();
         let _ = embed(dir.path(), &marked.bytes, "image/png", &info()).unwrap();
-        assert_eq!(chain1, std::fs::read(dir.path().join("provenance-signing/c2pa/chain.pem")).unwrap());
+        assert_eq!(
+            chain1,
+            std::fs::read(dir.path().join("provenance-signing/c2pa/chain.pem")).unwrap()
+        );
     }
 
     #[test]
@@ -397,7 +455,10 @@ mod tests {
         assert!(read_summary(b"not a picture", "image/png").is_err());
         assert!(read_summary(&vec![0u8; MAX_READ_BYTES + 1], "image/png").is_err());
         let dir = TempDir::new("hostile");
-        assert_eq!(embed(dir.path(), b"text", "text/plain", &info()).unwrap_err(), "c2pa-format-not-supported");
+        assert_eq!(
+            embed(dir.path(), b"text", "text/plain", &info()).unwrap_err(),
+            "c2pa-format-not-supported"
+        );
         assert_eq!(mime_for_ext("txt"), None);
     }
 }

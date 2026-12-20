@@ -39,7 +39,8 @@ fn valid_branch(b: &str) -> bool {
         && !b.starts_with('/')
         && !b.ends_with('/')
         && !b.ends_with(".lock")
-        && b.chars().all(|c| !c.is_control() && !" ~^:?*[\\".contains(c))
+        && b.chars()
+            .all(|c| !c.is_control() && !" ~^:?*[\\".contains(c))
 }
 
 /// Reads the current HEAD of `repo` without running git.
@@ -49,9 +50,18 @@ pub fn head(repo: &Path) -> Result<Head> {
     let gitdir = if dotgit.is_file() {
         // Worktree / submodule: `.git` is a file `gitdir: <path>`.
         let t = std::fs::read_to_string(&dotgit).map_err(|_| MeshError("not_a_repo"))?;
-        let p = t.trim().strip_prefix("gitdir:").ok_or(MeshError("not_a_repo"))?.trim().to_string();
+        let p = t
+            .trim()
+            .strip_prefix("gitdir:")
+            .ok_or(MeshError("not_a_repo"))?
+            .trim()
+            .to_string();
         let p = Path::new(&p);
-        if p.is_absolute() { p.to_path_buf() } else { repo.join(p) }
+        if p.is_absolute() {
+            p.to_path_buf()
+        } else {
+            repo.join(p)
+        }
     } else {
         dotgit
     };
@@ -92,7 +102,11 @@ impl Store {
         let (id, _) = self.add_claim(ns, c, None)?;
         let conn = self.conn_mut();
         conn.execute_batch(TABLES).map_err(|_| MeshError("db"))?;
-        conn.execute("INSERT OR IGNORE INTO branch_overlay(namespace, branch, item) VALUES(?1,?2,?3)", params![ns, b, id]).map_err(|_| MeshError("db"))?;
+        conn.execute(
+            "INSERT OR IGNORE INTO branch_overlay(namespace, branch, item) VALUES(?1,?2,?3)",
+            params![ns, b, id],
+        )
+        .map_err(|_| MeshError("db"))?;
         Ok(id)
     }
 
@@ -104,7 +118,12 @@ impl Store {
         let conn = self.conn_mut();
         conn.execute_batch(TABLES).map_err(|_| MeshError("db"))?;
         conn.execute("INSERT OR IGNORE INTO branch_merges(namespace, from_branch, into_branch) VALUES(?1,?2,?3)", params![ns, from, into]).map_err(|_| MeshError("db"))?;
-        self.audit("branch_merge", "", ns, serde_json::json!({"from": from, "into": into}))?;
+        self.audit(
+            "branch_merge",
+            "",
+            ns,
+            serde_json::json!({"from": from, "into": into}),
+        )?;
         Ok(())
     }
 
@@ -119,7 +138,11 @@ impl Store {
         let mut i = 0;
         while i < visible.len() && visible.len() < 1024 {
             let mut st = conn.prepare("SELECT from_branch FROM branch_merges WHERE namespace = ?1 AND into_branch = ?2").map_err(|_| MeshError("db"))?;
-            let rows: Vec<String> = st.query_map(params![ns, visible[i]], |r| r.get(0)).map_err(|_| MeshError("db"))?.filter_map(|r| r.ok()).collect();
+            let rows: Vec<String> = st
+                .query_map(params![ns, visible[i]], |r| r.get(0))
+                .map_err(|_| MeshError("db"))?
+                .filter_map(|r| r.ok())
+                .collect();
             for f in rows {
                 if !visible.contains(&f) {
                     visible.push(f);
@@ -127,13 +150,23 @@ impl Store {
             }
             i += 1;
         }
-        let mut st = conn.prepare("SELECT item, branch FROM branch_overlay WHERE namespace = ?1").map_err(|_| MeshError("db"))?;
-        let overlay: Vec<(String, String)> = st.query_map(params![ns], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|_| MeshError("db"))?.filter_map(|r| r.ok()).collect();
+        let mut st = conn
+            .prepare("SELECT item, branch FROM branch_overlay WHERE namespace = ?1")
+            .map_err(|_| MeshError("db"))?;
+        let overlay: Vec<(String, String)> = st
+            .query_map(params![ns], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(|_| MeshError("db"))?
+            .filter_map(|r| r.ok())
+            .collect();
         Ok(self
             .claims(ns)?
             .into_iter()
             .filter(|(id, _)| {
-                let homes: Vec<&String> = overlay.iter().filter(|(i, _)| i == id).map(|(_, br)| br).collect();
+                let homes: Vec<&String> = overlay
+                    .iter()
+                    .filter(|(i, _)| i == id)
+                    .map(|(_, br)| br)
+                    .collect();
                 homes.is_empty() || homes.iter().any(|h| visible.contains(h))
             })
             .collect())

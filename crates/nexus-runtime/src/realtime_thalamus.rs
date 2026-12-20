@@ -63,7 +63,11 @@ pub fn new_mux() -> Result<ThalamusMux, String> {
     let mux = ThalamusMux::new(cfg)?;
     // The receptor only meters: packets are counted by the mux; the handler returns at once so the worker thread
     // sleeps in its bounded channel between packets (no polling).
-    mux.attach("realtime-meter", &[PacketKind::Audio, PacketKind::Control], |_env, _d| {})?;
+    mux.attach(
+        "realtime-meter",
+        &[PacketKind::Audio, PacketKind::Control],
+        |_env, _d| {},
+    )?;
     Ok(mux)
 }
 
@@ -93,7 +97,9 @@ impl MuxLink {
 
     /// Sends a decoded audio chunk. A full queue drops the packet (metering only, never blocks the socket).
     pub fn audio(&self, samples: &[f32]) {
-        let _ = self.mux.send(self.sid, Packet::Audio(Arc::new(samples.to_vec())));
+        let _ = self
+            .mux
+            .send(self.sid, Packet::Audio(Arc::new(samples.to_vec())));
     }
 
     /// Barge-in or cancel: raises the session's interrupt flag through the mux (before anything is queued).
@@ -103,7 +109,9 @@ impl MuxLink {
 
     /// True once an interrupt was raised for this session and not yet cleared by `new_response`.
     pub fn interrupted(&self) -> bool {
-        self.mux.interrupt_flag(self.sid).is_some_and(|f| f.load(Ordering::Acquire))
+        self.mux
+            .interrupt_flag(self.sid)
+            .is_some_and(|f| f.load(Ordering::Acquire))
     }
 
     /// A new response starts: clear the session's interrupt flag. The response keeps its own cancel flag, so an
@@ -155,7 +163,9 @@ mod tests {
     #[test]
     fn sessions_are_capped_at_the_realtime_channel_limit() {
         let mux = leaked();
-        let links: Vec<_> = (0..crate::realtime::MAX_CHANNELS).map(|_| MuxLink::open_on(mux).unwrap()).collect();
+        let links: Vec<_> = (0..crate::realtime::MAX_CHANNELS)
+            .map(|_| MuxLink::open_on(mux).unwrap())
+            .collect();
         // SECURITY: one more socket than channels gets no mux session (CWE-400); the socket still works without it.
         assert!(MuxLink::open_on(mux).is_none());
         drop(links);

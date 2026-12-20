@@ -39,7 +39,12 @@ fn sec(msg: impl Into<String>) -> RuntimeError {
 
 /// SECURITY: a single path component (no separators, no `..`, no NUL), CWE-22.
 pub fn safe_component(name: &str) -> Result<&str> {
-    if name.is_empty() || name.len() > 200 || name == "." || name == ".." || name.contains(['/', '\\', '\0', ':']) {
+    if name.is_empty()
+        || name.len() > 200
+        || name == "."
+        || name == ".."
+        || name.contains(['/', '\\', '\0', ':'])
+    {
         return Err(sec(format!("unsafe file name {name:?}")));
     }
     Ok(name)
@@ -71,7 +76,9 @@ pub struct VerifiedOllamaModel {
 /// Lists every model in an Ollama models directory (via nexus-ollama's manifest parser, which already
 /// rejects unsafe digests) and re-hashes each model blob, streaming 1 MiB at a time. Models whose blob
 /// does not hash to its digest are returned in the second list (tampered or truncated).
-pub fn discover_and_verify_ollama(models_dir: &Path) -> Result<(Vec<VerifiedOllamaModel>, Vec<String>)> {
+pub fn discover_and_verify_ollama(
+    models_dir: &Path,
+) -> Result<(Vec<VerifiedOllamaModel>, Vec<String>)> {
     use sha2::{Digest, Sha256};
     let mut ok = Vec::new();
     let mut badl = Vec::new();
@@ -90,7 +97,11 @@ pub fn discover_and_verify_ollama(models_dir: &Path) -> Result<(Vec<VerifiedOlla
         }
         let got = format!("sha256:{}", hex::encode(h.finalize()));
         if got == m.model_digest {
-            ok.push(VerifiedOllamaModel { full_ref: m.full_ref, digest: got, bytes: n });
+            ok.push(VerifiedOllamaModel {
+                full_ref: m.full_ref,
+                digest: got,
+                bytes: n,
+            });
         } else {
             badl.push(m.full_ref);
         }
@@ -113,10 +124,17 @@ pub struct TranscodeReport {
 /// Reads little-endian f32 values from `input` in cells of `cell_values` values, quantises each cell to
 /// ternary (absmean) and writes `[scale f32][2-bit packed codes]` records to `out`. Never holds more
 /// than one cell (`cell_values * 4` bytes) of input; refuses a cell size above `ceiling_bytes`.
-pub fn stream_transcode_ternary(mut input: impl Read, mut out: impl Write, cell_values: usize, ceiling_bytes: usize) -> Result<TranscodeReport> {
+pub fn stream_transcode_ternary(
+    mut input: impl Read,
+    mut out: impl Write,
+    cell_values: usize,
+    ceiling_bytes: usize,
+) -> Result<TranscodeReport> {
     use sha2::{Digest, Sha256};
-    if cell_values == 0 || cell_values % 4 != 0 || cell_values * 4 > ceiling_bytes {
-        return Err(sec("transcode: cell must be a multiple of 4 values and fit the RAM ceiling"));
+    if cell_values == 0 || !cell_values.is_multiple_of(4) || cell_values * 4 > ceiling_bytes {
+        return Err(sec(
+            "transcode: cell must be a multiple of 4 values and fit the RAM ceiling",
+        ));
     }
     let mut buf = vec![0u8; cell_values * 4];
     let mut h = Sha256::new();
@@ -136,7 +154,12 @@ pub fn stream_transcode_ternary(mut input: impl Read, mut out: impl Write, cell_
         if filled % 4 != 0 {
             return Err(bad("transcode: truncated f32"));
         }
-        let vals: Vec<f32> = buf[..filled].chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+        let vals: Vec<f32> = buf[..filled]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .collect();
         let rec = encode_ternary_record(&vals)?;
         h.update(&rec);
         out.write_all(&rec)?;
@@ -145,7 +168,11 @@ pub fn stream_transcode_ternary(mut input: impl Read, mut out: impl Write, cell_
             break;
         }
     }
-    Ok(TranscodeReport { cells, peak_buffer_bytes: buf.len(), output_sha256: hex::encode(h.finalize()) })
+    Ok(TranscodeReport {
+        cells,
+        peak_buffer_bytes: buf.len(),
+        output_sha256: hex::encode(h.finalize()),
+    })
 }
 
 /// One ternary record: absmean scale then codes packed 4 per byte (00 = 0, 01 = +1, 10 = -1).
@@ -175,7 +202,9 @@ pub fn encode_ternary_record(vals: &[f32]) -> Result<Vec<u8>> {
 /// `exp(q.k / sqrt(d))`. Attention with this kernel has an O(1) recurrent state.
 pub fn taylor_feature(x: &[f32]) -> Vec<f32> {
     let s = (x.len() as f32).powf(0.25);
-    std::iter::once(1.0).chain(x.iter().map(|v| v / s)).collect()
+    std::iter::once(1.0)
+        .chain(x.iter().map(|v| v / s))
+        .collect()
 }
 
 /// Recurrent (SSM) form: state `S += phi(k) v^T`, `z += phi(k)`; output `S^T phi(q) / (z . phi(q))`.
@@ -190,7 +219,12 @@ pub struct LinearizedAttentionState {
 
 impl LinearizedAttentionState {
     pub fn new(dk: usize, dv: usize) -> Self {
-        Self { dphi: dk + 1, dv, s: vec![0.0; (dk + 1) * dv], z: vec![0.0; dk + 1] }
+        Self {
+            dphi: dk + 1,
+            dv,
+            s: vec![0.0; (dk + 1) * dv],
+            z: vec![0.0; dk + 1],
+        }
     }
     /// Feeds one (k, v) and answers query q at that position (causal).
     pub fn step(&mut self, q: &[f32], k: &[f32], v: &[f32]) -> Result<Vec<f32>> {
@@ -207,19 +241,34 @@ impl LinearizedAttentionState {
         let pq = taylor_feature(q);
         let den = dot(&self.z, &pq);
         if den.abs() < 1e-9 {
-            return Err(bad("linearized: degenerate normaliser (scores too negative for the Taylor kernel)"));
+            return Err(bad(
+                "linearized: degenerate normaliser (scores too negative for the Taylor kernel)",
+            ));
         }
-        Ok((0..self.dv).map(|j| (0..self.dphi).map(|i| self.s[i * self.dv + j] * pq[i]).sum::<f32>() / den).collect())
+        Ok((0..self.dv)
+            .map(|j| {
+                (0..self.dphi)
+                    .map(|i| self.s[i * self.dv + j] * pq[i])
+                    .sum::<f32>()
+                    / den
+            })
+            .collect())
     }
 }
 
 /// Parallel (quadratic) form of the same kernel, the reference for the recurrent form.
-pub fn linearized_attention_parallel(q: &[f32], keys: &[Vec<f32>], values: &[Vec<f32>]) -> Vec<f32> {
+pub fn linearized_attention_parallel(
+    q: &[f32],
+    keys: &[Vec<f32>],
+    values: &[Vec<f32>],
+) -> Vec<f32> {
     let pq = taylor_feature(q);
     let w: Vec<f32> = keys.iter().map(|k| dot(&pq, &taylor_feature(k))).collect();
     let s: f32 = w.iter().sum();
     let dv = values[0].len();
-    (0..dv).map(|j| w.iter().zip(values).map(|(a, v)| a * v[j]).sum::<f32>() / s).collect()
+    (0..dv)
+        .map(|j| w.iter().zip(values).map(|(a, v)| a * v[j]).sum::<f32>() / s)
+        .collect()
 }
 
 // =============================================================================
@@ -229,7 +278,8 @@ pub fn linearized_attention_parallel(q: &[f32], keys: &[Vec<f32>], values: &[Vec
 /// Dequantises `n` values of GGUF type `type_name` (e.g. "Q8_0", "Q4_K", "IQ4_XS") with nexus-ollama's
 /// dequantiser and re-compiles them to one ternary row.
 pub fn requantize_gguf_to_ternary(type_name: &str, data: &[u8], n: usize) -> Result<TernaryMatrix> {
-    let ty = nexus_ollama::quant::GgmlType::from_name(type_name).ok_or_else(|| bad(format!("unknown GGUF type {type_name}")))?;
+    let ty = nexus_ollama::quant::GgmlType::from_name(type_name)
+        .ok_or_else(|| bad(format!("unknown GGUF type {type_name}")))?;
     if n == 0 || n > 1 << 26 {
         return Err(bad("requantize: n"));
     }
@@ -238,7 +288,12 @@ pub fn requantize_gguf_to_ternary(type_name: &str, data: &[u8], n: usize) -> Res
         return Err(bad("requantize: non-finite dequantised value"));
     }
     if f.iter().all(|v| *v == 0.0) {
-        return Ok(TernaryMatrix { rows: 1, cols: n, codes: vec![0; n], scale: 1.0 });
+        return Ok(TernaryMatrix {
+            rows: 1,
+            cols: n,
+            codes: vec![0; n],
+            scale: 1.0,
+        });
     }
     TernaryMatrix::quantize(&f, 1, n)
 }
@@ -270,7 +325,11 @@ pub fn harvest_on_gap(
     oracle: impl FnOnce(&str) -> bool,
 ) -> HarvestOutcome {
     let p = softmax(student_logits);
-    let h: f32 = -p.iter().filter(|v| **v > 0.0).map(|v| v * v.ln()).sum::<f32>();
+    let h: f32 = -p
+        .iter()
+        .filter(|v| **v > 0.0)
+        .map(|v| v * v.ln())
+        .sum::<f32>();
     if h <= entropy_gap {
         return HarvestOutcome::StudentConfident;
     }
@@ -288,15 +347,21 @@ pub fn harvest_on_gap(
 
 /// Multi-teacher consensus: keep verified answers only, then take the strict majority among them.
 /// Returns `None` on no verified answer or a tie.
-pub fn teacher_consensus(answers: &[(String, String)], oracle: impl Fn(&str) -> bool) -> Option<(String, Vec<String>)> {
+pub fn teacher_consensus(
+    answers: &[(String, String)],
+    oracle: impl Fn(&str) -> bool,
+) -> Option<(String, Vec<String>)> {
     let mut votes: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for (teacher, a) in answers {
         if oracle(a) {
-            votes.entry(a.trim().to_string()).or_default().push(teacher.clone());
+            votes
+                .entry(a.trim().to_string())
+                .or_default()
+                .push(teacher.clone());
         }
     }
     let mut v: Vec<(String, Vec<String>)> = votes.into_iter().collect();
-    v.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+    v.sort_by_key(|a| std::cmp::Reverse(a.1.len()));
     match v.as_slice() {
         [] => None,
         [one] => Some(one.clone()),
@@ -328,23 +393,41 @@ pub struct Chimera {
 /// Every source must exist, all checkpoints must share `hidden`, and shapes must match the target
 /// template (the first checkpoint's tensor of the same name, if any).
 pub fn graft_chimera(checkpoints: &[Checkpoint], plan: &[(&str, &str, &str)]) -> Result<Chimera> {
-    let hidden = checkpoints.first().map(|c| c.hidden).ok_or_else(|| bad("no checkpoints"))?;
+    let hidden = checkpoints
+        .first()
+        .map(|c| c.hidden)
+        .ok_or_else(|| bad("no checkpoints"))?;
     if checkpoints.iter().any(|c| c.hidden != hidden) {
-        return Err(bad("graft: hidden sizes differ; a projection bridge is required first"));
+        return Err(bad(
+            "graft: hidden sizes differ; a projection bridge is required first",
+        ));
     }
-    let mut out = Chimera { tensors: BTreeMap::new(), provenance: BTreeMap::new() };
+    let mut out = Chimera {
+        tensors: BTreeMap::new(),
+        provenance: BTreeMap::new(),
+    };
     for (target, src, name) in plan {
-        let ck = checkpoints.iter().find(|c| c.id == *src).ok_or_else(|| bad(format!("graft: unknown checkpoint {src}")))?;
-        let t = ck.tensors.get(*name).ok_or_else(|| bad(format!("graft: {src} has no tensor {name}")))?;
+        let ck = checkpoints
+            .iter()
+            .find(|c| c.id == *src)
+            .ok_or_else(|| bad(format!("graft: unknown checkpoint {src}")))?;
+        let t = ck
+            .tensors
+            .get(*name)
+            .ok_or_else(|| bad(format!("graft: {src} has no tensor {name}")))?;
         if let Some(tmpl) = checkpoints[0].tensors.get(*target) {
             if tmpl.0 != t.0 {
-                return Err(bad(format!("graft: shape {:?} of {src}:{name} != template {:?}", t.0, tmpl.0)));
+                return Err(bad(format!(
+                    "graft: shape {:?} of {src}:{name} != template {:?}",
+                    t.0, tmpl.0
+                )));
             }
         }
         if out.tensors.insert(target.to_string(), t.clone()).is_some() {
             return Err(bad(format!("graft: {target} assigned twice")));
         }
-        out.provenance.insert(target.to_string(), format!("{src}:{name}"));
+        out.provenance
+            .insert(target.to_string(), format!("{src}:{name}"));
     }
     Ok(out)
 }
@@ -356,7 +439,11 @@ pub fn graft_chimera(checkpoints: &[Checkpoint], plan: &[(&str, &str, &str)]) ->
 /// Runs calibration hidden states through `layers` (each maps h -> h), scores each layer by its mean
 /// Block Influence `1 - cos(h_in, h_out)` and returns the indices of the `k` lowest-influence layers
 /// (the most redundant) in ascending order.
-pub fn shortgpt_prune(layers: &[&dyn Fn(&[f32]) -> Vec<f32>], calib: &[Vec<f32>], k: usize) -> Result<(Vec<usize>, Vec<f32>)> {
+pub fn shortgpt_prune(
+    layers: &[&dyn Fn(&[f32]) -> Vec<f32>],
+    calib: &[Vec<f32>],
+    k: usize,
+) -> Result<(Vec<usize>, Vec<f32>)> {
     if layers.is_empty() || calib.is_empty() || k >= layers.len() {
         return Err(bad("prune: need layers, calibration data and k < layers"));
     }
@@ -365,12 +452,18 @@ pub fn shortgpt_prune(layers: &[&dyn Fn(&[f32]) -> Vec<f32>], calib: &[Vec<f32>]
         let mut h = x.clone();
         for (i, l) in layers.iter().enumerate() {
             let o = l(&h);
-            bi[i] += crate::fourth_mode_domains::compute_block_influence(&h, &o) / calib.len() as f32;
+            bi[i] +=
+                crate::fourth_mode_domains::compute_block_influence(&h, &o) / calib.len() as f32;
             h = o;
         }
     }
     let mut idx: Vec<usize> = (0..layers.len()).collect();
-    idx.sort_by(|a, b| bi[*a].partial_cmp(&bi[*b]).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(b)));
+    idx.sort_by(|a, b| {
+        bi[*a]
+            .partial_cmp(&bi[*b])
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.cmp(b))
+    });
     let mut drop: Vec<usize> = idx.into_iter().take(k).collect();
     drop.sort_unstable();
     Ok((drop, bi))
@@ -382,14 +475,28 @@ pub fn shortgpt_prune(layers: &[&dyn Fn(&[f32]) -> Vec<f32>], calib: &[Vec<f32>]
 
 /// Picks the `k` cells whose mean activation on domain probes most exceeds their mean activation on
 /// general probes. `acts(probe) -> per-cell activation magnitudes`.
-pub fn extract_capability_cells(domain: &[Vec<f32>], general: &[Vec<f32>], k: usize) -> Result<Vec<usize>> {
-    let n = domain.first().map(|v| v.len()).ok_or_else(|| bad("no domain probes"))?;
+pub fn extract_capability_cells(
+    domain: &[Vec<f32>],
+    general: &[Vec<f32>],
+    k: usize,
+) -> Result<Vec<usize>> {
+    let n = domain
+        .first()
+        .map(|v| v.len())
+        .ok_or_else(|| bad("no domain probes"))?;
     if general.is_empty() || domain.iter().chain(general).any(|v| v.len() != n) || k == 0 || k > n {
         return Err(bad("extract: shapes"));
     }
-    let mean = |s: &[Vec<f32>], i: usize| s.iter().map(|v| v[i].abs()).sum::<f32>() / s.len() as f32;
-    let mut score: Vec<(f32, usize)> = (0..n).map(|i| (mean(domain, i) - mean(general, i), i)).collect();
-    score.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
+    let mean =
+        |s: &[Vec<f32>], i: usize| s.iter().map(|v| v[i].abs()).sum::<f32>() / s.len() as f32;
+    let mut score: Vec<(f32, usize)> = (0..n)
+        .map(|i| (mean(domain, i) - mean(general, i), i))
+        .collect();
+    score.sort_by(|a, b| {
+        b.0.partial_cmp(&a.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.1.cmp(&b.1))
+    });
     let mut out: Vec<usize> = score.into_iter().take(k).map(|x| x.1).collect();
     out.sort_unstable();
     Ok(out)
@@ -402,15 +509,31 @@ pub fn extract_capability_cells(domain: &[Vec<f32>], general: &[Vec<f32>], k: us
 /// Deterministic corpus: sequences of token ids sampled with probability proportional to
 /// `1 / (1 + merge_rank)` (lower rank = more frequent merge), skipping `special` ids, and guaranteeing
 /// every non-special id appears at least once (a sweep is appended first).
-pub fn synthetic_calibration_corpus(merge_ranks: &[u32], special: &BTreeSet<u32>, seqs: usize, len: usize, seed: u64) -> Result<Vec<Vec<u32>>> {
-    if merge_ranks.is_empty() || merge_ranks.len() > 1 << 20 || seqs == 0 || len == 0 || seqs * len > 1 << 24 {
+pub fn synthetic_calibration_corpus(
+    merge_ranks: &[u32],
+    special: &BTreeSet<u32>,
+    seqs: usize,
+    len: usize,
+    seed: u64,
+) -> Result<Vec<Vec<u32>>> {
+    if merge_ranks.is_empty()
+        || merge_ranks.len() > 1 << 20
+        || seqs == 0
+        || len == 0
+        || seqs * len > 1 << 24
+    {
         return Err(bad("corpus: sizes"));
     }
-    let ids: Vec<u32> = (0..merge_ranks.len() as u32).filter(|i| !special.contains(i)).collect();
+    let ids: Vec<u32> = (0..merge_ranks.len() as u32)
+        .filter(|i| !special.contains(i))
+        .collect();
     if ids.is_empty() {
         return Err(bad("corpus: every token is special"));
     }
-    let w: Vec<f64> = ids.iter().map(|i| 1.0 / (1.0 + merge_ranks[*i as usize] as f64)).collect();
+    let w: Vec<f64> = ids
+        .iter()
+        .map(|i| 1.0 / (1.0 + merge_ranks[*i as usize] as f64))
+        .collect();
     let total: f64 = w.iter().sum();
     let mut cdf = Vec::with_capacity(w.len());
     let mut acc = 0.0;
@@ -431,7 +554,11 @@ pub fn synthetic_calibration_corpus(merge_ranks: &[u32], special: &BTreeSet<u32>
         let j = cdf.partition_point(|c| *c < u).min(ids.len() - 1);
         flat.push(ids[j]);
     }
-    Ok(flat.chunks(len).take(seqs.max(ids.len().div_ceil(len))).map(|c| c.to_vec()).collect())
+    Ok(flat
+        .chunks(len)
+        .take(seqs.max(ids.len().div_ceil(len)))
+        .map(|c| c.to_vec())
+        .collect())
 }
 
 // =============================================================================
@@ -456,12 +583,24 @@ pub fn fidelity_gate(
     converted_answer: impl Fn(&str) -> String,
     thresholds: (f32, f32, f32),
 ) -> Result<FidelityReport> {
-    if orig.is_empty() || orig.len() != conv.len() || orig.iter().zip(conv).any(|(a, b)| a.len() != b.len() || a.len() < k) || k == 0 {
+    if orig.is_empty()
+        || orig.len() != conv.len()
+        || orig
+            .iter()
+            .zip(conv)
+            .any(|(a, b)| a.len() != b.len() || a.len() < k)
+        || k == 0
+    {
         return Err(bad("fidelity: shapes"));
     }
     let topk = |v: &[f32]| -> BTreeSet<usize> {
         let mut i: Vec<usize> = (0..v.len()).collect();
-        i.sort_by(|a, b| v[*b].partial_cmp(&v[*a]).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(b)));
+        i.sort_by(|a, b| {
+            v[*b]
+                .partial_cmp(&v[*a])
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.cmp(b))
+        });
         i.into_iter().take(k).collect()
     };
     let mut cos = 0.0;
@@ -471,10 +610,26 @@ pub fn fidelity_gate(
         agree += topk(a).intersection(&topk(b)).count() as f32 / k as f32;
     }
     let n = orig.len() as f32;
-    let smoke_rate = if smoke.is_empty() { 1.0 } else { smoke.iter().filter(|(q, a)| converted_answer(q).trim() == a.trim()).count() as f32 / smoke.len() as f32 };
+    let smoke_rate = if smoke.is_empty() {
+        1.0
+    } else {
+        smoke
+            .iter()
+            .filter(|(q, a)| converted_answer(q).trim() == a.trim())
+            .count() as f32
+            / smoke.len() as f32
+    };
     let (c_t, a_t, s_t) = thresholds;
-    let r = FidelityReport { mean_cosine: cos / n, topk_agreement: agree / n, smoke_pass_rate: smoke_rate, passed: false };
-    Ok(FidelityReport { passed: r.mean_cosine >= c_t && r.topk_agreement >= a_t && r.smoke_pass_rate >= s_t, ..r })
+    let r = FidelityReport {
+        mean_cosine: cos / n,
+        topk_agreement: agree / n,
+        smoke_pass_rate: smoke_rate,
+        passed: false,
+    };
+    Ok(FidelityReport {
+        passed: r.mean_cosine >= c_t && r.topk_agreement >= a_t && r.smoke_pass_rate >= s_t,
+        ..r
+    })
 }
 
 // =============================================================================
@@ -490,25 +645,43 @@ pub struct ResidualArchive {
 }
 
 fn bits_sha(v: &[f32]) -> String {
-    sha_hex("NX-F32", &[&v.iter().flat_map(|x| x.to_bits().to_le_bytes()).collect::<Vec<u8>>()])
+    sha_hex(
+        "NX-F32",
+        &[&v.iter()
+            .flat_map(|x| x.to_bits().to_le_bytes())
+            .collect::<Vec<u8>>()],
+    )
 }
 
 pub fn archive_lossless(w: &[f32], rows: usize, cols: usize) -> Result<ResidualArchive> {
     let t = TernaryMatrix::quantize(w, rows, cols)?;
     let dq = t.dequantize();
-    let x: Vec<u8> = w.iter().zip(&dq).flat_map(|(a, b)| (a.to_bits() ^ b.to_bits()).to_le_bytes()).collect();
-    Ok(ResidualArchive { ternary: t, residual_z: miniz_oxide::deflate::compress_to_vec_zlib(&x, 6), original_sha256: bits_sha(w) })
+    let x: Vec<u8> = w
+        .iter()
+        .zip(&dq)
+        .flat_map(|(a, b)| (a.to_bits() ^ b.to_bits()).to_le_bytes())
+        .collect();
+    Ok(ResidualArchive {
+        ternary: t,
+        residual_z: miniz_oxide::deflate::compress_to_vec_zlib(&x, 6),
+        original_sha256: bits_sha(w),
+    })
 }
 
 /// Bit-exact reconstruction; refuses if the result does not hash to the recorded digest.
 pub fn restore_lossless(a: &ResidualArchive) -> Result<Vec<f32>> {
     let n = a.ternary.codes.len();
-    let x = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(&a.residual_z, n * 4).map_err(|_| bad("residual archive corrupt or oversized"))?;
+    let x = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(&a.residual_z, n * 4)
+        .map_err(|_| bad("residual archive corrupt or oversized"))?;
     if x.len() != n * 4 {
         return Err(bad("residual length mismatch"));
     }
     let dq = a.ternary.dequantize();
-    let out: Vec<f32> = dq.iter().zip(x.chunks_exact(4)).map(|(d, c)| f32::from_bits(d.to_bits() ^ u32::from_le_bytes([c[0], c[1], c[2], c[3]]))).collect();
+    let out: Vec<f32> = dq
+        .iter()
+        .zip(x.as_chunks::<4>().0)
+        .map(|(d, c)| f32::from_bits(d.to_bits() ^ u32::from_le_bytes([c[0], c[1], c[2], c[3]])))
+        .collect();
     if bits_sha(&out) != a.original_sha256 {
         return Err(sec("restored weights do not match the archived digest"));
     }
@@ -522,8 +695,22 @@ pub fn restore_lossless(a: &ResidualArchive) -> Result<Vec<f32>> {
 /// Merges a LoRA (`B` is `dout x r`, `A` is `r x din`) into `W` (`dout x din`):
 /// `W' = W + (alpha / r) B A`; with `dora_magnitude` (per output row) it applies DoRA:
 /// `W' = m * (W + s B A) / ||W + s B A||_row`. The result is compiled to a ternary cell.
-pub fn ingest_lora(w: &[f32], dout: usize, din: usize, b: &[f32], a: &[f32], r: usize, alpha: f32, dora_magnitude: Option<&[f32]>) -> Result<(Vec<f32>, TernaryMatrix)> {
-    if w.len() != dout * din || b.len() != dout * r || a.len() != r * din || r == 0 || !alpha.is_finite() {
+pub fn ingest_lora(
+    w: &[f32],
+    dout: usize,
+    din: usize,
+    b: &[f32],
+    a: &[f32],
+    r: usize,
+    alpha: f32,
+    dora_magnitude: Option<&[f32]>,
+) -> Result<(Vec<f32>, TernaryMatrix)> {
+    if w.len() != dout * din
+        || b.len() != dout * r
+        || a.len() != r * din
+        || r == 0
+        || !alpha.is_finite()
+    {
         return Err(bad("lora: shapes"));
     }
     let s = alpha / r as f32;
@@ -552,7 +739,12 @@ pub fn ingest_lora(w: &[f32], dout: usize, din: usize, b: &[f32], a: &[f32], r: 
 // =============================================================================
 
 /// Draft model = first `k` layers + the shared output head. Returns the draft's logits.
-pub fn self_draft_logits(layers: &[&dyn Fn(&[f32]) -> Vec<f32>], head: &dyn Fn(&[f32]) -> Vec<f32>, k: usize, x: &[f32]) -> Result<Vec<f32>> {
+pub fn self_draft_logits(
+    layers: &[&dyn Fn(&[f32]) -> Vec<f32>],
+    head: &dyn Fn(&[f32]) -> Vec<f32>,
+    k: usize,
+    x: &[f32],
+) -> Result<Vec<f32>> {
     if k == 0 || k > layers.len() {
         return Err(bad("draft: 1 <= k <= layers"));
     }
@@ -576,9 +768,15 @@ pub struct ConversionCheckpoint {
 /// record per chunk) with a checkpoint `out_dir/<name>.ckpt.json` written atomically after each chunk.
 /// `stop_after` simulates a crash after that many chunks. A rerun resumes from the checkpoint, verifies
 /// the bytes already written against the recorded digests and refuses a different source.
-pub fn resumable_convert(source: &[f32], out_dir: &Path, name: &str, chunk_values: usize, stop_after: Option<usize>) -> Result<Option<String>> {
+pub fn resumable_convert(
+    source: &[f32],
+    out_dir: &Path,
+    name: &str,
+    chunk_values: usize,
+    stop_after: Option<usize>,
+) -> Result<Option<String>> {
     let name = safe_component(name)?;
-    if chunk_values == 0 || chunk_values % 4 != 0 || source.is_empty() {
+    if chunk_values == 0 || !chunk_values.is_multiple_of(4) || source.is_empty() {
         return Err(bad("convert: chunk must be a multiple of 4"));
     }
     std::fs::create_dir_all(out_dir)?;
@@ -587,7 +785,12 @@ pub fn resumable_convert(source: &[f32], out_dir: &Path, name: &str, chunk_value
     let src_sha = bits_sha(source);
     let mut ck: ConversionCheckpoint = match std::fs::read(&ck_path) {
         Ok(b) => serde_json::from_slice(&b)?,
-        Err(_) => ConversionCheckpoint { source_sha256: src_sha.clone(), chunk_values, next_chunk: 0, chunk_digests: Vec::new() },
+        Err(_) => ConversionCheckpoint {
+            source_sha256: src_sha.clone(),
+            chunk_values,
+            next_chunk: 0,
+            chunk_digests: Vec::new(),
+        },
     };
     if ck.source_sha256 != src_sha || ck.chunk_values != chunk_values {
         return Err(sec("checkpoint belongs to a different source or chunking"));
@@ -600,7 +803,9 @@ pub fn resumable_convert(source: &[f32], out_dir: &Path, name: &str, chunk_value
         let n = chunk_values.min(source.len() - i * chunk_values);
         let end = off + rec_len(n);
         if written.len() < end || &sha_hex("NX-CHUNK", &[&written[off..end]]) != d {
-            return Err(sec(format!("converted chunk {i} does not match its checkpoint digest")));
+            return Err(sec(format!(
+                "converted chunk {i} does not match its checkpoint digest"
+            )));
         }
         off = end;
     }
@@ -632,10 +837,27 @@ pub fn resumable_convert(source: &[f32], out_dir: &Path, name: &str, chunk_value
 /// Trains a linear router (experts x d) so its top-`k` matches the teacher's top-`k` experts, by
 /// softmax cross-entropy against the teacher's normalised gate distribution. Returns recall@k on the
 /// training features.
-pub fn distill_router(features: &[Vec<f32>], teacher_gates: &[Vec<f32>], k: usize, epochs: usize, lr: f32) -> Result<(Vec<f32>, f32)> {
-    let d = features.first().map(|f| f.len()).ok_or_else(|| bad("no features"))?;
-    let e = teacher_gates.first().map(|g| g.len()).ok_or_else(|| bad("no gates"))?;
-    if features.len() != teacher_gates.len() || k == 0 || k > e || features.iter().any(|f| f.len() != d) || teacher_gates.iter().any(|g| g.len() != e) {
+pub fn distill_router(
+    features: &[Vec<f32>],
+    teacher_gates: &[Vec<f32>],
+    k: usize,
+    epochs: usize,
+    lr: f32,
+) -> Result<(Vec<f32>, f32)> {
+    let d = features
+        .first()
+        .map(|f| f.len())
+        .ok_or_else(|| bad("no features"))?;
+    let e = teacher_gates
+        .first()
+        .map(|g| g.len())
+        .ok_or_else(|| bad("no gates"))?;
+    if features.len() != teacher_gates.len()
+        || k == 0
+        || k > e
+        || features.iter().any(|f| f.len() != d)
+        || teacher_gates.iter().any(|g| g.len() != e)
+    {
         return Err(bad("router distill: shapes"));
     }
     let mut w = vec![0.0f32; e * d];
@@ -652,7 +874,11 @@ pub fn distill_router(features: &[Vec<f32>], teacher_gates: &[Vec<f32>], k: usiz
     }
     let topk = |v: &[f32]| -> BTreeSet<usize> {
         let mut i: Vec<usize> = (0..v.len()).collect();
-        i.sort_by(|a, b| v[*b].partial_cmp(&v[*a]).unwrap_or(std::cmp::Ordering::Equal));
+        i.sort_by(|a, b| {
+            v[*b]
+                .partial_cmp(&v[*a])
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         i.into_iter().take(k).collect()
     };
     let mut hit = 0;
@@ -674,16 +900,25 @@ pub struct BackgroundConversion {
 }
 
 impl BackgroundConversion {
-    pub fn start(convert: impl FnOnce(&std::sync::atomic::AtomicUsize) -> Result<String> + Send + 'static) -> Self {
+    pub fn start(
+        convert: impl FnOnce(&std::sync::atomic::AtomicUsize) -> Result<String> + Send + 'static,
+    ) -> Self {
         let progress = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let p = progress.clone();
-        Self { progress, handle: Some(std::thread::spawn(move || convert(&p))) }
+        Self {
+            progress,
+            handle: Some(std::thread::spawn(move || convert(&p))),
+        }
     }
     pub fn is_finished(&self) -> bool {
         self.handle.as_ref().is_none_or(|h| h.is_finished())
     }
     pub fn join(mut self) -> Result<String> {
-        self.handle.take().ok_or_else(|| bad("already joined"))?.join().map_err(|_| bad("conversion thread panicked"))?
+        self.handle
+            .take()
+            .ok_or_else(|| bad("already joined"))?
+            .join()
+            .map_err(|_| bad("conversion thread panicked"))?
     }
 }
 
@@ -693,14 +928,22 @@ impl BackgroundConversion {
 
 /// Writes F32 tensors as a standard safetensors file (8-byte LE header length, JSON header with dtype,
 /// shape and data_offsets, then the raw little-endian data), names sorted. Written atomically.
-pub fn export_safetensors(path: &Path, tensors: &BTreeMap<String, (Vec<usize>, Vec<f32>)>, metadata: &BTreeMap<String, String>) -> Result<String> {
+pub fn export_safetensors(
+    path: &Path,
+    tensors: &BTreeMap<String, (Vec<usize>, Vec<f32>)>,
+    metadata: &BTreeMap<String, String>,
+) -> Result<String> {
     let mut header = serde_json::Map::new();
     if !metadata.is_empty() {
         header.insert("__metadata__".into(), serde_json::to_value(metadata)?);
     }
     let mut data = Vec::new();
     for (name, (shape, vals)) in tensors {
-        if name.is_empty() || name.len() > 512 || name == "__metadata__" || shape.iter().product::<usize>() != vals.len() {
+        if name.is_empty()
+            || name.len() > 512
+            || name == "__metadata__"
+            || shape.iter().product::<usize>() != vals.len()
+        {
             return Err(bad(format!("export: bad tensor {name:?}")));
         }
         let start = data.len();
@@ -725,7 +968,12 @@ pub fn export_safetensors(path: &Path, tensors: &BTreeMap<String, (Vec<usize>, V
 /// Keeps the ternary codes and refits ONE scale per output row by least squares so the ternary cell
 /// matches the FP anchor's outputs on calibration inputs: `s_r = sum(y_r * z_r) / sum(z_r^2)` where
 /// `z_r = codes_r . x`. Returns the distilled cell.
-pub fn self_distill_row_scales(anchor: &[f32], rows: usize, cols: usize, calib: &[Vec<f32>]) -> Result<(TernaryMatrix, Vec<f32>)> {
+pub fn self_distill_row_scales(
+    anchor: &[f32],
+    rows: usize,
+    cols: usize,
+    calib: &[Vec<f32>],
+) -> Result<(TernaryMatrix, Vec<f32>)> {
     let t = TernaryMatrix::quantize(anchor, rows, cols)?;
     if calib.is_empty() || calib.iter().any(|x| x.len() != cols) {
         return Err(bad("distill: calibration widths"));
@@ -735,7 +983,9 @@ pub fn self_distill_row_scales(anchor: &[f32], rows: usize, cols: usize, calib: 
         let (mut num, mut den) = (0.0f64, 0.0f64);
         for x in calib {
             let y = dot(&anchor[r * cols..(r + 1) * cols], x) as f64;
-            let z: f64 = (0..cols).map(|c| t.codes[r * cols + c] as f64 * x[c] as f64).sum();
+            let z: f64 = (0..cols)
+                .map(|c| t.codes[r * cols + c] as f64 * x[c] as f64)
+                .sum();
             num += y * z;
             den += z * z;
         }
@@ -747,12 +997,20 @@ pub fn self_distill_row_scales(anchor: &[f32], rows: usize, cols: usize, calib: 
 }
 
 /// Mean squared output error of a ternary cell with per-row scales against the anchor.
-pub fn row_scaled_error(anchor: &[f32], t: &TernaryMatrix, scales: &[f32], calib: &[Vec<f32>]) -> f32 {
+pub fn row_scaled_error(
+    anchor: &[f32],
+    t: &TernaryMatrix,
+    scales: &[f32],
+    calib: &[Vec<f32>],
+) -> f32 {
     let mut e = 0.0;
     for x in calib {
         for r in 0..t.rows {
             let y = dot(&anchor[r * t.cols..(r + 1) * t.cols], x);
-            let z: f32 = (0..t.cols).map(|c| t.codes[r * t.cols + c] as f32 * x[c]).sum::<f32>() * scales[r];
+            let z: f32 = (0..t.cols)
+                .map(|c| t.codes[r * t.cols + c] as f32 * x[c])
+                .sum::<f32>()
+                * scales[r];
             e += (y - z) * (y - z);
         }
     }
@@ -771,13 +1029,28 @@ pub struct PrefixAnchor {
 }
 
 /// Computes the anchor KV for `prompt` with `kv_fn` and binds it to the prompt and weights digests.
-pub fn package_prefix_anchor(prompt: &str, weights_sha256: &str, kv_fn: impl Fn(&str) -> Vec<Vec<f32>>) -> PrefixAnchor {
-    PrefixAnchor { prompt_sha256: sha_hex("NX-PROMPT", &[prompt.as_bytes()]), weights_sha256: weights_sha256.into(), kv: kv_fn(prompt) }
+pub fn package_prefix_anchor(
+    prompt: &str,
+    weights_sha256: &str,
+    kv_fn: impl Fn(&str) -> Vec<Vec<f32>>,
+) -> PrefixAnchor {
+    PrefixAnchor {
+        prompt_sha256: sha_hex("NX-PROMPT", &[prompt.as_bytes()]),
+        weights_sha256: weights_sha256.into(),
+        kv: kv_fn(prompt),
+    }
 }
 
 /// Reuses the packaged KV only if both digests match; otherwise recomputes (never trusts a stale KV).
-pub fn load_prefix_kv(anchor: &PrefixAnchor, prompt: &str, weights_sha256: &str, kv_fn: impl Fn(&str) -> Vec<Vec<f32>>) -> (Vec<Vec<f32>>, bool) {
-    if anchor.prompt_sha256 == sha_hex("NX-PROMPT", &[prompt.as_bytes()]) && anchor.weights_sha256 == weights_sha256 {
+pub fn load_prefix_kv(
+    anchor: &PrefixAnchor,
+    prompt: &str,
+    weights_sha256: &str,
+    kv_fn: impl Fn(&str) -> Vec<Vec<f32>>,
+) -> (Vec<Vec<f32>>, bool) {
+    if anchor.prompt_sha256 == sha_hex("NX-PROMPT", &[prompt.as_bytes()])
+        && anchor.weights_sha256 == weights_sha256
+    {
         (anchor.kv.clone(), true)
     } else {
         (kv_fn(prompt), false)
@@ -797,7 +1070,11 @@ pub enum CellPrecision {
 
 /// Cells whose domain tag is in `protected` (e.g. "code", "math") get INT8 while the byte budget lasts;
 /// everything else stays ternary. Returns per-cell precision and the bytes used.
-pub fn selective_unquant(cells: &[(String, usize)], protected: &[&str], budget_bytes: usize) -> (Vec<CellPrecision>, usize) {
+pub fn selective_unquant(
+    cells: &[(String, usize)],
+    protected: &[&str],
+    budget_bytes: usize,
+) -> (Vec<CellPrecision>, usize) {
     let ternary_bytes = |n: usize| n.div_ceil(4) + 4;
     let mut used: usize = cells.iter().map(|(_, n)| ternary_bytes(*n)).sum();
     let mut out = vec![CellPrecision::Ternary; cells.len()];
@@ -827,10 +1104,18 @@ pub struct ProvenanceStatement {
 }
 
 fn statement_msg(s: &ProvenanceStatement) -> String {
-    format!("NEXUS-CONVERT-PROVENANCE-V1\n{}\n{}\n{}", s.source_sha256, s.recipe, s.output_sha256)
+    format!(
+        "NEXUS-CONVERT-PROVENANCE-V1\n{}\n{}\n{}",
+        s.source_sha256, s.recipe, s.output_sha256
+    )
 }
 
-pub fn sign_conversion(source: &[u8], recipe: &str, output: &[u8], pkcs8: &[u8]) -> Result<ProvenanceStatement> {
+pub fn sign_conversion(
+    source: &[u8],
+    recipe: &str,
+    output: &[u8],
+    pkcs8: &[u8],
+) -> Result<ProvenanceStatement> {
     use ring::signature::{Ed25519KeyPair, KeyPair};
     use sha2::{Digest, Sha256};
     let kp = Ed25519KeyPair::from_pkcs8(pkcs8).map_err(|_| sec("bad Ed25519 key"))?;
@@ -847,7 +1132,12 @@ pub fn sign_conversion(source: &[u8], recipe: &str, output: &[u8], pkcs8: &[u8])
 
 /// Verifies a chain of statements: each statement's source must be the previous output, the first
 /// source must hash to `source`, the last output to `output`, every signer must be trusted.
-pub fn verify_conversion_chain(chain: &[ProvenanceStatement], source: &[u8], output: &[u8], trusted: &[&str]) -> Result<()> {
+pub fn verify_conversion_chain(
+    chain: &[ProvenanceStatement],
+    source: &[u8],
+    output: &[u8],
+    trusted: &[&str],
+) -> Result<()> {
     use ring::signature::{UnparsedPublicKey, ED25519};
     use sha2::{Digest, Sha256};
     let mut expect = hex::encode(Sha256::digest(source));
@@ -856,11 +1146,15 @@ pub fn verify_conversion_chain(chain: &[ProvenanceStatement], source: &[u8], out
     }
     for (i, s) in chain.iter().enumerate() {
         if s.source_sha256 != expect || !trusted.contains(&s.public_key_hex.as_str()) {
-            return Err(sec(format!("provenance step {i}: broken link or untrusted signer")));
+            return Err(sec(format!(
+                "provenance step {i}: broken link or untrusted signer"
+            )));
         }
         let pk = hex::decode(&s.public_key_hex).map_err(|_| bad("hex"))?;
         let sig = hex::decode(&s.signature_hex).map_err(|_| bad("hex"))?;
-        UnparsedPublicKey::new(&ED25519, pk).verify(statement_msg(s).as_bytes(), &sig).map_err(|_| sec(format!("provenance step {i}: bad signature")))?;
+        UnparsedPublicKey::new(&ED25519, pk)
+            .verify(statement_msg(s).as_bytes(), &sig)
+            .map_err(|_| sec(format!("provenance step {i}: bad signature")))?;
         expect = s.output_sha256.clone();
     }
     if expect != hex::encode(Sha256::digest(output)) {
@@ -885,13 +1179,25 @@ pub enum GlitchReason {
 /// Flags tokens that are invalid UTF-8 (unless declared byte tokens), contain control or invisible
 /// bidi characters, have an embedding norm more than `z` standard deviations from the mean, or never
 /// occur in a reference corpus (likely under-trained).
-pub fn find_glitch_tokens(vocab: &[Vec<u8>], byte_tokens: &BTreeSet<usize>, emb_norms: &[f32], corpus_counts: &[u64], z: f32) -> Result<BTreeMap<usize, BTreeSet<GlitchReason>>> {
+pub fn find_glitch_tokens(
+    vocab: &[Vec<u8>],
+    byte_tokens: &BTreeSet<usize>,
+    emb_norms: &[f32],
+    corpus_counts: &[u64],
+    z: f32,
+) -> Result<BTreeMap<usize, BTreeSet<GlitchReason>>> {
     if vocab.len() != emb_norms.len() || vocab.len() != corpus_counts.len() || vocab.is_empty() {
         return Err(bad("glitch: lengths"));
     }
     let n = emb_norms.len() as f32;
     let mean = emb_norms.iter().sum::<f32>() / n;
-    let sd = (emb_norms.iter().map(|x| (x - mean) * (x - mean)).sum::<f32>() / n).sqrt().max(1e-12);
+    let sd = (emb_norms
+        .iter()
+        .map(|x| (x - mean) * (x - mean))
+        .sum::<f32>()
+        / n)
+        .sqrt()
+        .max(1e-12);
     let mut out: BTreeMap<usize, BTreeSet<GlitchReason>> = BTreeMap::new();
     for (i, t) in vocab.iter().enumerate() {
         let mut r = BTreeSet::new();
@@ -899,7 +1205,14 @@ pub fn find_glitch_tokens(vocab: &[Vec<u8>], byte_tokens: &BTreeSet<usize>, emb_
             Err(_) if !byte_tokens.contains(&i) => {
                 r.insert(GlitchReason::InvalidUtf8);
             }
-            Ok(s) if s.chars().any(|c| (c.is_control() && c != '\n' && c != '\t') || ('\u{202A}'..='\u{202E}').contains(&c) || ('\u{2066}'..='\u{2069}').contains(&c) || c == '\u{200B}') => {
+            Ok(s)
+                if s.chars().any(|c| {
+                    (c.is_control() && c != '\n' && c != '\t')
+                        || ('\u{202A}'..='\u{202E}').contains(&c)
+                        || ('\u{2066}'..='\u{2069}').contains(&c)
+                        || c == '\u{200B}'
+                }) =>
+            {
                 r.insert(GlitchReason::ControlOrInvisible);
             }
             _ => {}
@@ -953,8 +1266,10 @@ pub fn gaussian_noise(n: usize, sigma: f32) -> Result<Vec<f32>> {
     while out.len() < n {
         let mut b = [0u8; 16];
         rng.fill(&mut b).map_err(|_| sec("CSPRNG failure"))?;
-        let u1 = (u64::from_le_bytes(b[..8].try_into().unwrap_or([0; 8])) >> 11) as f64 / (1u64 << 53) as f64;
-        let u2 = (u64::from_le_bytes(b[8..].try_into().unwrap_or([0; 8])) >> 11) as f64 / (1u64 << 53) as f64;
+        let u1 = (u64::from_le_bytes(b[..8].try_into().unwrap_or([0; 8])) >> 11) as f64
+            / (1u64 << 53) as f64;
+        let u2 = (u64::from_le_bytes(b[8..].try_into().unwrap_or([0; 8])) >> 11) as f64
+            / (1u64 << 53) as f64;
         let r = (-2.0 * (u1.max(1e-300)).ln()).sqrt();
         out.push((r * (2.0 * std::f64::consts::PI * u2).cos()) as f32 * sigma);
         if out.len() < n {
@@ -967,7 +1282,10 @@ pub fn gaussian_noise(n: usize, sigma: f32) -> Result<Vec<f32>> {
 /// DP-SGD aggregation: clips each per-example gradient to L2 norm `clip`, sums, adds N(0, (sigma*clip)^2)
 /// noise per coordinate and averages.
 pub fn dp_aggregate(per_example: &[Vec<f32>], clip: f32, sigma: f32) -> Result<Vec<f32>> {
-    let d = per_example.first().map(|g| g.len()).ok_or_else(|| bad("no gradients"))?;
+    let d = per_example
+        .first()
+        .map(|g| g.len())
+        .ok_or_else(|| bad("no gradients"))?;
     if !(clip > 0.0) || !(sigma >= 0.0) || per_example.iter().any(|g| g.len() != d) {
         return Err(bad("dp: clip > 0, sigma >= 0, equal widths"));
     }
@@ -980,7 +1298,11 @@ pub fn dp_aggregate(per_example: &[Vec<f32>], clip: f32, sigma: f32) -> Result<V
         }
     }
     let noise = gaussian_noise(d, sigma * clip)?;
-    Ok(sum.iter().zip(noise).map(|(s, z)| (s + z) / per_example.len() as f32).collect())
+    Ok(sum
+        .iter()
+        .zip(noise)
+        .map(|(s, z)| (s + z) / per_example.len() as f32)
+        .collect())
 }
 
 // =============================================================================
@@ -1017,19 +1339,49 @@ impl MultiVariantTensor {
             scales.push(s);
             codes.extend(ch.iter().map(|x| (x / s).round().clamp(-7.0, 7.0) as i8));
         }
-        let mut v = Self { rows, cols, cpu_ternary: t, gpu_q4_codes: codes, gpu_q4_scales: scales, variant_sha256: BTreeMap::new() };
-        v.variant_sha256.insert("cpu_ternary".into(), sha_hex("NX-VAR", &[&serde_json::to_vec(&v.cpu_ternary)?]));
-        v.variant_sha256.insert("gpu_q4".into(), sha_hex("NX-VAR", &[&serde_json::to_vec(&(&v.gpu_q4_codes, &v.gpu_q4_scales))?]));
+        let mut v = Self {
+            rows,
+            cols,
+            cpu_ternary: t,
+            gpu_q4_codes: codes,
+            gpu_q4_scales: scales,
+            variant_sha256: BTreeMap::new(),
+        };
+        v.variant_sha256.insert(
+            "cpu_ternary".into(),
+            sha_hex("NX-VAR", &[&serde_json::to_vec(&v.cpu_ternary)?]),
+        );
+        v.variant_sha256.insert(
+            "gpu_q4".into(),
+            sha_hex(
+                "NX-VAR",
+                &[&serde_json::to_vec(&(&v.gpu_q4_codes, &v.gpu_q4_scales))?],
+            ),
+        );
         Ok(v)
     }
     /// Verifies the chosen variant's digest and returns its dense weights.
     pub fn select(&self, hw: HardwareKind) -> Result<(String, Vec<f32>)> {
         let (name, digest, dense) = match hw {
-            HardwareKind::CpuOnly => ("cpu_ternary", sha_hex("NX-VAR", &[&serde_json::to_vec(&self.cpu_ternary)?]), self.cpu_ternary.dequantize()),
+            HardwareKind::CpuOnly => (
+                "cpu_ternary",
+                sha_hex("NX-VAR", &[&serde_json::to_vec(&self.cpu_ternary)?]),
+                self.cpu_ternary.dequantize(),
+            ),
             HardwareKind::GpuTensorCores => (
                 "gpu_q4",
-                sha_hex("NX-VAR", &[&serde_json::to_vec(&(&self.gpu_q4_codes, &self.gpu_q4_scales))?]),
-                self.gpu_q4_codes.iter().enumerate().map(|(i, c)| *c as f32 * self.gpu_q4_scales[i / 32]).collect(),
+                sha_hex(
+                    "NX-VAR",
+                    &[&serde_json::to_vec(&(
+                        &self.gpu_q4_codes,
+                        &self.gpu_q4_scales,
+                    ))?],
+                ),
+                self.gpu_q4_codes
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| *c as f32 * self.gpu_q4_scales[i / 32])
+                    .collect(),
             ),
         };
         if self.variant_sha256.get(name) != Some(&digest) {
@@ -1042,7 +1394,10 @@ impl MultiVariantTensor {
 /// Helper for tests: a fresh scratch directory under the OS temp dir (unique per call).
 pub fn scratch(label: &str) -> Result<PathBuf> {
     let label = safe_component(label)?;
-    let n = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let n = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
     let p = std::env::temp_dir().join(format!("nx-fm-v-{label}-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&p)?;
     Ok(p)

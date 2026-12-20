@@ -177,7 +177,11 @@ struct DeviceState {
 impl DeviceState {
     fn new(budget: DeviceBudget) -> Self {
         let remaining = budget.memory_bytes;
-        Self { budget, remaining, assigned: 0 }
+        Self {
+            budget,
+            remaining,
+            assigned: 0,
+        }
     }
     fn can_fit(&self, bytes: u64) -> bool {
         bytes > 0 && bytes <= self.remaining
@@ -204,7 +208,11 @@ fn device_order_key(d: &DeviceBudget) -> (u8, std::cmp::Reverse<u64>, std::cmp::
     } else {
         0
     };
-    (tier, std::cmp::Reverse(tput), std::cmp::Reverse(d.memory_bytes))
+    (
+        tier,
+        std::cmp::Reverse(tput),
+        std::cmp::Reverse(d.memory_bytes),
+    )
 }
 
 /// Plan layer placement across the given devices.
@@ -225,23 +233,37 @@ pub fn plan_placement(
     let mut candidates: Vec<DeviceBudget> = Vec::new();
     for d in devices {
         if !d.eligible {
-            refused.push((d.id.clone(), "not eligible (not compiled in, not consented, or refused by safeguards)".to_string()));
+            refused.push((
+                d.id.clone(),
+                "not eligible (not compiled in, not consented, or refused by safeguards)"
+                    .to_string(),
+            ));
         } else if d.is_display {
-            refused.push((d.id.clone(), "display-driving GPU is never assigned (MDC-SR-4)".to_string()));
+            refused.push((
+                d.id.clone(),
+                "display-driving GPU is never assigned (MDC-SR-4)".to_string(),
+            ));
         } else {
             candidates.push(d.clone());
         }
     }
     if candidates.is_empty() {
         // No usable device at all — return an empty CPU-streamed plan.
-        rationale.push("no eligible non-display device was available; every layer falls back to CPU streaming".to_string());
-        let assignments = model.layers.iter().map(|l| PlacementAssignment {
-            layer_index: l.index,
-            kind: l.kind.clone(),
-            device_id: "cpu".to_string(),
-            placement: PlacementKind::CpuStreamed,
-            layer_bytes: l.bytes,
-        }).collect();
+        rationale.push(
+            "no eligible non-display device was available; every layer falls back to CPU streaming"
+                .to_string(),
+        );
+        let assignments = model
+            .layers
+            .iter()
+            .map(|l| PlacementAssignment {
+                layer_index: l.index,
+                kind: l.kind.clone(),
+                device_id: "cpu".to_string(),
+                placement: PlacementKind::CpuStreamed,
+                layer_bytes: l.bytes,
+            })
+            .collect();
         return PlacementPlan {
             strategy: PlacementStrategy::CpuOnly,
             assignments,
@@ -259,7 +281,9 @@ pub fn plan_placement(
     let has_cpu = candidates.iter().any(|d| d.is_cpu);
     if !has_cpu {
         candidates.push(DeviceBudget::cpu(ram_budget_bytes));
-        rationale.push("no CPU device was supplied; added a CPU fallback from the RAM budget".to_string());
+        rationale.push(
+            "no CPU device was supplied; added a CPU fallback from the RAM budget".to_string(),
+        );
     }
 
     // Clamp the CPU candidate's memory to the ram_budget_bytes (the planner's
@@ -282,7 +306,9 @@ pub fn plan_placement(
 
     // Reserve shared bytes on the first non-display device that can hold them,
     // preferring the device that will also hold layer 0 (the first in order).
-    let shared_target = states.iter().position(|s| s.can_fit(model.shared_bytes) || model.shared_bytes == 0);
+    let shared_target = states
+        .iter()
+        .position(|s| s.can_fit(model.shared_bytes) || model.shared_bytes == 0);
     if let Some(i) = shared_target {
         if model.shared_bytes > 0 {
             states[i].take(model.shared_bytes);
@@ -303,7 +329,9 @@ pub fn plan_placement(
     // 1) If any single non-CPU device can hold the whole model (layers + shared), pick the best one.
     // 2) Else try a pipeline across non-CPU devices in order (contiguous layer runs).
     // 3) Else fall back to CPU+GPU split / CPU only.
-    let non_cpu_indices: Vec<usize> = states.iter().enumerate()
+    let non_cpu_indices: Vec<usize> = states
+        .iter()
+        .enumerate()
         .filter(|(_, s)| !s.budget.is_cpu)
         .map(|(i, _)| i)
         .collect();
@@ -316,7 +344,10 @@ pub fn plan_placement(
     });
     if let Some(i) = whole_fit {
         // Reset states and assign everything to device i.
-        let mut fresh: Vec<DeviceState> = states.iter().map(|s| DeviceState::new(s.budget.clone())).collect();
+        let mut fresh: Vec<DeviceState> = states
+            .iter()
+            .map(|s| DeviceState::new(s.budget.clone()))
+            .collect();
         if model.shared_bytes > 0 {
             fresh[i].take(model.shared_bytes);
         }
@@ -325,9 +356,11 @@ pub fn plan_placement(
             if fresh[i].can_fit(l.bytes) {
                 fresh[i].take(l.bytes);
                 assignments.push(PlacementAssignment {
-                    layer_index: l.index, kind: l.kind.clone(),
+                    layer_index: l.index,
+                    kind: l.kind.clone(),
                     device_id: fresh[i].budget.id.clone(),
-                    placement: PlacementKind::GpuResident, layer_bytes: l.bytes,
+                    placement: PlacementKind::GpuResident,
+                    layer_bytes: l.bytes,
                 });
             } else {
                 // Should not happen given the whole_fit check, but stay honest.
@@ -338,13 +371,22 @@ pub fn plan_placement(
             "chose single-device: {} can hold the whole model ({} bytes budget >= {} bytes needed)",
             fresh[i].budget.label, fresh[i].budget.memory_bytes, total
         ));
-        return finalize(PlacementStrategy::SingleDevice, assignments, fresh, rationale, refused);
+        return finalize(
+            PlacementStrategy::SingleDevice,
+            assignments,
+            fresh,
+            rationale,
+            refused,
+        );
     }
 
     // (2) pipeline across non-CPU devices (contiguous runs). Greedy: fill the
     // current device in order until a layer doesn't fit, then advance.
     if non_cpu_indices.len() >= 2 {
-        let mut fresh: Vec<DeviceState> = states.iter().map(|s| DeviceState::new(s.budget.clone())).collect();
+        let mut fresh: Vec<DeviceState> = states
+            .iter()
+            .map(|s| DeviceState::new(s.budget.clone()))
+            .collect();
         // reserve shared on the first non-cpu device
         if let Some(&first) = non_cpu_indices.first() {
             if model.shared_bytes > 0 && fresh[first].can_fit(model.shared_bytes) {
@@ -352,7 +394,9 @@ pub fn plan_placement(
             } else if model.shared_bytes > 0 {
                 // put shared on cpu
                 if let Some(cpu) = fresh.iter_mut().find(|s| s.budget.is_cpu) {
-                    if cpu.can_fit(model.shared_bytes) { cpu.take(model.shared_bytes); }
+                    if cpu.can_fit(model.shared_bytes) {
+                        cpu.take(model.shared_bytes);
+                    }
                 }
             }
         }
@@ -366,9 +410,11 @@ pub fn plan_placement(
                 if fresh[di].can_fit(l.bytes) {
                     fresh[di].take(l.bytes);
                     assignments.push(PlacementAssignment {
-                        layer_index: l.index, kind: l.kind.clone(),
+                        layer_index: l.index,
+                        kind: l.kind.clone(),
                         device_id: fresh[di].budget.id.clone(),
-                        placement: PlacementKind::GpuResident, layer_bytes: l.bytes,
+                        placement: PlacementKind::GpuResident,
+                        layer_bytes: l.bytes,
                     });
                     placed = true;
                     break;
@@ -382,30 +428,44 @@ pub fn plan_placement(
                 all_fit = false;
             }
         }
-        let used_gpus = non_cpu_indices.iter().filter(|&&i| fresh[i].assigned > 0).count();
+        let used_gpus = non_cpu_indices
+            .iter()
+            .filter(|&&i| fresh[i].assigned > 0)
+            .count();
         if used_gpus >= 2 {
             rationale.push(format!(
                 "chose pipeline: model ({} bytes) does not fit one device; split contiguous layer runs across {} GPUs (remainder on CPU if any)",
                 total, used_gpus
             ));
-            let strategy = if all_fit { PlacementStrategy::Pipeline } else { PlacementStrategy::CpuGpuSplit };
+            let strategy = if all_fit {
+                PlacementStrategy::Pipeline
+            } else {
+                PlacementStrategy::CpuGpuSplit
+            };
             return finalize(strategy, assignments, fresh, rationale, refused);
         }
         // else fall through to single-gpu + cpu split
     }
 
     // (3) CPU+GPU split or CPU-only: fill the best GPU first, rest to CPU.
-    let mut fresh: Vec<DeviceState> = states.iter().map(|s| DeviceState::new(s.budget.clone())).collect();
+    let mut fresh: Vec<DeviceState> = states
+        .iter()
+        .map(|s| DeviceState::new(s.budget.clone()))
+        .collect();
     // reserve shared on best GPU if it fits, else CPU
     let best_gpu = non_cpu_indices.first().copied();
     if let Some(gi) = best_gpu {
         if model.shared_bytes > 0 && fresh[gi].can_fit(model.shared_bytes) {
             fresh[gi].take(model.shared_bytes);
         } else if let Some(cpu) = fresh.iter_mut().find(|s| s.budget.is_cpu) {
-            if model.shared_bytes > 0 && cpu.can_fit(model.shared_bytes) { cpu.take(model.shared_bytes); }
+            if model.shared_bytes > 0 && cpu.can_fit(model.shared_bytes) {
+                cpu.take(model.shared_bytes);
+            }
         }
     } else if let Some(cpu) = fresh.iter_mut().find(|s| s.budget.is_cpu) {
-        if model.shared_bytes > 0 && cpu.can_fit(model.shared_bytes) { cpu.take(model.shared_bytes); }
+        if model.shared_bytes > 0 && cpu.can_fit(model.shared_bytes) {
+            cpu.take(model.shared_bytes);
+        }
     }
 
     let mut assignments: Vec<PlacementAssignment> = Vec::with_capacity(model.layers.len());
@@ -415,9 +475,11 @@ pub fn plan_placement(
             if fresh[gi].can_fit(l.bytes) {
                 fresh[gi].take(l.bytes);
                 assignments.push(PlacementAssignment {
-                    layer_index: l.index, kind: l.kind.clone(),
+                    layer_index: l.index,
+                    kind: l.kind.clone(),
                     device_id: fresh[gi].budget.id.clone(),
-                    placement: PlacementKind::GpuResident, layer_bytes: l.bytes,
+                    placement: PlacementKind::GpuResident,
+                    layer_bytes: l.bytes,
                 });
                 placed = true;
             }
@@ -457,24 +519,30 @@ fn assign_to_cpu(
         if cpu.can_fit(l.bytes) {
             cpu.take(l.bytes);
             assignments.push(PlacementAssignment {
-                layer_index: l.index, kind: l.kind.clone(),
+                layer_index: l.index,
+                kind: l.kind.clone(),
                 device_id: cpu.budget.id.clone(),
-                placement: PlacementKind::CpuPinned, layer_bytes: l.bytes,
+                placement: PlacementKind::CpuPinned,
+                layer_bytes: l.bytes,
             });
             return;
         }
         // CPU exists but cannot pin this layer: stream it.
         assignments.push(PlacementAssignment {
-            layer_index: l.index, kind: l.kind.clone(),
+            layer_index: l.index,
+            kind: l.kind.clone(),
             device_id: cpu.budget.id.clone(),
-            placement: PlacementKind::CpuStreamed, layer_bytes: l.bytes,
+            placement: PlacementKind::CpuStreamed,
+            layer_bytes: l.bytes,
         });
     } else {
         // No CPU state at all (should not happen); record as streamed/cpu.
         assignments.push(PlacementAssignment {
-            layer_index: l.index, kind: l.kind.clone(),
+            layer_index: l.index,
+            kind: l.kind.clone(),
             device_id: "cpu".to_string(),
-            placement: PlacementKind::CpuStreamed, layer_bytes: l.bytes,
+            placement: PlacementKind::CpuStreamed,
+            layer_bytes: l.bytes,
         });
     }
 }
@@ -486,8 +554,17 @@ fn finalize(
     rationale: Vec<String>,
     refused: Vec<(String, String)>,
 ) -> PlacementPlan {
-    let device_loads = states.iter().map(|s| (s.budget.id.clone(), s.assigned)).collect();
-    PlacementPlan { strategy, assignments, device_loads, rationale, refused }
+    let device_loads = states
+        .iter()
+        .map(|s| (s.budget.id.clone(), s.assigned))
+        .collect();
+    PlacementPlan {
+        strategy,
+        assignments,
+        device_loads,
+        rationale,
+        refused,
+    }
 }
 
 /// MDC-9 helper: place MoE experts by observed heat (pure planning, no device created).
@@ -534,9 +611,19 @@ pub fn plan_expert_placement(
     order.sort_by(|&a, &b| {
         let ha = expert_heat.get(a).copied().unwrap_or(0.0);
         let hb = expert_heat.get(b).copied().unwrap_or(0.0);
-        let ha = if ha.is_finite() { ha } else { f64::NEG_INFINITY };
-        let hb = if hb.is_finite() { hb } else { f64::NEG_INFINITY };
-        hb.partial_cmp(&ha).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(&b))
+        let ha = if ha.is_finite() {
+            ha
+        } else {
+            f64::NEG_INFINITY
+        };
+        let hb = if hb.is_finite() {
+            hb
+        } else {
+            f64::NEG_INFINITY
+        };
+        hb.partial_cmp(&ha)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.cmp(&b))
     });
 
     let mut out = Vec::with_capacity(expert_heat.len());
@@ -701,7 +788,8 @@ impl PlacementRoutingReport {
                 planned_gpu_layers: 0,
                 planned_cpu_pinned_layers: 0,
                 planned_cpu_streamed_layers: 0,
-                note: "no placement plan computed; legacy tier assignments are authoritative".to_string(),
+                note: "no placement plan computed; legacy tier assignments are authoritative"
+                    .to_string(),
             };
         };
         let mut gpu_ids = std::collections::BTreeSet::new();
@@ -736,7 +824,7 @@ impl PlacementRoutingReport {
         };
         Self {
             execution_consumed: false,
-            strategy: Some(plan.strategy.clone()),
+            strategy: Some(plan.strategy),
             planned_gpu_device_ids: gpu_ids.into_iter().collect(),
             planned_cpu_device_ids: cpu_ids.into_iter().collect(),
             planned_gpu_layers: gpu_layers,
@@ -752,15 +840,30 @@ mod tests {
     use super::*;
 
     fn layer(i: usize, bytes: u64) -> LayerShape {
-        LayerShape { index: i, kind: "attention_mlp".to_string(), bytes, active_bytes_per_token: bytes }
+        LayerShape {
+            index: i,
+            kind: "attention_mlp".to_string(),
+            bytes,
+            active_bytes_per_token: bytes,
+        }
     }
     fn model(n: usize, layer_bytes: u64, shared: u64) -> ModelShape {
-        ModelShape { layers: (0..n).map(|i| layer(i, layer_bytes)).collect(), shared_bytes: shared }
+        ModelShape {
+            layers: (0..n).map(|i| layer(i, layer_bytes)).collect(),
+            shared_bytes: shared,
+        }
     }
     fn gpu(id: &str, label: &str, mem_gib: u64, tput: f64) -> DeviceBudget {
-        DeviceBudget { id: id.to_string(), label: label.to_string(), backend: "wgpu".to_string(),
-            memory_bytes: mem_gib * 1024 * 1024 * 1024, throughput_score: tput, eligible: true,
-            is_display: false, is_cpu: false }
+        DeviceBudget {
+            id: id.to_string(),
+            label: label.to_string(),
+            backend: "wgpu".to_string(),
+            memory_bytes: mem_gib * 1024 * 1024 * 1024,
+            throughput_score: tput,
+            eligible: true,
+            is_display: false,
+            is_cpu: false,
+        }
     }
 
     #[test]
@@ -775,10 +878,16 @@ mod tests {
     fn whole_model_on_one_gpu_when_it_fits() {
         // 4 layers * 1 GiB + 1 GiB shared = 5 GiB, fits 24 GiB GPU.
         let m = model(4, 1024 * 1024 * 1024, 1024 * 1024 * 1024);
-        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let devs = vec![
+            gpu("wgpu:0", "7900 XT", 24, 100.0),
+            DeviceBudget::cpu(32 * 1024 * 1024 * 1024),
+        ];
         let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
         assert_eq!(plan.strategy, PlacementStrategy::SingleDevice);
-        assert!(plan.assignments.iter().all(|a| a.placement == PlacementKind::GpuResident));
+        assert!(plan
+            .assignments
+            .iter()
+            .all(|a| a.placement == PlacementKind::GpuResident));
         assert!(plan.assignments.iter().all(|a| a.device_id == "wgpu:0"));
     }
 
@@ -794,12 +903,18 @@ mod tests {
         ];
         let plan = plan_placement(&devs, &m, 64 * 1024 * 1024 * 1024);
         // Should use both GPUs (pipeline/split), not CPU-only.
-        let gpu_used: std::collections::BTreeSet<_> = plan.assignments.iter()
+        let gpu_used: std::collections::BTreeSet<_> = plan
+            .assignments
+            .iter()
             .filter(|a| a.placement == PlacementKind::GpuResident)
-            .map(|a| a.device_id.clone()).collect();
+            .map(|a| a.device_id.clone())
+            .collect();
         assert!(gpu_used.contains("wgpu:0"));
         assert!(gpu_used.contains("wgpu:1"));
-        assert!(matches!(plan.strategy, PlacementStrategy::Pipeline | PlacementStrategy::CpuGpuSplit));
+        assert!(matches!(
+            plan.strategy,
+            PlacementStrategy::Pipeline | PlacementStrategy::CpuGpuSplit
+        ));
         // No layer assigned to a display/refused device; all layers assigned.
         assert_eq!(plan.assignments.len(), 10);
     }
@@ -815,11 +930,17 @@ mod tests {
         ];
         let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
         assert_eq!(plan.strategy, PlacementStrategy::Pipeline);
-        let gpu_used: std::collections::BTreeSet<_> = plan.assignments.iter()
+        let gpu_used: std::collections::BTreeSet<_> = plan
+            .assignments
+            .iter()
             .filter(|a| a.placement == PlacementKind::GpuResident)
-            .map(|a| a.device_id.clone()).collect();
+            .map(|a| a.device_id.clone())
+            .collect();
         assert_eq!(gpu_used.len(), 2);
-        assert!(plan.assignments.iter().all(|a| a.placement == PlacementKind::GpuResident));
+        assert!(plan
+            .assignments
+            .iter()
+            .all(|a| a.placement == PlacementKind::GpuResident));
     }
 
     #[test]
@@ -827,7 +948,11 @@ mod tests {
         let m = model(2, 1024, 0);
         let mut display = gpu("wgpu:0", "Display", 24, 200.0);
         display.is_display = true;
-        let devs = vec![display, gpu("wgpu:1", "Headless", 24, 100.0), DeviceBudget::cpu(4096)];
+        let devs = vec![
+            display,
+            gpu("wgpu:1", "Headless", 24, 100.0),
+            DeviceBudget::cpu(4096),
+        ];
         let plan = plan_placement(&devs, &m, 4096);
         assert!(plan.assignments.iter().all(|a| a.device_id != "wgpu:0"));
         assert!(plan.refused.iter().any(|(id, _)| id == "wgpu:0"));
@@ -846,7 +971,11 @@ mod tests {
     #[test]
     fn cpu_only_fixture() {
         let m = model(8, 512 * 1024 * 1024, 256 * 1024 * 1024);
-        let plan = plan_placement(&[DeviceBudget::cpu(8 * 1024 * 1024 * 1024)], &m, 8 * 1024 * 1024 * 1024);
+        let plan = plan_placement(
+            &[DeviceBudget::cpu(8 * 1024 * 1024 * 1024)],
+            &m,
+            8 * 1024 * 1024 * 1024,
+        );
         assert_eq!(plan.strategy, PlacementStrategy::CpuOnly);
         assert_eq!(plan.assignments.len(), 8);
         let report = PlacementRoutingReport::from_plan(Some(&plan));
@@ -866,11 +995,17 @@ mod tests {
             DeviceBudget::cpu(64 * 1024 * 1024 * 1024),
         ];
         let plan = plan_placement(&devs, &m, 64 * 1024 * 1024 * 1024);
-        let gpu_used: std::collections::BTreeSet<_> = plan.assignments.iter()
+        let gpu_used: std::collections::BTreeSet<_> = plan
+            .assignments
+            .iter()
             .filter(|a| a.placement == PlacementKind::GpuResident)
-            .map(|a| a.device_id.clone()).collect();
+            .map(|a| a.device_id.clone())
+            .collect();
         assert_eq!(gpu_used.len(), 2);
-        assert!(matches!(plan.strategy, PlacementStrategy::Pipeline | PlacementStrategy::CpuGpuSplit));
+        assert!(matches!(
+            plan.strategy,
+            PlacementStrategy::Pipeline | PlacementStrategy::CpuGpuSplit
+        ));
     }
 
     #[test]
@@ -887,16 +1022,22 @@ mod tests {
         let plan = plan_placement(&devs, &m, 128 * 1024 * 1024 * 1024);
         assert_eq!(plan.strategy, PlacementStrategy::SingleDevice);
         // Only one GPU should hold layers.
-        let gpu_used: std::collections::BTreeSet<_> = plan.assignments.iter()
+        let gpu_used: std::collections::BTreeSet<_> = plan
+            .assignments
+            .iter()
             .filter(|a| a.placement == PlacementKind::GpuResident)
-            .map(|a| a.device_id.clone()).collect();
+            .map(|a| a.device_id.clone())
+            .collect();
         assert_eq!(gpu_used.len(), 1);
     }
 
     #[test]
     fn saturating_arithmetic_on_huge_sizes() {
         // Hostile/extreme sizes must not overflow.
-        let m = ModelShape { layers: vec![layer(0, u64::MAX), layer(1, u64::MAX)], shared_bytes: u64::MAX };
+        let m = ModelShape {
+            layers: vec![layer(0, u64::MAX), layer(1, u64::MAX)],
+            shared_bytes: u64::MAX,
+        };
         let plan = plan_placement(&[DeviceBudget::cpu(u64::MAX / 4)], &m, u64::MAX / 4);
         // Just must not panic and must assign every layer.
         assert_eq!(plan.assignments.len(), 2);
@@ -904,7 +1045,10 @@ mod tests {
 
     #[test]
     fn empty_model_is_stable() {
-        let m = ModelShape { layers: vec![], shared_bytes: 0 };
+        let m = ModelShape {
+            layers: vec![],
+            shared_bytes: 0,
+        };
         let plan = plan_placement(&[DeviceBudget::cpu(1024)], &m, 1024);
         assert!(plan.assignments.is_empty());
     }
@@ -918,7 +1062,8 @@ mod tests {
         ];
         let out = plan_expert_placement(&devs, 1024 * 1024 * 1024, &[0.1, 0.0, 0.9, -1.0]);
         assert_eq!(out.len(), 4);
-        let by_idx: std::collections::BTreeMap<usize, _> = out.iter().map(|e| (e.expert_index, e.clone())).collect();
+        let by_idx: std::collections::BTreeMap<usize, _> =
+            out.iter().map(|e| (e.expert_index, e.clone())).collect();
         assert_eq!(by_idx[&2].placement, PlacementKind::GpuResident);
         assert_eq!(by_idx[&0].placement, PlacementKind::GpuResident);
         assert_eq!(by_idx[&1].device_id, "cpu");
@@ -942,7 +1087,9 @@ mod tests {
         assert!(out.is_empty());
         let out2 = plan_expert_placement(&[DeviceBudget::cpu(1024)], 64, &[f64::NAN, 1.0]);
         assert_eq!(out2.len(), 2);
-        assert!(out2.iter().any(|e| e.expert_index == 1 && e.placement == PlacementKind::CpuPinned));
+        assert!(out2
+            .iter()
+            .any(|e| e.expert_index == 1 && e.placement == PlacementKind::CpuPinned));
     }
 
     #[test]
@@ -972,10 +1119,16 @@ mod tests {
     #[test]
     fn routing_report_is_advisory_and_never_marks_execution_consumed() {
         let m = model(4, 1024 * 1024 * 1024, 0);
-        let devs = vec![gpu("wgpu:0", "7900 XT", 24, 100.0), DeviceBudget::cpu(32 * 1024 * 1024 * 1024)];
+        let devs = vec![
+            gpu("wgpu:0", "7900 XT", 24, 100.0),
+            DeviceBudget::cpu(32 * 1024 * 1024 * 1024),
+        ];
         let plan = plan_placement(&devs, &m, 32 * 1024 * 1024 * 1024);
         let report = PlacementRoutingReport::from_plan(Some(&plan));
-        assert!(!report.execution_consumed, "planning-only: execution must not be marked consumed");
+        assert!(
+            !report.execution_consumed,
+            "planning-only: execution must not be marked consumed"
+        );
         assert_eq!(report.strategy, Some(PlacementStrategy::SingleDevice));
         assert_eq!(report.planned_gpu_layers, 4);
         assert_eq!(report.planned_cpu_pinned_layers, 0);
@@ -1000,6 +1153,8 @@ mod tests {
         assert!(!report.execution_consumed);
         assert_eq!(report.strategy, None);
         assert!(report.planned_gpu_device_ids.is_empty());
-        assert!(report.note.contains("legacy tier assignments are authoritative"));
+        assert!(report
+            .note
+            .contains("legacy tier assignments are authoritative"));
     }
 }

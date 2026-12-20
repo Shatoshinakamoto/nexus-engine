@@ -47,7 +47,8 @@ pub fn evaluate_dream_autopilot(
     req: &DreamAutopilotRequest,
     uacl: &UaclOptInPolicy,
 ) -> Result<&'static str, String> {
-    if req.mode == DreamAutopilotMode::UnattendedAutoAutopilot && !req.opt_in_unattended_no_approval {
+    if req.mode == DreamAutopilotMode::UnattendedAutoAutopilot && !req.opt_in_unattended_no_approval
+    {
         return Err("unattended auto-autopilot requires explicit opt-in".into());
     }
     if req.sandboxed_container {
@@ -57,7 +58,10 @@ pub fn evaluate_dream_autopilot(
         return Ok("approved:sandboxed-container");
     }
     if !uacl.is_allowed(UaclScope::OutOfSandboxProcessExec) {
-        return Err("out-of-sandbox dreaming/autopilot refused without UaclScope::OutOfSandboxProcessExec".into());
+        return Err(
+            "out-of-sandbox dreaming/autopilot refused without UaclScope::OutOfSandboxProcessExec"
+                .into(),
+        );
     }
     Ok("approved:out-of-sandbox-high-risk")
 }
@@ -68,7 +72,10 @@ mod tests {
 
     #[test]
     fn polyglot_transports_and_tandemforge_dream_autopilot_enforce_sandbox_and_uacl() {
-        assert_eq!(PolyglotP2pTransport::ZERO_PORT_FORWARD_DECENTRALIZED.len(), 7);
+        assert_eq!(
+            PolyglotP2pTransport::ZERO_PORT_FORWARD_DECENTRALIZED.len(),
+            7
+        );
         let mut uacl = UaclOptInPolicy::default();
         uacl.grant(UaclScope::SandboxExec);
 
@@ -77,7 +84,10 @@ mod tests {
             opt_in_unattended_no_approval: true,
             sandboxed_container: true,
         };
-        assert_eq!(evaluate_dream_autopilot(&r1, &uacl).unwrap(), "approved:sandboxed-container");
+        assert_eq!(
+            evaluate_dream_autopilot(&r1, &uacl).unwrap(),
+            "approved:sandboxed-container"
+        );
 
         let r2 = DreamAutopilotRequest {
             mode: DreamAutopilotMode::GithubDreaming,
@@ -87,6 +97,9 @@ mod tests {
         assert!(evaluate_dream_autopilot(&r2, &uacl).is_err());
 
         uacl.grant(UaclScope::OutOfSandboxProcessExec);
-        assert_eq!(evaluate_dream_autopilot(&r2, &uacl).unwrap(), "approved:out-of-sandbox-high-risk");
+        assert_eq!(
+            evaluate_dream_autopilot(&r2, &uacl).unwrap(),
+            "approved:out-of-sandbox-high-risk"
+        );
     }
 }

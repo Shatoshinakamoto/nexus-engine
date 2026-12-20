@@ -623,34 +623,88 @@ fn growth_limits_refuse_before_writing_and_allow_an_exact_fit() {
     let r = run_grow(&pl, &probe, CAP, &|| None).unwrap();
     let (params, bytes) = (r.output_parameters, r.output_bytes);
     std::fs::remove_file(&probe).unwrap();
-    let none = GrowthLimits { max_parameters: None, max_storage_bytes: None, min_free_disk_bytes: 0 };
+    let none = GrowthLimits {
+        max_parameters: None,
+        max_storage_bytes: None,
+        min_free_disk_bytes: 0,
+    };
 
     // 1. Parameter cap one below the output: refused, nothing written.
     let out = f.dir.join("capped.gguf");
-    let lim = GrowthLimits { max_parameters: Some(params - 1), ..none };
-    let e = run_grow_capped(&pl, &out, CAP, Some(&GrowGate { limits: &lim, existing_bytes: 0 }), &|| None)
-        .unwrap_err();
+    let lim = GrowthLimits {
+        max_parameters: Some(params - 1),
+        ..none
+    };
+    let e = run_grow_capped(
+        &pl,
+        &out,
+        CAP,
+        Some(&GrowGate {
+            limits: &lim,
+            existing_bytes: 0,
+        }),
+        &|| None,
+    )
+    .unwrap_err();
     assert!(e.contains("parameter cap"), "{e}");
     assert!(!out.exists());
     assert!(!f.dir.join("capped.gguf.part").exists());
 
     // 2. Storage cap: the output alone fits, but not with an existing .nxm.
-    let lim = GrowthLimits { max_storage_bytes: Some(bytes), ..none };
-    let e = run_grow_capped(&pl, &out, CAP, Some(&GrowGate { limits: &lim, existing_bytes: 1 }), &|| None)
-        .unwrap_err();
+    let lim = GrowthLimits {
+        max_storage_bytes: Some(bytes),
+        ..none
+    };
+    let e = run_grow_capped(
+        &pl,
+        &out,
+        CAP,
+        Some(&GrowGate {
+            limits: &lim,
+            existing_bytes: 1,
+        }),
+        &|| None,
+    )
+    .unwrap_err();
     assert!(e.contains("storage cap"), "{e}");
     assert!(!out.exists());
 
     // 3. Free-disk floor larger than any disk: refused before writing.
-    let lim = GrowthLimits { min_free_disk_bytes: 1 << 60, ..none };
-    let e = run_grow_capped(&pl, &out, CAP, Some(&GrowGate { limits: &lim, existing_bytes: 0 }), &|| None)
-        .unwrap_err();
+    let lim = GrowthLimits {
+        min_free_disk_bytes: 1 << 60,
+        ..none
+    };
+    let e = run_grow_capped(
+        &pl,
+        &out,
+        CAP,
+        Some(&GrowGate {
+            limits: &lim,
+            existing_bytes: 0,
+        }),
+        &|| None,
+    )
+    .unwrap_err();
     assert!(e.contains("free"), "{e}");
     assert!(!out.exists());
 
     // 4. Exact fit on both caps: allowed, same bytes as uncapped.
-    let lim = GrowthLimits { max_parameters: Some(params), max_storage_bytes: Some(bytes), min_free_disk_bytes: 0 };
-    let r2 = run_grow_capped(&pl, &out, CAP, Some(&GrowGate { limits: &lim, existing_bytes: 0 }), &|| None).unwrap();
+    let lim = GrowthLimits {
+        max_parameters: Some(params),
+        max_storage_bytes: Some(bytes),
+        min_free_disk_bytes: 0,
+    };
+    let r2 = run_grow_capped(
+        &pl,
+        &out,
+        CAP,
+        Some(&GrowGate {
+            limits: &lim,
+            existing_bytes: 0,
+        }),
+        &|| None,
+    )
+    .unwrap();
     assert_eq!(r2.output_parameters, params);
     assert_eq!(r2.output_bytes, bytes);
     assert_eq!(r2.output_sha256, r.output_sha256);
@@ -683,7 +737,13 @@ fn growth_writes_go_through_the_drive_write_guard() {
     let plain = f.dir.join("plain.gguf");
     let r0 = run_grow(&pl, &plain, CAP, &|| None).unwrap();
 
-    let g = Arc::new(WriteGuard::new(WriteGuardConfig { slowdown_pause: true, ..Default::default() }).unwrap());
+    let g = Arc::new(
+        WriteGuard::new(WriteGuardConfig {
+            slowdown_pause: true,
+            ..Default::default()
+        })
+        .unwrap(),
+    );
     let guarded = f.dir.join("guarded.gguf");
     let r1 = {
         let _scope = enter_scope(Arc::clone(&g));
@@ -693,7 +753,11 @@ fn growth_writes_go_through_the_drive_write_guard() {
     assert_eq!(g.report().bytes_written, r1.output_bytes);
 
     let floor = Arc::new(
-        WriteGuard::new(WriteGuardConfig { min_free_bytes: Some(64 << 40), ..Default::default() }).unwrap(),
+        WriteGuard::new(WriteGuardConfig {
+            min_free_bytes: Some(64 << 40),
+            ..Default::default()
+        })
+        .unwrap(),
     );
     let refused = f.dir.join("refused.gguf");
     let err = {

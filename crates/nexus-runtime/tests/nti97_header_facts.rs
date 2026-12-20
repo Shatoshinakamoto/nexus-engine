@@ -74,19 +74,29 @@ fn header_prefixes_to_fixture() {
 #[test]
 #[ignore = "needs header prefixes dumped by the desktop NTI-97 gate"]
 fn nti102_split_set_equals_sum_of_shards() {
-    let dir = std::path::PathBuf::from(std::env::var_os("NTI97_PREFIX_DIR").expect("NTI97_PREFIX_DIR"));
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../claude-rust/parity/gguf-header-facts.json")).unwrap();
+    let dir =
+        std::path::PathBuf::from(std::env::var_os("NTI97_PREFIX_DIR").expect("NTI97_PREFIX_DIR"));
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../claude-rust/parity/gguf-header-facts.json"
+    ))
+    .unwrap();
     let files = fixture["files"].as_object().unwrap();
     let work = std::env::temp_dir().join(format!("nti102-sparse-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let mut sets = 0;
     for name in files.keys() {
-        let Some((stem, 1, total)) = nexus_ollama::big_model::parse_split_name(name) else { continue };
+        let Some((stem, 1, total)) = nexus_ollama::big_model::parse_split_name(name) else {
+            continue;
+        };
         let mut want = (0u64, 0u64, 0u64);
         for i in 1..=total {
             let shard = format!("{stem}-{i:05}-of-{total:05}.gguf");
             let prefix = std::fs::read(dir.join(format!("{shard}.prefix"))).unwrap();
-            let size: u64 = std::fs::read_to_string(dir.join(format!("{shard}.size"))).unwrap().trim().parse().unwrap();
+            let size: u64 = std::fs::read_to_string(dir.join(format!("{shard}.size")))
+                .unwrap()
+                .trim()
+                .parse()
+                .unwrap();
             let mut f = std::fs::File::create(work.join(&shard)).unwrap();
             f.write_all(&prefix).unwrap();
             f.set_len(size).unwrap();
@@ -96,8 +106,15 @@ fn nti102_split_set_equals_sum_of_shards() {
             want.2 += e["kv_bytes_per_token"].as_u64().unwrap();
         }
         let got = model_facts(&work.join(name), RuntimeLayout::Nexus).expect("set facts");
-        println!("{stem}: {total} shards, params {} resident {} kv/token {} (sum of shards {want:?})", got.params, got.resident_bytes, got.kv_bytes_per_token);
-        assert_eq!((got.params, got.resident_bytes, got.kv_bytes_per_token), want, "{stem}");
+        println!(
+            "{stem}: {total} shards, params {} resident {} kv/token {} (sum of shards {want:?})",
+            got.params, got.resident_bytes, got.kv_bytes_per_token
+        );
+        assert_eq!(
+            (got.params, got.resident_bytes, got.kv_bytes_per_token),
+            want,
+            "{stem}"
+        );
         sets += 1;
     }
     let _ = std::fs::remove_dir_all(&work);

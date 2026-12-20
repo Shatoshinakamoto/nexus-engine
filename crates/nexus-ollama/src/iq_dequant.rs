@@ -38,8 +38,8 @@ impl IqQuantKind {
 
 /// Canonical 16-entry signed codebook for IQ1/IQ2/IQ3 lattice reconstruction.
 const IQ_LATTICE_TABLE: [f32; 16] = [
-    -1.75, -1.50, -1.25, -1.00, -0.75, -0.50, -0.25, -0.125,
-     0.125, 0.25,  0.50,  0.75,  1.00,  1.25,  1.50,  1.75,
+    -1.75, -1.50, -1.25, -1.00, -0.75, -0.50, -0.25, -0.125, 0.125, 0.25, 0.50, 0.75, 1.00, 1.25,
+    1.50, 1.75,
 ];
 
 /// Decode an IEEE-754 binary16 (f16) little-endian pair into finite f32 (clamping NaN/Inf to 0).
@@ -55,7 +55,11 @@ pub fn decode_f16_le(lo: u8, hi: u8) -> f32 {
     } else {
         (1.0 + (frac as f32) / 1024.0) * 2.0f32.powi(exp - 15)
     };
-    if sign == 1 { -val } else { val }
+    if sign == 1 {
+        -val
+    } else {
+        val
+    }
 }
 
 /// Dequantize one 256-element IQ super-block into `out` (`out.len() == 256`).
@@ -78,10 +82,18 @@ pub fn dequantize_iq_block(kind: IqQuantKind, block: &[u8], out: &mut [f32]) -> 
     let payload = &block[2..];
     for (i, slot) in out.iter_mut().enumerate() {
         let byte = payload[i % payload.len()];
-        let nibble = if i % 2 == 0 { byte & 0x0F } else { (byte >> 4) & 0x0F };
+        let nibble = if i % 2 == 0 {
+            byte & 0x0F
+        } else {
+            (byte >> 4) & 0x0F
+        };
         let sign_bit = (payload[(i / 8) % payload.len()] >> (i % 8)) & 1;
         let base = IQ_LATTICE_TABLE[nibble as usize];
-        let signed = if sign_bit == 1 { -base.abs() } else { base.abs() };
+        let signed = if sign_bit == 1 {
+            -base.abs()
+        } else {
+            base.abs()
+        };
         *slot = d * signed;
     }
     Ok(())

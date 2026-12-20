@@ -34,8 +34,12 @@ const KEY: &[u8] = b"fmv-test-seal-key-0123456789abcdef";
 struct TempDb(PathBuf);
 impl TempDb {
     fn new(tag: &str) -> Self {
-        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let h = hex::encode(&Sha256::digest(format!("{tag}{t}{:?}", std::thread::current().id()))[..8]);
+        let t = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let h =
+            hex::encode(&Sha256::digest(format!("{tag}{t}{:?}", std::thread::current().id()))[..8]);
         Self(std::env::temp_dir().join(format!("nxvii-{tag}-{h}.db")))
     }
 }
@@ -48,7 +52,14 @@ impl Drop for TempDb {
 }
 
 fn claim(s: &str, p: &str, o: &str, from: i64) -> ClaimInput {
-    ClaimInput { subject: s.into(), predicate: p.into(), object: o.into(), valid_from: from, valid_until: None, span: None }
+    ClaimInput {
+        subject: s.into(),
+        predicate: p.into(),
+        object: o.into(),
+        valid_from: from,
+        valid_until: None,
+        span: None,
+    }
 }
 
 fn unit(v: &[f32]) -> Vec<f32> {
@@ -69,7 +80,8 @@ fn cap241_latent_database_cursors() {
     for i in 0..23 {
         let subj = if i % 2 == 0 { "svc-a" } else { "svc-b" };
         let obj = format!("v{i:02}");
-        db.record_claim("t1", &claim(subj, "version", &obj, 1_000 + i), 5_000 + i).unwrap();
+        db.record_claim("t1", &claim(subj, "version", &obj, 1_000 + i), 5_000 + i)
+            .unwrap();
         if subj == "svc-a" && i >= 4 {
             truth.push(obj);
         }
@@ -93,7 +105,8 @@ fn cap241_latent_database_cursors() {
         "t1",
         CursorTemplate {
             name: "count_by_subject".into(),
-            sql: "SELECT subject, COUNT(*) AS n FROM claims GROUP BY subject ORDER BY subject".into(),
+            sql: "SELECT subject, COUNT(*) AS n FROM claims GROUP BY subject ORDER BY subject"
+                .into(),
             slots: vec![],
             key: key_b,
         },
@@ -101,7 +114,16 @@ fn cap241_latent_database_cursors() {
     .unwrap();
     // A write template is refused at registration.
     assert!(cat
-        .register(&db, "t1", CursorTemplate { name: "evil".into(), sql: "DELETE FROM claims".into(), slots: vec![], key: vec![] })
+        .register(
+            &db,
+            "t1",
+            CursorTemplate {
+                name: "evil".into(),
+                sql: "DELETE FROM claims".into(),
+                slots: vec![],
+                key: vec![]
+            }
+        )
         .is_err());
 
     let mut delta: BTreeMap<String, String> = BTreeMap::new();
@@ -131,7 +153,11 @@ fn cap241_latent_database_cursors() {
     assert_eq!(pages, truth.len().div_ceil(3));
 
     // Hidden-state binding: a noisy copy of key_a binds to the first template.
-    let h: Vec<String> = key_a.iter().enumerate().map(|(i, x)| format!("{}", x + if i == 3 { 0.05 } else { 0.0 })).collect();
+    let h: Vec<String> = key_a
+        .iter()
+        .enumerate()
+        .map(|(i, x)| format!("{}", x + if i == 3 { 0.05 } else { 0.0 }))
+        .collect();
     let mut dv = BTreeMap::new();
     dv.insert("db.h".to_string(), h.join(","));
     dv.insert("db.slot.subject".into(), "svc-b".into());
@@ -156,7 +182,11 @@ fn cap241_latent_database_cursors() {
     assert!(cat.open_cursor(&db, "t1", &bad, 8).is_err());
     // Tenant scoping: another tenant sees nothing.
     delta.remove("db.offset");
-    assert!(cat.open_cursor(&db, "t2", &delta, 8).unwrap().rows.is_empty());
+    assert!(cat
+        .open_cursor(&db, "t2", &delta, 8)
+        .unwrap()
+        .rows
+        .is_empty());
 }
 
 /// CAP-248: fast zero-BLOB metadata & provenance existence check (NexusStore::artifact_exists).
@@ -192,7 +222,11 @@ fn cap248_zero_blob_existence_check() {
         .unwrap()
         .collect::<Result<_, _>>()
         .unwrap();
-    assert!(plan.iter().any(|p| p.contains("USING COVERING INDEX idx_artifacts_exists")), "{plan:?}");
+    assert!(
+        plan.iter()
+            .any(|p| p.contains("USING COVERING INDEX idx_artifacts_exists")),
+        "{plan:?}"
+    );
     let mut times = Vec::new();
     for i in 0..1_000 {
         let id = format!("{:064x}", i);
@@ -206,7 +240,11 @@ fn cap248_zero_blob_existence_check() {
     times.sort();
     let median = times[times.len() / 2];
     println!("CAP-248 artifact_exists median {median} ns over 1,000 x 256 KiB artifacts");
-    let limit = if cfg!(debug_assertions) { 200_000 } else { 20_000 };
+    let limit = if cfg!(debug_assertions) {
+        200_000
+    } else {
+        20_000
+    };
     assert!(median < limit, "median {median} ns");
 }
 
@@ -219,7 +257,10 @@ fn cap248_zero_blob_existence_check() {
 fn cap250_sql_injection_immunity_and_fts5_sanitization() {
     let store = NexusStore::open_in_memory().unwrap();
     let payload = "x'); DROP TABLE episodic_memories; -- \"quoted\" NEAR(a b) col:val *";
-    for (i, c) in ["alpha bravo charlie", "delta echo", payload].iter().enumerate() {
+    for (i, c) in ["alpha bravo charlie", "delta echo", payload]
+        .iter()
+        .enumerate()
+    {
         store
             .insert_memory(&EpisodicMemory {
                 id: format!("m{i}"),
@@ -234,18 +275,48 @@ fn cap250_sql_injection_immunity_and_fts5_sanitization() {
             .unwrap();
     }
     let hostile = [
-        "\"", "'", "\"unterminated", "alpha\" OR \"1\"=\"1", "NEAR(alpha bravo, 0)", "alpha AND NOT bravo", "content:alpha",
-        "alp*", "-- comment", "; DROP TABLE episodic_memories;", "{alpha bravo}", "^alpha", "alpha + bravo", "OR", "NOT", "*",
-        ")", "(((", "x'); DROP TABLE episodic_memories; --", "\u{0}", "",
+        "\"",
+        "'",
+        "\"unterminated",
+        "alpha\" OR \"1\"=\"1",
+        "NEAR(alpha bravo, 0)",
+        "alpha AND NOT bravo",
+        "content:alpha",
+        "alp*",
+        "-- comment",
+        "; DROP TABLE episodic_memories;",
+        "{alpha bravo}",
+        "^alpha",
+        "alpha + bravo",
+        "OR",
+        "NOT",
+        "*",
+        ")",
+        "(((",
+        "x'); DROP TABLE episodic_memories; --",
+        "\u{0}",
+        "",
     ];
     for q in hostile {
         let r = store.recall_memories(Some("s"), q, None, 4_000);
         assert!(r.is_ok(), "query {q:?} errored: {:?}", r.err());
     }
-    let r = store.recall_memories(Some("s"), "DROP TABLE episodic_memories", None, 4_000).unwrap();
-    let hit = r.iter().find(|m| m.memory.id == "m2").expect("payload row is findable as plain text");
+    let r = store
+        .recall_memories(Some("s"), "DROP TABLE episodic_memories", None, 4_000)
+        .unwrap();
+    let hit = r
+        .iter()
+        .find(|m| m.memory.id == "m2")
+        .expect("payload row is findable as plain text");
     assert_eq!(hit.memory.content, payload);
-    assert_eq!(store.recall_memories(Some("s"), "alpha", None, 4_000).unwrap()[0].memory.id, "m0");
+    assert_eq!(
+        store
+            .recall_memories(Some("s"), "alpha", None, 4_000)
+            .unwrap()[0]
+            .memory
+            .id,
+        "m0"
+    );
 
     // Source scan: SQL text built with format! must carry a SECURITY: justification nearby.
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
@@ -265,12 +336,26 @@ fn cap250_sql_injection_immunity_and_fts5_sanitization() {
         let text = std::fs::read_to_string(&p).unwrap();
         let lines: Vec<&str> = text.lines().collect();
         for (i, l) in lines.iter().enumerate() {
-            let Some(pos) = l.find("format!(") else { continue };
+            let Some(pos) = l.find("format!(") else {
+                continue;
+            };
             let lit = &l[pos..];
             let joined = format!("{lit} {}", lines.get(i + 1).copied().unwrap_or(""));
-            let sql = ["SELECT ", "INSERT ", "UPDATE ", "DELETE ", "CREATE ", "DROP ", "PRAGMA ", "EXPLAIN ", "SAVEPOINT ", "RELEASE ", "ROLLBACK "]
-                .iter()
-                .any(|k| joined.contains(k));
+            let sql = [
+                "SELECT ",
+                "INSERT ",
+                "UPDATE ",
+                "DELETE ",
+                "CREATE ",
+                "DROP ",
+                "PRAGMA ",
+                "EXPLAIN ",
+                "SAVEPOINT ",
+                "RELEASE ",
+                "ROLLBACK ",
+            ]
+            .iter()
+            .any(|k| joined.contains(k));
             if !sql {
                 continue;
             }
@@ -281,8 +366,14 @@ fn cap250_sql_injection_immunity_and_fts5_sanitization() {
             }
         }
     }
-    assert!(checked >= 10, "scan found only {checked} format!-built SQL sites");
-    assert!(bad.is_empty(), "format!-built SQL without SECURITY justification: {bad:?}");
+    assert!(
+        checked >= 10,
+        "scan found only {checked} format!-built SQL sites"
+    );
+    assert!(
+        bad.is_empty(),
+        "format!-built SQL without SECURITY justification: {bad:?}"
+    );
 }
 
 /// CAP-254: semantic materialized views & learned index triggers in SQLite-NX.
@@ -294,8 +385,20 @@ fn cap250_sql_injection_immunity_and_fts5_sanitization() {
 #[test]
 fn cap254_materialized_views_and_learned_indexes() {
     let db = SqliteNx::open_in_memory(KEY).unwrap();
-    let f = |p: &str, c: &str| TwinFile { path: p.into(), content: c.into() };
-    db.twin_sync("t", &[f("src/a.rs", "pub fn a() {}"), f("src/b.rs", "pub fn b() {}"), f("src/other.rs", "pub fn o() {}")], false).unwrap();
+    let f = |p: &str, c: &str| TwinFile {
+        path: p.into(),
+        content: c.into(),
+    };
+    db.twin_sync(
+        "t",
+        &[
+            f("src/a.rs", "pub fn a() {}"),
+            f("src/b.rs", "pub fn b() {}"),
+            f("src/other.rs", "pub fn o() {}"),
+        ],
+        false,
+    )
+    .unwrap();
     let deps = vec!["src/a.rs".to_string(), "src/b.rs".to_string()];
     let mut runs = 0;
     let mut get = |q: &str, acl: &str, db: &SqliteNx| {
@@ -312,11 +415,13 @@ fn cap254_materialized_views_and_learned_indexes() {
     let v3 = get("summarize module a", "guest", &db);
     assert!(!v3.hit, "other ACL scope must not share the view");
     // Unrelated file edit keeps the view.
-    db.twin_on_save("t", "src/other.rs", "pub fn o() { let _ = 1; }").unwrap();
+    db.twin_on_save("t", "src/other.rs", "pub fn o() { let _ = 1; }")
+        .unwrap();
     assert!(get("summarize module a", "team", &db).hit);
     // A dependency edit drops it (trigger) and forces a recompute.
     let before = db.matview_count("t").unwrap();
-    db.twin_on_save("t", "src/b.rs", "pub fn b() { a(); }").unwrap();
+    db.twin_on_save("t", "src/b.rs", "pub fn b() { a(); }")
+        .unwrap();
     assert!(db.matview_count("t").unwrap() < before);
     let v4 = get("summarize module a", "team", &db);
     assert!(!v4.hit && v4.source_root != v1.source_root);
@@ -324,7 +429,12 @@ fn cap254_materialized_views_and_learned_indexes() {
 
     // Learned index.
     for i in 0..50 {
-        db.record_claim("t", &claim(&format!("s{i}"), "p", &format!("o{}", i % 7), 1), 2).unwrap();
+        db.record_claim(
+            "t",
+            &claim(&format!("s{i}"), "p", &format!("o{}", i % 7), 1),
+            2,
+        )
+        .unwrap();
     }
     let q = "SELECT id FROM nx_claims WHERE tenant = ?1 AND object = ?2";
     let plan0 = db.query_plan(q).unwrap().join(" | ");
@@ -339,7 +449,9 @@ fn cap254_materialized_views_and_learned_indexes() {
     let plan1 = db.query_plan(q).unwrap().join(" | ");
     assert!(plan1.contains("nx_learned_nx_claims_object"), "{plan1}");
     assert!(db.observe_filter("t", "sqlite_master", "name").is_err());
-    assert!(db.observe_filter("t", "nx_claims", "object; DROP TABLE nx_claims").is_err());
+    assert!(db
+        .observe_filter("t", "nx_claims", "object; DROP TABLE nx_claims")
+        .is_err());
 }
 
 /// CAP-259: deterministic hash-embedding fallback + pluggable 1.58-bit neural micro-embedder, vectors versioned by embedding_model_id.
@@ -377,8 +489,12 @@ fn cap259_versioned_embedders_with_fallback() {
         let d = Sha256::digest(s.as_bytes());
         feat[(u32::from_le_bytes([d[0], d[1], d[2], d[3]]) as usize) % i] += 1.0;
     }
-    let hid: Vec<f32> = (0..h).map(|j| ((0..i).map(|k| feat[k] * w1[k * h + j] as f32).sum::<f32>() * 0.5).max(0.0)).collect();
-    let out: Vec<f32> = (0..o).map(|k| (0..h).map(|j| hid[j] * w2[j * o + k] as f32).sum::<f32>() * 0.25).collect();
+    let hid: Vec<f32> = (0..h)
+        .map(|j| ((0..i).map(|k| feat[k] * w1[k * h + j] as f32).sum::<f32>() * 0.5).max(0.0))
+        .collect();
+    let out: Vec<f32> = (0..o)
+        .map(|k| (0..h).map(|j| hid[j] * w2[j * o + k] as f32).sum::<f32>() * 0.25)
+        .collect();
     let refv = unit(&out);
     for (x, y) in a.iter().zip(&refv) {
         assert!((x - y).abs() < 1e-5);
@@ -386,7 +502,10 @@ fn cap259_versioned_embedders_with_fallback() {
     // New weights, new id.
     let mut w1b = w1.clone();
     w1b[0] = if w1b[0] == 1 { 0 } else { 1 };
-    let m2 = TernaryMicroEmbedder::from_nxte(&TernaryMicroEmbedder::to_nxte(i, h, o, &w1b, &w2, 0.5, 0.25)).unwrap();
+    let m2 = TernaryMicroEmbedder::from_nxte(&TernaryMicroEmbedder::to_nxte(
+        i, h, o, &w1b, &w2, 0.5, 0.25,
+    ))
+    .unwrap();
     assert_ne!(m.model_id(), m2.model_id());
     // Corrupt blobs.
     assert!(TernaryMicroEmbedder::from_nxte(&blob[..blob.len() - 1]).is_err());
@@ -403,10 +522,15 @@ fn cap259_versioned_embedders_with_fallback() {
     // Versioned store.
     let db = SqliteNx::open_in_memory(KEY).unwrap();
     let hash = HashEmbedder { dims: 64 };
-    for (k, t) in [("k1", "vector cosine search"), ("k2", "bitemporal ledger claims"), ("k3", "vector search index")] {
+    for (k, t) in [
+        ("k1", "vector cosine search"),
+        ("k2", "bitemporal ledger claims"),
+        ("k3", "vector search index"),
+    ] {
         db.put_vector("t", k, &hash, t).unwrap();
     }
-    db.put_vector("t", "k4", &m, "vector cosine search engine").unwrap();
+    db.put_vector("t", "k4", &m, "vector cosine search engine")
+        .unwrap();
     let s = db.nearest_vectors("t", &hash, "vector cosine", 3).unwrap();
     assert_eq!(s.stale, 1);
     assert_eq!(s.hits.len(), 3);
@@ -414,7 +538,12 @@ fn cap259_versioned_embedders_with_fallback() {
     let s = db.nearest_vectors("t", &m, "vector cosine", 3).unwrap();
     assert_eq!((s.hits.len(), s.stale), (1, 3));
     assert_eq!(db.reembed_stale("t", &m).unwrap(), 3);
-    assert_eq!(db.nearest_vectors("t", &m, "vector cosine", 10).unwrap().stale, 0);
+    assert_eq!(
+        db.nearest_vectors("t", &m, "vector cosine", 10)
+            .unwrap()
+            .stale,
+        0
+    );
 
     // Fallback chain.
     struct Broken;
@@ -429,11 +558,17 @@ fn cap259_versioned_embedders_with_fallback() {
             Err(StoreError::Validation("offline".into()))
         }
     }
-    let chain = EmbedderChain { primary: Some(Box::new(Broken)), fallback: hash };
+    let chain = EmbedderChain {
+        primary: Some(Box::new(Broken)),
+        fallback: hash,
+    };
     let (v, id) = chain.embed("offline text");
     assert_eq!(id, "nx-hash-trigram-v1/64");
     assert!(cosine_similarity(&v, &hash.embed("offline text").unwrap()) > 0.9999);
-    let chain2 = EmbedderChain { primary: Some(Box::new(m.clone())), fallback: hash };
+    let chain2 = EmbedderChain {
+        primary: Some(Box::new(m.clone())),
+        fallback: hash,
+    };
     assert_eq!(chain2.embed("x y z").1, m.model_id());
 }
 
@@ -447,24 +582,58 @@ fn cap264_entity_resolution_and_alias_merging() {
     let db = SqliteNx::open_in_memory(KEY).unwrap();
     let a = db.resolve_entity("t", "NexusStore").unwrap();
     assert_eq!(a.method, "canonical");
-    for n in ["nexus_store", "nexus-store", "crates/nexus-store/src/lib.rs"] {
+    for n in [
+        "nexus_store",
+        "nexus-store",
+        "crates/nexus-store/src/lib.rs",
+    ] {
         let r = db.resolve_entity("t", n).unwrap();
         assert_eq!(r.entity_id, a.entity_id, "{n}");
         assert_eq!(r.method, "lexical+embedding");
         assert!(r.cosine >= 0.95);
     }
-    assert_eq!(db.resolve_entity("t", "nexus_store").unwrap().method, "existing-alias");
+    assert_eq!(
+        db.resolve_entity("t", "nexus_store").unwrap().method,
+        "existing-alias"
+    );
     for other in ["NexusProxy", "NexusStoreError", "store"] {
-        assert_ne!(db.resolve_entity("t", other).unwrap().entity_id, a.entity_id, "{other}");
+        assert_ne!(
+            db.resolve_entity("t", other).unwrap().entity_id,
+            a.entity_id,
+            "{other}"
+        );
     }
-    db.twin_sync("t", &[TwinFile { path: "src/db.rs".into(), content: "pub struct NexusStore { x: u32 }".into() }], false).unwrap();
+    db.twin_sync(
+        "t",
+        &[TwinFile {
+            path: "src/db.rs".into(),
+            content: "pub struct NexusStore { x: u32 }".into(),
+        }],
+        false,
+    )
+    .unwrap();
     let r = db.resolve_entity("t", "src/db.rs").unwrap();
-    assert_eq!((r.entity_id.as_str(), r.method.as_str()), (a.entity_id.as_str(), "ast-symbol"));
+    assert_eq!(
+        (r.entity_id.as_str(), r.method.as_str()),
+        (a.entity_id.as_str(), "ast-symbol")
+    );
     let aliases = db.entity_aliases("t", &a.entity_id).unwrap();
     let names: Vec<&str> = aliases.iter().map(|x| x.0.as_str()).collect();
-    assert_eq!(names, vec!["NexusStore", "crates/nexus-store/src/lib.rs", "nexus-store", "nexus_store", "src/db.rs"]);
+    assert_eq!(
+        names,
+        vec![
+            "NexusStore",
+            "crates/nexus-store/src/lib.rs",
+            "nexus-store",
+            "nexus_store",
+            "src/db.rs"
+        ]
+    );
     // Tenant isolation.
-    assert_ne!(db.resolve_entity("u", "nexus_store").unwrap().entity_id, a.entity_id);
+    assert_ne!(
+        db.resolve_entity("u", "nexus_store").unwrap().entity_id,
+        a.entity_id
+    );
     // Split a merge.
     let new_id = db.split_alias("t", "src/db.rs").unwrap();
     assert_ne!(new_id, a.entity_id);
@@ -483,29 +652,71 @@ fn cap266_compaction_and_wal_checkpoint_governor() {
     let db = SqliteNx::open(&tmp.0, KEY).unwrap();
     let big = "lorem ipsum dolor sit amet ".repeat(400);
     for i in 0..300 {
-        db.put_source("t", &format!("src{i}"), big.as_bytes()).unwrap();
+        db.put_source("t", &format!("src{i}"), big.as_bytes())
+            .unwrap();
     }
     let c1 = db.record_claim("t", &claim("a", "b", "c", 1), 2).unwrap();
     let c2 = db.record_claim("t", &claim("a", "b", "d", 1), 2).unwrap();
     db.link_claims("t", c1, c2, "contradicts", 3).unwrap();
     // Twin rows for a file, then drop the file row behind the engine's back: those rows are orphans.
-    db.twin_sync("t", &[TwinFile { path: "src/x.rs".into(), content: "fn a() { b(); } fn b() {}".into() }], false).unwrap();
+    db.twin_sync(
+        "t",
+        &[TwinFile {
+            path: "src/x.rs".into(),
+            content: "fn a() { b(); } fn b() {}".into(),
+        }],
+        false,
+    )
+    .unwrap();
     let side = rusqlite::Connection::open(&tmp.0).unwrap();
-    side.execute("DELETE FROM nx_twin_files WHERE path = 'src/x.rs'", []).unwrap();
-    let orphan_twin: i64 = ["nx_twin_ast", "nx_twin_symbols", "nx_twin_calls", "nx_twin_taint"]
-        .iter()
-        .map(|t| side.query_row(&format!("SELECT COUNT(*) FROM {t} WHERE path = 'src/x.rs'"), [], |r| r.get::<_, i64>(0)).unwrap())
-        .sum();
+    side.execute("DELETE FROM nx_twin_files WHERE path = 'src/x.rs'", [])
+        .unwrap();
+    let orphan_twin: i64 = [
+        "nx_twin_ast",
+        "nx_twin_symbols",
+        "nx_twin_calls",
+        "nx_twin_taint",
+    ]
+    .iter()
+    .map(|t| {
+        side.query_row(
+            &format!("SELECT COUNT(*) FROM {t} WHERE path = 'src/x.rs'"),
+            [],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap()
+    })
+    .sum();
     assert!(orphan_twin > 0);
-    side.execute("INSERT INTO nx_doc_edges(tenant, src, dst, relation) VALUES ('t','gone1','gone2','links')", []).unwrap();
+    side.execute(
+        "INSERT INTO nx_doc_edges(tenant, src, dst, relation) VALUES ('t','gone1','gone2','links')",
+        [],
+    )
+    .unwrap();
     drop(side);
     let wal = db.wal_bytes();
     assert!(wal > 1 << 20, "wal {wal}");
-    let gov = IdleGovernor { min_idle_ms: 2_000, min_wal_bytes: 1 << 20, min_interval_ms: 60_000 };
-    assert!(!gov.should_compact(10_000, 9_500, 0, wal, false), "not idle long enough");
-    assert!(!gov.should_compact(10_000, 1_000, 0, wal, true), "turn in progress");
-    assert!(!gov.should_compact(100_000, 1_000, 90_000, wal, false), "ran recently");
-    assert!(!gov.should_compact(100_000, 1_000, 0, 1_000, false), "wal small");
+    let gov = IdleGovernor {
+        min_idle_ms: 2_000,
+        min_wal_bytes: 1 << 20,
+        min_interval_ms: 60_000,
+    };
+    assert!(
+        !gov.should_compact(10_000, 9_500, 0, wal, false),
+        "not idle long enough"
+    );
+    assert!(
+        !gov.should_compact(10_000, 1_000, 0, wal, true),
+        "turn in progress"
+    );
+    assert!(
+        !gov.should_compact(100_000, 1_000, 90_000, wal, false),
+        "ran recently"
+    );
+    assert!(
+        !gov.should_compact(100_000, 1_000, 0, 1_000, false),
+        "wal small"
+    );
     assert!(gov.should_compact(100_000, 1_000, 0, wal, false));
     let size0 = std::fs::metadata(&tmp.0).unwrap().len();
     let r = db.compact_idle("t", 100_000).unwrap();
@@ -520,7 +731,10 @@ fn cap266_compaction_and_wal_checkpoint_governor() {
     let size1 = std::fs::metadata(&tmp.0).unwrap().len();
     assert!(size1 < size0, "file {size0} -> {size1}");
     // Live rows intact.
-    assert_eq!(db.claims_as_of("t", "a", Some("b"), 1, 10).unwrap().len(), 2);
+    assert_eq!(
+        db.claims_as_of("t", "a", Some("b"), 1, 10).unwrap().len(),
+        2
+    );
     assert!(db.verify_chain("t").unwrap().broken.is_empty());
 }
 
@@ -536,18 +750,34 @@ fn cap270_differential_privacy_budget_tracker() {
     {
         let db = SqliteNx::open(&tmp.0, KEY).unwrap();
         for i in 0..40 {
-            db.record_claim("t", &claim(&format!("patient{i}"), "age", &format!("{}", 20 + i), 1_000 + i as i64), 5).unwrap();
+            db.record_claim(
+                "t",
+                &claim(
+                    &format!("patient{i}"),
+                    "age",
+                    &format!("{}", 20 + i),
+                    1_000 + i as i64,
+                ),
+                5,
+            )
+            .unwrap();
         }
         // Sandbox can read claims before restriction...
-        assert!(db.sandboxed_select("t", "SELECT subject FROM claims", &[], 5).is_ok());
+        assert!(db
+            .sandboxed_select("t", "SELECT subject FROM claims", &[], 5)
+            .is_ok());
         db.dp_register_table("t", "nx_claims", 1_000.0).unwrap();
         // ...and not after.
-        assert!(db.sandboxed_select("t", "SELECT subject FROM claims", &[], 5).is_err());
+        assert!(db
+            .sandboxed_select("t", "SELECT subject FROM claims", &[], 5)
+            .is_err());
         // Statistics of the noise (COUNT, sensitivity 1, epsilon 1 -> b = 1).
         let n = 400;
         let mut vals = Vec::new();
         for _ in 0..n {
-            let a = db.dp_query("t", "stats", "nx_claims", &DpAggregate::Count, None, 1.0).unwrap();
+            let a = db
+                .dp_query("t", "stats", "nx_claims", &DpAggregate::Count, None, 1.0)
+                .unwrap();
             assert_eq!(a.scale, 1.0);
             vals.push(a.value - 40.0);
         }
@@ -556,10 +786,24 @@ fn cap270_differential_privacy_budget_tracker() {
         // Laplace(0,1): mean 0 (sd of the sample mean = sqrt(2/400) ~ 0.071), E|X| = 1 (sd ~ 0.05).
         assert!(mean.abs() < 0.4, "mean {mean}");
         assert!((mad - 1.0).abs() < 0.3, "mad {mad}");
-        assert!(vals.iter().any(|v| v.abs() > 1e-9), "noise must not be zero");
+        assert!(
+            vals.iter().any(|v| v.abs() > 1e-9),
+            "noise must not be zero"
+        );
         // Clamped SUM with a filter.
         let s = db
-            .dp_query("t", "stats", "nx_claims", &DpAggregate::Sum { column: "valid_from".into(), lo: 0.0, hi: 2_000.0 }, Some(("predicate", json!("age"))), 5.0)
+            .dp_query(
+                "t",
+                "stats",
+                "nx_claims",
+                &DpAggregate::Sum {
+                    column: "valid_from".into(),
+                    lo: 0.0,
+                    hi: 2_000.0,
+                },
+                Some(("predicate", json!("age"))),
+                5.0,
+            )
             .unwrap();
         assert_eq!(s.scale, 400.0);
         assert!(s.spent > 400.0);
@@ -568,23 +812,67 @@ fn cap270_differential_privacy_budget_tracker() {
     {
         let db = SqliteNx::open(&tmp.0, KEY).unwrap();
         for i in 0..5 {
-            db.record_claim("u", &claim(&format!("p{i}"), "x", "y", 1), 2).unwrap();
+            db.record_claim("u", &claim(&format!("p{i}"), "x", "y", 1), 2)
+                .unwrap();
         }
         db.dp_register_table("u", "nx_claims", 1.0).unwrap();
         for _ in 0..4 {
-            db.dp_query("u", "attacker", "nx_claims", &DpAggregate::Count, None, 0.25).unwrap();
+            db.dp_query(
+                "u",
+                "attacker",
+                "nx_claims",
+                &DpAggregate::Count,
+                None,
+                0.25,
+            )
+            .unwrap();
         }
-        let e = db.dp_query("u", "attacker", "nx_claims", &DpAggregate::Count, None, 0.25).unwrap_err();
+        let e = db
+            .dp_query(
+                "u",
+                "attacker",
+                "nx_claims",
+                &DpAggregate::Count,
+                None,
+                0.25,
+            )
+            .unwrap_err();
         assert!(e.to_string().contains("budget"), "{e}");
         assert_eq!(db.dp_spent("u", "attacker", "nx_claims").unwrap(), (1.0, 4));
         // Another session has its own budget.
-        assert!(db.dp_query("u", "other", "nx_claims", &DpAggregate::Count, None, 0.5).is_ok());
-        assert!(db.dp_query("u", "x", "nx_claims", &DpAggregate::Count, Some(("subject; --", Value::Null)), 0.1).is_err());
-        assert!(db.dp_query("u", "x", "nx_docs", &DpAggregate::Count, None, 0.1).is_err());
-        assert!(db.dp_query("u", "x", "nx_claims", &DpAggregate::Count, None, 0.0).is_err());
+        assert!(db
+            .dp_query("u", "other", "nx_claims", &DpAggregate::Count, None, 0.5)
+            .is_ok());
+        assert!(db
+            .dp_query(
+                "u",
+                "x",
+                "nx_claims",
+                &DpAggregate::Count,
+                Some(("subject; --", Value::Null)),
+                0.1
+            )
+            .is_err());
+        assert!(db
+            .dp_query("u", "x", "nx_docs", &DpAggregate::Count, None, 0.1)
+            .is_err());
+        assert!(db
+            .dp_query("u", "x", "nx_claims", &DpAggregate::Count, None, 0.0)
+            .is_err());
     }
     let db = SqliteNx::open(&tmp.0, KEY).unwrap();
-    assert!(db.dp_query("u", "attacker", "nx_claims", &DpAggregate::Count, None, 0.01).is_err(), "budget must survive reopen");
+    assert!(
+        db.dp_query(
+            "u",
+            "attacker",
+            "nx_claims",
+            &DpAggregate::Count,
+            None,
+            0.01
+        )
+        .is_err(),
+        "budget must survive reopen"
+    );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -611,7 +899,9 @@ fn cap244_mmap_ivf_vector_fragment_store() {
     use nexus_store::sqlite_nx::vecstore::{build_ivf, IvfIndex};
     let (n, d, clusters) = (100_000usize, 32usize, 200usize);
     let mut r = xorshift(42);
-    let centers: Vec<Vec<f32>> = (0..clusters).map(|_| (0..d).map(|_| r()).collect()).collect();
+    let centers: Vec<Vec<f32>> = (0..clusters)
+        .map(|_| (0..d).map(|_| r()).collect())
+        .collect();
     let mut data = Vec::with_capacity(n * d);
     for i in 0..n {
         let c = &centers[i % clusters];
@@ -629,17 +919,27 @@ fn cap244_mmap_ivf_vector_fragment_store() {
     let mut recall = 0.0;
     let mut max_touch = 0;
     for qi in 0..20 {
-        let q: Vec<f32> = centers[(qi * 13) % clusters].iter().map(|x| x + 0.1 * r()).collect();
+        let q: Vec<f32> = centers[(qi * 13) % clusters]
+            .iter()
+            .map(|x| x + 0.1 * r())
+            .collect();
         let res = idx.search(&q, 10, 8).unwrap();
         max_touch = max_touch.max(res.touched_bytes);
         let qn = unit(&q);
-        let mut exact: Vec<(u64, f32)> = normed.iter().enumerate().map(|(i, v)| (ids[i], v.iter().zip(&qn).map(|(a, b)| a * b).sum())).collect();
+        let mut exact: Vec<(u64, f32)> = normed
+            .iter()
+            .enumerate()
+            .map(|(i, v)| (ids[i], v.iter().zip(&qn).map(|(a, b)| a * b).sum()))
+            .collect();
         exact.sort_by(|a, b| b.1.total_cmp(&a.1));
         let truth: std::collections::BTreeSet<u64> = exact[..10].iter().map(|x| x.0).collect();
         recall += res.hits.iter().filter(|h| truth.contains(&h.0)).count() as f64 / 10.0;
     }
     recall /= 20.0;
-    println!("CAP-244 recall@10 {recall:.3}, max touched {max_touch} B of {} B file", idx.file_bytes());
+    println!(
+        "CAP-244 recall@10 {recall:.3}, max touched {max_touch} B of {} B file",
+        idx.file_bytes()
+    );
     assert!(recall >= 0.9, "recall {recall}");
     assert!(max_touch < 2 << 20, "touched {max_touch}");
     assert!(idx.file_bytes() > 6 * max_touch);
@@ -663,7 +963,11 @@ fn png_rgb(w: u32, h: u32, px: impl Fn(u32, u32) -> [u8; 3]) -> Vec<u8> {
         for &b in d {
             c ^= b as u32;
             for _ in 0..8 {
-                c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+                c = if c & 1 != 0 {
+                    0xEDB8_8320 ^ (c >> 1)
+                } else {
+                    c >> 1
+                };
             }
         }
         !c
@@ -716,7 +1020,11 @@ fn png_rgb(w: u32, h: u32, px: impl Fn(u32, u32) -> [u8; 3]) -> Vec<u8> {
 #[test]
 fn cap269_media_header_and_perceptual_hash_index() {
     use nexus_store::sqlite_nx::media::{decode_png_luma, dhash_luma};
-    let real = std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../nexus-airlock/tests/fixtures/cap441/rgb-37x23.png")).unwrap();
+    let real = std::fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../nexus-airlock/tests/fixtures/cap441/rgb-37x23.png"),
+    )
+    .unwrap();
     let l = decode_png_luma(&real).unwrap();
     assert_eq!((l.width, l.height, l.pixels.len()), (37, 23, 37 * 23));
     let db = SqliteNx::open_in_memory(KEY).unwrap();
@@ -724,24 +1032,52 @@ fn cap269_media_header_and_perceptual_hash_index() {
     let a = png_rgb(64, 48, base);
     let a_bright = png_rgb(64, 48, |x, y| base(x, y).map(|v| v.saturating_add(12)));
     let a_mirror = png_rgb(64, 48, |x, y| base(63 - x, y));
-    let other = png_rgb(64, 48, |x, y| if (x / 8 + y / 8) % 2 == 0 { [250, 250, 250] } else { [5, 5, 5] });
+    let other = png_rgb(64, 48, |x, y| {
+        if (x / 8 + y / 8) % 2 == 0 {
+            [250, 250, 250]
+        } else {
+            [5, 5, 5]
+        }
+    });
     let ma = db.media_index_png("t", "art-a", &a).unwrap();
     let mb = db.media_index_png("t", "art-a-bright", &a_bright).unwrap();
     let mm = db.media_index_png("t", "art-a-mirror", &a_mirror).unwrap();
     let mo = db.media_index_png("t", "art-other", &other).unwrap();
     db.media_index_png("t", "art-real", &real).unwrap();
-    assert_eq!((ma.mime.as_str(), ma.width, ma.height), ("image/png", 64, 48));
+    assert_eq!(
+        (ma.mime.as_str(), ma.width, ma.height),
+        ("image/png", 64, 48)
+    );
     assert!((ma.dhash ^ mb.dhash).count_ones() <= 4);
-    assert!((ma.dhash ^ mm.dhash).count_ones() >= 20, "{}", (ma.dhash ^ mm.dhash).count_ones());
+    assert!(
+        (ma.dhash ^ mm.dhash).count_ones() >= 20,
+        "{}",
+        (ma.dhash ^ mm.dhash).count_ones()
+    );
     assert!((ma.dhash ^ mo.dhash).count_ones() >= 20);
-    assert_eq!(db.media_by_dims("t", Some("image/png"), 37, 23).unwrap(), vec!["art-real"]);
+    assert_eq!(
+        db.media_by_dims("t", Some("image/png"), 37, 23).unwrap(),
+        vec!["art-real"]
+    );
     assert_eq!(db.media_by_dims("t", None, 64, 48).unwrap().len(), 4);
-    let near: Vec<String> = db.media_near("t", ma.dhash, 4).unwrap().into_iter().map(|x| x.0).collect();
-    assert!(near.starts_with(&["art-a".to_string(), "art-a-bright".to_string()]), "{near:?}");
+    let near: Vec<String> = db
+        .media_near("t", ma.dhash, 4)
+        .unwrap()
+        .into_iter()
+        .map(|x| x.0)
+        .collect();
+    assert!(
+        near.starts_with(&["art-a".to_string(), "art-a-bright".to_string()]),
+        "{near:?}"
+    );
     assert!(!near.iter().any(|x| x == "art-a-mirror" || x == "art-other"));
     // Brute-force reference over the stored hashes.
     let all = [&ma, &mb, &mm, &mo];
-    let want: Vec<&str> = all.iter().filter(|m| (m.dhash ^ ma.dhash).count_ones() <= 4).map(|m| m.artifact_id.as_str()).collect();
+    let want: Vec<&str> = all
+        .iter()
+        .filter(|m| (m.dhash ^ ma.dhash).count_ones() <= 4)
+        .map(|m| m.artifact_id.as_str())
+        .collect();
     assert!(want.iter().all(|w| near.iter().any(|n| n == w)));
     assert_eq!(dhash_luma(&decode_png_luma(&a).unwrap()), ma.dhash);
     let mut bad = a.clone();
@@ -763,42 +1099,106 @@ fn cap269_media_header_and_perceptual_hash_index() {
 fn cap271_versioned_migrations_backup_and_drift() {
     use nexus_store::sqlite_nx::migrate::{applied_versions, migrate, schema_drift, Migration};
     const V: [Migration; 3] = [
-        Migration { version: 1, name: "notes", sql: "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL);" },
-        Migration { version: 2, name: "tags", sql: "ALTER TABLE notes ADD COLUMN tag TEXT; CREATE INDEX notes_tag ON notes(tag);" },
-        Migration { version: 3, name: "authors", sql: "CREATE TABLE authors (id INTEGER PRIMARY KEY, name TEXT);" },
+        Migration {
+            version: 1,
+            name: "notes",
+            sql: "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT NOT NULL);",
+        },
+        Migration {
+            version: 2,
+            name: "tags",
+            sql: "ALTER TABLE notes ADD COLUMN tag TEXT; CREATE INDEX notes_tag ON notes(tag);",
+        },
+        Migration {
+            version: 3,
+            name: "authors",
+            sql: "CREATE TABLE authors (id INTEGER PRIMARY KEY, name TEXT);",
+        },
     ];
     let tmp = TempDb::new("mig");
-    let bdir = std::env::temp_dir().join(format!("nxmig-{}", tmp.0.file_stem().unwrap().to_string_lossy()));
+    let bdir = std::env::temp_dir().join(format!(
+        "nxmig-{}",
+        tmp.0.file_stem().unwrap().to_string_lossy()
+    ));
     std::fs::create_dir_all(&bdir).unwrap();
     let mut c = rusqlite::Connection::open(&tmp.0).unwrap();
     let r1 = migrate(&mut c, &V[..1], Some(&bdir), 1).unwrap();
     assert_eq!((r1.from_version, r1.to_version), (0, 1));
-    c.execute("INSERT INTO notes(body) VALUES ('old note')", []).unwrap();
+    c.execute("INSERT INTO notes(body) VALUES ('old note')", [])
+        .unwrap();
     let r = migrate(&mut c, &V, Some(&bdir), 2).unwrap();
-    assert_eq!((r.from_version, r.to_version, r.applied.clone()), (1, 3, vec![2, 3]));
+    assert_eq!(
+        (r.from_version, r.to_version, r.applied.clone()),
+        (1, 3, vec![2, 3])
+    );
     let bk = rusqlite::Connection::open(r.backup.as_ref().unwrap()).unwrap();
-    assert_eq!(bk.query_row("PRAGMA user_version", [], |x| x.get::<_, u32>(0)).unwrap(), 1);
-    assert_eq!(bk.query_row("SELECT body FROM notes", [], |x| x.get::<_, String>(0)).unwrap(), "old note");
+    assert_eq!(
+        bk.query_row("PRAGMA user_version", [], |x| x.get::<_, u32>(0))
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        bk.query_row("SELECT body FROM notes", [], |x| x.get::<_, String>(0))
+            .unwrap(),
+        "old note"
+    );
     assert!(bk.prepare("SELECT tag FROM notes").is_err());
     let again = migrate(&mut c, &V, Some(&bdir), 3).unwrap();
     assert!(again.applied.is_empty() && again.backup.is_none());
     assert_eq!(applied_versions(&c).unwrap(), vec![1, 2, 3]);
     assert!(schema_drift(&c, &V).unwrap().is_empty());
     // Older binary (knows only v1..v2) refuses the v3 database.
-    assert!(migrate(&mut c, &V[..2], None, 4).unwrap_err().to_string().contains("downgrade"));
+    assert!(migrate(&mut c, &V[..2], None, 4)
+        .unwrap_err()
+        .to_string()
+        .contains("downgrade"));
     // Edited history refused.
-    let edited = [V[0].clone(), Migration { sql: "ALTER TABLE notes ADD COLUMN tag2 TEXT;", ..V[1].clone() }, V[2].clone()];
+    let edited = [
+        V[0].clone(),
+        Migration {
+            sql: "ALTER TABLE notes ADD COLUMN tag2 TEXT;",
+            ..V[1].clone()
+        },
+        V[2].clone(),
+    ];
     assert!(migrate(&mut c, &edited, None, 5).is_err());
     // Failing step rolls back; version stays 3.
-    let bad = [V[0].clone(), V[1].clone(), V[2].clone(), Migration { version: 4, name: "broken", sql: "CREATE TABLE x (a); INSERT INTO nope VALUES (1);" }];
+    let bad = [
+        V[0].clone(),
+        V[1].clone(),
+        V[2].clone(),
+        Migration {
+            version: 4,
+            name: "broken",
+            sql: "CREATE TABLE x (a); INSERT INTO nope VALUES (1);",
+        },
+    ];
     assert!(migrate(&mut c, &bad, None, 6).is_err());
-    assert_eq!(c.query_row("PRAGMA user_version", [], |x| x.get::<_, u32>(0)).unwrap(), 3);
-    assert!(c.prepare("SELECT * FROM x").is_err(), "partial step must be rolled back");
+    assert_eq!(
+        c.query_row("PRAGMA user_version", [], |x| x.get::<_, u32>(0))
+            .unwrap(),
+        3
+    );
+    assert!(
+        c.prepare("SELECT * FROM x").is_err(),
+        "partial step must be rolled back"
+    );
     // Drift.
-    c.execute_batch("ALTER TABLE authors ADD COLUMN email TEXT; CREATE TABLE scratch (a);").unwrap();
-    let mut d: Vec<(String, String)> = schema_drift(&c, &V).unwrap().into_iter().map(|x| (x.object, x.kind)).collect();
+    c.execute_batch("ALTER TABLE authors ADD COLUMN email TEXT; CREATE TABLE scratch (a);")
+        .unwrap();
+    let mut d: Vec<(String, String)> = schema_drift(&c, &V)
+        .unwrap()
+        .into_iter()
+        .map(|x| (x.object, x.kind))
+        .collect();
     d.sort();
-    assert_eq!(d, vec![("table:authors".to_string(), "changed".to_string()), ("table:scratch".to_string(), "extra".to_string())]);
+    assert_eq!(
+        d,
+        vec![
+            ("table:authors".to_string(), "changed".to_string()),
+            ("table:scratch".to_string(), "extra".to_string())
+        ]
+    );
     let _ = std::fs::remove_dir_all(&bdir);
 }
 
@@ -806,12 +1206,23 @@ fn git(dir: &std::path::Path, args: &[&str]) {
     let ok = std::process::Command::new("git")
         .arg("-C")
         .arg(dir)
-        .args(["-c", "user.name=fmv", "-c", "user.email=fmv@example.invalid", "-c", "commit.gpgsign=false"])
+        .args([
+            "-c",
+            "user.name=fmv",
+            "-c",
+            "user.email=fmv@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+        ])
         .args(args)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .output()
         .unwrap();
-    assert!(ok.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&ok.stderr));
+    assert!(
+        ok.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
 }
 
 /// CAP-274: git blame, commit history & PR context indexing in the project twin.
@@ -821,7 +1232,10 @@ fn git(dir: &std::path::Path, args: &[&str]) {
 /// returned; author names and e-mails are not stored.
 #[test]
 fn cap274_git_history_in_project_twin() {
-    let root = std::env::temp_dir().join(format!("nxgit-{}", TempDb::new("g").0.file_stem().unwrap().to_string_lossy()));
+    let root = std::env::temp_dir().join(format!(
+        "nxgit-{}",
+        TempDb::new("g").0.file_stem().unwrap().to_string_lossy()
+    ));
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::create_dir_all(root.join("tests")).unwrap();
     git(&root, &["init", "-q", "-b", "main"]);
@@ -831,14 +1245,29 @@ fn cap274_git_history_in_project_twin() {
     git(&root, &["commit", "-q", "-m", "Add parser"]);
     let v2 = "pub fn parse(s: &str) -> usize {\n    s.len()\n}\n";
     std::fs::write(root.join("src/lib.rs"), v2).unwrap();
-    std::fs::write(root.join("tests/parse_regression.rs"), "#[test] fn empty() {}\n").unwrap();
+    std::fs::write(
+        root.join("tests/parse_regression.rs"),
+        "#[test] fn empty() {}\n",
+    )
+    .unwrap();
     git(&root, &["add", "."]);
-    git(&root, &["commit", "-q", "-m", "Fix off-by-one in parse (regression)"]);
+    git(
+        &root,
+        &["commit", "-q", "-m", "Fix off-by-one in parse (regression)"],
+    );
     std::fs::write(root.join("README.md"), "docs\n").unwrap();
     git(&root, &["add", "."]);
     git(&root, &["commit", "-q", "-m", "Docs"]);
     let db = SqliteNx::open_in_memory(KEY).unwrap();
-    db.twin_sync("t", &[TwinFile { path: "src/lib.rs".into(), content: v2.into() }], false).unwrap();
+    db.twin_sync(
+        "t",
+        &[TwinFile {
+            path: "src/lib.rs".into(),
+            content: v2.into(),
+        }],
+        false,
+    )
+    .unwrap();
     assert_eq!(db.git_index("t", &root, 50).unwrap(), 3);
     let h = db.twin_history("t", &root, "parse").unwrap();
     assert_eq!(h.len(), 2, "{h:?}");
@@ -861,7 +1290,10 @@ fn cap274_git_history_in_project_twin() {
 #[test]
 fn cap275_multi_workspace_federation() {
     use nexus_store::sqlite_nx::multitwin::FederatedTwins;
-    let base = std::env::temp_dir().join(format!("nxfed-{}", TempDb::new("f").0.file_stem().unwrap().to_string_lossy()));
+    let base = std::env::temp_dir().join(format!(
+        "nxfed-{}",
+        TempDb::new("f").0.file_stem().unwrap().to_string_lossy()
+    ));
     let (ra, rb, rc) = (base.join("svc-a"), base.join("svc-b"), base.join("outside"));
     for d in [&ra, &rb, &rc] {
         std::fs::create_dir_all(d).unwrap();
@@ -869,14 +1301,23 @@ fn cap275_multi_workspace_federation() {
     let mk = |dir: &std::path::Path, src: &str| {
         let p = dir.join("twin.nxdb");
         let db = SqliteNx::open(&p, KEY).unwrap();
-        db.twin_sync("t", &[TwinFile { path: "src/api.rs".into(), content: src.into() }], false).unwrap();
+        db.twin_sync(
+            "t",
+            &[TwinFile {
+                path: "src/api.rs".into(),
+                content: src.into(),
+            }],
+            false,
+        )
+        .unwrap();
         p
     };
     let pa = mk(&ra, "pub struct Order { pub id: u64, pub total: f64, pub note: String }\npub fn send_order(o: Order) {}");
     let pb = mk(&rb, "pub struct Order { pub id: u64, pub total: f64, pub coupon: Option<String> }\npub fn send_order() {}");
     let pc = mk(&rc, "pub struct Order { pub id: u64 }");
     let roots = vec![ra.clone(), rb.clone()];
-    let fed = FederatedTwins::mount(&roots, &[("producer", &pa, "t"), ("consumer", &pb, "t")]).unwrap();
+    let fed =
+        FederatedTwins::mount(&roots, &[("producer", &pa, "t"), ("consumer", &pb, "t")]).unwrap();
     let hits = fed.search_symbol("send_order").unwrap();
     let repos: Vec<&str> = hits.iter().map(|h| h.repo.as_str()).collect();
     assert_eq!(repos, vec!["consumer", "producer"]);
@@ -890,11 +1331,21 @@ fn cap275_multi_workspace_federation() {
     let rd = base.join("svc-d");
     std::fs::create_dir_all(&rd).unwrap();
     let pd = mk(&rd, "pub struct Order { pub id: u64, pub total: u32 }");
-    let fed2 = FederatedTwins::mount(&[ra.clone(), rd.clone()], &[("p", &pa, "t"), ("d", &pd, "t")]).unwrap();
+    let fed2 = FederatedTwins::mount(
+        &[ra.clone(), rd.clone()],
+        &[("p", &pa, "t"), ("d", &pd, "t")],
+    )
+    .unwrap();
     let r = fed2.check_contract("p", "d", "Order").unwrap();
     assert!(!r.compatible);
-    assert_eq!(r.type_mismatch, vec![("total".to_string(), "f64".to_string(), "u32".to_string())]);
-    assert!(FederatedTwins::mount(&roots, &[("x", &pc, "t")]).is_err(), "outside authorized roots");
+    assert_eq!(
+        r.type_mismatch,
+        vec![("total".to_string(), "f64".to_string(), "u32".to_string())]
+    );
+    assert!(
+        FederatedTwins::mount(&roots, &[("x", &pc, "t")]).is_err(),
+        "outside authorized roots"
+    );
     // Read-only mount: the file is unchanged after federation queries.
     let before = std::fs::read(&pa).unwrap();
     drop(fed);
@@ -912,36 +1363,83 @@ fn cap276_watchdog_trigger_tables() {
     use std::time::Duration;
     let tmp = TempDb::new("watch");
     let db = SqliteNx::open(&tmp.0, KEY).unwrap();
-    db.register_watch("t", "test_failed", "nx_claims", "object", "=", &json!("FAILED")).unwrap();
-    db.register_watch("t", "late", "nx_claims", "valid_from", ">", &json!(5_000)).unwrap();
-    db.register_watch("t", "hostile", "nx_claims", "object", "=", &json!("x'); DROP TABLE nx_claims; --")).unwrap();
+    db.register_watch(
+        "t",
+        "test_failed",
+        "nx_claims",
+        "object",
+        "=",
+        &json!("FAILED"),
+    )
+    .unwrap();
+    db.register_watch("t", "late", "nx_claims", "valid_from", ">", &json!(5_000))
+        .unwrap();
+    db.register_watch(
+        "t",
+        "hostile",
+        "nx_claims",
+        "object",
+        "=",
+        &json!("x'); DROP TABLE nx_claims; --"),
+    )
+    .unwrap();
     let rx = db.watch_subscribe();
-    db.record_claim("t", &claim("ci", "status", "PASSED", 1), 2).unwrap();
-    db.record_claim("u", &claim("ci", "status", "FAILED", 1), 2).unwrap();
-    assert!(rx.recv_timeout(Duration::from_millis(100)).is_err(), "no wake for non-matching rows");
-    let id = db.record_claim("t", &claim("ci", "status", "FAILED", 1), 2).unwrap();
-    let ev = db.watch_event("t", rx.recv_timeout(Duration::from_secs(2)).unwrap()).unwrap();
-    assert_eq!((ev.watch.as_str(), ev.table_name.as_str(), ev.row_id), ("test_failed", "nx_claims", id));
-    let id2 = db.record_claim("t", &claim("job", "status", "ok", 9_000), 9_001).unwrap();
-    let ev = db.watch_event("t", rx.recv_timeout(Duration::from_secs(2)).unwrap()).unwrap();
+    db.record_claim("t", &claim("ci", "status", "PASSED", 1), 2)
+        .unwrap();
+    db.record_claim("u", &claim("ci", "status", "FAILED", 1), 2)
+        .unwrap();
+    assert!(
+        rx.recv_timeout(Duration::from_millis(100)).is_err(),
+        "no wake for non-matching rows"
+    );
+    let id = db
+        .record_claim("t", &claim("ci", "status", "FAILED", 1), 2)
+        .unwrap();
+    let ev = db
+        .watch_event("t", rx.recv_timeout(Duration::from_secs(2)).unwrap())
+        .unwrap();
+    assert_eq!(
+        (ev.watch.as_str(), ev.table_name.as_str(), ev.row_id),
+        ("test_failed", "nx_claims", id)
+    );
+    let id2 = db
+        .record_claim("t", &claim("job", "status", "ok", 9_000), 9_001)
+        .unwrap();
+    let ev = db
+        .watch_event("t", rx.recv_timeout(Duration::from_secs(2)).unwrap())
+        .unwrap();
     assert_eq!((ev.watch.as_str(), ev.row_id), ("late", id2));
     // Rolled-back matching insert: written through a second connection inside a transaction that rolls back.
     {
         let side = rusqlite::Connection::open(&tmp.0).unwrap();
         side.execute_batch("BEGIN; INSERT INTO nx_watch_events(tenant, watch, table_name, row_id, fired_at) VALUES ('t','x','nx_claims',1,1); ROLLBACK;").unwrap();
     }
-    db.record_claim("t", &claim("ci", "status", "PASSED", 1), 2).unwrap();
+    db.record_claim("t", &claim("ci", "status", "PASSED", 1), 2)
+        .unwrap();
     assert!(rx.recv_timeout(Duration::from_millis(100)).is_err());
     // Hostile value is just data and matches literally.
-    let id3 = db.record_claim("t", &claim("a", "b", "x'); DROP TABLE nx_claims; --", 1), 2).unwrap();
-    let ev = db.watch_event("t", rx.recv_timeout(Duration::from_secs(2)).unwrap()).unwrap();
+    let id3 = db
+        .record_claim("t", &claim("a", "b", "x'); DROP TABLE nx_claims; --", 1), 2)
+        .unwrap();
+    let ev = db
+        .watch_event("t", rx.recv_timeout(Duration::from_secs(2)).unwrap())
+        .unwrap();
     assert_eq!((ev.watch.as_str(), ev.row_id), ("hostile", id3));
     assert!(db.claims_as_of("t", "a", Some("b"), 1, 10).is_ok());
-    for (n, t, c, op) in [("x y", "nx_claims", "object", "="), ("ok", "nx_claims", "object", "; DROP"), ("ok", "nx_claims", "no_col", "="), ("ok", "sqlite_master", "name", "=")] {
-        assert!(db.register_watch("t", n, t, c, op, &json!(1)).is_err(), "{n} {t} {c} {op}");
+    for (n, t, c, op) in [
+        ("x y", "nx_claims", "object", "="),
+        ("ok", "nx_claims", "object", "; DROP"),
+        ("ok", "nx_claims", "no_col", "="),
+        ("ok", "sqlite_master", "name", "="),
+    ] {
+        assert!(
+            db.register_watch("t", n, t, c, op, &json!(1)).is_err(),
+            "{n} {t} {c} {op}"
+        );
     }
     db.drop_watch("t", "test_failed").unwrap();
-    db.record_claim("t", &claim("ci", "status", "FAILED", 1), 2).unwrap();
+    db.record_claim("t", &claim("ci", "status", "FAILED", 1), 2)
+        .unwrap();
     assert!(rx.recv_timeout(Duration::from_millis(100)).is_err());
 }
 
@@ -984,9 +1482,17 @@ fn cap277_zstd_dictionary_archival() {
         db.archive_put("t", &format!("k{i}"), p).unwrap();
     }
     let s = db.archive_stats("t").unwrap();
-    let plain: usize = cold.iter().map(|p| zstd::bulk::compress(p, 19).unwrap().len()).sum();
+    let plain: usize = cold
+        .iter()
+        .map(|p| zstd::bulk::compress(p, 19).unwrap().len())
+        .sum();
     let plain_ratio = s.raw_bytes as f64 / plain as f64;
-    println!("CAP-277 dictionary ratio {:.2}x vs plain zstd {:.2}x ({} raw bytes)", s.ratio(), plain_ratio, s.raw_bytes);
+    println!(
+        "CAP-277 dictionary ratio {:.2}x vs plain zstd {:.2}x ({} raw bytes)",
+        s.ratio(),
+        plain_ratio,
+        s.raw_bytes
+    );
     assert!(s.ratio() >= 6.0, "ratio {}", s.ratio());
     assert!(s.ratio() > plain_ratio * 1.5);
     for (i, p) in cold.iter().enumerate() {
@@ -995,7 +1501,11 @@ fn cap277_zstd_dictionary_archival() {
     db.archive_train("t", &cold[..50], 16 * 1024, 2).unwrap();
     assert_eq!(db.archive_get("t", "k7").unwrap(), cold[7]);
     let side = rusqlite::Connection::open(&tmp.0).unwrap();
-    side.execute("UPDATE nx_archive SET data = zeroblob(length(data)) WHERE key = 'k3'", []).unwrap();
+    side.execute(
+        "UPDATE nx_archive SET data = zeroblob(length(data)) WHERE key = 'k3'",
+        [],
+    )
+    .unwrap();
     assert!(db.archive_get("t", "k3").is_err());
 }
 
@@ -1014,15 +1524,55 @@ fn cap278_deterministic_replay_time_travel() {
     let mut last_claim = 0;
     for turn in 1..=12i64 {
         db.begin_turn(turn, 1_000 * turn).unwrap();
-        let c = db.record_claim("t", &claim("svc", "version", &format!("v{turn}"), turn), 10 * turn).unwrap();
+        let c = db
+            .record_claim(
+                "t",
+                &claim("svc", "version", &format!("v{turn}"), turn),
+                10 * turn,
+            )
+            .unwrap();
         if turn % 3 == 0 && last_claim != 0 {
-            db.supersede_claim("t", last_claim, &claim("svc", "version", &format!("v{turn}b"), turn), 10 * turn + 1).unwrap();
+            db.supersede_claim(
+                "t",
+                last_claim,
+                &claim("svc", "version", &format!("v{turn}b"), turn),
+                10 * turn + 1,
+            )
+            .unwrap();
         }
         last_claim = c;
-        db.put_doc("t", &format!("doc{turn}"), &format!("turn {turn} notes about the parser"), None, turn, None, 10 * turn).unwrap();
-        db.twin_on_save("t", "src/lib.rs", &format!("pub fn f{turn}() {{ g(); }}\npub fn g() {{}}")).unwrap();
-        db.resolve_entity("t", if turn % 2 == 0 { "NexusStore" } else { "nexus_store" }).unwrap();
-        db.put_vector("t", &format!("v{}", turn % 4), &hash, &format!("vector text {turn}")).unwrap();
+        db.put_doc(
+            "t",
+            &format!("doc{turn}"),
+            &format!("turn {turn} notes about the parser"),
+            None,
+            turn,
+            None,
+            10 * turn,
+        )
+        .unwrap();
+        db.twin_on_save(
+            "t",
+            "src/lib.rs",
+            &format!("pub fn f{turn}() {{ g(); }}\npub fn g() {{}}"),
+        )
+        .unwrap();
+        db.resolve_entity(
+            "t",
+            if turn % 2 == 0 {
+                "NexusStore"
+            } else {
+                "nexus_store"
+            },
+        )
+        .unwrap();
+        db.put_vector(
+            "t",
+            &format!("v{}", turn % 4),
+            &hash,
+            &format!("vector text {turn}"),
+        )
+        .unwrap();
         if turn == 8 {
             db.compact_idle("t", 100).unwrap();
         }
@@ -1047,15 +1597,25 @@ fn cap279_portable_project_capsule() {
     use nexus_store::capsule::scrub_secrets;
     use nexus_store::{TaskEdge, TaskNode};
     let secrets = [
-        concat!("-----BEGIN ", "RSA PRIVATE KEY-----\nMIIEow-fake-key-material\n-----END ", "RSA PRIVATE KEY-----"),
+        concat!(
+            "-----BEGIN ",
+            "RSA PRIVATE KEY-----\nMIIEow-fake-key-material\n-----END ",
+            "RSA PRIVATE KEY-----"
+        ),
         concat!("AKIA", "ABCDEFGHIJKLMNOP"),
         concat!("ghp_", "abcdefghijklmnopqrstuvwxyz0123456789"),
         "Bearer abcdefghijklmnopqrstuvwxyz012345",
         "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJlLXBhcnQ",
     ];
-    let (s, n) = scrub_secrets(&format!("db password=hunter2pass and {}", secrets.join(" | ")));
+    let (s, n) = scrub_secrets(&format!(
+        "db password=hunter2pass and {}",
+        secrets.join(" | ")
+    ));
     assert_eq!(n, 6, "{s}");
-    assert!(!s.contains("hunter2pass") && secrets.iter().all(|x| !s.contains(&x[x.len() - 12..])), "{s}");
+    assert!(
+        !s.contains("hunter2pass") && secrets.iter().all(|x| !s.contains(&x[x.len() - 12..])),
+        "{s}"
+    );
     assert!(s.contains("[REDACTED:aws-key]") && s.contains("[REDACTED:private-key]"));
 
     let src = NexusStore::open_in_memory().unwrap();
@@ -1063,14 +1623,22 @@ fn cap279_portable_project_capsule() {
         id: "a".repeat(64),
         tool_name: "env.dump".into(),
         args_hash: "h".into(),
-        raw_payload: format!("{{\"api_key\": \"{}\", \"ok\": true}}", "sk-live0123456789abcdefghij").into_bytes(),
+        raw_payload: format!(
+            "{{\"api_key\": \"{}\", \"ok\": true}}",
+            "sk-live0123456789abcdefghij"
+        )
+        .into_bytes(),
         byte_size: 0,
         structure_map: "{}".into(),
         created_at: 1,
         ttl: None,
     };
     src.insert_artifact(&art).unwrap();
-    for (id, sess, prov) in [("n1", "s1", Some(art.id.clone())), ("n2", "s1", None), ("x1", "other", None)] {
+    for (id, sess, prov) in [
+        ("n1", "s1", Some(art.id.clone())),
+        ("n2", "s1", None),
+        ("x1", "other", None),
+    ] {
         src.upsert_task_node(&TaskNode {
             id: id.into(),
             session_id: sess.into(),
@@ -1081,7 +1649,12 @@ fn cap279_portable_project_capsule() {
         })
         .unwrap();
     }
-    src.insert_task_edge(&TaskEdge { source_id: "n2".into(), target_id: "n1".into(), relation: "depends_on".into() }).unwrap();
+    src.insert_task_edge(&TaskEdge {
+        source_id: "n2".into(),
+        target_id: "n1".into(),
+        relation: "depends_on".into(),
+    })
+    .unwrap();
     src.insert_memory(&EpisodicMemory {
         id: "m1".into(),
         session_id: "s1".into(),
@@ -1096,24 +1669,39 @@ fn cap279_portable_project_capsule() {
     let tmp = TempDb::new("capsule");
     let file = tmp.0.with_extension("nxproject");
     let rep = src.export_capsule("s1", &file).unwrap();
-    assert_eq!((rep.nodes, rep.edges, rep.memories, rep.artifacts), (2, 1, 1, 1));
+    assert_eq!(
+        (rep.nodes, rep.edges, rep.memories, rep.artifacts),
+        (2, 1, 1, 1)
+    );
     assert_eq!(rep.scrubbed_artifacts, vec![art.id.clone()]);
     assert!(rep.secrets_redacted >= 5);
     let bytes = std::fs::read(&file).unwrap();
     let hay = String::from_utf8_lossy(&bytes);
-    for s in ["ghp_abcdefghijklmnop", concat!("AKIA", "ABCDEFGHIJKLMNOP"), "MIIEow-fake", "sk-live0123456789"] {
+    for s in [
+        "ghp_abcdefghijklmnop",
+        concat!("AKIA", "ABCDEFGHIJKLMNOP"),
+        "MIIEow-fake",
+        "sk-live0123456789",
+    ] {
         assert!(!hay.contains(s), "{s} leaked into the capsule");
     }
     let dst = NexusStore::open_in_memory().unwrap();
     let imp = dst.import_capsule(&file).unwrap();
-    assert_eq!((imp.nodes, imp.edges, imp.memories, imp.artifacts), (2, 1, 1, 1));
+    assert_eq!(
+        (imp.nodes, imp.edges, imp.memories, imp.artifacts),
+        (2, 1, 1, 1)
+    );
     let (nodes, edges) = dst.get_session_task_graph("s1").unwrap();
     assert_eq!((nodes.len(), edges.len()), (2, 1));
     assert!(nodes[0].summary.contains("[REDACTED:github-token]"));
     assert!(dst.get_session_task_graph("other").unwrap().0.is_empty());
     // Tampered capsule.
     let c = rusqlite::Connection::open(&file).unwrap();
-    c.execute("UPDATE task_nodes SET status = 'completed' WHERE id = 'n2'", []).unwrap();
+    c.execute(
+        "UPDATE task_nodes SET status = 'completed' WHERE id = 'n2'",
+        [],
+    )
+    .unwrap();
     drop(c);
     let fresh = NexusStore::open_in_memory().unwrap();
     assert!(fresh.import_capsule(&file).is_err());

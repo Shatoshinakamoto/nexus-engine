@@ -70,7 +70,9 @@ impl CapsuleBlob {
     pub fn new(id: &str, bytes: &[u8]) -> Result<Self> {
         if id.is_empty()
             || id.len() > 128
-            || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':' | b'.' | b'-'))
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':' | b'.' | b'-'))
         {
             return Err(bad("artifact id must be 1..=128 bytes of [A-Za-z0-9_:.-]"));
         }
@@ -152,7 +154,9 @@ pub fn file_sha256(path: &Path) -> Result<String> {
     let mut h = Sha256::new();
     let mut buf = vec![0u8; 1 << 20];
     loop {
-        let n = f.read(&mut buf).map_err(|e| bad(format!("cannot read model: {e}")))?;
+        let n = f
+            .read(&mut buf)
+            .map_err(|e| bad(format!("cannot read model: {e}")))?;
         if n == 0 {
             break;
         }
@@ -184,7 +188,10 @@ impl ReproCapsule {
         let res = engine.generate(prompt, params, |_, _| true)?;
         let body = CapsuleBody {
             model_sha256: file_sha256(model_path)?,
-            model_name: model_path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+            model_name: model_path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
             prompt: prompt.to_string(),
             prompt_token_ids,
             params: params.clone(),
@@ -196,7 +203,11 @@ impl ReproCapsule {
             runtime_version: env!("CARGO_PKG_VERSION").to_string(),
         };
         let body_sha256 = body_digest(&body)?;
-        let cap = Self { format: REPRO_FORMAT.into(), body, body_sha256 };
+        let cap = Self {
+            format: REPRO_FORMAT.into(),
+            body,
+            body_sha256,
+        };
         if cap.to_bytes()?.len() > MAX_CAPSULE_BYTES {
             return Err(bad("capsule exceeds 16 MiB"));
         }
@@ -249,6 +260,10 @@ impl ReproCapsule {
             .zip(b.iter())
             .position(|(x, y)| x != y)
             .or_else(|| (a.len() != b.len()).then(|| a.len().min(b.len())));
-        Ok(ReplayReport { identical: first_divergence.is_none(), first_divergence, replay_token_ids: res.token_ids })
+        Ok(ReplayReport {
+            identical: first_divergence.is_none(),
+            first_divergence,
+            replay_token_ids: res.token_ids,
+        })
     }
 }

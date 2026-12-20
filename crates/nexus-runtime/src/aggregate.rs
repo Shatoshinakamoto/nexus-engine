@@ -1573,12 +1573,17 @@ mod tests {
         for (i, cand) in c.iter_mut().enumerate() {
             let d = cand.deltas[T].clone();
             for k in 0..20 {
-                cand.deltas.insert(format!("layers.{k}.mlp.up_proj.weight"), d.clone());
+                cand.deltas
+                    .insert(format!("layers.{k}.mlp.up_proj.weight"), d.clone());
             }
             cand.update_id = format!("u{i}");
         }
         // Dense: 21 targets x 64 x 48 x 4 updates = 258,048 numbers; factored: about 9,000.
-        let p = Params { out_rank: 2, max_total_elements: 50_000, ..Params::default() };
+        let p = Params {
+            out_rank: 2,
+            max_total_elements: 50_000,
+            ..Params::default()
+        };
         let a = aggregate(c, &p).unwrap();
         assert!(a.path.values().all(|x| *x == "factored"), "{:?}", a.path);
         assert_eq!(a.factors.len(), 21);

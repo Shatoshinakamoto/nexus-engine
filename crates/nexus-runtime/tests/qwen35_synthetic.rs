@@ -10,8 +10,8 @@
 //! (CWE-20, CWE-125, CWE-190, CWE-754).
 
 use nexus_ollama::{
-    build_synthetic_qwen35_gguf, compile_gguf, open_gguf_direct, CompileOptions, DirectLoadOptions, LayerKind,
-    QuantPolicy,
+    build_synthetic_qwen35_gguf, compile_gguf, open_gguf_direct, CompileOptions, DirectLoadOptions,
+    LayerKind, QuantPolicy,
 };
 use nexus_runtime::NexusEngine;
 use std::path::PathBuf;
@@ -20,7 +20,8 @@ fn tmp(label: &str) -> PathBuf {
     // A unique folder per call: tests run in parallel and must not remove each other's files.
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("qwen35_{label}_{}_{n}", std::process::id()));
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("qwen35_{label}_{}_{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -30,14 +31,21 @@ fn direct(moe: bool, fused: bool) -> NexusEngine {
     let src = tmp(&format!("d{}{}", u8::from(moe), u8::from(fused))).join("m.gguf");
     build_synthetic_qwen35_gguf(&src, moe, fused).unwrap();
     // Everything transcoded to F16 so both layouts (split or whole tensors) hold the same numbers.
-    let opts = DirectLoadOptions { transcode: QuantPolicy::F16, zero_copy: false, ..DirectLoadOptions::default() };
+    let opts = DirectLoadOptions {
+        transcode: QuantPolicy::F16,
+        zero_copy: false,
+        ..DirectLoadOptions::default()
+    };
     let file = open_gguf_direct(&src, None, &opts).unwrap();
     NexusEngine::from_direct_file(file, None).unwrap()
 }
 
 fn logits(engine: &NexusEngine, ids: &[u32]) -> Vec<Vec<f32>> {
     let mut st = engine.new_state().unwrap();
-    ids.iter().enumerate().map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap()).collect()
+    ids.iter()
+        .enumerate()
+        .map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap())
+        .collect()
 }
 
 const IDS: [u32; 10] = [1, 17, 42, 5, 99, 3, 64, 8, 120, 33];
@@ -48,18 +56,39 @@ fn layers_convert_and_the_nextn_block_is_left_out() {
         let e = direct(moe, true);
         let m = e.manifest();
         let kinds: Vec<LayerKind> = m.layers.iter().map(|l| l.kind).collect();
-        let attn = if moe { LayerKind::AttentionMoe } else { LayerKind::AttentionMlp };
+        let attn = if moe {
+            LayerKind::AttentionMoe
+        } else {
+            LayerKind::AttentionMlp
+        };
         assert_eq!(
             kinds,
-            vec![LayerKind::GatedDeltaNet, LayerKind::GatedDeltaNet, LayerKind::GatedDeltaNet, attn],
+            vec![
+                LayerKind::GatedDeltaNet,
+                LayerKind::GatedDeltaNet,
+                LayerKind::GatedDeltaNet,
+                attn
+            ],
             "moe={moe}"
         );
         assert_eq!(m.architecture.num_layers, 4);
         let g = m.architecture.variant.gated_delta.as_ref().unwrap();
-        assert_eq!((g.k_heads, g.v_heads, g.head_k_dim, g.head_v_dim, g.conv_kernel), (2, 4, 8, 8, 4));
+        assert_eq!(
+            (
+                g.k_heads,
+                g.v_heads,
+                g.head_k_dim,
+                g.head_v_dim,
+                g.conv_kernel
+            ),
+            (2, 4, 8, 8, 4)
+        );
         assert!(m.architecture.variant.attn_output_gate);
         assert_eq!(m.architecture.variant.shared_expert_gated, moe);
-        assert!(m.layers.iter().all(|l| l.tensors.values().all(|t| !t.contains("nextn"))));
+        assert!(m
+            .layers
+            .iter()
+            .all(|l| l.tensors.values().all(|t| !t.contains("nextn"))));
         let out = logits(&e, &IDS);
         assert!(out.iter().flatten().all(|x| x.is_finite()), "moe={moe}");
     }
@@ -68,7 +97,11 @@ fn layers_convert_and_the_nextn_block_is_left_out() {
 #[test]
 fn fused_and_separate_layouts_give_identical_logits() {
     for moe in [false, true] {
-        assert_eq!(logits(&direct(moe, true), &IDS), logits(&direct(moe, false), &IDS), "moe={moe}");
+        assert_eq!(
+            logits(&direct(moe, true), &IDS),
+            logits(&direct(moe, false), &IDS),
+            "moe={moe}"
+        );
     }
 }
 
@@ -78,7 +111,16 @@ fn compiled_and_direct_loads_agree() {
     let src = d.join("s.gguf");
     let out = d.join("m.nexus");
     build_synthetic_qwen35_gguf(&src, false, true).unwrap();
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false }).unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::F16,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     let compiled = NexusEngine::load(&out, None).unwrap();
     assert_eq!(logits(&compiled, &IDS), logits(&direct(false, true), &IDS));
 }

@@ -38,18 +38,23 @@ fn seg_ok(s: &str) -> bool {
         && s != "."
         && s != ".."
         && !s.starts_with('-')
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
 }
 
 /// Validates `https://<host>/<owner>/<repo>[.git][/]` (GitLab sub-groups allowed: up to 5 segments).
 pub fn parse_remote(url: &str, extra_hosts: &[String]) -> Result<Remote, String> {
-    let rest = url.strip_prefix("https://").ok_or("only https:// repository URLs are accepted")?;
+    let rest = url
+        .strip_prefix("https://")
+        .ok_or("only https:// repository URLs are accepted")?;
     let (host, path) = rest.split_once('/').ok_or("URL has no repository path")?;
     if host.contains('@') || host.contains(':') || host.is_empty() {
         return Err("URL host may not contain credentials or a port".into());
     }
     let host = host.to_ascii_lowercase();
-    if !DEFAULT_HOSTS.contains(&host.as_str()) && !extra_hosts.iter().any(|h| h.eq_ignore_ascii_case(&host)) {
+    if !DEFAULT_HOSTS.contains(&host.as_str())
+        && !extra_hosts.iter().any(|h| h.eq_ignore_ascii_case(&host))
+    {
         return Err(format!("host '{host}' is not on the allow-list"));
     }
     let path = path.trim_end_matches('/').trim_end_matches(".git");
@@ -58,7 +63,11 @@ pub fn parse_remote(url: &str, extra_hosts: &[String]) -> Result<Remote, String>
         return Err("repository path must be owner/repo with plain names".into());
     }
     let path = segs.join("/");
-    Ok(Remote { clone_url: format!("https://{host}/{path}.git"), host, path })
+    Ok(Remote {
+        clone_url: format!("https://{host}/{path}.git"),
+        host,
+        path,
+    })
 }
 
 /// A scratch directory that is deleted when dropped.
@@ -131,7 +140,11 @@ fn run_with_timeout(mut cmd: Command, timeout: Duration) -> Result<String, Strin
                     use std::io::Read;
                     let _ = so.by_ref().take(64 * 1024).read_to_string(&mut out);
                 }
-                return if st.success() { Ok(out) } else { Err(format!("git exited with {st}")) };
+                return if st.success() {
+                    Ok(out)
+                } else {
+                    Err(format!("git exited with {st}"))
+                };
             }
             None if t0.elapsed() > timeout => {
                 let _ = child.kill();
@@ -153,29 +166,65 @@ pub struct FetchOptions {
 
 impl Default for FetchOptions {
     fn default() -> Self {
-        Self { extra_hosts: Vec::new(), timeout: Duration::from_secs(300), limits: Limits::default() }
+        Self {
+            extra_hosts: Vec::new(),
+            timeout: Duration::from_secs(300),
+            limits: Limits::default(),
+        }
     }
 }
 
 /// Clones `remote` into a fresh workspace under `scratch_base`, learns from it, deletes the workspace, returns the
 /// report. The workspace is gone when this returns, whatever the result.
-pub fn learn_remote(url: &str, scratch_base: &Path, store: &mut Store, opts: &FetchOptions) -> Result<Report, String> {
+pub fn learn_remote(
+    url: &str,
+    scratch_base: &Path,
+    store: &mut Store,
+    opts: &FetchOptions,
+) -> Result<Report, String> {
     let remote = parse_remote(url, &opts.extra_hosts)?;
     let ws = Workspace::create(scratch_base)?;
     let repo_dir = ws.path().join("repo");
     let dest = repo_dir.to_string_lossy().into_owned();
     git(
-        &["clone", "--depth", "1", "--no-tags", "--single-branch", "--no-recurse-submodules", "--", &remote.clone_url, &dest],
+        &[
+            "clone",
+            "--depth",
+            "1",
+            "--no-tags",
+            "--single-branch",
+            "--no-recurse-submodules",
+            "--",
+            &remote.clone_url,
+            &dest,
+        ],
         None,
         opts.timeout,
     )?;
-    let rev = git(&["rev-parse", "HEAD"], Some(&repo_dir), Duration::from_secs(30)).map(|s| s.trim().to_string())?;
-    learn_local_clone(&repo_dir, &format!("https://{}/{}", remote.host, remote.path), &rev, store, &opts.limits)
+    let rev = git(
+        &["rev-parse", "HEAD"],
+        Some(&repo_dir),
+        Duration::from_secs(30),
+    )
+    .map(|s| s.trim().to_string())?;
+    learn_local_clone(
+        &repo_dir,
+        &format!("https://{}/{}", remote.host, remote.path),
+        &rev,
+        store,
+        &opts.limits,
+    )
     // `ws` drops here: the clone is deleted.
 }
 
 /// Learns from an already present folder under a source name (used for local trees and tests).
-pub fn learn_local_clone(dir: &Path, source: &str, rev: &str, store: &mut Store, lim: &Limits) -> Result<Report, String> {
+pub fn learn_local_clone(
+    dir: &Path,
+    source: &str,
+    rev: &str,
+    store: &mut Store,
+    lim: &Limits,
+) -> Result<Report, String> {
     ingest_dir(dir, source, rev, store, lim)
 }
 
@@ -187,7 +236,9 @@ mod tests {
     fn url_validation() {
         assert!(parse_remote("https://github.com/rust-lang/rust", &[]).is_ok());
         assert_eq!(
-            parse_remote("https://GitHub.com/a/b.git/", &[]).unwrap().clone_url,
+            parse_remote("https://GitHub.com/a/b.git/", &[])
+                .unwrap()
+                .clone_url,
             "https://github.com/a/b.git"
         );
         for bad in [

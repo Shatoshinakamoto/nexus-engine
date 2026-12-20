@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "55e845332aaeaf76685b9ed7c86cc5b78100e48512f73cd0dd817dfa8835296a",
+   "size": 1658
+  },
+  "command.txt": {
+   "sha256": "78da60f32677183c5ff9526e428a9e357fb854a8dcdb9fafb54614f8c188720f",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "ea2d3b4612846982f4750f7af548a43c8ca52d56e9379b95f5063c9daa953b7b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "968e6a80330f77fa8969fca173c147ec9f9ced2f4fe7797aafe0d275688a1896",
+   "size": 121953
+  },
+  "results/summary.txt": {
+   "sha256": "5cad642577ae171c32700a250ccf9ca6283795e8fddf15ac910b7334a509262b",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f999e530d50ef4b299a35090f916cfe25d794a207d27a964f20a2928327df75",
+  "run_id": "2026-12-19_125736Z_runtime-mirage_d06461b"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cffe29bcb780b5b3812216fffdcbc70cf1010e88",
+  "count_unit": "tests",
+  "date_utc": "2026-12-19T13:37:14Z",
+  "dirty": false,
+  "duration_s": 25.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-19_133714Z_runtime_cffe29b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1474,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 49
+   }
+  },
+  "requested_by": "NXDB-52 catdb parity thread",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-52 op route and store-writer jail; nexus-runtime lib tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

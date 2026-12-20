@@ -294,7 +294,10 @@ async fn site_learning_routes_end_to_end() {
     assert_eq!(st, 200, "{v}");
     assert_eq!(v["kind"], "dbrt-from-catdb-v1", "{v}");
     let file = v["file"].as_str().unwrap();
-    assert!(file.starts_with("exports/site-") && file.ends_with(".dbrt"), "{v}");
+    assert!(
+        file.starts_with("exports/site-") && file.ends_with(".dbrt"),
+        "{v}"
+    );
     let on_disk = s.0.join("models/.nexus-catdb").join(file);
     assert_eq!(&std::fs::read(&on_disk).unwrap()[..4], b"DBRT");
     let (st, v) = call(
@@ -379,7 +382,12 @@ async fn site_learning_routes_end_to_end() {
     assert_eq!((st, v["error"].as_str()), (400, Some("bad_config")), "{v}");
 
     // The card's header summary.
-    let (st, v) = call(&base, "/v1/nexus/catdb/sites/op", Some(json!({"op": "stats"}))).await;
+    let (st, v) = call(
+        &base,
+        "/v1/nexus/catdb/sites/op",
+        Some(json!({"op": "stats"})),
+    )
+    .await;
     assert_eq!(st, 200, "{v}");
     assert_eq!(v["sites"], 1, "{v}");
     assert_eq!(v["by_status"]["idle"], 1, "{v}");

@@ -18,7 +18,9 @@
 //!
 //! Dependencies: reqwest (workspace pin, rustls only) and tokio, both already used by this crate.
 
-use crate::telemetry_bus::{parse_filter, valid_name, TelemetryEvent, TelemetryKind, TelemetryStats};
+use crate::telemetry_bus::{
+    parse_filter, valid_name, TelemetryEvent, TelemetryKind, TelemetryStats,
+};
 use serde::Deserialize;
 use std::time::Duration;
 
@@ -50,7 +52,12 @@ pub struct TelemetryStatsWire {
 
 impl From<TelemetryStats> for TelemetryStatsWire {
     fn from(s: TelemetryStats) -> Self {
-        Self { published: s.published, delivered: s.delivered, coalesced: s.coalesced, dropped_invalid: s.dropped_invalid }
+        Self {
+            published: s.published,
+            delivered: s.delivered,
+            coalesced: s.coalesced,
+            dropped_invalid: s.dropped_invalid,
+        }
     }
 }
 
@@ -107,19 +114,32 @@ impl TailSource {
 }
 
 /// [`recent_url`] for a chosen source; same checks.
-pub fn recent_url_for(source: TailSource, base: &str, topics: &str, after: u64) -> Result<reqwest::Url, String> {
+pub fn recent_url_for(
+    source: TailSource,
+    base: &str,
+    topics: &str,
+    after: u64,
+) -> Result<reqwest::Url, String> {
     let mut u = reqwest::Url::parse(base.trim()).map_err(|_| "invalid --url".to_string())?;
     if !u.username().is_empty() || u.password().is_some() {
         // SECURITY: credentials in URLs leak into history and logs (CWE-522); the token comes from the environment.
         return Err("credentials in --url are refused; set NEXUS_MANAGEMENT_TOKEN instead".into());
     }
-    let host = u.host_str().unwrap_or("").trim_matches(['[', ']']).to_string();
+    let host = u
+        .host_str()
+        .unwrap_or("")
+        .trim_matches(['[', ']'])
+        .to_string();
     let loopback = host == "127.0.0.1" || host == "::1" || host == "localhost";
     match u.scheme() {
         "https" => {}
         // SECURITY: the bearer token must not cross a network in clear text (NIST SC-8, CWE-319).
         "http" if loopback => {}
-        "http" => return Err("plain http is only allowed to 127.0.0.1, ::1 or localhost; use https".into()),
+        "http" => {
+            return Err(
+                "plain http is only allowed to 127.0.0.1, ::1 or localhost; use https".into(),
+            )
+        }
         _ => return Err("--url must be http(s)".into()),
     }
     let filter = parse_filter(Some(topics)).map_err(|m| m.to_string())?;
@@ -142,8 +162,16 @@ pub fn recent_url_for(source: TailSource, base: &str, topics: &str, after: u64) 
 /// so a hostile server cannot write control characters to the terminal (CWE-150). Numbers are printed by Rust's
 /// float formatter (no format-string input).
 pub fn format_event(e: &TelemetryEvent) -> String {
-    let topic = if valid_name(&e.topic) { e.topic.as_str() } else { "?" };
-    let id = if valid_name(&e.id) { e.id.as_str() } else { "?" };
+    let topic = if valid_name(&e.topic) {
+        e.topic.as_str()
+    } else {
+        "?"
+    };
+    let id = if valid_name(&e.id) {
+        e.id.as_str()
+    } else {
+        "?"
+    };
     let kind = match e.kind {
         TelemetryKind::Progress => "progress",
         TelemetryKind::Coverage => "coverage",
@@ -176,22 +204,35 @@ pub fn lost_events(after: u64, page: &RecentPage) -> u64 {
 ///
 /// Security: the token goes only in the Authorization header (never the URL); the body is read with a size cap
 /// (CWE-400); server error bodies are not echoed, only the status code (CWE-209).
-pub async fn fetch_page(client: &reqwest::Client, url: reqwest::Url, token: Option<&str>) -> Result<RecentPage, String> {
+pub async fn fetch_page(
+    client: &reqwest::Client,
+    url: reqwest::Url,
+    token: Option<&str>,
+) -> Result<RecentPage, String> {
     let mut req = client.get(url);
     if let Some(t) = token {
         req = req.header(reqwest::header::AUTHORIZATION, format!("Bearer {t}"));
     }
-    let resp = req.send().await.map_err(|_| "the runtime could not be reached".to_string())?;
+    let resp = req
+        .send()
+        .await
+        .map_err(|_| "the runtime could not be reached".to_string())?;
     let status = resp.status();
     if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
-        return Err(format!("refused ({status}); set NEXUS_MANAGEMENT_TOKEN to the runtime's management token"));
+        return Err(format!(
+            "refused ({status}); set NEXUS_MANAGEMENT_TOKEN to the runtime's management token"
+        ));
     }
     if !status.is_success() {
         return Err(format!("the runtime answered {status}"));
     }
     let mut body = Vec::new();
     let mut resp = resp;
-    while let Some(chunk) = resp.chunk().await.map_err(|_| "the response was cut off".to_string())? {
+    while let Some(chunk) = resp
+        .chunk()
+        .await
+        .map_err(|_| "the response was cut off".to_string())?
+    {
         if body.len() + chunk.len() > MAX_BODY_BYTES {
             return Err("the response is larger than 1 MiB".into());
         }
@@ -216,12 +257,21 @@ pub struct TailOptions {
 ///
 /// Security: polling interval is clamped (no busy loop against the server, CWE-400); the first page starts at the
 /// newest events in the ring, later pages continue from the last sequence number seen.
-pub async fn tail(opts: &TailOptions, token: Option<&str>, out: &mut dyn std::io::Write) -> Result<u64, String> {
+pub async fn tail(
+    opts: &TailOptions,
+    token: Option<&str>,
+    out: &mut dyn std::io::Write,
+) -> Result<u64, String> {
     tail_from(TailSource::Runtime, opts, token, out).await
 }
 
 /// [`tail`] reading the chosen source's bus.
-pub async fn tail_from(source: TailSource, opts: &TailOptions, token: Option<&str>, out: &mut dyn std::io::Write) -> Result<u64, String> {
+pub async fn tail_from(
+    source: TailSource,
+    opts: &TailOptions,
+    token: Option<&str>,
+    out: &mut dyn std::io::Write,
+) -> Result<u64, String> {
     let interval = Duration::from_millis(opts.interval_ms.clamp(MIN_INTERVAL_MS, MAX_INTERVAL_MS));
     // Validate everything before the first request.
     recent_url_for(source, &opts.url, &opts.topics, 0)?;
@@ -235,10 +285,18 @@ pub async fn tail_from(source: TailSource, opts: &TailOptions, token: Option<&st
     let mut printed = 0u64;
     let mut n = 0u64;
     loop {
-        let page = fetch_page(&client, recent_url_for(source, &opts.url, &opts.topics, after)?, token).await?;
+        let page = fetch_page(
+            &client,
+            recent_url_for(source, &opts.url, &opts.topics, after)?,
+            token,
+        )
+        .await?;
         let lost = lost_events(after, &page);
         if lost > 0 {
-            let _ = writeln!(out, "lagged: {lost} events left the ring before they were read");
+            let _ = writeln!(
+                out,
+                "lagged: {lost} events left the ring before they were read"
+            );
         }
         for e in page.events.iter().filter(|e| e.seq > after) {
             let _ = writeln!(out, "{}", format_event(e));
@@ -269,7 +327,10 @@ mod tests {
     #[test]
     fn url_rules() {
         let u = recent_url("http://127.0.0.1:8080", "mesh.acl,mesh.noise", 7).unwrap();
-        assert_eq!(u.as_str(), "http://127.0.0.1:8080/v1/nexus/telemetry/recent?topics=mesh.acl%2Cmesh.noise&after=7");
+        assert_eq!(
+            u.as_str(),
+            "http://127.0.0.1:8080/v1/nexus/telemetry/recent?topics=mesh.acl%2Cmesh.noise&after=7"
+        );
         assert!(recent_url("http://10.0.0.5:8080", "", 0).is_err());
         assert!(recent_url("https://node.example:8443", "", 0).is_ok());
         assert!(recent_url("http://u:p@127.0.0.1:1", "", 0).is_err());

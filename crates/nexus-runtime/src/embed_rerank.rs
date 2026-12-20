@@ -193,10 +193,14 @@ pub fn flatten_chat_messages_with_images(
     let (out, report, data_urls, audio, video) = flatten_chat_messages_with_media(msgs)?;
     // Routes without audio support refuse audio parts instead of silently dropping them (CWE-20).
     if !audio.is_empty() {
-        return Err(RuntimeError::InvalidInput("audio parts are not accepted on this route".into()));
+        return Err(RuntimeError::InvalidInput(
+            "audio parts are not accepted on this route".into(),
+        ));
     }
     if !video.is_empty() {
-        return Err(RuntimeError::InvalidInput("video parts are not accepted on this route".into()));
+        return Err(RuntimeError::InvalidInput(
+            "video parts are not accepted on this route".into(),
+        ));
     }
     Ok((out, report, data_urls))
 }
@@ -211,7 +215,13 @@ pub fn flatten_chat_messages_with_images(
 pub fn flatten_chat_messages_with_media(
     msgs: Vec<ChatMessageCompatInput>,
 ) -> Result<
-    (Vec<ChatMessageInput>, VisionReport, Vec<(usize, String)>, Vec<(usize, String)>, Vec<(usize, InputVideoValue)>),
+    (
+        Vec<ChatMessageInput>,
+        VisionReport,
+        Vec<(usize, String)>,
+        Vec<(usize, String)>,
+        Vec<(usize, InputVideoValue)>,
+    ),
     RuntimeError,
 > {
     let mut audio: Vec<(usize, String)> = Vec::new();
@@ -227,8 +237,13 @@ pub fn flatten_chat_messages_with_media(
     for m in msgs {
         // SECURITY: `nexus.` roles are internal (the tool-definition carrier, NRT-6); a client may not send them,
         // so it cannot place text where the renderer writes control tokens (CWE-74).
-        if m.role.get(..6).is_some_and(|p| p.eq_ignore_ascii_case("nexus.")) {
-            return Err(RuntimeError::InvalidInput("unsupported message role".into()));
+        if m.role
+            .get(..6)
+            .is_some_and(|p| p.eq_ignore_ascii_case("nexus."))
+        {
+            return Err(RuntimeError::InvalidInput(
+                "unsupported message role".into(),
+            ));
         }
         let content = match m.content {
             ChatContentValue::Text(s) => s,
@@ -281,12 +296,17 @@ pub fn flatten_chat_messages_with_media(
                         }
                         "input_audio" => {
                             let a = p.input_audio.ok_or_else(|| {
-                                RuntimeError::InvalidInput("an input_audio part requires the input_audio field".into())
+                                RuntimeError::InvalidInput(
+                                    "an input_audio part requires the input_audio field".into(),
+                                )
                             })?;
                             // SECURITY: only formats decoded natively are accepted; anything else is refused by name
                             // (CWE-20). The bytes are sniffed again at decode time, so a wrong label cannot pick a decoder.
                             let fmt = a.format.as_deref().unwrap_or("wav").to_ascii_lowercase();
-                            if !matches!(fmt.as_str(), "wav" | "mp3" | "flac" | "ogg" | "m4a" | "mp4") {
+                            if !matches!(
+                                fmt.as_str(),
+                                "wav" | "mp3" | "flac" | "ogg" | "m4a" | "mp4"
+                            ) {
                                 return Err(RuntimeError::InvalidInput(
                                     "audio parts must be wav, mp3, flac, ogg or m4a".into(),
                                 ));
@@ -306,14 +326,17 @@ pub fn flatten_chat_messages_with_media(
                         }
                         "input_video" => {
                             let v = p.input_video.ok_or_else(|| {
-                                RuntimeError::InvalidInput("an input_video part requires the input_video field".into())
+                                RuntimeError::InvalidInput(
+                                    "an input_video part requires the input_video field".into(),
+                                )
                             })?;
                             // SECURITY: label allow-list (the bytes are sniffed again at decode time), count and
                             // size caps before keeping the payload (CWE-20, CWE-400).
                             let fmt = v.format.as_deref().unwrap_or("gif").to_ascii_lowercase();
                             if !matches!(fmt.as_str(), "gif" | "avi") {
                                 return Err(RuntimeError::InvalidInput(
-                                    "video parts must be an animated gif or a Motion-JPEG avi".into(),
+                                    "video parts must be an animated gif or a Motion-JPEG avi"
+                                        .into(),
                                 ));
                             }
                             if video.len() >= MAX_VIDEO_PARTS {
@@ -344,10 +367,12 @@ pub fn flatten_chat_messages_with_media(
         let content = match m.tool_calls {
             Some(calls) if !calls.is_empty() => {
                 if !m.role.eq_ignore_ascii_case("assistant") {
-                    return Err(RuntimeError::InvalidInput("only assistant messages may carry tool_calls".into()));
+                    return Err(RuntimeError::InvalidInput(
+                        "only assistant messages may carry tool_calls".into(),
+                    ));
                 }
-                let rendered =
-                    crate::tool_calls::render_history_tool_calls(&calls).map_err(RuntimeError::InvalidInput)?;
+                let rendered = crate::tool_calls::render_history_tool_calls(&calls)
+                    .map_err(RuntimeError::InvalidInput)?;
                 if content.trim().is_empty() {
                     rendered
                 } else {
@@ -414,7 +439,13 @@ pub fn embedding_space(engine: &NexusEngine, prompt_variant: &str) -> EmbeddingS
         Some(spec) => (engine.embedding_dim(), spec.pooling.as_str()),
         None => (engine.manifest().architecture.hidden_size, "mean"),
     };
-    EmbeddingSpaceDescriptor::compute(&model_sha256_for_space(engine), dims as u32, true, pooling, prompt_variant)
+    EmbeddingSpaceDescriptor::compute(
+        &model_sha256_for_space(engine),
+        dims as u32,
+        true,
+        pooling,
+        prompt_variant,
+    )
 }
 
 /// The text a real embedding model is given for a query or a passage (NRT-2): the prompts from the model cards
@@ -644,7 +675,7 @@ mod tests {
                 kind: "audio".to_string(),
                 text: None,
                 input_audio: None,
-                    input_video: None,
+                input_video: None,
                 image_url: None,
             }]),
         }];
@@ -658,7 +689,7 @@ mod tests {
                 kind: "text".to_string(),
                 text: None,
                 input_audio: None,
-                    input_video: None,
+                input_video: None,
                 image_url: None,
             }]),
         }];
@@ -672,7 +703,7 @@ mod tests {
                 kind: "image_url".to_string(),
                 text: None,
                 input_audio: None,
-                    input_video: None,
+                input_video: None,
                 image_url: None,
             }]),
         }];
@@ -686,7 +717,7 @@ mod tests {
                 kind: "image_url".to_string(),
                 text: None,
                 input_audio: None,
-                    input_video: None,
+                input_video: None,
                 image_url: Some(ImageUrlValue::Bare("file:///etc/passwd".to_string())),
             }]),
         }];
@@ -701,7 +732,7 @@ mod tests {
                 kind: "image_url".to_string(),
                 text: None,
                 input_audio: None,
-                    input_video: None,
+                input_video: None,
                 image_url: Some(ImageUrlValue::Bare("data:image/png;base64,x".to_string())),
             });
         }
@@ -724,7 +755,7 @@ mod tests {
                 kind: "image_url".to_string(),
                 text: None,
                 input_audio: None,
-                    input_video: None,
+                input_video: None,
                 image_url: Some(ImageUrlValue::Bare(big)),
             }]),
         }];

@@ -841,45 +841,6 @@ pub fn open_sessions() -> usize {
     sessions().len()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// MPX-8: a restart-mode tool result is re-prompted as an Ollama `tool` message after the partial answer.
-    #[test]
-    fn restart_tool_result_becomes_a_tool_message() {
-        let mut fwd = serde_json::json!({"model": "m", "messages": [{"role": "user", "content": "weather?"}]})
-            .as_object()
-            .unwrap()
-            .clone();
-        let turn = Turn {
-            content: "{\"temp_c\": 21}".into(),
-            images: Vec::new(),
-            after_answer: true,
-            context: false,
-            tool: true,
-            extend_tokens: 0,
-        };
-        append_turn(&mut fwd, "<tool_call>...</tool_call>", turn);
-        let m = fwd["messages"].as_array().unwrap();
-        assert_eq!(m.len(), 3);
-        assert_eq!(m[1]["role"], "assistant");
-        assert_eq!(
-            m[2],
-            serde_json::json!({"role": "tool", "content": "{\"temp_c\": 21}"})
-        );
-    }
-
-    #[test]
-    fn ids_are_allow_listed_and_random() {
-        let a = new_id().unwrap();
-        let b = new_id().unwrap();
-        assert!(valid_id(&a) && valid_id(&b) && a != b);
-        assert!(!valid_id("../../x"));
-        assert!(!valid_id(&a.to_uppercase()));
-    }
-}
-
 /// `POST /api/nexus/sessions/{id}/undo` (alias `/v1/nexus/sessions/{id}/undo`): take back the last message added to
 /// a running native stream (RCR-6 follow-up, relayed by the proxy for the desktop's **Undo**).
 ///
@@ -1187,4 +1148,43 @@ pub async fn branch_handler(
         "it cannot branch",
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// MPX-8: a restart-mode tool result is re-prompted as an Ollama `tool` message after the partial answer.
+    #[test]
+    fn restart_tool_result_becomes_a_tool_message() {
+        let mut fwd = serde_json::json!({"model": "m", "messages": [{"role": "user", "content": "weather?"}]})
+            .as_object()
+            .unwrap()
+            .clone();
+        let turn = Turn {
+            content: "{\"temp_c\": 21}".into(),
+            images: Vec::new(),
+            after_answer: true,
+            context: false,
+            tool: true,
+            extend_tokens: 0,
+        };
+        append_turn(&mut fwd, "<tool_call>...</tool_call>", turn);
+        let m = fwd["messages"].as_array().unwrap();
+        assert_eq!(m.len(), 3);
+        assert_eq!(m[1]["role"], "assistant");
+        assert_eq!(
+            m[2],
+            serde_json::json!({"role": "tool", "content": "{\"temp_c\": 21}"})
+        );
+    }
+
+    #[test]
+    fn ids_are_allow_listed_and_random() {
+        let a = new_id().unwrap();
+        let b = new_id().unwrap();
+        assert!(valid_id(&a) && valid_id(&b) && a != b);
+        assert!(!valid_id("../../x"));
+        assert!(!valid_id(&a.to_uppercase()));
+    }
 }

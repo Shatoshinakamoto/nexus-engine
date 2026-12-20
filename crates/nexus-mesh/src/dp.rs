@@ -55,7 +55,10 @@ impl Accountant {
 
     /// Composed RDP at order `alpha`: sum over steps of alpha / (2 sigma^2).
     pub fn rdp(&self, alpha: f64) -> f64 {
-        self.steps.iter().map(|(s, n)| *n as f64 * alpha / (2.0 * s * s)).sum()
+        self.steps
+            .iter()
+            .map(|(s, n)| *n as f64 * alpha / (2.0 * s * s))
+            .sum()
     }
 
     /// (epsilon, delta)-DP: min over orders of RDP(alpha) + ln(1/delta) / (alpha - 1).
@@ -66,7 +69,10 @@ impl Accountant {
             return Err(MeshError("bad_delta"));
         }
         let l = (1.0 / delta).ln();
-        Ok(orders().into_iter().map(|a| self.rdp(a) + l / (a - 1.0)).fold(f64::INFINITY, f64::min))
+        Ok(orders()
+            .into_iter()
+            .map(|a| self.rdp(a) + l / (a - 1.0))
+            .fold(f64::INFINITY, f64::min))
     }
 }
 
@@ -99,7 +105,11 @@ pub fn privatize(per_traj: &[Vec<f32>], clip: f64, sigma: f64) -> Result<Vec<f32
         if g.len() != d {
             return Err(MeshError("ragged_batch"));
         }
-        let norm = g.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>().sqrt();
+        let norm = g
+            .iter()
+            .map(|x| (*x as f64) * (*x as f64))
+            .sum::<f64>()
+            .sqrt();
         // SECURITY: clipping bounds each trajectory's influence (the DP sensitivity).
         let f = if norm > clip { clip / norm } else { 1.0 };
         for (s, x) in sum.iter_mut().zip(g) {
@@ -108,26 +118,38 @@ pub fn privatize(per_traj: &[Vec<f32>], clip: f64, sigma: f64) -> Result<Vec<f32
     }
     let rng = SystemRandom::new();
     let b = per_traj.len() as f64;
-    sum.iter().map(|s| Ok(((s + gaussian(&rng)? * sigma * clip) / b) as f32)).collect()
+    sum.iter()
+        .map(|s| Ok(((s + gaussian(&rng)? * sigma * clip) / b) as f32))
+        .collect()
 }
 
 /// Builds a receipt for a finished DP run.
 pub fn receipt(acc: &Accountant, delta: f64, sigma: f64, clip: f64) -> Result<DpReceipt> {
-    Ok(DpReceipt { epsilon: acc.epsilon(delta)?, delta, noise_multiplier: sigma, clip_norm: clip })
+    Ok(DpReceipt {
+        epsilon: acc.epsilon(delta)?,
+        delta,
+        noise_multiplier: sigma,
+        clip_norm: clip,
+    })
 }
 
-const LEDGER: &str = "CREATE TABLE IF NOT EXISTS dp_ledger(namespace TEXT PRIMARY KEY, epsilon REAL NOT NULL,
+const LEDGER: &str =
+    "CREATE TABLE IF NOT EXISTS dp_ledger(namespace TEXT PRIMARY KEY, epsilon REAL NOT NULL,
   delta REAL NOT NULL, exports INTEGER NOT NULL)";
 
 impl Store {
     /// Total (epsilon, delta, exports) spent on cross-tenant exports from `ns`.
     pub fn dp_spent(&self, ns: &str) -> Result<(f64, f64, i64)> {
-        self.conn().execute_batch(LEDGER).map_err(|_| MeshError("db"))?;
+        self.conn()
+            .execute_batch(LEDGER)
+            .map_err(|_| MeshError("db"))?;
         Ok(self
             .conn()
-            .query_row("SELECT epsilon, delta, exports FROM dp_ledger WHERE namespace = ?1", params![ns], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
-            })
+            .query_row(
+                "SELECT epsilon, delta, exports FROM dp_ledger WHERE namespace = ?1",
+                params![ns],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
             .optional()
             .map_err(|_| MeshError("db"))?
             .unwrap_or((0.0, 0.0, 0)))
@@ -139,13 +161,24 @@ impl Store {
     ///
     /// Errors: `dp_receipt_invalid`, `dp_budget_exhausted`, `db`.
     pub fn dp_charge(&mut self, ns: &str, r: &DpReceipt) -> Result<f64> {
-        if !(r.epsilon.is_finite() && r.epsilon > 0.0 && r.delta > 0.0 && r.delta < 1e-3 && r.noise_multiplier > 0.0 && r.clip_norm > 0.0) {
+        if !(r.epsilon.is_finite()
+            && r.epsilon > 0.0
+            && r.delta > 0.0
+            && r.delta < 1e-3
+            && r.noise_multiplier > 0.0
+            && r.clip_norm > 0.0)
+        {
             return Err(MeshError("dp_receipt_invalid"));
         }
         let cap = self.config().privacy.max_epsilon;
         let (e, d, n) = self.dp_spent(ns)?;
         if e + r.epsilon > cap {
-            self.audit("dp_budget_refused", "", ns, serde_json::json!({"spent": e, "asked": r.epsilon, "cap": cap}))?;
+            self.audit(
+                "dp_budget_refused",
+                "",
+                ns,
+                serde_json::json!({"spent": e, "asked": r.epsilon, "cap": cap}),
+            )?;
             return Err(MeshError("dp_budget_exhausted"));
         }
         let tx = self.conn_mut().transaction().map_err(|_| MeshError("db"))?;
@@ -156,7 +189,12 @@ impl Store {
         )
         .map_err(|_| MeshError("db"))?;
         tx.commit().map_err(|_| MeshError("db"))?;
-        self.audit("dp_charged", "", ns, serde_json::json!({"epsilon": r.epsilon, "total": e + r.epsilon}))?;
+        self.audit(
+            "dp_charged",
+            "",
+            ns,
+            serde_json::json!({"epsilon": r.epsilon, "total": e + r.epsilon}),
+        )?;
         Ok(e + r.epsilon)
     }
 }

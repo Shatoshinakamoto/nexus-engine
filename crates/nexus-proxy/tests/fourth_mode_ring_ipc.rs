@@ -7,10 +7,10 @@
 //!     set and an HTTP runtime URL that is unreachable, so only the ring can have answered),
 //!   * a separate Node.js process running `packages/mcp-gateway/src/ipc/ring.ts` (pread/pwrite on the same
 //!     files).
-//! The runtime's own middleware answers over the ring too: a management route without the token is refused,
-//! and absolute URLs / other methods are refused before any route runs.
-//! Security: temp dirs are 0700; the ring dir is private to this uid; the management token is not sent.
-//! Honest limits: only non-streaming JSON routes go over the ring (SSE chat stays HTTP); Windows keeps HTTP.
+//!     The runtime's own middleware answers over the ring too: a management route without the token is refused,
+//!     and absolute URLs / other methods are refused before any route runs.
+//!     Security: temp dirs are 0700; the ring dir is private to this uid; the management token is not sent.
+//!     Honest limits: only non-streaming JSON routes go over the ring (SSE chat stays HTTP); Windows keeps HTTP.
 #![cfg(unix)]
 
 use nexus_fm_sys::ipc_ring::{make_ring_dir, RingClient};

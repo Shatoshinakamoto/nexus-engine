@@ -22,11 +22,20 @@ fn main() {
     let mut h = 0xcbf2_9ce4_8422_2325u64;
     for p in 0..max {
         let t = Instant::now();
-        let l = engine.forward_token((p % 7) as u32 + 1, p, &mut st).unwrap();
-        if p >= max / 2 { times.push(t.elapsed().as_secs_f64() * 1e6); }
-        for v in l.iter().take(8) { h = (h ^ u64::from(v.to_bits())).wrapping_mul(0x100_0000_01b3); }
+        let l = engine
+            .forward_token((p % 7) as u32 + 1, p, &mut st)
+            .unwrap();
+        if p >= max / 2 {
+            times.push(t.elapsed().as_secs_f64() * 1e6);
+        }
+        for v in l.iter().take(8) {
+            h = (h ^ u64::from(v.to_bits())).wrapping_mul(0x100_0000_01b3);
+        }
     }
     times.sort_by(|a, b| a.total_cmp(b));
-    println!("{{\"positions\":{max},\"median_us_second_half\":{:.1},\"logits_fnv\":\"{h:016x}\"}}", times[times.len() / 2]);
+    println!(
+        "{{\"positions\":{max},\"median_us_second_half\":{:.1},\"logits_fnv\":\"{h:016x}\"}}",
+        times[times.len() / 2]
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

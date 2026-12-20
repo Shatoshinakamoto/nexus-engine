@@ -11,8 +11,9 @@
 
 use nexus_ollama::{
     build_synthetic_moe_safetensors, build_synthetic_ollama_store, build_synthetic_packed_moe_gguf,
-    build_synthetic_transformer_gguf, compile_gguf, compile_safetensors, open_direct, open_gguf_direct,
-    open_ollama_direct, CompileOptions, DirectLoadOptions, NexusFile, QuantPolicy,
+    build_synthetic_transformer_gguf, compile_gguf, compile_safetensors, open_direct,
+    open_gguf_direct, open_ollama_direct, CompileOptions, DirectLoadOptions, NexusFile,
+    QuantPolicy,
 };
 use nexus_runtime::NexusEngine;
 use std::fs;
@@ -25,8 +26,11 @@ static COUNTER: AtomicUsize = AtomicUsize::new(0);
 struct Scratch(PathBuf);
 impl Scratch {
     fn new(label: &str) -> Self {
-        let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-            .join(format!("direct_{label}_{}_{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed)));
+        let p = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
+            "direct_{label}_{}_{}",
+            std::process::id(),
+            COUNTER.fetch_add(1, Ordering::Relaxed)
+        ));
         let _ = fs::remove_dir_all(&p);
         fs::create_dir_all(&p).unwrap();
         Self(p)
@@ -42,13 +46,21 @@ impl Drop for Scratch {
 }
 
 fn q8() -> CompileOptions {
-    CompileOptions { policy: QuantPolicy::Q8_0, group_size: 128, verify_digest: false }
+    CompileOptions {
+        policy: QuantPolicy::Q8_0,
+        group_size: 128,
+        verify_digest: false,
+    }
 }
 
 /// Logits for a fixed token sequence.
 fn logits(engine: &NexusEngine, tokens: &[u32]) -> Vec<Vec<f32>> {
     let mut st = engine.new_state().unwrap();
-    tokens.iter().enumerate().map(|(pos, &t)| engine.forward_token(t, pos, &mut st).unwrap()).collect()
+    tokens
+        .iter()
+        .enumerate()
+        .map(|(pos, &t)| engine.forward_token(t, pos, &mut st).unwrap())
+        .collect()
 }
 
 fn max_rel_diff(a: &[Vec<f32>], b: &[Vec<f32>]) -> f32 {
@@ -63,7 +75,11 @@ fn max_rel_diff(a: &[Vec<f32>], b: &[Vec<f32>]) -> f32 {
 }
 
 fn argmax(v: &[f32]) -> usize {
-    v.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i).unwrap()
+    v.iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))
+        .map(|(i, _)| i)
+        .unwrap()
 }
 
 const TOKENS: [u32; 5] = [5, 9, 3, 17, 42];
@@ -78,7 +94,10 @@ fn gguf_direct_transcoded_equals_compiled_file_exactly() {
     let out = s.path().join("model.nexus");
     compile_gguf(&src, &out, &q8()).unwrap();
     let compiled = NexusEngine::load(&out, None).unwrap();
-    let opts = DirectLoadOptions { zero_copy: false, ..Default::default() };
+    let opts = DirectLoadOptions {
+        zero_copy: false,
+        ..Default::default()
+    };
     let file = open_gguf_direct(&src, None, &opts).unwrap();
     assert!(file.is_direct());
     assert!(file.owned_bytes() > 0);
@@ -86,9 +105,17 @@ fn gguf_direct_transcoded_equals_compiled_file_exactly() {
     for e in &compiled_file.manifest().tensors {
         let d = file.tensor_entry(&e.name).expect("same tensor set");
         assert_eq!(d.dtype, e.dtype, "{}", e.name);
-        assert_eq!(file.tensor_bytes(d).unwrap(), compiled_file.tensor_bytes(e).unwrap(), "{}", e.name);
+        assert_eq!(
+            file.tensor_bytes(d).unwrap(),
+            compiled_file.tensor_bytes(e).unwrap(),
+            "{}",
+            e.name
+        );
     }
-    assert_eq!(file.manifest().tensors.len(), compiled_file.manifest().tensors.len());
+    assert_eq!(
+        file.manifest().tensors.len(),
+        compiled_file.manifest().tensors.len()
+    );
     let direct = NexusEngine::from_direct_file(file, None).unwrap();
     assert_eq!(logits(&direct, &TOKENS), logits(&compiled, &TOKENS));
 }
@@ -105,7 +132,10 @@ fn gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled() {
     let info = gguf.tensor_info("blk.0.attn_q.weight").unwrap();
     let entry = file.tensor_entry("layers.0.attn.q_proj.weight").unwrap();
     assert_eq!(entry.dtype, nexus_ollama::NexusTensorDtype::Q4_0);
-    assert_eq!(file.tensor_bytes(entry).unwrap(), gguf.tensor_bytes(info).unwrap());
+    assert_eq!(
+        file.tensor_bytes(entry).unwrap(),
+        gguf.tensor_bytes(info).unwrap()
+    );
 
     let direct = NexusEngine::from_direct_file(file, None).unwrap();
     let out = s.path().join("model.nexus");
@@ -127,7 +157,10 @@ fn engine_load_takes_a_gguf_path_directly() {
     let engine = NexusEngine::load(&src, None).unwrap();
     assert!(engine.file().is_direct());
     assert_eq!(engine.manifest().source.format, "gguf-direct");
-    let params = nexus_runtime::GenParams { max_tokens: 4, ..Default::default() };
+    let params = nexus_runtime::GenParams {
+        max_tokens: 4,
+        ..Default::default()
+    };
     let r = engine.generate("hello", &params, |_, _| true).unwrap();
     assert!(r.generated_tokens > 0 || !r.token_ids.is_empty() || r.prompt_tokens > 0);
 }
@@ -138,7 +171,12 @@ fn packed_moe_experts_are_borrowed_per_expert() {
     let src = s.path().join("moe.gguf");
     build_synthetic_packed_moe_gguf(&src).unwrap();
     let file = open_gguf_direct(&src, None, &DirectLoadOptions::default()).unwrap();
-    let experts: Vec<_> = file.manifest().tensors.iter().filter(|t| t.name.contains("expert")).collect();
+    let experts: Vec<_> = file
+        .manifest()
+        .tensors
+        .iter()
+        .filter(|t| t.name.contains("expert"))
+        .collect();
     assert!(!experts.is_empty());
     let direct = NexusEngine::from_direct_file(file, None).unwrap();
     let out = s.path().join("moe.nexus");
@@ -152,7 +190,15 @@ fn packed_moe_experts_are_borrowed_per_expert() {
 fn ollama_store_model_loads_directly_with_its_template() {
     let s = Scratch::new("ollama");
     let entry = build_synthetic_ollama_store(s.path()).unwrap();
-    let file = open_ollama_direct(s.path(), &entry.full_ref, &DirectLoadOptions { verify_digest: true, ..Default::default() }).unwrap();
+    let file = open_ollama_direct(
+        s.path(),
+        &entry.full_ref,
+        &DirectLoadOptions {
+            verify_digest: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
     assert_eq!(file.manifest().source.format, "ollama-direct");
     assert_eq!(file.manifest().tokenizer.chat_template, entry.chat_template);
     let engine = NexusEngine::from_direct_file(file, None).unwrap();
@@ -168,7 +214,15 @@ fn safetensors_folder_loads_directly_and_matches_compiled() {
     assert_eq!(file.manifest().source.format, "safetensors-direct");
     let direct = NexusEngine::from_direct_file(file, None).unwrap();
     let out = s.path().join("st.nexus");
-    compile_safetensors(&dir, &out, &CompileOptions { policy: QuantPolicy::F16, ..q8() }).unwrap();
+    compile_safetensors(
+        &dir,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::F16,
+            ..q8()
+        },
+    )
+    .unwrap();
     let compiled = NexusEngine::load(&out, None).unwrap();
     let (a, b) = (logits(&direct, &TOKENS), logits(&compiled, &TOKENS));
     // The direct load keeps the F32 source, the compiled file holds F16: close, same greedy choice.
@@ -177,7 +231,11 @@ fn safetensors_folder_loads_directly_and_matches_compiled() {
         assert_eq!(argmax(x), argmax(y));
     }
     // Transcoding everything with the compiler's policy gives the compiled file exactly.
-    let all = DirectLoadOptions { zero_copy: false, transcode: QuantPolicy::F16, ..Default::default() };
+    let all = DirectLoadOptions {
+        zero_copy: false,
+        transcode: QuantPolicy::F16,
+        ..Default::default()
+    };
     let exact = NexusEngine::from_direct_file(open_direct(&dir, &all).unwrap(), None).unwrap();
     assert_eq!(logits(&exact, &TOKENS), b);
 }
@@ -187,8 +245,15 @@ fn ram_cap_refuses_before_allocating() {
     let s = Scratch::new("cap");
     let src = s.path().join("model.gguf");
     build_synthetic_transformer_gguf(&src).unwrap();
-    let opts = DirectLoadOptions { zero_copy: false, max_transcoded_bytes: Some(1024), ..Default::default() };
-    let err = open_gguf_direct(&src, None, &opts).err().expect("must refuse").to_string();
+    let opts = DirectLoadOptions {
+        zero_copy: false,
+        max_transcoded_bytes: Some(1024),
+        ..Default::default()
+    };
+    let err = open_gguf_direct(&src, None, &opts)
+        .err()
+        .expect("must refuse")
+        .to_string();
     assert!(err.contains("RAM"), "{err}");
 }
 
@@ -220,12 +285,20 @@ fn server_lists_and_loads_a_gguf_by_name_and_refuses_paths() {
     let state = nexus_runtime::RuntimeAppState::new(s.path(), None);
     let listed = nexus_runtime::direct_load::list_direct_models(s.path());
     assert!(listed.iter().any(|m| m.name == "tiny-direct"), "{listed:?}");
-    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
     rt.block_on(async {
         let engine = state.get_or_load_engine("tiny-direct").await.unwrap();
         assert!(engine.file().is_direct());
         // SECURITY: names with separators or traversal never reach the filesystem (CWE-22).
-        for bad in ["../tiny-direct", "tiny-direct.gguf/..", "/etc/passwd", "ollama:qwen"] {
+        for bad in [
+            "../tiny-direct",
+            "tiny-direct.gguf/..",
+            "/etc/passwd",
+            "ollama:qwen",
+        ] {
             assert!(state.get_or_load_engine(bad).await.is_err(), "{bad}");
         }
         // A name that is not listed is "not found", not a path lookup.
@@ -248,7 +321,9 @@ fn links_leading_outside_the_models_folder_are_not_listed() {
     // Unix-only (`cfg(unix)` above), where creating a symlink needs no privilege.
     std::os::unix::fs::symlink(outside.join("secret.gguf"), models.join("linked.gguf")).unwrap();
     // SECURITY: CWE-59: the link is neither listed nor resolvable by name.
-    assert!(nexus_runtime::direct_load::list_direct_models(&models).iter().all(|m| m.name != "linked"));
+    assert!(nexus_runtime::direct_load::list_direct_models(&models)
+        .iter()
+        .all(|m| m.name != "linked"));
     assert!(nexus_runtime::direct_load::resolve_direct_name(&models, "linked").is_none());
 }
 
@@ -277,7 +352,13 @@ fn put_split_kv(out: &mut Vec<u8>, key: &str, v: u64) {
 /// Writes `src` as a split set of `parts` shards in `dir` named `<stem>-0000i-of-0000N.gguf`. The first shard keeps
 /// the whole metadata; the others carry only the `split.*` keys. `tensor_count_override` writes a wrong
 /// `split.tensors.count` (hostile set).
-fn write_split(src: &Path, dir: &Path, stem: &str, parts: usize, tensor_count_override: Option<u64>) -> Vec<PathBuf> {
+fn write_split(
+    src: &Path,
+    dir: &Path,
+    stem: &str,
+    parts: usize,
+    tensor_count_override: Option<u64>,
+) -> Vec<PathBuf> {
     let g = nexus_ollama::GgufFile::open(src).unwrap();
     let n = g.tensors.len();
     let per = n.div_ceil(parts);
@@ -289,12 +370,20 @@ fn write_split(src: &Path, dir: &Path, stem: &str, parts: usize, tensor_count_ov
         out.extend_from_slice(b"GGUF");
         out.extend_from_slice(&3u32.to_le_bytes());
         out.extend_from_slice(&(chunk.len() as u64).to_le_bytes());
-        let (base_kv, base_count) = if i == 0 { (g.header_kv_bytes().unwrap().to_vec(), g.kv_count) } else { (Vec::new(), 0) };
+        let (base_kv, base_count) = if i == 0 {
+            (g.header_kv_bytes().unwrap().to_vec(), g.kv_count)
+        } else {
+            (Vec::new(), 0)
+        };
         out.extend_from_slice(&(base_count + 3).to_le_bytes());
         out.extend_from_slice(&base_kv);
         put_split_kv(&mut out, "split.no", i as u64);
         put_split_kv(&mut out, "split.count", parts as u64);
-        put_split_kv(&mut out, "split.tensors.count", tensor_count_override.unwrap_or(n as u64));
+        put_split_kv(
+            &mut out,
+            "split.tensors.count",
+            tensor_count_override.unwrap_or(n as u64),
+        );
         let mut rel = 0u64;
         let mut offs = Vec::new();
         for t in chunk {
@@ -339,7 +428,12 @@ fn split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file() {
     assert!(set.tensors.iter().any(|t| t.shard == 2));
     for t in &single.tensors {
         let u = set.tensor_info(&t.name).unwrap();
-        assert_eq!(set.tensor_bytes(u).unwrap(), single.tensor_bytes(t).unwrap(), "{}", t.name);
+        assert_eq!(
+            set.tensor_bytes(u).unwrap(),
+            single.tensor_bytes(t).unwrap(),
+            "{}",
+            t.name
+        );
     }
 
     // Direct load: every shard is its own mapped region, nothing is copied, logits equal the single file's.
@@ -348,10 +442,18 @@ fn split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file() {
     let whole = open_direct(&src, &DirectLoadOptions::default()).unwrap();
     for e in &whole.manifest().tensors {
         let d = file.tensor_entry(&e.name).expect("same tensor set");
-        assert_eq!(file.tensor_bytes(d).unwrap(), whole.tensor_bytes(e).unwrap(), "{}", e.name);
+        assert_eq!(
+            file.tensor_bytes(d).unwrap(),
+            whole.tensor_bytes(e).unwrap(),
+            "{}",
+            e.name
+        );
     }
     let a = logits(&NexusEngine::from_direct_file(file, None).unwrap(), &TOKENS);
-    let b = logits(&NexusEngine::from_direct_file(whole, None).unwrap(), &TOKENS);
+    let b = logits(
+        &NexusEngine::from_direct_file(whole, None).unwrap(),
+        &TOKENS,
+    );
     assert_eq!(a, b);
 
     // The converter takes the set too and writes the same file as from the single GGUF.
@@ -360,7 +462,10 @@ fn split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file() {
     compile_gguf(&src, &o2, &q8()).unwrap();
     let (f1, f2) = (NexusFile::open(&o1).unwrap(), NexusFile::open(&o2).unwrap());
     for e in &f2.manifest().tensors {
-        assert_eq!(f1.tensor_bytes(f1.tensor_entry(&e.name).unwrap()).unwrap(), f2.tensor_bytes(e).unwrap());
+        assert_eq!(
+            f1.tensor_bytes(f1.tensor_entry(&e.name).unwrap()).unwrap(),
+            f2.tensor_bytes(e).unwrap()
+        );
     }
 }
 
@@ -381,7 +486,10 @@ fn incomplete_or_mixed_split_sets_are_refused() {
     fs::rename(&shards[1], s.path().join("tmp.gguf")).unwrap();
     fs::rename(&shards[2], &shards[1]).unwrap();
     fs::rename(s.path().join("tmp.gguf"), &shards[2]).unwrap();
-    let err = open_direct(&shards[0], &opts).err().expect("refused").to_string();
+    let err = open_direct(&shards[0], &opts)
+        .err()
+        .expect("refused")
+        .to_string();
     assert!(err.contains("split.no"), "{err}");
 
     // A shard from another set with a different count.
@@ -399,12 +507,18 @@ fn incomplete_or_mixed_split_sets_are_refused() {
     let pos = bytes.windows(key.len()).position(|w| w == key).unwrap() + key.len() + 4;
     bytes[pos..pos + 2].copy_from_slice(&2u16.to_le_bytes());
     fs::write(&d[2], &bytes).unwrap();
-    let err = open_direct(&d[0], &opts).err().expect("refused").to_string();
+    let err = open_direct(&d[0], &opts)
+        .err()
+        .expect("refused")
+        .to_string();
     assert!(err.contains("two shards"), "{err}");
 
     // A wrong split.tensors.count (a shard swapped for one from another set with the same layout).
     let w = write_split(&src, s.path(), "count", 2, Some(3));
-    let err = open_direct(&w[0], &opts).err().expect("refused").to_string();
+    let err = open_direct(&w[0], &opts)
+        .err()
+        .expect("refused")
+        .to_string();
     assert!(err.contains("declares 3 tensors"), "{err}");
 }
 
@@ -460,7 +574,10 @@ fn nti102_split_set_fit_facts_equal_the_single_file() {
         assert_eq!(set.params, one.params, "params");
         assert_eq!(set.resident_bytes, one.resident_bytes, "resident");
         assert_eq!(set.kv_bytes_per_token, one.kv_bytes_per_token, "kv");
-        assert_eq!(set.active_bytes_per_token, one.active_bytes_per_token, "active");
+        assert_eq!(
+            set.active_bytes_per_token, one.active_bytes_per_token,
+            "active"
+        );
         assert_eq!(set.file_tensor_bytes, one.file_tensor_bytes, "file bytes");
         assert_eq!(set.arch, one.arch);
         // A later shard alone is still read as itself (no set lookup from shard 2).

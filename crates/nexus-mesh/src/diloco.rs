@@ -78,20 +78,35 @@ pub fn unpack(packed: &[u8], n: usize) -> Result<Vec<i8>> {
 /// Quantises `delta + residual` to ternary with per-block absmean scales and stores the new
 /// quantisation error back into `residual` (error feedback).
 pub fn ternarize(delta: &[f32], residual: &mut [f32]) -> TernaryDelta {
-    let x: Vec<f32> = delta.iter().zip(residual.iter()).map(|(d, r)| d + r).collect();
-    let scales: Vec<f32> = x.chunks(BLOCK).map(|b| b.iter().map(|v| v.abs()).sum::<f32>() / b.len() as f32).collect();
+    let x: Vec<f32> = delta
+        .iter()
+        .zip(residual.iter())
+        .map(|(d, r)| d + r)
+        .collect();
+    let scales: Vec<f32> = x
+        .chunks(BLOCK)
+        .map(|b| b.iter().map(|v| v.abs()).sum::<f32>() / b.len() as f32)
+        .collect();
     let trits: Vec<i8> = x
         .iter()
         .enumerate()
         .map(|(i, v)| {
             let s = scales[i / BLOCK];
-            if s > 0.0 { (v / s).round().clamp(-1.0, 1.0) as i8 } else { 0 }
+            if s > 0.0 {
+                (v / s).round().clamp(-1.0, 1.0) as i8
+            } else {
+                0
+            }
         })
         .collect();
     for (i, ((r, v), t)) in residual.iter_mut().zip(&x).zip(&trits).enumerate() {
         *r = v - scales[i / BLOCK] * *t as f32;
     }
-    TernaryDelta { n: x.len() as u32, scales, packed: pack(&trits) }
+    TernaryDelta {
+        n: x.len() as u32,
+        scales,
+        packed: pack(&trits),
+    }
 }
 
 impl TernaryDelta {
@@ -137,7 +152,13 @@ fn body(cell: &str, round: u64, d: &TernaryDelta, dp: &[u8], origin: &[u8; 32]) 
 }
 
 /// Seals an outer delta into a signed NXMF frame.
-pub fn seal(id: &MeshIdentity, cell_id: &str, round: u64, d: &TernaryDelta, dp: Option<&DpReceipt>) -> Result<Vec<u8>> {
+pub fn seal(
+    id: &MeshIdentity,
+    cell_id: &str,
+    round: u64,
+    d: &TernaryDelta,
+    dp: Option<&DpReceipt>,
+) -> Result<Vec<u8>> {
     if cell_id.is_empty() || cell_id.len() > 128 || d.n as usize > CELL_PARAMS {
         return Err(MeshError("bad_outer_delta"));
     }
@@ -149,7 +170,14 @@ pub fn seal(id: &MeshIdentity, cell_id: &str, round: u64, d: &TernaryDelta, dp: 
     let sig = id.sign(Purpose::OuterDelta, &b);
     frame::put_field(&mut b, &sig)?;
     let out = frame::encode(FrameKind::OuterDelta, &b)?;
-    crate::telemetry::emit("mesh.diloco", cell_id, crate::telemetry::Kind::Progress, out.len() as f64, Some(f64::from(d.n)), true);
+    crate::telemetry::emit(
+        "mesh.diloco",
+        cell_id,
+        crate::telemetry::Kind::Progress,
+        out.len() as f64,
+        Some(f64::from(d.n)),
+        true,
+    );
     Ok(out)
 }
 
@@ -160,10 +188,16 @@ fn arr<const N: usize>(b: &[u8]) -> Result<[u8; N]> {
 /// Opens and verifies a frame for `expect_round` from a trusted origin.
 ///
 /// Errors: frame errors, `bad_outer_delta`, `outer_sig`, `untrusted_origin`, `wrong_round`.
-pub fn open(bytes: &[u8], expect_round: u64, trusted: &dyn Fn(&[u8; 32]) -> bool) -> Result<OuterDelta> {
+pub fn open(
+    bytes: &[u8],
+    expect_round: u64,
+    trusted: &dyn Fn(&[u8; 32]) -> bool,
+) -> Result<OuterDelta> {
     let p = frame::decode(bytes, FrameKind::OuterDelta, MAX_FRAME)?;
     let mut r = FieldReader::new(p);
-    let cell = std::str::from_utf8(r.field()?).map_err(|_| MeshError("bad_outer_delta"))?.to_string();
+    let cell = std::str::from_utf8(r.field()?)
+        .map_err(|_| MeshError("bad_outer_delta"))?
+        .to_string();
     let round = u64::from_le_bytes(arr(r.field()?)?);
     let n = u32::from_le_bytes(arr(r.field()?)?);
     let sc = r.field()?;
@@ -174,13 +208,21 @@ pub fn open(bytes: &[u8], expect_round: u64, trusted: &dyn Fn(&[u8; 32]) -> bool
     if !r.done() || n as usize > CELL_PARAMS || sc.len() != (n as usize).div_ceil(BLOCK) * 4 {
         return Err(MeshError("bad_outer_delta"));
     }
-    let scales: Vec<f32> = sc.chunks(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    let scales: Vec<f32> = sc
+        .chunks(4)
+        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .collect();
     // SECURITY: non-finite or negative scales would poison the global model (CWE-20).
     if scales.iter().any(|v| !v.is_finite() || *v < 0.0) {
         return Err(MeshError("bad_outer_delta"));
     }
     let d = TernaryDelta { n, scales, packed };
-    if !verify(&origin, Purpose::OuterDelta, &body(&cell, round, &d, &dpb, &origin)?, &sig) {
+    if !verify(
+        &origin,
+        Purpose::OuterDelta,
+        &body(&cell, round, &d, &dpb, &origin)?,
+        &sig,
+    ) {
         return Err(MeshError("outer_sig"));
     }
     if !trusted(&origin) {
@@ -190,15 +232,37 @@ pub fn open(bytes: &[u8], expect_round: u64, trusted: &dyn Fn(&[u8; 32]) -> bool
         return Err(MeshError("wrong_round"));
     }
     unpack(&d.packed, n as usize)?;
-    let dp = if dpb.is_empty() { None } else { Some(serde_json::from_slice(&dpb).map_err(|_| MeshError("bad_outer_delta"))?) };
-    Ok(OuterDelta { cell_id: cell, round, origin, delta: d, dp })
+    let dp = if dpb.is_empty() {
+        None
+    } else {
+        Some(serde_json::from_slice(&dpb).map_err(|_| MeshError("bad_outer_delta"))?)
+    };
+    Ok(OuterDelta {
+        cell_id: cell,
+        round,
+        origin,
+        delta: d,
+        dp,
+    })
 }
 
 /// Exports an outer delta from namespace `ns`. When the namespace is marked `cross_tenant` in
 /// `nexus-mesh.toml` a DP receipt is required and charged to the privacy ledger first (fail
 /// closed, CAP-213). Errors: `unknown_namespace`, `dp_required`, ledger errors.
-pub fn export(store: &mut Store, ns: &str, cell_id: &str, round: u64, d: &TernaryDelta, dp: Option<&DpReceipt>) -> Result<Vec<u8>> {
-    let cross_tenant = store.config().namespaces.get(ns).map(|n| n.cross_tenant).ok_or(MeshError("unknown_namespace"))?;
+pub fn export(
+    store: &mut Store,
+    ns: &str,
+    cell_id: &str,
+    round: u64,
+    d: &TernaryDelta,
+    dp: Option<&DpReceipt>,
+) -> Result<Vec<u8>> {
+    let cross_tenant = store
+        .config()
+        .namespaces
+        .get(ns)
+        .map(|n| n.cross_tenant)
+        .ok_or(MeshError("unknown_namespace"))?;
     if cross_tenant {
         let r = dp.ok_or(MeshError("dp_required"))?;
         store.dp_charge(ns, r)?;
@@ -226,19 +290,37 @@ impl OuterOptimizer {
     /// New optimiser over `theta`.
     pub fn new(theta: Vec<f32>, lr: f32, mu: f32, nesterov: bool) -> Self {
         let n = theta.len();
-        Self { theta, momentum: vec![0.0; n], lr, mu, nesterov }
+        Self {
+            theta,
+            momentum: vec![0.0; n],
+            lr,
+            mu,
+            nesterov,
+        }
     }
 
     /// Optimiser resuming from a saved momentum (same length as `theta`).
     /// Errors: `delta_len` when the lengths differ, `non_finite` for NaN / inf.
-    pub fn with_momentum(theta: Vec<f32>, momentum: Vec<f32>, lr: f32, mu: f32, nesterov: bool) -> Result<Self> {
+    pub fn with_momentum(
+        theta: Vec<f32>,
+        momentum: Vec<f32>,
+        lr: f32,
+        mu: f32,
+        nesterov: bool,
+    ) -> Result<Self> {
         if momentum.len() != theta.len() {
             return Err(MeshError("delta_len"));
         }
         if theta.iter().chain(&momentum).any(|x| !x.is_finite()) {
             return Err(MeshError("non_finite"));
         }
-        Ok(Self { theta, momentum, lr, mu, nesterov })
+        Ok(Self {
+            theta,
+            momentum,
+            lr,
+            mu,
+            nesterov,
+        })
     }
 
     /// Current outer momentum (to persist it with the parameters).
@@ -259,7 +341,11 @@ impl OuterOptimizer {
         for i in 0..self.theta.len() {
             let g = deltas.iter().map(|d| d[i]).sum::<f32>() / k;
             self.momentum[i] = self.mu * self.momentum[i] + g;
-            let step = if self.nesterov { g + self.mu * self.momentum[i] } else { self.momentum[i] };
+            let step = if self.nesterov {
+                g + self.mu * self.momentum[i]
+            } else {
+                self.momentum[i]
+            };
             self.theta[i] -= self.lr * step;
         }
         Ok(())

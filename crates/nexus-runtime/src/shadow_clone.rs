@@ -59,7 +59,13 @@ impl SharedBase {
             h.update(v);
         }
         let sha256 = hex::encode(h.finalize());
-        Ok(Self { tensors: tensors.into_iter().map(|(k, v)| (k, Arc::from(v.into_boxed_slice()))).collect(), sha256 })
+        Ok(Self {
+            tensors: tensors
+                .into_iter()
+                .map(|(k, v)| (k, Arc::from(v.into_boxed_slice())))
+                .collect(),
+            sha256,
+        })
     }
 }
 
@@ -72,13 +78,21 @@ pub struct BranchView<'a> {
 
 impl<'a> BranchView<'a> {
     fn new(base: &'a SharedBase, overlay: &'a NxDeltaOverlay) -> Self {
-        Self { base, overlay, touched: overlay.records.iter().map(|r| r.tensor.clone()).collect() }
+        Self {
+            base,
+            overlay,
+            touched: overlay.records.iter().map(|r| r.tensor.clone()).collect(),
+        }
     }
 
     /// The tensor as this branch sees it: borrowed from the shared base when the overlay does
     /// not touch it, otherwise this branch's own materialised copy.
     pub fn tensor(&self, name: &str) -> Result<Cow<'a, [u8]>> {
-        let b = self.base.tensors.get(name).ok_or_else(|| bad("unknown tensor"))?;
+        let b = self
+            .base
+            .tensors
+            .get(name)
+            .ok_or_else(|| bad("unknown tensor"))?;
         if self.touched.contains(name) {
             Ok(Cow::Owned(self.overlay.read_tensor(name, b)?))
         } else {
@@ -88,7 +102,10 @@ impl<'a> BranchView<'a> {
 
     /// Tensors this branch materialises.
     pub fn materialised(&self) -> usize {
-        self.touched.iter().filter(|t| self.base.tensors.contains_key(*t)).count()
+        self.touched
+            .iter()
+            .filter(|t| self.base.tensors.contains_key(*t))
+            .count()
     }
 }
 
@@ -108,7 +125,14 @@ pub struct ShadowReport<O> {
 
 /// Forks the session twice and runs `eval(prompt, view)` for v1 and v2 concurrently on the
 /// shared base. HEAD ends on `commit_b`; call [`discard`] to return to `head_before`.
-pub fn shadow_test<O, F>(repo: &mut CognitiveGitRepo, base: &SharedBase, v1: &NxDeltaOverlay, v2: &NxDeltaOverlay, prompt: &str, eval: F) -> Result<ShadowReport<O>>
+pub fn shadow_test<O, F>(
+    repo: &mut CognitiveGitRepo,
+    base: &SharedBase,
+    v1: &NxDeltaOverlay,
+    v2: &NxDeltaOverlay,
+    prompt: &str,
+    eval: F,
+) -> Result<ShadowReport<O>>
 where
     O: PartialEq + Send,
     F: Fn(&str, &BranchView<'_>) -> Result<O> + Sync,
@@ -120,10 +144,27 @@ where
     v1.verify(&base.sha256)?;
     v2.verify(&base.sha256)?;
     let head_before = repo.head_commit_id.clone();
-    let tag = |v: &NxDeltaOverlay| v.records.last().map(|r| r.hash[..12].to_string()).unwrap_or_else(|| "base".into());
-    let commit_a = repo.fork_with_anchors("shadow-a", &[], [("nxdelta".to_string(), tag(v1))].into(), None, None)?;
+    let tag = |v: &NxDeltaOverlay| {
+        v.records
+            .last()
+            .map(|r| r.hash[..12].to_string())
+            .unwrap_or_else(|| "base".into())
+    };
+    let commit_a = repo.fork_with_anchors(
+        "shadow-a",
+        &[],
+        [("nxdelta".to_string(), tag(v1))].into(),
+        None,
+        None,
+    )?;
     repo.revert(&head_before, None)?;
-    let commit_b = repo.fork_with_anchors("shadow-b", &[], [("nxdelta".to_string(), tag(v2))].into(), None, None)?;
+    let commit_b = repo.fork_with_anchors(
+        "shadow-b",
+        &[],
+        [("nxdelta".to_string(), tag(v2))].into(),
+        None,
+        None,
+    )?;
     let (va, vb) = (BranchView::new(base, v1), BranchView::new(base, v2));
     let (ma, mb) = (va.materialised(), vb.materialised());
     // Both branches at the same time on the one shared base.
@@ -135,7 +176,16 @@ where
     let output_a = ra.map_err(|_| bad("branch A panicked"))??;
     let output_b = rb.map_err(|_| bad("branch B panicked"))??;
     let differs = output_a != output_b;
-    Ok(ShadowReport { output_a, output_b, commit_a, commit_b, differs, materialised_a: ma, materialised_b: mb, head_before })
+    Ok(ShadowReport {
+        output_a,
+        output_b,
+        commit_a,
+        commit_b,
+        differs,
+        materialised_a: ma,
+        materialised_b: mb,
+        head_before,
+    })
 }
 
 /// Ends the test: HEAD returns to where it was (the shadow commits stay in history, unreferenced

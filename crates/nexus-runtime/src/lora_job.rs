@@ -100,7 +100,10 @@ impl LoraJobSettings {
             return Err("lora-batch-out-of-range");
         }
         if self.roles.len() > crate::lora_train::LORA_ROLES.len()
-            || self.roles.iter().any(|r| !crate::lora_train::LORA_ROLES.contains(&r.as_str()))
+            || self
+                .roles
+                .iter()
+                .any(|r| !crate::lora_train::LORA_ROLES.contains(&r.as_str()))
         {
             return Err("lora-role-unknown");
         }
@@ -110,14 +113,20 @@ impl LoraJobSettings {
         if !(1..=720).contains(&self.lifetime_hours) {
             return Err("lora-lifetime-out-of-range");
         }
-        if self.max_resident_mb.is_some_and(|mb| mb == 0 || mb > 16 * 1024 * 1024) {
+        if self
+            .max_resident_mb
+            .is_some_and(|mb| mb == 0 || mb > 16 * 1024 * 1024)
+        {
             return Err("lora-max-resident-out-of-range");
         }
         // SECURITY: DP noise, clip and delta are allow-listed ranges (CWE-20).
         if self.dp.as_ref().is_some_and(|d| d.validate().is_err()) {
             return Err("lora-dp-out-of-range");
         }
-        if self.dp_max_epsilon.is_some_and(|e| !(0.1..=100.0).contains(&e)) {
+        if self
+            .dp_max_epsilon
+            .is_some_and(|e| !(0.1..=100.0).contains(&e))
+        {
             return Err("lora-dp-budget-out-of-range");
         }
         Ok(())
@@ -194,7 +203,9 @@ pub fn train_lora_job(
     progress: &dyn Fn(usize, usize, f64),
 ) -> Result<LoraJobReport, String> {
     use crate::lora_overlay::{file_sha256, NexusBase};
-    use crate::lora_train::{load_jsonl_examples, resident_bytes_estimate, swept_bytes_estimate, LoraTrainer, TrainMode};
+    use crate::lora_train::{
+        load_jsonl_examples, resident_bytes_estimate, swept_bytes_estimate, LoraTrainer, TrainMode,
+    };
     use crate::nxu;
 
     // SECURITY: all ranges first (CWE-20, CWE-400).
@@ -218,11 +229,17 @@ pub fn train_lora_job(
     // SECURITY: the budget check happens before any weight is dequantised (CWE-400, CWE-770).
     let resident = resident_bytes_estimate(&engine);
     let swept = swept_bytes_estimate(&engine);
-    let budget = settings.max_resident_mb.map(|mb| mb.saturating_mul(1024 * 1024));
+    let budget = settings
+        .max_resident_mb
+        .map(|mb| mb.saturating_mul(1024 * 1024));
     // Without a budget, pick slice-swept mode when the resident estimate exceeds 3/4 of the memory available now.
     let auto_swept = budget.is_none()
         && crate::lora_train::auto_resident_budget_bytes().is_some_and(|b| resident > b);
-    let mode = if settings.sweep || auto_swept || budget.is_some_and(|b| resident > b) { TrainMode::Swept } else { TrainMode::Resident };
+    let mode = if settings.sweep || auto_swept || budget.is_some_and(|b| resident > b) {
+        TrainMode::Swept
+    } else {
+        TrainMode::Resident
+    };
     if mode == TrainMode::Swept && budget.is_some_and(|b| swept > b) {
         return Err(format!(
             "one layer plus the LM head needs about {} MiB, above the memory budget",
@@ -232,7 +249,8 @@ pub fn train_lora_job(
     if let Some(r) = stop() {
         return Err(r.into());
     }
-    let mut tr = LoraTrainer::with_mode(&engine, settings.config(), mode).map_err(|e| e.to_string())?;
+    let mut tr =
+        LoraTrainer::with_mode(&engine, settings.config(), mode).map_err(|e| e.to_string())?;
     let mean_eval = |tr: &LoraTrainer<'_>| -> Result<Option<f64>, String> {
         if held.is_empty() {
             return Ok(None);
@@ -244,7 +262,10 @@ pub fn train_lora_job(
     // SECURITY: with DP each step's batch is Poisson-sampled from the OS CSPRNG and every example is clipped before
     // noise is added, so the signed epsilon is what the accountant proves (NT-06).
     let dp = match settings.dp {
-        Some(p) => Some(crate::lora_train::LoraDp::new(p, settings.batch, train.len()).map_err(|e| e.to_string())?),
+        Some(p) => Some(
+            crate::lora_train::LoraDp::new(p, settings.batch, train.len())
+                .map_err(|e| e.to_string())?,
+        ),
         None => None,
     };
     // SECURITY: one privacy budget per training data (by content hash) across runs; a run that would pass it is
@@ -253,12 +274,19 @@ pub fn train_lora_job(
         Some(d) => {
             let dir = match &settings.dp_ledger_dir {
                 Some(p) => p.clone(),
-                None => crate::dp_ledger::default_dir().ok_or("no folder for the privacy ledger on this machine")?,
+                None => crate::dp_ledger::default_dir()
+                    .ok_or("no folder for the privacy ledger on this machine")?,
             };
             let sha = file_sha256(data).map_err(|e| e.to_string())?;
             let l = crate::dp_ledger::load(&dir, &sha)?;
-            let run = crate::dp::DpRun { q: d.q, sigma: d.params.noise_multiplier, steps: settings.steps as u64 };
-            let max = settings.dp_max_epsilon.unwrap_or(crate::dp_ledger::DEFAULT_MAX_EPSILON);
+            let run = crate::dp::DpRun {
+                q: d.q,
+                sigma: d.params.noise_multiplier,
+                steps: settings.steps as u64,
+            };
+            let max = settings
+                .dp_max_epsilon
+                .unwrap_or(crate::dp_ledger::DEFAULT_MAX_EPSILON);
             let plan = crate::dp_ledger::check(&l, run, d.params.delta, max)?;
             Some((dir, l, run, plan))
         }
@@ -283,7 +311,10 @@ pub fn train_lora_job(
         };
         if let Some(loss) = loss {
             if !loss.is_finite() {
-                return Err("training diverged (the loss is not a finite number); lower the learning rate".into());
+                return Err(
+                    "training diverged (the loss is not a finite number); lower the learning rate"
+                        .into(),
+                );
             }
             losses.push(loss);
         }
@@ -296,12 +327,19 @@ pub fn train_lora_job(
         _ => crate::native_io::Dt::Bf16,
     };
     let tensors = tr.adapter_tensors_as(dt).map_err(|e| e.to_string())?;
-    let base = NexusBase::new(engine.file(), file_sha256(model).map_err(|e| e.to_string())?);
+    let base = NexusBase::new(
+        engine.file(),
+        file_sha256(model).map_err(|e| e.to_string())?,
+    );
     // The DP claim is computed from the steps actually taken; without DP the update claims none.
     let (dp_epsilon_milli, clip_norm_milli, dp_epsilon) = match &dp {
         Some(d) => {
             let (e, c) = d.claim(tr.steps()).map_err(|e| e.to_string())?;
-            (Some(e), c, Some(d.epsilon(tr.steps()).map_err(|e| e.to_string())?))
+            (
+                Some(e),
+                c,
+                Some(d.epsilon(tr.steps()).map_err(|e| e.to_string())?),
+            )
         }
         None => (None, 0, None),
     };
@@ -313,25 +351,38 @@ pub fn train_lora_job(
         },
         alpha_milli: (tr.config().alpha as f64 * 1000.0).round() as u64,
         parent: None,
-        stats: nxu::Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli, clip_norm_milli },
+        stats: nxu::Stats {
+            rows: tr.rows(),
+            steps: tr.steps(),
+            dp_epsilon_milli,
+            clip_norm_milli,
+        },
         issued_at: nxu::unix_now(),
         lifetime_s: settings.lifetime_hours * 3600,
     };
     let bytes = nxu::build_update(&signing, &tensors, &req)?;
     // SECURITY: the update must pass this node's own verifier before it is written (fail closed, CWE-345).
     let policy = nxu::VerifyPolicy::at(nxu::unix_now());
-    let verified = nxu::verify(&bytes, &base, &policy)
-        .map_err(|r| match r.code() {
-            // Seen in the desktop end-to-end test: too high a learning rate makes a delta the norm cap refuses.
-            "norm_too_large" => "the trained change is larger than the update verifier allows (norm_too_large); \
+    let verified = nxu::verify(&bytes, &base, &policy).map_err(|r| match r.code() {
+        // Seen in the desktop end-to-end test: too high a learning rate makes a delta the norm cap refuses.
+        "norm_too_large" => {
+            "the trained change is larger than the update verifier allows (norm_too_large); \
                 lower the learning rate or the number of steps"
-                .to_string(),
-            code => format!("the trained update was refused by the verifier: {code}"),
-        })?;
+                .to_string()
+        }
+        code => format!("the trained update was refused by the verifier: {code}"),
+    })?;
     nxu::write_update_file(out, &bytes)?;
     // The run is spent once its update exists (recorded with the steps actually taken).
     if let Some((dir, mut l, run, _)) = ledger.clone() {
-        crate::dp_ledger::record(&dir, &mut l, crate::dp::DpRun { steps: tr.steps(), ..run })?;
+        crate::dp_ledger::record(
+            &dir,
+            &mut l,
+            crate::dp::DpRun {
+                steps: tr.steps(),
+                ..run
+            },
+        )?;
     }
     Ok(LoraJobReport {
         update_id: verified.update_id.clone(),
@@ -384,7 +435,11 @@ mod tests {
         assert!(bad(&|s| s.lifetime_hours = 0));
         assert!(bad(&|s| s.max_resident_mb = Some(0)));
         let dp = |noise: f64, clip: f64, delta: f64| {
-            Some(crate::dp::DpParams { noise_multiplier: noise, clip_norm: clip, delta })
+            Some(crate::dp::DpParams {
+                noise_multiplier: noise,
+                clip_norm: clip,
+                delta,
+            })
         };
         assert!(!bad(&|s| s.dp = dp(1.0, 1.0, 1e-5)));
         assert!(bad(&|s| s.dp = dp(0.1, 1.0, 1e-5)));

@@ -176,9 +176,11 @@ pub fn convert<W: Write>(input: &Path, w: &mut W) -> Result<usize, String> {
     if magic == LEGACY_MAGIC[..4] {
         return convert_legacy(input, w);
     }
-    Err("the file is not a PyTorch checkpoint (neither the zip nor the legacy torch.save format); \
+    Err(
+        "the file is not a PyTorch checkpoint (neither the zip nor the legacy torch.save format); \
          re-save it with torch.save(state_dict, path)"
-        .into())
+            .into(),
+    )
 }
 
 /// Checks the tensor list a checkpoint declared and turns it into the sorted
@@ -191,7 +193,9 @@ where
         return Err("the checkpoint holds no tensors this converter can read".into());
     }
     if count > MAX_TENSORS {
-        return Err(format!("the checkpoint holds more than {MAX_TENSORS} tensors"));
+        return Err(format!(
+            "the checkpoint holds more than {MAX_TENSORS} tensors"
+        ));
     }
     let mut plan: BTreeMap<String, Planned> = BTreeMap::new();
     for (name, ti) in infos {
@@ -199,7 +203,8 @@ where
         if !name_ok(name) {
             return Err("a tensor name is empty, too long or holds control characters".into());
         }
-        let dtype = st_dtype(ti.dtype).ok_or_else(|| format!("tensor dtype {:?} is not supported", ti.dtype))?;
+        let dtype = st_dtype(ti.dtype)
+            .ok_or_else(|| format!("tensor dtype {:?} is not supported", ti.dtype))?;
         let shape: Vec<usize> = ti.layout.dims().to_vec();
         // SECURITY: checked arithmetic on attacker-declared shapes (CWE-190).
         let elems = shape
@@ -213,7 +218,15 @@ where
         if plan.contains_key(name) {
             return Err(format!("tensor {name} appears twice"));
         }
-        plan.insert(name.clone(), Planned { name: name.clone(), dtype, shape, bytes });
+        plan.insert(
+            name.clone(),
+            Planned {
+                name: name.clone(),
+                dtype,
+                shape,
+                bytes,
+            },
+        );
     }
     Ok(plan)
 }
@@ -221,11 +234,17 @@ where
 /// Writes the safetensors header for `plan`: `{"name": {"dtype", "shape",
 /// "data_offsets"}}` plus `__metadata__`, built with serde_json (CWE-116) and
 /// padded to 8 bytes with spaces as the format allows.
-fn write_header<W: Write>(w: &mut W, plan: &BTreeMap<String, Planned>, source_format: &str) -> Result<(), String> {
+fn write_header<W: Write>(
+    w: &mut W,
+    plan: &BTreeMap<String, Planned>,
+    source_format: &str,
+) -> Result<(), String> {
     let mut header = serde_json::Map::new();
     let mut offset = 0u64;
     for p in plan.values() {
-        let end = offset.checked_add(p.bytes).ok_or("the output size overflows")?;
+        let end = offset
+            .checked_add(p.bytes)
+            .ok_or("the output size overflows")?;
         header.insert(
             p.name.clone(),
             serde_json::json!({ "dtype": p.dtype, "shape": p.shape, "data_offsets": [offset, end] }),
@@ -240,7 +259,8 @@ fn write_header<W: Write>(w: &mut W, plan: &BTreeMap<String, Planned>, source_fo
             "converted_by": "nexus-runtime --sandboxed-converter-v1"
         }),
     );
-    let mut hdr = serde_json::to_vec(&serde_json::Value::Object(header)).map_err(|e| e.to_string())?;
+    let mut hdr =
+        serde_json::to_vec(&serde_json::Value::Object(header)).map_err(|e| e.to_string())?;
     while hdr.len() % 8 != 0 {
         hdr.push(b' ');
     }
@@ -274,12 +294,18 @@ fn convert_zip<W: Write>(input: &Path, w: &mut W) -> Result<usize, String> {
             .get(&p.name)
             .map_err(|e| format!("tensor {}: {e}", p.name))?
             .ok_or_else(|| format!("tensor {} disappeared", p.name))?;
-        let mut counted = CountingWriter { inner: &mut *w, n: 0 };
+        let mut counted = CountingWriter {
+            inner: &mut *w,
+            n: 0,
+        };
         t.write_bytes(&mut counted)
             .map_err(|e| format!("tensor {}: {e}", p.name))?;
         // SECURITY: the bytes written must match the header entry (CWE-130).
         if counted.n != p.bytes {
-            return Err(format!("tensor {} wrote {} bytes, expected {}", p.name, counted.n, p.bytes));
+            return Err(format!(
+                "tensor {} wrote {} bytes, expected {}",
+                p.name, counted.n, p.bytes
+            ));
         }
     }
     Ok(plan.len())
@@ -288,8 +314,10 @@ fn convert_zip<W: Write>(input: &Path, w: &mut W) -> Result<usize, String> {
 /// Reads one pickle from `r` with candle's data-only unpickler.
 fn read_pickle<R: std::io::BufRead>(r: &mut R) -> Result<candle_core::pickle::Object, String> {
     let mut st = candle_core::pickle::Stack::empty();
-    st.read_loop(r).map_err(|e| format!("not a readable PyTorch checkpoint: {e}"))?;
-    st.finalize().map_err(|e| format!("not a readable PyTorch checkpoint: {e}"))
+    st.read_loop(r)
+        .map_err(|e| format!("not a readable PyTorch checkpoint: {e}"))?;
+    st.finalize()
+        .map_err(|e| format!("not a readable PyTorch checkpoint: {e}"))
 }
 
 /// Collects the tensors of a state dict (or of its `state_dict` / `model` /
@@ -348,7 +376,8 @@ fn convert_legacy<W: Write>(input: &Path, w: &mut W) -> Result<usize, String> {
     let file_len = f.metadata().map_err(|e| format!("open: {e}"))?.len();
     let mut r = BufReader::with_capacity(1 << 20, f);
     let mut head = vec![0u8; LEGACY_MAGIC.len()];
-    r.read_exact(&mut head).map_err(|_| "the file is too short to be a PyTorch checkpoint".to_string())?;
+    r.read_exact(&mut head)
+        .map_err(|_| "the file is too short to be a PyTorch checkpoint".to_string())?;
     if head != LEGACY_MAGIC {
         return Err("the legacy torch.save magic number does not match".into());
     }
@@ -388,7 +417,9 @@ fn convert_legacy<W: Write>(input: &Path, w: &mut W) -> Result<usize, String> {
         _ => return Err("the legacy storage key list is missing".into()),
     };
     if keys.len() > MAX_TENSORS {
-        return Err(format!("the checkpoint holds more than {MAX_TENSORS} storages"));
+        return Err(format!(
+            "the checkpoint holds more than {MAX_TENSORS} storages"
+        ));
     }
     // Element size of each storage, from the tensors that use it.
     let mut elem_of: BTreeMap<&str, u64> = BTreeMap::new();
@@ -404,7 +435,8 @@ fn convert_legacy<W: Write>(input: &Path, w: &mut W) -> Result<usize, String> {
     let mut storages: BTreeMap<String, Storage> = BTreeMap::new();
     for key in &keys {
         let mut n = [0u8; 8];
-        r.read_exact(&mut n).map_err(|_| "the legacy storage table is truncated".to_string())?;
+        r.read_exact(&mut n)
+            .map_err(|_| "the legacy storage table is truncated".to_string())?;
         let numel = u64::from_le_bytes(n);
         let data_offset = r.stream_position().map_err(|e| format!("read: {e}"))?;
         let elem = *elem_of
@@ -412,13 +444,26 @@ fn convert_legacy<W: Write>(input: &Path, w: &mut W) -> Result<usize, String> {
             .ok_or_else(|| format!("storage {key} is not used by any tensor"))?;
         // SECURITY: the storage must lie inside the file (CWE-125, CWE-190).
         let len = numel.checked_mul(elem).ok_or("a storage size overflows")?;
-        let end = data_offset.checked_add(len).ok_or("a storage size overflows")?;
+        let end = data_offset
+            .checked_add(len)
+            .ok_or("a storage size overflows")?;
         if end > file_len {
             return Err(format!("storage {key} runs past the end of the file"));
         }
         let skip = i64::try_from(len).map_err(|_| "a storage size overflows".to_string())?;
-        r.seek(SeekFrom::Current(skip)).map_err(|e| format!("read: {e}"))?;
-        if storages.insert(key.clone(), Storage { data_offset, numel, elem }).is_some() {
+        r.seek(SeekFrom::Current(skip))
+            .map_err(|e| format!("read: {e}"))?;
+        if storages
+            .insert(
+                key.clone(),
+                Storage {
+                    data_offset,
+                    numel,
+                    elem,
+                },
+            )
+            .is_some()
+        {
             return Err(format!("storage {key} appears twice"));
         }
     }
@@ -428,18 +473,30 @@ fn convert_legacy<W: Write>(input: &Path, w: &mut W) -> Result<usize, String> {
     for p in plan.values() {
         let ti = &by_name[&p.name];
         let key = ti.path.trim_start_matches('/');
-        let st = storages
-            .get(key)
-            .ok_or_else(|| format!("tensor {} uses storage {key}, which the file does not hold", p.name))?;
+        let st = storages.get(key).ok_or_else(|| {
+            format!(
+                "tensor {} uses storage {key}, which the file does not hold",
+                p.name
+            )
+        })?;
         if ti.storage_size as u64 != st.numel {
-            return Err(format!("tensor {} declares a storage size the file does not match", p.name));
+            return Err(format!(
+                "tensor {} declares a storage size the file does not match",
+                p.name
+            ));
         }
-        let mut counted = CountingWriter { inner: &mut *w, n: 0 };
+        let mut counted = CountingWriter {
+            inner: &mut *w,
+            n: 0,
+        };
         copy_strided(&mut src, st, &ti.layout, p.bytes, &mut counted)
             .map_err(|e| format!("tensor {}: {e}", p.name))?;
         // SECURITY: the bytes written must match the header entry (CWE-130).
         if counted.n != p.bytes {
-            return Err(format!("tensor {} wrote {} bytes, expected {}", p.name, counted.n, p.bytes));
+            return Err(format!(
+                "tensor {} wrote {} bytes, expected {}",
+                p.name, counted.n, p.bytes
+            ));
         }
     }
     Ok(plan.len())
@@ -476,7 +533,9 @@ fn copy_strided<W: Write>(
     // Highest element index reachable: first + sum((d - 1) * s).
     let mut last = first;
     for (&d, &s) in dims.iter().zip(stride.iter()) {
-        let span = (d as u64 - 1).checked_mul(s as u64).ok_or("a stride overflows")?;
+        let span = (d as u64 - 1)
+            .checked_mul(s as u64)
+            .ok_or("a stride overflows")?;
         last = last.checked_add(span).ok_or("a stride overflows")?;
     }
     if last >= st.numel {
@@ -484,7 +543,8 @@ fn copy_strided<W: Write>(
     }
     let contiguous = layout.is_contiguous();
     let read_from = st.data_offset + first * elem;
-    src.seek(SeekFrom::Start(read_from)).map_err(|e| format!("read: {e}"))?;
+    src.seek(SeekFrom::Start(read_from))
+        .map_err(|e| format!("read: {e}"))?;
     if contiguous {
         let n = std::io::copy(&mut src.take(bytes), w).map_err(|e| format!("read: {e}"))?;
         if n != bytes {
@@ -492,12 +552,15 @@ fn copy_strided<W: Write>(
         }
         return Ok(());
     }
-    let span_bytes = (last - first + 1).checked_mul(elem).ok_or("a stride overflows")?;
+    let span_bytes = (last - first + 1)
+        .checked_mul(elem)
+        .ok_or("a stride overflows")?;
     if span_bytes > MAX_GATHER_BYTES {
         return Err("a strided tensor is too large to gather".into());
     }
     let mut buf = vec![0u8; span_bytes as usize];
-    src.read_exact(&mut buf).map_err(|_| "the storage is truncated".to_string())?;
+    src.read_exact(&mut buf)
+        .map_err(|_| "the storage is truncated".to_string())?;
     // Walk the multi-index in row-major order.
     let rank = dims.len();
     let mut idx = vec![0usize; rank];

@@ -7,7 +7,7 @@
 //! | Request header / query | Quality | Behaviour |
 //! |---|---|---|
 //! | `idempotency-key: <1..128 chars>` | CAP column 5 | the first answer is cached; an identical retry gets the same bytes back with `x-nexus-idempotent-replay: true` and the handler is NOT run again; the same key with a different body is `422 idempotency_key_reuse`; two in-flight calls with one key give `409 idempotency_in_flight`. |
-//! | `?dry_run=true` or `x-nexus-dry-run: 1` (POST) | column 7 | the (already authenticated) request is validated for size and JSON syntax and answered with a preview (`executed:false`, request size and SHA-256); the handler never runs. |
+//! | `?dry_run=true` or `x-nexus-dry-run: 1` (POST, and GET under `/v1/nexus/`) | column 7 | the (already authenticated) request is validated for size and JSON syntax and answered with a preview (`executed:false`, request size and SHA-256); the handler never runs. |
 //! | `x-nexus-receipt-request: 1` | column 4 | the answer carries `x-nexus-receipt: nxr1.<hex Ed25519 signature>` and `x-nexus-receipt-key: <hex public key>`; the signature covers method, path, status, SHA-256 of request and response bytes. |
 //! | `x-nexus-budget: <name>` (+ optional `x-nexus-cost: <1..1000>`) | column 11 | token bucket per name (capacity and refill from `NEXUS_XIV_BUDGET_CAP` / `NEXUS_XIV_BUDGET_REFILL_PER_S`); `429 budget_exhausted` + `retry-after`; every answer reports `x-nexus-budget-remaining`. |
 //! | `x-nexus-tenant: <id>` (+ optional `x-nexus-workspace: <id>`) | column 9 | idempotency keys and budget names live in an HMAC-SHA-256 namespace derived from (tenant, workspace) with a per-process secret; one tenant's keys never replay another's answers or spend another's tokens; the namespace id is returned as `x-nexus-namespace`. |
@@ -596,13 +596,13 @@ impl LayerState {
             hooks: Mutex::new(HashMap::new()),
             hooks_always: Mutex::new(Vec::new()),
             scrub_always: std::sync::atomic::AtomicBool::new(
-                std::env::var("NEXUS_XIV_SCRUB_ALWAYS").map_or(false, |v| v == "1"),
+                std::env::var("NEXUS_XIV_SCRUB_ALWAYS").is_ok_and(|v| v == "1"),
             ),
             webhooks: Mutex::new(HashMap::new()),
             events: Arc::new(Mutex::new(VecDeque::new())),
             history: Mutex::new(History::default()),
             history_always: std::sync::atomic::AtomicBool::new(
-                std::env::var("NEXUS_XIV_HISTORY").map_or(false, |v| v == "1"),
+                std::env::var("NEXUS_XIV_HISTORY").is_ok_and(|v| v == "1"),
             ),
             inflight: Mutex::new(Vec::new()),
             engine: crate::xiv_engine::EngineState::from_env(),
@@ -993,7 +993,7 @@ impl LayerState {
                 "key must be 32 and signature 64 bytes",
             );
         }
-        if !self.client_keys.iter().any(|k| *k == key) {
+        if !self.client_keys.contains(&key) {
             return bad("client_key_untrusted", "the client key is not trusted");
         }
         let Some(ts) = hdr(h, "x-nexus-client-ts").and_then(|v| v.parse::<i64>().ok()) else {
@@ -1164,7 +1164,7 @@ fn set(resp: &mut Response, name: &'static str, v: &str) {
     }
 }
 
-fn rand_hex(n: usize) -> String {
+pub(crate) fn rand_hex(n: usize) -> String {
     use ring::rand::SecureRandom;
     let mut b = vec![0u8; n];
     // SECURITY: ids from the OS CSPRNG so they cannot be predicted by other tenants.
@@ -1196,13 +1196,23 @@ fn parse_traceparent(v: &str) -> Option<(String, String)> {
     }
 }
 
+/// `true` for a dry-run request: `?dry_run=true` or `x-nexus-dry-run: 1` on a POST, or on a GET of the `/v1/nexus/` control
+/// plane (2026-12-12 lead thread, column 7 on GET grid routes: the caller learns that the call is authenticated, routed and
+/// within its budget without the handler doing any work, e.g. before an expensive heatmap or atlas read).
+///
+/// Security: a dry run never runs the handler, so it cannot change state (NIST CM-3 test-before-change); it is answered only
+/// after the management guard, so it reveals nothing an unauthenticated caller could not already learn (CWE-306).
 fn is_dry_run(req: &Request) -> bool {
-    req.method() == Method::POST
+    let method_ok = req.method() == Method::POST
+        || (req.method() == Method::GET
+            && req.uri().path().starts_with("/v1/nexus/")
+            && !req.uri().path().starts_with("/v1/nexus/layer/"));
+    method_ok
         && (hdr(req.headers(), "x-nexus-dry-run") == Some("1")
             || req
                 .uri()
                 .query()
-                .map_or(false, |q| q.split('&').any(|kv| kv == "dry_run=true")))
+                .is_some_and(|q| q.split('&').any(|kv| kv == "dry_run=true")))
 }
 
 fn wants_layer(req: &Request, always: bool) -> bool {
@@ -1214,9 +1224,10 @@ fn wants_layer(req: &Request, always: bool) -> bool {
         || h.contains_key("x-nexus-webhook")
         || h.contains_key("x-nexus-history")
         || h.contains_key("x-nexus-as-of")
-        || req.uri().query().map_or(false, |q| {
-            q.split('&').any(|kv| kv.starts_with("as_of_utc="))
-        })
+        || req
+            .uri()
+            .query()
+            .is_some_and(|q| q.split('&').any(|kv| kv.starts_with("as_of_utc=")))
     {
         return true;
     }
@@ -2044,7 +2055,7 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         .headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .map_or(false, |v| {
+        .is_some_and(|v| {
             v.starts_with("text/event-stream") || v.starts_with("application/octet-stream")
         });
     // Store-and-forward for SSE answers (grid endpoints 11 heatmap, 36 convert/stream): when the caller asked for a quality that
@@ -2054,7 +2065,7 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
         .headers
         .get(header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .map_or(false, |v| v.starts_with("text/event-stream"));
+        .is_some_and(|v| v.starts_with("text/event-stream"));
     let buffer_stream = streaming
         && sse_answer
         && (cache_key.is_some()
@@ -2081,14 +2092,14 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
                 Ok(v) => v,
                 Err(r) => return r,
             };
-            if fail.is_some() && fail != Some("handler_error") {
+            if let Some(fail_code) = fail.filter(|f| *f != "handler_error") {
                 let mut r = refuse(
                     if eopts.fault {
                         StatusCode::INTERNAL_SERVER_ERROR
                     } else {
                         StatusCode::CONFLICT
                     },
-                    fail.unwrap(),
+                    fail_code,
                     "the streamed call was rolled back",
                 );
                 set(&mut r, "x-nexus-savepoint", &v);
@@ -2117,7 +2128,7 @@ async fn layer_inner(st: Arc<LayerState>, request: Request, next: Next) -> Respo
             .headers
             .get(header::CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
-            .map_or(false, |v| v.starts_with("text/event-stream"));
+            .is_some_and(|v| v.starts_with("text/event-stream"));
         let stream_receipt = want_receipt && is_sse;
         let mut rparts = rparts;
         let ct_code = content_type_code(rparts.headers.get(header::CONTENT_TYPE));
@@ -2657,7 +2668,7 @@ fn finish_no_receipt(
 /// SECURITY: the original body is never copied. Only a short machine code from an allow-list pattern
 /// (`[a-z0-9_]{1,48}`, taken from `error.code` or `code` when the body is JSON) survives; the message is fixed per
 /// status, so stack traces, paths, SQL text and secrets cannot leak through an error (OWASP ASVS V7.4, CWE-209).
-fn error_envelope(status: StatusCode, original: &[u8], request_id: &str) -> Vec<u8> {
+pub(crate) fn error_envelope(status: StatusCode, original: &[u8], request_id: &str) -> Vec<u8> {
     let code_ok = |s: &str| {
         (1..=48).contains(&s.len())
             && s.bytes()
@@ -3123,7 +3134,7 @@ fn sla_refuse(
 }
 
 fn is_sse(h: &HeaderMap) -> bool {
-    hdr(h, "content-type").map_or(false, |v| {
+    hdr(h, "content-type").is_some_and(|v| {
         v.trim_start()
             .to_ascii_lowercase()
             .starts_with("text/event-stream")
@@ -3270,7 +3281,7 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
                 violations: vec!["max_response_bytes".into()],
                 ..Default::default()
             };
-            let msg = if byte_cap.map_or(false, |b| b as usize <= MAX_LAYER_BUFFER_BYTES) {
+            let msg = if byte_cap.is_some_and(|b| b as usize <= MAX_LAYER_BUFFER_BYTES) {
                 "the answer is larger than max_response_bytes"
             } else {
                 "the answer is larger than the 16 MiB layer buffer"
@@ -3299,7 +3310,7 @@ async fn sla_header_run(st: Arc<LayerState>, request: Request, next: Next) -> Re
     if let Some(cap) = cap {
         let after = process_ram();
         rep.ram_mb_after = after.map(|b| b >> 20);
-        if after.map_or(true, |a| a > cap) {
+        if after.is_none_or(|a| a > cap) {
             rep.violations.push("max_ram_mb".into());
         }
     }
@@ -3375,7 +3386,7 @@ fn sla_stream(
             };
             let violation = match next {
                 Ok(Some(Ok(chunk))) => {
-                    if byte_cap.map_or(false, |b| st.sent + chunk.len() as u64 > b) {
+                    if byte_cap.is_some_and(|b| st.sent + chunk.len() as u64 > b) {
                         Some("max_response_bytes")
                     } else {
                         st.sent += chunk.len() as u64;
@@ -3400,7 +3411,7 @@ fn sla_stream(
             if let Some(cap) = cap {
                 let after = process_ram();
                 rep.ram_mb_after = after.map(|b| b >> 20);
-                if after.map_or(true, |a| a > cap) {
+                if after.is_none_or(|a| a > cap) {
                     rep.violations.push("max_ram_mb".into());
                 }
             }

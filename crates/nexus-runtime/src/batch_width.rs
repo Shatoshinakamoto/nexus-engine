@@ -60,7 +60,9 @@ fn probe_token(engine: &NexusEngine) -> u32 {
 /// engine errors from the forward pass.
 pub fn measure_width_costs(engine: &NexusEngine, max_w: usize, reps: usize) -> Result<Vec<u64>> {
     if max_w == 0 || max_w > MAX_MEASURED_WIDTH || reps == 0 || reps > MAX_REPS {
-        return Err(RuntimeError::InvalidInput("width 1..=16 and reps 1..=15".into()));
+        return Err(RuntimeError::InvalidInput(
+            "width 1..=16 and reps 1..=15".into(),
+        ));
     }
     let tok = probe_token(engine);
     let mut out = vec![0u64; max_w + 1];
@@ -70,7 +72,12 @@ pub fn measure_width_costs(engine: &NexusEngine, max_w: usize, reps: usize) -> R
             let mut st = engine.new_state()?;
             prefill(engine, &mut st, CONTEXT_TOKENS, tok)?;
             let items: Vec<BatchToken> = (0..w)
-                .map(|i| BatchToken { state: 0, token: tok, pos: CONTEXT_TOKENS + i, want_logits: true })
+                .map(|i| BatchToken {
+                    state: 0,
+                    token: tok,
+                    pos: CONTEXT_TOKENS + i,
+                    want_logits: true,
+                })
                 .collect();
             let t0 = Instant::now();
             engine.forward_batch(&mut [&mut st], &items)?;
@@ -82,8 +89,14 @@ pub fn measure_width_costs(engine: &NexusEngine, max_w: usize, reps: usize) -> R
 }
 
 fn prefill(engine: &NexusEngine, st: &mut InferenceState, n: usize, tok: u32) -> Result<()> {
-    let items: Vec<BatchToken> =
-        (0..n).map(|i| BatchToken { state: 0, token: tok, pos: i, want_logits: i + 1 == n }).collect();
+    let items: Vec<BatchToken> = (0..n)
+        .map(|i| BatchToken {
+            state: 0,
+            token: tok,
+            pos: i,
+            want_logits: i + 1 == n,
+        })
+        .collect();
     engine.forward_batch(&mut [st], &items)?;
     Ok(())
 }
@@ -94,8 +107,11 @@ fn prefill(engine: &NexusEngine, st: &mut InferenceState, n: usize, tok: u32) ->
 /// # Errors
 /// `InvalidInput` when `b` is 0 or above [`MAX_BATCH_SEARCH`], or `reps` out of 1..=[`MAX_REPS`].
 pub fn measure_batch_step_us(engine: &NexusEngine, b: usize, reps: usize) -> Result<u64> {
-    if b == 0 || b > MAX_BATCH_SEARCH || b > crate::MAX_BATCH_ITEMS || reps == 0 || reps > MAX_REPS {
-        return Err(RuntimeError::InvalidInput("batch 1..=64 and reps 1..=15".into()));
+    if b == 0 || b > MAX_BATCH_SEARCH || b > crate::MAX_BATCH_ITEMS || reps == 0 || reps > MAX_REPS
+    {
+        return Err(RuntimeError::InvalidInput(
+            "batch 1..=64 and reps 1..=15".into(),
+        ));
     }
     let tok = probe_token(engine);
     let mut states = Vec::with_capacity(b);
@@ -107,7 +123,12 @@ pub fn measure_batch_step_us(engine: &NexusEngine, b: usize, reps: usize) -> Res
     let mut samples = Vec::with_capacity(reps);
     for r in 0..=reps {
         let items: Vec<BatchToken> = (0..b)
-            .map(|s| BatchToken { state: s, token: tok, pos: CONTEXT_TOKENS + r, want_logits: true })
+            .map(|s| BatchToken {
+                state: s,
+                token: tok,
+                pos: CONTEXT_TOKENS + r,
+                want_logits: true,
+            })
             .collect();
         let mut refs: Vec<&mut InferenceState> = states.iter_mut().collect();
         let t0 = Instant::now();
@@ -133,7 +154,9 @@ where
     F: FnMut(usize) -> Result<f64>,
 {
     if lo == 0 || lo > hi {
-        return Err(RuntimeError::InvalidInput("search range must be 1 <= lo <= hi".into()));
+        return Err(RuntimeError::InvalidInput(
+            "search range must be 1 <= lo <= hi".into(),
+        ));
     }
     let mut seen: Vec<(usize, f64)> = Vec::new();
     // SECURITY: bounded work (CWE-400): a point past the cap scores -inf instead of being measured.
@@ -188,9 +211,15 @@ pub struct BatchWidthChoice {
 ///
 /// # Errors
 /// `InvalidInput` for `max_b` outside 1..=[`MAX_BATCH_SEARCH`]; engine errors.
-pub fn choose_batch_width(engine: &NexusEngine, max_b: usize, reps: usize) -> Result<BatchWidthChoice> {
+pub fn choose_batch_width(
+    engine: &NexusEngine,
+    max_b: usize,
+    reps: usize,
+) -> Result<BatchWidthChoice> {
     if max_b == 0 || max_b > MAX_BATCH_SEARCH {
-        return Err(RuntimeError::InvalidInput("max batch width must be 1..=64".into()));
+        return Err(RuntimeError::InvalidInput(
+            "max batch width must be 1..=64".into(),
+        ));
     }
     let mut steps: Vec<(usize, u64)> = Vec::new();
     let (width, _) = fibonacci_argmax(1, max_b, |b| {
@@ -198,7 +227,10 @@ pub fn choose_batch_width(engine: &NexusEngine, max_b: usize, reps: usize) -> Re
         steps.push((b, us));
         Ok(b as f64 / us as f64)
     })?;
-    Ok(BatchWidthChoice { width, measured_step_us: steps })
+    Ok(BatchWidthChoice {
+        width,
+        measured_step_us: steps,
+    })
 }
 
 /// BSL-12: expected distinct experts one MoE layer reads for `rows` batch rows, each routing `top_k` of `experts`
@@ -226,7 +258,12 @@ pub fn moe_union_experts(experts: usize, top_k: usize, rows: usize) -> f64 {
 ///
 /// # Security
 /// Pure arithmetic on bounded inputs; `max_rows` is clamped to [`MAX_BATCH_SEARCH`] (CWE-400).
-pub fn moe_spilled_batch_cap(experts: usize, top_k: usize, max_rows: usize, min_gain: f64) -> usize {
+pub fn moe_spilled_batch_cap(
+    experts: usize,
+    top_k: usize,
+    max_rows: usize,
+    min_gain: f64,
+) -> usize {
     let max_rows = max_rows.clamp(1, MAX_BATCH_SEARCH);
     let per_row = |r: usize| moe_union_experts(experts, top_k, r) / r as f64;
     let mut cap = 1;
@@ -253,15 +290,23 @@ mod tests {
         let small = moe_spilled_batch_cap(8, 2, 64, 0.03);
         let granite = moe_spilled_batch_cap(64, 6, 64, 0.03);
         let deepseek = moe_spilled_batch_cap(256, 8, 64, 0.03);
-        assert!(small > granite && granite > deepseek, "{small} {granite} {deepseek}");
-        assert_eq!(moe_spilled_batch_cap(256, 8, 64, 0.03), 1, "DeepSeek: each extra row saves under 3 % of reads");
+        assert!(
+            small > granite && granite > deepseek,
+            "{small} {granite} {deepseek}"
+        );
+        assert_eq!(
+            moe_spilled_batch_cap(256, 8, 64, 0.03),
+            1,
+            "DeepSeek: each extra row saves under 3 % of reads"
+        );
         assert_eq!(moe_spilled_batch_cap(64, 6, 0, 0.0), 1);
     }
 
     #[test]
     fn fibonacci_finds_the_peak_of_unimodal_curves_with_few_evaluations() {
         for peak in [1usize, 2, 5, 9, 17, 32, 63, 64] {
-            let (best, seen) = fibonacci_argmax(1, 64, |x| Ok(-((x as f64) - peak as f64).abs())).unwrap();
+            let (best, seen) =
+                fibonacci_argmax(1, 64, |x| Ok(-((x as f64) - peak as f64).abs())).unwrap();
             assert_eq!(best, peak, "peak {peak}, evaluated {seen:?}");
             assert!(seen.len() <= MAX_EVALS);
         }

@@ -18,14 +18,31 @@ use std::time::Instant;
 const PROMPTS: [(&str, u64); 3] = [
     ("a red apple on a wooden table, soft daylight, photo", 42),
     ("a lighthouse on a rocky coast at sunset, painting", 7),
-    ("a cosy reading room with bookshelves and a green armchair", 1234),
+    (
+        "a cosy reading room with bookshelves and a green armchair",
+        1234,
+    ),
 ];
 
 fn psnr_and_mad(a: &[u8], b: &[u8]) -> (f64, f64) {
     let n = a.len() as f64;
-    let mse = a.iter().zip(b).map(|(&x, &y)| (x as f64 - y as f64).powi(2)).sum::<f64>() / n;
-    let mad = a.iter().zip(b).map(|(&x, &y)| (x as f64 - y as f64).abs()).sum::<f64>() / n;
-    let psnr = if mse == 0.0 { f64::INFINITY } else { 10.0 * (255.0f64 * 255.0 / mse).log10() };
+    let mse = a
+        .iter()
+        .zip(b)
+        .map(|(&x, &y)| (x as f64 - y as f64).powi(2))
+        .sum::<f64>()
+        / n;
+    let mad = a
+        .iter()
+        .zip(b)
+        .map(|(&x, &y)| (x as f64 - y as f64).abs())
+        .sum::<f64>()
+        / n;
+    let psnr = if mse == 0.0 {
+        f64::INFINITY
+    } else {
+        10.0 * (255.0f64 * 255.0 / mse).log10()
+    };
     (psnr, mad)
 }
 
@@ -35,13 +52,30 @@ fn real_sd2_step_cache_table() {
         eprintln!("skipped: NEXUS_REAL_SD2_DIR not set");
         return;
     };
-    let steps: u32 = std::env::var("NEXUS_NNS_STEPS").ok().and_then(|v| v.parse().ok()).filter(|s| (4..=50).contains(s)).unwrap_or(20);
-    let side: u32 = std::env::var("NEXUS_NNS_SIDE").ok().and_then(|v| v.parse().ok()).filter(|s| [256, 384, 512].contains(s)).unwrap_or(512);
+    let steps: u32 = std::env::var("NEXUS_NNS_STEPS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .filter(|s| (4..=50).contains(s))
+        .unwrap_or(20);
+    let side: u32 = std::env::var("NEXUS_NNS_SIDE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .filter(|s| [256, 384, 512].contains(s))
+        .unwrap_or(512);
     let list = std::env::var("NEXUS_NNS_STEP_SETTINGS")
         .unwrap_or_else(|_| "every=2,every=3,adaptive=0.1,adaptive=0.2,adaptive=0.3".into());
-    let settings: Vec<(String, StepCacheMode)> =
-        list.split(',').map(|t| (t.trim().to_string(), StepCacheMode::parse(t).expect("valid setting"))).collect();
-    let out = std::env::var("NEXUS_SD2_OUT").ok().map(std::path::PathBuf::from);
+    let settings: Vec<(String, StepCacheMode)> = list
+        .split(',')
+        .map(|t| {
+            (
+                t.trim().to_string(),
+                StepCacheMode::parse(t).expect("valid setting"),
+            )
+        })
+        .collect();
+    let out = std::env::var("NEXUS_SD2_OUT")
+        .ok()
+        .map(std::path::PathBuf::from);
     if let Some(o) = &out {
         std::fs::create_dir_all(o).unwrap();
     }
@@ -63,12 +97,22 @@ fn real_sd2_step_cache_table() {
         let base_s = t0.elapsed().as_secs_f64();
         assert_eq!(base.skipped_steps, 0);
         if pi == 0 {
-            assert_eq!(base.pixels, p.generate(&req).unwrap(), "off must equal generate");
+            assert_eq!(
+                base.pixels,
+                p.generate(&req).unwrap(),
+                "off must equal generate"
+            );
         }
         eprintln!("prompt {pi}: off {base_s:.1} s");
-        rows.push(serde_json::json!({"prompt": pi, "setting": "off", "seconds": base_s, "skipped": 0}));
+        rows.push(
+            serde_json::json!({"prompt": pi, "setting": "off", "seconds": base_s, "skipped": 0}),
+        );
         if let Some(o) = &out {
-            std::fs::write(o.join(format!("p{pi}_off.png")), encode_png_rgb(&base.pixels, side, side).unwrap()).unwrap();
+            std::fs::write(
+                o.join(format!("p{pi}_off.png")),
+                encode_png_rgb(&base.pixels, side, side).unwrap(),
+            )
+            .unwrap();
         }
         for (label, mode) in &settings {
             let t0 = Instant::now();
@@ -80,9 +124,16 @@ fn real_sd2_step_cache_table() {
                 "skipped": got.skipped_steps, "psnr_db": psnr, "mean_abs_diff": mad}));
             if let Some(o) = &out {
                 let name = format!("p{pi}_{}.png", label.replace('=', "_"));
-                std::fs::write(o.join(name), encode_png_rgb(&got.pixels, side, side).unwrap()).unwrap();
+                std::fs::write(
+                    o.join(name),
+                    encode_png_rgb(&got.pixels, side, side).unwrap(),
+                )
+                .unwrap();
             }
         }
     }
-    println!("NNS_STEP_CACHE {}", serde_json::json!({"steps": steps, "side": side, "scheduler": "ddim", "guidance": 7.5, "rows": rows}));
+    println!(
+        "NNS_STEP_CACHE {}",
+        serde_json::json!({"steps": steps, "side": side, "scheduler": "ddim", "guidance": 7.5, "rows": rows})
+    );
 }

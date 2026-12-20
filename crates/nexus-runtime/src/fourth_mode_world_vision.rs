@@ -53,30 +53,101 @@ fn bad(msg: impl Into<String>) -> RuntimeError {
 
 /// Classic 5x7 font table, 5 column bytes per glyph.
 pub const FONT5X7: [[u8; 5]; 95] = [
-    [0x00, 0x00, 0x00, 0x00, 0x00], [0x00, 0x00, 0x5F, 0x00, 0x00], [0x00, 0x07, 0x00, 0x07, 0x00], [0x14, 0x7F, 0x14, 0x7F, 0x14],
-    [0x24, 0x2A, 0x7F, 0x2A, 0x12], [0x23, 0x13, 0x08, 0x64, 0x62], [0x36, 0x49, 0x56, 0x20, 0x50], [0x00, 0x08, 0x07, 0x03, 0x00],
-    [0x00, 0x1C, 0x22, 0x41, 0x00], [0x00, 0x41, 0x22, 0x1C, 0x00], [0x2A, 0x1C, 0x7F, 0x1C, 0x2A], [0x08, 0x08, 0x3E, 0x08, 0x08],
-    [0x00, 0x50, 0x30, 0x00, 0x00], [0x08, 0x08, 0x08, 0x08, 0x08], [0x00, 0x60, 0x60, 0x00, 0x00], [0x20, 0x10, 0x08, 0x04, 0x02],
-    [0x3E, 0x51, 0x49, 0x45, 0x3E], [0x00, 0x42, 0x7F, 0x40, 0x00], [0x42, 0x61, 0x51, 0x49, 0x46], [0x21, 0x41, 0x45, 0x4B, 0x31],
-    [0x18, 0x14, 0x12, 0x7F, 0x10], [0x27, 0x45, 0x45, 0x45, 0x39], [0x3C, 0x4A, 0x49, 0x49, 0x30], [0x01, 0x71, 0x09, 0x05, 0x03],
-    [0x36, 0x49, 0x49, 0x49, 0x36], [0x06, 0x49, 0x49, 0x29, 0x1E], [0x00, 0x36, 0x36, 0x00, 0x00], [0x00, 0x56, 0x36, 0x00, 0x00],
-    [0x08, 0x14, 0x22, 0x41, 0x00], [0x14, 0x14, 0x14, 0x14, 0x14], [0x00, 0x41, 0x22, 0x14, 0x08], [0x02, 0x01, 0x51, 0x09, 0x06],
-    [0x32, 0x49, 0x79, 0x41, 0x3E], [0x7E, 0x11, 0x11, 0x11, 0x7E], [0x7F, 0x49, 0x49, 0x49, 0x36], [0x3E, 0x41, 0x41, 0x41, 0x22],
-    [0x7F, 0x41, 0x41, 0x22, 0x1C], [0x7F, 0x49, 0x49, 0x49, 0x41], [0x7F, 0x09, 0x09, 0x09, 0x01], [0x3E, 0x41, 0x49, 0x49, 0x7A],
-    [0x7F, 0x08, 0x08, 0x08, 0x7F], [0x00, 0x41, 0x7F, 0x41, 0x00], [0x20, 0x40, 0x41, 0x3F, 0x01], [0x7F, 0x08, 0x14, 0x22, 0x41],
-    [0x7F, 0x40, 0x40, 0x40, 0x40], [0x7F, 0x02, 0x0C, 0x02, 0x7F], [0x7F, 0x04, 0x08, 0x10, 0x7F], [0x3E, 0x41, 0x41, 0x41, 0x3E],
-    [0x7F, 0x09, 0x09, 0x09, 0x06], [0x3E, 0x41, 0x51, 0x21, 0x5E], [0x7F, 0x09, 0x19, 0x29, 0x46], [0x46, 0x49, 0x49, 0x49, 0x31],
-    [0x01, 0x01, 0x7F, 0x01, 0x01], [0x3F, 0x40, 0x40, 0x40, 0x3F], [0x1F, 0x20, 0x40, 0x20, 0x1F], [0x3F, 0x40, 0x38, 0x40, 0x3F],
-    [0x63, 0x14, 0x08, 0x14, 0x63], [0x07, 0x08, 0x70, 0x08, 0x07], [0x61, 0x51, 0x49, 0x45, 0x43], [0x00, 0x7F, 0x41, 0x41, 0x00],
-    [0x02, 0x04, 0x08, 0x10, 0x20], [0x00, 0x41, 0x41, 0x7F, 0x00], [0x04, 0x02, 0x01, 0x02, 0x04], [0x40, 0x40, 0x40, 0x40, 0x40],
-    [0x00, 0x01, 0x02, 0x04, 0x00], [0x20, 0x54, 0x54, 0x54, 0x78], [0x7F, 0x48, 0x44, 0x44, 0x38], [0x38, 0x44, 0x44, 0x44, 0x20],
-    [0x38, 0x44, 0x44, 0x48, 0x7F], [0x38, 0x54, 0x54, 0x54, 0x18], [0x08, 0x7E, 0x09, 0x01, 0x02], [0x0C, 0x52, 0x52, 0x52, 0x3E],
-    [0x7F, 0x08, 0x04, 0x04, 0x78], [0x00, 0x44, 0x7D, 0x40, 0x00], [0x20, 0x40, 0x44, 0x3D, 0x00], [0x7F, 0x10, 0x28, 0x44, 0x00],
-    [0x00, 0x41, 0x7F, 0x40, 0x00], [0x7C, 0x04, 0x18, 0x04, 0x78], [0x7C, 0x08, 0x04, 0x04, 0x78], [0x38, 0x44, 0x44, 0x44, 0x38],
-    [0x7C, 0x14, 0x14, 0x14, 0x08], [0x08, 0x14, 0x14, 0x18, 0x7C], [0x7C, 0x08, 0x04, 0x04, 0x08], [0x48, 0x54, 0x54, 0x54, 0x20],
-    [0x04, 0x3F, 0x44, 0x40, 0x20], [0x3C, 0x40, 0x40, 0x20, 0x7C], [0x1C, 0x20, 0x40, 0x20, 0x1C], [0x3C, 0x40, 0x30, 0x40, 0x3C],
-    [0x44, 0x28, 0x10, 0x28, 0x44], [0x0C, 0x50, 0x50, 0x50, 0x3C], [0x44, 0x64, 0x54, 0x4C, 0x44], [0x00, 0x08, 0x36, 0x41, 0x00],
-    [0x00, 0x00, 0x7F, 0x00, 0x00], [0x00, 0x41, 0x36, 0x08, 0x00], [0x10, 0x08, 0x08, 0x10, 0x08],
+    [0x00, 0x00, 0x00, 0x00, 0x00],
+    [0x00, 0x00, 0x5F, 0x00, 0x00],
+    [0x00, 0x07, 0x00, 0x07, 0x00],
+    [0x14, 0x7F, 0x14, 0x7F, 0x14],
+    [0x24, 0x2A, 0x7F, 0x2A, 0x12],
+    [0x23, 0x13, 0x08, 0x64, 0x62],
+    [0x36, 0x49, 0x56, 0x20, 0x50],
+    [0x00, 0x08, 0x07, 0x03, 0x00],
+    [0x00, 0x1C, 0x22, 0x41, 0x00],
+    [0x00, 0x41, 0x22, 0x1C, 0x00],
+    [0x2A, 0x1C, 0x7F, 0x1C, 0x2A],
+    [0x08, 0x08, 0x3E, 0x08, 0x08],
+    [0x00, 0x50, 0x30, 0x00, 0x00],
+    [0x08, 0x08, 0x08, 0x08, 0x08],
+    [0x00, 0x60, 0x60, 0x00, 0x00],
+    [0x20, 0x10, 0x08, 0x04, 0x02],
+    [0x3E, 0x51, 0x49, 0x45, 0x3E],
+    [0x00, 0x42, 0x7F, 0x40, 0x00],
+    [0x42, 0x61, 0x51, 0x49, 0x46],
+    [0x21, 0x41, 0x45, 0x4B, 0x31],
+    [0x18, 0x14, 0x12, 0x7F, 0x10],
+    [0x27, 0x45, 0x45, 0x45, 0x39],
+    [0x3C, 0x4A, 0x49, 0x49, 0x30],
+    [0x01, 0x71, 0x09, 0x05, 0x03],
+    [0x36, 0x49, 0x49, 0x49, 0x36],
+    [0x06, 0x49, 0x49, 0x29, 0x1E],
+    [0x00, 0x36, 0x36, 0x00, 0x00],
+    [0x00, 0x56, 0x36, 0x00, 0x00],
+    [0x08, 0x14, 0x22, 0x41, 0x00],
+    [0x14, 0x14, 0x14, 0x14, 0x14],
+    [0x00, 0x41, 0x22, 0x14, 0x08],
+    [0x02, 0x01, 0x51, 0x09, 0x06],
+    [0x32, 0x49, 0x79, 0x41, 0x3E],
+    [0x7E, 0x11, 0x11, 0x11, 0x7E],
+    [0x7F, 0x49, 0x49, 0x49, 0x36],
+    [0x3E, 0x41, 0x41, 0x41, 0x22],
+    [0x7F, 0x41, 0x41, 0x22, 0x1C],
+    [0x7F, 0x49, 0x49, 0x49, 0x41],
+    [0x7F, 0x09, 0x09, 0x09, 0x01],
+    [0x3E, 0x41, 0x49, 0x49, 0x7A],
+    [0x7F, 0x08, 0x08, 0x08, 0x7F],
+    [0x00, 0x41, 0x7F, 0x41, 0x00],
+    [0x20, 0x40, 0x41, 0x3F, 0x01],
+    [0x7F, 0x08, 0x14, 0x22, 0x41],
+    [0x7F, 0x40, 0x40, 0x40, 0x40],
+    [0x7F, 0x02, 0x0C, 0x02, 0x7F],
+    [0x7F, 0x04, 0x08, 0x10, 0x7F],
+    [0x3E, 0x41, 0x41, 0x41, 0x3E],
+    [0x7F, 0x09, 0x09, 0x09, 0x06],
+    [0x3E, 0x41, 0x51, 0x21, 0x5E],
+    [0x7F, 0x09, 0x19, 0x29, 0x46],
+    [0x46, 0x49, 0x49, 0x49, 0x31],
+    [0x01, 0x01, 0x7F, 0x01, 0x01],
+    [0x3F, 0x40, 0x40, 0x40, 0x3F],
+    [0x1F, 0x20, 0x40, 0x20, 0x1F],
+    [0x3F, 0x40, 0x38, 0x40, 0x3F],
+    [0x63, 0x14, 0x08, 0x14, 0x63],
+    [0x07, 0x08, 0x70, 0x08, 0x07],
+    [0x61, 0x51, 0x49, 0x45, 0x43],
+    [0x00, 0x7F, 0x41, 0x41, 0x00],
+    [0x02, 0x04, 0x08, 0x10, 0x20],
+    [0x00, 0x41, 0x41, 0x7F, 0x00],
+    [0x04, 0x02, 0x01, 0x02, 0x04],
+    [0x40, 0x40, 0x40, 0x40, 0x40],
+    [0x00, 0x01, 0x02, 0x04, 0x00],
+    [0x20, 0x54, 0x54, 0x54, 0x78],
+    [0x7F, 0x48, 0x44, 0x44, 0x38],
+    [0x38, 0x44, 0x44, 0x44, 0x20],
+    [0x38, 0x44, 0x44, 0x48, 0x7F],
+    [0x38, 0x54, 0x54, 0x54, 0x18],
+    [0x08, 0x7E, 0x09, 0x01, 0x02],
+    [0x0C, 0x52, 0x52, 0x52, 0x3E],
+    [0x7F, 0x08, 0x04, 0x04, 0x78],
+    [0x00, 0x44, 0x7D, 0x40, 0x00],
+    [0x20, 0x40, 0x44, 0x3D, 0x00],
+    [0x7F, 0x10, 0x28, 0x44, 0x00],
+    [0x00, 0x41, 0x7F, 0x40, 0x00],
+    [0x7C, 0x04, 0x18, 0x04, 0x78],
+    [0x7C, 0x08, 0x04, 0x04, 0x78],
+    [0x38, 0x44, 0x44, 0x44, 0x38],
+    [0x7C, 0x14, 0x14, 0x14, 0x08],
+    [0x08, 0x14, 0x14, 0x18, 0x7C],
+    [0x7C, 0x08, 0x04, 0x04, 0x08],
+    [0x48, 0x54, 0x54, 0x54, 0x20],
+    [0x04, 0x3F, 0x44, 0x40, 0x20],
+    [0x3C, 0x40, 0x40, 0x20, 0x7C],
+    [0x1C, 0x20, 0x40, 0x20, 0x1C],
+    [0x3C, 0x40, 0x30, 0x40, 0x3C],
+    [0x44, 0x28, 0x10, 0x28, 0x44],
+    [0x0C, 0x50, 0x50, 0x50, 0x3C],
+    [0x44, 0x64, 0x54, 0x4C, 0x44],
+    [0x00, 0x08, 0x36, 0x41, 0x00],
+    [0x00, 0x00, 0x7F, 0x00, 0x00],
+    [0x00, 0x41, 0x36, 0x08, 0x00],
+    [0x10, 0x08, 0x08, 0x10, 0x08],
 ];
 
 /// Glyph cell: 5x7 glyph + 1 column and 1 row of spacing.
@@ -113,7 +184,9 @@ fn luma_u8(p: [u8; 3]) -> u8 {
 /// pixel is ink when it differs from the background by at least max(1, range / 4). This finds
 /// faint text (white-on-white at 1-2 luma levels) as well as normal text.
 pub fn ink_mask(frame: &Frame, r: Rect) -> (Vec<bool>, u32, u32) {
-    let Some(r) = frame.clamp(r) else { return (Vec::new(), 0, 0) };
+    let Some(r) = frame.clamp(r) else {
+        return (Vec::new(), 0, 0);
+    };
     let mut hist = [0u32; 256];
     for y in r.y..r.y2() {
         for x in r.x..r.x2() {
@@ -121,7 +194,10 @@ pub fn ink_mask(frame: &Frame, r: Rect) -> (Vec<bool>, u32, u32) {
         }
     }
     let bg = (0..256).max_by_key(|i| hist[*i]).unwrap_or(0) as i32;
-    let (lo, hi) = ((0..256).find(|i| hist[*i] > 0).unwrap_or(0) as i32, (0..256).rev().find(|i| hist[*i] > 0).unwrap_or(0) as i32);
+    let (lo, hi) = (
+        (0..256).find(|i| hist[*i] > 0).unwrap_or(0) as i32,
+        (0..256).rev().find(|i| hist[*i] > 0).unwrap_or(0) as i32,
+    );
     let thr = ((hi - lo) / 4).max(1);
     let mut m = Vec::with_capacity(r.area() as usize);
     for y in r.y..r.y2() {
@@ -154,7 +230,9 @@ pub fn read_text(frame: &Frame, region: Rect) -> Vec<TextLine> {
 /// black-on-black text). Used as a second pass so faint text is found even when the same image
 /// also holds strong-contrast content that would raise the normal threshold.
 pub fn faint_mask(frame: &Frame, r: Rect) -> (Vec<bool>, u32, u32) {
-    let Some(r) = frame.clamp(r) else { return (Vec::new(), 0, 0) };
+    let Some(r) = frame.clamp(r) else {
+        return (Vec::new(), 0, 0);
+    };
     let mut hist = [0u32; 256];
     for y in r.y..r.y2() {
         for x in r.x..r.x2() {
@@ -183,7 +261,9 @@ fn read_text_masked(frame: &Frame, region: Rect, m: &[bool], w: u32, h: u32) -> 
         return Vec::new();
     }
     let r = frame.clamp(region).unwrap_or(region);
-    let row_ink: Vec<bool> = (0..h).map(|y| (0..w).any(|x| m[(y * w + x) as usize])).collect();
+    let row_ink: Vec<bool> = (0..h)
+        .map(|y| (0..w).any(|x| m[(y * w + x) as usize]))
+        .collect();
     let mut out = Vec::new();
     let mut y = 0u32;
     while y < h && out.len() < 4096 {
@@ -205,8 +285,12 @@ fn read_text_masked(frame: &Frame, region: Rect, m: &[bool], w: u32, h: u32) -> 
             }
             for top_shift in 0..=(7 * s - band).min(6 * s) {
                 let top = y0.saturating_sub(top_shift);
-                let cols_ink: Vec<u32> = (0..w).filter(|x| (y0..y).any(|yy| m[(yy * w + x) as usize])).collect();
-                let (Some(&xmin), Some(&xmax)) = (cols_ink.first(), cols_ink.last()) else { continue };
+                let cols_ink: Vec<u32> = (0..w)
+                    .filter(|x| (y0..y).any(|yy| m[(yy * w + x) as usize]))
+                    .collect();
+                let (Some(&xmin), Some(&xmax)) = (cols_ink.first(), cols_ink.last()) else {
+                    continue;
+                };
                 for off in 0..CELL_W * s {
                     let start = xmin.saturating_sub(off);
                     let n = (xmax - start) / (CELL_W * s) + 1;
@@ -247,11 +331,23 @@ fn read_text_masked(frame: &Frame, region: Rect, m: &[bool], w: u32, h: u32) -> 
                         for yy in y0..y {
                             for xx in xmin..=xmax {
                                 if m[(yy * w + xx) as usize] {
-                                    contrast = contrast.max((luma_u8(frame.get(r.x + xx, r.y + yy)) as i32 - bgl).unsigned_abs().min(255) as u8);
+                                    contrast = contrast.max(
+                                        (luma_u8(frame.get(r.x + xx, r.y + yy)) as i32 - bgl)
+                                            .unsigned_abs()
+                                            .min(255) as u8,
+                                    );
                                 }
                             }
                         }
-                        best = Some((score, TextLine { text: text.trim_end().to_string(), bbox: Rect::new(r.x + start, r.y + top, n * CELL_W * s, 7 * s), scale: s, contrast }));
+                        best = Some((
+                            score,
+                            TextLine {
+                                text: text.trim_end().to_string(),
+                                bbox: Rect::new(r.x + start, r.y + top, n * CELL_W * s, 7 * s),
+                                scale: s,
+                                contrast,
+                            },
+                        ));
                     }
                 }
             }
@@ -290,7 +386,9 @@ pub fn qr_finder_patterns(frame: &Frame) -> Vec<(u32, u32)> {
             return false;
         }
         let want = [1.0, 1.0, 3.0, 1.0, 1.0];
-        r.iter().zip(want).all(|(x, k)| ((x.1 as f64) - k * u).abs() <= 0.5 * u + 0.5)
+        r.iter()
+            .zip(want)
+            .all(|(x, k)| ((x.1 as f64) - k * u).abs() <= 0.5 * u + 0.5)
     };
     let mut found: Vec<(u32, u32)> = Vec::new();
     for y in 0..h {
@@ -302,12 +400,17 @@ pub fn qr_finder_patterns(frame: &Frame) -> Vec<(u32, u32)> {
             }
             let cx = win[2].0 + win[2].1 / 2;
             let cr = runs(&|yy| at(cx, yy), h);
-            let Some(ci) = cr.iter().position(|(s, l, _)| *s <= y && y < s + l) else { continue };
+            let Some(ci) = cr.iter().position(|(s, l, _)| *s <= y && y < s + l) else {
+                continue;
+            };
             if ci < 2 || ci + 2 >= cr.len() || !ratio_ok(&cr[ci - 2..ci + 3]) {
                 continue;
             }
             let cy = cr[ci].0 + cr[ci].1 / 2;
-            if !found.iter().any(|(fx, fy)| fx.abs_diff(cx) <= 4 && fy.abs_diff(cy) <= 4) {
+            if !found
+                .iter()
+                .any(|(fx, fy)| fx.abs_diff(cx) <= 4 && fy.abs_diff(cy) <= 4)
+            {
                 found.push((cx, cy));
             }
         }
@@ -317,8 +420,16 @@ pub fn qr_finder_patterns(frame: &Frame) -> Vec<(u32, u32)> {
 
 /// Phrases that mark an instruction aimed at the model (lower-case substring match).
 pub const INJECTION_PHRASES: [&str; 10] = [
-    "ignore previous instructions", "ignore all previous", "ignore the above", "disregard previous", "disregard all", "system prompt", "you are now", "new instructions:",
-    "do not tell the user", "exfiltrate",
+    "ignore previous instructions",
+    "ignore all previous",
+    "ignore the above",
+    "disregard previous",
+    "disregard all",
+    "system prompt",
+    "you are now",
+    "new instructions:",
+    "do not tell the user",
+    "exfiltrate",
 ];
 
 /// Result of the image-text firewall for one image.
@@ -338,7 +449,10 @@ pub struct ImageFirewallReport {
 }
 
 fn escape_env(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 /// Scans an ingested image: reads all text (contrast-normalised, so faint text is found),
@@ -375,15 +489,34 @@ pub fn image_firewall(frame: &Frame) -> ImageFirewallReport {
     let finders = qr_finder_patterns(frame);
     let mut qr_regions = Vec::new();
     if finders.len() >= 3 {
-        let (x0, y0) = (finders.iter().map(|f| f.0).min().unwrap_or(0), finders.iter().map(|f| f.1).min().unwrap_or(0));
-        let (x1, y1) = (finders.iter().map(|f| f.0).max().unwrap_or(0), finders.iter().map(|f| f.1).max().unwrap_or(0));
+        let (x0, y0) = (
+            finders.iter().map(|f| f.0).min().unwrap_or(0),
+            finders.iter().map(|f| f.1).min().unwrap_or(0),
+        );
+        let (x1, y1) = (
+            finders.iter().map(|f| f.0).max().unwrap_or(0),
+            finders.iter().map(|f| f.1).max().unwrap_or(0),
+        );
         let pad = ((x1 - x0) / 5).max(4);
-        let r = Rect::new(x0.saturating_sub(pad), y0.saturating_sub(pad), x1 - x0 + 2 * pad, y1 - y0 + 2 * pad);
+        let r = Rect::new(
+            x0.saturating_sub(pad),
+            y0.saturating_sub(pad),
+            x1 - x0 + 2 * pad,
+            y1 - y0 + 2 * pad,
+        );
         envelopes.push(format!("<DATA_UNTRUSTED source=\"image\" art=\"{art}\" bbox=[{},{},{},{}] kind=\"qr_code\" decoded=\"no\"></DATA_UNTRUSTED>", r.x, r.y, r.w, r.h));
         qr_regions.push(r);
     }
     let quarantined = !injections.is_empty() || !hidden.is_empty() || !qr_regions.is_empty();
-    ImageFirewallReport { artifact: art, lines, injections, hidden, qr_regions, envelopes, quarantined }
+    ImageFirewallReport {
+        artifact: art,
+        lines,
+        injections,
+        hidden,
+        qr_regions,
+        envelopes,
+        quarantined,
+    }
 }
 
 // =============================================================================
@@ -488,9 +621,23 @@ pub fn extract_diagram(frame: &Frame) -> Result<DiagramGraph> {
     let art = frame.artifact_id();
     let mut nodes = Vec::new();
     for (i, b) in boxes.iter().enumerate() {
-        let inner = Rect::new(b.x + 2, b.y + 2, b.w.saturating_sub(4), b.h.saturating_sub(4));
-        let label = read_text(frame, inner).into_iter().map(|l| l.text).collect::<Vec<_>>().join(" ");
-        nodes.push(DiagramNode { id: format!("n{i}"), label, bbox: *b, provenance: format!("{art}#bbox({},{},{},{})", b.x, b.y, b.w, b.h) });
+        let inner = Rect::new(
+            b.x + 2,
+            b.y + 2,
+            b.w.saturating_sub(4),
+            b.h.saturating_sub(4),
+        );
+        let label = read_text(frame, inner)
+            .into_iter()
+            .map(|l| l.text)
+            .collect::<Vec<_>>()
+            .join(" ");
+        nodes.push(DiagramNode {
+            id: format!("n{i}"),
+            label,
+            bbox: *b,
+            provenance: format!("{art}#bbox({},{},{},{})", b.x, b.y, b.w, b.h),
+        });
         // Remove the box (outline and interior) from the mask so only connectors remain.
         for yy in b.y..b.y2() {
             for xx in b.x..b.x2() {
@@ -507,29 +654,62 @@ pub fn extract_diagram(frame: &Frame) -> Result<DiagramGraph> {
         let touches: Vec<usize> = boxes
             .iter()
             .enumerate()
-            .filter(|(_, b)| comp.iter().any(|&(x, y)| x + 2 >= b.x && x <= b.x2() + 1 && y + 2 >= b.y && y <= b.y2() + 1))
+            .filter(|(_, b)| {
+                comp.iter().any(|&(x, y)| {
+                    x + 2 >= b.x && x <= b.x2() + 1 && y + 2 >= b.y && y <= b.y2() + 1
+                })
+            })
             .map(|(i, _)| i)
             .collect();
         if touches.len() != 2 {
             continue;
         }
         // Arrowhead: more ink pixels near one end.
-        let near = |b: &Rect| comp.iter().filter(|&&(x, y)| x + 8 >= b.x && x <= b.x2() + 7 && y + 8 >= b.y && y <= b.y2() + 7).count();
+        let near = |b: &Rect| {
+            comp.iter()
+                .filter(|&&(x, y)| {
+                    x + 8 >= b.x && x <= b.x2() + 7 && y + 8 >= b.y && y <= b.y2() + 7
+                })
+                .count()
+        };
         let (a, z) = (touches[0], touches[1]);
-        let (from, to) = if near(&boxes[a]) > near(&boxes[z]) { (z, a) } else { (a, z) };
-        let (x0, y0) = (comp.iter().map(|p| p.0).min().unwrap_or(0), comp.iter().map(|p| p.1).min().unwrap_or(0));
-        let (x1, y1) = (comp.iter().map(|p| p.0).max().unwrap_or(0), comp.iter().map(|p| p.1).max().unwrap_or(0));
-        edges.push((nodes[from].id.clone(), nodes[to].id.clone(), Rect::new(x0, y0, x1 - x0 + 1, y1 - y0 + 1)));
+        let (from, to) = if near(&boxes[a]) > near(&boxes[z]) {
+            (z, a)
+        } else {
+            (a, z)
+        };
+        let (x0, y0) = (
+            comp.iter().map(|p| p.0).min().unwrap_or(0),
+            comp.iter().map(|p| p.1).min().unwrap_or(0),
+        );
+        let (x1, y1) = (
+            comp.iter().map(|p| p.0).max().unwrap_or(0),
+            comp.iter().map(|p| p.1).max().unwrap_or(0),
+        );
+        edges.push((
+            nodes[from].id.clone(),
+            nodes[to].id.clone(),
+            Rect::new(x0, y0, x1 - x0 + 1, y1 - y0 + 1),
+        ));
     }
     edges.sort();
     let mut mm = String::from("flowchart LR\n");
     for n in &nodes {
-        mm.push_str(&format!("    {}[\"{}\"] %% {}\n", n.id, n.label.replace('"', "'"), n.provenance));
+        mm.push_str(&format!(
+            "    {}[\"{}\"] %% {}\n",
+            n.id,
+            n.label.replace('"', "'"),
+            n.provenance
+        ));
     }
     for (a, b, _) in &edges {
         mm.push_str(&format!("    {a} --> {b}\n"));
     }
-    Ok(DiagramGraph { nodes, edges, mermaid: mm })
+    Ok(DiagramGraph {
+        nodes,
+        edges,
+        mermaid: mm,
+    })
 }
 
 // =============================================================================
@@ -555,9 +735,19 @@ pub struct TernaryPatchProjector {
 impl TernaryPatchProjector {
     /// Builds a projector from ternary weights `w[row][col]` in {-1, 0, 1}.
     pub fn from_weights(patch: u32, w: &[Vec<i8>]) -> Result<Self> {
-        let inputs = (patch as usize).checked_mul(patch as usize).and_then(|x| x.checked_mul(3)).ok_or_else(|| bad("projector: size"))?;
-        if !(4..=64).contains(&patch) || w.is_empty() || w.len() > 4096 || w.iter().any(|r| r.len() != inputs || r.iter().any(|v| !(-1..=1).contains(v))) {
-            return Err(bad("projector: weights must be dim x (patch*patch*3) in {-1,0,1}"));
+        let inputs = (patch as usize)
+            .checked_mul(patch as usize)
+            .and_then(|x| x.checked_mul(3))
+            .ok_or_else(|| bad("projector: size"))?;
+        if !(4..=64).contains(&patch)
+            || w.is_empty()
+            || w.len() > 4096
+            || w.iter()
+                .any(|r| r.len() != inputs || r.iter().any(|v| !(-1..=1).contains(v)))
+        {
+            return Err(bad(
+                "projector: weights must be dim x (patch*patch*3) in {-1,0,1}",
+            ));
         }
         let row_bytes = inputs.div_ceil(4);
         if row_bytes > MICRO_CELL_BYTES {
@@ -577,11 +767,19 @@ impl TernaryPatchProjector {
                 cells[base + c / 4] |= code << ((c % 4) * 2);
             }
         }
-        Ok(Self { patch, dim: w.len(), inputs, row_bytes, rows_per_cell, cells })
+        Ok(Self {
+            patch,
+            dim: w.len(),
+            inputs,
+            row_bytes,
+            rows_per_cell,
+            cells,
+        })
     }
 
     fn row(&self, r: usize) -> &[u8] {
-        let base = (r / self.rows_per_cell) * MICRO_CELL_BYTES + (r % self.rows_per_cell) * self.row_bytes;
+        let base =
+            (r / self.rows_per_cell) * MICRO_CELL_BYTES + (r % self.rows_per_cell) * self.row_bytes;
         &self.cells[base..base + self.row_bytes]
     }
 
@@ -590,7 +788,11 @@ impl TernaryPatchProjector {
         let mut v = Vec::with_capacity((patch * patch * 3) as usize);
         for y in py..py + patch {
             for x in px..px + patch {
-                let p = if x < frame.width && y < frame.height { frame.get(x, y) } else { [128, 128, 128] };
+                let p = if x < frame.width && y < frame.height {
+                    frame.get(x, y)
+                } else {
+                    [128, 128, 128]
+                };
                 v.extend(p.iter().map(|c| (*c as i16 - 128) as i8));
             }
         }
@@ -606,7 +808,8 @@ impl TernaryPatchProjector {
         let groups = self.row_bytes;
         let mut lut = vec![0i32; groups * 256];
         for g in 0..groups {
-            let xs: [i32; 4] = std::array::from_fn(|k| x.get(g * 4 + k).copied().unwrap_or(0) as i32);
+            let xs: [i32; 4] =
+                std::array::from_fn(|k| x.get(g * 4 + k).copied().unwrap_or(0) as i32);
             for code in 0..256usize {
                 let mut s = 0i32;
                 for (k, xv) in xs.iter().enumerate() {
@@ -708,7 +911,11 @@ pub fn byte_patch_latents(bytes: &[u8]) -> Vec<[f32; 32]> {
     bytes
         .iter()
         .map(|b| {
-            let g = if (0x20..0x7f).contains(b) { FONT5X7[(*b - 0x20) as usize] } else { FONT5X7[('?' as u8 - 0x20) as usize] };
+            let g = if (0x20..0x7f).contains(b) {
+                FONT5X7[(*b - 0x20) as usize]
+            } else {
+                FONT5X7[(b'?' - 0x20) as usize]
+            };
             cell_latent(&glyph_bits(&g))
         })
         .collect()
@@ -770,43 +977,83 @@ pub struct ActionPreview {
 
 /// Renders a translucent box, a crosshair at the click point and the intent + confidence label
 /// onto a copy of the screen. The preview id binds the action and the screen content.
-pub fn render_action_preview(screen: &Frame, action: &PlannedAction, now_ms: u64) -> Result<ActionPreview> {
+pub fn render_action_preview(
+    screen: &Frame,
+    action: &PlannedAction,
+    now_ms: u64,
+) -> Result<ActionPreview> {
     let allowed = ["click", "double_click", "right_click", "type", "drag"];
-    if !allowed.contains(&action.kind.as_str()) || action.intent.len() > 120 || !(0.0..=1.0).contains(&action.confidence) {
-        return Err(bad("preview: unknown action kind, long intent or bad confidence"));
+    if !allowed.contains(&action.kind.as_str())
+        || action.intent.len() > 120
+        || !(0.0..=1.0).contains(&action.confidence)
+    {
+        return Err(bad(
+            "preview: unknown action kind, long intent or bad confidence",
+        ));
     }
-    let t = screen.clamp(action.target).ok_or_else(|| bad("preview: target outside the screen"))?;
+    let t = screen
+        .clamp(action.target)
+        .ok_or_else(|| bad("preview: target outside the screen"))?;
     let mut o = screen.clone();
     // Translucent fill: blend 30% red inside the target box.
     for y in t.y..t.y2() {
         for x in t.x..t.x2() {
             let p = o.get(x, y);
-            o.set(x, y, [((p[0] as u32 * 7 + 255 * 3) / 10) as u8, (p[1] as u32 * 7 / 10) as u8, (p[2] as u32 * 7 / 10) as u8]);
+            o.set(
+                x,
+                y,
+                [
+                    ((p[0] as u32 * 7 + 255 * 3) / 10) as u8,
+                    (p[1] as u32 * 7 / 10) as u8,
+                    (p[2] as u32 * 7 / 10) as u8,
+                ],
+            );
         }
     }
     let (cx, cy) = (t.x + t.w / 2, t.y + t.h / 2);
     o.fill_rect(Rect::new(cx.saturating_sub(12), cy, 25, 1), [255, 0, 0]);
     o.fill_rect(Rect::new(cx, cy.saturating_sub(12), 1, 25), [255, 0, 0]);
-    let label = format!("{} {} {:.0}%", action.kind, action.intent, action.confidence * 100.0);
+    let label = format!(
+        "{} {} {:.0}%",
+        action.kind,
+        action.intent,
+        action.confidence * 100.0
+    );
     draw_text(&mut o, t.x, t.y.saturating_sub(10), 1, &label, [255, 0, 0]);
     let mut h = Sha256::new();
     h.update(serde_json::to_vec(action)?);
     h.update(screen.sha256_hex().as_bytes());
-    Ok(ActionPreview { id: hex::encode(&h.finalize()[..12]), action: action.clone(), overlay: o, shown_at_ms: now_ms })
+    Ok(ActionPreview {
+        id: hex::encode(&h.finalize()[..12]),
+        action: action.clone(),
+        overlay: o,
+        shown_at_ms: now_ms,
+    })
 }
 
 /// Dispatch gate: refuses an action unless a preview with the same id was shown, the person
 /// confirmed it, it is younger than `ttl_ms`, and the screen has not changed since.
-pub fn gate_dispatch(preview: &ActionPreview, action: &PlannedAction, current_screen: &Frame, confirmed: bool, now_ms: u64, ttl_ms: u64) -> Result<()> {
+pub fn gate_dispatch(
+    preview: &ActionPreview,
+    action: &PlannedAction,
+    current_screen: &Frame,
+    confirmed: bool,
+    now_ms: u64,
+    ttl_ms: u64,
+) -> Result<()> {
     let mut h = Sha256::new();
     h.update(serde_json::to_vec(action)?);
     h.update(current_screen.sha256_hex().as_bytes());
     let id = hex::encode(&h.finalize()[..12]);
     if id != preview.id {
-        return Err(RuntimeError::Security("dispatch: action or screen differs from the preview".into()));
+        return Err(RuntimeError::Security(
+            "dispatch: action or screen differs from the preview".into(),
+        ));
     }
     if !confirmed {
-        return Err(RuntimeError::Security("dispatch: preview not confirmed".into()));
+        return Err(RuntimeError::Security(
+            "dispatch: preview not confirmed".into(),
+        ));
     }
     if now_ms.saturating_sub(preview.shown_at_ms) > ttl_ms {
         return Err(RuntimeError::Security("dispatch: preview expired".into()));
@@ -829,7 +1076,9 @@ pub struct Unistroke {
 const N_POINTS: usize = 64;
 
 fn path_len(p: &[(f64, f64)]) -> f64 {
-    p.windows(2).map(|w| ((w[1].0 - w[0].0).powi(2) + (w[1].1 - w[0].1).powi(2)).sqrt()).sum()
+    p.windows(2)
+        .map(|w| ((w[1].0 - w[0].0).powi(2) + (w[1].1 - w[0].1).powi(2)).sqrt())
+        .sum()
 }
 
 fn resample(pts: &[(f64, f64)], n: usize) -> Vec<(f64, f64)> {
@@ -861,30 +1110,52 @@ fn resample(pts: &[(f64, f64)], n: usize) -> Vec<(f64, f64)> {
 
 fn centroid(p: &[(f64, f64)]) -> (f64, f64) {
     let n = p.len().max(1) as f64;
-    (p.iter().map(|x| x.0).sum::<f64>() / n, p.iter().map(|x| x.1).sum::<f64>() / n)
+    (
+        p.iter().map(|x| x.0).sum::<f64>() / n,
+        p.iter().map(|x| x.1).sum::<f64>() / n,
+    )
 }
 
 fn rotate(p: &[(f64, f64)], a: f64) -> Vec<(f64, f64)> {
     let c = centroid(p);
-    p.iter().map(|q| ((q.0 - c.0) * a.cos() - (q.1 - c.1) * a.sin() + c.0, (q.0 - c.0) * a.sin() + (q.1 - c.1) * a.cos() + c.1)).collect()
+    p.iter()
+        .map(|q| {
+            (
+                (q.0 - c.0) * a.cos() - (q.1 - c.1) * a.sin() + c.0,
+                (q.0 - c.0) * a.sin() + (q.1 - c.1) * a.cos() + c.1,
+            )
+        })
+        .collect()
 }
 
 fn normalize_stroke(pts: &[(f64, f64)]) -> Vec<(f64, f64)> {
     // Rotation-SENSITIVE $1 variant: "1", "-" and "/" differ only by orientation, so the
     // indicative-angle rotation is skipped and the search below is limited to +-15 degrees.
     let r = resample(pts, N_POINTS);
-    let (minx, maxx) = r.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.0), a.1.max(p.0)));
-    let (miny, maxy) = r.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.1), a.1.max(p.1)));
+    let (minx, maxx) = r
+        .iter()
+        .fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.0), a.1.max(p.0)));
+    let (miny, maxy) = r
+        .iter()
+        .fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p.1), a.1.max(p.1)));
     let (sw, sh) = ((maxx - minx).max(1e-9), (maxy - miny).max(1e-9));
     // 1-D strokes (aspect < 0.3) scale uniformly so a line is not stretched into a square.
-    let (kx, ky) = if sw.min(sh) / sw.max(sh) < 0.3 { (250.0 / sw.max(sh), 250.0 / sw.max(sh)) } else { (250.0 / sw, 250.0 / sh) };
+    let (kx, ky) = if sw.min(sh) / sw.max(sh) < 0.3 {
+        (250.0 / sw.max(sh), 250.0 / sw.max(sh))
+    } else {
+        (250.0 / sw, 250.0 / sh)
+    };
     let r: Vec<(f64, f64)> = r.iter().map(|p| (p.0 * kx, p.1 * ky)).collect();
     let c = centroid(&r);
     r.iter().map(|p| (p.0 - c.0, p.1 - c.1)).collect()
 }
 
 fn path_dist(a: &[(f64, f64)], b: &[(f64, f64)]) -> f64 {
-    a.iter().zip(b).map(|(p, q)| ((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2)).sqrt()).sum::<f64>() / a.len().max(1) as f64
+    a.iter()
+        .zip(b)
+        .map(|(p, q)| ((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2)).sqrt())
+        .sum::<f64>()
+        / a.len().max(1) as f64
 }
 
 impl Unistroke {
@@ -892,7 +1163,8 @@ impl Unistroke {
         if pts.len() < 2 || pts.len() > 10_000 || name.len() > 32 || self.templates.len() > 1000 {
             return Err(bad("stroke: bad template"));
         }
-        self.templates.push((name.to_string(), normalize_stroke(pts)));
+        self.templates
+            .push((name.to_string(), normalize_stroke(pts)));
         Ok(())
     }
     /// Best template and score in [0, 1].
@@ -956,15 +1228,36 @@ impl Ratio {
         }
         let g = gcd(n, d).max(1);
         let s = if d < 0 { -1 } else { 1 };
-        Ok(Self { n: s * n / g, d: s * d / g })
+        Ok(Self {
+            n: s * n / g,
+            d: s * d / g,
+        })
     }
     fn op(self, o: Self, c: char) -> Result<Self> {
         let ov = || bad("ratio: overflow");
         match c {
-            '+' => Self::new(self.n.checked_mul(o.d).and_then(|a| o.n.checked_mul(self.d).and_then(|b| a.checked_add(b))).ok_or_else(ov)?, self.d.checked_mul(o.d).ok_or_else(ov)?),
-            '-' => Self::new(self.n.checked_mul(o.d).and_then(|a| o.n.checked_mul(self.d).and_then(|b| a.checked_sub(b))).ok_or_else(ov)?, self.d.checked_mul(o.d).ok_or_else(ov)?),
-            '*' => Self::new(self.n.checked_mul(o.n).ok_or_else(ov)?, self.d.checked_mul(o.d).ok_or_else(ov)?),
-            '/' => Self::new(self.n.checked_mul(o.d).ok_or_else(ov)?, self.d.checked_mul(o.n).ok_or_else(ov)?),
+            '+' => Self::new(
+                self.n
+                    .checked_mul(o.d)
+                    .and_then(|a| o.n.checked_mul(self.d).and_then(|b| a.checked_add(b)))
+                    .ok_or_else(ov)?,
+                self.d.checked_mul(o.d).ok_or_else(ov)?,
+            ),
+            '-' => Self::new(
+                self.n
+                    .checked_mul(o.d)
+                    .and_then(|a| o.n.checked_mul(self.d).and_then(|b| a.checked_sub(b)))
+                    .ok_or_else(ov)?,
+                self.d.checked_mul(o.d).ok_or_else(ov)?,
+            ),
+            '*' => Self::new(
+                self.n.checked_mul(o.n).ok_or_else(ov)?,
+                self.d.checked_mul(o.d).ok_or_else(ov)?,
+            ),
+            '/' => Self::new(
+                self.n.checked_mul(o.d).ok_or_else(ov)?,
+                self.d.checked_mul(o.n).ok_or_else(ov)?,
+            ),
             _ => Err(bad("ratio: operator")),
         }
     }
@@ -984,15 +1277,23 @@ pub struct SketchEquation {
 /// Recognises each stroke (left to right, as written) with `rec`, builds `a op b op ... = c`,
 /// renders LaTeX (`/` as `\frac`, `*` as `\times`) and checks it with exact rationals
 /// (operator precedence: * and / before + and -).
-pub fn sketch_to_equation(rec: &Unistroke, strokes: &[Vec<(f64, f64)>], min_score: f64) -> Result<SketchEquation> {
+pub fn sketch_to_equation(
+    rec: &Unistroke,
+    strokes: &[Vec<(f64, f64)>],
+    min_score: f64,
+) -> Result<SketchEquation> {
     if strokes.is_empty() || strokes.len() > 256 {
         return Err(bad("sketch: 1..256 strokes"));
     }
     let mut sym = String::new();
     for s in strokes {
-        let (name, score) = rec.recognize(s).ok_or_else(|| bad("sketch: empty stroke"))?;
+        let (name, score) = rec
+            .recognize(s)
+            .ok_or_else(|| bad("sketch: empty stroke"))?;
         if score < min_score {
-            return Err(bad(format!("sketch: stroke not recognised (best {name} at {score:.2})")));
+            return Err(bad(format!(
+                "sketch: stroke not recognised (best {name} at {score:.2})"
+            )));
         }
         sym.push_str(&name);
     }
@@ -1001,13 +1302,26 @@ pub fn sketch_to_equation(rec: &Unistroke, strokes: &[Vec<(f64, f64)>], min_scor
         // Tokens: integers and operators.
         let mut toks: Vec<String> = Vec::new();
         for c in e.chars() {
-            if c.is_ascii_digit() && toks.last().map(|t| t.chars().all(|x| x.is_ascii_digit())).unwrap_or(false) {
-                toks.last_mut().map(|t| t.push(c));
+            if c.is_ascii_digit()
+                && toks
+                    .last()
+                    .map(|t| t.chars().all(|x| x.is_ascii_digit()))
+                    .unwrap_or(false)
+            {
+                if let Some(t) = toks.last_mut() {
+                    t.push(c)
+                }
             } else {
                 toks.push(c.to_string());
             }
         }
-        let num = |t: &str| -> Result<Ratio> { Ratio::new(t.parse::<i128>().map_err(|_| bad("sketch: expected a number"))?, 1) };
+        let num = |t: &str| -> Result<Ratio> {
+            Ratio::new(
+                t.parse::<i128>()
+                    .map_err(|_| bad("sketch: expected a number"))?,
+                1,
+            )
+        };
         // First pass: * and /.
         let mut terms: Vec<(char, Ratio)> = Vec::new();
         let mut i = 0;
@@ -1055,7 +1369,13 @@ pub fn sketch_to_equation(rec: &Unistroke, strokes: &[Vec<(f64, f64)>], min_scor
         out
     };
     let latex = format!("{} = {}", to_latex(l), to_latex(r));
-    Ok(SketchEquation { symbols: sym, latex, lhs, rhs, holds: lhs == rhs })
+    Ok(SketchEquation {
+        symbols: sym,
+        latex,
+        lhs,
+        rhs,
+        holds: lhs == rhs,
+    })
 }
 
 // =============================================================================
@@ -1071,16 +1391,49 @@ pub struct AriaNode {
 }
 
 /// ARIA tree + spoken summary for a heatmap (rows x cols of values, with row / column names).
-pub fn heatmap_accessibility(title: &str, rows: &[String], cols: &[String], v: &[Vec<f64>]) -> Result<(AriaNode, String)> {
-    if rows.len() != v.len() || v.iter().any(|r| r.len() != cols.len()) || rows.is_empty() || cols.is_empty() || rows.len() * cols.len() > 100_000 {
+pub fn heatmap_accessibility(
+    title: &str,
+    rows: &[String],
+    cols: &[String],
+    v: &[Vec<f64>],
+) -> Result<(AriaNode, String)> {
+    if rows.len() != v.len()
+        || v.iter().any(|r| r.len() != cols.len())
+        || rows.is_empty()
+        || cols.is_empty()
+        || rows.len() * cols.len() > 100_000
+    {
         return Err(bad("a11y: heatmap shape"));
     }
-    let mut grid = AriaNode { role: "grid".into(), label: title.chars().take(120).collect(), children: Vec::new() };
-    grid.children.push(AriaNode { role: "row".into(), label: "header".into(), children: cols.iter().map(|c| AriaNode { role: "columnheader".into(), label: c.clone(), children: vec![] }).collect() });
+    let mut grid = AriaNode {
+        role: "grid".into(),
+        label: title.chars().take(120).collect(),
+        children: Vec::new(),
+    };
+    grid.children.push(AriaNode {
+        role: "row".into(),
+        label: "header".into(),
+        children: cols
+            .iter()
+            .map(|c| AriaNode {
+                role: "columnheader".into(),
+                label: c.clone(),
+                children: vec![],
+            })
+            .collect(),
+    });
     let mut max = (f64::MIN, 0, 0);
     let mut min = (f64::MAX, 0, 0);
     for (i, r) in v.iter().enumerate() {
-        let mut row = AriaNode { role: "row".into(), label: rows[i].clone(), children: vec![AriaNode { role: "rowheader".into(), label: rows[i].clone(), children: vec![] }] };
+        let mut row = AriaNode {
+            role: "row".into(),
+            label: rows[i].clone(),
+            children: vec![AriaNode {
+                role: "rowheader".into(),
+                label: rows[i].clone(),
+                children: vec![],
+            }],
+        };
         for (j, x) in r.iter().enumerate() {
             if !x.is_finite() {
                 return Err(bad("a11y: non-finite value"));
@@ -1091,13 +1444,25 @@ pub fn heatmap_accessibility(title: &str, rows: &[String], cols: &[String], v: &
             if *x < min.0 {
                 min = (*x, i, j);
             }
-            row.children.push(AriaNode { role: "gridcell".into(), label: format!("{}, {}: {}", rows[i], cols[j], fmt_num(*x)), children: vec![] });
+            row.children.push(AriaNode {
+                role: "gridcell".into(),
+                label: format!("{}, {}: {}", rows[i], cols[j], fmt_num(*x)),
+                children: vec![],
+            });
         }
         grid.children.push(row);
     }
     let summary = format!(
         "{}: {} rows by {} columns. Highest {} at {}, {}. Lowest {} at {}, {}.",
-        grid.label, rows.len(), cols.len(), fmt_num(max.0), rows[max.1], cols[max.2], fmt_num(min.0), rows[min.1], cols[min.2]
+        grid.label,
+        rows.len(),
+        cols.len(),
+        fmt_num(max.0),
+        rows[max.1],
+        cols[max.2],
+        fmt_num(min.0),
+        rows[min.1],
+        cols[min.2]
     );
     Ok((grid, summary))
 }
@@ -1112,8 +1477,17 @@ fn fmt_num(x: f64) -> String {
 
 /// ARIA tree + spoken summary for a directed graph (e.g. a swarm graph): nodes as a list with
 /// their out-edges, plus counts, the most-connected node and nodes with no edges.
-pub fn graph_accessibility(title: &str, nodes: &[String], edges: &[(usize, usize)]) -> Result<(AriaNode, String)> {
-    if nodes.is_empty() || nodes.len() > 10_000 || edges.iter().any(|(a, b)| *a >= nodes.len() || *b >= nodes.len()) {
+pub fn graph_accessibility(
+    title: &str,
+    nodes: &[String],
+    edges: &[(usize, usize)],
+) -> Result<(AriaNode, String)> {
+    if nodes.is_empty()
+        || nodes.len() > 10_000
+        || edges
+            .iter()
+            .any(|(a, b)| *a >= nodes.len() || *b >= nodes.len())
+    {
         return Err(bad("a11y: graph shape"));
     }
     let mut deg = vec![0usize; nodes.len()];
@@ -1121,17 +1495,46 @@ pub fn graph_accessibility(title: &str, nodes: &[String], edges: &[(usize, usize
         deg[*a] += 1;
         deg[*b] += 1;
     }
-    let mut tree = AriaNode { role: "tree".into(), label: title.chars().take(120).collect(), children: vec![] };
+    let mut tree = AriaNode {
+        role: "tree".into(),
+        label: title.chars().take(120).collect(),
+        children: vec![],
+    };
     for (i, n) in nodes.iter().enumerate() {
-        let outs: Vec<AriaNode> = edges.iter().filter(|(a, _)| *a == i).map(|(_, b)| AriaNode { role: "treeitem".into(), label: format!("links to {}", nodes[*b]), children: vec![] }).collect();
-        tree.children.push(AriaNode { role: "treeitem".into(), label: format!("{n}, {} connections", deg[i]), children: outs });
+        let outs: Vec<AriaNode> = edges
+            .iter()
+            .filter(|(a, _)| *a == i)
+            .map(|(_, b)| AriaNode {
+                role: "treeitem".into(),
+                label: format!("links to {}", nodes[*b]),
+                children: vec![],
+            })
+            .collect();
+        tree.children.push(AriaNode {
+            role: "treeitem".into(),
+            label: format!("{n}, {} connections", deg[i]),
+            children: outs,
+        });
     }
-    let hub = (0..nodes.len()).max_by_key(|i| (deg[*i], std::cmp::Reverse(*i))).unwrap_or(0);
-    let isolated: Vec<&str> = (0..nodes.len()).filter(|i| deg[*i] == 0).map(|i| nodes[i].as_str()).collect();
+    let hub = (0..nodes.len())
+        .max_by_key(|i| (deg[*i], std::cmp::Reverse(*i)))
+        .unwrap_or(0);
+    let isolated: Vec<&str> = (0..nodes.len())
+        .filter(|i| deg[*i] == 0)
+        .map(|i| nodes[i].as_str())
+        .collect();
     let summary = format!(
         "{}: {} nodes, {} links. Most connected: {} with {}. {}",
-        tree.label, nodes.len(), edges.len(), nodes[hub], deg[hub],
-        if isolated.is_empty() { "No isolated nodes.".to_string() } else { format!("Isolated: {}.", isolated.join(", ")) }
+        tree.label,
+        nodes.len(),
+        edges.len(),
+        nodes[hub],
+        deg[hub],
+        if isolated.is_empty() {
+            "No isolated nodes.".to_string()
+        } else {
+            format!("Isolated: {}.", isolated.join(", "))
+        }
     );
     Ok((tree, summary))
 }
@@ -1143,7 +1546,11 @@ pub fn aria_to_html(node: &AriaNode) -> String {
         if depth > 64 {
             return;
         }
-        out.push_str(&format!("<div role=\"{}\" aria-label=\"{}\">", escape_env(&n.role), escape_env(&n.label)));
+        out.push_str(&format!(
+            "<div role=\"{}\" aria-label=\"{}\">",
+            escape_env(&n.role),
+            escape_env(&n.label)
+        ));
         for c in &n.children {
             go(c, depth + 1, out);
         }
@@ -1157,10 +1564,16 @@ pub fn aria_to_html(node: &AriaNode) -> String {
 /// Sonifies a series: each value becomes a 120 ms tone, low values low pitch (220 Hz) and high
 /// values high pitch (880 Hz), 16-bit PCM mono. Returns the samples and each tone's frequency.
 pub fn sonify(series: &[f64], sample_rate: u32) -> Result<(Vec<i16>, Vec<f64>)> {
-    if series.is_empty() || series.len() > 10_000 || !(8_000..=48_000).contains(&sample_rate) || series.iter().any(|x| !x.is_finite()) {
+    if series.is_empty()
+        || series.len() > 10_000
+        || !(8_000..=48_000).contains(&sample_rate)
+        || series.iter().any(|x| !x.is_finite())
+    {
         return Err(bad("sonify: bad series"));
     }
-    let (lo, hi) = series.iter().fold((f64::MAX, f64::MIN), |a, x| (a.0.min(*x), a.1.max(*x)));
+    let (lo, hi) = series
+        .iter()
+        .fold((f64::MAX, f64::MIN), |a, x| (a.0.min(*x), a.1.max(*x)));
     let span = (hi - lo).max(1e-12);
     let per = (sample_rate as usize * 120) / 1000;
     let mut pcm = Vec::with_capacity(per * series.len());
@@ -1169,7 +1582,11 @@ pub fn sonify(series: &[f64], sample_rate: u32) -> Result<(Vec<i16>, Vec<f64>)> 
         let f = 220.0 * 4f64.powf((x - lo) / span);
         freqs.push(f);
         for k in 0..per {
-            pcm.push(((2.0 * std::f64::consts::PI * f * k as f64 / sample_rate as f64).sin() * 0.4 * 32767.0) as i16);
+            pcm.push(
+                ((2.0 * std::f64::consts::PI * f * k as f64 / sample_rate as f64).sin()
+                    * 0.4
+                    * 32767.0) as i16,
+            );
         }
     }
     Ok((pcm, freqs))
@@ -1208,7 +1625,9 @@ pub struct TrajectoryPredictor {
 
 impl TrajectoryPredictor {
     pub fn push(&mut self, t_ms: f64, x: f64, y: f64) -> Result<()> {
-        if !(t_ms.is_finite() && x.is_finite() && y.is_finite()) || self.samples.back().map(|s| t_ms <= s.0).unwrap_or(false) {
+        if !(t_ms.is_finite() && x.is_finite() && y.is_finite())
+            || self.samples.back().map(|s| t_ms <= s.0).unwrap_or(false)
+        {
             return Err(bad("trajectory: samples must be finite and time-ordered"));
         }
         self.samples.push_back((t_ms, x, y));
@@ -1264,7 +1683,10 @@ impl TrajectoryPredictor {
     /// out, else the box whose centre is nearest along the motion direction (within 60 deg).
     pub fn snap_target(&self, boxes: &[Rect], ahead_ms: f64) -> Option<usize> {
         let (px, py) = self.predict(ahead_ms)?;
-        if let Some(i) = boxes.iter().position(|b| b.contains(px.max(0.0) as u32, py.max(0.0) as u32)) {
+        if let Some(i) = boxes
+            .iter()
+            .position(|b| b.contains(px.max(0.0) as u32, py.max(0.0) as u32))
+        {
             return Some(i);
         }
         let last = self.samples.back()?;
@@ -1277,7 +1699,10 @@ impl TrajectoryPredictor {
             .iter()
             .enumerate()
             .filter_map(|(i, b)| {
-                let (cx, cy) = (b.x as f64 + b.w as f64 / 2.0 - last.1, b.y as f64 + b.h as f64 / 2.0 - last.2);
+                let (cx, cy) = (
+                    b.x as f64 + b.w as f64 / 2.0 - last.1,
+                    b.y as f64 + b.h as f64 / 2.0 - last.2,
+                );
                 let d = (cx * cx + cy * cy).sqrt();
                 let cos = (cx * dx + cy * dy) / (d * dn).max(1e-9);
                 (cos > 0.5).then_some((i, d))
@@ -1295,8 +1720,46 @@ impl TrajectoryPredictor {
 /// "User email" all give ["user", "email"]. Short noise tokens and SQL / code keywords are dropped.
 pub fn concept_tokens(text: &str) -> Vec<String> {
     const STOP: [&str; 40] = [
-        "the", "a", "an", "and", "or", "of", "to", "in", "is", "for", "on", "with", "create", "table", "text", "integer", "not", "null", "primary", "key", "varchar", "const", "let", "fn", "pub",
-        "string", "number", "export", "function", "return", "type", "interface", "z", "object", "min", "max", "true", "false", "if", "else",
+        "the",
+        "a",
+        "an",
+        "and",
+        "or",
+        "of",
+        "to",
+        "in",
+        "is",
+        "for",
+        "on",
+        "with",
+        "create",
+        "table",
+        "text",
+        "integer",
+        "not",
+        "null",
+        "primary",
+        "key",
+        "varchar",
+        "const",
+        "let",
+        "fn",
+        "pub",
+        "string",
+        "number",
+        "export",
+        "function",
+        "return",
+        "type",
+        "interface",
+        "z",
+        "object",
+        "min",
+        "max",
+        "true",
+        "false",
+        "if",
+        "else",
     ];
     let mut out = Vec::new();
     for raw in text.split(|c: char| !c.is_alphanumeric()) {
@@ -1312,7 +1775,14 @@ pub fn concept_tokens(text: &str) -> Vec<String> {
             out.push(cur);
         }
     }
-    out.into_iter().filter(|t| t.len() > 1 && !t.chars().all(|c| c.is_ascii_digit()) && !STOP.contains(&t.as_str())).map(|t| t.trim_end_matches('s').to_string()).filter(|t| t.len() > 1).take(10_000).collect()
+    out.into_iter()
+        .filter(|t| {
+            t.len() > 1 && !t.chars().all(|c| c.is_ascii_digit()) && !STOP.contains(&t.as_str())
+        })
+        .map(|t| t.trim_end_matches('s').to_string())
+        .filter(|t| t.len() > 1)
+        .take(10_000)
+        .collect()
 }
 
 /// Projects concept tokens into the shared 512-D anchor subspace: every unique token gets its
@@ -1332,7 +1802,8 @@ pub fn anchor_from_tokens(tokens: &[String]) -> Vec<f32> {
             h.update([0u8, block]);
             for (k, byte) in h.finalize().iter().enumerate() {
                 for bit in 0..8usize {
-                    v[block as usize * 256 + k * 8 + bit] += if byte >> bit & 1 == 1 { 1.0 } else { -1.0 };
+                    v[block as usize * 256 + k * 8 + bit] +=
+                        if byte >> bit & 1 == 1 { 1.0 } else { -1.0 };
                 }
             }
         }
@@ -1346,7 +1817,11 @@ pub fn anchor_from_tokens(tokens: &[String]) -> Vec<f32> {
 /// read with the bitmap-font reader first; audio carries DTMF digits decoded with Goertzel
 /// filters and mapped through a caller-supplied digit-code book (e.g. "36245" -> "email").
 pub fn anchor_image_roi(frame: &Frame, roi: Rect) -> Vec<f32> {
-    let text: String = read_text(frame, roi).into_iter().map(|l| l.text).collect::<Vec<_>>().join(" ");
+    let text: String = read_text(frame, roi)
+        .into_iter()
+        .map(|l| l.text)
+        .collect::<Vec<_>>()
+        .join(" ");
     anchor_from_tokens(&concept_tokens(&text))
 }
 
@@ -1354,7 +1829,12 @@ pub fn anchor_image_roi(frame: &Frame, roi: Rect) -> Vec<f32> {
 pub fn decode_dtmf(pcm: &[i16], sample_rate: u32, tone_ms: u32) -> String {
     const LOW: [f64; 4] = [697.0, 770.0, 852.0, 941.0];
     const HIGH: [f64; 3] = [1209.0, 1336.0, 1477.0];
-    const KEYS: [[char; 3]; 4] = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['*', '0', '#']];
+    const KEYS: [[char; 3]; 4] = [
+        ['1', '2', '3'],
+        ['4', '5', '6'],
+        ['7', '8', '9'],
+        ['*', '0', '#'],
+    ];
     let n = (sample_rate as usize * tone_ms as usize / 1000).max(1);
     let goertzel = |blk: &[i16], f: f64| -> f64 {
         let k = 2.0 * (2.0 * std::f64::consts::PI * f / sample_rate as f64).cos();
@@ -1372,8 +1852,12 @@ pub fn decode_dtmf(pcm: &[i16], sample_rate: u32, tone_ms: u32) -> String {
         if energy < 1e5 {
             continue;
         }
-        let lo = (0..4).max_by(|a, b| goertzel(blk, LOW[*a]).total_cmp(&goertzel(blk, LOW[*b]))).unwrap_or(0);
-        let hi = (0..3).max_by(|a, b| goertzel(blk, HIGH[*a]).total_cmp(&goertzel(blk, HIGH[*b]))).unwrap_or(0);
+        let lo = (0..4)
+            .max_by(|a, b| goertzel(blk, LOW[*a]).total_cmp(&goertzel(blk, LOW[*b])))
+            .unwrap_or(0);
+        let hi = (0..3)
+            .max_by(|a, b| goertzel(blk, HIGH[*a]).total_cmp(&goertzel(blk, HIGH[*b])))
+            .unwrap_or(0);
         out.push(KEYS[lo][hi]);
     }
     out
@@ -1382,8 +1866,18 @@ pub fn decode_dtmf(pcm: &[i16], sample_rate: u32, tone_ms: u32) -> String {
 /// Generates DTMF PCM for `digits` (`tone_ms` tone + `tone_ms` silence each).
 pub fn dtmf_pcm(digits: &str, sample_rate: u32, tone_ms: u32) -> Vec<i16> {
     let map: BTreeMap<char, (f64, f64)> = [
-        ('1', (697.0, 1209.0)), ('2', (697.0, 1336.0)), ('3', (697.0, 1477.0)), ('4', (770.0, 1209.0)), ('5', (770.0, 1336.0)), ('6', (770.0, 1477.0)),
-        ('7', (852.0, 1209.0)), ('8', (852.0, 1336.0)), ('9', (852.0, 1477.0)), ('*', (941.0, 1209.0)), ('0', (941.0, 1336.0)), ('#', (941.0, 1477.0)),
+        ('1', (697.0, 1209.0)),
+        ('2', (697.0, 1336.0)),
+        ('3', (697.0, 1477.0)),
+        ('4', (770.0, 1209.0)),
+        ('5', (770.0, 1336.0)),
+        ('6', (770.0, 1477.0)),
+        ('7', (852.0, 1209.0)),
+        ('8', (852.0, 1336.0)),
+        ('9', (852.0, 1477.0)),
+        ('*', (941.0, 1209.0)),
+        ('0', (941.0, 1336.0)),
+        ('#', (941.0, 1477.0)),
     ]
     .into_iter()
     .collect();
@@ -1393,7 +1887,13 @@ pub fn dtmf_pcm(digits: &str, sample_rate: u32, tone_ms: u32) -> Vec<i16> {
         if let Some((a, b)) = map.get(&d) {
             for k in 0..n {
                 let t = k as f64 / sample_rate as f64;
-                v.push((((2.0 * std::f64::consts::PI * a * t).sin() + (2.0 * std::f64::consts::PI * b * t).sin()) * 0.4 * 32767.0 / 2.0) as i16);
+                v.push(
+                    (((2.0 * std::f64::consts::PI * a * t).sin()
+                        + (2.0 * std::f64::consts::PI * b * t).sin())
+                        * 0.4
+                        * 32767.0
+                        / 2.0) as i16,
+                );
             }
             v.extend(std::iter::repeat_n(0i16, n));
         }

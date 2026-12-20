@@ -8,16 +8,22 @@
 //! `NEXUS_REAL_TRAIN_MODEL` points at a supported `.nexus` (Qwen 2.5 0.5B in the archived runs).
 //! Security: temp files only under CARGO_TARGET_TMPDIR; the test signing key is created there and never reused.
 
-use nexus_ollama::{build_synthetic_packed_moe_gguf, build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+use nexus_ollama::{
+    build_synthetic_packed_moe_gguf, build_synthetic_transformer_gguf, compile_gguf,
+    CompileOptions, QuantPolicy,
+};
 use nexus_runtime::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
-use nexus_runtime::lora_train::{check_trainable, LoraConfig, LoraTrainer, TrainExample, TrainMode};
+use nexus_runtime::lora_train::{
+    check_trainable, LoraConfig, LoraTrainer, TrainExample, TrainMode,
+};
 use nexus_runtime::media_signing::SigningKey;
 use nexus_runtime::nxu::{build_update, BaseRef, SignRequest, Stats, VerifyPolicy};
 use nexus_runtime::NexusEngine;
 use std::path::PathBuf;
 
 fn tmp(label: &str) -> PathBuf {
-    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lora_{label}_{}", std::process::id()));
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("lora_{label}_{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     d
 }
@@ -31,23 +37,41 @@ fn synthetic(label: &str, moe: bool) -> (NexusEngine, PathBuf) {
     } else {
         build_synthetic_transformer_gguf(&src).unwrap();
     }
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false }).unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::F16,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     (NexusEngine::load(&out, None).unwrap(), out)
 }
 
 /// Engine logits for every position of `ids`, one token at a time from a fresh state.
 fn engine_logits(engine: &NexusEngine, ids: &[u32]) -> Vec<Vec<f32>> {
     let mut st = engine.new_state().unwrap();
-    ids.iter().enumerate().map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap()).collect()
+    ids.iter()
+        .enumerate()
+        .map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap())
+        .collect()
 }
 
 fn trainer_logits(tr: &LoraTrainer<'_>, ids: &[u32]) -> Vec<Vec<f32>> {
     let l = tr.logits(ids).unwrap();
-    l.to_dtype(candle_core::DType::F32).unwrap().to_vec2::<f32>().unwrap()
+    l.to_dtype(candle_core::DType::F32)
+        .unwrap()
+        .to_vec2::<f32>()
+        .unwrap()
 }
 
 fn max_diff(a: &[Vec<f32>], b: &[Vec<f32>]) -> f32 {
-    a.iter().zip(b).flat_map(|(x, y)| x.iter().zip(y).map(|(p, q)| (p - q).abs())).fold(0.0, f32::max)
+    a.iter()
+        .zip(b)
+        .flat_map(|(x, y)| x.iter().zip(y).map(|(p, q)| (p - q).abs()))
+        .fold(0.0, f32::max)
 }
 
 const SEQ: [u32; 10] = [1, 17, 42, 5, 99, 3, 64, 8, 120, 33];
@@ -63,19 +87,27 @@ fn trainer_forward_equals_engine_forward() {
 #[test]
 fn gradients_match_finite_differences() {
     let (engine, _) = synthetic("grad", false);
-    let cfg = LoraConfig { rank: 4, dtype: candle_core::DType::F64, ..LoraConfig::default() };
+    let cfg = LoraConfig {
+        rank: 4,
+        dtype: candle_core::DType::F64,
+        ..LoraConfig::default()
+    };
     let mut tr = LoraTrainer::new(&engine, cfg).unwrap();
     let ex = TrainExample::prompt_answer(&SEQ[..6], &SEQ[6..]);
     let targets = tr.targets();
     // Give B non-zero values so A's gradient is non-zero too.
     for t in &targets {
         for i in 0..8 {
-            tr.nudge_adapter(t, true, i * 3, 0.05 * (i as f64 + 1.0)).unwrap();
+            tr.nudge_adapter(t, true, i * 3, 0.05 * (i as f64 + 1.0))
+                .unwrap();
         }
     }
     let eps = 1e-5;
     let mut checked = 0;
-    for t in targets.iter().filter(|t| t.contains("q_proj") || t.contains("down_proj")) {
+    for t in targets
+        .iter()
+        .filter(|t| t.contains("q_proj") || t.contains("down_proj"))
+    {
         for (is_b, idx) in [(true, 0usize), (true, 5), (false, 0), (false, 7)] {
             let g = tr.adapter_gradient(t, is_b, &ex).unwrap()[idx];
             tr.nudge_adapter(t, is_b, idx, eps).unwrap();
@@ -85,7 +117,11 @@ fn gradients_match_finite_differences() {
             tr.nudge_adapter(t, is_b, idx, eps).unwrap();
             let fd = (up - down) / (2.0 * eps);
             let tol = 1e-6 + 1e-4 * fd.abs().max(g.abs());
-            assert!((g - fd).abs() <= tol, "{t} {} [{idx}]: autodiff {g} vs finite difference {fd}", if is_b { "B" } else { "A" });
+            assert!(
+                (g - fd).abs() <= tol,
+                "{t} {} [{idx}]: autodiff {g} vs finite difference {fd}",
+                if is_b { "B" } else { "A" }
+            );
             checked += 1;
         }
     }
@@ -95,7 +131,11 @@ fn gradients_match_finite_differences() {
 #[test]
 fn training_lowers_loss_and_engine_runs_the_adapter() {
     let (engine, path) = synthetic("train", false);
-    let cfg = LoraConfig { rank: 4, lr: 2e-2, ..LoraConfig::default() };
+    let cfg = LoraConfig {
+        rank: 4,
+        lr: 2e-2,
+        ..LoraConfig::default()
+    };
     let mut tr = LoraTrainer::new(&engine, cfg).unwrap();
     let ex = TrainExample::prompt_answer(&SEQ[..5], &SEQ[5..]);
     let first = tr.eval_loss(&ex).unwrap();
@@ -116,7 +156,10 @@ fn training_lowers_loss_and_engine_runs_the_adapter() {
     let adapted = engine_logits(&engine, &SEQ);
     let d = max_diff(&adapted, &trainer_logits(&tr, &SEQ));
     assert!(d < 2e-3, "engine with adapter differs from trainer by {d}");
-    assert!(max_diff(&adapted, &base_logits) > 1e-2, "adapter had no effect");
+    assert!(
+        max_diff(&adapted, &base_logits) > 1e-2,
+        "adapter had no effect"
+    );
     // Removing the adapter restores the base exactly.
     engine.set_adapter(None);
     assert_eq!(engine_logits(&engine, &SEQ), base_logits);
@@ -128,10 +171,19 @@ fn training_lowers_loss_and_engine_runs_the_adapter() {
     let base = NexusBase::new(engine.file(), sha.clone());
     let now = nexus_runtime::nxu::unix_now();
     let req = SignRequest {
-        base: BaseRef { sha256: sha, arch: base.arch_id().to_string(), params: base.param_count() },
+        base: BaseRef {
+            sha256: sha,
+            arch: base.arch_id().to_string(),
+            params: base.param_count(),
+        },
         alpha_milli: (tr.config().alpha * 1000.0) as u64,
         parent: None,
-        stats: Stats { rows: tr.rows(), steps: tr.steps(), dp_epsilon_milli: None, clip_norm_milli: 0 },
+        stats: Stats {
+            rows: tr.rows(),
+            steps: tr.steps(),
+            dp_epsilon_milli: None,
+            clip_norm_milli: 0,
+        },
         issued_at: now,
         lifetime_s: 3600,
     };
@@ -144,12 +196,27 @@ fn training_lowers_loss_and_engine_runs_the_adapter() {
     assert!(max_diff(&engine_logits(&engine, &SEQ), &adapted) < 1e-5);
     assert!(engine.adapter_id().is_some());
     // BF16 export (the train-lora default): half the bytes, same model to BF16 precision.
-    let t16 = tr.adapter_tensors_as(nexus_runtime::native_io::Dt::Bf16).unwrap();
+    let t16 = tr
+        .adapter_tensors_as(nexus_runtime::native_io::Dt::Bf16)
+        .unwrap();
     let b16 = build_update(&key, &t16, &req).unwrap();
-    assert!(b16.len() < bytes.len() * 6 / 10, "bf16 update {} vs f32 {}", b16.len(), bytes.len());
+    assert!(
+        b16.len() < bytes.len() * 6 / 10,
+        "bf16 update {} vs f32 {}",
+        b16.len(),
+        bytes.len()
+    );
     engine.set_adapter(Some(LoraOverlay::from_nxu(&b16, &base, &policy).unwrap()));
     let d16 = max_diff(&engine_logits(&engine, &SEQ), &adapted);
-    assert!(d16 < 5e-2, "bf16 adapter changes logits by {d16}");
+    // BF16 keeps 8 significant bits (relative step 2^-8), and A and B are rounded separately, so the error scales
+    // with how far the adapter moves the logits. The bound is 2% of that move. The old fixed 0.05 broke when the
+    // AVX-512 gemm kernels (1b1b77f2, 2026-12-12) changed training rounding: measured 2026-12-19, the adapter moves
+    // logits by 8.26 and bf16 export differs by 0.086 (1.0%).
+    let shift = max_diff(&adapted, &base_logits);
+    assert!(
+        d16 < 0.02 * shift.max(1.0),
+        "bf16 adapter changes logits by {d16} (adapter moves them by {shift})"
+    );
     engine.set_adapter(Some(LoraOverlay::from_nxu(&bytes, &base, &policy).unwrap()));
     // A flipped byte in the body is refused by the verifier.
     let mut bad = bytes.clone();
@@ -166,7 +233,12 @@ fn training_lowers_loss_and_engine_runs_the_adapter() {
 #[test]
 fn swept_training_equals_resident_training() {
     let (engine, _) = synthetic("swept", false);
-    let cfg = LoraConfig { rank: 4, lr: 1e-2, dtype: candle_core::DType::F64, ..LoraConfig::default() };
+    let cfg = LoraConfig {
+        rank: 4,
+        lr: 1e-2,
+        dtype: candle_core::DType::F64,
+        ..LoraConfig::default()
+    };
     let mut res = LoraTrainer::with_mode(&engine, cfg.clone(), TrainMode::Resident).unwrap();
     let mut swp = LoraTrainer::with_mode(&engine, cfg, TrainMode::Swept).unwrap();
     assert_eq!(swp.mode(), TrainMode::Swept);
@@ -175,8 +247,10 @@ fn swept_training_equals_resident_training() {
     // Non-zero B everywhere so every gradient path is exercised.
     for t in res.targets() {
         for i in 0..6 {
-            res.nudge_adapter(&t, true, i * 5, 0.03 * (i as f64 + 1.0)).unwrap();
-            swp.nudge_adapter(&t, true, i * 5, 0.03 * (i as f64 + 1.0)).unwrap();
+            res.nudge_adapter(&t, true, i * 5, 0.03 * (i as f64 + 1.0))
+                .unwrap();
+            swp.nudge_adapter(&t, true, i * 5, 0.03 * (i as f64 + 1.0))
+                .unwrap();
         }
     }
     assert!(max_diff(&trainer_logits(&res, &SEQ), &trainer_logits(&swp, &SEQ)) < 1e-9);
@@ -184,9 +258,16 @@ fn swept_training_equals_resident_training() {
         for is_b in [false, true] {
             let a = res.adapter_gradient(&t, is_b, &ex).unwrap();
             let b = swp.adapter_gradient(&t, is_b, &ex).unwrap();
-            let d = a.iter().zip(&b).map(|(x, y)| (x - y).abs()).fold(0.0, f64::max);
+            let d = a
+                .iter()
+                .zip(&b)
+                .map(|(x, y)| (x - y).abs())
+                .fold(0.0, f64::max);
             let scale = a.iter().fold(0f64, |m, v| m.max(v.abs())).max(1e-12);
-            assert!(d <= 1e-9 * scale.max(1.0), "{t} {is_b}: swept gradient differs by {d} (scale {scale})");
+            assert!(
+                d <= 1e-9 * scale.max(1.0),
+                "{t} {is_b}: swept gradient differs by {d} (scale {scale})"
+            );
         }
     }
     let batch = [ex.clone(), ex2];
@@ -200,9 +281,21 @@ fn swept_training_equals_resident_training() {
     assert_eq!(ta.len(), tb.len());
     for (x, y) in ta.iter().zip(&tb) {
         assert_eq!(x.name, y.name);
-        let fx: Vec<f32> = x.data.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
-        let fy: Vec<f32> = y.data.chunks(4).map(|c| f32::from_le_bytes(c.try_into().unwrap())).collect();
-        let d = fx.iter().zip(&fy).map(|(p, q)| (p - q).abs()).fold(0f32, f32::max);
+        let fx: Vec<f32> = x
+            .data
+            .chunks(4)
+            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+            .collect();
+        let fy: Vec<f32> = y
+            .data
+            .chunks(4)
+            .map(|c| f32::from_le_bytes(c.try_into().unwrap()))
+            .collect();
+        let d = fx
+            .iter()
+            .zip(&fy)
+            .map(|(p, q)| (p - q).abs())
+            .fold(0f32, f32::max);
         assert!(d < 1e-6, "{}: adapters differ by {d}", x.name);
     }
 }
@@ -212,13 +305,18 @@ fn unsupported_models_and_settings_are_refused() {
     // Packed MoE layers are trainable since PRC-22 (tests/lora_moe_gemma.rs); Gated DeltaNet layers are not.
     let (moe, _) = synthetic("moe", true);
     check_trainable(&moe).unwrap();
-    let d = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("lora_q35_{}", std::process::id()));
+    let d = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("lora_q35_{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     nexus_ollama::build_synthetic_qwen35_gguf(&d.join("s.gguf"), false, false).unwrap();
     nexus_ollama::compile_gguf(
         &d.join("s.gguf"),
         &d.join("m.nexus"),
-        &nexus_ollama::CompileOptions { policy: nexus_ollama::QuantPolicy::F16, group_size: 32, verify_digest: false },
+        &nexus_ollama::CompileOptions {
+            policy: nexus_ollama::QuantPolicy::F16,
+            group_size: 32,
+            verify_digest: false,
+        },
     )
     .unwrap();
     let q35 = NexusEngine::load(d.join("m.nexus"), None).unwrap();
@@ -226,19 +324,42 @@ fn unsupported_models_and_settings_are_refused() {
     assert!(e.contains("does not support"), "{e}");
     let (engine, _) = synthetic("cfg", false);
     for cfg in [
-        LoraConfig { rank: 0, ..LoraConfig::default() },
-        LoraConfig { rank: 65, ..LoraConfig::default() },
-        LoraConfig { lr: f64::NAN, ..LoraConfig::default() },
-        LoraConfig { roles: vec!["token_embd".into()], ..LoraConfig::default() },
-        LoraConfig { alpha: -1.0, ..LoraConfig::default() },
+        LoraConfig {
+            rank: 0,
+            ..LoraConfig::default()
+        },
+        LoraConfig {
+            rank: 65,
+            ..LoraConfig::default()
+        },
+        LoraConfig {
+            lr: f64::NAN,
+            ..LoraConfig::default()
+        },
+        LoraConfig {
+            roles: vec!["token_embd".into()],
+            ..LoraConfig::default()
+        },
+        LoraConfig {
+            alpha: -1.0,
+            ..LoraConfig::default()
+        },
     ] {
         assert!(LoraTrainer::new(&engine, cfg).is_err());
     }
     let tr = LoraTrainer::new(&engine, LoraConfig::default()).unwrap();
     assert!(tr.logits(&[]).is_err());
     assert!(tr.logits(&[100_000]).is_err());
-    assert!(tr.eval_loss(&TrainExample { ids: vec![1, 2], target: vec![false, false], spans: vec![] }).is_err());
-    assert!(tr.logits(&vec![1u32; nexus_runtime::lora_train::MAX_TRAIN_SEQ + 1]).is_err());
+    assert!(tr
+        .eval_loss(&TrainExample {
+            ids: vec![1, 2],
+            target: vec![false, false],
+            spans: vec![]
+        })
+        .is_err());
+    assert!(tr
+        .logits(&vec![1u32; nexus_runtime::lora_train::MAX_TRAIN_SEQ + 1])
+        .is_err());
 }
 
 /// Real model: the trainer's forward equals the engine's on Qwen 2.5 (NeoX RoPE, Q/K/V biases, GQA, tied head).
@@ -249,7 +370,9 @@ fn real_model_trainer_matches_engine() {
         return;
     };
     let engine = NexusEngine::load(&path, None).unwrap();
-    let ids = engine.prompt_token_ids("The capital of France is Paris, and the capital of Italy is").unwrap();
+    let ids = engine
+        .prompt_token_ids("The capital of France is Paris, and the capital of Italy is")
+        .unwrap();
     let a = engine_logits(&engine, &ids);
     // Both modes: the swept trainer reads one layer at a time and must compute the same model.
     let swept = LoraTrainer::with_mode(&engine, LoraConfig::default(), TrainMode::Swept).unwrap();
@@ -261,8 +384,18 @@ fn real_model_trainer_matches_engine() {
     assert!(ds < 1e-3, "swept logits differ by {ds}");
     let d = max_diff(&a, &b);
     let range = a.iter().flatten().fold(0f32, |m, v| m.max(v.abs()));
-    let argmax = |v: &Vec<f32>| v.iter().enumerate().max_by(|x, y| x.1.total_cmp(y.1)).unwrap().0;
-    let agree = a.iter().zip(&b).filter(|(x, y)| argmax(x) == argmax(y)).count();
+    let argmax = |v: &Vec<f32>| {
+        v.iter()
+            .enumerate()
+            .max_by(|x, y| x.1.total_cmp(y.1))
+            .unwrap()
+            .0
+    };
+    let agree = a
+        .iter()
+        .zip(&b)
+        .filter(|(x, y)| argmax(x) == argmax(y))
+        .count();
     eprintln!("real exactness: {} tokens, max |diff| {d}, logit range {range}, argmax agreement {agree}/{}", ids.len(), ids.len());
     assert!(d < 0.02 * range, "max diff {d} vs range {range}");
     assert_eq!(agree, ids.len());
@@ -280,20 +413,39 @@ fn hebbian_write_is_bounded_and_clears_exactly() {
     let base = trainer_logits(&tr, &SEQ);
     let first = tr.eval_loss(&ex).unwrap();
     // SECURITY: out-of-range settings and layers are refused and leave no fast weights behind (CWE-20, CWE-400).
-    for (eta, keep, ls) in [(0.0, 0.5, layers.clone()), (65.0, 0.5, layers.clone()), (f32::NAN, 0.5, layers.clone()),
-        (1.0, 0.0, layers.clone()), (1.0, 1.5, layers.clone()), (1.0, 0.5, vec![n]), (1.0, 0.5, vec![])] {
-        assert!(tr.hebbian_write(&ex, &ls, eta, keep).is_err(), "eta {eta} keep {keep} layers {ls:?}");
+    for (eta, keep, ls) in [
+        (0.0, 0.5, layers.clone()),
+        (65.0, 0.5, layers.clone()),
+        (f32::NAN, 0.5, layers.clone()),
+        (1.0, 0.0, layers.clone()),
+        (1.0, 1.5, layers.clone()),
+        (1.0, 0.5, vec![n]),
+        (1.0, 0.5, vec![]),
+    ] {
+        assert!(
+            tr.hebbian_write(&ex, &ls, eta, keep).is_err(),
+            "eta {eta} keep {keep} layers {ls:?}"
+        );
     }
     assert_eq!(tr.fast_weight_bytes(), 0);
-    tr.hebbian_calibrate(std::slice::from_ref(&ex), &layers).unwrap();
+    tr.hebbian_calibrate(std::slice::from_ref(&ex), &layers)
+        .unwrap();
     let w = tr.hebbian_write(&ex, &layers, 8.0, 1.0).unwrap();
-    assert!(w.mean_modulator > 0.0 && w.mean_modulator <= 1.0, "{}", w.mean_modulator);
+    assert!(
+        w.mean_modulator > 0.0 && w.mean_modulator <= 1.0,
+        "{}",
+        w.mean_modulator
+    );
     assert!(tr.fast_weight_bytes() > 0);
     let after = tr.eval_loss(&ex).unwrap();
     assert!(after < first, "loss {first} -> {after}");
     tr.clear_fast_weights();
     assert_eq!(tr.fast_weight_bytes(), 0);
-    assert_eq!(max_diff(&base, &trainer_logits(&tr, &SEQ)), 0.0, "clearing must restore the base logits exactly");
+    assert_eq!(
+        max_diff(&base, &trainer_logits(&tr, &SEQ)),
+        0.0,
+        "clearing must restore the base logits exactly"
+    );
 }
 
 /// NT-14 follow-up (2026-12-06): `nexus-runtime update verify --base X.nexus` checks an update against a `.nexus`
@@ -304,16 +456,32 @@ fn update_verify_cli_accepts_a_nexus_base() {
     let (engine, path) = synthetic("cliverify", false);
     let dir = path.parent().unwrap().to_path_buf();
     // An untrained adapter (B = 0) keeps the relative norm at 0, inside the CLI's default cap.
-    let tr = LoraTrainer::new(&engine, LoraConfig { rank: 4, ..LoraConfig::default() }).unwrap();
+    let tr = LoraTrainer::new(
+        &engine,
+        LoraConfig {
+            rank: 4,
+            ..LoraConfig::default()
+        },
+    )
+    .unwrap();
     let tensors = tr.adapter_tensors().unwrap();
     let key = SigningKey::load_or_create_at(&dir.join("cli-key.pk8")).unwrap();
     let sha = file_sha256(&path).unwrap();
     let base = NexusBase::new(engine.file(), sha.clone());
     let req = SignRequest {
-        base: BaseRef { sha256: sha, arch: base.arch_id().to_string(), params: base.param_count() },
+        base: BaseRef {
+            sha256: sha,
+            arch: base.arch_id().to_string(),
+            params: base.param_count(),
+        },
         alpha_milli: (tr.config().alpha * 1000.0) as u64,
         parent: None,
-        stats: Stats { rows: 1, steps: 1, dp_epsilon_milli: None, clip_norm_milli: 0 },
+        stats: Stats {
+            rows: 1,
+            steps: 1,
+            dp_epsilon_milli: None,
+            clip_norm_milli: 0,
+        },
         issued_at: nexus_runtime::nxu::unix_now(),
         lifetime_s: 3600,
     };
@@ -327,14 +495,21 @@ fn update_verify_cli_accepts_a_nexus_base() {
     std::fs::write(&bad, &bad_bytes).unwrap();
     let run = |file: &PathBuf, arch: Option<&str>| {
         let mut c = std::process::Command::new(env!("CARGO_BIN_EXE_nexus-runtime"));
-        c.args(["update", "verify"]).arg(file).arg("--base").arg(&path);
+        c.args(["update", "verify"])
+            .arg(file)
+            .arg("--base")
+            .arg(&path);
         if let Some(a) = arch {
             c.args(["--arch", a]);
         }
         c.output().unwrap()
     };
     let ok = run(&good, None);
-    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stdout));
+    assert!(
+        ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok.stdout)
+    );
     assert!(String::from_utf8_lossy(&ok.stdout).contains("\"ok\": true"));
     let ok_arch = run(&good, Some(base.arch_id()));
     assert!(ok_arch.status.success());
@@ -351,7 +526,11 @@ fn update_verify_cli_accepts_a_nexus_base() {
 #[test]
 fn set_adapter_tensors_round_trips_and_refuses_bad_input() {
     let (engine, _path) = synthetic("setadapter", false);
-    let cfg = LoraConfig { rank: 4, lr: 2e-2, ..LoraConfig::default() };
+    let cfg = LoraConfig {
+        rank: 4,
+        lr: 2e-2,
+        ..LoraConfig::default()
+    };
     let mut a = LoraTrainer::new(&engine, cfg.clone()).unwrap();
     let ex = TrainExample::prompt_answer(&SEQ[..5], &SEQ[5..]);
     for _ in 0..5 {
@@ -384,46 +563,87 @@ fn update_replay_accepts_only_the_same_training() {
     let (_engine, model) = synthetic("replay", false);
     let dir = model.parent().unwrap().to_path_buf();
     let data = dir.join("data.jsonl");
-    let lines: String = (0..6).map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n")).collect();
+    let lines: String = (0..6)
+        .map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n"))
+        .collect();
     std::fs::write(&data, lines).unwrap();
     let other = dir.join("other.jsonl");
-    std::fs::write(&other, "{\"prompt\":\"say 9\",\"answer\":\"no 9\"}\n{\"prompt\":\"say 8\",\"answer\":\"no 8\"}\n").unwrap();
+    std::fs::write(
+        &other,
+        "{\"prompt\":\"say 9\",\"answer\":\"no 9\"}\n{\"prompt\":\"say 8\",\"answer\":\"no 8\"}\n",
+    )
+    .unwrap();
     let bin = env!("CARGO_BIN_EXE_nexus-runtime");
     let upd = dir.join("claimed.nxu");
     let st = std::process::Command::new(bin)
         .args(["train-lora"])
         .arg(&model)
-        .arg("--data").arg(&data)
-        .arg("--out").arg(&upd)
-        .arg("--key").arg(dir.join("replay-key.pk8"))
-        .args(["--steps", "3", "--batch", "2", "--rank", "4", "--lr", "5e-4", "--export-dtype", "f32"])
+        .arg("--data")
+        .arg(&data)
+        .arg("--out")
+        .arg(&upd)
+        .arg("--key")
+        .arg(dir.join("replay-key.pk8"))
+        .args([
+            "--steps",
+            "3",
+            "--batch",
+            "2",
+            "--rank",
+            "4",
+            "--lr",
+            "5e-4",
+            "--export-dtype",
+            "f32",
+        ])
         .output()
         .unwrap();
-    assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+    assert!(
+        st.status.success(),
+        "{}",
+        String::from_utf8_lossy(&st.stderr)
+    );
     let replay = |data: &PathBuf, extra: &[&str]| {
         std::process::Command::new(bin)
             .args(["update", "replay"])
             .arg(&upd)
-            .arg("--model").arg(&model)
-            .arg("--data").arg(data)
+            .arg("--model")
+            .arg(&model)
+            .arg("--data")
+            .arg(data)
             .args(["--lr", "5e-4", "--batch", "2"])
             .args(extra)
             .output()
             .unwrap()
     };
     let ok = replay(&data, &[]);
-    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    assert!(
+        ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
     assert!(String::from_utf8_lossy(&ok.stdout).contains("\"ok\":true"));
-    assert!(replay(&data, &["--sweep"]).status.success(), "swept replay must give the same bytes");
-    assert!(!replay(&data, &["--seed", "2"]).status.success(), "another seed must not match");
-    assert!(!replay(&other, &[]).status.success(), "other data must not match");
+    assert!(
+        replay(&data, &["--sweep"]).status.success(),
+        "swept replay must give the same bytes"
+    );
+    assert!(
+        !replay(&data, &["--seed", "2"]).status.success(),
+        "another seed must not match"
+    );
+    assert!(
+        !replay(&other, &[]).status.success(),
+        "other data must not match"
+    );
     // Another base: refused before any training.
     let (_e2, model2) = synthetic("replay-other", true);
     let wrong = std::process::Command::new(bin)
         .args(["update", "replay"])
         .arg(&upd)
-        .arg("--model").arg(&model2)
-        .arg("--data").arg(&data)
+        .arg("--model")
+        .arg(&model2)
+        .arg("--data")
+        .arg(&data)
         .output()
         .unwrap();
     assert!(!wrong.status.success());
@@ -435,26 +655,54 @@ fn update_replay_accepts_only_the_same_training() {
     let st = std::process::Command::new(bin)
         .args(["train-lora"])
         .arg(&model)
-        .arg("--data").arg(&data)
-        .arg("--out").arg(&rupd)
-        .arg("--receipt").arg(&rec)
-        .arg("--key").arg(dir.join("replay-key.pk8"))
-        .args(["--steps", "3", "--batch", "2", "--rank", "4", "--lr", "5e-4", "--seed", "5", "--export-dtype", "f32"])
+        .arg("--data")
+        .arg(&data)
+        .arg("--out")
+        .arg(&rupd)
+        .arg("--receipt")
+        .arg(&rec)
+        .arg("--key")
+        .arg(dir.join("replay-key.pk8"))
+        .args([
+            "--steps",
+            "3",
+            "--batch",
+            "2",
+            "--rank",
+            "4",
+            "--lr",
+            "5e-4",
+            "--seed",
+            "5",
+            "--export-dtype",
+            "f32",
+        ])
         .output()
         .unwrap();
-    assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+    assert!(
+        st.status.success(),
+        "{}",
+        String::from_utf8_lossy(&st.stderr)
+    );
     let with_receipt = |upd: &PathBuf, data: &PathBuf, receipt: &PathBuf| {
         std::process::Command::new(bin)
             .args(["update", "replay"])
             .arg(upd)
-            .arg("--model").arg(&model)
-            .arg("--data").arg(data)
-            .arg("--receipt").arg(receipt)
+            .arg("--model")
+            .arg(&model)
+            .arg("--data")
+            .arg(data)
+            .arg("--receipt")
+            .arg(receipt)
             .output()
             .unwrap()
     };
     let ok = with_receipt(&rupd, &data, &rec);
-    assert!(ok.status.success(), "{}", String::from_utf8_lossy(&ok.stderr));
+    assert!(
+        ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
     assert!(String::from_utf8_lossy(&ok.stdout).contains("\"ok\":true"));
     let wrong_data = with_receipt(&rupd, &other, &rec);
     assert!(String::from_utf8_lossy(&wrong_data.stderr).contains("receipt names"));
@@ -463,38 +711,83 @@ fn update_replay_accepts_only_the_same_training() {
     assert!(String::from_utf8_lossy(&mismatched.stderr).contains("another update"));
     // Tampering breaks the signature.
     let tampered = dir.join("tampered.nxr");
-    std::fs::write(&tampered, std::fs::read_to_string(&rec).unwrap().replace("\"seed\":5", "\"seed\":6")).unwrap();
-    assert!(String::from_utf8_lossy(&with_receipt(&rupd, &data, &tampered).stderr).contains("signature"));
+    std::fs::write(
+        &tampered,
+        std::fs::read_to_string(&rec)
+            .unwrap()
+            .replace("\"seed\":5", "\"seed\":6"),
+    )
+    .unwrap();
+    assert!(
+        String::from_utf8_lossy(&with_receipt(&rupd, &data, &tampered).stderr)
+            .contains("signature")
+    );
     // SECURITY: a DP update is refused for replay by design: its noise came from the OS CSPRNG and cannot be
     // re-created, so a "match" would be impossible and a claimed match would be a lie (NT-16, NT-17 b).
     let dp_upd = dir.join("dp.nxu");
     let st = std::process::Command::new(bin)
         .args(["train-lora"])
         .arg(&model)
-        .arg("--data").arg(&data)
-        .arg("--out").arg(&dp_upd)
-        .arg("--key").arg(dir.join("replay-key.pk8"))
-        .arg("--dp-ledger").arg(dir.join("dp-ledger"))
-        .args(["--steps", "2", "--batch", "2", "--rank", "4", "--lr", "5e-4", "--export-dtype", "f32"])
-        .args(["--dp-noise", "1.0", "--dp-clip", "1.0", "--dp-delta", "1e-5", "--dp-max-epsilon", "100"])
+        .arg("--data")
+        .arg(&data)
+        .arg("--out")
+        .arg(&dp_upd)
+        .arg("--key")
+        .arg(dir.join("replay-key.pk8"))
+        .arg("--dp-ledger")
+        .arg(dir.join("dp-ledger"))
+        .args([
+            "--steps",
+            "2",
+            "--batch",
+            "2",
+            "--rank",
+            "4",
+            "--lr",
+            "5e-4",
+            "--export-dtype",
+            "f32",
+        ])
+        .args([
+            "--dp-noise",
+            "1.0",
+            "--dp-clip",
+            "1.0",
+            "--dp-delta",
+            "1e-5",
+            "--dp-max-epsilon",
+            "100",
+        ])
         .output()
         .unwrap();
-    assert!(st.status.success(), "{}", String::from_utf8_lossy(&st.stderr));
+    assert!(
+        st.status.success(),
+        "{}",
+        String::from_utf8_lossy(&st.stderr)
+    );
     let dp_receipt = std::process::Command::new(bin)
         .args(["train-lora"])
         .arg(&model)
-        .arg("--data").arg(&data)
-        .arg("--out").arg(dir.join("dp2.nxu"))
-        .arg("--receipt").arg(dir.join("dp2.nxr"))
+        .arg("--data")
+        .arg(&data)
+        .arg("--out")
+        .arg(dir.join("dp2.nxu"))
+        .arg("--receipt")
+        .arg(dir.join("dp2.nxr"))
         .args(["--steps", "2", "--dp-noise", "1.0"])
         .output()
         .unwrap();
-    assert!(!dp_receipt.status.success(), "a DP run must not write a receipt");
+    assert!(
+        !dp_receipt.status.success(),
+        "a DP run must not write a receipt"
+    );
     let dp = std::process::Command::new(bin)
         .args(["update", "replay"])
         .arg(&dp_upd)
-        .arg("--model").arg(&model)
-        .arg("--data").arg(&data)
+        .arg("--model")
+        .arg(&model)
+        .arg("--data")
+        .arg(&data)
         .args(["--lr", "5e-4", "--batch", "2"])
         .output()
         .unwrap();

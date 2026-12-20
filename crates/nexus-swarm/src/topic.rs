@@ -240,12 +240,15 @@ pub fn parse_have(p: &[u8]) -> Option<Vec<BlobRef>> {
         return None;
     }
     let mut out = Vec::with_capacity(n);
-    for e in p[2..].chunks_exact(40) {
+    for e in p[2..].as_chunks::<40>().0 {
         let size = u64::from_be_bytes(e[32..40].try_into().ok()?);
         if size == 0 || size > MAX_BLOB_BYTES {
             return None;
         }
-        out.push(BlobRef { sha256: e[..32].try_into().ok()?, size });
+        out.push(BlobRef {
+            sha256: e[..32].try_into().ok()?,
+            size,
+        });
     }
     Some(out)
 }
@@ -268,7 +271,11 @@ pub struct TopicServer {
 impl TopicServer {
     /// A server that uses `slices` for the user's switches, trusted list and upload cap.
     pub fn new(slices: Arc<SliceServer>) -> Self {
-        Self { held: RwLock::new(HashMap::new()), slices, grants: None }
+        Self {
+            held: RwLock::new(HashMap::new()),
+            slices,
+            grants: None,
+        }
     }
 
     /// Check training grants on every request (ADR-038 E9d).
@@ -310,7 +317,12 @@ impl TopicServer {
     ///
     /// # Security
     /// The kind decides which switch guards the topic, so a topic never changes kind once it holds blobs (NIST AC-3).
-    pub fn publish_kind(&self, kind: TopicKind, topic: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], TopicError> {
+    pub fn publish_kind(
+        &self,
+        kind: TopicKind,
+        topic: [u8; 32],
+        bytes: Vec<u8>,
+    ) -> Result<[u8; 32], TopicError> {
         let size = bytes.len() as u64;
         // SECURITY: per-kind size cap before hashing or storing (CWE-400).
         if size == 0 || size > kind.max_blob() {
@@ -318,8 +330,15 @@ impl TopicServer {
         }
         let sha256: [u8; 32] = Sha256::digest(&bytes).into();
         let mut held = self.held.write().unwrap_or_else(|p| p.into_inner());
-        let total: u64 = held.values().flat_map(|h| h.list.iter()).map(|(r, _)| r.size).sum();
-        let entry = held.entry(topic).or_insert_with(|| HeldList { kind, list: VecDeque::new() });
+        let total: u64 = held
+            .values()
+            .flat_map(|h| h.list.iter())
+            .map(|(r, _)| r.size)
+            .sum();
+        let entry = held.entry(topic).or_insert_with(|| HeldList {
+            kind,
+            list: VecDeque::new(),
+        });
         if entry.kind != kind {
             if !entry.list.is_empty() {
                 return Err(TopicError::WrongKind);
@@ -345,13 +364,20 @@ impl TopicServer {
 
     /// The blobs held on a topic.
     pub fn held(&self, topic: &[u8; 32]) -> Vec<BlobRef> {
-        self.held.read().unwrap_or_else(|p| p.into_inner()).get(topic).map(|h| h.list.iter().map(|(r, _)| *r).collect()).unwrap_or_default()
+        self.held
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(topic)
+            .map(|h| h.list.iter().map(|(r, _)| *r).collect())
+            .unwrap_or_default()
     }
 
     /// Stop holding one blob of a topic (e.g. an older bundle of a site that was learned again). True if it was held.
     pub fn remove(&self, topic: &[u8; 32], sha256: &[u8; 32]) -> bool {
         let mut held = self.held.write().unwrap_or_else(|p| p.into_inner());
-        let Some(h) = held.get_mut(topic) else { return false };
+        let Some(h) = held.get_mut(topic) else {
+            return false;
+        };
         let before = h.list.len();
         h.list.retain(|(r, _)| &r.sha256 != sha256);
         before != h.list.len()
@@ -359,12 +385,21 @@ impl TopicServer {
 
     /// Stop holding every blob of a topic.
     pub fn clear(&self, topic: &[u8; 32]) {
-        self.held.write().unwrap_or_else(|p| p.into_inner()).remove(topic);
+        self.held
+            .write()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(topic);
     }
 
     /// Topics with at least one blob held, with their kind.
     pub fn topics(&self) -> Vec<([u8; 32], TopicKind)> {
-        self.held.read().unwrap_or_else(|p| p.into_inner()).iter().filter(|(_, h)| !h.list.is_empty()).map(|(k, h)| (*k, h.kind)).collect()
+        self.held
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .iter()
+            .filter(|(_, h)| !h.list.is_empty())
+            .map(|(k, h)| (*k, h.kind))
+            .collect()
     }
 
     /// Answer one topic request from `peer`.
@@ -387,7 +422,11 @@ impl TopicServer {
             ]
             .iter()
             .any(|k| self.slices.allows(&k.cap(), peer));
-            return err(if any { Status::UnknownSwarm } else { Status::Denied });
+            return err(if any {
+                Status::UnknownSwarm
+            } else {
+                Status::Denied
+            });
         };
         // SECURITY: the topic kind's own switch (`share.nxu` or `share.nxn`), scope, consent and kill checked on
         // every request (SWM-SR-7, SWM-17).
@@ -408,7 +447,9 @@ impl TopicServer {
                 let sha: [u8; 32] = req[34..66].try_into().unwrap_or([0; 32]);
                 let offset = u64::from_be_bytes(req[66..74].try_into().unwrap_or([0; 8]));
                 let len = u32::from_be_bytes(req[74..78].try_into().unwrap_or([0; 4]));
-                let Some((_, blob)) = list.iter().find(|(r, _)| r.sha256 == sha) else { return err(Status::NotHave) };
+                let Some((_, blob)) = list.iter().find(|(r, _)| r.sha256 == sha) else {
+                    return err(Status::NotHave);
+                };
                 // SECURITY: bounds with checked arithmetic before slicing (CWE-20, CWE-125, CWE-190).
                 let end = offset.checked_add(len as u64);
                 if len == 0 || len > CHUNK_BYTES || end.is_none_or(|e| e > blob.len() as u64) {
@@ -430,7 +471,10 @@ impl TopicServer {
 /// # Errors
 /// The peer's status, [`TopicError::Closed`], or `Peer(BadRequest)` for a malformed list.
 pub async fn have_list(session: &Session, topic: &[u8; 32]) -> Result<Vec<BlobRef>, TopicError> {
-    let raw = session.request(&have_request(topic)).await.map_err(|_| TopicError::Closed)?;
+    let raw = session
+        .request(&have_request(topic))
+        .await
+        .map_err(|_| TopicError::Closed)?;
     let p = decode_answer(&raw).map_err(TopicError::Peer)?;
     parse_have(p).ok_or(TopicError::Peer(Status::BadRequest))
 }
@@ -444,7 +488,11 @@ pub async fn have_list(session: &Session, topic: &[u8; 32]) -> Result<Vec<BlobRe
 /// # Security
 /// The size is checked before any allocation, each chunk must be exactly the size asked for, and nothing is
 /// returned unless the whole blob matches (CWE-345, CWE-400).
-pub async fn get_blob(session: &Session, topic: &[u8; 32], blob: BlobRef) -> Result<Vec<u8>, TopicError> {
+pub async fn get_blob(
+    session: &Session,
+    topic: &[u8; 32],
+    blob: BlobRef,
+) -> Result<Vec<u8>, TopicError> {
     get_blob_capped(session, topic, blob, MAX_BLOB_BYTES).await
 }
 
@@ -452,7 +500,12 @@ pub async fn get_blob(session: &Session, topic: &[u8; 32], blob: BlobRef) -> Res
 ///
 /// # Errors
 /// As [`get_blob`]; [`TopicError::TooLarge`] above `max` (never above [`MAX_BLOB_BYTES`]).
-pub async fn get_blob_capped(session: &Session, topic: &[u8; 32], blob: BlobRef, max: u64) -> Result<Vec<u8>, TopicError> {
+pub async fn get_blob_capped(
+    session: &Session,
+    topic: &[u8; 32],
+    blob: BlobRef,
+    max: u64,
+) -> Result<Vec<u8>, TopicError> {
     // SECURITY: the caller's cap is checked before any allocation (CWE-400).
     if blob.size == 0 || blob.size > max.min(MAX_BLOB_BYTES) {
         return Err(TopicError::TooLarge);
@@ -464,7 +517,10 @@ pub async fn get_blob_capped(session: &Session, topic: &[u8; 32], blob: BlobRef,
         let len = (blob.size - off).min(CHUNK_BYTES as u64) as u32;
         let mut tries = 0;
         let chunk = loop {
-            let raw = session.request(&get_request(topic, &blob.sha256, off, len)).await.map_err(|_| TopicError::Closed)?;
+            let raw = session
+                .request(&get_request(topic, &blob.sha256, off, len))
+                .await
+                .map_err(|_| TopicError::Closed)?;
             match decode_answer(&raw) {
                 Ok(c) => break c.to_vec(),
                 // Upload cap on the other side: wait a little, a bounded number of times.
@@ -493,14 +549,25 @@ mod tests {
     use crate::capability::CapabilitySwitches;
 
     fn server(share_nxu: bool) -> TopicServer {
-        let sw = CapabilitySwitches { enabled: true, share_nxu, ..Default::default() };
-        TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+        let sw = CapabilitySwitches {
+            enabled: true,
+            share_nxu,
+            ..Default::default()
+        };
+        TopicServer::new(Arc::new(SliceServer::new(
+            sw,
+            Default::default(),
+            1_000_000,
+        )))
     }
 
     #[test]
     fn topics_are_domain_separated() {
         assert_ne!(topic_id(&[1; 32]), topic_id(&[2; 32]));
-        assert_ne!(topic_id(&[1; 32]), <[u8; 32]>::from(Sha256::digest([1u8; 32])));
+        assert_ne!(
+            topic_id(&[1; 32]),
+            <[u8; 32]>::from(Sha256::digest([1u8; 32]))
+        );
     }
 
     #[test]
@@ -510,14 +577,40 @@ mod tests {
         let sha = s.publish(t, vec![5; 1000]).unwrap();
         let peer = [9; 32];
         let have = parse_have(decode_answer(&s.handle(&peer, &have_request(&t))).unwrap()).unwrap();
-        assert_eq!(have, vec![BlobRef { sha256: sha, size: 1000 }]);
-        assert_eq!(decode_answer(&s.handle(&peer, &get_request(&t, &sha, 990, 10))).unwrap(), &[5; 10]);
-        for bad in [get_request(&t, &sha, 995, 10), get_request(&t, &sha, u64::MAX, 2), get_request(&t, &sha, 0, 0), get_request(&t, &sha, 0, CHUNK_BYTES + 1)] {
-            assert_eq!(decode_answer(&s.handle(&peer, &bad)).unwrap_err(), Status::BadRequest);
+        assert_eq!(
+            have,
+            vec![BlobRef {
+                sha256: sha,
+                size: 1000
+            }]
+        );
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &get_request(&t, &sha, 990, 10))).unwrap(),
+            &[5; 10]
+        );
+        for bad in [
+            get_request(&t, &sha, 995, 10),
+            get_request(&t, &sha, u64::MAX, 2),
+            get_request(&t, &sha, 0, 0),
+            get_request(&t, &sha, 0, CHUNK_BYTES + 1),
+        ] {
+            assert_eq!(
+                decode_answer(&s.handle(&peer, &bad)).unwrap_err(),
+                Status::BadRequest
+            );
         }
-        assert_eq!(decode_answer(&s.handle(&peer, &get_request(&t, &[0; 32], 0, 1))).unwrap_err(), Status::NotHave);
-        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&[3; 32]))).unwrap_err(), Status::UnknownSwarm);
-        assert_eq!(decode_answer(&s.handle(&peer, &[VERSION, TYPE_HAVE])).unwrap_err(), Status::BadRequest);
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &get_request(&t, &[0; 32], 0, 1))).unwrap_err(),
+            Status::NotHave
+        );
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &have_request(&[3; 32]))).unwrap_err(),
+            Status::UnknownSwarm
+        );
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &[VERSION, TYPE_HAVE])).unwrap_err(),
+            Status::BadRequest
+        );
     }
 
     #[test]
@@ -535,7 +628,18 @@ mod tests {
                     issuer: [7; 32],
                     model_sha256: [7; 32],
                     swarm_id: None,
-                    members: vec![Member { key: a, role: Role::Peer, layers: None }, Member { key: b, role: Role::Peer, layers: None }],
+                    members: vec![
+                        Member {
+                            key: a,
+                            role: Role::Peer,
+                            layers: None,
+                        },
+                        Member {
+                            key: b,
+                            role: Role::Peer,
+                            layers: None,
+                        },
+                    ],
                     trust: "public".into(),
                     not_before: now - 10,
                     expires: now + 600,
@@ -551,13 +655,19 @@ mod tests {
         let other = topic_id(&[8; 32]);
         s.publish(other, vec![1; 10]).unwrap();
         assert!(decode_answer(&s.handle(&b, &have_request(&t))).is_ok());
-        assert_eq!(decode_answer(&s.handle(&[9; 32], &have_request(&t))).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&s.handle(&[9; 32], &have_request(&t))).unwrap_err(),
+            Status::Denied
+        );
         // Other topics are untouched by the grant.
         assert!(decode_answer(&s.handle(&[9; 32], &have_request(&other))).is_ok());
         // `share.nxu` off: a grant does not turn it on.
         let off = server(false).with_grants(store);
         off.publish(t, vec![1; 10]).unwrap();
-        assert_eq!(decode_answer(&off.handle(&b, &have_request(&t))).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&off.handle(&b, &have_request(&t))).unwrap_err(),
+            Status::Denied
+        );
     }
 
     #[test]
@@ -565,12 +675,24 @@ mod tests {
         let s = server(false);
         let t = topic_id(&[7; 32]);
         s.publish(t, vec![1; 10]).unwrap();
-        assert_eq!(decode_answer(&s.handle(&[9; 32], &have_request(&t))).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&s.handle(&[9; 32], &have_request(&t))).unwrap_err(),
+            Status::Denied
+        );
     }
 
     fn server_caps(share_nxu: bool, share_nxn: bool) -> TopicServer {
-        let sw = CapabilitySwitches { enabled: true, share_nxu, share_nxn, ..Default::default() };
-        TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+        let sw = CapabilitySwitches {
+            enabled: true,
+            share_nxu,
+            share_nxn,
+            ..Default::default()
+        };
+        TopicServer::new(Arc::new(SliceServer::new(
+            sw,
+            Default::default(),
+            1_000_000,
+        )))
     }
 
     #[test]
@@ -585,20 +707,41 @@ mod tests {
         let tu = topic_id(&base);
         s.publish_kind(TopicKind::Nxn, tn, vec![1; 100]).unwrap();
         s.publish(tu, vec![2; 100]).unwrap();
-        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&tn))).unwrap()).unwrap().len(), 1);
-        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&tu))).unwrap_err(), Status::Denied);
+        assert_eq!(
+            parse_have(decode_answer(&s.handle(&peer, &have_request(&tn))).unwrap())
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &have_request(&tu))).unwrap_err(),
+            Status::Denied
+        );
         // And the other way round.
         let s = server_caps(true, false);
         s.publish_kind(TopicKind::Nxn, tn, vec![1; 100]).unwrap();
-        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&tn))).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &have_request(&tn))).unwrap_err(),
+            Status::Denied
+        );
         // Nothing shared: an unknown topic is "denied", not "unknown" (no existence oracle).
         let s = server_caps(false, false);
-        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&[3; 32]))).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &have_request(&[3; 32]))).unwrap_err(),
+            Status::Denied
+        );
         // Size cap of a profile topic, and a topic never changes kind while it holds blobs.
         let s = server_caps(true, true);
-        assert_eq!(s.publish_kind(TopicKind::Nxn, tn, vec![0; MAX_PROFILE_BYTES as usize + 1]).unwrap_err(), TopicError::TooLarge);
+        assert_eq!(
+            s.publish_kind(TopicKind::Nxn, tn, vec![0; MAX_PROFILE_BYTES as usize + 1])
+                .unwrap_err(),
+            TopicError::TooLarge
+        );
         s.publish_kind(TopicKind::Nxn, tn, vec![1; 10]).unwrap();
-        assert_eq!(s.publish(tn, vec![2; 10]).unwrap_err(), TopicError::WrongKind);
+        assert_eq!(
+            s.publish(tn, vec![2; 10]).unwrap_err(),
+            TopicError::WrongKind
+        );
         assert_eq!(s.topics(), vec![(tn, TopicKind::Nxn)]);
     }
 
@@ -611,18 +754,46 @@ mod tests {
         assert_ne!(ts, diag_topic_id(&SKILLS_BASE));
         let peer = [9; 32];
         let on = |share_skills: bool| {
-            let sw = CapabilitySwitches { enabled: true, share_nxu: true, share_nxn: true, share_diag: true, share_sites: true, share_skills, ..Default::default() };
-            TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+            let sw = CapabilitySwitches {
+                enabled: true,
+                share_nxu: true,
+                share_nxn: true,
+                share_diag: true,
+                share_sites: true,
+                share_skills,
+                ..Default::default()
+            };
+            TopicServer::new(Arc::new(SliceServer::new(
+                sw,
+                Default::default(),
+                1_000_000,
+            )))
         };
         let s = on(true);
         let a = s.publish_kind(TopicKind::Skills, ts, vec![1; 100]).unwrap();
-        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap()).unwrap().len(), 1);
+        assert_eq!(
+            parse_have(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap())
+                .unwrap()
+                .len(),
+            1
+        );
         assert!(s.remove(&ts, &a));
-        assert_eq!(s.publish_kind(TopicKind::Skills, ts, vec![0; MAX_SKILL_PACK_BYTES as usize + 1]).unwrap_err(), TopicError::TooLarge);
+        assert_eq!(
+            s.publish_kind(
+                TopicKind::Skills,
+                ts,
+                vec![0; MAX_SKILL_PACK_BYTES as usize + 1]
+            )
+            .unwrap_err(),
+            TopicError::TooLarge
+        );
         // Every other share switch on, `share.skills` off: denied.
         let s = on(false);
         s.publish_kind(TopicKind::Skills, ts, vec![1; 100]).unwrap();
-        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap_err(),
+            Status::Denied
+        );
     }
 
     /// LRN-9b: the lessons topic has its own switch (`share.lessons`), id domain and 16 MiB cap, and one bundle can
@@ -646,22 +817,47 @@ mod tests {
                 share_lessons,
                 ..Default::default()
             };
-            TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+            TopicServer::new(Arc::new(SliceServer::new(
+                sw,
+                Default::default(),
+                1_000_000,
+            )))
         };
         let s = on(true);
-        let a = s.publish_kind(TopicKind::Lessons, tl, vec![1; 100]).unwrap();
-        let b = s.publish_kind(TopicKind::Lessons, tl, vec![2; 100]).unwrap();
-        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&tl))).unwrap()).unwrap().len(), 2);
-        assert!(s.remove(&tl, &a));
-        assert_eq!(s.held(&tl).iter().map(|r| r.sha256).collect::<Vec<_>>(), vec![b]);
+        let a = s
+            .publish_kind(TopicKind::Lessons, tl, vec![1; 100])
+            .unwrap();
+        let b = s
+            .publish_kind(TopicKind::Lessons, tl, vec![2; 100])
+            .unwrap();
         assert_eq!(
-            s.publish_kind(TopicKind::Lessons, tl, vec![0; MAX_LESSON_BUNDLE_BYTES as usize + 1]).unwrap_err(),
+            parse_have(decode_answer(&s.handle(&peer, &have_request(&tl))).unwrap())
+                .unwrap()
+                .len(),
+            2
+        );
+        assert!(s.remove(&tl, &a));
+        assert_eq!(
+            s.held(&tl).iter().map(|r| r.sha256).collect::<Vec<_>>(),
+            vec![b]
+        );
+        assert_eq!(
+            s.publish_kind(
+                TopicKind::Lessons,
+                tl,
+                vec![0; MAX_LESSON_BUNDLE_BYTES as usize + 1]
+            )
+            .unwrap_err(),
             TopicError::TooLarge
         );
         // Every other share switch on, `share.lessons` off: denied.
         let s = on(false);
-        s.publish_kind(TopicKind::Lessons, tl, vec![1; 100]).unwrap();
-        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&tl))).unwrap_err(), Status::Denied);
+        s.publish_kind(TopicKind::Lessons, tl, vec![1; 100])
+            .unwrap();
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &have_request(&tl))).unwrap_err(),
+            Status::Denied
+        );
     }
 
     /// SL-7b: the sites topic has its own switch (`share.sites`), id domain and 64 MiB cap, and one bundle can be
@@ -674,21 +870,47 @@ mod tests {
         assert_ne!(ts, topic_id(&SITES_BASE));
         let peer = [9; 32];
         let on = |share_sites: bool| {
-            let sw = CapabilitySwitches { enabled: true, share_nxu: true, share_nxn: true, share_diag: true, share_sites, ..Default::default() };
-            TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+            let sw = CapabilitySwitches {
+                enabled: true,
+                share_nxu: true,
+                share_nxn: true,
+                share_diag: true,
+                share_sites,
+                ..Default::default()
+            };
+            TopicServer::new(Arc::new(SliceServer::new(
+                sw,
+                Default::default(),
+                1_000_000,
+            )))
         };
         let s = on(true);
         let a = s.publish_kind(TopicKind::Sites, ts, vec![1; 100]).unwrap();
         let b = s.publish_kind(TopicKind::Sites, ts, vec![2; 100]).unwrap();
-        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap()).unwrap().len(), 2);
+        assert_eq!(
+            parse_have(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap())
+                .unwrap()
+                .len(),
+            2
+        );
         assert!(s.remove(&ts, &a));
         assert!(!s.remove(&ts, &a));
-        assert_eq!(s.held(&ts).iter().map(|r| r.sha256).collect::<Vec<_>>(), vec![b]);
-        assert_eq!(s.publish_kind(TopicKind::Sites, ts, vec![0; MAX_SITE_BYTES as usize + 1]).unwrap_err(), TopicError::TooLarge);
+        assert_eq!(
+            s.held(&ts).iter().map(|r| r.sha256).collect::<Vec<_>>(),
+            vec![b]
+        );
+        assert_eq!(
+            s.publish_kind(TopicKind::Sites, ts, vec![0; MAX_SITE_BYTES as usize + 1])
+                .unwrap_err(),
+            TopicError::TooLarge
+        );
         // Every other share switch on, `share.sites` off: denied.
         let s = on(false);
         s.publish_kind(TopicKind::Sites, ts, vec![1; 100]).unwrap();
-        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &have_request(&ts))).unwrap_err(),
+            Status::Denied
+        );
     }
 
     /// DIAG-6: the diagnostics topic answers any authenticated peer only while `share.diag` is on, is denied
@@ -701,20 +923,53 @@ mod tests {
         assert_ne!(td, profile_topic_id(&DIAG_BASE));
         let peer = [9; 32];
         let on = |share_diag: bool| {
-            let sw = CapabilitySwitches { enabled: true, share_nxu: true, share_nxn: true, share_diag, ..Default::default() };
-            TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)))
+            let sw = CapabilitySwitches {
+                enabled: true,
+                share_nxu: true,
+                share_nxn: true,
+                share_diag,
+                ..Default::default()
+            };
+            TopicServer::new(Arc::new(SliceServer::new(
+                sw,
+                Default::default(),
+                1_000_000,
+            )))
         };
         let s = on(true);
         s.publish_kind(TopicKind::Diag, td, vec![1; 100]).unwrap();
-        assert_eq!(parse_have(decode_answer(&s.handle(&peer, &have_request(&td))).unwrap()).unwrap().len(), 1);
-        assert_eq!(s.publish_kind(TopicKind::Diag, td, vec![0; MAX_DIAG_BYTES as usize + 1]).unwrap_err(), TopicError::TooLarge);
+        assert_eq!(
+            parse_have(decode_answer(&s.handle(&peer, &have_request(&td))).unwrap())
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(
+            s.publish_kind(TopicKind::Diag, td, vec![0; MAX_DIAG_BYTES as usize + 1])
+                .unwrap_err(),
+            TopicError::TooLarge
+        );
         let s = on(false);
         s.publish_kind(TopicKind::Diag, td, vec![1; 100]).unwrap();
-        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&td))).unwrap_err(), Status::Denied);
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &have_request(&td))).unwrap_err(),
+            Status::Denied
+        );
         // A node sharing only diagnostics says "unknown" for other topics, not "denied".
-        let sw = CapabilitySwitches { enabled: true, share_diag: true, ..Default::default() };
-        let s = TopicServer::new(Arc::new(SliceServer::new(sw, Default::default(), 1_000_000)));
-        assert_eq!(decode_answer(&s.handle(&peer, &have_request(&[3; 32]))).unwrap_err(), Status::UnknownSwarm);
+        let sw = CapabilitySwitches {
+            enabled: true,
+            share_diag: true,
+            ..Default::default()
+        };
+        let s = TopicServer::new(Arc::new(SliceServer::new(
+            sw,
+            Default::default(),
+            1_000_000,
+        )));
+        assert_eq!(
+            decode_answer(&s.handle(&peer, &have_request(&[3; 32]))).unwrap_err(),
+            Status::UnknownSwarm
+        );
     }
 
     #[test]
@@ -722,11 +977,16 @@ mod tests {
         let s = server(true);
         let t = topic_id(&[1; 32]);
         assert_eq!(s.publish(t, Vec::new()).unwrap_err(), TopicError::TooLarge);
-        assert_eq!(s.publish(t, vec![0; MAX_BLOB_BYTES as usize + 1]).unwrap_err(), TopicError::TooLarge);
+        assert_eq!(
+            s.publish(t, vec![0; MAX_BLOB_BYTES as usize + 1])
+                .unwrap_err(),
+            TopicError::TooLarge
+        );
         for i in 0..(MAX_HAVE + 5) {
             s.publish(t, (i as u32).to_be_bytes().to_vec()).unwrap();
         }
-        let have = parse_have(decode_answer(&s.handle(&[9; 32], &have_request(&t))).unwrap()).unwrap();
+        let have =
+            parse_have(decode_answer(&s.handle(&[9; 32], &have_request(&t))).unwrap()).unwrap();
         assert_eq!(have.len(), MAX_HAVE);
         // A have-list claiming too many entries or a huge blob is refused.
         let mut p = 300u16.to_be_bytes().to_vec();

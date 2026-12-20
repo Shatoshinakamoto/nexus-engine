@@ -76,7 +76,9 @@ pub fn parse_elastic_setting(s: &str) -> Result<Option<(u64, u8)>, String> {
             if budget.is_some() {
                 return Err("elastic: budget given twice".into());
             }
-            let gib: f64 = v.parse().map_err(|_| "elastic: budget must be a number of GiB".to_string())?;
+            let gib: f64 = v
+                .parse()
+                .map_err(|_| "elastic: budget must be a number of GiB".to_string())?;
             if !gib.is_finite() || !(MIN_BUDGET_GIB..=MAX_BUDGET_GIB).contains(&gib) {
                 return Err("elastic: budget must be 0.001 to 4096 GiB".into());
             }
@@ -107,7 +109,8 @@ pub fn budget_from_env() -> Option<u64> {
 
 /// `NEXUS_NNS_ELASTIC_COLD_START`: on only for `1`, `on` or `true` (fail safe: anything else, or unset, is off).
 pub fn cold_start_from_env() -> bool {
-    std::env::var(ENV_COLD_START).is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"))
+    std::env::var(ENV_COLD_START)
+        .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true"))
 }
 
 /// The full setting (budget, bits) from `NEXUS_NNS_ELASTIC`; see [`budget_from_env`].
@@ -130,7 +133,7 @@ pub fn dequant_q8_0(src: &[u8]) -> Result<Vec<f32>, String> {
         return Err("elastic: Q8_0 data is not whole blocks".into());
     }
     let mut out = Vec::with_capacity(src.len() / Q8_BLOCK * 32);
-    for b in src.chunks_exact(Q8_BLOCK) {
+    for b in src.as_chunks::<Q8_BLOCK>().0 {
         let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         out.extend(b[2..].iter().map(|&q| f32::from(q as i8) * d));
     }
@@ -150,7 +153,12 @@ pub fn build_copy(source_q8: bool, bits: u8, slices: [&[u8]; 3]) -> Result<Exper
         (true, _) => (CopyKind::Q2A, q8_0_to_q2a),
         (false, _) => (CopyKind::Q2A, q4_0_to_q2a),
     };
-    Ok(ExpertCopy::owned(kind, f(slices[0])?, f(slices[1])?, f(slices[2])?))
+    Ok(ExpertCopy::owned(
+        kind,
+        f(slices[0])?,
+        f(slices[1])?,
+        f(slices[2])?,
+    ))
 }
 
 /// Like [`build_copy`], with the column count (input width) of each projection (gate, up, down), so that `bits = 3`
@@ -159,7 +167,12 @@ pub fn build_copy(source_q8: bool, bits: u8, slices: [&[u8]; 3]) -> Result<Exper
 ///
 /// # Errors
 /// Data that is not whole blocks of the source type, a size that does not match `cols`, or a non-finite weight.
-pub fn build_copy_shaped(source_q8: bool, bits: u8, slices: [&[u8]; 3], cols: [usize; 3]) -> Result<ExpertCopy, String> {
+pub fn build_copy_shaped(
+    source_q8: bool,
+    bits: u8,
+    slices: [&[u8]; 3],
+    cols: [usize; 3],
+) -> Result<ExpertCopy, String> {
     if bits != 3 {
         return build_copy(source_q8, bits, slices);
     }
@@ -168,7 +181,11 @@ pub fn build_copy_shaped(source_q8: bool, bits: u8, slices: [&[u8]; 3], cols: [u
     }
     let mut parts: [Vec<u8>; 3] = Default::default();
     for i in 0..3 {
-        let w = if source_q8 { dequant_q8_0(slices[i])? } else { dequant_q4_0(slices[i])? };
+        let w = if source_q8 {
+            dequant_q8_0(slices[i])?
+        } else {
+            dequant_q4_0(slices[i])?
+        };
         if !w.len().is_multiple_of(cols[i]) {
             return Err("elastic: expert size does not match its columns".into());
         }
@@ -182,17 +199,22 @@ pub fn build_copy_shaped(source_q8: bool, bits: u8, slices: [&[u8]; 3], cols: [u
 ///
 /// # Errors
 /// Another type, or bytes that are not whole blocks (`CWE-125`); non-finite values are caught by the quantiser.
-pub fn dequant_source(dtype: nexus_ollama::NexusTensorDtype, src: &[u8]) -> Result<Vec<f32>, String> {
+pub fn dequant_source(
+    dtype: nexus_ollama::NexusTensorDtype,
+    src: &[u8],
+) -> Result<Vec<f32>, String> {
     use nexus_ollama::NexusTensorDtype as T;
     use nexus_ternary_kernels::kquant as k;
-    fn blocks<const B: usize>(src: &[u8], f: fn(&[u8; B], &mut [f32; k::QK_K])) -> Result<Vec<f32>, String> {
+    fn blocks<const B: usize>(
+        src: &[u8],
+        f: fn(&[u8; B], &mut [f32; k::QK_K]),
+    ) -> Result<Vec<f32>, String> {
         if !src.len().is_multiple_of(B) {
             return Err("elastic: K-quant data is not whole blocks".into());
         }
         let mut out = Vec::with_capacity(src.len() / B * k::QK_K);
         let mut y = [0f32; k::QK_K];
-        for b in src.chunks_exact(B) {
-            let b: &[u8; B] = b.try_into().map_err(|_| "elastic: block size")?;
+        for b in src.as_chunks::<B>().0 {
             f(b, &mut y);
             out.extend_from_slice(&y);
         }
@@ -260,7 +282,7 @@ pub fn quantize_cq3(w: &[f32]) -> Result<Vec<u8>, String> {
     let mid: [f32; 7] = std::array::from_fn(|j| (CQ3_LEVELS[j] + CQ3_LEVELS[j + 1]) / 2.0 / s);
     let mut out = Vec::with_capacity(w.len() / CQ3_GROUP * CQ3_GROUP_BYTES);
     let mut g = [0f32; CQ3_GROUP];
-    for grp in w.chunks_exact(CQ3_GROUP) {
+    for grp in w.as_chunks::<CQ3_GROUP>().0 {
         g.copy_from_slice(grp);
         crate::vision_mirage_cq::fwht_natural(&mut g);
         let norm = g.iter().map(|x| x * x).sum::<f32>().sqrt();
@@ -289,7 +311,13 @@ pub fn quantize_cq3(w: &[f32]) -> Result<Vec<u8>, String> {
 ///
 /// # Errors
 /// Shapes that do not match the data (`CWE-125`).
-pub fn matvec_cq3(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), String> {
+pub fn matvec_cq3(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), String> {
     if cols == 0 || !cols.is_multiple_of(CQ3_GROUP) || x.len() != cols || out.len() != rows {
         return Err("elastic: CQ3 matvec shape mismatch".into());
     }
@@ -300,18 +328,23 @@ pub fn matvec_cq3(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f
     }
     let s = 1.0 / (CQ3_GROUP as f32).sqrt();
     let mut xr = x.to_vec();
-    for c in xr.chunks_exact_mut(CQ3_GROUP) {
+    for c in xr.as_chunks_mut::<CQ3_GROUP>().0 {
         crate::vision_mirage_cq::fwht_natural(c);
         c.iter_mut().for_each(|v| *v *= s); // fold the level scale 1/sqrt(128) into x once
     }
     let row = |r: usize| -> f32 {
         let rb = &data[r * row_bytes..(r + 1) * row_bytes];
         let mut total = 0f32;
-        for (gb, xg) in rb.chunks_exact(CQ3_GROUP_BYTES).zip(xr.chunks_exact(CQ3_GROUP)) {
+        for (gb, xg) in rb
+            .as_chunks::<CQ3_GROUP_BYTES>()
+            .0
+            .iter()
+            .zip(xr.as_chunks::<CQ3_GROUP>().0)
+        {
             let norm = f16_to_f32(u16::from_le_bytes([gb[0], gb[1]]));
             let mut dot = 0f32;
             // 8 codes per 3 bytes.
-            for (b3, x8) in gb[2..].chunks_exact(3).zip(xg.chunks_exact(8)) {
+            for (b3, x8) in gb[2..].as_chunks::<3>().0.iter().zip(xg.as_chunks::<8>().0) {
                 let mut v = u32::from(b3[0]) | u32::from(b3[1]) << 8 | u32::from(b3[2]) << 16;
                 for &xv in x8 {
                     dot += CQ3_LEVELS[(v & 7) as usize] * xv;
@@ -324,7 +357,9 @@ pub fn matvec_cq3(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f
     };
     use rayon::prelude::*;
     if rows >= 256 {
-        out.par_iter_mut().enumerate().for_each(|(r, o)| *o = row(r));
+        out.par_iter_mut()
+            .enumerate()
+            .for_each(|(r, o)| *o = row(r));
     } else {
         out.iter_mut().enumerate().for_each(|(r, o)| *o = row(r));
     }
@@ -335,9 +370,18 @@ pub fn matvec_cq3(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f
 ///
 /// # Errors
 /// Sizes that do not match the encoding (`CWE-125`).
-pub fn copy_matvec(kind: CopyKind, rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), String> {
+pub fn copy_matvec(
+    kind: CopyKind,
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), String> {
     match kind {
-        CopyKind::Q4_0 => nexus_ternary_kernels::matvec_q4_0(rows, cols, data, x, out).map_err(|e| e.to_string()),
+        CopyKind::Q4_0 => {
+            nexus_ternary_kernels::matvec_q4_0(rows, cols, data, x, out).map_err(|e| e.to_string())
+        }
         CopyKind::Q2A => matvec_q2a(rows, cols, data, x, out),
         CopyKind::Cq3 => matvec_cq3(rows, cols, data, x, out),
     }
@@ -353,9 +397,13 @@ pub fn requant_q8_0_to_q4_0(src: &[u8]) -> Result<Vec<u8>, String> {
         return Err("elastic: Q8_0 data is not whole blocks".into());
     }
     let blocks = src.len() / Q8_BLOCK;
-    let mut out = Vec::with_capacity(blocks.checked_mul(Q4_BLOCK).ok_or("elastic: size overflow")?);
+    let mut out = Vec::with_capacity(
+        blocks
+            .checked_mul(Q4_BLOCK)
+            .ok_or("elastic: size overflow")?,
+    );
     let mut x = [0f32; 32];
-    for b in src.chunks_exact(Q8_BLOCK) {
+    for b in src.as_chunks::<Q8_BLOCK>().0 {
         let d8 = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         let mut amax = 0f32;
         let mut max = 0f32;
@@ -418,7 +466,10 @@ enum CopyData {
 impl ExpertCopy {
     /// A copy held in RAM.
     pub fn owned(kind: CopyKind, gate: Vec<u8>, up: Vec<u8>, down: Vec<u8>) -> Self {
-        Self { kind, data: CopyData::Owned([gate, up, down]) }
+        Self {
+            kind,
+            data: CopyData::Owned([gate, up, down]),
+        }
     }
 
     /// A `Q2A` copy viewing `ranges` (gate, up, down) of a sidecar mapping.
@@ -431,7 +482,10 @@ impl ExpertCopy {
                 return Err("elastic: sidecar range outside the file".into());
             }
         }
-        Ok(Self { kind: CopyKind::Q2A, data: CopyData::Mapped(map, ranges) })
+        Ok(Self {
+            kind: CopyKind::Q2A,
+            data: CopyData::Mapped(map, ranges),
+        })
     }
 
     fn part(&self, i: usize) -> &[u8] {
@@ -474,7 +528,7 @@ pub fn dequant_q4_0(src: &[u8]) -> Result<Vec<f32>, String> {
         return Err("elastic: Q4_0 data is not whole blocks".into());
     }
     let mut out = Vec::with_capacity(src.len() / Q4_BLOCK * 32);
-    for b in src.chunks_exact(Q4_BLOCK) {
+    for b in src.as_chunks::<Q4_BLOCK>().0 {
         let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         let mut blk = [0f32; 32];
         for j in 0..16 {
@@ -499,7 +553,7 @@ pub fn quantize_q2a(x: &[f32]) -> Result<Vec<u8>, String> {
         return Err("elastic: non-finite weight".into());
     }
     let mut out = Vec::with_capacity(x.len() / Q2A_BLOCK_WEIGHTS * Q2A_BLOCK_BYTES);
-    for blk in x.chunks_exact(Q2A_BLOCK_WEIGHTS) {
+    for blk in x.as_chunks::<Q2A_BLOCK_WEIGHTS>().0 {
         let mut b = [0f32; 32];
         b.copy_from_slice(blk);
         quantize_q2a_block(&b, &mut out);
@@ -525,10 +579,13 @@ fn quantize_q2a_block(blk: &[f32; 32], out: &mut Vec<u8>) {
         codes(&mut q, m, d);
         // Least squares for w = m + d q over the fixed codes.
         let n = 32.0f32;
-        let (sq, sqq, sx, sqx) = q.iter().zip(blk).fold((0f32, 0f32, 0f32, 0f32), |a, (&qi, &v)| {
-            let qf = f32::from(qi);
-            (a.0 + qf, a.1 + qf * qf, a.2 + v, a.3 + qf * v)
-        });
+        let (sq, sqq, sx, sqx) =
+            q.iter()
+                .zip(blk)
+                .fold((0f32, 0f32, 0f32, 0f32), |a, (&qi, &v)| {
+                    let qf = f32::from(qi);
+                    (a.0 + qf, a.1 + qf * qf, a.2 + v, a.3 + qf * v)
+                });
         let det = n * sqq - sq * sq;
         if det.abs() < 1e-12 {
             break;
@@ -545,7 +602,7 @@ fn quantize_q2a_block(blk: &[f32; 32], out: &mut Vec<u8>) {
     codes(&mut q, f16_to_f32(m16), f16_to_f32(d16));
     out.extend_from_slice(&d16.to_le_bytes());
     out.extend_from_slice(&m16.to_le_bytes());
-    for c in q.chunks_exact(4) {
+    for c in q.as_chunks::<4>().0 {
         out.push(c[0] | (c[1] << 2) | (c[2] << 4) | (c[3] << 6));
     }
 }
@@ -560,7 +617,7 @@ pub fn q4_0_to_q2a(src: &[u8]) -> Result<Vec<u8>, String> {
     }
     let mut out = Vec::with_capacity(src.len() / Q4_BLOCK * Q2A_BLOCK_BYTES);
     let mut blk = [0f32; 32];
-    for b in src.chunks_exact(Q4_BLOCK) {
+    for b in src.as_chunks::<Q4_BLOCK>().0 {
         let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         if !d.is_finite() {
             return Err("elastic: non-finite weight".into());
@@ -584,7 +641,7 @@ pub fn q8_0_to_q2a(src: &[u8]) -> Result<Vec<u8>, String> {
     }
     let mut out = Vec::with_capacity(src.len() / Q8_BLOCK * Q2A_BLOCK_BYTES);
     let mut blk = [0f32; 32];
-    for b in src.chunks_exact(Q8_BLOCK) {
+    for b in src.as_chunks::<Q8_BLOCK>().0 {
         let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
         if !d.is_finite() {
             return Err("elastic: non-finite weight".into());
@@ -616,8 +673,15 @@ fn q2a_lut() -> &'static [[f32; 4]; 256] {
 ///
 /// # Errors
 /// Sizes that do not match (`CWE-125`).
-pub fn matvec_q2a(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), String> {
-    if cols == 0 || !cols.is_multiple_of(Q2A_BLOCK_WEIGHTS) || x.len() != cols || out.len() != rows {
+pub fn matvec_q2a(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), String> {
+    if cols == 0 || !cols.is_multiple_of(Q2A_BLOCK_WEIGHTS) || x.len() != cols || out.len() != rows
+    {
         return Err("elastic: Q2A matvec shape mismatch".into());
     }
     let bpr = cols / Q2A_BLOCK_WEIGHTS;
@@ -625,12 +689,17 @@ pub fn matvec_q2a(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f
     if rows.checked_mul(row_bytes).is_none_or(|n| data.len() < n) {
         return Err("elastic: Q2A data too short".into());
     }
-    let xsum: Vec<f32> = x.chunks_exact(Q2A_BLOCK_WEIGHTS).map(|c| c.iter().sum()).collect();
+    let xsum: Vec<f32> = x
+        .as_chunks::<Q2A_BLOCK_WEIGHTS>()
+        .0
+        .iter()
+        .map(|c| c.iter().sum())
+        .collect();
     let lut = q2a_lut();
     let row = |r: usize| -> f32 {
         let row = &data[r * row_bytes..(r + 1) * row_bytes];
         let mut acc = 0f32;
-        for (b, blk) in row.chunks_exact(Q2A_BLOCK_BYTES).enumerate() {
+        for (b, blk) in row.as_chunks::<Q2A_BLOCK_BYTES>().0.iter().enumerate() {
             let d = f16_to_f32(u16::from_le_bytes([blk[0], blk[1]]));
             let m = f16_to_f32(u16::from_le_bytes([blk[2], blk[3]]));
             let xs = &x[b * 32..b * 32 + 32];
@@ -723,7 +792,11 @@ impl ElasticExperts {
             hot_bytes: 0,
             copies: HashMap::new(),
             tick: 0,
-            stats: ElasticStats { budget_bytes: budget, bits: 4, ..ElasticStats::default() },
+            stats: ElasticStats {
+                budget_bytes: budget,
+                bits: 4,
+                ..ElasticStats::default()
+            },
             primed: false,
             bits: 4,
         }
@@ -741,7 +814,13 @@ impl ElasticExperts {
     /// `ranges` of the model mapping), and says whether it runs hot. Until the budget is full, a newly seen expert
     /// joins the hot set; every [`REBALANCE_EVERY`] uses the hot set is rebuilt from the decayed counts (most used
     /// first, while they fit), and the ranges of experts that left it wait in [`Self::take_demoted`].
-    pub fn note(&mut self, layer: usize, expert: usize, bytes: u64, ranges: [(usize, usize); 3]) -> bool {
+    pub fn note(
+        &mut self,
+        layer: usize,
+        expert: usize,
+        bytes: u64,
+        ranges: [(usize, usize); 3],
+    ) -> bool {
         self.note_with(layer, expert, bytes, ranges, false)
     }
 
@@ -762,7 +841,10 @@ impl ElasticExperts {
         // Cold-first applies only before the first rebalance (the first tokens, when every expert is new); after
         // it, spare hot budget fills as usual so it is not left unused.
         let warm_up = cold_first && self.tick < REBALANCE_EVERY;
-        if !warm_up && !self.hot.contains(&key) && self.hot_bytes.saturating_add(bytes) <= self.budget {
+        if !warm_up
+            && !self.hot.contains(&key)
+            && self.hot_bytes.saturating_add(bytes) <= self.budget
+        {
             self.hot.insert(key);
             self.hot_bytes += bytes;
         }
@@ -781,9 +863,14 @@ impl ElasticExperts {
 
     fn rebalance(&mut self) {
         let old = std::mem::take(&mut self.hot);
-        let mut all: Vec<((usize, usize), f64, u64)> = self.seen.iter().map(|(k, v)| (*k, v.0, v.1)).collect();
+        let mut all: Vec<((usize, usize), f64, u64)> =
+            self.seen.iter().map(|(k, v)| (*k, v.0, v.1)).collect();
         // Most used first; ties by key so the set is deterministic.
-        all.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(&b.0)));
+        all.sort_by(|a, b| {
+            b.1.partial_cmp(&a.1)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.0.cmp(&b.0))
+        });
         self.hot.clear();
         self.hot_bytes = 0;
         for (k, _, b) in all {
@@ -825,21 +912,36 @@ impl ElasticExperts {
     }
 
     /// Stores a newly built copy, evicting the least recently used copies over the cap.
-    pub fn insert(&mut self, layer: usize, expert: usize, copy: ExpertCopy, released: u64) -> Arc<ExpertCopy> {
+    pub fn insert(
+        &mut self,
+        layer: usize,
+        expert: usize,
+        copy: ExpertCopy,
+        released: u64,
+    ) -> Arc<ExpertCopy> {
         let c = Arc::new(copy);
         let bytes = c.bytes();
         self.stats.copies_built += 1;
         self.stats.released_bytes += released;
         // SECURITY: bounded copy memory with LRU eviction (CWE-400).
-        while self.stats.copy_bytes.saturating_add(bytes) > self.copy_cap && !self.copies.is_empty() {
-            let Some(oldest) = self.copies.iter().min_by_key(|(k, v)| (v.1, **k)).map(|(k, _)| *k) else { break };
+        while self.stats.copy_bytes.saturating_add(bytes) > self.copy_cap && !self.copies.is_empty()
+        {
+            let Some(oldest) = self
+                .copies
+                .iter()
+                .min_by_key(|(k, v)| (v.1, **k))
+                .map(|(k, _)| *k)
+            else {
+                break;
+            };
             if let Some((old, _)) = self.copies.remove(&oldest) {
                 self.stats.copy_bytes -= old.bytes();
                 self.stats.copies_evicted += 1;
             }
         }
         self.stats.copy_bytes += bytes;
-        self.copies.insert((layer, expert), (Arc::clone(&c), self.tick));
+        self.copies
+            .insert((layer, expert), (Arc::clone(&c), self.tick));
         c
     }
 
@@ -850,7 +952,10 @@ impl ElasticExperts {
 
     /// A snapshot of the counters.
     pub fn stats(&self) -> ElasticStats {
-        ElasticStats { hot_experts: self.hot.len(), ..self.stats.clone() }
+        ElasticStats {
+            hot_experts: self.hot.len(),
+            ..self.stats.clone()
+        }
     }
 }
 
@@ -943,19 +1048,41 @@ mod tests {
         let mut got = [0f32; 2];
         matvec_q2a(2, 64, &q2, &x, &mut got).unwrap();
         for r in 0..2 {
-            let exact: f32 = w[r * 64..r * 64 + 64].iter().zip(&x).map(|(a, b)| a * b).sum();
-            let scale: f32 = w[r * 64..r * 64 + 64].iter().zip(&x).map(|(a, b)| (a * b).abs()).sum();
-            assert!((got[r] - exact).abs() < 0.2 * scale, "row {r}: {} vs {exact} (scale {scale})", got[r]);
+            let exact: f32 = w[r * 64..r * 64 + 64]
+                .iter()
+                .zip(&x)
+                .map(|(a, b)| a * b)
+                .sum();
+            let scale: f32 = w[r * 64..r * 64 + 64]
+                .iter()
+                .zip(&x)
+                .map(|(a, b)| (a * b).abs())
+                .sum();
+            assert!(
+                (got[r] - exact).abs() < 0.2 * scale,
+                "row {r}: {} vs {exact} (scale {scale})",
+                got[r]
+            );
         }
         // Per-weight error of a 2-bit affine fit: within half a step of the block range.
-        let back: Vec<f32> = q2.chunks_exact(Q2A_BLOCK_BYTES).flat_map(|b| {
-            let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
-            let m = f16_to_f32(u16::from_le_bytes([b[2], b[3]]));
-            (0..32).map(move |j| m + d * f32::from((b[4 + j / 4] >> (2 * (j % 4))) & 3))
-        }).collect();
+        let back: Vec<f32> = q2
+            .as_chunks::<Q2A_BLOCK_BYTES>()
+            .0
+            .iter()
+            .flat_map(|b| {
+                let d = f16_to_f32(u16::from_le_bytes([b[0], b[1]]));
+                let m = f16_to_f32(u16::from_le_bytes([b[2], b[3]]));
+                (0..32).map(move |j| m + d * f32::from((b[4 + j / 4] >> (2 * (j % 4))) & 3))
+            })
+            .collect();
         for (blk, bb) in w.chunks(32).zip(back.chunks(32)) {
-            let range = blk.iter().copied().fold(f32::MIN, f32::max) - blk.iter().copied().fold(f32::MAX, f32::min);
-            let e = blk.iter().zip(bb).map(|(a, b)| (a - b).abs()).fold(0f32, f32::max);
+            let range = blk.iter().copied().fold(f32::MIN, f32::max)
+                - blk.iter().copied().fold(f32::MAX, f32::min);
+            let e = blk
+                .iter()
+                .zip(bb)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0f32, f32::max);
             assert!(e <= range / 6.0 * 1.6 + 1e-4, "err {e} range {range}");
         }
         assert!(quantize_q2a(&w[..31]).is_err());
@@ -974,12 +1101,21 @@ mod tests {
     #[test]
     fn cold_first_experts_wait_for_a_rebalance() {
         let mut el = ElasticExperts::new(1 << 20);
-        assert!(!el.note_with(0, 1, 100, [(0, 0); 3], true), "new expert starts cold");
-        assert!(el.note(0, 2, 100, [(0, 0); 3]), "without cold_first it fills the hot set");
+        assert!(
+            !el.note_with(0, 1, 100, [(0, 0); 3], true),
+            "new expert starts cold"
+        );
+        assert!(
+            el.note(0, 2, 100, [(0, 0); 3]),
+            "without cold_first it fills the hot set"
+        );
         for _ in 0..REBALANCE_EVERY {
             el.note_with(0, 1, 100, [(0, 0); 3], true);
         }
-        assert!(el.note_with(0, 1, 100, [(0, 0); 3], true), "promoted at the rebalance");
+        assert!(
+            el.note_with(0, 1, 100, [(0, 0); 3], true),
+            "promoted at the rebalance"
+        );
     }
 
     #[test]
@@ -988,16 +1124,43 @@ mod tests {
         assert_eq!(parse_elastic("").unwrap(), None);
         assert_eq!(parse_elastic("budget=1").unwrap(), Some(1 << 30));
         assert_eq!(parse_elastic(" Budget=0.5 ").unwrap(), Some(1 << 29));
-        for bad in ["budget=0.0001", "budget=5000", "budget=nan", "budget=", "on", "budget=1gb", "budget=-1"] {
+        for bad in [
+            "budget=0.0001",
+            "budget=5000",
+            "budget=nan",
+            "budget=",
+            "on",
+            "budget=1gb",
+            "budget=-1",
+        ] {
             assert!(parse_elastic(bad).is_err(), "{bad}");
         }
-        assert_eq!(parse_elastic_setting("budget=1").unwrap(), Some((1 << 30, 4)));
-        assert_eq!(parse_elastic_setting("budget=1, bits=2").unwrap(), Some((1 << 30, 2)));
-        assert_eq!(parse_elastic_setting("bits=4,budget=1").unwrap(), Some((1 << 30, 4)));
+        assert_eq!(
+            parse_elastic_setting("budget=1").unwrap(),
+            Some((1 << 30, 4))
+        );
+        assert_eq!(
+            parse_elastic_setting("budget=1, bits=2").unwrap(),
+            Some((1 << 30, 2))
+        );
+        assert_eq!(
+            parse_elastic_setting("bits=4,budget=1").unwrap(),
+            Some((1 << 30, 4))
+        );
         // SECURITY: strict allow-list; anything unexpected is refused, never guessed (CWE-20).
-        assert_eq!(parse_elastic_setting("budget=1,bits=3").unwrap(), Some((1 << 30, 3)));
-        for bad in ["bits=2", "budget=1,bits=5", "budget=1,bits=", "budget=1,budget=2", "budget=1,bits=2,bits=4",
-            "budget=1,x=1", "budget=1,"] {
+        assert_eq!(
+            parse_elastic_setting("budget=1,bits=3").unwrap(),
+            Some((1 << 30, 3))
+        );
+        for bad in [
+            "bits=2",
+            "budget=1,bits=5",
+            "budget=1,bits=",
+            "budget=1,budget=2",
+            "budget=1,bits=2,bits=4",
+            "budget=1,x=1",
+            "budget=1,",
+        ] {
             assert!(parse_elastic_setting(bad).is_err(), "{bad}");
         }
     }
@@ -1008,43 +1171,66 @@ mod tests {
         let (rows, cols) = (64usize, 256usize);
         let mut seed = 12345u64;
         let mut rnd = || {
-            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             ((seed >> 33) as f32 / (1u64 << 31) as f32) - 0.5
         };
         let w: Vec<f32> = (0..rows * cols)
             .map(|i| {
                 let u = rnd();
                 let v = -u.signum() * (1.0 - 2.0 * u.abs()).max(1e-6).ln() * 0.02;
-                if i % 97 == 0 { v * 6.0 } else { v }
+                if i % 97 == 0 {
+                    v * 6.0
+                } else {
+                    v
+                }
             })
             .collect();
-        let q8: Vec<u8> = w.chunks(32).flat_map(|c| {
-            let amax = c.iter().fold(0f32, |m, v| m.max(v.abs()));
-            let d = amax / 127.0;
-            let mut v = [0i8; 32];
-            for (o, x) in v.iter_mut().zip(c) {
-                *o = if d > 0.0 { (x / d).round() as i8 } else { 0 };
-            }
-            q8_block(&v, d)
-        }).collect();
+        let q8: Vec<u8> = w
+            .chunks(32)
+            .flat_map(|c| {
+                let amax = c.iter().fold(0f32, |m, v| m.max(v.abs()));
+                let d = amax / 127.0;
+                let mut v = [0i8; 32];
+                for (o, x) in v.iter_mut().zip(c) {
+                    *o = if d > 0.0 { (x / d).round() as i8 } else { 0 };
+                }
+                q8_block(&v, d)
+            })
+            .collect();
         let c3 = build_copy_shaped(true, 3, [&q8, &q8, &q8], [cols; 3]).unwrap();
         assert_eq!(c3.kind, CopyKind::Cq3);
         assert_eq!(c3.gate().len(), rows * cols / CQ3_GROUP * CQ3_GROUP_BYTES);
         let c2 = build_copy(true, 2, [&q8, &q8, &q8]).unwrap();
         let wq = dequant_q8_0(&q8).unwrap();
-        let x: Vec<f32> = (0..cols).map(|i| ((i * 37 % 19) as f32 - 9.0) / 9.0).collect();
-        let exact: Vec<f32> = wq.chunks(cols).map(|r| r.iter().zip(&x).map(|(a, b)| a * b).sum()).collect();
+        let x: Vec<f32> = (0..cols)
+            .map(|i| ((i * 37 % 19) as f32 - 9.0) / 9.0)
+            .collect();
+        let exact: Vec<f32> = wq
+            .chunks(cols)
+            .map(|r| r.iter().zip(&x).map(|(a, b)| a * b).sum())
+            .collect();
         let err = |c: &ExpertCopy| {
             let mut out = vec![0f32; rows];
             copy_matvec(c.kind, rows, cols, c.gate(), &x, &mut out).unwrap();
-            out.iter().zip(&exact).map(|(a, b)| (a - b) * (a - b)).sum::<f32>().sqrt()
+            out.iter()
+                .zip(&exact)
+                .map(|(a, b)| (a - b) * (a - b))
+                .sum::<f32>()
+                .sqrt()
         };
         let (e3, e2) = (err(&c3), err(&c2));
         let scale = exact.iter().map(|v| v * v).sum::<f32>().sqrt();
         eprintln!("CQ3 {e3}  Q2A {e2}  |Wx| {scale}");
         assert!(e3 < 0.7 * e2, "CQ3 {e3} should clearly beat Q2A {e2}");
         // Columns that are not a multiple of 128 fall back to the 2-bit rules; bad sizes are refused.
-        assert_eq!(build_copy_shaped(true, 3, [&q8, &q8, &q8], [96, 96, 96]).unwrap().kind, CopyKind::Q2A);
+        assert_eq!(
+            build_copy_shaped(true, 3, [&q8, &q8, &q8], [96, 96, 96])
+                .unwrap()
+                .kind,
+            CopyKind::Q2A
+        );
         assert!(build_copy_shaped(true, 3, [&q8, &q8, &q8], [384, 384, 384]).is_err());
         let mut out = vec![0f32; rows];
         assert!(matvec_cq3(rows, cols, &c3.gate()[..10], &x, &mut out).is_err());
@@ -1068,31 +1254,50 @@ mod tests {
         }
         let n = q6k.len();
         q6k[n - 2..].copy_from_slice(&f32_to_f16(0.001).to_le_bytes());
-        let c = build_copy_cq3_mixed([T::Q4_K, T::Q4_K, T::Q6_K], [&q4k, &q4k, &q6k], [256; 3]).unwrap();
+        let c = build_copy_cq3_mixed([T::Q4_K, T::Q4_K, T::Q6_K], [&q4k, &q4k, &q6k], [256; 3])
+            .unwrap();
         assert_eq!(c.kind, CopyKind::Cq3);
         assert_eq!(c.down().len(), 2 * CQ3_GROUP_BYTES);
         // The copy reproduces the dequantised row closely.
         let w = dequant_source(T::Q6_K, &q6k).unwrap();
-        let x: Vec<f32> = (0..256).map(|i| ((i * 13 % 7) as f32 - 3.0) / 3.0).collect();
+        let x: Vec<f32> = (0..256)
+            .map(|i| ((i * 13 % 7) as f32 - 3.0) / 3.0)
+            .collect();
         let exact: f32 = w.iter().zip(&x).map(|(a, b)| a * b).sum();
         let mut out = [0f32; 1];
         copy_matvec(CopyKind::Cq3, 1, 256, c.down(), &x, &mut out).unwrap();
         let scale: f32 = w.iter().zip(&x).map(|(a, b)| (a * b).abs()).sum();
-        assert!((out[0] - exact).abs() < 0.2 * scale, "{} vs {exact}", out[0]);
-        assert!(build_copy_cq3_mixed([T::Q4_K, T::Q4_K, T::Q6_K], [&q4k[..100], &q4k, &q6k], [256; 3]).is_err());
-        assert!(build_copy_cq3_mixed([T::F32, T::Q4_K, T::Q6_K], [&q4k, &q4k, &q6k], [256; 3]).is_err());
+        assert!(
+            (out[0] - exact).abs() < 0.2 * scale,
+            "{} vs {exact}",
+            out[0]
+        );
+        assert!(build_copy_cq3_mixed(
+            [T::Q4_K, T::Q4_K, T::Q6_K],
+            [&q4k[..100], &q4k, &q6k],
+            [256; 3]
+        )
+        .is_err());
+        assert!(
+            build_copy_cq3_mixed([T::F32, T::Q4_K, T::Q6_K], [&q4k, &q4k, &q6k], [256; 3]).is_err()
+        );
         assert!(build_copy_cq3_mixed([T::Q4_K; 3], [&q4k, &q4k, &q4k], [96; 3]).is_err());
     }
 
     #[test]
     fn copies_pick_their_encoding_from_the_source_and_bits() {
         // One 32x32 projection per role, as Q8_0 blocks of a smooth pattern.
-        let w: Vec<i8> = (0..1024).map(|i| (((i as f32) * 0.21).sin() * 100.0) as i8).collect();
-        let q8: Vec<u8> = w.chunks(32).flat_map(|c| {
-            let mut v: [i8; 32] = [0; 32];
-            v.copy_from_slice(c);
-            q8_block(&v, 0.001)
-        }).collect();
+        let w: Vec<i8> = (0..1024)
+            .map(|i| (((i as f32) * 0.21).sin() * 100.0) as i8)
+            .collect();
+        let q8: Vec<u8> = w
+            .chunks(32)
+            .flat_map(|c| {
+                let mut v: [i8; 32] = [0; 32];
+                v.copy_from_slice(c);
+                q8_block(&v, 0.001)
+            })
+            .collect();
         let c4 = build_copy(true, 4, [&q8, &q8, &q8]).unwrap();
         assert_eq!(c4.kind, CopyKind::Q4_0);
         assert_eq!(c4.gate().len(), 32 * Q4_BLOCK);
@@ -1100,17 +1305,40 @@ mod tests {
         assert_eq!(c2.kind, CopyKind::Q2A);
         assert_eq!(c2.gate().len(), 32 * Q2A_BLOCK_BYTES);
         let from_q4 = build_copy(false, 4, [c4.gate(), c4.up(), c4.down()]).unwrap();
-        assert_eq!(from_q4.kind, CopyKind::Q2A, "Q4_0 experts always get 2-bit copies");
+        assert_eq!(
+            from_q4.kind,
+            CopyKind::Q2A,
+            "Q4_0 experts always get 2-bit copies"
+        );
         // All three encodings compute nearly the same product.
         let x: Vec<f32> = (0..32).map(|i| ((i * 7 % 11) as f32 - 5.0) / 5.0).collect();
-        let exact: Vec<f32> = dequant_q8_0(&q8).unwrap().chunks(32).map(|r| r.iter().zip(&x).map(|(a, b)| a * b).sum()).collect();
+        let exact: Vec<f32> = dequant_q8_0(&q8)
+            .unwrap()
+            .chunks(32)
+            .map(|r| r.iter().zip(&x).map(|(a, b)| a * b).sum())
+            .collect();
         // Scale = sum of |w x| per row, so rows whose terms cancel do not make the bound meaningless.
-        let norm: f32 = dequant_q8_0(&q8).unwrap().chunks(32)
-            .map(|r| r.iter().zip(&x).map(|(a, b)| (a * b).abs()).sum::<f32>().powi(2)).sum::<f32>().sqrt();
+        let norm: f32 = dequant_q8_0(&q8)
+            .unwrap()
+            .chunks(32)
+            .map(|r| {
+                r.iter()
+                    .zip(&x)
+                    .map(|(a, b)| (a * b).abs())
+                    .sum::<f32>()
+                    .powi(2)
+            })
+            .sum::<f32>()
+            .sqrt();
         for c in [&c4, &c2, &from_q4] {
             let mut out = vec![0f32; 32];
             copy_matvec(c.kind, 32, 32, c.gate(), &x, &mut out).unwrap();
-            let err: f32 = out.iter().zip(&exact).map(|(a, b)| (a - b) * (a - b)).sum::<f32>().sqrt();
+            let err: f32 = out
+                .iter()
+                .zip(&exact)
+                .map(|(a, b)| (a - b) * (a - b))
+                .sum::<f32>()
+                .sqrt();
             eprintln!("{:?}: err {err} vs scale {norm}", c.kind);
             assert!(err < 0.25 * norm, "{:?}: err {err} vs scale {norm}", c.kind);
         }
@@ -1145,10 +1373,22 @@ mod tests {
         let (mut a, mut b) = ([0f32], [0f32]);
         nexus_ternary_kernels::matvec_q8_0(1, 32, &src, &x, &mut a).unwrap();
         nexus_ternary_kernels::matvec_q4_0(1, 32, &q4, &x, &mut b).unwrap();
-        assert!((a[0] - b[0]).abs() <= 32.0 * amax / 8.0, "q8 {} q4 {}", a[0], b[0]);
-        assert!((a[0] - b[0]).abs() < a[0].abs().max(1.0) * 0.5, "q8 {} q4 {}", a[0], b[0]);
+        assert!(
+            (a[0] - b[0]).abs() <= 32.0 * amax / 8.0,
+            "q8 {} q4 {}",
+            a[0],
+            b[0]
+        );
+        assert!(
+            (a[0] - b[0]).abs() < a[0].abs().max(1.0) * 0.5,
+            "q8 {} q4 {}",
+            a[0],
+            b[0]
+        );
         assert!(requant_q8_0_to_q4_0(&src[..33]).is_err());
-        assert!(requant_q8_0_to_q4_0(&q8_block(&[0; 32], 0.0)).unwrap()[2..].iter().all(|&b| b == 0x88));
+        assert!(requant_q8_0_to_q4_0(&q8_block(&[0; 32], 0.0)).unwrap()[2..]
+            .iter()
+            .all(|&b| b == 0x88));
     }
 
     #[test]
@@ -1161,14 +1401,24 @@ mod tests {
         }
         let s = el.stats();
         assert!(s.hot_experts <= 3);
-        assert!(el.note(0, 9, 100, [(0, 0); 3]), "the most used expert must be hot");
+        assert!(
+            el.note(0, 9, 100, [(0, 0); 3]),
+            "the most used expert must be hot"
+        );
         assert!(s.cold_runs > 0 && s.hot_runs > 0);
     }
 
     #[test]
     fn copies_are_capped_with_lru_eviction() {
         let mut el = ElasticExperts::new(4 << 20); // copy cap 2 MiB
-        let big = || ExpertCopy::owned(CopyKind::Q4_0, vec![0; 400 << 10], vec![0; 400 << 10], vec![0; 200 << 10]);
+        let big = || {
+            ExpertCopy::owned(
+                CopyKind::Q4_0,
+                vec![0; 400 << 10],
+                vec![0; 400 << 10],
+                vec![0; 200 << 10],
+            )
+        };
         el.insert(0, 1, big(), 0);
         el.insert(0, 2, big(), 0);
         el.note(0, 1, 1, [(0, 0); 3]); // advance the clock, then touch 1 so 2 is the oldest
@@ -1189,11 +1439,15 @@ mod bench {
     #[ignore]
     fn bench_q2a_vs_q4_0() {
         let (rows, cols) = (2048usize, 7168usize);
-        let w: Vec<f32> = (0..rows * cols).map(|i| ((i as f32) * 0.000_37).sin() * 0.05).collect();
+        let w: Vec<f32> = (0..rows * cols)
+            .map(|i| ((i as f32) * 0.000_37).sin() * 0.05)
+            .collect();
         let q2 = quantize_q2a(&w).unwrap();
         let mut q4 = Vec::new();
         for c in w.chunks(32) {
-            let amax = c.iter().fold(0f32, |a, v| if v.abs() > a.abs() { *v } else { a });
+            let amax = c
+                .iter()
+                .fold(0f32, |a, v| if v.abs() > a.abs() { *v } else { a });
             let d = amax / -8.0;
             let id = if d != 0.0 { 1.0 / d } else { 0.0 };
             q4.extend_from_slice(&f32_to_f16(d).to_le_bytes());
@@ -1203,10 +1457,16 @@ mod bench {
                 q4.push(lo | (hi << 4));
             }
         }
-        let x: Vec<f32> = (0..cols).map(|i| ((i * 7 % 13) as f32 - 6.0) / 6.0).collect();
+        let x: Vec<f32> = (0..cols)
+            .map(|i| ((i * 7 % 13) as f32 - 6.0) / 6.0)
+            .collect();
         let mut out = vec![0f32; rows];
         let q3 = quantize_cq3(&w).unwrap();
-        for (name, k) in [("q4_0", CopyKind::Q4_0), ("q2a", CopyKind::Q2A), ("cq3", CopyKind::Cq3)] {
+        for (name, k) in [
+            ("q4_0", CopyKind::Q4_0),
+            ("q2a", CopyKind::Q2A),
+            ("cq3", CopyKind::Cq3),
+        ] {
             let data = match k {
                 CopyKind::Q4_0 => &q4,
                 CopyKind::Q2A => &q2,
@@ -1214,8 +1474,14 @@ mod bench {
             };
             copy_matvec(k, rows, cols, data, &x, &mut out).unwrap();
             let t = std::time::Instant::now();
-            for _ in 0..20 { copy_matvec(k, rows, cols, data, &x, &mut out).unwrap(); }
-            eprintln!("{name}: {:.2} ms per matvec ({} bytes)", t.elapsed().as_secs_f64() * 1000.0 / 20.0, data.len());
+            for _ in 0..20 {
+                copy_matvec(k, rows, cols, data, &x, &mut out).unwrap();
+            }
+            eprintln!(
+                "{name}: {:.2} ms per matvec ({} bytes)",
+                t.elapsed().as_secs_f64() * 1000.0 / 20.0,
+                data.len()
+            );
         }
     }
 }

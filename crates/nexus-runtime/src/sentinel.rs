@@ -75,7 +75,15 @@ pub struct RuleScorer;
 impl SentinelScorer for RuleScorer {
     fn score(&mut self, ev: &Event) -> f32 {
         let s = ev.snippet.to_ascii_lowercase();
-        let hot = ["error[e", "error:", "panicked at", "test result: failed", "<<<<<<<", "segmentation fault", "fatal:"];
+        let hot = [
+            "error[e",
+            "error:",
+            "panicked at",
+            "test result: failed",
+            "<<<<<<<",
+            "segmentation fault",
+            "fatal:",
+        ];
         let warm = ["warning:", "deprecated", "todo(security)"];
         if hot.iter().any(|h| s.contains(h)) {
             0.95
@@ -106,7 +114,9 @@ fn clean(s: &str, cap: usize) -> String {
 }
 
 fn under_root(root: &Path, rel: &Path) -> bool {
-    rel.components().all(|c| matches!(c, Component::Normal(_))) && !rel.as_os_str().is_empty() && root.join(rel).starts_with(root)
+    rel.components().all(|c| matches!(c, Component::Normal(_)))
+        && !rel.as_os_str().is_empty()
+        && root.join(rel).starts_with(root)
 }
 
 /// The always-on watcher.
@@ -123,7 +133,9 @@ pub struct Sentinel<S: SentinelScorer> {
 impl<S: SentinelScorer> Sentinel<S> {
     /// Refuses a scorer whose resident size exceeds the sentinel budget.
     pub fn new(root: &Path, scorer: S, threshold: f32, cooldown: Duration) -> Result<Self> {
-        let root = root.canonicalize().map_err(|_| bad("project root does not exist"))?;
+        let root = root
+            .canonicalize()
+            .map_err(|_| bad("project root does not exist"))?;
         if !(0.0..=1.0).contains(&threshold) {
             return Err(bad("threshold must be in 0..=1"));
         }
@@ -131,20 +143,32 @@ impl<S: SentinelScorer> Sentinel<S> {
         if scorer.resident_mb() > SENTINEL_RAM_MB {
             return Err(bad("scorer is larger than the sentinel RAM budget"));
         }
-        Ok(Self { root, scorer, seen: HashMap::new(), threshold, cooldown, last_escalation: None, primed: false })
+        Ok(Self {
+            root,
+            scorer,
+            seen: HashMap::new(),
+            threshold,
+            cooldown,
+            last_escalation: None,
+            primed: false,
+        })
     }
 
     fn walk(&self) -> Vec<(PathBuf, SystemTime)> {
         let mut out = Vec::new();
         let mut stack = vec![self.root.clone()];
         while let Some(dir) = stack.pop() {
-            let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+            let Ok(rd) = std::fs::read_dir(&dir) else {
+                continue;
+            };
             for e in rd.flatten() {
                 if out.len() >= MAX_FILES {
                     return out;
                 }
                 // SECURITY: symlink_metadata, so links are never followed (CWE-59).
-                let Ok(md) = e.path().symlink_metadata() else { continue };
+                let Ok(md) = e.path().symlink_metadata() else {
+                    continue;
+                };
                 let name = e.file_name();
                 if md.is_dir() {
                     let n = name.to_string_lossy();
@@ -177,7 +201,11 @@ impl<S: SentinelScorer> Sentinel<S> {
         // CAP-412 contract) see one canonical form; Windows would otherwise give "src\\lib.rs".
         let rels = clean(&rel.to_string_lossy().replace('\\', "/"), 512);
         if rel.starts_with(".git") {
-            return Some(Event { kind: EventKind::GitRef, path: rels.clone(), snippet: rels });
+            return Some(Event {
+                kind: EventKind::GitRef,
+                path: rels.clone(),
+                snippet: rels,
+            });
         }
         let is_log = path.extension().is_some_and(|x| x == "log");
         if is_log {
@@ -193,15 +221,27 @@ impl<S: SentinelScorer> Sentinel<S> {
             let mut best_score = -1.0f32;
             let mut probe = RuleScorer;
             for l in text.lines() {
-                let s = probe.score(&Event { kind: EventKind::BuildLog, path: String::new(), snippet: l.to_string() });
+                let s = probe.score(&Event {
+                    kind: EventKind::BuildLog,
+                    path: String::new(),
+                    snippet: l.to_string(),
+                });
                 if s > best_score {
                     best_score = s;
                     best = l.to_string();
                 }
             }
-            return Some(Event { kind: EventKind::BuildLog, path: rels, snippet: clean(&best, 512) });
+            return Some(Event {
+                kind: EventKind::BuildLog,
+                path: rels,
+                snippet: clean(&best, 512),
+            });
         }
-        Some(Event { kind: EventKind::FileSaved, path: rels.clone(), snippet: rels })
+        Some(Event {
+            kind: EventKind::FileSaved,
+            path: rels.clone(),
+            snippet: rels,
+        })
     }
 
     /// One poll: returns new/changed events (the first poll only records the baseline).
@@ -226,7 +266,14 @@ impl<S: SentinelScorer> Sentinel<S> {
         let mut best: Option<(f32, Event)> = None;
         for e in events {
             let s = self.scorer.score(&e).clamp(0.0, 1.0);
-            crate::telemetry_bus::publish("sentinel.event", "watch", crate::telemetry_bus::TelemetryKind::Progress, s as f64, None, false);
+            crate::telemetry_bus::publish(
+                "sentinel.event",
+                "watch",
+                crate::telemetry_bus::TelemetryKind::Progress,
+                s as f64,
+                None,
+                false,
+            );
             if best.as_ref().is_none_or(|(b, _)| s > *b) {
                 best = Some((s, e));
             }
@@ -236,13 +283,27 @@ impl<S: SentinelScorer> Sentinel<S> {
             return None;
         }
         let now = std::time::Instant::now();
-        if self.last_escalation.is_some_and(|t| now.duration_since(t) < self.cooldown) {
+        if self
+            .last_escalation
+            .is_some_and(|t| now.duration_since(t) < self.cooldown)
+        {
             return None;
         }
         self.last_escalation = Some(now);
         let wake_slice_b = if score >= 0.9 { 7 } else { 2 };
-        crate::telemetry_bus::publish("sentinel.escalate", "watch", crate::telemetry_bus::TelemetryKind::Progress, score as f64, None, true);
-        Some(Escalation { event, score, wake_slice_b })
+        crate::telemetry_bus::publish(
+            "sentinel.escalate",
+            "watch",
+            crate::telemetry_bus::TelemetryKind::Progress,
+            score as f64,
+            None,
+            true,
+        );
+        Some(Escalation {
+            event,
+            score,
+            wake_slice_b,
+        })
     }
 
     /// poll + triage.
@@ -256,7 +317,10 @@ impl<S: SentinelScorer> Sentinel<S> {
 pub fn concept_embed(text: &str) -> [f32; 64] {
     let mut v = [0f32; 64];
     let t = text.to_ascii_lowercase();
-    for w in t.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).filter(|w| w.len() >= 2) {
+    for w in t
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .filter(|w| w.len() >= 2)
+    {
         let b = format!("#{w}#");
         let bytes = b.as_bytes();
         for g in bytes.windows(3) {
@@ -299,8 +363,17 @@ pub struct IntentPrefetcher {
 
 impl IntentPrefetcher {
     pub fn new(root: &Path) -> Result<Self> {
-        let root = root.canonicalize().map_err(|_| bad("project root does not exist"))?;
-        Ok(Self { root, cells: Vec::new(), cache: BTreeMap::new(), order: VecDeque::new(), hits: 0, misses: 0 })
+        let root = root
+            .canonicalize()
+            .map_err(|_| bad("project root does not exist"))?;
+        Ok(Self {
+            root,
+            cells: Vec::new(),
+            cache: BTreeMap::new(),
+            order: VecDeque::new(),
+            hits: 0,
+            misses: 0,
+        })
     }
 
     fn safe(&self, rel: &str) -> Result<PathBuf> {
@@ -322,8 +395,16 @@ impl IntentPrefetcher {
         let data = std::fs::read(&p).map_err(|_| bad("cannot read file"))?;
         let mut n = 0;
         for (i, chunk) in data.chunks(CELL_BYTES).enumerate().take(1024) {
-            let text = format!("{} {}", rel.replace(['/', '\\', '.', '-'], " "), String::from_utf8_lossy(chunk));
-            self.cells.push(Cell { rel_path: rel.to_string(), index: i, centroid: concept_embed(&text) });
+            let text = format!(
+                "{} {}",
+                rel.replace(['/', '\\', '.', '-'], " "),
+                String::from_utf8_lossy(chunk)
+            );
+            self.cells.push(Cell {
+                rel_path: rel.to_string(),
+                index: i,
+                centroid: concept_embed(&text),
+            });
             n += 1;
         }
         Ok(n)
@@ -333,14 +414,20 @@ impl IntentPrefetcher {
     pub fn mentions(typed: &str) -> Vec<String> {
         let mut out = Vec::new();
         for tok in typed.split_whitespace() {
-            let tok = tok.trim_matches(|c: char| c == '(' || c == ')' || c == ',' || c == '`' || c == '\'' || c == '"');
+            let tok = tok.trim_matches(|c: char| {
+                c == '(' || c == ')' || c == ',' || c == '`' || c == '\'' || c == '"'
+            });
             if let Some(p) = tok.strip_prefix('@') {
                 if !p.is_empty() {
                     out.push(p.trim_end_matches('/').to_string());
                 }
             } else if let Some((file, rest)) = tok.split_once(':') {
                 let line = rest.split(':').next().unwrap_or("");
-                if file.contains('.') && !file.contains("//") && !line.is_empty() && line.bytes().all(|b| b.is_ascii_digit()) {
+                if file.contains('.')
+                    && !file.contains("//")
+                    && !line.is_empty()
+                    && line.bytes().all(|b| b.is_ascii_digit())
+                {
                     out.push(file.to_string());
                 }
             }
@@ -361,7 +448,11 @@ impl IntentPrefetcher {
             .enumerate()
             .map(|(i, c)| {
                 // A direct mention of the path (or a parent folder) dominates the semantic score.
-                let direct = mentions.iter().any(|m| c.rel_path == *m || c.rel_path.starts_with(&format!("{m}/")) || c.rel_path.ends_with(&format!("/{m}")));
+                let direct = mentions.iter().any(|m| {
+                    c.rel_path == *m
+                        || c.rel_path.starts_with(&format!("{m}/"))
+                        || c.rel_path.ends_with(&format!("/{m}"))
+                });
                 (cos(&q, &c.centroid) + if direct { 2.0 } else { 0.0 }, i)
             })
             .collect();
@@ -379,9 +470,12 @@ impl IntentPrefetcher {
             let p = self.safe(&c.rel_path)?;
             use std::io::{Read, Seek, SeekFrom};
             let mut f = std::fs::File::open(&p).map_err(|_| bad("cannot open cell file"))?;
-            f.seek(SeekFrom::Start((c.index * CELL_BYTES) as u64)).map_err(|_| bad("seek failed"))?;
+            f.seek(SeekFrom::Start((c.index * CELL_BYTES) as u64))
+                .map_err(|_| bad("seek failed"))?;
             let mut buf = Vec::with_capacity(CELL_BYTES);
-            f.take(CELL_BYTES as u64).read_to_end(&mut buf).map_err(|_| bad("read failed"))?;
+            f.take(CELL_BYTES as u64)
+                .read_to_end(&mut buf)
+                .map_err(|_| bad("read failed"))?;
             self.cache.insert(key.clone(), buf);
             self.order.push_back(key.clone());
             while self.order.len() > MAX_CACHE {
@@ -391,7 +485,14 @@ impl IntentPrefetcher {
             }
             loaded.push(key);
         }
-        crate::telemetry_bus::publish("sentinel.prefetch", "typing", crate::telemetry_bus::TelemetryKind::Progress, loaded.len() as f64, None, false);
+        crate::telemetry_bus::publish(
+            "sentinel.prefetch",
+            "typing",
+            crate::telemetry_bus::TelemetryKind::Progress,
+            loaded.len() as f64,
+            None,
+            false,
+        );
         Ok(loaded)
     }
 
@@ -404,7 +505,11 @@ impl IntentPrefetcher {
         self.misses += 1;
         let p = self.safe(rel)?;
         let data = std::fs::read(&p).map_err(|_| bad("cannot read file"))?;
-        Ok(data.chunks(CELL_BYTES).nth(index).map(|c| c.to_vec()).unwrap_or_default())
+        Ok(data
+            .chunks(CELL_BYTES)
+            .nth(index)
+            .map(|c| c.to_vec())
+            .unwrap_or_default())
     }
 
     pub fn cached(&self) -> usize {

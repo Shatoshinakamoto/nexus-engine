@@ -67,7 +67,8 @@ pub fn load_master(blob_path: &std::path::Path, sealer: &dyn Sealer) -> Result<[
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             let mut k = [0u8; 32];
-            ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut k).map_err(|_| MeshError("rng"))?;
+            ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut k)
+                .map_err(|_| MeshError("rng"))?;
             let blob = sealer.seal(&k)?;
             crate::write_atomic(blob_path, &blob)?;
             crate::restrict_file(blob_path);
@@ -189,20 +190,38 @@ pub mod wrap {
             return Err(MeshError("bad_sealed_key"));
         }
         let header = &blob[..7 + pl + 32 + 12];
-        Ok(Parsed { curve, kdf, eph_pub: &blob[7..7 + pl], salt: &blob[7 + pl..7 + pl + 32], nonce: &blob[7 + pl + 32..7 + pl + 44], ct: &blob[7 + pl + 44..], header })
+        Ok(Parsed {
+            curve,
+            kdf,
+            eph_pub: &blob[7..7 + pl],
+            salt: &blob[7 + pl..7 + pl + 32],
+            nonce: &blob[7 + pl + 32..7 + pl + 44],
+            ct: &blob[7 + pl + 44..],
+            header,
+        })
     }
 
-    fn kek(curve: Curve, kdf: Kdf, ikm: &[u8], salt: &[u8], header: &[u8], tpm_pub: &[u8]) -> Result<LessSafeKey> {
+    fn kek(
+        curve: Curve,
+        kdf: Kdf,
+        ikm: &[u8],
+        salt: &[u8],
+        header: &[u8],
+        tpm_pub: &[u8],
+    ) -> Result<LessSafeKey> {
         let mut info = LABEL.to_vec();
         info.extend_from_slice(header);
         info.extend_from_slice(tpm_pub);
         let _ = (curve, kdf); // both are inside `header`, so they are bound by the info string.
         let prk = hkdf::Salt::new(hkdf::HKDF_SHA384, salt).extract(ikm);
         let parts = [info.as_slice()];
-        let okm = prk.expand(&parts, &AES_256_GCM).map_err(|_| MeshError("kdf"))?;
+        let okm = prk
+            .expand(&parts, &AES_256_GCM)
+            .map_err(|_| MeshError("kdf"))?;
         let mut k = [0u8; 32];
         okm.fill(&mut k).map_err(|_| MeshError("kdf"))?;
-        let key = LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &k).map_err(|_| MeshError("kdf"))?);
+        let key =
+            LessSafeKey::new(UnboundKey::new(&AES_256_GCM, &k).map_err(|_| MeshError("kdf"))?);
         k.iter_mut().for_each(|b| *b = 0);
         Ok(key)
     }
@@ -215,18 +234,26 @@ pub mod wrap {
         }
         let rng = SystemRandom::new();
         // SECURITY: fresh ephemeral key per seal from the OS CSPRNG (CWE-330); never reused.
-        let eph = EphemeralPrivateKey::generate(curve.ring(), &rng).map_err(|_| MeshError("rng"))?;
-        let eph_pub = eph.compute_public_key().map_err(|_| MeshError("rng"))?.as_ref().to_vec();
+        let eph =
+            EphemeralPrivateKey::generate(curve.ring(), &rng).map_err(|_| MeshError("rng"))?;
+        let eph_pub = eph
+            .compute_public_key()
+            .map_err(|_| MeshError("rng"))?
+            .as_ref()
+            .to_vec();
         let mut salt = [0u8; 32];
         let mut nonce = [0u8; 12];
         rng.fill(&mut salt).map_err(|_| MeshError("rng"))?;
         rng.fill(&mut nonce).map_err(|_| MeshError("rng"))?;
         // SECURITY: ring checks the peer point is on the curve (invalid-curve attacks, CWE-347).
-        let ikm = agreement::agree_ephemeral(eph, &UnparsedPublicKey::new(curve.ring(), tpm_pub), |z| match kdf {
-            Kdf::Raw => z.to_vec(),
-            Kdf::Concat => concat_kdf(z, &eph_pub, tpm_pub),
-        })
-        .map_err(|_| MeshError("bad_tpm_public_key"))?;
+        let ikm =
+            agreement::agree_ephemeral(eph, &UnparsedPublicKey::new(curve.ring(), tpm_pub), |z| {
+                match kdf {
+                    Kdf::Raw => z.to_vec(),
+                    Kdf::Concat => concat_kdf(z, &eph_pub, tpm_pub),
+                }
+            })
+            .map_err(|_| MeshError("bad_tpm_public_key"))?;
         let mut blob = MAGIC.to_vec();
         blob.push(curve as u8);
         blob.push(kdf as u8);
@@ -235,7 +262,12 @@ pub mod wrap {
         blob.extend_from_slice(&nonce);
         let k = kek(curve, kdf, &ikm, &salt, &blob, tpm_pub)?;
         let mut ct = key.to_vec();
-        k.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::from(blob.clone()), &mut ct).map_err(|_| MeshError("seal"))?;
+        k.seal_in_place_append_tag(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(blob.clone()),
+            &mut ct,
+        )
+        .map_err(|_| MeshError("seal"))?;
         blob.extend_from_slice(&ct);
         Ok(blob)
     }
@@ -243,7 +275,12 @@ pub mod wrap {
     /// Unwraps a blob. `agree(curve, kdf, eph_pub)` must return the IKM exactly as [`seal_to`]
     /// formed it (Z big-endian for `Raw`, the concat KDF output for `Concat`), computed with the
     /// private key that matches `tpm_pub`. Errors: `bad_sealed_key`, `tpm_unseal`, the agree errors.
-    pub fn open_with(blob: &[u8], curve_expected: Curve, tpm_pub: &[u8], agree: &dyn Fn(Curve, Kdf, &[u8]) -> Result<Vec<u8>>) -> Result<[u8; 32]> {
+    pub fn open_with(
+        blob: &[u8],
+        curve_expected: Curve,
+        tpm_pub: &[u8],
+        agree: &dyn Fn(Curve, Kdf, &[u8]) -> Result<Vec<u8>>,
+    ) -> Result<[u8; 32]> {
         let p = parse(blob)?;
         if p.curve != curve_expected {
             return Err(MeshError("bad_sealed_key"));
@@ -251,9 +288,18 @@ pub mod wrap {
         let ikm = agree(p.curve, p.kdf, p.eph_pub)?;
         let k = kek(p.curve, p.kdf, &ikm, p.salt, p.header, tpm_pub)?;
         let mut buf = p.ct.to_vec();
-        let nonce: [u8; 12] = p.nonce.try_into().map_err(|_| MeshError("bad_sealed_key"))?;
+        let nonce: [u8; 12] = p
+            .nonce
+            .try_into()
+            .map_err(|_| MeshError("bad_sealed_key"))?;
         // SECURITY: GCM tag check binds header (curve, KDF, ephemeral key, salt, nonce) and key.
-        let pt = k.open_in_place(Nonce::assume_unique_for_key(nonce), Aad::from(p.header.to_vec()), &mut buf).map_err(|_| MeshError("tpm_unseal"))?;
+        let pt = k
+            .open_in_place(
+                Nonce::assume_unique_for_key(nonce),
+                Aad::from(p.header.to_vec()),
+                &mut buf,
+            )
+            .map_err(|_| MeshError("tpm_unseal"))?;
         if pt.len() != 32 {
             return Err(MeshError("tpm_unseal"));
         }
@@ -272,7 +318,9 @@ pub mod wrap {
     /// Errors: `bad_tpm_public_key`.
     pub fn sec1_from_cng(blob: &[u8], curve: Curve) -> Result<Vec<u8>> {
         let c = curve.coord_len();
-        if blob.len() != 8 + 2 * c || u32::from_le_bytes([blob[4], blob[5], blob[6], blob[7]]) as usize != c {
+        if blob.len() != 8 + 2 * c
+            || u32::from_le_bytes([blob[4], blob[5], blob[6], blob[7]]) as usize != c
+        {
             return Err(MeshError("bad_tpm_public_key"));
         }
         let mut v = vec![0x04];
@@ -308,11 +356,14 @@ mod imp {
     use super::Sealer;
     use crate::{MeshError, Result};
     use windows_sys::Win32::Security::Cryptography::{
-        BCryptBuffer, BCryptBufferDesc, NCryptCreatePersistedKey, NCryptDeriveKey, NCryptExportKey, NCryptFinalizeKey, NCryptFreeObject,
-        NCryptImportKey, NCryptOpenKey, NCryptOpenStorageProvider, NCryptSecretAgreement, BCRYPTBUFFER_VERSION, BCRYPT_ECCPUBLIC_BLOB,
-        BCRYPT_ECDH_P256_ALGORITHM, BCRYPT_ECDH_P384_ALGORITHM, BCRYPT_ECDH_PUBLIC_P256_MAGIC, BCRYPT_ECDH_PUBLIC_P384_MAGIC,
-        BCRYPT_KDF_RAW_SECRET, BCRYPT_KDF_SP80056A_CONCAT, BCRYPT_SHA384_ALGORITHM, KDF_ALGORITHMID, KDF_HASH_ALGORITHM, KDF_PARTYUINFO,
-        KDF_PARTYVINFO, MS_PLATFORM_CRYPTO_PROVIDER, NCRYPT_KEY_HANDLE, NCRYPT_PROV_HANDLE, NCRYPT_SECRET_HANDLE,
+        BCryptBuffer, BCryptBufferDesc, NCryptCreatePersistedKey, NCryptDeriveKey, NCryptExportKey,
+        NCryptFinalizeKey, NCryptFreeObject, NCryptImportKey, NCryptOpenKey,
+        NCryptOpenStorageProvider, NCryptSecretAgreement, BCRYPTBUFFER_VERSION,
+        BCRYPT_ECCPUBLIC_BLOB, BCRYPT_ECDH_P256_ALGORITHM, BCRYPT_ECDH_P384_ALGORITHM,
+        BCRYPT_ECDH_PUBLIC_P256_MAGIC, BCRYPT_ECDH_PUBLIC_P384_MAGIC, BCRYPT_KDF_RAW_SECRET,
+        BCRYPT_KDF_SP80056A_CONCAT, BCRYPT_SHA384_ALGORITHM, KDF_ALGORITHMID, KDF_HASH_ALGORITHM,
+        KDF_PARTYUINFO, KDF_PARTYVINFO, MS_PLATFORM_CRYPTO_PROVIDER, NCRYPT_KEY_HANDLE,
+        NCRYPT_PROV_HANDLE, NCRYPT_SECRET_HANDLE,
     };
 
     fn wide(s: &str) -> Vec<u16> {
@@ -338,7 +389,11 @@ mod imp {
     }
 
     /// Opens or creates the persisted (non-exportable by default) ECDH key for `curve`.
-    unsafe fn open_or_create(prov: NCRYPT_PROV_HANDLE, label: &str, curve: Curve) -> Option<NCRYPT_KEY_HANDLE> {
+    unsafe fn open_or_create(
+        prov: NCRYPT_PROV_HANDLE,
+        label: &str,
+        curve: Curve,
+    ) -> Option<NCRYPT_KEY_HANDLE> {
         let (alg, suffix) = match curve {
             Curve::P384 => (BCRYPT_ECDH_P384_ALGORITHM, "ecdh384"),
             Curve::P256 => (BCRYPT_ECDH_P256_ALGORITHM, "ecdh256"),
@@ -362,7 +417,17 @@ mod imp {
     unsafe fn export_public(key: NCRYPT_KEY_HANDLE, curve: Curve) -> Result<Vec<u8>> {
         let mut out = vec![0u8; 256];
         let mut n: u32 = 0;
-        if NCryptExportKey(key, 0, BCRYPT_ECCPUBLIC_BLOB, std::ptr::null(), out.as_mut_ptr(), out.len() as u32, &mut n, 0) != 0 {
+        if NCryptExportKey(
+            key,
+            0,
+            BCRYPT_ECCPUBLIC_BLOB,
+            std::ptr::null(),
+            out.as_mut_ptr(),
+            out.len() as u32,
+            &mut n,
+            0,
+        ) != 0
+        {
             return Err(MeshError("tpm_export_public"));
         }
         out.truncate(n as usize);
@@ -370,7 +435,12 @@ mod imp {
     }
 
     pub fn open(label: &str) -> Result<Box<dyn Sealer>> {
-        if label.is_empty() || label.len() > 64 || !label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        if label.is_empty()
+            || label.len() > 64
+            || !label
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        {
             return Err(MeshError("bad_label"));
         }
         let mut prov: NCRYPT_PROV_HANDLE = 0;
@@ -382,7 +452,14 @@ mod imp {
             for curve in [Curve::P384, Curve::P256] {
                 if let Some(key) = open_or_create(prov, label, curve) {
                     match export_public(key, curve) {
-                        Ok(public) => return Ok(Box::new(Tpm { key, prov, curve, public })),
+                        Ok(public) => {
+                            return Ok(Box::new(Tpm {
+                                key,
+                                prov,
+                                curve,
+                                public,
+                            }))
+                        }
                         Err(_) => {
                             NCryptFreeObject(key);
                         }
@@ -405,7 +482,17 @@ mod imp {
             // SAFETY: every buffer outlives the calls; handles are freed on every path.
             unsafe {
                 let mut peer: NCRYPT_KEY_HANDLE = 0;
-                if NCryptImportKey(self.prov, 0, BCRYPT_ECCPUBLIC_BLOB, std::ptr::null(), &mut peer, cng.as_ptr(), cng.len() as u32, 0) != 0 {
+                if NCryptImportKey(
+                    self.prov,
+                    0,
+                    BCRYPT_ECCPUBLIC_BLOB,
+                    std::ptr::null(),
+                    &mut peer,
+                    cng.as_ptr(),
+                    cng.len() as u32,
+                    0,
+                ) != 0
+                {
                     return Err(MeshError("tpm_import_public"));
                 }
                 let mut secret: NCRYPT_SECRET_HANDLE = 0;
@@ -417,20 +504,57 @@ mod imp {
                 let mut out = vec![0u8; 64];
                 let mut n: u32 = 0;
                 let st = match kdf {
-                    Kdf::Raw => NCryptDeriveKey(secret, BCRYPT_KDF_RAW_SECRET, std::ptr::null(), out.as_mut_ptr(), out.len() as u32, &mut n, 0),
+                    Kdf::Raw => NCryptDeriveKey(
+                        secret,
+                        BCRYPT_KDF_RAW_SECRET,
+                        std::ptr::null(),
+                        out.as_mut_ptr(),
+                        out.len() as u32,
+                        &mut n,
+                        0,
+                    ),
                     Kdf::Concat => {
                         let mut alg = wrap::CONCAT_ALG_ID.to_vec();
                         let mut u = eph_pub.to_vec();
                         let mut v = self.public.clone();
-                        let hash: Vec<u16> = std::slice::from_raw_parts(BCRYPT_SHA384_ALGORITHM, 7).to_vec();
+                        let hash: Vec<u16> =
+                            std::slice::from_raw_parts(BCRYPT_SHA384_ALGORITHM, 7).to_vec();
                         let mut bufs = [
-                            BCryptBuffer { cbBuffer: (hash.len() * 2) as u32, BufferType: KDF_HASH_ALGORITHM, pvBuffer: hash.as_ptr() as *mut _ },
-                            BCryptBuffer { cbBuffer: alg.len() as u32, BufferType: KDF_ALGORITHMID, pvBuffer: alg.as_mut_ptr() as *mut _ },
-                            BCryptBuffer { cbBuffer: u.len() as u32, BufferType: KDF_PARTYUINFO, pvBuffer: u.as_mut_ptr() as *mut _ },
-                            BCryptBuffer { cbBuffer: v.len() as u32, BufferType: KDF_PARTYVINFO, pvBuffer: v.as_mut_ptr() as *mut _ },
+                            BCryptBuffer {
+                                cbBuffer: (hash.len() * 2) as u32,
+                                BufferType: KDF_HASH_ALGORITHM,
+                                pvBuffer: hash.as_ptr() as *mut _,
+                            },
+                            BCryptBuffer {
+                                cbBuffer: alg.len() as u32,
+                                BufferType: KDF_ALGORITHMID,
+                                pvBuffer: alg.as_mut_ptr() as *mut _,
+                            },
+                            BCryptBuffer {
+                                cbBuffer: u.len() as u32,
+                                BufferType: KDF_PARTYUINFO,
+                                pvBuffer: u.as_mut_ptr() as *mut _,
+                            },
+                            BCryptBuffer {
+                                cbBuffer: v.len() as u32,
+                                BufferType: KDF_PARTYVINFO,
+                                pvBuffer: v.as_mut_ptr() as *mut _,
+                            },
                         ];
-                        let desc = BCryptBufferDesc { ulVersion: BCRYPTBUFFER_VERSION, cBuffers: bufs.len() as u32, pBuffers: bufs.as_mut_ptr() };
-                        NCryptDeriveKey(secret, BCRYPT_KDF_SP80056A_CONCAT, &desc, out.as_mut_ptr(), 48, &mut n, 0)
+                        let desc = BCryptBufferDesc {
+                            ulVersion: BCRYPTBUFFER_VERSION,
+                            cBuffers: bufs.len() as u32,
+                            pBuffers: bufs.as_mut_ptr(),
+                        };
+                        NCryptDeriveKey(
+                            secret,
+                            BCRYPT_KDF_SP80056A_CONCAT,
+                            &desc,
+                            out.as_mut_ptr(),
+                            48,
+                            &mut n,
+                            0,
+                        )
                     }
                 };
                 NCryptFreeObject(secret);
@@ -465,7 +589,9 @@ mod imp {
         }
 
         fn unseal(&self, blob: &[u8]) -> Result<[u8; 32]> {
-            wrap::open_with(blob, self.curve, &self.public, &|_, kdf, eph| self.agree(kdf, eph))
+            wrap::open_with(blob, self.curve, &self.public, &|_, kdf, eph| {
+                self.agree(kdf, eph)
+            })
         }
     }
 }
@@ -520,7 +646,11 @@ mod tests {
     /// One-shot software stand-in for the TPM private key: ring's ECDH private keys can be used
     /// once, which is all one unwrap needs.
     fn stand_in(curve: Curve) -> (RefCell<Option<EphemeralPrivateKey>>, Vec<u8>) {
-        let alg = if curve == Curve::P384 { &agreement::ECDH_P384 } else { &agreement::ECDH_P256 };
+        let alg = if curve == Curve::P384 {
+            &agreement::ECDH_P384
+        } else {
+            &agreement::ECDH_P256
+        };
         let k = EphemeralPrivateKey::generate(alg, &ring::rand::SystemRandom::new()).unwrap();
         let p = k.compute_public_key().unwrap().as_ref().to_vec();
         (RefCell::new(Some(k)), p)
@@ -530,30 +660,53 @@ mod tests {
     fn ecdh_wrap_round_trips_on_both_curves_and_kdfs_and_refuses_tampering() {
         for curve in [Curve::P384, Curve::P256] {
             for kdf in [Kdf::Raw, Kdf::Concat] {
-                let alg = if curve == Curve::P384 { &agreement::ECDH_P384 } else { &agreement::ECDH_P256 };
+                let alg = if curve == Curve::P384 {
+                    &agreement::ECDH_P384
+                } else {
+                    &agreement::ECDH_P256
+                };
                 let key = [0x42u8; 32];
                 let (sk, tpm_pub) = stand_in(curve);
                 let blob = wrap::seal_to(curve, kdf, &tpm_pub, &key).unwrap();
                 assert_eq!(blob.len(), 7 + curve.point_len() + 32 + 12 + 48);
-                assert!(!blob.windows(32).any(|w| w == key), "key never in the clear");
+                assert!(
+                    !blob.windows(32).any(|w| w == key),
+                    "key never in the clear"
+                );
                 let agree = |_: Curve, k: Kdf, eph: &[u8]| -> Result<Vec<u8>> {
                     let s = sk.borrow_mut().take().ok_or(MeshError("used"))?;
                     // Emulate CNG for the raw KDF: it hands back Z little-endian.
-                    let z_le = agreement::agree_ephemeral(s, &UnparsedPublicKey::new(alg, eph), |z| z.iter().rev().copied().collect::<Vec<u8>>()).unwrap();
+                    let z_le =
+                        agreement::agree_ephemeral(s, &UnparsedPublicKey::new(alg, eph), |z| {
+                            z.iter().rev().copied().collect::<Vec<u8>>()
+                        })
+                        .unwrap();
                     let z = wrap::z_from_cng_raw(&z_le);
                     Ok(match k {
                         Kdf::Raw => z,
                         Kdf::Concat => wrap::concat_kdf(&z, eph, &tpm_pub),
                     })
                 };
-                assert_eq!(wrap::open_with(&blob, curve, &tpm_pub, &agree).unwrap(), key, "{curve:?} {kdf:?}");
+                assert_eq!(
+                    wrap::open_with(&blob, curve, &tpm_pub, &agree).unwrap(),
+                    key,
+                    "{curve:?} {kdf:?}"
+                );
                 // A copy on another machine (another TPM key) cannot open it.
                 let (sk2, pub2) = stand_in(curve);
                 let other = |_: Curve, _: Kdf, eph: &[u8]| -> Result<Vec<u8>> {
                     let s = sk2.borrow_mut().take().unwrap();
-                    Ok(agreement::agree_ephemeral(s, &UnparsedPublicKey::new(alg, eph), |z| z.to_vec()).unwrap())
+                    Ok(
+                        agreement::agree_ephemeral(s, &UnparsedPublicKey::new(alg, eph), |z| {
+                            z.to_vec()
+                        })
+                        .unwrap(),
+                    )
                 };
-                assert_eq!(wrap::open_with(&blob, curve, &pub2, &other).unwrap_err().0, "tpm_unseal");
+                assert_eq!(
+                    wrap::open_with(&blob, curve, &pub2, &other).unwrap_err().0,
+                    "tpm_unseal"
+                );
                 // Tampering with any header or ciphertext byte is refused (GCM tag / point check).
                 let zero = |_: Curve, _: Kdf, _: &[u8]| -> Result<Vec<u8>> { Ok(vec![0u8; 48]) };
                 for i in [5usize, 6, 20, 7 + curve.point_len() + 3, blob.len() - 1] {
@@ -561,11 +714,21 @@ mod tests {
                     t[i] ^= 1;
                     assert!(wrap::open_with(&t, curve, &tpm_pub, &zero).is_err());
                 }
-                assert_eq!(wrap::open_with(&blob[..blob.len() - 1], curve, &tpm_pub, &zero).unwrap_err().0, "bad_sealed_key");
+                assert_eq!(
+                    wrap::open_with(&blob[..blob.len() - 1], curve, &tpm_pub, &zero)
+                        .unwrap_err()
+                        .0,
+                    "bad_sealed_key"
+                );
             }
         }
         // A bad TPM point is refused before sealing.
-        assert_eq!(wrap::seal_to(Curve::P384, Kdf::Raw, &[4u8; 97], &[0; 32]).unwrap_err().0, "bad_tpm_public_key");
+        assert_eq!(
+            wrap::seal_to(Curve::P384, Kdf::Raw, &[4u8; 97], &[0; 32])
+                .unwrap_err()
+                .0,
+            "bad_tpm_public_key"
+        );
     }
 
     #[test]
@@ -580,7 +743,10 @@ mod tests {
     #[cfg(not(all(windows, feature = "tpm")))]
     #[test]
     fn tpm_unavailable_fails_closed() {
-        assert_eq!(open_tpm("nexus-mesh").err().unwrap().0, "hardware_key_unavailable");
+        assert_eq!(
+            open_tpm("nexus-mesh").err().unwrap().0,
+            "hardware_key_unavailable"
+        );
     }
 
     /// Real TPM round trip (Windows with feature `tpm` only; PC check FM-PC-13): opens or creates
@@ -595,8 +761,16 @@ mod tests {
         ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut k).unwrap();
         let blob = a.seal(&k).unwrap();
         let p = wrap::parse(&blob).unwrap();
-        eprintln!("FM-PC-13: curve {:?}, kdf {:?}, blob {} B", p.curve, p.kdf, blob.len());
+        eprintln!(
+            "FM-PC-13: curve {:?}, kdf {:?}, blob {} B",
+            p.curve,
+            p.kdf,
+            blob.len()
+        );
         assert_eq!(a.unseal(&blob).unwrap(), k);
-        assert!(b.unseal(&blob).is_err(), "another TPM key must not open the blob");
+        assert!(
+            b.unseal(&blob).is_err(),
+            "another TPM key must not open the blob"
+        );
     }
 }

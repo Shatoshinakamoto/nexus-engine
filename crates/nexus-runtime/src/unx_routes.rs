@@ -116,7 +116,10 @@ pub struct ApiShowRequest {
 /// # Security
 /// The GGUF reader bounds every count and length (CWE-400, CWE-125); `config.json` is read only up to 1 MiB; only
 /// the label and metadata values leave the machine, never paths (CWE-200).
-fn direct_show(m: &crate::direct_load::DirectModel, models_dir: Option<&std::path::Path>) -> serde_json::Value {
+fn direct_show(
+    m: &crate::direct_load::DirectModel,
+    models_dir: Option<&std::path::Path>,
+) -> serde_json::Value {
     use crate::direct_load::DirectSource;
     let (mut family, mut ctx, mut template) = (String::new(), None::<u64>, String::new());
     let mut quant = "source".to_string();
@@ -176,10 +179,17 @@ fn direct_show(m: &crate::direct_load::DirectModel, models_dir: Option<&std::pat
     // model (Ollama's manifest digest, or the identity cache for GGUF / safetensors). Never a full path (CWE-200).
     model_info["nexus.source"] = serde_json::to_value(&m.source).unwrap_or_default();
     let digest = match m.source {
-        DirectSource::Ollama => m.path.file_name().and_then(|n| n.to_str()).and_then(|n| n.strip_prefix("sha256-")).map(str::to_string),
+        DirectSource::Ollama => m
+            .path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| n.strip_prefix("sha256-"))
+            .map(str::to_string),
         // NXDB-50/60: the import records the source GGUF SHA-256 in the schema (CWE-345); it is the verified
         // content digest and needs no re-read.
-        DirectSource::Nxdb => nexus_nxdb::model::Model::open(&m.path).ok().map(|mo| mo.schema.source.sha256),
+        DirectSource::Nxdb => nexus_nxdb::model::Model::open(&m.path)
+            .ok()
+            .map(|mo| mo.schema.source.sha256),
         _ => models_dir.and_then(|d| crate::direct_identity::cached_identity(d, &m.path)),
     };
     if let Some(d) = digest {
@@ -230,7 +240,8 @@ pub async fn handle_api_show(
             let dir = state.models_dir.clone();
             let name = clean.clone();
             let found = tokio::task::spawn_blocking(move || {
-                crate::direct_load::resolve_direct_name(&dir, &name).map(|m| direct_show(&m, Some(&dir)))
+                crate::direct_load::resolve_direct_name(&dir, &name)
+                    .map(|m| direct_show(&m, Some(&dir)))
             })
             .await
             .ok()
@@ -861,8 +872,13 @@ pub async fn handle_v1_nexus_adapters_draft(
     let draft = match req.draft.as_deref() {
         None => None,
         Some(name) => {
-            if crate::server::validate_model_name(name).ok() == crate::server::validate_model_name(&req.model).ok() {
-                return err_resp(StatusCode::UNPROCESSABLE_ENTITY, "a model cannot be its own draft".to_string());
+            if crate::server::validate_model_name(name).ok()
+                == crate::server::validate_model_name(&req.model).ok()
+            {
+                return err_resp(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "a model cannot be its own draft".to_string(),
+                );
             }
             match state.get_or_load_engine(name).await {
                 Ok(e) => Some(e),
@@ -920,7 +936,13 @@ pub async fn handle_nexus_models_fit(
 ) -> Response {
     let vram_bytes: Option<u64> = None;
     let ram_bytes = state.hardware.available_ram_bytes;
-    let mut found = crate::tags::explain_with_budget(&state.tag_cache, &state.models_dir, q.path.trim(), ram_bytes, vram_bytes);
+    let mut found = crate::tags::explain_with_budget(
+        &state.tag_cache,
+        &state.models_dir,
+        q.path.trim(),
+        ram_bytes,
+        vram_bytes,
+    );
     // PC finding (a) 2026-12-13: a model listed by its direct name (a Discover download in the NEXUS library,
     // `hf--owner--name`) is not a path under the models folder; estimate it from the file the name resolves to.
     // SECURITY: resolve_direct_name keeps only entries inside the allowed roots (CWE-22, CWE-59), and the file is
@@ -928,10 +950,18 @@ pub async fn handle_nexus_models_fit(
     if matches!(found, Err(crate::tags::TagError::NotFound)) {
         if let Some(m) = crate::direct_load::resolve_direct_name(&state.models_dir, q.path.trim()) {
             if m.path.is_file() {
-                if let (Some(dir), Some(file)) = (m.path.parent(), m.path.file_name().and_then(|f| f.to_str())) {
+                if let (Some(dir), Some(file)) =
+                    (m.path.parent(), m.path.file_name().and_then(|f| f.to_str()))
+                {
                     // A fresh cache: the shared one is keyed by path under the models folder, and two library files
                     // could share a bare file name.
-                    found = crate::tags::explain_with_budget(&crate::tags::TagCache::new(), dir, file, ram_bytes, vram_bytes);
+                    found = crate::tags::explain_with_budget(
+                        &crate::tags::TagCache::new(),
+                        dir,
+                        file,
+                        ram_bytes,
+                        vram_bytes,
+                    );
                 }
             }
         }
@@ -1411,24 +1441,40 @@ pub async fn handle_v1_nexus_documents_ingest(
     if let Some(image) = req.image {
         let models_dir = state.models_dir.clone();
         let ocr_model = req.ocr_model.clone();
-        let read = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, crate::ocr::OcrPage, String), String> {
-            let rgb = crate::vision_clip::decode_request_image(&image)?;
-            let raw = image.split_once(";base64,").map(|(_, b)| b).unwrap_or(&image).to_string();
-            let page_bytes = crate::image_codec::base64_decode(&raw, crate::embed_rerank::MAX_IMAGE_PART_BYTES)
+        let read = tokio::task::spawn_blocking(
+            move || -> Result<(Vec<u8>, crate::ocr::OcrPage, String), String> {
+                let rgb = crate::vision_clip::decode_request_image(&image)?;
+                let raw = image
+                    .split_once(";base64,")
+                    .map(|(_, b)| b)
+                    .unwrap_or(&image)
+                    .to_string();
+                let page_bytes = crate::image_codec::base64_decode(
+                    &raw,
+                    crate::embed_rerank::MAX_IMAGE_PART_BYTES,
+                )
                 .map_err(|_| "image-invalid".to_string())?;
-            let dir = crate::ocr::find_ocr_dir(&models_dir, ocr_model.as_deref())?;
-            let b = crate::ocr::cached(&dir)?;
-            let page = b.recognize_page(&rgb)?;
-            Ok((page_bytes, page, b.name.clone()))
-        })
+                let dir = crate::ocr::find_ocr_dir(&models_dir, ocr_model.as_deref())?;
+                let b = crate::ocr::cached(&dir)?;
+                let page = b.recognize_page(&rgb)?;
+                Ok((page_bytes, page, b.name.clone()))
+            },
+        )
         .await
         .map_err(|_| "ocr-task-failed".to_string())
         .and_then(|r| r);
         let (page_bytes, page, engine) = match read {
             Ok(v) => v,
-            Err(reason) => return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+            Err(reason) => {
+                return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()
+            }
         };
-        let result = state.documents.write().await.ingest_recognized(&req.name, &page_bytes, &page.text, &engine);
+        let result = state.documents.write().await.ingest_recognized(
+            &req.name,
+            &page_bytes,
+            &page.text,
+            &engine,
+        );
         return match result {
             Ok(outcome) => embed_after(
                 &state,
@@ -1445,7 +1491,10 @@ pub async fn handle_v1_nexus_documents_ingest(
     if let Some(document) = req.document {
         let native = crate::doc_convert::native_label_for_name(&req.name);
         let Some(label) = native.or_else(|| crate::doc_convert::label_for_name(&req.name)) else {
-            return Json(serde_json::json!({ "ok": false, "refused": "docconv-unsupported-format" })).into_response();
+            return Json(
+                serde_json::json!({ "ok": false, "refused": "docconv-unsupported-format" }),
+            )
+            .into_response();
         };
         let helper = if native.is_some() {
             None
@@ -1456,26 +1505,44 @@ pub async fn handle_v1_nexus_documents_ingest(
             };
             Some(helper)
         };
-        let converted = tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, crate::doc_convert::Converted), String> {
-            let raw = document.split_once(";base64,").map(|(_, b)| b).unwrap_or(&document);
-            // SECURITY: decode with an output cap (CWE-400); the route body limit bounds it further.
-            let bytes = crate::image_codec::base64_decode(raw, crate::doc_convert::MAX_INPUT_BYTES)
-                .map_err(|_| "document-invalid-base64".to_string())?;
-            let c = match helper {
-                // SECURITY: bounded std-only converter (doc_convert::convert_native; UNX-SR-07 reviewed there).
-                None => crate::doc_convert::convert_native(&bytes, label)?,
-                Some(helper) => crate::doc_convert::convert_isolated(&helper, &bytes, label, crate::doc_convert::DEFAULT_TIMEOUT)?,
-            };
-            Ok((bytes, c))
-        })
+        let converted = tokio::task::spawn_blocking(
+            move || -> Result<(Vec<u8>, crate::doc_convert::Converted), String> {
+                let raw = document
+                    .split_once(";base64,")
+                    .map(|(_, b)| b)
+                    .unwrap_or(&document);
+                // SECURITY: decode with an output cap (CWE-400); the route body limit bounds it further.
+                let bytes =
+                    crate::image_codec::base64_decode(raw, crate::doc_convert::MAX_INPUT_BYTES)
+                        .map_err(|_| "document-invalid-base64".to_string())?;
+                let c = match helper {
+                    // SECURITY: bounded std-only converter (doc_convert::convert_native; UNX-SR-07 reviewed there).
+                    None => crate::doc_convert::convert_native(&bytes, label)?,
+                    Some(helper) => crate::doc_convert::convert_isolated(
+                        &helper,
+                        &bytes,
+                        label,
+                        crate::doc_convert::DEFAULT_TIMEOUT,
+                    )?,
+                };
+                Ok((bytes, c))
+            },
+        )
         .await
         .map_err(|_| "docconv-task-failed".to_string())
         .and_then(|r| r);
         let (bytes, c) = match converted {
             Ok(v) => v,
-            Err(reason) => return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+            Err(reason) => {
+                return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()
+            }
         };
-        let result = state.documents.write().await.ingest_converted(&req.name, &bytes, &c.markdown, c.converter);
+        let result = state.documents.write().await.ingest_converted(
+            &req.name,
+            &bytes,
+            &c.markdown,
+            c.converter,
+        );
         return match result {
             Ok(outcome) => embed_after(
                 &state,
@@ -1488,9 +1555,22 @@ pub async fn handle_v1_nexus_documents_ingest(
         };
     }
     let ocr_available = false;
-    let result = state.documents.write().await.ingest(&req.name, req.text.as_bytes(), ocr_available);
+    let result =
+        state
+            .documents
+            .write()
+            .await
+            .ingest(&req.name, req.text.as_bytes(), ocr_available);
     match result {
-        Ok(outcome) => embed_after(&state, req.embed_model.as_deref(), "documents", serde_json::json!({ "ok": true, "outcome": outcome })).await,
+        Ok(outcome) => {
+            embed_after(
+                &state,
+                req.embed_model.as_deref(),
+                "documents",
+                serde_json::json!({ "ok": true, "outcome": outcome }),
+            )
+            .await
+        }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -1569,13 +1649,21 @@ pub async fn handle_v1_nexus_documents_vector_search(
     let vector = match (&req.query, &req.model) {
         (Some(q), Some(model)) => match embed_query(&state, model, q).await {
             Ok(v) => v,
-            Err(reason) => return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+            Err(reason) => {
+                return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()
+            }
         },
         (Some(_), None) => {
-            return Json(serde_json::json!({ "ok": false, "refused": "query-needs-model" })).into_response()
+            return Json(serde_json::json!({ "ok": false, "refused": "query-needs-model" }))
+                .into_response()
         }
         _ => {
-            if let Err(reason) = state.documents.read().await.check_caller_space(req.space_id.as_deref()) {
+            if let Err(reason) = state
+                .documents
+                .read()
+                .await
+                .check_caller_space(req.space_id.as_deref())
+            {
                 return Json(serde_json::json!({ "ok": false, "refused": reason })).into_response();
             }
             req.vector
@@ -1594,15 +1682,25 @@ pub async fn handle_v1_nexus_documents_vector_search(
 /// Embeds a search query with the index's own embedder (`UNX-RUN-14`) and refuses a different model
 /// (`UNX-RUN-26`: the query must come from the space the index was built in; the query prompt variant is the
 /// model's search-query form of that same space).
-async fn embed_query(state: &Arc<RuntimeAppState>, model: &str, query: &str) -> Result<Vec<f32>, String> {
+async fn embed_query(
+    state: &Arc<RuntimeAppState>,
+    model: &str,
+    query: &str,
+) -> Result<Vec<f32>, String> {
     if query.trim().is_empty() || query.chars().count() > 8192 {
         return Err("query-empty-or-too-long".to_string());
     }
-    let model = crate::server::validate_model_name(model).map_err(|_| "model-name-invalid".to_string())?;
-    let engine = state.get_or_load_engine(&model).await.map_err(|_| "model-not-loadable".to_string())?;
+    let model =
+        crate::server::validate_model_name(model).map_err(|_| "model-name-invalid".to_string())?;
+    let engine = state
+        .get_or_load_engine(&model)
+        .await
+        .map_err(|_| "model-not-loadable".to_string())?;
     let index_space = state.documents.read().await.space().cloned();
     let Some(index_space) = index_space else {
-        return Err("index-has-no-runtime-embeddings: run POST /v1/nexus/documents/embed first".to_string());
+        return Err(
+            "index-has-no-runtime-embeddings: run POST /v1/nexus/documents/embed first".to_string(),
+        );
     };
     // The passage form of this model's space must be the index's space.
     let model_space = crate::embed_rerank::embedding_space(&engine, "passage");
@@ -1610,11 +1708,16 @@ async fn embed_query(state: &Arc<RuntimeAppState>, model: &str, query: &str) -> 
         .verify_compatible(&index_space)
         .map_err(|(code, _)| format!("embedding-space-mismatch:{code}"))?;
     let q = query.to_string();
-    let out = tokio::task::spawn_blocking(move || crate::embed_rerank::mean_pool_embed(&engine, &[q.as_str()], "query"))
-        .await
-        .map_err(|_| "embedding-failed".to_string())?
-        .map_err(|_| "embedding-failed".to_string())?;
-    out.into_iter().next().map(|e| e.vector).ok_or_else(|| "embedding-failed".to_string())
+    let out = tokio::task::spawn_blocking(move || {
+        crate::embed_rerank::mean_pool_embed(&engine, &[q.as_str()], "query")
+    })
+    .await
+    .map_err(|_| "embedding-failed".to_string())?
+    .map_err(|_| "embedding-failed".to_string())?;
+    out.into_iter()
+        .next()
+        .map(|e| e.vector)
+        .ok_or_else(|| "embedding-failed".to_string())
 }
 
 #[derive(Debug, Deserialize)]
@@ -1664,7 +1767,15 @@ pub async fn handle_v1_nexus_documents_remember(
 ) -> Response {
     let result = state.documents.write().await.remember(&req.text);
     match result {
-        Ok(outcome) => embed_after(&state, req.embed_model.as_deref(), "memories", serde_json::json!({ "ok": true, "outcome": outcome })).await,
+        Ok(outcome) => {
+            embed_after(
+                &state,
+                req.embed_model.as_deref(),
+                "memories",
+                serde_json::json!({ "ok": true, "outcome": outcome }),
+            )
+            .await
+        }
         Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
     }
 }
@@ -1770,13 +1881,12 @@ async fn call_neutral_chat(
     state: Arc<RuntimeAppState>,
     neutral: serde_json::Value,
 ) -> Result<Response, (StatusCode, serde_json::Value)> {
-    let req: crate::server::OpenAiChatRequest =
-        serde_json::from_value(neutral).map_err(|e| {
-            (
-                StatusCode::BAD_REQUEST,
-                serde_json::json!({ "refused": format!("translation-invalid:{e}") }),
-            )
-        })?;
+    let req: crate::server::OpenAiChatRequest = serde_json::from_value(neutral).map_err(|e| {
+        (
+            StatusCode::BAD_REQUEST,
+            serde_json::json!({ "refused": format!("translation-invalid:{e}") }),
+        )
+    })?;
     match crate::server::handle_v1_chat_completions(State(state), Json(req)).await {
         Ok(response) if response.status().is_success() => Ok(response),
         Ok(response) => {
@@ -1817,9 +1927,12 @@ async fn run_chat_dialect(
 ) -> Result<serde_json::Value, (StatusCode, serde_json::Value)> {
     neutral["stream"] = Value::Bool(false);
     let response = call_neutral_chat(state, neutral).await?;
-    let body_bytes = axum::body::to_bytes(response.into_body(), crate::api_surface::LIMIT_TEXT_BYTES as usize)
-        .await
-        .unwrap_or_default();
+    let body_bytes = axum::body::to_bytes(
+        response.into_body(),
+        crate::api_surface::LIMIT_TEXT_BYTES as usize,
+    )
+    .await
+    .unwrap_or_default();
     Ok(serde_json::from_slice(&body_bytes).unwrap_or(serde_json::Value::Null))
 }
 
@@ -1840,11 +1953,15 @@ enum DialectEncoder {
 impl DialectEncoder {
     fn new(wire: DialectWire, model: &str) -> Self {
         match wire {
-            DialectWire::Anthropic => DialectEncoder::Anthropic(nexus_router9::translate::SseEncoder::new(
-                nexus_router9::translate::ClientApi::Anthropic,
-                model,
-            )),
-            DialectWire::Responses => DialectEncoder::Responses(nexus_router9::responses::ResponsesEncoder::new(model)),
+            DialectWire::Anthropic => {
+                DialectEncoder::Anthropic(nexus_router9::translate::SseEncoder::new(
+                    nexus_router9::translate::ClientApi::Anthropic,
+                    model,
+                ))
+            }
+            DialectWire::Responses => {
+                DialectEncoder::Responses(nexus_router9::responses::ResponsesEncoder::new(model))
+            }
         }
     }
     fn encode(&mut self, ev: &nexus_router9::translate::Ev) -> String {
@@ -1936,14 +2053,18 @@ async fn stream_chat_dialect(
                 let text = String::from_utf8_lossy(&frame);
                 let mut out = String::new();
                 for line in text.lines() {
-                    let Some(data) = line.strip_prefix("data:") else { continue };
+                    let Some(data) = line.strip_prefix("data:") else {
+                        continue;
+                    };
                     // NTI-100: the runtime's own final chunk carries `nexus_usage` (not OpenAI `usage`); read it so
                     // the dialect's final event reports token counts (Codex shows "tokens used", NTI-112 budgets
                     // need them). Numbers only, parsed as JSON (CWE-20).
                     if data.contains("\"nexus_usage\"") {
                         if let Ok(v) = serde_json::from_str::<Value>(data.trim_start()) {
                             let u = &v["nexus_usage"];
-                            if let (Some(p), Some(c)) = (u["prompt_tokens"].as_u64(), u["completion_tokens"].as_u64()) {
+                            if let (Some(p), Some(c)) =
+                                (u["prompt_tokens"].as_u64(), u["completion_tokens"].as_u64())
+                            {
                                 st.last_usage = (Some(p), Some(c));
                             }
                         }
@@ -1951,7 +2072,12 @@ async fn stream_chat_dialect(
                     match nexus_router9::translate::openai_chunk(data.trim_start(), &mut st.ids) {
                         Ok(evs) => {
                             for ev in evs {
-                                if let Ev::Done { finish, prompt_tokens, completion_tokens } = &ev {
+                                if let Ev::Done {
+                                    finish,
+                                    prompt_tokens,
+                                    completion_tokens,
+                                } = &ev
+                                {
                                     if finish.is_empty() {
                                         // Usage-only frame: remembered for the final event.
                                         st.last_usage = (*prompt_tokens, *completion_tokens);
@@ -1978,7 +2104,10 @@ async fn stream_chat_dialect(
                     st.done = true;
                 }
                 if !out.is_empty() {
-                    return Some((Ok::<_, std::convert::Infallible>(axum::body::Bytes::from(out)), st));
+                    return Some((
+                        Ok::<_, std::convert::Infallible>(axum::body::Bytes::from(out)),
+                        st,
+                    ));
                 }
                 if st.done {
                     return None;
@@ -2018,16 +2147,24 @@ async fn stream_chat_dialect(
                             completion_tokens: st.last_usage.1,
                         })
                     };
-                    return if out.is_empty() { None } else { Some((Ok(axum::body::Bytes::from(out)), st)) };
+                    return if out.is_empty() {
+                        None
+                    } else {
+                        Some((Ok(axum::body::Bytes::from(out)), st))
+                    };
                 }
             }
         }
     });
     let mut resp = Response::new(axum::body::Body::from_stream(body_stream));
-    resp.headers_mut()
-        .insert(axum::http::header::CONTENT_TYPE, axum::http::HeaderValue::from_static("text/event-stream"));
-    resp.headers_mut()
-        .insert(axum::http::header::CACHE_CONTROL, axum::http::HeaderValue::from_static("no-cache"));
+    resp.headers_mut().insert(
+        axum::http::header::CONTENT_TYPE,
+        axum::http::HeaderValue::from_static("text/event-stream"),
+    );
+    resp.headers_mut().insert(
+        axum::http::header::CACHE_CONTROL,
+        axum::http::HeaderValue::from_static("no-cache"),
+    );
     Ok(resp)
 }
 
@@ -2047,9 +2184,12 @@ pub async fn handle_v1_dialect_anthropic_messages(
             // for a malformed success).
             return (
                 StatusCode::BAD_REQUEST,
-                Json(crate::dialects::anthropic_error("invalid_request_error", &reason)),
+                Json(crate::dialects::anthropic_error(
+                    "invalid_request_error",
+                    &reason,
+                )),
             )
-                .into_response()
+                .into_response();
         }
     };
     let model = body
@@ -2062,8 +2202,18 @@ pub async fn handle_v1_dialect_anthropic_messages(
         return match stream_chat_dialect(state, neutral, DialectWire::Anthropic, model).await {
             Ok(resp) => resp,
             Err((status, refused)) => {
-                let message = refused.get("refused").and_then(Value::as_str).unwrap_or("the neutral surface refused the request");
-                (status, Json(crate::dialects::anthropic_error(anthropic_error_kind(status), message))).into_response()
+                let message = refused
+                    .get("refused")
+                    .and_then(Value::as_str)
+                    .unwrap_or("the neutral surface refused the request");
+                (
+                    status,
+                    Json(crate::dialects::anthropic_error(
+                        anthropic_error_kind(status),
+                        message,
+                    )),
+                )
+                    .into_response()
             }
         };
     }
@@ -2125,7 +2275,10 @@ pub async fn handle_v1_dialect_responses(
         return match stream_chat_dialect(state, neutral, DialectWire::Responses, model).await {
             Ok(resp) => resp,
             Err((status, refused)) => {
-                let message = refused.get("refused").and_then(Value::as_str).unwrap_or("the neutral surface refused the request");
+                let message = refused
+                    .get("refused")
+                    .and_then(Value::as_str)
+                    .unwrap_or("the neutral surface refused the request");
                 (
                     status,
                     Json(serde_json::json!({ "error": {
@@ -2278,15 +2431,24 @@ pub struct OcrRequest {
 
 /// `POST /v1/nexus/ocr` (`UNX-RUN-14` `nx:ocr`): reads the printed text of a picture natively (line finding plus a
 /// local TrOCR model) and answers the text with one box per line. Refusals are fixed codes (422).
-pub async fn handle_v1_nexus_ocr(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<OcrRequest>) -> Response {
+pub async fn handle_v1_nexus_ocr(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<OcrRequest>,
+) -> Response {
     let models_dir = state.models_dir.clone();
     let t0 = std::time::Instant::now();
-    let r = tokio::task::spawn_blocking(move || -> Result<(crate::ocr::OcrPage, String, String), String> {
-        let rgb = crate::vision_clip::decode_request_image(&req.image)?;
-        let dir = crate::ocr::find_ocr_dir(&models_dir, req.model.as_deref())?;
-        let b = crate::ocr::cached(&dir)?;
-        Ok((b.recognize_page(&rgb)?, b.name.clone(), b.model_sha256.clone()))
-    })
+    let r = tokio::task::spawn_blocking(
+        move || -> Result<(crate::ocr::OcrPage, String, String), String> {
+            let rgb = crate::vision_clip::decode_request_image(&req.image)?;
+            let dir = crate::ocr::find_ocr_dir(&models_dir, req.model.as_deref())?;
+            let b = crate::ocr::cached(&dir)?;
+            Ok((
+                b.recognize_page(&rgb)?,
+                b.name.clone(),
+                b.model_sha256.clone(),
+            ))
+        },
+    )
     .await
     .map_err(|_| "ocr-task-failed".to_string())
     .and_then(|r| r);
@@ -2296,7 +2458,10 @@ pub async fn handle_v1_nexus_ocr(State(state): State<Arc<RuntimeAppState>>, Json
             "truncated": page.truncated, "elapsed_ms": t0.elapsed().as_millis() as u64,
         }))
         .into_response(),
-        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "refused": reason })))
+        Err(reason) => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({ "ok": false, "refused": reason })),
+        )
             .into_response(),
     }
 }
@@ -2318,13 +2483,19 @@ pub async fn handle_v1_nexus_vision_embed(
         }
         (None, Some(t)) => {
             if t.trim().is_empty() || t.chars().count() > 4096 || t.chars().any(char::is_control) {
-                return (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "ok": false, "refused": "text-invalid" })))
+                return (
+                    StatusCode::BAD_REQUEST,
+                    Json(serde_json::json!({ "ok": false, "refused": "text-invalid" })),
+                )
                     .into_response();
             }
             with_clip(&state, req.model, move |b| b.embed_text(&t)).await
         }
         _ => {
-            return (StatusCode::BAD_REQUEST, Json(serde_json::json!({ "ok": false, "refused": "give-image-or-text" })))
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({ "ok": false, "refused": "give-image-or-text" })),
+            )
                 .into_response()
         }
     };
@@ -2333,7 +2504,10 @@ pub async fn handle_v1_nexus_vision_embed(
             "ok": true, "model": name, "model_sha256": sha, "dimension": v.len(), "embedding": v,
         }))
         .into_response(),
-        Err(reason) => (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "ok": false, "refused": reason })))
+        Err(reason) => (
+            StatusCode::UNPROCESSABLE_ENTITY,
+            Json(serde_json::json!({ "ok": false, "refused": reason })),
+        )
             .into_response(),
     }
 }
@@ -2357,9 +2531,10 @@ pub async fn handle_v1_nexus_vision_zero_shot(
         for l in req.labels {
             match l {
                 ZeroShotLabelIn::Text(t) => texts.push(t),
-                ZeroShotLabelIn::WithVector(_) => {
-                    return Json(serde_json::json!({ "ok": false, "refused": "labels-must-be-text-with-image" })).into_response()
-                }
+                ZeroShotLabelIn::WithVector(_) => return Json(
+                    serde_json::json!({ "ok": false, "refused": "labels-must-be-text-with-image" }),
+                )
+                .into_response(),
             }
         }
         let k = req.k;
@@ -2374,7 +2549,9 @@ pub async fn handle_v1_nexus_vision_zero_shot(
                 Json(serde_json::json!({ "ok": true, "mode": "native", "model": name, "model_sha256": sha, "scores": scores }))
                     .into_response()
             }
-            Err(reason) => Json(serde_json::json!({ "ok": false, "refused": reason })).into_response(),
+            Err(reason) => {
+                Json(serde_json::json!({ "ok": false, "refused": reason })).into_response()
+            }
         };
     }
     let mut labels: Vec<(String, Vec<f32>)> = Vec::with_capacity(req.labels.len());
@@ -2382,7 +2559,10 @@ pub async fn handle_v1_nexus_vision_zero_shot(
         match l {
             ZeroShotLabelIn::WithVector(l) => labels.push((l.label, l.vector)),
             ZeroShotLabelIn::Text(_) => {
-                return Json(serde_json::json!({ "ok": false, "refused": "text-labels-need-image" })).into_response()
+                return Json(
+                    serde_json::json!({ "ok": false, "refused": "text-labels-need-image" }),
+                )
+                .into_response()
             }
         }
     }
@@ -2565,7 +2745,10 @@ async fn run_audio_transcription(
                 Ok(upload) => match crate::speech::validate_transcription_fields(&upload.fields) {
                     Ok((m, l, r)) => {
                         // UNX-API-07 (2026-12-08): OpenAI `stream=true` answers with server-sent events.
-                        stream = upload.fields.get("stream").is_some_and(|v| v.trim().eq_ignore_ascii_case("true"));
+                        stream = upload
+                            .fields
+                            .get("stream")
+                            .is_some_and(|v| v.trim().eq_ignore_ascii_case("true"));
                         let duration = if upload.format == "wav" {
                             crate::speech::wav_duration_secs(&upload.bytes)
                         } else {
@@ -3839,7 +4022,10 @@ pub async fn handle_v1_nexus_composites_verify(
             let license_manifest = opened
                 .as_ref()
                 .map(|o| nexus_ollama::runtime_license_manifest(&o.directory.identity));
-            Json(json!({ "report": rep, "composite": opened, "license_manifest": license_manifest })).into_response()
+            Json(
+                json!({ "report": rep, "composite": opened, "license_manifest": license_manifest }),
+            )
+            .into_response()
         }
         Err(e) => {
             crate::security_events::record(
@@ -3884,7 +4070,12 @@ pub async fn handle_v1_nexus_composites_licence_pool(
     };
     let opened = match open_composite(&path) {
         Ok(o) => o,
-        Err(_) => return err_resp(StatusCode::BAD_REQUEST, "the container is not a valid .nxm composite".to_string()),
+        Err(_) => {
+            return err_resp(
+                StatusCode::BAD_REQUEST,
+                "the container is not a valid .nxm composite".to_string(),
+            )
+        }
     };
     let sel = nexus_ollama::licence_pool::select_licence_pool(
         nexus_detect::record::Vocabulary::builtin(),
@@ -4670,14 +4861,27 @@ const MAX_S2_SHARDS: usize = 512;
 /// stay inside the canonical models folder; the target must be a regular
 /// file (CWE-22, CWE-59).
 fn resolve_s2_source(models_dir: &Path, raw: &str) -> Result<PathBuf, (StatusCode, String)> {
-    let bad = || (StatusCode::BAD_REQUEST, "invalid source (must be a relative path inside models_dir)".to_string());
+    let bad = || {
+        (
+            StatusCode::BAD_REQUEST,
+            "invalid source (must be a relative path inside models_dir)".to_string(),
+        )
+    };
     let raw = raw.trim();
-    if raw.is_empty() || raw.len() > 1024 || raw.contains('\0') || raw.contains('\\') || raw.contains(':') {
+    if raw.is_empty()
+        || raw.len() > 1024
+        || raw.contains('\0')
+        || raw.contains('\\')
+        || raw.contains(':')
+    {
         return Err(bad());
     }
     let rel = Path::new(raw);
     let comps: Vec<_> = rel.components().collect();
-    if comps.is_empty() || comps.len() > 8 || !comps.iter().all(|c| matches!(c, Component::Normal(_))) {
+    if comps.is_empty()
+        || comps.len() > 8
+        || !comps.iter().all(|c| matches!(c, Component::Normal(_)))
+    {
         return Err(bad());
     }
     let mut cur = models_dir.to_path_buf();
@@ -4685,10 +4889,18 @@ fn resolve_s2_source(models_dir: &Path, raw: &str) -> Result<PathBuf, (StatusCod
         cur.push(c.as_os_str());
         match std::fs::symlink_metadata(&cur) {
             Ok(m) if m.file_type().is_symlink() => {
-                return Err((StatusCode::BAD_REQUEST, "source must not go through a symlink".into()))
+                return Err((
+                    StatusCode::BAD_REQUEST,
+                    "source must not go through a symlink".into(),
+                ))
             }
             Ok(_) => {}
-            Err(_) => return Err((StatusCode::NOT_FOUND, format!("source '{raw}' not found in models_dir"))),
+            Err(_) => {
+                return Err((
+                    StatusCode::NOT_FOUND,
+                    format!("source '{raw}' not found in models_dir"),
+                ))
+            }
         }
     }
     let root = models_dir.canonicalize().map_err(|_| bad())?;
@@ -4698,7 +4910,10 @@ fn resolve_s2_source(models_dir: &Path, raw: &str) -> Result<PathBuf, (StatusCod
     }
     match std::fs::symlink_metadata(&canon) {
         Ok(m) if m.file_type().is_file() => Ok(canon),
-        _ => Err((StatusCode::BAD_REQUEST, "source must be a regular file (no symlinks)".into())),
+        _ => Err((
+            StatusCode::BAD_REQUEST,
+            "source must be a regular file (no symlinks)".into(),
+        )),
     }
 }
 
@@ -4719,7 +4934,10 @@ fn pinned_s2_converter() -> Option<(PathBuf, &'static str)> {
     }
     // SECURITY: the sibling is resolved from this binary's own canonical folder, never
     // from PATH or the working directory (CWE-427); it must be a regular file.
-    let sibling = exe.with_file_name(format!("nexus-s2-converter{}", std::env::consts::EXE_SUFFIX));
+    let sibling = exe.with_file_name(format!(
+        "nexus-s2-converter{}",
+        std::env::consts::EXE_SUFFIX
+    ));
     if let Ok(c) = sibling.canonicalize() {
         if c.is_file() {
             return Some((c, "bundled"));
@@ -4739,13 +4957,24 @@ fn read_s2_index(index: &Path) -> Result<(Vec<String>, serde_json::Map<String, V
     if meta.len() > 16 * 1024 * 1024 {
         return Err("the index is larger than 16 MiB".into());
     }
-    let v: Value = serde_json::from_slice(&std::fs::read(index).map_err(|_| "the index is unreadable".to_string())?)
-        .map_err(|_| "the index is not valid JSON".to_string())?;
-    let map = v.get("weight_map").and_then(Value::as_object).cloned().ok_or("the index has no weight_map")?;
+    let v: Value = serde_json::from_slice(
+        &std::fs::read(index).map_err(|_| "the index is unreadable".to_string())?,
+    )
+    .map_err(|_| "the index is not valid JSON".to_string())?;
+    let map = v
+        .get("weight_map")
+        .and_then(Value::as_object)
+        .cloned()
+        .ok_or("the index has no weight_map")?;
     let mut shards: Vec<String> = Vec::new();
     for f in map.values() {
         let f = f.as_str().ok_or("a weight_map entry is not a file name")?;
-        if f.is_empty() || f.contains('/') || f.contains('\\') || f.contains("..") || f.contains('\0') {
+        if f.is_empty()
+            || f.contains('/')
+            || f.contains('\\')
+            || f.contains("..")
+            || f.contains('\0')
+        {
             return Err("a shard name is not a plain file name".into());
         }
         if !shards.iter().any(|s| s == f) {
@@ -4776,7 +5005,10 @@ pub async fn handle_v1_nexus_converter_sandboxed(
         Ok(v) => v,
         Err(e) => return err_resp(StatusCode::BAD_REQUEST, e.to_string()),
     };
-    let folder = source.parent().map(Path::to_path_buf).unwrap_or_else(|| state.models_dir.clone());
+    let folder = source
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| state.models_dir.clone());
     let scratch = state.models_dir.join(".nexus-scratch");
 
     let (runner, converter_kind) = match pinned_s2_converter() {
@@ -4804,15 +5036,25 @@ pub async fn handle_v1_nexus_converter_sandboxed(
             shards
                 .iter()
                 .enumerate()
-                .map(|(i, s)| (folder.join(s), folder.join(format!("{clean_out}-{:05}-of-{n:05}.safetensors", i + 1))))
+                .map(|(i, s)| {
+                    (
+                        folder.join(s),
+                        folder.join(format!("{clean_out}-{:05}-of-{n:05}.safetensors", i + 1)),
+                    )
+                })
                 .collect()
         })
     } else {
-        Ok(vec![(source.clone(), folder.join(format!("{clean_out}.safetensors")))])
+        Ok(vec![(
+            source.clone(),
+            folder.join(format!("{clean_out}.safetensors")),
+        )])
     };
     let plan = match plan {
         Ok(p) => p,
-        Err(reason) => return Json(json!({ "outcome": "index-refused", "reason": reason })).into_response(),
+        Err(reason) => {
+            return Json(json!({ "outcome": "index-refused", "reason": reason })).into_response()
+        }
     };
     let index_out = is_index.then(|| folder.join(format!("{clean_out}.safetensors.index.json")));
     if index_out.as_ref().is_some_and(|p| p.exists()) {
@@ -4892,7 +5134,8 @@ pub async fn handle_v1_nexus_converter_sandboxed(
         },
     );
     match outcome {
-        Ok(v) => Json(json!({ "outcome": "completed", "converter": converter_kind, "result": v })).into_response(),
+        Ok(v) => Json(json!({ "outcome": "completed", "converter": converter_kind, "result": v }))
+            .into_response(),
         Err(r) => Json(json!({ "outcome": r["outcome"], "reason": r["reason"] })).into_response(),
     }
 }

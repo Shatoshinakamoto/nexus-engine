@@ -402,9 +402,13 @@ async fn chat_requests_choose_a_library_adapter() {
             (st, r.json::<serde_json::Value>().await.unwrap_or_default())
         }
     };
-    let chat = |adapter: Option<&str>| {
+    // Answers are compared over several prompts: since the PRC-21b SentencePiece fix (2026-12-12, 1a6f9e29) the toy
+    // model answers "hello there" with one repeated token whatever the adapter, so a single prompt could not show a
+    // weight change. Each comparison below joins the answers to all of them.
+    const PROMPTS: [&str; 3] = ["hello there", "abc", "the cat sat on"];
+    let chat = |adapter: Option<&str>, prompt: &str| {
         let mut b = serde_json::json!({
-            "model": "tiny", "messages": [{"role": "user", "content": "hello there"}],
+            "model": "tiny", "messages": [{"role": "user", "content": prompt}],
             "max_tokens": 12, "temperature": 0.0
         });
         if let Some(a) = adapter {
@@ -437,11 +441,11 @@ async fn chat_requests_choose_a_library_adapter() {
             .to_string()
     };
     // RCR-5 part 3: the Ollama-shaped routes take the same field.
-    let ollama = |path: &str, adapter: Option<&str>, stream: bool| {
+    let ollama_one = |path: &str, prompt: &str, adapter: Option<&str>, stream: bool| {
         let mut b = if path == "/api/chat" {
-            serde_json::json!({"model": "tiny", "messages": [{"role": "user", "content": "hello there"}]})
+            serde_json::json!({"model": "tiny", "messages": [{"role": "user", "content": prompt}]})
         } else {
-            serde_json::json!({"model": "tiny", "prompt": "hello there"})
+            serde_json::json!({"model": "tiny", "prompt": prompt})
         };
         b["stream"] = serde_json::json!(stream);
         b["options"] = serde_json::json!({"num_predict": 12, "temperature": 0.0});
@@ -469,6 +473,40 @@ async fn chat_requests_choose_a_library_adapter() {
             (st, out)
         }
     };
+    // All prompts through one Ollama route: (first non-200 status, else 200; the answers joined by newlines).
+    let ollama = |path: &'static str, adapter: Option<&str>, stream: bool| {
+        let adapter = adapter.map(str::to_string);
+        let ollama_one = &ollama_one;
+        async move {
+            let mut status = 200u16;
+            let mut joined = Vec::new();
+            for prompt in PROMPTS {
+                let (st, out) = ollama_one(path, prompt, adapter.as_deref(), stream).await;
+                if status == 200 {
+                    status = st;
+                }
+                joined.push(out);
+            }
+            (status, joined.join("\n"))
+        }
+    };
+    // All prompts through /v1/chat/completions: (first non-200 status, else 200; the answers joined by newlines).
+    let chat_all = |adapter: Option<&str>| {
+        let adapter = adapter.map(str::to_string);
+        let (post, chat, text) = (&post, &chat, &text);
+        async move {
+            let mut status = 200u16;
+            let mut joined = Vec::new();
+            for prompt in PROMPTS {
+                let (st, v) = post("/v1/chat/completions", chat(adapter.as_deref(), prompt)).await;
+                if status == 200 {
+                    status = st;
+                }
+                joined.push(if st == 200 { text(&v) } else { String::new() });
+            }
+            (status, joined.join("\n"))
+        }
+    };
     let mut api_with = Vec::new();
     let mut api_without = Vec::new();
     for path in ["/api/chat", "/api/generate"] {
@@ -485,12 +523,11 @@ async fn chat_requests_choose_a_library_adapter() {
         api_without.push(wo);
     }
 
-    let (st, a) = post("/v1/chat/completions", chat(Some(&id))).await;
+    let (st, a) = chat_all(Some(&id)).await;
     assert_eq!(st, 200, "{a}");
-    let (_, plain) = post("/v1/chat/completions", chat(None)).await;
+    let (_, plain) = chat_all(None).await;
     assert_ne!(
-        text(&a),
-        text(&plain),
+        a, plain,
         "the adapter did not change the answer (vacuous test)"
     );
     // The same update installed engine-wide gives the per-request answer.
@@ -500,8 +537,8 @@ async fn chat_requests_choose_a_library_adapter() {
     )
     .await;
     assert_eq!(st, 200);
-    let (_, wide) = post("/v1/chat/completions", chat(None)).await;
-    assert_eq!(text(&wide), text(&a));
+    let (_, wide) = chat_all(None).await;
+    assert_eq!(wide, a);
     for (i, path) in ["/api/chat", "/api/generate"].into_iter().enumerate() {
         let (_, w) = ollama(path, None, false).await;
         assert_eq!(
@@ -511,10 +548,9 @@ async fn chat_requests_choose_a_library_adapter() {
     }
     let (st, _) = post("/v1/nexus/adapters", serde_json::json!({"model": "tiny"})).await;
     assert_eq!(st, 200);
-    let (_, plain2) = post("/v1/chat/completions", chat(None)).await;
+    let (_, plain2) = chat_all(None).await;
     assert_eq!(
-        text(&plain2),
-        text(&plain),
+        plain2, plain,
         "a per-request adapter leaked into a later request"
     );
     for (i, path) in ["/api/chat", "/api/generate"].into_iter().enumerate() {
@@ -526,7 +562,11 @@ async fn chat_requests_choose_a_library_adapter() {
     }
 
     // Unknown and removed ids are refused, never ignored.
-    let (st, _) = post("/v1/chat/completions", chat(Some(&"0".repeat(64)))).await;
+    let (st, _) = post(
+        "/v1/chat/completions",
+        chat(Some(&"0".repeat(64)), PROMPTS[0]),
+    )
+    .await;
     assert_eq!(st, 400);
     let (st, r) = post(
         "/v1/nexus/adapters/library/remove",
@@ -535,7 +575,7 @@ async fn chat_requests_choose_a_library_adapter() {
     .await;
     assert_eq!(st, 200);
     assert_eq!(r["ok"], true);
-    let (st, _) = post("/v1/chat/completions", chat(Some(&id))).await;
+    let (st, _) = post("/v1/chat/completions", chat(Some(&id), PROMPTS[0])).await;
     assert_eq!(st, 400);
 }
 

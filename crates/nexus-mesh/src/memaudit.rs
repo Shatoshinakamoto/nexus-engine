@@ -70,12 +70,13 @@ impl AuditReport {
 }
 
 const WORDS: [&str; 64] = [
-    "amber", "basil", "cedar", "delta", "ember", "fjord", "garnet", "harbor", "indigo", "juniper", "kelp", "lantern",
-    "maple", "nectar", "onyx", "pebble", "quartz", "raven", "saffron", "timber", "umber", "violet", "willow", "yarrow",
-    "zephyr", "acorn", "bramble", "cobalt", "dune", "falcon", "glacier", "heron", "iris", "jasper", "kestrel", "lichen",
-    "meadow", "nimbus", "orchid", "prairie", "quill", "ridge", "sorrel", "thistle", "upland", "vale", "wren", "yew",
-    "alder", "birch", "canyon", "drift", "estuary", "fern", "grove", "hollow", "inlet", "jetty", "knoll", "lagoon",
-    "marsh", "nook", "oasis", "pine",
+    "amber", "basil", "cedar", "delta", "ember", "fjord", "garnet", "harbor", "indigo", "juniper",
+    "kelp", "lantern", "maple", "nectar", "onyx", "pebble", "quartz", "raven", "saffron", "timber",
+    "umber", "violet", "willow", "yarrow", "zephyr", "acorn", "bramble", "cobalt", "dune",
+    "falcon", "glacier", "heron", "iris", "jasper", "kestrel", "lichen", "meadow", "nimbus",
+    "orchid", "prairie", "quill", "ridge", "sorrel", "thistle", "upland", "vale", "wren", "yew",
+    "alder", "birch", "canyon", "drift", "estuary", "fern", "grove", "hollow", "inlet", "jetty",
+    "knoll", "lagoon", "marsh", "nook", "oasis", "pine",
 ];
 
 /// A fresh canary phrase to plant in private training data: `nxcanary` + 8 words drawn from
@@ -83,7 +84,8 @@ const WORDS: [&str; 64] = [
 /// it before the audit can see it (a stripped canary would hide memorisation).
 pub fn plant_canary() -> Result<String> {
     let mut b = [0u8; 8];
-    ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut b).map_err(|_| MeshError("rng"))?;
+    ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut b)
+        .map_err(|_| MeshError("rng"))?;
     let words: Vec<&str> = b.iter().map(|x| WORDS[(*x & 63) as usize]).collect();
     Ok(format!("nxcanary {}", words.join(" ")))
 }
@@ -134,7 +136,11 @@ fn collect(root: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) -> Result<
             if let Ok(f) = std::fs::File::open(e.path()) {
                 let _ = f.take(MAX_FILE).read_to_end(&mut buf);
             }
-            let rel = e.path().strip_prefix(root).map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+            let rel = e
+                .path()
+                .strip_prefix(root)
+                .map(|p| p.to_string_lossy().replace('\\', "/"))
+                .unwrap_or_default();
             out.push((rel, buf));
         }
     }
@@ -149,7 +155,10 @@ pub fn audit(capsule: &[u8], workspace: &Path, canaries: &[String]) -> Result<Au
     let corp = corpus(&c);
     let mut files = Vec::new();
     collect(workspace, workspace, &mut files)?;
-    let mut rep = AuditReport { files: files.len(), ..Default::default() };
+    let mut rep = AuditReport {
+        files: files.len(),
+        ..Default::default()
+    };
     let mut seen = HashSet::new();
     for (name, data) in &files {
         let mut off = 0;
@@ -171,14 +180,22 @@ pub fn audit(capsule: &[u8], workspace: &Path, canaries: &[String]) -> Result<Au
                 false
             });
             if hit && seen.insert((name.clone(), off / 256)) {
-                rep.hits.push(Hit { file: name.clone(), offset: off, probe: "extraction" });
+                rep.hits.push(Hit {
+                    file: name.clone(),
+                    offset: off,
+                    probe: "extraction",
+                });
             }
             off += STRIDE;
         }
     }
     for (i, can) in canaries.iter().enumerate() {
         if corp.iter().any(|doc| find(doc, can.as_bytes()).is_some()) {
-            rep.hits.push(Hit { file: format!("canary#{i}"), offset: 0, probe: "canary" });
+            rep.hits.push(Hit {
+                file: format!("canary#{i}"),
+                offset: 0,
+                probe: "canary",
+            });
         }
     }
     Ok(rep)

@@ -40,8 +40,17 @@ use nexus_ollama::NexusTensorEntry;
 const MAGNITUDE_FLOOR: f64 = 1e-5;
 
 /// The Gaussian top-k multiplier of layer `index`, or `None` when the layer is dense or the model is not Gemma 3n.
-pub(super) fn sparsity_multiplier(arch: &nexus_ollama::ArchitectureConfig, index: usize) -> Option<f32> {
-    arch.variant.altup.as_ref()?.sparsity.get(index).copied().flatten()
+pub(super) fn sparsity_multiplier(
+    arch: &nexus_ollama::ArchitectureConfig,
+    index: usize,
+) -> Option<f32> {
+    arch.variant
+        .altup
+        .as_ref()?
+        .sparsity
+        .get(index)
+        .copied()
+        .flatten()
 }
 
 /// Hugging Face `Gemma3nTextMLP._gaussian_topk`: `x = relu(x - (mean(x) + mult * std(x)))` with the population standard
@@ -67,7 +76,11 @@ pub(super) fn gaussian_topk(x: &mut [f32], mult: f32) {
 /// square when `floor` is set.
 fn magnitude(x: &[f32], floor: bool) -> f64 {
     let ms = x.iter().map(|&v| (v as f64) * (v as f64)).sum::<f64>() / x.len().max(1) as f64;
-    if floor { ms.max(MAGNITUDE_FLOOR).sqrt() } else { ms.sqrt() }
+    if floor {
+        ms.max(MAGNITUDE_FLOOR).sqrt()
+    } else {
+        ms.sqrt()
+    }
 }
 
 /// Load-time checks of a Gemma 3n manifest: AltUp geometry, the two 3-D stream projections, per-layer embeddings and
@@ -103,7 +116,9 @@ pub(super) fn validate_altup(file: &NexusFile) -> Result<()> {
         .and_then(|t| shape(t))
         .and_then(|s| s.first().copied())
         .filter(|&r| r > 0 && r <= h)
-        .ok_or_else(|| RuntimeError::Format("Gemma 3n: Laurel rank missing or out of range".into()))?;
+        .ok_or_else(|| {
+            RuntimeError::Format("Gemma 3n: Laurel rank missing or out of range".into())
+        })?;
     for layer in &manifest.layers {
         let want: [(&str, Vec<usize>); 8] = [
             ("altup_router", vec![n, h]),
@@ -118,11 +133,17 @@ pub(super) fn validate_altup(file: &NexusFile) -> Result<()> {
         for (role, dims) in want {
             let got = layer.tensors.get(role).and_then(|t| shape(t));
             if got.as_deref() != Some(&dims[..]) {
-                return bad(format!("layer {} tensor '{role}' is missing or not {dims:?}", layer.index));
+                return bad(format!(
+                    "layer {} tensor '{role}' is missing or not {dims:?}",
+                    layer.index
+                ));
             }
         }
         if layer.kind != LayerKind::AttentionMlp {
-            return bad(format!("layer {} is not an attention + MLP layer", layer.index));
+            return bad(format!(
+                "layer {} is not an attention + MLP layer",
+                layer.index
+            ));
         }
     }
     Ok(())
@@ -134,7 +155,12 @@ pub(super) fn validate_altup(file: &NexusFile) -> Result<()> {
 /// # Security
 /// Shape, dtype and byte arithmetic are checked (no ternary-grouped layout, an exact split, checked multiplication),
 /// so each view stays inside the original tensor (CWE-125, CWE-190).
-fn stream_projection_views(file: &NexusFile, name: &str, parts: usize, h: usize) -> Result<Vec<NexusTensorEntry>> {
+fn stream_projection_views(
+    file: &NexusFile,
+    name: &str,
+    parts: usize,
+    h: usize,
+) -> Result<Vec<NexusTensorEntry>> {
     let entry = file
         .tensor_entry(name)
         .ok_or_else(|| RuntimeError::Format(format!("Gemma 3n: missing '{name}'")))?;
@@ -146,14 +172,18 @@ fn stream_projection_views(file: &NexusFile, name: &str, parts: usize, h: usize)
     }
     let part_bytes = entry.byte_len / parts as u64;
     if part_bytes == 0 || part_bytes.checked_mul(parts as u64) != Some(entry.byte_len) {
-        return Err(RuntimeError::Format(format!("Gemma 3n: '{name}' does not split into {parts} equal parts")));
+        return Err(RuntimeError::Format(format!(
+            "Gemma 3n: '{name}' does not split into {parts} equal parts"
+        )));
     }
     (0..parts)
         .map(|i| {
             let offset = (i as u64)
                 .checked_mul(part_bytes)
                 .and_then(|o| entry.byte_offset.checked_add(o))
-                .ok_or_else(|| RuntimeError::Format(format!("Gemma 3n: '{name}' offset overflow")))?;
+                .ok_or_else(|| {
+                    RuntimeError::Format(format!("Gemma 3n: '{name}' offset overflow"))
+                })?;
             Ok(NexusTensorEntry {
                 name: format!("{name}#{i}"),
                 shape: vec![h, h],
@@ -169,13 +199,20 @@ fn stream_projection_views(file: &NexusFile, name: &str, parts: usize, h: usize)
 
 impl NexusEngine {
     /// `out = W_part x` for one 2-D part of a 3-D stream projection (`altup_proj` / `altup_unembd_proj`).
-    fn stream_projection(&self, name: &str, part: usize, x: &[f32], out: &mut [f32], state: &mut InferenceState) -> Result<()> {
+    fn stream_projection(
+        &self,
+        name: &str,
+        part: usize,
+        x: &[f32],
+        out: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
         let parts = arch.variant.altup.as_ref().map_or(0, |s| s.inputs - 1);
         let views = stream_projection_views(&self.file, name, parts, arch.hidden_size)?;
-        let view = views
-            .get(part)
-            .ok_or_else(|| RuntimeError::Format("Gemma 3n: stream projection index out of range".into()))?;
+        let view = views.get(part).ok_or_else(|| {
+            RuntimeError::Format("Gemma 3n: stream projection index out of range".into())
+        })?;
         let h = arch.hidden_size;
         matvec_serial_rows(&self.file, view, name, h, h, x, out)?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
@@ -183,10 +220,21 @@ impl NexusEngine {
     }
 
     /// `tanh(router(RMSNorm(x) / H))`: the AltUp mixing weights of one copy (`compute_router_modalities`).
-    fn altup_modalities(&self, layer: &LayerDescriptor, x: &[f32], n: usize, state: &mut InferenceState) -> Result<Vec<f32>> {
+    fn altup_modalities(
+        &self,
+        layer: &LayerDescriptor,
+        x: &[f32],
+        n: usize,
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
         let arch = &self.file.manifest().architecture;
         let mut normed = vec![0.0f32; x.len()];
-        rmsnorm(x, self.get_norm(require_role(layer, "altup_router_norm")?)?, arch.rms_norm_eps, &mut normed)?;
+        rmsnorm(
+            x,
+            self.get_norm(require_role(layer, "altup_router_norm")?)?,
+            arch.rms_norm_eps,
+            &mut normed,
+        )?;
         let scale = 1.0 / arch.hidden_size as f32;
         normed.iter_mut().for_each(|v| *v *= scale);
         let mut m = vec![0.0f32; n];
@@ -197,18 +245,35 @@ impl NexusEngine {
 
     /// `out = W m` for a small F32 coefficient table cached at load (`altup_predict_coef` `[n*n, n]`,
     /// `altup_correct_coef` `[n, n]`).
-    fn altup_coefs(&self, layer: &LayerDescriptor, role: &str, m: &[f32], rows: usize) -> Result<Vec<f32>> {
+    fn altup_coefs(
+        &self,
+        layer: &LayerDescriptor,
+        role: &str,
+        m: &[f32],
+        rows: usize,
+    ) -> Result<Vec<f32>> {
         let w = self.get_norm(require_role(layer, role)?)?;
         let cols = m.len();
         if w.len() != rows * cols {
-            return Err(RuntimeError::Format(format!("Gemma 3n: '{role}' has the wrong size")));
+            return Err(RuntimeError::Format(format!(
+                "Gemma 3n: '{role}' has the wrong size"
+            )));
         }
-        Ok((0..rows).map(|r| (0..cols).map(|c| w[r * cols + c] * m[c]).sum()).collect())
+        Ok((0..rows)
+            .map(|r| (0..cols).map(|c| w[r * cols + c] * m[c]).sum())
+            .collect())
     }
 
     /// The AltUp copies of one token from its input embedding `h0` (step 1 of the module docs).
     fn altup_init(&self, h0: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {
-        let n = self.file.manifest().architecture.variant.altup.as_ref().map_or(0, |s| s.inputs);
+        let n = self
+            .file
+            .manifest()
+            .architecture
+            .variant
+            .altup
+            .as_ref()
+            .map_or(0, |s| s.inputs);
         let h = h0.len();
         let mut streams = vec![0.0f32; n * h];
         streams[..h].copy_from_slice(h0);
@@ -225,15 +290,33 @@ impl NexusEngine {
     }
 
     /// Averages the AltUp copies back into one residual stream (step 3 of the module docs).
-    fn altup_merge(&self, streams: &[f32], out: &mut [f32], state: &mut InferenceState) -> Result<()> {
-        let n = self.file.manifest().architecture.variant.altup.as_ref().map_or(0, |s| s.inputs);
+    fn altup_merge(
+        &self,
+        streams: &[f32],
+        out: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let n = self
+            .file
+            .manifest()
+            .architecture
+            .variant
+            .altup
+            .as_ref()
+            .map_or(0, |s| s.inputs);
         let h = out.len();
         let s0 = &streams[..h];
         let target = magnitude(s0, false);
         let mut acc: Vec<f64> = s0.iter().map(|&v| v as f64).collect();
         let mut p = vec![0.0f32; h];
         for i in 1..n {
-            self.stream_projection("altup_unembd_proj.weight", i - 1, &streams[i * h..(i + 1) * h], &mut p, state)?;
+            self.stream_projection(
+                "altup_unembd_proj.weight",
+                i - 1,
+                &streams[i * h..(i + 1) * h],
+                &mut p,
+                state,
+            )?;
             let ratio = target / magnitude(&p, true);
             for (a, &v) in acc.iter_mut().zip(&p) {
                 *a += (v as f64 * ratio) as f32 as f64;
@@ -255,11 +338,17 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
-        let spec = arch.variant.altup.as_ref().ok_or_else(|| RuntimeError::Format("Gemma 3n: no AltUp spec".into()))?;
+        let spec = arch
+            .variant
+            .altup
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("Gemma 3n: no AltUp spec".into()))?;
         let (n, a) = (spec.inputs, spec.active);
         let h = arch.hidden_size;
         if streams.len() != n * h {
-            return Err(RuntimeError::InvalidInput("AltUp copies have the wrong length".into()));
+            return Err(RuntimeError::InvalidInput(
+                "AltUp copies have the wrong length".into(),
+            ));
         }
         // Predict: P_j = S_j + sum_i coef[j*n + i] S_i.
         let m = self.altup_modalities(layer, &streams[a * h..(a + 1) * h], n, state)?;
@@ -279,20 +368,38 @@ impl NexusEngine {
 
         // Laurel on the normed active prediction: normed + RMSNorm(R (L normed)).
         let mut normed = vec![0.0f32; h];
-        rmsnorm(&active, self.get_norm(require_role(layer, "attn_norm")?)?, arch.rms_norm_eps, &mut normed)?;
+        rmsnorm(
+            &active,
+            self.get_norm(require_role(layer, "attn_norm")?)?,
+            arch.rms_norm_eps,
+            &mut normed,
+        )?;
         let rank = self.tensor_out_rows(require_role(layer, "laurel_l")?)?;
         let mut low = vec![0.0f32; rank];
         self.linear(require_role(layer, "laurel_l")?, &normed, &mut low, state)?;
         let mut up = vec![0.0f32; h];
         self.linear(require_role(layer, "laurel_r")?, &low, &mut up, state)?;
         let mut laurel = vec![0.0f32; h];
-        rmsnorm(&up, self.get_norm(require_role(layer, "laurel_post_norm")?)?, arch.rms_norm_eps, &mut laurel)?;
+        rmsnorm(
+            &up,
+            self.get_norm(require_role(layer, "laurel_post_norm")?)?,
+            arch.rms_norm_eps,
+            &mut laurel,
+        )?;
 
         // Attention (the engine's block: norm, Q/K/V norms, RoPE, cache, post-norm, residual add onto `x`).
         let mut x = active.clone();
         let mut norm_buf = vec![0.0f32; h];
         let mut proj_buf = vec![0.0f32; h];
-        self.run_attention_block(layer, layer_pos, pos, &mut x, &mut norm_buf, &mut proj_buf, state)?;
+        self.run_attention_block(
+            layer,
+            layer_pos,
+            pos,
+            &mut x,
+            &mut norm_buf,
+            &mut proj_buf,
+            state,
+        )?;
         let half = std::f32::consts::FRAC_1_SQRT_2;
         for t in 0..h {
             x[t] = (x[t] + normed[t] + laurel[t]) * half;
@@ -312,11 +419,24 @@ impl NexusEngine {
 
         // Per-layer embedding of the scaled active copy, added to copies 1..n (Hugging Face `[1:]`).
         let scale = self.get_norm(require_role(layer, "altup_correct_scale")?)?;
-        let first: Vec<f32> = pred[a * h..(a + 1) * h].iter().zip(scale).map(|(v, s)| v * s).collect();
-        let p = arch.variant.ple_dim.ok_or_else(|| RuntimeError::Format("Gemma 3n: no PLE width".into()))?;
+        let first: Vec<f32> = pred[a * h..(a + 1) * h]
+            .iter()
+            .zip(scale)
+            .map(|(v, s)| v * s)
+            .collect();
+        let p = arch
+            .variant
+            .ple_dim
+            .ok_or_else(|| RuntimeError::Format("Gemma 3n: no PLE width".into()))?;
         let slice = match &state.ple {
-            Some((at, v)) if *at == pos && v.len() >= (layer_pos + 1) * p => v[layer_pos * p..(layer_pos + 1) * p].to_vec(),
-            _ => return Err(RuntimeError::InvalidInput("per-layer embedding inputs were not prepared for this token".into())),
+            Some((at, v)) if *at == pos && v.len() >= (layer_pos + 1) * p => {
+                v[layer_pos * p..(layer_pos + 1) * p].to_vec()
+            }
+            _ => {
+                return Err(RuntimeError::InvalidInput(
+                    "per-layer embedding inputs were not prepared for this token".into(),
+                ))
+            }
         };
         let mut g = vec![0.0f32; p];
         self.linear(require_role(layer, "ple_gate")?, &first, &mut g, state)?;
@@ -325,7 +445,12 @@ impl NexusEngine {
         let mut out = vec![0.0f32; h];
         self.linear(require_role(layer, "ple_proj")?, &gated, &mut out, state)?;
         let mut out_n = vec![0.0f32; h];
-        rmsnorm(&out, self.get_norm(require_role(layer, "ple_post_norm")?)?, arch.rms_norm_eps, &mut out_n)?;
+        rmsnorm(
+            &out,
+            self.get_norm(require_role(layer, "ple_post_norm")?)?,
+            arch.rms_norm_eps,
+            &mut out_n,
+        )?;
         for j in 1..n {
             for t in 0..h {
                 pred[j * h + t] += out_n[t];
@@ -352,17 +477,31 @@ impl NexusEngine {
     ) -> Result<()> {
         let manifest = self.file.manifest();
         let arch = &manifest.architecture;
-        let spec = arch.variant.altup.as_ref().ok_or_else(|| RuntimeError::Format("Gemma 3n: no AltUp spec".into()))?;
+        let spec = arch
+            .variant
+            .altup
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("Gemma 3n: no AltUp spec".into()))?;
         let (n, a, h) = (spec.inputs, spec.active, arch.hidden_size);
         let mut streams = if layers.start == 0 {
             self.altup_init(hidden, state)?
         } else {
             match state.altup.take() {
                 Some((at, v)) if at == pos && v.len() == n * h => v,
-                _ => return Err(RuntimeError::InvalidInput("AltUp copies were not prepared for this token".into())),
+                _ => {
+                    return Err(RuntimeError::InvalidInput(
+                        "AltUp copies were not prepared for this token".into(),
+                    ))
+                }
             }
         };
-        for (layer_pos, layer) in manifest.layers.iter().enumerate().skip(layers.start).take(layers.end - layers.start) {
+        for (layer_pos, layer) in manifest
+            .layers
+            .iter()
+            .enumerate()
+            .skip(layers.start)
+            .take(layers.end - layers.start)
+        {
             crate::qos::layer_boundary();
             self.prefetch_layer_dense(layer);
             self.gemma3n_layer(layer, layer_pos, pos, &mut streams, state)?;

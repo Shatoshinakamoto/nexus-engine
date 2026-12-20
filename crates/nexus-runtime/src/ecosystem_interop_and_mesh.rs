@@ -32,30 +32,174 @@ pub struct EcosystemToolEntry {
 /// Curated reference registry covering the Unified Master Bundle Section 3 ecosystem.
 pub fn ecosystem_interop_registry() -> Vec<EcosystemToolEntry> {
     vec![
-        EcosystemToolEntry { id: "llmlingua", category: "compression", repo_url: "https://github.com/microsoft/LLMLingua", mode: InteropMode::NativePort, spdx: "MIT" },
-        EcosystemToolEntry { id: "repomix", category: "repo-pack", repo_url: "https://github.com/yamadashy/repomix", mode: InteropMode::McpAdapter, spdx: "MIT" },
-        EcosystemToolEntry { id: "markitdown", category: "doc-convert", repo_url: "https://github.com/microsoft/markitdown", mode: InteropMode::NativePort, spdx: "MIT" },
-        EcosystemToolEntry { id: "browser-use", category: "browser-agent", repo_url: "https://github.com/browser-use/browser-use", mode: InteropMode::SidecarBridge, spdx: "MIT" },
-        EcosystemToolEntry { id: "llama-cpp", category: "inference-oracle", repo_url: "https://github.com/ggml-org/llama.cpp", mode: InteropMode::ReferenceOracle, spdx: "MIT" },
-        EcosystemToolEntry { id: "rea", category: "reverse-engineering", repo_url: "https://github.com/morluto/rea", mode: InteropMode::McpAdapter, spdx: "MIT" },
-        EcosystemToolEntry { id: "caveman", category: "token-saving", repo_url: "https://github.com/juliusbrussee/caveman", mode: InteropMode::NativePort, spdx: "MIT" },
-        EcosystemToolEntry { id: "fast-anything", category: "acceleration", repo_url: "https://github.com/EL4CTEO/fast-anything", mode: InteropMode::NativePort, spdx: "MIT" },
-        EcosystemToolEntry { id: "agency-agents", category: "agent-roles", repo_url: "https://github.com/msitarzewski/agency-agents", mode: InteropMode::SkillPlugin, spdx: "MIT" },
-        EcosystemToolEntry { id: "focusqueue", category: "planning-ui", repo_url: "https://github.com/haelyra/FocusQueue", mode: InteropMode::NativePort, spdx: "MIT" },
-        EcosystemToolEntry { id: "9router", category: "llm-router", repo_url: "https://github.com/decolua/9router", mode: InteropMode::NativePort, spdx: "MIT" },
-        EcosystemToolEntry { id: "omniroute", category: "llm-router", repo_url: "https://github.com/cheaper-inference/omniroute", mode: InteropMode::SidecarBridge, spdx: "MIT" },
-        EcosystemToolEntry { id: "litellm", category: "llm-proxy", repo_url: "https://github.com/BerriAI/litellm", mode: InteropMode::SidecarBridge, spdx: "MIT" },
-        EcosystemToolEntry { id: "serena", category: "code-graph-mcp", repo_url: "https://github.com/oraios/serena", mode: InteropMode::McpAdapter, spdx: "MIT" },
-        EcosystemToolEntry { id: "context7", category: "docs-mcp", repo_url: "https://github.com/upstash/context7", mode: InteropMode::McpAdapter, spdx: "MIT" },
-        EcosystemToolEntry { id: "playwright-mcp", category: "browser-mcp", repo_url: "https://github.com/microsoft/playwright-mcp", mode: InteropMode::McpAdapter, spdx: "Apache-2.0" },
-        EcosystemToolEntry { id: "chrome-devtools-mcp", category: "browser-mcp", repo_url: "https://github.com/ChromeDevTools/chrome-devtools-mcp", mode: InteropMode::McpAdapter, spdx: "Apache-2.0" },
-        EcosystemToolEntry { id: "firecrawl", category: "web-ingest", repo_url: "https://github.com/firecrawl/firecrawl", mode: InteropMode::SidecarBridge, spdx: "AGPL-3.0" },
-        EcosystemToolEntry { id: "whisperx", category: "speech-asr", repo_url: "https://github.com/m-bain/whisperx", mode: InteropMode::SidecarBridge, spdx: "BSD-4-Clause" },
-        EcosystemToolEntry { id: "fish-speech", category: "speech-tts", repo_url: "https://github.com/fishaudio/fish-speech", mode: InteropMode::SidecarBridge, spdx: "Apache-2.0" },
-        EcosystemToolEntry { id: "remotion", category: "video-gen", repo_url: "https://github.com/remotion-dev/remotion", mode: InteropMode::SkillPlugin, spdx: "Custom" },
-        EcosystemToolEntry { id: "gsap", category: "motion-ui", repo_url: "https://github.com/greensock/gsap", mode: InteropMode::SkillPlugin, spdx: "Standard" },
-        EcosystemToolEntry { id: "three-js", category: "3d-visuals", repo_url: "https://github.com/mrdoob/three.js", mode: InteropMode::NativePort, spdx: "MIT" },
-        EcosystemToolEntry { id: "n8n-mcp", category: "workflow-mcp", repo_url: "https://github.com/czlonkowski/n8n-mcp", mode: InteropMode::McpAdapter, spdx: "MIT" },
+        EcosystemToolEntry {
+            id: "llmlingua",
+            category: "compression",
+            repo_url: "https://github.com/microsoft/LLMLingua",
+            mode: InteropMode::NativePort,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "repomix",
+            category: "repo-pack",
+            repo_url: "https://github.com/yamadashy/repomix",
+            mode: InteropMode::McpAdapter,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "markitdown",
+            category: "doc-convert",
+            repo_url: "https://github.com/microsoft/markitdown",
+            mode: InteropMode::NativePort,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "browser-use",
+            category: "browser-agent",
+            repo_url: "https://github.com/browser-use/browser-use",
+            mode: InteropMode::SidecarBridge,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "llama-cpp",
+            category: "inference-oracle",
+            repo_url: "https://github.com/ggml-org/llama.cpp",
+            mode: InteropMode::ReferenceOracle,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "rea",
+            category: "reverse-engineering",
+            repo_url: "https://github.com/morluto/rea",
+            mode: InteropMode::McpAdapter,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "caveman",
+            category: "token-saving",
+            repo_url: "https://github.com/juliusbrussee/caveman",
+            mode: InteropMode::NativePort,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "fast-anything",
+            category: "acceleration",
+            repo_url: "https://github.com/EL4CTEO/fast-anything",
+            mode: InteropMode::NativePort,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "agency-agents",
+            category: "agent-roles",
+            repo_url: "https://github.com/msitarzewski/agency-agents",
+            mode: InteropMode::SkillPlugin,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "focusqueue",
+            category: "planning-ui",
+            repo_url: "https://github.com/haelyra/FocusQueue",
+            mode: InteropMode::NativePort,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "9router",
+            category: "llm-router",
+            repo_url: "https://github.com/decolua/9router",
+            mode: InteropMode::NativePort,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "omniroute",
+            category: "llm-router",
+            repo_url: "https://github.com/cheaper-inference/omniroute",
+            mode: InteropMode::SidecarBridge,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "litellm",
+            category: "llm-proxy",
+            repo_url: "https://github.com/BerriAI/litellm",
+            mode: InteropMode::SidecarBridge,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "serena",
+            category: "code-graph-mcp",
+            repo_url: "https://github.com/oraios/serena",
+            mode: InteropMode::McpAdapter,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "context7",
+            category: "docs-mcp",
+            repo_url: "https://github.com/upstash/context7",
+            mode: InteropMode::McpAdapter,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "playwright-mcp",
+            category: "browser-mcp",
+            repo_url: "https://github.com/microsoft/playwright-mcp",
+            mode: InteropMode::McpAdapter,
+            spdx: "Apache-2.0",
+        },
+        EcosystemToolEntry {
+            id: "chrome-devtools-mcp",
+            category: "browser-mcp",
+            repo_url: "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+            mode: InteropMode::McpAdapter,
+            spdx: "Apache-2.0",
+        },
+        EcosystemToolEntry {
+            id: "firecrawl",
+            category: "web-ingest",
+            repo_url: "https://github.com/firecrawl/firecrawl",
+            mode: InteropMode::SidecarBridge,
+            spdx: "AGPL-3.0",
+        },
+        EcosystemToolEntry {
+            id: "whisperx",
+            category: "speech-asr",
+            repo_url: "https://github.com/m-bain/whisperx",
+            mode: InteropMode::SidecarBridge,
+            spdx: "BSD-4-Clause",
+        },
+        EcosystemToolEntry {
+            id: "fish-speech",
+            category: "speech-tts",
+            repo_url: "https://github.com/fishaudio/fish-speech",
+            mode: InteropMode::SidecarBridge,
+            spdx: "Apache-2.0",
+        },
+        EcosystemToolEntry {
+            id: "remotion",
+            category: "video-gen",
+            repo_url: "https://github.com/remotion-dev/remotion",
+            mode: InteropMode::SkillPlugin,
+            spdx: "Custom",
+        },
+        EcosystemToolEntry {
+            id: "gsap",
+            category: "motion-ui",
+            repo_url: "https://github.com/greensock/gsap",
+            mode: InteropMode::SkillPlugin,
+            spdx: "Standard",
+        },
+        EcosystemToolEntry {
+            id: "three-js",
+            category: "3d-visuals",
+            repo_url: "https://github.com/mrdoob/three.js",
+            mode: InteropMode::NativePort,
+            spdx: "MIT",
+        },
+        EcosystemToolEntry {
+            id: "n8n-mcp",
+            category: "workflow-mcp",
+            repo_url: "https://github.com/czlonkowski/n8n-mcp",
+            mode: InteropMode::McpAdapter,
+            spdx: "MIT",
+        },
     ]
 }
 
@@ -121,8 +265,12 @@ mod tests {
     fn ecosystem_registry_and_bidirectional_failsafe_discovery_enforce_mutual_opt_in() {
         let reg = ecosystem_interop_registry();
         assert!(reg.len() >= 24);
-        assert!(reg.iter().any(|e| e.id == "llmlingua" && e.mode == InteropMode::NativePort));
-        assert!(reg.iter().any(|e| e.id == "serena" && e.mode == InteropMode::McpAdapter));
+        assert!(reg
+            .iter()
+            .any(|e| e.id == "llmlingua" && e.mode == InteropMode::NativePort));
+        assert!(reg
+            .iter()
+            .any(|e| e.id == "serena" && e.mode == InteropMode::McpAdapter));
 
         let all_tiers = [
             DiscoveryTier::DecentralizedDhtGossip,

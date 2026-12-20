@@ -141,6 +141,9 @@ pub struct SiteLearnConfig {
     /// SECURITY: off by default because rendering runs the site's own scripts in a sandboxed browser (more attack
     /// surface than reading HTML); the operator opts in (NIST CM-7, least functionality).
     pub render_javascript: bool,
+    /// NXDB-53: where learned pages go: `catdb` (default: `<dir>/<name>.catdb`) or `nxdb` (an NXDB store folder
+    /// `<dir>/<name>.nxdb`, created empty on first use). Site bundles and `.dbrt` export stay catdb-only.
+    pub sink: String,
 }
 
 impl Default for SiteLearnConfig {
@@ -177,6 +180,7 @@ impl Default for SiteLearnConfig {
             learn_documents: true,
             render_javascript: false,
             max_document_bytes: 16 * 1024 * 1024,
+            sink: "catdb".into(),
         }
     }
 }
@@ -240,6 +244,8 @@ impl SiteLearnConfig {
             || self.trusted_bundle_keys.iter().any(|k| k.len() != 64 || !k.bytes().all(|b| b.is_ascii_hexdigit()))
             // SECURITY: the import target is a plain catdb name (no paths, CWE-22).
             || self.swarm_import_catdb.as_deref().is_some_and(|n| nexus_catdb::validate_db_name(n).is_err())
+            // NXDB-53: the sink is one of the allow-listed kinds.
+            || !crate::sink::SINKS.contains(&self.sink.as_str())
         {
             return bad;
         }
@@ -314,17 +320,25 @@ mod tests {
 
     #[test]
     fn ceilings_are_enforced() {
-        let mut c = SiteLearnConfig::default();
-        c.min_host_delay_ms = 10; // faster than one request per second per host
+        let c = SiteLearnConfig {
+            min_host_delay_ms: 10, // faster than one request per second per host
+            ..SiteLearnConfig::default()
+        };
         assert!(c.validate().is_err());
-        let mut c = SiteLearnConfig::default();
-        c.max_pages_per_site = ceiling::MAX_PAGES_PER_SITE + 1;
+        let c = SiteLearnConfig {
+            max_pages_per_site: ceiling::MAX_PAGES_PER_SITE + 1,
+            ..SiteLearnConfig::default()
+        };
         assert!(c.validate().is_err());
-        let mut c = SiteLearnConfig::default();
-        c.insecure_allow_private_hosts = vec![".corp.example".into()];
+        let c = SiteLearnConfig {
+            insecure_allow_private_hosts: vec![".corp.example".into()],
+            ..SiteLearnConfig::default()
+        };
         assert!(c.validate().is_err());
-        let mut c = SiteLearnConfig::default();
-        c.refresh_days = 0;
+        let c = SiteLearnConfig {
+            refresh_days: 0,
+            ..SiteLearnConfig::default()
+        };
         assert!(c.validate().is_err());
     }
 

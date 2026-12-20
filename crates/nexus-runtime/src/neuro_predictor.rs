@@ -80,7 +80,10 @@ fn orthonormalise(y: &mut [f32], m: usize, r: usize) {
                     y[i * r + j] -= dot * y[i * r + k];
                 }
             }
-            let norm = (0..m).map(|i| f64::from(y[i * r + j]).powi(2)).sum::<f64>().sqrt() as f32;
+            let norm = (0..m)
+                .map(|i| f64::from(y[i * r + j]).powi(2))
+                .sum::<f64>()
+                .sqrt() as f32;
             let inv = if norm > 1e-20 { 1.0 / norm } else { 0.0 };
             for i in 0..m {
                 y[i * r + j] *= inv;
@@ -105,7 +108,9 @@ impl LowRank {
             .filter(|&e| e > 0 && e <= MAX_PREDICTOR_ELEMS)
             .ok_or_else(|| RuntimeError::Format("predictor: matrix size out of range".into()))?;
         if w.len() != elems {
-            return Err(RuntimeError::Format("predictor: weight length mismatch".into()));
+            return Err(RuntimeError::Format(
+                "predictor: weight length mismatch".into(),
+            ));
         }
         if w.iter().any(|v| !v.is_finite()) {
             return Err(RuntimeError::Format("predictor: non-finite weight".into()));
@@ -182,9 +187,15 @@ impl LowRank {
     /// Length mismatch (CWE-125).
     pub fn apply(&self, x: &[f32], out: &mut [f32]) -> Result<()> {
         if x.len() != self.n || out.len() != self.m {
-            return Err(RuntimeError::Format("predictor: input or output length mismatch".into()));
+            return Err(RuntimeError::Format(
+                "predictor: input or output length mismatch".into(),
+            ));
         }
-        let t: Vec<f32> = self.b.chunks_exact(self.n).map(|bk| bk.iter().zip(x).map(|(a, b)| a * b).sum()).collect();
+        let t: Vec<f32> = self
+            .b
+            .chunks_exact(self.n)
+            .map(|bk| bk.iter().zip(x).map(|(a, b)| a * b).sum())
+            .collect();
         for (o, qi) in out.iter_mut().zip(self.q.chunks_exact(self.r)) {
             *o = qi.iter().zip(&t).map(|(a, b)| a * b).sum();
         }
@@ -232,7 +243,11 @@ impl FfnPredictor {
                     a / (1.0 + (-a).exp())
                 };
                 let s = (act * b).abs();
-                if s.is_finite() { s } else { 0.0 }
+                if s.is_finite() {
+                    s
+                } else {
+                    0.0
+                }
             })
             .collect())
     }
@@ -248,7 +263,9 @@ pub fn select_top(scores: &[f32], keep: f32) -> Vec<u32> {
     let mut idx: Vec<u32> = (0..n as u32).collect();
     if k < n {
         idx.select_nth_unstable_by(k - 1, |&a, &b| {
-            scores[b as usize].total_cmp(&scores[a as usize]).then(a.cmp(&b))
+            scores[b as usize]
+                .total_cmp(&scores[a as usize])
+                .then(a.cmp(&b))
         });
         idx.truncate(k);
     }
@@ -274,25 +291,37 @@ pub fn rows_q8_0(
     out: &mut [f32],
     threads: usize,
 ) -> Result<()> {
-    if cols == 0 || cols % 32 != 0 || x.len() != cols || out.len() != rows.len() {
-        return Err(RuntimeError::Format("predicted rows: shape mismatch".into()));
+    if cols == 0 || !cols.is_multiple_of(32) || x.len() != cols || out.len() != rows.len() {
+        return Err(RuntimeError::Format(
+            "predicted rows: shape mismatch".into(),
+        ));
     }
     let row_bytes = (cols / 32) * 34;
     let needed = total_rows
         .checked_mul(row_bytes)
         .ok_or_else(|| RuntimeError::Format("predicted rows: size overflow".into()))?;
     if data.len() < needed || rows.iter().any(|&r| r as usize >= total_rows) {
-        return Err(RuntimeError::Format("predicted rows: row index or data out of range".into()));
+        return Err(RuntimeError::Format(
+            "predicted rows: row index or data out of range".into(),
+        ));
     }
     let run = |idx: &[u32], dst: &mut [f32]| -> Result<()> {
         for (&r, d) in idx.iter().zip(dst.iter_mut()) {
             let start = r as usize * row_bytes;
-            matvec_q8_0(1, cols, &data[start..start + row_bytes], x, std::slice::from_mut(d))
-                .map_err(|e| RuntimeError::Format(format!("predicted rows: {e}")))?;
+            matvec_q8_0(
+                1,
+                cols,
+                &data[start..start + row_bytes],
+                x,
+                std::slice::from_mut(d),
+            )
+            .map_err(|e| RuntimeError::Format(format!("predicted rows: {e}")))?;
         }
         Ok(())
     };
-    let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS).min(rows.len().max(1));
+    let threads = threads
+        .clamp(1, crate::MATVEC_MAX_THREADS)
+        .min(rows.len().max(1));
     if threads <= 1 {
         return run(rows, out);
     }
@@ -314,7 +343,9 @@ mod tests {
         let b: Vec<f32> = (0..n).map(|j| (j as f32).sin()).collect();
         let c: Vec<f32> = (0..m).map(|i| (i as f32).cos()).collect();
         let d: Vec<f32> = (0..n).map(|j| j as f32 * 0.1).collect();
-        let w: Vec<f32> = (0..m * n).map(|k| a[k / n] * b[k % n] + c[k / n] * d[k % n]).collect();
+        let w: Vec<f32> = (0..m * n)
+            .map(|k| a[k / n] * b[k % n] + c[k / n] * d[k % n])
+            .collect();
         let lr = LowRank::build(&w, m, n, 4, 7).unwrap();
         let x: Vec<f32> = (0..n).map(|j| 1.0 - j as f32 * 0.2).collect();
         let mut out = vec![0.0; m];
@@ -343,7 +374,9 @@ mod tests {
     #[test]
     fn q8_rows_match_the_full_kernel_and_refuse_bad_indices() {
         let (rows, cols) = (40usize, 64usize);
-        let w: Vec<f32> = (0..rows * cols).map(|k| ((k * 37 % 101) as f32 - 50.0) / 50.0).collect();
+        let w: Vec<f32> = (0..rows * cols)
+            .map(|k| ((k * 37 % 101) as f32 - 50.0) / 50.0)
+            .collect();
         let mut data = Vec::new();
         for r in 0..rows {
             for blk in w[r * cols..(r + 1) * cols].chunks(32) {

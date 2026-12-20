@@ -357,7 +357,11 @@ impl DocumentIndex {
             return Err("ocr-needs-an-image-page".to_string());
         }
         if page_bytes.len() > MAX_DOCUMENT_BYTES || text.len() > MAX_DOCUMENT_BYTES {
-            return Err(format!("document-too-large:{}>{}", page_bytes.len().max(text.len()), MAX_DOCUMENT_BYTES));
+            return Err(format!(
+                "document-too-large:{}>{}",
+                page_bytes.len().max(text.len()),
+                MAX_DOCUMENT_BYTES
+            ));
         }
         if text.trim().is_empty() {
             return Err("image-page-no-text".to_string());
@@ -367,7 +371,13 @@ impl DocumentIndex {
             .filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c))
             .take(64)
             .collect();
-        self.store(name, page_bytes, text.to_string(), vec![format!("ocr:{engine}")], Vec::new())
+        self.store(
+            name,
+            page_bytes,
+            text.to_string(),
+            vec![format!("ocr:{engine}")],
+            Vec::new(),
+        )
     }
 
     /// NTI-45: stores an office/PDF/e-book document under its own name with the Markdown the isolated
@@ -393,10 +403,18 @@ impl DocumentIndex {
             return Err("docconv-needs-a-document-name".to_string());
         }
         if original.len() > crate::doc_convert::MAX_INPUT_BYTES {
-            return Err(format!("document-too-large:{}>{}", original.len(), crate::doc_convert::MAX_INPUT_BYTES));
+            return Err(format!(
+                "document-too-large:{}>{}",
+                original.len(),
+                crate::doc_convert::MAX_INPUT_BYTES
+            ));
         }
         if markdown.len() > MAX_DOCUMENT_BYTES {
-            return Err(format!("converted-too-large:{}>{}", markdown.len(), MAX_DOCUMENT_BYTES));
+            return Err(format!(
+                "converted-too-large:{}>{}",
+                markdown.len(),
+                MAX_DOCUMENT_BYTES
+            ));
         }
         if markdown.trim().is_empty() {
             return Err("empty-document".to_string());
@@ -406,7 +424,13 @@ impl DocumentIndex {
             .filter(|c| c.is_ascii_alphanumeric() || "-_.".contains(*c))
             .take(64)
             .collect();
-        self.store(name, original, markdown.to_string(), vec![format!("converted:{converter}")], Vec::new())
+        self.store(
+            name,
+            original,
+            markdown.to_string(),
+            vec![format!("converted:{converter}")],
+            Vec::new(),
+        )
     }
 
     fn store(
@@ -711,8 +735,14 @@ impl DocumentIndex {
     /// Starts embedding in `space` (`UNX-RUN-26`). When the index holds vectors from another space - or vectors of
     /// unknown provenance supplied by a caller - they are all dropped so the job re-embeds everything: two spaces are
     /// never mixed in one index. Returns the number of vectors dropped (0 when nothing changed).
-    pub fn begin_space(&mut self, space: crate::backend_protocol::EmbeddingSpaceDescriptor) -> usize {
-        let same = self.space.as_ref().is_some_and(|old| !space.needs_reindex(old));
+    pub fn begin_space(
+        &mut self,
+        space: crate::backend_protocol::EmbeddingSpaceDescriptor,
+    ) -> usize {
+        let same = self
+            .space
+            .as_ref()
+            .is_some_and(|old| !space.needs_reindex(old));
         let dropped = if same { 0 } else { self.vector_count };
         if !same {
             for c in self.chunks.iter_mut().chain(self.memories.iter_mut()) {
@@ -732,12 +762,27 @@ impl DocumentIndex {
         let mut out = Vec::new();
         if docs {
             for c in self.chunks.iter().filter(|c| c.vector.is_none()) {
-                out.push(PendingText { memory: false, doc_id: c.doc_id.clone(), chunk: c.chunk, text: c.text.clone() });
+                out.push(PendingText {
+                    memory: false,
+                    doc_id: c.doc_id.clone(),
+                    chunk: c.chunk,
+                    text: c.text.clone(),
+                });
             }
         }
         if mems {
-            for (i, c) in self.memories.iter().enumerate().filter(|(_, c)| c.vector.is_none()) {
-                out.push(PendingText { memory: true, doc_id: String::new(), chunk: i, text: c.text.clone() });
+            for (i, c) in self
+                .memories
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| c.vector.is_none())
+            {
+                out.push(PendingText {
+                    memory: true,
+                    doc_id: String::new(),
+                    chunk: i,
+                    text: c.text.clone(),
+                });
             }
         }
         out.truncate(limit);
@@ -768,7 +813,10 @@ impl DocumentIndex {
         match (&self.space, space_id) {
             (None, _) => Ok(()),
             (Some(s), Some(id)) if s.space_id == id => Ok(()),
-            (Some(s), _) => Err(format!("embedding-space-mismatch:index-space={}", s.space_id)),
+            (Some(s), _) => Err(format!(
+                "embedding-space-mismatch:index-space={}",
+                s.space_id
+            )),
         }
     }
 
@@ -825,7 +873,8 @@ mod tests {
     fn embedding_space_owns_the_index_and_a_new_space_reindexes() {
         use crate::backend_protocol::EmbeddingSpaceDescriptor as S;
         let mut ix = DocumentIndex::default();
-        ix.ingest("a.txt", b"alpha beta gamma. delta epsilon.", false).unwrap();
+        ix.ingest("a.txt", b"alpha beta gamma. delta epsilon.", false)
+            .unwrap();
         ix.remember("the user likes tea").unwrap();
         // Before any space: a caller vector of unknown provenance is accepted (caller-managed index).
         let doc = ix.list()[0].doc_id.clone();
@@ -846,7 +895,10 @@ mod tests {
         // Same space again: nothing dropped.
         assert_eq!(ix.begin_space(a.clone()), 0);
         // Caller vectors now need the same space id.
-        assert!(ix.check_caller_space(None).unwrap_err().starts_with("embedding-space-mismatch"));
+        assert!(ix
+            .check_caller_space(None)
+            .unwrap_err()
+            .starts_with("embedding-space-mismatch"));
         assert!(ix.check_caller_space(Some(&a.space_id)).is_ok());
         // A changed embedder (other model) is a different space: everything is re-embedded.
         let b = S::compute("bb", 3, true, "mean", "passage");
@@ -854,9 +906,15 @@ mod tests {
         assert_eq!(ix.pending("all", 100).len(), n);
         // A vector made in the old space is refused after the switch.
         let p = ix.pending("documents", 1).remove(0);
-        assert_eq!(ix.attach_in_space(&a, &p, vec![1.0, 0.0]).unwrap_err(), "embedding-space-mismatch");
+        assert_eq!(
+            ix.attach_in_space(&a, &p, vec![1.0, 0.0]).unwrap_err(),
+            "embedding-space-mismatch"
+        );
         ix.attach_in_space(&b, &p, vec![1.0, 0.0, 0.0]).unwrap();
-        assert_eq!(ix.stats()["embedding_space"]["space_id"], b.space_id.as_str());
+        assert_eq!(
+            ix.stats()["embedding_space"]["space_id"],
+            b.space_id.as_str()
+        );
     }
 
     #[test]
@@ -952,25 +1010,55 @@ mod tests {
             .expect("stored");
         // Identity is the original document, provenance names the converter (control bytes removed).
         assert_eq!(out.digest, sha256_hex(original));
-        assert!(out.notes.iter().any(|n| n == "converted:anydoc-0.2.531m"), "{:?}", out.notes);
+        assert!(
+            out.notes.iter().any(|n| n == "converted:anydoc-0.2.531m"),
+            "{:?}",
+            out.notes
+        );
         // The Markdown is what gets searched and cited.
         let hits = index.search_text("northern region", 4, "documents");
         assert!(!hits.is_empty());
         // Only helper formats, bounded Markdown, no empty text.
-        assert!(index.ingest_converted("notes.txt", original, md, "x").is_err());
+        assert!(index
+            .ingest_converted("notes.txt", original, md, "x")
+            .is_err());
         let big = "a".repeat(MAX_DOCUMENT_BYTES + 1);
-        assert!(index.ingest_converted("big.pdf", original, &big, "x").unwrap_err().starts_with("converted-too-large:"));
-        assert_eq!(index.ingest_converted("e.pdf", original, " \n", "x").unwrap_err(), "empty-document");
+        assert!(index
+            .ingest_converted("big.pdf", original, &big, "x")
+            .unwrap_err()
+            .starts_with("converted-too-large:"));
+        assert_eq!(
+            index
+                .ingest_converted("e.pdf", original, " \n", "x")
+                .unwrap_err(),
+            "empty-document"
+        );
     }
 
     #[test]
     fn recognized_pages_are_stored_searchable_and_bounded() {
         let mut index = DocumentIndex::default();
         // Only image page names take recognised text.
-        assert_eq!(index.ingest_recognized("notes.txt", b"x", "text", "trocr").unwrap_err(), "ocr-needs-an-image-page");
-        assert_eq!(index.ingest_recognized("scan.png", b"\x89PNG1", "  ", "trocr").unwrap_err(), "image-page-no-text");
-        let out = index.ingest_recognized("scan.png", b"\x89PNG1", "INVOICE NUMBER 4821", "trocr/../x").unwrap();
-        assert_eq!(out.notes, vec!["ocr:trocr..x".to_string()], "engine label is display-safe");
+        assert_eq!(
+            index
+                .ingest_recognized("notes.txt", b"x", "text", "trocr")
+                .unwrap_err(),
+            "ocr-needs-an-image-page"
+        );
+        assert_eq!(
+            index
+                .ingest_recognized("scan.png", b"\x89PNG1", "  ", "trocr")
+                .unwrap_err(),
+            "image-page-no-text"
+        );
+        let out = index
+            .ingest_recognized("scan.png", b"\x89PNG1", "INVOICE NUMBER 4821", "trocr/../x")
+            .unwrap();
+        assert_eq!(
+            out.notes,
+            vec!["ocr:trocr..x".to_string()],
+            "engine label is display-safe"
+        );
         let hits = index.search_text("invoice", 3, "documents");
         assert_eq!(hits.first().map(|c| c.name.as_str()), Some("scan.png"));
     }

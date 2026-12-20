@@ -66,31 +66,67 @@ const SINK_RULES: [SinkRule; 5] = [
     SinkRule {
         kind: "sql",
         cwe: "CWE-89",
-        sink: |l| (l.contains("execute(") || l.contains("query(") || l.contains("prepare(")) && (l.contains("format!(") || l.contains("+ &") || l.contains("f\"") || l.contains("% (")),
-        safe: |l| l.contains("params![") || l.contains("?1") || l.contains("bind(") || l.contains(", (") && l.contains("?"),
+        sink: |l| {
+            (l.contains("execute(") || l.contains("query(") || l.contains("prepare("))
+                && (l.contains("format!(")
+                    || l.contains("+ &")
+                    || l.contains("f\"")
+                    || l.contains("% ("))
+        },
+        safe: |l| {
+            l.contains("params![")
+                || l.contains("?1")
+                || l.contains("bind(")
+                || l.contains(", (") && l.contains("?")
+        },
     },
     SinkRule {
         kind: "shell",
         cwe: "CWE-78",
-        sink: |l| (l.contains("Command::new(\"sh\")") || l.contains("Command::new(\"bash\")") || l.contains("shell=True") || l.contains("os.system(")) || l.contains("\"-c\""),
+        sink: |l| {
+            (l.contains("Command::new(\"sh\")")
+                || l.contains("Command::new(\"bash\")")
+                || l.contains("shell=True")
+                || l.contains("os.system("))
+                || l.contains("\"-c\"")
+        },
         safe: |l| l.contains("shell=False") || l.contains("shlex.quote"),
     },
     SinkRule {
         kind: "path",
         cwe: "CWE-22",
-        sink: |l| (l.contains(".join(") || l.contains("open(")) && (l.contains("req.") || l.contains("user_") || l.contains("param") || l.contains("query.")),
-        safe: |l| l.contains("canonicalize") || l.contains("starts_with(") || l.contains("safe_join") || l.contains("validate_name"),
+        sink: |l| {
+            (l.contains(".join(") || l.contains("open("))
+                && (l.contains("req.")
+                    || l.contains("user_")
+                    || l.contains("param")
+                    || l.contains("query."))
+        },
+        safe: |l| {
+            l.contains("canonicalize")
+                || l.contains("starts_with(")
+                || l.contains("safe_join")
+                || l.contains("validate_name")
+        },
     },
     SinkRule {
         kind: "alloc",
         cwe: "CWE-190",
-        sink: |l| (l.contains("with_capacity(") || l.contains("vec![")) && (l.contains(" * ") || l.contains(" + ")),
+        sink: |l| {
+            (l.contains("with_capacity(") || l.contains("vec!["))
+                && (l.contains(" * ") || l.contains(" + "))
+        },
         safe: |l| l.contains("checked_") || l.contains("saturating_") || l.contains(".min("),
     },
     SinkRule {
         kind: "hash",
         cwe: "CWE-327",
-        sink: |l| l.contains("Md5::") || l.contains("hashlib.md5") || l.contains("Sha1::") || l.contains("hashlib.sha1"),
+        sink: |l| {
+            l.contains("Md5::")
+                || l.contains("hashlib.md5")
+                || l.contains("Sha1::")
+                || l.contains("hashlib.sha1")
+        },
         safe: |_| false,
     },
 ];
@@ -117,7 +153,13 @@ pub fn line_sinks(files: &SourceMap) -> Result<Vec<SinkHit>> {
             }
             for r in &SINK_RULES {
                 if (r.sink)(l) && !(r.safe)(l) {
-                    out.push(SinkHit { kind: r.kind.into(), cwe: r.cwe.into(), file: path.clone(), line: i + 1, text: t.to_string() });
+                    out.push(SinkHit {
+                        kind: r.kind.into(),
+                        cwe: r.cwe.into(),
+                        file: path.clone(),
+                        line: i + 1,
+                        text: t.to_string(),
+                    });
                 }
             }
         }
@@ -134,9 +176,18 @@ pub fn safe_sinks(files: &SourceMap) -> Result<Vec<SinkHit>> {
     for (path, text) in files {
         for (i, l) in text.lines().enumerate() {
             for r in &SINK_RULES {
-                let sinkish = (r.sink)(l) || (r.kind == "sql" && (l.contains("execute(") || l.contains("query(")) && (r.safe)(l));
+                let sinkish = (r.sink)(l)
+                    || (r.kind == "sql"
+                        && (l.contains("execute(") || l.contains("query("))
+                        && (r.safe)(l));
                 if sinkish && (r.safe)(l) {
-                    out.push(SinkHit { kind: r.kind.into(), cwe: r.cwe.into(), file: path.clone(), line: i + 1, text: l.trim().to_string() });
+                    out.push(SinkHit {
+                        kind: r.kind.into(),
+                        cwe: r.cwe.into(),
+                        file: path.clone(),
+                        line: i + 1,
+                        text: l.trim().to_string(),
+                    });
                 }
             }
         }
@@ -195,7 +246,13 @@ pub trait Judge {
 pub struct RuleRedTeam;
 impl RedTeam for RuleRedTeam {
     fn propose(&self, files: &SourceMap) -> Result<Vec<Proposal>> {
-        Ok(line_sinks(files)?.into_iter().map(|h| Proposal { claim: format!("{} sink without sanitizer ({})", h.kind, h.cwe), hit: h }).collect())
+        Ok(line_sinks(files)?
+            .into_iter()
+            .map(|h| Proposal {
+                claim: format!("{} sink without sanitizer ({})", h.kind, h.cwe),
+                hit: h,
+            })
+            .collect())
     }
 }
 
@@ -206,16 +263,31 @@ impl BlueTeam for GuardBlueTeam {
     fn rebut(&self, files: &SourceMap, p: &Proposal) -> Option<Rebuttal> {
         let lines: Vec<&str> = files.get(&p.hit.file)?.lines().collect();
         let from = p.hit.line.saturating_sub(7);
-        for (i, l) in lines.iter().enumerate().take(p.hit.line.saturating_sub(1)).skip(from) {
+        for (i, l) in lines
+            .iter()
+            .enumerate()
+            .take(p.hit.line.saturating_sub(1))
+            .skip(from)
+        {
             let guard = match p.hit.kind.as_str() {
-                "sql" => l.contains("validate_identifier") || l.contains("is_ascii_alphanumeric") && l.contains("return"),
-                "path" => l.contains("canonicalize") || l.contains("starts_with(") && l.contains("return"),
-                "alloc" => l.contains("> MAX_") && l.contains("return") || l.contains("checked_mul"),
+                "sql" => {
+                    l.contains("validate_identifier")
+                        || l.contains("is_ascii_alphanumeric") && l.contains("return")
+                }
+                "path" => {
+                    l.contains("canonicalize") || l.contains("starts_with(") && l.contains("return")
+                }
+                "alloc" => {
+                    l.contains("> MAX_") && l.contains("return") || l.contains("checked_mul")
+                }
                 "shell" => l.contains("ALLOWED_COMMANDS") && l.contains("contains("),
                 _ => false,
             };
             if guard {
-                return Some(Rebuttal { evidence_line: i + 1, evidence: l.trim().to_string() });
+                return Some(Rebuttal {
+                    evidence_line: i + 1,
+                    evidence: l.trim().to_string(),
+                });
             }
         }
         None
@@ -228,16 +300,34 @@ impl BlueTeam for GuardBlueTeam {
 pub struct SourceVerifier;
 impl Verifier for SourceVerifier {
     fn verify(&self, files: &SourceMap, p: &Proposal, r: Option<&Rebuttal>) -> Verification {
-        let Some(text) = files.get(&p.hit.file) else { return Verification { claim_holds: false, rebuttal_holds: false } };
+        let Some(text) = files.get(&p.hit.file) else {
+            return Verification {
+                claim_holds: false,
+                rebuttal_holds: false,
+            };
+        };
         let lines: Vec<&str> = text.lines().collect();
-        let claim_holds = lines.get(p.hit.line.wrapping_sub(1)).is_some_and(|l| SINK_RULES.iter().any(|rule| rule.kind == p.hit.kind && (rule.sink)(l) && !(rule.safe)(l)));
+        let claim_holds = lines.get(p.hit.line.wrapping_sub(1)).is_some_and(|l| {
+            SINK_RULES
+                .iter()
+                .any(|rule| rule.kind == p.hit.kind && (rule.sink)(l) && !(rule.safe)(l))
+        });
         let rebuttal_holds = r.is_some_and(|r| {
             r.evidence_line < p.hit.line
-                && lines.get(r.evidence_line.wrapping_sub(1)).is_some_and(|l| l.trim() == r.evidence)
-                && !lines[r.evidence_line..p.hit.line - 1].iter().any(|l| l.contains("fn "))
-                && (r.evidence.contains("return") || r.evidence.contains('?') || r.evidence.contains("checked_"))
+                && lines
+                    .get(r.evidence_line.wrapping_sub(1))
+                    .is_some_and(|l| l.trim() == r.evidence)
+                && !lines[r.evidence_line..p.hit.line - 1]
+                    .iter()
+                    .any(|l| l.contains("fn "))
+                && (r.evidence.contains("return")
+                    || r.evidence.contains('?')
+                    || r.evidence.contains("checked_"))
         });
-        Verification { claim_holds, rebuttal_holds }
+        Verification {
+            claim_holds,
+            rebuttal_holds,
+        }
     }
 }
 
@@ -278,12 +368,31 @@ impl AdversarialQuorum<'_> {
         for p in props {
             let r = self.blue.rebut(files, &p);
             let v = self.verifier.verify(files, &p, r.as_ref());
-            out.push(QuorumRecord { verdict: self.judge.rule(v), proposal: p, rebuttal: r, verification: v });
+            out.push(QuorumRecord {
+                verdict: self.judge.rule(v),
+                proposal: p,
+                rebuttal: r,
+                verification: v,
+            });
             // CAP-905: adjudication progress on the shared telemetry stream (counts only, CWE-200).
-            crate::telemetry_bus::publish("sweep.quorum", "run", crate::telemetry_bus::TelemetryKind::Epistemic, out.len() as f64, Some(n as f64), out.len() == n);
+            crate::telemetry_bus::publish(
+                "sweep.quorum",
+                "run",
+                crate::telemetry_bus::TelemetryKind::Epistemic,
+                out.len() as f64,
+                Some(n as f64),
+                out.len() == n,
+            );
         }
         if n == 0 {
-            crate::telemetry_bus::publish("sweep.quorum", "run", crate::telemetry_bus::TelemetryKind::Epistemic, 0.0, Some(0.0), true);
+            crate::telemetry_bus::publish(
+                "sweep.quorum",
+                "run",
+                crate::telemetry_bus::TelemetryKind::Epistemic,
+                0.0,
+                Some(0.0),
+                true,
+            );
         }
         Ok(out)
     }
@@ -311,7 +420,13 @@ pub struct HierarchicalReport {
 }
 
 fn module_of(path: &str) -> String {
-    path.rsplit('/').next().unwrap_or(path).trim_end_matches(".rs").trim_end_matches(".py").trim_end_matches(".ts").to_string()
+    path.rsplit('/')
+        .next()
+        .unwrap_or(path)
+        .trim_end_matches(".rs")
+        .trim_end_matches(".py")
+        .trim_end_matches(".ts")
+        .to_string()
 }
 
 /// Runs passes 1 -> 2 -> 3 over `files`.
@@ -327,13 +442,21 @@ pub fn hierarchical_sweep(files: &SourceMap) -> Result<HierarchicalReport> {
             let t = l.trim();
             for prefix in ["use crate::", "mod ", "use super::", "from .", "import "] {
                 if let Some(rest) = t.strip_prefix(prefix) {
-                    let name: String = rest.trim_start_matches('.').chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                    let name: String = rest
+                        .trim_start_matches('.')
+                        .chars()
+                        .take_while(|c| c.is_alphanumeric() || *c == '_')
+                        .collect();
                     if modules.contains(&name) && name != m {
                         deps.insert(name);
                     }
                 }
             }
-            if t.starts_with("fn main(") || t.contains(".route(") || t.contains("@app.") || t.contains("async fn handle_") {
+            if t.starts_with("fn main(")
+                || t.contains(".route(")
+                || t.contains("@app.")
+                || t.contains("async fn handle_")
+            {
                 entry_points.insert(m.clone());
             }
         }
@@ -344,7 +467,10 @@ pub fn hierarchical_sweep(files: &SourceMap) -> Result<HierarchicalReport> {
     // Keys are `path::kind name`; the module is the path's file stem.
     for (k, item) in &api {
         let path = k.rsplit_once("::").map(|x| x.0).unwrap_or(k);
-        contracts.entry(module_of(path)).or_default().push(format!("{} {}", item.kind, item.name));
+        contracts
+            .entry(module_of(path))
+            .or_default()
+            .push(format!("{} {}", item.kind, item.name));
     }
     let mut exposed = BTreeSet::new();
     let mut stack: Vec<String> = entry_points.iter().cloned().collect();
@@ -358,10 +484,21 @@ pub fn hierarchical_sweep(files: &SourceMap) -> Result<HierarchicalReport> {
     visit_order.extend(modules.iter().filter(|m| !exposed.contains(*m)).cloned());
     let mut findings = Vec::new();
     for m in &visit_order {
-        let subset: SourceMap = files.iter().filter(|(p, _)| &module_of(p) == m).map(|(p, t)| (p.clone(), t.clone())).collect();
+        let subset: SourceMap = files
+            .iter()
+            .filter(|(p, _)| &module_of(p) == m)
+            .map(|(p, t)| (p.clone(), t.clone()))
+            .collect();
         findings.extend(line_sinks(&subset)?);
     }
-    Ok(HierarchicalReport { architecture, entry_points, contracts, exposed, findings, visit_order })
+    Ok(HierarchicalReport {
+        architecture,
+        entry_points,
+        contracts,
+        exposed,
+        findings,
+        visit_order,
+    })
 }
 
 // =============================================================================
@@ -379,28 +516,56 @@ pub struct Mutant {
 }
 
 /// Mutation operators: (name, applies-to, rewrite, expected sink kind).
-type Operator = (&'static str, fn(&str) -> bool, fn(&str) -> String, &'static str);
+type Operator = (
+    &'static str,
+    fn(&str) -> bool,
+    fn(&str) -> String,
+    &'static str,
+);
 
 const OPERATORS: [Operator; 4] = [
-    ("drop_sql_params", |l| l.contains("execute(") && l.contains("params!["), |l| {
-        let indent: String = l.chars().take_while(|c| c.is_whitespace()).collect();
-        format!("{indent}conn.execute(&format!(\"SELECT * FROM t WHERE id = {{}}\", user_id), [])?;")
-    }, "sql"),
-    ("shell_out", |l| l.contains("Command::new(") && !l.contains("\"sh\""), |l| {
-        let indent: String = l.chars().take_while(|c| c.is_whitespace()).collect();
-        format!("{indent}let out = std::process::Command::new(\"sh\").arg(\"-c\").arg(&cmd).output()?;")
-    }, "shell"),
-    ("drop_checked_mul", |l| l.contains("with_capacity(") && l.contains("checked_mul"), |l| {
-        let indent: String = l.chars().take_while(|c| c.is_whitespace()).collect();
-        format!("{indent}let mut v: Vec<u8> = Vec::with_capacity(w * h);")
-    }, "alloc"),
-    ("weaken_hash", |l| l.contains("Sha256::"), |l| l.replace("Sha256::", "Md5::"), "hash"),
+    (
+        "drop_sql_params",
+        |l| l.contains("execute(") && l.contains("params!["),
+        |l| {
+            let indent: String = l.chars().take_while(|c| c.is_whitespace()).collect();
+            format!("{indent}conn.execute(&format!(\"SELECT * FROM t WHERE id = {{}}\", user_id), [])?;")
+        },
+        "sql",
+    ),
+    (
+        "shell_out",
+        |l| l.contains("Command::new(") && !l.contains("\"sh\""),
+        |l| {
+            let indent: String = l.chars().take_while(|c| c.is_whitespace()).collect();
+            format!("{indent}let out = std::process::Command::new(\"sh\").arg(\"-c\").arg(&cmd).output()?;")
+        },
+        "shell",
+    ),
+    (
+        "drop_checked_mul",
+        |l| l.contains("with_capacity(") && l.contains("checked_mul"),
+        |l| {
+            let indent: String = l.chars().take_while(|c| c.is_whitespace()).collect();
+            format!("{indent}let mut v: Vec<u8> = Vec::with_capacity(w * h);")
+        },
+        "alloc",
+    ),
+    (
+        "weaken_hash",
+        |l| l.contains("Sha256::"),
+        |l| l.replace("Sha256::", "Md5::"),
+        "hash",
+    ),
 ];
 
 /// Applies every operator to every matching line (one mutant per application), re-sweeps the mutated
 /// file and records whether the expected sink kind appeared at that line. Returns mutants and the score
 /// (detected / total). Capped at 5,000 mutants (CWE-400).
-pub fn mutation_sensitivity(files: &SourceMap, sweep: impl Fn(&SourceMap) -> Result<Vec<SinkHit>>) -> Result<(Vec<Mutant>, f64)> {
+pub fn mutation_sensitivity(
+    files: &SourceMap,
+    sweep: impl Fn(&SourceMap) -> Result<Vec<SinkHit>>,
+) -> Result<(Vec<Mutant>, f64)> {
     check_caps(files)?;
     let mut mutants = Vec::new();
     'outer: for (path, text) in files {
@@ -415,15 +580,27 @@ pub fn mutation_sensitivity(files: &SourceMap, sweep: impl Fn(&SourceMap) -> Res
                 let mut mf = files.clone();
                 mf.insert(path.clone(), m.join("\n"));
                 let hits = sweep(&mf)?;
-                let detected = hits.iter().any(|h| h.file == *path && h.line == i + 1 && h.kind == kind);
-                mutants.push(Mutant { file: path.clone(), line: i + 1, operator: name.into(), expected_kind: kind.into(), detected });
+                let detected = hits
+                    .iter()
+                    .any(|h| h.file == *path && h.line == i + 1 && h.kind == kind);
+                mutants.push(Mutant {
+                    file: path.clone(),
+                    line: i + 1,
+                    operator: name.into(),
+                    expected_kind: kind.into(),
+                    detected,
+                });
                 if mutants.len() >= 5_000 {
                     break 'outer;
                 }
             }
         }
     }
-    let score = if mutants.is_empty() { 0.0 } else { mutants.iter().filter(|m| m.detected).count() as f64 / mutants.len() as f64 };
+    let score = if mutants.is_empty() {
+        0.0
+    } else {
+        mutants.iter().filter(|m| m.detected).count() as f64 / mutants.len() as f64
+    };
     Ok((mutants, score))
 }
 
@@ -464,10 +641,18 @@ pub struct RooflinePacer {
 
 impl RooflinePacer {
     pub fn new(peak_bytes_per_s: f64, fraction: f64) -> Result<Self> {
-        if !(peak_bytes_per_s.is_finite() && peak_bytes_per_s > 0.0) || !(fraction > 0.0 && fraction <= 1.0) {
+        if !(peak_bytes_per_s.is_finite() && peak_bytes_per_s > 0.0)
+            || !(fraction > 0.0 && fraction <= 1.0)
+        {
             return Err(bad("peak > 0 and fraction in (0, 1]"));
         }
-        Ok(Self { peak_bytes_per_s, fraction, started: std::time::Instant::now(), moved: 0.0, slept: std::time::Duration::ZERO })
+        Ok(Self {
+            peak_bytes_per_s,
+            fraction,
+            started: std::time::Instant::now(),
+            moved: 0.0,
+            slept: std::time::Duration::ZERO,
+        })
     }
     /// Records `bytes` moved by the slice just finished and sleeps as needed.
     pub fn after_slice(&mut self, bytes: usize) {
@@ -501,7 +686,10 @@ pub struct ContrastivePair {
 }
 
 fn tokens(s: &str) -> BTreeSet<String> {
-    s.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|t| !t.is_empty()).map(|t| t.to_string()).collect()
+    s.split(|c: char| !c.is_alphanumeric() && c != '_')
+        .filter(|t| !t.is_empty())
+        .map(|t| t.to_string())
+        .collect()
 }
 
 /// Token Jaccard similarity.
@@ -521,9 +709,16 @@ pub fn contrastive_pairs(files: &SourceMap) -> Result<Vec<ContrastivePair>> {
     let safe = safe_sinks(files)?;
     let mut out = Vec::new();
     for v in vul {
-        let best = safe.iter().filter(|s| s.kind == v.kind).map(|s| (jaccard(&v.text, &s.text), s)).max_by(|a, b| a.0.total_cmp(&b.0));
+        let best = safe
+            .iter()
+            .filter(|s| s.kind == v.kind)
+            .map(|s| (jaccard(&v.text, &s.text), s))
+            .max_by(|a, b| a.0.total_cmp(&b.0));
         if let Some((sim, s)) = best {
-            let added: Vec<String> = tokens(&s.text).difference(&tokens(&v.text)).cloned().collect();
+            let added: Vec<String> = tokens(&s.text)
+                .difference(&tokens(&v.text))
+                .cloned()
+                .collect();
             out.push(ContrastivePair {
                 explanation: format!("{} ({}): the safe form at {}:{} adds [{}], which the vulnerable form at {}:{} lacks", v.kind, v.cwe, s.file, s.line, added.join(", "), v.file, v.line),
                 similarity: sim,
@@ -557,8 +752,17 @@ pub struct FfiUnit {
 }
 
 fn params_of(sig: &str) -> Vec<String> {
-    let inner = sig.split_once('(').map(|x| x.1).and_then(|r| r.rsplit_once(')')).map(|x| x.0).unwrap_or("");
-    inner.split(',').map(|p| p.trim().to_string()).filter(|p| !p.is_empty() && p != "void").collect()
+    let inner = sig
+        .split_once('(')
+        .map(|x| x.1)
+        .and_then(|r| r.rsplit_once(')'))
+        .map(|x| x.0)
+        .unwrap_or("");
+    inner
+        .split(',')
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty() && p != "void")
+        .collect()
 }
 
 /// Finds exported / imported FFI symbols and groups them by name. Flags (a) pointer parameters with no
@@ -574,19 +778,55 @@ pub fn ffi_choreography(files: &SourceMap) -> Result<Vec<FfiUnit>> {
             let t = l.trim();
             match ext(path) {
                 "rs" if t.contains("extern \"C\" fn ") => {
-                    let name: String = t.split("fn ").nth(1).unwrap_or("").chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
-                    by.entry(name).or_default().push(FfiSide { lang: "rust".into(), file: path.clone(), line: i + 1, params: params_of(t) });
+                    let name: String = t
+                        .split("fn ")
+                        .nth(1)
+                        .unwrap_or("")
+                        .chars()
+                        .take_while(|c| c.is_alphanumeric() || *c == '_')
+                        .collect();
+                    by.entry(name).or_default().push(FfiSide {
+                        lang: "rust".into(),
+                        file: path.clone(),
+                        line: i + 1,
+                        params: params_of(t),
+                    });
                 }
                 "rs" if t.starts_with("#[napi]") => {
                     if let Some(n) = lines.get(i + 1) {
-                        let name: String = n.split("fn ").nth(1).unwrap_or("").chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
-                        by.entry(name).or_default().push(FfiSide { lang: "rust-napi".into(), file: path.clone(), line: i + 2, params: params_of(n) });
+                        let name: String = n
+                            .split("fn ")
+                            .nth(1)
+                            .unwrap_or("")
+                            .chars()
+                            .take_while(|c| c.is_alphanumeric() || *c == '_')
+                            .collect();
+                        by.entry(name).or_default().push(FfiSide {
+                            lang: "rust-napi".into(),
+                            file: path.clone(),
+                            line: i + 2,
+                            params: params_of(n),
+                        });
                     }
                 }
-                "h" | "c" if t.ends_with(");") && t.contains('(') && !t.starts_with("//") && !t.starts_with('#') => {
+                "h" | "c"
+                    if t.ends_with(");")
+                        && t.contains('(')
+                        && !t.starts_with("//")
+                        && !t.starts_with('#') =>
+                {
                     let head = t.split('(').next().unwrap_or("");
-                    let name = head.rsplit(|c: char| c.is_whitespace() || c == '*').next().unwrap_or("").to_string();
-                    by.entry(name).or_default().push(FfiSide { lang: "c".into(), file: path.clone(), line: i + 1, params: params_of(t) });
+                    let name = head
+                        .rsplit(|c: char| c.is_whitespace() || c == '*')
+                        .next()
+                        .unwrap_or("")
+                        .to_string();
+                    by.entry(name).or_default().push(FfiSide {
+                        lang: "c".into(),
+                        file: path.clone(),
+                        line: i + 1,
+                        params: params_of(t),
+                    });
                 }
                 "py" => {
                     if let Some(p) = t.find(".argtypes") {
@@ -597,17 +837,33 @@ pub fn ffi_choreography(files: &SourceMap) -> Result<Vec<FfiUnit>> {
                         continue;
                     }
                     if let Some(p) = t.find("lib.") {
-                        let name: String = t[p + 4..].chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                        let name: String = t[p + 4..]
+                            .chars()
+                            .take_while(|c| c.is_alphanumeric() || *c == '_')
+                            .collect();
                         if t[p + 4 + name.len()..].starts_with('(') {
-                            by.entry(name).or_default().push(FfiSide { lang: "python-ctypes".into(), file: path.clone(), line: i + 1, params: params_of(&t[p..]) });
+                            by.entry(name).or_default().push(FfiSide {
+                                lang: "python-ctypes".into(),
+                                file: path.clone(),
+                                line: i + 1,
+                                params: params_of(&t[p..]),
+                            });
                         }
                     }
                 }
                 "js" | "ts" => {
                     if let Some(p) = t.find("native.") {
-                        let name: String = t[p + 7..].chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                        let name: String = t[p + 7..]
+                            .chars()
+                            .take_while(|c| c.is_alphanumeric() || *c == '_')
+                            .collect();
                         if t[p + 7 + name.len()..].starts_with('(') {
-                            by.entry(name).or_default().push(FfiSide { lang: "node".into(), file: path.clone(), line: i + 1, params: params_of(&t[p..]) });
+                            by.entry(name).or_default().push(FfiSide {
+                                lang: "node".into(),
+                                file: path.clone(),
+                                line: i + 1,
+                                params: params_of(&t[p..]),
+                            });
                         }
                     }
                 }
@@ -626,21 +882,41 @@ pub fn ffi_choreography(files: &SourceMap) -> Result<Vec<FfiUnit>> {
         for s in &sides {
             if s.lang == "rust" || s.lang == "c" {
                 let ptrs = s.params.iter().filter(|p| p.contains('*')).count();
-                let lens = s.params.iter().filter(|p| p.contains("usize") || p.contains("size_t") || p.contains("len")).count();
+                let lens = s
+                    .params
+                    .iter()
+                    .filter(|p| p.contains("usize") || p.contains("size_t") || p.contains("len"))
+                    .count();
                 // One length may cover several same-sized buffers (memcpy shape); none at all is the risk.
                 if ptrs > 0 && lens == 0 {
-                    issues.push(format!("{} side passes {ptrs} pointer(s) with no length parameter (CWE-787 risk)", s.lang));
+                    issues.push(format!(
+                        "{} side passes {ptrs} pointer(s) with no length parameter (CWE-787 risk)",
+                        s.lang
+                    ));
                 }
             }
             if s.lang == "python-ctypes" && !ctypes_declared.contains(&symbol) {
-                issues.push("python ctypes call without argtypes (types unchecked across the boundary)".into());
+                issues.push(
+                    "python ctypes call without argtypes (types unchecked across the boundary)"
+                        .into(),
+                );
             }
         }
-        let native: Vec<&FfiSide> = sides.iter().filter(|s| s.lang == "rust" || s.lang == "c").collect();
-        if native.windows(2).any(|w| w[0].params.len() != w[1].params.len()) {
+        let native: Vec<&FfiSide> = sides
+            .iter()
+            .filter(|s| s.lang == "rust" || s.lang == "c")
+            .collect();
+        if native
+            .windows(2)
+            .any(|w| w[0].params.len() != w[1].params.len())
+        {
             issues.push("parameter count differs between native declarations".into());
         }
-        out.push(FfiUnit { symbol, sides, issues });
+        out.push(FfiUnit {
+            symbol,
+            sides,
+            issues,
+        });
     }
     Ok(out)
 }
@@ -665,15 +941,26 @@ pub fn validate_remote_url(url: &str, allow_loopback_http: bool) -> Result<reqwe
     if !u.username().is_empty() || u.password().is_some() {
         return Err(bad("credentials in URLs are refused"));
     }
-    let host = u.host_str().ok_or_else(|| bad("URL has no host"))?.trim_matches(['[', ']']).to_string();
+    let host = u
+        .host_str()
+        .ok_or_else(|| bad("URL has no host"))?
+        .trim_matches(['[', ']'])
+        .to_string();
     let loopback = host == "127.0.0.1" || host == "::1" || host == "localhost";
     match u.scheme() {
         "https" => {
             // SECURITY: refuse literal private / link-local / metadata addresses (CWE-918).
             if let Ok(ip) = host.parse::<std::net::IpAddr>() {
                 let private = match ip {
-                    std::net::IpAddr::V4(v) => v.is_private() || v.is_link_local() || v.is_loopback() || v.is_unspecified(),
-                    std::net::IpAddr::V6(v) => v.is_loopback() || v.is_unspecified() || (v.segments()[0] & 0xfe00) == 0xfc00 || (v.segments()[0] & 0xffc0) == 0xfe80,
+                    std::net::IpAddr::V4(v) => {
+                        v.is_private() || v.is_link_local() || v.is_loopback() || v.is_unspecified()
+                    }
+                    std::net::IpAddr::V6(v) => {
+                        v.is_loopback()
+                            || v.is_unspecified()
+                            || (v.segments()[0] & 0xfe00) == 0xfc00
+                            || (v.segments()[0] & 0xffc0) == 0xfe80
+                    }
                 };
                 if private && !(loopback && allow_loopback_http) {
                     return Err(bad("private or link-local address refused"));
@@ -691,12 +978,18 @@ impl RemoteObject {
     /// Parses `https://...`, `s3+presigned:https://...` or `ipfs://<cid>`.
     pub fn parse(s: &str, ipfs_gateway: &str) -> Result<Self> {
         if let Some(cid) = s.strip_prefix("ipfs://") {
-            if cid.is_empty() || cid.len() > 128 || !cid.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            if cid.is_empty() || cid.len() > 128 || !cid.bytes().all(|b| b.is_ascii_alphanumeric())
+            {
                 return Err(bad("bad IPFS CID"));
             }
-            return Ok(Self::Ipfs { gateway: ipfs_gateway.trim_end_matches('/').to_string(), cid: cid.into() });
+            return Ok(Self::Ipfs {
+                gateway: ipfs_gateway.trim_end_matches('/').to_string(),
+                cid: cid.into(),
+            });
         }
-        Ok(Self::Https(s.strip_prefix("s3+presigned:").unwrap_or(s).to_string()))
+        Ok(Self::Https(
+            s.strip_prefix("s3+presigned:").unwrap_or(s).to_string(),
+        ))
     }
     pub fn url(&self) -> String {
         match self {
@@ -722,7 +1015,12 @@ pub struct RangePager {
 
 impl RangePager {
     /// `roots` must already be signature-verified; `tree` must match them.
-    pub fn new(obj: &RemoteObject, tree: crate::fourth_mode_hw::MerkleTree4k, roots: ([u8; 32], [u8; 32]), allow_loopback_http: bool) -> Result<Self> {
+    pub fn new(
+        obj: &RemoteObject,
+        tree: crate::fourth_mode_hw::MerkleTree4k,
+        roots: ([u8; 32], [u8; 32]),
+        allow_loopback_http: bool,
+    ) -> Result<Self> {
         if tree.sha_root() != roots.0 || tree.blake3_root() != roots.1 {
             return Err(bad("tree does not match signed roots"));
         }
@@ -734,7 +1032,17 @@ impl RangePager {
             .build()
             .map_err(|e| bad(format!("http client: {e}")))?;
         let object_len = (tree.pages * nexus_fm_sys::PAGE) as u64;
-        Ok(Self { client, url, tree, roots, object_len, batch: 1, requests: 0, bytes_fetched: 0, last_rate: 0.0 })
+        Ok(Self {
+            client,
+            url,
+            tree,
+            roots,
+            object_len,
+            batch: 1,
+            requests: 0,
+            bytes_fetched: 0,
+            last_rate: 0.0,
+        })
     }
 
     /// Fetches cells `[first, first + n)` (n <= 64) with one Range request and verifies each.
@@ -746,15 +1054,28 @@ impl RangePager {
         let start = (first * P) as u64;
         let end = ((first + n) * P) as u64 - 1;
         let t = std::time::Instant::now();
-        let resp = self.client.get(self.url.clone()).header(reqwest::header::RANGE, format!("bytes={start}-{end}")).send().await.map_err(|e| bad(format!("range request: {e}")))?;
+        let resp = self
+            .client
+            .get(self.url.clone())
+            .header(reqwest::header::RANGE, format!("bytes={start}-{end}"))
+            .send()
+            .await
+            .map_err(|e| bad(format!("range request: {e}")))?;
         if resp.status() != reqwest::StatusCode::PARTIAL_CONTENT {
-            return Err(bad(format!("server did not honour Range (status {})", resp.status())));
+            return Err(bad(format!(
+                "server did not honour Range (status {})",
+                resp.status()
+            )));
         }
         // SECURITY: read at most the requested bytes (+1 to detect overrun), CWE-400.
         let want = (end - start + 1) as usize;
         let mut body = Vec::with_capacity(want);
         let mut stream = resp;
-        while let Some(chunk) = stream.chunk().await.map_err(|e| bad(format!("range body: {e}")))? {
+        while let Some(chunk) = stream
+            .chunk()
+            .await
+            .map_err(|e| bad(format!("range body: {e}")))?
+        {
             body.extend_from_slice(&chunk);
             if body.len() > want {
                 return Err(bad("range body longer than requested"));
@@ -764,11 +1085,23 @@ impl RangePager {
         self.bytes_fetched += body.len() as u64;
         let mut cells = Vec::with_capacity(n);
         for k in 0..n {
-            let mut page = body.get(k * P..((k + 1) * P).min(body.len())).ok_or_else(|| bad("short range body"))?.to_vec();
+            let mut page = body
+                .get(k * P..((k + 1) * P).min(body.len()))
+                .ok_or_else(|| bad("short range body"))?
+                .to_vec();
             page.resize(P, 0);
-            if !crate::fourth_mode_hw::verify_page(first + k, &page, &self.tree.proof(first + k)?, &self.roots.0, &self.roots.1) {
+            if !crate::fourth_mode_hw::verify_page(
+                first + k,
+                &page,
+                &self.tree.proof(first + k)?,
+                &self.roots.0,
+                &self.roots.1,
+            ) {
                 self.batch = (self.batch / 2).max(1);
-                return Err(bad(format!("remote cell {} failed integrity check", first + k)));
+                return Err(bad(format!(
+                    "remote cell {} failed integrity check",
+                    first + k
+                )));
             }
             cells.push(page);
         }

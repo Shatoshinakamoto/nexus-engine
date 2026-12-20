@@ -147,7 +147,7 @@ impl EfferentProfile {
             return Err(RecordError::Range("tau_vid"));
         }
         let b = self.video_min_box;
-        if b != 0 && (b < 64 || b > 2048 || b % 64 != 0) {
+        if b != 0 && (!(64..=2048).contains(&b) || !b.is_multiple_of(64)) {
             return Err(RecordError::Range("video_min_box"));
         }
         if self.audio_chunk_frames > 250 {
@@ -225,17 +225,43 @@ mod tests {
         assert_eq!(EfferentProfile::decode(&r), Err(RecordError::Reserved));
         let mut m = b.clone();
         m[6] = 9;
-        assert_eq!(EfferentProfile::decode(&m), Err(RecordError::Range("decode_mode")));
+        assert_eq!(
+            EfferentProfile::decode(&m),
+            Err(RecordError::Range("decode_mode"))
+        );
         let mut n = b.clone();
         n[8..12].copy_from_slice(&f32::NAN.to_le_bytes());
-        assert_eq!(EfferentProfile::decode(&n), Err(RecordError::Range("tau_vis")));
+        assert_eq!(
+            EfferentProfile::decode(&n),
+            Err(RecordError::Range("tau_vis"))
+        );
         for bad in [
-            EfferentProfile { steps_default: 9, ..p },
-            EfferentProfile { decode_overlap: 16, ..p },
-            EfferentProfile { decode_tile: 0, decode_overlap: 0, decode_mode: DecodeMode::Tiled, ..p },
-            EfferentProfile { video_min_box: 100, ..p },
-            EfferentProfile { audio_chunk_frames: 251, ..p },
-            EfferentProfile { tau_vid: 300.0, ..p },
+            EfferentProfile {
+                steps_default: 9,
+                ..p
+            },
+            EfferentProfile {
+                decode_overlap: 16,
+                ..p
+            },
+            EfferentProfile {
+                decode_tile: 0,
+                decode_overlap: 0,
+                decode_mode: DecodeMode::Tiled,
+                ..p
+            },
+            EfferentProfile {
+                video_min_box: 100,
+                ..p
+            },
+            EfferentProfile {
+                audio_chunk_frames: 251,
+                ..p
+            },
+            EfferentProfile {
+                tau_vid: 300.0,
+                ..p
+            },
         ] {
             assert!(bad.encode().is_err(), "{bad:?}");
         }

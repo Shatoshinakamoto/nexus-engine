@@ -170,13 +170,21 @@ fn check_args(
         return Err(TernaryError::ZeroDimensions { rows, cols });
     }
     if !cols.is_multiple_of(block_elems) {
-        return Err(TernaryError::CorruptData(format!("{kind} cols ({cols}) must be a multiple of {block_elems}")));
+        return Err(TernaryError::CorruptData(format!(
+            "{kind} cols ({cols}) must be a multiple of {block_elems}"
+        )));
     }
     if x.len() != cols {
-        return Err(TernaryError::InputLengthMismatch { expected: cols, found: x.len() });
+        return Err(TernaryError::InputLengthMismatch {
+            expected: cols,
+            found: x.len(),
+        });
     }
     if out.len() != rows {
-        return Err(TernaryError::InputLengthMismatch { expected: rows, found: out.len() });
+        return Err(TernaryError::InputLengthMismatch {
+            expected: rows,
+            found: out.len(),
+        });
     }
     let row_bytes = (cols / block_elems)
         .checked_mul(block_bytes)
@@ -186,7 +194,10 @@ fn check_args(
         .ok_or_else(|| TernaryError::CorruptData(format!("{kind} total byte overflow")))?;
     // SECURITY: exact length, as the row shard planner computes it; a short or padded tensor is refused (CWE-125).
     if data.len() != expected {
-        return Err(TernaryError::PackedBytesMismatch { expected, found: data.len() });
+        return Err(TernaryError::PackedBytesMismatch {
+            expected,
+            found: data.len(),
+        });
     }
     Ok(row_bytes)
 }
@@ -206,7 +217,9 @@ fn check_args(
 
 /// Lane-reduced sum of each 32-element slice of `x` (Q4_K's min term), computed once per matvec.
 fn xsums32(x: &[f32]) -> Vec<f32> {
-    x.as_chunks::<32>().0.iter()
+    x.as_chunks::<32>()
+        .0
+        .iter()
         .map(|c| {
             let mut l = [0.0f32; 8];
             for k in 0..4 {
@@ -265,7 +278,7 @@ fn q4_k_row_portable(row: &[u8], x: &[f32], xs: &[f32]) -> f32 {
     let mut r = [0.0f32; 8];
     let mut m = 0.0f32;
     for (bi, blk) in row.as_chunks::<Q4_K_BLOCK_BYTES>().0.iter().enumerate() {
-        let blk: &[u8; Q4_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+        let blk: &[u8; Q4_K_BLOCK_BYTES] = blk; // as_chunks yields whole blocks
         let sm = q4_k_scales(blk);
         let qs = &blk[16..144];
         for j in 0..4 {
@@ -276,7 +289,11 @@ fn q4_k_row_portable(row: &[u8], x: &[f32], xs: &[f32]) -> f32 {
                 let mut l = [0.0f32; 8];
                 for k in 0..4 {
                     for i in 0..8 {
-                        let code = if half == 0 { q[8 * k + i] & 0xf } else { q[8 * k + i] >> 4 };
+                        let code = if half == 0 {
+                            q[8 * k + i] & 0xf
+                        } else {
+                            q[8 * k + i] >> 4
+                        };
                         l[i] += f32::from(code) * x[xo + 8 * k + i];
                     }
                 }
@@ -296,7 +313,7 @@ fn q5_k_row_portable(row: &[u8], x: &[f32], xs: &[f32]) -> f32 {
     let mut m = 0.0f32;
     let mut q = [0u8; QK_K];
     for (bi, blk) in row.as_chunks::<Q5_K_BLOCK_BYTES>().0.iter().enumerate() {
-        let blk: &[u8; Q5_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+        let blk: &[u8; Q5_K_BLOCK_BYTES] = blk; // as_chunks yields whole blocks
         let sm = k4_scales(&blk[..16]);
         q5_k_codes(blk, &mut q);
         for (s, &(ds, ms)) in sm.iter().enumerate() {
@@ -320,7 +337,7 @@ fn q6_k_row_portable(row: &[u8], x: &[f32]) -> f32 {
     let mut r = [0.0f32; 8];
     let mut q = [0i8; QK_K];
     for (bi, blk) in row.as_chunks::<Q6_K_BLOCK_BYTES>().0.iter().enumerate() {
-        let blk: &[u8; Q6_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+        let blk: &[u8; Q6_K_BLOCK_BYTES] = blk; // as_chunks yields whole blocks
         let sc = q6_k_codes(blk, &mut q);
         for (g, &dg) in sc.iter().enumerate() {
             let xo = bi * QK_K + 16 * g;
@@ -340,7 +357,7 @@ fn q6_k_row_portable(row: &[u8], x: &[f32]) -> f32 {
 
 fn bf16_row_portable(row: &[u8], x: &[f32]) -> f32 {
     let mut r = [0.0f32; 8];
-    for (wc, xc) in row.as_chunks::<16>().0.iter().zip(x.chunks_exact(8)) {
+    for (wc, xc) in row.as_chunks::<16>().0.iter().zip(x.as_chunks::<8>().0) {
         for i in 0..8 {
             r[i] += bf16_to_f32(u16::from_le_bytes([wc[2 * i], wc[2 * i + 1]])) * xc[i];
         }
@@ -373,12 +390,15 @@ mod avx2 {
         let mut m = 0.0f32;
         let mut codes = [0u8; 64];
         for (bi, blk) in row.as_chunks::<Q4_K_BLOCK_BYTES>().0.iter().enumerate() {
-            let blk: &[u8; Q4_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+            let blk: &[u8; Q4_K_BLOCK_BYTES] = blk; // as_chunks yields whole blocks
             let sm = q4_k_scales(blk);
             for j in 0..4 {
                 // SECURITY: 32 bytes at 16 + 32j <= 112 + 32 = 144, inside the block (CWE-125).
                 let v = _mm256_loadu_si256(blk.as_ptr().add(16 + 32 * j) as *const __m256i);
-                _mm256_storeu_si256(codes.as_mut_ptr() as *mut __m256i, _mm256_and_si256(v, mask));
+                _mm256_storeu_si256(
+                    codes.as_mut_ptr() as *mut __m256i,
+                    _mm256_and_si256(v, mask),
+                );
                 _mm256_storeu_si256(
                     codes.as_mut_ptr().add(32) as *mut __m256i,
                     _mm256_and_si256(_mm256_srli_epi16(v, 4), mask),
@@ -388,7 +408,9 @@ mod avx2 {
                     let xo = bi * QK_K + 64 * j + 32 * half;
                     let mut l = _mm256_setzero_ps();
                     for k in 0..4 {
-                        let c8 = _mm_loadl_epi64(codes.as_ptr().add(32 * half + 8 * k) as *const __m128i);
+                        let c8 = _mm_loadl_epi64(
+                            codes.as_ptr().add(32 * half + 8 * k) as *const __m128i
+                        );
                         let qf = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(c8));
                         let xv = _mm256_loadu_ps(x.as_ptr().add(xo + 8 * k));
                         l = _mm256_add_ps(l, _mm256_mul_ps(qf, xv));
@@ -407,7 +429,7 @@ mod avx2 {
         let mut m = 0.0f32;
         let mut q = [0u8; QK_K];
         for (bi, blk) in row.as_chunks::<Q5_K_BLOCK_BYTES>().0.iter().enumerate() {
-            let blk: &[u8; Q5_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+            let blk: &[u8; Q5_K_BLOCK_BYTES] = blk; // as_chunks yields whole blocks
             let sm = k4_scales(&blk[..16]);
             q5_k_codes(blk, &mut q);
             for (s, &(ds, ms)) in sm.iter().enumerate() {
@@ -432,7 +454,7 @@ mod avx2 {
         let mut r = _mm256_setzero_ps();
         let mut q = [0i8; QK_K];
         for (bi, blk) in row.as_chunks::<Q6_K_BLOCK_BYTES>().0.iter().enumerate() {
-            let blk: &[u8; Q6_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+            let blk: &[u8; Q6_K_BLOCK_BYTES] = blk; // as_chunks yields whole blocks
             let sc = q6_k_codes(blk, &mut q);
             for (g, &dg) in sc.iter().enumerate() {
                 let xo = bi * QK_K + 16 * g;
@@ -453,7 +475,12 @@ mod avx2 {
     /// into f32 vectors once; each input then runs exactly the single-input steps in the same order, so
     /// `out[i]` has the bits of `q4_k_row(row, xs[i], xsums[i])`.
     #[target_feature(enable = "avx2")]
-    pub(super) unsafe fn q4_k_row_multi(row: &[u8], xs: &[&[f32]], xsums: &[Vec<f32>], out: &mut [f32]) {
+    pub(super) unsafe fn q4_k_row_multi(
+        row: &[u8],
+        xs: &[&[f32]],
+        xsums: &[Vec<f32>],
+        out: &mut [f32],
+    ) {
         let n = xs.len();
         let mask = _mm256_set1_epi8(0x0f);
         let mut r = [_mm256_setzero_ps(); super::MULTI_MAX];
@@ -461,12 +488,15 @@ mod avx2 {
         let mut codes = [0u8; 64];
         let mut qf = [_mm256_setzero_ps(); 8];
         for (bi, blk) in row.as_chunks::<Q4_K_BLOCK_BYTES>().0.iter().enumerate() {
-            let blk: &[u8; Q4_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+            let blk: &[u8; Q4_K_BLOCK_BYTES] = blk; // as_chunks yields whole blocks
             let sm = q4_k_scales(blk);
             for j in 0..4 {
                 // SECURITY: 32 bytes at 16 + 32j <= 144, inside the block (CWE-125).
                 let v = _mm256_loadu_si256(blk.as_ptr().add(16 + 32 * j) as *const __m256i);
-                _mm256_storeu_si256(codes.as_mut_ptr() as *mut __m256i, _mm256_and_si256(v, mask));
+                _mm256_storeu_si256(
+                    codes.as_mut_ptr() as *mut __m256i,
+                    _mm256_and_si256(v, mask),
+                );
                 _mm256_storeu_si256(
                     codes.as_mut_ptr().add(32) as *mut __m256i,
                     _mm256_and_si256(_mm256_srli_epi16(v, 4), mask),
@@ -505,19 +535,25 @@ mod avx2 {
         let mut r = [_mm256_setzero_ps(); super::MULTI_MAX];
         let mut q = [0i8; QK_K];
         for (bi, blk) in row.as_chunks::<Q6_K_BLOCK_BYTES>().0.iter().enumerate() {
-            let blk: &[u8; Q6_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+            let blk: &[u8; Q6_K_BLOCK_BYTES] = blk; // as_chunks yields whole blocks
             let sc = q6_k_codes(blk, &mut q);
             for (g, &dg) in sc.iter().enumerate() {
                 let xo = bi * QK_K + 16 * g;
-                let q0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(q.as_ptr().add(16 * g) as *const __m128i)));
-                let q1 =
-                    _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(q.as_ptr().add(16 * g + 8) as *const __m128i)));
+                let q0 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    q.as_ptr().add(16 * g) as *const __m128i,
+                )));
+                let q1 = _mm256_cvtepi32_ps(_mm256_cvtepi8_epi32(_mm_loadl_epi64(
+                    q.as_ptr().add(16 * g + 8) as *const __m128i,
+                )));
                 let d = _mm256_set1_ps(dg);
                 for it in 0..n {
                     let x = xs[it];
                     let mut l = _mm256_setzero_ps();
                     l = _mm256_add_ps(l, _mm256_mul_ps(q0, _mm256_loadu_ps(x.as_ptr().add(xo))));
-                    l = _mm256_add_ps(l, _mm256_mul_ps(q1, _mm256_loadu_ps(x.as_ptr().add(xo + 8))));
+                    l = _mm256_add_ps(
+                        l,
+                        _mm256_mul_ps(q1, _mm256_loadu_ps(x.as_ptr().add(xo + 8))),
+                    );
                     r[it] = _mm256_add_ps(r[it], _mm256_mul_ps(d, l));
                 }
             }
@@ -530,14 +566,19 @@ mod avx2 {
     /// BSL-7 / PRC-11: [`q5_k_row`] for up to [`super::MULTI_MAX`] inputs at once (codes decoded once; per-input
     /// steps as in the single-input kernel, so the bits match).
     #[target_feature(enable = "avx2")]
-    pub(super) unsafe fn q5_k_row_multi(row: &[u8], xs: &[&[f32]], xsums: &[Vec<f32>], out: &mut [f32]) {
+    pub(super) unsafe fn q5_k_row_multi(
+        row: &[u8],
+        xs: &[&[f32]],
+        xsums: &[Vec<f32>],
+        out: &mut [f32],
+    ) {
         let n = xs.len();
         let mut r = [_mm256_setzero_ps(); super::MULTI_MAX];
         let mut m = [0.0f32; super::MULTI_MAX];
         let mut q = [0u8; QK_K];
         let mut qf = [_mm256_setzero_ps(); 4];
         for (bi, blk) in row.as_chunks::<Q5_K_BLOCK_BYTES>().0.iter().enumerate() {
-            let blk: &[u8; Q5_K_BLOCK_BYTES] = blk.try_into().expect("chunks_exact yields a whole block");
+            let blk: &[u8; Q5_K_BLOCK_BYTES] = blk; // as_chunks yields whole blocks
             let sm = k4_scales(&blk[..16]);
             q5_k_codes(blk, &mut q);
             for (s, &(ds, ms)) in sm.iter().enumerate() {
@@ -567,7 +608,7 @@ mod avx2 {
     #[target_feature(enable = "avx2")]
     pub(super) unsafe fn bf16_row(row: &[u8], x: &[f32]) -> f32 {
         let mut r = _mm256_setzero_ps();
-        for (c, xc) in row.as_chunks::<16>().0.iter().zip(x.chunks_exact(8)) {
+        for (c, xc) in row.as_chunks::<16>().0.iter().zip(x.as_chunks::<8>().0) {
             let w16 = _mm_loadu_si128(c.as_ptr() as *const __m128i);
             let w = _mm256_castsi256_ps(_mm256_slli_epi32(_mm256_cvtepu16_epi32(w16), 16));
             r = _mm256_add_ps(r, _mm256_mul_ps(w, _mm256_loadu_ps(xc.as_ptr())));
@@ -581,7 +622,8 @@ mod avx2 {
 fn use_avx2() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
-        std::env::var("NEXUS_KQUANT_PORTABLE").map_or(true, |v| v != "1") && crate::mount_probe::avx2_trusted()
+        std::env::var("NEXUS_KQUANT_PORTABLE").map_or(true, |v| v != "1")
+            && crate::mount_probe::avx2_trusted()
     }
     #[cfg(not(target_arch = "x86_64"))]
     {
@@ -593,7 +635,13 @@ fn use_avx2() -> bool {
 ///
 /// # Errors
 /// Zero dimensions, unaligned columns, or a vector / byte length that does not match.
-pub fn matvec_q4_k(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+pub fn matvec_q4_k(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
     let row_bytes = check_args("Q4_K", rows, cols, data, x, out, QK_K, Q4_K_BLOCK_BYTES)?;
     let xs = xsums32(x);
     let simd = use_avx2();
@@ -617,7 +665,13 @@ pub fn matvec_q4_k(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [
 ///
 /// # Errors
 /// As [`matvec_q4_k`].
-pub fn matvec_q5_k(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+pub fn matvec_q5_k(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
     let row_bytes = check_args("Q5_K", rows, cols, data, x, out, QK_K, Q5_K_BLOCK_BYTES)?;
     let xs = xsums32(x);
     let simd = use_avx2();
@@ -641,7 +695,13 @@ pub fn matvec_q5_k(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [
 ///
 /// # Errors
 /// As [`matvec_q4_k`].
-pub fn matvec_q6_k(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+pub fn matvec_q6_k(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
     let row_bytes = check_args("Q6_K", rows, cols, data, x, out, QK_K, Q6_K_BLOCK_BYTES)?;
     let simd = use_avx2();
     for (row, o) in data.chunks_exact(row_bytes).zip(out.iter_mut()) {
@@ -664,7 +724,13 @@ pub fn matvec_q6_k(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [
 ///
 /// # Errors
 /// As [`matvec_q4_k`].
-pub fn matvec_bf16(rows: usize, cols: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<(), TernaryError> {
+pub fn matvec_bf16(
+    rows: usize,
+    cols: usize,
+    data: &[u8],
+    x: &[f32],
+    out: &mut [f32],
+) -> Result<(), TernaryError> {
     let row_bytes = check_args("BF16", rows, cols, data, x, out, 8, 16)?;
     let simd = use_avx2();
     for (row, o) in data.chunks_exact(row_bytes).zip(out.iter_mut()) {
@@ -734,8 +800,11 @@ pub fn try_matvec_k_multi(
     #[cfg(target_arch = "x86_64")]
     {
         let n = xs.len();
-        let xsums: Vec<Vec<f32>> =
-            if matches!(kind, "Q4_K" | "Q5_K") { xs.iter().map(|x| xsums32(x)).collect() } else { Vec::new() };
+        let xsums: Vec<Vec<f32>> = if matches!(kind, "Q4_K" | "Q5_K") {
+            xs.iter().map(|x| xsums32(x)).collect()
+        } else {
+            Vec::new()
+        };
         let mut tmp = [0.0f32; MULTI_MAX];
         for (ri, row) in data.chunks_exact(row_bytes).enumerate() {
             // SAFETY: AVX2 checked by `use_avx2`; every `x` matches the row (check_args above).
@@ -772,11 +841,19 @@ mod tests {
             seed ^= seed << 5;
             seed
         };
-        for (kind, bb) in [("Q4_K", Q4_K_BLOCK_BYTES), ("Q5_K", Q5_K_BLOCK_BYTES), ("Q6_K", Q6_K_BLOCK_BYTES)] {
+        for (kind, bb) in [
+            ("Q4_K", Q4_K_BLOCK_BYTES),
+            ("Q5_K", Q5_K_BLOCK_BYTES),
+            ("Q6_K", Q6_K_BLOCK_BYTES),
+        ] {
             let mut data: Vec<u8> = (0..rows * cols / QK_K * bb).map(|_| next() as u8).collect();
             // Keep the f16 scales finite and small: d / dmin (Q4_K / Q5_K bytes 0..4) or d (Q6_K bytes 208..210).
             for blk in data.chunks_exact_mut(bb) {
-                let (a, b) = if matches!(kind, "Q4_K" | "Q5_K") { (0, 4) } else { (208, 210) };
+                let (a, b) = if matches!(kind, "Q4_K" | "Q5_K") {
+                    (0, 4)
+                } else {
+                    (208, 210)
+                };
                 for k in (a..b).step_by(2) {
                     blk[k] = (next() % 256) as u8;
                     blk[k + 1] = 0x20 + (next() % 8) as u8; // exponent well inside the normal range
@@ -784,11 +861,16 @@ mod tests {
             }
             for n in 2..=MULTI_MAX {
                 let xs_own: Vec<Vec<f32>> = (0..n)
-                    .map(|_| (0..cols).map(|_| (next() % 2001) as f32 / 1000.0 - 1.0).collect())
+                    .map(|_| {
+                        (0..cols)
+                            .map(|_| (next() % 2001) as f32 / 1000.0 - 1.0)
+                            .collect()
+                    })
                     .collect();
                 let xs: Vec<&[f32]> = xs_own.iter().map(|v| v.as_slice()).collect();
                 let mut outs_own = vec![vec![0.0f32; rows]; n];
-                let mut outs: Vec<&mut [f32]> = outs_own.iter_mut().map(|v| v.as_mut_slice()).collect();
+                let mut outs: Vec<&mut [f32]> =
+                    outs_own.iter_mut().map(|v| v.as_mut_slice()).collect();
                 let Some(res) = try_matvec_k_multi(kind, rows, cols, &data, &xs, &mut outs) else {
                     return; // no AVX2 on this CPU: nothing to compare
                 };
@@ -839,7 +921,13 @@ mod tests {
     }
 
     fn reference(rows: usize, cols: usize, w: &[f32], x: &[f32]) -> Vec<f64> {
-        (0..rows).map(|r| (0..cols).map(|c| f64::from(w[r * cols + c]) * f64::from(x[c])).sum()).collect()
+        (0..rows)
+            .map(|r| {
+                (0..cols)
+                    .map(|c| f64::from(w[r * cols + c]) * f64::from(x[c]))
+                    .sum()
+            })
+            .collect()
     }
 
     fn check<const B: usize>(
@@ -850,22 +938,30 @@ mod tests {
         decode: impl Fn(&[u8; B], &mut [f32; QK_K]),
         mv: fn(usize, usize, &[u8], &[f32], &mut [f32]) -> Result<(), TernaryError>,
     ) {
-        for (i, blk) in data.chunks_exact_mut(B).enumerate() {
+        for (i, blk) in data.as_chunks_mut::<B>().0.iter_mut().enumerate() {
             fix(blk, (i % 7) as u16);
         }
         let mut w = Vec::with_capacity(rows * cols);
         let mut buf = [0.0f32; QK_K];
-        for blk in data.chunks_exact(B) {
-            decode(blk.try_into().unwrap(), &mut buf);
+        for blk in data.as_chunks::<B>().0 {
+            decode(blk, &mut buf);
             w.extend_from_slice(&buf);
         }
-        let x: Vec<f32> = (0..cols).map(|i| ((i * 37 % 101) as f32 - 50.0) / 25.0).collect();
+        let x: Vec<f32> = (0..cols)
+            .map(|i| ((i * 37 % 101) as f32 - 50.0) / 25.0)
+            .collect();
         let mut out = vec![0.0f32; rows];
         mv(rows, cols, &data, &x, &mut out).unwrap();
         let want = reference(rows, cols, &w, &x);
         for (r, (&g, &e)) in out.iter().zip(&want).enumerate() {
-            let scale = (0..cols).map(|c| f64::from(w[r * cols + c] * x[c]).abs()).sum::<f64>().max(1e-6);
-            assert!(((f64::from(g) - e) / scale).abs() < 1e-5, "row {r}: {g} vs {e}");
+            let scale = (0..cols)
+                .map(|c| f64::from(w[r * cols + c] * x[c]).abs())
+                .sum::<f64>()
+                .max(1e-6);
+            assert!(
+                ((f64::from(g) - e) / scale).abs() < 1e-5,
+                "row {r}: {g} vs {e}"
+            );
         }
         // The AVX2 form (when present) and the portable form give the same bits.
         let kind = match B {
@@ -877,7 +973,11 @@ mod tests {
         let rb = data.len() / rows;
         for r in 0..rows {
             let p = portable_row(kind, &data[r * rb..(r + 1) * rb], &x).unwrap();
-            assert_eq!(p.to_bits(), out[r].to_bits(), "row {r}: AVX2 and portable differ");
+            assert_eq!(
+                p.to_bits(),
+                out[r].to_bits(),
+                "row {r}: AVX2 and portable differ"
+            );
         }
         // Same result when rows are run one at a time (what a row shard does).
         for r in 0..rows {
@@ -896,20 +996,34 @@ mod tests {
     fn q4_k_matches_dequantised_reference() {
         let (rows, cols) = (5, 512);
         let data = bytes(rows * cols / QK_K * Q4_K_BLOCK_BYTES, 7);
-        check::<Q4_K_BLOCK_BYTES>(rows, cols, data, |b, k| {
-            set_f16(b, 0, k);
-            set_f16(b, 2, k + 3);
-        }, dequant_block_q4_k, matvec_q4_k);
+        check::<Q4_K_BLOCK_BYTES>(
+            rows,
+            cols,
+            data,
+            |b, k| {
+                set_f16(b, 0, k);
+                set_f16(b, 2, k + 3);
+            },
+            dequant_block_q4_k,
+            matvec_q4_k,
+        );
     }
 
     #[test]
     fn q5_k_matches_dequantised_reference() {
         let (rows, cols) = (5, 512);
         let data = bytes(rows * cols / QK_K * Q5_K_BLOCK_BYTES, 13);
-        check::<Q5_K_BLOCK_BYTES>(rows, cols, data, |b, k| {
-            set_f16(b, 0, k);
-            set_f16(b, 2, k + 3);
-        }, dequant_block_q5_k, matvec_q5_k);
+        check::<Q5_K_BLOCK_BYTES>(
+            rows,
+            cols,
+            data,
+            |b, k| {
+                set_f16(b, 0, k);
+                set_f16(b, 2, k + 3);
+            },
+            dequant_block_q5_k,
+            matvec_q5_k,
+        );
     }
 
     /// The Q5_K decoder follows ggml's loop literally (pointer walk with shifting masks u1/u2), checked here
@@ -929,7 +1043,12 @@ mod tests {
         for _ in (0..QK_K).step_by(64) {
             let (s1, m1) = scale_min_k4(is, &sc);
             let (s2, m2) = scale_min_k4(is + 1, &sc);
-            let (d1, mm1, d2, mm2) = (d * f32::from(s1), dmin * f32::from(m1), d * f32::from(s2), dmin * f32::from(m2));
+            let (d1, mm1, d2, mm2) = (
+                d * f32::from(s1),
+                dmin * f32::from(m1),
+                d * f32::from(s2),
+                dmin * f32::from(m2),
+            );
             for l in 0..32 {
                 let v = d1 * f32::from((ql[l] & 0xf) + if qh[l] & u1 != 0 { 16 } else { 0 }) - mm1;
                 assert_eq!(v.to_bits(), got[y].to_bits(), "element {y}");
@@ -951,15 +1070,30 @@ mod tests {
     fn q6_k_matches_dequantised_reference() {
         let (rows, cols) = (4, 768);
         let data = bytes(rows * cols / QK_K * Q6_K_BLOCK_BYTES, 11);
-        check::<Q6_K_BLOCK_BYTES>(rows, cols, data, |b, k| set_f16(b, 208, k), dequant_block_q6_k, matvec_q6_k);
+        check::<Q6_K_BLOCK_BYTES>(
+            rows,
+            cols,
+            data,
+            |b, k| set_f16(b, 208, k),
+            dequant_block_q6_k,
+            matvec_q6_k,
+        );
     }
 
     #[test]
     fn bf16_matches_reference() {
         let (rows, cols) = (3, 40);
-        let vals: Vec<f32> = (0..rows * cols).map(|i| ((i * 13 % 29) as f32 - 14.0) / 7.0).collect();
-        let data: Vec<u8> = vals.iter().flat_map(|v| ((v.to_bits() >> 16) as u16).to_le_bytes()).collect();
-        let w: Vec<f32> = vals.iter().map(|v| bf16_to_f32((v.to_bits() >> 16) as u16)).collect();
+        let vals: Vec<f32> = (0..rows * cols)
+            .map(|i| ((i * 13 % 29) as f32 - 14.0) / 7.0)
+            .collect();
+        let data: Vec<u8> = vals
+            .iter()
+            .flat_map(|v| ((v.to_bits() >> 16) as u16).to_le_bytes())
+            .collect();
+        let w: Vec<f32> = vals
+            .iter()
+            .map(|v| bf16_to_f32((v.to_bits() >> 16) as u16))
+            .collect();
         let x: Vec<f32> = (0..cols).map(|i| i as f32 / 10.0 - 2.0).collect();
         let mut out = vec![0.0f32; rows];
         matvec_bf16(rows, cols, &data, &x, &mut out).unwrap();
@@ -968,7 +1102,11 @@ mod tests {
         }
         for r in 0..rows {
             let p = portable_row("BF16", &data[r * cols * 2..(r + 1) * cols * 2], &x).unwrap();
-            assert_eq!(p.to_bits(), out[r].to_bits(), "BF16 row {r}: AVX2 and portable differ");
+            assert_eq!(
+                p.to_bits(),
+                out[r].to_bits(),
+                "BF16 row {r}: AVX2 and portable differ"
+            );
         }
         assert!(matvec_bf16(rows, cols - 1, &data, &x, &mut out).is_err());
     }

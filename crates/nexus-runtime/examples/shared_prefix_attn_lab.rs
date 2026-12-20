@@ -369,7 +369,7 @@ fn main() {
         threads: arg(&args, "--threads", cpus, 1, 64),
         reps: arg(&args, "--reps", 5, 1, 50),
     };
-    if c.n_q % c.n_kv != 0 {
+    if !c.n_q.is_multiple_of(c.n_kv) {
         eprintln!("--n-q must be a multiple of --n-kv");
         std::process::exit(2);
     }

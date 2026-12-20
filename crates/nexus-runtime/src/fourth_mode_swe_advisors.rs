@@ -30,7 +30,8 @@
 
 use crate::error::{Result, RuntimeError};
 use crate::fourth_mode_swe_audit::{
-    audit_alloc_arithmetic, audit_crypto_misuse, audit_portability, audit_toctou, check_caps, code_lines, ext, finding, Finding, SourceMap,
+    audit_alloc_arithmetic, audit_crypto_misuse, audit_portability, audit_toctou, check_caps,
+    code_lines, ext, finding, Finding, SourceMap,
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -41,7 +42,13 @@ fn bad(msg: impl Into<String>) -> RuntimeError {
 }
 
 fn is_ident(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 128 && s.chars().next().map(|c| c.is_ascii_alphabetic() || c == '_').unwrap_or(false) && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    !s.is_empty()
+        && s.len() <= 128
+        && s.chars()
+            .next()
+            .map(|c| c.is_ascii_alphabetic() || c == '_')
+            .unwrap_or(false)
+        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
 /// Byte offset of the `}` matching the `{` at `open` (strings and char literals skipped).
@@ -109,8 +116,24 @@ pub struct BorrowRewrite {
 
 /// Uses of a parameter that only read it (so a borrow is enough).
 const READ_ONLY_SUFFIXES: [&str; 18] = [
-    ".len()", ".is_empty()", ".iter()", ".contains(", ".as_str()", ".chars()", ".starts_with(", ".ends_with(", ".bytes()", ".split(", ".lines()", ".trim()",
-    ".first()", ".last()", ".get(", "[", ".to_uppercase()", ".to_lowercase()",
+    ".len()",
+    ".is_empty()",
+    ".iter()",
+    ".contains(",
+    ".as_str()",
+    ".chars()",
+    ".starts_with(",
+    ".ends_with(",
+    ".bytes()",
+    ".split(",
+    ".lines()",
+    ".trim()",
+    ".first()",
+    ".last()",
+    ".get(",
+    "[",
+    ".to_uppercase()",
+    ".to_lowercase()",
 ];
 
 /// Rewrites functions that take `String` / `Vec<T>` by value but only read them, to take
@@ -130,14 +153,30 @@ pub fn apply_borrow_refactor(src: &str) -> Result<(String, Vec<BorrowRewrite>)> 
     // Collect candidate signatures first: `fn NAME(PARAM: String)` / `(PARAM: Vec<T>)`.
     let mut cands: Vec<(String, String, String, String)> = Vec::new();
     for l in src.lines() {
-        let t = l.trim_start().trim_start_matches("pub ").trim_start_matches("pub(crate) ");
-        let Some(r) = t.strip_prefix("fn ") else { continue };
-        let name: String = r.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
-        let Some(args) = r.split_once('(').and_then(|(_, a)| a.split_once(')')).map(|(a, _)| a.trim().to_string()) else { continue };
+        let t = l
+            .trim_start()
+            .trim_start_matches("pub ")
+            .trim_start_matches("pub(crate) ");
+        let Some(r) = t.strip_prefix("fn ") else {
+            continue;
+        };
+        let name: String = r
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .collect();
+        let Some(args) = r
+            .split_once('(')
+            .and_then(|(_, a)| a.split_once(')'))
+            .map(|(a, _)| a.trim().to_string())
+        else {
+            continue;
+        };
         if args.contains(',') || args.contains("self") {
             continue;
         }
-        let Some((p, ty)) = args.split_once(':') else { continue };
+        let Some((p, ty)) = args.split_once(':') else {
+            continue;
+        };
         let (p, ty) = (p.trim().to_string(), ty.trim().to_string());
         if !is_ident(&p) || !is_ident(&name) {
             continue;
@@ -153,9 +192,15 @@ pub fn apply_borrow_refactor(src: &str) -> Result<(String, Vec<BorrowRewrite>)> 
     }
     for (name, p, ty, to) in cands {
         let sig_pat = format!("fn {name}({p}: {ty})");
-        let Some(sig_at) = out.find(&sig_pat) else { continue };
-        let Some(open) = out[sig_at..].find('{').map(|o| sig_at + o) else { continue };
-        let Some(close) = matching_brace(&out, open) else { continue };
+        let Some(sig_at) = out.find(&sig_pat) else {
+            continue;
+        };
+        let Some(open) = out[sig_at..].find('{').map(|o| sig_at + o) else {
+            continue;
+        };
+        let Some(close) = matching_brace(&out, open) else {
+            continue;
+        };
         let body = out[open + 1..close].to_string();
         // Every use must be a read-only method / index / borrow.
         let uses = word_positions(&body, &p);
@@ -163,14 +208,25 @@ pub fn apply_borrow_refactor(src: &str) -> Result<(String, Vec<BorrowRewrite>)> 
             && uses.iter().all(|&u| {
                 let after = &body[u + p.len()..];
                 let before = &body[..u];
-                READ_ONLY_SUFFIXES.iter().any(|s| after.starts_with(s)) || (before.ends_with('&') && !before.ends_with("&&"))
+                READ_ONLY_SUFFIXES.iter().any(|s| after.starts_with(s))
+                    || (before.ends_with('&') && !before.ends_with("&&"))
             });
         if !read_only {
             continue;
         }
         // Rewrite the body: `p.as_str()` -> `p` (already &str).
-        let new_body = if to == "&str" { body.replace(&format!("{p}.as_str()"), &p) } else { body.clone() };
-        out = format!("{}fn {name}({p}: {to}){}{}{}", &out[..sig_at], &out[sig_at + sig_pat.len()..open + 1], new_body, &out[close..]);
+        let new_body = if to == "&str" {
+            body.replace(&format!("{p}.as_str()"), &p)
+        } else {
+            body.clone()
+        };
+        out = format!(
+            "{}fn {name}({p}: {to}){}{}{}",
+            &out[..sig_at],
+            &out[sig_at + sig_pat.len()..open + 1],
+            new_body,
+            &out[close..]
+        );
         // Rewrite call sites (not the definition).
         let call = format!("{name}(");
         let mut res = String::with_capacity(out.len());
@@ -204,9 +260,17 @@ pub fn apply_borrow_refactor(src: &str) -> Result<(String, Vec<BorrowRewrite>)> 
                 continue;
             };
             let arg = after[..end].trim();
-            let new_arg = if let Some(x) = arg.strip_suffix(".clone()").or_else(|| arg.strip_suffix(".to_string()")).or_else(|| arg.strip_suffix(".to_owned()")) {
+            let new_arg = if let Some(x) = arg
+                .strip_suffix(".clone()")
+                .or_else(|| arg.strip_suffix(".to_string()"))
+                .or_else(|| arg.strip_suffix(".to_owned()"))
+            {
                 format!("&{x}")
-            } else if let Some(lit) = arg.strip_prefix("String::from(").and_then(|x| x.strip_suffix(')')).filter(|x| x.starts_with('"')) {
+            } else if let Some(lit) = arg
+                .strip_prefix("String::from(")
+                .and_then(|x| x.strip_suffix(')'))
+                .filter(|x| x.starts_with('"'))
+            {
                 lit.to_string()
             } else if arg.starts_with('&') || arg.starts_with('"') {
                 arg.to_string()
@@ -219,7 +283,13 @@ pub fn apply_borrow_refactor(src: &str) -> Result<(String, Vec<BorrowRewrite>)> 
         }
         res.push_str(rest);
         out = res;
-        rewrites.push(BorrowRewrite { function: name, param: p, from_type: ty, to_type: to, call_sites: sites });
+        rewrites.push(BorrowRewrite {
+            function: name,
+            param: p,
+            from_type: ty,
+            to_type: to,
+            call_sites: sites,
+        });
     }
     Ok((out, rewrites))
 }
@@ -232,8 +302,22 @@ pub fn borrow_advice(files: &SourceMap) -> Result<Vec<Finding>> {
     for (path, text) in files.iter().filter(|(p, _)| ext(p) == "rs") {
         let (_, rw) = apply_borrow_refactor(text)?;
         for r in rw {
-            let line = text.lines().position(|l| l.contains(&format!("fn {}(", r.function))).map(|i| i + 1).unwrap_or(0);
-            out.push(finding("CAP-503", "CWE-1050", path, line, format!("`{}` takes `{}: {}` by value but only reads it", r.function, r.param, r.from_type), "take a borrow and pass `&x` at call sites"));
+            let line = text
+                .lines()
+                .position(|l| l.contains(&format!("fn {}(", r.function)))
+                .map(|i| i + 1)
+                .unwrap_or(0);
+            out.push(finding(
+                "CAP-503",
+                "CWE-1050",
+                path,
+                line,
+                format!(
+                    "`{}` takes `{}: {}` by value but only reads it",
+                    r.function, r.param, r.from_type
+                ),
+                "take a borrow and pass `&x` at call sites",
+            ));
         }
     }
     Ok(out)
@@ -272,17 +356,29 @@ pub fn simd_advice(files: &SourceMap, name: &str) -> Result<Vec<SimdProposal>> {
         let lines: Vec<(usize, String)> = code_lines(text);
         for w in lines.windows(3) {
             let head = w[0].1.trim();
-            let Some(var) = head.strip_prefix("for ").and_then(|r| r.split_once(" in 0..")).map(|(v, _)| v.trim().to_string()) else { continue };
+            let Some(var) = head
+                .strip_prefix("for ")
+                .and_then(|r| r.split_once(" in 0.."))
+                .map(|(v, _)| v.trim().to_string())
+            else {
+                continue;
+            };
             if !is_ident(&var) || !head.ends_with('{') || w[2].1.trim() != "}" {
                 continue;
             }
             let body = w[1].1.trim().trim_end_matches(';').replace(' ', "");
             let ix = format!("[{var}]");
-            let parse_ref = |s: &str| -> Option<String> { s.strip_suffix(&ix).filter(|a| is_ident(a)).map(String::from) };
+            let parse_ref = |s: &str| -> Option<String> {
+                s.strip_suffix(&ix)
+                    .filter(|a| is_ident(a))
+                    .map(String::from)
+            };
             let (pattern, arrays, scalar_k) = if let Some((lhs, rhs)) = body.split_once("+=") {
                 // axpy: x[i] += k * a[i]
                 let Some(x) = parse_ref(lhs) else { continue };
-                let Some((k, a)) = rhs.split_once('*') else { continue };
+                let Some((k, a)) = rhs.split_once('*') else {
+                    continue;
+                };
                 let Some(a) = parse_ref(a) else { continue };
                 if !is_ident(k) {
                     continue;
@@ -291,21 +387,37 @@ pub fn simd_advice(files: &SourceMap, name: &str) -> Result<Vec<SimdProposal>> {
             } else if let Some((lhs, rhs)) = body.split_once('=') {
                 let Some(x) = parse_ref(lhs) else { continue };
                 if let Some((ab, c)) = rhs.split_once('+').filter(|(ab, _)| ab.contains('*')) {
-                    let Some((a, b)) = ab.split_once('*') else { continue };
-                    let (Some(a), Some(b), Some(c)) = (parse_ref(a), parse_ref(b), parse_ref(c)) else { continue };
+                    let Some((a, b)) = ab.split_once('*') else {
+                        continue;
+                    };
+                    let (Some(a), Some(b), Some(c)) = (parse_ref(a), parse_ref(b), parse_ref(c))
+                    else {
+                        continue;
+                    };
                     ("fma".to_string(), vec![x, a, b, c], None)
                 } else {
                     let op = ['+', '-', '*'].into_iter().find(|o| rhs.contains(*o));
                     let Some(op) = op else { continue };
-                    let Some((a, b)) = rhs.split_once(op) else { continue };
-                    let (Some(a), Some(b)) = (parse_ref(a), parse_ref(b)) else { continue };
+                    let Some((a, b)) = rhs.split_once(op) else {
+                        continue;
+                    };
+                    let (Some(a), Some(b)) = (parse_ref(a), parse_ref(b)) else {
+                        continue;
+                    };
                     (format!("binary{op}"), vec![x, a, b], None)
                 }
             } else {
                 continue;
             };
             let (vector_code, parity_test) = gen_simd(name, &pattern, scalar_k.is_some());
-            out.push(SimdProposal { file: path.clone(), line: w[0].0, pattern, arrays, vector_code, parity_test });
+            out.push(SimdProposal {
+                file: path.clone(),
+                line: w[0].0,
+                pattern,
+                arrays,
+                vector_code,
+                parity_test,
+            });
         }
     }
     Ok(out)
@@ -398,8 +510,15 @@ pub fn snapshot() -> Vec<(&'static str, u64, u64)> {
 /// Inserts `let _nx_span = <module_path>::span("<prefix>::<fn>");` as the first statement of
 /// every `pub fn` (free or associated) in `src`. Already-instrumented functions and `const fn`
 /// are skipped. Returns the new source and the span names added.
-pub fn instrument_source(src: &str, prefix: &str, module_path: &str) -> Result<(String, Vec<String>)> {
-    if src.len() > 8 * 1024 * 1024 || !prefix.split("::").all(is_ident) || !module_path.split("::").all(is_ident) {
+pub fn instrument_source(
+    src: &str,
+    prefix: &str,
+    module_path: &str,
+) -> Result<(String, Vec<String>)> {
+    if src.len() > 8 * 1024 * 1024
+        || !prefix.split("::").all(is_ident)
+        || !module_path.split("::").all(is_ident)
+    {
         return Err(bad("instrument: bad input"));
     }
     let mut out = String::with_capacity(src.len() + 1024);
@@ -413,11 +532,19 @@ pub fn instrument_source(src: &str, prefix: &str, module_path: &str) -> Result<(
         let t = l.trim_start();
         // One-line bodies (`pub fn f() -> u8 { 1 }`) are left alone: there is no line to insert on.
         let one_line = l.contains('{') && !l.trim_end().ends_with('{');
-        if let Some(r) = t.strip_prefix("pub fn ").or_else(|| t.strip_prefix("pub async fn ")).filter(|_| !one_line && !t.starts_with("pub const fn")) {
-            let name: String = r.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+        if let Some(r) = t
+            .strip_prefix("pub fn ")
+            .or_else(|| t.strip_prefix("pub async fn "))
+            .filter(|_| !one_line && !t.starts_with("pub const fn"))
+        {
+            let name: String = r
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
             // The signature may span lines; find the line that opens the body.
             let mut j = i;
-            while j < lines.len() && !lines[j].trim_end().ends_with('{') && !lines[j].contains(';') {
+            while j < lines.len() && !lines[j].trim_end().ends_with('{') && !lines[j].contains(';')
+            {
                 j += 1;
                 if j < lines.len() && j != i {
                     out.push_str(lines[j]);
@@ -425,7 +552,10 @@ pub fn instrument_source(src: &str, prefix: &str, module_path: &str) -> Result<(
                 }
             }
             if j < lines.len() && lines[j].trim_end().ends_with('{') {
-                let next = lines.get(j + 1).map(|x| x.contains(SPAN_MARKER)).unwrap_or(false);
+                let next = lines
+                    .get(j + 1)
+                    .map(|x| x.contains(SPAN_MARKER))
+                    .unwrap_or(false);
                 if !next && is_ident(&name) {
                     let indent: String = l.chars().take_while(|c| c.is_whitespace()).collect();
                     let span = format!("{prefix}::{name}");
@@ -480,7 +610,10 @@ pub fn build_impact_index(files: &SourceMap) -> Result<ImpactIndex> {
     check_caps(files)?;
     let mut ix = ImpactIndex::default();
     let idents = |s: &str| -> BTreeSet<String> {
-        s.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).filter(|w| is_ident(w) && w.len() > 1).map(String::from).collect()
+        s.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .filter(|w| is_ident(w) && w.len() > 1)
+            .map(String::from)
+            .collect()
     };
     for (path, text) in files {
         if ext(path) == "md" {
@@ -497,8 +630,15 @@ pub fn build_impact_index(files: &SourceMap) -> Result<ImpactIndex> {
         for (k, l) in lines.iter().enumerate() {
             let t = l.trim_start();
             for kw in ["struct ", "enum ", "type ", "trait "] {
-                if let Some(r) = t.trim_start_matches("pub ").trim_start_matches("pub(crate) ").strip_prefix(kw) {
-                    let n: String = r.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+                if let Some(r) = t
+                    .trim_start_matches("pub ")
+                    .trim_start_matches("pub(crate) ")
+                    .strip_prefix(kw)
+                {
+                    let n: String = r
+                        .chars()
+                        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                        .collect();
                     let repr_c = k > 0 && lines[k - 1].contains("repr(C)");
                     if is_ident(&n) {
                         ix.types.insert(n, (path.clone(), repr_c));
@@ -511,28 +651,42 @@ pub fn build_impact_index(files: &SourceMap) -> Result<ImpactIndex> {
         while let Some(p) = text[pos..].find("fn ") {
             let at = pos + p;
             pos = at + 3;
-            let before_ok = at == 0 || !text.as_bytes()[at - 1].is_ascii_alphanumeric() && text.as_bytes()[at - 1] != b'_';
+            let before_ok = at == 0
+                || !text.as_bytes()[at - 1].is_ascii_alphanumeric()
+                    && text.as_bytes()[at - 1] != b'_';
             if !before_ok {
                 continue;
             }
-            let name: String = text[at + 3..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+            let name: String = text[at + 3..]
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
             if !is_ident(&name) {
                 continue;
             }
-            let Some(open) = text[at..].find('{').map(|o| at + o) else { continue };
+            let Some(open) = text[at..].find('{').map(|o| at + o) else {
+                continue;
+            };
             if text[at..open].contains(';') {
                 continue; // declaration only (extern block / trait item)
             }
-            let Some(close) = matching_brace(text, open) else { continue };
+            let Some(close) = matching_brace(text, open) else {
+                continue;
+            };
             let head_start = text[..at].rfind("\n\n").unwrap_or(0);
             let head = &text[head_start..at];
-            let is_test = in_tests_dir || head.contains("#[test]") || head.contains("#[tokio::test]");
-            let is_ffi = text[at.saturating_sub(16)..at].contains("extern \"C\"") || head.contains("no_mangle");
+            let is_test =
+                in_tests_dir || head.contains("#[test]") || head.contains("#[tokio::test]");
+            let is_ffi = text[at.saturating_sub(16)..at].contains("extern \"C\"")
+                || head.contains("no_mangle");
             let sig_and_body = &text[at + 3 + name.len()..close];
             let mut m = idents(sig_and_body);
             m.remove(&name);
             for w in &m {
-                ix.mentioned_by.entry(w.clone()).or_default().insert(name.clone());
+                ix.mentioned_by
+                    .entry(w.clone())
+                    .or_default()
+                    .insert(name.clone());
             }
             ix.mentions.insert(name.clone(), m);
             ix.functions.insert(name, (path.clone(), is_test, is_ffi));
@@ -568,7 +722,15 @@ pub fn impact_of(ix: &ImpactIndex, symbol: &str, max_depth: usize) -> Result<Imp
             return Err(bad("impact: graph too large"));
         }
     }
-    let mut r = ImpactReport { symbol: symbol.into(), functions: BTreeSet::new(), tests: BTreeSet::new(), ffi: BTreeSet::new(), files: BTreeSet::new(), docs: BTreeSet::new(), mermaid: String::new() };
+    let mut r = ImpactReport {
+        symbol: symbol.into(),
+        functions: BTreeSet::new(),
+        tests: BTreeSet::new(),
+        ffi: BTreeSet::new(),
+        files: BTreeSet::new(),
+        docs: BTreeSet::new(),
+        mermaid: String::new(),
+    };
     if let Some((f, _)) = ix.types.get(symbol) {
         r.files.insert(f.clone());
     }
@@ -606,7 +768,14 @@ pub fn impact_of(ix: &ImpactIndex, symbol: &str, max_depth: usize) -> Result<Imp
 // =============================================================================
 
 /// Calls documented as NOT cancel-safe in tokio (dropping them mid-way loses data).
-pub const NOT_CANCEL_SAFE: [&str; 6] = ["read_exact(", "read_to_end(", "read_to_string(", "write_all(", "read_line(", "read_buf("];
+pub const NOT_CANCEL_SAFE: [&str; 6] = [
+    "read_exact(",
+    "read_to_end(",
+    "read_to_string(",
+    "write_all(",
+    "read_line(",
+    "read_buf(",
+];
 
 /// Audits `async fn` bodies for cancellation hazards:
 /// 1. a `std::sync` / `parking_lot` guard (`.lock()` bound with `let`) still alive at a later
@@ -655,26 +824,53 @@ pub fn audit_cancel_safety(files: &SourceMap) -> Result<Vec<Finding>> {
                 if in_select {
                     if let Some(c) = NOT_CANCEL_SAFE.iter().find(|c| t.contains(**c)) {
                         if t.contains("=>") || t.contains("= ") {
-                            out.push(finding("CAP-484", "CWE-362", path, *ln, format!("`{}..)` is not cancel-safe but is a select! branch", c.trim_end_matches('(')), "move the call into its own task or buffer the partial read"));
+                            out.push(finding(
+                                "CAP-484",
+                                "CWE-362",
+                                path,
+                                *ln,
+                                format!(
+                                    "`{}..)` is not cancel-safe but is a select! branch",
+                                    c.trim_end_matches('(')
+                                ),
+                                "move the call into its own task or buffer the partial read",
+                            ));
                         }
                     }
                 }
                 if t.starts_with("let ") && t.contains(".lock()") && !t.contains(".lock().await") {
-                    let name: String = t[4..].trim_start_matches("mut ").chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+                    let name: String = t[4..]
+                        .trim_start_matches("mut ")
+                        .chars()
+                        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                        .collect();
                     guards.push((name, *ln, d));
                 }
                 if t.starts_with("drop(") {
                     let n = t.trim_start_matches("drop(").trim_end_matches(");");
                     guards.retain(|g| g.0 != n);
                 }
-                for kw in [".take()", ".pop()", ".pop_front()", ".remove(", "mem::take("] {
+                for kw in [
+                    ".take()",
+                    ".pop()",
+                    ".pop_front()",
+                    ".remove(",
+                    "mem::take(",
+                ] {
                     if t.contains(kw) && t.contains("self.") {
                         taken.push((t.to_string(), *ln));
                     }
                 }
                 if t.contains(".await") {
                     for (g, gl, _) in &guards {
-                        out.push(finding("CAP-484", "CWE-833", path, *ln, format!("sync lock guard `{g}` (line {gl}) is held across .await"), "drop the guard before awaiting or use an async mutex"));
+                        out.push(finding(
+                            "CAP-484",
+                            "CWE-833",
+                            path,
+                            *ln,
+                            format!("sync lock guard `{g}` (line {gl}) is held across .await"),
+                            "drop the guard before awaiting or use an async mutex",
+                        ));
                     }
                     for (e, el) in &taken {
                         out.push(finding("CAP-484", "CWE-362", path, *ln, format!("state taken out of self at line {el} (`{}`) is lost if this .await is cancelled", e.chars().take(60).collect::<String>()), "commit or restore the state before the await, or use a guard that restores on drop"));
@@ -714,7 +910,14 @@ pub fn extract_lock_pairs(files: &SourceMap) -> Result<Vec<(String, String)>> {
             let mut rest = t;
             while let Some(p) = rest.find(".lock()") {
                 let before = &rest[..p];
-                let lock: String = before.chars().rev().take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.').collect::<Vec<_>>().into_iter().rev().collect();
+                let lock: String = before
+                    .chars()
+                    .rev()
+                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.')
+                    .collect::<Vec<_>>()
+                    .into_iter()
+                    .rev()
+                    .collect();
                 let lock = lock.trim_start_matches("self.").to_string();
                 if !lock.is_empty() {
                     for h in &held {
@@ -821,7 +1024,11 @@ impl PostureSweep {
         for (i, p) in files.keys().enumerate() {
             s[i % n].push(p.clone());
         }
-        Ok(Self { slices: s, cursor: 0, results: BTreeMap::new() })
+        Ok(Self {
+            slices: s,
+            cursor: 0,
+            results: BTreeMap::new(),
+        })
     }
     pub fn done(&self) -> bool {
         self.cursor >= self.slices.len()
@@ -832,7 +1039,13 @@ impl PostureSweep {
         while n < max_slices && !self.done() {
             for p in self.slices[self.cursor].clone() {
                 if let Some(t) = files.get(&p) {
-                    self.results.insert(p.clone(), FilePosture { content_sha256: hex::encode(Sha256::digest(t.as_bytes())), findings: audit_one_file(&p, t)? });
+                    self.results.insert(
+                        p.clone(),
+                        FilePosture {
+                            content_sha256: hex::encode(Sha256::digest(t.as_bytes())),
+                            findings: audit_one_file(&p, t)?,
+                        },
+                    );
                 }
             }
             self.cursor += 1;
@@ -865,8 +1078,19 @@ impl PostureSweep {
             match files.get(p) {
                 Some(t) => {
                     let sha = hex::encode(Sha256::digest(t.as_bytes()));
-                    if self.results.get(p).map(|r| r.content_sha256 != sha).unwrap_or(true) {
-                        self.results.insert(p.clone(), FilePosture { content_sha256: sha, findings: audit_one_file(p, t)? });
+                    if self
+                        .results
+                        .get(p)
+                        .map(|r| r.content_sha256 != sha)
+                        .unwrap_or(true)
+                    {
+                        self.results.insert(
+                            p.clone(),
+                            FilePosture {
+                                content_sha256: sha,
+                                findings: audit_one_file(p, t)?,
+                            },
+                        );
                         n += 1;
                     }
                 }
@@ -889,7 +1113,8 @@ impl PostureSweep {
             return Err(bad("posture: sweep not complete"));
         }
         let rng = ring::rand::SystemRandom::new();
-        let kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8, &rng).map_err(|_| RuntimeError::Security("posture: bad key".into()))?;
+        let kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, pkcs8, &rng)
+            .map_err(|_| RuntimeError::Security("posture: bad key".into()))?;
         let root = self.root()?;
         let mut by_cwe = BTreeMap::new();
         let mut total = 0;
@@ -900,12 +1125,26 @@ impl PostureSweep {
             }
         }
         let msg = seal_message(&root, self.results.len(), total, &by_cwe)?;
-        let sig = kp.sign(&rng, &msg).map_err(|_| RuntimeError::Security("posture: sign failed".into()))?;
-        Ok(PostureSeal { merkle_root: hex::encode(root), files: self.results.len(), findings: total, by_cwe, public_key_hex: hex::encode(kp.public_key().as_ref()), signature_hex: hex::encode(sig.as_ref()) })
+        let sig = kp
+            .sign(&rng, &msg)
+            .map_err(|_| RuntimeError::Security("posture: sign failed".into()))?;
+        Ok(PostureSeal {
+            merkle_root: hex::encode(root),
+            files: self.results.len(),
+            findings: total,
+            by_cwe,
+            public_key_hex: hex::encode(kp.public_key().as_ref()),
+            signature_hex: hex::encode(sig.as_ref()),
+        })
     }
 }
 
-fn seal_message(root: &[u8; 32], files: usize, findings: usize, by_cwe: &BTreeMap<String, usize>) -> Result<Vec<u8>> {
+fn seal_message(
+    root: &[u8; 32],
+    files: usize,
+    findings: usize,
+    by_cwe: &BTreeMap<String, usize>,
+) -> Result<Vec<u8>> {
     let mut m = b"NEXUS-POSTURE-SEAL-V1\0".to_vec();
     m.extend_from_slice(root);
     m.extend_from_slice(&(files as u64).to_le_bytes());
@@ -915,19 +1154,27 @@ fn seal_message(root: &[u8; 32], files: usize, findings: usize, by_cwe: &BTreeMa
 }
 
 /// Verifies a seal against the trusted key AND the current sweep state (recomputes the root).
-pub fn verify_posture_seal(seal: &PostureSeal, sweep: &PostureSweep, trusted_key_hex: &str) -> Result<()> {
+pub fn verify_posture_seal(
+    seal: &PostureSeal,
+    sweep: &PostureSweep,
+    trusted_key_hex: &str,
+) -> Result<()> {
     use ring::signature::{UnparsedPublicKey, ECDSA_P256_SHA256_ASN1};
     if seal.public_key_hex != trusted_key_hex {
         return Err(RuntimeError::Security("posture: untrusted signer".into()));
     }
     let root = sweep.root()?;
     if hex::encode(root) != seal.merkle_root {
-        return Err(RuntimeError::Security("posture: repository changed since the seal".into()));
+        return Err(RuntimeError::Security(
+            "posture: repository changed since the seal".into(),
+        ));
     }
     let msg = seal_message(&root, seal.files, seal.findings, &seal.by_cwe)?;
     let pk = hex::decode(&seal.public_key_hex).map_err(|_| bad("hex"))?;
     let sig = hex::decode(&seal.signature_hex).map_err(|_| bad("hex"))?;
-    UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, pk).verify(&msg, &sig).map_err(|_| RuntimeError::Security("posture: bad signature".into()))
+    UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, pk)
+        .verify(&msg, &sig)
+        .map_err(|_| RuntimeError::Security("posture: bad signature".into()))
 }
 
 /// Background sweeper: a thread that advances a sweep one slice at a time, only while
@@ -939,7 +1186,13 @@ pub struct BackgroundSweeper {
 
 impl BackgroundSweeper {
     /// Starts the thread. `pause_ms` is the wait between idle checks (>= 1).
-    pub fn start(mut sweep: PostureSweep, files: SourceMap, checkpoint: std::path::PathBuf, is_idle: impl Fn() -> bool + Send + 'static, pause_ms: u64) -> Self {
+    pub fn start(
+        mut sweep: PostureSweep,
+        files: SourceMap,
+        checkpoint: std::path::PathBuf,
+        is_idle: impl Fn() -> bool + Send + 'static,
+        pause_ms: u64,
+    ) -> Self {
         use std::sync::atomic::Ordering;
         let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let s2 = stop.clone();
@@ -954,23 +1207,36 @@ impl BackgroundSweeper {
             }
             Ok(sweep)
         });
-        Self { stop, handle: Some(handle) }
+        Self {
+            stop,
+            handle: Some(handle),
+        }
     }
     /// Stops (or waits for completion) and returns the sweep state.
     pub fn join(mut self, stop_now: bool) -> Result<PostureSweep> {
         if stop_now {
             self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
         }
-        self.handle.take().ok_or_else(|| bad("sweeper already joined"))?.join().map_err(|_| bad("sweeper thread panicked"))?
+        self.handle
+            .take()
+            .ok_or_else(|| bad("sweeper already joined"))?
+            .join()
+            .map_err(|_| bad("sweeper thread panicked"))?
     }
 }
 
 /// Idle probe for Linux: 1-minute load average per CPU below `max_load_per_cpu`.
 pub fn linux_idle_probe(max_load_per_cpu: f64) -> bool {
-    let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1) as f64;
+    let cpus = std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1) as f64;
     std::fs::read_to_string("/proc/loadavg")
         .ok()
-        .and_then(|s| s.split_whitespace().next().and_then(|x| x.parse::<f64>().ok()))
+        .and_then(|s| {
+            s.split_whitespace()
+                .next()
+                .and_then(|x| x.parse::<f64>().ok())
+        })
         .map(|l| l / cpus < max_load_per_cpu)
         .unwrap_or(false)
 }

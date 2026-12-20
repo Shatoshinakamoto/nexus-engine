@@ -131,13 +131,15 @@ pub fn compile_ollama_model(
     // the reason is printed (no path, CWE-532).
     let projector = match entry.projector_blob_path.as_ref() {
         Some(path) => match GgufFile::open(path) {
-            Ok(mm) => match classify_gguf(&gguf).map(|(a, _)| validate_mmproj(&mm, a.hidden_size)) {
-                Ok(Ok(_)) => Some(mm),
-                Ok(Err(e)) | Err(e) => {
-                    eprintln!("note: the model's vision projector is not converted ({e}); the result is text-only");
-                    None
+            Ok(mm) => {
+                match classify_gguf(&gguf).map(|(a, _)| validate_mmproj(&mm, a.hidden_size)) {
+                    Ok(Ok(_)) => Some(mm),
+                    Ok(Err(e)) | Err(e) => {
+                        eprintln!("note: the model's vision projector is not converted ({e}); the result is text-only");
+                        None
+                    }
                 }
-            },
+            }
             Err(e) => {
                 eprintln!("note: the model's vision projector could not be read ({e}); the result is text-only");
                 None
@@ -223,7 +225,16 @@ pub fn compile_gguf(
         digest: None,
         quant_policy: opts.policy.to_string(),
     };
-    compile_gguf_loaded(&gguf, None, source, (None, None), None, Vec::new(), output, opts)
+    compile_gguf_loaded(
+        &gguf,
+        None,
+        source,
+        (None, None),
+        None,
+        Vec::new(),
+        output,
+        opts,
+    )
 }
 
 /// Compiles a `.gguf` text model together with its llama.cpp vision projector (`mmproj`, a `clip` GGUF) into one
@@ -256,7 +267,16 @@ pub fn compile_gguf_with_mmproj(
         digest: None,
         quant_policy: opts.policy.to_string(),
     };
-    compile_gguf_loaded(&gguf, Some(&mm), source, (None, None), None, Vec::new(), output, opts)
+    compile_gguf_loaded(
+        &gguf,
+        Some(&mm),
+        source,
+        (None, None),
+        None,
+        Vec::new(),
+        output,
+        opts,
+    )
 }
 
 /// Reads and validates the vision encoder geometry of a llama.cpp `clip` (mmproj) GGUF.
@@ -268,13 +288,25 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
     if mm.architecture() != Some("clip") {
         return fmt_err("the vision projector file is not a llama.cpp clip (mmproj) GGUF");
     }
-    if mm.get_meta("clip.has_vision_encoder").and_then(|v| v.as_bool()) != Some(true) {
+    if mm
+        .get_meta("clip.has_vision_encoder")
+        .and_then(|v| v.as_bool())
+        != Some(true)
+    {
         return fmt_err("the projector file has no vision encoder");
     }
-    let u = |k: &str| mm.get_meta(&format!("clip.vision.{k}")).and_then(|v| v.as_usize());
-    let need = |k: &str| u(k).ok_or_else(|| Error::Format(format!("projector file is missing clip.vision.{k}")));
+    let u = |k: &str| {
+        mm.get_meta(&format!("clip.vision.{k}"))
+            .and_then(|v| v.as_usize())
+    };
+    let need = |k: &str| {
+        u(k).ok_or_else(|| Error::Format(format!("projector file is missing clip.vision.{k}")))
+    };
     let tri = |k: &str, d: f32| -> Result<[f32; 3]> {
-        match mm.get_meta(&format!("clip.vision.{k}")).and_then(|v| v.as_f32_array()) {
+        match mm
+            .get_meta(&format!("clip.vision.{k}"))
+            .and_then(|v| v.as_f32_array())
+        {
             Some(v) if v.len() == 3 => Ok([v[0], v[1], v[2]]),
             Some(_) => fmt_err(format!("clip.vision.{k} must have three values")),
             None => Ok([d; 3]),
@@ -287,10 +319,14 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
         .to_string();
     let image_size = need("image_size")?;
     let patch_size = need("patch_size")?;
-    let side = if patch_size > 0 { image_size / patch_size } else { 0 };
+    // 0 when patch_size is 0 (refused by the shape checks that follow).
+    let side = image_size.checked_div(patch_size).unwrap_or(0);
     // Gemma 3 pools the 64 x 64 patch grid 4 x 4 into 16 x 16 = 256 soft tokens (llama.cpp clip `GEMMA3`).
     // Qwen2-VL merges 2 x 2 patches per token (fixed in the model; the file has no key for it).
-    let qwen = matches!(projector.as_str(), "qwen2vl_merger" | "qwen2.5vl_merger" | "qwen3vl_merger");
+    let qwen = matches!(
+        projector.as_str(),
+        "qwen2vl_merger" | "qwen2.5vl_merger" | "qwen3vl_merger"
+    );
     // Pixtral (PRC-18) keeps every patch as a token (no pooling or merging).
     let scale = if qwen {
         2
@@ -307,18 +343,30 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
             .iter()
             .find(|t| t.name == "v.blk.0.ffn_up.weight")
             .and_then(|t| t.row_major_shape.iter().copied().max())
-            .ok_or_else(|| Error::Format("projector file is missing tensor 'v.blk.0.ffn_up.weight'".into()))?
+            .ok_or_else(|| {
+                Error::Format("projector file is missing tensor 'v.blk.0.ffn_up.weight'".into())
+            })?
     } else {
         need("feed_forward_length")?
     };
-    let window_pattern = if projector == "qwen2.5vl_merger" { need("n_wa_pattern").map(Some) } else { Ok(None) };
+    let window_pattern = if projector == "qwen2.5vl_merger" {
+        need("n_wa_pattern").map(Some)
+    } else {
+        Ok(None)
+    };
     // Qwen3-VL DeepStack layers: the blocks that have their own merger in the file (PRC-18). Taken from the tensors,
     // and the layout check below then requires exactly those mergers.
     let deepstack: Vec<usize> = if projector == "qwen3vl_merger" {
         let mut d: Vec<usize> = mm
             .tensors
             .iter()
-            .filter_map(|t| t.name.strip_prefix("v.deepstack.")?.strip_suffix(".fc1.weight")?.parse().ok())
+            .filter_map(|t| {
+                t.name
+                    .strip_prefix("v.deepstack.")?
+                    .strip_suffix(".fc1.weight")?
+                    .parse()
+                    .ok()
+            })
             .collect();
         d.sort_unstable();
         d
@@ -347,19 +395,27 @@ pub fn vision_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Visi
     };
     spec.validate(text_hidden)?;
     let expected = expected_vision_tensors(&spec);
-    let present: std::collections::BTreeMap<&str, &[usize]> =
-        mm.tensors.iter().map(|t| (t.name.as_str(), t.row_major_shape.as_slice())).collect();
+    let present: std::collections::BTreeMap<&str, &[usize]> = mm
+        .tensors
+        .iter()
+        .map(|t| (t.name.as_str(), t.row_major_shape.as_slice()))
+        .collect();
     // SECURITY: every tensor must belong to the declared layout; nothing is silently ignored (CWE-754).
     for name in present.keys() {
         if !expected.iter().any(|(n, _)| n == name) {
-            return fmt_err(format!("projector tensor '{name}' is not part of the {} vision layout", spec.projector));
+            return fmt_err(format!(
+                "projector tensor '{name}' is not part of the {} vision layout",
+                spec.projector
+            ));
         }
     }
     for (name, shapes) in &expected {
         match present.get(name.as_str()) {
             Some(shape) if shapes.iter().any(|s| s.as_slice() == *shape) => {}
             Some(shape) => {
-                return fmt_err(format!("projector tensor '{name}' has shape {shape:?}, expected one of {shapes:?}"))
+                return fmt_err(format!(
+                    "projector tensor '{name}' has shape {shape:?}, expected one of {shapes:?}"
+                ))
             }
             None => return fmt_err(format!("projector file is missing tensor '{name}'")),
         }
@@ -398,9 +454,18 @@ pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Audio
     if !is_audio_mmproj(mm) {
         return fmt_err("the projector file has no audio encoder");
     }
-    let u = |k: &str| mm.get_meta(&format!("clip.audio.{k}")).and_then(|v| v.as_usize());
-    let need = |k: &str| u(k).ok_or_else(|| Error::Format(format!("projector file is missing clip.audio.{k}")));
-    let projector = mm.get_meta("clip.projector_type").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let u = |k: &str| {
+        mm.get_meta(&format!("clip.audio.{k}"))
+            .and_then(|v| v.as_usize())
+    };
+    let need = |k: &str| {
+        u(k).ok_or_else(|| Error::Format(format!("projector file is missing clip.audio.{k}")))
+    };
+    let projector = mm
+        .get_meta("clip.projector_type")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
     let projector_is_qwen2a = projector == "qwen2a";
     // The learned positions give the encoder window (Whisper: 1500 frames after the stride-2 convolution).
     let max_positions = mm
@@ -408,7 +473,9 @@ pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Audio
         .iter()
         .find(|t| t.name == "a.position_embd.weight")
         .and_then(|t| t.row_major_shape.first().copied())
-        .ok_or_else(|| Error::Format("projector file is missing tensor 'a.position_embd.weight'".into()))?;
+        .ok_or_else(|| {
+            Error::Format("projector file is missing tensor 'a.position_embd.weight'".into())
+        })?;
     let spec = AudioSpec {
         projector,
         n_mels: need("num_mel_bins")?,
@@ -422,24 +489,36 @@ pub fn audio_spec_from_mmproj(mm: &GgufFile, text_hidden: usize) -> Result<Audio
             .unwrap_or(1e-5),
         max_positions,
         // Qwen2-Audio (PRC-21) has no stacking key: its fixed stride-2 average pool plays that role.
-        stack_factor: if projector_is_qwen2a { 2 } else { need("projector.stack_factor")? },
+        stack_factor: if projector_is_qwen2a {
+            2
+        } else {
+            need("projector.stack_factor")?
+        },
         projection_dim: need("projection_dim")?,
     };
     spec.validate(text_hidden)?;
     let expected = expected_audio_tensors(&spec);
-    let present: std::collections::BTreeMap<&str, &[usize]> =
-        mm.tensors.iter().map(|t| (t.name.as_str(), t.row_major_shape.as_slice())).collect();
+    let present: std::collections::BTreeMap<&str, &[usize]> = mm
+        .tensors
+        .iter()
+        .map(|t| (t.name.as_str(), t.row_major_shape.as_slice()))
+        .collect();
     // SECURITY: every tensor must belong to the declared layout; nothing is silently ignored (CWE-754).
     for name in present.keys() {
         if !expected.iter().any(|(n, _)| n == name) {
-            return fmt_err(format!("projector tensor '{name}' is not part of the {} audio layout", spec.projector));
+            return fmt_err(format!(
+                "projector tensor '{name}' is not part of the {} audio layout",
+                spec.projector
+            ));
         }
     }
     for (name, shapes) in &expected {
         match present.get(name.as_str()) {
             Some(shape) if shapes.iter().any(|s| s.as_slice() == *shape) => {}
             Some(shape) => {
-                return fmt_err(format!("projector tensor '{name}' has shape {shape:?}, expected one of {shapes:?}"))
+                return fmt_err(format!(
+                    "projector tensor '{name}' has shape {shape:?}, expected one of {shapes:?}"
+                ))
             }
             None => return fmt_err(format!("projector file is missing tensor '{name}'")),
         }
@@ -459,16 +538,28 @@ pub fn expected_audio_tensors(spec: &AudioSpec) -> Vec<(String, Vec<Vec<usize>>)
         ("a.conv1d.1.bias".to_string(), vec![vec![h, 1], vec![h]]),
         ("a.conv1d.2.weight".to_string(), vec![vec![h, h, 3]]),
         ("a.conv1d.2.bias".to_string(), vec![vec![h, 1], vec![h]]),
-        ("a.position_embd.weight".to_string(), vec![vec![spec.max_positions, h]]),
+        (
+            "a.position_embd.weight".to_string(),
+            vec![vec![spec.max_positions, h]],
+        ),
         ("a.post_ln.weight".to_string(), vec![vec![h]]),
         ("a.post_ln.bias".to_string(), vec![vec![h]]),
     ];
     if spec.projector == "qwen2a" {
-        v.push(("mm.a.fc.weight".to_string(), vec![vec![spec.projection_dim, h]]));
+        v.push((
+            "mm.a.fc.weight".to_string(),
+            vec![vec![spec.projection_dim, h]],
+        ));
         v.push(("mm.a.fc.bias".to_string(), vec![vec![spec.projection_dim]]));
     } else {
-        v.push(("mm.a.mlp.1.weight".to_string(), vec![vec![spec.projection_dim, stacked]]));
-        v.push(("mm.a.mlp.2.weight".to_string(), vec![vec![spec.projection_dim, spec.projection_dim]]));
+        v.push((
+            "mm.a.mlp.1.weight".to_string(),
+            vec![vec![spec.projection_dim, stacked]],
+        ));
+        v.push((
+            "mm.a.mlp.2.weight".to_string(),
+            vec![vec![spec.projection_dim, spec.projection_dim]],
+        ));
     }
     for i in 0..spec.layers {
         for t in ["attn_q", "attn_v", "attn_out"] {
@@ -494,7 +585,10 @@ pub fn expected_gemma3_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec
     let h = spec.hidden;
     let mut v = siglip_encoder_tensors(spec);
     v.push(("mm.soft_emb_norm.weight".to_string(), vec![vec![h]]));
-    v.push(("mm.input_projection.weight".to_string(), vec![vec![h, spec.projection_dim]]));
+    v.push((
+        "mm.input_projection.weight".to_string(),
+        vec![vec![h, spec.projection_dim]],
+    ));
     v
 }
 
@@ -506,7 +600,10 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
         "idefics3" => {
             let k = spec.merge_factor();
             let mut v = siglip_encoder_tensors(spec);
-            v.push(("mm.model.fc.weight".to_string(), vec![vec![spec.projection_dim, spec.hidden * k * k]]));
+            v.push((
+                "mm.model.fc.weight".to_string(),
+                vec![vec![spec.projection_dim, spec.hidden * k * k]],
+            ));
             v
         }
         "pixtral" => {
@@ -526,7 +623,10 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
             ];
             if m > 1 {
                 v.push(("mm.input_norm.weight".to_string(), vec![vec![h]]));
-                v.push(("mm.patch_merger.weight".to_string(), vec![vec![h, h * m * m]]));
+                v.push((
+                    "mm.patch_merger.weight".to_string(),
+                    vec![vec![h, h * m * m]],
+                ));
             } else {
                 v.push(("mm.1.bias".to_string(), vec![vec![t]]));
                 v.push(("mm.2.bias".to_string(), vec![vec![t]]));
@@ -562,7 +662,10 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
                 ("v.post_ln.bias".to_string(), vec![vec![h]]),
                 ("mm.0.weight".to_string(), vec![vec![m, m]]),
                 ("mm.0.bias".to_string(), vec![vec![m]]),
-                ("mm.2.weight".to_string(), vec![vec![spec.projection_dim, m]]),
+                (
+                    "mm.2.weight".to_string(),
+                    vec![vec![spec.projection_dim, m]],
+                ),
                 ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
             ];
             v.extend(siglip_block_tensors(spec.layers, h, f));
@@ -584,7 +687,10 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
                 ("v.post_ln.bias".to_string(), vec![vec![h]]),
                 ("mm.0.weight".to_string(), vec![vec![m, m]]),
                 ("mm.0.bias".to_string(), vec![vec![m]]),
-                ("mm.2.weight".to_string(), vec![vec![spec.projection_dim, m]]),
+                (
+                    "mm.2.weight".to_string(),
+                    vec![vec![spec.projection_dim, m]],
+                ),
                 ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
             ];
             for i in 0..spec.layers {
@@ -628,7 +734,10 @@ pub fn expected_vision_tensors(spec: &VisionSpec) -> Vec<(String, Vec<Vec<usize>
                 ("v.post_ln.weight".to_string(), vec![vec![h]]),
                 ("mm.0.weight".to_string(), vec![vec![m, m]]),
                 ("mm.0.bias".to_string(), vec![vec![m]]),
-                ("mm.2.weight".to_string(), vec![vec![spec.projection_dim, m]]),
+                (
+                    "mm.2.weight".to_string(),
+                    vec![vec![spec.projection_dim, m]],
+                ),
                 ("mm.2.bias".to_string(), vec![vec![spec.projection_dim]]),
             ];
             for i in 0..spec.layers {
@@ -687,7 +796,10 @@ fn siglip_block_tensors(layers: usize, h: usize, f: usize) -> Vec<(String, Vec<V
             v.push((format!("v.blk.{i}.{t}.bias"), vec![vec![h]]));
         }
         for t in ["ffn_up", "ffn_down"] {
-            v.push((format!("v.blk.{i}.{t}.weight"), vec![vec![f, h], vec![h, f]]));
+            v.push((
+                format!("v.blk.{i}.{t}.weight"),
+                vec![vec![f, h], vec![h, f]],
+            ));
             v.push((format!("v.blk.{i}.{t}.bias"), vec![vec![f], vec![h]]));
         }
     }
@@ -715,7 +827,13 @@ pub fn compile_safetensors(
     };
     let mut staging = NexusPayloadStaging::create(output)?;
     let (architecture, layers, tokenizer, tally) = emit_safetensors(&st, opts, &mut staging)?;
-    let ConversionTally { metrics, total_source_bytes, total_target_bytes, ternary_count, preserved_count } = tally;
+    let ConversionTally {
+        metrics,
+        total_source_bytes,
+        total_target_bytes,
+        ternary_count,
+        preserved_count,
+    } = tally;
     finalize_manifest(
         staging,
         output,
@@ -739,12 +857,20 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
     st: &SafetensorsModel,
     opts: &CompileOptions,
     sink: &mut S,
-) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
+) -> Result<(
+    ArchitectureConfig,
+    Vec<LayerDescriptor>,
+    NexusTokenizer,
+    ConversionTally,
+)> {
     let (architecture, layers) = classify_safetensors(st)?;
     let tokenizer = st
         .extract_tokenizer()
         .unwrap_or_else(|| default_byte_tokenizer(architecture.vocab_size));
-    let mut tally = ConversionTally { metrics: Vec::with_capacity(st.tensors.len()), ..Default::default() };
+    let mut tally = ConversionTally {
+        metrics: Vec::with_capacity(st.tensors.len()),
+        ..Default::default()
+    };
 
     crate::arch::check_unmapped_layer_tensors(st.tensors.iter().map(|t| t.name.as_str()))?;
     note_skipped_towers(st.tensors.iter().map(|t| t.name.as_str()));
@@ -760,7 +886,14 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
             _ => None,
         };
         if let Some(dt) = in_place {
-            if sink.borrow(&canon_name, &info.shape, dt, info.shard_idx, info.abs_offset as u64, info.byte_len as u64)? {
+            if sink.borrow(
+                &canon_name,
+                &info.shape,
+                dt,
+                info.shard_idx,
+                info.abs_offset as u64,
+                info.byte_len as u64,
+            )? {
                 tally.borrowed(canon_name, dt, info.num_elements, info.byte_len as u64);
                 continue;
             }
@@ -768,7 +901,13 @@ pub(crate) fn emit_safetensors<S: TensorSink>(
         let role_str = layer_role.as_ref().map(|(_, r)| r.as_str());
         let weights_f32 = st.read_tensor_f32_by_info(info)?;
         let encoded = encode_tensor(&canon_name, role_str, &info.shape, &weights_f32, opts)?;
-        tally.encoded(canon_name.clone(), &info.dtype, &encoded, info.num_elements, info.byte_len as u64);
+        tally.encoded(
+            canon_name.clone(),
+            &info.dtype,
+            &encoded,
+            info.num_elements,
+            info.byte_len as u64,
+        );
         sink.push(canon_name, info.shape.clone(), encoded)?;
     }
     Ok((architecture, layers, tokenizer, tally))
@@ -801,7 +940,8 @@ pub fn compile_auto_format(
     opts: &CompileOptions,
     format: crate::universal::OutputContainerFormat,
 ) -> Result<NexusManifest> {
-    let manifest = compile_auto_format_unverified(source, models_dir_override, output, opts, format)?;
+    let manifest =
+        compile_auto_format_unverified(source, models_dir_override, output, opts, format)?;
     // A model that would fail its integrity check at load must fail here, at conversion, where the user can act on
     // it, not later at the first chat (owner's PC 2026-11-30: two `.nxm` outputs passed conversion and then failed
     // the load-time digest check).
@@ -953,7 +1093,8 @@ fn compile_gguf_loaded(
         system_prompt_override,
         source_stops,
     };
-    let (architecture, layers, tokenizer, tally) = emit_gguf(gguf, mmproj, meta, opts, &mut staging)?;
+    let (architecture, layers, tokenizer, tally) =
+        emit_gguf(gguf, mmproj, meta, opts, &mut staging)?;
     finalize_manifest(
         staging,
         output,
@@ -998,8 +1139,15 @@ pub(crate) trait TensorSink {
 
 impl TensorSink for NexusPayloadStaging {
     fn push(&mut self, name: String, shape: Vec<usize>, enc: EncodedTensor) -> Result<()> {
-        self.push_tensor(name, shape, enc.dtype, &enc.bytes, enc.group_size, enc.scales_byte_len)
-            .map(|_| ())
+        self.push_tensor(
+            name,
+            shape,
+            enc.dtype,
+            &enc.bytes,
+            enc.group_size,
+            enc.scales_byte_len,
+        )
+        .map(|_| ())
     }
 }
 
@@ -1014,7 +1162,14 @@ pub(crate) struct ConversionTally {
 }
 
 impl ConversionTally {
-    fn encoded(&mut self, name: String, source_dtype: &str, enc: &EncodedTensor, elements: usize, src: u64) {
+    fn encoded(
+        &mut self,
+        name: String,
+        source_dtype: &str,
+        enc: &EncodedTensor,
+        elements: usize,
+        src: u64,
+    ) {
         let tgt = enc.bytes.len() as u64;
         self.total_source_bytes = self.total_source_bytes.saturating_add(src);
         self.total_target_bytes = self.total_target_bytes.saturating_add(tgt);
@@ -1112,12 +1267,19 @@ pub(crate) fn emit_gguf<S: TensorSink>(
     meta: GgufTextMeta,
     opts: &CompileOptions,
     sink: &mut S,
-) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
+) -> Result<(
+    ArchitectureConfig,
+    Vec<LayerDescriptor>,
+    NexusTokenizer,
+    ConversionTally,
+)> {
     let (mut architecture, layers) = classify_gguf(gguf)?;
     // NRT-2b: a BERT-family encoder (every tensor already matched by name and shape in `classify_gguf`).
     if architecture.variant.encoder.is_some() {
         if mmproj.is_some() {
-            return Err(Error::Unsupported("an embedding encoder takes no projector file".into()));
+            return Err(Error::Unsupported(
+                "an embedding encoder takes no projector file".into(),
+            ));
         }
         return emit_encoder_gguf(gguf, architecture, layers, opts, sink);
     }
@@ -1129,7 +1291,8 @@ pub(crate) fn emit_gguf<S: TensorSink>(
             audio_renderer = spec.projector == "voxtral";
             architecture.variant.audio = Some(spec);
         } else {
-            architecture.variant.vision = Some(vision_spec_from_mmproj(mm, architecture.hidden_size)?);
+            architecture.variant.vision =
+                Some(vision_spec_from_mmproj(mm, architecture.hidden_size)?);
         }
     }
     let mut tokenizer = gguf
@@ -1149,13 +1312,21 @@ pub(crate) fn emit_gguf<S: TensorSink>(
     }
     tokenizer.stop_sequences = meta.source_stops;
 
-    let mut tally = ConversionTally { metrics: Vec::with_capacity(gguf.tensors.len()), ..Default::default() };
+    let mut tally = ConversionTally {
+        metrics: Vec::with_capacity(gguf.tensors.len()),
+        ..Default::default()
+    };
 
     // Multi-token-prediction (`nextn`) blocks after the main stack (Qwen3.5) are a draft head the forward graph never
     // runs: left out like the vision towers, so they are neither checked nor stored.
     let main_layers = crate::arch::gguf_main_layers(gguf).unwrap_or(usize::MAX);
     let in_graph = |name: &str| crate::arch::gguf_block_index(name).is_none_or(|i| i < main_layers);
-    crate::arch::check_unmapped_layer_tensors(gguf.tensors.iter().map(|t| t.name.as_str()).filter(|n| in_graph(n)))?;
+    crate::arch::check_unmapped_layer_tensors(
+        gguf.tensors
+            .iter()
+            .map(|t| t.name.as_str())
+            .filter(|n| in_graph(n)),
+    )?;
     note_skipped_towers(gguf.tensors.iter().map(|t| t.name.as_str()));
     let geometry = crate::arch::fused_geometry_gguf(gguf);
     for info in &gguf.tensors {
@@ -1172,13 +1343,22 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         {
             let all = gguf.read_tensor_f32_by_info(info)?;
             if all.len() != experts * rows {
-                return fmt_err(format!("packed expert bias size mismatch for '{}'", info.name));
+                return fmt_err(format!(
+                    "packed expert bias size mismatch for '{}'",
+                    info.name
+                ));
             }
             for e in 0..experts {
                 let (canon, role) = crate::arch::expert_bias_name(layer, suffix, e);
                 let slice = &all[e * rows..(e + 1) * rows];
                 let encoded = encode_tensor(&canon, Some(&role), &[rows], slice, opts)?;
-                tally.encoded(canon.clone(), &info.dtype_name, &encoded, rows, (info.byte_len / experts) as u64);
+                tally.encoded(
+                    canon.clone(),
+                    &info.dtype_name,
+                    &encoded,
+                    rows,
+                    (info.byte_len / experts) as u64,
+                );
                 sink.push(canon, vec![rows], encoded)?;
             }
             continue;
@@ -1213,7 +1393,13 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                     vec![p.rows, cols]
                 };
                 let encoded = encode_tensor(&p.canon, Some(&p.role), &shape, slice, opts)?;
-                tally.encoded(p.canon.clone(), &info.dtype_name, &encoded, slice.len(), src_share);
+                tally.encoded(
+                    p.canon.clone(),
+                    &info.dtype_name,
+                    &encoded,
+                    slice.len(),
+                    src_share,
+                );
                 sink.push(p.canon, shape, encoded)?;
             }
             continue;
@@ -1238,13 +1424,16 @@ pub(crate) fn emit_gguf<S: TensorSink>(
             // A fused `[gate; up]` slab (Gemma 4) is two row runs per expert; every other slab is one.
             let parts = packed.part_suffixes();
             let part_rows = packed.rows / parts.len();
-            let part_elems = part_rows
-                .checked_mul(packed.cols)
-                .ok_or_else(|| Error::Format(format!("expert size overflow for '{}'", info.name)))?;
+            let part_elems = part_rows.checked_mul(packed.cols).ok_or_else(|| {
+                Error::Format(format!("expert size overflow for '{}'", info.name))
+            })?;
             let part_bytes = ty.byte_size(part_elems)?;
             // SECURITY: the parts must tile the expert exactly, on quantisation-block boundaries (CWE-125, CWE-190).
             if part_bytes.checked_mul(parts.len()) != Some(expert_bytes) {
-                return fmt_err(format!("fused expert slab of '{}' does not split on block boundaries", info.name));
+                return fmt_err(format!(
+                    "fused expert slab of '{}' does not split on block boundaries",
+                    info.name
+                ));
             }
             for expert in 0..packed.experts {
                 for (pi, suffix) in parts.iter().enumerate() {
@@ -1259,17 +1448,31 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                     let shape = [part_rows, packed.cols];
                     // Each part is a block-aligned run of rows, so a type the engine runs is used in place.
                     if let Some(dt) = engine_dtype_for(ty) {
-                        if sink.borrow(&canon_name, &shape, dt, info.shard, info.abs_offset + start as u64, part_bytes as u64)? {
+                        if sink.borrow(
+                            &canon_name,
+                            &shape,
+                            dt,
+                            info.shard,
+                            info.abs_offset + start as u64,
+                            part_bytes as u64,
+                        )? {
                             tally.borrowed(canon_name, dt, part_elems, part_bytes as u64);
                             continue;
                         }
                     }
-                    let raw = source_bytes
-                        .get(start..end)
-                        .ok_or_else(|| Error::Format("packed expert outside tensor payload".into()))?;
+                    let raw = source_bytes.get(start..end).ok_or_else(|| {
+                        Error::Format("packed expert outside tensor payload".into())
+                    })?;
                     let weights_f32 = dequantize(ty, raw, part_elems)?;
-                    let encoded = encode_tensor(&canon_name, Some(&role), &shape, &weights_f32, opts)?;
-                    tally.encoded(canon_name.clone(), &info.dtype_name, &encoded, part_elems, part_bytes as u64);
+                    let encoded =
+                        encode_tensor(&canon_name, Some(&role), &shape, &weights_f32, opts)?;
+                    tally.encoded(
+                        canon_name.clone(),
+                        &info.dtype_name,
+                        &encoded,
+                        part_elems,
+                        part_bytes as u64,
+                    );
                     sink.push(canon_name, shape.to_vec(), encoded)?;
                 }
             }
@@ -1282,7 +1485,14 @@ pub(crate) fn emit_gguf<S: TensorSink>(
             canon_name = "output_norm.weight".to_string();
         }
         if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
-            if sink.borrow(&canon_name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
+            if sink.borrow(
+                &canon_name,
+                &info.row_major_shape,
+                dt,
+                info.shard,
+                info.abs_offset,
+                info.byte_len as u64,
+            )? {
                 tally.borrowed(canon_name, dt, info.num_elements, info.byte_len as u64);
                 continue;
             }
@@ -1296,7 +1506,13 @@ pub(crate) fn emit_gguf<S: TensorSink>(
             &weights_f32,
             opts,
         )?;
-        tally.encoded(canon_name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+        tally.encoded(
+            canon_name.clone(),
+            &info.dtype_name,
+            &encoded,
+            info.num_elements,
+            info.byte_len as u64,
+        );
         sink.push(canon_name, info.row_major_shape.clone(), encoded)?;
     }
 
@@ -1308,20 +1524,35 @@ pub(crate) fn emit_gguf<S: TensorSink>(
         for info in gguf.tensors.iter().filter(|t| t.name.starts_with(&prefix)) {
             let tail = &info.name[prefix.len()..];
             // SECURITY: a fixed name space and a bounded, plain tail; nothing outside `mtp.` is ever written (CWE-20).
-            let plain = tail.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_');
+            let plain = tail
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_');
             if tail.is_empty() || tail.len() > 64 || !plain {
                 continue;
             }
             let name = format!("mtp.{tail}");
             if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
-                if sink.borrow(&name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
+                if sink.borrow(
+                    &name,
+                    &info.row_major_shape,
+                    dt,
+                    info.shard,
+                    info.abs_offset,
+                    info.byte_len as u64,
+                )? {
                     tally.borrowed(name, dt, info.num_elements, info.byte_len as u64);
                     continue;
                 }
             }
             let weights_f32 = gguf.read_tensor_f32_by_info(info)?;
             let encoded = encode_tensor(&name, None, &info.row_major_shape, &weights_f32, opts)?;
-            tally.encoded(name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+            tally.encoded(
+                name.clone(),
+                &info.dtype_name,
+                &encoded,
+                info.num_elements,
+                info.byte_len as u64,
+            );
             sink.push(name, info.row_major_shape.clone(), encoded)?;
         }
     }
@@ -1331,18 +1562,42 @@ pub(crate) fn emit_gguf<S: TensorSink>(
     if let Some(mm) = mmproj {
         // Sources are the model's shards (one per split file, `info.shard`), then the projector.
         let mm_source = gguf.shard_files().len();
-        let f16 = CompileOptions { policy: QuantPolicy::F16, group_size: opts.group_size, verify_digest: false };
+        let f16 = CompileOptions {
+            policy: QuantPolicy::F16,
+            group_size: opts.group_size,
+            verify_digest: false,
+        };
         for info in &mm.tensors {
             // The vision encoder has no quantised kernels: only F16 / F32 are used in place.
-            if let Some(dt @ (NexusTensorDtype::F16 | NexusTensorDtype::F32)) = engine_dtype_for(info.ggml_type()?) {
-                if sink.borrow(&info.name, &info.row_major_shape, dt, mm_source, info.abs_offset, info.byte_len as u64)? {
-                    tally.borrowed(info.name.clone(), dt, info.num_elements, info.byte_len as u64);
+            if let Some(dt @ (NexusTensorDtype::F16 | NexusTensorDtype::F32)) =
+                engine_dtype_for(info.ggml_type()?)
+            {
+                if sink.borrow(
+                    &info.name,
+                    &info.row_major_shape,
+                    dt,
+                    mm_source,
+                    info.abs_offset,
+                    info.byte_len as u64,
+                )? {
+                    tally.borrowed(
+                        info.name.clone(),
+                        dt,
+                        info.num_elements,
+                        info.byte_len as u64,
+                    );
                     continue;
                 }
             }
             let data = mm.read_tensor_f32_by_info(info)?;
             let encoded = encode_tensor(&info.name, None, &info.row_major_shape, &data, &f16)?;
-            tally.encoded(info.name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+            tally.encoded(
+                info.name.clone(),
+                &info.dtype_name,
+                &encoded,
+                info.num_elements,
+                info.byte_len as u64,
+            );
             sink.push(info.name.clone(), info.row_major_shape.clone(), encoded)?;
         }
     }
@@ -1364,14 +1619,22 @@ fn emit_encoder_gguf<S: TensorSink>(
     layers: Vec<LayerDescriptor>,
     opts: &CompileOptions,
     sink: &mut S,
-) -> Result<(ArchitectureConfig, Vec<LayerDescriptor>, NexusTokenizer, ConversionTally)> {
+) -> Result<(
+    ArchitectureConfig,
+    Vec<LayerDescriptor>,
+    NexusTokenizer,
+    ConversionTally,
+)> {
     let mut tokenizer = gguf
         .extract_tokenizer()
         .ok_or_else(|| Error::Format("embedding encoder has no tokenizer".into()))?;
     // WordPiece (`bert`), or one of the BPE encoder tokenizers the runtime builds with the Hugging Face library
     // (`jina-v1-en`, `modern-bert`; PRC-14). Anything else is refused rather than tokenised wrongly.
     let hf_bpe = tokenizer.kind == "gpt2"
-        && matches!(tokenizer.pre_tokenizer.as_deref(), Some("jina-v1-en" | "modern-bert"))
+        && matches!(
+            tokenizer.pre_tokenizer.as_deref(),
+            Some("jina-v1-en" | "modern-bert")
+        )
         && !tokenizer.merges.is_empty();
     if tokenizer.kind != "bert" && !hf_bpe {
         return Err(Error::Unsupported(format!(
@@ -1380,34 +1643,67 @@ fn emit_encoder_gguf<S: TensorSink>(
             tokenizer.kind
         )));
     }
-    let id = |key: &str| gguf.get_meta(key).and_then(|v| v.as_usize()).and_then(|v| u32::try_from(v).ok());
+    let id = |key: &str| {
+        gguf.get_meta(key)
+            .and_then(|v| v.as_usize())
+            .and_then(|v| u32::try_from(v).ok())
+    };
     let vocab = tokenizer.vocab.len();
     let cls = id("tokenizer.ggml.cls_token_id").or(tokenizer.bos_token_id);
     let sep = id("tokenizer.ggml.seperator_token_id").or(tokenizer.eos_token_id);
     let (Some(cls), Some(sep), Some(unk)) = (cls, sep, tokenizer.unk_token_id) else {
-        return Err(Error::Format("embedding encoder tokenizer lacks [CLS], [SEP] or [UNK]".into()));
+        return Err(Error::Format(
+            "embedding encoder tokenizer lacks [CLS], [SEP] or [UNK]".into(),
+        ));
     };
     // SECURITY: special ids index the vocabulary and the embedding table (CWE-125).
     if [cls, sep, unk].iter().any(|&t| t as usize >= vocab) || vocab != architecture.vocab_size {
-        return Err(Error::Format("embedding encoder special tokens or vocabulary size are inconsistent".into()));
+        return Err(Error::Format(
+            "embedding encoder special tokens or vocabulary size are inconsistent".into(),
+        ));
     }
     tokenizer.bos_token_id = Some(cls);
     tokenizer.eos_token_id = Some(sep);
     tokenizer.add_bos = Some(true);
     tokenizer.chat_template = None;
 
-    let mut tally = ConversionTally { metrics: Vec::with_capacity(gguf.tensors.len()), ..Default::default() };
-    let f16 = CompileOptions { policy: QuantPolicy::F16, group_size: opts.group_size, verify_digest: false };
+    let mut tally = ConversionTally {
+        metrics: Vec::with_capacity(gguf.tensors.len()),
+        ..Default::default()
+    };
+    let f16 = CompileOptions {
+        policy: QuantPolicy::F16,
+        group_size: opts.group_size,
+        verify_digest: false,
+    };
     for info in &gguf.tensors {
         if let Some(dt) = engine_dtype_for(info.ggml_type()?) {
-            if sink.borrow(&info.name, &info.row_major_shape, dt, info.shard, info.abs_offset, info.byte_len as u64)? {
-                tally.borrowed(info.name.clone(), dt, info.num_elements, info.byte_len as u64);
+            if sink.borrow(
+                &info.name,
+                &info.row_major_shape,
+                dt,
+                info.shard,
+                info.abs_offset,
+                info.byte_len as u64,
+            )? {
+                tally.borrowed(
+                    info.name.clone(),
+                    dt,
+                    info.num_elements,
+                    info.byte_len as u64,
+                );
                 continue;
             }
         }
         let data = gguf.read_tensor_f32_by_info(info)?;
         let encoded = encode_tensor(&info.name, None, &info.row_major_shape, &data, &f16)?;
-        tally.encoded(info.name.clone(), &info.dtype_name, &encoded, info.num_elements, info.byte_len as u64);
+        tally.encoded(
+            info.name.clone(),
+            &info.dtype_name,
+            &encoded,
+            info.num_elements,
+            info.byte_len as u64,
+        );
         sink.push(info.name.clone(), info.row_major_shape.clone(), encoded)?;
     }
     Ok((architecture, layers, tokenizer, tally))
@@ -1416,7 +1712,9 @@ fn emit_encoder_gguf<S: TensorSink>(
 /// Tells the operator on stderr that a vision-language source was converted as its text model only, so a missing
 /// image input is never a surprise. Prints nothing for a text-only source. Only a count is printed (no paths, CWE-532).
 fn note_skipped_towers<'a>(names: impl Iterator<Item = &'a str>) {
-    let skipped = names.filter(|n| crate::arch::is_multimodal_tower_tensor(n)).count();
+    let skipped = names
+        .filter(|n| crate::arch::is_multimodal_tower_tensor(n))
+        .count();
     if skipped > 0 {
         eprintln!(
             "note: left out {skipped} vision/audio tower tensor(s); the converted model is the text model only \
@@ -1571,9 +1869,13 @@ pub fn encode_tensor(
             })
         }
         // NFL-2: these are only ever borrowed in place from a GGUF, never chosen as an encode target above.
-        NexusTensorDtype::Q4_K | NexusTensorDtype::Q5_K | NexusTensorDtype::Q6_K | NexusTensorDtype::BF16 => {
-            Err(Error::Unsupported(format!("{} is not an encode target", target_dtype.as_str())))
-        }
+        NexusTensorDtype::Q4_K
+        | NexusTensorDtype::Q5_K
+        | NexusTensorDtype::Q6_K
+        | NexusTensorDtype::BF16 => Err(Error::Unsupported(format!(
+            "{} is not an encode target",
+            target_dtype.as_str()
+        ))),
     }
 }
 

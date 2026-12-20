@@ -45,7 +45,8 @@ pub fn lock_new_dir(dir: &Path, existed: bool) -> Result<(), String> {
     #[cfg(windows)]
     {
         // SECURITY: one inherited ACE for the current user; nobody else can add, swap or read files in it.
-        crate::winacl::restrict_dir_to_owner(dir).map_err(|_| "key-folder-permissions".to_string())?;
+        crate::winacl::restrict_dir_to_owner(dir)
+            .map_err(|_| "key-folder-permissions".to_string())?;
     }
     Ok(())
 }
@@ -101,8 +102,10 @@ pub fn check_private(path: &Path) -> Result<(), String> {
     }
     #[cfg(windows)]
     {
-        let owned = crate::winacl::owned_by_current_user(path).map_err(|_| "key-unreadable".to_string())?;
-        let only = crate::winacl::dacl_is_owner_only(path).map_err(|_| "key-unreadable".to_string())?;
+        let owned =
+            crate::winacl::owned_by_current_user(path).map_err(|_| "key-unreadable".to_string())?;
+        let only =
+            crate::winacl::dacl_is_owner_only(path).map_err(|_| "key-unreadable".to_string())?;
         if !owned || !only {
             return Err(ACL_TOO_OPEN.into());
         }
@@ -123,17 +126,30 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         lock_new_dir(&d, false).unwrap();
-        assert_eq!(std::fs::metadata(&d).unwrap().permissions().mode() & 0o777, 0o700);
+        assert_eq!(
+            std::fs::metadata(&d).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
         let p = d.join("k.pk8");
         create_private(&p).unwrap().write_all(b"x").unwrap();
-        assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(
+            std::fs::metadata(&p).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
         assert!(check_private(&p).is_ok());
         assert!(create_private(&p).is_err(), "never reuses an existing file");
         for mode in [0o640, 0o604, 0o660, 0o666] {
             std::fs::set_permissions(&p, std::fs::Permissions::from_mode(mode)).unwrap();
-            assert_eq!(check_private(&p).unwrap_err(), ACL_TOO_OPEN, "mode {mode:o}");
+            assert_eq!(
+                check_private(&p).unwrap_err(),
+                ACL_TOO_OPEN,
+                "mode {mode:o}"
+            );
         }
-        assert_eq!(check_private(&d.join("missing")).unwrap_err(), "key-unreadable");
+        assert_eq!(
+            check_private(&d.join("missing")).unwrap_err(),
+            "key-unreadable"
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 }

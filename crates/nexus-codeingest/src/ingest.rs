@@ -27,7 +27,12 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Self { max_files: 100_000, max_file_bytes: 1 << 20, max_total_bytes: 1 << 30, max_depth: 32 }
+        Self {
+            max_files: 100_000,
+            max_file_bytes: 1 << 20,
+            max_total_bytes: 1 << 30,
+            max_depth: 32,
+        }
     }
 }
 
@@ -47,7 +52,10 @@ pub struct Report {
 }
 
 fn sha_hex(b: &[u8]) -> String {
-    Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
+    Sha256::digest(b)
+        .iter()
+        .map(|x| format!("{x:02x}"))
+        .collect()
 }
 
 fn read_capped(p: &Path, cap: u64) -> Option<Vec<u8>> {
@@ -68,8 +76,14 @@ fn walk(root: &Path, lim: &Limits) -> (Vec<(String, PathBuf)>, bool) {
         entries.sort_by_key(|e| e.file_name());
         for e in entries {
             let p = e.path();
-            let Ok(md) = fs::symlink_metadata(&p) else { continue };
-            let rel = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().replace('\\', "/");
+            let Ok(md) = fs::symlink_metadata(&p) else {
+                continue;
+            };
+            let rel = p
+                .strip_prefix(root)
+                .unwrap_or(&p)
+                .to_string_lossy()
+                .replace('\\', "/");
             if md.file_type().is_symlink() {
                 continue;
             }
@@ -90,10 +104,26 @@ fn walk(root: &Path, lim: &Limits) -> (Vec<(String, PathBuf)>, bool) {
     (out, truncated)
 }
 
-const SNIPPET_KINDS: &[&str] = &["fn", "method", "function", "def", "class", "struct", "enum", "trait", "interface"];
+const SNIPPET_KINDS: &[&str] = &[
+    "fn",
+    "method",
+    "function",
+    "def",
+    "class",
+    "struct",
+    "enum",
+    "trait",
+    "interface",
+];
 
 /// Learns every file under `root` into `store`. The caller deletes `root` afterwards (see `fetch::Workspace`).
-pub fn ingest_dir(root: &Path, source: &str, rev: &str, store: &mut Store, lim: &Limits) -> Result<Report, String> {
+pub fn ingest_dir(
+    root: &Path,
+    source: &str,
+    rev: &str,
+    store: &mut Store,
+    lim: &Limits,
+) -> Result<Report, String> {
     let (files, mut truncated) = walk(root, lim);
 
     // Repository licence: the best-recognised licence file in the root folder.
@@ -111,7 +141,8 @@ pub fn ingest_dir(root: &Path, source: &str, rev: &str, store: &mut Store, lim: 
 
     let repo = store.add_repo(source, rev, &repo_license)?;
     let mut breakdown = Breakdown::default();
-    let (mut seen, mut learned, mut too_large, mut s_new, mut s_dup) = (0u64, 0u64, 0u64, 0u64, 0u64);
+    let (mut seen, mut learned, mut too_large, mut s_new, mut s_dup) =
+        (0u64, 0u64, 0u64, 0u64, 0u64);
     let mut total = 0u64;
 
     store.begin()?;
@@ -137,15 +168,25 @@ pub fn ingest_dir(root: &Path, source: &str, rev: &str, store: &mut Store, lim: 
             };
             breakdown.add(lang, kind, bytes.len() as u64);
             learned += 1;
-            let file_license = license::detect_header(&bytes).unwrap_or_else(|| repo_license.clone());
-            store.add_file(repo, rel, lang, bytes.len() as u64, &sha_hex(&bytes), &file_license)?;
+            let file_license =
+                license::detect_header(&bytes).unwrap_or_else(|| repo_license.clone());
+            store.add_file(
+                repo,
+                rel,
+                lang,
+                bytes.len() as u64,
+                &sha_hex(&bytes),
+                &file_license,
+            )?;
 
             if let Some(cl) = Lang::from_path(rel) {
                 for sym in scan(rel, &bytes, cl) {
                     if !SNIPPET_KINDS.contains(&sym.kind.as_str()) {
                         continue;
                     }
-                    let Some(slice) = bytes.get(sym.start_byte..sym.end_byte) else { continue };
+                    let Some(slice) = bytes.get(sym.start_byte..sym.end_byte) else {
+                        continue;
+                    };
                     let lines = sym.end_line.saturating_sub(sym.start_line) + 1;
                     if !(3..=400).contains(&lines) || slice.len() > 32 * 1024 {
                         continue;

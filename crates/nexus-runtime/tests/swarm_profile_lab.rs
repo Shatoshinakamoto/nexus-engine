@@ -59,30 +59,71 @@ fn lan_port(offset: u16) -> u16 {
 }
 
 async fn recv(rx: &mut tokio::sync::mpsc::Receiver<ReceivedBlob>) -> ReceivedBlob {
-    tokio::time::timeout(Duration::from_secs(20), rx.recv()).await.expect("a profile within 20 s").expect("channel open")
+    tokio::time::timeout(Duration::from_secs(20), rx.recv())
+        .await
+        .expect("a profile within 20 s")
+        .expect("channel open")
 }
 
 const SEQ: [u32; 12] = [1, 17, 42, 5, 99, 3, 64, 8, 23, 77, 12, 50];
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn shared_profiles_are_used_only_when_signed_by_a_trusted_key_for_the_loaded_base() {
-    let dir = Scratch(PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("swarm_profile_{}", std::process::id())));
+    let dir = Scratch(
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+            .join(format!("swarm_profile_{}", std::process::id())),
+    );
     std::fs::create_dir_all(&dir.0).unwrap();
     let (src, out) = (dir.0.join("s.gguf"), dir.0.join("m.nexus"));
     build_synthetic_transformer_gguf(&src).unwrap();
-    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    compile_gguf(
+        &src,
+        &out,
+        &CompileOptions {
+            policy: QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
     let engine = NexusEngine::load(&out, None).unwrap();
-    let base = engine.base_payload_sha256().expect("compiler records a payload digest");
+    let base = engine
+        .base_payload_sha256()
+        .expect("compiler records a payload digest");
     let gate = engine.calibrate_gate(&SEQ, 0.05, 0.9).unwrap();
 
     let trusted_key = SigningKey::load_or_create_at(&dir.0.join("k1/ed25519.pk8")).unwrap();
     let stranger_key = SigningKey::load_or_create_at(&dir.0.join("k2/ed25519.pk8")).unwrap();
     let trusted = BTreeSet::from([trusted_key.key_id()]);
-    let good = nxn::build(base, &gate, Suggestion::Sffn { keep: 0.75 }, Some(10.0), Some(10.2), &trusted_key).unwrap();
-    let unknown_signer = nxn::build(base, &gate, Suggestion::Sffn { keep: 0.6 }, None, None, &stranger_key).unwrap();
+    let good = nxn::build(
+        base,
+        &gate,
+        Suggestion::Sffn { keep: 0.75 },
+        Some(10.0),
+        Some(10.2),
+        &trusted_key,
+    )
+    .unwrap();
+    let unknown_signer = nxn::build(
+        base,
+        &gate,
+        Suggestion::Sffn { keep: 0.6 },
+        None,
+        None,
+        &stranger_key,
+    )
+    .unwrap();
     let mut other_base = base;
     other_base[0] ^= 0xff;
-    let wrong_base = nxn::build(other_base, &gate, Suggestion::Sffn { keep: 0.7 }, None, None, &trusted_key).unwrap();
+    let wrong_base = nxn::build(
+        other_base,
+        &gate,
+        Suggestion::Sffn { keep: 0.7 },
+        None,
+        None,
+        &trusted_key,
+    )
+    .unwrap();
 
     let port = lan_port(0);
     let a = manager("a", Some(port), true, false).await;
@@ -114,7 +155,10 @@ async fn shared_profiles_are_used_only_when_signed_by_a_trusted_key_for_the_load
     assert_eq!(accepted[0].0, a_key);
     assert_eq!(accepted[0].1.suggestion.gate_setting(), "sffn=0.75");
     assert_eq!(accepted[0].1.gate, gate);
-    assert!(refused.iter().all(|(n, _)| *n == c_key), "only C's profiles are refused");
+    assert!(
+        refused.iter().all(|(n, _)| *n == c_key),
+        "only C's profiles are refused"
+    );
     let mut codes: Vec<&str> = refused.iter().map(|(_, e)| e.code()).collect();
     codes.sort_unstable();
     let mut want = vec![Refusal::BaseMismatch.code(), Refusal::KeyNotTrusted.code()];
@@ -122,8 +166,15 @@ async fn shared_profiles_are_used_only_when_signed_by_a_trusted_key_for_the_load
     assert_eq!(codes, want);
     assert_eq!(strikes, vec![c_key, c_key]);
     // An empty trusted set trusts nothing, even A's good profile.
-    let blob = ReceivedBlob { sha256: [0; 32], from_node: a_key, bytes: good };
-    assert_eq!(swarm_profile::verify_received(&blob, &base, &BTreeSet::new(), |_| {}).unwrap_err(), Refusal::KeyNotTrusted);
+    let blob = ReceivedBlob {
+        sha256: [0; 32],
+        from_node: a_key,
+        bytes: good,
+    };
+    assert_eq!(
+        swarm_profile::verify_received(&blob, &base, &BTreeSet::new(), |_| {}).unwrap_err(),
+        Refusal::KeyNotTrusted
+    );
 }
 
 #[tokio::test]
@@ -131,13 +182,22 @@ async fn profiles_need_their_own_switch() {
     let base = [0x42; 32];
     // Off by default: nothing can be published or pulled.
     let off = manager("off", None, false, true).await;
-    assert_eq!(off.publish_profile(base, vec![1; 10]).unwrap_err(), ManagerError::Disabled);
-    assert_eq!(off.subscribe_profiles(base).unwrap_err(), ManagerError::Disabled);
+    assert_eq!(
+        off.publish_profile(base, vec![1; 10]).unwrap_err(),
+        ManagerError::Disabled
+    );
+    assert_eq!(
+        off.subscribe_profiles(base).unwrap_err(),
+        ManagerError::Disabled
+    );
     // `share_nxu` alone still shares updates, not profiles.
     assert!(off.publish_blob(base, vec![1; 10]).is_ok());
     // The 4 MiB `.nxn` cap applies on the profile topic.
     let on = manager("on", None, true, false).await;
-    assert!(matches!(on.publish_profile(base, vec![0; MAX_PROFILE_BYTES as usize + 1]), Err(ManagerError::Topic(_))));
+    assert!(matches!(
+        on.publish_profile(base, vec![0; MAX_PROFILE_BYTES as usize + 1]),
+        Err(ManagerError::Topic(_))
+    ));
     assert!(on.publish_profile(base, vec![0; 1000]).is_ok());
 }
 
@@ -151,7 +211,10 @@ async fn an_update_only_peer_cannot_read_profiles() {
     let b = manager("ub", Some(port), false, true).await;
     a.publish_profile(base, vec![9; 100]).unwrap();
     a.publish_blob(base, vec![8; 100]).unwrap();
-    assert_eq!(b.subscribe_profiles(base).unwrap_err(), ManagerError::Disabled);
+    assert_eq!(
+        b.subscribe_profiles(base).unwrap_err(),
+        ManagerError::Disabled
+    );
     let mut rx = b.subscribe_blobs(base).unwrap();
     let got = recv(&mut rx).await;
     assert_eq!(got.bytes, vec![8; 100]);

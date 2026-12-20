@@ -92,7 +92,8 @@ pub struct SdRequest<'a> {
 
 /// A per-step hook: after the (guided) noise prediction of step `i`, gets `(i, t, latents, eps)` and may return a
 /// replacement `eps` of the same shape. The NNS-7 step cache and the OGEC samplers use it. `None` changes nothing.
-pub type StepHook<'h> = &'h mut dyn FnMut(usize, usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>;
+pub type StepHook<'h> =
+    &'h mut dyn FnMut(usize, usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>;
 
 /// A pre-step decision (NNS-7 step cache): called with `(i, t)` BEFORE the U-Net of step `i`. Returning `true` skips
 /// the U-Net and reuses the previous step's guided noise prediction, which then goes through the [`StepHook`] as
@@ -145,10 +146,13 @@ pub struct SdPipeline {
 
 /// `name.safetensors`, else `name.fp16.safetensors`, inside `dir/sub`.
 fn weight_file(dir: &Path, sub: &str, name: &str) -> Option<PathBuf> {
-    [format!("{name}.safetensors"), format!("{name}.fp16.safetensors")]
-        .into_iter()
-        .map(|f| dir.join(sub).join(f))
-        .find(|p| p.is_file())
+    [
+        format!("{name}.safetensors"),
+        format!("{name}.fp16.safetensors"),
+    ]
+    .into_iter()
+    .map(|f| dir.join(sub).join(f))
+    .find(|p| p.is_file())
 }
 
 /// Reads a small JSON config (<= 64 KiB).
@@ -164,9 +168,14 @@ pub fn is_sd2_multistep_folder(dir: &Path) -> bool {
     let files_ok = weight_file(dir, "text_encoder", "model").is_some()
         && weight_file(dir, "unet", "diffusion_pytorch_model").is_some()
         && weight_file(dir, "vae", "diffusion_pytorch_model").is_some()
-        && ["tokenizer/vocab.json", "tokenizer/merges.txt", "unet/config.json", "scheduler/scheduler_config.json"]
-            .iter()
-            .all(|f| dir.join(f).is_file());
+        && [
+            "tokenizer/vocab.json",
+            "tokenizer/merges.txt",
+            "unet/config.json",
+            "scheduler/scheduler_config.json",
+        ]
+        .iter()
+        .all(|f| dir.join(f).is_file());
     if !files_ok {
         return false;
     }
@@ -184,7 +193,12 @@ fn exact_gelu_from_env(v: Option<&str>) -> bool {
 }
 
 /// Loads a component's weights, half or full precision, as f32 (CPU arithmetic).
-fn component(path: Option<PathBuf>, cap: u64, device: &Device, what: &str) -> Result<(VarBuilder<'static>, String), String> {
+fn component(
+    path: Option<PathBuf>,
+    cap: u64,
+    device: &Device,
+    what: &str,
+) -> Result<(VarBuilder<'static>, String), String> {
     let path = path.ok_or_else(|| format!("{what}-weights-missing"))?;
     let bytes = read_capped(&path, cap)?;
     let sha = crate::media_provenance::sha256_hex(&bytes);
@@ -209,7 +223,10 @@ impl SdPipeline {
     /// # Errors
     /// As `load`, plus the named adapter refusals of `image_lora::merge_into` (an adapter whose layers the base
     /// does not have is refused, never half-applied).
-    pub fn load_with_adapters(dir: &Path, adapters: &[crate::image_lora::Adapter]) -> Result<Self, String> {
+    pub fn load_with_adapters(
+        dir: &Path,
+        adapters: &[crate::image_lora::Adapter],
+    ) -> Result<Self, String> {
         if !is_sd2_multistep_folder(dir) {
             return Err("not-an-sd2-multistep-folder".into());
         }
@@ -230,38 +247,74 @@ impl SdPipeline {
         }
         let adapter_key = crate::image_lora::cache_key(adapters);
         let mut adapter_digests = Vec::with_capacity(adapters.len());
-        let mut loaded: Vec<(crate::image_lora::Adapter, std::collections::HashMap<String, Tensor>)> = Vec::new();
+        let mut loaded: Vec<(
+            crate::image_lora::Adapter,
+            std::collections::HashMap<String, Tensor>,
+        )> = Vec::new();
         for a in adapters {
-            let (t, sha) = crate::image_lora::read_tensors_sha(&a.path, crate::image_lora::MAX_ADAPTER_BYTES, &device)
-                .map_err(|_| format!("adapter-invalid:{}", a.name))?;
+            let (t, sha) = crate::image_lora::read_tensors_sha(
+                &a.path,
+                crate::image_lora::MAX_ADAPTER_BYTES,
+                &device,
+            )
+            .map_err(|_| format!("adapter-invalid:{}", a.name))?;
             if !crate::image_lora::has_lora_keys(&t) {
                 return Err(format!("part-does-not-fit-base:{}", a.name));
             }
             adapter_digests.push((a.name.clone(), sha, a.weight));
             loaded.push((a.clone(), t));
         }
-        let merged_component = |path: Option<PathBuf>, cap: u64, what: &str, unet: bool| -> Result<(VarBuilder<'static>, String), String> {
+        let merged_component = |path: Option<PathBuf>,
+                                cap: u64,
+                                what: &str,
+                                unet: bool|
+         -> Result<(VarBuilder<'static>, String), String> {
             if loaded.is_empty() {
                 return component(path, cap, &device, what);
             }
             let path = path.ok_or_else(|| format!("{what}-weights-missing"))?;
             let sha = crate::media_provenance::sha256_hex(&read_capped(&path, cap)?);
-            let mut map = crate::image_lora::read_tensors(&path, cap, &device).map_err(|_| format!("{what}-weights-invalid"))?;
+            let mut map = crate::image_lora::read_tensors(&path, cap, &device)
+                .map_err(|_| format!("{what}-weights-invalid"))?;
             crate::image_lora::merge_into(&mut map, &loaded, unet)?;
             Ok((VarBuilder::from_tensors(map, DType::F32, &device), sha))
         };
-        let (vb, _) = merged_component(weight_file(dir, "text_encoder", "model"), MAX_TEXT_ENCODER_BYTES, "text-encoder", false)?;
+        let (vb, _) = merged_component(
+            weight_file(dir, "text_encoder", "model"),
+            MAX_TEXT_ENCODER_BYTES,
+            "text-encoder",
+            false,
+        )?;
         // QA-05: exact (erf) GELU by default, as transformers/diffusers run SD 2.1; candle's tanh approximation moved
         // pictures up to 120/255 per pixel. NEXUS_SD_GELU=tanh brings back the earlier pictures (allow-list: any
         // other value keeps the exact GELU).
         let exact_gelu = exact_gelu_from_env(std::env::var("NEXUS_SD_GELU").ok().as_deref());
-        let clip_cfg = if exact_gelu { clip::Config::v2_1_exact() } else { clip::Config::v2_1() };
+        let clip_cfg = if exact_gelu {
+            clip::Config::v2_1_exact()
+        } else {
+            clip::Config::v2_1()
+        };
         let text_model = clip::ClipTextTransformer::new(vb, &clip_cfg).map_err(e2s)?;
-        let (vb, model_sha256) =
-            merged_component(weight_file(dir, "unet", "diffusion_pytorch_model"), MAX_UNET_BYTES, "unet", true)?;
-        let unet =
-            crate::unet_deepcache::DeepCacheUNet::new_with_gelu(vb, 4, 4, unet_config(), exact_gelu).map_err(e2s)?;
-        let (vb, _) = component(weight_file(dir, "vae", "diffusion_pytorch_model"), MAX_VAE_BYTES, &device, "vae")?;
+        let (vb, model_sha256) = merged_component(
+            weight_file(dir, "unet", "diffusion_pytorch_model"),
+            MAX_UNET_BYTES,
+            "unet",
+            true,
+        )?;
+        let unet = crate::unet_deepcache::DeepCacheUNet::new_with_gelu(
+            vb,
+            4,
+            4,
+            unet_config(),
+            exact_gelu,
+        )
+        .map_err(e2s)?;
+        let (vb, _) = component(
+            weight_file(dir, "vae", "diffusion_pytorch_model"),
+            MAX_VAE_BYTES,
+            &device,
+            "vae",
+        )?;
         let vae = vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(e2s)?;
         Ok(Self {
             tokenizer,
@@ -282,7 +335,10 @@ impl SdPipeline {
 
     /// CLIP tokens: BOS, the text (cut to fit), EOS, padding to 77.
     fn tokens(&self, text: &str) -> Result<Vec<u32>, String> {
-        let enc = self.tokenizer.encode(text, false).map_err(|_| "tokenize-failed".to_string())?;
+        let enc = self
+            .tokenizer
+            .encode(text, false)
+            .map_err(|_| "tokenize-failed".to_string())?;
         let mut ids = vec![self.bos];
         ids.extend(enc.get_ids().iter().copied().take(CLIP_LEN - 2));
         ids.push(self.eos);
@@ -292,7 +348,9 @@ impl SdPipeline {
 
     fn embed(&self, text: &str) -> Result<Tensor, String> {
         let ids = self.tokens(text)?;
-        let t = Tensor::new(ids.as_slice(), &self.device).and_then(|t| t.unsqueeze(0)).map_err(e2s)?;
+        let t = Tensor::new(ids.as_slice(), &self.device)
+            .and_then(|t| t.unsqueeze(0))
+            .map_err(e2s)?;
         self.text_model.forward(&t).map_err(e2s)
     }
 
@@ -301,7 +359,9 @@ impl SdPipeline {
     pub(crate) fn device(&self) -> &Device {
         &self.device
     }
-    pub(crate) fn prediction(&self) -> candle_transformers::models::stable_diffusion::schedulers::PredictionType {
+    pub(crate) fn prediction(
+        &self,
+    ) -> candle_transformers::models::stable_diffusion::schedulers::PredictionType {
         self.prediction
     }
     pub(crate) fn steps_offset(&self) -> usize {
@@ -312,7 +372,12 @@ impl SdPipeline {
         self.embed(text)
     }
     /// One full U-Net pass.
-    pub(crate) fn unet_forward(&self, input: &Tensor, t: f64, text: &Tensor) -> Result<Tensor, String> {
+    pub(crate) fn unet_forward(
+        &self,
+        input: &Tensor,
+        t: f64,
+        text: &Tensor,
+    ) -> Result<Tensor, String> {
         self.unet
             .forward_pass(input, t, text, crate::unet_deepcache::UNetPass::Full, None)
             .map_err(e2s)
@@ -335,7 +400,11 @@ impl SdPipeline {
     /// # Security
     /// All numbers are range-checked first (CWE-20, CWE-400); a hook result of the wrong shape is refused before it
     /// touches the latents (`step-hook-shape`).
-    pub fn generate_with_hook(&self, req: &SdRequest<'_>, hook: Option<StepHook<'_>>) -> Result<Vec<u8>, String> {
+    pub fn generate_with_hook(
+        &self,
+        req: &SdRequest<'_>,
+        hook: Option<StepHook<'_>>,
+    ) -> Result<Vec<u8>, String> {
         self.generate_with_hooks(req, None, hook).map(|o| o.pixels)
     }
 
@@ -353,7 +422,13 @@ impl SdPipeline {
     ) -> Result<SdOutput, String> {
         match skip {
             Some(f) => {
-                let mut plan = |i: usize, t: usize| if f(i, t) { StepPlan::Reuse } else { StepPlan::Full };
+                let mut plan = |i: usize, t: usize| {
+                    if f(i, t) {
+                        StepPlan::Reuse
+                    } else {
+                        StepPlan::Full
+                    }
+                };
                 self.generate_with_plan(req, Some(&mut plan), hook)
             }
             None => self.generate_with_plan(req, None, hook),
@@ -374,7 +449,11 @@ impl SdPipeline {
     ) -> Result<SdOutput, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
         let (w, h) = (req.width, req.height);
-        if !(MIN_SIDE..=MAX_SIDE).contains(&w) || !(MIN_SIDE..=MAX_SIDE).contains(&h) || w % 64 != 0 || h % 64 != 0 {
+        if !(MIN_SIDE..=MAX_SIDE).contains(&w)
+            || !(MIN_SIDE..=MAX_SIDE).contains(&h)
+            || w % 64 != 0
+            || h % 64 != 0
+        {
             return Err("size-out-of-range".into());
         }
         if req.steps == 0 || req.steps > MAX_SD_STEPS {
@@ -402,14 +481,19 @@ impl SdPipeline {
                 ..Default::default()
             }
             .build(steps),
-            SdScheduler::UniPc => UniPCSchedulerConfig { prediction_type: self.prediction, ..Default::default() }.build(steps),
+            SdScheduler::UniPc => UniPCSchedulerConfig {
+                prediction_type: self.prediction,
+                ..Default::default()
+            }
+            .build(steps),
         }
         .map_err(e2s)?;
         let (lw, lh) = ((w / 8) as usize, (h / 8) as usize);
         let mut rng = Rng(req.seed);
         let noise: Vec<f32> = (0..4 * lw * lh).map(|_| rng.normal()).collect();
-        let mut x = (Tensor::from_vec(noise, (1, 4, lh, lw), &self.device).map_err(e2s)? * sched.init_noise_sigma())
-            .map_err(e2s)?;
+        let mut x = (Tensor::from_vec(noise, (1, 4, lh, lw), &self.device).map_err(e2s)?
+            * sched.init_noise_sigma())
+        .map_err(e2s)?;
         let timesteps = sched.timesteps().to_vec();
         // NNS-7: the last guided prediction the U-Net made (or reused), for a skipped step.
         let mut prev_eps: Option<Tensor> = None;
@@ -421,9 +505,15 @@ impl SdPipeline {
             let eps = if step_plan == StepPlan::Reuse {
                 // SECURITY: CWE-20 - only a prediction of this run can be reused; none exists before step 0.
                 skipped_steps += 1;
-                prev_eps.clone().ok_or_else(|| "step-skip-without-previous".to_string())?
+                prev_eps
+                    .clone()
+                    .ok_or_else(|| "step-skip-without-previous".to_string())?
             } else {
-                let input = if guided { Tensor::cat(&[&x, &x], 0).map_err(e2s)? } else { x.clone() };
+                let input = if guided {
+                    Tensor::cat(&[&x, &x], 0).map_err(e2s)?
+                } else {
+                    x.clone()
+                };
                 let input = sched.scale_model_input(input, t).map_err(e2s)?;
                 let pass = match step_plan {
                     StepPlan::Shallow(d) => {
@@ -432,7 +522,10 @@ impl SdPipeline {
                     }
                     _ => crate::unet_deepcache::UNetPass::Full,
                 };
-                let out = self.unet.forward_pass(&input, t as f64, &text, pass, Some(&mut feats)).map_err(e2s)?;
+                let out = self
+                    .unet
+                    .forward_pass(&input, t as f64, &text, pass, Some(&mut feats))
+                    .map_err(e2s)?;
                 if guided {
                     let parts = out.chunk(2, 0).map_err(e2s)?;
                     let (u, c) = (&parts[0], &parts[1]);
@@ -454,7 +547,10 @@ impl SdPipeline {
             };
             x = sched.step(&eps, t, &x).map_err(e2s)?;
         }
-        let img = self.vae.decode(&(x / VAE_SCALE).map_err(e2s)?).map_err(e2s)?;
+        let img = self
+            .vae
+            .decode(&(x / VAE_SCALE).map_err(e2s)?)
+            .map_err(e2s)?;
         let img = ((img / 2.0).map_err(e2s)? + 0.5)
             .and_then(|i| i.clamp(0f32, 1f32))
             .and_then(|i| i * 255.0)
@@ -469,7 +565,10 @@ impl SdPipeline {
         if px.len() != (w * h * 3) as usize {
             return Err("unexpected-image-shape".into());
         }
-        Ok(SdOutput { pixels: px, skipped_steps })
+        Ok(SdOutput {
+            pixels: px,
+            skipped_steps,
+        })
     }
 }
 
@@ -482,10 +581,15 @@ pub fn find_sd2_multistep_dir(models_dir: &Path) -> Option<PathBuf> {
         .flatten()
         .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
         .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| n.starts_with("sd21") || n.starts_with("sd2-") || n.starts_with("stable-diffusion-2"))
+        .filter(|n| {
+            n.starts_with("sd21") || n.starts_with("sd2-") || n.starts_with("stable-diffusion-2")
+        })
         .collect();
     names.sort();
-    names.into_iter().map(|n| models_dir.join(n)).find(|p| is_sd2_multistep_folder(p))
+    names
+        .into_iter()
+        .map(|n| models_dir.join(n))
+        .find(|p| is_sd2_multistep_folder(p))
 }
 
 #[cfg(test)]
@@ -501,8 +605,14 @@ mod tests {
     #[ignore = "needs the SD 2.1 base folder; a CPU timing, run by hand"]
     fn rcr11_shared_unet_pass() {
         let dir = std::env::var("NEXUS_RCR11_SD_DIR").expect("set NEXUS_RCR11_SD_DIR");
-        let res: usize = std::env::var("NEXUS_RCR11_RES").ok().and_then(|v| v.parse().ok()).unwrap_or(512);
-        let reps: usize = std::env::var("NEXUS_RCR11_REPS").ok().and_then(|v| v.parse().ok()).unwrap_or(3);
+        let res: usize = std::env::var("NEXUS_RCR11_RES")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(512);
+        let reps: usize = std::env::var("NEXUS_RCR11_REPS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(3);
         let p = SdPipeline::load(Path::new(&dir)).unwrap();
         let e = p.embed_text("a lighthouse on a cliff at sunset").unwrap();
         let text2 = Tensor::cat(&[&e, &e], 0).unwrap();
@@ -527,7 +637,12 @@ mod tests {
             let yab = p.unet_forward(&ab, 500.0, &text4).unwrap();
             shared.push(t1.elapsed().as_secs_f64());
             // The shared pass must give the same predictions as the separate ones (batch rows are independent).
-            let d = (Tensor::cat(&[&ya, &yb], 0).unwrap() - &yab).unwrap().abs().unwrap().max_all().unwrap();
+            let d = (Tensor::cat(&[&ya, &yb], 0).unwrap() - &yab)
+                .unwrap()
+                .abs()
+                .unwrap()
+                .max_all()
+                .unwrap();
             let d: f32 = d.to_scalar().unwrap();
             println!("{{\"rcr11_max_abs_diff\":{d:e}}}");
         }
@@ -564,20 +679,44 @@ mod tests {
     fn folder_check_refuses_partial_and_turbo_folders() {
         let d = std::env::temp_dir().join(format!("nexus-sd2-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        for f in ["text_encoder/model.fp16.safetensors", "unet/diffusion_pytorch_model.fp16.safetensors",
-                  "vae/diffusion_pytorch_model.fp16.safetensors", "tokenizer/vocab.json", "tokenizer/merges.txt"] {
+        for f in [
+            "text_encoder/model.fp16.safetensors",
+            "unet/diffusion_pytorch_model.fp16.safetensors",
+            "vae/diffusion_pytorch_model.fp16.safetensors",
+            "tokenizer/vocab.json",
+            "tokenizer/merges.txt",
+        ] {
             std::fs::create_dir_all(d.join(f).parent().unwrap()).unwrap();
             std::fs::write(d.join(f), b"x").unwrap();
         }
         assert!(!is_sd2_multistep_folder(&d), "configs missing");
-        std::fs::write(d.join("unet/config.json"), br#"{"cross_attention_dim":1024}"#).unwrap();
+        std::fs::write(
+            d.join("unet/config.json"),
+            br#"{"cross_attention_dim":1024}"#,
+        )
+        .unwrap();
         std::fs::create_dir_all(d.join("scheduler")).unwrap();
-        std::fs::write(d.join("scheduler/scheduler_config.json"), br#"{"timestep_spacing":"trailing"}"#).unwrap();
+        std::fs::write(
+            d.join("scheduler/scheduler_config.json"),
+            br#"{"timestep_spacing":"trailing"}"#,
+        )
+        .unwrap();
         assert!(!is_sd2_multistep_folder(&d), "trailing spacing is SD-Turbo");
-        std::fs::write(d.join("scheduler/scheduler_config.json"), br#"{"timestep_spacing":"leading"}"#).unwrap();
+        std::fs::write(
+            d.join("scheduler/scheduler_config.json"),
+            br#"{"timestep_spacing":"leading"}"#,
+        )
+        .unwrap();
         assert!(is_sd2_multistep_folder(&d));
-        std::fs::write(d.join("unet/config.json"), br#"{"cross_attention_dim":768}"#).unwrap();
-        assert!(!is_sd2_multistep_folder(&d), "SD 1.x width is not this backend");
+        std::fs::write(
+            d.join("unet/config.json"),
+            br#"{"cross_attention_dim":768}"#,
+        )
+        .unwrap();
+        assert!(
+            !is_sd2_multistep_folder(&d),
+            "SD 1.x width is not this backend"
+        );
         let _ = std::fs::remove_dir_all(&d);
     }
 }

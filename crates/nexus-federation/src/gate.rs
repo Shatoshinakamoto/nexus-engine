@@ -23,19 +23,81 @@ pub const MAX_SQL_BYTES: usize = 8192;
 
 /// Words that may not appear as whole tokens in Postgres / MySQL SQL.
 const LEXICAL_DENY: &[&str] = &[
-    "insert", "update", "delete", "drop", "alter", "create", "truncate", "grant", "revoke", "copy", "set", "call",
-    "do", "execute", "prepare", "lock", "into", "outfile", "dumpfile", "load_file", "load", "handler", "pg_sleep",
-    "sleep", "benchmark", "pg_read_file", "pg_read_binary_file", "pg_ls_dir", "pg_stat_file", "lo_import",
-    "lo_export", "lo_get", "dblink", "dblink_exec", "pg_terminate_backend", "pg_cancel_backend", "set_config",
-    "current_setting", "pg_reload_conf", "xp_cmdshell", "vacuum", "analyze", "listen", "notify", "begin", "commit",
-    "rollback", "savepoint", "release", "use",
+    "insert",
+    "update",
+    "delete",
+    "drop",
+    "alter",
+    "create",
+    "truncate",
+    "grant",
+    "revoke",
+    "copy",
+    "set",
+    "call",
+    "do",
+    "execute",
+    "prepare",
+    "lock",
+    "into",
+    "outfile",
+    "dumpfile",
+    "load_file",
+    "load",
+    "handler",
+    "pg_sleep",
+    "sleep",
+    "benchmark",
+    "pg_read_file",
+    "pg_read_binary_file",
+    "pg_ls_dir",
+    "pg_stat_file",
+    "lo_import",
+    "lo_export",
+    "lo_get",
+    "dblink",
+    "dblink_exec",
+    "pg_terminate_backend",
+    "pg_cancel_backend",
+    "set_config",
+    "current_setting",
+    "pg_reload_conf",
+    "xp_cmdshell",
+    "vacuum",
+    "analyze",
+    "listen",
+    "notify",
+    "begin",
+    "commit",
+    "rollback",
+    "savepoint",
+    "release",
+    "use",
 ];
 
 /// Scalar function names refused inside DuckDB SQL (they reach the OS or the environment).
 const DUCK_FN_DENY: &[&str] = &[
-    "getenv", "current_setting", "read_text", "read_blob", "read_csv", "read_csv_auto", "read_json",
-    "read_json_auto", "read_parquet", "glob", "write_csv", "query", "query_table", "arrow", "load_extension",
-    "install_extension", "sniff_csv", "parquet_scan", "csv_scan", "json_serialize_sql", "pragma_table_info",
+    "getenv",
+    "current_setting",
+    "read_text",
+    "read_blob",
+    "read_csv",
+    "read_csv_auto",
+    "read_json",
+    "read_json_auto",
+    "read_parquet",
+    "glob",
+    "write_csv",
+    "query",
+    "query_table",
+    "arrow",
+    "load_extension",
+    "install_extension",
+    "sniff_csv",
+    "parquet_scan",
+    "csv_scan",
+    "json_serialize_sql",
+    "pragma_table_info",
 ];
 
 fn deny(msg: impl Into<String>) -> FedError {
@@ -55,17 +117,30 @@ pub fn check_lexical(sql: &str) -> Result<()> {
     if t.is_empty() || t.len() > MAX_SQL_BYTES {
         return Err(deny("query is empty or longer than the limit"));
     }
-    if t.contains('\0') || t.contains(';') || t.contains("--") || t.contains("/*") || t.contains('#') || t.contains('\\') {
-        return Err(deny("query contains a statement separator, comment marker or escape character"));
+    if t.contains('\0')
+        || t.contains(';')
+        || t.contains("--")
+        || t.contains("/*")
+        || t.contains('#')
+        || t.contains('\\')
+    {
+        return Err(deny(
+            "query contains a statement separator, comment marker or escape character",
+        ));
     }
     let lower = t.to_ascii_lowercase();
-    let tokens: Vec<&str> = lower.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).filter(|s| !s.is_empty()).collect();
+    let tokens: Vec<&str> = lower
+        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .filter(|s| !s.is_empty())
+        .collect();
     match tokens.first() {
         Some(&"select") | Some(&"with") => {}
         _ => return Err(deny("only SELECT or WITH queries are allowed")),
     }
     if let Some(bad) = tokens.iter().find(|w| LEXICAL_DENY.contains(w)) {
-        return Err(deny(format!("word `{bad}` is not allowed in a federated query")));
+        return Err(deny(format!(
+            "word `{bad}` is not allowed in a federated query"
+        )));
     }
     Ok(())
 }
@@ -85,12 +160,16 @@ pub fn check_duckdb(conn: &Connection, sql: &str, allowed_tables: &BTreeSet<Stri
     let ast: String = conn
         .query_row("SELECT json_serialize_sql(?)", [t], |r| r.get(0))
         .map_err(|_| FedError::Backend("the SQL parser failed".into()))?;
-    let v: Value = serde_json::from_str(&ast).map_err(|_| FedError::Backend("unreadable SQL tree".into()))?;
+    let v: Value =
+        serde_json::from_str(&ast).map_err(|_| FedError::Backend("unreadable SQL tree".into()))?;
     if v.get("error").and_then(Value::as_bool) == Some(true) {
         // json_serialize_sql only serialises SELECT statements, so this also rejects DDL, DML, PRAGMA and SET.
         return Err(deny("only a single valid SELECT statement is allowed"));
     }
-    let stmts = v.get("statements").and_then(Value::as_array).ok_or_else(|| deny("no statement"))?;
+    let stmts = v
+        .get("statements")
+        .and_then(Value::as_array)
+        .ok_or_else(|| deny("no statement"))?;
     if stmts.len() != 1 {
         return Err(deny("exactly one statement is allowed"));
     }
@@ -102,7 +181,11 @@ pub fn check_duckdb(conn: &Connection, sql: &str, allowed_tables: &BTreeSet<Stri
 fn collect_ctes(v: &Value, out: &mut BTreeSet<String>) {
     match v {
         Value::Object(m) => {
-            if let Some(map) = m.get("cte_map").and_then(|c| c.get("map")).and_then(Value::as_array) {
+            if let Some(map) = m
+                .get("cte_map")
+                .and_then(|c| c.get("map"))
+                .and_then(Value::as_array)
+            {
                 for e in map {
                     if let Some(k) = e.get("key").and_then(Value::as_str) {
                         out.insert(k.to_ascii_lowercase());
@@ -122,17 +205,27 @@ fn walk(v: &Value, allowed: &BTreeSet<String>, ctes: &BTreeSet<String>) -> Resul
             match m.get("type").and_then(Value::as_str) {
                 Some("TABLE_FUNCTION") => return Err(deny("table functions are not allowed")),
                 Some("BASE_TABLE") => {
-                    let name = m.get("table_name").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
+                    let name = m
+                        .get("table_name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_ascii_lowercase();
                     let schema = m.get("schema_name").and_then(Value::as_str).unwrap_or("");
                     let catalog = m.get("catalog_name").and_then(Value::as_str).unwrap_or("");
                     let cte_ref = schema.is_empty() && catalog.is_empty() && ctes.contains(&name);
-                    let table_ok = (schema.is_empty() || schema == "main") && catalog.is_empty() && allowed.contains(&name);
+                    let table_ok = (schema.is_empty() || schema == "main")
+                        && catalog.is_empty()
+                        && allowed.contains(&name);
                     if !cte_ref && !table_ok {
                         return Err(deny(format!("table `{name}` is not mounted")));
                     }
                 }
                 Some("FUNCTION") | Some("WINDOW") => {
-                    let f = m.get("function_name").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
+                    let f = m
+                        .get("function_name")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_ascii_lowercase();
                     if DUCK_FN_DENY.contains(&f.as_str()) {
                         return Err(deny(format!("function `{f}` is not allowed")));
                     }

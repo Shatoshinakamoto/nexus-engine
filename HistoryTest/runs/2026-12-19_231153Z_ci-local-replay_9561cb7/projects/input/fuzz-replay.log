@@ -1,0 +1,70 @@
+help: replace the use of the deprecated method
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+
+    Finished `release` profile [optimized + partial debuginfo] target(s) in 23m 16s
+build rc=0 in 1397s
+=== fuzz_dbrt_header ===
+Done 337578 runs in 21 second(s)
+run fuzz_dbrt_header rc=0
+=== fuzz_ecosystem_json ===
+Done 88655 runs in 21 second(s)
+run fuzz_ecosystem_json rc=0
+=== fuzz_folders ===
+Done 6753 runs in 21 second(s)
+run fuzz_folders rc=0
+=== fuzz_gguf_header ===
+Done 972919 runs in 21 second(s)
+run fuzz_gguf_header rc=0
+=== fuzz_gguf_tensors ===
+Done 750873 runs in 21 second(s)
+run fuzz_gguf_tensors rc=0
+=== fuzz_nxn ===
+Done 66542 runs in 21 second(s)
+run fuzz_nxn rc=0
+=== fuzz_nxu_file ===
+Done 131816 runs in 21 second(s)
+run fuzz_nxu_file rc=0
+=== fuzz_nxu_signed ===
+Done 5125 runs in 21 second(s)
+run fuzz_nxu_signed rc=0
+=== fuzz_nxz ===
+Done 16132 runs in 21 second(s)
+run fuzz_nxz rc=0
+=== fuzz_onnx ===
+Done 404425 runs in 21 second(s)
+run fuzz_onnx rc=0
+=== fuzz_p2pg_frame ===
+ERROR: The required directory "corpus/fuzz_p2pg_frame" does not exist
+run fuzz_p2pg_frame rc=1
+=== fuzz_p2pg_plan ===
+ERROR: The required directory "corpus/fuzz_p2pg_plan" does not exist
+run fuzz_p2pg_plan rc=1
+=== fuzz_piper_json ===
+Done 5102 runs in 21 second(s)
+run fuzz_piper_json rc=0
+=== fuzz_registry_json ===
+Done 191519 runs in 21 second(s)
+run fuzz_registry_json rc=0
+=== fuzz_safetensors_header ===
+Done 654802 runs in 21 second(s)
+run fuzz_safetensors_header rc=0
+=== fuzz_sniff ===
+Done 194635 runs in 21 second(s)
+run fuzz_sniff rc=0
+=== fuzz_stun ===
+Done 2352643 runs in 21 second(s)
+run fuzz_stun rc=0
+=== fuzz_swarm_advert ===
+Done 213900 runs in 21 second(s)
+run fuzz_swarm_advert rc=0
+=== fuzz_swarm_directory ===
+Done 1997619 runs in 21 second(s)
+run fuzz_swarm_directory rc=0
+=== fuzz_swarm_frame ===
+Done 286521 runs in 21 second(s)
+run fuzz_swarm_frame rc=0
+=== fuzz_swarm_manifest ===
+Done 1366112 runs in 21 second(s)
+run fuzz_swarm_manifest rc=0
+=== FUZZ DONE

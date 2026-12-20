@@ -323,6 +323,7 @@ export const RUNTIME_ACTIONS = [
   "nxdbConfigSet",
   "nxdbList",
   "nxdbContext",
+  "nxdbOp",
   // Ecosystem full-stack routes: UACL Master Gateway, decentralized diagnostics, JARVIS/OpenSky, bandwidth physics,
   // privacy broker opt-out, and OpenBot/NuboBot isolated staff workstations.
   "uaclPolicyGet",

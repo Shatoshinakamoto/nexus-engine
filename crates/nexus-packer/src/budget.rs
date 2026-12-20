@@ -44,10 +44,20 @@ fn head(s: &str) -> &str {
 pub fn mentioned_paths(text: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for tok in head(text).split_whitespace() {
-        let t = tok.trim_matches(|c: char| "`'\"(),;".contains(c)).trim_start_matches('@');
+        let t = tok
+            .trim_matches(|c: char| "`'\"(),;".contains(c))
+            .trim_start_matches('@');
         let t = t.split(':').next().unwrap_or("");
-        let has_ext = t.rsplit_once('.').is_some_and(|(a, e)| !a.is_empty() && (1..=5).contains(&e.len()) && e.bytes().all(|b| b.is_ascii_alphanumeric()));
-        if t.len() >= 3 && (t.contains('/') || has_ext) && !t.starts_with("http") && !t.ends_with('.') {
+        let has_ext = t.rsplit_once('.').is_some_and(|(a, e)| {
+            !a.is_empty()
+                && (1..=5).contains(&e.len())
+                && e.bytes().all(|b| b.is_ascii_alphanumeric())
+        });
+        if t.len() >= 3
+            && (t.contains('/') || has_ext)
+            && !t.starts_with("http")
+            && !t.ends_with('.')
+        {
             out.insert(t.to_string());
             if out.len() >= 64 {
                 break;
@@ -62,15 +72,31 @@ pub fn task_complexity(query: &str, working_memory: &str) -> f32 {
     let q = head(query);
     let lower = q.to_ascii_lowercase();
     let paths = mentioned_paths(q).len() + mentioned_paths(head(working_memory)).len() / 2;
-    let synth = ["refactor", "across", "migrate", "every file", "all files", "rename", "multi-file", "codebase", "architecture", "end to end", "end-to-end"]
-        .iter()
-        .filter(|k| lower.contains(*k))
-        .count();
+    let synth = [
+        "refactor",
+        "across",
+        "migrate",
+        "every file",
+        "all files",
+        "rename",
+        "multi-file",
+        "codebase",
+        "architecture",
+        "end to end",
+        "end-to-end",
+    ]
+    .iter()
+    .filter(|k| lower.contains(*k))
+    .count();
     let fences = q.matches("```").count() / 2;
-    let asks = q.lines().filter(|l| {
-        let t = l.trim_start();
-        t.starts_with("- ") || t.chars().next().is_some_and(|c| c.is_ascii_digit()) && t.contains(". ")
-    }).count();
+    let asks = q
+        .lines()
+        .filter(|l| {
+            let t = l.trim_start();
+            t.starts_with("- ")
+                || t.chars().next().is_some_and(|c| c.is_ascii_digit()) && t.contains(". ")
+        })
+        .count();
     let words = q.split_whitespace().count();
     let score = 0.12 * (paths.min(6) as f32)
         + 0.15 * (synth.min(3) as f32)
@@ -82,7 +108,11 @@ pub fn task_complexity(query: &str, working_memory: &str) -> f32 {
 
 /// Budget for a complexity score: (words, tokens). Tokens use the packer's 1.3 tokens/word ratio.
 pub fn budget_for(complexity: f32) -> (usize, usize) {
-    let c = if complexity.is_finite() { complexity.clamp(0.0, 1.0) } else { 0.0 };
+    let c = if complexity.is_finite() {
+        complexity.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     // Dead zone: anything scoring under 0.05 is a fast Q&A and gets exactly the minimum.
     let c = if c < 0.05 { 0.0 } else { c };
     // SECURITY: clamped range whatever the score (CWE-400).
@@ -95,7 +125,12 @@ impl ContextPacker {
     /// Sets the Working Memory budget from the query's complexity and returns (score, words).
     /// Sections 1-4 are untouched, so the KV prefix stays stable.
     pub fn retune_budget(&mut self, query: &str) -> (f32, usize) {
-        let wm: String = self.working_memory().iter().map(|t| t.content.as_str()).collect::<Vec<_>>().join("\n");
+        let wm: String = self
+            .working_memory()
+            .iter()
+            .map(|t| t.content.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
         let c = task_complexity(query, &wm);
         let (words, tokens) = budget_for(c);
         // Child module of the crate root: may set the packer's private config directly.

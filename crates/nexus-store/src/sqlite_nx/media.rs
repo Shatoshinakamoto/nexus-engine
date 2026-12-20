@@ -61,7 +61,11 @@ fn crc32(data: &[u8]) -> u32 {
     for &b in data {
         c ^= b as u32;
         for _ in 0..8 {
-            c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+            c = if c & 1 != 0 {
+                0xEDB8_8320 ^ (c >> 1)
+            } else {
+                c >> 1
+            };
         }
     }
     !c
@@ -78,13 +82,21 @@ pub fn decode_png_luma(bytes: &[u8]) -> Result<Luma, StoreError> {
     let mut idat = Vec::new();
     while p + 12 <= bytes.len() {
         let len = u32::from_be_bytes([bytes[p], bytes[p + 1], bytes[p + 2], bytes[p + 3]]) as usize;
-        let end = p.checked_add(12).and_then(|x| x.checked_add(len)).ok_or_else(|| bad("length"))?;
+        let end = p
+            .checked_add(12)
+            .and_then(|x| x.checked_add(len))
+            .ok_or_else(|| bad("length"))?;
         if end > bytes.len() {
             return Err(bad("truncated chunk"));
         }
         let ty = &bytes[p + 4..p + 8];
         let data = &bytes[p + 8..p + 8 + len];
-        let crc = u32::from_be_bytes([bytes[end - 4], bytes[end - 3], bytes[end - 2], bytes[end - 1]]);
+        let crc = u32::from_be_bytes([
+            bytes[end - 4],
+            bytes[end - 3],
+            bytes[end - 2],
+            bytes[end - 1],
+        ]);
         if crc32(&bytes[p + 4..p + 8 + len]) != crc {
             return Err(bad("chunk CRC"));
         }
@@ -124,7 +136,8 @@ pub fn decode_png_luma(bytes: &[u8]) -> Result<Luma, StoreError> {
     let stride = w as usize * ch;
     let expect = (stride + 1) * h as usize;
     // SECURITY: inflate limited to the exact expected size (decompression bomb, CWE-409).
-    let raw = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(&idat, expect).map_err(|_| bad("inflate"))?;
+    let raw = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(&idat, expect)
+        .map_err(|_| bad("inflate"))?;
     if raw.len() != expect {
         return Err(bad("pixel data size"));
     }
@@ -167,7 +180,11 @@ pub fn decode_png_luma(bytes: &[u8]) -> Result<Luma, StoreError> {
         }
         std::mem::swap(&mut prev, &mut cur);
     }
-    Ok(Luma { width: w, height: h, pixels: out })
+    Ok(Luma {
+        width: w,
+        height: h,
+        pixels: out,
+    })
 }
 
 /// 64-bit dHash of a luma image (9x8 area-averaged cells, left > right bits, row-major).
@@ -200,9 +217,20 @@ pub fn dhash_luma(img: &Luma) -> u64 {
 
 impl SqliteNx {
     /// Indexes a PNG artifact: MIME, dimensions, dHash.
-    pub fn media_index_png(&self, tenant: &str, artifact_id: &str, png: &[u8]) -> Result<MediaInfo, StoreError> {
+    pub fn media_index_png(
+        &self,
+        tenant: &str,
+        artifact_id: &str,
+        png: &[u8],
+    ) -> Result<MediaInfo, StoreError> {
         let img = decode_png_luma(png)?;
-        let info = MediaInfo { artifact_id: artifact_id.into(), mime: "image/png".into(), width: img.width, height: img.height, dhash: dhash_luma(&img) };
+        let info = MediaInfo {
+            artifact_id: artifact_id.into(),
+            mime: "image/png".into(),
+            width: img.width,
+            height: img.height,
+            dhash: dhash_luma(&img),
+        };
         self.media_put(tenant, &info)?;
         Ok(info)
     }
@@ -222,24 +250,40 @@ impl SqliteNx {
     }
 
     /// Images with exactly `width` x `height` (any MIME when `mime` is None).
-    pub fn media_by_dims(&self, tenant: &str, mime: Option<&str>, width: u32, height: u32) -> Result<Vec<String>, StoreError> {
+    pub fn media_by_dims(
+        &self,
+        tenant: &str,
+        mime: Option<&str>,
+        width: u32,
+        height: u32,
+    ) -> Result<Vec<String>, StoreError> {
         validate_tenant(tenant)?;
         let conn = self.lock();
         let mut st = conn.prepare(
             "SELECT artifact_id FROM nx_media WHERE tenant = ?1 AND (?2 IS NULL OR mime = ?2) AND width = ?3 AND height = ?4 ORDER BY artifact_id",
         )?;
-        let v = st.query_map(params![tenant, mime, width, height], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        let v = st
+            .query_map(params![tenant, mime, width, height], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
         Ok(v)
     }
 
     /// Near-duplicates of `hash`: (artifact_id, hamming distance) with distance <= `max_dist`,
     /// nearest first.
-    pub fn media_near(&self, tenant: &str, hash: u64, max_dist: u32) -> Result<Vec<(String, u32)>, StoreError> {
+    pub fn media_near(
+        &self,
+        tenant: &str,
+        hash: u64,
+        max_dist: u32,
+    ) -> Result<Vec<(String, u32)>, StoreError> {
         validate_tenant(tenant)?;
         let conn = self.lock();
-        let mut st = conn.prepare("SELECT artifact_id, dhash FROM nx_media WHERE tenant = ?1 LIMIT 1000000")?;
+        let mut st = conn
+            .prepare("SELECT artifact_id, dhash FROM nx_media WHERE tenant = ?1 LIMIT 1000000")?;
         let mut v: Vec<(String, u32)> = st
-            .query_map(params![tenant], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?
+            .query_map(params![tenant], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
+            })?
             .filter_map(|r| r.ok())
             .map(|(a, h)| (a, ((h as u64) ^ hash).count_ones()))
             .filter(|x| x.1 <= max_dist)

@@ -244,7 +244,9 @@ pub fn build_synthetic_variant_gguf(out_path: &Path, family: &str) -> Result<Pat
     match family {
         "gemma2" | "gemma3" | "granite" => build_transformer_gguf_as(out_path, false, family),
         "granitemoe" | "qwen3moe" | "qwen2moe" => build_transformer_gguf_as(out_path, true, family),
-        _ => Err(crate::Error::Unsupported(format!("no synthetic variant for family '{family}'"))),
+        _ => Err(crate::Error::Unsupported(format!(
+            "no synthetic variant for family '{family}'"
+        ))),
     }
 }
 
@@ -279,8 +281,16 @@ pub fn build_synthetic_deepseek2_gguf(out_path: &Path, v3: bool) -> Result<PathB
     let (inter, inter_e, inter_s, experts, used) = (64usize, 32usize, 32usize, 8usize, 2usize);
     let alignment = 32usize;
     let mut tensors: Vec<(String, Vec<u64>, GgmlType, Vec<u8>)> = Vec::new();
-    let f32t = |tensors: &mut Vec<(String, Vec<u64>, GgmlType, Vec<u8>)>, name: String, dims: Vec<usize>, v: Vec<f32>| {
-        tensors.push((name, dims.iter().map(|&d| d as u64).collect(), GgmlType::F32, f32_slice_to_le_bytes(&v)));
+    let f32t = |tensors: &mut Vec<(String, Vec<u64>, GgmlType, Vec<u8>)>,
+                name: String,
+                dims: Vec<usize>,
+                v: Vec<f32>| {
+        tensors.push((
+            name,
+            dims.iter().map(|&d| d as u64).collect(),
+            GgmlType::F32,
+            f32_slice_to_le_bytes(&v),
+        ));
     };
     let emb = rng.vec(vocab_size * hidden, 0.5);
     tensors.push((
@@ -291,41 +301,107 @@ pub fn build_synthetic_deepseek2_gguf(out_path: &Path, v3: bool) -> Result<PathB
     ));
     for l in 0..n_layers {
         // Norm weights near one but not equal, so a missed norm changes the result.
-        let near_one = |rng: &mut DeterministicRng, n: usize| -> Vec<f32> { (0..n).map(|_| 1.0 + rng.next_weight(0.2)).collect() };
+        let near_one = |rng: &mut DeterministicRng, n: usize| -> Vec<f32> {
+            (0..n).map(|_| 1.0 + rng.next_weight(0.2)).collect()
+        };
         let v = near_one(&mut rng, hidden);
-        f32t(&mut tensors, format!("blk.{l}.attn_norm.weight"), vec![hidden], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_norm.weight"),
+            vec![hidden],
+            v,
+        );
         if v3 {
             let v = rng.vec(q_rank * hidden, 0.2);
-            f32t(&mut tensors, format!("blk.{l}.attn_q_a.weight"), vec![hidden, q_rank], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.attn_q_a.weight"),
+                vec![hidden, q_rank],
+                v,
+            );
             let v = near_one(&mut rng, q_rank);
-            f32t(&mut tensors, format!("blk.{l}.attn_q_a_norm.weight"), vec![q_rank], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.attn_q_a_norm.weight"),
+                vec![q_rank],
+                v,
+            );
             let v = rng.vec(n_heads * hd * q_rank, 0.3);
-            f32t(&mut tensors, format!("blk.{l}.attn_q_b.weight"), vec![q_rank, n_heads * hd], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.attn_q_b.weight"),
+                vec![q_rank, n_heads * hd],
+                v,
+            );
         } else {
             let v = rng.vec(n_heads * hd * hidden, 0.2);
-            f32t(&mut tensors, format!("blk.{l}.attn_q.weight"), vec![hidden, n_heads * hd], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.attn_q.weight"),
+                vec![hidden, n_heads * hd],
+                v,
+            );
         }
         let v = rng.vec((r + dr) * hidden, 0.2);
-        f32t(&mut tensors, format!("blk.{l}.attn_kv_a_mqa.weight"), vec![hidden, r + dr], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_kv_a_mqa.weight"),
+            vec![hidden, r + dr],
+            v,
+        );
         let v = near_one(&mut rng, r);
-        f32t(&mut tensors, format!("blk.{l}.attn_kv_a_norm.weight"), vec![r], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_kv_a_norm.weight"),
+            vec![r],
+            v,
+        );
         let v = rng.vec(n_heads * (dn + dv) * r, 0.3);
-        f32t(&mut tensors, format!("blk.{l}.attn_kv_b.weight"), vec![r, n_heads * (dn + dv)], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_kv_b.weight"),
+            vec![r, n_heads * (dn + dv)],
+            v,
+        );
         let v = rng.vec(hidden * n_heads * dv, 0.2);
-        f32t(&mut tensors, format!("blk.{l}.attn_output.weight"), vec![n_heads * dv, hidden], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_output.weight"),
+            vec![n_heads * dv, hidden],
+            v,
+        );
         let v = near_one(&mut rng, hidden);
-        f32t(&mut tensors, format!("blk.{l}.ffn_norm.weight"), vec![hidden], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.ffn_norm.weight"),
+            vec![hidden],
+            v,
+        );
         if l == 0 {
-            for (n, dims) in [("ffn_gate", vec![hidden, inter]), ("ffn_up", vec![hidden, inter]), ("ffn_down", vec![inter, hidden])] {
+            for (n, dims) in [
+                ("ffn_gate", vec![hidden, inter]),
+                ("ffn_up", vec![hidden, inter]),
+                ("ffn_down", vec![inter, hidden]),
+            ] {
                 let v = rng.vec(inter * hidden, 0.2);
                 f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
             }
         } else {
             let v = rng.vec(experts * hidden, 0.5);
-            f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp.weight"), vec![hidden, experts], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.ffn_gate_inp.weight"),
+                vec![hidden, experts],
+                v,
+            );
             if v3 {
                 let v = rng.vec(experts, 0.3);
-                f32t(&mut tensors, format!("blk.{l}.exp_probs_b.bias"), vec![experts], v);
+                f32t(
+                    &mut tensors,
+                    format!("blk.{l}.exp_probs_b.bias"),
+                    vec![experts],
+                    v,
+                );
             }
             for (n, dims) in [
                 ("ffn_gate_exps", vec![hidden, inter_e, experts]),
@@ -348,7 +424,12 @@ pub fn build_synthetic_deepseek2_gguf(out_path: &Path, v3: bool) -> Result<PathB
     let v = (0..hidden).map(|_| 1.0 + rng.next_weight(0.2)).collect();
     f32t(&mut tensors, "output_norm.weight".into(), vec![hidden], v);
     let v = rng.vec(vocab_size * hidden, 0.3);
-    f32t(&mut tensors, "output.weight".into(), vec![hidden, vocab_size], v);
+    f32t(
+        &mut tensors,
+        "output.weight".into(),
+        vec![hidden, vocab_size],
+        v,
+    );
 
     // Metadata goes into its own buffer first so the key count is exact.
     let mut kv = Vec::new();
@@ -474,35 +555,71 @@ pub fn build_synthetic_qwen35_gguf(out_path: &Path, moe: bool, fused: bool) -> R
     let mut rng = DeterministicRng::new(if moe { 0x5EED_0035 } else { 0x5EED_0350 });
     let vocab = synthetic_vocab();
     let vocab_size = vocab.len();
-    let (hidden, n_main, n_heads, n_kv, hd, rope) = (64usize, 4usize, 4usize, 2usize, 16usize, 8usize);
+    let (hidden, n_main, n_heads, n_kv, hd, rope) =
+        (64usize, 4usize, 4usize, 2usize, 16usize, 8usize);
     let (nk, nv, dk, dv, kw) = (2usize, 4usize, 8usize, 8usize, 4usize);
     let conv = 2 * nk * dk + nv * dv;
     let (inter, inter_e, experts, used) = (64usize, 32usize, 4usize, 2usize);
     let alignment = 32usize;
     let mut tensors: Vec<(String, Vec<u64>, GgmlType, Vec<u8>)> = Vec::new();
-    let f32t = |tensors: &mut Vec<(String, Vec<u64>, GgmlType, Vec<u8>)>, name: String, dims: Vec<usize>, v: Vec<f32>| {
-        tensors.push((name, dims.iter().map(|&d| d as u64).collect(), GgmlType::F32, f32_slice_to_le_bytes(&v)));
+    let f32t = |tensors: &mut Vec<(String, Vec<u64>, GgmlType, Vec<u8>)>,
+                name: String,
+                dims: Vec<usize>,
+                v: Vec<f32>| {
+        tensors.push((
+            name,
+            dims.iter().map(|&d| d as u64).collect(),
+            GgmlType::F32,
+            f32_slice_to_le_bytes(&v),
+        ));
     };
     let emb = rng.vec(vocab_size * hidden, 0.5);
-    f32t(&mut tensors, "token_embd.weight".into(), vec![hidden, vocab_size], emb);
-    let near_one = |rng: &mut DeterministicRng, n: usize| -> Vec<f32> { (0..n).map(|_| 1.0 + rng.next_weight(0.2)).collect() };
+    f32t(
+        &mut tensors,
+        "token_embd.weight".into(),
+        vec![hidden, vocab_size],
+        emb,
+    );
+    let near_one = |rng: &mut DeterministicRng, n: usize| -> Vec<f32> {
+        (0..n).map(|_| 1.0 + rng.next_weight(0.2)).collect()
+    };
     for l in 0..=n_main {
         let attn = l % 4 == 3 || l == n_main;
         let v = near_one(&mut rng, hidden);
-        f32t(&mut tensors, format!("blk.{l}.attn_norm.weight"), vec![hidden], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_norm.weight"),
+            vec![hidden],
+            v,
+        );
         if attn {
             let v = rng.vec(2 * n_heads * hd * hidden, 0.2);
-            f32t(&mut tensors, format!("blk.{l}.attn_q.weight"), vec![hidden, 2 * n_heads * hd], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.attn_q.weight"),
+                vec![hidden, 2 * n_heads * hd],
+                v,
+            );
             for n in ["attn_k", "attn_v"] {
                 let v = rng.vec(n_kv * hd * hidden, 0.2);
-                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hidden, n_kv * hd], v);
+                f32t(
+                    &mut tensors,
+                    format!("blk.{l}.{n}.weight"),
+                    vec![hidden, n_kv * hd],
+                    v,
+                );
             }
             for n in ["attn_q_norm", "attn_k_norm"] {
                 let v = near_one(&mut rng, hd);
                 f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hd], v);
             }
             let v = rng.vec(hidden * n_heads * hd, 0.2);
-            f32t(&mut tensors, format!("blk.{l}.attn_output.weight"), vec![n_heads * hd, hidden], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.attn_output.weight"),
+                vec![n_heads * hd, hidden],
+                v,
+            );
         } else {
             let qkv = rng.vec(conv * hidden, 0.2);
             let z = rng.vec(nv * dv * hidden, 0.2);
@@ -511,33 +628,90 @@ pub fn build_synthetic_qwen35_gguf(out_path: &Path, moe: bool, fused: bool) -> R
             if fused {
                 let mut qz = qkv.clone();
                 qz.extend_from_slice(&z);
-                f32t(&mut tensors, format!("blk.{l}.attn_qkv_gate.weight"), vec![hidden, conv + nv * dv], qz);
+                f32t(
+                    &mut tensors,
+                    format!("blk.{l}.attn_qkv_gate.weight"),
+                    vec![hidden, conv + nv * dv],
+                    qz,
+                );
                 let mut ba = b.clone();
                 ba.extend_from_slice(&a);
-                f32t(&mut tensors, format!("blk.{l}.ssm_beta_alpha.weight"), vec![hidden, 2 * nv], ba);
+                f32t(
+                    &mut tensors,
+                    format!("blk.{l}.ssm_beta_alpha.weight"),
+                    vec![hidden, 2 * nv],
+                    ba,
+                );
             } else {
-                f32t(&mut tensors, format!("blk.{l}.attn_qkv.weight"), vec![hidden, conv], qkv);
-                f32t(&mut tensors, format!("blk.{l}.attn_gate.weight"), vec![hidden, nv * dv], z);
-                f32t(&mut tensors, format!("blk.{l}.ssm_beta.weight"), vec![hidden, nv], b);
-                f32t(&mut tensors, format!("blk.{l}.ssm_alpha.weight"), vec![hidden, nv], a);
+                f32t(
+                    &mut tensors,
+                    format!("blk.{l}.attn_qkv.weight"),
+                    vec![hidden, conv],
+                    qkv,
+                );
+                f32t(
+                    &mut tensors,
+                    format!("blk.{l}.attn_gate.weight"),
+                    vec![hidden, nv * dv],
+                    z,
+                );
+                f32t(
+                    &mut tensors,
+                    format!("blk.{l}.ssm_beta.weight"),
+                    vec![hidden, nv],
+                    b,
+                );
+                f32t(
+                    &mut tensors,
+                    format!("blk.{l}.ssm_alpha.weight"),
+                    vec![hidden, nv],
+                    a,
+                );
             }
             let v = rng.vec(conv * kw, 0.4);
-            f32t(&mut tensors, format!("blk.{l}.ssm_conv1d.weight"), vec![kw, conv], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.ssm_conv1d.weight"),
+                vec![kw, conv],
+                v,
+            );
             // A = -exp(A_log) < 0, as llama.cpp stores it.
-            let v: Vec<f32> = (0..nv).map(|_| -(0.5 + rng.next_weight(0.4).abs())).collect();
+            let v: Vec<f32> = (0..nv)
+                .map(|_| -(0.5 + rng.next_weight(0.4).abs()))
+                .collect();
             f32t(&mut tensors, format!("blk.{l}.ssm_a"), vec![nv], v);
             let v = rng.vec(nv, 0.5);
             f32t(&mut tensors, format!("blk.{l}.ssm_dt.bias"), vec![nv], v);
             let v = near_one(&mut rng, dv);
-            f32t(&mut tensors, format!("blk.{l}.ssm_norm.weight"), vec![dv], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.ssm_norm.weight"),
+                vec![dv],
+                v,
+            );
             let v = rng.vec(hidden * nv * dv, 0.2);
-            f32t(&mut tensors, format!("blk.{l}.ssm_out.weight"), vec![nv * dv, hidden], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.ssm_out.weight"),
+                vec![nv * dv, hidden],
+                v,
+            );
         }
         let v = near_one(&mut rng, hidden);
-        f32t(&mut tensors, format!("blk.{l}.post_attention_norm.weight"), vec![hidden], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.post_attention_norm.weight"),
+            vec![hidden],
+            v,
+        );
         if moe {
             let v = rng.vec(experts * hidden, 0.5);
-            f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp.weight"), vec![hidden, experts], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.ffn_gate_inp.weight"),
+                vec![hidden, experts],
+                v,
+            );
             for (n, dims) in [
                 ("ffn_gate_exps", vec![hidden, inter_e, experts]),
                 ("ffn_up_exps", vec![hidden, inter_e, experts]),
@@ -555,9 +729,18 @@ pub fn build_synthetic_qwen35_gguf(out_path: &Path, moe: bool, fused: bool) -> R
                 f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
             }
             let v = rng.vec(hidden, 0.3);
-            f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp_shexp.weight"), vec![hidden], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.ffn_gate_inp_shexp.weight"),
+                vec![hidden],
+                v,
+            );
         } else {
-            for (n, dims) in [("ffn_gate", vec![hidden, inter]), ("ffn_up", vec![hidden, inter]), ("ffn_down", vec![inter, hidden])] {
+            for (n, dims) in [
+                ("ffn_gate", vec![hidden, inter]),
+                ("ffn_up", vec![hidden, inter]),
+                ("ffn_down", vec![inter, hidden]),
+            ] {
                 let v = rng.vec(inter * hidden, 0.2);
                 f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
             }
@@ -565,7 +748,12 @@ pub fn build_synthetic_qwen35_gguf(out_path: &Path, moe: bool, fused: bool) -> R
         if l == n_main {
             // The nextn draft head's own tensors (left out by the converter with the whole block).
             let v = rng.vec(2 * hidden * hidden, 0.2);
-            f32t(&mut tensors, format!("blk.{l}.nextn.eh_proj.weight"), vec![2 * hidden, hidden], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.nextn.eh_proj.weight"),
+                vec![2 * hidden, hidden],
+                v,
+            );
             for n in ["nextn.enorm", "nextn.hnorm", "nextn.shared_head_norm"] {
                 let v = near_one(&mut rng, hidden);
                 f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hidden], v);
@@ -606,13 +794,19 @@ pub fn build_synthetic_qwen35_gguf(out_path: &Path, moe: bool, fused: bool) -> R
         u32s.push((format!("{a}.expert_count"), experts as u32));
         u32s.push((format!("{a}.expert_used_count"), used as u32));
         u32s.push((format!("{a}.expert_feed_forward_length"), inter_e as u32));
-        u32s.push((format!("{a}.expert_shared_feed_forward_length"), inter_e as u32));
+        u32s.push((
+            format!("{a}.expert_shared_feed_forward_length"),
+            inter_e as u32,
+        ));
     }
     for (k, v) in u32s {
         gguf_push_kv_u32(&mut kv, &k, v);
         n_kv_keys += 1;
     }
-    for (k, v) in [(format!("{a}.attention.layer_norm_rms_epsilon"), 1e-6f32), (format!("{a}.rope.freq_base"), 10_000_000.0)] {
+    for (k, v) in [
+        (format!("{a}.attention.layer_norm_rms_epsilon"), 1e-6f32),
+        (format!("{a}.rope.freq_base"), 10_000_000.0),
+    ] {
         gguf_push_kv_f32(&mut kv, &k, v);
         n_kv_keys += 1;
     }
@@ -649,63 +843,158 @@ pub fn build_synthetic_gemma4_moe_gguf(out_path: &Path) -> Result<PathBuf> {
     let mut rng = DeterministicRng::new(0x5EED_0426);
     let vocab = synthetic_vocab();
     let vocab_size = vocab.len();
-    let (hidden, layers, heads, hd_swa, hd_glob, kv_swa, kv_glob) = (64usize, 6usize, 2usize, 16usize, 32usize, 2usize, 1usize);
+    let (hidden, layers, heads, hd_swa, hd_glob, kv_swa, kv_glob) =
+        (64usize, 6usize, 2usize, 16usize, 32usize, 2usize, 1usize);
     let (inter, inter_e, experts, used, window) = (48usize, 32usize, 8usize, 2usize, 4usize);
     let alignment = 32usize;
     type T = Vec<(String, Vec<u64>, GgmlType, Vec<u8>)>;
     let f32t = |tensors: &mut T, name: String, dims: Vec<usize>, v: Vec<f32>| {
-        tensors.push((name, dims.iter().map(|&d| d as u64).collect(), GgmlType::F32, f32_slice_to_le_bytes(&v)));
+        tensors.push((
+            name,
+            dims.iter().map(|&d| d as u64).collect(),
+            GgmlType::F32,
+            f32_slice_to_le_bytes(&v),
+        ));
     };
     let q8t = |tensors: &mut T, name: String, dims: Vec<usize>, v: Vec<f32>| -> Result<()> {
-        tensors.push((name, dims.iter().map(|&d| d as u64).collect(), GgmlType::Q8_0, quantize_q8_0(&v)?));
+        tensors.push((
+            name,
+            dims.iter().map(|&d| d as u64).collect(),
+            GgmlType::Q8_0,
+            quantize_q8_0(&v)?,
+        ));
         Ok(())
     };
-    let near_one = |rng: &mut DeterministicRng, n: usize| -> Vec<f32> { (0..n).map(|_| 1.0 + rng.next_weight(0.2)).collect() };
+    let near_one = |rng: &mut DeterministicRng, n: usize| -> Vec<f32> {
+        (0..n).map(|_| 1.0 + rng.next_weight(0.2)).collect()
+    };
     let mut tensors: T = Vec::new();
     let emb = rng.vec(vocab_size * hidden, 0.1);
-    f32t(&mut tensors, "token_embd.weight".into(), vec![hidden, vocab_size], emb);
+    f32t(
+        &mut tensors,
+        "token_embd.weight".into(),
+        vec![hidden, vocab_size],
+        emb,
+    );
     // Proportional RoPE factors of the global layers (one per rotary pair).
-    let v = (0..hd_glob / 2).map(|i| if i < hd_glob / 4 { 1.0 } else { 1e30 }).collect();
-    f32t(&mut tensors, "rope_freqs.weight".into(), vec![hd_glob / 2], v);
+    let v = (0..hd_glob / 2)
+        .map(|i| if i < hd_glob / 4 { 1.0 } else { 1e30 })
+        .collect();
+    f32t(
+        &mut tensors,
+        "rope_freqs.weight".into(),
+        vec![hd_glob / 2],
+        v,
+    );
     let pattern: Vec<bool> = (0..layers).map(|l| l % 3 != 2).collect();
     for (l, &sliding) in pattern.iter().enumerate() {
-        let (hd, kvh) = if sliding { (hd_swa, kv_swa) } else { (hd_glob, kv_glob) };
+        let (hd, kvh) = if sliding {
+            (hd_swa, kv_swa)
+        } else {
+            (hd_glob, kv_glob)
+        };
         let v = near_one(&mut rng, hidden);
-        f32t(&mut tensors, format!("blk.{l}.attn_norm.weight"), vec![hidden], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_norm.weight"),
+            vec![hidden],
+            v,
+        );
         let v = rng.vec(heads * hd * hidden, 0.2);
-        f32t(&mut tensors, format!("blk.{l}.attn_q.weight"), vec![hidden, heads * hd], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_q.weight"),
+            vec![hidden, heads * hd],
+            v,
+        );
         let v = rng.vec(kvh * hd * hidden, 0.2);
-        f32t(&mut tensors, format!("blk.{l}.attn_k.weight"), vec![hidden, kvh * hd], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_k.weight"),
+            vec![hidden, kvh * hd],
+            v,
+        );
         if sliding {
             let v = rng.vec(kvh * hd * hidden, 0.2);
-            f32t(&mut tensors, format!("blk.{l}.attn_v.weight"), vec![hidden, kvh * hd], v);
+            f32t(
+                &mut tensors,
+                format!("blk.{l}.attn_v.weight"),
+                vec![hidden, kvh * hd],
+                v,
+            );
         }
         for n in ["attn_q_norm", "attn_k_norm"] {
             let v = near_one(&mut rng, hd);
             f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hd], v);
         }
         let v = rng.vec(hidden * heads * hd, 0.2);
-        f32t(&mut tensors, format!("blk.{l}.attn_output.weight"), vec![heads * hd, hidden], v);
-        for n in ["post_attention_norm", "ffn_norm", "post_ffw_norm", "post_ffw_norm_1", "pre_ffw_norm_2", "post_ffw_norm_2"] {
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.attn_output.weight"),
+            vec![heads * hd, hidden],
+            v,
+        );
+        for n in [
+            "post_attention_norm",
+            "ffn_norm",
+            "post_ffw_norm",
+            "post_ffw_norm_1",
+            "pre_ffw_norm_2",
+            "post_ffw_norm_2",
+        ] {
             let v = near_one(&mut rng, hidden);
             f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hidden], v);
         }
-        for (n, dims) in [("ffn_gate", vec![hidden, inter]), ("ffn_up", vec![hidden, inter]), ("ffn_down", vec![inter, hidden])] {
+        for (n, dims) in [
+            ("ffn_gate", vec![hidden, inter]),
+            ("ffn_up", vec![hidden, inter]),
+            ("ffn_down", vec![inter, hidden]),
+        ] {
             let v = rng.vec(inter * hidden, 0.2);
             f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
         }
         let v = rng.vec(experts * hidden, 1.0);
-        f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp.weight"), vec![hidden, experts], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.ffn_gate_inp.weight"),
+            vec![hidden, experts],
+            v,
+        );
         let v = near_one(&mut rng, hidden);
-        f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp.scale"), vec![hidden], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.ffn_gate_inp.scale"),
+            vec![hidden],
+            v,
+        );
         let v = rng.vec(experts * 2 * inter_e * hidden, 0.25);
-        q8t(&mut tensors, format!("blk.{l}.ffn_gate_up_exps.weight"), vec![hidden, 2 * inter_e, experts], v)?;
+        q8t(
+            &mut tensors,
+            format!("blk.{l}.ffn_gate_up_exps.weight"),
+            vec![hidden, 2 * inter_e, experts],
+            v,
+        )?;
         let v = rng.vec(experts * hidden * inter_e, 0.25);
-        q8t(&mut tensors, format!("blk.{l}.ffn_down_exps.weight"), vec![inter_e, hidden, experts], v)?;
+        q8t(
+            &mut tensors,
+            format!("blk.{l}.ffn_down_exps.weight"),
+            vec![inter_e, hidden, experts],
+            v,
+        )?;
         let v = near_one(&mut rng, experts);
-        f32t(&mut tensors, format!("blk.{l}.ffn_down_exps.scale"), vec![experts], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.ffn_down_exps.scale"),
+            vec![experts],
+            v,
+        );
         let v = vec![0.5 + rng.next_weight(0.2).abs()];
-        f32t(&mut tensors, format!("blk.{l}.layer_output_scale.weight"), vec![1], v);
+        f32t(
+            &mut tensors,
+            format!("blk.{l}.layer_output_scale.weight"),
+            vec![1],
+            v,
+        );
     }
     let v = near_one(&mut rng, hidden);
     f32t(&mut tensors, "output_norm.weight".into(), vec![hidden], v);
@@ -919,14 +1208,22 @@ fn build_transformer_gguf_as(out_path: &Path, packed_moe: bool, family: &str) ->
 
         if gemma {
             // Gemma 2 sandwich norms (post-attention and post-FFN RMSNorm), non-trivial weights.
-            let post = rng.vec(hidden, 0.3).iter().map(|x| 1.0 + x).collect::<Vec<f32>>();
+            let post = rng
+                .vec(hidden, 0.3)
+                .iter()
+                .map(|x| 1.0 + x)
+                .collect::<Vec<f32>>();
             tensors.push((
                 format!("blk.{l}.post_attention_norm.weight"),
                 vec![hidden as u64],
                 GgmlType::F32,
                 f32_slice_to_le_bytes(&post),
             ));
-            let post = rng.vec(hidden, 0.3).iter().map(|x| 1.0 + x).collect::<Vec<f32>>();
+            let post = rng
+                .vec(hidden, 0.3)
+                .iter()
+                .map(|x| 1.0 + x)
+                .collect::<Vec<f32>>();
             tensors.push((
                 format!("blk.{l}.post_ffw_norm.weight"),
                 vec![hidden as u64],
@@ -972,12 +1269,26 @@ fn build_transformer_gguf_as(out_path: &Path, packed_moe: bool, family: &str) ->
             ));
             if qwen2moe {
                 // Qwen2-MoE shared expert (SwiGLU) and its sigmoid gate vector.
-                for (name, rows, cols) in [("ffn_gate_shexp", inter, hidden), ("ffn_up_shexp", inter, hidden), ("ffn_down_shexp", hidden, inter)] {
+                for (name, rows, cols) in [
+                    ("ffn_gate_shexp", inter, hidden),
+                    ("ffn_up_shexp", inter, hidden),
+                    ("ffn_down_shexp", hidden, inter),
+                ] {
                     let w = rng.vec(rows * cols, 0.15);
-                    tensors.push((format!("blk.{l}.{name}.weight"), vec![cols as u64, rows as u64], GgmlType::F32, f32_slice_to_le_bytes(&w)));
+                    tensors.push((
+                        format!("blk.{l}.{name}.weight"),
+                        vec![cols as u64, rows as u64],
+                        GgmlType::F32,
+                        f32_slice_to_le_bytes(&w),
+                    ));
                 }
                 let g = rng.vec(hidden, 0.3);
-                tensors.push((format!("blk.{l}.ffn_gate_inp_shexp.weight"), vec![hidden as u64], GgmlType::F32, f32_slice_to_le_bytes(&g)));
+                tensors.push((
+                    format!("blk.{l}.ffn_gate_inp_shexp.weight"),
+                    vec![hidden as u64],
+                    GgmlType::F32,
+                    f32_slice_to_le_bytes(&g),
+                ));
             }
         } else {
             let w_gate = rng.vec(inter * hidden, 0.15);
@@ -1028,16 +1339,36 @@ fn build_transformer_gguf_as(out_path: &Path, packed_moe: bool, family: &str) ->
     gguf_push_kv_str(&mut kv, "general.name", "nexus-synthetic-transformer");
     gguf_push_kv_u32(&mut kv, "general.alignment", alignment as u32);
     gguf_push_kv_u32(&mut kv, &format!("{family}.block_count"), n_layers as u32);
-    gguf_push_kv_u32(&mut kv, &format!("{family}.embedding_length"), hidden as u32);
-    gguf_push_kv_u32(&mut kv, &format!("{family}.feed_forward_length"), inter as u32);
+    gguf_push_kv_u32(
+        &mut kv,
+        &format!("{family}.embedding_length"),
+        hidden as u32,
+    );
+    gguf_push_kv_u32(
+        &mut kv,
+        &format!("{family}.feed_forward_length"),
+        inter as u32,
+    );
     if packed_moe {
         gguf_push_kv_u32(&mut kv, &format!("{family}.expert_count"), 3);
         gguf_push_kv_u32(&mut kv, &format!("{family}.expert_used_count"), 2);
     }
-    gguf_push_kv_u32(&mut kv, &format!("{family}.attention.head_count"), n_heads as u32);
-    gguf_push_kv_u32(&mut kv, &format!("{family}.attention.head_count_kv"), n_kv_heads as u32);
+    gguf_push_kv_u32(
+        &mut kv,
+        &format!("{family}.attention.head_count"),
+        n_heads as u32,
+    );
+    gguf_push_kv_u32(
+        &mut kv,
+        &format!("{family}.attention.head_count_kv"),
+        n_kv_heads as u32,
+    );
     gguf_push_kv_u32(&mut kv, &format!("{family}.context_length"), 512);
-    gguf_push_kv_f32(&mut kv, &format!("{family}.attention.layer_norm_rms_epsilon"), 1e-5);
+    gguf_push_kv_f32(
+        &mut kv,
+        &format!("{family}.attention.layer_norm_rms_epsilon"),
+        1e-5,
+    );
     gguf_push_kv_f32(&mut kv, &format!("{family}.rope.freq_base"), 10_000.0);
     gguf_push_kv_str(&mut kv, "tokenizer.ggml.model", "llama");
     gguf_push_kv_str(&mut kv, "tokenizer.ggml.pre", "default");

@@ -24,7 +24,11 @@ use serde::Deserialize;
 use crate::server::RuntimeAppState;
 
 fn err(status: StatusCode, msg: &str) -> Response {
-    (status, Json(serde_json::json!({"error": {"code": "invalid_request", "message": msg}}))).into_response()
+    (
+        status,
+        Json(serde_json::json!({"error": {"code": "invalid_request", "message": msg}})),
+    )
+        .into_response()
 }
 
 /// One register write.
@@ -50,14 +54,23 @@ pub struct RegistersRequest {
 }
 
 /// `POST /v1/nexus/state/registers`.
-pub async fn handle_registers(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<RegistersRequest>) -> Response {
+pub async fn handle_registers(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<RegistersRequest>,
+) -> Response {
     let mut git = state.cognitive_git.write().await;
     let res = match &req.writes {
         Some(w) => {
-            let writes: Vec<(usize, Vec<f32>)> = w.iter().map(|x| (x.slot, x.values.clone())).collect();
+            let writes: Vec<(usize, Vec<f32>)> =
+                w.iter().map(|x| (x.slot, x.values.clone())).collect();
             git.write_scratchpad(&writes).map(|id| (id, true))
         }
-        None => Ok((req.commit_id.clone().unwrap_or_else(|| git.head_commit_id.clone()), false)),
+        None => Ok((
+            req.commit_id
+                .clone()
+                .unwrap_or_else(|| git.head_commit_id.clone()),
+            false,
+        )),
     };
     let (commit, wrote) = match res {
         Ok(x) => x,
@@ -113,10 +126,22 @@ pub struct ComposeRequest {
 /// Shapes and finiteness are checked; the result carries its SHA-256 so a caller can pin it.
 pub async fn handle_skills_compose(Json(req): Json<ComposeRequest>) -> Response {
     use sha2::{Digest, Sha256};
-    if req.base.is_empty() || req.base.len() > 1 << 20 || req.skills.is_empty() || req.skills.len() > 16 {
-        return err(StatusCode::BAD_REQUEST, "base 1..=1048576 values and 1..=16 skills");
+    if req.base.is_empty()
+        || req.base.len() > 1 << 20
+        || req.skills.is_empty()
+        || req.skills.len() > 16
+    {
+        return err(
+            StatusCode::BAD_REQUEST,
+            "base 1..=1048576 values and 1..=16 skills",
+        );
     }
-    if req.base.iter().any(|v| !v.is_finite()) || req.skills.iter().any(|s| s.theta.iter().any(|v| !v.is_finite())) {
+    if req.base.iter().any(|v| !v.is_finite())
+        || req
+            .skills
+            .iter()
+            .any(|s| s.theta.iter().any(|v| !v.is_finite()))
+    {
         return err(StatusCode::BAD_REQUEST, "all values must be finite");
     }
     let mut taus = Vec::new();
@@ -171,23 +196,41 @@ pub struct ExportEvalRequest {
 /// `POST /v1/nexus/datasets/export-eval`: packages the ledger's failure clusters (rows that carry a failed attempt)
 /// as an eval suite: cases grouped by domain, each with the SHA-256 of the verified answer (never the answer text).
 /// Rows that look like they hold a secret are refused and counted (`UNX-SR-16`, CWE-200).
-pub async fn handle_export_eval(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<ExportEvalRequest>) -> Response {
+pub async fn handle_export_eval(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ExportEvalRequest>,
+) -> Response {
     use sha2::{Digest, Sha256};
     if req.inputs.len() > 4096 || req.inputs.values().any(|t| t.len() > 16 * 1024) {
         return err(StatusCode::BAD_REQUEST, "at most 4096 inputs of <= 16 KiB");
     }
     let ledger = state.dataset_ledger.read().await;
-    let mut clusters: std::collections::BTreeMap<String, Vec<serde_json::Value>> = Default::default();
+    let mut clusters: std::collections::BTreeMap<String, Vec<serde_json::Value>> =
+        Default::default();
     let mut skipped_secret = 0usize;
     for r in ledger.rows.values() {
-        if r.failed_attempt_dpo_negative.is_none() || req.domain.as_ref().is_some_and(|d| !r.domain_tags.contains(d)) {
+        if r.failed_attempt_dpo_negative.is_none()
+            || req
+                .domain
+                .as_ref()
+                .is_some_and(|d| !r.domain_tags.contains(d))
+        {
             continue;
         }
-        if crate::dataset_ledger_export::row_has_likely_secret(r) || req.inputs.get(&r.row_id).is_some_and(|t| crate::mesh_egress::guard_text(crate::mesh_egress::EgressPath::LedgerExport, t).is_err()) {
+        if crate::dataset_ledger_export::row_has_likely_secret(r)
+            || req.inputs.get(&r.row_id).is_some_and(|t| {
+                crate::mesh_egress::guard_text(crate::mesh_egress::EgressPath::LedgerExport, t)
+                    .is_err()
+            })
+        {
             skipped_secret += 1;
             continue;
         }
-        let dom = r.domain_tags.first().cloned().unwrap_or_else(|| "untagged".into());
+        let dom = r
+            .domain_tags
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "untagged".into());
         clusters.entry(dom).or_default().push(serde_json::json!({
             "case_id": r.row_id, "problem_ast_hash": r.problem_ast_hash,
             "prompt": req.inputs.get(&r.row_id), "expect_sha256": hex::encode(Sha256::digest(r.verified_solution_dpo_positive.as_bytes())),
@@ -214,30 +257,61 @@ pub struct CompactRequest {
 /// `POST /v1/nexus/datasets/compact`: storage-quota distillation. Rows above `max_rows` (lowest surprise first) are
 /// trained into micro-cells through the canary-gated consolidation path; they leave the ledger only when the cells
 /// were hot-swapped in, so a failed canary loses no data.
-pub async fn handle_compact(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<CompactRequest>) -> Response {
+pub async fn handle_compact(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CompactRequest>,
+) -> Response {
     if req.max_rows < 2 || req.max_rows > 1_000_000 {
         return err(StatusCode::BAD_REQUEST, "max_rows must be 2..=1000000");
     }
-    let mut rows: Vec<_> = state.dataset_ledger.read().await.rows.values().cloned().collect();
+    let mut rows: Vec<_> = state
+        .dataset_ledger
+        .read()
+        .await
+        .rows
+        .values()
+        .cloned()
+        .collect();
     if rows.len() <= req.max_rows {
-        return Json(serde_json::json!({"compacted": 0, "rows_left": rows.len(), "reason": "within quota"})).into_response();
+        return Json(
+            serde_json::json!({"compacted": 0, "rows_left": rows.len(), "reason": "within quota"}),
+        )
+        .into_response();
     }
-    rows.sort_by(|a, b| a.surprise_score.partial_cmp(&b.surprise_score).unwrap_or(std::cmp::Ordering::Equal).then_with(|| a.row_id.cmp(&b.row_id)));
+    rows.sort_by(|a, b| {
+        a.surprise_score
+            .partial_cmp(&b.surprise_score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.row_id.cmp(&b.row_id))
+    });
     let take = (rows.len() - req.max_rows).min(4096);
     if take < 2 {
-        return err(StatusCode::CONFLICT, "fewer than 2 rows above the quota: nothing worth distilling yet");
+        return err(
+            StatusCode::CONFLICT,
+            "fewer than 2 rows above the quota: nothing worth distilling yet",
+        );
     }
     let chosen: Vec<_> = rows.into_iter().take(take).collect();
     let ids: Vec<String> = chosen.iter().map(|r| r.row_id.clone()).collect();
-    let creq: crate::xiv_growth::ConsolidateRequest = match serde_json::from_value(serde_json::json!({"inputs": req.inputs})) {
-        Ok(r) => r,
-        Err(_) => return err(StatusCode::BAD_REQUEST, "bad inputs"),
-    };
+    let creq: crate::xiv_growth::ConsolidateRequest =
+        match serde_json::from_value(serde_json::json!({"inputs": req.inputs})) {
+            Ok(r) => r,
+            Err(_) => return err(StatusCode::BAD_REQUEST, "bad inputs"),
+        };
     let dir = state.models_dir.clone();
-    let out = match tokio::task::spawn_blocking(move || crate::xiv_growth::consolidate(&dir, chosen, &creq)).await {
+    let out = match tokio::task::spawn_blocking(move || {
+        crate::xiv_growth::consolidate(&dir, chosen, &creq)
+    })
+    .await
+    {
         Ok(Ok(v)) => v,
         Ok(Err(e)) => return crate::server::api_error_response(e),
-        Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "distillation task failed"),
+        Err(_) => {
+            return err(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "distillation task failed",
+            )
+        }
     };
     if out["hot_swapped"] != true {
         return (StatusCode::CONFLICT, Json(serde_json::json!({"compacted": 0, "reason": "canary gate refused the distilled cells; ledger unchanged", "canary": out["canary"]}))).into_response();
@@ -272,17 +346,49 @@ pub struct AlignVocabRequest {
 pub async fn handle_align_vocab(Json(req): Json<AlignVocabRequest>) -> Response {
     let (n, m) = (req.source.len(), req.target.len());
     let eps = req.epsilon.unwrap_or(0.1);
-    if n == 0 || m == 0 || n > 2048 || m > 2048 || !(0.01..=1.0).contains(&eps) || req.source.iter().chain(&req.target).any(|t| t.len() > 256) {
-        return err(StatusCode::BAD_REQUEST, "1..=2048 tokens per side of <= 256 bytes, epsilon 0.01..=1");
+    if n == 0
+        || m == 0
+        || n > 2048
+        || m > 2048
+        || !(0.01..=1.0).contains(&eps)
+        || req.source.iter().chain(&req.target).any(|t| t.len() > 256)
+    {
+        return err(
+            StatusCode::BAD_REQUEST,
+            "1..=2048 tokens per side of <= 256 bytes, epsilon 0.01..=1",
+        );
     }
     let f = |t: &String| crate::fourth_mode_growth::trigram_features(t, 64);
-    let (fs, ft): (Vec<_>, Vec<_>) = (req.source.iter().map(f).collect(), req.target.iter().map(f).collect());
+    let (fs, ft): (Vec<_>, Vec<_>) = (
+        req.source.iter().map(f).collect(),
+        req.target.iter().map(f).collect(),
+    );
     let cosv = |a: &[f32], b: &[f32]| {
-        let (d, na, nb) = a.iter().zip(b).fold((0f32, 0f32, 0f32), |(d, na, nb), (x, y)| (d + x * y, na + x * x, nb + y * y));
-        if na > 0.0 && nb > 0.0 { d / (na.sqrt() * nb.sqrt()) } else { 0.0 }
+        let (d, na, nb) = a
+            .iter()
+            .zip(b)
+            .fold((0f32, 0f32, 0f32), |(d, na, nb), (x, y)| {
+                (d + x * y, na + x * x, nb + y * y)
+            });
+        if na > 0.0 && nb > 0.0 {
+            d / (na.sqrt() * nb.sqrt())
+        } else {
+            0.0
+        }
     };
     // Gibbs kernel K = exp(-C / eps) with C = 1 - cos (in [0, 2]).
-    let k: Vec<Vec<f64>> = fs.iter().map(|a| ft.iter().map(|b| (-((1.0 - cosv(a, b)) as f64) / eps as f64).exp().max(1e-300)).collect()).collect();
+    let k: Vec<Vec<f64>> = fs
+        .iter()
+        .map(|a| {
+            ft.iter()
+                .map(|b| {
+                    (-((1.0 - cosv(a, b)) as f64) / eps as f64)
+                        .exp()
+                        .max(1e-300)
+                })
+                .collect()
+        })
+        .collect();
     let (a, b) = (1.0 / n as f64, 1.0 / m as f64);
     let (mut u, mut v) = (vec![1.0f64; n], vec![1.0f64; m]);
     for _ in 0..200 {
@@ -301,8 +407,13 @@ pub async fn handle_align_vocab(Json(req): Json<AlignVocabRequest>) -> Response 
         let row: Vec<f64> = (0..m).map(|j| u[i] * k[i][j] * v[j]).collect();
         let total: f64 = row.iter().sum();
         max_row_err = max_row_err.max((total - a).abs() / a);
-        let (best, mass) = row.iter().enumerate().fold((0, 0f64), |acc, (j, x)| if *x > acc.1 { (j, *x) } else { acc });
+        let (best, mass) =
+            row.iter().enumerate().fold(
+                (0, 0f64),
+                |acc, (j, x)| if *x > acc.1 { (j, *x) } else { acc },
+            );
         map.push(serde_json::json!({"source": req.source[i], "target": req.target[best], "confidence": mass / total.max(1e-300)}));
     }
-    Json(serde_json::json!({"mapping": map, "marginal_relative_error": max_row_err, "sweeps": 200})).into_response()
+    Json(serde_json::json!({"mapping": map, "marginal_relative_error": max_row_err, "sweeps": 200}))
+        .into_response()
 }

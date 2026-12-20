@@ -40,7 +40,9 @@ impl CancelGuard {
     /// `probe` returns `true` once the request's client has gone.
     pub fn set(probe: impl Fn() -> bool + 'static) -> Self {
         PROBE.with(|p| *p.borrow_mut() = Some(Box::new(probe)));
-        CancelGuard { _busy: crate::idle_suspend::busy() }
+        CancelGuard {
+            _busy: crate::idle_suspend::busy(),
+        }
     }
 }
 

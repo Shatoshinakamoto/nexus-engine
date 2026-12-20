@@ -203,7 +203,7 @@ impl ActivationGate {
     /// stays active, so the caller can run the dense kernel unchanged.
     pub fn select(&self, x: &[f32], active: &mut Vec<u32>) -> bool {
         active.clear();
-        if !self.is_on() || x.is_empty() || x.len() % GATE_BLOCK != 0 {
+        if !self.is_on() || x.is_empty() || !x.len().is_multiple_of(GATE_BLOCK) {
             return false;
         }
         if matches!(
@@ -221,7 +221,9 @@ impl ActivationGate {
         }
         let n = x.len() / GATE_BLOCK;
         let energy: Vec<f32> = x
-            .chunks_exact(GATE_BLOCK)
+            .as_chunks::<GATE_BLOCK>()
+            .0
+            .iter()
             .map(|b| b.iter().map(|v| v * v).sum())
             .collect();
         match self.mode {
@@ -233,9 +235,7 @@ impl ActivationGate {
             | GateMode::Calibrate(_)
             | GateMode::Predict(_)
             | GateMode::LowRankPredict(_)
-                | GateMode::TrainedPredict(_) => {
-                return false
-            }
+            | GateMode::TrainedPredict(_) => return false,
             GateMode::Keep(f) => {
                 let k = ((f * n as f32).ceil() as usize).clamp(1, n);
                 if k == n {
@@ -395,21 +395,37 @@ pub const MAX_PROFILE_LAYERS: usize = 4096;
 impl GateProfile {
     /// Builds a profile from per-layer samples of needed keep fractions `(index, in_samples, down_samples)`,
     /// taking the given percentile of each (higher = safer).
-    pub fn from_samples(eps: f32, percentile: f32, tokens: usize, samples: &[(usize, Vec<f32>, Vec<f32>)]) -> Self {
+    pub fn from_samples(
+        eps: f32,
+        percentile: f32,
+        tokens: usize,
+        samples: &[(usize, Vec<f32>, Vec<f32>)],
+    ) -> Self {
         let pick = |v: &[f32]| -> f32 {
             if v.is_empty() {
                 return 1.0;
             }
             let mut s = v.to_vec();
             s.sort_unstable_by(|a, b| a.total_cmp(b));
-            let i = ((percentile.clamp(0.0, 1.0) * (s.len() - 1) as f32).round() as usize).min(s.len() - 1);
+            let i = ((percentile.clamp(0.0, 1.0) * (s.len() - 1) as f32).round() as usize)
+                .min(s.len() - 1);
             s[i].clamp(MIN_KEEP, 1.0)
         };
         let layers = samples
             .iter()
-            .map(|(index, a, b)| LayerKeep { index: *index, in_keep: pick(a), down_keep: pick(b) })
+            .map(|(index, a, b)| LayerKeep {
+                index: *index,
+                in_keep: pick(a),
+                down_keep: pick(b),
+            })
             .collect();
-        Self { version: 1, eps, percentile, tokens, layers }
+        Self {
+            version: 1,
+            eps,
+            percentile,
+            tokens,
+            layers,
+        }
     }
 
     /// Parses and validates a JSON profile.
@@ -423,7 +439,9 @@ impl GateProfile {
     /// (CWE-20). The profile only selects keep fractions; it cannot name tensors or files.
     pub fn from_json(text: &str) -> Result<Self> {
         if text.len() > 1 << 20 {
-            return Err(RuntimeError::InvalidInput("gate profile larger than 1 MiB".into()));
+            return Err(RuntimeError::InvalidInput(
+                "gate profile larger than 1 MiB".into(),
+            ));
         }
         let p: GateProfile = serde_json::from_str(text)
             .map_err(|e| RuntimeError::InvalidInput(format!("gate profile is not valid: {e}")))?;
@@ -441,13 +459,19 @@ impl GateProfile {
         let p = self;
         let unit = |x: f32| x.is_finite() && (0.0..=1.0).contains(&x);
         if !unit(p.eps) || !unit(p.percentile) {
-            return Err(RuntimeError::InvalidInput("gate profile eps or percentile out of range".into()));
+            return Err(RuntimeError::InvalidInput(
+                "gate profile eps or percentile out of range".into(),
+            ));
         }
         if p.version != 1 {
-            return Err(RuntimeError::InvalidInput("gate profile version must be 1".into()));
+            return Err(RuntimeError::InvalidInput(
+                "gate profile version must be 1".into(),
+            ));
         }
         if p.layers.len() > MAX_PROFILE_LAYERS {
-            return Err(RuntimeError::InvalidInput("gate profile has too many layers".into()));
+            return Err(RuntimeError::InvalidInput(
+                "gate profile has too many layers".into(),
+            ));
         }
         let mut seen = std::collections::HashSet::new();
         for l in &p.layers {
@@ -507,25 +531,33 @@ impl InputMajorQ8 {
     /// # Security
     /// Sizes checked with checked arithmetic before allocation (CWE-190, CWE-400).
     pub fn build(nf: &NexusFile, name: &str) -> Result<Self> {
-        let entry = nf
-            .tensor_entry(name)
-            .ok_or_else(|| RuntimeError::Format(format!("tensor '{name}' not found in .nexus file")))?;
+        let entry = nf.tensor_entry(name).ok_or_else(|| {
+            RuntimeError::Format(format!("tensor '{name}' not found in .nexus file"))
+        })?;
         if entry.shape.len() != 2 {
-            return Err(RuntimeError::Format(format!("input-major copy of '{name}' needs a 2D tensor")));
+            return Err(RuntimeError::Format(format!(
+                "input-major copy of '{name}' needs a 2D tensor"
+            )));
         }
         let (out_dim, in_dim) = (entry.shape[0], entry.shape[1]);
         let elems = out_dim
             .checked_mul(in_dim)
             .filter(|&e| e <= MAX_INPUT_MAJOR_ELEMS)
-            .ok_or_else(|| RuntimeError::Format(format!("'{name}' is too large for an input-major copy")))?;
+            .ok_or_else(|| {
+                RuntimeError::Format(format!("'{name}' is too large for an input-major copy"))
+            })?;
         if out_dim % GATE_BLOCK != 0 || out_dim == 0 || in_dim == 0 {
             return Err(RuntimeError::Format(format!(
                 "input-major copy of '{name}' needs an output size that is a multiple of 32"
             )));
         }
-        let w = nf.read_tensor_f32(name).map_err(|e| RuntimeError::Format(e.to_string()))?;
+        let w = nf
+            .read_tensor_f32(name)
+            .map_err(|e| RuntimeError::Format(e.to_string()))?;
         if w.len() != elems {
-            return Err(RuntimeError::Format(format!("'{name}' decoded to the wrong length")));
+            return Err(RuntimeError::Format(format!(
+                "'{name}' decoded to the wrong length"
+            )));
         }
         // Block-major layout (see `axpy_q8_0_block_major`): for each 32-output block, every input's 32 weights.
         let out_blocks = out_dim / GATE_BLOCK;
@@ -537,11 +569,16 @@ impl InputMajorQ8 {
                     *c = w[(b * GATE_BLOCK + j) * in_dim + i];
                 }
                 data.extend_from_slice(
-                    &nexus_ollama::quantize_q8_0(&chunk).map_err(|e| RuntimeError::Format(e.to_string()))?,
+                    &nexus_ollama::quantize_q8_0(&chunk)
+                        .map_err(|e| RuntimeError::Format(e.to_string()))?,
                 );
             }
         }
-        Ok(Self { in_dim, out_dim, data })
+        Ok(Self {
+            in_dim,
+            out_dim,
+            data,
+        })
     }
 
     /// Heap bytes held by this copy.
@@ -553,7 +590,9 @@ impl InputMajorQ8 {
             return None;
         }
         let (out_dim, in_dim) = (entry.shape[0], entry.shape[1]);
-        let elems = out_dim.checked_mul(in_dim).filter(|&e| e <= MAX_INPUT_MAJOR_ELEMS)?;
+        let elems = out_dim
+            .checked_mul(in_dim)
+            .filter(|&e| e <= MAX_INPUT_MAJOR_ELEMS)?;
         if out_dim == 0 || in_dim == 0 || out_dim % GATE_BLOCK != 0 {
             return None;
         }
@@ -568,23 +607,41 @@ impl InputMajorQ8 {
     ///
     /// # Security
     /// Lengths are checked by the kernel; each thread writes a disjoint output range (CWE-125, CWE-362).
-    pub fn matvec_sparse(&self, x: &[f32], idx: &[u32], out: &mut [f32], threads: usize) -> Result<()> {
+    pub fn matvec_sparse(
+        &self,
+        x: &[f32],
+        idx: &[u32],
+        out: &mut [f32],
+        threads: usize,
+    ) -> Result<()> {
         if out.len() != self.out_dim {
-            return Err(RuntimeError::Format("input-major output length mismatch".into()));
+            return Err(RuntimeError::Format(
+                "input-major output length mismatch".into(),
+            ));
         }
         let blocks = self.out_dim / GATE_BLOCK;
         let threads = threads.clamp(1, crate::MATVEC_MAX_THREADS).min(blocks);
         let per = blocks.div_ceil(threads);
         let run = |lo: usize, chunk: &mut [f32]| -> Result<()> {
             let hi = lo + chunk.len() / GATE_BLOCK;
-            nexus_ternary_kernels::axpy_q8_0_block_major(self.in_dim, self.out_dim, &self.data, x, idx, lo, hi, chunk)
-                .map_err(|e| RuntimeError::Format(format!("input-major matvec: {e}")))
+            nexus_ternary_kernels::axpy_q8_0_block_major(
+                self.in_dim,
+                self.out_dim,
+                &self.data,
+                x,
+                idx,
+                lo,
+                hi,
+                chunk,
+            )
+            .map_err(|e| RuntimeError::Format(format!("input-major matvec: {e}")))
         };
         if threads == 1 {
             return run(0, out);
         }
         // NNS-10: disjoint output chunks on the persistent matvec pool (same kernel per chunk, same numbers).
-        let items: Vec<(usize, &mut [f32])> = out.chunks_mut(per * GATE_BLOCK).enumerate().collect();
+        let items: Vec<(usize, &mut [f32])> =
+            out.chunks_mut(per * GATE_BLOCK).enumerate().collect();
         crate::matvec_pool::run_shards(items, |(t, chunk)| run(t * per, chunk))
     }
 }
@@ -593,7 +650,7 @@ impl InputMajorQ8 {
 /// (adapters, GPU offload, ternary fallback) computes exactly what the block-masked kernel computes.
 pub fn zero_inactive(x: &mut [f32], active: &[u32]) {
     let mut it = active.iter().peekable();
-    for (b, blk) in x.chunks_exact_mut(GATE_BLOCK).enumerate() {
+    for (b, blk) in x.as_chunks_mut::<GATE_BLOCK>().0.iter_mut().enumerate() {
         if it.peek().is_some_and(|&&a| a as usize == b) {
             it.next();
         } else {
@@ -635,11 +692,13 @@ pub struct GateStats {
 
 /// Records the per-block energy distribution of one FFN intermediate (NNS-0 profiler).
 pub fn record_profile(x: &[f32]) {
-    if x.is_empty() || x.len() % GATE_BLOCK != 0 {
+    if x.is_empty() || !x.len().is_multiple_of(GATE_BLOCK) {
         return;
     }
     let energy: Vec<f32> = x
-        .chunks_exact(GATE_BLOCK)
+        .as_chunks::<GATE_BLOCK>()
+        .0
+        .iter()
         .map(|b| b.iter().map(|v| v * v).sum())
         .collect();
     let mean = energy.iter().sum::<f32>() / energy.len() as f32;
@@ -795,7 +854,9 @@ pub const MIN_EXPERT_MASS: f32 = 0.5;
 pub fn parse_expert_mass(text: &str) -> Result<Option<f32>> {
     let t = text.trim();
     if t.len() > 32 {
-        return Err(RuntimeError::InvalidInput("expert setting is too long".into()));
+        return Err(RuntimeError::InvalidInput(
+            "expert setting is too long".into(),
+        ));
     }
     if t.is_empty() || t.eq_ignore_ascii_case("off") {
         return Ok(None);
@@ -808,7 +869,9 @@ pub fn parse_expert_mass(text: &str) -> Result<Option<f32>> {
     if v.is_finite() && (MIN_EXPERT_MASS..=1.0).contains(&v) {
         Ok(Some(v))
     } else {
-        Err(RuntimeError::InvalidInput(format!("expert mass must be between {MIN_EXPERT_MASS} and 1")))
+        Err(RuntimeError::InvalidInput(format!(
+            "expert mass must be between {MIN_EXPERT_MASS} and 1"
+        )))
     }
 }
 
@@ -944,10 +1007,22 @@ mod tests {
 
     #[test]
     fn sparse_modes_parse_and_report_their_keep_fractions() {
-        let d = ActivationGate { mode: ActivationGate::parse_mode("sdown=0.5").unwrap(), profile: false };
-        assert_eq!((d.sparse_down_keep(), d.sparse_in_keep()), (Some(0.5), None));
-        let f = ActivationGate { mode: ActivationGate::parse_mode("sffn=0.6").unwrap(), profile: false };
-        assert_eq!((f.sparse_down_keep(), f.sparse_in_keep()), (Some(0.6), Some(0.6)));
+        let d = ActivationGate {
+            mode: ActivationGate::parse_mode("sdown=0.5").unwrap(),
+            profile: false,
+        };
+        assert_eq!(
+            (d.sparse_down_keep(), d.sparse_in_keep()),
+            (Some(0.5), None)
+        );
+        let f = ActivationGate {
+            mode: ActivationGate::parse_mode("sffn=0.6").unwrap(),
+            profile: false,
+        };
+        assert_eq!(
+            (f.sparse_down_keep(), f.sparse_in_keep()),
+            (Some(0.6), Some(0.6))
+        );
         assert!(ActivationGate::parse_mode("sffn=0").is_err());
         let mut x = vec![0.5f32, -3.0, 0.1, 2.0, 0.0, 1.0];
         let mut kept = Vec::new();
@@ -961,7 +1036,12 @@ mod tests {
         assert_eq!(needed_keep(&[3.0, 4.0, 0.0, 0.0], 0.0), 0.5);
         assert_eq!(needed_keep(&[3.0, 4.0, 0.0, 0.0], 0.5), 0.25); // 16 of 25 >= 12.5
         assert_eq!(needed_keep(&[], 0.1), 1.0);
-        let p = GateProfile::from_samples(0.05, 0.9, 3, &[(0, vec![0.2, 0.4, 0.6], vec![0.5, 0.5, 0.9])]);
+        let p = GateProfile::from_samples(
+            0.05,
+            0.9,
+            3,
+            &[(0, vec![0.2, 0.4, 0.6], vec![0.5, 0.5, 0.9])],
+        );
         let back = GateProfile::from_json(&serde_json::to_string(&p).unwrap()).unwrap();
         assert_eq!(back, p);
         assert_eq!(p.keeps(0).unwrap().in_keep, 0.6);
@@ -974,7 +1054,10 @@ mod tests {
         ] {
             assert!(GateProfile::from_json(bad).is_err(), "{bad}");
         }
-        assert_eq!(ActivationGate::parse_mode("profile").unwrap(), GateMode::Profile);
+        assert_eq!(
+            ActivationGate::parse_mode("profile").unwrap(),
+            GateMode::Profile
+        );
     }
 
     #[test]
@@ -990,7 +1073,9 @@ mod tests {
         assert_eq!(parse_expert_mass("off").unwrap(), None);
         assert_eq!(parse_expert_mass("").unwrap(), None);
         assert_eq!(parse_expert_mass("mass=0.8").unwrap(), Some(0.8));
-        for bad in ["mass=0.4", "mass=1.1", "mass=NaN", "mass=inf", "0.8", "keep=0.8", "mass="] {
+        for bad in [
+            "mass=0.4", "mass=1.1", "mass=NaN", "mass=inf", "0.8", "keep=0.8", "mass=",
+        ] {
             assert!(parse_expert_mass(bad).is_err(), "{bad}");
         }
     }
@@ -1008,5 +1093,4 @@ mod tests {
         let mut s = vec![(1, 0.0f32), (2, 0.0)];
         assert_eq!(trim_experts(&mut s, 0.5), 0, "no usable weights: unchanged");
     }
-
 }

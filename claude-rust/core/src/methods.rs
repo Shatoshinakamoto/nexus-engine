@@ -219,7 +219,7 @@ pub const PROXY_ACTIONS: [&str; 54] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 164] = [
+pub const RUNTIME_ACTIONS: [&str; 165] = [
     "health",
     "models",
     "safeguardsGet",
@@ -399,6 +399,7 @@ pub const RUNTIME_ACTIONS: [&str; 164] = [
     "nxdbConfigSet",
     "nxdbList",
     "nxdbContext",
+    "nxdbOp",
     // Ecosystem full-stack routes: UACL Master Gateway, decentralized diagnostics, JARVIS/OpenSky, bandwidth physics,
     // privacy broker opt-out, and OpenBot/NuboBot isolated staff workstations.
     "uaclPolicyGet",

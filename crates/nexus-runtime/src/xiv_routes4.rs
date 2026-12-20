@@ -32,7 +32,11 @@ use sha2::{Digest, Sha256};
 use crate::server::RuntimeAppState;
 
 fn err(status: StatusCode, msg: &str) -> Response {
-    (status, Json(json!({"error": {"code": "invalid_request", "message": msg}}))).into_response()
+    (
+        status,
+        Json(json!({"error": {"code": "invalid_request", "message": msg}})),
+    )
+        .into_response()
 }
 
 // ----------------------------------------------------------------------------- slices/resize-inflight
@@ -47,10 +51,21 @@ pub struct ResizeRequest {
 }
 
 /// `POST /v1/nexus/slices/resize-inflight`.
-pub async fn handle_resize_inflight(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<ResizeRequest>) -> Response {
+pub async fn handle_resize_inflight(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<ResizeRequest>,
+) -> Response {
     let id = &req.sweep_id;
-    if id.is_empty() || id.len() > 128 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
-        return err(StatusCode::BAD_REQUEST, "sweep_id must be 1..=128 chars of [A-Za-z0-9_-]");
+    if id.is_empty()
+        || id.len() > 128
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    {
+        return err(
+            StatusCode::BAD_REQUEST,
+            "sweep_id must be 1..=128 chars of [A-Za-z0-9_-]",
+        );
     }
     if !(1..=64).contains(&req.concurrency_m) {
         return err(StatusCode::BAD_REQUEST, "concurrency_m must be 1..=64");
@@ -59,9 +74,17 @@ pub async fn handle_resize_inflight(State(state): State<Arc<RuntimeAppState>>, J
         // The write lock is the token boundary: a step runs under the same lock, so a resize lands between steps.
         let mut sweeps = state.active_sweeps.write().await;
         let Some(c) = sweeps.get_mut(id) else {
-            return (StatusCode::NOT_FOUND, Json(json!({"error": {"code": "not_found", "message": "sweep not found"}}))).into_response();
+            return (
+                StatusCode::NOT_FOUND,
+                Json(json!({"error": {"code": "not_found", "message": "sweep not found"}})),
+            )
+                .into_response();
         };
-        let before = (c.allocation.config.concurrency_m, c.allocation.total_active_ram_mb, c.allocation.steps_for_full_cycle);
+        let before = (
+            c.allocation.config.concurrency_m,
+            c.allocation.total_active_ram_mb,
+            c.allocation.steps_for_full_cycle,
+        );
         let mut cfg = c.allocation.config.clone();
         cfg.concurrency_m = req.concurrency_m;
         let alloc = match cfg.compute_allocation() {
@@ -70,7 +93,10 @@ pub async fn handle_resize_inflight(State(state): State<Arc<RuntimeAppState>>, J
         };
         // SECURITY: the slice count must not change (it would invalidate the visited bitmap, CWE-129).
         if alloc.total_slices_count != c.visited_bitmap.len() {
-            return err(StatusCode::CONFLICT, "resize would change the slice partition");
+            return err(
+                StatusCode::CONFLICT,
+                "resize would change the slice partition",
+            );
         }
         let covered = c.visited_bitmap.iter().filter(|v| **v).count();
         c.allocation = alloc;
@@ -108,7 +134,10 @@ pub struct CompileRulesRequest {
 }
 
 /// `POST /v1/nexus/growth/compile-rules`.
-pub async fn handle_compile_rules(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<CompileRulesRequest>) -> Response {
+pub async fn handle_compile_rules(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<CompileRulesRequest>,
+) -> Response {
     if req.rules.is_empty() || req.rules.len() > 64 || req.layer > 255 {
         return err(StatusCode::BAD_REQUEST, "1..=64 rules, layer <= 255");
     }
@@ -118,7 +147,12 @@ pub async fn handle_compile_rules(State(state): State<Arc<RuntimeAppState>>, Jso
             RuleIn::Pair { when, then } => (when.trim().to_string(), then.trim().to_string()),
             RuleIn::Text(t) => match t.split_once("=>") {
                 Some((a, b)) => (a.trim().to_string(), b.trim().to_string()),
-                None => return err(StatusCode::BAD_REQUEST, "a text rule must read `when => then`"),
+                None => {
+                    return err(
+                        StatusCode::BAD_REQUEST,
+                        "a text rule must read `when => then`",
+                    )
+                }
             },
         };
         if when.is_empty() || then.is_empty() || when.len() > 2048 || then.len() > 2048 {
@@ -144,7 +178,9 @@ pub async fn handle_compile_rules(State(state): State<Arc<RuntimeAppState>>, Jso
         tolerance: 0.0,
     };
     let dir = state.models_dir.clone();
-    match tokio::task::spawn_blocking(move || crate::xiv_growth::train_items(&dir, &items, &knobs)).await {
+    match tokio::task::spawn_blocking(move || crate::xiv_growth::train_items(&dir, &items, &knobs))
+        .await
+    {
         Ok(Ok(mut v)) => {
             v["rules_compiled"] = json!(req.rules.len());
             Json(v).into_response()
@@ -231,7 +267,10 @@ pub fn match_value(schema: &Value, s: &[u8], i: usize, depth: usize) -> Res {
 
 fn match_string(schema: &Value, s: &[u8], i: usize) -> Res {
     let min = schema.get("minLength").and_then(Value::as_u64).unwrap_or(0) as usize;
-    let max = schema.get("maxLength").and_then(Value::as_u64).unwrap_or(1 << 20) as usize;
+    let max = schema
+        .get("maxLength")
+        .and_then(Value::as_u64)
+        .unwrap_or(1 << 20) as usize;
     if i >= s.len() {
         return Res::Eof;
     }
@@ -242,7 +281,13 @@ fn match_string(schema: &Value, s: &[u8], i: usize) -> Res {
     let mut n = 0usize;
     while j < s.len() {
         match s[j] {
-            b'"' => return if n >= min { Res::Done(j + 1) } else { Res::Dead },
+            b'"' => {
+                return if n >= min {
+                    Res::Done(j + 1)
+                } else {
+                    Res::Dead
+                }
+            }
             b'\\' => {
                 if j + 1 >= s.len() {
                     return Res::Eof;
@@ -310,7 +355,10 @@ fn match_number(s: &[u8], i: usize, frac: bool) -> Res {
 fn match_array(schema: &Value, s: &[u8], i: usize, depth: usize) -> Res {
     let items = schema.get("items").cloned().unwrap_or(Value::Null);
     let min = schema.get("minItems").and_then(Value::as_u64).unwrap_or(0) as usize;
-    let max = schema.get("maxItems").and_then(Value::as_u64).unwrap_or(1 << 16) as usize;
+    let max = schema
+        .get("maxItems")
+        .and_then(Value::as_u64)
+        .unwrap_or(1 << 16) as usize;
     match expect(b"[", s, i) {
         Res::Done(_) => {}
         r => return r,
@@ -349,7 +397,11 @@ fn match_object(schema: &Value, s: &[u8], i: usize, depth: usize) -> Res {
         Some(_) => return Res::Dead,
         None => Vec::new(),
     };
-    let required: Vec<&str> = schema.get("required").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+    let required: Vec<&str> = schema
+        .get("required")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
     match expect(b"{", s, i) {
         Res::Done(_) => {}
         r => return r,
@@ -357,21 +409,38 @@ fn match_object(schema: &Value, s: &[u8], i: usize, depth: usize) -> Res {
     obj_from(&props, &required, 0, true, s, i + 1, depth)
 }
 
-fn obj_from(props: &[(String, Value)], required: &[&str], from: usize, first: bool, s: &[u8], i: usize, depth: usize) -> Res {
+fn obj_from(
+    props: &[(String, Value)],
+    required: &[&str],
+    from: usize,
+    first: bool,
+    s: &[u8],
+    i: usize,
+    depth: usize,
+) -> Res {
     let mut res = Res::Dead;
     // Close the object when no remaining property is required.
-    if props[from..].iter().all(|(k, _)| !required.contains(&k.as_str())) {
+    if props[from..]
+        .iter()
+        .all(|(k, _)| !required.contains(&k.as_str()))
+    {
         res = merge(res, expect(b"}", s, i));
     }
     for k in from..props.len() {
-        if k > from && props[from..k].iter().any(|(n, _)| required.contains(&n.as_str())) {
+        if k > from
+            && props[from..k]
+                .iter()
+                .any(|(n, _)| required.contains(&n.as_str()))
+        {
             break;
         }
         let key = serde_json::to_string(&props[k].0).unwrap_or_default();
         let lead = format!("{}{}:", if first { "" } else { "," }, key);
         match expect(lead.as_bytes(), s, i) {
             Res::Done(e) => match match_value(&props[k].1, s, e, depth + 1) {
-                Res::Done(e2) => res = merge(res, obj_from(props, required, k + 1, false, s, e2, depth)),
+                Res::Done(e2) => {
+                    res = merge(res, obj_from(props, required, k + 1, false, s, e2, depth))
+                }
                 r => res = merge(res, r),
             },
             r => res = merge(res, r),
@@ -402,16 +471,29 @@ pub struct GrammarRequest {
 
 /// `POST /v1/nexus/contracts/grammar`.
 pub async fn handle_grammar(Json(req): Json<GrammarRequest>) -> Response {
-    if req.vocab.is_empty() || req.vocab.len() > 65_536 || req.vocab.iter().any(|t| t.len() > 64) || req.prefix.len() > 4096 {
-        return err(StatusCode::BAD_REQUEST, "vocab 1..=65536 tokens of <= 64 bytes, prefix <= 4096 bytes");
+    if req.vocab.is_empty()
+        || req.vocab.len() > 65_536
+        || req.vocab.iter().any(|t| t.len() > 64)
+        || req.prefix.len() > 4096
+    {
+        return err(
+            StatusCode::BAD_REQUEST,
+            "vocab 1..=65536 tokens of <= 64 bytes, prefix <= 4096 bytes",
+        );
     }
     if !req.schema.is_object() || req.schema.to_string().len() > 65_536 {
-        return err(StatusCode::BAD_REQUEST, "schema must be a JSON object of <= 64 KiB");
+        return err(
+            StatusCode::BAD_REQUEST,
+            "schema must be a JSON object of <= 64 KiB",
+        );
     }
     let t0 = Instant::now();
     let state = viability(&req.schema, req.prefix.as_bytes());
     if state == Viability::Dead {
-        return err(StatusCode::UNPROCESSABLE_ENTITY, "the prefix already violates the schema");
+        return err(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "the prefix already violates the schema",
+        );
     }
     let mut allowed = Vec::new();
     let mut buf = req.prefix.clone().into_bytes();
@@ -440,7 +522,6 @@ pub async fn handle_grammar(Json(req): Json<GrammarRequest>) -> Response {
     }))
     .into_response()
 }
-
 
 // ----------------------------------------------------------------------------- harvest/multi-teacher
 
@@ -482,21 +563,36 @@ pub struct MultiTeacherRequest {
 /// `POST /v1/nexus/harvest/multi-teacher`: every teacher answers every probe greedily; only answers on which at
 /// least `quorum` teachers agree exactly become verified `.nxdataset` rows (CAP-125 rule: only verified rows) and
 /// train student cells. Disagreement is reported per probe and writes nothing.
-pub async fn handle_multi_teacher(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<MultiTeacherRequest>) -> Response {
+pub async fn handle_multi_teacher(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<MultiTeacherRequest>,
+) -> Response {
     let max_tokens = req.max_tokens.unwrap_or(16);
     let n = req.teachers.len();
     let quorum = req.quorum.unwrap_or(n);
     let mut uniq = req.teachers.clone();
     uniq.sort();
     uniq.dedup();
-    if !(2..=4).contains(&n) || uniq.len() != n || !(2..=n).contains(&quorum) || req.probes.is_empty() || req.probes.len() > 64 || !(1..=128).contains(&max_tokens) || req.layer > 255 {
+    if !(2..=4).contains(&n)
+        || uniq.len() != n
+        || !(2..=n).contains(&quorum)
+        || req.probes.is_empty()
+        || req.probes.len() > 64
+        || !(1..=128).contains(&max_tokens)
+        || req.layer > 255
+    {
         return err(StatusCode::BAD_REQUEST, "2..=4 distinct teachers, quorum 2..=teachers, 1..=64 probes, max_tokens 1..=128, layer <= 255");
     }
     if req.probes.iter().any(|p| p.is_empty() || p.len() > 4096) {
         return err(StatusCode::BAD_REQUEST, "probes must be 1..=4096 bytes");
     }
     let domain = req.domain.clone().unwrap_or_else(|| "multi-teacher".into());
-    if !(1..=64).contains(&domain.len()) || !domain.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b)) || domain.starts_with('.') {
+    if !(1..=64).contains(&domain.len())
+        || !domain
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))
+        || domain.starts_with('.')
+    {
         return err(StatusCode::BAD_REQUEST, "bad domain");
     }
     let mut engines = Vec::new();
@@ -510,12 +606,27 @@ pub async fn handle_multi_teacher(State(state): State<Arc<RuntimeAppState>>, Jso
             Err(e) => return crate::server::api_error_response(e),
         }
     }
-    let params = crate::GenParams { max_tokens, temperature: 0.0, top_k: 0, top_p: 1.0, seed: 0, ..crate::GenParams::default() };
+    let params = crate::GenParams {
+        max_tokens,
+        temperature: 0.0,
+        top_k: 0,
+        top_p: 1.0,
+        seed: 0,
+        ..crate::GenParams::default()
+    };
     let probes = req.probes.clone();
     let ran = tokio::task::spawn_blocking(move || -> crate::Result<Vec<Vec<String>>> {
         probes
             .iter()
-            .map(|p| engines.iter().map(|e| e.generate(p, &params, |_, _| true).map(|g| g.text.trim().to_string())).collect())
+            .map(|p| {
+                engines
+                    .iter()
+                    .map(|e| {
+                        e.generate(p, &params, |_, _| true)
+                            .map(|g| g.text.trim().to_string())
+                    })
+                    .collect()
+            })
             .collect()
     })
     .await;
@@ -532,7 +643,13 @@ pub async fn handle_multi_teacher(State(state): State<Arc<RuntimeAppState>>, Jso
         }
         hex::encode(h.finalize())
     };
-    let lineage = format!("multi-teacher-{}", &sha(&[req.teachers.join(",").as_bytes(), serde_json::to_string(&outs).unwrap_or_default().as_bytes()])[..16]);
+    let lineage = format!(
+        "multi-teacher-{}",
+        &sha(&[
+            req.teachers.join(",").as_bytes(),
+            serde_json::to_string(&outs).unwrap_or_default().as_bytes()
+        ])[..16]
+    );
     let mut items = Vec::new();
     let mut report = Vec::new();
     {
@@ -547,7 +664,11 @@ pub async fn handle_multi_teacher(State(state): State<Arc<RuntimeAppState>>, Jso
                 problem_ast_hash: sha(&[prompt.as_bytes()]),
                 failed_attempt_dpo_negative: None,
                 verified_solution_dpo_positive: answer.clone(),
-                verifier_proof_hash: sha(&[b"multi-teacher-quorum", &(quorum as u64).to_le_bytes(), answer.as_bytes()]),
+                verifier_proof_hash: sha(&[
+                    b"multi-teacher-quorum",
+                    &(quorum as u64).to_le_bytes(),
+                    answer.as_bytes(),
+                ]),
                 origin_trust: crate::fourth_mode::OriginTrustClass::VerifiedSandboxTest,
                 surprise_score: 0.0,
                 spdx_license: "NOASSERTION".into(),
@@ -555,7 +676,14 @@ pub async fn handle_multi_teacher(State(state): State<Arc<RuntimeAppState>>, Jso
                 origin_peer_pubkey: format!("teachers:{}", req.teachers.join("+")),
             };
             match ledger.append_verified_row(row, true) {
-                Ok(id) => items.push(crate::xiv_growth::TrainItem { row_id: id, input: prompt.clone(), answer, lineage: lineage.clone(), source_doc: "multi-teacher".into(), peer: "teachers".into() }),
+                Ok(id) => items.push(crate::xiv_growth::TrainItem {
+                    row_id: id,
+                    input: prompt.clone(),
+                    answer,
+                    lineage: lineage.clone(),
+                    source_doc: "multi-teacher".into(),
+                    peer: "teachers".into(),
+                }),
                 Err(e) => return crate::server::api_error_response(e),
             }
         }
@@ -565,10 +693,22 @@ pub async fn handle_multi_teacher(State(state): State<Arc<RuntimeAppState>>, Jso
     }
     let mut student = Value::Null;
     if items.len() >= 2 {
-        let knobs = crate::xiv_growth::TrainKnobs { layer: req.layer, epochs: req.epochs.unwrap_or(400), lr: 0.5, mitosis_loss: 0.02, canary: Vec::new(), baseline_pass_rate: 1.0, tolerance: 0.0 };
+        let knobs = crate::xiv_growth::TrainKnobs {
+            layer: req.layer,
+            epochs: req.epochs.unwrap_or(400),
+            lr: 0.5,
+            mitosis_loss: 0.02,
+            canary: Vec::new(),
+            baseline_pass_rate: 1.0,
+            tolerance: 0.0,
+        };
         let dir = state.models_dir.clone();
         let it = items.clone();
-        student = match tokio::task::spawn_blocking(move || crate::xiv_growth::train_items(&dir, &it, &knobs)).await {
+        student = match tokio::task::spawn_blocking(move || {
+            crate::xiv_growth::train_items(&dir, &it, &knobs)
+        })
+        .await
+        {
             Ok(Ok(v)) => v,
             Ok(Err(e)) => return crate::server::api_error_response(e),
             Err(_) => return err(StatusCode::INTERNAL_SERVER_ERROR, "student training failed"),

@@ -93,8 +93,8 @@ fn pki_dir() -> &'static Path {
 
 fn make_pki() -> Result<PathBuf, Box<dyn std::error::Error>> {
     use rcgen::{
-        BasicConstraints, CertificateParams, CertifiedIssuer, DnType, ExtendedKeyUsagePurpose, IsCa,
-        KeyPair, KeyUsagePurpose, SanType,
+        BasicConstraints, CertificateParams, CertifiedIssuer, DnType, ExtendedKeyUsagePurpose,
+        IsCa, KeyPair, KeyUsagePurpose, SanType,
     };
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
@@ -112,20 +112,26 @@ fn make_pki() -> Result<PathBuf, Box<dyn std::error::Error>> {
     let write = |name: &str, text: &str| std::fs::write(dir.join(name), text);
     let ca = |name: &str| -> Result<CertifiedIssuer<'static, KeyPair>, Box<dyn std::error::Error>> {
         let mut p = CertificateParams::new(Vec::<String>::new())?;
-        p.distinguished_name.push(DnType::CommonName, format!("p2pg test {name}"));
+        p.distinguished_name
+            .push(DnType::CommonName, format!("p2pg test {name}"));
         p.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
         p.key_usages = vec![KeyUsagePurpose::KeyCertSign, KeyUsagePurpose::CrlSign];
         let c = CertifiedIssuer::self_signed(p, KeyPair::generate()?)?;
         write(&format!("{name}.pem"), &c.pem())?;
         Ok(c)
     };
-    let leaf = |issuer: &CertifiedIssuer<'static, KeyPair>, id: &str| -> Result<(), Box<dyn std::error::Error>> {
+    let leaf = |issuer: &CertifiedIssuer<'static, KeyPair>,
+                id: &str|
+     -> Result<(), Box<dyn std::error::Error>> {
         let key = KeyPair::generate()?;
         let mut p = CertificateParams::new(Vec::<String>::new())?;
         p.distinguished_name.push(DnType::CommonName, id);
         p.is_ca = IsCa::ExplicitNoCa;
         p.key_usages = vec![KeyUsagePurpose::DigitalSignature];
-        p.extended_key_usages = vec![ExtendedKeyUsagePurpose::ServerAuth, ExtendedKeyUsagePurpose::ClientAuth];
+        p.extended_key_usages = vec![
+            ExtendedKeyUsagePurpose::ServerAuth,
+            ExtendedKeyUsagePurpose::ClientAuth,
+        ];
         p.subject_alt_names = vec![
             SanType::IpAddress(std::net::IpAddr::V4(Ipv4Addr::LOCALHOST)),
             SanType::URI(format!("spiffe://p2p.test/peer/{id}").try_into()?),
@@ -587,14 +593,24 @@ mod latent_over_mtls {
 
     fn dial(addr: SocketAddr, as_id: &str) -> Channel {
         let cfg = client_config(&tls(as_id, "ca")).unwrap();
-        Channel::connect(cfg, addr, "p2p.test", 7, latent_max_payload(&LatentLimits::default()), 5000).unwrap()
+        Channel::connect(
+            cfg,
+            addr,
+            "p2p.test",
+            7,
+            latent_max_payload(&LatentLimits::default()),
+            5000,
+        )
+        .unwrap()
     }
 
     #[test]
     fn packets_arrive_verified_and_in_order() {
         let (addr, h) = serve(|ch, rx| {
             assert_eq!(ch.peer_id(), "node-a");
-            (0..3).map(|_| rx.recv(ch, 5000).unwrap()).collect::<Vec<_>>()
+            (0..3)
+                .map(|_| rx.recv(ch, 5000).unwrap())
+                .collect::<Vec<_>>()
         });
         let mut ch = dial(addr, "node-a");
         let mut tx = LatentSender::new(keys().head, LatentLimits::default());
@@ -642,7 +658,8 @@ mod latent_over_mtls {
     fn a_stage_frame_on_a_latent_channel_is_refused() {
         let (addr, h) = serve(|ch, rx| rx.recv(ch, 5000).unwrap_err().code);
         let mut ch = dial(addr, "node-a");
-        ch.send_frame(MsgType::Activation, 0, b"hidden", 5000).unwrap();
+        ch.send_frame(MsgType::Activation, 0, b"hidden", 5000)
+            .unwrap();
         assert_eq!(h.join().unwrap(), ErrorCode::UnknownMessageType);
     }
 }

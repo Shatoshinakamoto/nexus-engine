@@ -244,20 +244,21 @@ impl Cact {
             for gi in 0..inp / CQ_GROUP {
                 let nb = npk + (o * (inp / CQ_GROUP) + gi) * 2;
                 let norm = half::f16::from_le_bytes([blob[nb], blob[nb + 1]]).to_f32();
-                for k in 0..CQ_GROUP {
+                for (k, gk) in g.iter_mut().enumerate() {
                     let bit = (gi * CQ_GROUP + k) * bits; // LSB-first bitstream per row
                     let mut v = 0usize;
                     for t in 0..bits {
                         let p = bit + t;
                         v |= (((row[p / 8] >> (p % 8)) & 1) as usize) << t;
                     }
-                    g[k] = lv[v] * norm;
+                    *gk = lv[v] * norm;
                 }
                 fwht_natural(&mut g);
-                for k in 0..CQ_GROUP {
+                // Padded columns past `ind` are dropped (the stored row is padded to a whole group).
+                for (k, &gk) in g.iter().enumerate() {
                     let c = gi * CQ_GROUP + k;
                     if c < ind {
-                        res[o * ind + c] = g[k];
+                        res[o * ind + c] = gk;
                     }
                 }
             }

@@ -38,7 +38,10 @@ fn utc(secs: i64) -> String {
 }
 
 fn join_text() -> String {
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
     json!({
         "format": "p2p-join/1",
         "gateway_id": "p2p-gateway",
@@ -77,7 +80,11 @@ async fn the_real_go_node_starts_and_stops_under_the_supervisor() {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(bindir.join("p2p-node"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::set_permissions(
+            bindir.join("p2p-node"),
+            std::fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
     }
     // SAFETY of the test: set before the state reads it; this test binary runs this env change only here.
     std::env::set_var("NEXUS_SUPERVISOR_DIR", &bindir);
@@ -91,16 +98,34 @@ async fn the_real_go_node_starts_and_stops_under_the_supervisor() {
         .await
         .unwrap();
     assert_eq!(r.status().as_u16(), 200);
-    let r = c.post(format!("{base}/v1/nexus/p2p/control/node/start")).send().await.unwrap();
+    let r = c
+        .post(format!("{base}/v1/nexus/p2p/control/node/start"))
+        .send()
+        .await
+        .unwrap();
     let code = r.status().as_u16();
     let body = r.text().await.unwrap();
     assert_eq!(code, 201, "{body}");
     tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-    let v: Value = c.get(format!("{base}/v1/nexus/p2p/control/node")).send().await.unwrap().json().await.unwrap();
+    let v: Value = c
+        .get(format!("{base}/v1/nexus/p2p/control/node"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
     println!("node entry after 2 s: {}", v["running"]);
     assert_eq!(v["running"]["name"], "p2p-node");
-    let r = c.post(format!("{base}/v1/nexus/p2p/control/node/stop")).send().await.unwrap();
+    let r = c
+        .post(format!("{base}/v1/nexus/p2p/control/node/stop"))
+        .send()
+        .await
+        .unwrap();
     assert_eq!(r.status().as_u16(), 200);
-    assert!(models.join(".nexus-p2p-node/node-go.key").exists(), "the node created its identity key");
+    assert!(
+        models.join(".nexus-p2p-node/node-go.key").exists(),
+        "the node created its identity key"
+    );
     let _ = std::fs::remove_dir_all(&root);
 }

@@ -383,7 +383,7 @@ mod tests {
         assert!(!dear.may_continue(&[0.5], 4));
         // Whenever drafting continues past j the final window may still be shorter, never longer than drafted.
         for c in [0.1f32, 0.5, 0.8, 0.95, 0.999] {
-            let chances = vec![c; 5];
+            let chances = [c; 5];
             let mut n = 0;
             while n < chances.len() && cheap.may_continue(&chances[..=n], 5) {
                 n += 1;

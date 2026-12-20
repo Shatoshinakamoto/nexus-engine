@@ -247,7 +247,11 @@ pub const EMBED_JOB_BATCH: usize = 16;
 ///
 /// Security: the model name was validated by the route (CWE-22); every batch is bounded (`EMBED_JOB_BATCH`,
 /// CWE-400); errors are recorded as fixed text without paths (CWE-209).
-pub async fn run_embed_job(state: Arc<crate::server::RuntimeAppState>, id: String, spec: EmbedJobSpec) {
+pub async fn run_embed_job(
+    state: Arc<crate::server::RuntimeAppState>,
+    id: String,
+    spec: EmbedJobSpec,
+) {
     let _ = state.jobs.set_running(&id);
     let fail = |state: &Arc<crate::server::RuntimeAppState>, id: &str, why: &str| {
         let _ = state.jobs.finish_failed(id, why);
@@ -272,7 +276,11 @@ pub async fn run_embed_job(state: Arc<crate::server::RuntimeAppState>, id: Strin
             on_job_terminal(&state, &id, false);
             return;
         }
-        let batch = state.documents.read().await.pending(&spec.scope, EMBED_JOB_BATCH);
+        let batch = state
+            .documents
+            .read()
+            .await
+            .pending(&spec.scope, EMBED_JOB_BATCH);
         if batch.is_empty() {
             break;
         }
@@ -297,12 +305,15 @@ pub async fn run_embed_job(state: Arc<crate::server::RuntimeAppState>, id: Strin
             }
         }
         done += batch.len();
-        state.jobs.progress(&id, done as u64, Some(total.max(done) as u64));
+        state
+            .jobs
+            .progress(&id, done as u64, Some(total.max(done) as u64));
     }
-    let _ = state.jobs.finish_completed(&id, done as u64, total.max(done) as u64);
+    let _ = state
+        .jobs
+        .finish_completed(&id, done as u64, total.max(done) as u64);
     on_job_terminal(&state, &id, true);
 }
-
 
 /// Video generation parameters (`UNX-API-09`): the same bounded fields
 /// the `UNX-RUN-10` contract validates, carried on the job record.
@@ -1382,7 +1393,9 @@ pub async fn run_convert_job(
     let staged_path = match crate::convert_repack::staging_path(&state.models_dir, &clean_out) {
         Ok(p) => p,
         Err(_) => {
-            let _ = state.jobs.finish_failed(&id, "the conversion staging folder could not be created");
+            let _ = state
+                .jobs
+                .finish_failed(&id, "the conversion staging folder could not be created");
             on_job_terminal(&state, &id, false);
             return;
         }
@@ -1523,7 +1536,7 @@ pub async fn run_convert_job(
 
     if state.jobs.is_cancelled(&id) {
         let _ = fs::remove_file(&output_path);
-            let _ = fs::remove_file(&staged_path);
+        let _ = fs::remove_file(&staged_path);
         let _ = state.jobs.finish_cancelled(&id);
         on_job_terminal(&state, &id, false);
         return;
@@ -1883,7 +1896,9 @@ async fn run_media_generation_job(
     };
     match outcome {
         Some(Ok(output_id)) => {
-            let _ = state.jobs.finish_completed_with_output(&id, 3, 3, &output_id);
+            let _ = state
+                .jobs
+                .finish_completed_with_output(&id, 3, 3, &output_id);
             on_job_terminal(&state, &id, true);
         }
         Some(Err(reason)) => {
@@ -2048,9 +2063,15 @@ mod run08_tests {
             .unwrap();
         let _ = registry.set_running(&rec.id);
         let long = format!("out_{}", "a".repeat(200));
-        let done = registry.finish_completed_with_output(&rec.id, 2, 2, &long).unwrap();
+        let done = registry
+            .finish_completed_with_output(&rec.id, 2, 2, &long)
+            .unwrap();
         assert_eq!(done.state, JobState::Completed);
-        assert_eq!(done.output_id.as_deref().map(str::len), Some(64), "cut to 64 characters");
+        assert_eq!(
+            done.output_id.as_deref().map(str::len),
+            Some(64),
+            "cut to 64 characters"
+        );
         let mut v = serde_json::to_value(&done).unwrap();
         v.as_object_mut().unwrap().remove("output_id");
         let old: JobRecord = serde_json::from_value(v).unwrap();

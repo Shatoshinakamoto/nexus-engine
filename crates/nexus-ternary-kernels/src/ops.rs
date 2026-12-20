@@ -389,9 +389,16 @@ pub struct RopeSpec<'a> {
 }
 
 /// llama.cpp `ggml_rope_yarn_corr_dims`: the dimension range over which YaRN blends interpolation and extrapolation.
-fn yarn_corr_dims(n_dims: usize, n_ctx_orig: usize, base: f64, beta_fast: f64, beta_slow: f64) -> (f64, f64) {
+fn yarn_corr_dims(
+    n_dims: usize,
+    n_ctx_orig: usize,
+    base: f64,
+    beta_fast: f64,
+    beta_slow: f64,
+) -> (f64, f64) {
     let corr = |n_rot: f64| {
-        n_dims as f64 * ((n_ctx_orig as f64) / (n_rot * 2.0 * std::f64::consts::PI)).ln() / (2.0 * base.ln())
+        n_dims as f64 * ((n_ctx_orig as f64) / (n_rot * 2.0 * std::f64::consts::PI)).ln()
+            / (2.0 * base.ln())
     };
     let low = corr(beta_fast).floor().max(0.0);
     let high = corr(beta_slow).ceil().min(n_dims as f64 - 1.0);
@@ -451,7 +458,10 @@ pub fn rope_apply(
         ));
     }
     if let Some((factor, orig, bf, bs)) = yarn {
-        if !(factor.is_finite() && factor >= 1.0) || orig == 0 || !(bf.is_finite() && bs.is_finite() && bf > 0.0 && bs > 0.0) {
+        if !(factor.is_finite() && factor >= 1.0)
+            || orig == 0
+            || !(bf.is_finite() && bs.is_finite() && bf > 0.0 && bs > 0.0)
+        {
             return Err(TernaryError::CorruptData("invalid YaRN parameters".into()));
         }
     }
@@ -522,7 +532,9 @@ impl RopeKey {
             theta: s.theta.to_bits(),
             freq_scale: s.freq_scale.to_bits(),
             mscale: s.mscale.to_bits(),
-            yarn: s.yarn.map(|(f, o, a, b)| (f.to_bits(), o, a.to_bits(), b.to_bits())),
+            yarn: s
+                .yarn
+                .map(|(f, o, a, b)| (f.to_bits(), o, a.to_bits(), b.to_bits())),
             factors: s.factors.map(|f| f.iter().map(|v| v.to_bits()).collect()),
         }
     }
@@ -534,10 +546,14 @@ impl RopeKey {
             && self.theta == s.theta.to_bits()
             && self.freq_scale == s.freq_scale.to_bits()
             && self.mscale == s.mscale.to_bits()
-            && self.yarn == s.yarn.map(|(f, o, a, b)| (f.to_bits(), o, a.to_bits(), b.to_bits()))
+            && self.yarn
+                == s.yarn
+                    .map(|(f, o, a, b)| (f.to_bits(), o, a.to_bits(), b.to_bits()))
             && match (&self.factors, s.factors) {
                 (None, None) => true,
-                (Some(k), Some(f)) => k.len() == f.len() && k.iter().zip(f).all(|(a, b)| *a == b.to_bits()),
+                (Some(k), Some(f)) => {
+                    k.len() == f.len() && k.iter().zip(f).all(|(a, b)| *a == b.to_bits())
+                }
                 _ => false,
             }
     }
@@ -567,9 +583,16 @@ fn rope_table(pos: usize, spec: &RopeSpec<'_>, half: usize) -> Vec<(f64, f64)> {
         yarn,
         ..
     } = *spec;
-    let corr = yarn.map(|(_, orig, bf, bs)| yarn_corr_dims(rope_dim, orig, theta as f64, bf as f64, bs as f64));
+    let corr = yarn.map(|(_, orig, bf, bs)| {
+        yarn_corr_dims(rope_dim, orig, theta as f64, bf as f64, bs as f64)
+    });
     let yarn_mscale = yarn.map_or(1.0, |(factor, ..)| 1.0 + 0.1 * (factor as f64).ln());
-    let pos_f = pos as f64 * if yarn.is_some() { 1.0 } else { freq_scale as f64 };
+    let pos_f = pos as f64
+        * if yarn.is_some() {
+            1.0
+        } else {
+            freq_scale as f64
+        };
     (0..half)
         .map(|i| {
             let freq = (theta as f64).powf(-((2 * i) as f64) / (rope_dim as f64));
@@ -747,7 +770,11 @@ pub fn softmax_with_sink(scores: &mut [f32], sink: f32) {
         *v = e;
         sum += e as f64;
     }
-    let inv = if sum > 0.0 && sum.is_finite() { (1.0 / sum) as f32 } else { 0.0 };
+    let inv = if sum > 0.0 && sum.is_finite() {
+        (1.0 / sum) as f32
+    } else {
+        0.0
+    };
     scores.iter_mut().for_each(|v| *v *= inv);
 }
 
@@ -895,7 +922,17 @@ pub fn gqa_attention_step_paged_heads(
         for qh in heads.clone() {
             let kvh = qh / group_size;
             let q_slice = &q[qh * head_dim..(qh + 1) * head_dim];
-            crate::attention_fast::scores(q_slice, k_pages, page_tokens, kv_stride, kvh, first, scale, opts.softcap, &mut scores);
+            crate::attention_fast::scores(
+                q_slice,
+                k_pages,
+                page_tokens,
+                kv_stride,
+                kvh,
+                first,
+                scale,
+                opts.softcap,
+                &mut scores,
+            );
             match opts.sinks {
                 Some(sinks) => softmax_with_sink(&mut scores, sinks[qh]),
                 None => softmax_inplace(&mut scores),
@@ -993,8 +1030,17 @@ pub fn gqa_attention_multi_shared(
     let per_query = |items: &mut [SharedPrefixQuery<'_>]| -> Result<(), TernaryError> {
         for it in items.iter_mut() {
             gqa_attention_step_paged_heads(
-                it.q, it.k_pages, it.v_pages, page_tokens, it.seq_len, num_q_heads, num_kv_heads, head_dim, opts,
-                heads.clone(), it.out,
+                it.q,
+                it.k_pages,
+                it.v_pages,
+                page_tokens,
+                it.seq_len,
+                num_q_heads,
+                num_kv_heads,
+                head_dim,
+                opts,
+                heads.clone(),
+                it.out,
             )?;
         }
         Ok(())
@@ -1003,12 +1049,18 @@ pub fn gqa_attention_multi_shared(
         return per_query(items);
     }
     let shared_pages = shared_tokens / page_tokens;
-    if items.len() < 2 || shared_pages == 0 || opts.window.is_some() || !crate::attention_fast::enabled() {
+    if items.len() < 2
+        || shared_pages == 0
+        || opts.window.is_some()
+        || !crate::attention_fast::enabled()
+    {
         return per_query(items);
     }
     // SECURITY: the single-query kernel's checks, repeated before any read (CWE-20/125/787). Anything unusual goes
     // to the per-query path, which reports the precise error.
-    if opts.sinks.is_some_and(|s| s.len() != num_q_heads || s.iter().any(|v| !v.is_finite()))
+    if opts
+        .sinks
+        .is_some_and(|s| s.len() != num_q_heads || s.iter().any(|v| !v.is_finite()))
         || opts.scale.is_some_and(|v| !v.is_finite() || v <= 0.0)
         || opts.softcap.is_some_and(|v| !v.is_finite() || v <= 0.0)
         || num_q_heads == 0
@@ -1038,9 +1090,12 @@ pub fn gqa_attention_multi_shared(
         }
         // SECURITY: the shared pages must be the very same slices for every query (CWE-200).
         for p in 0..shared_pages {
-            let same = |a: &[f32], b: &[f32]| std::ptr::eq(a.as_ptr(), b.as_ptr()) && a.len() == b.len();
+            let same =
+                |a: &[f32], b: &[f32]| std::ptr::eq(a.as_ptr(), b.as_ptr()) && a.len() == b.len();
             if !same(it.k_pages[p], first_k[p]) || !same(it.v_pages[p], first_v[p]) {
-                return Err(TernaryError::CorruptData("shared-prefix pages differ between queries".into()));
+                return Err(TernaryError::CorruptData(
+                    "shared-prefix pages differ between queries".into(),
+                ));
             }
         }
     }
@@ -1049,8 +1104,10 @@ pub fn gqa_attention_multi_shared(
     let scale = opts.scale.unwrap_or(1.0 / (head_dim as f32).sqrt());
     let nh = heads.len();
     // scores[b][h - heads.start]: one row of the query's own length.
-    let mut scores: Vec<Vec<Vec<f32>>> =
-        items.iter().map(|it| (0..nh).map(|_| vec![0.0f32; it.seq_len]).collect()).collect();
+    let mut scores: Vec<Vec<Vec<f32>>> = items
+        .iter()
+        .map(|it| (0..nh).map(|_| vec![0.0f32; it.seq_len]).collect())
+        .collect();
     let shared_k: &[&[f32]] = &first_k[..shared_pages];
     let shared_v: &[&[f32]] = &first_v[..shared_pages];
     // Keys: shared tiles first (every query and head per tile), then each query's own tail.
@@ -1060,7 +1117,14 @@ pub fn gqa_attention_multi_shared(
             for qh in heads.clone() {
                 let q = &it.q[qh * head_dim..(qh + 1) * head_dim];
                 crate::attention_fast::scores(
-                    q, shared_k, page_tokens, kv_stride, qh / group, t0, scale, opts.softcap,
+                    q,
+                    shared_k,
+                    page_tokens,
+                    kv_stride,
+                    qh / group,
+                    t0,
+                    scale,
+                    opts.softcap,
                     &mut scores[b][qh - heads.start][t0..t1],
                 );
             }
@@ -1072,7 +1136,15 @@ pub fn gqa_attention_multi_shared(
             let row = &mut scores[b][qh - heads.start];
             if it.seq_len > shared {
                 crate::attention_fast::scores(
-                    q, it.k_pages, page_tokens, kv_stride, qh / group, shared, scale, opts.softcap, &mut row[shared..],
+                    q,
+                    it.k_pages,
+                    page_tokens,
+                    kv_stride,
+                    qh / group,
+                    shared,
+                    scale,
+                    opts.softcap,
+                    &mut row[shared..],
                 );
             }
             match opts.sinks {
@@ -1091,7 +1163,12 @@ pub fn gqa_attention_multi_shared(
             for qh in heads.clone() {
                 let o = qh - heads.start;
                 crate::attention_fast::weighted_values_accumulate(
-                    &scores[b][o][t0..t1], shared_v, page_tokens, kv_stride, qh / group, t0,
+                    &scores[b][o][t0..t1],
+                    shared_v,
+                    page_tokens,
+                    kv_stride,
+                    qh / group,
+                    t0,
                     &mut it.out[o * head_dim..(o + 1) * head_dim],
                 );
             }
@@ -1102,7 +1179,12 @@ pub fn gqa_attention_multi_shared(
             for qh in heads.clone() {
                 let o = qh - heads.start;
                 crate::attention_fast::weighted_values_accumulate(
-                    &scores[b][o][shared..], it.v_pages, page_tokens, kv_stride, qh / group, shared,
+                    &scores[b][o][shared..],
+                    it.v_pages,
+                    page_tokens,
+                    kv_stride,
+                    qh / group,
+                    shared,
                     &mut it.out[o * head_dim..(o + 1) * head_dim],
                 );
             }
@@ -1138,7 +1220,8 @@ pub(crate) fn attention_heads_scalar_for_tests(
         for (i, score) in scores.iter_mut().enumerate() {
             let t = first + i;
             let off = (t % page_tokens) * kv_stride + kvh * head_dim;
-            let raw = dot_f32_dispatch(q_slice, &k_pages[t / page_tokens][off..off + head_dim]) * scale;
+            let raw =
+                dot_f32_dispatch(q_slice, &k_pages[t / page_tokens][off..off + head_dim]) * scale;
             *score = match opts.softcap {
                 Some(cap) => cap * (raw / cap).tanh(),
                 None => raw,
@@ -1410,7 +1493,9 @@ pub fn try_matmul_q4_0_multi(
                 return Err(TernaryError::ZeroDimensions { rows, cols });
             }
             if cols & 31 != 0 {
-                return Err(TernaryError::CorruptData(format!("Q4_0 cols ({cols}) must be a multiple of 32")));
+                return Err(TernaryError::CorruptData(format!(
+                    "Q4_0 cols ({cols}) must be a multiple of 32"
+                )));
             }
             let row_bytes = (cols / 32)
                 .checked_mul(18)
@@ -1419,16 +1504,28 @@ pub fn try_matmul_q4_0_multi(
                 .checked_mul(row_bytes)
                 .ok_or_else(|| TernaryError::CorruptData("Q4_0 total byte overflow".into()))?;
             if data.len() < need {
-                return Err(TernaryError::PackedBytesMismatch { expected: need, found: data.len() });
+                return Err(TernaryError::PackedBytesMismatch {
+                    expected: need,
+                    found: data.len(),
+                });
             }
             if xs.len() != outs.len() {
-                return Err(TernaryError::InputLengthMismatch { expected: xs.len(), found: outs.len() });
+                return Err(TernaryError::InputLengthMismatch {
+                    expected: xs.len(),
+                    found: outs.len(),
+                });
             }
             if let Some(x) = xs.iter().find(|x| x.len() != cols) {
-                return Err(TernaryError::InputLengthMismatch { expected: cols, found: x.len() });
+                return Err(TernaryError::InputLengthMismatch {
+                    expected: cols,
+                    found: x.len(),
+                });
             }
             if let Some(o) = outs.iter().find(|o| o.len() < rows) {
-                return Err(TernaryError::InputLengthMismatch { expected: rows, found: o.len() });
+                return Err(TernaryError::InputLengthMismatch {
+                    expected: rows,
+                    found: o.len(),
+                });
             }
             Ok(row_bytes)
         };
@@ -1475,10 +1572,18 @@ mod tests {
                 // f16 bit patterns of small positive scales (exponent 0x08..0x0a), varied per block.
                 let scale_bits: u16 = 0x2000 + ((r * 2 + b) as u16) * 0x0123;
                 data.extend_from_slice(&scale_bits.to_le_bytes());
-                data.extend((0..16u8).map(|j| j.wrapping_mul(37).wrapping_add((r * 11 + b * 5) as u8)));
+                data.extend(
+                    (0..16u8).map(|j| j.wrapping_mul(37).wrapping_add((r * 11 + b * 5) as u8)),
+                );
             }
         }
-        let xs: Vec<Vec<f32>> = (0..11).map(|i| (0..cols).map(|j| ((i * 31 + j * 7) as f32 * 0.13).sin()).collect()).collect();
+        let xs: Vec<Vec<f32>> = (0..11)
+            .map(|i| {
+                (0..cols)
+                    .map(|j| ((i * 31 + j * 7) as f32 * 0.13).sin())
+                    .collect()
+            })
+            .collect();
         let xr: Vec<&[f32]> = xs.iter().map(|v| v.as_slice()).collect();
         let mut got: Vec<Vec<f32>> = (0..11).map(|_| vec![0.0; rows]).collect();
         let mut gr: Vec<&mut [f32]> = got.iter_mut().map(|v| v.as_mut_slice()).collect();
@@ -1489,13 +1594,20 @@ mod tests {
         for (x, g) in xs.iter().zip(&got) {
             let mut want = vec![0.0f32; rows];
             matvec_q4_0(rows, cols, &data, x, &mut want).unwrap();
-            assert_eq!(g.iter().map(|v| v.to_bits()).collect::<Vec<_>>(), want.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+            assert_eq!(
+                g.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                want.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+            );
         }
         // A short input is refused before the kernel runs (CWE-125).
         let short = vec![0.0f32; cols - 32];
         let mut o = vec![0.0f32; rows];
         let mut orefs: Vec<&mut [f32]> = vec![o.as_mut_slice()];
-        assert!(try_matmul_q4_0_multi(rows, cols, &data, &[short.as_slice()], &mut orefs).unwrap().is_err());
+        assert!(
+            try_matmul_q4_0_multi(rows, cols, &data, &[short.as_slice()], &mut orefs)
+                .unwrap()
+                .is_err()
+        );
     }
 
     #[test]
@@ -1633,28 +1745,60 @@ mod tests {
         let v: Vec<f32> = (0..pt * hd).map(|i| (i as f32).cos()).collect();
         let (kr, vr) = ([k.as_slice()], [v.as_slice()]);
         let mut plain = vec![0.0; nq * hd];
-        gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, AttentionOptions::default(), &mut plain).unwrap();
+        gqa_attention_step_paged_ext(
+            &q,
+            &kr,
+            &vr,
+            pt,
+            seq,
+            nq,
+            nkv,
+            hd,
+            AttentionOptions::default(),
+            &mut plain,
+        )
+        .unwrap();
         let low = [-1e30f32, -1e30];
         let mut got = vec![0.0; nq * hd];
-        let o = AttentionOptions { sinks: Some(&low), ..Default::default() };
+        let o = AttentionOptions {
+            sinks: Some(&low),
+            ..Default::default()
+        };
         gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, o, &mut got).unwrap();
         for (a, b) in got.iter().zip(&plain) {
             assert!((a - b).abs() < 1e-6);
         }
         let high = [1e4f32, 1e4];
-        let o = AttentionOptions { sinks: Some(&high), ..Default::default() };
+        let o = AttentionOptions {
+            sinks: Some(&high),
+            ..Default::default()
+        };
         gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, o, &mut got).unwrap();
         assert!(got.iter().all(|x| x.abs() < 1e-6));
         let bad = [0.0f32];
-        let o = AttentionOptions { sinks: Some(&bad), ..Default::default() };
-        assert!(gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, o, &mut got).is_err());
+        let o = AttentionOptions {
+            sinks: Some(&bad),
+            ..Default::default()
+        };
+        assert!(
+            gqa_attention_step_paged_ext(&q, &kr, &vr, pt, seq, nq, nkv, hd, o, &mut got).is_err()
+        );
     }
 
     /// MA-24: YaRN keeps the highest frequencies (extrapolation), divides the lowest by the factor (interpolation),
     /// and scales by `1 + 0.1 ln(factor)`.
     #[test]
     fn yarn_rope_blends_like_llama_cpp() {
-        let spec = RopeSpec { head_dim: 64, rope_dim: 64, theta: 150_000.0, freq_scale: 1.0, factors: None, interleaved: false, mscale: 1.0, yarn: Some((32.0, 4096, 32.0, 1.0)) };
+        let spec = RopeSpec {
+            head_dim: 64,
+            rope_dim: 64,
+            theta: 150_000.0,
+            freq_scale: 1.0,
+            factors: None,
+            interleaved: false,
+            mscale: 1.0,
+            yarn: Some((32.0, 4096, 32.0, 1.0)),
+        };
         let mut v = vec![0.0f32; 64];
         v[0] = 1.0; // pair 0: highest frequency, angle = pos
         v[31] = 1.0; // pair 31: lowest frequency
@@ -1753,10 +1897,35 @@ mod tests {
             (5, specs(fa)),
             (5, specs(fb)),
             (6, specs(fa)),
-            (5, RopeSpec { theta: 500_000.0, ..specs(fa) }),
-            (5, RopeSpec { factors: None, yarn: Some((4.0, 4096, 32.0, 1.0)), ..specs(fa) }),
-            (5, RopeSpec { mscale: 1.25, ..specs(fa) }),
-            (5, RopeSpec { interleaved: true, ..specs(fa) }),
+            (
+                5,
+                RopeSpec {
+                    theta: 500_000.0,
+                    ..specs(fa)
+                },
+            ),
+            (
+                5,
+                RopeSpec {
+                    factors: None,
+                    yarn: Some((4.0, 4096, 32.0, 1.0)),
+                    ..specs(fa)
+                },
+            ),
+            (
+                5,
+                RopeSpec {
+                    mscale: 1.25,
+                    ..specs(fa)
+                },
+            ),
+            (
+                5,
+                RopeSpec {
+                    interleaved: true,
+                    ..specs(fa)
+                },
+            ),
         ];
         // Cold: every case on its own fresh thread (empty cache).
         let cold: Vec<Vec<u32>> = cases
@@ -2048,36 +2217,97 @@ mod shared_prefix_tests {
         let sinks = vec![0.25f32; n_q];
         for opts in [
             AttentionOptions::default(),
-            AttentionOptions { softcap: Some(20.0), scale: Some(0.11), ..Default::default() },
-            AttentionOptions { sinks: Some(&sinks), ..Default::default() },
+            AttentionOptions {
+                softcap: Some(20.0),
+                scale: Some(0.11),
+                ..Default::default()
+            },
+            AttentionOptions {
+                sinks: Some(&sinks),
+                ..Default::default()
+            },
         ] {
             for heads in [0..n_q, 1..4] {
                 let lens = [150usize, 144, 171];
                 let tails: Vec<Vec<Vec<f32>>> = (0..3)
-                    .map(|b| (0..4).map(|p| fill(page * stride, 900 + b * 10 + p)).collect())
+                    .map(|b| {
+                        (0..4)
+                            .map(|p| fill(page * stride, 900 + b * 10 + p))
+                            .collect()
+                    })
                     .collect();
                 // Each query: the 9 shared pages (same slices) followed by its own pages.
                 let kp: Vec<Vec<&[f32]>> = (0..3)
-                    .map(|b| shared_pages.iter().map(|p| p.as_slice()).chain(tails[b].iter().map(|p| p.as_slice())).collect())
+                    .map(|b| {
+                        shared_pages
+                            .iter()
+                            .map(|p| p.as_slice())
+                            .chain(tails[b].iter().map(|p| p.as_slice()))
+                            .collect()
+                    })
                     .collect();
                 let vp = kp.clone();
                 let qs: Vec<Vec<f32>> = (0..3).map(|b| fill(n_q * hd, 7 + b as u64)).collect();
                 let mut want: Vec<Vec<f32>> = (0..3).map(|_| vec![0.0; heads.len() * hd]).collect();
                 for b in 0..3 {
-                    gqa_attention_step_paged_heads(&qs[b], &kp[b], &vp[b], page, lens[b], n_q, n_kv, hd, opts, heads.clone(), &mut want[b]).unwrap();
+                    gqa_attention_step_paged_heads(
+                        &qs[b],
+                        &kp[b],
+                        &vp[b],
+                        page,
+                        lens[b],
+                        n_q,
+                        n_kv,
+                        hd,
+                        opts,
+                        heads.clone(),
+                        &mut want[b],
+                    )
+                    .unwrap();
                 }
                 let mut got: Vec<Vec<f32>> = (0..3).map(|_| vec![1.0; heads.len() * hd]).collect();
                 let mut it = got.iter_mut();
                 let (o0, o1, o2) = (it.next().unwrap(), it.next().unwrap(), it.next().unwrap());
                 let mut items = vec![
-                    SharedPrefixQuery { q: &qs[0], k_pages: &kp[0], v_pages: &vp[0], seq_len: lens[0], out: o0 },
-                    SharedPrefixQuery { q: &qs[1], k_pages: &kp[1], v_pages: &vp[1], seq_len: lens[1], out: o1 },
-                    SharedPrefixQuery { q: &qs[2], k_pages: &kp[2], v_pages: &vp[2], seq_len: lens[2], out: o2 },
+                    SharedPrefixQuery {
+                        q: &qs[0],
+                        k_pages: &kp[0],
+                        v_pages: &vp[0],
+                        seq_len: lens[0],
+                        out: o0,
+                    },
+                    SharedPrefixQuery {
+                        q: &qs[1],
+                        k_pages: &kp[1],
+                        v_pages: &vp[1],
+                        seq_len: lens[1],
+                        out: o1,
+                    },
+                    SharedPrefixQuery {
+                        q: &qs[2],
+                        k_pages: &kp[2],
+                        v_pages: &vp[2],
+                        seq_len: lens[2],
+                        out: o2,
+                    },
                 ];
-                gqa_attention_multi_shared(&mut items, 9 * page, page, n_q, n_kv, hd, opts, heads.clone()).unwrap();
+                gqa_attention_multi_shared(
+                    &mut items,
+                    9 * page,
+                    page,
+                    n_q,
+                    n_kv,
+                    hd,
+                    opts,
+                    heads.clone(),
+                )
+                .unwrap();
                 for b in 0..3 {
                     assert!(
-                        want[b].iter().zip(&got[b]).all(|(a, c)| a.to_bits() == c.to_bits()),
+                        want[b]
+                            .iter()
+                            .zip(&got[b])
+                            .all(|(a, c)| a.to_bits() == c.to_bits()),
                         "query {b} {opts:?} {heads:?}"
                     );
                 }
@@ -2099,9 +2329,31 @@ mod shared_prefix_tests {
         let q = fill(n_q * hd, 3);
         let (mut o1, mut o2) = (vec![0.0; n_q * hd], vec![0.0; n_q * hd]);
         let mut items = vec![
-            SharedPrefixQuery { q: &q, k_pages: &pa, v_pages: &pa, seq_len: 8, out: &mut o1 },
-            SharedPrefixQuery { q: &q, k_pages: &pb, v_pages: &pb, seq_len: 8, out: &mut o2 },
+            SharedPrefixQuery {
+                q: &q,
+                k_pages: &pa,
+                v_pages: &pa,
+                seq_len: 8,
+                out: &mut o1,
+            },
+            SharedPrefixQuery {
+                q: &q,
+                k_pages: &pb,
+                v_pages: &pb,
+                seq_len: 8,
+                out: &mut o2,
+            },
         ];
-        assert!(gqa_attention_multi_shared(&mut items, 4, page, n_q, n_kv, hd, AttentionOptions::default(), 0..n_q).is_err());
+        assert!(gqa_attention_multi_shared(
+            &mut items,
+            4,
+            page,
+            n_q,
+            n_kv,
+            hd,
+            AttentionOptions::default(),
+            0..n_q
+        )
+        .is_err());
     }
 }

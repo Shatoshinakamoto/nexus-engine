@@ -65,7 +65,8 @@ pub fn valid_ident(s: &str) -> bool {
     !b.is_empty()
         && b.len() <= 48
         && b[0].is_ascii_lowercase()
-        && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
+        && b.iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'_')
 }
 
 /// An alias for a wrapper subquery that a query cannot predict, so a result column can never collide with it
@@ -73,6 +74,9 @@ pub fn valid_ident(s: &str) -> bool {
 pub(crate) fn fresh_alias() -> String {
     use std::sync::atomic::{AtomicU64, Ordering};
     static N: AtomicU64 = AtomicU64::new(0);
-    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let t = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
     format!("nx_{:x}_{:x}", t, N.fetch_add(1, Ordering::Relaxed))
 }

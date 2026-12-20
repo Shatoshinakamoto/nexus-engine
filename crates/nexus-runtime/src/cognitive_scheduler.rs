@@ -62,7 +62,9 @@ pub trait CognitiveScheduler: Send {
         for (_, v) in votes {
             *c.entry(v.as_str()).or_default() += 1;
         }
-        c.into_iter().find(|(_, n)| *n * 2 > votes.len()).map(|(v, _)| v.to_string())
+        c.into_iter()
+            .find(|(_, n)| *n * 2 > votes.len())
+            .map(|(v, _)| v.to_string())
     }
 }
 
@@ -71,7 +73,13 @@ pub struct TopK;
 
 impl CognitiveScheduler for TopK {
     fn select(&mut self, ctx: &SchedContext) -> Result<Vec<usize>> {
-        Ok(top_k(&ctx.router_scores.iter().map(|s| *s as f64).collect::<Vec<_>>(), ctx.k))
+        Ok(top_k(
+            &ctx.router_scores
+                .iter()
+                .map(|s| *s as f64)
+                .collect::<Vec<_>>(),
+            ctx.k,
+        ))
     }
 }
 
@@ -81,7 +89,9 @@ pub struct RoundRobin;
 impl CognitiveScheduler for RoundRobin {
     fn select(&mut self, ctx: &SchedContext) -> Result<Vec<usize>> {
         let n = ctx.router_scores.len();
-        Ok((0..ctx.k).map(|i| (ctx.step as usize * ctx.k + i) % n).collect())
+        Ok((0..ctx.k)
+            .map(|i| (ctx.step as usize * ctx.k + i) % n)
+            .collect())
     }
 }
 
@@ -111,7 +121,8 @@ impl WasmScheduler {
         cfg.consume_fuel(true);
         let engine = wasmi::Engine::new(&cfg);
         // SECURITY: wasmi validates the module before use (CWE-20).
-        let module = wasmi::Module::new(&engine, wasm).map_err(|_| bad("module failed validation"))?;
+        let module =
+            wasmi::Module::new(&engine, wasm).map_err(|_| bad("module failed validation"))?;
         // SECURITY: no imports at all: the plugin has no way to reach the host (NIST CM-7).
         if module.imports().next().is_some() {
             return Err(bad("scheduler plugins may not import anything"));
@@ -123,21 +134,31 @@ impl WasmScheduler {
     }
 
     fn call_score(&self, slice: i32, step: i32, task: i32, router_milli: i32) -> Result<i32> {
-        let limits = wasmi::StoreLimitsBuilder::new().memory_size(1 << 20).instances(1).tables(1).table_elements(1024).build();
+        let limits = wasmi::StoreLimitsBuilder::new()
+            .memory_size(1 << 20)
+            .instances(1)
+            .tables(1)
+            .table_elements(1024)
+            .build();
         // SECURITY: fresh store per call: no state carried between decisions.
         let mut store = wasmi::Store::new(&self.engine, Limits(limits));
         store.limiter(|h| &mut h.0);
         store.set_fuel(FUEL_PER_CALL).map_err(|_| bad("fuel"))?;
         let linker: wasmi::Linker<Limits> = wasmi::Linker::new(&self.engine);
-        let inst = linker.instantiate_and_start(&mut store, &self.module).map_err(|_| bad("instantiation failed"))?;
-        let f = inst.get_typed_func::<(i32, i32, i32, i32), i32>(&store, "score").map_err(|_| bad("missing export score(i32,i32,i32,i32)->i32"))?;
-        f.call(&mut store, (slice, step, task, router_milli)).map_err(|e| {
-            if matches!(e.as_trap_code(), Some(wasmi::TrapCode::OutOfFuel)) {
-                bad("plugin ran out of fuel")
-            } else {
-                bad("plugin trapped")
-            }
-        })
+        let inst = linker
+            .instantiate_and_start(&mut store, &self.module)
+            .map_err(|_| bad("instantiation failed"))?;
+        let f = inst
+            .get_typed_func::<(i32, i32, i32, i32), i32>(&store, "score")
+            .map_err(|_| bad("missing export score(i32,i32,i32,i32)->i32"))?;
+        f.call(&mut store, (slice, step, task, router_milli))
+            .map_err(|e| {
+                if matches!(e.as_trap_code(), Some(wasmi::TrapCode::OutOfFuel)) {
+                    bad("plugin ran out of fuel")
+                } else {
+                    bad("plugin trapped")
+                }
+            })
     }
 }
 
@@ -146,7 +167,12 @@ impl CognitiveScheduler for WasmScheduler {
         let mut scores = Vec::with_capacity(ctx.router_scores.len());
         for (i, s) in ctx.router_scores.iter().enumerate() {
             let milli = (s * 1000.0).clamp(i32::MIN as f32, i32::MAX as f32) as i32;
-            scores.push(f64::from(self.call_score(i as i32, ctx.step as i32, ctx.task as i32, milli)?));
+            scores.push(f64::from(self.call_score(
+                i as i32,
+                ctx.step as i32,
+                ctx.task as i32,
+                milli,
+            )?));
         }
         Ok(top_k(&scores, ctx.k))
     }
@@ -169,7 +195,9 @@ impl SchedulerRegistry {
 
     /// Registers a plugin under `name` (`[a-z0-9_.:-]{1,64}`, at most 64 plugins).
     pub fn register(&mut self, name: &str, p: Box<dyn CognitiveScheduler>) -> Result<()> {
-        if !crate::telemetry_bus::valid_name(name) || (self.plugins.len() >= 64 && !self.plugins.contains_key(name)) {
+        if !crate::telemetry_bus::valid_name(name)
+            || (self.plugins.len() >= 64 && !self.plugins.contains_key(name))
+        {
             return Err(bad("bad plugin name or too many plugins"));
         }
         self.plugins.insert(name.into(), p);
@@ -179,10 +207,18 @@ impl SchedulerRegistry {
     /// Runs plugin `name` and validates its choice.
     pub fn select(&mut self, name: &str, ctx: &SchedContext) -> Result<Vec<usize>> {
         let n = ctx.router_scores.len();
-        if n == 0 || n > 4096 || ctx.k == 0 || ctx.k > n || ctx.router_scores.iter().any(|s| !s.is_finite()) {
+        if n == 0
+            || n > 4096
+            || ctx.k == 0
+            || ctx.k > n
+            || ctx.router_scores.iter().any(|s| !s.is_finite())
+        {
             return Err(bad("1..=4096 finite router scores and 1 <= k <= slices"));
         }
-        let p = self.plugins.get_mut(name).ok_or_else(|| bad("unknown scheduler"))?;
+        let p = self
+            .plugins
+            .get_mut(name)
+            .ok_or_else(|| bad("unknown scheduler"))?;
         let sel = p.select(ctx)?;
         // SECURITY: validate plugin output (CWE-20, CWE-129).
         let mut seen = std::collections::BTreeSet::new();
@@ -194,6 +230,10 @@ impl SchedulerRegistry {
 
     /// Quorum through plugin `name`.
     pub fn quorum(&self, name: &str, votes: &[(usize, String)]) -> Result<Option<String>> {
-        Ok(self.plugins.get(name).ok_or_else(|| bad("unknown scheduler"))?.quorum(votes))
+        Ok(self
+            .plugins
+            .get(name)
+            .ok_or_else(|| bad("unknown scheduler"))?
+            .quorum(votes))
     }
 }

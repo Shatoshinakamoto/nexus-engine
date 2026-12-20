@@ -29,15 +29,22 @@ struct PrivDir(PathBuf);
 impl PrivDir {
     fn new() -> Result<Self> {
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        let t = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
         let tag = hex::encode(&Sha256::digest(format!("{n}{t}{}", std::process::id()))[..8]);
         let p = std::env::temp_dir().join(format!("nxfed-{tag}"));
         // SECURITY: create_dir_all fails if the name exists, so a pre-planted symlink cannot redirect writes (CWE-379).
         // The owner-only mode is applied where the platform has POSIX permissions; Windows has no mode bits.
         #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700).create(&p).map_err(|_| FedError::Backend("temp dir failed".into()))?;
+        std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700)
+            .create(&p)
+            .map_err(|_| FedError::Backend("temp dir failed".into()))?;
         #[cfg(not(unix))]
-        std::fs::DirBuilder::new().create(&p).map_err(|_| FedError::Backend("temp dir failed".into()))?;
+        std::fs::DirBuilder::new()
+            .create(&p)
+            .map_err(|_| FedError::Backend("temp dir failed".into()))?;
         Ok(Self(p))
     }
     fn write(&self, name: &str, bytes: &[u8]) -> Result<PathBuf> {
@@ -47,7 +54,8 @@ impl PrivDir {
             .create_new(true)
             .open(&p)
             .map_err(|_| FedError::Backend("temp file failed".into()))?;
-        f.write_all(bytes).map_err(|_| FedError::Backend("temp write failed".into()))?;
+        f.write_all(bytes)
+            .map_err(|_| FedError::Backend("temp write failed".into()))?;
         Ok(p)
     }
 }
@@ -64,7 +72,12 @@ impl Drop for PrivDir {
 /// `Invalid` when the id has no 12 hex digits.
 pub fn table_name(artifact_id: &str) -> Result<String> {
     let h = artifact_id.trim().trim_start_matches("art_");
-    let hex12: String = h.chars().filter(|c| c.is_ascii_hexdigit()).take(12).collect::<String>().to_ascii_lowercase();
+    let hex12: String = h
+        .chars()
+        .filter(|c| c.is_ascii_hexdigit())
+        .take(12)
+        .collect::<String>()
+        .to_ascii_lowercase();
     if hex12.len() < 12 {
         return Err(FedError::Invalid("artifact id needs 12 hex digits".into()));
     }
@@ -90,7 +103,8 @@ pub fn detect_format(bytes: &[u8]) -> Result<Format> {
     if bytes.starts_with(b"ARROW1") || bytes.starts_with(&[0xFF, 0xFF, 0xFF, 0xFF]) {
         return Ok(Format::ArrowIpc);
     }
-    let text = std::str::from_utf8(bytes).map_err(|_| FedError::Invalid("artifact is not text or Arrow".into()))?;
+    let text = std::str::from_utf8(bytes)
+        .map_err(|_| FedError::Invalid("artifact is not text or Arrow".into()))?;
     match text.trim_start().chars().next() {
         None => Err(FedError::Invalid("artifact is empty".into())),
         Some('[') | Some('{') => Ok(Format::Json),
@@ -160,15 +174,26 @@ pub fn analyze(
 /// # Security
 /// Path under a root, size cap, every line must be a JSON object, at most 200,000 rows (CWE-400, CWE-20).
 pub fn flatten_nxdataset(path: &Path, roots: &[PathBuf], limits: &Limits) -> Result<String> {
-    let c = path.canonicalize().map_err(|_| FedError::Invalid("dataset not found".into()))?;
-    if !roots.iter().filter_map(|r| r.canonicalize().ok()).any(|r| c.starts_with(r)) {
-        return Err(FedError::Denied("dataset is outside the allowed roots".into()));
+    let c = path
+        .canonicalize()
+        .map_err(|_| FedError::Invalid("dataset not found".into()))?;
+    if !roots
+        .iter()
+        .filter_map(|r| r.canonicalize().ok())
+        .any(|r| c.starts_with(r))
+    {
+        return Err(FedError::Denied(
+            "dataset is outside the allowed roots".into(),
+        ));
     }
     let md = std::fs::metadata(&c).map_err(|_| FedError::Invalid("dataset not readable".into()))?;
     if !md.is_file() || md.len() > limits.max_input_bytes {
-        return Err(FedError::Limit("dataset is not a regular file or is too large".into()));
+        return Err(FedError::Limit(
+            "dataset is not a regular file or is too large".into(),
+        ));
     }
-    let text = std::fs::read_to_string(&c).map_err(|_| FedError::Invalid("dataset is not UTF-8".into()))?;
+    let text = std::fs::read_to_string(&c)
+        .map_err(|_| FedError::Invalid("dataset is not UTF-8".into()))?;
     let mut out = String::new();
     let mut n = 0usize;
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
@@ -176,9 +201,12 @@ pub fn flatten_nxdataset(path: &Path, roots: &[PathBuf], limits: &Limits) -> Res
         if n > 200_000 {
             return Err(FedError::Limit("dataset has more than 200,000 rows".into()));
         }
-        let v: Value = serde_json::from_str(line).map_err(|_| FedError::Invalid(format!("dataset line {n} is not JSON")))?;
+        let v: Value = serde_json::from_str(line)
+            .map_err(|_| FedError::Invalid(format!("dataset line {n} is not JSON")))?;
         let Value::Object(mut o) = v else {
-            return Err(FedError::Invalid(format!("dataset line {n} is not an object")));
+            return Err(FedError::Invalid(format!(
+                "dataset line {n} is not an object"
+            )));
         };
         if let Some(Value::Object(f)) = o.remove("fields") {
             for (k, val) in f {
@@ -206,16 +234,33 @@ pub fn flatten_nxdataset(path: &Path, roots: &[PathBuf], limits: &Limits) -> Res
 /// Strict envelope and JSON schema (CWE-20); nothing from the trap reaches a shell or a file path.
 /// The wiring from the runtime's token loop to this function is not part of this crate (Track 2 must not
 /// depend on `nexus-store`); a host calls it when its trap detector fires.
-pub fn run_sql_trap(store: &NexusStore, trap: &str, now_ms: i64, limits: Limits, roots: &[PathBuf]) -> Result<String> {
+pub fn run_sql_trap(
+    store: &NexusStore,
+    trap: &str,
+    now_ms: i64,
+    limits: Limits,
+    roots: &[PathBuf],
+) -> Result<String> {
     let body = trap
         .trim()
         .strip_prefix("<COMPUTE_TRAP sql>")
         .and_then(|t| t.strip_suffix("</COMPUTE_TRAP>"))
         .ok_or_else(|| FedError::Invalid("not a SQL compute trap".into()))?;
-    let v: Value = serde_json::from_str(body).map_err(|_| FedError::Invalid("trap body is not JSON".into()))?;
-    let sql = v.get("sql").and_then(Value::as_str).ok_or_else(|| FedError::Invalid("trap has no sql".into()))?;
+    let v: Value = serde_json::from_str(body)
+        .map_err(|_| FedError::Invalid("trap body is not JSON".into()))?;
+    let sql = v
+        .get("sql")
+        .and_then(Value::as_str)
+        .ok_or_else(|| FedError::Invalid("trap has no sql".into()))?;
     let ids: Vec<String> = match v.get("artifacts") {
-        Some(Value::Array(a)) => a.iter().map(|x| x.as_str().map(str::to_string).ok_or_else(|| FedError::Invalid("artifact ids must be strings".into()))).collect::<Result<_>>()?,
+        Some(Value::Array(a)) => a
+            .iter()
+            .map(|x| {
+                x.as_str()
+                    .map(str::to_string)
+                    .ok_or_else(|| FedError::Invalid("artifact ids must be strings".into()))
+            })
+            .collect::<Result<_>>()?,
         _ => return Err(FedError::Invalid("trap has no artifacts array".into())),
     };
     let r = analyze(store, &ids, None, sql, now_ms, limits, roots)?;

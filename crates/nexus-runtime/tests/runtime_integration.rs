@@ -926,23 +926,36 @@ fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
             .manifest()
             .tensors
             .iter()
-            .filter(|e| e.dtype == dtype && e.shape.len() == 2 && e.shape[1] == cols && e.shape[0] >= 4)
+            .filter(|e| {
+                e.dtype == dtype && e.shape.len() == 2 && e.shape[1] == cols && e.shape[0] >= 4
+            })
             .map(|e| e.name.as_str())
             .take(3)
             .collect();
         if same_cols.len() >= 2 {
             let mut serial_outs = Vec::new();
             for name in &same_cols {
-                let r = file.manifest().tensors.iter().find(|e| e.name == *name).unwrap().shape[0];
+                let r = file
+                    .manifest()
+                    .tensors
+                    .iter()
+                    .find(|e| e.name == *name)
+                    .unwrap()
+                    .shape[0];
                 let mut o = vec![0.0f32; r];
                 nexus_runtime::matvec_tensor_threads(&file, name, &x, &mut o, 1).unwrap();
                 serial_outs.push(o);
             }
             for threads in [2usize, 3, 4] {
-                let mut got: Vec<Vec<f32>> = serial_outs.iter().map(|o| vec![f32::NAN; o.len()]).collect();
+                let mut got: Vec<Vec<f32>> = serial_outs
+                    .iter()
+                    .map(|o| vec![f32::NAN; o.len()])
+                    .collect();
                 let mut views: Vec<&mut [f32]> = got.iter_mut().map(|o| o.as_mut_slice()).collect();
-                let ran =
-                    nexus_runtime::matvec_tensor_group_threads(&file, &same_cols, &x, &mut views, threads, 0).unwrap();
+                let ran = nexus_runtime::matvec_tensor_group_threads(
+                    &file, &same_cols, &x, &mut views, threads, 0,
+                )
+                .unwrap();
                 assert!(ran, "{policy}: grouped path refused");
                 for (g, s) in got.iter().zip(&serial_outs) {
                     assert_eq!(
@@ -956,11 +969,22 @@ fn threaded_row_sharded_matvec_is_bit_identical_to_serial() {
             let mut short = vec![0.0f32; 1];
             let mut other = vec![0.0f32; serial_outs[1].len()];
             let mut bad: Vec<&mut [f32]> = vec![short.as_mut_slice(), other.as_mut_slice()];
-            assert!(!nexus_runtime::matvec_tensor_group_threads(&file, &same_cols[..2], &x, &mut bad, 4, 0).unwrap());
+            assert!(!nexus_runtime::matvec_tensor_group_threads(
+                &file,
+                &same_cols[..2],
+                &x,
+                &mut bad,
+                4,
+                0
+            )
+            .unwrap());
             grouped_dtypes += 1;
         }
     }
-    assert_eq!(grouped_dtypes, 4, "the grouped path must be exercised for every dtype");
+    assert_eq!(
+        grouped_dtypes, 4,
+        "the grouped path must be exercised for every dtype"
+    );
     // 4 dtypes x up to 3 thread counts really took the sharded path (not a silent serial fallback).
     assert!(
         nexus_runtime::sharded_matvec_count() >= before + 4,
@@ -4165,7 +4189,10 @@ async fn dialect_adapters_are_off_by_default_and_translate_when_enabled() {
         .iter()
         .map(|a| a["parity"].as_str().unwrap())
         .collect();
-    assert_eq!(parities, vec!["PAR-B3", "PAR-B4", "J1", "CAP-560", "CAP-560"]);
+    assert_eq!(
+        parities,
+        vec!["PAR-B3", "PAR-B4", "J1", "CAP-560", "CAP-560"]
+    );
     assert_eq!(body["enabled"].as_array().unwrap().len(), 0);
 
     // An unknown adapter id is refused.
@@ -6142,10 +6169,18 @@ mod serving_session {
         b.extend([9, 8, 7]);
         eng.enable_prefix_cache(2, 4096);
         let want_b = run(&cold, &b, 12, SpecOptions::off());
-        let params = GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() };
+        let params = GenParams {
+            max_tokens: 12,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
         // Both sessions start cold: nothing is cached yet.
-        let mut sa = eng.begin_session(a.clone(), &params, SpecOptions::off()).unwrap();
-        let mut sb = eng.begin_session(b.clone(), &params, SpecOptions::off()).unwrap();
+        let mut sa = eng
+            .begin_session(a.clone(), &params, SpecOptions::off())
+            .unwrap();
+        let mut sb = eng
+            .begin_session(b.clone(), &params, SpecOptions::off())
+            .unwrap();
         assert_eq!(eng.prefix_cache_stats().hits, 0);
         let mut cb = |_: u32, _: &str| true;
         sa.prefill(usize::MAX).unwrap();
@@ -6160,10 +6195,19 @@ mod serving_session {
         }
         let got_b = sb.finish(&mut cb);
         let st = eng.prefix_cache_stats();
-        assert_eq!(got_b.token_ids, want_b.token_ids, "late hit must not change the output");
-        assert_eq!((st.late_hits, st.hits, st.reused_tokens), (1, 1, 64), "{st:?}");
+        assert_eq!(
+            got_b.token_ids, want_b.token_ids,
+            "late hit must not change the output"
+        );
+        assert_eq!(
+            (st.late_hits, st.hits, st.reused_tokens),
+            (1, 1, 64),
+            "{st:?}"
+        );
         // A session that already ran part of its prompt is never given a late hit.
-        let mut sc = eng.begin_session(vec![3; 40], &params, SpecOptions::off()).unwrap();
+        let mut sc = eng
+            .begin_session(vec![3; 40], &params, SpecOptions::off())
+            .unwrap();
         sc.prefill(8).unwrap();
         let before = eng.prefix_cache_stats().late_hits;
         sc.prefill(usize::MAX).unwrap();
@@ -6184,9 +6228,17 @@ mod serving_session {
         let mut b = base.clone();
         b.extend([9, 8, 7]);
         eng.enable_prefix_cache(4, 4096);
-        let params = GenParams { max_tokens: 2, temperature: 0.0, ..GenParams::default() };
-        let mut sa = eng.begin_session(a.clone(), &params, SpecOptions::off()).unwrap();
-        let mut sb = eng.begin_session(b.clone(), &params, SpecOptions::off()).unwrap();
+        let params = GenParams {
+            max_tokens: 2,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
+        let mut sa = eng
+            .begin_session(a.clone(), &params, SpecOptions::off())
+            .unwrap();
+        let mut sb = eng
+            .begin_session(b.clone(), &params, SpecOptions::off())
+            .unwrap();
         let st = eng.prefix_cache_stats();
         assert_eq!((st.cold_overlaps, st.overlap_tokens), (1, 64), "{st:?}");
         sa.prefill(16).unwrap();
@@ -6196,10 +6248,16 @@ mod serving_session {
         sa.prefill(usize::MAX).unwrap();
         sb.prefill(usize::MAX).unwrap();
         assert_eq!(eng.prefix_cache_stats().ready_count, 2);
-        let mut sc = eng.begin_session(base.clone(), &params, SpecOptions::off()).unwrap();
+        let mut sc = eng
+            .begin_session(base.clone(), &params, SpecOptions::off())
+            .unwrap();
         sc.prefill(usize::MAX).unwrap();
         let st = eng.prefix_cache_stats();
-        assert_eq!((st.cold_overlaps, st.duplicate_fills, st.hits), (1, 1, 1), "{st:?}");
+        assert_eq!(
+            (st.cold_overlaps, st.duplicate_fills, st.hits),
+            (1, 1, 1),
+            "{st:?}"
+        );
     }
 
     /// AR-20 prefix flights: a later cold session with the same 64-token prefix waits (prefix_wait) while the first
@@ -6217,9 +6275,17 @@ mod serving_session {
         b.extend([9, 8, 7]);
         eng.enable_prefix_cache(4, 4096);
         let want_b = run(&cold, &b, 8, SpecOptions::off());
-        let params = GenParams { max_tokens: 8, temperature: 0.0, ..GenParams::default() };
-        let mut sa = eng.begin_session(a.clone(), &params, SpecOptions::off()).unwrap();
-        let mut sb = eng.begin_session(b.clone(), &params, SpecOptions::off()).unwrap();
+        let params = GenParams {
+            max_tokens: 8,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
+        let mut sa = eng
+            .begin_session(a.clone(), &params, SpecOptions::off())
+            .unwrap();
+        let mut sb = eng
+            .begin_session(b.clone(), &params, SpecOptions::off())
+            .unwrap();
         assert!(!sa.prefix_wait(), "the first fill never waits");
         assert!(sb.prefix_wait(), "a later fill of the same prefix waits");
         sa.prefill(32).unwrap();
@@ -6231,9 +6297,17 @@ mod serving_session {
         while !sb.is_done() {
             sb.step(&mut cb).unwrap();
         }
-        assert_eq!(sb.finish(&mut cb).token_ids, want_b.token_ids, "waiting must not change the output");
+        assert_eq!(
+            sb.finish(&mut cb).token_ids,
+            want_b.token_ids,
+            "waiting must not change the output"
+        );
         let st = eng.prefix_cache_stats();
-        assert_eq!((st.flight_followers, st.flight_wait_ticks, st.late_hits), (1, 2, 1), "{st:?}");
+        assert_eq!(
+            (st.flight_followers, st.flight_wait_ticks, st.late_hits),
+            (1, 2, 1),
+            "{st:?}"
+        );
         assert_eq!(st.duplicate_fills, 0, "{st:?}");
         // A filler dropped before finishing is no longer waited for.
         let mut c1 = base.clone();
@@ -6246,7 +6320,10 @@ mod serving_session {
         let mut sc2 = eng.begin_session(c2, &params, SpecOptions::off()).unwrap();
         assert!(sc2.prefix_wait());
         drop(sc1);
-        assert!(!sc2.prefix_wait(), "a dropped filler must not be waited for");
+        assert!(
+            !sc2.prefix_wait(),
+            "a dropped filler must not be waited for"
+        );
     }
 
     /// AR-21 / RTM-8 (arena NX-08, NX-18): opt-in compressed KV pages. f16 halves and int8c roughly quarters the
@@ -6259,12 +6336,18 @@ mod serving_session {
         let eng = engine(&scratch);
         assert_eq!(eng.kv_store(), KvStore::F32, "default must stay exact");
         let prompt: Vec<u32> = (0..70).map(|i| 4 + (i * 7 % 17)).collect();
-        let params = GenParams { max_tokens: 12, temperature: 0.0, ..GenParams::default() };
+        let params = GenParams {
+            max_tokens: 12,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
         let mut cb = |_: u32, _: &str| true;
         let mut results = Vec::new();
         for store in [KvStore::F32, KvStore::F16, KvStore::Int8Centered] {
             eng.set_kv_store(store);
-            let mut s = eng.begin_session(prompt.clone(), &params, SpecOptions::off()).unwrap();
+            let mut s = eng
+                .begin_session(prompt.clone(), &params, SpecOptions::off())
+                .unwrap();
             s.prefill(usize::MAX).unwrap();
             while !s.is_done() {
                 s.step(&mut cb).unwrap();
@@ -6275,11 +6358,21 @@ mod serving_session {
             results.push((store, bytes, out.token_ids));
         }
         let (f32_bytes, f16_bytes, i8_bytes) = (results[0].1, results[1].1, results[2].1);
-        assert_eq!(f16_bytes * 2, f32_bytes, "f16 pages are exactly half of f32 pages");
+        assert_eq!(
+            f16_bytes * 2,
+            f32_bytes,
+            "f16 pages are exactly half of f32 pages"
+        );
         // Page 0 stays f32 (it defines the key centre) and every head adds a 4-byte scale per token, so on this
         // tiny synthetic model int8c lands between a quarter and a half; on real head sizes it is about 27%.
-        assert!(i8_bytes < f16_bytes, "int8c must be below f16: {i8_bytes} vs {f16_bytes}");
-        assert_eq!(results[1].2, results[0].2, "f16 KV changed the greedy tokens");
+        assert!(
+            i8_bytes < f16_bytes,
+            "int8c must be below f16: {i8_bytes} vs {f16_bytes}"
+        );
+        assert_eq!(
+            results[1].2, results[0].2,
+            "f16 KV changed the greedy tokens"
+        );
         // Prefix-cache hit with int8c pages: same tokens as a cold int8c run of the same prompt.
         eng.set_kv_store(KvStore::Int8Centered);
         eng.enable_prefix_cache(2, 4096);
@@ -6641,7 +6734,13 @@ mod serving_batching {
         };
         let (got, eng) = concurrent(&path, cfg, 20);
         assert_eq!(got, want);
-        assert_eq!(eng.batching_stats().unwrap().finished.load(std::sync::atomic::Ordering::Relaxed), 6);
+        assert_eq!(
+            eng.batching_stats()
+                .unwrap()
+                .finished
+                .load(std::sync::atomic::Ordering::Relaxed),
+            6
+        );
     }
 
     #[test]
@@ -7155,7 +7254,8 @@ mod serving_supervisor {
         // SeCreateSymbolicLinkPrivilege (CWE-59, CWE-73).
         if std::fs::hard_link(outside.path().join("evil.sh"), dir.join("link.sh")).is_err() {
             #[cfg(unix)]
-            std::os::unix::fs::symlink(outside.path().join("evil.sh"), dir.join("link.sh")).unwrap();
+            std::os::unix::fs::symlink(outside.path().join("evil.sh"), dir.join("link.sh"))
+                .unwrap();
             #[cfg(not(unix))]
             panic!("hard link unavailable and this platform has no symlink fallback");
         }

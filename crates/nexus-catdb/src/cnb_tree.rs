@@ -295,8 +295,8 @@ impl CnbTreeDbrt {
         let tsp = spans.get("temps").ok_or(bad)?;
         let tb = &mmap[tsp.offset..tsp.offset + tsp.nbytes];
         let mut temps = Vec::with_capacity(tb.len() / 8);
-        for chunk in tb.chunks_exact(8) {
-            let v = f64::from_le_bytes(chunk.try_into().unwrap());
+        for chunk in tb.as_chunks::<8>().0 {
+            let v = f64::from_le_bytes(*chunk);
             temps.push(if v.is_finite() && v > 0.0 { v } else { 1.0 });
         }
 

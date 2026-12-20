@@ -151,7 +151,7 @@ pub fn read_safetensors_f32(
     hasher.update(n8);
     let n = u64::from_le_bytes(n8);
     // SECURITY: header size bounded and inside the file (CWE-400, CWE-119).
-    if n < 2 || n > MAX_HEADER_BYTES || n.checked_add(8).map_or(true, |e| e > file_len) {
+    if !(2..=MAX_HEADER_BYTES).contains(&n) || n.checked_add(8).is_none_or(|e| e > file_len) {
         return Err("weights-invalid".into());
     }
     let mut header = vec![0u8; n as usize];
@@ -235,15 +235,21 @@ pub fn read_safetensors_f32(
         hasher.update(&buf);
         let vals: Vec<f32> = match dtype {
             "F32" => buf
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                 .collect(),
             "F16" => buf
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|c| half::f16::from_le_bytes([c[0], c[1]]).to_f32())
                 .collect(),
             _ => buf
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|c| half::bf16::from_le_bytes([c[0], c[1]]).to_f32())
                 .collect(),
         };
@@ -356,9 +362,8 @@ fn per_block(v: &serde_json::Value, n: usize, lo: usize, hi: usize) -> Result<Ve
 pub fn unet_spec(c: &serde_json::Value) -> Result<SdxlUnetSpec, String> {
     let bad = || "unet-config-unsupported".to_string();
     // Features this graph does not have: refuse when present with a non-default value.
-    let default_ok = |k: &str, ok: &[serde_json::Value]| {
-        c.get(k).map_or(true, |v| v.is_null() || ok.contains(v))
-    };
+    let default_ok =
+        |k: &str, ok: &[serde_json::Value]| c.get(k).is_none_or(|v| v.is_null() || ok.contains(v));
     use serde_json::json;
     let checks = [
         ("addition_embed_type", vec![json!("text_time")]),

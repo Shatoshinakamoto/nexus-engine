@@ -54,19 +54,36 @@ static GLOBAL: Counting = Counting;
 /// Greedy parameters with a token cap. The prompt asks for a long list so the model rarely stops early; the
 /// per-token figure divides by the real token difference, so an early stop only shortens the sample.
 fn greedy(max_tokens: usize) -> GenParams {
-    GenParams { temperature: 0.0, max_tokens, ..GenParams::default() }
+    GenParams {
+        temperature: 0.0,
+        max_tokens,
+        ..GenParams::default()
+    }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let path = args.get(1).expect("usage: alloc_lab <model.gguf> [N]");
-    let n: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(32).clamp(4, 4096);
+    let n: usize = args
+        .get(2)
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(32)
+        .clamp(4, 4096);
     let engine = NexusEngine::load(path, None).expect("load");
     let prompt = "Count from 1 to 300, separated by commas:";
     let count = |max: usize| {
-        let (a0, b0) = (ALLOCS.load(Ordering::Relaxed), BYTES.load(Ordering::Relaxed));
-        let r = engine.generate(prompt, &greedy(max), |_, _| true).expect("generate");
-        (ALLOCS.load(Ordering::Relaxed) - a0, BYTES.load(Ordering::Relaxed) - b0, r.generated_tokens)
+        let (a0, b0) = (
+            ALLOCS.load(Ordering::Relaxed),
+            BYTES.load(Ordering::Relaxed),
+        );
+        let r = engine
+            .generate(prompt, &greedy(max), |_, _| true)
+            .expect("generate");
+        (
+            ALLOCS.load(Ordering::Relaxed) - a0,
+            BYTES.load(Ordering::Relaxed) - b0,
+            r.generated_tokens,
+        )
     };
     let _ = count(n); // warm-up: lazily built caches are not per-token costs
     let c0: Vec<u64> = CLASSES.iter().map(|c| c.load(Ordering::Relaxed)).collect();
@@ -85,8 +102,14 @@ fn main() {
     for k in 0..40 {
         let d = run2[k].saturating_sub(run1[k]) as f64 / dt;
         if d >= 0.5 {
-            classes.insert(format!("<2^{k}"), serde_json::json!((d * 10.0).round() / 10.0));
+            classes.insert(
+                format!("<2^{k}"),
+                serde_json::json!((d * 10.0).round() / 10.0),
+            );
         }
     }
-    println!("{}", serde_json::json!({"tokens": [g1, g2], "allocs_per_token": per_tok, "bytes_per_token": bytes_tok, "by_size": classes}));
+    println!(
+        "{}",
+        serde_json::json!({"tokens": [g1, g2], "allocs_per_token": per_tok, "bytes_per_token": bytes_tok, "by_size": classes})
+    );
 }

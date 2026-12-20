@@ -271,7 +271,11 @@ impl GrowthLimits {
 
     /// Checks a train / fine-tune job's checkpoint disk budget before it
     /// starts: it must fit under the storage cap and above the floor.
-    pub fn check_training_disk(&self, disk_budget_bytes: u64, free_bytes: Option<u64>) -> Result<(), String> {
+    pub fn check_training_disk(
+        &self,
+        disk_budget_bytes: u64,
+        free_bytes: Option<u64>,
+    ) -> Result<(), String> {
         if let Some(max) = self.max_storage_bytes {
             if disk_budget_bytes > max {
                 return Err(format!(
@@ -393,25 +397,41 @@ pub fn save_policy(path: &Path, limits: &GrowthLimits) -> Result<(), String> {
 /// `none` (or `0` for the two caps) clears a cap. A malformed value is an
 /// error, never ignored (fail closed).
 pub fn env_overrides() -> Result<GrowthLimitOverrides, String> {
-    let read = |k: &str| std::env::var(k).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+    let read = |k: &str| {
+        std::env::var(k)
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())
+    };
     let mut o = GrowthLimitOverrides::default();
     if let Some(v) = read(ENV_MAX_PARAMS_B) {
-        o.max_parameters = Some(parse_cap(&v, billions_to_params).map_err(|e| format!("{ENV_MAX_PARAMS_B}: {e}"))?);
+        o.max_parameters = Some(
+            parse_cap(&v, billions_to_params).map_err(|e| format!("{ENV_MAX_PARAMS_B}: {e}"))?,
+        );
     }
     if let Some(v) = read(ENV_MAX_STORAGE_GIB) {
-        o.max_storage_bytes = Some(parse_cap(&v, |g| match gib_to_bytes(g)? {
-            0 => Err("use none to clear the cap"),
-            b => Ok(b),
-        }).map_err(|e| format!("{ENV_MAX_STORAGE_GIB}: {e}"))?);
+        o.max_storage_bytes = Some(
+            parse_cap(&v, |g| match gib_to_bytes(g)? {
+                0 => Err("use none to clear the cap"),
+                b => Ok(b),
+            })
+            .map_err(|e| format!("{ENV_MAX_STORAGE_GIB}: {e}"))?,
+        );
     }
     if let Some(v) = read(ENV_MIN_FREE_GIB) {
-        let g: f64 = v.parse().map_err(|_| format!("{ENV_MIN_FREE_GIB}: not a number"))?;
-        o.min_free_disk_bytes = Some(gib_to_bytes(g).map_err(|e| format!("{ENV_MIN_FREE_GIB}: {e}"))?);
+        let g: f64 = v
+            .parse()
+            .map_err(|_| format!("{ENV_MIN_FREE_GIB}: not a number"))?;
+        o.min_free_disk_bytes =
+            Some(gib_to_bytes(g).map_err(|e| format!("{ENV_MIN_FREE_GIB}: {e}"))?);
     }
     Ok(o)
 }
 
-fn parse_cap(v: &str, conv: impl Fn(f64) -> Result<u64, &'static str>) -> Result<Option<u64>, &'static str> {
+fn parse_cap(
+    v: &str,
+    conv: impl Fn(f64) -> Result<u64, &'static str>,
+) -> Result<Option<u64>, &'static str> {
     if v.eq_ignore_ascii_case("none") || v == "0" {
         return Ok(None);
     }
@@ -471,7 +491,11 @@ mod imp {
     use std::path::Path;
 
     pub fn free_disk_bytes(path: &Path) -> Option<u64> {
-        let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        let wide: Vec<u16> = path
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
         let mut avail: u64 = 0;
         // SAFETY: `wide` is NUL-terminated and outlives the call; the two
         // unused out-parameters may be null per the API contract.
@@ -557,7 +581,11 @@ mod tests {
     use super::*;
 
     fn caps(p: Option<u64>, s: Option<u64>, f: u64) -> GrowthLimits {
-        GrowthLimits { max_parameters: p, max_storage_bytes: s, min_free_disk_bytes: f }
+        GrowthLimits {
+            max_parameters: p,
+            max_storage_bytes: s,
+            min_free_disk_bytes: f,
+        }
     }
 
     #[test]
@@ -572,8 +600,12 @@ mod tests {
     #[test]
     fn parameter_cap_refuses_over_and_allows_exact() {
         let l = caps(Some(600_000_000_000), None, 0);
-        assert!(l.check_planned(600_000_000_000, 1, 0, Some(u64::MAX)).is_ok());
-        let e = l.check_planned(600_000_000_001, 1, 0, Some(u64::MAX)).unwrap_err();
+        assert!(l
+            .check_planned(600_000_000_000, 1, 0, Some(u64::MAX))
+            .is_ok());
+        let e = l
+            .check_planned(600_000_000_001, 1, 0, Some(u64::MAX))
+            .unwrap_err();
         assert!(e.contains("parameter cap"), "{e}");
     }
 
@@ -609,14 +641,22 @@ mod tests {
     fn training_disk_budget() {
         let l = caps(None, Some(4 << 30), 1 << 30);
         assert!(l.check_training_disk(4 << 30, Some(6 << 30)).is_ok());
-        assert!(l.check_training_disk(5 << 30, Some(100 << 30)).unwrap_err().starts_with("training refused"));
-        assert!(l.check_training_disk(4 << 30, Some(4 << 30)).unwrap_err().starts_with("training refused"));
+        assert!(l
+            .check_training_disk(5 << 30, Some(100 << 30))
+            .unwrap_err()
+            .starts_with("training refused"));
+        assert!(l
+            .check_training_disk(4 << 30, Some(4 << 30))
+            .unwrap_err()
+            .starts_with("training refused"));
     }
 
     #[test]
     fn validation_rejects_zero_and_huge() {
         assert!(caps(Some(0), None, 0).validate().is_err());
-        assert!(caps(Some(MAX_PARAMETER_CAP + 1), None, 0).validate().is_err());
+        assert!(caps(Some(MAX_PARAMETER_CAP + 1), None, 0)
+            .validate()
+            .is_err());
         assert!(caps(None, Some(0), 0).validate().is_err());
         assert!(caps(None, None, MAX_BYTES_CAP + 1).validate().is_err());
         assert!(gib_to_bytes(-1.0).is_err());
@@ -637,7 +677,10 @@ mod tests {
             .unwrap();
         assert_eq!(l, caps(Some(7), Some(9), 0));
         let c = l
-            .with(&GrowthLimitOverrides { max_parameters: Some(None), ..Default::default() })
+            .with(&GrowthLimitOverrides {
+                max_parameters: Some(None),
+                ..Default::default()
+            })
             .unwrap();
         assert_eq!(c.max_parameters, None);
         assert_eq!(c.max_storage_bytes, Some(9));

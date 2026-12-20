@@ -98,16 +98,17 @@ fn start_site() -> (u16, Log) {
 }
 
 fn config(port: u16) -> SiteLearnConfig {
-    let mut c = SiteLearnConfig::default();
-    c.enabled = true;
-    c.https_only = false;
-    c.allowed_ports = vec![port];
-    // SECURITY-WARNING: INSECURE — DEV ONLY. Lets the test reach its own loopback server.
-    c.insecure_allow_private_hosts = vec!["site.test".into()];
-    c.min_host_delay_ms = 1_000;
-    c.pages_per_tick = 50;
-    c.max_page_bytes = 4_096;
-    c
+    SiteLearnConfig {
+        enabled: true,
+        https_only: false,
+        allowed_ports: vec![port],
+        // SECURITY-WARNING: INSECURE — DEV ONLY. Lets the test reach its own loopback server.
+        insecure_allow_private_hosts: vec!["site.test".into()],
+        min_host_delay_ms: 1_000,
+        pages_per_tick: 50,
+        max_page_bytes: 4_096,
+        ..SiteLearnConfig::default()
+    }
 }
 
 fn resolver() -> Arc<StaticResolver> {
@@ -334,6 +335,100 @@ async fn learns_a_site_politely_once_per_window() {
     );
 }
 
+/// NXDB-53: the same crawl with `sink: "nxdb"` writes into an NXDB store folder `<dir>/web.nxdb` (no catdb file),
+/// the learned pages answer a question through NXDB's composer, secrets and noindex text are not stored, a refresh
+/// keeps one copy per page, and forgetting the site empties the store.
+#[tokio::test(flavor = "multi_thread")]
+async fn learns_a_site_into_an_nxdb_store() {
+    use nexus_nxdb::compose::{compose, ComposeCfg};
+    use nexus_nxdb::store::{Store, DEFAULT_SKETCH_RAM_MB};
+
+    let (port, _log) = start_site();
+    let dir = tempdir();
+    let mut cfg = config(port);
+    cfg.sink = "nxdb".into();
+    let mut sl = SiteLearner::with_resolver(cfg, &dir, resolver()).unwrap();
+    let RequestOutcome::Accepted { site_id, .. } = sl.request(&req(port, "pheonix")).await.unwrap()
+    else {
+        panic!("not accepted")
+    };
+    crawl_to_idle(&mut sl, site_id).await;
+
+    let site = sl.ledger().site(site_id).unwrap();
+    assert_eq!(site.pages_learned, 5, "{site:?}");
+    assert!(
+        !dir.join("web.catdb").exists(),
+        "nxdb sink wrote a catdb file"
+    );
+    let store_dir = dir.join("web.nxdb");
+    let pages = sl.ledger().pages(site_id, 50).unwrap();
+    assert!(pages.iter().all(|p| p.passage_id.is_some()));
+
+    let check = |want_docs: Option<u64>| {
+        let st = Store::open(&store_dir, DEFAULT_SKETCH_RAM_MB).unwrap();
+        let stats = st.stats();
+        if let Some(n) = want_docs {
+            assert_eq!(stats.documents, n, "{stats:?}");
+        }
+        st
+    };
+    let st = check(None);
+    let docs = st.stats().documents;
+    assert!(docs >= 5, "{docs}");
+    let all = st.passages(None, 100, 0).unwrap();
+    assert!(
+        all.passages
+            .iter()
+            .all(|p| p.topic.starts_with("web/site_test/docs")),
+        "{all:?}"
+    );
+    assert!(
+        all.passages
+            .iter()
+            .any(|p| p.topic == "web/site_test/docs/deep"),
+        "{all:?}"
+    );
+    assert!(
+        !all.passages
+            .iter()
+            .any(|p| p.preview.contains("AKIA") || p.preview.contains("correcthorse")),
+        "secret stored"
+    );
+    assert!(
+        !all.passages.iter().any(|p| p.preview.contains("zebras")),
+        "noindex page stored"
+    );
+    let ctx = compose(
+        &st,
+        "how does a turbopump feed the combustion chamber",
+        &ComposeCfg::default(),
+    )
+    .unwrap();
+    assert!(
+        ctx.chunks.iter().any(|c| c.text.contains("turbopump")),
+        "{ctx:?}"
+    );
+    drop(st);
+
+    // Refresh after the window: one copy per page stays (old parts forgotten, research cache keeps one per link).
+    set_sql(&dir, "UPDATE site SET next_refresh_at = 0");
+    sl.tick(Duration::from_secs(20)).await.unwrap();
+    crawl_to_idle(&mut sl, site_id).await;
+    check(Some(docs));
+
+    // catdb-only features are refused with a fixed code, and no catdb file appears.
+    assert_eq!(
+        sl.export_dbrt(site_id, None, false).unwrap_err().0,
+        "catdb_only"
+    );
+    assert_eq!(sl.export_bundle(site_id).unwrap_err().0, "catdb_only");
+    assert!(!dir.join("web.catdb").exists());
+
+    // Forget the site: the store is empty again.
+    assert_eq!(sl.forget_site(site_id, true).unwrap(), 5);
+    check(Some(0));
+}
+
 #[tokio::test]
 async fn ssrf_targets_are_refused_before_any_request() {
     let (port, log) = start_site();
@@ -353,7 +448,7 @@ async fn ssrf_targets_are_refused_before_any_request() {
             format!("http://user:pw@site.test:{port}/"),
             "url_credentials",
         ),
-        (format!("file:///etc/passwd"), "scheme_not_allowed"),
+        ("file:///etc/passwd".to_string(), "scheme_not_allowed"),
     ] {
         let mut r = req(port, "tester");
         r.url = url.clone();

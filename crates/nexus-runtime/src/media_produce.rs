@@ -338,10 +338,14 @@ pub async fn handle_output_c2pa(
     })
     .await;
     match res {
-        Ok(Ok((rec, summary))) => Json(json!({ "ok": true, "output_id": rec.id, "c2pa": summary })).into_response(),
+        Ok(Ok((rec, summary))) => {
+            Json(json!({ "ok": true, "output_id": rec.id, "c2pa": summary })).into_response()
+        }
         Ok(Err(e)) if e == "c2pa-not-built" => refuse(StatusCode::NOT_IMPLEMENTED, &e),
         Ok(Err(e)) if e == "output-quarantined" => refuse(StatusCode::GONE, &e),
-        Ok(Err(e)) if e == "output-id-invalid" || e == "c2pa-format-not-supported" => refuse(StatusCode::BAD_REQUEST, &e),
+        Ok(Err(e)) if e == "output-id-invalid" || e == "c2pa-format-not-supported" => {
+            refuse(StatusCode::BAD_REQUEST, &e)
+        }
         Ok(Err(e)) => refuse(StatusCode::NOT_FOUND, &e),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "read-task-failed"),
     }

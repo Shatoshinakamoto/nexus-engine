@@ -17,11 +17,19 @@ fn median(mut v: Vec<f64>) -> f64 {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let path = args.get(1).expect("usage: bsl4_verify_cost <model> [reps]");
-    let reps: usize = args.get(2).and_then(|r| r.parse().ok()).unwrap_or(7).clamp(1, 50);
+    let reps: usize = args
+        .get(2)
+        .and_then(|r| r.parse().ok())
+        .unwrap_or(7)
+        .clamp(1, 50);
     let engine = NexusEngine::load(std::path::Path::new(path), Some(2048)).expect("load");
-    let prompt = engine.prompt_token_ids("def fibonacci(n):\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n").expect("ids");
+    let prompt = engine
+        .prompt_token_ids("def fibonacci(n):\n    \"\"\"Return the n-th Fibonacci number.\"\"\"\n")
+        .expect("ids");
     let mut base = engine.new_state().expect("state");
-    engine.forward_chain(&prompt, 0, &mut base, false).expect("prefill");
+    engine
+        .forward_chain(&prompt, 0, &mut base, false)
+        .expect("prefill");
     let p = prompt.len();
     let tok = prompt[1];
     let mut one = Vec::new();
@@ -42,7 +50,9 @@ fn main() {
                     st.arm_ssm_trail(p, p + w - 1);
                 }
                 let t = Instant::now();
-                engine.forward_chain(&toks, p, &mut st, true).expect("chain");
+                engine
+                    .forward_chain(&toks, p, &mut st, true)
+                    .expect("chain");
                 v.push(t.elapsed().as_secs_f64() * 1e3);
             }
             println!("forward_chain width {w} trail {trail}: {:.1} ms", median(v));
@@ -51,9 +61,14 @@ fn main() {
         for _ in 0..reps {
             let mut st = base.clone();
             let t = Instant::now();
-            engine.forward_chain(&toks, p, &mut st, false).expect("chain");
+            engine
+                .forward_chain(&toks, p, &mut st, false)
+                .expect("chain");
             v.push(t.elapsed().as_secs_f64() * 1e3);
         }
-        println!("forward_chain width {w} last logits only: {:.1} ms", median(v));
+        println!(
+            "forward_chain width {w} last logits only: {:.1} ms",
+            median(v)
+        );
     }
 }

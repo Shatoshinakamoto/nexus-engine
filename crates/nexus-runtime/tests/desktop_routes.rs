@@ -26,14 +26,26 @@ use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOption
 const TOKEN: &str = "desktop-routes-test-token-0123456789";
 
 fn free_port() -> u16 {
-    TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+    TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
 }
 
 /// One HTTP/1.1 request; returns (status, body).
-fn http(port: u16, method: &str, path: &str, token: Option<&str>, body: &str) -> Option<(u16, String)> {
+fn http(
+    port: u16,
+    method: &str,
+    path: &str,
+    token: Option<&str>,
+    body: &str,
+) -> Option<(u16, String)> {
     let mut s = TcpStream::connect(("127.0.0.1", port)).ok()?;
     s.set_read_timeout(Some(Duration::from_secs(120))).ok()?;
-    let auth = token.map(|t| format!("Authorization: Bearer {t}\r\n")).unwrap_or_default();
+    let auth = token
+        .map(|t| format!("Authorization: Bearer {t}\r\n"))
+        .unwrap_or_default();
     write!(
         s,
         "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n{auth}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -43,7 +55,10 @@ fn http(port: u16, method: &str, path: &str, token: Option<&str>, body: &str) ->
     let mut out = String::new();
     s.read_to_string(&mut out).ok()?;
     let status = out.split_whitespace().nth(1)?.parse().ok()?;
-    let body = out.split_once("\r\n\r\n").map(|(_, b)| b.to_string()).unwrap_or_default();
+    let body = out
+        .split_once("\r\n\r\n")
+        .map(|(_, b)| b.to_string())
+        .unwrap_or_default();
     // Chunked bodies: keep only the JSON object.
     let body = match (body.find('{'), body.rfind('}')) {
         (Some(a), Some(b)) if b > a => body[a..=b].to_string(),
@@ -57,14 +72,25 @@ fn json(s: &str) -> serde_json::Value {
 }
 
 fn setup(tag: &str) -> PathBuf {
-    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("desktop_routes_{tag}_{}", std::process::id()));
+    let d = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("desktop_routes_{tag}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(d.join("models")).unwrap();
     let src = d.join("s.gguf");
     build_synthetic_transformer_gguf(&src).unwrap();
-    compile_gguf(&src, &d.join("models").join("toy.nexus"), &CompileOptions { policy: QuantPolicy::F16, group_size: 32, verify_digest: false })
-        .unwrap();
-    let rows: String = (0..8).map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n")).collect();
+    compile_gguf(
+        &src,
+        &d.join("models").join("toy.nexus"),
+        &CompileOptions {
+            policy: QuantPolicy::F16,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let rows: String = (0..8)
+        .map(|i| format!("{{\"prompt\":\"say {i}\",\"answer\":\"ok {i}\"}}\n"))
+        .collect();
     std::fs::write(d.join("data.jsonl"), &rows).unwrap();
     std::fs::write(d.join("eval.jsonl"), &rows).unwrap();
     d
@@ -73,9 +99,20 @@ fn setup(tag: &str) -> PathBuf {
 fn wait_job(port: u16, id: &str) -> serde_json::Value {
     let deadline = Instant::now() + Duration::from_secs(300);
     loop {
-        let (_, b) = http(port, "GET", &format!("/v1/nexus/jobs/{id}"), Some(TOKEN), "").unwrap();
+        let (_, b) = http(
+            port,
+            "GET",
+            &format!("/v1/nexus/jobs/{id}"),
+            Some(TOKEN),
+            "",
+        )
+        .unwrap();
         let v = json(&b);
-        let st = v["state"].as_str().or_else(|| v["job"]["state"].as_str()).unwrap_or("").to_string();
+        let st = v["state"]
+            .as_str()
+            .or_else(|| v["job"]["state"].as_str())
+            .unwrap_or("")
+            .to_string();
         if matches!(st.as_str(), "completed" | "failed" | "cancelled") {
             return v;
         }
@@ -86,7 +123,14 @@ fn wait_job(port: u16, id: &str) -> serde_json::Value {
 
 fn start(d: &Path, port: u16) -> std::process::Child {
     Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
-        .args(["serve", "--host", "127.0.0.1", "--port", &port.to_string(), "--models-dir"])
+        .args([
+            "serve",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            &port.to_string(),
+            "--models-dir",
+        ])
         .arg(d.join("models"))
         .env("NEXUS_GROWTH_LIMITS", d.join("growth-limits.json"))
         .env("NEXUS_UPDATE_KEY", d.join("keys").join("ed25519.pk8"))
@@ -119,47 +163,126 @@ fn lora_job_trains_inspects_and_installs_an_adapter_over_http() {
             .to_string()
         };
         // SECURITY: no token, no job (CWE-306).
-        let (st, _) = http(port, "POST", "/v1/nexus/jobs/lora-train", None, &body(true, &data)).unwrap();
+        let (st, _) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/lora-train",
+            None,
+            &body(true, &data),
+        )
+        .unwrap();
         assert!(st == 401 || st == 403, "status {st}");
         // A relative data path is refused (CWE-22).
-        let (st, b) = http(port, "POST", "/v1/nexus/jobs/lora-train", Some(TOKEN), &body(true, "../data.jsonl")).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/lora-train",
+            Some(TOKEN),
+            &body(true, "../data.jsonl"),
+        )
+        .unwrap();
         assert_eq!(st, 422, "{b}");
         // Unconfirmed: refused (UNX-SR-24).
-        let (st, b) = http(port, "POST", "/v1/nexus/jobs/lora-train", Some(TOKEN), &body(false, &data)).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/lora-train",
+            Some(TOKEN),
+            &body(false, &data),
+        )
+        .unwrap();
         assert_eq!(st, 422, "{b}");
         // SECURITY: out-of-range DP, and a DP clip without the noise that turns DP on, are refused (CWE-20, CWE-693).
-        for extra in [serde_json::json!({"dp_noise": 50.0}), serde_json::json!({"dp_clip": 1.0})] {
+        for extra in [
+            serde_json::json!({"dp_noise": 50.0}),
+            serde_json::json!({"dp_clip": 1.0}),
+        ] {
             let mut v = json(&body(true, &data));
-            v.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
-            let (st, b) = http(port, "POST", "/v1/nexus/jobs/lora-train", Some(TOKEN), &v.to_string()).unwrap();
+            v.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            let (st, b) = http(
+                port,
+                "POST",
+                "/v1/nexus/jobs/lora-train",
+                Some(TOKEN),
+                &v.to_string(),
+            )
+            .unwrap();
             assert_eq!(st, 422, "{extra}: {b}");
         }
 
-        let (st, b) = http(port, "POST", "/v1/nexus/jobs/lora-train", Some(TOKEN), &body(true, &data)).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/lora-train",
+            Some(TOKEN),
+            &body(true, &data),
+        )
+        .unwrap();
         assert_eq!(st, 202, "{b}");
         let id = json(&b)["job"]["id"].as_str().unwrap().to_string();
         let done = wait_job(port, &id);
-        let (_, res) = http(port, "GET", &format!("/v1/nexus/jobs/{id}/result"), Some(TOKEN), "").unwrap();
-        assert!(done.to_string().contains("completed"), "job: {done} result: {res}");
+        let (_, res) = http(
+            port,
+            "GET",
+            &format!("/v1/nexus/jobs/{id}/result"),
+            Some(TOKEN),
+            "",
+        )
+        .unwrap();
+        assert!(
+            done.to_string().contains("completed"),
+            "job: {done} result: {res}"
+        );
         let res = json(&res);
         assert_eq!(res["op"], "lora-train", "{res}");
-        assert!(res["report"]["update_id"].as_str().is_some_and(|s| !s.is_empty()), "{res}");
+        assert!(
+            res["report"]["update_id"]
+                .as_str()
+                .is_some_and(|s| !s.is_empty()),
+            "{res}"
+        );
 
-        let (st, b) = http(port, "POST", "/v1/nexus/updates/inspect", Some(TOKEN), &serde_json::json!({"job_id": id}).to_string()).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/updates/inspect",
+            Some(TOKEN),
+            &serde_json::json!({"job_id": id}).to_string(),
+        )
+        .unwrap();
         assert_eq!(st, 200, "{b}");
         assert_eq!(json(&b)["update_id"], res["report"]["update_id"]);
 
-        let (st, b) = http(port, "POST", "/v1/nexus/adapters", Some(TOKEN), &serde_json::json!({"model": "toy", "job_id": id}).to_string()).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/adapters",
+            Some(TOKEN),
+            &serde_json::json!({"model": "toy", "job_id": id}).to_string(),
+        )
+        .unwrap();
         assert_eq!(st, 200, "{b}");
         let (_, b) = http(port, "GET", "/v1/nexus/adapters", Some(TOKEN), "").unwrap();
-        assert!(b.contains(res["report"]["update_id"].as_str().unwrap()), "{b}");
+        assert!(
+            b.contains(res["report"]["update_id"].as_str().unwrap()),
+            "{b}"
+        );
 
         // Chat still answers with the adapter installed.
         let chat = serde_json::json!({"model": "toy", "messages": [{"role": "user", "content": "say 1"}], "stream": false, "options": {"num_predict": 3}});
         let (st, b) = http(port, "POST", "/api/chat", None, &chat.to_string()).unwrap();
         assert_eq!(st, 200, "{b}");
 
-        let (st, _) = http(port, "POST", "/v1/nexus/adapters", Some(TOKEN), &serde_json::json!({"model": "toy"}).to_string()).unwrap();
+        let (st, _) = http(
+            port,
+            "POST",
+            "/v1/nexus/adapters",
+            Some(TOKEN),
+            &serde_json::json!({"model": "toy"}).to_string(),
+        )
+        .unwrap();
         assert_eq!(st, 200);
         let (_, b) = http(port, "GET", "/v1/nexus/adapters", Some(TOKEN), "").unwrap();
         assert!(b.contains("\"has_adapter\":false"), "{b}");
@@ -199,15 +322,41 @@ fn grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one() {
             "method": "depth", "base": src,
             "segments": [{"model": src, "from": 0, "to": 1}, {"model": src, "from": 0, "to": 1}]
         });
-        let body = |confirmed: bool| serde_json::json!({"plan": plan, "output_name": "toy-deeper", "max_output_gib": 1, "confirmed": confirmed}).to_string();
-        let (st, b) = http(port, "POST", "/v1/nexus/jobs/grow", Some(TOKEN), &body(false)).unwrap();
+        let body = |confirmed: bool| {
+            serde_json::json!({"plan": plan, "output_name": "toy-deeper", "max_output_gib": 1, "confirmed": confirmed}).to_string()
+        };
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/grow",
+            Some(TOKEN),
+            &body(false),
+        )
+        .unwrap();
         assert_eq!(st, 422, "unconfirmed: {b}");
-        let (st, b) = http(port, "POST", "/v1/nexus/jobs/grow", Some(TOKEN), &body(true)).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/grow",
+            Some(TOKEN),
+            &body(true),
+        )
+        .unwrap();
         assert_eq!(st, 202, "{b}");
         let id = json(&b)["job"]["id"].as_str().unwrap().to_string();
         let done = wait_job(port, &id);
-        let (_, res) = http(port, "GET", &format!("/v1/nexus/jobs/{id}/result"), Some(TOKEN), "").unwrap();
-        assert!(done.to_string().contains("completed"), "job: {done} result: {res}");
+        let (_, res) = http(
+            port,
+            "GET",
+            &format!("/v1/nexus/jobs/{id}/result"),
+            Some(TOKEN),
+            "",
+        )
+        .unwrap();
+        assert!(
+            done.to_string().contains("completed"),
+            "job: {done} result: {res}"
+        );
         let res = json(&res);
         assert_eq!(res["op"], "grow", "{res}");
         assert_eq!(res["report"]["layers"], 2, "{res}");
@@ -239,23 +388,55 @@ fn peer_update(d: &Path, model: &Path, peer: u64) -> Vec<u8> {
         .expect("an allowed target")
         .clone();
     let (out, inp, r) = (t.shape[0], t.shape[1], 2usize);
-    let stem = t.name.strip_suffix(".weight").unwrap_or(&t.name).to_string();
+    let stem = t
+        .name
+        .strip_suffix(".weight")
+        .unwrap_or(&t.name)
+        .to_string();
     // A shared direction plus a little per-peer noise, small enough for the 5 % norm cap.
-    let val = |i: usize, salt: u64| (((i as u64 * 2654435761 + salt) % 1000) as f32 / 1000.0 - 0.5) * 2e-3;
-    let a: Vec<f32> = (0..r * inp).map(|i| val(i, 7) + val(i, peer) * 0.05).collect();
-    let b: Vec<f32> = (0..out * r).map(|i| val(i, 11) + val(i, peer + 50) * 0.05).collect();
-    let key = nexus_runtime::media_signing::SigningKey::load_or_create_at(&d.join(format!("peer{peer}.pk8"))).unwrap();
+    let val = |i: usize, salt: u64| {
+        (((i as u64 * 2654435761 + salt) % 1000) as f32 / 1000.0 - 0.5) * 2e-3
+    };
+    let a: Vec<f32> = (0..r * inp)
+        .map(|i| val(i, 7) + val(i, peer) * 0.05)
+        .collect();
+    let b: Vec<f32> = (0..out * r)
+        .map(|i| val(i, 11) + val(i, peer + 50) * 0.05)
+        .collect();
+    let key = nexus_runtime::media_signing::SigningKey::load_or_create_at(
+        &d.join(format!("peer{peer}.pk8")),
+    )
+    .unwrap();
     let req = nxu::SignRequest {
-        base: nxu::BaseRef { sha256: base.sha256().to_string(), arch: base.arch_id().to_string(), params: base.param_count() },
+        base: nxu::BaseRef {
+            sha256: base.sha256().to_string(),
+            arch: base.arch_id().to_string(),
+            params: base.param_count(),
+        },
         alpha_milli: (r as u64) * 1000,
         parent: None,
-        stats: nxu::Stats { rows: 10, steps: 5, dp_epsilon_milli: None, clip_norm_milli: 0 },
+        stats: nxu::Stats {
+            rows: 10,
+            steps: 5,
+            dp_epsilon_milli: None,
+            clip_norm_milli: 0,
+        },
         issued_at: nxu::unix_now(),
         lifetime_s: 86_400,
     };
     let tensors = vec![
-        nxu::AdapterTensor { name: format!("{stem}.lora_A.weight"), dtype: Dt::F32, shape: vec![r, inp], data: encode(Dt::F32, &a) },
-        nxu::AdapterTensor { name: format!("{stem}.lora_B.weight"), dtype: Dt::F32, shape: vec![out, r], data: encode(Dt::F32, &b) },
+        nxu::AdapterTensor {
+            name: format!("{stem}.lora_A.weight"),
+            dtype: Dt::F32,
+            shape: vec![r, inp],
+            data: encode(Dt::F32, &a),
+        },
+        nxu::AdapterTensor {
+            name: format!("{stem}.lora_B.weight"),
+            dtype: Dt::F32,
+            shape: vec![out, r],
+            data: encode(Dt::F32, &b),
+        },
     ];
     let bytes = nxu::build_update(&key, &tensors, &req).unwrap();
     nxu::verify(&bytes, &base, &nxu::VerifyPolicy::at(nxu::unix_now())).unwrap();
@@ -269,7 +450,11 @@ fn updates_verify_against_a_model_and_an_aggregate_job_combines_them() {
     std::fs::create_dir_all(&inbox).unwrap();
     let model = d.join("models").join("toy.nexus");
     for p in 1..=3 {
-        std::fs::write(inbox.join(format!("peer{p}.nxu")), peer_update(&d, &model, p)).unwrap();
+        std::fs::write(
+            inbox.join(format!("peer{p}.nxu")),
+            peer_update(&d, &model, p),
+        )
+        .unwrap();
     }
     std::fs::write(inbox.join("junk.nxu"), b"not an update").unwrap();
     std::fs::write(inbox.join("notes.txt"), b"ignored").unwrap();
@@ -289,40 +474,117 @@ fn updates_verify_against_a_model_and_an_aggregate_job_combines_them() {
         assert!(st == 401 || st == 403, "status {st}");
         let (st, b) = http(port, "POST", "/v1/nexus/updates/verify", Some(TOKEN), &v).unwrap();
         assert_eq!(st, 200, "{b}");
-        assert!(json(&b)["update"]["update_id"].as_str().is_some_and(|s| s.len() == 64), "{b}");
+        assert!(
+            json(&b)["update"]["update_id"]
+                .as_str()
+                .is_some_and(|s| s.len() == 64),
+            "{b}"
+        );
         let junk = serde_json::json!({"model": "toy", "path": inbox.join("junk.nxu")}).to_string();
         let (st, b) = http(port, "POST", "/v1/nexus/updates/verify", Some(TOKEN), &junk).unwrap();
         assert_eq!(st, 422, "{b}");
         // SECURITY: the norm cap cannot be lifted above 1 (CWE-20); unknown keys refused (CWE-915).
-        let loose = serde_json::json!({"model": "toy", "path": peer1, "max_rel_norm": 5.0}).to_string();
-        assert_eq!(http(port, "POST", "/v1/nexus/updates/verify", Some(TOKEN), &loose).unwrap().0, 422);
-        let extra = serde_json::json!({"model": "toy", "path": peer1, "base": "/etc/passwd"}).to_string();
-        assert_eq!(http(port, "POST", "/v1/nexus/updates/verify", Some(TOKEN), &extra).unwrap().0, 422);
+        let loose =
+            serde_json::json!({"model": "toy", "path": peer1, "max_rel_norm": 5.0}).to_string();
+        assert_eq!(
+            http(
+                port,
+                "POST",
+                "/v1/nexus/updates/verify",
+                Some(TOKEN),
+                &loose
+            )
+            .unwrap()
+            .0,
+            422
+        );
+        let extra =
+            serde_json::json!({"model": "toy", "path": peer1, "base": "/etc/passwd"}).to_string();
+        assert_eq!(
+            http(
+                port,
+                "POST",
+                "/v1/nexus/updates/verify",
+                Some(TOKEN),
+                &extra
+            )
+            .unwrap()
+            .0,
+            422
+        );
 
         let body = |confirmed: bool, inbox: &str| {
             serde_json::json!({"model": "toy", "inbox": inbox, "rank": 2, "output_name": "toy-combined", "confirmed": confirmed}).to_string()
         };
         let ib = inbox.to_string_lossy().to_string();
-        let (st, _) = http(port, "POST", "/v1/nexus/jobs/aggregate", None, &body(true, &ib)).unwrap();
+        let (st, _) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/aggregate",
+            None,
+            &body(true, &ib),
+        )
+        .unwrap();
         assert!(st == 401 || st == 403, "status {st}");
-        let (st, b) = http(port, "POST", "/v1/nexus/jobs/aggregate", Some(TOKEN), &body(true, "inbox")).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/aggregate",
+            Some(TOKEN),
+            &body(true, "inbox"),
+        )
+        .unwrap();
         assert_eq!(st, 422, "relative inbox: {b}");
-        let (st, b) = http(port, "POST", "/v1/nexus/jobs/aggregate", Some(TOKEN), &body(false, &ib)).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/aggregate",
+            Some(TOKEN),
+            &body(false, &ib),
+        )
+        .unwrap();
         assert_eq!(st, 422, "unconfirmed: {b}");
-        let (st, b) = http(port, "POST", "/v1/nexus/jobs/aggregate", Some(TOKEN), &body(true, &ib)).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/jobs/aggregate",
+            Some(TOKEN),
+            &body(true, &ib),
+        )
+        .unwrap();
         assert_eq!(st, 202, "{b}");
         let started = json(&b);
         assert_eq!(started["skipped"], serde_json::json!(["link.nxu"]), "{b}");
         let id = started["job"]["id"].as_str().unwrap().to_string();
         let done = wait_job(port, &id);
-        let (_, res) = http(port, "GET", &format!("/v1/nexus/jobs/{id}/result"), Some(TOKEN), "").unwrap();
-        assert!(done.to_string().contains("completed"), "job: {done} result: {res}");
+        let (_, res) = http(
+            port,
+            "GET",
+            &format!("/v1/nexus/jobs/{id}/result"),
+            Some(TOKEN),
+            "",
+        )
+        .unwrap();
+        assert!(
+            done.to_string().contains("completed"),
+            "job: {done} result: {res}"
+        );
         let res = json(&res);
         assert_eq!(res["op"], "aggregate", "{res}");
         assert_eq!(res["report"]["counted"], 3, "{res}");
-        assert_eq!(res["report"]["refused_files"][0]["file"], "junk.nxu", "{res}");
+        assert_eq!(
+            res["report"]["refused_files"][0]["file"], "junk.nxu",
+            "{res}"
+        );
         // The combined update installs like a trained one (verified again on install).
-        let (st, b) = http(port, "POST", "/v1/nexus/adapters", Some(TOKEN), &serde_json::json!({"model": "toy", "job_id": id}).to_string()).unwrap();
+        let (st, b) = http(
+            port,
+            "POST",
+            "/v1/nexus/adapters",
+            Some(TOKEN),
+            &serde_json::json!({"model": "toy", "job_id": id}).to_string(),
+        )
+        .unwrap();
         assert_eq!(st, 200, "{b}");
     });
     let _ = child.kill();

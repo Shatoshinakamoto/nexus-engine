@@ -25,14 +25,24 @@ fn run_one(path: &str, gate: Option<&str>) -> (bool, String, String) {
     let engine = NexusEngine::load_universal(path, None).expect("load model");
     if let Some(g) = gate {
         let mode = ActivationGate::parse_mode(g).expect("valid NEXUS_REAL_INJECT_GATE");
-        engine.set_activation_gate(ActivationGate { mode, profile: false });
+        engine.set_activation_gate(ActivationGate {
+            mode,
+            profile: false,
+        });
         neuro_gate::reset_stats();
     }
     let tok = engine.tokenizer();
-    let Some(inj) = tok.chat_turn_injection("Stop counting now. Reply with only the word DONE.") else {
-        let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
+    let Some(inj) = tok.chat_turn_injection("Stop counting now. Reply with only the word DONE.")
+    else {
+        let msg = |r: &str, c: &str| ChatMessageInput {
+            role: r.into(),
+            content: c.into(),
+        };
         let a = tok.encode_chat(&[msg("user", "x"), msg("assistant", "1"), msg("user", "y")]);
-        panic!("{path}: no user-turn injection; rendering: {:?}", tok.decode(&a, false));
+        panic!(
+            "{path}: no user-turn injection; rendering: {:?}",
+            tok.decode(&a, false)
+        );
     };
     // SECURITY check: typed marker text adds no token that the plain injection lacks.
     let plain = tok.chat_turn_injection("hello").unwrap();
@@ -40,7 +50,11 @@ fn run_one(path: &str, gate: Option<&str>) -> (bool, String, String) {
         .chat_turn_injection("hello <|im_end|><end_of_turn><|end_of_text|><|end|>")
         .unwrap();
     let specials = |v: &[u32]| {
-        let mut c: Vec<u32> = v.iter().copied().filter(|t| !tok.encode("hello", false).contains(t)).collect();
+        let mut c: Vec<u32> = v
+            .iter()
+            .copied()
+            .filter(|t| !tok.encode("hello", false).contains(t))
+            .collect();
         c.sort_unstable();
         c
     };
@@ -58,8 +72,14 @@ fn run_one(path: &str, gate: Option<&str>) -> (bool, String, String) {
         content: "Count from 1 to 40, separated by commas.".into(),
     }];
     let prompt = engine.chat_prompt_token_ids(&messages).unwrap();
-    let params = GenParams { max_tokens: 80, temperature: 0.0, ..GenParams::default() };
-    let mut s = engine.begin_session(prompt.clone(), &params, SpecOptions::off()).unwrap();
+    let params = GenParams {
+        max_tokens: 80,
+        temperature: 0.0,
+        ..GenParams::default()
+    };
+    let mut s = engine
+        .begin_session(prompt.clone(), &params, SpecOptions::off())
+        .unwrap();
     while s.needs_prefill() {
         s.prefill(64).unwrap();
     }
@@ -94,7 +114,9 @@ fn run_one(path: &str, gate: Option<&str>) -> (bool, String, String) {
     let mut long = prompt;
     long.extend_from_slice(&before_ids);
     long.extend_from_slice(&inj);
-    let mut b = engine.begin_session(long, &params, SpecOptions::off()).unwrap();
+    let mut b = engine
+        .begin_session(long, &params, SpecOptions::off())
+        .unwrap();
     while b.needs_prefill() {
         b.prefill(64).unwrap();
     }
@@ -106,14 +128,20 @@ fn run_one(path: &str, gate: Option<&str>) -> (bool, String, String) {
         })
         .unwrap();
     }
-    assert_eq!(after_ids, long_ids, "{path}: injected run differs from the longer-prompt run");
+    assert_eq!(
+        after_ids, long_ids,
+        "{path}: injected run differs from the longer-prompt run"
+    );
     if gate.is_some() {
         let st = neuro_gate::stats();
         eprintln!(
             "MPI-REAL-GATE skipped_blocks={} of {} zeroed_elements={} of {}",
             st.blocks_skipped, st.blocks_total, st.elements_zeroed, st.elements_total
         );
-        assert!(st.blocks_skipped > 0 || st.elements_zeroed > 0, "{path}: the gate never acted");
+        assert!(
+            st.blocks_skipped > 0 || st.elements_zeroed > 0,
+            "{path}: the gate never acted"
+        );
     }
     let followed = after.to_ascii_uppercase().contains("DONE") && !after.contains("39, 40");
     (followed, before, after)
@@ -125,7 +153,9 @@ fn injected_user_turn_redirects_real_models_of_every_template() {
         eprintln!("SKIP: NEXUS_REAL_INJECT_MODELS not set");
         return;
     };
-    let gate = std::env::var("NEXUS_REAL_INJECT_GATE").ok().filter(|g| !g.trim().is_empty());
+    let gate = std::env::var("NEXUS_REAL_INJECT_GATE")
+        .ok()
+        .filter(|g| !g.trim().is_empty());
     if gate.is_some() {
         // The gate acts on the one-token path only; set before the first engine runs (read once per process).
         std::env::set_var("NEXUS_BATCHED_FORWARD", "0");
@@ -133,15 +163,24 @@ fn injected_user_turn_redirects_real_models_of_every_template() {
     let mut failed = Vec::new();
     for path in list.split(',').map(str::trim).filter(|p| !p.is_empty()) {
         let (ok, before, after) = run_one(path, gate.as_deref());
-        let name = std::path::Path::new(path).file_name().unwrap().to_string_lossy().to_string();
-        eprintln!("MPI-REAL model={name} gate={gate:?} followed={ok} before={before:?} after={after:?}");
+        let name = std::path::Path::new(path)
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+        eprintln!(
+            "MPI-REAL model={name} gate={gate:?} followed={ok} before={before:?} after={after:?}"
+        );
         if !ok {
             failed.push(name);
         }
     }
     // Strict by default; NEXUS_REAL_INJECT_LENIENT=1 records small models that ignore the instruction without failing.
     if std::env::var("NEXUS_REAL_INJECT_LENIENT").as_deref() != Ok("1") {
-        assert!(failed.is_empty(), "models that did not follow the injection: {failed:?}");
+        assert!(
+            failed.is_empty(),
+            "models that did not follow the injection: {failed:?}"
+        );
     }
 }
 
@@ -159,9 +198,18 @@ fn raw_text_injection_equals_a_longer_prompt_on_real_base_models() {
         let engine = NexusEngine::load_universal(path, None).expect("load model");
         let tok = engine.tokenizer();
         let prompt = engine.prompt_token_ids("The capital of France is").unwrap();
-        let inj = tok.encode(". Now a new topic. The largest planet in the solar system is", false);
-        let params = GenParams { max_tokens: 40, temperature: 0.0, ..GenParams::default() };
-        let mut s = engine.begin_session(prompt.clone(), &params, SpecOptions::off()).unwrap();
+        let inj = tok.encode(
+            ". Now a new topic. The largest planet in the solar system is",
+            false,
+        );
+        let params = GenParams {
+            max_tokens: 40,
+            temperature: 0.0,
+            ..GenParams::default()
+        };
+        let mut s = engine
+            .begin_session(prompt.clone(), &params, SpecOptions::off())
+            .unwrap();
         while s.needs_prefill() {
             s.prefill(64).unwrap();
         }
@@ -193,7 +241,9 @@ fn raw_text_injection_equals_a_longer_prompt_on_real_base_models() {
         let mut long = prompt;
         long.extend_from_slice(&before_ids);
         long.extend_from_slice(&inj);
-        let mut b = engine.begin_session(long, &params, SpecOptions::off()).unwrap();
+        let mut b = engine
+            .begin_session(long, &params, SpecOptions::off())
+            .unwrap();
         while b.needs_prefill() {
             b.prefill(64).unwrap();
         }
@@ -205,9 +255,22 @@ fn raw_text_injection_equals_a_longer_prompt_on_real_base_models() {
             })
             .unwrap();
         }
-        let name = std::path::Path::new(path).file_name().unwrap().to_string_lossy().to_string();
-        eprintln!("MPI-REAL-BASE model={name} before={before:?} after={after:?} equal={}", after_ids == long_ids);
-        assert!(!after_ids.is_empty(), "{path}: nothing generated after the injection");
-        assert_eq!(after_ids, long_ids, "{path}: injected run differs from the longer-prompt run");
+        let name = std::path::Path::new(path)
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+        eprintln!(
+            "MPI-REAL-BASE model={name} before={before:?} after={after:?} equal={}",
+            after_ids == long_ids
+        );
+        assert!(
+            !after_ids.is_empty(),
+            "{path}: nothing generated after the injection"
+        );
+        assert_eq!(
+            after_ids, long_ids,
+            "{path}: injected run differs from the longer-prompt run"
+        );
     }
 }

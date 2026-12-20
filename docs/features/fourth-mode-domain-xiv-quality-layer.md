@@ -312,3 +312,23 @@ Evidence: HistoryTest/runs/2026-12-12_160553Z_fourth-mode-caps_dc493b0.
 - CAP-1847 (db/latent canary): `db/twin` and `db/query` run in nexus-proxy, which holds no model, so no canary suite can run there.
 - CAP-1851..1856 (proprioception for the state, growth, convert, mesh, db and SLA groups): those handlers have no cell width or #B to step
   down; only the layer-wide concurrency cap and shedding apply, which the rows' width step-down promise does not cover.
+
+## GET and proxy cells for columns 3, 7 and 15 (2026-12-19)
+- **Column 3 (`sla_contract`) on every GET route and every proxy route.** The body form (`"sla_contract"`, CAP-545) only reaches POST
+  routes of the runtime. The `x-nexus-sla-contract` header form (section "SLA header contract") also covers GET, streamed and proxy
+  answers, so the grid cells of the 13 runtime GET routes and the 12 proxy routes are proven with it. The tests are
+  `xiv_layer_sla_header_every_get_endpoint` and `xiv_proxy_layer_sla_header_every_endpoint`: met verdict + recomputed receipt, `503
+  sla_response_too_large`, `503 sla_ram_exceeded` before the handler, `400 sla_contract_invalid`.
+- **Column 7 (dry run) on GET.** `?dry_run=true` / `x-nexus-dry-run: 1` now also apply to GET under `/v1/nexus/` (not `/v1/nexus/layer/`).
+  The caller gets the same preview as for POST (`executed: false`, method, path, request size and SHA-256) and the handler never runs.
+  This tells a client that a call is authenticated, routed and within budget before an expensive read (heatmap, atlas map). Tests
+  `xiv_layer_dry_run_every_get_endpoint` (13 routes) and `xiv_proxy_layer_dry_run_get_endpoints` (2 routes).
+- **Column 15 (error envelope) on routes without an error trigger before.** With `x-nexus-schema: strict` an undeclared query key
+  (GET) or field (POST) is refused with `400 schema_unknown_*`. Those refusals come from the API-shape middleware, which sits outside
+  the layer, so before this change they bypassed the envelope and echoed the caller's key in `pointer`. The API-shape middleware now
+  applies the same fixed four-field envelope when `x-nexus-error-envelope: 1` is set (refusal bodies read with a 64 KiB cap). Run `HistoryTest/runs/2026-12-19_124238Z_fourth-mode-caps_4801f87` (runtime 33/33, proxy 25/25, router_builds 1/1). Tests
+  `xiv_layer_error_envelope_schema_triggered_endpoints` (7 runtime routes) and `xiv_proxy_layer_error_envelope_schema_triggered`
+  (`artifacts/{id}/exists`).
+- **Still open on purpose:** column 15 on `POST airlock/ingest` (it ingests any JSON by design, so there is no deterministic error
+  to wrap); column 25 (cancel) on GET routes (they finish well under the 2 ms interrupt bound, so there is nothing in flight to
+  cancel and a test would only race); columns 6/17/19 on the streamed routes and column 19 on the proxy (see the engine page).

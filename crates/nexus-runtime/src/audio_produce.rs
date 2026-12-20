@@ -234,7 +234,12 @@ pub const STREAM_PLAN: mg::StreamPlan = mg::StreamPlan {
 pub async fn produce_audio_stream(
     state: &Arc<RuntimeAppState>,
     req: AudioRequest,
-) -> Option<Result<tokio::sync::mpsc::Receiver<Result<String, std::convert::Infallible>>, (StatusCode, String)>> {
+) -> Option<
+    Result<
+        tokio::sync::mpsc::Receiver<Result<String, std::convert::Infallible>>,
+        (StatusCode, String),
+    >,
+> {
     let dir = mg::find_musicgen_dir(&state.models_dir)?;
     let (checked_by, seed) = match precheck(state, &req).await {
         Ok(v) => v,
@@ -254,10 +259,15 @@ pub async fn produce_audio_stream(
         None
     };
     let (tx, rx) = tokio::sync::mpsc::channel(8);
-    let mut start = crate::ogec_output::audio_start_line(mg::SAMPLE_RATE, seed, "musicgen-small", &checked_by);
+    let mut start =
+        crate::ogec_output::audio_start_line(mg::SAMPLE_RATE, seed, "musicgen-small", &checked_by);
     if let Some((id, _, _)) = &edits {
         // SECURITY: the capability id goes only to this client, on its own stream (CWE-639).
-        start = crate::media_inject::start_line_with_inject(&start, id, crate::media_inject::MUSIC_EDITS);
+        start = crate::media_inject::start_line_with_inject(
+            &start,
+            id,
+            crate::media_inject::MUSIC_EDITS,
+        );
     }
     let _ = tx.send(Ok(start)).await;
     let mailbox = edits.as_ref().map(|(_, m, _)| m.clone());
@@ -267,52 +277,55 @@ pub async fn produce_audio_stream(
         let _edit_guard = edits;
         let txb = tx.clone();
         let st2 = st.clone();
-        let (prompt, secs, temp, top_k) = (req.prompt.clone(), req.seconds, req.temperature, req.top_k);
+        let (prompt, secs, temp, top_k) =
+            (req.prompt.clone(), req.seconds, req.temperature, req.top_k);
         let mb = mailbox.clone();
-        let res = tokio::task::spawn_blocking(move || -> Result<Option<(Vec<i16>, String, mg::StreamReport)>, String> {
-            // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
-            let _in_use = st2.generator_use.touch_guard(crate::ogec_lazy::Kind::Music);
-            let mut slot = st2
-                .audio_engine
-                .lock()
-                .map_err(|_| "engine-lock-poisoned".to_string())?;
-            if slot.is_none() {
-                *slot = Some(MusicGen::load(&dir)?);
-            }
-            let engine = slot.as_mut().ok_or("engine-missing")?;
-            let mut all: Vec<i16> = Vec::new();
-            let mut seq = 0u64;
-            let mut on_chunk = |c: mg::AudioChunk| {
-                all.extend_from_slice(&c.samples);
-                let line = crate::ogec_output::audio_chunk_line(seq, &c, mg::SAMPLE_RATE);
-                seq += 1;
-                // A failed send means the client left: stop generating (OGEC-SR-4).
-                txb.blocking_send(Ok(line)).is_ok()
-            };
-            // MPI-8: queued prompt edits (already gated by the inject route) switch the conditioning at the next
-            // decoder step; where they entered is recorded in 20 ms frames.
-            let mut next_prompt = |frame: usize| {
-                let p = mb.as_ref()?.take_latest_prompt()?;
-                if let Some(m) = &mb {
-                    m.record_applied(crate::media_inject::EditKind::Prompt, "frame", frame);
+        let res = tokio::task::spawn_blocking(
+            move || -> Result<Option<(Vec<i16>, String, mg::StreamReport)>, String> {
+                // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+                let _in_use = st2.generator_use.touch_guard(crate::ogec_lazy::Kind::Music);
+                let mut slot = st2
+                    .audio_engine
+                    .lock()
+                    .map_err(|_| "engine-lock-poisoned".to_string())?;
+                if slot.is_none() {
+                    *slot = Some(MusicGen::load(&dir)?);
                 }
-                Some(p)
-            };
-            let rep = engine.generate_streaming_with_edits(
-                &prompt,
-                secs,
-                seed,
-                temp,
-                top_k,
-                STREAM_PLAN,
-                &mut on_chunk,
-                &mut next_prompt,
-            )?;
-            if rep.cancelled {
-                return Ok(None);
-            }
-            Ok(Some((all, engine.model_sha256.clone(), rep)))
-        })
+                let engine = slot.as_mut().ok_or("engine-missing")?;
+                let mut all: Vec<i16> = Vec::new();
+                let mut seq = 0u64;
+                let mut on_chunk = |c: mg::AudioChunk| {
+                    all.extend_from_slice(&c.samples);
+                    let line = crate::ogec_output::audio_chunk_line(seq, &c, mg::SAMPLE_RATE);
+                    seq += 1;
+                    // A failed send means the client left: stop generating (OGEC-SR-4).
+                    txb.blocking_send(Ok(line)).is_ok()
+                };
+                // MPI-8: queued prompt edits (already gated by the inject route) switch the conditioning at the next
+                // decoder step; where they entered is recorded in 20 ms frames.
+                let mut next_prompt = |frame: usize| {
+                    let p = mb.as_ref()?.take_latest_prompt()?;
+                    if let Some(m) = &mb {
+                        m.record_applied(crate::media_inject::EditKind::Prompt, "frame", frame);
+                    }
+                    Some(p)
+                };
+                let rep = engine.generate_streaming_with_edits(
+                    &prompt,
+                    secs,
+                    seed,
+                    temp,
+                    top_k,
+                    STREAM_PLAN,
+                    &mut on_chunk,
+                    &mut next_prompt,
+                )?;
+                if rep.cancelled {
+                    return Ok(None);
+                }
+                Ok(Some((all, engine.model_sha256.clone(), rep)))
+            },
+        )
         .await;
         let (samples, model_sha, rep) = match res {
             Ok(Ok(Some(v))) => v,
@@ -322,11 +335,17 @@ pub async fn produce_audio_stream(
                 return;
             }
             Ok(Err(e)) => {
-                let _ = tx.send(Ok(crate::ogec_output::error_line(&format!("generation-failed:{e}")))).await;
+                let _ = tx
+                    .send(Ok(crate::ogec_output::error_line(&format!(
+                        "generation-failed:{e}"
+                    ))))
+                    .await;
                 return;
             }
             Err(_) => {
-                let _ = tx.send(Ok(crate::ogec_output::error_line("generation-task-failed"))).await;
+                let _ = tx
+                    .send(Ok(crate::ogec_output::error_line("generation-task-failed")))
+                    .await;
                 return;
             }
         };

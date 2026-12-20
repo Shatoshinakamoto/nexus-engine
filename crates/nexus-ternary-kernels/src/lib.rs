@@ -1,3 +1,13 @@
+// Style lints allowed crate-wide (decided 2026-12-19 when CI clippy became blocking):
+// - needless_range_loop: kernel and tensor loops index several arrays with one counter; iterator zips read worse.
+// - neg_cmp_op_on_partial_ord: `!(a > b)` is used on purpose so NaN takes the safe branch.
+// - result_large_err / large_enum_variant: error and route enums are built once per request, not in hot loops.
+#![allow(
+    clippy::needless_range_loop,
+    clippy::neg_cmp_op_on_partial_ord,
+    clippy::result_large_err,
+    clippy::large_enum_variant
+)]
 // =============================================================================
 // File: crates/nexus-ternary-kernels/src/lib.rs
 // Purpose: Track 2 1.58-Bit Ternary (-1, 0, +1) Execution Kernels with Absmean
@@ -35,19 +45,19 @@ pub mod simd;
 pub mod ssm;
 
 pub use block_sparse::{
-    axpy_q8_0_block_major,
-    matvec_f16_active_blocks, matvec_f32_active_blocks, matvec_q4_0_active_blocks,
-    matvec_q8_0_active_blocks, GATE_BLOCK,
+    axpy_q8_0_block_major, matvec_f16_active_blocks, matvec_f32_active_blocks,
+    matvec_q4_0_active_blocks, matvec_q8_0_active_blocks, GATE_BLOCK,
 };
 pub use grouped::{
     dequantize_grouped_bytes, matmul_packed_bytes, matmul_packed_slice, GroupedTernaryMatrix,
 };
 pub use ops::{
-    dot_f32, f16_to_f32, f32_to_f16, geglu_elementwise, gelu_tanh, gqa_attention_step,
-    gqa_attention_multi_shared, gqa_attention_step_paged, gqa_attention_step_paged_ext, gqa_attention_step_paged_heads, matvec_f16, matvec_f32, matvec_q4_0,
-    matvec_q8_0, moe_topk_select, rmsnorm, rope_apply, rope_inplace, rope_inplace_interleaved,
-    rope_inplace_with_factors, silu, softmax_inplace, softmax_with_sink, softplus, swiglu_elementwise,
-    AttentionOptions, RopeSpec, SharedPrefixQuery, SHARED_TILE_TOKENS,
+    dot_f32, f16_to_f32, f32_to_f16, geglu_elementwise, gelu_tanh, gqa_attention_multi_shared,
+    gqa_attention_step, gqa_attention_step_paged, gqa_attention_step_paged_ext,
+    gqa_attention_step_paged_heads, matvec_f16, matvec_f32, matvec_q4_0, matvec_q8_0,
+    moe_topk_select, rmsnorm, rope_apply, rope_inplace, rope_inplace_interleaved,
+    rope_inplace_with_factors, silu, softmax_inplace, softmax_with_sink, softplus,
+    swiglu_elementwise, AttentionOptions, RopeSpec, SharedPrefixQuery, SHARED_TILE_TOKENS,
 };
 pub use simd::{active_simd_name, has_avx2, has_neon};
 pub use ssm::{mamba2_step, ssm_step, Mamba2Weights, SsmLayerState, SsmWeights};

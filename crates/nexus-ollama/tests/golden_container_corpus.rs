@@ -197,7 +197,22 @@ fn build_actual_corpus(work_dir: &Path) -> GoldenContainerCorpus {
     fs::write(&st_nx_path, &st_nx_bytes).expect("write SafeTensors-NX file");
     let polyglot_opened =
         SafetensorsModel::open(&st_nx_path).expect("UNX-INV-08 polyglot SafetensorsModel::open");
-    assert_eq!(polyglot_opened.tensors.len(), 2);
+    // The writer fills the gap before each later tensor with a zero `U8` tensor named `__nx_pad_<n>__`
+    // so every real tensor starts on a 4096-byte page (FM-V fix 2026-12-07); only the real ones count here.
+    let mut real: Vec<&str> = polyglot_opened
+        .tensors
+        .iter()
+        .map(|t| t.name.as_str())
+        .filter(|n| !n.starts_with("__nx_pad_"))
+        .collect();
+    real.sort_unstable();
+    assert_eq!(
+        real,
+        [
+            "layers.0.input_layernorm.weight",
+            "layers.0.mlp.gate_proj.weight"
+        ]
+    );
     let header_json_len = u64::from_le_bytes(st_nx_bytes[0..8].try_into().unwrap());
     let safetensors_nx = vec![GoldenSafetensorsNxEntry {
         id: "golden-safetensors-nx-polyglot-v1".to_string(),

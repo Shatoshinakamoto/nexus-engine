@@ -84,7 +84,9 @@ impl Default for QueryOptions {
 /// Unpredictable ids stop an off-path attacker from forging answers (CWE-330, RFC 8489 section 5).
 pub fn new_transaction_id() -> Result<[u8; 12], StunError> {
     let mut id = [0u8; 12];
-    SystemRandom::new().fill(&mut id).map_err(|_| StunError::Random)?;
+    SystemRandom::new()
+        .fill(&mut id)
+        .map_err(|_| StunError::Random)?;
     Ok(id)
 }
 
@@ -99,7 +101,10 @@ pub fn new_transaction_id() -> Result<[u8; 12], StunError> {
 ///
 /// # Security
 /// The rule is applied after DNS, so a name that resolves to a LAN address (DNS rebinding) is refused (CWE-918).
-pub async fn resolve_server(host_port: &str, allow_private: bool) -> Result<Vec<SocketAddr>, StunError> {
+pub async fn resolve_server(
+    host_port: &str,
+    allow_private: bool,
+) -> Result<Vec<SocketAddr>, StunError> {
     let addrs: Vec<SocketAddr> = tokio::net::lookup_host(host_port)
         .await?
         .filter(|a| allow_private || is_public_ip(a.ip()))
@@ -125,7 +130,11 @@ pub async fn resolve_server(host_port: &str, allow_private: bool) -> Result<Vec<
 ///
 /// # Security
 /// See the module header (source check, CSPRNG transaction id, bounded retries, reserved-range refusal).
-pub async fn binding(sock: &UdpSocket, server: SocketAddr, opts: &QueryOptions) -> Result<SocketAddr, StunError> {
+pub async fn binding(
+    sock: &UdpSocket,
+    server: SocketAddr,
+    opts: &QueryOptions,
+) -> Result<SocketAddr, StunError> {
     // SECURITY: SSRF guard before any packet leaves (CWE-918).
     if !opts.allow_private && !is_public_ip(server.ip()) {
         return Err(StunError::RefusedServer);
@@ -148,7 +157,9 @@ pub async fn binding(sock: &UdpSocket, server: SocketAddr, opts: &QueryOptions) 
             if from != server {
                 continue;
             }
-            let Ok(msg) = stun::parse(&buf[..n]) else { continue };
+            let Ok(msg) = stun::parse(&buf[..n]) else {
+                continue;
+            };
             // SECURITY: the answer must carry our own unpredictable transaction id (CWE-330).
             if msg.txid != txid {
                 continue;
@@ -159,7 +170,9 @@ pub async fn binding(sock: &UdpSocket, server: SocketAddr, opts: &QueryOptions) 
             }
             match msg.msg_type {
                 BINDING_SUCCESS => {
-                    let Some(mapped) = msg.reflexive_address() else { continue };
+                    let Some(mapped) = msg.reflexive_address() else {
+                        continue;
+                    };
                     // SECURITY: a server cannot make us believe (and later advertise) a LAN address.
                     if !opts.allow_private && !is_public_ip(mapped.ip()) {
                         return Err(StunError::RefusedMapping);
@@ -212,7 +225,11 @@ pub struct MappingReport {
 ///
 /// # Security
 /// Every query goes through [`binding`] with its guards; servers are asked one after another, never flooded.
-pub async fn probe_mapping(sock: &UdpSocket, servers: &[SocketAddr], opts: &QueryOptions) -> MappingReport {
+pub async fn probe_mapping(
+    sock: &UdpSocket,
+    servers: &[SocketAddr],
+    opts: &QueryOptions,
+) -> MappingReport {
     let mut observations = Vec::new();
     for &server in servers.iter().take(8) {
         let result = binding(sock, server, opts).await;
@@ -238,6 +255,14 @@ pub async fn probe_mapping(sock: &UdpSocket, servers: &[SocketAddr], opts: &Quer
     } else {
         MappingBehaviour::EndpointDependent
     };
-    let public_address = if !seen.is_empty() && all_same { Some(seen[0].1) } else { None };
-    MappingReport { observations, behaviour, public_address }
+    let public_address = if !seen.is_empty() && all_same {
+        Some(seen[0].1)
+    } else {
+        None
+    };
+    MappingReport {
+        observations,
+        behaviour,
+        public_address,
+    }
 }

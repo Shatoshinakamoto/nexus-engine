@@ -37,9 +37,12 @@ pub use server::{build_router, AppState};
 /// SECURITY: size-capped read and full validation before use (CWE-400, CWE-20).
 pub fn load_config(path: &std::path::Path) -> Result<Config, String> {
     match std::fs::metadata(path) {
-        Ok(m) if m.len() as usize > config::MAX_CONFIG_BYTES => Err("config file is too large".into()),
+        Ok(m) if m.len() as usize > config::MAX_CONFIG_BYTES => {
+            Err("config file is too large".into())
+        }
         Ok(_) => {
-            let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read config: {}", e.kind()))?;
+            let text = std::fs::read_to_string(path)
+                .map_err(|e| format!("cannot read config: {}", e.kind()))?;
             Config::from_json(&text).map_err(|e| e.0)
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Config::default()),
@@ -54,6 +57,10 @@ pub fn default_config_path() -> std::path::PathBuf {
             return p.into();
         }
     }
-    let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap_or_else(|_| ".".into());
-    std::path::Path::new(&home).join(".nexus").join("router9.json")
+    let home = std::env::var("USERPROFILE")
+        .or_else(|_| std::env::var("HOME"))
+        .unwrap_or_else(|_| ".".into());
+    std::path::Path::new(&home)
+        .join(".nexus")
+        .join("router9.json")
 }

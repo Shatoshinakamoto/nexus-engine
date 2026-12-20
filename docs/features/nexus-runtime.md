@@ -584,6 +584,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/nxdb/context` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/nxdb/lessons/op` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/nxdb/notebook/op` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/nxdb/op` | Mounted in `crates/nexus-runtime/src/server.rs` (NXDB-52 store operations; see [nxdb-chat-context.md](nxdb-chat-context.md)) |
 | `POST` | `/v1/nexus/catdb/op` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/public/catdb/:db/manifest` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/public/catdb/:db/extent/:id` | Mounted in `crates/nexus-runtime/src/server.rs` |

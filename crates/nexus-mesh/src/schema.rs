@@ -85,7 +85,9 @@ pub fn canonical(v: &Value) -> Result<String> {
                 }
                 out.push(']');
             }
-            Value::Number(n) if n.as_f64().map(|f| !f.is_finite()).unwrap_or(false) => return Err(MeshError("schema_number")),
+            Value::Number(n) if n.as_f64().map(|f| !f.is_finite()).unwrap_or(false) => {
+                return Err(MeshError("schema_number"))
+            }
             other => out.push_str(&serde_json::to_string(other).map_err(|_| MeshError("encode"))?),
         }
         Ok(())
@@ -103,17 +105,32 @@ pub fn fingerprint(version: u32) -> Option<String> {
         "version": version,
         "fields": f.iter().map(|(n, t, d)| serde_json::json!({"name": n, "type": t, "default": d})).collect::<Vec<_>>(),
     });
-    Some(hex::encode(Sha256::digest(canonical(&desc).ok()?.as_bytes())))
+    Some(hex::encode(Sha256::digest(
+        canonical(&desc).ok()?.as_bytes(),
+    )))
 }
 
 /// Encodes a record at `version` (with optional extra fields a newer writer adds).
-pub fn encode(rec: &GeneralizedRecord, version: u32, extra: &BTreeMap<String, Value>) -> Result<Vec<u8>> {
+pub fn encode(
+    rec: &GeneralizedRecord,
+    version: u32,
+    extra: &BTreeMap<String, Value>,
+) -> Result<Vec<u8>> {
     let fp = fingerprint(version).ok_or(MeshError("schema_unknown_version"))?;
     let mut fields = serde_json::Map::new();
     fields.insert("problem".into(), Value::String(rec.problem.clone()));
-    fields.insert("solution_pattern".into(), Value::String(rec.solution_pattern.clone()));
-    fields.insert("verifier_receipt".into(), Value::String(rec.verifier_receipt.clone()));
-    fields.insert("tags".into(), Value::Array(rec.tags.iter().cloned().map(Value::String).collect()));
+    fields.insert(
+        "solution_pattern".into(),
+        Value::String(rec.solution_pattern.clone()),
+    );
+    fields.insert(
+        "verifier_receipt".into(),
+        Value::String(rec.verifier_receipt.clone()),
+    );
+    fields.insert(
+        "tags".into(),
+        Value::Array(rec.tags.iter().cloned().map(Value::String).collect()),
+    );
     for (k, v) in extra {
         fields.insert(k.clone(), v.clone());
     }
@@ -151,8 +168,13 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded> {
     if env["schema"] != SCHEMA {
         return Err(MeshError("schema_name"));
     }
-    let version = env["version"].as_u64().filter(|v| *v >= 1 && *v <= 1_000).ok_or(MeshError("schema_parse"))? as u32;
-    let fp = env["fingerprint"].as_str().ok_or(MeshError("schema_parse"))?;
+    let version = env["version"]
+        .as_u64()
+        .filter(|v| *v >= 1 && *v <= 1_000)
+        .ok_or(MeshError("schema_parse"))? as u32;
+    let fp = env["fingerprint"]
+        .as_str()
+        .ok_or(MeshError("schema_parse"))?;
     // SECURITY: a known version must carry its exact fingerprint (no mislabelled meaning).
     if let Some(expect) = fingerprint(version) {
         if expect != fp {
@@ -172,17 +194,36 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded> {
     };
     let tags = match obj.get("tags") {
         None => vec![],
-        Some(Value::Array(a)) => a.iter().map(|t| t.as_str().map(str::to_string).ok_or(MeshError("schema_field_type"))).collect::<Result<Vec<_>>>()?,
+        Some(Value::Array(a)) => a
+            .iter()
+            .map(|t| {
+                t.as_str()
+                    .map(str::to_string)
+                    .ok_or(MeshError("schema_field_type"))
+            })
+            .collect::<Result<Vec<_>>>()?,
         _ => return Err(MeshError("schema_field_type")),
     };
-    let record = GeneralizedRecord { problem: get_s("problem")?, solution_pattern: get_s("solution_pattern")?, verifier_receipt: get_s("verifier_receipt")?, tags };
+    let record = GeneralizedRecord {
+        problem: get_s("problem")?,
+        solution_pattern: get_s("solution_pattern")?,
+        verifier_receipt: get_s("verifier_receipt")?,
+        tags,
+    };
     let known: Vec<&str> = current.iter().map(|(n, _, _)| *n).collect();
-    let unknown: BTreeMap<String, Value> = obj.iter().filter(|(k, _)| !known.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
+    let unknown: BTreeMap<String, Value> = obj
+        .iter()
+        .filter(|(k, _)| !known.contains(&k.as_str()))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
     for (n, t, _) in &current {
         if let Some(v) = obj.get(*n) {
             let ok = match *t {
                 "string" => v.is_string(),
-                "string[]" => v.as_array().map(|a| a.iter().all(Value::is_string)).unwrap_or(false),
+                "string[]" => v
+                    .as_array()
+                    .map(|a| a.iter().all(Value::is_string))
+                    .unwrap_or(false),
                 _ => true,
             };
             if !ok {
@@ -190,8 +231,19 @@ pub fn decode(bytes: &[u8]) -> Result<Decoded> {
             }
         }
     }
-    let defaulted: Vec<String> = current.iter().filter(|(n, _, _)| !obj.contains_key(*n)).map(|(n, _, _)| n.to_string()).collect();
-    Ok(Decoded { record, version, unknown, defaulted, newer_schema: version > CURRENT, canonical: canon })
+    let defaulted: Vec<String> = current
+        .iter()
+        .filter(|(n, _, _)| !obj.contains_key(*n))
+        .map(|(n, _, _)| n.to_string())
+        .collect();
+    Ok(Decoded {
+        record,
+        version,
+        unknown,
+        defaulted,
+        newer_schema: version > CURRENT,
+        canonical: canon,
+    })
 }
 
 /// The value of a current-schema field, falling back to its documented default.

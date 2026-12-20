@@ -19,7 +19,10 @@
 // Dependencies: std only (+ crate internals).
 // =============================================================================
 
-use crate::{compute_artifact_id, dispatch_artifact_query, is_artifact_expired, AirlockError, ArtifactQueryResult};
+use crate::{
+    compute_artifact_id, dispatch_artifact_query, is_artifact_expired, AirlockError,
+    ArtifactQueryResult,
+};
 use nexus_store::{Artifact, NexusStore};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
@@ -113,7 +116,8 @@ impl Inner {
                 self.where_.remove(&k);
             }
         }
-        while self.len(List::T1) + self.len(List::T2) + self.len(List::B1) + self.len(List::B2) > 2 * self.cap
+        while self.len(List::T1) + self.len(List::T2) + self.len(List::B1) + self.len(List::B2)
+            > 2 * self.cap
             && self.len(List::B2) > 0
         {
             if let Some(k) = self.lists[li(List::B2)].pop_lru() {
@@ -234,17 +238,31 @@ impl HotArtifactCache {
     /// Statistics snapshot.
     pub fn stats(&self) -> HotCacheStats {
         let g = self.lock();
-        HotCacheStats { hits: g.hits, misses: g.misses, resident: g.data.len(), bytes: g.bytes, p: g.p }
+        HotCacheStats {
+            hits: g.hits,
+            misses: g.misses,
+            resident: g.data.len(),
+            bytes: g.bytes,
+            p: g.p,
+        }
     }
 
     /// `artifact.query` through L1: a resident, unexpired artifact is sliced from RAM; otherwise
     /// it is loaded from the store (L2), cached, then sliced. Same semantics and errors as
     /// [`crate::Airlock::query_artifact`].
-    pub fn query(&self, store: &NexusStore, artifact_id: &str, query: &str, now_ms: i64) -> Result<ArtifactQueryResult, AirlockError> {
+    pub fn query(
+        &self,
+        store: &NexusStore,
+        artifact_id: &str,
+        query: &str,
+        now_ms: i64,
+    ) -> Result<ArtifactQueryResult, AirlockError> {
         let id = artifact_id.trim();
         let q = query.trim();
         if id.is_empty() || q.is_empty() {
-            return Err(AirlockError::InvalidQuery("artifact_id and query must not be empty".into()));
+            return Err(AirlockError::InvalidQuery(
+                "artifact_id and query must not be empty".into(),
+            ));
         }
         if let Some(a) = self.get(id) {
             if is_artifact_expired(&a, now_ms) {

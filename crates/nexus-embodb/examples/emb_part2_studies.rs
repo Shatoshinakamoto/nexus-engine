@@ -5,6 +5,16 @@
 //! Deterministic, zero network, fixed LCG seeds. Archived via HistoryTest BEFORE building any winner module.
 //! EMB-30b (2026-12-13): choices now come from the generator's high bits (see `Rng::usize`); results before that
 //! date drew only one parity class wherever a bound was even.
+// Style lints allowed crate-wide (decided 2026-12-19 when CI clippy became blocking):
+// - needless_range_loop: kernel and tensor loops index several arrays with one counter; iterator zips read worse.
+// - neg_cmp_op_on_partial_ord: `!(a > b)` is used on purpose so NaN takes the safe branch.
+// - result_large_err / large_enum_variant: error and route enums are built once per request, not in hot loops.
+#![allow(
+    clippy::needless_range_loop,
+    clippy::neg_cmp_op_on_partial_ord,
+    clippy::result_large_err,
+    clippy::large_enum_variant
+)]
 
 use std::collections::{BinaryHeap, HashMap, HashSet, VecDeque};
 
@@ -493,10 +503,7 @@ fn study_emb31_curiosity() {
         counts[0] = 1;
         for _ in 0..budget {
             let nexts = &adj[u2];
-            let best = *nexts
-                .iter()
-                .min_by_key(|&&v| counts[v])
-                .unwrap();
+            let best = *nexts.iter().min_by_key(|&&v| counts[v]).unwrap();
             u2 = best;
             counts[u2] += 1;
         }

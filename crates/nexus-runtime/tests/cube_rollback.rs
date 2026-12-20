@@ -219,7 +219,9 @@ fn real_models_roll_back_an_injected_turn() {
             .unwrap();
         steps(&mut s, 10);
         let cp = s.checkpoint();
-        let ids = engine.prompt_token_ids(" Stop counting and say DONE.").unwrap();
+        let ids = engine
+            .prompt_token_ids(" Stop counting and say DONE.")
+            .unwrap();
         s.inject_tokens(&ids).unwrap();
         let after = steps(&mut s, 12);
         s.rollback(cp).unwrap();

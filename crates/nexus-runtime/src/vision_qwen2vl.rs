@@ -143,7 +143,12 @@ fn ce(e: candle_core::Error) -> RuntimeError {
 /// # Security
 /// Inputs are bounded by the decoder; results are clamped to at least one `factor` per side and to the pixel
 /// budget, so a hostile aspect ratio cannot produce an unbounded grid (CWE-190, CWE-400).
-pub fn smart_resize(height: usize, width: usize, factor: usize, max_pixels: usize) -> Result<(usize, usize)> {
+pub fn smart_resize(
+    height: usize,
+    width: usize,
+    factor: usize,
+    max_pixels: usize,
+) -> Result<(usize, usize)> {
     smart_resize_min(height, width, factor, MIN_PIXELS, max_pixels)
 }
 
@@ -160,7 +165,9 @@ pub fn smart_resize_min(
     }
     // SECURITY: Qwen2-VL refuses aspect ratios above 200; so do we, instead of producing a one-patch-wide strip.
     if height.max(width) > 200 * height.min(width) {
-        return Err(RuntimeError::InvalidInput("picture aspect ratio is above 200".into()));
+        return Err(RuntimeError::InvalidInput(
+            "picture aspect ratio is above 200".into(),
+        ));
     }
     let (h, w, f) = (height as f64, width as f64, factor as f64);
     let round = |x: f64| ((x / f).round() * f).max(f);
@@ -177,7 +184,9 @@ pub fn smart_resize_min(
     let (hb, wb) = (hb as usize, wb as usize);
     // SECURITY: a final hard cap, whatever the rounding did (CWE-400).
     if hb * wb > max_pixels.max(min_pixels) + 2 * factor * factor.max(hb.max(wb)) {
-        return Err(RuntimeError::InvalidInput("picture size is outside the encoder budget".into()));
+        return Err(RuntimeError::InvalidInput(
+            "picture size is outside the encoder budget".into(),
+        ));
     }
     Ok((hb, wb))
 }
@@ -190,23 +199,31 @@ impl Qwen2VlVision {
     /// `4 * params` bytes of RAM (Qwen2-VL-2B: ~2.7 GB), so it happens on the first picture only.
     pub fn load(file: &NexusFile, spec: &VisionSpec, text_hidden: usize) -> Result<Self> {
         // SECURITY: re-check the manifest geometry (CWE-400).
-        spec.validate(text_hidden).map_err(|e| RuntimeError::Format(format!("vision encoder: {e}")))?;
+        spec.validate(text_hidden)
+            .map_err(|e| RuntimeError::Format(format!("vision encoder: {e}")))?;
         let v25 = spec.projector == "qwen2.5vl_merger";
         let is_v3 = spec.projector == "qwen3vl_merger";
-        if !(v25 || is_v3 || spec.projector == "qwen2vl_merger") || spec.merge_factor() != MERGE || spec.hidden % spec.heads != 0 {
-            return Err(RuntimeError::Format("vision encoder: not a Qwen2-VL merger geometry".into()));
+        if !(v25 || is_v3 || spec.projector == "qwen2vl_merger")
+            || spec.merge_factor() != MERGE
+            || !spec.hidden.is_multiple_of(spec.heads)
+        {
+            return Err(RuntimeError::Format(
+                "vision encoder: not a Qwen2-VL merger geometry".into(),
+            ));
         }
         let head_dim = spec.hidden / spec.heads;
-        if head_dim % 4 != 0 {
-            return Err(RuntimeError::Format("vision encoder: head size must split into 2-D rotary halves".into()));
+        if !head_dim.is_multiple_of(4) {
+            return Err(RuntimeError::Format(
+                "vision encoder: head size must split into 2-D rotary halves".into(),
+            ));
         }
         let device = Device::Cpu;
         let (h, f, p) = (spec.hidden, spec.ff, spec.patch_size);
         let m = h * MERGE * MERGE;
         let get = |name: &str, shape: &[usize]| -> Result<Tensor> {
-            let entry = file
-                .tensor_entry(name)
-                .ok_or_else(|| RuntimeError::Format(format!("vision encoder: missing tensor '{name}'")))?;
+            let entry = file.tensor_entry(name).ok_or_else(|| {
+                RuntimeError::Format(format!("vision encoder: missing tensor '{name}'"))
+            })?;
             if entry.shape != shape {
                 return Err(RuntimeError::Format(format!(
                     "vision encoder: tensor '{name}' has shape {:?}, expected {shape:?}",
@@ -226,7 +243,11 @@ impl Qwen2VlVision {
                 // Qwen3-VL: one fused QKV matrix `[3h, h]` (rows q, then k, then v) and an up / down GELU MLP.
                 let qkv_w = t("attn_qkv.weight", &[3 * h, h])?;
                 let qkv_b = t("attn_qkv.bias", &[3 * h])?;
-                let part = |x: &Tensor, k: usize| x.narrow(0, k * h, h).and_then(|t| t.contiguous()).map_err(ce);
+                let part = |x: &Tensor, k: usize| {
+                    x.narrow(0, k * h, h)
+                        .and_then(|t| t.contiguous())
+                        .map_err(ce)
+                };
                 blocks.push(Block {
                     ln1_w: t("ln1.weight", &[h])?,
                     ln1_b: Some(t("ln1.bias", &[h])?),
@@ -251,8 +272,14 @@ impl Qwen2VlVision {
             // Exporters disagree on which MLP matrix is `ffn_up`; the one with `ff` rows is fc1. Qwen2.5-VL names
             // all three SwiGLU matrices, so no guessing there.
             let up_is_fc1 = v25
-                || file.tensor_entry(&format!("v.blk.{i}.ffn_up.weight")).is_some_and(|e| e.shape == [f, h]);
-            let (a, b) = if up_is_fc1 { ("ffn_up", "ffn_down") } else { ("ffn_down", "ffn_up") };
+                || file
+                    .tensor_entry(&format!("v.blk.{i}.ffn_up.weight"))
+                    .is_some_and(|e| e.shape == [f, h]);
+            let (a, b) = if up_is_fc1 {
+                ("ffn_up", "ffn_down")
+            } else {
+                ("ffn_down", "ffn_up")
+            };
             let opt = |s: &str| if v25 { Ok(None) } else { t(s, &[h]).map(Some) };
             blocks.push(Block {
                 ln1_w: t("ln1.weight", &[h])?,
@@ -267,7 +294,11 @@ impl Qwen2VlVision {
                 o_b: t("attn_out.bias", &[h])?,
                 ln2_w: t("ln2.weight", &[h])?,
                 ln2_b: opt("ln2.bias")?,
-                gate: if v25 { Some((t("ffn_gate.weight", &[f, h])?, t("ffn_gate.bias", &[f])?)) } else { None },
+                gate: if v25 {
+                    Some((t("ffn_gate.weight", &[f, h])?, t("ffn_gate.bias", &[f])?))
+                } else {
+                    None
+                },
                 fc1_w: t(&format!("{a}.weight"), &[f, h])?,
                 fc1_b: t(&format!("{a}.bias"), &[f])?,
                 fc2_w: t(&format!("{b}.weight"), &[h, f])?,
@@ -279,7 +310,11 @@ impl Qwen2VlVision {
             let pos_entry = file
                 .tensor_entry("v.position_embd.weight")
                 .filter(|e| e.shape == [side * side, h])
-                .ok_or_else(|| RuntimeError::Format("vision encoder: bad or missing 'v.position_embd.weight'".into()))?;
+                .ok_or_else(|| {
+                    RuntimeError::Format(
+                        "vision encoder: bad or missing 'v.position_embd.weight'".into(),
+                    )
+                })?;
             let mut deepstack = Vec::with_capacity(spec.deepstack.len());
             for &layer in &spec.deepstack {
                 let t = |s: &str, shape: &[usize]| get(&format!("v.deepstack.{layer}.{s}"), shape);
@@ -293,7 +328,12 @@ impl Qwen2VlVision {
                     fc2_b: t("fc2.bias", &[spec.projection_dim])?,
                 });
             }
-            Some(V3 { patch_b: get("v.patch_embd.bias", &[h])?, pos: file.read_tensor_f32_entry(pos_entry)?, side, deepstack })
+            Some(V3 {
+                patch_b: get("v.patch_embd.bias", &[h])?,
+                pos: file.read_tensor_f32_entry(pos_entry)?,
+                side,
+                deepstack,
+            })
         } else {
             None
         };
@@ -303,7 +343,11 @@ impl Qwen2VlVision {
             patch_w,
             blocks,
             ln_q_w: get("v.post_ln.weight", &[h])?,
-            ln_q_b: if v25 { None } else { Some(get("v.post_ln.bias", &[h])?) },
+            ln_q_b: if v25 {
+                None
+            } else {
+                Some(get("v.post_ln.bias", &[h])?)
+            },
             window_pattern: spec.window_pattern.filter(|_| v25),
             mlp0_w: get("mm.0.weight", &[m, m])?,
             mlp0_b: get("mm.0.bias", &[m])?,
@@ -327,7 +371,11 @@ impl Qwen2VlVision {
     /// Merged grid `(rows, cols)` a picture of `width x height` becomes; `rows * cols` soft tokens.
     pub fn grid_for(&self, width: usize, height: usize) -> Result<(usize, usize)> {
         let factor = self.spec.patch_size * MERGE;
-        let min = if self.v3.is_some() { MIN_PIXELS_V3 } else { MIN_PIXELS };
+        let min = if self.v3.is_some() {
+            MIN_PIXELS_V3
+        } else {
+            MIN_PIXELS
+        };
         let (hb, wb) = smart_resize_min(height, width, factor, min, self.max_pixels())?;
         Ok((hb / factor, wb / factor))
     }
@@ -369,8 +417,10 @@ impl Qwen2VlVision {
                         for c in 0..3 {
                             for ky in 0..p {
                                 for kx in 0..p {
-                                    let v = resized[((py * p + ky) * pw + px * p + kx) * 3 + c] / 255.0;
-                                    row[(c * p + ky) * p + kx] = (v - sp.image_mean[c]) / sp.image_std[c];
+                                    let v =
+                                        resized[((py * p + ky) * pw + px * p + kx) * 3 + c] / 255.0;
+                                    row[(c * p + ky) * p + kx] =
+                                        (v - sp.image_mean[c]) / sp.image_std[c];
                                 }
                             }
                         }
@@ -408,11 +458,16 @@ impl Qwen2VlVision {
                 let row = &mut pe[t * h..(t + 1) * h];
                 for (idx, wgt) in taps {
                     let src = &v3.pos[idx * h..(idx + 1) * h];
-                    row.iter_mut().zip(src).for_each(|(o, s)| *o += (wgt * *s as f64) as f32);
+                    row.iter_mut()
+                        .zip(src)
+                        .for_each(|(o, s)| *o += (wgt * *s as f64) as f32);
                 }
             }
             let pe = Tensor::from_vec(pe, (n, h), dev).map_err(ce)?;
-            x = x.broadcast_add(&v3.patch_b).and_then(|t| t.add(&pe)).map_err(ce)?;
+            x = x
+                .broadcast_add(&v3.patch_b)
+                .and_then(|t| t.add(&pe))
+                .map_err(ce)?;
         }
         let mut deep: Vec<Vec<Vec<f32>>> = Vec::new();
         // 2-D rotary tables: head_dim / 2 rotary pairs, the first half rotated by the patch row, the second half by
@@ -425,7 +480,11 @@ impl Qwen2VlVision {
         let mut sin = vec![0.0f32; n * hd];
         for (t, &(py, px)) in pos.iter().enumerate() {
             for i in 0..half {
-                let (coord, j) = if i < quarter { (py, i) } else { (px, i - quarter) };
+                let (coord, j) = if i < quarter {
+                    (py, i)
+                } else {
+                    (px, i - quarter)
+                };
                 let inv = 1.0 / VISION_ROPE_THETA.powf((2 * j) as f64 / half as f64);
                 let ang = coord as f64 * inv;
                 for k in [i, i + half] {
@@ -483,7 +542,9 @@ impl Qwen2VlVision {
             };
             let y = norm(&x, &b.ln1_w, &b.ln1_b)?;
             let lin = |w: &Tensor, bias: &Tensor| -> Result<Tensor> {
-                y.matmul(&w.t().map_err(ce)?).and_then(|t| t.broadcast_add(bias)).map_err(ce)
+                y.matmul(&w.t().map_err(ce)?)
+                    .and_then(|t| t.broadcast_add(bias))
+                    .map_err(ce)
             };
             let q = lin(&b.q_w, &b.q_b)?;
             let k = lin(&b.k_w, &b.k_b)?;
@@ -491,10 +552,26 @@ impl Qwen2VlVision {
             // One head at a time keeps the score matrix at n x n floats (CWE-400).
             let mut outs = Vec::with_capacity(heads);
             for hi in 0..heads {
-                let qh = rope(&q.narrow(1, hi * hd, hd).map_err(ce)?.contiguous().map_err(ce)?)?;
-                let kh = rope(&k.narrow(1, hi * hd, hd).map_err(ce)?.contiguous().map_err(ce)?)?;
-                let vh = v.narrow(1, hi * hd, hd).and_then(|t| t.contiguous()).map_err(ce)?;
-                let mut scores = qh.matmul(&kh.t().map_err(ce)?.contiguous().map_err(ce)?).and_then(|t| t.affine(scale, 0.0)).map_err(ce)?;
+                let qh = rope(
+                    &q.narrow(1, hi * hd, hd)
+                        .map_err(ce)?
+                        .contiguous()
+                        .map_err(ce)?,
+                )?;
+                let kh = rope(
+                    &k.narrow(1, hi * hd, hd)
+                        .map_err(ce)?
+                        .contiguous()
+                        .map_err(ce)?,
+                )?;
+                let vh = v
+                    .narrow(1, hi * hd, hd)
+                    .and_then(|t| t.contiguous())
+                    .map_err(ce)?;
+                let mut scores = qh
+                    .matmul(&kh.t().map_err(ce)?.contiguous().map_err(ce)?)
+                    .and_then(|t| t.affine(scale, 0.0))
+                    .map_err(ce)?;
                 if let Some(m) = mask {
                     scores = scores.add(m).map_err(ce)?;
                 }
@@ -502,26 +579,46 @@ impl Qwen2VlVision {
                 outs.push(probs.matmul(&vh).map_err(ce)?);
             }
             let attn = Tensor::cat(&outs, 1).map_err(ce)?;
-            let o = attn.matmul(&b.o_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.o_b)).map_err(ce)?;
+            let o = attn
+                .matmul(&b.o_w.t().map_err(ce)?)
+                .and_then(|t| t.broadcast_add(&b.o_b))
+                .map_err(ce)?;
             x = x.add(&o).map_err(ce)?;
             // MLP: fc1, QuickGELU (x * sigmoid(1.702 x), Qwen2-VL `quick_gelu`), fc2; or Qwen2.5-VL SwiGLU
             // `down(silu(gate y) * up y)`.
             let y = norm(&x, &b.ln2_w, &b.ln2_b)?;
-            let u = y.matmul(&b.fc1_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.fc1_b)).map_err(ce)?;
+            let u = y
+                .matmul(&b.fc1_w.t().map_err(ce)?)
+                .and_then(|t| t.broadcast_add(&b.fc1_b))
+                .map_err(ce)?;
             let u = match &b.gate {
                 Some((gw, gb)) => {
-                    let g = y.matmul(&gw.t().map_err(ce)?).and_then(|t| t.broadcast_add(gb)).map_err(ce)?;
-                    candle_nn::ops::silu(&g).and_then(|g| g.mul(&u)).map_err(ce)?
+                    let g = y
+                        .matmul(&gw.t().map_err(ce)?)
+                        .and_then(|t| t.broadcast_add(gb))
+                        .map_err(ce)?;
+                    candle_nn::ops::silu(&g)
+                        .and_then(|g| g.mul(&u))
+                        .map_err(ce)?
                 }
                 // Qwen3-VL: tanh-approximated GELU (`gelu_pytorch_tanh`).
                 None if self.v3.is_some() => u.gelu().map_err(ce)?,
-                None => u.mul(&candle_nn::ops::sigmoid(&u.affine(1.702, 0.0).map_err(ce)?).map_err(ce)?).map_err(ce)?,
+                None => u
+                    .mul(&candle_nn::ops::sigmoid(&u.affine(1.702, 0.0).map_err(ce)?).map_err(ce)?)
+                    .map_err(ce)?,
             };
-            let d = u.matmul(&b.fc2_w.t().map_err(ce)?).and_then(|t| t.broadcast_add(&b.fc2_b)).map_err(ce)?;
+            let d = u
+                .matmul(&b.fc2_w.t().map_err(ce)?)
+                .and_then(|t| t.broadcast_add(&b.fc2_b))
+                .map_err(ce)?;
             x = x.add(&d).map_err(ce)?;
             // Qwen3-VL DeepStack: this block's output, 2 x 2 merged (patches are already in merge order), through
             // its own merger: LayerNorm(4h), Linear, exact GELU, Linear.
-            if let Some(ds) = self.v3.as_ref().and_then(|v| v.deepstack.iter().find(|d| d.layer == bi)) {
+            if let Some(ds) = self
+                .v3
+                .as_ref()
+                .and_then(|v| v.deepstack.iter().find(|d| d.layer == bi))
+            {
                 let f = x
                     .reshape((rows * cols, MERGE * MERGE * h))
                     .and_then(|t| candle_nn::ops::layer_norm(&t, &ds.norm_w, &ds.norm_b, eps))
@@ -547,8 +644,15 @@ impl Qwen2VlVision {
             .map_err(ce)?;
         let out: Vec<Vec<f32>> = x.to_vec2().map_err(ce)?;
         // SECURITY: refuse non-finite output instead of feeding NaN/inf into the text model (CWE-754).
-        if out.iter().chain(deep.iter().flatten()).flatten().any(|v| !v.is_finite()) {
-            return Err(RuntimeError::Format("vision encoder produced non-finite values".into()));
+        if out
+            .iter()
+            .chain(deep.iter().flatten())
+            .flatten()
+            .any(|v| !v.is_finite())
+        {
+            return Err(RuntimeError::Format(
+                "vision encoder produced non-finite values".into(),
+            ));
         }
         Ok((out, (rows, cols), deep))
     }

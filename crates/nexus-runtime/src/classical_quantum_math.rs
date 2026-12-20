@@ -48,7 +48,11 @@ pub fn gaussian_kernel_weights(distances: &[f32], sigma: f32) -> Vec<f32> {
     if distances.is_empty() {
         return Vec::new();
     }
-    let s = if sigma.is_finite() && sigma > 1e-6 { sigma } else { 1.0 };
+    let s = if sigma.is_finite() && sigma > 1e-6 {
+        sigma
+    } else {
+        1.0
+    };
     let mut raw: Vec<f32> = distances
         .iter()
         .map(|&d| {
@@ -83,7 +87,8 @@ pub fn interference_route_scores(num_candidates: usize, signals: &[RouteSignal])
     let mut re = vec![0.0f32; num_candidates];
     let mut im = vec![0.0f32; num_candidates];
     for s in signals {
-        if s.candidate_idx >= num_candidates || !s.magnitude.is_finite() || !s.phase_rad.is_finite() {
+        if s.candidate_idx >= num_candidates || !s.magnitude.is_finite() || !s.phase_rad.is_finite()
+        {
             continue;
         }
         re[s.candidate_idx] += s.magnitude * s.phase_rad.cos();
@@ -190,7 +195,9 @@ pub enum AutoExecutionMode {
 pub fn auto_select_execution_mode(hw: AutoHardwareProfile) -> AutoExecutionMode {
     if hw.gpu_vram_bytes >= hw.model_bytes.saturating_mul(12) / 10 && hw.gpu_vram_bytes > 0 {
         AutoExecutionMode::GpuResidentFull
-    } else if hw.ram_available_bytes >= hw.model_bytes.saturating_mul(11) / 10 && hw.is_ternary_or_mamba {
+    } else if hw.ram_available_bytes >= hw.model_bytes.saturating_mul(11) / 10
+        && hw.is_ternary_or_mamba
+    {
         AutoExecutionMode::RamPinnedTernaryMamba
     } else if hw.storage_is_nvme {
         AutoExecutionMode::DynamicSliceNvme
@@ -222,11 +229,27 @@ mod tests {
             2,
             &[
                 // Candidate 0: two coherent positive-phase signals -> constructive (|2|^2 = 4)
-                RouteSignal { candidate_idx: 0, magnitude: 1.0, phase_rad: 0.0 },
-                RouteSignal { candidate_idx: 0, magnitude: 1.0, phase_rad: 0.0 },
+                RouteSignal {
+                    candidate_idx: 0,
+                    magnitude: 1.0,
+                    phase_rad: 0.0,
+                },
+                RouteSignal {
+                    candidate_idx: 0,
+                    magnitude: 1.0,
+                    phase_rad: 0.0,
+                },
                 // Candidate 1: opposing phases -> destructive cancellation (|0|^2 = 0)
-                RouteSignal { candidate_idx: 1, magnitude: 1.0, phase_rad: 0.0 },
-                RouteSignal { candidate_idx: 1, magnitude: 1.0, phase_rad: PI },
+                RouteSignal {
+                    candidate_idx: 1,
+                    magnitude: 1.0,
+                    phase_rad: 0.0,
+                },
+                RouteSignal {
+                    candidate_idx: 1,
+                    magnitude: 1.0,
+                    phase_rad: PI,
+                },
             ],
         );
         assert!(probs[0] > 0.999);
@@ -249,15 +272,21 @@ mod tests {
     fn auto_mode_adapts_to_gpu_ram_nvme_and_hdd() {
         assert_eq!(
             auto_select_execution_mode(AutoHardwareProfile {
-                model_bytes: 5_000, ram_available_bytes: 16_000, gpu_vram_bytes: 8_000,
-                storage_is_nvme: true, is_ternary_or_mamba: false
+                model_bytes: 5_000,
+                ram_available_bytes: 16_000,
+                gpu_vram_bytes: 8_000,
+                storage_is_nvme: true,
+                is_ternary_or_mamba: false
             }),
             AutoExecutionMode::GpuResidentFull
         );
         assert_eq!(
             auto_select_execution_mode(AutoHardwareProfile {
-                model_bytes: 100_000, ram_available_bytes: 16_000, gpu_vram_bytes: 0,
-                storage_is_nvme: false, is_ternary_or_mamba: false
+                model_bytes: 100_000,
+                ram_available_bytes: 16_000,
+                gpu_vram_bytes: 0,
+                storage_is_nvme: false,
+                is_ternary_or_mamba: false
             }),
             AutoExecutionMode::SequentialSliceHddSafe
         );

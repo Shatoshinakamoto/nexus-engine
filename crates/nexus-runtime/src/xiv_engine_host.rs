@@ -26,7 +26,9 @@ use std::sync::{Arc, Weak};
 use sha2::{Digest, Sha256};
 
 use crate::server::RuntimeAppState;
-use crate::xiv_engine::{BoxFut, CanaryOutcome, CanaryRunner, SavepointHost, Snapshot, CANARY_PROMPTS};
+use crate::xiv_engine::{
+    BoxFut, CanaryOutcome, CanaryRunner, SavepointHost, Snapshot, CANARY_PROMPTS,
+};
 
 /// Most files captured by one savepoint.
 pub const MAX_SAVEPOINT_FILES: usize = 1024;
@@ -65,7 +67,10 @@ fn state_dirs(models: &Path) -> [PathBuf; 2] {
 /// Regular files under the capture folders (sorted), bounded.
 fn list_files(models: &Path) -> Result<Vec<PathBuf>, String> {
     let mut out = Vec::new();
-    let mut stack: Vec<PathBuf> = state_dirs(models).into_iter().filter(|d| d.is_dir()).collect();
+    let mut stack: Vec<PathBuf> = state_dirs(models)
+        .into_iter()
+        .filter(|d| d.is_dir())
+        .collect();
     while let Some(d) = stack.pop() {
         let rd = std::fs::read_dir(&d).map_err(|_| "state folder unreadable")?;
         for e in rd.flatten() {
@@ -106,7 +111,12 @@ fn files_digest(models: &Path) -> String {
     let mut h = Sha256::new();
     if let Ok(list) = list_files(models) {
         for p in list {
-            h.update(p.strip_prefix(models).unwrap_or(&p).to_string_lossy().as_bytes());
+            h.update(
+                p.strip_prefix(models)
+                    .unwrap_or(&p)
+                    .to_string_lossy()
+                    .as_bytes(),
+            );
             h.update(b"\0");
             h.update(Sha256::digest(std::fs::read(&p).unwrap_or_default()));
         }
@@ -166,7 +176,11 @@ impl SavepointHost for RuntimeSavepointHost {
                 p2p_sweep_peers: st.p2p_sweep_peers.read().await.clone(),
                 plane: crate::xiv_growth::plane_save(&st.models_dir),
                 // SECURITY: a poisoned lock fails the savepoint closed rather than snapshotting partial state.
-                latent_bus: st.latent_bus.lock().map_err(|_| "latent bus unavailable")?.clone(),
+                latent_bus: st
+                    .latent_bus
+                    .lock()
+                    .map_err(|_| "latent bus unavailable")?
+                    .clone(),
                 files: read_files(&st.models_dir)?,
                 state_json: None,
             };
@@ -195,7 +209,8 @@ impl SavepointHost for RuntimeSavepointHost {
             let st = self.state.upgrade().ok_or("runtime stopped")?;
             let s = *snap.downcast::<RtSnap>().map_err(|_| "foreign snapshot")?;
             // Files first (the plane re-maps restored pack files).
-            let keep: std::collections::BTreeSet<PathBuf> = s.files.iter().map(|(p, _)| p.clone()).collect();
+            let keep: std::collections::BTreeSet<PathBuf> =
+                s.files.iter().map(|(p, _)| p.clone()).collect();
             for p in list_files(&st.models_dir)? {
                 if !keep.contains(&p) {
                     std::fs::remove_file(&p).map_err(|_| "cannot remove a new state file")?;
@@ -251,18 +266,38 @@ impl CanaryRunner for RuntimeCanary {
     fn run(&self) -> BoxFut<'_, Result<CanaryOutcome, String>> {
         Box::pin(async move {
             let st = self.state.upgrade().ok_or("runtime stopped")?;
-            let engine = st.get_or_load_engine(&self.model).await.map_err(|_| "canary model could not be loaded")?;
-            let params = crate::GenParams { max_tokens: self.max_tokens, temperature: 0.0, top_k: 0, top_p: 1.0, seed: 0, ..crate::GenParams::default() };
+            let engine = st
+                .get_or_load_engine(&self.model)
+                .await
+                .map_err(|_| "canary model could not be loaded")?;
+            let params = crate::GenParams {
+                max_tokens: self.max_tokens,
+                temperature: 0.0,
+                top_k: 0,
+                top_p: 1.0,
+                seed: 0,
+                ..crate::GenParams::default()
+            };
             let suite = self.suite.clone();
             let tol = self.tolerance;
             let out = tokio::task::spawn_blocking(move || -> Result<CanaryOutcome, String> {
                 let mut answers = HashMap::new();
                 for (p, _) in &suite.prompts {
-                    let a = engine.generate(p, &params, |_, _| true).map_err(|_| "canary generation failed")?;
+                    let a = engine
+                        .generate(p, &params, |_, _| true)
+                        .map_err(|_| "canary generation failed")?;
                     answers.insert(p.clone(), a.text);
                 }
-                let (passed, rate) = suite.gate(tol, |p| answers.get(p).cloned().unwrap_or_default()).map_err(|_| "canary suite tampered")?;
-                Ok(CanaryOutcome { passed, pass_rate: rate, baseline: suite.baseline_pass_rate, prompts: suite.prompts.len(), sealed_sha256: suite.sealed_sha256.clone() })
+                let (passed, rate) = suite
+                    .gate(tol, |p| answers.get(p).cloned().unwrap_or_default())
+                    .map_err(|_| "canary suite tampered")?;
+                Ok(CanaryOutcome {
+                    passed,
+                    pass_rate: rate,
+                    baseline: suite.baseline_pass_rate,
+                    prompts: suite.prompts.len(),
+                    sealed_sha256: suite.sealed_sha256.clone(),
+                })
             })
             .await
             .map_err(|_| "canary task failed")??;
@@ -275,22 +310,50 @@ impl CanaryRunner for RuntimeCanary {
 ///
 /// Security: the model name is resolved strictly inside the models folder (CWE-22); a `sealed` hash that does not
 /// match the prompts is refused (CWE-345).
-pub fn install_canary(state: &Arc<RuntimeAppState>, model: &str, prompts: Vec<(String, String)>, baseline: f32, tolerance: f32, max_tokens: usize, sealed: Option<&str>) -> Result<String, String> {
-    if prompts.len() != CANARY_PROMPTS || prompts.iter().any(|(p, e)| p.is_empty() || p.len() > 4096 || e.len() > 4096) {
-        return Err(format!("the canary suite must hold exactly {CANARY_PROMPTS} prompts of 1..=4096 bytes"));
+pub fn install_canary(
+    state: &Arc<RuntimeAppState>,
+    model: &str,
+    prompts: Vec<(String, String)>,
+    baseline: f32,
+    tolerance: f32,
+    max_tokens: usize,
+    sealed: Option<&str>,
+) -> Result<String, String> {
+    if prompts.len() != CANARY_PROMPTS
+        || prompts
+            .iter()
+            .any(|(p, e)| p.is_empty() || p.len() > 4096 || e.len() > 4096)
+    {
+        return Err(format!(
+            "the canary suite must hold exactly {CANARY_PROMPTS} prompts of 1..=4096 bytes"
+        ));
     }
-    if !(1..=256).contains(&max_tokens) || !tolerance.is_finite() || !(0.0..=1.0).contains(&tolerance) {
+    if !(1..=256).contains(&max_tokens)
+        || !tolerance.is_finite()
+        || !(0.0..=1.0).contains(&tolerance)
+    {
         return Err("max_tokens 1..=256, tolerance 0..=1".into());
     }
-    crate::server::resolve_model_path(&state.models_dir, model).map_err(|_| "canary model not found in the models folder")?;
-    let suite = crate::fourth_mode_growth::CanarySuite::seal(prompts, baseline).map_err(|_| "canary suite invalid")?;
+    crate::server::resolve_model_path(&state.models_dir, model)
+        .map_err(|_| "canary model not found in the models folder")?;
+    let suite = crate::fourth_mode_growth::CanarySuite::seal(prompts, baseline)
+        .map_err(|_| "canary suite invalid")?;
     if let Some(h) = sealed {
         if !h.eq_ignore_ascii_case(&suite.sealed_sha256) {
             return Err("canary suite does not match its sealed hash".into());
         }
     }
     let sha = suite.sealed_sha256.clone();
-    state.xiv_layer.engine.set_canary(Some(Arc::new(RuntimeCanary { state: Arc::downgrade(state), model: model.to_string(), suite, tolerance, max_tokens })));
+    state
+        .xiv_layer
+        .engine
+        .set_canary(Some(Arc::new(RuntimeCanary {
+            state: Arc::downgrade(state),
+            model: model.to_string(),
+            suite,
+            tolerance,
+            max_tokens,
+        })));
     Ok(sha)
 }
 
@@ -318,7 +381,12 @@ fn default_tokens() -> usize {
 
 /// Wires the runtime into the layer: savepoint host always; canary suite from `NEXUS_XIV_CANARY_SUITE` when set.
 pub fn install(state: &Arc<RuntimeAppState>) {
-    state.xiv_layer.engine.set_savepoint_host(Arc::new(RuntimeSavepointHost { state: Arc::downgrade(state) }));
+    state
+        .xiv_layer
+        .engine
+        .set_savepoint_host(Arc::new(RuntimeSavepointHost {
+            state: Arc::downgrade(state),
+        }));
     if let Ok(path) = std::env::var("NEXUS_XIV_CANARY_SUITE") {
         let parsed = std::fs::metadata(&path)
             .ok()
@@ -326,7 +394,19 @@ pub fn install(state: &Arc<RuntimeAppState>) {
             .and_then(|_| std::fs::read(&path).ok())
             .and_then(|b| serde_json::from_slice::<SuiteFile>(&b).ok());
         let res = match parsed {
-            Some(f) => install_canary(state, &f.model, f.prompts.into_iter().map(|i| (i.prompt, i.expect)).collect(), f.baseline_pass_rate, f.tolerance, f.max_tokens, f.sealed_sha256.as_deref()).map(|_| ()),
+            Some(f) => install_canary(
+                state,
+                &f.model,
+                f.prompts
+                    .into_iter()
+                    .map(|i| (i.prompt, i.expect))
+                    .collect(),
+                f.baseline_pass_rate,
+                f.tolerance,
+                f.max_tokens,
+                f.sealed_sha256.as_deref(),
+            )
+            .map(|_| ()),
             None => Err("unreadable or not a canary suite file".into()),
         };
         if let Err(e) = res {

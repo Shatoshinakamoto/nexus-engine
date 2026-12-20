@@ -48,27 +48,61 @@ pub struct Preview {
 pub fn build(capsule: &[u8]) -> Result<Preview> {
     let c = Capsule::parse(capsule)?;
     let m = &c.manifest;
-    let mut lines = vec![Line { kind: "meta".into(), text: format!("{} {} from namespace {} by {}", m.name, m.version, m.namespace, m.publisher_pubkey) }];
+    let mut lines = vec![Line {
+        kind: "meta".into(),
+        text: format!(
+            "{} {} from namespace {} by {}",
+            m.name, m.version, m.namespace, m.publisher_pubkey
+        ),
+    }];
     for t in &m.domain_tags {
-        lines.push(Line { kind: "tag".into(), text: t.clone() });
+        lines.push(Line {
+            kind: "tag".into(),
+            text: t.clone(),
+        });
     }
     for cl in &c.claims {
-        lines.push(Line { kind: "claim".into(), text: format!("{} | {} | {}", cl.subject, cl.predicate, cl.object) });
+        lines.push(Line {
+            kind: "claim".into(),
+            text: format!("{} | {} | {}", cl.subject, cl.predicate, cl.object),
+        });
     }
     for r in &c.rows {
-        lines.push(Line { kind: "row".into(), text: format!("problem: {} | solution: {} | tags: {}", r.problem, r.solution_pattern, r.tags.join(",")) });
+        lines.push(Line {
+            kind: "row".into(),
+            text: format!(
+                "problem: {} | solution: {} | tags: {}",
+                r.problem,
+                r.solution_pattern,
+                r.tags.join(",")
+            ),
+        });
     }
     for id in &m.cell_ids {
-        lines.push(Line { kind: "cell".into(), text: id.clone() });
+        lines.push(Line {
+            kind: "cell".into(),
+            text: id.clone(),
+        });
     }
     for (k, v) in &m.scrub_counts {
-        lines.push(Line { kind: "scrub".into(), text: format!("{k}={v}") });
+        lines.push(Line {
+            kind: "scrub".into(),
+            text: format!("{k}={v}"),
+        });
     }
     let mut h: Vec<Vec<u8>> = vec![c.capsule_id.as_bytes().to_vec()];
-    h.extend(lines.iter().map(|l| format!("{}\u{1f}{}", l.kind, l.text).into_bytes()));
+    h.extend(
+        lines
+            .iter()
+            .map(|l| format!("{}\u{1f}{}", l.kind, l.text).into_bytes()),
+    );
     let parts: Vec<&[u8]> = h.iter().map(|v| v.as_slice()).collect();
     let digest = hex::encode(crate::sha256(&parts));
-    Ok(Preview { capsule_id: c.capsule_id, lines, digest })
+    Ok(Preview {
+        capsule_id: c.capsule_id,
+        lines,
+        digest,
+    })
 }
 
 /// Plain-text rendering for the terminal (one line per exported item, `+ ` prefix like a diff).
@@ -77,7 +111,11 @@ pub fn render(p: &Preview) -> String {
     for l in &p.lines {
         // SECURITY: control characters are escaped so a crafted claim cannot rewrite the
         // terminal or hide lines (CWE-150).
-        let safe: String = l.text.chars().map(|ch| if ch.is_control() { '?' } else { ch }).collect();
+        let safe: String = l
+            .text
+            .chars()
+            .map(|ch| if ch.is_control() { '?' } else { ch })
+            .collect();
         s += &format!("+ {:<5} {}\n", l.kind, safe);
     }
     s
@@ -107,7 +145,10 @@ pub fn approve(approver: &MeshIdentity, p: &Preview) -> Approval {
         capsule_id: p.capsule_id.clone(),
         digest: p.digest.clone(),
         approver: approver.public_hex(),
-        sig: hex::encode(approver.sign(Purpose::PublishApproval, &approval_body(&p.capsule_id, &p.digest))),
+        sig: hex::encode(approver.sign(
+            Purpose::PublishApproval,
+            &approval_body(&p.capsule_id, &p.digest),
+        )),
     }
 }
 
@@ -116,9 +157,16 @@ pub fn approve(approver: &MeshIdentity, p: &Preview) -> Approval {
 ///
 /// Errors: `approval_required` (none given: default deny), `approver_not_allowed`,
 /// `approval_mismatch`, `approval_sig`, `memorisation_detected`, registry errors.
-pub fn publish(reg: &Registry, capsule: &[u8], approval: Option<&Approval>, approvers: &[[u8; 32]], audit: &AuditReport) -> Result<RegistryEntry> {
+pub fn publish(
+    reg: &Registry,
+    capsule: &[u8],
+    approval: Option<&Approval>,
+    approvers: &[[u8; 32]],
+    audit: &AuditReport,
+) -> Result<RegistryEntry> {
     let a = approval.ok_or(MeshError("approval_required"))?;
-    let pk: [u8; 32] = crate::parse_hex(&a.approver).map_err(|_| MeshError("approver_not_allowed"))?;
+    let pk: [u8; 32] =
+        crate::parse_hex(&a.approver).map_err(|_| MeshError("approver_not_allowed"))?;
     if !approvers.contains(&pk) {
         return Err(MeshError("approver_not_allowed"));
     }
@@ -127,7 +175,12 @@ pub fn publish(reg: &Registry, capsule: &[u8], approval: Option<&Approval>, appr
         return Err(MeshError("approval_mismatch"));
     }
     let sig = hex::decode(&a.sig).map_err(|_| MeshError("approval_sig"))?;
-    if !verify(&pk, Purpose::PublishApproval, &approval_body(&p.capsule_id, &p.digest), &sig) {
+    if !verify(
+        &pk,
+        Purpose::PublishApproval,
+        &approval_body(&p.capsule_id, &p.digest),
+        &sig,
+    ) {
         return Err(MeshError("approval_sig"));
     }
     if audit.blocked() {

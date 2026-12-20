@@ -69,7 +69,8 @@ const SCORE_DECAY: f32 = 0.9;
 const SCORE_LR: f32 = 0.2;
 /// Public calibration corpus the byte novelty meter is pre-trained on at construction (ordinary
 /// mesh claim text; no secrets, identical on every node so configs stay reproducible).
-const CALIBRATION: &[u8] = b"rust borrow checker relates to aliasing rules\nmesh peers gossip signed digests\n\
+const CALIBRATION: &[u8] =
+    b"rust borrow checker relates to aliasing rules\nmesh peers gossip signed digests\n\
 bundles carry signed tombstones for revoked peers\nreplicas converge on one merkle root\n\
 capsules are signed by their publisher\nconsult peer seven about the rust-safety namespace\n";
 /// Passes over the calibration corpus at construction.
@@ -92,7 +93,13 @@ pub enum DeepTopic {
 
 impl DeepTopic {
     /// All five, in grid order.
-    pub const ALL: [DeepTopic; 5] = [DeepTopic::NoiseTransport, DeepTopic::MerkleSync, DeepTopic::SkillCapsule, DeepTopic::Diloco, DeepTopic::NxBundle];
+    pub const ALL: [DeepTopic; 5] = [
+        DeepTopic::NoiseTransport,
+        DeepTopic::MerkleSync,
+        DeepTopic::SkillCapsule,
+        DeepTopic::Diloco,
+        DeepTopic::NxBundle,
+    ];
     /// Grid topic index (0..5).
     pub fn index(self) -> u8 {
         self as u8
@@ -185,7 +192,13 @@ fn lines(input: &[u8]) -> Vec<String> {
 }
 
 fn claim(text: &str, copy: u8) -> Claim {
-    Claim { subject: text.to_string(), predicate: "relates_to".into(), object: format!("deep copy {copy}"), valid_from_ms: 0, tags: vec![] }
+    Claim {
+        subject: text.to_string(),
+        predicate: "relates_to".into(),
+        object: format!("deep copy {copy}"),
+        valid_from_ms: 0,
+        tags: vec![],
+    }
 }
 
 impl DeepMesh {
@@ -231,16 +244,32 @@ impl DeepMesh {
             copy,
             seed,
             params,
-            st: State { key: [0; 32], chain: [0; 32], count: 0, items: vec![], revoked: vec![], w: vec![], h: vec![], m: vec![], resid: vec![] },
+            st: State {
+                key: [0; 32],
+                chain: [0; 32],
+                count: 0,
+                items: vec![],
+                revoked: vec![],
+                w: vec![],
+                h: vec![],
+                m: vec![],
+                resid: vec![],
+            },
             teacher: vec![],
         };
         e.st.key = e.pinned_key();
         if topic == DeepTopic::Diloco {
             let d = e.dim();
             let mut r = seed | 1;
-            e.teacher = (0..d).map(|_| ((xs(&mut r) % 2001) as f32 - 1000.0) / 1000.0).collect();
+            e.teacher = (0..d)
+                .map(|_| ((xs(&mut r) % 2001) as f32 - 1000.0) / 1000.0)
+                .collect();
             // The worker starts near the teacher (a partly trained replica), not at it.
-            e.st.w = e.teacher.iter().map(|t| t * 0.8 + ((xs(&mut r) % 201) as f32 - 100.0) / 2000.0).collect();
+            e.st.w = e
+                .teacher
+                .iter()
+                .map(|t| t * 0.8 + ((xs(&mut r) % 201) as f32 - 100.0) / 2000.0)
+                .collect();
             e.st.h = vec![0.0; d + 1];
             e.st.m = vec![0.0; d];
             e.st.resid = vec![0.0; d];
@@ -341,12 +370,25 @@ impl DeepMesh {
             return Err(MeshError("deep_state_integrity"));
         }
         let w: Wire = serde_json::from_slice(body).map_err(|_| MeshError("deep_state"))?;
-        let key: [u8; 32] = hex::decode(&w.key).ok().and_then(|v| v.try_into().ok()).ok_or(MeshError("deep_state"))?;
-        let chain: [u8; 32] = hex::decode(&w.chain).ok().and_then(|v| v.try_into().ok()).ok_or(MeshError("deep_state"))?;
-        if w.topic != self.topic.index() || w.copy != self.copy || w.items.len() > MAX_ITEMS || w.revoked.len() > 8 {
+        let key: [u8; 32] = hex::decode(&w.key)
+            .ok()
+            .and_then(|v| v.try_into().ok())
+            .ok_or(MeshError("deep_state"))?;
+        let chain: [u8; 32] = hex::decode(&w.chain)
+            .ok()
+            .and_then(|v| v.try_into().ok())
+            .ok_or(MeshError("deep_state"))?;
+        if w.topic != self.topic.index()
+            || w.copy != self.copy
+            || w.items.len() > MAX_ITEMS
+            || w.revoked.len() > 8
+        {
             return Err(MeshError("deep_state"));
         }
-        if w.items.iter().any(|(_, t)| t.is_empty() || t.chars().count() > MAX_LINE) {
+        if w.items
+            .iter()
+            .any(|(_, t)| t.is_empty() || t.chars().count() > MAX_LINE)
+        {
             return Err(MeshError("deep_state"));
         }
         let (fw, fh, fm, fr) = (unbits(&w.w), unbits(&w.h), unbits(&w.m), unbits(&w.resid));
@@ -358,10 +400,27 @@ impl DeepMesh {
             // The novelty meter: score_dim weights, score_dim + 1 accumulator floats, nothing else.
             fw.len() == sd && fh.len() == sd + 1 && fm.is_empty() && fr.is_empty()
         };
-        if !lens_ok || fw.iter().chain(&fh).chain(&fm).chain(&fr).any(|x| !x.is_finite()) {
+        if !lens_ok
+            || fw
+                .iter()
+                .chain(&fh)
+                .chain(&fm)
+                .chain(&fr)
+                .any(|x| !x.is_finite())
+        {
             return Err(MeshError("deep_state"));
         }
-        self.st = State { key, chain, count: w.count, items: w.items, revoked: w.revoked, w: fw, h: fh, m: fm, resid: fr };
+        self.st = State {
+            key,
+            chain,
+            count: w.count,
+            items: w.items,
+            revoked: w.revoked,
+            w: fw,
+            h: fh,
+            m: fm,
+            resid: fr,
+        };
         Ok(())
     }
 
@@ -420,12 +479,20 @@ impl DeepMesh {
         }
         let mut zw = vec![0.0f32; self.st.w.len()];
         let mut zh = vec![0.0f32; self.st.h.len()];
-        let base: f32 = probe.iter().map(|&b| Self::score_step(&mut zw, &mut zh, self.seed, b, false)).sum::<f32>() / probe.len() as f32;
+        let base: f32 = probe
+            .iter()
+            .map(|&b| Self::score_step(&mut zw, &mut zh, self.seed, b, false))
+            .sum::<f32>()
+            / probe.len() as f32;
         // The zero-weight meter starts from an empty context; so does the comparison here, so
         // both see the same bytes from the same starting point.
         let mut w = self.st.w.clone();
         let mut h = vec![0.0f32; self.st.h.len()];
-        let mine: f32 = probe.iter().map(|&b| Self::score_step(&mut w, &mut h, self.seed, b, false)).sum::<f32>() / probe.len() as f32;
+        let mine: f32 = probe
+            .iter()
+            .map(|&b| Self::score_step(&mut w, &mut h, self.seed, b, false))
+            .sum::<f32>()
+            / probe.len() as f32;
         let r = mine as f64 / (base as f64 + 1e-4);
         (-(r - 1.0).max(0.0)).exp()
     }
@@ -439,7 +506,10 @@ impl DeepMesh {
         }
         let (w, mut h) = (self.st.w.clone(), self.st.h.clone());
         let mut w = w;
-        let total: f32 = probe.iter().map(|&b| Self::score_step(&mut w, &mut h, self.seed, b, false)).sum();
+        let total: f32 = probe
+            .iter()
+            .map(|&b| Self::score_step(&mut w, &mut h, self.seed, b, false))
+            .sum();
         total / probe.len() as f32
     }
 
@@ -482,11 +552,14 @@ impl DeepMesh {
 
     /// Seals one Noise transport message (ChaCha20-Poly1305, empty AD, Noise nonce format).
     fn noise_seal(key: &[u8; 32], counter: u64, pt: &[u8]) -> Result<Vec<u8>> {
-        let k = LessSafeKey::new(UnboundKey::new(&CHACHA20_POLY1305, key).map_err(|_| MeshError("deep_key"))?);
+        let k = LessSafeKey::new(
+            UnboundKey::new(&CHACHA20_POLY1305, key).map_err(|_| MeshError("deep_key"))?,
+        );
         let mut nonce = [0u8; 12];
         nonce[4..].copy_from_slice(&counter.to_le_bytes());
         let mut buf = pt.to_vec();
-        k.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::empty(), &mut buf).map_err(|_| MeshError("deep_seal"))?;
+        k.seal_in_place_append_tag(Nonce::assume_unique_for_key(nonce), Aad::empty(), &mut buf)
+            .map_err(|_| MeshError("deep_seal"))?;
         Ok(buf)
     }
 
@@ -520,11 +593,15 @@ impl DeepMesh {
 
     /// Opens one Noise transport message.
     fn noise_open(key: &[u8; 32], counter: u64, ct: &[u8]) -> Result<Vec<u8>> {
-        let k = LessSafeKey::new(UnboundKey::new(&CHACHA20_POLY1305, key).map_err(|_| MeshError("deep_key"))?);
+        let k = LessSafeKey::new(
+            UnboundKey::new(&CHACHA20_POLY1305, key).map_err(|_| MeshError("deep_key"))?,
+        );
         let mut nonce = [0u8; 12];
         nonce[4..].copy_from_slice(&counter.to_le_bytes());
         let mut buf = ct.to_vec();
-        let pt = k.open_in_place(Nonce::assume_unique_for_key(nonce), Aad::empty(), &mut buf).map_err(|_| MeshError("deep_open"))?;
+        let pt = k
+            .open_in_place(Nonce::assume_unique_for_key(nonce), Aad::empty(), &mut buf)
+            .map_err(|_| MeshError("deep_open"))?;
         Ok(pt.to_vec())
     }
 
@@ -546,8 +623,13 @@ impl DeepMesh {
 
     /// A node store holding the given items (as this node's own claims).
     fn node_store(&self, me: &str, items: &[(u8, String)]) -> Result<Store> {
-        let ns: serde_json::Map<String, serde_json::Value> = serde_json::from_value(json!({ NS: [0, 1] })).map_err(|_| MeshError("deep"))?;
-        let mut st = store_for(self.seed, me, &config_text(self.seed, 2, &ns, "noise_ik", None)?)?;
+        let ns: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_value(json!({ NS: [0, 1] })).map_err(|_| MeshError("deep"))?;
+        let mut st = store_for(
+            self.seed,
+            me,
+            &config_text(self.seed, 2, &ns, "noise_ik", None)?,
+        )?;
         for (_, t) in items {
             st.add_claim(NS, &claim(t, self.copy), None)?;
         }
@@ -570,26 +652,45 @@ impl DeepMesh {
     }
 
     fn run_sync(&mut self, input: &[u8]) -> Result<Vec<u8>> {
-        let before = self.node_store("peer0", &self.st.items)?.bucket_hashes(NS)?;
+        let before = self
+            .node_store("peer0", &self.st.items)?
+            .bucket_hashes(NS)?;
         let added = self.add_items(lines(input).into_iter().map(|l| (0u8, l)).collect())?;
         let st = self.node_store("peer0", &self.st.items)?;
         let after = st.bucket_hashes(NS)?;
-        let changed: Vec<serde_json::Value> = before.iter().zip(&after).enumerate().filter(|(_, (a, b))| a != b).map(|(i, (_, b))| json!([i, b])).collect();
+        let changed: Vec<serde_json::Value> = before
+            .iter()
+            .zip(&after)
+            .enumerate()
+            .filter(|(_, (a, b))| a != b)
+            .map(|(i, (_, b))| json!([i, b]))
+            .collect();
         self.st.count += 1;
-        serde_json::to_vec(&json!({"root": st.root(NS)?, "added": added, "changed": changed})).map_err(|_| MeshError("encode"))
+        serde_json::to_vec(&json!({"root": st.root(NS)?, "added": added, "changed": changed}))
+            .map_err(|_| MeshError("encode"))
     }
 
     fn capsule(&self, key: &[u8; 32], text: &[String], version: u64) -> Result<Vec<u8>> {
-        let ns: serde_json::Map<String, serde_json::Value> = serde_json::from_value(json!({ NS: [0] })).map_err(|_| MeshError("deep"))?;
-        let cfg = crate::config::MeshConfig::parse(&config_text(self.seed, 1, &ns, "noise_ik", None)?)?;
-        let mut b = skill::Builder::new(&format!("deep-skill-{}", self.copy), &format!("1.{version}"), NS, &["mesh"]);
+        let ns: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_value(json!({ NS: [0] })).map_err(|_| MeshError("deep"))?;
+        let cfg =
+            crate::config::MeshConfig::parse(&config_text(self.seed, 1, &ns, "noise_ik", None)?)?;
+        let mut b = skill::Builder::new(
+            &format!("deep-skill-{}", self.copy),
+            &format!("1.{version}"),
+            NS,
+            &["mesh"],
+        );
         if text.is_empty() {
             b = b.claim(claim("empty capsule", self.copy));
         }
         for t in text {
             b = b.claim(claim(t, self.copy));
         }
-        Ok(b.build(&seeded_identity(*key)?, &cfg, self.p("built_ms") as u64)?.0)
+        Ok(
+            b.build(&seeded_identity(*key)?, &cfg, self.p("built_ms") as u64)?
+                .0,
+        )
     }
 
     fn run_skill(&mut self, input: &[u8]) -> Result<Vec<u8>> {
@@ -600,7 +701,9 @@ impl DeepMesh {
         let bytes = self.capsule(&self.st.key, &ls, self.st.count)?;
         // Mount: parse + verify the publisher signature before the capsule counts as mounted.
         let cap = skill::Capsule::parse(&bytes)?;
-        if cap.publisher() != seeded_identity(self.st.key)?.public_key() || cap.claims.len() != ls.len().max(1) {
+        if cap.publisher() != seeded_identity(self.st.key)?.public_key()
+            || cap.claims.len() != ls.len().max(1)
+        {
             return Err(MeshError("deep_capsule"));
         }
         self.st.items = ls.into_iter().map(|l| (0u8, l)).collect();
@@ -609,7 +712,9 @@ impl DeepMesh {
     }
 
     fn phi_dim(seed: u64, b: u8, d: usize) -> Vec<f32> {
-        (0..d).map(|j| (((b as u32 + 1) * (j as u32 + 1)) as f32 * 0.37 + (seed % 7) as f32).cos()).collect()
+        (0..d)
+            .map(|j| (((b as u32 + 1) * (j as u32 + 1)) as f32 * 0.37 + (seed % 7) as f32).cos())
+            .collect()
     }
 
     fn phi(&self, b: u8) -> Vec<f32> {
@@ -640,11 +745,23 @@ impl DeepMesh {
                 let g: Vec<f32> = self.st.h[..d].iter().map(|x| -x).collect();
                 let delta = diloco::ternarize(&g, &mut self.st.resid);
                 let decoded = delta.decode()?;
-                let mut opt = diloco::OuterOptimizer::with_momentum(std::mem::take(&mut self.st.w), std::mem::take(&mut self.st.m), self.p("outer_lr") as f32, self.p("outer_mu") as f32, true)?;
+                let mut opt = diloco::OuterOptimizer::with_momentum(
+                    std::mem::take(&mut self.st.w),
+                    std::mem::take(&mut self.st.m),
+                    self.p("outer_lr") as f32,
+                    self.p("outer_mu") as f32,
+                    true,
+                )?;
                 opt.apply(&[decoded])?;
                 self.st.m = opt.momentum().to_vec();
                 self.st.w = opt.theta;
-                let sealed = diloco::seal(&seeded_identity(self.st.key)?, &format!("deep-cell-{}", self.copy), self.st.count, &delta, None)?;
+                let sealed = diloco::seal(
+                    &seeded_identity(self.st.key)?,
+                    &format!("deep-cell-{}", self.copy),
+                    self.st.count,
+                    &delta,
+                    None,
+                )?;
                 out.extend_from_slice(&sealed);
                 self.st.count += 1;
                 self.st.h.iter_mut().for_each(|x| *x = 0.0);
@@ -661,11 +778,16 @@ impl DeepMesh {
     /// Rebuilds this node's store: imports each peer's signed bundle, then applies the CA's
     /// tombstones. Returns (store, items removed by tombstones).
     fn bundle_node(&self, items: &[(u8, String)], revoked: &[u8]) -> Result<(Store, u64)> {
-        let ns: serde_json::Map<String, serde_json::Value> = serde_json::from_value(json!({ NS: [0, 1, 2] })).map_err(|_| MeshError("deep"))?;
+        let ns: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_value(json!({ NS: [0, 1, 2] })).map_err(|_| MeshError("deep"))?;
         let text = config_text(self.seed, 3, &ns, "noise_ik", None)?;
         let mut me = store_for(self.seed, "peer0", &text)?;
         for p in 1..=2u8 {
-            let mine: Vec<&String> = items.iter().filter(|(q, _)| *q == p).map(|(_, t)| t).collect();
+            let mine: Vec<&String> = items
+                .iter()
+                .filter(|(q, _)| *q == p)
+                .map(|(_, t)| t)
+                .collect();
             if mine.is_empty() {
                 continue;
             }
@@ -680,7 +802,12 @@ impl DeepMesh {
         let mut removed = 0;
         for &p in revoked {
             let victim = ident(self.seed, &format!("peer{p}"))?.public_key();
-            let t = Tombstone::issue(&ca, &victim, "revoked", self.p("issued_ms") as u64 + p as u64);
+            let t = Tombstone::issue(
+                &ca,
+                &victim,
+                "revoked",
+                self.p("issued_ms") as u64 + p as u64,
+            );
             removed += me.apply_tombstone(&t)?;
         }
         Ok((me, removed))
@@ -690,7 +817,11 @@ impl DeepMesh {
         let mut new = Vec::new();
         let mut revoke = Vec::new();
         for l in lines(input) {
-            match l.strip_prefix("revoke ").and_then(|n| n.trim().parse::<u8>().ok()).filter(|n| (1..=2).contains(n)) {
+            match l
+                .strip_prefix("revoke ")
+                .and_then(|n| n.trim().parse::<u8>().ok())
+                .filter(|n| (1..=2).contains(n))
+            {
                 Some(p) => revoke.push(p),
                 None => new.push((Self::contributor(&l), l)),
             }
@@ -743,7 +874,11 @@ impl DeepMesh {
     fn quality_core(&mut self, probe: &[u8]) -> Result<f64> {
         Ok(match self.topic {
             DeepTopic::NoiseTransport => {
-                let pt: Vec<u8> = probe.iter().copied().take(self.p("frame_bytes") as usize).collect();
+                let pt: Vec<u8> = probe
+                    .iter()
+                    .copied()
+                    .take(self.p("frame_bytes") as usize)
+                    .collect();
                 let ct = Self::noise_seal(&self.st.key, self.st.count, &pt)?;
                 match Self::noise_open(&self.pinned_key(), self.st.count, &ct) {
                     Ok(back) if back == pt => 1.0,
@@ -758,22 +893,51 @@ impl DeepMesh {
                     }
                 }
                 let (mut a, revoked) = if self.topic == DeepTopic::MerkleSync {
-                    (self.node_store("peer0", &items.iter().map(|(_, t)| (0u8, t.clone())).collect::<Vec<_>>())?, vec![])
+                    (
+                        self.node_store(
+                            "peer0",
+                            &items
+                                .iter()
+                                .map(|(_, t)| (0u8, t.clone()))
+                                .collect::<Vec<_>>(),
+                        )?,
+                        vec![],
+                    )
                 } else {
-                    (self.bundle_node(&items, &self.st.revoked)?.0, self.st.revoked.clone())
+                    (
+                        self.bundle_node(&items, &self.st.revoked)?.0,
+                        self.st.revoked.clone(),
+                    )
                 };
                 let b = bundle::export(&mut a, NS, None, None)?;
                 // A fresh replica node (same mesh config, its own identity) imports the bundle.
-                let members = if self.topic == DeepTopic::MerkleSync { json!({ NS: [0, 1] }) } else { json!({ NS: [0, 1, 2] }) };
-                let ns: serde_json::Map<String, serde_json::Value> = serde_json::from_value(members).map_err(|_| MeshError("deep"))?;
-                let peers = if self.topic == DeepTopic::MerkleSync { 2 } else { 3 };
-                let mut replica = store_for(self.seed, "replica", &config_text(self.seed, peers, &ns, "noise_ik", None)?)?;
+                let members = if self.topic == DeepTopic::MerkleSync {
+                    json!({ NS: [0, 1] })
+                } else {
+                    json!({ NS: [0, 1, 2] })
+                };
+                let ns: serde_json::Map<String, serde_json::Value> =
+                    serde_json::from_value(members).map_err(|_| MeshError("deep"))?;
+                let peers = if self.topic == DeepTopic::MerkleSync {
+                    2
+                } else {
+                    3
+                };
+                let mut replica = store_for(
+                    self.seed,
+                    "replica",
+                    &config_text(self.seed, peers, &ns, "noise_ik", None)?,
+                )?;
                 let ok_import = bundle::import(&mut replica, &b, &|_| true).is_ok();
                 let survivors = if revoked.is_empty() {
                     0
                 } else {
-                    let ids: Vec<String> = a.claims(NS)?.into_iter().map(|(_, c)| c.subject).collect();
-                    items.iter().filter(|(p, t)| revoked.contains(p) && ids.contains(t)).count()
+                    let ids: Vec<String> =
+                        a.claims(NS)?.into_iter().map(|(_, c)| c.subject).collect();
+                    items
+                        .iter()
+                        .filter(|(p, t)| revoked.contains(p) && ids.contains(t))
+                        .count()
                 };
                 if ok_import && replica.root(NS)? == a.root(NS)? && survivors == 0 {
                     1.0
@@ -786,7 +950,11 @@ impl DeepMesh {
                 let ok = self
                     .capsule(&self.st.key, &ls, self.st.count)
                     .and_then(|b| skill::Capsule::parse(&b))
-                    .map(|c| seeded_identity(self.pinned_key()).map(|id| id.public_key() == c.publisher()).unwrap_or(false))
+                    .map(|c| {
+                        seeded_identity(self.pinned_key())
+                            .map(|id| id.public_key() == c.publisher())
+                            .unwrap_or(false)
+                    })
                     .unwrap_or(false);
                 if ok {
                     1.0
@@ -801,7 +969,9 @@ impl DeepMesh {
                 let mut se = 0f64;
                 for &b in probe {
                     let phi = self.phi(b);
-                    se += ((self.predict(&self.st.w, &phi) - self.predict(&self.teacher, &phi)) as f64).powi(2);
+                    se += ((self.predict(&self.st.w, &phi) - self.predict(&self.teacher, &phi))
+                        as f64)
+                        .powi(2);
                 }
                 (-50.0 * se / probe.len() as f64).exp()
             }
@@ -836,8 +1006,18 @@ mod tests {
     fn novelty_meter_learns_and_survives_ternarisation() {
         // Topics 0, 1, 2, 4: surprise on a repeated pattern falls after training on it, corruption
         // is penalised, and the meter's own learning is chunk-invariant (carried accumulator).
-        let pat: Vec<u8> = b"consult peer seven rust-safety window 42\n".iter().cycle().take(4000).copied().collect();
-        for t in [DeepTopic::NoiseTransport, DeepTopic::MerkleSync, DeepTopic::SkillCapsule, DeepTopic::NxBundle] {
+        let pat: Vec<u8> = b"consult peer seven rust-safety window 42\n"
+            .iter()
+            .cycle()
+            .take(4000)
+            .copied()
+            .collect();
+        for t in [
+            DeepTopic::NoiseTransport,
+            DeepTopic::MerkleSync,
+            DeepTopic::SkillCapsule,
+            DeepTopic::NxBundle,
+        ] {
             let mut a = DeepMesh::new(t, 3).unwrap();
             let before = a.surprise(&pat[..400]);
             let s0 = a.save_state();
@@ -857,11 +1037,19 @@ mod tests {
             one.learn(&pat);
             two.learn(&pat[..1700]);
             two.learn(&pat[1700..]);
-            assert_eq!(one.st.w.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), two.st.w.iter().map(|x| x.to_bits()).collect::<Vec<_>>());
+            assert_eq!(
+                one.st.w.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                two.st.w.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+            );
             assert_eq!(one.st.h.len(), a.score_dim() + 1);
             assert!(one.st.w.iter().chain(&one.st.h).all(|x| x.is_finite()));
         }
-        assert_eq!(DeepMesh::new(DeepTopic::Diloco, 1).unwrap().surprise(b"abc"), 0.0);
+        assert_eq!(
+            DeepMesh::new(DeepTopic::Diloco, 1)
+                .unwrap()
+                .surprise(b"abc"),
+            0.0
+        );
     }
 
     #[test]
@@ -884,9 +1072,13 @@ mod tests {
     fn tombstone_engine_removes_the_revoked_peers_items() {
         let mut e = DeepMesh::new(DeepTopic::NxBundle, 1).unwrap();
         let lines: Vec<String> = (0..8).map(|i| format!("claim number {i}")).collect();
-        let v: serde_json::Value = serde_json::from_slice(&e.run(lines.join("\n").as_bytes()).unwrap()).unwrap();
+        let v: serde_json::Value =
+            serde_json::from_slice(&e.run(lines.join("\n").as_bytes()).unwrap()).unwrap();
         assert_eq!(v["added"], 8);
-        let from1 = lines.iter().filter(|l| DeepMesh::contributor(l) == 1).count();
+        let from1 = lines
+            .iter()
+            .filter(|l| DeepMesh::contributor(l) == 1)
+            .count();
         let v: serde_json::Value = serde_json::from_slice(&e.run(b"revoke 1").unwrap()).unwrap();
         assert_eq!(v["removed"].as_u64().unwrap() as usize, from1);
         assert_eq!(e.quality(b"").unwrap(), 1.0);
@@ -901,6 +1093,9 @@ mod tests {
         let out = e.run(&data).unwrap();
         assert!(out.len() > data.len(), "sealed outer deltas appended");
         assert!(e.st.count > 0);
-        assert!(e.quality(&probe).unwrap() > q0, "training must improve the worker");
+        assert!(
+            e.quality(&probe).unwrap() > q0,
+            "training must improve the worker"
+        );
     }
 }

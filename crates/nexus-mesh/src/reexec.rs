@@ -38,7 +38,10 @@ pub enum Artifact {
     /// accept or reject.
     RegexCases { cases: Vec<(String, bool)> },
     /// Literal checks over the row's solution text.
-    TextChecks { must_contain: Vec<String>, must_not_contain: Vec<String> },
+    TextChecks {
+        must_contain: Vec<String>,
+        must_not_contain: Vec<String>,
+    },
 }
 
 /// Content address of an artifact.
@@ -60,14 +63,31 @@ pub fn run(artifact: &[u8], row: &GeneralizedRecord) -> Result<(bool, String)> {
                 return Err(MeshError("artifact_too_large"));
             }
             // SECURITY: linear-time engine with a compiled-size cap (no catastrophic backtracking).
-            let re = regex::RegexBuilder::new(&row.solution_pattern).size_limit(1 << 20).build().map_err(|_| MeshError("artifact_regex"))?;
-            cases.iter().map(|(input, want)| re.is_match(input) == *want).collect()
+            let re = regex::RegexBuilder::new(&row.solution_pattern)
+                .size_limit(1 << 20)
+                .build()
+                .map_err(|_| MeshError("artifact_regex"))?;
+            cases
+                .iter()
+                .map(|(input, want)| re.is_match(input) == *want)
+                .collect()
         }
-        Artifact::TextChecks { must_contain, must_not_contain } => {
+        Artifact::TextChecks {
+            must_contain,
+            must_not_contain,
+        } => {
             if must_contain.len() + must_not_contain.len() > MAX_CASES {
                 return Err(MeshError("artifact_too_large"));
             }
-            must_contain.iter().map(|s| row.solution_pattern.contains(s.as_str())).chain(must_not_contain.iter().map(|s| !row.solution_pattern.contains(s.as_str()))).collect()
+            must_contain
+                .iter()
+                .map(|s| row.solution_pattern.contains(s.as_str()))
+                .chain(
+                    must_not_contain
+                        .iter()
+                        .map(|s| !row.solution_pattern.contains(s.as_str())),
+                )
+                .collect()
         }
     };
     if t0.elapsed() > BUDGET {
@@ -75,7 +95,11 @@ pub fn run(artifact: &[u8], row: &GeneralizedRecord) -> Result<(bool, String)> {
     }
     let passed = results.iter().all(|x| *x);
     let bits: Vec<u8> = results.iter().map(|b| *b as u8).collect();
-    let outcome = hex::encode(crate::sha256(&[artifact_id(artifact).as_bytes(), row.solution_pattern.as_bytes(), &bits]));
+    let outcome = hex::encode(crate::sha256(&[
+        artifact_id(artifact).as_bytes(),
+        row.solution_pattern.as_bytes(),
+        &bits,
+    ]));
     Ok((passed, outcome))
 }
 
@@ -105,7 +129,14 @@ fn body(r: &Receipt) -> Vec<u8> {
 /// Runs and signs (submitter side).
 pub fn attest(id: &MeshIdentity, artifact: &[u8], row: &GeneralizedRecord) -> Result<Receipt> {
     let (passed, outcome) = run(artifact, row)?;
-    let mut r = Receipt { artifact: artifact_id(artifact), outcome, passed, attestation: String::new(), submitter: id.public_hex(), sig: String::new() };
+    let mut r = Receipt {
+        artifact: artifact_id(artifact),
+        outcome,
+        passed,
+        attestation: String::new(),
+        submitter: id.public_hex(),
+        sig: String::new(),
+    };
     r.sig = hex::encode(id.sign(Purpose::VerifierReceipt, &body(&r)));
     Ok(r)
 }

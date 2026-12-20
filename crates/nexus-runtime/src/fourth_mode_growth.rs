@@ -59,9 +59,26 @@ pub const MAX_LEDGER_ROWS: usize = 1_000_000;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum RowModality {
     Text,
-    VisionRoi { image_sha256: String, width: u32, height: u32, x: u32, y: u32, w: u32, h: u32 },
-    AudioSpan { audio_sha256: String, duration_ms: u64, start_ms: u64, end_ms: u64 },
-    UiAction { screen_sha256: String, action: String, target: String },
+    VisionRoi {
+        image_sha256: String,
+        width: u32,
+        height: u32,
+        x: u32,
+        y: u32,
+        w: u32,
+        h: u32,
+    },
+    AudioSpan {
+        audio_sha256: String,
+        duration_ms: u64,
+        start_ms: u64,
+        end_ms: u64,
+    },
+    UiAction {
+        screen_sha256: String,
+        action: String,
+        target: String,
+    },
 }
 
 impl RowModality {
@@ -70,21 +87,47 @@ impl RowModality {
         let hexok = |s: &str| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit());
         match self {
             RowModality::Text => Ok(()),
-            RowModality::VisionRoi { image_sha256, width, height, x, y, w, h } => {
-                if !hexok(image_sha256) || *w == 0 || *h == 0 || x.checked_add(*w).is_none_or(|e| e > *width) || y.checked_add(*h).is_none_or(|e| e > *height) {
+            RowModality::VisionRoi {
+                image_sha256,
+                width,
+                height,
+                x,
+                y,
+                w,
+                h,
+            } => {
+                if !hexok(image_sha256)
+                    || *w == 0
+                    || *h == 0
+                    || x.checked_add(*w).is_none_or(|e| e > *width)
+                    || y.checked_add(*h).is_none_or(|e| e > *height)
+                {
                     return Err(bad("vision ROI outside image or bad digest"));
                 }
                 Ok(())
             }
-            RowModality::AudioSpan { audio_sha256, duration_ms, start_ms, end_ms } => {
+            RowModality::AudioSpan {
+                audio_sha256,
+                duration_ms,
+                start_ms,
+                end_ms,
+            } => {
                 if !hexok(audio_sha256) || start_ms >= end_ms || end_ms > duration_ms {
                     return Err(bad("audio span outside clip or bad digest"));
                 }
                 Ok(())
             }
-            RowModality::UiAction { screen_sha256, action, target } => {
+            RowModality::UiAction {
+                screen_sha256,
+                action,
+                target,
+            } => {
                 const ACTIONS: [&str; 4] = ["click", "type", "scroll", "key"];
-                if !hexok(screen_sha256) || !ACTIONS.contains(&action.as_str()) || target.is_empty() || target.len() > 256 {
+                if !hexok(screen_sha256)
+                    || !ACTIONS.contains(&action.as_str())
+                    || target.is_empty()
+                    || target.len() > 256
+                {
                     return Err(bad("ui action: unknown action, empty target or bad digest"));
                 }
                 Ok(())
@@ -139,7 +182,10 @@ pub struct ContentLedger {
 
 impl ContentLedger {
     pub fn head(&self) -> String {
-        self.rows.last().map(|r| r.row_id.clone()).unwrap_or_default()
+        self.rows
+            .last()
+            .map(|r| r.row_id.clone())
+            .unwrap_or_default()
     }
 
     /// Appends a row that passed the deterministic verifier (proof hash must be 64 hex chars).
@@ -148,7 +194,12 @@ impl ContentLedger {
         if self.rows.len() >= MAX_LEDGER_ROWS {
             return Err(bad("ledger full"));
         }
-        if row.verifier_proof_hash.len() != 64 || !row.verifier_proof_hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+        if row.verifier_proof_hash.len() != 64
+            || !row
+                .verifier_proof_hash
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit())
+        {
             return Err(sec("ledger: missing or malformed verifier proof hash"));
         }
         if !row.reward_score.is_finite() || row.action_trace.len() > 4096 {
@@ -184,21 +235,31 @@ impl ContentLedger {
             .map_err(|e| bad(format!("sqlite: {e}")))?;
         for (i, r) in self.rows.iter().enumerate() {
             // SECURITY: bound parameters (CWE-89).
-            conn.execute("INSERT OR IGNORE INTO nxdataset (seq, row_id, body) VALUES (?1, ?2, ?3)", rusqlite::params![i as i64, r.row_id, serde_json::to_string(r)?])
-                .map_err(|e| bad(format!("sqlite: {e}")))?;
+            conn.execute(
+                "INSERT OR IGNORE INTO nxdataset (seq, row_id, body) VALUES (?1, ?2, ?3)",
+                rusqlite::params![i as i64, r.row_id, serde_json::to_string(r)?],
+            )
+            .map_err(|e| bad(format!("sqlite: {e}")))?;
         }
         Ok(())
     }
 
     /// Loads from SQLite and verifies the chain before returning (fail closed).
     pub fn load_sqlite(path: &std::path::Path) -> Result<Self> {
-        let conn = rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e| bad(format!("sqlite: {e}")))?;
-        let mut st = conn.prepare("SELECT body FROM nxdataset ORDER BY seq").map_err(|e| bad(format!("sqlite: {e}")))?;
+        let conn =
+            rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+                .map_err(|e| bad(format!("sqlite: {e}")))?;
+        let mut st = conn
+            .prepare("SELECT body FROM nxdataset ORDER BY seq")
+            .map_err(|e| bad(format!("sqlite: {e}")))?;
         let rows = st
             .query_map([], |r| r.get::<_, String>(0))
             .map_err(|e| bad(format!("sqlite: {e}")))?
             .take(MAX_LEDGER_ROWS + 1)
-            .map(|b| b.map_err(|e| bad(format!("sqlite: {e}"))).and_then(|s| serde_json::from_str::<LedgerRow>(&s).map_err(Into::into)))
+            .map(|b| {
+                b.map_err(|e| bad(format!("sqlite: {e}")))
+                    .and_then(|s| serde_json::from_str::<LedgerRow>(&s).map_err(Into::into))
+            })
             .collect::<Result<Vec<_>>>()?;
         let l = Self { rows };
         l.verify_chain()?;
@@ -237,7 +298,9 @@ pub fn edit_distance(a: &str, b: &str) -> usize {
     for i in 1..=a.len() {
         let mut cur = vec![i; b.len() + 1];
         for j in 1..=b.len() {
-            cur[j] = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + usize::from(a[i - 1] != b[j - 1]));
+            cur[j] = (prev[j] + 1)
+                .min(cur[j - 1] + 1)
+                .min(prev[j - 1] + usize::from(a[i - 1] != b[j - 1]));
         }
         prev = cur;
     }
@@ -252,15 +315,30 @@ pub fn build_contrastive_pairs(attempts: &[Attempt], max_distance: f32) -> Vec<C
         let best = attempts
             .iter()
             .filter(|p| p.passed && p.problem_hash == neg.problem_hash)
-            .map(|p| (edit_distance(&p.text, &neg.text) as f32 / p.text.chars().count().max(neg.text.chars().count()).max(1) as f32, p))
+            .map(|p| {
+                (
+                    edit_distance(&p.text, &neg.text) as f32
+                        / p.text.chars().count().max(neg.text.chars().count()).max(1) as f32,
+                    p,
+                )
+            })
             .min_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
         if let Some((d, p)) = best {
             if d <= max_distance {
-                out.push(ContrastivePair { problem_hash: neg.problem_hash.clone(), chosen: p.text.clone(), rejected: neg.text.clone(), distance: d });
+                out.push(ContrastivePair {
+                    problem_hash: neg.problem_hash.clone(),
+                    chosen: p.text.clone(),
+                    rejected: neg.text.clone(),
+                    distance: d,
+                });
             }
         }
     }
-    out.sort_by(|a, b| a.distance.partial_cmp(&b.distance).unwrap_or(std::cmp::Ordering::Equal));
+    out.sort_by(|a, b| {
+        a.distance
+            .partial_cmp(&b.distance)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     out
 }
 
@@ -274,13 +352,21 @@ pub struct CurriculumItem {
 
 /// Difficulty in `[0, 1]`: `0.6 * failure rate + 0.4 * min(1, ln(1 + tokens) / ln(1 + 2048))`.
 pub fn difficulty(item: &CurriculumItem) -> f32 {
-    let fr = if item.attempts == 0 { 0.5 } else { item.failures.min(item.attempts) as f32 / item.attempts as f32 };
+    let fr = if item.attempts == 0 {
+        0.5
+    } else {
+        item.failures.min(item.attempts) as f32 / item.attempts as f32
+    };
     let toks = item.text.split_whitespace().count() as f32;
     0.6 * fr + 0.4 * ((1.0 + toks).ln() / (1.0 + 2048f32).ln()).min(1.0)
 }
 
 fn shingles(s: &str) -> BTreeSet<String> {
-    let w: Vec<String> = s.to_lowercase().split_whitespace().map(|x| x.to_string()).collect();
+    let w: Vec<String> = s
+        .to_lowercase()
+        .split_whitespace()
+        .map(|x| x.to_string())
+        .collect();
     if w.len() < 3 {
         return [w.join(" ")].into_iter().collect();
     }
@@ -305,7 +391,12 @@ pub fn build_curriculum(items: &[CurriculumItem], near_dup: f32) -> Vec<Curricul
     let mut seen = BTreeSet::new();
     let mut kept: Vec<CurriculumItem> = Vec::new();
     for it in items.iter().take(MAX_LEDGER_ROWS) {
-        let norm = it.text.to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ");
+        let norm = it
+            .text
+            .to_lowercase()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
         if !seen.insert(sha_hex("NX-CURRIC", &[norm.as_bytes()])) {
             continue;
         }
@@ -314,7 +405,11 @@ pub fn build_curriculum(items: &[CurriculumItem], near_dup: f32) -> Vec<Curricul
         }
         kept.push(it.clone());
     }
-    kept.sort_by(|a, b| difficulty(a).partial_cmp(&difficulty(b)).unwrap_or(std::cmp::Ordering::Equal));
+    kept.sort_by(|a, b| {
+        difficulty(a)
+            .partial_cmp(&difficulty(b))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     kept
 }
 
@@ -333,7 +428,10 @@ pub struct ReflexCompiler {
 
 impl ReflexCompiler {
     pub fn new(min_repeats: u32) -> Self {
-        Self { min_repeats: min_repeats.max(2), ..Default::default() }
+        Self {
+            min_repeats: min_repeats.max(2),
+            ..Default::default()
+        }
     }
     /// Records a verified trajectory's input signature and final output. Compiles a reflex once the
     /// same signature produced the same output `min_repeats` times; a differing output resets it.
@@ -341,18 +439,26 @@ impl ReflexCompiler {
         if !verified {
             return;
         }
-        let e = self.observed.entry(signature.to_string()).or_insert((final_output.to_string(), 0));
+        let e = self
+            .observed
+            .entry(signature.to_string())
+            .or_insert((final_output.to_string(), 0));
         if e.0 != final_output {
             *e = (final_output.to_string(), 0);
             self.reflexes.remove(signature);
         }
         e.1 += 1;
         if e.1 >= self.min_repeats {
-            self.reflexes.insert(signature.to_string(), final_output.to_string());
+            self.reflexes
+                .insert(signature.to_string(), final_output.to_string());
         }
     }
     /// One-step answer if a reflex exists, else runs the slow chain (counting its steps).
-    pub fn answer(&self, signature: &str, slow_chain: impl FnOnce() -> (String, usize)) -> (String, usize) {
+    pub fn answer(
+        &self,
+        signature: &str,
+        slow_chain: impl FnOnce() -> (String, usize),
+    ) -> (String, usize) {
         match self.reflexes.get(signature) {
             Some(o) => (o.clone(), 1),
             None => slow_chain(),
@@ -383,7 +489,9 @@ pub fn apoptosis(cells: &mut Vec<GrownCell>, min_utility: f32, dup_cos: f32) -> 
     for c in cells.drain(..) {
         let cos_dup = keep.iter().any(|k| {
             let n = (dot(&k.weights, &k.weights) * dot(&c.weights, &c.weights)).sqrt();
-            k.weights.len() == c.weights.len() && n > 0.0 && dot(&k.weights, &c.weights) / n >= dup_cos
+            k.weights.len() == c.weights.len()
+                && n > 0.0
+                && dot(&k.weights, &c.weights) / n >= dup_cos
         });
         let dormant = (c.activations as f32) * c.contribution < min_utility;
         if !c.pinned && (dormant || cos_dup) {
@@ -412,23 +520,43 @@ pub struct ResidualBlock {
 
 impl ResidualBlock {
     pub fn seeded(d: usize, hidden: usize, seed: u64) -> Self {
-        Self { d, hidden, w1: seeded_vec(seed, hidden * d, 0.3), w2: seeded_vec(seed + 1, d * hidden, 0.3) }
+        Self {
+            d,
+            hidden,
+            w1: seeded_vec(seed, hidden * d, 0.3),
+            w2: seeded_vec(seed + 1, d * hidden, 0.3),
+        }
     }
     /// New block whose output projection is zero: it is an exact identity at birth while `w1` is
     /// random so gradients can flow into it once training starts.
     pub fn identity_init(d: usize, hidden: usize, seed: u64) -> Self {
-        Self { d, hidden, w1: seeded_vec(seed, hidden * d, 0.3), w2: vec![0.0; d * hidden] }
+        Self {
+            d,
+            hidden,
+            w1: seeded_vec(seed, hidden * d, 0.3),
+            w2: vec![0.0; d * hidden],
+        }
     }
     pub fn forward(&self, x: &[f32]) -> Result<Vec<f32>> {
-        let h: Vec<f32> = matvec(&self.w1, self.hidden, self.d, x)?.into_iter().map(|v| v.max(0.0)).collect();
+        let h: Vec<f32> = matvec(&self.w1, self.hidden, self.d, x)?
+            .into_iter()
+            .map(|v| v.max(0.0))
+            .collect();
         let y = matvec(&self.w2, self.d, self.hidden, &h)?;
         Ok(x.iter().zip(y).map(|(a, b)| a + b).collect())
     }
 }
 
 /// Inserts identity blocks at `positions` (indices into the grown stack) and returns the new stack.
-pub fn insert_identity_layers(stack: &[ResidualBlock], positions: &[usize], seed: u64) -> Result<Vec<ResidualBlock>> {
-    let d = stack.first().map(|b| b.d).ok_or_else(|| bad("empty stack"))?;
+pub fn insert_identity_layers(
+    stack: &[ResidualBlock],
+    positions: &[usize],
+    seed: u64,
+) -> Result<Vec<ResidualBlock>> {
+    let d = stack
+        .first()
+        .map(|b| b.d)
+        .ok_or_else(|| bad("empty stack"))?;
     let hidden = stack[0].hidden;
     let mut out = stack.to_vec();
     let mut ps = positions.to_vec();
@@ -456,9 +584,18 @@ pub fn invert(a: &[f64], n: usize) -> Result<Vec<f64>> {
         return Err(bad("invert: shape"));
     }
     let mut m = a.to_vec();
-    let mut inv: Vec<f64> = (0..n * n).map(|x| if x / n == x % n { 1.0 } else { 0.0 }).collect();
+    let mut inv: Vec<f64> = (0..n * n)
+        .map(|x| if x / n == x % n { 1.0 } else { 0.0 })
+        .collect();
     for col in 0..n {
-        let piv = (col..n).max_by(|x, y| m[x * n + col].abs().partial_cmp(&m[y * n + col].abs()).unwrap_or(std::cmp::Ordering::Equal)).unwrap_or(col);
+        let piv = (col..n)
+            .max_by(|x, y| {
+                m[x * n + col]
+                    .abs()
+                    .partial_cmp(&m[y * n + col].abs())
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .unwrap_or(col);
         if m[piv * n + col].abs() < 1e-12 {
             return Err(bad("invert: singular matrix"));
         }
@@ -490,8 +627,15 @@ pub fn invert(a: &[f64], n: usize) -> Result<Vec<f64>> {
 /// `R = polar(new^T old)`, computed by the Newton iteration `X <- (X + X^-T) / 2`.
 /// Applying `R` to the new generation's latents keeps them in the old generation's anchor space.
 pub fn procrustes_align(new_anchors: &[Vec<f32>], old_anchors: &[Vec<f32>]) -> Result<Vec<f32>> {
-    let d = new_anchors.first().map(|v| v.len()).ok_or_else(|| bad("no anchors"))?;
-    if d == 0 || d > 512 || new_anchors.len() != old_anchors.len() || new_anchors.iter().chain(old_anchors).any(|v| v.len() != d) {
+    let d = new_anchors
+        .first()
+        .map(|v| v.len())
+        .ok_or_else(|| bad("no anchors"))?;
+    if d == 0
+        || d > 512
+        || new_anchors.len() != old_anchors.len()
+        || new_anchors.iter().chain(old_anchors).any(|v| v.len() != d)
+    {
         return Err(bad("procrustes: shapes"));
     }
     let mut x = vec![0.0f64; d * d];
@@ -524,7 +668,9 @@ pub fn procrustes_align(new_anchors: &[Vec<f32>], old_anchors: &[Vec<f32>]) -> R
 
 /// Row vector times matrix: `v R`.
 pub fn vec_mat(v: &[f32], r: &[f32], d: usize) -> Vec<f32> {
-    (0..d).map(|j| (0..d).map(|i| v[i] * r[i * d + j]).sum()).collect()
+    (0..d)
+        .map(|j| (0..d).map(|i| v[i] * r[i * d + j]).sum())
+        .collect()
 }
 
 // =============================================================================
@@ -541,19 +687,32 @@ pub struct CanarySuite {
 
 impl CanarySuite {
     pub fn seal(prompts: Vec<(String, String)>, baseline_pass_rate: f32) -> Result<Self> {
-        if prompts.is_empty() || prompts.len() > 4096 || !(0.0..=1.0).contains(&baseline_pass_rate) {
+        if prompts.is_empty() || prompts.len() > 4096 || !(0.0..=1.0).contains(&baseline_pass_rate)
+        {
             return Err(bad("canary: 1..=4096 prompts, baseline in [0,1]"));
         }
         let h = sha_hex("NX-SEG5-CANARY", &[&serde_json::to_vec(&prompts)?]);
-        Ok(Self { prompts, sealed_sha256: h, baseline_pass_rate })
+        Ok(Self {
+            prompts,
+            sealed_sha256: h,
+            baseline_pass_rate,
+        })
     }
     /// Runs the candidate on every canary. Refuses (Err) if the suite was altered after sealing;
     /// returns `Ok(false)` when the pass rate drops more than `tolerance` below the baseline.
-    pub fn gate(&self, tolerance: f32, mut candidate: impl FnMut(&str) -> String) -> Result<(bool, f32)> {
+    pub fn gate(
+        &self,
+        tolerance: f32,
+        mut candidate: impl FnMut(&str) -> String,
+    ) -> Result<(bool, f32)> {
         if sha_hex("NX-SEG5-CANARY", &[&serde_json::to_vec(&self.prompts)?]) != self.sealed_sha256 {
             return Err(sec("canary suite tampered"));
         }
-        let pass = self.prompts.iter().filter(|(p, want)| candidate(p).trim() == want.trim()).count();
+        let pass = self
+            .prompts
+            .iter()
+            .filter(|(p, want)| candidate(p).trim() == want.trim())
+            .count();
         let rate = pass as f32 / self.prompts.len() as f32;
         Ok((rate + tolerance >= self.baseline_pass_rate, rate))
     }
@@ -595,11 +754,21 @@ impl RuleCell {
         if rules.is_empty() || rules.len() > 4096 || !(64..=65536).contains(&d) {
             return Err(bad("rules: 1..=4096 rules, d in 64..=65536"));
         }
-        Ok(Self { d, keys: rules.iter().map(|(t, _)| trigram_features(t, d)).collect(), actions: rules.iter().map(|(_, a)| a.to_string()).collect(), threshold })
+        Ok(Self {
+            d,
+            keys: rules.iter().map(|(t, _)| trigram_features(t, d)).collect(),
+            actions: rules.iter().map(|(_, a)| a.to_string()).collect(),
+            threshold,
+        })
     }
     pub fn recall(&self, input: &str) -> Option<&str> {
         let f = trigram_features(input, self.d);
-        let (i, s) = self.keys.iter().enumerate().map(|(i, k)| (i, dot(k, &f))).max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))?;
+        let (i, s) = self
+            .keys
+            .iter()
+            .enumerate()
+            .map(|(i, k)| (i, dot(k, &f)))
+            .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))?;
         (s >= self.threshold).then(|| self.actions[i].as_str())
     }
 }
@@ -621,7 +790,10 @@ impl ReplaySumTree {
             return Err(bad("replay: capacity"));
         }
         let cap = n.next_power_of_two();
-        Ok(Self { n, tree: vec![0.0; 2 * cap] })
+        Ok(Self {
+            n,
+            tree: vec![0.0; 2 * cap],
+        })
     }
     fn cap(&self) -> usize {
         self.tree.len() / 2
@@ -677,12 +849,27 @@ pub enum ParamType {
 pub fn edge_values(t: &ParamType) -> Vec<String> {
     let mut v: Vec<String> = match t {
         ParamType::Int { min, max } => {
-            let mut c = vec![*min, *max, 0, -1, 1, min.saturating_add(1), max.saturating_sub(1)];
+            let mut c = vec![
+                *min,
+                *max,
+                0,
+                -1,
+                1,
+                min.saturating_add(1),
+                max.saturating_sub(1),
+            ];
             c.retain(|x| x >= min && x <= max);
             c.into_iter().map(|x| x.to_string()).collect()
         }
         ParamType::Str { max_len } => {
-            let mut c = vec![String::new(), " ".into(), "\u{0}".into(), "é".into(), "\u{202E}x".into(), "'\"".into()];
+            let mut c = vec![
+                String::new(),
+                " ".into(),
+                "\u{0}".into(),
+                "é".into(),
+                "\u{202E}x".into(),
+                "'\"".into(),
+            ];
             c.push("a".repeat(*max_len));
             c.retain(|s| s.chars().count() <= *max_len);
             c.into_iter().map(|s| format!("{s:?}")).collect()
@@ -756,10 +943,21 @@ pub struct BoundedCellTrainer {
 
 impl BoundedCellTrainer {
     /// Least-squares SGD on a linear cell `y = W x`; returns final mean loss.
-    pub fn train_cell(&mut self, w: &mut [f32], rows: usize, cols: usize, data: &[(Vec<f32>, Vec<f32>)], epochs: usize, lr: f32) -> Result<f32> {
+    pub fn train_cell(
+        &mut self,
+        w: &mut [f32],
+        rows: usize,
+        cols: usize,
+        data: &[(Vec<f32>, Vec<f32>)],
+        epochs: usize,
+        lr: f32,
+    ) -> Result<f32> {
         let need = cell_train_bytes(w.len());
         if need > self.budget_bytes {
-            return Err(sec(format!("cell needs {need} bytes > budget {}", self.budget_bytes)));
+            return Err(sec(format!(
+                "cell needs {need} bytes > budget {}",
+                self.budget_bytes
+            )));
         }
         if w.len() != rows * cols || data.iter().any(|(x, y)| x.len() != cols || y.len() != rows) {
             return Err(bad("trainer: shapes"));
@@ -801,9 +999,14 @@ pub fn propagate_licence_taint(sources: &[&str], accepted: &[&str]) -> Result<BT
     if set.iter().any(|s| s.is_empty() || s.len() > 64) {
         return Err(bad("licence: empty or oversized SPDX id"));
     }
-    let bad_ids: Vec<&String> = set.iter().filter(|s| !accepted.contains(&s.as_str())).collect();
+    let bad_ids: Vec<&String> = set
+        .iter()
+        .filter(|s| !accepted.contains(&s.as_str()))
+        .collect();
     if !bad_ids.is_empty() {
-        return Err(sec(format!("licence taint: {bad_ids:?} not in the accepted set")));
+        return Err(sec(format!(
+            "licence taint: {bad_ids:?} not in the accepted set"
+        )));
     }
     Ok(set)
 }
@@ -823,20 +1026,41 @@ pub struct DomainRouter {
 
 impl DomainRouter {
     pub fn new(experts: usize, d: usize) -> Self {
-        Self { experts, d, w: vec![0.0; experts * d], b: vec![0.0; experts] }
+        Self {
+            experts,
+            d,
+            w: vec![0.0; experts * d],
+            b: vec![0.0; experts],
+        }
     }
     pub fn route(&self, f: &[f32]) -> usize {
-        let s: Vec<f32> = (0..self.experts).map(|e| dot(&self.w[e * self.d..(e + 1) * self.d], f) + self.b[e]).collect();
-        s.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal)).map(|x| x.0).unwrap_or(0)
+        let s: Vec<f32> = (0..self.experts)
+            .map(|e| dot(&self.w[e * self.d..(e + 1) * self.d], f) + self.b[e])
+            .collect();
+        s.iter()
+            .enumerate()
+            .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+            .map(|x| x.0)
+            .unwrap_or(0)
     }
     /// Softmax cross-entropy SGD on (features, expert label). Only router parameters change.
-    pub fn calibrate(&mut self, samples: &[(Vec<f32>, usize)], epochs: usize, lr: f32) -> Result<()> {
-        if samples.iter().any(|(f, l)| f.len() != self.d || *l >= self.experts) {
+    pub fn calibrate(
+        &mut self,
+        samples: &[(Vec<f32>, usize)],
+        epochs: usize,
+        lr: f32,
+    ) -> Result<()> {
+        if samples
+            .iter()
+            .any(|(f, l)| f.len() != self.d || *l >= self.experts)
+        {
             return Err(bad("router: sample shapes"));
         }
         for _ in 0..epochs.min(100_000) {
             for (f, l) in samples {
-                let s: Vec<f32> = (0..self.experts).map(|e| dot(&self.w[e * self.d..(e + 1) * self.d], f) + self.b[e]).collect();
+                let s: Vec<f32> = (0..self.experts)
+                    .map(|e| dot(&self.w[e * self.d..(e + 1) * self.d], f) + self.b[e])
+                    .collect();
                 let p = crate::fourth_mode_backbones::softmax(&s);
                 for e in 0..self.experts {
                     let g = p[e] - if e == *l { 1.0 } else { 0.0 };
@@ -856,9 +1080,19 @@ impl DomainRouter {
 // =============================================================================
 
 /// Fits `W` (`dout x din`) minimising `sum ||W x - teacher(x)||^2 + ridge ||W||^2` in closed form.
-pub fn distill_linear_student(inputs: &[Vec<f32>], teacher_out: &[Vec<f32>], ridge: f64) -> Result<Vec<f32>> {
-    let din = inputs.first().map(|v| v.len()).ok_or_else(|| bad("no inputs"))?;
-    let dout = teacher_out.first().map(|v| v.len()).ok_or_else(|| bad("no outputs"))?;
+pub fn distill_linear_student(
+    inputs: &[Vec<f32>],
+    teacher_out: &[Vec<f32>],
+    ridge: f64,
+) -> Result<Vec<f32>> {
+    let din = inputs
+        .first()
+        .map(|v| v.len())
+        .ok_or_else(|| bad("no inputs"))?;
+    let dout = teacher_out
+        .first()
+        .map(|v| v.len())
+        .ok_or_else(|| bad("no outputs"))?;
     if inputs.len() != teacher_out.len() || din > 512 || !(ridge >= 0.0) {
         return Err(bad("distill: shapes"));
     }
@@ -881,7 +1115,9 @@ pub fn distill_linear_student(inputs: &[Vec<f32>], teacher_out: &[Vec<f32>], rid
     let mut w = vec![0.0f32; dout * din];
     for o in 0..dout {
         for i in 0..din {
-            w[o * din + i] = (0..din).map(|k| inv[i * din + k] * xty[k * dout + o]).sum::<f64>() as f32;
+            w[o * din + i] = (0..din)
+                .map(|k| inv[i * din + k] * xty[k * dout + o])
+                .sum::<f64>() as f32;
         }
     }
     Ok(w)
@@ -953,7 +1189,16 @@ pub fn dominates(a: &Objectives, b: &Objectives) -> bool {
 /// Indices of the non-dominated candidates (the Pareto front), via a sort + sweep.
 pub fn pareto_front(c: &[Objectives]) -> Vec<usize> {
     let mut idx: Vec<usize> = (0..c.len()).collect();
-    idx.sort_by(|&a, &b| c[b].accuracy.partial_cmp(&c[a].accuracy).unwrap_or(std::cmp::Ordering::Equal).then(c[a].tokens.partial_cmp(&c[b].tokens).unwrap_or(std::cmp::Ordering::Equal)));
+    idx.sort_by(|&a, &b| {
+        c[b].accuracy
+            .partial_cmp(&c[a].accuracy)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(
+                c[a].tokens
+                    .partial_cmp(&c[b].tokens)
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
+    });
     let mut front: Vec<usize> = Vec::new();
     for i in idx {
         if !front.iter().any(|&f| dominates(&c[f], &c[i])) {
@@ -992,10 +1237,22 @@ impl GrowthEventLog {
         c.hash.clear();
         Ok(sha_hex("NX-GROWTH-EVENT-V1", &[&serde_json::to_vec(&c)?]))
     }
-    pub fn record(&mut self, kind: &str, cell_id: u32, parent_cell: Option<u32>, reason: &str) -> Result<String> {
+    pub fn record(
+        &mut self,
+        kind: &str,
+        cell_id: u32,
+        parent_cell: Option<u32>,
+        reason: &str,
+    ) -> Result<String> {
         const KINDS: [&str; 5] = ["mitosis", "graft", "insert_layer", "apoptosis", "unlearn"];
-        if !KINDS.contains(&kind) || reason.is_empty() || reason.len() > 1024 || self.events.len() >= MAX_LEDGER_ROWS {
-            return Err(bad("growth log: unknown kind, empty/oversized reason, or log full"));
+        if !KINDS.contains(&kind)
+            || reason.is_empty()
+            || reason.len() > 1024
+            || self.events.len() >= MAX_LEDGER_ROWS
+        {
+            return Err(bad(
+                "growth log: unknown kind, empty/oversized reason, or log full",
+            ));
         }
         let mut e = GrowthLogEvent {
             seq: self.events.len() as u64,
@@ -1003,7 +1260,11 @@ impl GrowthEventLog {
             cell_id,
             parent_cell,
             reason: reason.into(),
-            prev_hash: self.events.last().map(|e| e.hash.clone()).unwrap_or_default(),
+            prev_hash: self
+                .events
+                .last()
+                .map(|e| e.hash.clone())
+                .unwrap_or_default(),
             hash: String::new(),
         };
         e.hash = Self::hash_of(&e)?;
@@ -1032,7 +1293,12 @@ impl GrowthEventLog {
             if guard > self.events.len() + 1 {
                 return Err(sec("growth log: lineage cycle"));
             }
-            match self.events.iter().rev().find(|e| e.cell_id == c && e.kind != "apoptosis" && e.kind != "unlearn") {
+            match self
+                .events
+                .iter()
+                .rev()
+                .find(|e| e.cell_id == c && e.kind != "apoptosis" && e.kind != "unlearn")
+            {
                 Some(e) => {
                     out.push(e.clone());
                     cur = e.parent_cell;
@@ -1057,25 +1323,47 @@ pub fn sign_evolution(log: &GrowthEventLog, pkcs8: &[u8]) -> Result<EvolutionCer
     use ring::signature::{Ed25519KeyPair, KeyPair};
     log.verify()?;
     let kp = Ed25519KeyPair::from_pkcs8(pkcs8).map_err(|_| sec("bad Ed25519 key"))?;
-    let head = log.events.last().map(|e| e.hash.clone()).unwrap_or_default();
+    let head = log
+        .events
+        .last()
+        .map(|e| e.hash.clone())
+        .unwrap_or_default();
     let msg = format!("NEXUS-EVOLUTION-CERT-V1\n{}\n{}", log.events.len(), head);
-    Ok(EvolutionCertificate { events: log.events.len(), head_hash: head, public_key_hex: hex::encode(kp.public_key().as_ref()), signature_hex: hex::encode(kp.sign(msg.as_bytes()).as_ref()) })
+    Ok(EvolutionCertificate {
+        events: log.events.len(),
+        head_hash: head,
+        public_key_hex: hex::encode(kp.public_key().as_ref()),
+        signature_hex: hex::encode(kp.sign(msg.as_bytes()).as_ref()),
+    })
 }
 
-pub fn verify_evolution(log: &GrowthEventLog, cert: &EvolutionCertificate, trusted_key_hex: &str) -> Result<()> {
+pub fn verify_evolution(
+    log: &GrowthEventLog,
+    cert: &EvolutionCertificate,
+    trusted_key_hex: &str,
+) -> Result<()> {
     use ring::signature::{UnparsedPublicKey, ED25519};
     log.verify()?;
     if cert.public_key_hex != trusted_key_hex {
         return Err(sec("evolution certificate: untrusted signer"));
     }
-    let head = log.events.last().map(|e| e.hash.clone()).unwrap_or_default();
+    let head = log
+        .events
+        .last()
+        .map(|e| e.hash.clone())
+        .unwrap_or_default();
     if cert.events != log.events.len() || cert.head_hash != head {
         return Err(sec("evolution certificate does not match this log"));
     }
-    let msg = format!("NEXUS-EVOLUTION-CERT-V1\n{}\n{}", cert.events, cert.head_hash);
+    let msg = format!(
+        "NEXUS-EVOLUTION-CERT-V1\n{}\n{}",
+        cert.events, cert.head_hash
+    );
     let pk = hex::decode(&cert.public_key_hex).map_err(|_| bad("hex"))?;
     let sig = hex::decode(&cert.signature_hex).map_err(|_| bad("hex"))?;
-    UnparsedPublicKey::new(&ED25519, pk).verify(msg.as_bytes(), &sig).map_err(|_| sec("evolution certificate: bad signature"))
+    UnparsedPublicKey::new(&ED25519, pk)
+        .verify(msg.as_bytes(), &sig)
+        .map_err(|_| sec("evolution certificate: bad signature"))
 }
 
 // =============================================================================
@@ -1085,8 +1373,14 @@ pub fn verify_evolution(log: &GrowthEventLog, cert: &EvolutionCertificate, trust
 /// Exports rows as JSONL plus a manifest line `{"nxbench":1,"rows":N,"sha256":H}` where `H` hashes the
 /// row lines in order. Import re-hashes and refuses any change.
 pub fn export_benchmark(rows: &[LedgerRow]) -> Result<String> {
-    let lines: Vec<String> = rows.iter().map(serde_json::to_string).collect::<std::result::Result<_, _>>()?;
-    let h = sha_hex("NX-BENCH-V1", &lines.iter().map(|l| l.as_bytes()).collect::<Vec<_>>());
+    let lines: Vec<String> = rows
+        .iter()
+        .map(serde_json::to_string)
+        .collect::<std::result::Result<_, _>>()?;
+    let h = sha_hex(
+        "NX-BENCH-V1",
+        &lines.iter().map(|l| l.as_bytes()).collect::<Vec<_>>(),
+    );
     let manifest = serde_json::json!({"nxbench": 1, "rows": rows.len(), "sha256": h});
     Ok(format!("{}\n{}\n", manifest, lines.join("\n")))
 }
@@ -1096,13 +1390,23 @@ pub fn import_benchmark(text: &str) -> Result<Vec<LedgerRow>> {
         return Err(bad("benchmark too large"));
     }
     let mut it = text.lines();
-    let manifest: serde_json::Value = serde_json::from_str(it.next().ok_or_else(|| bad("empty benchmark"))?)?;
+    let manifest: serde_json::Value =
+        serde_json::from_str(it.next().ok_or_else(|| bad("empty benchmark"))?)?;
     let lines: Vec<&str> = it.filter(|l| !l.is_empty()).collect();
-    let h = sha_hex("NX-BENCH-V1", &lines.iter().map(|l| l.as_bytes()).collect::<Vec<_>>());
-    if manifest["nxbench"] != 1 || manifest["rows"] != lines.len() || manifest["sha256"] != h.as_str() {
+    let h = sha_hex(
+        "NX-BENCH-V1",
+        &lines.iter().map(|l| l.as_bytes()).collect::<Vec<_>>(),
+    );
+    if manifest["nxbench"] != 1
+        || manifest["rows"] != lines.len()
+        || manifest["sha256"] != h.as_str()
+    {
         return Err(sec("benchmark manifest does not match its rows"));
     }
-    lines.iter().map(|l| serde_json::from_str(l).map_err(Into::into)).collect()
+    lines
+        .iter()
+        .map(|l| serde_json::from_str(l).map_err(Into::into))
+        .collect()
 }
 
 // =============================================================================
@@ -1114,7 +1418,10 @@ pub enum CellTier {
     /// Immutable core logic: never overwritten in place.
     Core,
     /// Ephemeral API/version knowledge with an expiry (unix seconds).
-    Ephemeral { api_version: String, expires_at: u64 },
+    Ephemeral {
+        api_version: String,
+        expires_at: u64,
+    },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -1128,7 +1435,8 @@ impl TemporalCellStore {
         if let Some((CellTier::Core, _)) = self.cells.get(key) {
             return Err(sec(format!("cell {key} is immutable core knowledge")));
         }
-        self.cells.insert(key.to_string(), (tier, value.to_string()));
+        self.cells
+            .insert(key.to_string(), (tier, value.to_string()));
         Ok(())
     }
     /// Evicts expired ephemeral cells at time `now`; returns evicted keys.
@@ -1156,10 +1464,16 @@ pub struct DoubleBuffer<T> {
 
 impl<T> DoubleBuffer<T> {
     pub fn new(v: T) -> Self {
-        Self { live: Mutex::new(Arc::new(v)), generation: Mutex::new(0) }
+        Self {
+            live: Mutex::new(Arc::new(v)),
+            generation: Mutex::new(0),
+        }
     }
     pub fn read(&self) -> Arc<T> {
-        self.live.lock().map(|g| g.clone()).unwrap_or_else(|p| p.into_inner().clone())
+        self.live
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_else(|p| p.into_inner().clone())
     }
     /// Builds the next generation with `f` (outside the lock), then promotes it atomically.
     pub fn promote(&self, f: impl FnOnce(&T) -> T) -> u64 {
@@ -1186,7 +1500,12 @@ pub struct SparseGradient {
 
 impl SparseGradient {
     pub fn new(worker: &str, indices: Vec<u32>, values: Vec<f32>) -> Self {
-        let mut g = Self { worker: worker.into(), indices, values, sha256: String::new() };
+        let mut g = Self {
+            worker: worker.into(),
+            indices,
+            values,
+            sha256: String::new(),
+        };
         g.sha256 = g.digest();
         g
     }
@@ -1205,14 +1524,22 @@ pub struct RobustAggregate {
     pub rejected: Vec<String>,
 }
 
-pub fn aggregate_byzantine_robust(grads: &[SparseGradient], dim: usize, k: f32) -> Result<RobustAggregate> {
+pub fn aggregate_byzantine_robust(
+    grads: &[SparseGradient],
+    dim: usize,
+    k: f32,
+) -> Result<RobustAggregate> {
     if dim == 0 || dim > 1 << 24 || grads.is_empty() {
         return Err(bad("aggregate: dim or no gradients"));
     }
     let mut rejected = Vec::new();
     let mut dense = Vec::new();
     for g in grads {
-        if g.digest() != g.sha256 || g.indices.len() != g.values.len() || g.indices.iter().any(|i| *i as usize >= dim) || g.values.iter().any(|v| !v.is_finite()) {
+        if g.digest() != g.sha256
+            || g.indices.len() != g.values.len()
+            || g.indices.iter().any(|i| *i as usize >= dim)
+            || g.values.iter().any(|v| !v.is_finite())
+        {
             rejected.push(g.worker.clone());
             continue;
         }
@@ -1231,13 +1558,26 @@ pub fn aggregate_byzantine_robust(grads: &[SparseGradient], dim: usize, k: f32) 
                 let mut c: Vec<f32> = cols.iter().map(|d| d[i]).collect();
                 c.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
                 let n = c.len();
-                if n % 2 == 1 { c[n / 2] } else { 0.5 * (c[n / 2 - 1] + c[n / 2]) }
+                if n % 2 == 1 {
+                    c[n / 2]
+                } else {
+                    0.5 * (c[n / 2 - 1] + c[n / 2])
+                }
             })
             .collect()
     };
     let all: Vec<&Vec<f32>> = dense.iter().map(|d| &d.1).collect();
     let med = median(&all);
-    let dist: Vec<f32> = dense.iter().map(|(_, d)| d.iter().zip(&med).map(|(a, b)| (a - b) * (a - b)).sum::<f32>().sqrt()).collect();
+    let dist: Vec<f32> = dense
+        .iter()
+        .map(|(_, d)| {
+            d.iter()
+                .zip(&med)
+                .map(|(a, b)| (a - b) * (a - b))
+                .sum::<f32>()
+                .sqrt()
+        })
+        .collect();
     let mut sd = dist.clone();
     sd.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let md = sd[sd.len() / 2].max(1e-6);
@@ -1249,7 +1589,10 @@ pub fn aggregate_byzantine_robust(grads: &[SparseGradient], dim: usize, k: f32) 
             keep.push(d);
         }
     }
-    Ok(RobustAggregate { update: median(&keep), rejected })
+    Ok(RobustAggregate {
+        update: median(&keep),
+        rejected,
+    })
 }
 
 // =============================================================================
@@ -1281,7 +1624,11 @@ impl ImmunityGuards {
     /// Picks the highest-scoring expert that is not blocked for this input; `None` if all are.
     pub fn route(&self, f: &[f32], scores: &[f32]) -> Option<usize> {
         let mut order: Vec<usize> = (0..scores.len()).collect();
-        order.sort_by(|a, b| scores[*b].partial_cmp(&scores[*a]).unwrap_or(std::cmp::Ordering::Equal));
+        order.sort_by(|a, b| {
+            scores[*b]
+                .partial_cmp(&scores[*a])
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         order.into_iter().find(|e| !self.blocked(f, *e))
     }
 }
@@ -1306,19 +1653,40 @@ pub fn feedback_to_dataset(
 ) -> Result<()> {
     let proof = match (verifier_proof, human_signoff) {
         (Some(p), _) => p.to_string(),
-        (None, Some(h)) if !h.trim().is_empty() && h.len() <= 128 => sha_hex("NX-HUMAN-SIGNOFF", &[h.as_bytes(), prompt.as_bytes(), answer.as_bytes()]),
+        (None, Some(h)) if !h.trim().is_empty() && h.len() <= 128 => sha_hex(
+            "NX-HUMAN-SIGNOFF",
+            &[h.as_bytes(), prompt.as_bytes(), answer.as_bytes()],
+        ),
         _ => return Err(sec("feedback needs a verifier proof or a human sign-off")),
     };
     match fb {
         Feedback::ThumbsUp => {
-            ledger.append(LedgerRow::new(prompt, &[answer], &proof, 1.0, &["feedback"]))?;
+            ledger.append(LedgerRow::new(
+                prompt,
+                &[answer],
+                &proof,
+                1.0,
+                &["feedback"],
+            ))?;
         }
         Feedback::Correction(fixed) => {
             if fixed.trim().is_empty() || fixed == answer {
                 return Err(bad("correction must change the answer"));
             }
-            ledger.append(LedgerRow::new(prompt, &[&fixed], &proof, 1.0, &["feedback", "correction"]))?;
-            pairs.push(ContrastivePair { problem_hash: sha_hex("NX-INPUT", &[prompt.as_bytes()]), chosen: fixed.clone(), rejected: answer.to_string(), distance: edit_distance(answer, &fixed) as f32 / answer.len().max(fixed.len()).max(1) as f32 });
+            ledger.append(LedgerRow::new(
+                prompt,
+                &[&fixed],
+                &proof,
+                1.0,
+                &["feedback", "correction"],
+            ))?;
+            pairs.push(ContrastivePair {
+                problem_hash: sha_hex("NX-INPUT", &[prompt.as_bytes()]),
+                chosen: fixed.clone(),
+                rejected: answer.to_string(),
+                distance: edit_distance(answer, &fixed) as f32
+                    / answer.len().max(fixed.len()).max(1) as f32,
+            });
         }
     }
     Ok(())
@@ -1347,7 +1715,10 @@ impl SkillInheritance {
                 return Err(sec(format!("{key} is locked at {l:?}")));
             }
         }
-        self.layers.entry(level).or_default().insert(key.into(), (value.into(), locked));
+        self.layers
+            .entry(level)
+            .or_default()
+            .insert(key.into(), (value.into(), locked));
         Ok(())
     }
     pub fn resolve(&self, key: &str) -> Option<(SkillLevel, String)> {
@@ -1356,7 +1727,10 @@ impl SkillInheritance {
                 return Some((*l, v.clone()));
             }
         }
-        self.layers.iter().rev().find_map(|(l, m)| m.get(key).map(|v| (*l, v.0.clone())))
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|(l, m)| m.get(key).map(|v| (*l, v.0.clone())))
     }
 }
 
@@ -1382,10 +1756,18 @@ impl Q4Block {
             scales.push(s);
             codes.extend(ch.iter().map(|x| (x / s).round().clamp(-7.0, 7.0) as i8));
         }
-        Self { codes, scales, len: v.len() }
+        Self {
+            codes,
+            scales,
+            len: v.len(),
+        }
     }
     pub fn dequantize(&self) -> Vec<f32> {
-        self.codes.iter().enumerate().map(|(i, c)| *c as f32 * self.scales[i / 64]).collect()
+        self.codes
+            .iter()
+            .enumerate()
+            .map(|(i, c)| *c as f32 * self.scales[i / 64])
+            .collect()
     }
     /// Packed bytes: two 4-bit codes per byte plus scales.
     pub fn bytes(&self) -> usize {
@@ -1408,7 +1790,15 @@ pub struct Adam4Bit {
 
 impl Adam4Bit {
     pub fn new(n: usize, lr: f32) -> Self {
-        Self { m: Q4Block::quantize(&vec![0.0; n]), sqrt_v: Q4Block::quantize(&vec![0.0; n]), t: 0, lr, b1: 0.9, b2: 0.999, wd: 0.0 }
+        Self {
+            m: Q4Block::quantize(&vec![0.0; n]),
+            sqrt_v: Q4Block::quantize(&vec![0.0; n]),
+            t: 0,
+            lr,
+            b1: 0.9,
+            b2: 0.999,
+            wd: 0.0,
+        }
     }
     pub fn step(&mut self, w: &mut [f32], g: &[f32]) -> Result<()> {
         if w.len() != g.len() || w.len() != self.m.len {
@@ -1418,7 +1808,10 @@ impl Adam4Bit {
         let mut m = self.m.dequantize();
         let sv = self.sqrt_v.dequantize();
         let mut v: Vec<f32> = sv.iter().map(|s| s * s).collect();
-        let (bc1, bc2) = (1.0 - self.b1.powi(self.t as i32), 1.0 - self.b2.powi(self.t as i32));
+        let (bc1, bc2) = (
+            1.0 - self.b1.powi(self.t as i32),
+            1.0 - self.b2.powi(self.t as i32),
+        );
         for i in 0..w.len() {
             m[i] = self.b1 * m[i] + (1.0 - self.b1) * g[i];
             v[i] = self.b2 * v[i] + (1.0 - self.b2) * g[i] * g[i];
@@ -1442,21 +1835,38 @@ pub struct LionTernary {
 
 impl LionTernary {
     pub fn new(n: usize, lr: f32) -> Self {
-        Self { m_codes: vec![0; n], m_scale: 1.0, lr, b1: 0.9, b2: 0.99 }
+        Self {
+            m_codes: vec![0; n],
+            m_scale: 1.0,
+            lr,
+            b1: 0.9,
+            b2: 0.99,
+        }
     }
     pub fn step(&mut self, w: &mut [f32], g: &[f32]) -> Result<()> {
         if w.len() != g.len() || w.len() != self.m_codes.len() {
             return Err(bad("lion: shapes"));
         }
-        let m: Vec<f32> = self.m_codes.iter().map(|c| *c as f32 * self.m_scale).collect();
+        let m: Vec<f32> = self
+            .m_codes
+            .iter()
+            .map(|c| *c as f32 * self.m_scale)
+            .collect();
         for i in 0..w.len() {
             let u = (self.b1 * m[i] + (1.0 - self.b1) * g[i]).signum();
             w[i] -= self.lr * if u.is_finite() { u } else { 0.0 };
         }
-        let nm: Vec<f32> = m.iter().zip(g).map(|(a, b)| self.b2 * a + (1.0 - self.b2) * b).collect();
+        let nm: Vec<f32> = m
+            .iter()
+            .zip(g)
+            .map(|(a, b)| self.b2 * a + (1.0 - self.b2) * b)
+            .collect();
         let mean = nm.iter().map(|x| x.abs()).sum::<f32>() / nm.len().max(1) as f32;
         self.m_scale = if mean > 0.0 { mean } else { 1.0 };
-        self.m_codes = nm.iter().map(|x| (x / self.m_scale).round().clamp(-1.0, 1.0) as i8).collect();
+        self.m_codes = nm
+            .iter()
+            .map(|x| (x / self.m_scale).round().clamp(-1.0, 1.0) as i8)
+            .collect();
         Ok(())
     }
     pub fn state_bytes(&self) -> usize {
@@ -1488,20 +1898,40 @@ pub fn ridge_fit(xs: &[Vec<f32>], ys: &[f32], lambda: f64) -> Result<Vec<f64>> {
         a[i * d + i] += lambda;
     }
     let inv = invert(&a, d)?;
-    Ok((0..d).map(|i| (0..d).map(|k| inv[i * d + k] * b[k]).sum()).collect())
+    Ok((0..d)
+        .map(|i| (0..d).map(|k| inv[i * d + k] * b[k]).sum())
+        .collect())
 }
 
 /// Attribution of every row by ABLATION: refit without row `i` and report the change of the held-out
 /// loss on `probe`. Positive = the row helped.
-pub fn ablation_attribution(xs: &[Vec<f32>], ys: &[f32], probe: &[(Vec<f32>, f32)], lambda: f64) -> Result<Vec<f64>> {
+pub fn ablation_attribution(
+    xs: &[Vec<f32>],
+    ys: &[f32],
+    probe: &[(Vec<f32>, f32)],
+    lambda: f64,
+) -> Result<Vec<f64>> {
     if xs.len() > 2048 {
         return Err(bad("ablation: at most 2048 rows"));
     }
-    let loss = |w: &[f64]| -> f64 { probe.iter().map(|(x, y)| (x.iter().zip(w).map(|(a, b)| *a as f64 * b).sum::<f64>() - *y as f64).powi(2)).sum() };
+    let loss = |w: &[f64]| -> f64 {
+        probe
+            .iter()
+            .map(|(x, y)| {
+                (x.iter().zip(w).map(|(a, b)| *a as f64 * b).sum::<f64>() - *y as f64).powi(2)
+            })
+            .sum()
+    };
     let base = loss(&ridge_fit(xs, ys, lambda)?);
     (0..xs.len())
         .map(|i| {
-            let (xi, yi): (Vec<Vec<f32>>, Vec<f32>) = xs.iter().zip(ys).enumerate().filter(|(j, _)| *j != i).map(|(_, (x, y))| (x.clone(), *y)).unzip();
+            let (xi, yi): (Vec<Vec<f32>>, Vec<f32>) = xs
+                .iter()
+                .zip(ys)
+                .enumerate()
+                .filter(|(j, _)| *j != i)
+                .map(|(_, (x, y))| (x.clone(), *y))
+                .unzip();
             Ok(loss(&ridge_fit(&xi, &yi, lambda)?) - base)
         })
         .collect()
@@ -1531,10 +1961,19 @@ pub struct CompactedSummary {
 
 /// While total bytes exceed `quota`, distils the OLDEST rows of the largest domain into a summary
 /// (a summary costs `centroid * 4 + 32 * ids` bytes). Returns the summaries created.
-pub fn compact_to_quota(rows: &mut Vec<QuotaRow>, quota: usize, batch: usize) -> Result<Vec<CompactedSummary>> {
+pub fn compact_to_quota(
+    rows: &mut Vec<QuotaRow>,
+    quota: usize,
+    batch: usize,
+) -> Result<Vec<CompactedSummary>> {
     let batch = batch.clamp(2, 4096);
     let mut out: Vec<CompactedSummary> = Vec::new();
-    let size = |rows: &Vec<QuotaRow>, s: &Vec<CompactedSummary>| rows.iter().map(|r| r.bytes).sum::<usize>() + s.iter().map(|x| x.centroid.len() * 4 + 32 * x.absorbed_ids.len()).sum::<usize>();
+    let size = |rows: &Vec<QuotaRow>, s: &Vec<CompactedSummary>| {
+        rows.iter().map(|r| r.bytes).sum::<usize>()
+            + s.iter()
+                .map(|x| x.centroid.len() * 4 + 32 * x.absorbed_ids.len())
+                .sum::<usize>()
+    };
     let mut guard = 0;
     while size(rows, &out) > quota {
         guard += 1;
@@ -1542,11 +1981,23 @@ pub fn compact_to_quota(rows: &mut Vec<QuotaRow>, quota: usize, batch: usize) ->
         for r in rows.iter() {
             *counts.entry(&r.domain).or_default() += 1;
         }
-        let Some((dom, n)) = counts.into_iter().max_by_key(|x| x.1).map(|(d, n)| (d.to_string(), n)) else { break };
+        let Some((dom, n)) = counts
+            .into_iter()
+            .max_by_key(|x| x.1)
+            .map(|(d, n)| (d.to_string(), n))
+        else {
+            break;
+        };
         if n < 2 || guard > 100_000 {
             return Err(bad("quota: cannot compact further"));
         }
-        let take: Vec<usize> = rows.iter().enumerate().filter(|(_, r)| r.domain == dom).map(|(i, _)| i).take(batch.min(n)).collect();
+        let take: Vec<usize> = rows
+            .iter()
+            .enumerate()
+            .filter(|(_, r)| r.domain == dom)
+            .map(|(i, _)| i)
+            .take(batch.min(n))
+            .collect();
         let d = rows[take[0]].embedding.len();
         let mut c = vec![0.0f32; d];
         let mut ids = Vec::new();
@@ -1559,7 +2010,12 @@ pub fn compact_to_quota(rows: &mut Vec<QuotaRow>, quota: usize, batch: usize) ->
         for &i in take.iter().rev() {
             rows.remove(i);
         }
-        out.push(CompactedSummary { domain: dom, centroid: c, count: ids.len(), absorbed_ids: ids });
+        out.push(CompactedSummary {
+            domain: dom,
+            centroid: c,
+            count: ids.len(),
+            absorbed_ids: ids,
+        });
     }
     Ok(out)
 }

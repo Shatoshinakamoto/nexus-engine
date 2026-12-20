@@ -29,12 +29,12 @@
 //! - [Model Card](https://huggingface.co/microsoft/trocr-base-handwritten)
 //!
 
-use candle_core as candle;
-use candle_transformers::models::vit::{Config, Embeddings, Encoder};
 use candle::{DType, Result, Tensor};
+use candle_core as candle;
 use candle_nn::{
     embedding, layer_norm, linear_no_bias, Embedding, LayerNorm, Linear, Module, VarBuilder,
 };
+use candle_transformers::models::vit::{Config, Embeddings, Encoder};
 
 fn default_tie_word_embeddings() -> bool {
     true

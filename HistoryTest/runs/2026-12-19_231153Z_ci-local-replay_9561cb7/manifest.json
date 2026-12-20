@@ -1,0 +1,142 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "47d2c7c63ee4a5d46f6dc6b30e416ba192314b2fb3b1e57052e7a85ccbef5540",
+   "size": 4597
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "05117c973dae768037ec1f638ef1b17896868b438f18ea40385152e56b128e53",
+   "size": 134
+  },
+  "logs/ht-ne/fuzz-build-memory.log": {
+   "sha256": "a1587f455b878542f26e56bcaa691235f55b6dd06db7028c98873a2d621ecee8",
+   "size": 2724
+  },
+  "logs/ht-ne/fuzz-replay.log": {
+   "sha256": "ad010c5824e03ec0dd276f014e8a64cf0281ae5a880e3592ece04fef92e5bbdf",
+   "size": 2089
+  },
+  "logs/ht-ne/fuzz-replay.sh": {
+   "sha256": "c6b99966b26a3346ae9c0129257791336153ee3365c2b0172d1b08c0f58a8339",
+   "size": 1100
+  },
+  "logs/ht-ne/ne-chunked.sh": {
+   "sha256": "b77e4146a7412613f43ed9a12cb303889afca9cd330ac7abd91e060525812725",
+   "size": 1984
+  },
+  "logs/ht-ne/ne-clippy-final.log": {
+   "sha256": "85fcedf3a2e4873878bc53715af5bc3c990bc7d6f331188b718824417cc6151d",
+   "size": 1603
+  },
+  "logs/ht-ne/ne-e2e-validate.log": {
+   "sha256": "afe9432cebdcca486fc3e021b8cdadfa5c34f75c695ca25a4cad2c2ca0b938e6",
+   "size": 1989
+  },
+  "logs/ht-ne/ne-js-test.log": {
+   "sha256": "a2703c6bf78a78886ee8d9008fbdc2cac731b06961b44691aefa8a290322fa3c",
+   "size": 48254
+  },
+  "logs/ht-ne/ne-resume.sh": {
+   "sha256": "97e5582dc94d63ffa18669f4a090a906c57deac4006f8d52d081f668437db2a5",
+   "size": 1571
+  },
+  "logs/ht-ne/ne-track2.log": {
+   "sha256": "44fa9bab84c1c03186ecd859550e26159b1565d32a2dd5107232825a07501ea8",
+   "size": 2750
+  },
+  "logs/ht-ne/workspace-tests-part1.log": {
+   "sha256": "2d8db296aeb478032c72772f9de1265b878090c41a1f5eca5e6b00e65cabba55",
+   "size": 56876
+  },
+  "logs/ht-ne/workspace-tests-part2-after-restart.log": {
+   "sha256": "f40dfbdaf2defc905c23ab07758e4570582329c34180508bcf2eb05ae50a0bae",
+   "size": 36023
+  },
+  "projects/input/fuzz-build-memory.log": {
+   "sha256": "a1587f455b878542f26e56bcaa691235f55b6dd06db7028c98873a2d621ecee8",
+   "size": 2724
+  },
+  "projects/input/fuzz-replay.log": {
+   "sha256": "ad010c5824e03ec0dd276f014e8a64cf0281ae5a880e3592ece04fef92e5bbdf",
+   "size": 2089
+  },
+  "projects/input/fuzz-replay.sh": {
+   "sha256": "c6b99966b26a3346ae9c0129257791336153ee3365c2b0172d1b08c0f58a8339",
+   "size": 1100
+  },
+  "projects/input/ne-chunked.sh": {
+   "sha256": "b77e4146a7412613f43ed9a12cb303889afca9cd330ac7abd91e060525812725",
+   "size": 1984
+  },
+  "projects/input/ne-clippy-final.log": {
+   "sha256": "85fcedf3a2e4873878bc53715af5bc3c990bc7d6f331188b718824417cc6151d",
+   "size": 1603
+  },
+  "projects/input/ne-e2e-validate.log": {
+   "sha256": "afe9432cebdcca486fc3e021b8cdadfa5c34f75c695ca25a4cad2c2ca0b938e6",
+   "size": 1989
+  },
+  "projects/input/ne-js-test.log": {
+   "sha256": "a2703c6bf78a78886ee8d9008fbdc2cac731b06961b44691aefa8a290322fa3c",
+   "size": 48254
+  },
+  "projects/input/ne-resume.sh": {
+   "sha256": "97e5582dc94d63ffa18669f4a090a906c57deac4006f8d52d081f668437db2a5",
+   "size": 1571
+  },
+  "projects/input/ne-track2.log": {
+   "sha256": "44fa9bab84c1c03186ecd859550e26159b1565d32a2dd5107232825a07501ea8",
+   "size": 2750
+  },
+  "projects/input/workspace-tests-part1.log": {
+   "sha256": "2d8db296aeb478032c72772f9de1265b878090c41a1f5eca5e6b00e65cabba55",
+   "size": 56876
+  },
+  "projects/input/workspace-tests-part2-after-restart.log": {
+   "sha256": "f40dfbdaf2defc905c23ab07758e4570582329c34180508bcf2eb05ae50a0bae",
+   "size": 36023
+  },
+  "results/summary.txt": {
+   "sha256": "d26037f3992d7ad79c557ac5db09fd3376165ad21c75b606abc337a11c2dd2fd",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "84df4ea258db63760c268622e842410562ac4bca64ba56e7bdd4387041ae3660",
+  "run_id": "2026-12-19_200302Z_embodb-nxdb58-15_5648593"
+ },
+ "run": {
+  "area": "ci-local-replay",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-19T23:11:53Z",
+  "commit": "9561cb7cf2e8479c49d5ee3958383b5d3e2b95fd",
+  "count_unit": "",
+  "date_utc": "2026-12-19T23:11:53Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-19_231153Z_ci-local-replay_9561cb7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5188,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Sync repos and fix CI with local runs",
+  "shortened_logs": [],
+  "skipped": 141,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Local replay of the CI rust workspace tests (chunked) and the fuzz job before pushing",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

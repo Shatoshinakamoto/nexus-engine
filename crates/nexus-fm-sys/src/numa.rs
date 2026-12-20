@@ -44,23 +44,49 @@ pub fn topology(sys_root: &Path) -> Vec<NumaNode> {
     let dir = sys_root.join("devices/system/node");
     let mut nodes = Vec::new();
     if let Ok(rd) = std::fs::read_dir(&dir) {
-        let mut names: Vec<_> = rd.flatten().filter_map(|e| e.file_name().to_str()?.strip_prefix("node")?.parse::<usize>().ok()).collect();
+        let mut names: Vec<_> = rd
+            .flatten()
+            .filter_map(|e| {
+                e.file_name()
+                    .to_str()?
+                    .strip_prefix("node")?
+                    .parse::<usize>()
+                    .ok()
+            })
+            .collect();
         names.sort_unstable();
         names.truncate(64);
         for id in names {
             let nd = dir.join(format!("node{id}"));
-            let cpus = std::fs::read_to_string(nd.join("cpulist")).ok().and_then(|s| parse_cpulist(&s).ok()).unwrap_or_default();
+            let cpus = std::fs::read_to_string(nd.join("cpulist"))
+                .ok()
+                .and_then(|s| parse_cpulist(&s).ok())
+                .unwrap_or_default();
             let mem = std::fs::read_to_string(nd.join("meminfo"))
                 .ok()
-                .and_then(|s| s.lines().find(|l| l.contains("MemTotal:")).and_then(|l| l.split_whitespace().rev().nth(1)?.parse::<u64>().ok()))
+                .and_then(|s| {
+                    s.lines()
+                        .find(|l| l.contains("MemTotal:"))
+                        .and_then(|l| l.split_whitespace().rev().nth(1)?.parse::<u64>().ok())
+                })
                 .unwrap_or(0)
                 * 1024;
-            nodes.push(NumaNode { id, cpus, mem_total_bytes: mem });
+            nodes.push(NumaNode {
+                id,
+                cpus,
+                mem_total_bytes: mem,
+            });
         }
     }
     if nodes.is_empty() {
-        let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
-        nodes.push(NumaNode { id: 0, cpus: (0..n).collect(), mem_total_bytes: 0 });
+        let n = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(1);
+        nodes.push(NumaNode {
+            id: 0,
+            cpus: (0..n).collect(),
+            mem_total_bytes: 0,
+        });
     }
     nodes
 }
@@ -80,7 +106,8 @@ pub fn pin_current_thread(cpus: &[usize]) -> Result<bool> {
             unsafe { libc::CPU_SET(c, &mut set) };
         }
         // SAFETY: pid 0 = calling thread; set is a valid cpu_set_t.
-        if unsafe { libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set) } != 0 {
+        if unsafe { libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set) } != 0
+        {
             return Err(crate::os("sched_setaffinity"));
         }
         Ok(true)
@@ -98,12 +125,19 @@ pub fn current_affinity() -> Vec<usize> {
         // SAFETY: zeroed out-parameter.
         let mut set: libc::cpu_set_t = unsafe { std::mem::zeroed() };
         // SAFETY: valid pointer and size.
-        if unsafe { libc::sched_getaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mut set) } == 0 {
+        if unsafe { libc::sched_getaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &mut set) }
+            == 0
+        {
             // SAFETY: CPU_ISSET reads inside the set for i < 1024.
-            return (0..1024).filter(|&i| unsafe { libc::CPU_ISSET(i, &set) }).collect();
+            return (0..1024)
+                .filter(|&i| unsafe { libc::CPU_ISSET(i, &set) })
+                .collect();
         }
     }
-    (0..std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)).collect()
+    (0..std::thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(1))
+        .collect()
 }
 
 #[cfg(test)]
@@ -111,7 +145,10 @@ mod tests {
     use super::*;
     #[test]
     fn cpulist_and_topology() {
-        assert_eq!(parse_cpulist("0-3,8,10-11\n").unwrap(), vec![0, 1, 2, 3, 8, 10, 11]);
+        assert_eq!(
+            parse_cpulist("0-3,8,10-11\n").unwrap(),
+            vec![0, 1, 2, 3, 8, 10, 11]
+        );
         assert!(parse_cpulist("3-1").is_err());
         assert!(parse_cpulist("0-99999").is_err());
         let r = std::env::temp_dir().join(format!("nexus_fm_sys_numa_{}", std::process::id()));
@@ -119,7 +156,11 @@ mod tests {
             let d = r.join(format!("devices/system/node/node{n}"));
             std::fs::create_dir_all(&d).unwrap();
             std::fs::write(d.join("cpulist"), cl).unwrap();
-            std::fs::write(d.join("meminfo"), format!("Node {n} MemTotal:       {mem} kB\n")).unwrap();
+            std::fs::write(
+                d.join("meminfo"),
+                format!("Node {n} MemTotal:       {mem} kB\n"),
+            )
+            .unwrap();
         }
         let t = topology(&r);
         assert_eq!(t.len(), 2);

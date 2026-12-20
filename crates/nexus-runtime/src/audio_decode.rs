@@ -57,9 +57,16 @@ pub fn decode_to_wav(bytes: Vec<u8>, container: &str) -> Result<Vec<u8>, &'stati
     });
     let mss = MediaSourceStream::new(Box::new(std::io::Cursor::new(bytes)), Default::default());
     let mut format = symphonia::default::get_probe()
-        .probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())
+        .probe(
+            &hint,
+            mss,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
         .map_err(|_| "audio-probe-failed")?;
-    let track = format.default_track(TrackType::Audio).ok_or("audio-no-track")?;
+    let track = format
+        .default_track(TrackType::Audio)
+        .ok_or("audio-no-track")?;
     let track_id = track.id;
     let params = track
         .codec_params
@@ -133,7 +140,11 @@ pub fn decode_any_to_mono_16k(
     bytes: Vec<u8>,
 ) -> Result<crate::speech_asr_candle::Pcm16k, &'static str> {
     let container = crate::speech::sniff_audio(&bytes).map_err(|_| "unknown-audio-format")?;
-    let wav = if container == "wav" { bytes } else { decode_to_wav(bytes, container)? };
+    let wav = if container == "wav" {
+        bytes
+    } else {
+        decode_to_wav(bytes, container)?
+    };
     crate::speech_asr_candle::decode_wav_to_mono_16k(&wav)
 }
 
@@ -165,8 +176,14 @@ mod tests {
 
     #[test]
     fn refuses_what_it_does_not_decode() {
-        assert_eq!(decode_to_wav(vec![0; 64], "webm"), Err("audio-container-unsupported"));
-        assert_eq!(decode_to_wav(vec![0; 64], "wav"), Err("audio-container-unsupported"));
+        assert_eq!(
+            decode_to_wav(vec![0; 64], "webm"),
+            Err("audio-container-unsupported")
+        );
+        assert_eq!(
+            decode_to_wav(vec![0; 64], "wav"),
+            Err("audio-container-unsupported")
+        );
         assert!(decode_to_wav(b"fLaC garbage that is not a stream".to_vec(), "flac").is_err());
         assert!(decode_to_wav(vec![0xFF; 4096], "mp3").is_err());
     }

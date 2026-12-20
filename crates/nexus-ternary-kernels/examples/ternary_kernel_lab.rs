@@ -89,11 +89,19 @@ mod cand {
     /// AVX2 must be present; buffer sizes are asserted by the caller.
     #[target_feature(enable = "avx2")]
     #[allow(clippy::too_many_arguments)]
-    pub unsafe fn run_prev(rows: usize, cols: usize, gs: usize, scales: &[f32], packed: &[u8], x: &[f32], out: &mut [f32]) {
+    pub unsafe fn run_prev(
+        rows: usize,
+        cols: usize,
+        gs: usize,
+        scales: &[f32],
+        packed: &[u8],
+        x: &[f32],
+        out: &mut [f32],
+    ) {
         let gpr = cols.div_ceil(gs);
         let rb = cols.div_ceil(4);
         let sh_lo = _mm256_setr_epi32(0, 2, 4, 6, 8, 10, 12, 14);
-                let mask3 = _mm256_set1_epi32(0b11);
+        let mask3 = _mm256_set1_epi32(0b11);
         let ones = _mm256_set1_epi32(1);
         let twos = _mm256_set1_epi32(2);
         for r in 0..rows {
@@ -116,7 +124,10 @@ mod cand {
                 while c + 8 <= ce {
                     let b0 = *rp.get_unchecked(c >> 2) as u16;
                     let b1 = *rp.get_unchecked((c >> 2) + 1) as u16;
-                    let codes = _mm256_and_si256(_mm256_srlv_epi32(_mm256_set1_epi32((b0 | (b1 << 8)) as i32), sh_lo), mask3);
+                    let codes = _mm256_and_si256(
+                        _mm256_srlv_epi32(_mm256_set1_epi32((b0 | (b1 << 8)) as i32), sh_lo),
+                        mask3,
+                    );
                     let pos = _mm256_castsi256_ps(_mm256_cmpeq_epi32(codes, ones));
                     let neg = _mm256_castsi256_ps(_mm256_cmpeq_epi32(codes, twos));
                     let vx = _mm256_loadu_ps(x.as_ptr().add(c));
@@ -151,15 +162,24 @@ fn main() {
     {
         assert!(std::arch::is_x86_feature_detected!("avx2"), "needs AVX2");
         // SECURITY: bounded repetitions (CWE-400).
-        let reps: usize = std::env::args().nth(1).and_then(|v| v.parse().ok()).unwrap_or(200).clamp(5, 10_000);
+        let reps: usize = std::env::args()
+            .nth(1)
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(200)
+            .clamp(5, 10_000);
         let gs = 128usize; // converter default (nexus-ollama compiler.rs / direct.rs)
-        // Qwen2.5-0.5B FFN shapes (up/gate and down) plus an odd shape that exercises the scalar head/tail paths.
+                           // Qwen2.5-0.5B FFN shapes (up/gate and down) plus an odd shape that exercises the scalar head/tail paths.
         let shapes = [(4864usize, 896usize), (896, 4864), (1000, 1003)];
         let mut json = Vec::new();
-        println!("{:<11} {:>10} {:>10} {:>7} {:>10}", "shape", "shipped_us", "prev_us", "speedup", "bit_equal");
+        println!(
+            "{:<11} {:>10} {:>10} {:>7} {:>10}",
+            "shape", "shipped_us", "prev_us", "speedup", "bit_equal"
+        );
         for (rows, cols) in shapes {
             let mut rng = Rng(0x9e37_79b9_7f4a_7c15 ^ (rows * 31 + cols) as u64);
-            let w: Vec<i8> = (0..rows * cols).map(|_| (rng.next() % 3) as i8 - 1).collect();
+            let w: Vec<i8> = (0..rows * cols)
+                .map(|_| (rng.next() % 3) as i8 - 1)
+                .collect();
             let packed = pack(rows, cols, &w);
             let gpr = cols.div_ceil(gs);
             let scales: Vec<f32> = (0..rows * gpr).map(|_| rng.f().abs() + 0.01).collect();
@@ -172,18 +192,32 @@ fn main() {
             // Interleave the three kernels each repetition so machine noise hits all of them alike.
             for _ in 0..reps {
                 let t = Instant::now();
-                matmul_packed_slice(rows, cols, gs, &scales, &packed, &x, &mut o_cur).expect("kernel");
+                matmul_packed_slice(rows, cols, gs, &scales, &packed, &x, &mut o_cur)
+                    .expect("kernel");
                 t_cur.push(t.elapsed().as_secs_f64() * 1e6);
                 let t = Instant::now();
                 unsafe { cand::run_prev(rows, cols, gs, &scales, &packed, &x, &mut o_d) };
                 t_d.push(t.elapsed().as_secs_f64() * 1e6);
             }
-            let bit_equal = o_cur.iter().zip(&o_d).all(|(a, b)| a.to_bits() == b.to_bits());
+            let bit_equal = o_cur
+                .iter()
+                .zip(&o_d)
+                .all(|(a, b)| a.to_bits() == b.to_bits());
             let (c, d) = (median(&mut t_cur), median(&mut t_d)); // c = shipped, d = previous
             let name = format!("{rows}x{cols}");
-            println!("{:<11} {:>10.1} {:>10.1} {:>7.2} {:>10}", name, c, d, d / c, bit_equal);
+            println!(
+                "{:<11} {:>10.1} {:>10.1} {:>7.2} {:>10}",
+                name,
+                c,
+                d,
+                d / c,
+                bit_equal
+            );
             json.push(format!("{{\"shape\":\"{name}\",\"shipped_us\":{c:.1},\"prev_us\":{d:.1},\"bit_equal\":{bit_equal}}}"));
         }
-        println!("{{\"lab\":\"ternary_kernel\",\"group_size\":{gs},\"reps\":{reps},\"rows\":[{}]}}", json.join(","));
+        println!(
+            "{{\"lab\":\"ternary_kernel\",\"group_size\":{gs},\"reps\":{reps},\"rows\":[{}]}}",
+            json.join(",")
+        );
     }
 }

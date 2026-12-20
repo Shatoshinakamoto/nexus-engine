@@ -26,7 +26,10 @@
 // =============================================================================
 
 use super::{validate_tenant, SqliteNx, MAX_BODY_BYTES};
-use crate::{compute_deterministic_embedding, cosine_similarity, decode_embedding_blob, encode_embedding_blob, StoreError};
+use crate::{
+    compute_deterministic_embedding, cosine_similarity, decode_embedding_blob,
+    encode_embedding_blob, StoreError,
+};
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -116,7 +119,11 @@ fn unpack_ternary(bytes: &[u8], n: usize) -> Result<Vec<i8>, StoreError> {
             0 => 0,
             1 => 1,
             2 => -1,
-            _ => return Err(StoreError::Validation("invalid ternary code 3 in .nxte".into())),
+            _ => {
+                return Err(StoreError::Validation(
+                    "invalid ternary code 3 in .nxte".into(),
+                ))
+            }
         });
     }
     Ok(w)
@@ -125,7 +132,15 @@ fn unpack_ternary(bytes: &[u8], n: usize) -> Result<Vec<i8>, StoreError> {
 impl TernaryMicroEmbedder {
     /// Serialises weights to an `.nxte` blob:
     /// magic(5) | in u32 | hidden u32 | out u32 | s1 f32 | s2 f32 | packed w1 | packed w2 (little endian).
-    pub fn to_nxte(in_dims: usize, hidden: usize, out: usize, w1: &[i8], w2: &[i8], s1: f32, s2: f32) -> Vec<u8> {
+    pub fn to_nxte(
+        in_dims: usize,
+        hidden: usize,
+        out: usize,
+        w1: &[i8],
+        w2: &[i8],
+        s1: f32,
+        s2: f32,
+    ) -> Vec<u8> {
         let mut b = Vec::new();
         b.extend_from_slice(NXTE_MAGIC);
         for v in [in_dims as u32, hidden as u32, out as u32] {
@@ -148,9 +163,17 @@ impl TernaryMicroEmbedder {
         if blob.len() < 25 || &blob[..5] != NXTE_MAGIC {
             return Err(bad("magic"));
         }
-        let u = |o: usize| u32::from_le_bytes([blob[o], blob[o + 1], blob[o + 2], blob[o + 3]]) as usize;
+        let u = |o: usize| {
+            u32::from_le_bytes([blob[o], blob[o + 1], blob[o + 2], blob[o + 3]]) as usize
+        };
         let (in_dims, hidden, out) = (u(5), u(9), u(13));
-        if in_dims == 0 || in_dims > MAX_IN || hidden == 0 || hidden > MAX_HIDDEN || out == 0 || out > MAX_HIDDEN {
+        if in_dims == 0
+            || in_dims > MAX_IN
+            || hidden == 0
+            || hidden > MAX_HIDDEN
+            || out == 0
+            || out > MAX_HIDDEN
+        {
             return Err(bad("dims"));
         }
         let s1 = f32::from_le_bytes([blob[17], blob[18], blob[19], blob[20]]);
@@ -161,13 +184,27 @@ impl TernaryMicroEmbedder {
         let n1 = in_dims.checked_mul(hidden).ok_or_else(|| bad("size"))?;
         let n2 = hidden.checked_mul(out).ok_or_else(|| bad("size"))?;
         let (b1, b2) = (n1.div_ceil(4), n2.div_ceil(4));
-        if blob.len() != 25usize.checked_add(b1).and_then(|x| x.checked_add(b2)).ok_or_else(|| bad("size"))? {
+        if blob.len()
+            != 25usize
+                .checked_add(b1)
+                .and_then(|x| x.checked_add(b2))
+                .ok_or_else(|| bad("size"))?
+        {
             return Err(bad("length"));
         }
         let w1 = unpack_ternary(&blob[25..25 + b1], n1)?;
         let w2 = unpack_ternary(&blob[25 + b1..], n2)?;
         let id = format!("nx-ternary-{}", &hex::encode(Sha256::digest(blob))[..16]);
-        Ok(Self { in_dims, hidden, out, w1, w2, s1, s2, id })
+        Ok(Self {
+            in_dims,
+            hidden,
+            out,
+            w1,
+            w2,
+            s1,
+            s2,
+            id,
+        })
     }
 
     /// Bits of weight storage per parameter (2 bits packed; 1.58 bits of information).
@@ -248,7 +285,10 @@ impl EmbedderChain {
                 return (v, p.model_id());
             }
         }
-        (compute_deterministic_embedding(text, self.fallback.dims), self.fallback.model_id())
+        (
+            compute_deterministic_embedding(text, self.fallback.dims),
+            self.fallback.model_id(),
+        )
     }
 }
 
@@ -262,19 +302,34 @@ pub struct VectorSearch {
 
 impl SqliteNx {
     /// Embeds `text` with `emb` and stores it under `key`, tagged with the model id.
-    pub fn put_vector(&self, tenant: &str, key: &str, emb: &dyn Embedder, text: &str) -> Result<String, StoreError> {
+    pub fn put_vector(
+        &self,
+        tenant: &str,
+        key: &str,
+        emb: &dyn Embedder,
+        text: &str,
+    ) -> Result<String, StoreError> {
         let v = emb.embed(text)?;
         self.put_vector_raw(tenant, key, &emb.model_id(), &v, text)
     }
 
     /// Stores a precomputed vector with its model id (used by `EmbedderChain`).
-    pub fn put_vector_raw(&self, tenant: &str, key: &str, model_id: &str, v: &[f32], text: &str) -> Result<String, StoreError> {
+    pub fn put_vector_raw(
+        &self,
+        tenant: &str,
+        key: &str,
+        model_id: &str,
+        v: &[f32],
+        text: &str,
+    ) -> Result<String, StoreError> {
         validate_tenant(tenant)?;
         super::validate_text("key", key, 256)?;
         super::validate_text("model_id", model_id, 128)?;
         super::validate_text("text", text, MAX_BODY_BYTES)?;
         if v.is_empty() || v.len() > 8192 || v.iter().any(|x| !x.is_finite()) {
-            return Err(StoreError::Validation("vector must be 1..=8192 finite values".into()));
+            return Err(StoreError::Validation(
+                "vector must be 1..=8192 finite values".into(),
+            ));
         }
         let conn = self.lock();
         conn.execute(
@@ -287,7 +342,13 @@ impl SqliteNx {
     }
 
     /// Top-k by cosine among vectors of `emb`'s model id only.
-    pub fn nearest_vectors(&self, tenant: &str, emb: &dyn Embedder, query: &str, k: usize) -> Result<VectorSearch, StoreError> {
+    pub fn nearest_vectors(
+        &self,
+        tenant: &str,
+        emb: &dyn Embedder,
+        query: &str,
+        k: usize,
+    ) -> Result<VectorSearch, StoreError> {
         validate_tenant(tenant)?;
         let q = emb.embed(query)?;
         let mid = emb.model_id();
@@ -297,7 +358,9 @@ impl SqliteNx {
             params![tenant, mid],
             |r| r.get(0),
         )?;
-        let mut st = conn.prepare("SELECT key, vec FROM nx_vectors WHERE tenant = ?1 AND model_id = ?2 LIMIT ?3")?;
+        let mut st = conn.prepare(
+            "SELECT key, vec FROM nx_vectors WHERE tenant = ?1 AND model_id = ?2 LIMIT ?3",
+        )?;
         let mut hits = Vec::new();
         let mut rows = st.query(params![tenant, mid, MAX_VECTOR_SCAN as i64])?;
         while let Some(r) = rows.next()? {
@@ -307,7 +370,10 @@ impl SqliteNx {
         }
         hits.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         hits.truncate(k.clamp(1, 1000));
-        Ok(VectorSearch { hits, stale: stale as usize })
+        Ok(VectorSearch {
+            hits,
+            stale: stale as usize,
+        })
     }
 
     /// Re-embeds every vector whose model id differs from `emb`'s, from its stored text.
@@ -317,8 +383,14 @@ impl SqliteNx {
         let mid = emb.model_id();
         let stale: Vec<(String, String)> = {
             let conn = self.lock();
-            let mut st = conn.prepare("SELECT key, text FROM nx_vectors WHERE tenant = ?1 AND model_id <> ?2 LIMIT ?3")?;
-            let v = st.query_map(params![tenant, mid, MAX_VECTOR_SCAN as i64], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<_, _>>()?;
+            let mut st = conn.prepare(
+                "SELECT key, text FROM nx_vectors WHERE tenant = ?1 AND model_id <> ?2 LIMIT ?3",
+            )?;
+            let v = st
+                .query_map(params![tenant, mid, MAX_VECTOR_SCAN as i64], |r| {
+                    Ok((r.get(0)?, r.get(1)?))
+                })?
+                .collect::<Result<_, _>>()?;
             v
         };
         for (key, text) in &stale {

@@ -237,7 +237,11 @@ pub struct DeepEvidence {
     pub detail: String,
 }
 
-pub(crate) fn evidence(e: &dyn DeepEngine, col: DeepColumn, detail: String) -> Result<DeepEvidence> {
+pub(crate) fn evidence(
+    e: &dyn DeepEngine,
+    col: DeepColumn,
+    detail: String,
+) -> Result<DeepEvidence> {
     let c = e.config();
     c.validate()?;
     Ok(DeepEvidence {
@@ -278,7 +282,9 @@ pub fn assert_distinct_configs(engines: &[&dyn DeepEngine]) -> Result<()> {
             return Err(bad("deep grid: engines from different topics"));
         }
         if !copies.insert(e.config().copy) || !shas.insert(e.config().sha256()) {
-            return Err(bad("deep grid: duplicate copy number or identical configuration"));
+            return Err(bad(
+                "deep grid: duplicate copy number or identical configuration",
+            ));
         }
     }
     Ok(())
@@ -314,7 +320,11 @@ impl PageAligned {
         h[12..44].copy_from_slice(&sha(payload));
         buf[off..off + 64].copy_from_slice(&h);
         buf[start..start + payload.len()].copy_from_slice(payload);
-        Ok(Self { buf, start, len: payload.len() })
+        Ok(Self {
+            buf,
+            start,
+            len: payload.len(),
+        })
     }
     /// The page-aligned payload (borrowed, no copy).
     pub fn payload(&self) -> &[u8] {
@@ -323,7 +333,9 @@ impl PageAligned {
     /// Re-checks the 64-byte sub-header against the payload.
     pub fn verify(&self) -> bool {
         let h = &self.buf[self.start - PAGE..self.start - PAGE + 64];
-        &h[..4] == b"NXPG" && h[4..12] == (self.len as u64).to_le_bytes() && h[12..44] == sha(self.payload())
+        &h[..4] == b"NXPG"
+            && h[4..12] == (self.len as u64).to_le_bytes()
+            && h[12..44] == sha(self.payload())
     }
 }
 
@@ -331,10 +343,14 @@ impl PageAligned {
 /// the same output as heap copies.
 pub fn check_zero_copy(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvidence> {
     let s0 = checked_state(e)?;
-    let want = checked_run(e, &input.to_vec())?;
+    let want = checked_run(e, input)?;
     let st = PageAligned::new(&s0)?;
     let inp = PageAligned::new(input)?;
-    if st.payload().as_ptr() as usize % PAGE != 0 || inp.payload().as_ptr() as usize % PAGE != 0 || !st.verify() || !inp.verify() {
+    if !(st.payload().as_ptr() as usize).is_multiple_of(PAGE)
+        || !(inp.payload().as_ptr() as usize).is_multiple_of(PAGE)
+        || !st.verify()
+        || !inp.verify()
+    {
         return Err(sec("zero-copy: layout not page aligned"));
     }
     e.load_state(st.payload())?;
@@ -343,7 +359,15 @@ pub fn check_zero_copy(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvide
         return Err(bad("zero-copy: aligned run differs from heap run"));
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::ZeroCopy, format!("state {} B and input {} B served from 4096-aligned pages; outputs equal", s0.len(), input.len()))
+    evidence(
+        e,
+        DeepColumn::ZeroCopy,
+        format!(
+            "state {} B and input {} B served from 4096-aligned pages; outputs equal",
+            s0.len(),
+            input.len()
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -354,12 +378,19 @@ pub fn check_zero_copy(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvide
 pub fn ternarize(w: &[f32]) -> (Vec<i8>, f32) {
     let scale = (w.iter().map(|x| x.abs() as f64).sum::<f64>() / w.len().max(1) as f64) as f32;
     let s = if scale > 0.0 { scale } else { 1.0 };
-    (w.iter().map(|x| (x / s).round().clamp(-1.0, 1.0) as i8).collect(), s)
+    (
+        w.iter()
+            .map(|x| (x / s).round().clamp(-1.0, 1.0) as i8)
+            .collect(),
+        s,
+    )
 }
 
 /// Packs 5 trits per byte (3^5 = 243 codes).
 pub fn pack_trits(t: &[i8]) -> Vec<u8> {
-    t.chunks(5).map(|c| c.iter().rev().fold(0u8, |acc, &x| acc * 3 + (x + 1) as u8)).collect()
+    t.chunks(5)
+        .map(|c| c.iter().rev().fold(0u8, |acc, &x| acc * 3 + (x + 1) as u8))
+        .collect()
 }
 
 /// The 243-entry decode table (one register-sized row of 5 trits per code).
@@ -396,12 +427,18 @@ pub fn lut_dot(packed: &[u8], n: usize, scale: f32, x: &[f32]) -> f32 {
 pub fn check_ternary_lut(e: &mut dyn DeepEngine, probe: &[u8]) -> Result<DeepEvidence> {
     let s0 = checked_state(e)?;
     let q0 = e.quality(probe)?;
-    let w = e.weights_mut().ok_or_else(|| bad("ternary: engine has no weights"))?;
+    let w = e
+        .weights_mut()
+        .ok_or_else(|| bad("ternary: engine has no weights"))?;
     let n = w.len();
     let (t, scale) = ternarize(w);
     let packed = pack_trits(&t);
     let lut = trit_lut();
-    let decoded: Vec<i8> = packed.iter().flat_map(|b| lut[*b as usize]).take(n).collect();
+    let decoded: Vec<i8> = packed
+        .iter()
+        .flat_map(|b| lut[*b as usize])
+        .take(n)
+        .collect();
     if decoded != t {
         return Err(bad("ternary: LUT decode mismatch"));
     }
@@ -435,7 +472,10 @@ pub fn check_ternary_lut(e: &mut dyn DeepEngine, probe: &[u8]) -> Result<DeepEvi
 /// pass, and the recurrent state has the same size after short and long inputs (O(1) memory).
 pub fn check_ssm_coupling(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvidence> {
     let s0 = checked_state(e)?;
-    let d0 = e.recurrent_state_mut().ok_or_else(|| bad("ssm: engine is not recurrent"))?.len();
+    let d0 = e
+        .recurrent_state_mut()
+        .ok_or_else(|| bad("ssm: engine is not recurrent"))?
+        .len();
     let whole = checked_run(e, input)?;
     let d_long = e.recurrent_state_mut().map(|s| s.len()).unwrap_or(0);
     e.load_state(&s0)?;
@@ -450,7 +490,15 @@ pub fn check_ssm_coupling(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEv
     if d0 != d_long || d0 != d_half || d0 == 0 {
         return Err(bad("ssm: recurrent state size depends on input length"));
     }
-    evidence(e, DeepColumn::SsmCoupling, format!("state {d0} floats for {} and {} B inputs; chunked == one pass", mid, input.len()))
+    evidence(
+        e,
+        DeepColumn::SsmCoupling,
+        format!(
+            "state {d0} floats for {} and {} B inputs; chunked == one pass",
+            mid,
+            input.len()
+        ),
+    )
 }
 
 /// Column 3 for STREAM engines whose `run` wraps its content in per-call framing (e.g. an AEAD
@@ -467,9 +515,15 @@ pub fn check_ssm_coupling_stream(
     unframe: &dyn Fn(&[u8], &[u8]) -> Result<Vec<u8>>,
 ) -> Result<DeepEvidence> {
     let s0 = checked_state(e)?;
-    let d0 = e.recurrent_state_mut().ok_or_else(|| bad("ssm: engine is not recurrent"))?.len();
+    let d0 = e
+        .recurrent_state_mut()
+        .ok_or_else(|| bad("ssm: engine is not recurrent"))?
+        .len();
     let whole = checked_run(e, input)?;
-    let h_whole: Vec<u32> = e.recurrent_state_mut().map(|s| s.iter().map(|x| x.to_bits()).collect()).unwrap_or_default();
+    let h_whole: Vec<u32> = e
+        .recurrent_state_mut()
+        .map(|s| s.iter().map(|x| x.to_bits()).collect())
+        .unwrap_or_default();
     let c_whole = unframe(&s0, &whole)?;
     e.load_state(&s0)?;
     let mid = input.len() / 2;
@@ -477,7 +531,10 @@ pub fn check_ssm_coupling_stream(
     let s1 = checked_state(e)?;
     let d_half = e.recurrent_state_mut().map(|s| s.len()).unwrap_or(0);
     let second = checked_run(e, &input[mid..])?;
-    let h_split: Vec<u32> = e.recurrent_state_mut().map(|s| s.iter().map(|x| x.to_bits()).collect()).unwrap_or_default();
+    let h_split: Vec<u32> = e
+        .recurrent_state_mut()
+        .map(|s| s.iter().map(|x| x.to_bits()).collect())
+        .unwrap_or_default();
     let mut c_split = unframe(&s0, &first)?;
     c_split.extend(unframe(&s1, &second)?);
     e.load_state(&s0)?;
@@ -485,10 +542,14 @@ pub fn check_ssm_coupling_stream(
         return Err(bad("ssm-stream: chunked content differs from one pass"));
     }
     if h_whole != h_split {
-        return Err(bad("ssm-stream: recurrent state after chunks differs from one pass"));
+        return Err(bad(
+            "ssm-stream: recurrent state after chunks differs from one pass",
+        ));
     }
     if d0 != h_whole.len() || d0 != d_half || d0 == 0 {
-        return Err(bad("ssm-stream: recurrent state size depends on input length"));
+        return Err(bad(
+            "ssm-stream: recurrent state size depends on input length",
+        ));
     }
     evidence(e, DeepColumn::SsmCoupling, format!("stream content {} B equal for one pass and {mid}+{} B chunks; state {d0} floats bit-identical", input.len(), input.len() - mid))
 }
@@ -513,10 +574,17 @@ fn node(l: &[u8; 32], r: &[u8; 32]) -> [u8; 32] {
 
 /// Merkle levels over 4 KiB pages (an odd node is paired with itself). Level 0 = leaves.
 pub fn merkle_levels(data: &[u8]) -> Vec<Vec<[u8; 32]>> {
-    let mut lv: Vec<[u8; 32]> = if data.is_empty() { vec![leaf(&[])] } else { data.chunks(PAGE).map(leaf).collect() };
+    let mut lv: Vec<[u8; 32]> = if data.is_empty() {
+        vec![leaf(&[])]
+    } else {
+        data.chunks(PAGE).map(leaf).collect()
+    };
     let mut out = vec![lv.clone()];
     while lv.len() > 1 {
-        lv = lv.chunks(2).map(|c| node(&c[0], c.get(1).unwrap_or(&c[0]))).collect();
+        lv = lv
+            .chunks(2)
+            .map(|c| node(&c[0], c.get(1).unwrap_or(&c[0])))
+            .collect();
         out.push(lv.clone());
     }
     out
@@ -526,7 +594,11 @@ pub fn merkle_levels(data: &[u8]) -> Vec<Vec<[u8; 32]>> {
 pub fn merkle_proof(levels: &[Vec<[u8; 32]>], mut i: usize) -> Vec<[u8; 32]> {
     let mut p = Vec::new();
     for lv in &levels[..levels.len() - 1] {
-        let sib = if i % 2 == 0 { (i + 1).min(lv.len() - 1) } else { i - 1 };
+        let sib = if i.is_multiple_of(2) {
+            (i + 1).min(lv.len() - 1)
+        } else {
+            i - 1
+        };
         p.push(lv[sib]);
         i /= 2;
     }
@@ -537,7 +609,11 @@ pub fn merkle_proof(levels: &[Vec<[u8; 32]>], mut i: usize) -> Vec<[u8; 32]> {
 pub fn merkle_verify(root: &[u8; 32], page: &[u8], mut i: usize, proof: &[[u8; 32]]) -> bool {
     let mut h = leaf(page);
     for s in proof {
-        h = if i % 2 == 0 { node(&h, s) } else { node(s, &h) };
+        h = if i.is_multiple_of(2) {
+            node(&h, s)
+        } else {
+            node(s, &h)
+        };
         i /= 2;
     }
     &h == root
@@ -556,23 +632,39 @@ pub struct StateAttestation {
 pub fn attest_state(state: &[u8], pkcs8: &[u8]) -> Result<StateAttestation> {
     use ring::signature::{EcdsaKeyPair, KeyPair, ECDSA_P256_SHA256_FIXED_SIGNING};
     let rng = ring::rand::SystemRandom::new();
-    let kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8, &rng).map_err(|_| sec("attest: bad key"))?;
+    let kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8, &rng)
+        .map_err(|_| sec("attest: bad key"))?;
     let lv = merkle_levels(state);
     let root = lv.last().map(|l| l[0]).unwrap_or([0; 32]);
-    let sig = kp.sign(&rng, &root).map_err(|_| sec("attest: sign failed"))?;
-    Ok(StateAttestation { root_hex: hex(&root), pages: lv[0].len(), public_key_hex: hex(kp.public_key().as_ref()), signature_hex: hex(sig.as_ref()) })
+    let sig = kp
+        .sign(&rng, &root)
+        .map_err(|_| sec("attest: sign failed"))?;
+    Ok(StateAttestation {
+        root_hex: hex(&root),
+        pages: lv[0].len(),
+        public_key_hex: hex(kp.public_key().as_ref()),
+        signature_hex: hex(sig.as_ref()),
+    })
 }
 
 fn unhex(s: &str) -> Result<Vec<u8>> {
-    if s.len() % 2 != 0 || s.len() > 4096 {
+    if !s.len().is_multiple_of(2) || s.len() > 4096 {
         return Err(bad("bad hex"));
     }
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|_| bad("bad hex"))).collect()
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|_| bad("bad hex")))
+        .collect()
 }
 
 /// Loads `state` into the engine only if its Merkle root matches a signature by `trusted_pk`.
 /// SECURITY: verification happens before `load_state` (NIST SI-7, fail closed).
-pub fn verified_load(e: &mut dyn DeepEngine, state: &[u8], att: &StateAttestation, trusted_pk: &[u8]) -> Result<()> {
+pub fn verified_load(
+    e: &mut dyn DeepEngine,
+    state: &[u8],
+    att: &StateAttestation,
+    trusted_pk: &[u8],
+) -> Result<()> {
     use ring::signature::{UnparsedPublicKey, ECDSA_P256_SHA256_FIXED};
     if unhex(&att.public_key_hex)? != trusted_pk {
         return Err(sec("attest: untrusted key"));
@@ -582,7 +674,9 @@ pub fn verified_load(e: &mut dyn DeepEngine, state: &[u8], att: &StateAttestatio
     if hex(&root) != att.root_hex || lv[0].len() != att.pages {
         return Err(sec("attest: state does not match signed root"));
     }
-    UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, trusted_pk).verify(&root, &unhex(&att.signature_hex)?).map_err(|_| sec("attest: bad signature"))?;
+    UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, trusted_pk)
+        .verify(&root, &unhex(&att.signature_hex)?)
+        .map_err(|_| sec("attest: bad signature"))?;
     e.load_state(state)
 }
 
@@ -591,14 +685,19 @@ pub fn verified_load(e: &mut dyn DeepEngine, state: &[u8], att: &StateAttestatio
 pub fn check_merkle(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvidence> {
     use ring::signature::{EcdsaKeyPair, ECDSA_P256_SHA256_FIXED_SIGNING};
     let rng = ring::rand::SystemRandom::new();
-    let pk8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng).map_err(|_| sec("keygen"))?;
+    let pk8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng)
+        .map_err(|_| sec("keygen"))?;
     let s0 = checked_state(e)?;
     let want = checked_run(e, input)?;
     let att = attest_state(&s0, pk8.as_ref())?;
     let pk = unhex(&att.public_key_hex)?;
     let lv = merkle_levels(&s0);
     let root = lv.last().map(|l| l[0]).unwrap_or([0; 32]);
-    let pages: Vec<&[u8]> = if s0.is_empty() { vec![&[][..]] } else { s0.chunks(PAGE).collect() };
+    let pages: Vec<&[u8]> = if s0.is_empty() {
+        vec![&[][..]]
+    } else {
+        s0.chunks(PAGE).collect()
+    };
     for (i, p) in pages.iter().enumerate() {
         if !merkle_verify(&root, p, i, &merkle_proof(&lv, i)) {
             return Err(bad("merkle: proof failed"));
@@ -614,7 +713,8 @@ pub fn check_merkle(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvidence
     if verified_load(e, &tampered, &att, &pk).is_ok() {
         return Err(sec("merkle: tampered state accepted"));
     }
-    let other = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng).map_err(|_| sec("keygen"))?;
+    let other = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng)
+        .map_err(|_| sec("keygen"))?;
     let foreign = attest_state(&s0, other.as_ref())?;
     if verified_load(e, &s0, &foreign, &pk).is_ok() {
         return Err(sec("merkle: foreign key accepted"));
@@ -624,7 +724,15 @@ pub fn check_merkle(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvidence
         return Err(bad("merkle: verified state behaves differently"));
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::MerkleAttestation, format!("{} pages, root {}, P-256 signed; tamper + foreign key refused", att.pages, &att.root_hex[..16]))
+    evidence(
+        e,
+        DeepColumn::MerkleAttestation,
+        format!(
+            "{} pages, root {}, P-256 signed; tamper + foreign key refused",
+            att.pages,
+            &att.root_hex[..16]
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -645,11 +753,17 @@ pub fn make_delta(base: &[u8], new: &[u8]) -> NxDelta {
     let pages = (0..n)
         .filter_map(|i| {
             let r = i * PAGE..((i + 1) * PAGE).min(new.len());
-            let b = base.get(i * PAGE..((i + 1) * PAGE).min(base.len())).unwrap_or(&[]);
+            let b = base
+                .get(i * PAGE..((i + 1) * PAGE).min(base.len()))
+                .unwrap_or(&[]);
             (b != &new[r.clone()]).then(|| (i as u32, new[r].to_vec()))
         })
         .collect();
-    NxDelta { base_sha256: hex(&sha(base)), new_len: new.len(), pages }
+    NxDelta {
+        base_sha256: hex(&sha(base)),
+        new_len: new.len(),
+        pages,
+    }
 }
 
 /// Applies a delta to its own base only (the base is never modified; a new buffer is returned).
@@ -695,7 +809,16 @@ pub fn check_cow_overlay(e: &mut dyn DeepEngine, a: &[u8], b: &[u8]) -> Result<D
         return Err(bad("cow: base changed"));
     }
     e.load_state(&base)?;
-    evidence(e, DeepColumn::CowOverlay, format!("overlays {} / {} of {} pages; base sha unchanged", da.pages.len(), db.pages.len(), base.len().div_ceil(PAGE)))
+    evidence(
+        e,
+        DeepColumn::CowOverlay,
+        format!(
+            "overlays {} / {} of {} pages; base sha unchanged",
+            da.pages.len(),
+            db.pages.len(),
+            base.len().div_ceil(PAGE)
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -716,7 +839,12 @@ impl VerifierGate {
     /// Pins the engine's current config and state.
     pub fn pin(e: &dyn DeepEngine, max_input: usize, required_prefix: &[u8]) -> Self {
         let lv = merkle_levels(&e.save_state());
-        Self { config_sha256: e.config().sha256(), state_root_hex: hex(&lv.last().map(|l| l[0]).unwrap_or([0; 32])), max_input, required_prefix: required_prefix.to_vec() }
+        Self {
+            config_sha256: e.config().sha256(),
+            state_root_hex: hex(&lv.last().map(|l| l[0]).unwrap_or([0; 32])),
+            max_input,
+            required_prefix: required_prefix.to_vec(),
+        }
     }
     /// Runs the engine only when every check passes. SECURITY: deny by default (CWE-693).
     pub fn run(&self, e: &mut dyn DeepEngine, input: &[u8]) -> Result<Vec<u8>> {
@@ -770,7 +898,13 @@ pub fn check_verifier_gate(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepE
         return Err(sec("gate: ran on unpinned state"));
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::VerifierGate, format!("{refused} bad inputs refused before execution; stale-state refusal checked: {moved}"))
+    evidence(
+        e,
+        DeepColumn::VerifierGate,
+        format!(
+            "{refused} bad inputs refused before execution; stale-state refusal checked: {moved}"
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -780,7 +914,12 @@ pub fn check_verifier_gate(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepE
 /// Column 7: two tenants run the engine on their own inputs; each tenant's state is sealed under
 /// its scope key; one tenant cannot open the other's blob; restoring tenant A's state reproduces
 /// A's next output exactly.
-pub fn check_tenant(e: &mut dyn DeepEngine, a_in: &[u8], b_in: &[u8], root: &crate::tenancy::RootKey) -> Result<DeepEvidence> {
+pub fn check_tenant(
+    e: &mut dyn DeepEngine,
+    a_in: &[u8],
+    b_in: &[u8],
+    root: &crate::tenancy::RootKey,
+) -> Result<DeepEvidence> {
     use crate::tenancy::{ScopeKeys, TenantScope, TenantVault};
     let s0 = checked_state(e)?;
     let ka = ScopeKeys::derive(root, &TenantScope::new("tenant-a", "ws")?);
@@ -792,7 +931,10 @@ pub fn check_tenant(e: &mut dyn DeepEngine, a_in: &[u8], b_in: &[u8], root: &cra
     e.load_state(&s0)?;
     checked_run(e, b_in)?;
     v.put(&kb, "engine/state", &checked_state(e)?)?;
-    let (na, nb) = (ka.namespaced("engine/state")?, kb.namespaced("engine/state")?);
+    let (na, nb) = (
+        ka.namespaced("engine/state")?,
+        kb.namespaced("engine/state")?,
+    );
     if na == nb || v.len() != 2 {
         return Err(sec("tenant: keys collide"));
     }
@@ -800,13 +942,19 @@ pub fn check_tenant(e: &mut dyn DeepEngine, a_in: &[u8], b_in: &[u8], root: &cra
     if kb.open(&blob_a).is_ok() {
         return Err(sec("tenant: B opened A's state"));
     }
-    let sa = v.get(&ka, "engine/state")?.ok_or_else(|| bad("tenant: missing"))?;
+    let sa = v
+        .get(&ka, "engine/state")?
+        .ok_or_else(|| bad("tenant: missing"))?;
     e.load_state(&sa)?;
     if checked_run(e, a_in)? != a_next {
         return Err(bad("tenant: restored state behaves differently"));
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::TenantScoping, "per-tenant AES-256-GCM sealed state; cross-tenant open refused; restore exact".into())
+    evidence(
+        e,
+        DeepColumn::TenantScoping,
+        "per-tenant AES-256-GCM sealed state; cross-tenant open refused; restore exact".into(),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -814,7 +962,11 @@ pub fn check_tenant(e: &mut dyn DeepEngine, a_in: &[u8], b_in: &[u8], root: &cra
 // ---------------------------------------------------------------------------------------------
 
 /// Runs `scale.allowed(inputs.len())` inputs through the engine; returns how many ran.
-pub fn power_scaled_batch(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], scale: &crate::power_budget::PowerScale) -> Result<usize> {
+pub fn power_scaled_batch(
+    e: &mut dyn DeepEngine,
+    inputs: &[Vec<u8>],
+    scale: &crate::power_budget::PowerScale,
+) -> Result<usize> {
     let n = scale.allowed(inputs.len());
     for x in &inputs[..n] {
         checked_run(e, x)?;
@@ -825,7 +977,11 @@ pub fn power_scaled_batch(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], scale: &cr
 /// Column 8: for each headroom (read from a sysfs-shaped root), the batch shrinks exactly as the
 /// shared policy says and the engine processes exactly that many inputs. `roots` are
 /// (root dir, expected width factor).
-pub fn check_power(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], roots: &[(std::path::PathBuf, f32)]) -> Result<DeepEvidence> {
+pub fn check_power(
+    e: &mut dyn DeepEngine,
+    inputs: &[Vec<u8>],
+    roots: &[(std::path::PathBuf, f32)],
+) -> Result<DeepEvidence> {
     use crate::power_budget::{read_headroom_from, scale};
     let s0 = checked_state(e)?;
     let mut seen = Vec::new();
@@ -842,19 +998,38 @@ pub fn check_power(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], roots: &[(std::pa
         for x in &inputs[..ran] {
             checked_run(e, x)?;
         }
-        if e.save_state() != after || ran != ((inputs.len() as f64 * *want as f64).floor() as usize).clamp(1, inputs.len()) {
+        if e.save_state() != after
+            || ran != ((inputs.len() as f64 * *want as f64).floor() as usize).clamp(1, inputs.len())
+        {
             return Err(bad("power: ran a different amount than allowed"));
         }
         seen.push(ran);
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::PowerThrottle, format!("batch of {} scaled to {seen:?} under the headroom cases", inputs.len()))
+    evidence(
+        e,
+        DeepColumn::PowerThrottle,
+        format!(
+            "batch of {} scaled to {seen:?} under the headroom cases",
+            inputs.len()
+        ),
+    )
 }
 
 /// Writes a sysfs-shaped tree for the power check (tests and PC dry runs).
-pub fn write_fake_sysfs(root: &std::path::Path, avail_kb: u64, total_kb: u64, temp_mc: i64, passive_mc: i64, battery: Option<(&str, u8)>) -> Result<()> {
+pub fn write_fake_sysfs(
+    root: &std::path::Path,
+    avail_kb: u64,
+    total_kb: u64,
+    temp_mc: i64,
+    passive_mc: i64,
+    battery: Option<(&str, u8)>,
+) -> Result<()> {
     std::fs::create_dir_all(root.join("proc"))?;
-    std::fs::write(root.join("proc/meminfo"), format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n"))?;
+    std::fs::write(
+        root.join("proc/meminfo"),
+        format!("MemTotal: {total_kb} kB\nMemAvailable: {avail_kb} kB\n"),
+    )?;
     let z = root.join("sys/class/thermal/thermal_zone0");
     std::fs::create_dir_all(&z)?;
     std::fs::write(z.join("temp"), temp_mc.to_string())?;
@@ -891,11 +1066,15 @@ impl SavepointLog {
         h.update(parent.unwrap_or("").as_bytes());
         h.update(&state);
         let id = hex(&h.finalize());
-        self.commits.insert(id.clone(), (parent.map(String::from), state));
+        self.commits
+            .insert(id.clone(), (parent.map(String::from), state));
         Ok(id)
     }
     pub fn revert(&self, e: &mut dyn DeepEngine, id: &str) -> Result<()> {
-        let (_, s) = self.commits.get(id).ok_or_else(|| bad("savepoint: unknown id"))?;
+        let (_, s) = self
+            .commits
+            .get(id)
+            .ok_or_else(|| bad("savepoint: unknown id"))?;
         e.load_state(s)
     }
     pub fn parent(&self, id: &str) -> Option<&str> {
@@ -920,11 +1099,24 @@ pub fn check_savepoint(e: &mut dyn DeepEngine, a: &[u8], b: &[u8]) -> Result<Dee
     let x = checked_run(e, b)?;
     log.revert(e, &cb)?;
     let y = checked_run(e, b)?;
-    if x != a_then_b || y != b_then_b || log.parent(&ca) != Some(root.as_str()) || log.revert(e, "00").is_ok() {
+    if x != a_then_b
+        || y != b_then_b
+        || log.parent(&ca) != Some(root.as_str())
+        || log.revert(e, "00").is_ok()
+    {
         return Err(bad("savepoint: revert/replay mismatch"));
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::Savepoint, format!("branches {} / {} forked from {}; replay exact", &ca[..12], &cb[..12], &root[..12]))
+    evidence(
+        e,
+        DeepColumn::Savepoint,
+        format!(
+            "branches {} / {} forked from {}; replay exact",
+            &ca[..12],
+            &cb[..12],
+            &root[..12]
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -932,7 +1124,9 @@ pub fn check_savepoint(e: &mut dyn DeepEngine, a: &[u8], b: &[u8]) -> Result<Dee
 // ---------------------------------------------------------------------------------------------
 
 fn as_floats(b: &[u8], d: usize) -> Vec<f32> {
-    (0..d).map(|i| b.get(i).copied().unwrap_or(0) as f32 / 255.0).collect()
+    (0..d)
+        .map(|i| b.get(i).copied().unwrap_or(0) as f32 / 255.0)
+        .collect()
 }
 
 /// Column 10: the engine's outputs over K perturbed probes give an epistemic divergence equal to
@@ -958,7 +1152,10 @@ pub fn check_divergence(e: &mut dyn DeepEngine, probe: &[u8]) -> Result<DeepEvid
     let same = vector_divergence(&outs(0)?, None)?;
     let weak = outs(1)?;
     let strong = outs(0x7f)?;
-    let (uw, us) = (vector_divergence(&weak, None)?, vector_divergence(&strong, None)?);
+    let (uw, us) = (
+        vector_divergence(&weak, None)?,
+        vector_divergence(&strong, None)?,
+    );
     let reference = |st: &[Vec<f32>]| {
         let (k, d) = (st.len() as f64, st[0].len());
         let mut epi = 0f64;
@@ -969,13 +1166,23 @@ pub fn check_divergence(e: &mut dyn DeepEngine, probe: &[u8]) -> Result<DeepEvid
         epi / d as f64
     };
     e.load_state(&s0)?;
-    if same.epistemic.abs() > 1e-12 || (us.epistemic - reference(&strong)).abs() > 1e-9 || (uw.epistemic - reference(&weak)).abs() > 1e-9 {
+    if same.epistemic.abs() > 1e-12
+        || (us.epistemic - reference(&strong)).abs() > 1e-9
+        || (uw.epistemic - reference(&weak)).abs() > 1e-9
+    {
         return Err(bad("divergence: mismatch with reference"));
     }
     if us.epistemic <= 0.0 {
         return Err(bad("divergence: engine output ignores its input"));
     }
-    evidence(e, DeepColumn::Divergence, format!("epistemic 0 for identical probes, {:.3e} weak, {:.3e} strong perturbation", uw.epistemic, us.epistemic))
+    evidence(
+        e,
+        DeepColumn::Divergence,
+        format!(
+            "epistemic 0 for identical probes, {:.3e} weak, {:.3e} strong perturbation",
+            uw.epistemic, us.epistemic
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -984,7 +1191,11 @@ pub fn check_divergence(e: &mut dyn DeepEngine, probe: &[u8]) -> Result<DeepEvid
 
 /// Column 11: engine state versions are committed to SQLite in transactions; a transaction that
 /// fails half-way leaves the last committed version; a reopened database restores it exactly.
-pub fn check_sqlite_acid(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], db_path: &std::path::Path) -> Result<DeepEvidence> {
+pub fn check_sqlite_acid(
+    e: &mut dyn DeepEngine,
+    inputs: &[Vec<u8>],
+    db_path: &std::path::Path,
+) -> Result<DeepEvidence> {
     use rusqlite::{params, Connection};
     let sq = |x: rusqlite::Error| bad(format!("sqlite: {x}"));
     let s0 = checked_state(e)?;
@@ -998,7 +1209,11 @@ pub fn check_sqlite_acid(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], db_path: &s
         v += 1;
         let tx = con.transaction().map_err(sq)?;
         // SECURITY: bound parameters only (CWE-89).
-        tx.execute("INSERT INTO deep_state(version, config_sha, state, sha) VALUES (?1, ?2, ?3, ?4)", params![v, cfg, st, hex(&sha(&st))]).map_err(sq)?;
+        tx.execute(
+            "INSERT INTO deep_state(version, config_sha, state, sha) VALUES (?1, ?2, ?3, ?4)",
+            params![v, cfg, st, hex(&sha(&st))],
+        )
+        .map_err(sq)?;
         tx.commit().map_err(sq)?;
     }
     let committed = checked_state(e)?;
@@ -1006,21 +1221,33 @@ pub fn check_sqlite_acid(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], db_path: &s
     {
         // Half-done transaction: insert then fail before commit (dropped -> rolled back).
         let tx = con.transaction().map_err(sq)?;
-        tx.execute("INSERT INTO deep_state(version, config_sha, state, sha) VALUES (?1, ?2, ?3, ?4)", params![v + 1, cfg, vec![0u8; 3], "x"]).map_err(sq)?;
+        tx.execute(
+            "INSERT INTO deep_state(version, config_sha, state, sha) VALUES (?1, ?2, ?3, ?4)",
+            params![v + 1, cfg, vec![0u8; 3], "x"],
+        )
+        .map_err(sq)?;
         drop(tx);
     }
     drop(con);
     let con = Connection::open(db_path).map_err(sq)?;
     let (ver, st, sh): (i64, Vec<u8>, String) = con.query_row("SELECT version, state, sha FROM deep_state WHERE config_sha = ?1 ORDER BY version DESC LIMIT 1", params![cfg], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(sq)?;
     if ver != v || st != committed || sh != hex(&sha(&st)) {
-        return Err(bad("sqlite: rolled-back write visible or committed state lost"));
+        return Err(bad(
+            "sqlite: rolled-back write visible or committed state lost",
+        ));
     }
     e.load_state(&st)?;
     if checked_run(e, inputs.last().map(|x| x.as_slice()).unwrap_or(&[]))? != next {
         return Err(bad("sqlite: restored state behaves differently"));
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::SqliteAcid, format!("{v} committed versions; aborted transaction invisible; reopen restores v{v} exactly"))
+    evidence(
+        e,
+        DeepColumn::SqliteAcid,
+        format!(
+            "{v} committed versions; aborted transaction invisible; reopen restores v{v} exactly"
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1030,7 +1257,11 @@ pub fn check_sqlite_acid(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], db_path: &s
 /// Column 14: corrupting the engine (weights negated/noised, or state bytes flipped) drops the
 /// canary quality; the guard detects the drop, falls back to the last good state, and quality
 /// is restored exactly.
-pub fn check_canary(e: &mut dyn DeepEngine, probes: &[Vec<u8>], tolerance: f64) -> Result<DeepEvidence> {
+pub fn check_canary(
+    e: &mut dyn DeepEngine,
+    probes: &[Vec<u8>],
+    tolerance: f64,
+) -> Result<DeepEvidence> {
     let good = checked_state(e)?;
     let score = |e: &mut dyn DeepEngine| -> Result<f64> {
         let mut s = 0.0;
@@ -1052,18 +1283,28 @@ pub fn check_canary(e: &mut dyn DeepEngine, probes: &[Vec<u8>], tolerance: f64) 
         }
         e.load_state(&s).is_ok()
     };
-    let q1 = if corrupted { score(e).unwrap_or(0.0) } else { 0.0 };
+    let q1 = if corrupted {
+        score(e).unwrap_or(0.0)
+    } else {
+        0.0
+    };
     let regressed = q1 < q0 - tolerance;
     if !regressed {
         e.load_state(&good)?;
-        return Err(bad(format!("canary: corruption not detectable ({q0:.3} -> {q1:.3})")));
+        return Err(bad(format!(
+            "canary: corruption not detectable ({q0:.3} -> {q1:.3})"
+        )));
     }
     e.load_state(&good)?; // self-healing fallback
     let q2 = score(e)?;
     if (q2 - q0).abs() > 1e-12 {
         return Err(bad("canary: fallback did not restore quality"));
     }
-    evidence(e, DeepColumn::CanaryGuard, format!("canary quality {q0:.3} -> {q1:.3} after corruption -> {q2:.3} after fallback"))
+    evidence(
+        e,
+        DeepColumn::CanaryGuard,
+        format!("canary quality {q0:.3} -> {q1:.3} after corruption -> {q2:.3} after fallback"),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1071,7 +1312,7 @@ pub fn check_canary(e: &mut dyn DeepEngine, probes: &[Vec<u8>], tolerance: f64) 
 // ---------------------------------------------------------------------------------------------
 
 fn feature(o: &[u8]) -> Vec<f64> {
-    let mut h = vec![0f64; 16];
+    let mut h = [0f64; 16];
     for b in o {
         h[(b >> 4) as usize] += 1.0;
     }
@@ -1096,7 +1337,15 @@ pub fn novelty_order(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<Vec<u
         let (pos, _) = left
             .iter()
             .enumerate()
-            .map(|(p, &i)| (p, order.iter().map(|&j| dist(&feats[i], &feats[j])).fold(f64::INFINITY, f64::min)))
+            .map(|(p, &i)| {
+                (
+                    p,
+                    order
+                        .iter()
+                        .map(|&j| dist(&feats[i], &feats[j]))
+                        .fold(f64::INFINITY, f64::min),
+                )
+            })
             .fold((0, -1.0), |best, c| if c.1 > best.1 { c } else { best });
         order.push(left.remove(pos));
     }
@@ -1122,7 +1371,14 @@ pub fn check_novelty(e: &mut dyn DeepEngine, distinct: &[Vec<u8>]) -> Result<Dee
     if distinct_before < uniq.len().min(n) {
         return Err(bad("novelty: repeated input scheduled before a novel one"));
     }
-    evidence(e, DeepColumn::NoveltyScheduling, format!("{} novel inputs scheduled before {n} repeats", distinct_before))
+    evidence(
+        e,
+        DeepColumn::NoveltyScheduling,
+        format!(
+            "{} novel inputs scheduled before {n} repeats",
+            distinct_before
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1145,14 +1401,22 @@ impl BitemporalStore {
     }
     /// The state valid at `valid` as known at transaction time `tx`.
     pub fn as_of(&self, valid: u64, tx: u64) -> Option<&[u8]> {
-        self.rows.iter().filter(|r| r.0 <= valid && r.1 <= tx).max_by_key(|r| (r.0, r.1)).map(|r| r.2.as_slice())
+        self.rows
+            .iter()
+            .filter(|r| r.0 <= valid && r.1 <= tx)
+            .max_by_key(|r| (r.0, r.1))
+            .map(|r| r.2.as_slice())
     }
 }
 
 /// Column 17: versions recorded at valid times 10/20/30, then a later correction of valid time 20:
 /// "as known before the correction" and "as known now" both load the right state and replay
 /// their own outputs.
-pub fn check_bitemporal(e: &mut dyn DeepEngine, inputs: &[Vec<u8>; 3], probe: &[u8]) -> Result<DeepEvidence> {
+pub fn check_bitemporal(
+    e: &mut dyn DeepEngine,
+    inputs: &[Vec<u8>; 3],
+    probe: &[u8],
+) -> Result<DeepEvidence> {
     let s0 = checked_state(e)?;
     let mut st = BitemporalStore::default();
     let mut outs = Vec::new();
@@ -1174,9 +1438,18 @@ pub fn check_bitemporal(e: &mut dyn DeepEngine, inputs: &[Vec<u8>; 3], probe: &[
         e.load_state(s)?;
         checked_run(e, probe)
     };
-    let before = st.as_of(25, fix_tx - 1).ok_or_else(|| bad("bitemporal: missing"))?.to_vec();
-    let now = st.as_of(25, fix_tx).ok_or_else(|| bad("bitemporal: missing"))?.to_vec();
-    let ok = replay(e, &before)? == outs[1] && now == corrected && st.as_of(5, fix_tx).is_none() && st.as_of(35, fix_tx).map(|s| s.to_vec()) == Some(st.rows[2].2.clone());
+    let before = st
+        .as_of(25, fix_tx - 1)
+        .ok_or_else(|| bad("bitemporal: missing"))?
+        .to_vec();
+    let now = st
+        .as_of(25, fix_tx)
+        .ok_or_else(|| bad("bitemporal: missing"))?
+        .to_vec();
+    let ok = replay(e, &before)? == outs[1]
+        && now == corrected
+        && st.as_of(5, fix_tx).is_none()
+        && st.as_of(35, fix_tx).map(|s| s.to_vec()) == Some(st.rows[2].2.clone());
     let changed = before != now;
     e.load_state(&s0)?;
     if !ok {
@@ -1208,16 +1481,30 @@ pub fn scrub_outbound(text: &str) -> (String, usize) {
             }
             continue;
         }
-        let words: Vec<&str> = line.split_inclusive(|c: char| c.is_whitespace() || c == '"' || c == '\'' || c == ',').collect();
+        let words: Vec<&str> = line
+            .split_inclusive(|c: char| c.is_whitespace() || c == '"' || c == '\'' || c == ',')
+            .collect();
         for w in words {
-            let core = w.trim_end_matches(|c: char| c.is_whitespace() || c == '"' || c == '\'' || c == ',');
+            let core = w
+                .trim_end_matches(|c: char| c.is_whitespace() || c == '"' || c == '\'' || c == ',');
             let tail = &w[core.len()..];
-            let is_aws = core.len() == 20 && core.starts_with("AKIA") && core[4..].chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+            let is_aws = core.len() == 20
+                && core.starts_with("AKIA")
+                && core[4..]
+                    .chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
             let is_sk = core.starts_with("sk-") && core.len() >= 20;
-            let is_gh = (core.starts_with("ghp_") || core.starts_with("github_pat_")) && core.len() >= 20;
-            let is_mail = core.split_once('@').is_some_and(|(a, b)| !a.is_empty() && b.contains('.') && !b.starts_with('.'));
+            let is_gh =
+                (core.starts_with("ghp_") || core.starts_with("github_pat_")) && core.len() >= 20;
+            let is_mail = core
+                .split_once('@')
+                .is_some_and(|(a, b)| !a.is_empty() && b.contains('.') && !b.starts_with('.'));
             if is_aws || is_sk || is_gh || is_mail {
-                out.push_str(if is_mail { "[REDACTED-EMAIL]" } else { "[REDACTED-SECRET]" });
+                out.push_str(if is_mail {
+                    "[REDACTED-EMAIL]"
+                } else {
+                    "[REDACTED-SECRET]"
+                });
                 n += 1;
             } else {
                 out.push_str(core);
@@ -1233,8 +1520,20 @@ pub fn scrub_outbound(text: &str) -> (String, usize) {
 pub fn check_outbound_scrub(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvidence> {
     let s0 = checked_state(e)?;
     // Fake credentials are assembled at runtime so secret scanners do not flag this source file.
-    let fakes = [format!("AKIA{}", "ABCDEFGHIJKLMNOP"), format!("sk-{}", "test0000000000000000000"), "someone@example.com".to_string(), format!("ghp_{}", "abcdefghijklmnopqrstuvwx")];
-    let planted = format!("{} key {} token {} mail {} {}", String::from_utf8_lossy(input), fakes[0], fakes[1], fakes[2], fakes[3]);
+    let fakes = [
+        format!("AKIA{}", "ABCDEFGHIJKLMNOP"),
+        format!("sk-{}", "test0000000000000000000"),
+        "someone@example.com".to_string(),
+        format!("ghp_{}", "abcdefghijklmnopqrstuvwx"),
+    ];
+    let planted = format!(
+        "{} key {} token {} mail {} {}",
+        String::from_utf8_lossy(input),
+        fakes[0],
+        fakes[1],
+        fakes[2],
+        fakes[3]
+    );
     let out = checked_run(e, planted.as_bytes())?;
     e.load_state(&s0)?;
     let envelope = serde_json::json!({ "engine": e.name(), "output_sha256": hex(&sha(&out)), "output_text": String::from_utf8_lossy(&out), "log": format!("ran on: {planted}") }).to_string();
@@ -1247,7 +1546,11 @@ pub fn check_outbound_scrub(e: &mut dyn DeepEngine, input: &[u8]) -> Result<Deep
     if !clean.contains(&hex(&sha(&out))) || !clean.contains("ran on") || n < 4 {
         return Err(bad("scrub: removed too much / too little"));
     }
-    evidence(e, DeepColumn::OutboundScrub, format!("{n} planted secrets redacted from the outbound envelope; digest kept"))
+    evidence(
+        e,
+        DeepColumn::OutboundScrub,
+        format!("{n} planted secrets redacted from the outbound envelope; digest kept"),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1263,7 +1566,12 @@ pub struct Admission {
 
 /// Evaluates `candidate` state in quarantine (the engine's live state is restored afterwards
 /// whatever happens) and admits it only when the benchmark mean reaches `floor`.
-pub fn quarantine_admit(e: &mut dyn DeepEngine, candidate: &[u8], probes: &[Vec<u8>], floor: f64) -> Result<Admission> {
+pub fn quarantine_admit(
+    e: &mut dyn DeepEngine,
+    candidate: &[u8],
+    probes: &[Vec<u8>],
+    floor: f64,
+) -> Result<Admission> {
     let live = checked_state(e)?;
     let res = (|| -> Result<f64> {
         e.load_state(candidate)?;
@@ -1275,12 +1583,19 @@ pub fn quarantine_admit(e: &mut dyn DeepEngine, candidate: &[u8], probes: &[Vec<
     })();
     e.load_state(&live)?;
     let score = res.unwrap_or(0.0);
-    Ok(Admission { admitted: score >= floor, score })
+    Ok(Admission {
+        admitted: score >= floor,
+        score,
+    })
 }
 
 /// Column 19: the engine's own healthy state passes the floor; a corrupted candidate fails it
 /// and never becomes live.
-pub fn check_quarantine(e: &mut dyn DeepEngine, probes: &[Vec<u8>], floor: f64) -> Result<DeepEvidence> {
+pub fn check_quarantine(
+    e: &mut dyn DeepEngine,
+    probes: &[Vec<u8>],
+    floor: f64,
+) -> Result<DeepEvidence> {
     let live = checked_state(e)?;
     let good = quarantine_admit(e, &live, probes, floor)?;
     let mut badst = live.clone();
@@ -1297,9 +1612,19 @@ pub fn check_quarantine(e: &mut dyn DeepEngine, probes: &[Vec<u8>], floor: f64) 
     }
     let poor = quarantine_admit(e, &badst, probes, floor)?;
     if !good.admitted || poor.admitted || e.save_state() != live {
-        return Err(bad(format!("quarantine: healthy {:.3} / corrupted {:.3} vs floor {floor}", good.score, poor.score)));
+        return Err(bad(format!(
+            "quarantine: healthy {:.3} / corrupted {:.3} vs floor {floor}",
+            good.score, poor.score
+        )));
     }
-    evidence(e, DeepColumn::QuarantineFloor, format!("healthy {:.3} admitted, corrupted {:.3} refused (floor {floor})", good.score, poor.score))
+    evidence(
+        e,
+        DeepColumn::QuarantineFloor,
+        format!(
+            "healthy {:.3} admitted, corrupted {:.3} refused (floor {floor})",
+            good.score, poor.score
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1320,14 +1645,23 @@ pub struct ExecReceipt {
 }
 
 fn receipt_body(r: &ExecReceipt) -> Vec<u8> {
-    format!("nx-deep-receipt-v1\n{}\n{}\n{}\n{}\n{}\n{}", r.engine, r.config_sha256, r.state_before, r.input_sha256, r.output_sha256, r.state_after).into_bytes()
+    format!(
+        "nx-deep-receipt-v1\n{}\n{}\n{}\n{}\n{}\n{}",
+        r.engine, r.config_sha256, r.state_before, r.input_sha256, r.output_sha256, r.state_after
+    )
+    .into_bytes()
 }
 
 /// Runs the engine and returns its output with a signed receipt.
-pub fn run_with_receipt(e: &mut dyn DeepEngine, input: &[u8], pkcs8: &[u8]) -> Result<(Vec<u8>, ExecReceipt)> {
+pub fn run_with_receipt(
+    e: &mut dyn DeepEngine,
+    input: &[u8],
+    pkcs8: &[u8],
+) -> Result<(Vec<u8>, ExecReceipt)> {
     use ring::signature::{EcdsaKeyPair, KeyPair, ECDSA_P256_SHA256_FIXED_SIGNING};
     let rng = ring::rand::SystemRandom::new();
-    let kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8, &rng).map_err(|_| sec("receipt: bad key"))?;
+    let kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8, &rng)
+        .map_err(|_| sec("receipt: bad key"))?;
     let before = hex(&sha(&checked_state(e)?));
     let out = checked_run(e, input)?;
     let mut r = ExecReceipt {
@@ -1340,18 +1674,34 @@ pub fn run_with_receipt(e: &mut dyn DeepEngine, input: &[u8], pkcs8: &[u8]) -> R
         public_key_hex: hex(kp.public_key().as_ref()),
         signature_hex: String::new(),
     };
-    r.signature_hex = hex(kp.sign(&rng, &receipt_body(&r)).map_err(|_| sec("receipt: sign"))?.as_ref());
+    r.signature_hex = hex(kp
+        .sign(&rng, &receipt_body(&r))
+        .map_err(|_| sec("receipt: sign"))?
+        .as_ref());
     Ok((out, r))
 }
 
 /// Verifies a receipt's signature and re-executes from `state_before` to check every digest.
-pub fn verify_receipt(e: &mut dyn DeepEngine, r: &ExecReceipt, state_before: &[u8], input: &[u8], output: &[u8], trusted_pk: &[u8]) -> Result<()> {
+pub fn verify_receipt(
+    e: &mut dyn DeepEngine,
+    r: &ExecReceipt,
+    state_before: &[u8],
+    input: &[u8],
+    output: &[u8],
+    trusted_pk: &[u8],
+) -> Result<()> {
     use ring::signature::{UnparsedPublicKey, ECDSA_P256_SHA256_FIXED};
     if unhex(&r.public_key_hex)? != trusted_pk {
         return Err(sec("receipt: untrusted key"));
     }
-    UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, trusted_pk).verify(&receipt_body(r), &unhex(&r.signature_hex)?).map_err(|_| sec("receipt: bad signature"))?;
-    if hex(&sha(state_before)) != r.state_before || hex(&sha(input)) != r.input_sha256 || hex(&sha(output)) != r.output_sha256 || e.config().sha256() != r.config_sha256 {
+    UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, trusted_pk)
+        .verify(&receipt_body(r), &unhex(&r.signature_hex)?)
+        .map_err(|_| sec("receipt: bad signature"))?;
+    if hex(&sha(state_before)) != r.state_before
+        || hex(&sha(input)) != r.input_sha256
+        || hex(&sha(output)) != r.output_sha256
+        || e.config().sha256() != r.config_sha256
+    {
         return Err(sec("receipt: digest mismatch"));
     }
     let keep = checked_state(e)?;
@@ -1370,7 +1720,8 @@ pub fn verify_receipt(e: &mut dyn DeepEngine, r: &ExecReceipt, state_before: &[u
 pub fn check_proof_receipt(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvidence> {
     use ring::signature::{EcdsaKeyPair, ECDSA_P256_SHA256_FIXED_SIGNING};
     let rng = ring::rand::SystemRandom::new();
-    let pk8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng).map_err(|_| sec("keygen"))?;
+    let pk8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng)
+        .map_err(|_| sec("keygen"))?;
     let s0 = checked_state(e)?;
     let (out, r) = run_with_receipt(e, input, pk8.as_ref())?;
     let pk = unhex(&r.public_key_hex)?;
@@ -1379,11 +1730,13 @@ pub fn check_proof_receipt(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepE
     out2.push(1);
     let mut r2 = r.clone();
     r2.state_after = hex(&[0u8; 32]);
-    if verify_receipt(e, &r, &s0, input, &out2, &pk).is_ok() || verify_receipt(e, &r2, &s0, input, &out, &pk).is_ok() {
+    if verify_receipt(e, &r, &s0, input, &out2, &pk).is_ok()
+        || verify_receipt(e, &r2, &s0, input, &out, &pk).is_ok()
+    {
         return Err(sec("receipt: tampering accepted"));
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::ProofReceipt, format!("P-256 receipt over config/state/input/output digests; re-execution verified; 2 tampers refused"))
+    evidence(e, DeepColumn::ProofReceipt, "P-256 receipt over config/state/input/output digests; re-execution verified; 2 tampers refused".to_string())
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1426,7 +1779,10 @@ impl SlaGovernor {
         let dt = t.elapsed();
         if dt > self.contract.max_latency || out.len() > self.contract.max_output_bytes {
             e.load_state(&before)?;
-            return Ok(SlaOutcome::Violated(format!("latency {dt:?}, {} B", out.len())));
+            return Ok(SlaOutcome::Violated(format!(
+                "latency {dt:?}, {} B",
+                out.len()
+            )));
         }
         Ok(SlaOutcome::Delivered(out))
     }
@@ -1438,19 +1794,45 @@ pub fn check_sla(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvidence> {
     let s0 = checked_state(e)?;
     let want = checked_run(e, input)?;
     e.load_state(&s0)?;
-    let mut g = SlaGovernor { contract: SlaContract { max_latency: Duration::from_secs(60), max_output_bytes: want.len(), max_calls: 1 }, calls: 0 };
-    let ok = g.call(e, input)? == SlaOutcome::Delivered(want.clone()) && g.call(e, input)? == SlaOutcome::Refused;
+    let mut g = SlaGovernor {
+        contract: SlaContract {
+            max_latency: Duration::from_secs(60),
+            max_output_bytes: want.len(),
+            max_calls: 1,
+        },
+        calls: 0,
+    };
+    let ok = g.call(e, input)? == SlaOutcome::Delivered(want.clone())
+        && g.call(e, input)? == SlaOutcome::Refused;
     e.load_state(&s0)?;
-    let mut tight = SlaGovernor { contract: SlaContract { max_latency: Duration::from_secs(60), max_output_bytes: want.len().saturating_sub(1), max_calls: 9 }, calls: 0 };
+    let mut tight = SlaGovernor {
+        contract: SlaContract {
+            max_latency: Duration::from_secs(60),
+            max_output_bytes: want.len().saturating_sub(1),
+            max_calls: 9,
+        },
+        calls: 0,
+    };
     let size_v = want.is_empty() || matches!(tight.call(e, input)?, SlaOutcome::Violated(_));
     let after_size = e.save_state() == s0;
-    let mut zero = SlaGovernor { contract: SlaContract { max_latency: Duration::ZERO, max_output_bytes: usize::MAX, max_calls: 9 }, calls: 0 };
+    let mut zero = SlaGovernor {
+        contract: SlaContract {
+            max_latency: Duration::ZERO,
+            max_output_bytes: usize::MAX,
+            max_calls: 9,
+        },
+        calls: 0,
+    };
     let lat_v = matches!(zero.call(e, input)?, SlaOutcome::Violated(_));
     let after_lat = e.save_state() == s0;
     if !(ok && size_v && after_size && lat_v && after_lat) {
         return Err(bad("sla: contract not enforced"));
     }
-    evidence(e, DeepColumn::SlaGovernor, "delivery, call cap, size and latency violations enforced with rollback".into())
+    evidence(
+        e,
+        DeepColumn::SlaGovernor,
+        "delivery, call cap, size and latency violations enforced with rollback".into(),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1483,7 +1865,10 @@ pub fn run_attributed(e: &mut dyn DeepEngine, input: &[u8]) -> Result<(Vec<u8>, 
         touched_cells: d.pages.iter().map(|p| p.0).collect(),
         cell_sha256: d.pages.iter().map(|p| hex(&sha(&p.1))).collect(),
     };
-    Ok((out, serde_json::to_string(&rec).map_err(|x| bad(x.to_string()))?))
+    Ok((
+        out,
+        serde_json::to_string(&rec).map_err(|x| bad(x.to_string()))?,
+    ))
 }
 
 /// Column 22: the log line names exactly the cells whose bytes changed (checked against an
@@ -1504,7 +1889,15 @@ pub fn check_attribution(e: &mut dyn DeepEngine, input: &[u8]) -> Result<DeepEvi
         return Err(bad("attribution: log does not match the real change"));
     }
     e.load_state(&s0)?;
-    evidence(e, DeepColumn::Attribution, format!("{} touched cells of {} attributed; one escaped JSON line", got.len(), s1.len().div_ceil(PAGE)))
+    evidence(
+        e,
+        DeepColumn::Attribution,
+        format!(
+            "{} touched cells of {} attributed; one escaped JSON line",
+            got.len(),
+            s1.len().div_ceil(PAGE)
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1523,7 +1916,10 @@ pub struct Lineage {
 
 impl Lineage {
     pub fn new(base: Vec<u8>) -> Self {
-        Self { base, ..Default::default() }
+        Self {
+            base,
+            ..Default::default()
+        }
     }
     /// Applies an input (refused if tombstoned) and extends the chain.
     pub fn apply(&mut self, e: &mut dyn DeepEngine, input: &[u8]) -> Result<()> {
@@ -1559,7 +1955,11 @@ impl Lineage {
 
 /// Column 23: after tombstoning input i, the state equals a fresh run that never saw it, only
 /// the suffix was replayed, and the tombstoned input is refused afterwards.
-pub fn check_tombstone(e: &mut dyn DeepEngine, inputs: &[Vec<u8>], i: usize) -> Result<DeepEvidence> {
+pub fn check_tombstone(
+    e: &mut dyn DeepEngine,
+    inputs: &[Vec<u8>],
+    i: usize,
+) -> Result<DeepEvidence> {
     let s0 = checked_state(e)?;
     let mut lin = Lineage::new(s0.clone());
     for x in inputs {
@@ -1606,7 +2006,14 @@ pub fn run_with_telemetry(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<
     for (i, x) in inputs.iter().enumerate() {
         outs.push(checked_run(e, x)?);
         let last = i + 1 == inputs.len();
-        publish(&topic, &id, TelemetryKind::Progress, (i + 1) as f64, Some(n), last);
+        publish(
+            &topic,
+            &id,
+            TelemetryKind::Progress,
+            (i + 1) as f64,
+            Some(n),
+            last,
+        );
     }
     Ok(outs)
 }
@@ -1635,10 +2042,24 @@ pub fn check_telemetry(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<Dee
         return Err(bad("telemetry: telemetered run differs"));
     }
     let filter = vec![topic.clone()];
-    let mine: Vec<_> = since(cursor, &filter, RECENT_MAX).0.into_iter().filter(|ev| ev.id == id).collect();
-    let last = mine.last().ok_or_else(|| bad("telemetry: no events delivered"))?;
-    if !last.done || last.value != inputs.len() as f64 || last.total != Some(inputs.len() as f64) || mine.windows(2).any(|w| w[0].seq >= w[1].seq || w[0].value > w[1].value) {
-        return Err(bad("telemetry: events missing, out of order or without the final done"));
+    let mine: Vec<_> = since(cursor, &filter, RECENT_MAX)
+        .0
+        .into_iter()
+        .filter(|ev| ev.id == id)
+        .collect();
+    let last = mine
+        .last()
+        .ok_or_else(|| bad("telemetry: no events delivered"))?;
+    if !last.done
+        || last.value != inputs.len() as f64
+        || last.total != Some(inputs.len() as f64)
+        || mine
+            .windows(2)
+            .any(|w| w[0].seq >= w[1].seq || w[0].value > w[1].value)
+    {
+        return Err(bad(
+            "telemetry: events missing, out of order or without the final done",
+        ));
     }
     // 60 Hz limit: a 300-update burst on one id delivers at most one event per frame.
     let burst = format!("{id}-burst");
@@ -1646,13 +2067,31 @@ pub fn check_telemetry(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<Dee
     let t0 = Instant::now();
     let mut sent = 0u64;
     for i in 0..300 {
-        if publish(&topic, &burst, TelemetryKind::Progress, i as f64, Some(300.0), false) {
+        if publish(
+            &topic,
+            &burst,
+            TelemetryKind::Progress,
+            i as f64,
+            Some(300.0),
+            false,
+        ) {
             sent += 1;
         }
     }
-    publish(&topic, &burst, TelemetryKind::Progress, 300.0, Some(300.0), true);
+    publish(
+        &topic,
+        &burst,
+        TelemetryKind::Progress,
+        300.0,
+        Some(300.0),
+        true,
+    );
     let frames = (t0.elapsed().as_secs_f64() * 60.0).ceil() as u64 + 1;
-    let got: Vec<_> = since(c2, &filter, RECENT_MAX).0.into_iter().filter(|ev| ev.id == burst).collect();
+    let got: Vec<_> = since(c2, &filter, RECENT_MAX)
+        .0
+        .into_iter()
+        .filter(|ev| ev.id == burst)
+        .collect();
     let coalesced: u64 = got.iter().map(|ev| ev.coalesced).sum();
     if sent > frames || got.len() as u64 != sent + 1 || coalesced + sent + 1 != 301 {
         return Err(bad("telemetry: rate limit / coalescing not enforced"));
@@ -1667,7 +2106,9 @@ pub fn check_telemetry(e: &mut dyn DeepEngine, inputs: &[Vec<u8>]) -> Result<Dee
 /// Column 2 (io_uring / IoRing prefetch), 12 (Airlock interception) and 13 (512-D anchor). The checks are
 /// engine-generic and were written by the XII-XIII thread; they are re-exported here so every
 /// domain calls the same implementation from the shared harness.
-pub use crate::fourth_mode_world_swe_deep::{check_airlock_interception, check_anchor_alignment, check_prefetch};
+pub use crate::fourth_mode_world_swe_deep::{
+    check_airlock_interception, check_anchor_alignment, check_prefetch,
+};
 
 #[cfg(test)]
 mod tests {
@@ -1690,7 +2131,11 @@ mod tests {
     fn trit_pack_roundtrip() {
         let t: Vec<i8> = (0..23).map(|i| (i % 3) as i8 - 1).collect();
         let lut = trit_lut();
-        let back: Vec<i8> = pack_trits(&t).iter().flat_map(|b| lut[*b as usize]).take(23).collect();
+        let back: Vec<i8> = pack_trits(&t)
+            .iter()
+            .flat_map(|b| lut[*b as usize])
+            .take(23)
+            .collect();
         assert_eq!(back, t);
     }
 

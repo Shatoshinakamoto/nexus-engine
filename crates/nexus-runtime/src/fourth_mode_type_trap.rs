@@ -83,7 +83,8 @@ fn lex(src: &str) -> Vec<(T, usize)> {
             out.push((T::Lit, line));
             i += 3;
         } else if c == b'\'' && b.get(i + 1) == Some(&b'\\') {
-            while i < b.len() && !(b[i] == b'\'' && i > 0 && b[i - 1] != b'\\' && b[i - 1] != b'\'') {
+            while i < b.len() && !(b[i] == b'\'' && i > 0 && b[i - 1] != b'\\' && b[i - 1] != b'\'')
+            {
                 i += 1;
             }
             i += 1;
@@ -95,7 +96,11 @@ fn lex(src: &str) -> Vec<(T, usize)> {
             }
             out.push((T::Ident(src[s..i].to_string()), line));
         } else if c.is_ascii_digit() {
-            while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_' || (b[i] == b'.' && b.get(i + 1).is_some_and(|d| d.is_ascii_digit()))) {
+            while i < b.len()
+                && (b[i].is_ascii_alphanumeric()
+                    || b[i] == b'_'
+                    || (b[i] == b'.' && b.get(i + 1).is_some_and(|d| d.is_ascii_digit())))
+            {
                 i += 1;
             }
             out.push((T::Lit, line));
@@ -170,21 +175,36 @@ impl ProjectTwin {
                         e.files.insert(path.into());
                         // Skip generics, then read `{ field: Type, .. }` at depth 1.
                         let mut j = i + 2;
-                        while j < toks.len() && !is_p(&toks[j], "{") && !is_p(&toks[j], ";") && !is_p(&toks[j], "(") {
+                        while j < toks.len()
+                            && !is_p(&toks[j], "{")
+                            && !is_p(&toks[j], ";")
+                            && !is_p(&toks[j], "(")
+                        {
                             j += 1;
                         }
                         if j < toks.len() && is_p(&toks[j], "{") {
                             let mut depth = 0i32;
                             let mut k = j;
                             while k < toks.len() {
-                                if is_p(&toks[k], "{") || is_p(&toks[k], "(") || is_p(&toks[k], "<") || is_p(&toks[k], "[") {
+                                if is_p(&toks[k], "{")
+                                    || is_p(&toks[k], "(")
+                                    || is_p(&toks[k], "<")
+                                    || is_p(&toks[k], "[")
+                                {
                                     depth += 1;
-                                } else if is_p(&toks[k], "}") || is_p(&toks[k], ")") || is_p(&toks[k], ">") || is_p(&toks[k], "]") {
+                                } else if is_p(&toks[k], "}")
+                                    || is_p(&toks[k], ")")
+                                    || is_p(&toks[k], ">")
+                                    || is_p(&toks[k], "]")
+                                {
                                     depth -= 1;
                                     if depth == 0 {
                                         break;
                                     }
-                                } else if depth == 1 && is_p(&toks[k], ":") && !is_p(toks.get(k + 1).unwrap_or(&T::Lit), ":") {
+                                } else if depth == 1
+                                    && is_p(&toks[k], ":")
+                                    && !is_p(toks.get(k + 1).unwrap_or(&T::Lit), ":")
+                                {
                                     if let Some(f) = toks.get(k - 1).and_then(ident) {
                                         e.fields.insert(f.to_string());
                                     }
@@ -311,7 +331,8 @@ impl ProjectTwin {
                                 }
                                 let mut has_self = false;
                                 let mut n = m + 1;
-                                while n < toks.len() && !is_p(&toks[n], ",") && !is_p(&toks[n], ")") {
+                                while n < toks.len() && !is_p(&toks[n], ",") && !is_p(&toks[n], ")")
+                                {
                                     if ident(&toks[n]) == Some("self") {
                                         has_self = true;
                                     }
@@ -334,7 +355,11 @@ impl ProjectTwin {
                                 if toks.get(r + 1).is_some_and(|t| is_p(t, "->")) {
                                     let mut ret: Vec<&str> = Vec::new();
                                     let mut q = r + 2;
-                                    while q < toks.len() && !is_p(&toks[q], "{") && !is_p(&toks[q], ";") && ident(&toks[q]) != Some("where") {
+                                    while q < toks.len()
+                                        && !is_p(&toks[q], "{")
+                                        && !is_p(&toks[q], ";")
+                                        && ident(&toks[q]) != Some("where")
+                                    {
                                         if let Some(s) = ident(&toks[q]) {
                                             ret.push(s);
                                         }
@@ -348,7 +373,8 @@ impl ProjectTwin {
                                     };
                                     if let Some(p) = pick {
                                         let p = if p == "Self" { ty.as_str() } else { p };
-                                        if p.chars().next().is_some_and(|c| c.is_ascii_uppercase()) {
+                                        if p.chars().next().is_some_and(|c| c.is_ascii_uppercase())
+                                        {
                                             e.returns.insert(name.clone(), p.to_string());
                                         }
                                     }
@@ -378,7 +404,9 @@ impl ProjectTwin {
 
     /// Closest known member names (Levenshtein, case-insensitive), best first, at most 3.
     pub fn suggest(&self, ty: &str, name: &str, kind: MemberKind) -> Vec<String> {
-        let Some(e) = self.types.get(ty) else { return vec![] };
+        let Some(e) = self.types.get(ty) else {
+            return vec![];
+        };
         let set: Vec<&String> = match kind {
             MemberKind::Method => e.methods.iter().collect(),
             MemberKind::Assoc => e.assoc.iter().collect(),
@@ -391,20 +419,28 @@ impl ProjectTwin {
             .take(10_000)
             .map(|c| {
                 let lc = c.to_lowercase();
-                let shared = lname.split('_').filter(|w| w.len() >= 3 && lc.split('_').any(|x| x == *w)).count();
+                let shared = lname
+                    .split('_')
+                    .filter(|w| w.len() >= 3 && lc.split('_').any(|x| x == *w))
+                    .count();
                 (levenshtein(&lname, &lc), std::cmp::Reverse(shared), c)
             })
             .filter(|(d, _, c)| *d <= (c.len().max(name.len()) / 2).max(2))
             .collect();
         scored.sort();
-        scored.into_iter().take(3).map(|(_, _, c)| c.clone()).collect()
+        scored
+            .into_iter()
+            .take(3)
+            .map(|(_, _, c)| c.clone())
+            .collect()
     }
 }
 
 /// Optimal-string-alignment distance (Levenshtein plus adjacent transpositions, which are the
 /// most common typing slip).
 fn levenshtein(a: &str, b: &str) -> usize {
-    let (a, b): (Vec<char>, Vec<char>) = (a.chars().take(128).collect(), b.chars().take(128).collect());
+    let (a, b): (Vec<char>, Vec<char>) =
+        (a.chars().take(128).collect(), b.chars().take(128).collect());
     let (n, m) = (a.len(), b.len());
     let mut d = vec![vec![0usize; m + 1]; n + 1];
     for (i, row) in d.iter_mut().enumerate() {
@@ -416,7 +452,9 @@ fn levenshtein(a: &str, b: &str) -> usize {
     for i in 1..=n {
         for j in 1..=m {
             let cost = usize::from(a[i - 1] != b[j - 1]);
-            let mut v = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + cost);
+            let mut v = (d[i - 1][j] + 1)
+                .min(d[i][j - 1] + 1)
+                .min(d[i - 1][j - 1] + cost);
             if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
                 v = v.min(d[i - 2][j - 2] + 1);
             }
@@ -457,8 +495,14 @@ impl TypeTrap {
             MemberKind::Field => "field",
         };
         match self.suggestions.first() {
-            Some(s) => format!("<TYPE_TRAP: {what} {} not found on {}; did you mean {s}?>", self.name, self.receiver_type),
-            None => format!("<TYPE_TRAP: {what} {} not found on {}>", self.name, self.receiver_type),
+            Some(s) => format!(
+                "<TYPE_TRAP: {what} {} not found on {}; did you mean {s}?>",
+                self.name, self.receiver_type
+            ),
+            None => format!(
+                "<TYPE_TRAP: {what} {} not found on {}>",
+                self.name, self.receiver_type
+            ),
         }
     }
 }
@@ -480,7 +524,14 @@ pub struct TypeTrapChecker<'a> {
 
 impl<'a> TypeTrapChecker<'a> {
     pub fn new(twin: &'a ProjectTwin) -> Self {
-        Self { twin, buf: String::new(), checked: 0, line_base: 0, bindings: BTreeMap::new(), traps: Vec::new() }
+        Self {
+            twin,
+            buf: String::new(),
+            checked: 0,
+            line_base: 0,
+            bindings: BTreeMap::new(),
+            traps: Vec::new(),
+        }
     }
 
     /// Appends generated text; returns traps raised by statements this chunk completed.
@@ -555,15 +606,25 @@ impl<'a> TypeTrapChecker<'a> {
                 if let Some(var) = toks.get(j).and_then(|x| ident(&x.0)) {
                     let var = var.to_string();
                     if toks.get(j + 1).is_some_and(|x| is_p(&x.0, ":")) {
-                        if let Some(ty) = toks.get(j + 2).and_then(|x| ident(&x.0)).filter(|s| s.starts_with(|c: char| c.is_ascii_uppercase())) {
+                        if let Some(ty) = toks
+                            .get(j + 2)
+                            .and_then(|x| ident(&x.0))
+                            .filter(|s| s.starts_with(|c: char| c.is_ascii_uppercase()))
+                        {
                             self.bindings.insert(var, ty.to_string());
                         }
                     } else if toks.get(j + 1).is_some_and(|x| is_p(&x.0, "=")) {
-                        let ty = toks.get(j + 2).and_then(|x| ident(&x.0)).map(str::to_string);
-                        if let Some(ty) = ty.filter(|s| s.starts_with(|c: char| c.is_ascii_uppercase())) {
+                        let ty = toks
+                            .get(j + 2)
+                            .and_then(|x| ident(&x.0))
+                            .map(str::to_string);
+                        if let Some(ty) =
+                            ty.filter(|s| s.starts_with(|c: char| c.is_ascii_uppercase()))
+                        {
                             if toks.get(j + 3).is_some_and(|x| is_p(&x.0, "::")) {
                                 if let Some(f) = toks.get(j + 4).and_then(|x| ident(&x.0)) {
-                                    if let Some(r) = self.known(&ty).and_then(|e| e.returns.get(f)) {
+                                    if let Some(r) = self.known(&ty).and_then(|e| e.returns.get(f))
+                                    {
                                         self.bindings.insert(var, r.clone());
                                     }
                                 }
@@ -573,23 +634,52 @@ impl<'a> TypeTrapChecker<'a> {
                         }
                     }
                 }
-            } else if let (Some(var), Some((p, _)), Some(ty)) = (ident(t), toks.get(i + 1), toks.get(i + 2).and_then(|x| ident(&x.0))) {
+            } else if let (Some(var), Some((p, _)), Some(ty)) = (
+                ident(t),
+                toks.get(i + 1),
+                toks.get(i + 2).and_then(|x| ident(&x.0)),
+            ) {
                 // fn parameter `x: Type` or `x: &Type` handled below; plain form here.
-                if is_p(p, ":") && !toks.get(i + 2).is_some_and(|x| is_p(&x.0, ":")) && ty.starts_with(|c: char| c.is_ascii_uppercase()) && i > 0 && (is_p(&toks[i - 1].0, "(") || is_p(&toks[i - 1].0, ",")) {
+                if is_p(p, ":")
+                    && !toks.get(i + 2).is_some_and(|x| is_p(&x.0, ":"))
+                    && ty.starts_with(|c: char| c.is_ascii_uppercase())
+                    && i > 0
+                    && (is_p(&toks[i - 1].0, "(") || is_p(&toks[i - 1].0, ","))
+                {
                     self.bindings.insert(var.to_string(), ty.to_string());
                 }
             }
-            if let (Some(var), Some((p, _)), Some((amp, _)), Some(ty)) = (ident(t), toks.get(i + 1), toks.get(i + 2), toks.get(i + 3).and_then(|x| ident(&x.0))) {
-                if is_p(p, ":") && is_p(amp, "&") && i > 0 && (is_p(&toks[i - 1].0, "(") || is_p(&toks[i - 1].0, ",")) {
-                    let ty = if ty == "mut" { toks.get(i + 4).and_then(|x| ident(&x.0)).unwrap_or("") } else { ty };
+            if let (Some(var), Some((p, _)), Some((amp, _)), Some(ty)) = (
+                ident(t),
+                toks.get(i + 1),
+                toks.get(i + 2),
+                toks.get(i + 3).and_then(|x| ident(&x.0)),
+            ) {
+                if is_p(p, ":")
+                    && is_p(amp, "&")
+                    && i > 0
+                    && (is_p(&toks[i - 1].0, "(") || is_p(&toks[i - 1].0, ","))
+                {
+                    let ty = if ty == "mut" {
+                        toks.get(i + 4).and_then(|x| ident(&x.0)).unwrap_or("")
+                    } else {
+                        ty
+                    };
                     if ty.starts_with(|c: char| c.is_ascii_uppercase()) {
                         self.bindings.insert(var.to_string(), ty.to_string());
                     }
                 }
             }
             // `Type::name` uses.
-            if let (Some(ty), Some((cc, _)), Some(name)) = (ident(t), toks.get(i + 1), toks.get(i + 2).and_then(|x| ident(&x.0))) {
-                if is_p(cc, "::") && ty.starts_with(|c: char| c.is_ascii_uppercase()) && !toks.get(i + 3).is_some_and(|x| is_p(&x.0, "::")) {
+            if let (Some(ty), Some((cc, _)), Some(name)) = (
+                ident(t),
+                toks.get(i + 1),
+                toks.get(i + 2).and_then(|x| ident(&x.0)),
+            ) {
+                if is_p(cc, "::")
+                    && ty.starts_with(|c: char| c.is_ascii_uppercase())
+                    && !toks.get(i + 3).is_some_and(|x| is_p(&x.0, "::"))
+                {
                     if let Some(e) = self.known(ty) {
                         if !e.assoc.contains(name) && !e.methods.contains(name) {
                             out.push(self.trap(line, ty, name, MemberKind::Assoc));
@@ -598,15 +688,31 @@ impl<'a> TypeTrapChecker<'a> {
                 }
             }
             // `var.name(` and `var.name` uses (one level; chained calls use the return map).
-            if let (Some(var), Some((dot, _)), Some(name)) = (ident(t), toks.get(i + 1), toks.get(i + 2).and_then(|x| ident(&x.0))) {
+            if let (Some(var), Some((dot, _)), Some(name)) = (
+                ident(t),
+                toks.get(i + 1),
+                toks.get(i + 2).and_then(|x| ident(&x.0)),
+            ) {
                 if is_p(dot, ".") && !(i > 0 && is_p(&toks[i - 1].0, ".")) {
-                    let recv = if var == "self" { self.bindings.get("self").cloned() } else { self.bindings.get(var).cloned() };
+                    let recv = if var == "self" {
+                        self.bindings.get("self").cloned()
+                    } else {
+                        self.bindings.get(var).cloned()
+                    };
                     if let Some(ty) = recv {
                         if let Some(e) = self.known(&ty) {
                             let is_call = toks.get(i + 3).is_some_and(|x| is_p(&x.0, "("));
-                            let ok = if is_call { e.methods.contains(name) } else { e.fields.contains(name) || e.methods.contains(name) };
+                            let ok = if is_call {
+                                e.methods.contains(name)
+                            } else {
+                                e.fields.contains(name) || e.methods.contains(name)
+                            };
                             if !ok && !name.chars().all(|c| c.is_ascii_digit()) {
-                                let kind = if is_call { MemberKind::Method } else { MemberKind::Field };
+                                let kind = if is_call {
+                                    MemberKind::Method
+                                } else {
+                                    MemberKind::Field
+                                };
                                 out.push(self.trap(line, &ty, name, kind));
                             }
                         }
@@ -625,7 +731,12 @@ impl<'a> TypeTrapChecker<'a> {
             name: name.into(),
             kind,
             suggestions: self.twin.suggest(ty, name, kind),
-            defined_in: self.twin.types.get(ty).map(|e| e.files.iter().cloned().collect()).unwrap_or_default(),
+            defined_in: self
+                .twin
+                .types
+                .get(ty)
+                .map(|e| e.files.iter().cloned().collect())
+                .unwrap_or_default(),
         }
     }
 }

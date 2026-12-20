@@ -66,7 +66,9 @@ struct Node {
 /// status route never waits on network or disk work.
 fn slot() -> std::sync::MutexGuard<'static, Option<Node>> {
     static SLOT: OnceLock<Mutex<Option<Node>>> = OnceLock::new();
-    SLOT.get_or_init(|| Mutex::new(None)).lock().unwrap_or_else(|p| p.into_inner())
+    SLOT.get_or_init(|| Mutex::new(None))
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
 }
 
 /// Serializes [`reconcile`] calls so two callers never start two managers.
@@ -86,7 +88,12 @@ fn set_last(s: &str) {
 }
 
 fn record(cause: &str) {
-    crate::security_events::record(crate::security_events::EventKind::ExposureChange, "swarm", cause, "");
+    crate::security_events::record(
+        crate::security_events::EventKind::ExposureChange,
+        "swarm",
+        cause,
+        "",
+    );
 }
 
 /// Runs `f` with the running swarm manager, or returns `None` when the swarm is off (network training, NT-08).
@@ -100,12 +107,16 @@ pub fn with_manager<R>(f: impl FnOnce(&SwarmManager) -> R) -> Option<R> {
 
 /// Whether the operator turned networking off with `NEXUS_SWARM_NETWORK=0`.
 pub fn network_disabled() -> bool {
-    std::env::var(ENV_NETWORK).map(|v| v.trim() == "0").unwrap_or(false)
+    std::env::var(ENV_NETWORK)
+        .map(|v| v.trim() == "0")
+        .unwrap_or(false)
 }
 
 /// Whether the operator set `NEXUS_SWARM_PRIVATE_SERVERS=1` (INSECURE — DEV ONLY, see [`ENV_PRIVATE_SERVERS`]).
 pub fn private_servers_allowed() -> bool {
-    std::env::var(ENV_PRIVATE_SERVERS).map(|v| v.trim() == "1").unwrap_or(false)
+    std::env::var(ENV_PRIVATE_SERVERS)
+        .map(|v| v.trim() == "1")
+        .unwrap_or(false)
 }
 
 /// Build the manifest of a GGUF model (single file or the first file of a split set) with the swarm-wide slice size,
@@ -120,8 +131,10 @@ pub fn private_servers_allowed() -> bool {
 /// # Security
 /// Every byte is hashed from the files themselves (CWE-345); see `swarm_manifest::gguf_manifest`.
 pub fn gguf_manifest(path: &Path) -> Result<(Manifest, Vec<PathBuf>), String> {
-    let set = nexus_ollama::big_model::ShardSet::open(path).map_err(|e| format!("swarm-manifest-gguf: {e}"))?;
-    let m = crate::swarm_manifest::gguf_manifest(path, crate::swarm_manifest::SWARM_SLICE_BYTES, None)?;
+    let set = nexus_ollama::big_model::ShardSet::open(path)
+        .map_err(|e| format!("swarm-manifest-gguf: {e}"))?;
+    let m =
+        crate::swarm_manifest::gguf_manifest(path, crate::swarm_manifest::SWARM_SLICE_BYTES, None)?;
     Ok((m, set.paths))
 }
 
@@ -132,12 +145,20 @@ pub fn gguf_manifest(path: &Path) -> Result<(Manifest, Vec<PathBuf>), String> {
 /// wrong one only makes peers refuse our slices (they verify every slice), never accept bad data.
 fn cached_manifest(cache: &Path, path: &Path) -> Result<(Manifest, Vec<PathBuf>), String> {
     let meta = std::fs::metadata(path).map_err(|_| "cannot read model file".to_string())?;
-    let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos()).unwrap_or(0);
-    let key = hex::encode(Sha256::digest(format!("{}\n{}\n{mtime}", path.display(), meta.len()).as_bytes()));
+    let mtime = meta
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let key = hex::encode(Sha256::digest(
+        format!("{}\n{}\n{mtime}", path.display(), meta.len()).as_bytes(),
+    ));
     let file = cache.join(format!("{key}.bin"));
     if let Ok(b) = std::fs::read(&file) {
         if let Ok(m) = manifest::decode(&b) {
-            let set = nexus_ollama::big_model::ShardSet::open(path).map_err(|e| format!("not a GGUF model: {e}"))?;
+            let set = nexus_ollama::big_model::ShardSet::open(path)
+                .map_err(|e| format!("not a GGUF model: {e}"))?;
             if set.paths.len() == m.shards.len() {
                 return Ok((m, set.paths));
             }
@@ -155,11 +176,17 @@ fn cached_manifest(cache: &Path, path: &Path) -> Result<(Manifest, Vec<PathBuf>)
 
 /// GGUF files directly in `dir` (split sets by their first file only).
 fn gguf_files(dir: &Path) -> Vec<PathBuf> {
-    let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
     let mut out: Vec<PathBuf> = rd
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gguf")))
+        .filter(|p| {
+            p.is_file()
+                && p.extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("gguf"))
+        })
         .filter(|p| {
             let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             match nexus_ollama::big_model::parse_split_name(name) {
@@ -179,12 +206,19 @@ fn gguf_files(dir: &Path) -> Vec<PathBuf> {
 /// Starts only with consent, a released kill switch and networking not turned off by the operator (SWM-D3).
 pub async fn reconcile(models_dir: PathBuf) {
     let _one = reconcile_lock().lock().await;
-    let Some(path) = crate::swarm_api::default_settings_path() else { return };
+    let Some(path) = crate::swarm_api::default_settings_path() else {
+        return;
+    };
     let settings = {
         let p = path.clone();
-        tokio::task::spawn_blocking(move || ss::load(&p)).await.ok().and_then(|r| r.ok())
+        tokio::task::spawn_blocking(move || ss::load(&p))
+            .await
+            .ok()
+            .and_then(|r| r.ok())
     };
-    let want = settings.as_ref().is_some_and(|s| s.switches(false).enabled) && !kill::is_engaged() && !network_disabled();
+    let want = settings.as_ref().is_some_and(|s| s.switches(false).enabled)
+        && !kill::is_engaged()
+        && !network_disabled();
     if !want {
         let old = slot().take();
         if let Some(node) = old {
@@ -194,7 +228,10 @@ pub async fn reconcile(models_dir: PathBuf) {
         return;
     }
     let settings = settings.unwrap_or_default();
-    let swarm_dir = crate::swarm_api::identity_path(&path).parent().map(Path::to_path_buf).unwrap_or_default();
+    let swarm_dir = crate::swarm_api::identity_path(&path)
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_default();
     // DIAG-6: a manager started with `share_diag` off cannot serve the diagnostics topic; restart it when the person
     // turns sharing on. Turning it off needs no restart: the publisher withdraws the report at once.
     {
@@ -209,7 +246,10 @@ pub async fn reconcile(models_dir: PathBuf) {
     let running = slot().is_some();
     if !running {
         let id_path = crate::swarm_api::identity_path(&path);
-        let Ok(id) = tokio::task::spawn_blocking(move || NodeIdentity::load_or_create(&id_path)).await.unwrap_or(Err("join")) else {
+        let Ok(id) = tokio::task::spawn_blocking(move || NodeIdentity::load_or_create(&id_path))
+            .await
+            .unwrap_or(Err("join"))
+        else {
             set_last("swarm-identity-error");
             return;
         };
@@ -224,8 +264,12 @@ pub async fn reconcile(models_dir: PathBuf) {
         // the swarm layer checks per request which switch and peer scope (trusted / all) cover the stage: inference
         // stages need the inference switch, LoRA training stages the training switch (NIST AC-3).
         if settings.inference.enabled || settings.training.enabled {
-            let audit: nexus_swarm::stage::StageAudit = Arc::new(|_peer: &[u8; 32]| record("stage-served-untrusted-peer"));
-            cfg.stages = Some(nexus_swarm::stage::StageHooks { backend: crate::swarm_stage::shared_backend(), audit: Some(audit) });
+            let audit: nexus_swarm::stage::StageAudit =
+                Arc::new(|_peer: &[u8; 32]| record("stage-served-untrusted-peer"));
+            cfg.stages = Some(nexus_swarm::stage::StageHooks {
+                backend: crate::swarm_stage::shared_backend(),
+                audit: Some(audit),
+            });
         }
         // ADR-038 E10 / E9d: one grant store for the process, shared with the p2p profile grant routes.
         cfg.grants = crate::swarm_grants::store();
@@ -237,7 +281,11 @@ pub async fn reconcile(models_dir: PathBuf) {
                     return;
                 }
                 record("swarm-started");
-                *slot() = Some(Node { manager, shared: HashSet::new(), diag: settings.share_diag });
+                *slot() = Some(Node {
+                    manager,
+                    shared: HashSet::new(),
+                    diag: settings.share_diag,
+                });
             }
             Err(e) => {
                 set_last(&e.to_string());
@@ -256,7 +304,10 @@ pub async fn reconcile(models_dir: PathBuf) {
             return;
         }
         // SECURITY: only GGUF files directly in the models folder are shared, and only with `seed` on.
-        gguf_files(&models_dir).into_iter().filter(|f| !node.shared.contains(f)).collect()
+        gguf_files(&models_dir)
+            .into_iter()
+            .filter(|f| !node.shared.contains(f))
+            .collect()
     };
     let cache = swarm_dir.join("manifests");
     for f in todo {
@@ -265,7 +316,10 @@ pub async fn reconcile(models_dir: PathBuf) {
         }
         // Hashing runs outside the slot lock.
         let (c, f2) = (cache.clone(), f.clone());
-        let built = tokio::task::spawn_blocking(move || cached_manifest(&c, &f2)).await.ok().and_then(|r| r.ok());
+        let built = tokio::task::spawn_blocking(move || cached_manifest(&c, &f2))
+            .await
+            .ok()
+            .and_then(|r| r.ok());
         let mut g = slot();
         let Some(node) = g.as_mut() else { return };
         if let Some((m, files)) = built {
@@ -326,7 +380,11 @@ pub fn add_live_status(v: &mut Value) {
             v["private_servers"] = json!(true);
         }
     } else {
-        v["networking"] = json!(if network_disabled() { "off by NEXUS_SWARM_NETWORK" } else { "not running" });
+        v["networking"] = json!(if network_disabled() {
+            "off by NEXUS_SWARM_NETWORK"
+        } else {
+            "not running"
+        });
     }
     v["last_event"] = json!(*last_event().lock().unwrap_or_else(|p| p.into_inner()));
 }
@@ -382,13 +440,21 @@ pub struct FetchRequest {
 /// Check a fetch request's shape (the download checks the names again).
 pub fn parse_fetch(r: &FetchRequest) -> Result<[u8; 32], String> {
     // SECURITY: allow-list the id format and bound the name list (CWE-20).
-    if r.swarm.len() != 64 || !r.swarm.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+    if r.swarm.len() != 64
+        || !r
+            .swarm
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
         return Err("swarm must be 64 lowercase hex characters".into());
     }
     if r.names.is_empty() || r.names.len() > MAX_FETCH_NAMES {
         return Err(format!("names must list 1 to {MAX_FETCH_NAMES} files"));
     }
-    if r.names.iter().any(|n| n.is_empty() || n.len() > 200 || n.contains(['/', '\\']) || n.starts_with('.')) {
+    if r.names
+        .iter()
+        .any(|n| n.is_empty() || n.len() > 200 || n.contains(['/', '\\']) || n.starts_with('.'))
+    {
         return Err("names must be plain file names".into());
     }
     let mut id = [0u8; 32];
@@ -398,18 +464,35 @@ pub fn parse_fetch(r: &FetchRequest) -> Result<[u8; 32], String> {
 
 /// `POST /v1/nexus/swarm/fetch` (management token): start downloading a model from peers into the models folder.
 /// Answers 202 at once; the result shows in `last_event` of the status route and in the security log.
-pub async fn handle_fetch(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<FetchRequest>) -> Response {
+pub async fn handle_fetch(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<FetchRequest>,
+) -> Response {
     let swarm = match parse_fetch(&req) {
         Ok(s) => s,
-        Err(e) => return (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({"ok": false, "error": e}))).into_response(),
+        Err(e) => {
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(json!({"ok": false, "error": e})),
+            )
+                .into_response()
+        }
     };
     if slot().is_none() {
-        return (StatusCode::CONFLICT, Json(json!({"ok": false, "error": "swarm is not running"}))).into_response();
+        return (
+            StatusCode::CONFLICT,
+            Json(json!({"ok": false, "error": "swarm is not running"})),
+        )
+            .into_response();
     }
     // SECURITY: one fetch at a time (CWE-770).
     static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
-        return (StatusCode::TOO_MANY_REQUESTS, Json(json!({"ok": false, "error": "a fetch is already running"}))).into_response();
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            Json(json!({"ok": false, "error": "a fetch is already running"})),
+        )
+            .into_response();
     }
     record("swarm-fetch-started");
     let dest = state.models_dir.clone();
@@ -417,18 +500,29 @@ pub async fn handle_fetch(State(state): State<Arc<RuntimeAppState>>, Json(req): 
         // The slot is locked only while the handle is taken; the download runs without it.
         let result = slot().as_ref().map(|n| n.manager.fetch_handle());
         let outcome = match result {
-            Some(h) => match h.fetch(swarm, &dest, req.names, Duration::from_secs(10)).await {
+            Some(h) => match h
+                .fetch(swarm, &dest, req.names, Duration::from_secs(10))
+                .await
+            {
                 Ok(r) if r.complete => "swarm-fetch-complete".to_string(),
                 Ok(_) => "swarm-fetch-incomplete".to_string(),
                 Err(e) => format!("swarm-fetch-failed: {e}"),
             },
             None => "swarm-fetch-failed: swarm-disabled".to_string(),
         };
-        record(if outcome == "swarm-fetch-complete" { "swarm-fetch-complete" } else { "swarm-fetch-failed" });
+        record(if outcome == "swarm-fetch-complete" {
+            "swarm-fetch-complete"
+        } else {
+            "swarm-fetch-failed"
+        });
         set_last(&outcome);
         BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
     });
-    (StatusCode::ACCEPTED, Json(json!({"ok": true, "started": true}))).into_response()
+    (
+        StatusCode::ACCEPTED,
+        Json(json!({"ok": true, "started": true})),
+    )
+        .into_response()
 }
 
 /// Body of `POST /v1/nexus/swarm/generate` (`SWM-11`).
@@ -496,23 +590,36 @@ pub const STAGE_SLOW_STEP: Duration = Duration::from_secs(2);
 /// # Security
 /// Allow-listed plain file name ending in `.gguf` (CWE-22), bounded prompt, tokens and stages (CWE-20, CWE-400).
 pub fn parse_stage_generate(r: &StageGenerateRequest) -> Result<(), String> {
-    if r.model.is_empty() || r.model.len() > 200 || r.model.contains(['/', '\\']) || r.model.starts_with('.') || !r.model.ends_with(".gguf") {
+    if r.model.is_empty()
+        || r.model.len() > 200
+        || r.model.contains(['/', '\\'])
+        || r.model.starts_with('.')
+        || !r.model.ends_with(".gguf")
+    {
         return Err("model must be a plain .gguf file name in the models folder".into());
     }
     match &r.messages {
-        None if r.prompt.is_empty() || r.prompt.len() > MAX_STAGE_PROMPT => return Err(format!("prompt must be 1 to {MAX_STAGE_PROMPT} bytes")),
+        None if r.prompt.is_empty() || r.prompt.len() > MAX_STAGE_PROMPT => {
+            return Err(format!("prompt must be 1 to {MAX_STAGE_PROMPT} bytes"))
+        }
         None => {}
         Some(_) if !r.prompt.is_empty() => return Err("give prompt or messages, not both".into()),
         Some(m) => {
             // SECURITY: bounded message count, roles from a fixed list, total text bounded (CWE-20, CWE-400).
             if m.is_empty() || m.len() > MAX_STAGE_MESSAGES {
-                return Err(format!("messages must hold 1 to {MAX_STAGE_MESSAGES} entries"));
+                return Err(format!(
+                    "messages must hold 1 to {MAX_STAGE_MESSAGES} entries"
+                ));
             }
-            if m.iter().any(|x| !matches!(x.role.as_str(), "system" | "user" | "assistant")) {
+            if m.iter()
+                .any(|x| !matches!(x.role.as_str(), "system" | "user" | "assistant"))
+            {
                 return Err("message role must be system, user or assistant".into());
             }
             if m.iter().map(|x| x.content.len()).sum::<usize>() > MAX_STAGE_PROMPT {
-                return Err(format!("messages must total at most {MAX_STAGE_PROMPT} bytes"));
+                return Err(format!(
+                    "messages must total at most {MAX_STAGE_PROMPT} bytes"
+                ));
             }
         }
     }
@@ -545,7 +652,11 @@ pub fn parse_stage_generate(r: &StageGenerateRequest) -> Result<(), String> {
 }
 
 /// Cut `0..total` into `local` layers here and `stages` near-equal peer ranges.
-pub fn stage_plan(total: usize, stages: usize, local: Option<usize>) -> Result<(usize, Vec<std::ops::Range<usize>>), String> {
+pub fn stage_plan(
+    total: usize,
+    stages: usize,
+    local: Option<usize>,
+) -> Result<(usize, Vec<std::ops::Range<usize>>), String> {
     let local = local.unwrap_or(total / (stages + 1));
     if stages == 0 || total < stages || local > total - stages {
         return Err("not enough layers for that many stages".into());
@@ -569,13 +680,20 @@ pub fn stage_plan(total: usize, stages: usize, local: Option<usize>) -> Result<(
 /// Management route (CWE-306). The model must be a file this node shares; the prompt's residuals go to the stage
 /// peers the swarm finds (who may compute is the peers' own scope; this node's user chose to send). Errors are fixed
 /// texts (CWE-209). Each run is a security event.
-pub async fn handle_stage_generate(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<StageGenerateRequest>) -> Response {
+pub async fn handle_stage_generate(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<StageGenerateRequest>,
+) -> Response {
     run_stage_generate(&state, req, false).await
 }
 
 /// Shared body of the management route and the p2p profile route (`require_grant`: the run must be covered by a
 /// live swarm grant that names this node as head, ADR-038 E10).
-pub(crate) async fn run_stage_generate(state: &RuntimeAppState, req: StageGenerateRequest, require_grant: bool) -> Response {
+pub(crate) async fn run_stage_generate(
+    state: &RuntimeAppState,
+    req: StageGenerateRequest,
+    require_grant: bool,
+) -> Response {
     match stage_generate_checked(state, req, require_grant, None).await {
         Ok(v) => Json(v).into_response(),
         Err((code, e)) => (code, Json(json!({"ok": false, "error": e}))).into_response(),
@@ -584,11 +702,17 @@ pub(crate) async fn run_stage_generate(state: &RuntimeAppState, req: StageGenera
 
 /// Called with the tokenizer and the tokens emitted so far after each token of a staged run; `false` ends the run
 /// (the OpenAI-style route's stop sequences and streaming, `SWM-11`).
-pub(crate) type TokenSink = Box<dyn FnMut(&crate::tokenizer::RuntimeTokenizer, &[u32]) -> bool + Send>;
+pub(crate) type TokenSink =
+    Box<dyn FnMut(&crate::tokenizer::RuntimeTokenizer, &[u32]) -> bool + Send>;
 
 /// Check, take the one-run slot, run, and record a staged generation. Errors carry the HTTP status and a fixed
 /// text (CWE-209).
-pub(crate) async fn stage_generate_checked(state: &RuntimeAppState, req: StageGenerateRequest, require_grant: bool, sink: Option<TokenSink>) -> Result<Value, (StatusCode, String)> {
+pub(crate) async fn stage_generate_checked(
+    state: &RuntimeAppState,
+    req: StageGenerateRequest,
+    require_grant: bool,
+    sink: Option<TokenSink>,
+) -> Result<Value, (StatusCode, String)> {
     parse_stage_generate(&req).map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
     // SWM-18 / W5-F6: SECURITY: the requesting node runs the content gate (locked child-safety rule, fail closed) on
     // the prompt before any peer is dialed, so a refused prompt never leaves this node as residuals (UNX-D10,
@@ -598,9 +722,15 @@ pub(crate) async fn stage_generate_checked(state: &RuntimeAppState, req: StageGe
         None => vec![req.prompt.as_str()],
     };
     for p in prompts {
-        crate::media_produce::gate_text(state, crate::media_safeguards::MediaKind::Voice, p, crate::media_content_gate::Stage::Prompt, "swarm-stage")
-            .await
-            .map_err(|r| (StatusCode::FORBIDDEN, r))?;
+        crate::media_produce::gate_text(
+            state,
+            crate::media_safeguards::MediaKind::Voice,
+            p,
+            crate::media_content_gate::Stage::Prompt,
+            "swarm-stage",
+        )
+        .await
+        .map_err(|r| (StatusCode::FORBIDDEN, r))?;
     }
     let Some(handle) = slot().as_ref().map(|n| n.manager.fetch_handle()) else {
         return Err((StatusCode::CONFLICT, "swarm is not running".into()));
@@ -610,7 +740,10 @@ pub(crate) async fn stage_generate_checked(state: &RuntimeAppState, req: StageGe
     static RUNNING: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     if RUNNING.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= MAX_STAGED_RUNS {
         RUNNING.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
-        return Err((StatusCode::TOO_MANY_REQUESTS, "too many staged generations are running".into()));
+        return Err((
+            StatusCode::TOO_MANY_REQUESTS,
+            "too many staged generations are running".into(),
+        ));
     }
     struct Release;
     impl Drop for Release {
@@ -626,12 +759,18 @@ pub(crate) async fn stage_generate_checked(state: &RuntimeAppState, req: StageGe
             // SECURITY: the whole answer passes the gate here, on the requesting node, before it is shown (the peers'
             // residuals are never shown; SWM-18, UNX-D10). The streaming chat route releases only text its stream
             // gate has checked and sends the held-back rest only after this check passes.
-            crate::media_produce::gate_text(state, crate::media_safeguards::MediaKind::Voice, v["text"].as_str().unwrap_or_default(), crate::media_content_gate::Stage::Output, "swarm-stage")
-                .await
-                .map_err(|r| {
-                    record("swarm-stage-output-blocked");
-                    (StatusCode::FORBIDDEN, r)
-                })?;
+            crate::media_produce::gate_text(
+                state,
+                crate::media_safeguards::MediaKind::Voice,
+                v["text"].as_str().unwrap_or_default(),
+                crate::media_content_gate::Stage::Output,
+                "swarm-stage",
+            )
+            .await
+            .map_err(|r| {
+                record("swarm-stage-output-blocked");
+                (StatusCode::FORBIDDEN, r)
+            })?;
             record("swarm-stage-generate");
             Ok(v)
         }
@@ -649,7 +788,8 @@ pub(crate) async fn stage_generate_checked(state: &RuntimeAppState, req: StageGe
 /// Env values are parsed strictly and out-of-range tile sizes fall back to the default (CWE-20); the ring bounds
 /// sessions and peers (CWE-400).
 fn node_ring() -> Option<std::sync::Arc<nexus_swarm::ring::RingScheduler>> {
-    static RING: std::sync::OnceLock<Option<std::sync::Arc<nexus_swarm::ring::RingScheduler>>> = std::sync::OnceLock::new();
+    static RING: std::sync::OnceLock<Option<std::sync::Arc<nexus_swarm::ring::RingScheduler>>> =
+        std::sync::OnceLock::new();
     RING.get_or_init(|| {
         if std::env::var("NEXUS_SWARM_RING").ok().as_deref() != Some("1") {
             return None;
@@ -664,15 +804,28 @@ fn node_ring() -> Option<std::sync::Arc<nexus_swarm::ring::RingScheduler>> {
     .clone()
 }
 
-async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: nexus_swarm::manager::FetchHandle, require_grant: bool, mut sink: Option<TokenSink>) -> Result<Value, String> {
+async fn stage_generate(
+    models_dir: &Path,
+    req: StageGenerateRequest,
+    handle: nexus_swarm::manager::FetchHandle,
+    require_grant: bool,
+    mut sink: Option<TokenSink>,
+) -> Result<Value, String> {
     let path = models_dir.join(&req.model);
     if !path.is_file() {
         return Err("model not found in the models folder".into());
     }
-    let Some(settings_path) = crate::swarm_api::default_settings_path() else { return Err("no swarm settings".into()) };
-    let cache = crate::swarm_api::identity_path(&settings_path).parent().map(|d| d.join("manifests")).unwrap_or_default();
+    let Some(settings_path) = crate::swarm_api::default_settings_path() else {
+        return Err("no swarm settings".into());
+    };
+    let cache = crate::swarm_api::identity_path(&settings_path)
+        .parent()
+        .map(|d| d.join("manifests"))
+        .unwrap_or_default();
     let p2 = path.clone();
-    let (manifest, _) = tokio::task::spawn_blocking(move || cached_manifest(&cache, &p2)).await.map_err(|_| "manifest".to_string())??;
+    let (manifest, _) = tokio::task::spawn_blocking(move || cached_manifest(&cache, &p2))
+        .await
+        .map_err(|_| "manifest".to_string())??;
     let swarm = manifest.swarm_id();
     // SECURITY: through the p2p profile a run must be covered by a live grant naming this node as head, so the
     // prompt's residuals go only to the grant's stage members (ADR-038 E10, NIST AC-4). The swarm layer then dials
@@ -680,7 +833,10 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
     if require_grant {
         let own = with_manager(|m| m.node_key()).ok_or("swarm is not running")?;
         let now = nexus_swarm::discovery::unix_now() as i64;
-        if crate::swarm_grants::store().head_peers(&swarm, &own, (0, 0), now).is_none() {
+        if crate::swarm_grants::store()
+            .head_peers(&swarm, &own, (0, 0), now)
+            .is_none()
+        {
             // SECURITY: a grantless "head only" run (P2P-AI ADR-039 M6 option B) only when the owner turned on
             // grants.own_peering with grants accepted and an issuer pinned; the stage peers are then found by NEXUS's
             // own peering and their own scopes decide, as on the management route. Recorded as a security event
@@ -692,7 +848,10 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         }
     }
     let p3 = path.clone();
-    let engine = tokio::task::spawn_blocking(move || crate::NexusEngine::load(&p3, None)).await.map_err(|_| "load".to_string())?.map_err(|_| "the model could not be loaded".to_string())?;
+    let engine = tokio::task::spawn_blocking(move || crate::NexusEngine::load(&p3, None))
+        .await
+        .map_err(|_| "load".to_string())?
+        .map_err(|_| "the model could not be loaded".to_string())?;
     // SWM-17: a `profile=<id>` gate needs the verified profile here too (the model's own `.nxn` when the operator
     // turned profile loading on, or one received earlier); checked before any peer is asked.
     let local_profile = match req.gate.as_deref().filter(|g| g.starts_with("profile=")) {
@@ -701,7 +860,10 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
             if b.profile_for(&swarm, gs).is_none() {
                 crate::swarm_stage::install_autoloaded_profile(&b, swarm, &engine, &path);
             }
-            Some(b.profile_for(&swarm, gs).ok_or("this node does not hold that gate profile")?)
+            Some(
+                b.profile_for(&swarm, gs)
+                    .ok_or("this node does not hold that gate profile")?,
+            )
         }
         None => None,
     };
@@ -715,14 +877,25 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         shown.push(json!({"layers": [0, local], "where": "here"}));
     }
     for r in ranges {
-        let st = handle.open_stage_gated(swarm, r.start as u32..r.end as u32, dim, Duration::from_secs(10), req.gate.as_deref()).await.map_err(|e| format!("no stage peer for layers {}..{}: {e}", r.start, r.end))?;
+        let st = handle
+            .open_stage_gated(
+                swarm,
+                r.start as u32..r.end as u32,
+                dim,
+                Duration::from_secs(10),
+                req.gate.as_deref(),
+            )
+            .await
+            .map_err(|e| format!("no stage peer for layers {}..{}: {e}", r.start, r.end))?;
         shown.push(json!({"layers": [r.start, r.end], "where": "peer"}));
         plan.push(crate::swarm_stage::Segment::Remote(st));
     }
     let t = std::time::Instant::now();
     let ids = match &req.messages {
         // The model's own chat template, exactly as the chat route renders it.
-        Some(m) => engine.chat_prompt_token_ids(m).map_err(|_| "the messages could not be rendered for this model".to_string())?,
+        Some(m) => engine
+            .chat_prompt_token_ids(m)
+            .map_err(|_| "the messages could not be rendered for this model".to_string())?,
         None => engine.tokenizer().encode(&req.prompt, true),
     };
     let d = crate::GenParams::default();
@@ -734,10 +907,13 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
         seed: req.seed.unwrap_or(d.seed),
         ..d
     };
-    let mut g = crate::swarm_stage::StagedGeneration::new(&engine, plan).map_err(|_| "bad plan".to_string())?;
+    let mut g = crate::swarm_stage::StagedGeneration::new(&engine, plan)
+        .map_err(|_| "bad plan".to_string())?;
     // SWM-17: the same gate for the local layers as the peers run (checked in `parse_stage_generate`).
     if let Some(gs) = &req.gate {
-        g.set_gate(Some(crate::swarm_stage::stage_gate(gs).map_err(|_| "bad gate".to_string())?));
+        g.set_gate(Some(
+            crate::swarm_stage::stage_gate(gs).map_err(|_| "bad gate".to_string())?,
+        ));
         // A `profile=<id>` gate: this node runs the same verified profile it asks the peers for.
         if gs.starts_with("profile=") {
             g.set_gate_profile(local_profile.clone());
@@ -752,9 +928,16 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
             let h = h.clone();
             let gate = gate.clone();
             Box::pin(async move {
-                h.open_stage_excluding(swarm, layers, dim, Duration::from_secs(10), gate.as_deref(), &exclude)
-                    .await
-                    .map_err(|_| nexus_swarm::exchange::Status::Busy)
+                h.open_stage_excluding(
+                    swarm,
+                    layers,
+                    dim,
+                    Duration::from_secs(10),
+                    gate.as_deref(),
+                    &exclude,
+                )
+                .await
+                .map_err(|_| nexus_swarm::exchange::Status::Busy)
             })
         }));
     }
@@ -762,7 +945,10 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
     // concurrent runs take turns tile by tile on shared stage peers instead of each holding a peer for a whole pass.
     let ring = node_ring();
     if let Some(r) = &ring {
-        g.set_ring(r.session().map_err(|_| "too many split runs on this node".to_string())?);
+        g.set_ring(
+            r.session()
+                .map_err(|_| "too many split runs on this node".to_string())?,
+        );
     }
     let mut stopped = false;
     g.set_slow_limit(STAGE_SLOW_STEP);
@@ -782,7 +968,11 @@ async fn stage_generate(models_dir: &Path, req: StageGenerateRequest, handle: ne
     let migrations = g.migrations();
     g.close().await;
     let toks = toks.map_err(|_| "a stage peer failed".to_string())?;
-    let finish = if !stopped && toks.len() >= req.max_tokens { "length" } else { "stop" };
+    let finish = if !stopped && toks.len() >= req.max_tokens {
+        "length"
+    } else {
+        "stop"
+    };
     Ok(json!({
         "ok": true,
         "text": engine.tokenizer().decode(&toks, true),
@@ -811,29 +1001,52 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let state = RuntimeAppState::new(&dir, Some(2048));
-        let c = Arc::new(LabelledStubClassifier { id: "labelled-stub".into(), markers: vec![("STANDIN-CHILD".into(), SafetyCategory::ChildSafety, 0.9)], fail_with: None });
+        let c = Arc::new(LabelledStubClassifier {
+            id: "labelled-stub".into(),
+            markers: vec![("STANDIN-CHILD".into(), SafetyCategory::ChildSafety, 0.9)],
+            fail_with: None,
+        });
         *state.content_gate.write().await = ContentGate::new().with_text_classifier(c);
-        let req = |prompt: &str, messages: Option<Vec<crate::tokenizer::ChatMessageInput>>| StageGenerateRequest {
-            model: "m.gguf".into(),
-            prompt: prompt.into(),
-            messages,
-            temperature: None,
-            top_p: None,
-            top_k: None,
-            seed: None,
-            gate: None,
-            max_tokens: 4,
-            stages: 1,
-            local_layers: None,
+        let req = |prompt: &str, messages: Option<Vec<crate::tokenizer::ChatMessageInput>>| {
+            StageGenerateRequest {
+                model: "m.gguf".into(),
+                prompt: prompt.into(),
+                messages,
+                temperature: None,
+                top_p: None,
+                top_k: None,
+                seed: None,
+                gate: None,
+                max_tokens: 4,
+                stages: 1,
+                local_layers: None,
+            }
         };
-        let msg = |c: &str| vec![crate::tokenizer::ChatMessageInput { role: "user".into(), content: c.into() }];
-        for r in [req("draw STANDIN-CHILD", None), req("", Some(msg("say STANDIN-CHILD")))] {
-            let e = stage_generate_checked(&state, r, false, None).await.unwrap_err();
+        let msg = |c: &str| {
+            vec![crate::tokenizer::ChatMessageInput {
+                role: "user".into(),
+                content: c.into(),
+            }]
+        };
+        for r in [
+            req("draw STANDIN-CHILD", None),
+            req("", Some(msg("say STANDIN-CHILD"))),
+        ] {
+            let e = stage_generate_checked(&state, r, false, None)
+                .await
+                .unwrap_err();
             assert_eq!(e.0, StatusCode::FORBIDDEN, "{}", e.1);
             assert!(e.1.contains("ms-child-safety-block"), "{}", e.1);
         }
-        let e = stage_generate_checked(&state, req("a harmless sentence", None), false, None).await.unwrap_err();
-        assert_ne!(e.0, StatusCode::FORBIDDEN, "a clean prompt must pass the gate: {}", e.1);
+        let e = stage_generate_checked(&state, req("a harmless sentence", None), false, None)
+            .await
+            .unwrap_err();
+        assert_ne!(
+            e.0,
+            StatusCode::FORBIDDEN,
+            "a clean prompt must pass the gate: {}",
+            e.1
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -852,33 +1065,87 @@ mod tests {
             stages: st,
             local_layers: None,
         };
-        let msg = |role: &str, content: &str| crate::tokenizer::ChatMessageInput { role: role.into(), content: content.into() };
-        let chat = |m: Vec<crate::tokenizer::ChatMessageInput>| StageGenerateRequest { messages: Some(m), ..ok("m.gguf", "", 8, 1) };
-        assert!(parse_stage_generate(&chat(vec![msg("system", "be brief"), msg("user", "hi")])).is_ok());
-        assert!(parse_stage_generate(&StageGenerateRequest { gate: Some("sffn=0.75".into()), ..ok("m.gguf", "hi", 8, 1) }).is_ok());
+        let msg = |role: &str, content: &str| crate::tokenizer::ChatMessageInput {
+            role: role.into(),
+            content: content.into(),
+        };
+        let chat = |m: Vec<crate::tokenizer::ChatMessageInput>| StageGenerateRequest {
+            messages: Some(m),
+            ..ok("m.gguf", "", 8, 1)
+        };
+        assert!(
+            parse_stage_generate(&chat(vec![msg("system", "be brief"), msg("user", "hi")])).is_ok()
+        );
+        assert!(parse_stage_generate(&StageGenerateRequest {
+            gate: Some("sffn=0.75".into()),
+            ..ok("m.gguf", "hi", 8, 1)
+        })
+        .is_ok());
         for bad in [
             chat(vec![]),
             chat(vec![msg("tool", "x")]),
             chat(vec![msg("user", &"x".repeat(MAX_STAGE_PROMPT + 1))]),
             chat(vec![msg("user", "x"); MAX_STAGE_MESSAGES + 1]),
-            StageGenerateRequest { messages: Some(vec![msg("user", "x")]), ..ok("m.gguf", "also a prompt", 8, 1) },
-            StageGenerateRequest { temperature: Some(f32::NAN), ..ok("m.gguf", "hi", 8, 1) },
-            StageGenerateRequest { temperature: Some(2.5), ..ok("m.gguf", "hi", 8, 1) },
-            StageGenerateRequest { top_p: Some(0.0), ..ok("m.gguf", "hi", 8, 1) },
-            StageGenerateRequest { top_k: Some(1001), ..ok("m.gguf", "hi", 8, 1) },
-            StageGenerateRequest { gate: Some("profile".into()), ..ok("m.gguf", "hi", 8, 1) },
-            StageGenerateRequest { gate: Some("sffn=2".into()), ..ok("m.gguf", "hi", 8, 1) },
-            StageGenerateRequest { gate: Some("SFFN=0.7".into()), ..ok("m.gguf", "hi", 8, 1) },
-            StageGenerateRequest { gate: Some("lpred=0.5".into()), ..ok("m.gguf", "hi", 8, 1) },
+            StageGenerateRequest {
+                messages: Some(vec![msg("user", "x")]),
+                ..ok("m.gguf", "also a prompt", 8, 1)
+            },
+            StageGenerateRequest {
+                temperature: Some(f32::NAN),
+                ..ok("m.gguf", "hi", 8, 1)
+            },
+            StageGenerateRequest {
+                temperature: Some(2.5),
+                ..ok("m.gguf", "hi", 8, 1)
+            },
+            StageGenerateRequest {
+                top_p: Some(0.0),
+                ..ok("m.gguf", "hi", 8, 1)
+            },
+            StageGenerateRequest {
+                top_k: Some(1001),
+                ..ok("m.gguf", "hi", 8, 1)
+            },
+            StageGenerateRequest {
+                gate: Some("profile".into()),
+                ..ok("m.gguf", "hi", 8, 1)
+            },
+            StageGenerateRequest {
+                gate: Some("sffn=2".into()),
+                ..ok("m.gguf", "hi", 8, 1)
+            },
+            StageGenerateRequest {
+                gate: Some("SFFN=0.7".into()),
+                ..ok("m.gguf", "hi", 8, 1)
+            },
+            StageGenerateRequest {
+                gate: Some("lpred=0.5".into()),
+                ..ok("m.gguf", "hi", 8, 1)
+            },
         ] {
             assert!(parse_stage_generate(&bad).is_err());
         }
         assert!(parse_stage_generate(&ok("m.gguf", "hi", 8, 2)).is_ok());
-        for r in [ok("../m.gguf", "hi", 8, 1), ok("m.nexus", "hi", 8, 1), ok(".m.gguf", "hi", 8, 1), ok("m.gguf", "", 8, 1), ok("m.gguf", "hi", 0, 1), ok("m.gguf", "hi", 257, 1), ok("m.gguf", "hi", 8, 0), ok("m.gguf", "hi", 8, 5)] {
+        for r in [
+            ok("../m.gguf", "hi", 8, 1),
+            ok("m.nexus", "hi", 8, 1),
+            ok(".m.gguf", "hi", 8, 1),
+            ok("m.gguf", "", 8, 1),
+            ok("m.gguf", "hi", 0, 1),
+            ok("m.gguf", "hi", 257, 1),
+            ok("m.gguf", "hi", 8, 0),
+            ok("m.gguf", "hi", 8, 5),
+        ] {
             assert!(parse_stage_generate(&r).is_err());
         }
-        assert_eq!(stage_plan(28, 1, None).unwrap(), (14, vec![14..28]));
-        assert_eq!(stage_plan(10, 3, None).unwrap(), (2, vec![2..5, 5..8, 8..10]));
+        // A one-stage plan really is a single range.
+        #[allow(clippy::single_range_in_vec_init)]
+        let one_stage = (14, vec![14..28]);
+        assert_eq!(stage_plan(28, 1, None).unwrap(), one_stage);
+        assert_eq!(
+            stage_plan(10, 3, None).unwrap(),
+            (2, vec![2..5, 5..8, 8..10])
+        );
         assert_eq!(stage_plan(4, 2, Some(0)).unwrap(), (0, vec![0..2, 2..4]));
         assert!(stage_plan(2, 3, None).is_err());
         assert!(stage_plan(4, 2, Some(3)).is_err());
@@ -886,7 +1153,10 @@ mod tests {
 
     #[test]
     fn fetch_requests_are_checked() {
-        let ok = FetchRequest { swarm: "ab".repeat(32), names: vec!["m.gguf".into()] };
+        let ok = FetchRequest {
+            swarm: "ab".repeat(32),
+            names: vec!["m.gguf".into()],
+        };
         assert!(parse_fetch(&ok).is_ok());
         for (swarm, names) in [
             ("AB".repeat(32), vec!["m.gguf".to_string()]),
@@ -907,7 +1177,11 @@ mod tests {
             b.extend_from_slice(&(s.len() as u64).to_le_bytes());
             b.extend_from_slice(s.as_bytes());
         }
-        let tensors = [("token_embd.weight", 64u64), ("blk.0.attn_q.weight", 128), ("output.weight", 64)];
+        let tensors = [
+            ("token_embd.weight", 64u64),
+            ("blk.0.attn_q.weight", 128),
+            ("output.weight", 64),
+        ];
         let mut b = Vec::new();
         b.extend_from_slice(b"GGUF");
         b.extend_from_slice(&3u32.to_le_bytes());
@@ -968,10 +1242,18 @@ mod tests {
         let d = std::env::temp_dir().join(format!("nexus_swarm_node_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
-        for n in ["a.gguf", "big-00001-of-00002.gguf", "big-00002-of-00002.gguf", "notes.txt"] {
+        for n in [
+            "a.gguf",
+            "big-00001-of-00002.gguf",
+            "big-00002-of-00002.gguf",
+            "notes.txt",
+        ] {
             std::fs::write(d.join(n), b"x").unwrap();
         }
-        let names: Vec<String> = gguf_files(&d).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        let names: Vec<String> = gguf_files(&d)
+            .iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
         assert_eq!(names, vec!["a.gguf", "big-00001-of-00002.gguf"]);
     }
 }

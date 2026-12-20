@@ -181,7 +181,9 @@ impl LiveParams {
                 )));
             }
             if !seen.insert(id) {
-                return Err(RuntimeError::InvalidInput(format!("logit_bias lists token id {id} twice")));
+                return Err(RuntimeError::InvalidInput(format!(
+                    "logit_bias lists token id {id} twice"
+                )));
             }
             if !b.is_finite() || b.abs() > MAX_LOGIT_BIAS {
                 return Err(RuntimeError::InvalidInput(format!(
@@ -285,7 +287,10 @@ fn focus(candidates: &mut [(u32, f64)], adjusted: &[f32], max_logit: f32, temp: 
         return;
     }
     let head = &mut candidates[..n];
-    let logits: Vec<f64> = head.iter().map(|(id, _)| adjusted[*id as usize] as f64).collect();
+    let logits: Vec<f64> = head
+        .iter()
+        .map(|(id, _)| adjusted[*id as usize] as f64)
+        .collect();
     let max = max_logit as f64;
     let mut probs = vec![0.0; n];
     if tempered(&logits, max, temp, &mut probs) <= cap {
@@ -324,7 +329,9 @@ impl Sampler {
     pub fn with_entropy_cap(seed: u64, cap: Option<f64>) -> Self {
         Self {
             rng: SplitMix64::new(seed),
-            entropy_cap: cap.filter(|c| c.is_finite() && *c >= ENTROPY_CAP_RANGE.0 && *c <= ENTROPY_CAP_RANGE.1),
+            entropy_cap: cap.filter(|c| {
+                c.is_finite() && *c >= ENTROPY_CAP_RANGE.0 && *c <= ENTROPY_CAP_RANGE.1
+            }),
         }
     }
 
@@ -421,7 +428,8 @@ impl Sampler {
         // LAT-2 (latency plan): with top-k on, select the k best in O(n) first and sort only those k, instead of
         // sorting the whole vocabulary (150k entries for Qwen) every token. The comparator is a strict total order
         // (ties broken by token id), so the selected set and its sorted order are exactly those of the full sort.
-        let order = |a: &(u32, f64), b: &(u32, f64)| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0));
+        let order =
+            |a: &(u32, f64), b: &(u32, f64)| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0));
         if params.top_k > 0 && params.top_k < candidates.len() {
             candidates.select_nth_unstable_by(params.top_k - 1, order);
             candidates.truncate(params.top_k);
@@ -607,31 +615,54 @@ mod tests {
     /// rejects caps outside the allowed range.
     #[test]
     fn focus_entropy_cap_sharpens_flat_steps_only() {
-        let params = GenParams { temperature: 1.0, top_k: 0, top_p: 1.0, ..GenParams::default() };
+        let params = GenParams {
+            temperature: 1.0,
+            top_k: 0,
+            top_p: 1.0,
+            ..GenParams::default()
+        };
         // A flat distribution over 8 tokens has entropy ln 8 = 2.08 nats.
         let flat = [0.0f32, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 2.0];
         let draws = |cap: Option<f64>| {
             let mut s = Sampler::with_entropy_cap(9, cap);
-            (0..400).filter(|_| s.sample(&flat, &[], &params).unwrap() == 7).count()
+            (0..400)
+                .filter(|_| s.sample(&flat, &[], &params).unwrap() == 7)
+                .count()
         };
         let plain = draws(None);
         let focused = draws(Some(0.3));
-        assert!(focused > plain + 100, "focus should favour the top token: plain {plain}, focused {focused}");
+        assert!(
+            focused > plain + 100,
+            "focus should favour the top token: plain {plain}, focused {focused}"
+        );
         // A confident step (entropy far below the cap) is unchanged, draw for draw.
         let sharp = [0.0f32, 0.0, 12.0];
         let mut a = Sampler::with_entropy_cap(5, None);
         let mut b = Sampler::with_entropy_cap(5, Some(2.0));
         for _ in 0..50 {
-            assert_eq!(a.sample(&sharp, &[], &params).unwrap(), b.sample(&sharp, &[], &params).unwrap());
+            assert_eq!(
+                a.sample(&sharp, &[], &params).unwrap(),
+                b.sample(&sharp, &[], &params).unwrap()
+            );
         }
         // Greedy never changes.
-        let greedy = GenParams { temperature: 0.0, ..params.clone() };
-        assert_eq!(Sampler::with_entropy_cap(1, Some(0.05)).sample(&flat, &[], &greedy).unwrap(), 7);
+        let greedy = GenParams {
+            temperature: 0.0,
+            ..params.clone()
+        };
+        assert_eq!(
+            Sampler::with_entropy_cap(1, Some(0.05))
+                .sample(&flat, &[], &greedy)
+                .unwrap(),
+            7
+        );
         // Range checks (CWE-20).
         assert_eq!(parse_entropy_cap("1.5"), Some(1.5));
         for bad in ["", "abc", "0", "-1", "NaN", "inf", "9"] {
             assert_eq!(parse_entropy_cap(bad), None, "{bad}");
         }
-        assert!(Sampler::with_entropy_cap(1, Some(100.0)).entropy_cap.is_none());
+        assert!(Sampler::with_entropy_cap(1, Some(100.0))
+            .entropy_cap
+            .is_none());
     }
 }

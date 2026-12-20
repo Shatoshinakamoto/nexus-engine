@@ -22,7 +22,7 @@ pub enum BotModelTier {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct IsolatedBotWorkstation {
     pub bot_id: String,
-    pub role: String,       // e.g. "coder", "researcher", "web-builder", "qa-auditor"
+    pub role: String, // e.g. "coder", "researcher", "web-builder", "qa-auditor"
     pub provider_flavor: String, // "nexus-local" | "codex" | "claude-code" | "gemini" | "grok"
     pub tier: BotModelTier,
     pub sandbox_root: String,
@@ -43,7 +43,11 @@ impl MultiBotStaffOrchestrator {
         tier: BotModelTier,
     ) -> Result<(), String> {
         let id = bot_id.into();
-        if id.is_empty() || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        if id.is_empty()
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+        {
             return Err("invalid bot_id (CWE-20)".into());
         }
         let sandbox_root = format!("sandboxes/bots/{id}");
@@ -61,7 +65,11 @@ impl MultiBotStaffOrchestrator {
         Ok(())
     }
 
-    pub fn delegate_task(&mut self, bot_id: &str, task: impl Into<String>) -> Result<String, String> {
+    pub fn delegate_task(
+        &mut self,
+        bot_id: &str,
+        task: impl Into<String>,
+    ) -> Result<String, String> {
         let b = self
             .bots
             .get_mut(bot_id)
@@ -79,11 +87,22 @@ mod tests {
     #[test]
     fn openbot_nubobot_isolated_staff_spawns_and_delegates() {
         let mut orch = MultiBotStaffOrchestrator::default();
-        orch.spawn_bot("bot-coder-1", "coder", "nexus-local", BotModelTier::Expert).unwrap();
-        orch.spawn_bot("bot-web-1", "web-builder", "claude-code", BotModelTier::Fast).unwrap();
-        assert!(orch.spawn_bot("../escape", "coder", "nexus-local", BotModelTier::Fast).is_err());
+        orch.spawn_bot("bot-coder-1", "coder", "nexus-local", BotModelTier::Expert)
+            .unwrap();
+        orch.spawn_bot(
+            "bot-web-1",
+            "web-builder",
+            "claude-code",
+            BotModelTier::Fast,
+        )
+        .unwrap();
+        assert!(orch
+            .spawn_bot("../escape", "coder", "nexus-local", BotModelTier::Fast)
+            .is_err());
 
-        let root = orch.delegate_task("bot-coder-1", "implement colibri tiering").unwrap();
+        let root = orch
+            .delegate_task("bot-coder-1", "implement colibri tiering")
+            .unwrap();
         assert_eq!(root, "sandboxes/bots/bot-coder-1");
         assert_eq!(orch.bots["bot-coder-1"].active_tasks.len(), 1);
     }

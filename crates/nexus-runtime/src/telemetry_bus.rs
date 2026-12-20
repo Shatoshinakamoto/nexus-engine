@@ -85,7 +85,14 @@ static BUS: OnceLock<Mutex<Bus>> = OnceLock::new();
 fn bus() -> std::sync::MutexGuard<'static, Bus> {
     BUS.get_or_init(|| {
         let (tx, _) = tokio::sync::broadcast::channel(CHANNEL_CAP);
-        Mutex::new(Bus { ring: VecDeque::new(), last_sent: HashMap::new(), pending_coalesced: HashMap::new(), stats: TelemetryStats::default(), seq: 0, tx })
+        Mutex::new(Bus {
+            ring: VecDeque::new(),
+            last_sent: HashMap::new(),
+            pending_coalesced: HashMap::new(),
+            stats: TelemetryStats::default(),
+            seq: 0,
+            tx,
+        })
     })
     .lock()
     .unwrap_or_else(|p| p.into_inner())
@@ -93,7 +100,11 @@ fn bus() -> std::sync::MutexGuard<'static, Bus> {
 
 /// True for `[a-z0-9_.:-]{1,64}` (topics, ids, filter entries).
 pub fn valid_name(s: &str) -> bool {
-    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b':' | b'-'))
+    !s.is_empty()
+        && s.len() <= 64
+        && s.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'.' | b':' | b'-')
+        })
 }
 
 /// Maps any id to a valid telemetry id: lower-cased, disallowed bytes dropped, at most 64 bytes.
@@ -101,18 +112,35 @@ pub fn id_of(s: &str) -> String {
     let v: String = s
         .chars()
         .map(|c| c.to_ascii_lowercase())
-        .filter(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '.' | ':' | '-'))
+        .filter(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '.' | ':' | '-')
+        })
         .take(64)
         .collect();
-    if v.is_empty() { "x".into() } else { v }
+    if v.is_empty() {
+        "x".into()
+    } else {
+        v
+    }
 }
 
 /// Publishes one metric. Returns true when delivered now, false when coalesced or invalid.
-pub fn publish(topic: &str, id: &str, kind: TelemetryKind, value: f64, total: Option<f64>, done: bool) -> bool {
+pub fn publish(
+    topic: &str,
+    id: &str,
+    kind: TelemetryKind,
+    value: f64,
+    total: Option<f64>,
+    done: bool,
+) -> bool {
     let mut b = bus();
     b.stats.published += 1;
     // SECURITY: allow-listed names, finite numbers only (CWE-20, CWE-117).
-    if !valid_name(topic) || !valid_name(id) || !value.is_finite() || total.is_some_and(|t| !t.is_finite()) {
+    if !valid_name(topic)
+        || !valid_name(id)
+        || !value.is_finite()
+        || total.is_some_and(|t| !t.is_finite())
+    {
         b.stats.dropped_invalid += 1;
         return false;
     }
@@ -132,7 +160,10 @@ pub fn publish(topic: &str, id: &str, kind: TelemetryKind, value: f64, total: Op
     let coalesced = b.pending_coalesced.remove(&key).unwrap_or(0);
     let ev = TelemetryEvent {
         seq: b.seq,
-        at_unix_ms: SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0),
+        at_unix_ms: SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0),
         topic: topic.to_string(),
         id: id.to_string(),
         kind,
@@ -158,7 +189,14 @@ pub fn publish(topic: &str, id: &str, kind: TelemetryKind, value: f64, total: Op
 /// Up to `n` most recent events of `topic` (or all topics), oldest first.
 pub fn recent(topic: Option<&str>, n: usize) -> Vec<TelemetryEvent> {
     let b = bus();
-    let mut v: Vec<TelemetryEvent> = b.ring.iter().rev().filter(|e| topic.is_none_or(|t| e.topic == t)).take(n.min(RING_CAP)).cloned().collect();
+    let mut v: Vec<TelemetryEvent> = b
+        .ring
+        .iter()
+        .rev()
+        .filter(|e| topic.is_none_or(|t| e.topic == t))
+        .take(n.min(RING_CAP))
+        .cloned()
+        .collect();
     v.reverse();
     v
 }
@@ -175,7 +213,9 @@ pub fn subscribe() -> tokio::sync::broadcast::Receiver<TelemetryEvent> {
 
 /// Parses `topics=a,b` (empty = all). Errors on more than MAX_TOPICS or an invalid name.
 pub fn parse_filter(q: Option<&str>) -> Result<Vec<String>, &'static str> {
-    let Some(q) = q.filter(|s| !s.is_empty()) else { return Ok(Vec::new()) };
+    let Some(q) = q.filter(|s| !s.is_empty()) else {
+        return Ok(Vec::new());
+    };
     let v: Vec<String> = q.split(',').map(|s| s.trim().to_string()).collect();
     if v.len() > MAX_TOPICS {
         return Err("too many topics (max 32)");
@@ -194,7 +234,9 @@ pub struct StreamQuery {
 
 /// `GET /v1/nexus/telemetry/stream?topics=a,b`: SSE, one `telemetry` event per delivered metric;
 /// a slow client gets a `lagged` event with the number of skipped events.
-pub async fn handle_telemetry_stream(axum::extract::Query(q): axum::extract::Query<StreamQuery>) -> axum::response::Response {
+pub async fn handle_telemetry_stream(
+    axum::extract::Query(q): axum::extract::Query<StreamQuery>,
+) -> axum::response::Response {
     use axum::response::sse::{Event, KeepAlive, Sse};
     use axum::response::IntoResponse;
     let filter = match parse_filter(q.topics.as_deref()) {
@@ -208,17 +250,29 @@ pub async fn handle_telemetry_stream(axum::extract::Query(q): axum::extract::Que
                 Ok(ev) => {
                     if filter.is_empty() || filter.contains(&ev.topic) {
                         let data = serde_json::to_string(&ev).unwrap_or_default();
-                        return Some((Ok::<Event, std::convert::Infallible>(Event::default().event("telemetry").data(data)), (rx, filter)));
+                        return Some((
+                            Ok::<Event, std::convert::Infallible>(
+                                Event::default().event("telemetry").data(data),
+                            ),
+                            (rx, filter),
+                        ));
                     }
                 }
                 Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
-                    return Some((Ok(Event::default().event("lagged").data(format!("{{\"skipped\":{n}}}"))), (rx, filter)));
+                    return Some((
+                        Ok(Event::default()
+                            .event("lagged")
+                            .data(format!("{{\"skipped\":{n}}}"))),
+                        (rx, filter),
+                    ));
                 }
                 Err(tokio::sync::broadcast::error::RecvError::Closed) => return None,
             }
         }
     });
-    Sse::new(events).keep_alive(KeepAlive::default()).into_response()
+    Sse::new(events)
+        .keep_alive(KeepAlive::default())
+        .into_response()
 }
 
 /// Most events one `/recent` page returns (the desktop panel keeps the same number).
@@ -258,7 +312,9 @@ pub struct RecentQuery {
 /// Security: behind the management token like the stream (the `/v1/nexus/telemetry/` prefix is in
 /// MANAGEMENT_READ_PREFIXES, NIST AC-3); the topic filter is allow-listed by `parse_filter` (CWE-20); a page holds at
 /// most RECENT_MAX events (CWE-400). Bad input gets a fixed 400 message, nothing echoed (CWE-209).
-pub async fn handle_telemetry_recent(q: Result<axum::extract::Query<RecentQuery>, axum::extract::rejection::QueryRejection>) -> axum::response::Response {
+pub async fn handle_telemetry_recent(
+    q: Result<axum::extract::Query<RecentQuery>, axum::extract::rejection::QueryRejection>,
+) -> axum::response::Response {
     use axum::response::IntoResponse;
     let Ok(axum::extract::Query(q)) = q else {
         return (axum::http::StatusCode::BAD_REQUEST, "invalid query").into_response();
@@ -286,9 +342,30 @@ mod tests {
 
     #[test]
     fn invalid_names_and_values_dropped() {
-        assert!(!publish("Bad Topic", "x", TelemetryKind::Progress, 1.0, None, false));
-        assert!(!publish("t", "x\n", TelemetryKind::Progress, 1.0, None, false));
-        assert!(!publish("unit-t", "x", TelemetryKind::Progress, f64::NAN, None, false));
+        assert!(!publish(
+            "Bad Topic",
+            "x",
+            TelemetryKind::Progress,
+            1.0,
+            None,
+            false
+        ));
+        assert!(!publish(
+            "t",
+            "x\n",
+            TelemetryKind::Progress,
+            1.0,
+            None,
+            false
+        ));
+        assert!(!publish(
+            "unit-t",
+            "x",
+            TelemetryKind::Progress,
+            f64::NAN,
+            None,
+            false
+        ));
         assert!(parse_filter(Some("a,b")).unwrap().len() == 2);
         assert!(parse_filter(Some("a,B")).is_err());
     }
@@ -296,15 +373,36 @@ mod tests {
     #[test]
     fn rate_limit_coalesces_and_done_always_delivered() {
         let t = "unit-rate";
-        assert!(publish(t, "j", TelemetryKind::Progress, 0.0, Some(100.0), false));
+        assert!(publish(
+            t,
+            "j",
+            TelemetryKind::Progress,
+            0.0,
+            Some(100.0),
+            false
+        ));
         let mut coalesced = 0;
         for i in 1..50 {
-            if !publish(t, "j", TelemetryKind::Progress, i as f64, Some(100.0), false) {
+            if !publish(
+                t,
+                "j",
+                TelemetryKind::Progress,
+                i as f64,
+                Some(100.0),
+                false,
+            ) {
                 coalesced += 1;
             }
         }
         assert!(coalesced > 0);
-        assert!(publish(t, "j", TelemetryKind::Progress, 100.0, Some(100.0), true));
+        assert!(publish(
+            t,
+            "j",
+            TelemetryKind::Progress,
+            100.0,
+            Some(100.0),
+            true
+        ));
         let r = recent(Some(t), 100);
         assert!(r.last().unwrap().done);
         let before = r.first().unwrap().seq - 1;
@@ -312,6 +410,9 @@ mod tests {
         assert_eq!(page.len(), r.len());
         assert!(last >= page.last().unwrap().seq);
         assert!(since(last, &[], RECENT_MAX).0.is_empty());
-        assert_eq!(r.iter().map(|e| e.coalesced).sum::<u64>() as usize, coalesced);
+        assert_eq!(
+            r.iter().map(|e| e.coalesced).sum::<u64>() as usize,
+            coalesced
+        );
     }
 }

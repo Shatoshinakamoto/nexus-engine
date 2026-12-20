@@ -68,12 +68,18 @@ fn engines(dir: &Path) -> Vec<(&'static str, NexusEngine)> {
         build_synthetic_transformer_gguf(p).unwrap();
     });
     out.push(("dense", NexusEngine::load(&dense, Some(512)).unwrap()));
-    out.push(("dense-direct-gguf", NexusEngine::load_universal(&dense_src, Some(512)).unwrap()));
+    out.push((
+        "dense-direct-gguf",
+        NexusEngine::load_universal(&dense_src, Some(512)).unwrap(),
+    ));
     let (moe_src, moe) = gguf("packed-moe", &|p| {
         build_synthetic_packed_moe_gguf(p).unwrap();
     });
     out.push(("packed-moe", NexusEngine::load(&moe, Some(512)).unwrap()));
-    out.push(("packed-moe-direct-gguf", NexusEngine::load_universal(&moe_src, Some(512)).unwrap()));
+    out.push((
+        "packed-moe-direct-gguf",
+        NexusEngine::load_universal(&moe_src, Some(512)).unwrap(),
+    ));
     let (_, ds2) = gguf("deepseek2", &|p| {
         build_synthetic_deepseek2_gguf(p, false).unwrap();
     });
@@ -83,7 +89,10 @@ fn engines(dir: &Path) -> Vec<(&'static str, NexusEngine)> {
     });
     out.push(("deepseek3-mla", NexusEngine::load(&ds3, Some(512)).unwrap()));
     for (label, build) in [
-        ("moe-safetensors", build_synthetic_moe_safetensors as fn(&Path) -> _),
+        (
+            "moe-safetensors",
+            build_synthetic_moe_safetensors as fn(&Path) -> _,
+        ),
         ("mamba", build_synthetic_mamba_safetensors),
         ("hybrid", build_synthetic_hybrid_safetensors),
     ] {
@@ -93,7 +102,10 @@ fn engines(dir: &Path) -> Vec<(&'static str, NexusEngine)> {
         compile_safetensors(&s, &p, &opts()).unwrap();
         out.push((label, NexusEngine::load(&p, Some(512)).unwrap()));
         if label == "moe-safetensors" {
-            out.push(("moe-safetensors-direct", NexusEngine::load_universal(&s, Some(512)).unwrap()));
+            out.push((
+                "moe-safetensors-direct",
+                NexusEngine::load_universal(&s, Some(512)).unwrap(),
+            ));
         }
     }
     out
@@ -129,7 +141,9 @@ fn run_steps(s: &mut nexus_runtime::GenSession<'_>, steps: usize) -> Vec<u32> {
 fn compare(engine: &NexusEngine, label: &str) -> Option<usize> {
     let prompt: Vec<u32> = vec![4, 9, 3, 7, 5];
     let delta: Vec<u32> = vec![6, 2, 8];
-    let mut a = engine.begin_session(prompt.clone(), &params(12), SpecOptions::off()).unwrap();
+    let mut a = engine
+        .begin_session(prompt.clone(), &params(12), SpecOptions::off())
+        .unwrap();
     while a.needs_prefill() {
         a.prefill(64).unwrap();
     }
@@ -144,13 +158,21 @@ fn compare(engine: &NexusEngine, label: &str) -> Option<usize> {
     let mut long = prompt;
     long.extend_from_slice(&before);
     long.extend_from_slice(&delta);
-    let mut b = engine.begin_session(long, &params(9), SpecOptions::off()).unwrap();
+    let mut b = engine
+        .begin_session(long, &params(9), SpecOptions::off())
+        .unwrap();
     while b.needs_prefill() {
         b.prefill(64).unwrap();
     }
     let after_b = run_steps(&mut b, 9);
-    assert!(!after_a.is_empty(), "{label}: nothing generated after the injection");
-    assert_eq!(after_a, after_b, "{label}: injected continuation differs from the long-prompt run");
+    assert!(
+        !after_a.is_empty(),
+        "{label}: nothing generated after the injection"
+    );
+    assert_eq!(
+        after_a, after_b,
+        "{label}: injected continuation differs from the long-prompt run"
+    );
     Some(after_a.len())
 }
 
@@ -173,7 +195,10 @@ fn injection_equals_a_longer_prompt_for_every_family_with_and_without_the_gate()
         for setting in ["sffn=0.6", "keep=0.5"] {
             let mode = ActivationGate::parse_mode(setting).unwrap();
             assert_ne!(mode, GateMode::Off);
-            engine.set_activation_gate(ActivationGate { mode, profile: false });
+            engine.set_activation_gate(ActivationGate {
+                mode,
+                profile: false,
+            });
             neuro_gate::reset_stats();
             let got = compare(&engine, label);
             let st = neuro_gate::stats();
@@ -199,8 +224,17 @@ fn injection_equals_a_longer_prompt_for_every_family_with_and_without_the_gate()
         }
     }
     eprintln!("MPI-FAMILIES compared={compared:?} skipped={skipped:?} gate_acted={gated:?}");
-    assert!(gated.iter().any(|g| g.starts_with("dense:")), "the gate never skipped work on the dense model");
-    for must in ["dense:off", "dense:sffn=0.6", "dense-direct-gguf:off", "packed-moe:off", "deepseek2-mla:off"] {
+    assert!(
+        gated.iter().any(|g| g.starts_with("dense:")),
+        "the gate never skipped work on the dense model"
+    );
+    for must in [
+        "dense:off",
+        "dense:sffn=0.6",
+        "dense-direct-gguf:off",
+        "packed-moe:off",
+        "deepseek2-mla:off",
+    ] {
         assert!(
             compared.iter().any(|c| c.starts_with(&format!("{must}:"))),
             "{must} must be compared (compared {compared:?})"

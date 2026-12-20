@@ -25,10 +25,14 @@ fn die(msg: &str) -> ! {
 
 fn read_f32(p: &Path) -> Vec<f32> {
     let b = std::fs::read(p).unwrap_or_else(|_| die("cannot read dump file"));
-    if b.len() > 256 << 20 || b.len() % 4 != 0 {
+    if b.len() > 256 << 20 || !b.len().is_multiple_of(4) {
         die("dump file size");
     }
-    b.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()
+    b.as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .collect()
 }
 
 fn main() {
@@ -37,21 +41,33 @@ fn main() {
         die("usage: ogec_vits_check <vits-dir> <dump-dir>");
     }
     let dump = Path::new(&a[2]);
-    let meta: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(dump.join("meta.json")).unwrap_or_else(|_| die("meta.json")))
-            .unwrap_or_else(|_| die("meta.json"));
-    let ids: Vec<u32> = meta["ids"].as_array().unwrap_or_else(|| die("ids")).iter()
-        .map(|v| v.as_u64().unwrap_or(0) as u32).collect();
+    let meta: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(dump.join("meta.json")).unwrap_or_else(|_| die("meta.json")),
+    )
+    .unwrap_or_else(|_| die("meta.json"));
+    let ids: Vec<u32> = meta["ids"]
+        .as_array()
+        .unwrap_or_else(|| die("ids"))
+        .iter()
+        .map(|v| v.as_u64().unwrap_or(0) as u32)
+        .collect();
     let t0 = std::time::Instant::now();
     let tts = VitsTts::load(Path::new(&a[1])).unwrap_or_else(|e| die(&e));
     let load_s = t0.elapsed().as_secs_f64();
-    let s = VitsSettings { noise: 0.0, noise_duration: 0.0, rate: 1.0, seed: 0 };
+    let s = VitsSettings {
+        noise: 0.0,
+        noise_duration: 0.0,
+        rate: 1.0,
+        seed: 0,
+    };
     let t1 = std::time::Instant::now();
     let (wave, rep) = tts.synthesize_ids(&ids, &s).unwrap_or_else(|e| die(&e));
     let secs = t1.elapsed().as_secs_f64();
     let want = read_f32(&dump.join("wave.f32"));
     let n = want.len().min(wave.len());
-    let max_d = (0..n).map(|i| (want[i] - wave[i]).abs()).fold(0f32, f32::max);
+    let max_d = (0..n)
+        .map(|i| (want[i] - wave[i]).abs())
+        .fold(0f32, f32::max);
     let sig: f64 = want[..n].iter().map(|&x| (x as f64).powi(2)).sum();
     let err: f64 = (0..n).map(|i| ((want[i] - wave[i]) as f64).powi(2)).sum();
     let audio_s = wave.len() as f64 / 22050.0;
@@ -62,11 +78,15 @@ fn main() {
     let t3 = std::time::Instant::now();
     let mut rep2 = nexus_runtime::ogec_vits::VitsReport::default();
     let plan = nexus_runtime::ogec_vits::VitsPlan::WHOLE;
-    tts.decode_streaming(&f, &plan, &mut rep2, t3, true, &mut |_, _| true).unwrap_or_else(|e| die(&e));
+    tts.decode_streaming(&f, &plan, &mut rep2, t3, true, &mut |_, _| true)
+        .unwrap_or_else(|e| die(&e));
     let dec_s = t3.elapsed().as_secs_f64();
-    println!("{}", serde_json::json!({
-        "tokens": ids.len(), "frames": rep.frames, "ref_samples": want.len(), "samples": wave.len(),
-        "max_abs_diff": max_d, "snr_db": 10.0 * (sig / err.max(1e-30)).log10(),
-        "load_s": load_s, "prepare_s": prep_s, "decode_s": dec_s, "synth_s": secs, "audio_s": audio_s, "rtf": secs / audio_s
-    }));
+    println!(
+        "{}",
+        serde_json::json!({
+            "tokens": ids.len(), "frames": rep.frames, "ref_samples": want.len(), "samples": wave.len(),
+            "max_abs_diff": max_d, "snr_db": 10.0 * (sig / err.max(1e-30)).log10(),
+            "load_s": load_s, "prepare_s": prep_s, "decode_s": dec_s, "synth_s": secs, "audio_s": audio_s, "rtf": secs / audio_s
+        })
+    );
 }

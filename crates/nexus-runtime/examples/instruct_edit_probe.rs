@@ -18,16 +18,36 @@ fn main() -> Result<(), String> {
     let load = t.elapsed();
     let png = std::fs::read(&a[2]).map_err(|e| e.to_string())?;
     let rgb = nexus_runtime::image_codec::decode_png_rgb(&png).map_err(|e| e.to_string())?;
-    let rgb = nexus_runtime::image_codec::resize_rgb(&rgb, size, size).map_err(|e| e.to_string())?;
-    let req = EditRequest { instruction: &a[6], picture: &rgb.pixels, width: size, height: size, steps,
-        text_guidance: 7.5, image_guidance: 1.5, seed };
+    let rgb =
+        nexus_runtime::image_codec::resize_rgb(&rgb, size, size).map_err(|e| e.to_string())?;
+    let req = EditRequest {
+        instruction: &a[6],
+        picture: &rgb.pixels,
+        width: size,
+        height: size,
+        steps,
+        text_guidance: 7.5,
+        image_guidance: 1.5,
+        seed,
+    };
     let t = std::time::Instant::now();
     let px = p.edit(&req)?;
     println!("load {:?}, edit {:?}", load, t.elapsed());
-    std::fs::write(&a[7], nexus_runtime::image_diffusion_candle::encode_png_rgb(&px, size, size)?).map_err(|e| e.to_string())?;
+    std::fs::write(
+        &a[7],
+        nexus_runtime::image_diffusion_candle::encode_png_rgb(&px, size, size)?,
+    )
+    .map_err(|e| e.to_string())?;
     // The resized input too, so the reference starts from the same pixels.
-    std::fs::write(format!("{}.input.png", a[7]), nexus_runtime::image_diffusion_candle::encode_png_rgb(&rgb.pixels, size, size)?).map_err(|e| e.to_string())?;
-    let noise: Vec<u8> = Pix2Pix::start_noise(seed, size, size).iter().flat_map(|f| f.to_le_bytes()).collect();
+    std::fs::write(
+        format!("{}.input.png", a[7]),
+        nexus_runtime::image_diffusion_candle::encode_png_rgb(&rgb.pixels, size, size)?,
+    )
+    .map_err(|e| e.to_string())?;
+    let noise: Vec<u8> = Pix2Pix::start_noise(seed, size, size)
+        .iter()
+        .flat_map(|f| f.to_le_bytes())
+        .collect();
     std::fs::write(&a[8], noise).map_err(|e| e.to_string())?;
     Ok(())
 }

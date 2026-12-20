@@ -34,8 +34,14 @@ pub enum Backend {
 
 enum SlotState {
     Idle,
-    Loading { cells: usize, outstanding: usize, failed: Option<String> },
-    Ready { cells: usize },
+    Loading {
+        cells: usize,
+        outstanding: usize,
+        failed: Option<String>,
+    },
+    Ready {
+        cells: usize,
+    },
 }
 
 struct Slot {
@@ -73,13 +79,34 @@ impl RingArena {
     /// `prefer` selects the backend; an unavailable kernel interface falls back to [`Backend::Thread`],
     /// visible through [`RingArena::backend`].
     pub fn new(path: &Path, cell_bytes: usize, slot_cells: usize, prefer: Backend) -> Result<Self> {
-        if cell_bytes == 0 || !cell_bytes.is_multiple_of(PAGE) || slot_cells == 0 || slot_cells > 4096 {
-            return Err(invalid("cell_bytes must be a multiple of 4096 and slot_cells 1..=4096"));
+        if cell_bytes == 0
+            || !cell_bytes.is_multiple_of(PAGE)
+            || slot_cells == 0
+            || slot_cells > 4096
+        {
+            return Err(invalid(
+                "cell_bytes must be a multiple of 4096 and slot_cells 1..=4096",
+            ));
         }
-        let slot_bytes = cell_bytes.checked_mul(slot_cells).filter(|b| *b <= crate::MAX_BUFFER).ok_or_else(|| invalid("slot too large"))?;
+        let slot_bytes = cell_bytes
+            .checked_mul(slot_cells)
+            .filter(|b| *b <= crate::MAX_BUFFER)
+            .ok_or_else(|| invalid("slot too large"))?;
         let (file, _direct) = crate::direct::open_direct(path)?;
-        let file_len = file.metadata().map_err(|e| SysError::Os { op: "metadata", source: e })?.len();
-        let mk = || -> Result<Slot> { Ok(Slot { buf: Some(AlignedBuf::new(slot_bytes)?), state: SlotState::Idle, thread: None }) };
+        let file_len = file
+            .metadata()
+            .map_err(|e| SysError::Os {
+                op: "metadata",
+                source: e,
+            })?
+            .len();
+        let mk = || -> Result<Slot> {
+            Ok(Slot {
+                buf: Some(AlignedBuf::new(slot_bytes)?),
+                state: SlotState::Idle,
+                thread: None,
+            })
+        };
         let mut arena = Self {
             file: Arc::new(file),
             file_len,
@@ -138,7 +165,10 @@ impl RingArena {
         }
         for &o in offsets {
             // SECURITY: every kernel read stays inside the file and inside its cell (CWE-125/CWE-787).
-            if o % self.cell as u64 != 0 || o.checked_add(self.cell as u64).is_none_or(|e| e > self.file_len) {
+            if o % self.cell as u64 != 0
+                || o.checked_add(self.cell as u64)
+                    .is_none_or(|e| e > self.file_len)
+            {
                 return Err(invalid("offset not cell aligned or past end of file"));
             }
         }
@@ -149,7 +179,10 @@ impl RingArena {
                 use io_uring::{opcode, types};
                 use std::os::fd::AsRawFd;
                 let ring = self.ring.as_mut().ok_or_else(|| invalid("ring missing"))?;
-                let buf = self.slots[slot].buf.as_mut().ok_or_else(|| invalid("slot buffer missing"))?;
+                let buf = self.slots[slot]
+                    .buf
+                    .as_mut()
+                    .ok_or_else(|| invalid("slot buffer missing"))?;
                 let base = buf.as_mut_ptr();
                 let fd = types::Fd(self.file.as_raw_fd());
                 for (i, &o) in offsets.iter().enumerate() {
@@ -157,40 +190,72 @@ impl RingArena {
                     // the buffer is not touched again until finish_load reaps this entry, and Drop
                     // drains the ring before freeing it.
                     let dst = unsafe { base.add(i * cell) };
-                    let sqe = opcode::Read::new(fd, dst, cell as u32).offset(o).build().user_data(((slot as u64) << 32) | i as u64);
+                    let sqe = opcode::Read::new(fd, dst, cell as u32)
+                        .offset(o)
+                        .build()
+                        .user_data(((slot as u64) << 32) | i as u64);
                     // SAFETY: the SQE's buffer outlives the operation (see above).
-                    unsafe { ring.submission().push(&sqe).map_err(|_| invalid("submission queue full"))? };
+                    unsafe {
+                        ring.submission()
+                            .push(&sqe)
+                            .map_err(|_| invalid("submission queue full"))?
+                    };
                 }
-                ring.submit().map_err(|e| SysError::Os { op: "io_uring_enter", source: e })?;
+                ring.submit().map_err(|e| SysError::Os {
+                    op: "io_uring_enter",
+                    source: e,
+                })?;
                 self.stats.submissions += 1;
             }
             #[cfg(windows)]
             Backend::IoRing => {
-                let ring = self.ioring.as_mut().ok_or_else(|| invalid("ioring missing"))?;
-                let buf = self.slots[slot].buf.as_mut().ok_or_else(|| invalid("slot buffer missing"))?;
+                let ring = self
+                    .ioring
+                    .as_mut()
+                    .ok_or_else(|| invalid("ioring missing"))?;
+                let buf = self.slots[slot]
+                    .buf
+                    .as_mut()
+                    .ok_or_else(|| invalid("slot buffer missing"))?;
                 let base = buf.as_mut_ptr();
                 for (i, &o) in offsets.iter().enumerate() {
                     // SAFETY: as for io_uring: in-bounds destination owned by the ring until reaped.
                     let dst = unsafe { base.add(i * cell) };
-                    unsafe { ring.build_read(&self.file, dst, cell as u32, o, ((slot as u64) << 32) | i as u64)? };
+                    unsafe {
+                        ring.build_read(
+                            &self.file,
+                            dst,
+                            cell as u32,
+                            o,
+                            ((slot as u64) << 32) | i as u64,
+                        )?
+                    };
                 }
                 ring.submit()?;
                 self.stats.submissions += 1;
             }
             _ => {
-                let mut buf = self.slots[slot].buf.take().ok_or_else(|| invalid("slot buffer missing"))?;
+                let mut buf = self.slots[slot]
+                    .buf
+                    .take()
+                    .ok_or_else(|| invalid("slot buffer missing"))?;
                 let file = Arc::clone(&self.file);
                 let offs = offsets.to_vec();
                 self.slots[slot].thread = Some(std::thread::spawn(move || {
                     for (i, o) in offs.iter().enumerate() {
-                        read_at(&file, &mut buf.as_mut_slice()[i * cell..(i + 1) * cell], *o).map_err(|e| e.to_string())?;
+                        read_at(&file, &mut buf.as_mut_slice()[i * cell..(i + 1) * cell], *o)
+                            .map_err(|e| e.to_string())?;
                     }
                     Ok(buf)
                 }));
                 self.stats.submissions += 1;
             }
         }
-        self.slots[slot].state = SlotState::Loading { cells: offsets.len(), outstanding: offsets.len(), failed: None };
+        self.slots[slot].state = SlotState::Loading {
+            cells: offsets.len(),
+            outstanding: offsets.len(),
+            failed: None,
+        };
         Ok(())
     }
 
@@ -211,12 +276,16 @@ impl RingArena {
             #[cfg(windows)]
             Backend::IoRing => self.reap_ioring(Some(slot))?,
             _ => {
-                let h = self.slots[slot].thread.take().ok_or_else(|| invalid("reader thread missing"))?;
+                let h = self.slots[slot]
+                    .thread
+                    .take()
+                    .ok_or_else(|| invalid("reader thread missing"))?;
                 let res = h.join().map_err(|_| invalid("reader thread panicked"))?;
                 match res {
                     Ok(buf) => {
                         self.slots[slot].buf = Some(buf);
-                        if let SlotState::Loading { outstanding, .. } = &mut self.slots[slot].state {
+                        if let SlotState::Loading { outstanding, .. } = &mut self.slots[slot].state
+                        {
                             *outstanding = 0;
                         }
                     }
@@ -229,7 +298,9 @@ impl RingArena {
                 }
             }
         }
-        let SlotState::Loading { cells, failed, .. } = std::mem::replace(&mut self.slots[slot].state, SlotState::Idle) else {
+        let SlotState::Loading { cells, failed, .. } =
+            std::mem::replace(&mut self.slots[slot].state, SlotState::Idle)
+        else {
             return Err(invalid("slot state changed"));
         };
         if let Some(e) = failed {
@@ -242,7 +313,14 @@ impl RingArena {
 
     /// The bytes of a slot whose load finished.
     pub fn ready(&self, slot: usize) -> Result<&[u8]> {
-        match (&self.slots.get(slot).ok_or_else(|| invalid("slot must be 0 or 1"))?.state, &self.slots[slot].buf) {
+        match (
+            &self
+                .slots
+                .get(slot)
+                .ok_or_else(|| invalid("slot must be 0 or 1"))?
+                .state,
+            &self.slots[slot].buf,
+        ) {
             (SlotState::Ready { cells }, Some(b)) => Ok(&b.as_slice()[..cells * self.cell]),
             _ => Err(invalid("slot not ready")),
         }
@@ -261,15 +339,30 @@ impl RingArena {
             if finished {
                 return Ok(());
             }
-            ring.submit_and_wait(1).map_err(|e| SysError::Os { op: "io_uring_enter(wait)", source: e })?;
-            let cqes: Vec<(u64, i32)> = ring.completion().map(|c| (c.user_data(), c.result())).collect();
+            ring.submit_and_wait(1).map_err(|e| SysError::Os {
+                op: "io_uring_enter(wait)",
+                source: e,
+            })?;
+            let cqes: Vec<(u64, i32)> = ring
+                .completion()
+                .map(|c| (c.user_data(), c.result()))
+                .collect();
             for (ud, res) in cqes {
                 let s = (ud >> 32) as usize;
-                if let Some(SlotState::Loading { outstanding, failed, .. }) = self.slots.get_mut(s).map(|x| &mut x.state) {
+                if let Some(SlotState::Loading {
+                    outstanding,
+                    failed,
+                    ..
+                }) = self.slots.get_mut(s).map(|x| &mut x.state)
+                {
                     *outstanding = outstanding.saturating_sub(1);
                     // SECURITY: a short or failed read marks the whole slot failed (no partial weights).
                     if res != cell as i32 && failed.is_none() {
-                        *failed = Some(if res < 0 { std::io::Error::from_raw_os_error(-res).to_string() } else { format!("short read {res}") });
+                        *failed = Some(if res < 0 {
+                            std::io::Error::from_raw_os_error(-res).to_string()
+                        } else {
+                            format!("short read {res}")
+                        });
                     }
                 }
             }
@@ -279,7 +372,10 @@ impl RingArena {
     #[cfg(windows)]
     fn reap_ioring(&mut self, until_slot: Option<usize>) -> Result<()> {
         let cell = self.cell;
-        let ring = self.ioring.as_mut().ok_or_else(|| invalid("ioring missing"))?;
+        let ring = self
+            .ioring
+            .as_mut()
+            .ok_or_else(|| invalid("ioring missing"))?;
         loop {
             let done = |s: &Slot| !matches!(s.state, SlotState::Loading { outstanding, .. } if outstanding > 0);
             let finished = match until_slot {
@@ -291,7 +387,12 @@ impl RingArena {
             }
             for (ud, ok, bytes) in ring.wait_completions()? {
                 let s = (ud >> 32) as usize;
-                if let Some(SlotState::Loading { outstanding, failed, .. }) = self.slots.get_mut(s).map(|x| &mut x.state) {
+                if let Some(SlotState::Loading {
+                    outstanding,
+                    failed,
+                    ..
+                }) = self.slots.get_mut(s).map(|x| &mut x.state)
+                {
                     *outstanding = outstanding.saturating_sub(1);
                     if (!ok || bytes != cell as u32) && failed.is_none() {
                         *failed = Some(format!("IoRing read failed ({bytes} bytes)"));
@@ -357,22 +458,63 @@ mod win {
     impl IoRing {
         pub fn new(entries: u32) -> Result<Self> {
             let mut h: HIORING = std::ptr::null_mut();
-            let flags = IORING_CREATE_FLAGS { Required: IORING_CREATE_REQUIRED_FLAGS_NONE, Advisory: IORING_CREATE_ADVISORY_FLAGS_NONE };
+            let flags = IORING_CREATE_FLAGS {
+                Required: IORING_CREATE_REQUIRED_FLAGS_NONE,
+                Advisory: IORING_CREATE_ADVISORY_FLAGS_NONE,
+            };
             // SAFETY: out-pointer is a valid local.
-            let hr = unsafe { CreateIoRing(IORING_VERSION_3, flags, entries.max(8), entries.max(8) * 2, &mut h) };
+            let hr = unsafe {
+                CreateIoRing(
+                    IORING_VERSION_3,
+                    flags,
+                    entries.max(8),
+                    entries.max(8) * 2,
+                    &mut h,
+                )
+            };
             if hr < 0 {
-                return Err(SysError::Os { op: "CreateIoRing", source: std::io::Error::from_raw_os_error(hr) });
+                return Err(SysError::Os {
+                    op: "CreateIoRing",
+                    source: std::io::Error::from_raw_os_error(hr),
+                });
             }
             Ok(Self { h })
         }
 
         /// # Safety
         /// `dst..dst+len` must stay valid and unaliased until the completion is popped.
-        pub unsafe fn build_read(&mut self, file: &File, dst: *mut u8, len: u32, off: u64, user: u64) -> Result<()> {
-            let fref = IORING_HANDLE_REF { Kind: IORING_REF_RAW, Handle: IORING_HANDLE_REF_0 { Handle: file.as_raw_handle() as _ } };
-            let bref = IORING_BUFFER_REF { Kind: IORING_REF_RAW, Buffer: IORING_BUFFER_REF_0 { Address: dst.cast() } };
+        pub unsafe fn build_read(
+            &mut self,
+            file: &File,
+            dst: *mut u8,
+            len: u32,
+            off: u64,
+            user: u64,
+        ) -> Result<()> {
+            let fref = IORING_HANDLE_REF {
+                Kind: IORING_REF_RAW,
+                Handle: IORING_HANDLE_REF_0 {
+                    Handle: file.as_raw_handle() as _,
+                },
+            };
+            let bref = IORING_BUFFER_REF {
+                Kind: IORING_REF_RAW,
+                Buffer: IORING_BUFFER_REF_0 {
+                    Address: dst.cast(),
+                },
+            };
             // SAFETY: refs describe a live handle and buffer per the caller's contract.
-            let hr = unsafe { BuildIoRingReadFile(self.h, fref, bref, len, off, user as usize, IOSQE_FLAGS_NONE) };
+            let hr = unsafe {
+                BuildIoRingReadFile(
+                    self.h,
+                    fref,
+                    bref,
+                    len,
+                    off,
+                    user as usize,
+                    IOSQE_FLAGS_NONE,
+                )
+            };
             if hr < 0 {
                 return Err(invalid(format!("BuildIoRingReadFile failed {hr:#x}")));
             }
@@ -406,7 +548,11 @@ mod win {
                 if hr != 0 {
                     break; // S_FALSE (1): queue empty.
                 }
-                out.push((cqe.UserData as u64, cqe.ResultCode >= 0, cqe.Information as u32));
+                out.push((
+                    cqe.UserData as u64,
+                    cqe.ResultCode >= 0,
+                    cqe.Information as u32,
+                ));
             }
             Ok(out)
         }

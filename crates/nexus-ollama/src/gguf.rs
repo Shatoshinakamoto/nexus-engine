@@ -203,13 +203,6 @@ pub struct GgufFile {
 }
 
 impl GgufFile {
-    /// Opens and validates a GGUF v2/v3 file via read-only `memmap2`.
-    ///
-    /// # Security
-    /// - CWE-125 / CWE-190: All cursor increments, string lengths, and tensor
-    ///   byte ranges are verified with checked arithmetic against `mmap.len()`.
-    /// - CWE-400: Enforces upper bounds on KV count, tensor count, strings, and arrays.
-
     /// Constructs a [`GgufFile`] backed directly by NXDB `.nxdbp` partition files (zero-copy, no temp GGUF).
     ///
     /// # Security
@@ -229,7 +222,10 @@ impl GgufFile {
             let f = File::open(p)?;
             let meta = f.metadata()?;
             if !meta.is_file() {
-                return fmt_err(format!("NXDB partition '{}' is not a regular file", p.display()));
+                return fmt_err(format!(
+                    "NXDB partition '{}' is not a regular file",
+                    p.display()
+                ));
             }
             // SAFETY: read-only map of verified .nxdbp partition file.
             let m = unsafe { Mmap::map(&f)? };
@@ -241,12 +237,16 @@ impl GgufFile {
         }
         let version = u32::from_le_bytes(data[4..8].try_into().unwrap());
         if version != 2 && version != 3 {
-            return Err(Error::Unsupported(format!("unsupported GGUF version {version} (expected 2 or 3)")));
+            return Err(Error::Unsupported(format!(
+                "unsupported GGUF version {version} (expected 2 or 3)"
+            )));
         }
         let tensor_count_u64 = u64::from_le_bytes(data[8..16].try_into().unwrap());
         let kv_count_u64 = u64::from_le_bytes(data[16..24].try_into().unwrap());
         if tensor_count_u64 > MAX_GGUF_TENSOR_COUNT || kv_count_u64 > MAX_GGUF_KV_COUNT {
-            return fmt_err(format!("GGUF counts exceed safety limits (tensors={tensor_count_u64}, kv={kv_count_u64})"));
+            return fmt_err(format!(
+                "GGUF counts exceed safety limits (tensors={tensor_count_u64}, kv={kv_count_u64})"
+            ));
         }
         let tensor_count = tensor_count_u64 as usize;
         let kv_count = kv_count_u64 as usize;
@@ -281,26 +281,33 @@ impl GgufFile {
             let mut ggml_dims = Vec::with_capacity(n_dims as usize);
             for _ in 0..n_dims {
                 let d_u64 = read_u64(data, &mut cursor)?;
-                let d = usize::try_from(d_u64).map_err(|_| Error::Format("tensor dimension overflows usize".into()))?;
+                let d = usize::try_from(d_u64)
+                    .map_err(|_| Error::Format("tensor dimension overflows usize".into()))?;
                 ggml_dims.push(d);
             }
             let ggml_type_id = read_u32(data, &mut cursor)?;
             let rel_offset = read_u64(data, &mut cursor)?;
             let ty = GgmlType::from_id(ggml_type_id)?;
             let num_elements = ggml_dims.iter().try_fold(1usize, |acc, &d| {
-                acc.checked_mul(d).ok_or_else(|| Error::Format(format!("tensor '{name}' element count overflow")))
+                acc.checked_mul(d)
+                    .ok_or_else(|| Error::Format(format!("tensor '{name}' element count overflow")))
             })?;
             let byte_len = ty.byte_size(num_elements)?;
             let &(shard, abs_offset, seg_len) = place_map
                 .get(name.as_str())
                 .ok_or_else(|| Error::Format(format!("NXDB schema missing tensor '{name}'")))?;
-            let shard_mmap = part_mmaps
-                .get(shard)
-                .ok_or_else(|| Error::Format(format!("NXDB tensor '{name}' shard {shard} out of range")))?;
+            let shard_mmap = part_mmaps.get(shard).ok_or_else(|| {
+                Error::Format(format!("NXDB tensor '{name}' shard {shard} out of range"))
+            })?;
             if seg_len != byte_len as u64 {
-                return fmt_err(format!("NXDB tensor '{name}' length mismatch ({seg_len} vs {byte_len})"));
+                return fmt_err(format!(
+                    "NXDB tensor '{name}' length mismatch ({seg_len} vs {byte_len})"
+                ));
             }
-            if abs_offset.checked_add(seg_len).is_none_or(|e| e > shard_mmap.len() as u64) {
+            if abs_offset
+                .checked_add(seg_len)
+                .is_none_or(|e| e > shard_mmap.len() as u64)
+            {
                 return fmt_err(format!("NXDB tensor '{name}' extends past partition end"));
             }
             let row_major_shape: Vec<usize> = ggml_dims.iter().rev().copied().collect();
@@ -322,7 +329,10 @@ impl GgufFile {
             });
         }
         let pad = (alignment - (cursor % alignment)) % alignment;
-        let data_offset = cursor.checked_add(pad).ok_or_else(|| Error::Format("GGUF data offset overflow".into()))? as u64;
+        let data_offset = cursor
+            .checked_add(pad)
+            .ok_or_else(|| Error::Format("GGUF data offset overflow".into()))?
+            as u64;
         let first_len = part_mmaps[0].len() as u64;
         let mut it = part_mmaps.into_iter().zip(part_paths.iter());
         let (mmap, _) = it.next().unwrap();
@@ -349,6 +359,12 @@ impl GgufFile {
         })
     }
 
+    /// Opens and validates a GGUF v2/v3 file via read-only `memmap2`.
+    ///
+    /// # Security
+    /// - CWE-125 / CWE-190: All cursor increments, string lengths, and tensor
+    ///   byte ranges are verified with checked arithmetic against `mmap.len()`.
+    /// - CWE-400: Enforces upper bounds on KV count, tensor count, strings, and arrays.
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
         Self::open_member(path, 0, None)
     }
@@ -379,7 +395,12 @@ impl GgufFile {
         }
 
         // SAFETY: Read-only memory map of immutable model file (only the member range when `offset` > 0).
-        let mmap = unsafe { memmap2::MmapOptions::new().offset(offset).len(file_size as usize).map(&file)? };
+        let mmap = unsafe {
+            memmap2::MmapOptions::new()
+                .offset(offset)
+                .len(file_size as usize)
+                .map(&file)?
+        };
         let data: &[u8] = &mmap;
 
         if &data[0..4] != b"GGUF" {
@@ -522,16 +543,29 @@ impl GgufFile {
     pub fn open_split(path: impl AsRef<Path>) -> Result<Self> {
         let (paths, shards) = crate::big_model::ShardSet::open(path.as_ref())?.into_parts();
         let mut it = paths.into_iter().zip(shards);
-        let (_, mut base) = it.next().ok_or_else(|| Error::Format("empty split set".into()))?;
-        let declared = base.get_meta("split.tensors.count").and_then(|v| v.as_u64());
+        let (_, mut base) = it
+            .next()
+            .ok_or_else(|| Error::Format("empty split set".into()))?;
+        let declared = base
+            .get_meta("split.tensors.count")
+            .and_then(|v| v.as_u64());
         for (shard_no, (p, s)) in it.enumerate() {
             let shard_no = shard_no + 1;
-            let GgufFile { file_size, tensors, mmap, .. } = s;
+            let GgufFile {
+                file_size,
+                tensors,
+                mmap,
+                ..
+            } = s;
             for mut t in tensors {
                 t.shard = shard_no;
                 // SECURITY: ShardSet already refuses duplicates; re-checked here because the index decides which
                 // bytes a name reads (CWE-345).
-                if base.tensor_index.insert(t.name.clone(), base.tensors.len()).is_some() {
+                if base
+                    .tensor_index
+                    .insert(t.name.clone(), base.tensors.len())
+                    .is_some()
+                {
                     return fmt_err(format!("tensor '{}' appears in two shards", t.name));
                 }
                 base.tensors.push(t);
@@ -584,7 +618,12 @@ impl GgufFile {
             0 => &self.mmap,
             n => match self.extra_shards.get(n - 1) {
                 Some((_, _, m)) => m,
-                None => return fmt_err(format!("tensor '{}' names shard {n}, which is not open", info.name)),
+                None => {
+                    return fmt_err(format!(
+                        "tensor '{}' names shard {n}, which is not open",
+                        info.name
+                    ))
+                }
             },
         };
         if end > map.len() {

@@ -90,7 +90,12 @@ impl UaclOptInPolicy {
         self.granted.contains(&scope)
     }
 
-    pub fn is_resource_allowed(&self, scope: UaclScope, service: &str, metric_or_feature: &str) -> bool {
+    pub fn is_resource_allowed(
+        &self,
+        scope: UaclScope,
+        service: &str,
+        metric_or_feature: &str,
+    ) -> bool {
         if !self.is_allowed(scope) {
             return false;
         }
@@ -123,9 +128,21 @@ mod tests {
     fn uacl_is_deny_by_default_and_opt_in_all_carries_warning() {
         let mut p = UaclOptInPolicy::default();
         assert!(!p.is_allowed(UaclScope::OutOfSandboxProcessExec));
-        p.grant_resource(UaclScope::DiagnosticsBenchmarksPublic, "nexus-engine", "tok_per_sec");
-        assert!(p.is_resource_allowed(UaclScope::DiagnosticsBenchmarksPublic, "nexus-engine", "tok_per_sec"));
-        assert!(!p.is_resource_allowed(UaclScope::DiagnosticsBenchmarksPublic, "nexus-engine", "vram_dump"));
+        p.grant_resource(
+            UaclScope::DiagnosticsBenchmarksPublic,
+            "nexus-engine",
+            "tok_per_sec",
+        );
+        assert!(p.is_resource_allowed(
+            UaclScope::DiagnosticsBenchmarksPublic,
+            "nexus-engine",
+            "tok_per_sec"
+        ));
+        assert!(!p.is_resource_allowed(
+            UaclScope::DiagnosticsBenchmarksPublic,
+            "nexus-engine",
+            "vram_dump"
+        ));
         assert!(!p.is_allowed(UaclScope::MasterAdminApply));
 
         let all = UaclOptInPolicy::opt_in_all_not_recommended();

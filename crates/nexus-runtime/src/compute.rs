@@ -39,9 +39,11 @@ use crate::error::{Result, RuntimeError};
 // SECURITY (CWE-190/CWE-125): every kernel below validates its own shapes;
 // we forward the raw byte slices without copying so a caller that mapped
 // a `.nexus` file zero-copy still runs on the same bytes (CWE-400).
-use nexus_ternary_kernels::grouped::matmul_packed_bytes;
-use nexus_ternary_kernels::ops::{gqa_attention_step, matvec_f16, matvec_f32, matvec_q4_0, matvec_q8_0};
 use nexus_ollama::NexusTensorDtype;
+use nexus_ternary_kernels::grouped::matmul_packed_bytes;
+use nexus_ternary_kernels::ops::{
+    gqa_attention_step, matvec_f16, matvec_f32, matvec_q4_0, matvec_q8_0,
+};
 use serde::Serialize;
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -304,8 +306,17 @@ impl Compute for CpuBackend {
         head_dim: usize,
     ) -> Result<Vec<f32>> {
         let mut out = vec![0f32; num_q_heads * head_dim];
-        gqa_attention_step(q, k_cache, v_cache, seq_len, num_q_heads, num_kv_heads, head_dim, &mut out)
-            .map_err(|e| RuntimeError::InvalidInput(format!("CPU gqa_attention_step: {e}")))?;
+        gqa_attention_step(
+            q,
+            k_cache,
+            v_cache,
+            seq_len,
+            num_q_heads,
+            num_kv_heads,
+            head_dim,
+            &mut out,
+        )
+        .map_err(|e| RuntimeError::InvalidInput(format!("CPU gqa_attention_step: {e}")))?;
         Ok(out)
     }
 }
@@ -317,7 +328,10 @@ pub fn max_rel_error(got: &[f32], want: &[f32]) -> f64 {
     if got.len() != want.len() {
         return f64::INFINITY;
     }
-    let scale = want.iter().fold(0f64, |m, &w| m.max(f64::from(w).abs())).max(1e-30);
+    let scale = want
+        .iter()
+        .fold(0f64, |m, &w| m.max(f64::from(w).abs()))
+        .max(1e-30);
     got.iter()
         .zip(want)
         .map(|(&g, &w)| {
@@ -448,7 +462,9 @@ pub mod parity {
             .flat_map(|v| v.to_le_bytes())
             .collect();
         let packed_len = rows * (cols / 4);
-        let packed: Vec<u8> = (0..packed_len).map(|_| (rng.next_u64() & 0xff) as u8).collect();
+        let packed: Vec<u8> = (0..packed_len)
+            .map(|_| (rng.next_u64() & 0xff) as u8)
+            .collect();
         // GQA: 4 q-heads, 2 kv-heads (group 2), head_dim 32, seq_len 16.
         let head_dim = 32;
         let gqa = (16usize, 4usize, 2usize);
@@ -508,8 +524,22 @@ pub mod parity {
             max_rel: e,
         });
 
-        let got = b.matvec_ternary_grouped(rows, cols, group_size, &fixture.scales, &fixture.packed, &fixture.f32_x)?;
-        let want = CpuBackend::new().matvec_ternary_grouped(rows, cols, group_size, &fixture.scales, &fixture.packed, &fixture.f32_x)?;
+        let got = b.matvec_ternary_grouped(
+            rows,
+            cols,
+            group_size,
+            &fixture.scales,
+            &fixture.packed,
+            &fixture.f32_x,
+        )?;
+        let want = CpuBackend::new().matvec_ternary_grouped(
+            rows,
+            cols,
+            group_size,
+            &fixture.scales,
+            &fixture.packed,
+            &fixture.f32_x,
+        )?;
         let e = max_rel_error(&got, &want);
         cases.push(ParityCase {
             label: format!("ternary:{rows}x{cols}/g{group_size}"),
@@ -525,7 +555,8 @@ pub mod parity {
             // the num_q_heads == num_kv_heads == 1 case, which is what
             // `gqa_attention_step` reduces to for one group.
             let got = b.gqa_attention_step(&fixture.q, &fixture.k, &fixture.v, n, 1, 1, hd)?;
-            let want = CpuBackend::new().gqa_attention_step(&fixture.q, &fixture.k, &fixture.v, n, 1, 1, hd)?;
+            let want = CpuBackend::new()
+                .gqa_attention_step(&fixture.q, &fixture.k, &fixture.v, n, 1, 1, hd)?;
             let e = max_rel_error(&got, &want);
             cases.push(ParityCase {
                 label: format!("gqa-1x1:{n}x{hd}"),
@@ -534,7 +565,8 @@ pub mod parity {
             });
         } else {
             let got = b.gqa_attention_step(&fixture.q, &fixture.k, &fixture.v, n, qh, kvh, hd)?;
-            let want = CpuBackend::new().gqa_attention_step(&fixture.q, &fixture.k, &fixture.v, n, qh, kvh, hd)?;
+            let want = CpuBackend::new()
+                .gqa_attention_step(&fixture.q, &fixture.k, &fixture.v, n, qh, kvh, hd)?;
             let e = max_rel_error(&got, &want);
             cases.push(ParityCase {
                 label: format!("gqa:{qh}q/{kvh}kv:{n}x{hd}"),
@@ -556,7 +588,7 @@ mod gpu {
     // `capabilities` (through `GpuCompute::capabilities`) create nothing.
     use super::*;
     use nexus_gpu_backends::{
-        attention_decode, list_devices, GpuError, GpuQ8, OpenOptions, Q8Matrix, BackendKind,
+        attention_decode, list_devices, BackendKind, GpuError, GpuQ8, OpenOptions, Q8Matrix,
     };
     use std::sync::Mutex;
 
@@ -591,7 +623,9 @@ mod gpu {
                 .map_err(to_rt)?
                 .into_iter()
                 .nth(index)
-                .ok_or_else(|| RuntimeError::InvalidInput(format!("no device {index} on {kind}")))?;
+                .ok_or_else(|| {
+                    RuntimeError::InvalidInput(format!("no device {index} on {kind}"))
+                })?;
             let caps = ComputeCapabilities {
                 backend: kind.as_str().to_string(),
                 device: dev.name.clone(),
@@ -658,7 +692,13 @@ mod gpu {
             self.caps.clone()
         }
 
-        fn matvec_q8_0(&self, _rows: usize, _cols: usize, _data: &[u8], x: &[f32]) -> Result<Vec<f32>> {
+        fn matvec_q8_0(
+            &self,
+            _rows: usize,
+            _cols: usize,
+            _data: &[u8],
+            x: &[f32],
+        ) -> Result<Vec<f32>> {
             // The GPU path only accepts a caller-uploaded matrix (the trait's
             // per-call `data` arg would re-upload every call, which the
             // GPU safety caps do not allow); `x` is the same input.
@@ -669,9 +709,9 @@ mod gpu {
                 // planner knows this device has no resident matrix.
                 return CpuBackend::new().matvec_q8_0(_rows, _cols, _data, x);
             }
-            let handle = slot.as_mut().ok_or_else(|| {
-                RuntimeError::InvalidInput("Q8 matrix not uploaded".to_string())
-            })?;
+            let handle = slot
+                .as_mut()
+                .ok_or_else(|| RuntimeError::InvalidInput("Q8 matrix not uploaded".to_string()))?;
             handle.matvec(x).map_err(to_rt)
         }
 
@@ -776,7 +816,10 @@ mod tests {
         for c in &cases {
             assert!(c.ok, "case {} failed on CPU itself ({c:?})", c.label);
         }
-        assert!(cases.len() >= 5, "expected at least 5 checks, got {cases:?}");
+        assert!(
+            cases.len() >= 5,
+            "expected at least 5 checks, got {cases:?}"
+        );
     }
 
     #[test]
@@ -792,8 +835,12 @@ mod tests {
     #[test]
     fn cpu_q8_matches_its_own_reference() {
         let (rows, cols, data, x) = fixture_q8();
-        let a = CpuBackend::new().matvec_q8_0(rows, cols, &data, &x).unwrap();
-        let b = CpuBackend::new().matvec_q8_0(rows, cols, &data, &x).unwrap();
+        let a = CpuBackend::new()
+            .matvec_q8_0(rows, cols, &data, &x)
+            .unwrap();
+        let b = CpuBackend::new()
+            .matvec_q8_0(rows, cols, &data, &x)
+            .unwrap();
         assert!(max_rel_error(&a, &b) == 0.0, "CPU is deterministic");
     }
 
@@ -815,7 +862,15 @@ mod tests {
         assert!(b.matvec_f32(2, 4, &[0f32; 8 - 1], &[0f32; 4]).is_err());
         // GQA with heads not divisible by kv heads must be refused.
         assert!(b
-            .gqa_attention_step(&[0f32; 32], &[0f32; 16 * 2 * 32], &[0f32; 16 * 2 * 32], 16, 3, 2, 32)
+            .gqa_attention_step(
+                &[0f32; 32],
+                &[0f32; 16 * 2 * 32],
+                &[0f32; 16 * 2 * 32],
+                16,
+                3,
+                2,
+                32
+            )
             .is_err());
     }
 
@@ -831,7 +886,10 @@ mod tests {
             "q4_0:128x256",
             "ternary:128x256/g32",
         ] {
-            assert!(labels.iter().any(|l| l.starts_with(expected)), "{labels:?} missing {expected}");
+            assert!(
+                labels.iter().any(|l| l.starts_with(expected)),
+                "{labels:?} missing {expected}"
+            );
         }
         assert!(
             labels.iter().any(|l| l.starts_with("gqa:")),
