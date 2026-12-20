@@ -101,6 +101,7 @@ const ALLOWED_NET_IO_FILES: &[&str] = &[
     "crates/nexus-swarm/src/client.rs",
     "crates/nexus-swarm/src/discovery.rs",
     "crates/nexus-swarm/src/manager.rs",
+    "crates/nexus-swarm/src/mdns_discovery.rs",
     "crates/nexus-swarm/src/relay.rs",
     "crates/nexus-swarm/src/responder.rs",
     "crates/nexus-swarm/src/transport.rs",
