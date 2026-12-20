@@ -99,7 +99,7 @@ The fourth mode contract tests run in the cloud on Linux only. On the PC (Window
 - [ ] FM-PC-5: CAP-247 timing in a release build on the PC: run the store test with `--release -- --nocapture` and
   record the printed on-save median (cloud debug median 2026-12-07: about 4.8 ms); then index this repository's
   `crates/` through `POST /v1/nexus/db/twin/index` and record the time for one saved file.
-- [ ] FM-PC-6 / FM-PC-VII-3 (built 2026-12-19): CAP-280 hardware-keyed state database. On the PC run
+- [x] FM-PC-6 / FM-PC-VII-3 (built 2026-12-19; PASS 2026-12-20 on main 5413904e, run `2026-12-20_073320Z_fourth-mode-vii_5413904`, CAP-280 ticked): CAP-280 hardware-keyed state database. On the PC run
   `cargo test -p nexus-mesh --features tpm,sqlite-nx --test fourth_mode_vii_tpm_state_db -- --nocapture --test-threads=1`
   (same TPM as FM-PC-13; test key names `NEXUS-Mesh-fmpcvii3-a|b`) and archive the run. Expect 1 test `ok` and the printed
   image / sealed-key sizes. No GPU work in any of these checks.
@@ -473,16 +473,16 @@ GPU work: needs the owner's yes (standing yes for PC GPU test runs 2026-12-06 st
 `NEXUS_GPU_ADAPTER` (keep the display GPU out of it if the owner prefers). Tests are `#[ignore]`d, so use `-- --ignored`.
 Feature page: [features/fourth-mode-gpu-column.md](../features/fourth-mode-gpu-column.md).
 
-- [ ] FM-PC-GPU-0 (listing only, no device, run first): `cargo test -p nexus-ternary-kernels --lib
+- [x] FM-PC-GPU-0 (PASS 2026-12-20 on b75f42df: RX 7900 XT and RX 580 DiscreteGpu on Vulkan and DX12; listing only, no device, run first): `cargo test -p nexus-ternary-kernels --lib
       gpu_safety::tests::gpu_list_adapters -- --ignored --nocapture`. Expect the RX 7900 XT (and any other GPU) listed under
       Vulkan and/or DX12 as `DiscreteGpu`; keep the whole output (backend lines + `wgpu-log` lines) in the run. Added
       2026-12-20 after FM-PC-GPU-1/2 found "no hardware GPU adapter" on main 5413904e while `vulkaninfo` listed both GPUs.
-- [ ] FM-PC-GPU-1: `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
+- [x] FM-PC-GPU-1 (PASS 2026-12-20 on b75f42df, 35/35, run `2026-12-20_082129Z_fourth-mode-gpu_b75f42d`; the failure on 5413904e was partly `NEXUS_GPU_ADAPTER=7900` read as index 7900, fixed the same day): `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
       Domains III, IV, V, IX, X, XI, XIII). Expect 35 ok, each a few ms. Archive (machine pc), then run
       `scripts/fourth_mode_cap_evidence.py --run <run>`. Record the adapter name printed in the failure/evidence detail.
-- [ ] FM-PC-GPU-2: `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
+- [x] FM-PC-GPU-2 (PASS 2026-12-20, 5/5 + 5/5, same run): `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
       --test-threads=1 gpu_coexec` (10 tests, 80 ids: Domains VII and VIII).
-- [ ] FM-PC-GPU-3: negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
+- [x] FM-PC-GPU-3 (PASS 2026-12-20, no display-driver events): negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
       owner's yes" and touch no GPU. Then set it, run once on each adapter (`NEXUS_GPU_ADAPTER=0`, `=1`, ...) and note which
       pass; no display flicker or driver reset event (Event Viewer, Display) at any point.
 - Domain XII col-16 cells and the DMA-BUF rows (CAP-1638..1702) use the same module; their checks are FM-PC-XII-*.

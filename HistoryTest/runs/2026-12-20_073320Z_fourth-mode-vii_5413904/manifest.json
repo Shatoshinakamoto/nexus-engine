@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4beaaa4ad91499a713f3ff4b6c1f883ad0ecd47c3f0ecb229575ca301539543",
+   "size": 1581
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e8864865815eb8119e7a6fa5e92cd1cf700a8894eb680ed069bfa4e1fdd92e15",
+   "size": 136
+  },
+  "logs/fm-pc-vii-3.txt": {
+   "sha256": "2eac524966188df82d38c48c33005d015e30640c7cd77e8c3e326b498b62f280",
+   "size": 4234
+  },
+  "results/summary.txt": {
+   "sha256": "64d9d2b875d6d4968cc2ff4ca410181dc5091433de4e3e0e5f523ffddfa26c5e",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "357dc22b4cb89a5fadb19d0df27f875a0007bf138c17f1f16a585b09f3a13c9b",
+  "run_id": "2026-12-20_073144Z_basalt-kv-mtp_1a1bbb0"
+ },
+ "run": {
+  "area": "fourth-mode-vii",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T07:33:21Z",
+  "commit": "5413904ec6537ecb4af1bf636d6fb709e095bfc0",
+  "count_unit": "",
+  "date_utc": "2026-12-20T07:33:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_073320Z_fourth-mode-vii_5413904",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-VII-3: TPM-keyed page-encrypted state database (CAP-280)",
+  "verdict": "pass",
+  "verdict_reason": "Passes on the real TPM."
+ },
+ "schema": 1
+}

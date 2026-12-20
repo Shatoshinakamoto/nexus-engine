@@ -1,0 +1,51 @@
+nexus-database b30c39cda. Hot store on A: (NVMe XG7000), warm and archive on D: (WD 4 TB HDD), detach to E: (NVMe X16). Synthetic 60-topic, 3,600-doc store, 150 skewed queries.
+{
+ "moves_done": 37,
+ "apply_s": 1.737,
+ "hot_bytes_A": 0,
+ "warm_bytes_D": 0,
+ "archive_bytes_D": 3510717,
+ "hot_first_ms_p50": 17.26,
+ "warm_first_ms_p50": 18.19,
+ "warm_first_ms_max": 19.28,
+ "hot_ms_p50": 17.83,
+ "hot_ms_p95": 18.85,
+ "warm_ms_p50": 17.71,
+ "warm_ms_p95": 18.89,
+ "answers_identical": true,
+ "seal_all_s": 0.107,
+ "detached_bytes_E": 3510717,
+ "tampered_attach_refused": true,
+ "attach_verify_s": 0.115,
+ "verify": {
+  "warm_checked": 0,
+  "archives_checked": 1,
+  "archives_detached": 0,
+  "bytes": 3510717,
+  "ms": 5.0306999999999995,
+  "errors": []
+ },
+ "wear": {
+  "format": "nxdb-wear-ledger-v1",
+  "drives": {
+   "pd0": {
+    "class": "hdd",
+    "capacity_bytes": 4000787030016,
+    "rating": {
+     "endurance_tb": 110.0,
+     "over_years": 2.0,
+     "source": "typical",
+     "basis": "typical desktop HDD: 55 TB/year workload, 2 years"
+    },
+    "share_pct": 10.0,
+    "days": {
+     "2026-12-20": {
+      "background": 5667965,
+      "operator": 0
+     }
+    }
+   }
+  }
+ }
+}
+Caveat: latency after the move is page-cache warm (files just written; flushing the standby list needs admin), and each query is a new process (~17 ms startup), so drive speed does not show.

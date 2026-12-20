@@ -1,0 +1,11 @@
+id: 2026-12-20_074609Z_fourth-mode-gpu_5413904
+verdict: fail
+verdict_reason: Cells cannot reach the GPU.
+passed: 1
+failed: 2
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5413904ec6537ecb4af1bf636d6fb709e095bfc0
+machine: pc

@@ -1,3 +1,14 @@
+## 2026-12-20 - NEXUS_GPU_ADAPTER: big numbers match the name; CAP-280 and GPU cells verified on the PC
+### Fixed
+- `NEXUS_GPU_ADAPTER=7900` was read as adapter index 7900 and picked nothing (part of the FM-PC-GPU-1 failure on
+  5413904e). All GPU paths (cells, texture, WebGPU paging) now share `gpu_safety::pick_adapter_index`: a number below the
+  hardware adapter count is an index, anything else matches part of the name. WebGPU paging also accepts an index now.
+### Verified
+- PC runs archived: `2026-12-20_073320Z_fourth-mode-vii_5413904` (CAP-280 TPM-keyed state database, pass; FM-V 16,577 /
+  16,860, Domain VII 1,117 / 1,117), `2026-12-20_082129Z_fourth-mode-gpu_b75f42d` (FM-PC-GPU-0..3 pass, 360 GPU ids
+  re-verified on the per-backend listing), the failing `2026-12-20_074609Z_fourth-mode-gpu_5413904`, and the other runs
+  of the same PC zip (Basalt, NXDB, sitelearn) so the run chain stays whole.
+
 ## 2026-12-20 - GPU adapter listing: one instance per backend, with a report
 ### Fixed
 - FM-PC-GPU-1/2 failed on the owner's Windows PC (main 5413904e): every GPU cell said "no hardware GPU adapter" while

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8cb064ddb4eb8ac9b0be93897c4f11828fbdfb1c5d2b9f93ceab74bbbddc7507",
+   "size": 1730
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9b521b049923c1c1aa2bd21c3972b510289d2cb34b1a8327ad36be4a42892505",
+   "size": 136
+  },
+  "logs/fm-gpu-pass.txt": {
+   "sha256": "d0e32ff9845d49c93dd90173e878ca9c422bb5c89c47c1226765f8ab962b5186",
+   "size": 3952
+  },
+  "results/summary.txt": {
+   "sha256": "cae5f91f2bff9538602f5640c072cee3f6d4ac6c81fc09a898065afa79d834e1",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "02424443a944088e703e51534aa65ee97d365e2bc6072f09677e4e53e85262c2",
+  "run_id": "2026-12-20_075425Z_gpu-safety_60d6a97"
+ },
+ "run": {
+  "area": "fourth-mode-gpu",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T08:21:29Z",
+  "commit": "b75f42dfec92a81fe3ed648bda35da1b24d1eebf",
+  "count_unit": "",
+  "date_utc": "2026-12-20T08:21:29Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_082129Z_fourth-mode-gpu_b75f42d",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 47,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-GPU-0/1/2/3 on the RX 7900 XT",
+  "verdict": "pass",
+  "verdict_reason": "All GPU checks pass on the owner's PC."
+ },
+ "schema": 1
+}

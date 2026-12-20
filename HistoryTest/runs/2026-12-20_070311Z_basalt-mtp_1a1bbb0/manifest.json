@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9a6f0da8fe1609bf6e76d7e7508692f02fe1d5cbb39922f74f30206e554f821e",
+   "size": 1838
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ba0be8df011be99ba5c603171db323c71bc12de2ad8bd2bf26005d032ee26941",
+   "size": 131
+  },
+  "logs/bsl-pc-5.txt": {
+   "sha256": "fbf8a2fd509674cb472a13d67dffcf394737837784d7a5ef7090a6397a4a3b1a",
+   "size": 17347
+  },
+  "results/summary.txt": {
+   "sha256": "80b894f9b72dba01d2cf1230c42a1f929a4be7b128729ed8d9cbef7160286623",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5adbdf710fc482e4d28f05a24fcd9240ba44c2a2027ee4089f0375ac4a12d50e",
+  "run_id": "2026-12-16_155603Z_sitelearn_9754044"
+ },
+ "run": {
+  "area": "basalt-mtp",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T07:03:13Z",
+  "commit": "1a1bbb08ab956a744ee538b150cc2daf032a9734",
+  "count_unit": "",
+  "date_utc": "2026-12-20T07:03:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_070311Z_basalt-mtp_1a1bbb0",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-PC-5: Qwen3.5-0.8B drafting rows, verify cost, batched prefill",
+  "verdict": "pass",
+  "verdict_reason": "Measured on the owner's PC."
+ },
+ "schema": 1
+}

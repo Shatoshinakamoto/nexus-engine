@@ -191,6 +191,30 @@ pub fn adapter_report() -> String {
     adapter_summary(&enumerate_with_report().1)
 }
 
+/// Chooses one of the hardware adapters from a `NEXUS_GPU_ADAPTER` value (shared by every GPU path).
+///
+/// Rules: empty or unset -> the first adapter; a number below the adapter count -> that index; anything else,
+/// including a number that is too big for an index (for example `7900` for an RX 7900 XT) -> the first adapter whose
+/// name contains the value, case-insensitive. Before 2026-12-20 an all-digit value was always an index, so
+/// `NEXUS_GPU_ADAPTER=7900` picked nothing on the owner's PC (FM-PC-GPU-1).
+///
+/// @param names hardware adapter names in listing order; @param sel the variable's value, if set.
+/// @returns the index into `names`, or `None` when nothing matches (callers refuse; they never fall back to another
+///          adapter, so the owner's choice to keep the display GPU out is respected).
+pub fn pick_adapter_index(names: &[String], sel: Option<&str>) -> Option<usize> {
+    let sel = sel.map(str::trim).unwrap_or("");
+    if sel.is_empty() {
+        return if names.is_empty() { None } else { Some(0) };
+    }
+    if let Ok(i) = sel.parse::<usize>() {
+        if i < names.len() {
+            return Some(i);
+        }
+    }
+    let want = sel.to_lowercase();
+    names.iter().position(|n| n.to_lowercase().contains(&want))
+}
+
 /// GS-6: true for a real GPU (discrete, integrated or virtual); software rasterizers and unknown types are false.
 pub fn is_hardware(info: &wgpu::AdapterInfo) -> bool {
     matches!(
@@ -403,6 +427,23 @@ mod tests {
             "no hardware adapter: {}",
             adapter_summary(&report)
         );
+    }
+
+    #[test]
+    fn adapter_pick_uses_small_numbers_as_index_and_big_numbers_as_name() {
+        let names = vec![
+            "AMD Radeon RX 7900 XT".to_string(),
+            "Radeon RX 580 Series".to_string(),
+        ];
+        assert_eq!(pick_adapter_index(&names, None), Some(0));
+        assert_eq!(pick_adapter_index(&names, Some("  ")), Some(0));
+        assert_eq!(pick_adapter_index(&names, Some("1")), Some(1));
+        assert_eq!(pick_adapter_index(&names, Some("7900")), Some(0));
+        assert_eq!(pick_adapter_index(&names, Some("580")), Some(1));
+        assert_eq!(pick_adapter_index(&names, Some("rx 580")), Some(1));
+        assert_eq!(pick_adapter_index(&names, Some("2")), None);
+        assert_eq!(pick_adapter_index(&names, Some("nvidia")), None);
+        assert_eq!(pick_adapter_index(&[], None), None);
     }
 
     #[test]

@@ -895,7 +895,7 @@ To ensure our architecture incorporates and surpasses the state of the art acros
 279. [x] **`CAP-279` — Exportable Portable Project Context Capsule (`.nxproject` Single-File Handoff)**:
      - *Gap Today*: Handing an ongoing coding or research session to a colleague loses all active task graphs, memory facts, and Airlock artifacts.
      - *NEXUS Mechanism*: Exports a scoped, secret-scrubbed `.nxproject` SQLite bundle containing the active Task Graph, Episodic Memory, and referenced Airlock artifacts for instant 1-file handoff.
-280. [ ] **`CAP-280` — Hardware-Encrypted SQLite Page Codec (`SQLCipher` / AES-256-GCM Page-Level Database Encryption)**:
+280. [x] **`CAP-280` — Hardware-Encrypted SQLite Page Codec (`SQLCipher` / AES-256-GCM Page-Level Database Encryption)**:
      - *Gap Today*: Local agent SQLite databases sit unencrypted in user home directories.
      - *NEXUS Mechanism*: Supports transparent page-level authenticated encryption on `state.db` keyed by the host OS keychain or hardware TPM (`CAP-236`).
 

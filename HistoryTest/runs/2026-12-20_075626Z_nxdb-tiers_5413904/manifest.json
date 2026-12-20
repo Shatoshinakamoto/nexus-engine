@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "afb858e6a7b874f527aa3cd182dcb6dc9ba68c6d7d8717408b6b6c8eb599a31d",
+   "size": 1751
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d01758cf3aacf82b115d8e06b0a6d7ca8327660e7695ecac7ad112ccb89e1f80",
+   "size": 131
+  },
+  "logs/nxdb-pc-17.txt": {
+   "sha256": "3d5e394a87a4c0edc3b3f72e84c56e17926ccab29e4e8e9bb6cf0bd4993aa38b",
+   "size": 1426
+  },
+  "results/summary.txt": {
+   "sha256": "66eaeeef81de307507bb535737ec3c5a2b1af3a11b3ecd25615194242f1574fe",
+   "size": 279
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0befbeae9c70f909113413eb3b8e763f67e2db00cc58560f0ae3dc31b3415cc8",
+  "run_id": "2026-12-20_075516Z_nxdb-packs_5413904"
+ },
+ "run": {
+  "area": "nxdb-tiers",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T07:56:26Z",
+  "commit": "5413904ec6537ecb4af1bf636d6fb709e095bfc0",
+  "count_unit": "",
+  "date_utc": "2026-12-20T07:56:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_075626Z_nxdb-tiers_5413904",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-PC-17: store tiers on NVMe + HDD",
+  "verdict": "pass",
+  "verdict_reason": "All tier operations work on real drives."
+ },
+ "schema": 1
+}

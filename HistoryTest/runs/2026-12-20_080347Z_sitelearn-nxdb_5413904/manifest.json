@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c1c30419f1281970e5423741a57bf798fedbe12485d85935b7020b4f31afd145",
+   "size": 1696
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0e18f4d23320fb75b740dc66ef1022b48df78ea9f4fc4ffb86cd4b6e72b8f2d5",
+   "size": 135
+  },
+  "logs/nxdb-pc-20.txt": {
+   "sha256": "ab1b6f7d2ea50f1397377215adc57e8fe6a4b1abdf6331bd0e021f155744c909",
+   "size": 1278
+  },
+  "results/summary.txt": {
+   "sha256": "c6aa3acfdc4e5ce4e15e4953ec115d8a5ff8ec3141ef859b5bb6f101ae318465",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1da19969549702e029f28131d45bd1882e1d111bd028e2a0064a9a395b9629cd",
+  "run_id": "2026-12-20_075626Z_nxdb-tiers_5413904"
+ },
+ "run": {
+  "area": "sitelearn-nxdb",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T08:03:47Z",
+  "commit": "5413904ec6537ecb4af1bf636d6fb709e095bfc0",
+  "count_unit": "",
+  "date_utc": "2026-12-20T08:03:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_080347Z_sitelearn-nxdb_5413904",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-PC-20: site learning into NXDB on Windows",
+  "verdict": "partial",
+  "verdict_reason": "Works on Windows; desktop part pending."
+ },
+ "schema": 1
+}

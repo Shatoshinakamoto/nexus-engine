@@ -32,7 +32,8 @@ Owner rule 2026-12-01 (GPU work must never disturb the display) and `docs/securi
   OpenGL, one job at a time, `check_submission`, 1.5 s bounded `wait_for_map` (below the Windows 2 s TDR), no
   `Maintain::Wait`, hardware adapters only.
 - Consent gate: refuses unless `NEXUS_GPU_CELLS=1` (the owner's yes). `NEXUS_GPU_ADAPTER=<index|name part>` picks the
-  adapter so the display GPU can be avoided; the kernel is a few microseconds of work either way.
+  adapter so the display GPU can be avoided (a number below the hardware adapter count is an index; any other value,
+  such as `7900`, matches part of the adapter name, case-insensitive; since 2026-12-20); the kernel is a few microseconds of work either way.
 - 4 MiB cap per buffer (CWE-400); `cancel()` stops new submissions; any GPU error or timeout drops the device (releases
   the GPU) and the next job opens a fresh one (CWE-835).
 - A GPU/CPU mismatch fails closed (CWE-693). No secrets are logged; evidence text holds only sizes, adapter name, time.
@@ -60,7 +61,9 @@ new packages, so no new CVE surface; live advisory lookup not repeated for this 
 
 ## 7. Troubleshooting
 - `GPU co-execution needs the owner's yes`: set `NEXUS_GPU_CELLS=1`.
-- `no hardware GPU adapter`: software rasterizers are refused (GS-6); run on a machine with a real GPU.
+- `no hardware GPU adapter ...; listed: ...`: no adapter qualified or none matches `NEXUS_GPU_ADAPTER`. The `listed:` part
+  says what each backend gave; software rasterizers are refused (GS-6). Run the FM-PC-GPU-0 listing diagnostic
+  (docs/features/gpu-safety.md, Troubleshooting) and check the `NEXUS_GPU_ADAPTER` value.
 - `the GPU did not finish within 1500 ms`: the device was dropped; rerun once, then report the adapter and driver.
 
 ## 8. Test evidence

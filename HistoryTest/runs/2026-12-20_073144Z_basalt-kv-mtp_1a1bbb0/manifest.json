@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4faabecdd5f4b62bf334b2d508b3b316e333823ebcbe76ac1781935979f4cbe9",
+   "size": 1845
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e6d7cccab949b3b2b48d484944bf1262abcaa83164d20fd7297ce886e6626302",
+   "size": 134
+  },
+  "logs/followups.txt": {
+   "sha256": "899d699799c59e64dc8fb49b215276269b04cb3109cde3ebffa07938dde3cd9c",
+   "size": 3367
+  },
+  "results/summary.txt": {
+   "sha256": "89340383b0f072a845f0bece47e2b29ad9d647352320e6ef70a05c2bf2e5ff5d",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "459ad60ec585be1b395237532c49fb03f663ad3fafe4dbc75283aa352eebf297",
+  "run_id": "2026-12-20_070326Z_basalt-wave1_1a1bbb0"
+ },
+ "run": {
+  "area": "basalt-kv-mtp",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T07:31:44Z",
+  "commit": "1a1bbb08ab956a744ee538b150cc2daf032a9734",
+  "count_unit": "",
+  "date_utc": "2026-12-20T07:31:44Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_073144Z_basalt-kv-mtp_1a1bbb0",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-16 KV fidelity at 4K and BSL-3 drafting counters",
+  "verdict": "pass",
+  "verdict_reason": "Measured on the owner's PC."
+ },
+ "schema": 1
+}

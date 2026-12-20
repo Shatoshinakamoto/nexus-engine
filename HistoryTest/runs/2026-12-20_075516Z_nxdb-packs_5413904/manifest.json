@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4f498a9a5282da2c3ccb372461a1b8a8565f1bd468567cdc23b0e58f09736dfe",
+   "size": 1522
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "748856133658bfd899203a16db39d36ab70937c9a8ef912147573b445050f343",
+   "size": 131
+  },
+  "logs/nxdb-pc-21.txt": {
+   "sha256": "453a312ce6ab3935c01f63e673402abe2696dd8478328178076976a2c3019e04",
+   "size": 542
+  },
+  "results/summary.txt": {
+   "sha256": "de20d142c737d80284a4e096e2fb6bb9ac22210174c375679cc9885376338c72",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "603cb41e2188b95937d4e2eadb8f96ac8aa8c46bfdb7f7af94d2f81090de3f1f",
+  "run_id": "2026-12-20_075515Z_nxdb-lessons_5413904"
+ },
+ "run": {
+  "area": "nxdb-packs",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T07:55:16Z",
+  "commit": "5413904ec6537ecb4af1bf636d6fb709e095bfc0",
+  "count_unit": "",
+  "date_utc": "2026-12-20T07:55:16Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_075516Z_nxdb-packs_5413904",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-PC-21 first half: body packs on Windows",
+  "verdict": "partial",
+  "verdict_reason": "Windows build and tests pass."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-20_073320Z_fourth-mode-vii_5413904
+verdict: pass
+verdict_reason: Passes on the real TPM.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5413904ec6537ecb4af1bf636d6fb709e095bfc0
+machine: pc
