@@ -1,0 +1,11 @@
+id: 2026-12-20_190103Z_embodb-nxdb-windows-writer_942694e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.1
+commit: 942694e2ff94b53cb74c6e5a5b16bbf6be3629bd
+machine: cloud

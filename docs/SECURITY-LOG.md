@@ -1,3 +1,22 @@
+## 2026-12-20 — Windows jail for the embodied-memory NXDB writer
+- **Type:** hardening (closes a fail-closed refusal with a real sandbox)
+- **CVE / CWE / advisory:** none; CWE-732, CWE-250 (least privilege), CWE-400, CWE-404, CWE-459; NIST SP 800-53
+  AC-6, SC-7, SC-39
+- **Severity:** no CVSS (first-party feature work); KEV n/a
+- **Affected:** `crates/nexus-runtime/src/sandbox_windows.rs` (`spawn_body_writer`, `grant_body_writer_read`,
+  `grant_folder_mask`, job CPU cap 0 = none), `crates/nexus-runtime/src/embodb_nxdb.rs` (Windows writer path)
+- **What changed:** on Windows the body writer used to be refused (`jail_unavailable`). It now runs in its own
+  AppContainer profile `nexus.nxdb.body-writer` with no capabilities, inside a job with one process, a 4 GiB memory
+  cap and kill-on-close. Granted: the body folder (full), the pack inbox (read only, re-granted after the inbox is
+  reset to owner-only), a fresh per-run folder with the helper copy (removed when the helper ends). stdin/stdout are
+  anonymous pipes listed in the handle list; stderr is drained and dropped. Every call keeps its 30 s timeout.
+- **Why it is secure now:** the helper cannot reach the network, the models folder, the user's profile or another
+  store; a separate profile per use keeps the store writer and converter out of the body (NIST AC-6, SC-7). Any API
+  failure starts no child (fail closed, CWE-636). Accepted risk unchanged: the Windows read-only helper has no OS
+  sandbox.
+- **Verification:** Linux real-helper tests unchanged and passing, Windows cross-check of the runtime lib + tests
+  clean, run `HistoryTest/runs/2026-12-20_190103Z_embodb-nxdb-windows-writer_942694e`; Windows behaviour is a PC check (NXDB-PC-23 in the nexus-database plan).
+
 ## 2026-12-20 — mDNS / DNS-SD codec parses untrusted multicast fail-closed (roadmap P02, audit #7)
 - **Type:** hardening (new control; closes a STUB audit item with a parser for untrusted LAN packets)
 - **CVE / CWE / advisory:** CWE-835 (infinite loop — DNS name-compression pointers followed only strictly backwards with a jump cap, so a crafted pointer loop is rejected not hung on), CWE-400/CWE-770 (message size 9000, record count 256, name 255, label 63 all bounded before allocation), CWE-20 (strict RDATA length/shape and reserved-bit validation), CWE-345 (no trust at this layer — a discovered node is a hint, authority is the signed advert), CWE-209 (generic errors, no attacker content echoed). NIST SP 800-53 SI-10 (information input validation), SA-11 (developer testing); RFC 6762 (mDNS), RFC 6763 (DNS-SD), RFC 1035. No CVE (first-party new code). No invented IDs.

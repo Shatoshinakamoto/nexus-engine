@@ -1,3 +1,12 @@
+## 2026-12-20 - Embodied memory (NXDB backend) writes on Windows
+### Added
+- With `embodb.json` `backend: "nxdb"` and `allow_write`, Windows no longer refuses with `jail_unavailable`: the
+  long-lived `nxdb mcp --body` helper (and `nxdb body init`) runs in a new capability-free AppContainer
+  `nexus.nxdb.body-writer` inside a job (`sandbox_windows::spawn_body_writer`, piped stdin / stdout): full access to
+  the body folder only, read access to the pack inbox, one process, 4 GiB, killed with the runtime. Needs nxdb
+  e3951e5 or later (owner-only body files keep the container's SID). PC test
+  `body_writer_jail_with_the_real_helper` (NXDB_BIN); `embodb_http_nxdb` / `embodb_swarm_lab_nxdb` should pass on
+  Windows too. Job CPU cap 0 now means "none" (the long-lived helper is timed out per call instead).
 ## 2026-12-20 - CI: Rust job time limit 90 -> 120 min
 ### Fixed
 - `Rust build & unit tests` was cancelled at its 90-minute limit on PR #503 (head a86cffb9) while `fourth_mode_zk_disclosure`
