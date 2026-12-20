@@ -4754,8 +4754,11 @@ impl NexusEngine {
             b[8..]
                 .chunks_exact(dim * 4)
                 .map(|r| {
-                    r.chunks_exact(4)
-                        .map(|f| f32::from_le_bytes([f[0], f[1], f[2], f[3]]))
+                    // as_chunks gives fixed 4-byte arrays (no index math); `rows*dim*4+8 == len` is checked above.
+                    r.as_chunks::<4>()
+                        .0
+                        .iter()
+                        .map(|f| f32::from_le_bytes(*f))
                         .collect()
                 })
                 .collect(),

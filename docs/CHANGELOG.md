@@ -7,6 +7,8 @@
   process-global and covered by the savepoint digest, so a parallel test mutating them made
   `xiv_proxy_profile_rollback_db_group` see `savepoint_restore_failed`. The six tests now hold one async lock each.
   No test was skipped or weakened.
+- After merging main again: `engine.rs` NXDB-42 token decode uses `as_chunks::<4>()` (clippy 1.100
+  `chunks_exact_to_as_chunks` failed `-D warnings` on main), and `tests/nxdb_nxm_real.rs` got a header citation (E2E T1-F20-04).
 
 ## 2026-12-20 - Cargo.lock: nxdb's aws-lc-rs dependency recorded
 ### Fixed
