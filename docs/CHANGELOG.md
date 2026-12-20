@@ -1,3 +1,9 @@
+## 2026-12-20 - Offline Mode ships on (owner decision)
+### Changed
+- Documented and pinned by test: nexus-runtime ships with Offline Mode ON by default (owner decision 2026-12-20
+  19:42Z); test runs turn it off with `POST /v1/nexus/offline {"offline_mode": false}`. No behavior change (the
+  default was already on). Test `offline_mode_ships_on_by_default`.
+
 ## 2026-12-20 - Tool calls wrapped in `<tools>` (PC-NXDB-43-1 finding)
 ### Fixed
 - nexus-runtime parses `<tools>{"name": .., "arguments": ..}</tools>` (object or list) when no `<tool_call>` tag was

@@ -1,0 +1,19 @@
+   Compiling nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 3m 44s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-0f1251653e6666c4)
+
+running 7 tests
+test backend_protocol::tests::offline_mode_ships_on_by_default ... ok
+test backend_protocol::tests::png_scrubber_strips_text_chunks_and_keeps_ihdr_idat_iend ... ok
+test backend_protocol::tests::embedding_space_identity_refuses_mixing_and_flags_reindex ... ok
+test backend_protocol::tests::memory_arbiter_evicts_lru_idle_and_protects_pinned ... ok
+test backend_protocol::tests::rpc_framing_enforces_bounds_and_roundtrips ... ok
+test backend_protocol::tests::sandboxed_chat_template_renders_and_blocks_dunder_escapes ... ok
+test backend_protocol::tests::handshake_and_preflight_pin_run22 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1511 filtered out; finished in 0.00s
+
