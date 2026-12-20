@@ -1,3 +1,10 @@
+## 2026-12-20 - Routed tool benchmark for NXDB-43 (PC-NXDB-43-1)
+### Added
+- `tests/real/runtime/tool_loop_bench.py --catalog N` (3 task tools + fixed distractors, 13/36/120 in the plan) and
+  `--route lean|recall` (each request gets only the tools `nxdb tools route` picks; `--nxdb` or `NXDB_BIN`), with
+  prompt tokens from `usage` and tools sent per task in the JSON. Routing dry run (no model): the needed tool is sent
+  30/30 (run `2026-12-20_121036Z_nxdb43-route-dry_ce51920`; the earlier `121028Z` run is invalid, setup error).
+
 ## 2026-12-20 - PC check SL-PC-9 follow-ups
 ### Changed
 - `nexus-sitelearn mcp` `site_status` answers a plain `state` (`not_requested`, `queued`, `learning`, `learned`,
