@@ -1,3 +1,12 @@
+## 2026-12-20 - LAN peer key pinning / trust-on-first-use (roadmap P02, audit #8)
+### Added
+- `crates/nexus-swarm/src/tofu.rs`: a trust-on-first-use (TOFU) pin store for LAN peers, SSH `known_hosts` style, closing audit item #8 "LAN-TLS-Ed25519-TOFU: MISSING". `TofuStore::observe(reference, key, now)` pins a peer's raw Ed25519 key on first contact under a stable reference (its mDNS instance name, LAN address or an operator alias) and returns `Pinned` / `Match` / `Conflict { pinned, seen }`; a changed key under a known reference is refused **fail-closed** and the store is left unchanged (MITM / impersonation / key-swap detection). A pinned key changes only via the explicit `repin` operator action, never automatically. Persisted as schema-tagged JSON with a symlink-refused size-capped read and an owner-only (0600) atomic write; references validated (≤256, no control bytes), store bounded (65 536 pins / 8 MiB). Complements the mDNS discovery added the same day. `serde`/`hex` only — **no new dependency**. 9 unit tests.
+- `docs/features/lan-tofu-pinning.md`: feature page (flow diagram, threat model, API, limitations).
+### Changed
+- `crates/nexus-swarm/src/lib.rs`: `pub mod tofu;`.
+- **Honest scope:** store only; the caller chooses the reference and supplies key + time. Wiring TOFU into the QUIC handshake path is the follow-up. TOFU detects key *change*, not a hostile *first* responder — initial trust is still the signed advert. See `SECURITY-LOG.md`.
+- `cargo test -p nexus-swarm --lib tofu` — 9 passed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+
 ## 2026-12-20 - Embodied memory (NXDB backend) writes on Windows
 ### Added
 - With `embodb.json` `backend: "nxdb"` and `allow_write`, Windows no longer refuses with `jail_unavailable`: the
