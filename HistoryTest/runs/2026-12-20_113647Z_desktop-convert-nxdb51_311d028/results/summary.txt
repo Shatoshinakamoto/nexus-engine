@@ -1,0 +1,11 @@
+id: 2026-12-20_113647Z_desktop-convert-nxdb51_311d028
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 137.6
+commit: 311d028c14b509813ac97a99c177aec19dfef2a6
+machine: cloud

@@ -5,6 +5,10 @@ no tool is needed, and answers from a tool result in a full OpenAI multi-turn lo
 runtime (no Ollama or llama.cpp). One `nexus-runtime serve` per model; each model file is hard-linked into a fresh
 temporary models folder (the runtime refuses symlinks leaving that folder, CWE-59) and nothing is written to it.
 
+NXDB-43 / PC-NXDB-43-1 (2026-12-20): `--catalog N` adds N-3 fixed distractor tools (13, 36 or 120 in the plan), and
+`--route lean|recall` sends each request only the tools `nxdb tools route` picks for it (binary from `--nxdb` or
+NXDB_BIN), so "all tools" and "routed tools" are compared on the same tasks; prompt tokens come from `usage`.
+
 Inputs: `--model NAME=PATH[,MMPROJ]` (GGUF or .nexus, repeatable; an optional projector GGUF is linked in beside it
 as `mmproj-m.gguf`, which selects e.g. Voxtral's own Mistral renderer), `--out FILE` (JSON results). Binaries from NEXUS_BIN_DIR
 (default target/release). Output: per-model task results and a success rate, as JSON and a printed table.
@@ -13,6 +17,9 @@ Security: talks only to 127.0.0.1 on a free port; the tool results are fixed str
 requests use temperature 0 and a token cap (CWE-400). Model paths are local files given by the operator.
 
 Run: python3 -I tests/real/runtime/tool_loop_bench.py --model qwen=/path/qwen.gguf --out results.json
+     python3 -I tests/real/runtime/tool_loop_bench.py --model qwen=/path/qwen.gguf --catalog 120 --out all.json
+     python3 -I tests/real/runtime/tool_loop_bench.py --model qwen=/path/qwen.gguf --catalog 120 --route lean \
+         --nxdb /path/nxdb --out routed.json
 """
 import argparse
 import http.client
@@ -39,6 +46,62 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {"to": {"type": "string"}, "body": {"type": "string"}},
                     "required": ["to", "body"]}}},
 ]
+
+# Distractor tools for --catalog: verb x noun, none about weather, money or mail, fixed order (reproducible).
+_VERBS = ["create", "delete", "list", "update", "search", "archive", "share", "export"]
+_NOUNS = ["calendar_event", "file", "invoice", "ticket", "contact", "note", "repository", "playlist", "reminder",
+          "photo", "order", "meeting_room", "expense", "document", "task"]
+
+
+def catalog(n: int) -> list:
+    """The 3 task tools plus n-3 distractors (n in 3..123)."""
+    if not 3 <= n <= 3 + len(_VERBS) * len(_NOUNS):
+        raise SystemExit("--catalog must be 3..123")
+    extra = []
+    for noun in _NOUNS:
+        for verb in _VERBS:
+            if len(extra) == n - 3:
+                break
+            words = noun.replace("_", " ")
+            extra.append({"type": "function", "function": {
+                "name": f"{verb}_{noun}", "description": f"{verb.capitalize()} a {words} in the user's account",
+                "parameters": {"type": "object", "properties": {"id": {"type": "string"},
+                               "text": {"type": "string"}}, "required": ["id"]}}})
+    return TOOLS + extra
+
+
+class Router:
+    """Picks tools per request with `nxdb tools route` (read-only; the tools file is this script's own catalog)."""
+
+    def __init__(self, nxdb: str | None, mode: str, tools: list):
+        self.mode, self.tools = mode, tools
+        self.nxdb = nxdb
+        self.file = None
+        if mode != "none":
+            if not nxdb or not Path(nxdb).is_file():
+                raise SystemExit("--route needs the nxdb binary (--nxdb or NXDB_BIN)")
+            fd, name = tempfile.mkstemp(prefix="tool-bench-", suffix=".json")
+            with os.fdopen(fd, "w") as f:
+                json.dump(tools, f)
+            self.file = name
+
+    def pick(self, prompt: str, called: list) -> list:
+        if self.mode == "none":
+            return self.tools
+        # SECURITY: argument list, no shell (CWE-78); bounded run time.
+        cmd = [self.nxdb, "tools", "route", self.file, "--request", prompt, "--mode", self.mode]
+        if called:
+            cmd += ["--called", ",".join(called)]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=True)
+        names = set(json.loads(r.stdout)["names"])
+        return [t for t in self.tools if t["function"]["name"] in names]
+
+    def close(self):
+        if self.file:
+            os.unlink(self.file)
+
+
+ROUTER = None
 
 # Each task: prompt, expected tool (None = must answer without a tool), argument check, fixed tool result, and a
 # word the final answer must contain after the tool result (None = no loop step).
@@ -81,10 +144,14 @@ def run_task(port: int, task: dict) -> dict:
     """Runs one task (and its loop step) and returns what happened; never raises on a model mistake."""
     out = {"id": task["id"], "call_ok": False, "answer_ok": None, "detail": ""}
     msgs = [{"role": "user", "content": task["prompt"]}]
+    tools = ROUTER.pick(task["prompt"], [])
+    out["tools_sent"] = len(tools)
+    out["needed_tool_sent"] = task["tool"] is None or any(t["function"]["name"] == task["tool"] for t in tools)
     t0 = time.time()
     st, d = post(port, {"model": "m", "messages": msgs, "max_tokens": 120, "temperature": 0,
-                        "tools": TOOLS, "tool_choice": "auto"})
+                        "tools": tools, "tool_choice": "auto"})
     out["seconds"] = round(time.time() - t0, 1)
+    out["prompt_tokens"] = (d.get("usage") or {}).get("prompt_tokens") if st == 200 else None
     if st != 200:
         out["detail"] = f"http {st}"
         return out
@@ -109,8 +176,9 @@ def run_task(port: int, task: dict) -> dict:
         return out
     hist = msgs + [{"role": "assistant", "content": None, "tool_calls": calls[:1]},
                    {"role": "tool", "tool_call_id": calls[0]["id"], "content": json.dumps(task["result"])}]
+    tools2 = ROUTER.pick(task["prompt"], [fn["name"]])
     st, d = post(port, {"model": "m", "messages": hist, "max_tokens": 120, "temperature": 0,
-                        "tools": TOOLS, "tool_choice": "auto"})
+                        "tools": tools2, "tool_choice": "auto"})
     if st != 200:
         out["answer_ok"] = False
         out["detail"] += f" | loop http {st}"
@@ -156,15 +224,24 @@ def bench_model(name: str, path: Path, mmproj: Path | None = None) -> dict:
         shutil.rmtree(tmp, ignore_errors=True)
     calls = sum(r["call_ok"] for r in results)
     loops = [r["answer_ok"] for r in results if r["answer_ok"] is not None]
-    return {"model": name, "file": path.name, "tasks": results, "call_ok": calls, "tasks_total": len(results),
-            "answer_ok": sum(bool(x) for x in loops), "answers_total": len(loops)}
+    pt = [r["prompt_tokens"] for r in results if r.get("prompt_tokens") is not None]
+    return {"model": name, "file": path.name, "catalog": len(ROUTER.tools), "route": ROUTER.mode, "tasks": results,
+            "call_ok": calls, "tasks_total": len(results), "answer_ok": sum(bool(x) for x in loops),
+            "answers_total": len(loops), "prompt_tokens_total": sum(pt) if pt else None,
+            "tools_sent_mean": round(sum(r["tools_sent"] for r in results) / len(results), 1)}
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--model", action="append", required=True, help="NAME=PATH[,MMPROJ] of a GGUF or .nexus file")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--catalog", type=int, default=3, help="tools offered: 3 task tools + distractors (13/36/120)")
+    ap.add_argument("--route", choices=["none", "lean", "recall"], default="none",
+                    help="none = every tool every request; lean/recall = nxdb tools route per request")
+    ap.add_argument("--nxdb", default=os.environ.get("NXDB_BIN"), help="nxdb binary for --route (or NXDB_BIN)")
     a = ap.parse_args()
+    global ROUTER
+    ROUTER = Router(a.nxdb, a.route, catalog(a.catalog))
     report = []
     for spec in a.model:
         name, _, p = spec.partition("=")
@@ -176,11 +253,14 @@ def main() -> int:
             return 2
         r = bench_model(name, path, mmproj)
         report.append(r)
-        print(f"{name}: calls {r['call_ok']}/{r['tasks_total']}, loop answers {r['answer_ok']}/{r['answers_total']}")
+        print(f"{name} (catalog {r['catalog']}, route {r['route']}): calls {r['call_ok']}/{r['tasks_total']}, "
+              f"loop answers {r['answer_ok']}/{r['answers_total']}, prompt tokens {r['prompt_tokens_total']}, "
+              f"tools sent {r['tools_sent_mean']}")
         for t in r["tasks"]:
             print(f"  {t['id']:<14} call={'ok' if t['call_ok'] else 'NO'} answer={t['answer_ok']} {t['detail'][:120]}")
         sys.stdout.flush()
     Path(a.out).write_text(json.dumps(report, indent=2))
+    ROUTER.close()
     return 0
 
 

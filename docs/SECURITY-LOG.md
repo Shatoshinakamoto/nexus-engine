@@ -22,6 +22,48 @@
 - **Follow-up:** not yet wired into the `universal_matrix.rs` receipt emitter — that integration is
   deferred until the held PR #503 (which also edits that file) merges, to avoid a conflicting edit.
 
+## 2026-12-20 — Fabricated IQ dequantizer replaced with real, oracle-validated decode for all 9 formats (audit finding #6)
+- **Type:** patch (integrity / correctness)
+- **CVE / CWE / advisory:** none; CWE-1068 (fabricated security-relevant behaviour), CWE-125 (OOB read), CWE-20
+- **Severity:** not scored; integrity — the decoder produced wrong weights while reporting success, so any model
+  loaded through it would run with corrupt weights (silent incorrect output). Not reachable in production today:
+  the module is exported but not wired into the GGUF loader.
+- **Affected:** `crates/nexus-ollama/src/iq_dequant.rs`, `src/iq_grids.rs`, `tests/iq_oracle.rs`
+- **What changed:** removed the made-up 16-entry lattice and cyclic nibble decode. Implemented the authoritative
+  ggml decode for **all nine** IQ formats (IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S, IQ4_NL, IQ4_XS),
+  each mirroring ggml's `dequantize_row_iq*` exactly — same block layout, same index masking, same scale/delta/sign
+  arithmetic. The grid/sign/mask codebooks were transcribed verbatim from ggml-common.h into `src/iq_grids.rs` with
+  exact element-count assertions. Exact size checks fail closed before any indexing; f16 decode clamps NaN/Inf to 0.
+- **Why it is secure now:** correctness is no longer faked — every decoder is validated **byte-for-byte against a
+  real ggml oracle** (`tests/iq_oracle.rs`: ggml quantizes a fixed pattern, dequantizes with its own
+  `dequantize_row_*`, and our output must match within `1e-3·(1+|w|)` on all 256 weights for all 9 formats) rather
+  than asserted (CWE-1068). Block/output sizes are validated before indexing, and every grid index is masked to its
+  table's length exactly as ggml does, so all indexing is in-bounds by construction (CWE-125). NIST SSDF PW.4/SA-11
+  (reuse the authoritative format; independent verification against a reference oracle).
+- **Verification:** `cargo +stable test -p nexus-ollama --lib iq_dequant` 5/5 (f16 known values; IQ4_NL and IQ4_XS
+  hand-computed reference vectors; all-formats-implemented sizes + finite decode; wrong-size fail-closed).
+  `cargo +stable test -p nexus-ollama --test iq_oracle` 1/1 (all 9 formats vs ggml). `cargo +stable fmt
+  -p nexus-ollama -- --check` clean; `cargo +stable clippy -p nexus-ollama --all-targets -- -D warnings` clean
+  (stable 1.100.1). The ggml oracle is a test-time reference only; it is not a runtime dependency.
+
+## 2026-12-20 — Desktop Convert to and from NXDB model folders (NXDB-51)
+- **Type:** hardening (new input path)
+- **CVE / CWE / advisory:** none; controls for CWE-20, CWE-22, CWE-59, CWE-345, CWE-377, CWE-436, CWE-459
+- **Severity:** not scored (new feature, no known flaw)
+- **Affected:** `crates/nexus-runtime/src/convert_repack.rs`, `jobs.rs` (`run_convert_job`, `cleanup_nxdb_output`),
+  `server.rs` (`validate_model_name`), `claude-rust/core/src/models.rs` (`nxdb_model_folder`), claude-ui Workshop
+- **What changed:** the source kind for NXDB output comes from its `GGUF` magic bytes, not its name (CWE-436); the
+  import is parsed with caps by `nxdb::model::import_gguf` and the result is re-opened with every partition chunk
+  hashed before it is renamed into place (CWE-345, NIST SI-7); the folder is built in the 0700 `.convert-staging/`
+  folder on the same drive (CWE-377) and removed on every failure; an existing output folder is refused and never
+  deleted by cleanup (pre-existence flag, CWE-459 / data loss); output names keep the existing allow-list
+  (CWE-22). The desktop scan requires a regular `model.nxdbp`, never follows links (CWE-59) and stops at 70,000
+  entries (CWE-400). Container choice in the UI is one of four fixed values (CWE-20).
+- **Why it is secure now:** fail closed on any non-GGUF or unverifiable source; NIST SI-7, AC-3, SC-28 (staging
+  permissions); OWASP ASVS V5.1 input validation.
+- **Verification:** `convert_dbrt_catdb_http` 3/3 incl. refusals and "existing folder untouched", runtime lib suite,
+  claude-rust-core, claude-ui tests + typecheck, parity fixtures (HistoryTest run `2026-12-20_115143Z_desktop-convert-nxdb51_311d028`). No new dependencies.
+
 ## 2026-12-20 — Embodied memory settings and stores owner-only on Windows (EMB-PC-8)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment)

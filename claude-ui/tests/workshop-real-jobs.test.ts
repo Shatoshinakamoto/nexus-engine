@@ -7,7 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CONVERT_POLICIES, convertRequest, fuseRequest, jobIsTerminal } from "../src/lib/unxModels";
+import { CONVERT_POLICIES, convertRequest, fuseRequest, isNexusContainerFormat, jobIsTerminal } from "../src/lib/unxModels";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints.ts";
 import { SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types.ts";
 
@@ -19,6 +19,18 @@ test("convertRequest sends a policy and format the runtime accepts", () => {
   assert.ok(!(CONVERT_POLICIES as readonly string[]).includes("nxm-v2"));
   assert.throws(() => convertRequest("x", "../evil", "q8_0"));
   assert.throws(() => convertRequest("x", "ok", "nxm-v2" as never));
+});
+
+test("convertRequest builds an NXDB model folder body (NXDB-51)", () => {
+  const b = convertRequest("/m/smol.gguf", "smol", "q8_0", "nxdb");
+  assert.deepEqual(b, { source: "/m/smol.gguf", output_name: "smol.nxdbm", policy: "q8_0", format: "nxdb", verify_digest: true });
+  // A name that already carries the folder suffix is not doubled; traversal is still refused.
+  assert.equal(convertRequest("x", "a.nxdbm", "f16", "nxdb").output_name, "a.nxdbm");
+  assert.throws(() => convertRequest("x", "../a.nxdbm", "q8_0", "nxdb"));
+  // An NXDB folder source is repacked (no policy suffix on its output name) into the chosen container.
+  assert.equal(convertRequest("/m/smol.nxdbm", "smol", "q8_0", "nexus-v1").output_name, "smol.nexus");
+  assert.ok(isNexusContainerFormat("nxdb"));
+  assert.ok(!isNexusContainerFormat("gguf"));
 });
 
 test("fuseRequest builds the real /v1/nexus/jobs/fuse body", () => {
