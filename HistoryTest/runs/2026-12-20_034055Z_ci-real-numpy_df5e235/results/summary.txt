@@ -1,0 +1,11 @@
+id: 2026-12-20_034055Z_ci-real-numpy_df5e235
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: df5e235fbe446afb407c04fc5e082be9d1a7dc0b
+machine: cloud

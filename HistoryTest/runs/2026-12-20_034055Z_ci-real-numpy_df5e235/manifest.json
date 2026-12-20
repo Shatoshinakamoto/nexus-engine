@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "817e8d24367cfc602b99cafa9b61f0a19558b5eb346adf24c3b9dc25961a553f",
+   "size": 2034
+  },
+  "artifacts/cap376-replay.sh": {
+   "sha256": "7487908e61b36ef956a0c974c7dcfc23bec161dba0f5a7f8cc7e904cb71a61ff",
+   "size": 716
+  },
+  "artifacts/real-py-freeze.txt": {
+   "sha256": "8532953aa6cef3597602c2a8763b6eeb59c3cc9034eaf19185bc58a6d72090ae",
+   "size": 13
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "75004bc86c86abbeb089c254744a6fd29db03e3d8541076111411c3d19b757c8",
+   "size": 132
+  },
+  "logs/cap376-run.log": {
+   "sha256": "c092de8376e3b6aed51a9764ca607638d145eec3b4862b73ef8ea03cf7affaf9",
+   "size": 189
+  },
+  "results/summary.txt": {
+   "sha256": "0cd96ab67f3e5e291f2583022dce3b22eb8c5b73a182b7c5ea5da4a83f81045c",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cbae8d71e9936420807c20476b0ed885292b775ad2cb72295bfc6e11f5caf540",
+  "run_id": "2026-12-19_231153Z_ci-local-replay_9561cb7"
+ },
+ "run": {
+  "area": "ci-real-numpy",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T03:40:55Z",
+  "commit": "df5e235fbe446afb407c04fc5e082be9d1a7dc0b",
+  "count_unit": "",
+  "date_utc": "2026-12-20T03:40:55Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_034055Z_ci-real-numpy_df5e235",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "artifacts/cap376-replay.sh": {
+    "hostname": 3
+   }
+  },
+  "requested_by": "Sync repos and fix CI with local runs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CAP-376 real-model test with the hash-locked numpy venv (CI fix)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

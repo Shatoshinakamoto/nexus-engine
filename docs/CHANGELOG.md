@@ -1,3 +1,7 @@
+## 2026-12-20 - CI: real-model tests get numpy from a hash-locked venv
+### Fixed
+- `Rust build & unit tests` failed on main (df5e235f) only in `fourth_mode_ix_x_real` CAP-376: its Python reference script imports numpy, which the GitHub runner's system Python lacks (`ModuleNotFoundError`). The job now builds a throwaway venv in `$RUNNER_TEMP`, installs `scripts/real/requirements-ci.lock.txt` (numpy 2.5.5, `--require-hashes`, same hashes as `research/weight-compiler/requirements.lock.txt`) and passes it to the tests as `NEXUS_PYTHON`.
+
 ## 2026-12-19 - CI: fuzz job fits the runner again
 ### Fixed
 - `Fuzz smoke (UNX-SEC-02)` was killed in every run since 2026-12-17 ("runner has received a shutdown signal"): cargo-fuzz builds `-O` targets with one codegen unit, and the ASan + coverage build of `nexus-runtime` in one unit needed over 15 GB of RAM (reproduced locally, OOM). Build and run now pass `--codegen-units 16` (peak about 10 GB, build 23 min locally), and `run` uses the same flags so it reuses the build.
