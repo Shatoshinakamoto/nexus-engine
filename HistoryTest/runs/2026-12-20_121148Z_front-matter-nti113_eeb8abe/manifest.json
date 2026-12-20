@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "668faeb5fd6ef423fe2d54baa3a9496dff63e469e4c684d80a34c318757a09fe",
+   "size": 1848
+  },
+  "artifacts/report.json": {
+   "sha256": "3e42ad169f4fccc6cc33216011a1e2bd7229f42302b7879a5e12e7676b6431a5",
+   "size": 18923
+  },
+  "command.txt": {
+   "sha256": "be4f53cfb03ce4c5d2bf6d38cac0f248b051c2398622e101a69a42760806d573",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "5cfc92c39e9c6403cf151a1169b2a8836f8e7c183dd7d29690f4cc5263f59044",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "a79f7616a5e890ffdb2fcb7b7ac29aaed27acce9230b12d90b8e814bbfe07f4c",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "360f1e1e380e912cb8cb671a63a9f201bbebfd4fa1356fcd4853997c7c7a31ae",
+  "run_id": "2026-12-20_111038Z_embodb-acl_7ecf932"
+ },
+ "run": {
+  "area": "front-matter-nti113",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "eeb8abe34eb7acf340b897695ae714d543a458eb",
+  "count_unit": "",
+  "date_utc": "2026-12-20T12:11:48Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_121148Z_front-matter-nti113_eeb8abe",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/report.json": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-113 front-matter gate on new held-out set 3 (44 docs, Qwen2.5-7B)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

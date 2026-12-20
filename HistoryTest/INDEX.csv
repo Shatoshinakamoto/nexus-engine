@@ -2501,8 +2501,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_121028Z_nxdb43-route-dry_ce51920,2026-12-20T12:10:28Z,nxdb43-route-dry,ce51920,,cloud container,invalid,,,,INVALID (setup error: NXDB_BIN was not exported in the shell; rerun is 2026-12-20_121036Z): PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)
 2026-12-20_121036Z_nxdb43-route-dry_ce51920,2026-12-20T12:10:36Z,nxdb43-route-dry,ce51920,,cloud container,pass,,,,PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)
 2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920,2026-12-20T12:11:29Z,runtime-nxdb50-hybrid,ce51920,,cloud container,pass,,,,runtime-nxdb50-hybrid
+2026-12-20_121148Z_front-matter-nti113_eeb8abe,2026-12-20T12:11:48Z,front-matter-nti113,eeb8abe,,cloud container,fail,,,,"NTI-113 front-matter gate on new held-out set 3 (44 docs, Qwen2.5-7B)"
 2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c,2026-12-20T12:13:34Z,runtime-nxdb50-mamba,bd7480c,,cloud container,pass,,,,runtime-nxdb50-mamba
 2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c,2026-12-20T12:22:39Z,runtime-nxdb50-projector,bd7480c,,cloud container,pass,2303,0,16,runtime-nxdb50-projector
 2026-12-20_125502Z_desktop-convert-nxdb51-fix_96bc882,2026-12-20T12:55:02Z,desktop-convert-nxdb51-fix,96bc882,,cloud container,pass,1502,0,10,desktop-convert-nxdb51-fix
 2026-12-20_131133Z_nxdb52b-windows-jail_4254648,2026-12-20T13:11:33Z,nxdb52b-windows-jail,4254648,,cloud container,pass,603,0,0,nxdb52b-windows-jail
+2026-12-20_133829Z_notebook-nti114_df722ba,2026-12-20T13:38:29Z,notebook-nti114,df722ba,,cloud container,fail,,,,"NTI-114 notebook retrieval on a NEW question set (20 in-scope + 4 out-of-scope, Qwen2.5-7B)"
 2026-12-20_135822Z_runtime-tool-calls_95114c8,2026-12-20T13:58:22Z,runtime-tool-calls,95114c8,,cloud container,pass,9,0,0,PC-NXDB-43-1 fix: <tools>-wrapped tool calls parsed

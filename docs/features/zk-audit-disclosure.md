@@ -66,7 +66,9 @@ let package = prove(&setup, &file)?;             // serde_json::to_string(&packa
 let failed: bool = verify(&setup, &package)?;    // Err(...) = refused
 ```
 
-Run the evidence test (release; a debug build is far too slow for 0.3M constraints):
+Run the evidence test. In release it is fastest. Debug/test builds also work because the workspace `Cargo.toml` builds
+this crate and its Groth16 dependencies at opt-level 3 even in dev profiles: about 2 minutes, instead of 17-24 minutes on the GitHub
+runner at opt-level 0 (`cargo test --workspace` in CI runs it this way).
 
 ```
 cargo test --release -p nexus-zk-audit --test fourth_mode_zk_disclosure

@@ -316,6 +316,8 @@ pub struct DecepticonSession<E: Executor = DryRunExecutor> {
     pub phase: OperationPhase,
     pub engagement: Engagement<E>,
     active_workloads: Vec<(SpecialistWorkload, WorkloadState)>,
+    /// DCP-5: optional pinned Rules-of-Engagement digest (64 lowercase hex).
+    roe_sha256: Option<String>,
 }
 
 impl<E: Executor> DecepticonSession<E> {
@@ -341,7 +343,26 @@ impl<E: Executor> DecepticonSession<E> {
             phase: OperationPhase::Planned,
             engagement,
             active_workloads: Vec::new(),
+            roe_sha256: None,
         })
+    }
+
+    /// DCP-5: pin this engagement to a Rules-of-Engagement digest. Rejects any
+    /// value that is not exactly 64 lowercase hex characters (CWE-20).
+    pub fn set_roe_sha256(&mut self, digest: &str) -> Result<()> {
+        let d = digest.trim().to_lowercase();
+        if d.len() != 64 || !d.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(super::McpNxError::Invalid(
+                "roe_sha256 must be 64 hex characters".into(),
+            ));
+        }
+        self.roe_sha256 = Some(d);
+        Ok(())
+    }
+
+    /// The pinned Rules-of-Engagement digest, if any.
+    pub fn roe_sha256(&self) -> Option<&str> {
+        self.roe_sha256.as_deref()
     }
 
     fn ensure_workload(&mut self, w: SpecialistWorkload) {
@@ -431,9 +452,10 @@ impl<E: Executor> DecepticonSession<E> {
         self.phase = OperationPhase::Reported;
         let (name, goal) = self.engagement.describe();
         let mut out = format!(
-            "# Security Operation Report: {name}\n\n- **Goal:** {goal}\n- **Target scope:** {}\n- **Authorization:** {}\n- **Audit chain valid:** {}\n\n## Steps\n\n",
+            "# Security Operation Report: {name}\n\n- **Goal:** {goal}\n- **Target scope:** {}\n- **Authorization:** {}\n- **RoE SHA-256:** {}\n- **Audit chain valid:** {}\n\n## Steps\n\n",
             self.plan.target_scope,
             self.engagement.authorization(),
+            self.roe_sha256.as_deref().unwrap_or("(not pinned)"),
             self.engagement.verify_audit()
         );
         for s in &self.plan.steps {
@@ -449,7 +471,44 @@ impl<E: Executor> DecepticonSession<E> {
                 note
             ));
         }
+        // DCP-4: anchor every finding to the guardrail's hash-chained audit seq.
+        out.push_str("\n## Findings (anchored to audit chain)\n\n");
+        if self.engagement.findings().is_empty() {
+            out.push_str("- none recorded\n");
+        } else {
+            for f in self.engagement.findings() {
+                out.push_str(&format!(
+                    "- audit_seq={}: {} — {}\n",
+                    f.audit_seq, f.what, f.evidence
+                ));
+            }
+        }
         out
+    }
+
+    /// DCP-4: a verifiable JSON bundle (plan + findings + the full hash-chained
+    /// audit trail + a re-verification flag) suitable for HistoryTest archival.
+    /// A reviewer can re-check `audit_chain_valid` and recompute `chain_sha256`
+    /// offline, so a finding cannot be asserted without a matching audit entry.
+    pub fn audit_bundle_json(&self) -> serde_json::Value {
+        let (name, goal) = self.engagement.describe();
+        serde_json::json!({
+            "engagement": name,
+            "goal": goal,
+            "target_scope": self.plan.target_scope,
+            "authorization": self.engagement.authorization(),
+            "roe_sha256": self.roe_sha256,
+            "phase": format!("{:?}", self.phase),
+            "audit_chain_valid": self.engagement.verify_audit(),
+            "findings": self.engagement.findings().iter().map(|f| f.to_json()).collect::<Vec<_>>(),
+            "audit": self.engagement.audit().iter().map(|e| serde_json::json!({
+                "seq": e.seq,
+                "at_ms": e.at_ms,
+                "action_sha256": e.action_sha256,
+                "verdict": e.verdict,
+                "chain_sha256": e.chain_sha256,
+            })).collect::<Vec<_>>(),
+        })
     }
 }
 
@@ -490,6 +549,11 @@ mod tests {
         )
         .unwrap();
 
+        // DCP-5: RoE digest validation + pinning.
+        assert!(session.set_roe_sha256("not-hex").is_err());
+        session.set_roe_sha256(&"a".repeat(64)).unwrap();
+        assert_eq!(session.roe_sha256(), Some("a".repeat(64).as_str()));
+
         let passive_res = session.run_passive_phase(1000).unwrap();
         assert_eq!(session.phase, OperationPhase::ActiveGate);
         assert!(passive_res
@@ -515,8 +579,26 @@ mod tests {
             .unwrap();
         assert!(matches!(active_res, StepResult::Executed { .. }));
 
+        // DCP-4: the report anchors findings to the audit chain, and the
+        // exportable bundle carries a valid hash-chained audit trail with one
+        // audit entry per recorded finding.
         let report = session.render_markdown_report();
         assert!(report.contains("Audit chain valid:** true"));
+        assert!(report.contains("Findings (anchored to audit chain)"));
+        assert!(report.contains(&format!("RoE SHA-256:** {}", "a".repeat(64))));
+        let bundle = session.audit_bundle_json();
+        assert_eq!(bundle["audit_chain_valid"], serde_json::json!(true));
+        assert_eq!(bundle["roe_sha256"], serde_json::json!("a".repeat(64)));
+        let findings = bundle["findings"].as_array().unwrap();
+        assert!(!findings.is_empty());
+        let audit = bundle["audit"].as_array().unwrap();
+        for f in findings {
+            let seq = f["audit_seq"].as_u64().unwrap();
+            assert!(
+                audit.iter().any(|e| e["seq"].as_u64() == Some(seq)),
+                "finding seq {seq} must reference a real audit entry"
+            );
+        }
         assert_eq!(
             session.workload_state(SpecialistWorkload::CoreCli),
             WorkloadState::Stopped
