@@ -1,3 +1,9 @@
+## 2026-12-20 - Porting eval keeps the Windows system variables (NTI-PC-4 finding)
+### Fixed
+- scripts/research/nti44_porting_eval.py: on Windows the child environment now keeps SYSTEMROOT, WINDIR, USERPROFILE,
+  APPDATA, LOCALAPPDATA, PATHEXT, COMSPEC, TEMP, TMP, PROGRAMDATA, PROGRAMFILES and DOTNET_CLI_HOME (paths only, no
+  credentials). Without SYSTEMROOT the mock could not open a socket (WinError 10106). Linux is unchanged. The
+  TypeScript "0 calls" on the PC probably has the same cause (Node opens no sockets without it); not re-run yet.
 ## 2026-12-20 - Learned sites Forget asks first (SL-PC-7 finding)
 ### Fixed
 - Desktop Learned sites: "Forget site and what it taught" now asks for confirmation (site, scope, pages, database;
