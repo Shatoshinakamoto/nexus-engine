@@ -3,8 +3,8 @@
 //! Purpose: NXDB-58.13: the EMB-13 agent flow of `embodb_http.rs` (observe screens, record, plan, a skill run that
 //! spans requests, tasks, competence, trails, score check, status) over the same routes with `backend: "nxdb"`, so
 //! the NXDB body answers what the embodb files answered. Needs the real helper: set `NXDB_BIN` to an `nxdb` binary
-//! (nexus-database, `cargo build --release -p nxdb`); skipped otherwise, and without Landlock (writes are never run
-//! unjailed).
+//! (nexus-database, `cargo build --release -p nxdb`); skipped otherwise, and on Linux without Landlock (Windows
+//! uses its AppContainer jail; writes are never run unjailed).
 //!
 //! Security tests: write tools absent while `allow_write` is off (OWASP LLM06), unknown arguments refused (CWE-20),
 //! the body folder 0700 and nothing outside it written (CWE-732), nothing created while off.
@@ -21,7 +21,9 @@ fn helper() -> Option<PathBuf> {
     let bin = std::env::var_os("NXDB_BIN")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute() && p.is_file())?;
-    if nexus_runtime::isolation::landlock_abi() == 0 {
+    // The writer jail: Landlock on Linux, the body-writer AppContainer on Windows (always built there, so the test
+    // runs; PC run NXDB-PC-23 found it skipped on Windows before this gate).
+    if !cfg!(windows) && nexus_runtime::isolation::landlock_abi() == 0 {
         eprintln!("skipped: no Landlock");
         return None;
     }

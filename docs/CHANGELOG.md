@@ -10,6 +10,11 @@
 - Documented and pinned by test: nexus-runtime ships with Offline Mode ON by default (owner decision 2026-12-20
   19:42Z); test runs turn it off with `POST /v1/nexus/offline {"offline_mode": false}`. No behavior change (the
   default was already on). Test `offline_mode_ships_on_by_default`.
+## 2026-12-20 - Embodied NXDB tests run on Windows
+### Fixed
+- `embodb_http_nxdb` and `embodb_swarm_lab_nxdb` skipped themselves on Windows ("no Landlock"), so the PC run
+  NXDB-PC-23 did not cover the NXDB path there. They now skip only on Linux without Landlock; Windows uses the
+  body-writer AppContainer. Linux results unchanged (both pass with NXDB_BIN), Windows test build clean.
 ## 2026-12-20 - LAN peer key pinning / trust-on-first-use (roadmap P02, audit #8)
 ### Added
 - `crates/nexus-swarm/src/tofu.rs`: a trust-on-first-use (TOFU) pin store for LAN peers, SSH `known_hosts` style, closing audit item #8 "LAN-TLS-Ed25519-TOFU: MISSING". `TofuStore::observe(reference, key, now)` pins a peer's raw Ed25519 key on first contact under a stable reference (its mDNS instance name, LAN address or an operator alias) and returns `Pinned` / `Match` / `Conflict { pinned, seen }`; a changed key under a known reference is refused **fail-closed** and the store is left unchanged (MITM / impersonation / key-swap detection). A pinned key changes only via the explicit `repin` operator action, never automatically. Persisted as schema-tagged JSON with a symlink-refused size-capped read and an owner-only (0600) atomic write; references validated (≤256, no control bytes), store bounded (65 536 pins / 8 MiB). Complements the mDNS discovery added the same day. `serde`/`hex` only — **no new dependency**. 9 unit tests.
