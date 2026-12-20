@@ -45,6 +45,22 @@
   `cargo +stable test -p nexus-ollama --test iq_oracle` 1/1 (all 9 formats vs ggml). `cargo +stable fmt
   -p nexus-ollama -- --check` clean; `cargo +stable clippy -p nexus-ollama --all-targets -- -D warnings` clean
   (stable 1.100.1). The ggml oracle is a test-time reference only; it is not a runtime dependency.
+## 2026-12-20 — NXDB projector folders (NXDB-50)
+- **Type:** hardening (new input path)
+- **CVE / CWE / advisory:** none; controls for CWE-59, CWE-125, CWE-190, CWE-345, CWE-459
+- **Severity:** not scored (new feature)
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs` (`projector_folder`, `nxdb_projector_parts`, fallback),
+  `crates/nexus-ollama/src/direct.rs` (`open_nxdb_parts_direct_with_projector`), `compiler.rs` (projector source
+  index), `convert_repack.rs` (projector import), `claude-rust/core/src/models.rs` (size count)
+- **What changed:** a projector folder is used only when it is a real folder with a regular `model.nxdbp` (no link
+  followed, CWE-59); its schema and, with `verify_digest`, every chunk are checked and a failure refuses the load
+  (fail closed, NIST SI-7); its header is parsed with the GGUF caps and every placement bounds-checked against its
+  partition (CWE-125/190); the sink re-checks every source index and range. The fallback rebuild of the projector is
+  compared with its recorded SHA-256 and the temp file is removed (CWE-459). A projector that does not fit the model
+  is left out (text-only), as for a projector file.
+- **Why it is secure now:** same checks as the model's own partitions; NIST SI-7, AC-3; OWASP ASVS V5.1.
+- **Verification:** `direct_load::tests::projector_folder_is_a_real_folder_never_a_link`, real-model test
+  `nxdb_projector_real` (HistoryTest run `2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c`). No new dependencies.
 
 ## 2026-12-20 — Desktop Convert to and from NXDB model folders (NXDB-51)
 - **Type:** hardening (new input path)

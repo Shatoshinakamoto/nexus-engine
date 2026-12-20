@@ -44,6 +44,18 @@
   every format; added `decode_f16_bits`.
 - Docs: `docs/features/iq-quant-dequant.md` rewritten (all nine formats + oracle method).
 - Tests: `cargo test -p nexus-ollama --lib iq_dequant` 5/5; `--test iq_oracle` 1/1 (all 9 vs ggml).
+## 2026-12-20 - NXDB model folders keep vision / audio projectors; pure Mamba verified (NXDB-50)
+### Added
+- A projector is stored as `<model>/projector/` (its own NXDB model folder); the desktop Convert job imports the
+  `mmproj*.gguf` beside the GGUF into it, and NXDB loads pass it to the engine (zero-copy, fit-checked like a
+  projector file). New `nexus_ollama::{open_nxdb_parts_direct_with_projector, NxdbParts, sibling_mmproj}`,
+  `direct_load::{projector_folder, NXDB_PROJECTOR_DIR}`; projector tensors may now come from several sources
+  (`mm_source + info.shard`, unchanged for a projector file). Desktop scan counts the projector in the size.
+### Fixed
+- NXDB model folders silently dropped the vision projector (models ran text-only).
+### Verified
+- Real SmolVLM-256M from NXDB equals the GGUF pair (tensors, vision spec, logits, picture answer); real Mamba v1 and
+  Mamba-2 130M bit-identical. Runs `2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c` and `2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c`.
 
 ## 2026-12-20 - Routed tool benchmark for NXDB-43 (PC-NXDB-43-1)
 ### Added

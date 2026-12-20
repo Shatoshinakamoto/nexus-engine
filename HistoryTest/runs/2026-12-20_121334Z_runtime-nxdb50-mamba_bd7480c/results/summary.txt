@@ -1,0 +1,11 @@
+id: 2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.1
+commit: bd7480cdef76de15af0eeb21237f8c961cf0310d
+machine: cloud

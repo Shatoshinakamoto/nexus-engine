@@ -2501,3 +2501,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_121028Z_nxdb43-route-dry_ce51920,2026-12-20T12:10:28Z,nxdb43-route-dry,ce51920,,cloud container,invalid,,,,INVALID (setup error: NXDB_BIN was not exported in the shell; rerun is 2026-12-20_121036Z): PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)
 2026-12-20_121036Z_nxdb43-route-dry_ce51920,2026-12-20T12:10:36Z,nxdb43-route-dry,ce51920,,cloud container,pass,,,,PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)
 2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920,2026-12-20T12:11:29Z,runtime-nxdb50-hybrid,ce51920,,cloud container,pass,,,,runtime-nxdb50-hybrid
+2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c,2026-12-20T12:13:34Z,runtime-nxdb50-mamba,bd7480c,,cloud container,pass,,,,runtime-nxdb50-mamba
+2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c,2026-12-20T12:22:39Z,runtime-nxdb50-projector,bd7480c,,cloud container,pass,2303,0,16,runtime-nxdb50-projector
