@@ -1,3 +1,14 @@
+## 2026-12-20 — `<tools>`-wrapped tool calls accepted (PC-NXDB-43-1)
+- **Type:** hardening review of a widened parser
+- **CVE / CWE / advisory:** none; CWE-20, CWE-1333, OWASP LLM07 considered
+- **Severity:** not scored
+- **Affected:** `crates/nexus-runtime/src/tool_calls.rs` (`extract_tools_tag_calls`)
+- **What changed:** model output `<tools>{call}</tools>` becomes a tool call only when no `<tool_call>` or native
+  family call was found, and only through `parse_tool_value` (declared tool name, parsed arguments, tool_choice);
+  linear `find` scan (no regex), at most 16 calls per turn.
+- **Why it is secure now:** no new tool can be reached; the allow-list and argument checks are unchanged, and text
+  that is not a valid call stays content.
+- **Verification:** `cargo test -p nexus-runtime --lib tool_calls` 9/9, run `2026-12-20_135822Z_runtime-tool-calls_95114c8`.
 ## 2026-12-20 — Zero-telemetry network-I/O surface audit added (roadmap D12, audit item #22a)
 - **Type:** hardening (supply-chain / privacy regression gate)
 - **CVE / CWE / advisory:** none; CWE-200 (information exposure), CWE-359 (privacy), reduces the

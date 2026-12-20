@@ -2505,3 +2505,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c,2026-12-20T12:22:39Z,runtime-nxdb50-projector,bd7480c,,cloud container,pass,2303,0,16,runtime-nxdb50-projector
 2026-12-20_125502Z_desktop-convert-nxdb51-fix_96bc882,2026-12-20T12:55:02Z,desktop-convert-nxdb51-fix,96bc882,,cloud container,pass,1502,0,10,desktop-convert-nxdb51-fix
 2026-12-20_131133Z_nxdb52b-windows-jail_4254648,2026-12-20T13:11:33Z,nxdb52b-windows-jail,4254648,,cloud container,pass,603,0,0,nxdb52b-windows-jail
+2026-12-20_135822Z_runtime-tool-calls_95114c8,2026-12-20T13:58:22Z,runtime-tool-calls,95114c8,,cloud container,pass,9,0,0,PC-NXDB-43-1 fix: <tools>-wrapped tool calls parsed

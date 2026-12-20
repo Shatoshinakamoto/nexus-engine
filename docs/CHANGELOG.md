@@ -8,6 +8,15 @@
   dev/test builds (workspace `Cargo.toml`), like the existing wasmi override. Locally the test now takes about 2 minutes.
   It still makes and verifies a real proof.
 
+## 2026-12-20 - Tool calls wrapped in `<tools>` (PC-NXDB-43-1 finding)
+### Fixed
+- nexus-runtime parses `<tools>{"name": .., "arguments": ..}</tools>` (object or list) when no `<tool_call>` tag was
+  used: Qwen2.5-Coder-7B wrote its call that way on the PC with a routed tool list, and the call was returned as
+  text. Same checks as every other path (declared name, parsed arguments, tool_choice); prose or an undeclared name
+  inside the tag stays content. Test `tools_tag_wrapped_call_is_parsed_and_checked`; run
+  `2026-12-20_135822Z_runtime-tool-calls_95114c8` (9/9).
+- `tool_loop_bench.py --route` now gets at most 64 tools from `nxdb tools route` (nexus-database `--max-tools`,
+  default 64 = `MAX_TOOL_DEFS`): the all-tools fallback at 120 tools was refused with HTTP 400.
 ## 2026-12-20 - Zero-telemetry network-I/O surface audit (roadmap D12, audit item #22a)
 ### Added
 - `crates/nexus-runtime/tests/egress_surface_audit.rs`: a CI-enforced audit that freezes the set of

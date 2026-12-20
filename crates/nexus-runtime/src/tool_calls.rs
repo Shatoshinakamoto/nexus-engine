@@ -297,6 +297,16 @@ pub fn extract_tool_calls(
         }
     }
 
+    // 1c. PC-NXDB-43-1: Qwen2.5-Coder-7B sometimes wraps its call in the tag that holds the tool LIST in its own
+    //     template, `<tools>{"name": .., "arguments": ..}</tools>`. Same validation as every other path: the name
+    //     must be a declared tool and the arguments must parse, so plain prose inside `<tools>` stays content.
+    if calls.is_empty() {
+        if let Some((tag_residual, tag_calls)) = extract_tools_tag_calls(raw_text, tools, choice) {
+            residual = tag_residual;
+            calls = tag_calls;
+        }
+    }
+
     // 2. Fallback: if no `<tool_call>` tag was used, check if the trimmed output
     //    itself (or a ```json ... ``` fenced block) is a valid tool call object/array.
     if calls.is_empty() {
@@ -337,6 +347,57 @@ pub fn extract_tool_calls(
         })
     };
     (content_opt, calls)
+}
+
+/// Parses `<tools>{call}</tools>` / `<tools>[calls]</tools>` blocks (PC-NXDB-43-1). Returns None when no block
+/// holds a valid call for a declared tool.
+///
+/// Security: linear scan with `find` (no regex, CWE-1333); at most `MAX_TOOL_CALLS_PER_TURN` calls; every call
+/// goes through `parse_tool_value` (declared name, parsed arguments), CWE-20.
+fn extract_tools_tag_calls(
+    raw_text: &str,
+    tools: &[ToolDefinition],
+    choice: &NormalizedToolChoice,
+) -> Option<(String, Vec<ChatToolCall>)> {
+    const OPEN: &str = "<tools>";
+    const CLOSE: &str = "</tools>";
+    let mut calls = Vec::new();
+    let mut residual = String::new();
+    let mut rest = raw_text;
+    while let Some(o) = rest.find(OPEN) {
+        let after = &rest[o + OPEN.len()..];
+        let Some(c) = after.find(CLOSE) else { break };
+        let body = strip_json_fence(after[..c].trim());
+        let before = calls.len();
+        if let Ok(val) = serde_json::from_str::<serde_json::Value>(body) {
+            let items: Vec<&serde_json::Value> = match &val {
+                serde_json::Value::Array(arr) => arr.iter().collect(),
+                serde_json::Value::Object(_) => vec![&val],
+                _ => Vec::new(),
+            };
+            for item in items {
+                if calls.len() >= MAX_TOOL_CALLS_PER_TURN {
+                    break;
+                }
+                if let Some(call) = parse_tool_value(item, tools, choice, calls.len()) {
+                    calls.push(call);
+                }
+            }
+        }
+        // A block that held no valid call stays in the content as the model wrote it.
+        if calls.len() == before {
+            residual.push_str(&rest[..o + OPEN.len() + c + CLOSE.len()]);
+        } else {
+            residual.push_str(&rest[..o]);
+        }
+        rest = &after[c + CLOSE.len()..];
+    }
+    residual.push_str(rest);
+    if calls.is_empty() {
+        None
+    } else {
+        Some((residual, calls))
+    }
 }
 
 /// Most bytes of one history tool call's `arguments` accepted from the request (`CWE-400`, NRT-6).
@@ -961,6 +1022,38 @@ mod tests {
         );
         assert_eq!(calls.len(), 2);
         assert_eq!(calls[1].function.arguments, "{\"city\":\"Rome\"}");
+    }
+
+    /// PC-NXDB-43-1: Qwen2.5-Coder-7B wrote `<tools>{call}</tools>` (the tag of its template's tool list).
+    #[test]
+    fn tools_tag_wrapped_call_is_parsed_and_checked() {
+        let tools = sample_tools();
+        let auto = NormalizedToolChoice::Auto;
+        let (content, calls) = extract_tool_calls(
+            "<tools>{\"name\":\"get_weather\",\"arguments\":{\"city\":\"Paris\"}}</tools>",
+            &tools,
+            &auto,
+        );
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].function.name, "get_weather");
+        assert_eq!(calls[0].function.arguments, "{\"city\":\"Paris\"}");
+        assert_eq!(content, None);
+        // Text before is kept; an undeclared name or prose inside the tag is not a call.
+        let (content, calls) = extract_tool_calls(
+            "Checking.\n<tools>[{\"name\":\"get_weather\",\"arguments\":{\"city\":\"Rome\"}}]</tools>",
+            &tools,
+            &auto,
+        );
+        assert_eq!((calls.len(), content.as_deref()), (1, Some("Checking.")));
+        for text in [
+            "<tools>{\"name\":\"rm_rf\",\"arguments\":{}}</tools>",
+            "<tools>I have no tool for that.</tools>",
+            "<tools>{\"name\":\"get_weather\"",
+        ] {
+            let (content, calls) = extract_tool_calls(text, &tools, &auto);
+            assert!(calls.is_empty(), "{text}");
+            assert_eq!(content.as_deref(), Some(text));
+        }
     }
 
     /// NRT-6: native syntax still goes through the allow-list, the schema and tool_choice (OWASP LLM07).
