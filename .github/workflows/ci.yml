@@ -218,9 +218,11 @@ jobs:
           fi
 
       # The five real-model tests ran in release above (see "real-model tests"); everything else runs here.
+      # --no-fail-fast: run every test binary and report all failures in one run (cargo otherwise stops at the
+      # first failing binary and hides the rest); the step still fails if any test fails.
       - name: cargo test --workspace
         run: >-
-          cargo test --workspace --
+          cargo test --workspace --no-fail-fast --
           --skip cap340_contrastive_decoding_on_a_real_model_pair
           --skip cap358_confidence_colours_stream_from_a_real_model
           --skip cap376_citation_entailment_on_a_real_nli_model
