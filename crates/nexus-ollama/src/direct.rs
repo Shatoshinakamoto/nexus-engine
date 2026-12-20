@@ -172,6 +172,21 @@ pub fn direct_source_files(path: &Path) -> Result<Vec<PathBuf>> {
     }
 }
 
+/// NXDB-50: the parts of one NXDB model folder ready for a zero-copy load: the rebuilt GGUF header, the partition
+/// files and every tensor's `(name, partition index, offset, length)` placement. Used for a vision or audio
+/// projector folder stored beside the model (`<model>/projector/`).
+#[derive(Debug, Clone)]
+pub struct NxdbParts {
+    /// The folder (used for names in messages only).
+    pub dir: PathBuf,
+    /// GGUF header bytes rebuilt from the folder's schema (`Model::gguf_header_bytes`).
+    pub header_bytes: Vec<u8>,
+    /// Partition files, in placement index order.
+    pub part_paths: Vec<PathBuf>,
+    /// `(tensor, partition index, offset, length)` for every tensor.
+    pub placements: Vec<(String, usize, u64, u64)>,
+}
+
 /// Opens an NXDB model folder zero-copy directly from its `.nxdbp` partition files (no temp GGUF rebuild).
 /// `random_ranges` (`partition index, offset, length`) are mapped without readahead (stacked MoE experts, NXDB-50).
 pub fn open_nxdb_parts_direct(
@@ -183,10 +198,70 @@ pub fn open_nxdb_parts_direct(
     source_digest: String,
     opts: &DirectLoadOptions,
 ) -> Result<NexusFile> {
+    open_nxdb_parts_direct_with_projector(
+        dir,
+        header_bytes,
+        part_paths,
+        placements,
+        random_ranges,
+        None,
+        source_digest,
+        opts,
+    )
+}
+
+/// [`open_nxdb_parts_direct`] with an optional vision / audio projector stored as its own NXDB model folder
+/// (NXDB-50). The projector is checked against the model exactly as a `mmproj*.gguf` beside a GGUF is
+/// (`validate_mmproj`); one that does not fit is left out with a note and the model runs text-only. Its partitions
+/// are mapped after the model's, and its F16 / F32 tensors are used in place.
+///
+/// # Security
+/// The projector header is parsed with the same caps as any GGUF header and every placement is bounds-checked
+/// against its mapped partition (`GgufFile::from_nxdb_parts`, CWE-125 / CWE-190 / CWE-400); the sink checks
+/// every source index and range again before borrowing bytes.
+#[allow(clippy::too_many_arguments)]
+pub fn open_nxdb_parts_direct_with_projector(
+    dir: &Path,
+    header_bytes: &[u8],
+    part_paths: &[PathBuf],
+    placements: &[(String, usize, u64, u64)],
+    random_ranges: &[(usize, u64, u64)],
+    projector: Option<&NxdbParts>,
+    source_digest: String,
+    opts: &DirectLoadOptions,
+) -> Result<NexusFile> {
     let gguf = GgufFile::from_nxdb_parts(dir.to_path_buf(), header_bytes, part_paths, placements)?;
     let mut maps = Vec::with_capacity(part_paths.len());
     for p in part_paths {
         maps.push(map_file(p, None)?);
+    }
+    // A projector that does not fit is left out with a note, as for a `mmproj*.gguf` beside a GGUF.
+    let mm = match projector {
+        Some(pp) => {
+            match GgufFile::from_nxdb_parts(
+                pp.dir.clone(),
+                &pp.header_bytes,
+                &pp.part_paths,
+                &pp.placements,
+            )
+            .and_then(|mm| {
+                crate::arch::classify_gguf(&gguf)
+                    .and_then(|(a, _)| crate::compiler::validate_mmproj(&mm, a.hidden_size))
+                    .map(|_| mm)
+            }) {
+                Ok(mm) => Some(mm),
+                Err(e) => {
+                    eprintln!("note: the projector (vision or audio) is not used ({e}); the model runs text-only");
+                    None
+                }
+            }
+        }
+        None => None,
+    };
+    if let (Some(pp), Some(_)) = (projector, mm.as_ref()) {
+        for p in &pp.part_paths {
+            maps.push(map_file(p, None)?);
+        }
     }
     // NXDB-50: stacked MoE expert extents are read a few experts at a time (the router's top-k). Kernel read-around
     // on a page fault would pull neighbouring experts too, so those ranges are marked random access (no readahead).
@@ -213,7 +288,7 @@ pub fn open_nxdb_parts_direct(
     let mut sink = DirectSink::new(maps, opts);
     let (architecture, layers, tokenizer, tally) = emit_gguf(
         &gguf,
-        None,
+        mm.as_ref(),
         GgufTextMeta::default(),
         &opts.compile_opts(),
         &mut sink,
@@ -519,7 +594,7 @@ fn gemma3n_audio_source(model: &Path) -> Option<(SafetensorsModel, &'static str)
 }
 
 /// The one `mmproj*.gguf` file next to `model`, if exactly one exists.
-fn sibling_mmproj(model: &Path) -> Option<PathBuf> {
+pub fn sibling_mmproj(model: &Path) -> Option<PathBuf> {
     let dir = model.parent()?;
     let mut found = Vec::new();
     for e in std::fs::read_dir(dir).ok()?.flatten().take(10_000) {

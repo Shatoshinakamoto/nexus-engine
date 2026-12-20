@@ -14,7 +14,8 @@
 //! - `POST /v1/nexus/nxdb/context` `{store, question}`: the context a chat would get (preview, same path)
 //! - `POST /v1/nexus/nxdb/op` `{store, op, ...}` (NXDB-52): `stats`, `passages`, `research_lookup` (read-only jail)
 //!   and `teach`, `forget`, `research_remember`, `import` (store-writer jail: Landlock lets the helper change files
-//!   only inside the store folder; refused with `jail_unavailable` where that jail cannot be built), run as
+//!   only inside the store folder on Linux; on Windows an AppContainer granted only the store folder, NXDB-52b in
+//!   sandbox_windows.rs; refused with `jail_unavailable` where that jail cannot be built), run as
 //!   `nxdb store op <store> [--write]` with the request on stdin
 //! - Chat: `nexus_nxdb: "<store>"` on `POST /v1/chat/completions`; with `auto_bound` on, a store registered for the
 //!   chat's model is used without the field. The response carries `nexus_nxdb` (store, sources, path, costs).
@@ -676,6 +677,25 @@ pub fn op_via_helper(
     let body = serde_json::to_vec(request).map_err(|_| NxdbError("encode"))?;
     if body.len() > MAX_OP_REQUEST_BYTES {
         return Err(NxdbError("request_too_large").into());
+    }
+    // NXDB-52b: on Windows a write runs in the store-writer AppContainer (sandbox_windows.rs): no network, access
+    // only to the store folder and a per-run folder, one process, capped (NIST AC-6, SC-39). Any failure to build
+    // that jail refuses the write (fail closed, CWE-636).
+    #[cfg(windows)]
+    if write {
+        let (_code, out) = crate::sandbox_windows::run_store_writer(
+            helper,
+            store,
+            &body,
+            MAX_OP_ANSWER_BYTES as u64,
+            timeout,
+        )
+        .map_err(|e| match e.kind() {
+            std::io::ErrorKind::TimedOut => NxdbError("nxdb_timeout"),
+            std::io::ErrorKind::InvalidData => NxdbError("answer_too_large"),
+            _ => NxdbError("jail_unavailable"),
+        })?;
+        return parse_op_answer(&out);
     }
     let mut cmd = std::process::Command::new(helper);
     // SECURITY: fixed argv, empty environment, stderr discarded (CWE-78, CWE-214, CWE-209).
@@ -1951,7 +1971,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// NXDB-46: sweep slices from the helper: order kept, long documents chunked, hostile answers refused.
+    /// NXDB-46: sweep slices from the helper: order kept, long documents chunked, hostile answers refused. Unix only:
+    /// the fake helper is a shell script.
+    #[cfg(unix)]
     #[test]
     fn sweep_slices_from_the_helper() {
         let d = dir("sweepslices");

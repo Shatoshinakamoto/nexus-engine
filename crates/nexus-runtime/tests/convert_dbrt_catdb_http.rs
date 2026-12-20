@@ -350,6 +350,22 @@ async fn desktop_convert_to_and_from_an_nxdb_model_folder() {
         "lineage names the folder"
     );
 
+    assert!(
+        !staging.exists(),
+        "the empty staging folder is removed (PC check 2026-12-20)"
+    );
+
+    // 1b. The folder chats under its listed name, with or without the suffix being stripped anywhere (PC check
+    // 2026-12-20: the name was stripped to `tiny` and the chat answered 404 model_not_found).
+    std::env::set_var("NEXUS_DIRECT_LOAD", "1");
+    let (st, v) = post(
+        &base,
+        "/v1/chat/completions",
+        json!({"model": "tiny.nxdbm", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 2}),
+    )
+    .await;
+    assert_eq!(st, 200, "chat with the NXDB folder: {v}");
+
     // 2. NXDB folder -> .nexus: every tensor byte equals the GGUF loaded directly.
     let j = convert(&base, json!({"source": "tiny.nxdbm", "output_name": "back", "format": "nexus-v1", "policy": "q8_0"})).await;
     assert_eq!(j["state"], "completed", "{j}");

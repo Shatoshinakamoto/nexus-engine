@@ -1,0 +1,11 @@
+id: 2026-12-20_131133Z_nxdb52b-windows-jail_4254648
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 603
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 188.6
+commit: 42546488d5637804fba8f96fcddbaafb1530eced
+machine: cloud

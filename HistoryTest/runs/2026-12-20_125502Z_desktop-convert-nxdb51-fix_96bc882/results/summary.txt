@@ -1,0 +1,11 @@
+id: 2026-12-20_125502Z_desktop-convert-nxdb51-fix_96bc882
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1502
+failed: 0
+skipped: 10
+count_unit: tests
+exit_code: 0
+duration_s: 156.8
+commit: 96bc882b3221aaf243f75cee8bbbe72fc30af70b
+machine: cloud

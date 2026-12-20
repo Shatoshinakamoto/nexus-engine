@@ -245,7 +245,7 @@ export function importBody(store: string, topic: string, fileName: string, conte
 /** Plain words for the fixed codes `nxdb store op` and the op route answer with. */
 export function nxdbOpErrorText(error: string): string {
   const codes: Record<string, string> = {
-    jail_unavailable: "This computer cannot confine store writes (Linux with Landlock is needed), so changes are refused.",
+    jail_unavailable: "This computer cannot confine store writes (Linux needs Landlock; Windows needs AppContainer support, Windows 8 or later), so changes are refused.",
     read_only: "The store was opened read-only.",
     bad_topic: "The store refused that topic name.",
     bad_text: "The store refused that text (it needs words and no NUL characters).",

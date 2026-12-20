@@ -151,6 +151,18 @@ pub fn import_gguf_as_nxdb(
     let result = (|| {
         nexus_nxdb::model::import_gguf(source, staged_dir)
             .map_err(|e| RuntimeError::Format(format!("the NXDB import failed: {e}")))?;
+        // NXDB-50: the one `mmproj*.gguf` beside the model (vision or audio projector, the same file a direct GGUF
+        // load picks up) is imported as its own NXDB model folder `<out>/projector/`, so the folder keeps the
+        // model's pictures and sound. The load checks it fits the model, as for a projector file.
+        if let Some(mm) = nexus_ollama::sibling_mmproj(source) {
+            nexus_nxdb::model::import_gguf(
+                &mm,
+                &staged_dir.join(crate::direct_load::NXDB_PROJECTOR_DIR),
+            )
+            .map_err(|e| {
+                RuntimeError::Format(format!("the NXDB import of the projector failed: {e}"))
+            })?;
+        }
         let opts = nexus_ollama::DirectLoadOptions {
             verify_digest: true,
             ..nexus_ollama::DirectLoadOptions::default()

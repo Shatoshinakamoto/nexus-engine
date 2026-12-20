@@ -32,13 +32,13 @@ flowchart LR
 
 | Family (template) | Tools shown as | Earlier calls shown as | Tool results shown as | Calls parsed from |
 |---|---|---|---|---|
-| Qwen 2.5 / Qwen3 / Qwen3.5 (ChatML with `<tools>`) | `# Tools` + `<tools>` block in the system turn, Python `json.dumps` spacing | `<tool_call>\n{"name": .., "arguments": ..}\n</tool_call>`, tags as their single vocabulary tokens | grouped `<tool_response>` user turn | `<tool_call>` tags |
+| Qwen 2.5 / Qwen3 / Qwen3.5 (ChatML with `<tools>`) | `# Tools` + `<tools>` block in the system turn, Python `json.dumps` spacing | `<tool_call>\n{"name": .., "arguments": ..}\n</tool_call>`, tags as their single vocabulary tokens | grouped `<tool_response>` user turn | `<tool_call>` tags; also `<tools>{call}</tools>` (Qwen2.5-Coder-7B writes its call in the tool-list tag, PC-NXDB-43-1; same name / argument checks) |
 | Voxtral (Mistral tokens) | `[AVAILABLE_TOOLS][..][/AVAILABLE_TOOLS]` before the last user turn | `[TOOL_CALLS][{..}]` (v3 list), or `[TOOL_CALLS]name[ARGS]{..}` when the vocabulary has `[ARGS]` | `[TOOL_RESULTS]..[/TOOL_RESULTS]` | `[TOOL_CALLS]` both forms |
 | Llama 3.x | generic block | `<tool_call>` text | `ipython` header turn | `<\|python_tag\|>{..}`, bare `{"name", "parameters"}`, `<function=name>{..}</function>` |
 | gpt-oss (Harmony) | generic block | `<tool_call>` text | its renderer's tool turn | `to=functions.name .. <\|message\|>{..}<\|call\|>` (with or without control tokens) |
 | Gemma 4, Gemma 3, Granite, GLM, Phi, others | generic block | `<tool_call>` text | each renderer's tool turn | `<tool_call>` tags, bare JSON, a ```json fence, `{"tool_calls": [..]}` |
 
-Code: `crates/nexus-runtime/src/tool_calls.rs` (`extract_tool_calls`, `extract_native_family_calls`,
+Code: `crates/nexus-runtime/src/tool_calls.rs` (`extract_tool_calls`, `extract_native_family_calls`, `extract_tools_tag_calls`,
 `render_history_tool_calls`, `split_rendered_history_calls`, `tools_definition_json`), `embed_rerank.rs`
 (`ChatMessageCompatInput.tool_calls`, null content), `tokenizer.rs` (`tool_prompt_format`, `TOOLS_DEFINITION_ROLE`,
 Hermes and Voxtral renderers), `server.rs` (which block is used).

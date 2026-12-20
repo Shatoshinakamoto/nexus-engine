@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d26323fabace5228cc41c54ed0de48fcc779fb1a02b12b6a3684350cd41e57e",
+   "size": 1404
+  },
+  "command.txt": {
+   "sha256": "bf257e96959019cd58b1ab23aa5640c3c1cc2726525e95c0eb865d02061465ca",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "662768c773292515e7c8349e4f323610695e0dbd7236de1677b48490ff47fddc",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "967b1831200d190740b72dff38fe5c72d86a1d6cbe973c5c97621cd56bf142dc",
+   "size": 287
+  },
+  "results/summary.txt": {
+   "sha256": "8e83a7b1ec68dba98b20a4eb60714bf512d14d51a1e157a13977c0e1eb07e3f3",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a1af9a853e8b6b06b32c4ae4e74c7e3944b50640c5091c7974c71ed21fed1b24",
+  "run_id": "2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c"
+ },
+ "run": {
+  "area": "desktop-convert-nxdb51-fix",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "96bc882b3221aaf243f75cee8bbbe72fc30af70b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T12:55:02Z",
+  "dirty": true,
+  "duration_s": 156.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_125502Z_desktop-convert-nxdb51-fix_96bc882",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 1502,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "desktop-convert-nxdb51-fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
