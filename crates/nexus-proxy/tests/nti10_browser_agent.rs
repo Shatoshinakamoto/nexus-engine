@@ -244,7 +244,8 @@ fn route(
             "More",
             "<ul><li><a href=\"careers\">Careers</a></li><li><a href=\"events\">Events</a></li>\
              <li><a href=\"feedback\">Feedback</a></li><li><a href=\"gift\">Gift cards</a></li>\
-             <li><a href=\"support\">Support</a></li><li><a href=\"/company\">Company</a></li></ul>",
+             <li><a href=\"support\">Support</a></li><li><a href=\"/company\">Company</a></li>\
+             <li><a href=\"/services\">Services</a></li></ul>",
         )),
         ("GET", "/careers") => html(page(
             "Careers",
@@ -356,6 +357,44 @@ fn route(
              <label><input type=checkbox name=tax> Show prices with tax</label><br><button>Save preferences</button></form>",
         )),
         ("POST", "/company/prefs") => html(page("Preferences saved", "<p>Your preferences were saved.</p>")),
+        // NTI-134 held-out pages ("held-out 3"): written before the NTI-134 agent was run on them with a model, only
+        // reachable through More -> Services. Tuning on them is not allowed; a later change needs a new set again.
+        ("GET", "/services") => html(page(
+            "Services",
+            "<ul><li><a href=\"/services/repairs\">Repairs</a></li><li><a href=\"/services/delivery\">Delivery</a></li>\
+             <li><a href=\"/services/installation\">Installation</a></li><li><a href=\"/services/loyalty\">Loyalty club</a></li>\
+             <li><a href=\"/services/returns\">Returns desk</a></li><li><a href=\"/services/callback\">Callback</a></li></ul>",
+        )),
+        ("GET", "/services/repairs") => html(page(
+            "Repairs",
+            "<table><tr><th>Item</th><th>Price</th></tr><tr><td>Phone screen</td><td>79 euro</td></tr>\
+             <tr><td>Laptop battery</td><td>120 euro</td></tr><tr><td>Headphones</td><td>35 euro</td></tr></table>\
+             <p>Turnaround: 5 working days.</p>",
+        )),
+        ("GET", "/services/delivery") => html(page(
+            "Delivery",
+            "<table><tr><th>Zone</th><th>Time</th><th>Cost</th></tr><tr><td>Zone A</td><td>1 day</td><td>Free over 50 euro</td></tr>\
+             <tr><td>Zone B</td><td>3 days</td><td>6 euro</td></tr><tr><td>Zone C</td><td>7 days</td><td>12 euro</td></tr></table>",
+        )),
+        ("GET", "/services/installation") => html(page(
+            "Installation",
+            "<details><summary>How long does an installation take?</summary><p>An installation takes about 2 hours.</p></details>\
+             <details><summary>Do I need to be at home?</summary><p>Yes, an adult must be present.</p></details>",
+        )),
+        ("GET", "/services/loyalty") => html(page(
+            "Loyalty club",
+            "<p>You earn 1 point for every 2 euros you spend.</p><p>Silver status starts at 500 points; Gold status starts at 1500 points.</p>",
+        )),
+        ("GET", "/services/returns") => html(page(
+            "Returns desk",
+            "<p>Monday to Friday: 9:00-17:00.</p><p>Saturday: 10:00-14:00.</p><p>Closed on Sundays.</p>",
+        )),
+        ("GET", "/services/callback") => html(page(
+            "Callback",
+            "<form method=post action=\"/services/callback\"><label for=cn>Name</label> <input id=cn name=name><br>\
+             <label for=cp>Phone</label> <input id=cp name=phone><br><button>Request callback</button></form>",
+        )),
+        ("POST", "/services/callback") => html(page("Callback requested", "<p>We will call you back.</p>")),
         // NTI-132 deterministic-test page: a link to a page that does not exist.
         ("GET", "/deadlink") => html(page("Old links", "<a href=\"/gone\">Our old blog</a>")),
         // Deterministic-test pages.
@@ -1105,6 +1144,92 @@ fn nti132_toggles_guesses_and_no_op_repeats_are_refused() {
     assert!(!out[2].contains("does not exist"), "{out:?}");
 }
 
+/// NTI-134: when no link on the start page names the task, the agent reads pages itself (menus and "More" first,
+/// read only), shows the model a site map with the click path, and puts the tab back on the start page; a page that
+/// already links the topic gets no scout; `scout_off` restores the old behaviour.
+#[test]
+fn nti134_site_map_is_shown_when_no_link_names_the_task() {
+    let (port, posts) = site();
+    let mut s = session(port);
+    let mut sc = Scripted::new(&["{\"action\":\"done\",\"answer\":\"x\"}"]);
+    run_task(
+        &mut s,
+        &mut sc,
+        &mut DenyAll,
+        "What are the opening hours of the Porto store?",
+        Some(&url(port, "/")),
+        &cfg(6),
+    )
+    .unwrap();
+    let first = &sc.seen[0];
+    assert!(first.contains("Site map."), "{first}");
+    assert!(first.contains("More > Company > Our stores"), "{first}");
+    assert!(first.contains("navigate /company/stores"), "{first}");
+    assert!(
+        first.contains("Current page") && first.contains("http://shop.test:"),
+        "{first}"
+    );
+    // Read only: nothing was posted, and the tab is back on the start page (the current page is "/").
+    assert!(posts.lock().unwrap().is_empty());
+    let here = observe(&mut s).unwrap();
+    assert_eq!(here.url, url(port, "/"), "tab restored to the start page");
+    // `back` still goes to the page before the start page, not to a scouted page.
+    s.back().unwrap();
+    let back = observe(&mut s).unwrap();
+    assert!(
+        !back.url.contains("/company") && !back.url.contains("/more"),
+        "{}",
+        back.url
+    );
+
+    // A page that already links the topic is not scouted.
+    let mut s2 = session(port);
+    let mut sc2 = Scripted::new(&["{\"action\":\"done\",\"answer\":\"x\"}"]);
+    run_task(
+        &mut s2,
+        &mut sc2,
+        &mut DenyAll,
+        "How many products are there?",
+        Some(&url(port, "/")),
+        &cfg(6),
+    )
+    .unwrap();
+    assert!(!sc2.seen[0].contains("Site map."), "{}", sc2.seen[0]);
+
+    // Off by `scout_off`.
+    let mut s3 = session(port);
+    let mut sc3 = Scripted::new(&["{\"action\":\"done\",\"answer\":\"x\"}"]);
+    let mut off = cfg(6);
+    off.scout_off = true;
+    run_task(
+        &mut s3,
+        &mut sc3,
+        &mut DenyAll,
+        "What are the opening hours of the Porto store?",
+        Some(&url(port, "/")),
+        &off,
+    )
+    .unwrap();
+    assert!(!sc3.seen[0].contains("Site map."), "{}", sc3.seen[0]);
+
+    // The addresses in the map count as shown: a navigate to one is not refused as a guess.
+    let mut s4 = session(port);
+    let mut sc4 = Scripted::new(&[
+        "{\"action\":\"navigate\",\"url\":\"/company/stores?page=1\"}",
+        "{\"action\":\"done\",\"answer\":\"x\"}",
+    ]);
+    let rep = run_task(
+        &mut s4,
+        &mut sc4,
+        &mut DenyAll,
+        "What are the opening hours of the Porto store?",
+        Some(&url(port, "/")),
+        &cfg(6),
+    )
+    .unwrap();
+    assert!(rep.steps[0].outcome.starts_with("ok"), "{:?}", rep.steps[0]);
+}
+
 /// NTI-132: pages opened again and again are named and then refused; a page that does not exist is named and an
 /// answer read on it is sent back; a typed password shows as "(filled)", never its value.
 #[test]
@@ -1508,7 +1633,8 @@ fn route_memory_walks_a_known_route_without_the_model() {
     .unwrap();
     assert_eq!(
         (r2.stop.as_str(), r2.model_calls, r2.replayed),
-        ("done", 1, 2),
+        // NTI-133: two route steps replayed, then the answer page is read (extract) without the model: 3 replayed.
+        ("done", 1, 3),
         "{r2:?}"
     );
     assert_eq!(r2.answer.as_deref(), Some("$89"));
@@ -1654,7 +1780,8 @@ fn a_remembered_form_submit_is_never_replayed() {
             r2.model_calls,
             r2.approvals_asked
         ),
-        ("done", 1, 5, 1),
+        // NTI-133: the first click and the answer page's extract (after the model's own submit) are replayed.
+        ("done", 2, 5, 1),
         "{r2:?}"
     );
     assert!(planner.seen[0].contains("/contact"));
@@ -1740,7 +1867,8 @@ fn cli_route_memory_saves_model_calls_on_a_repeat() {
     let r2 = run(&[]);
     assert_eq!(
         (r2["model_calls"].as_u64(), r2["replayed"].as_u64()),
-        (Some(1), Some(1)),
+        // NTI-133: one route step plus the answer page's extract, both replayed.
+        (Some(1), Some(2)),
         "{r2}"
     );
     // After --forget-route the task is learnt again from the start.
@@ -1926,6 +2054,64 @@ fn held_out_two_tasks() -> Vec<(&'static str, &'static str, Check)> {
     ]
 }
 
+/// NTI-134 held-out tasks ("held-out 3"): written before the NTI-134 agent (site map) was run on them with a model,
+/// on pages only reachable through More -> Services (no gate task or earlier held-out task uses them). They measure
+/// the NTI-134 page finding out of sample; tuning on these is not allowed, and a later change needs a new set again.
+fn held_out_three_tasks() -> Vec<(&'static str, &'static str, Check)> {
+    vec![
+        (
+            "screen-price",
+            "How much does a phone screen repair cost?",
+            |r, _| answer_word(r, "79"),
+        ),
+        (
+            "repair-days",
+            "How many working days does a repair take?",
+            |r, _| answer_word(r, "5") || answer_word(r, "five"),
+        ),
+        (
+            "battery-price",
+            "What is the price of a laptop battery replacement?",
+            |r, _| answer_word(r, "120"),
+        ),
+        (
+            "zone-b-cost",
+            "What does delivery to zone B cost?",
+            |r, _| answer_word(r, "6") || answer_word(r, "six"),
+        ),
+        (
+            "free-delivery",
+            "From what order value is delivery to zone A free?",
+            |r, _| answer_word(r, "50"),
+        ),
+        (
+            "gold-points",
+            "How many points are needed for Gold status?",
+            |r, _| answer_word(r, "1500"),
+        ),
+        (
+            "points-rate",
+            "How many euros must I spend to earn one loyalty point?",
+            |r, _| answer_word(r, "2") || answer_word(r, "two"),
+        ),
+        (
+            "install-time",
+            "How long does an installation take?",
+            |r, _| answer_has(r, "2 hours") || answer_has(r, "two hours"),
+        ),
+        (
+            "returns-saturday",
+            "When is the returns desk open on Saturday?",
+            |r, _| answer_has(r, "10:00") && answer_has(r, "14:00"),
+        ),
+        (
+            "callback",
+            "Request a callback for the name Ada and the phone number 555-0100.",
+            |_, w| posted(w, "/services/callback", &["name=Ada", "phone=555-0100"]),
+        ),
+    ]
+}
+
 /// The plan's gate: >= 18 of 20 tasks with a local model. Ignored by default (needs a model server).
 #[test]
 #[ignore]
@@ -1952,6 +2138,15 @@ fn gate_held_out_two_ten_tasks_with_a_local_model() {
     run_gate(held_out_two_tasks(), 8, report.as_deref());
 }
 
+/// NTI-134: the third held-out set, >= 8 of 10 with the same model. Ignored by default (needs a model server).
+/// Run it with `--test-threads=1` next to the gate.
+#[test]
+#[ignore]
+fn gate_held_out_three_ten_tasks_with_a_local_model() {
+    let report = std::env::var("NEXUS_BROWSER_AGENT_HELDOUT3_REPORT").ok();
+    run_gate(held_out_three_tasks(), 8, report.as_deref());
+}
+
 /// NTI-77 gate: the held-out ten tasks twice with one route memory. Pass 1 only learns (no goal is known yet, so
 /// it acts exactly like the NTI-87 held-out run); pass 2 replays. Needs at least 30% fewer model calls in pass 2
 /// and no fewer passes. Ignored by default (needs a model server); run with `--test-threads=1`.
@@ -1965,8 +2160,13 @@ fn gate_route_memory_repeat_ten_tasks_with_a_local_model() {
     let report = std::env::var("NEXUS_BROWSER_AGENT_MEMORY_REPORT").ok();
     let mut mem = RouteMemory::memory().unwrap();
     let (port, posts) = site();
+    // NTI-133: NEXUS_BROWSER_AGENT_MEMORY_SET=3 repeats the third held-out set (default: the first).
+    let set = |_: ()| match std::env::var("NEXUS_BROWSER_AGENT_MEMORY_SET").as_deref() {
+        Ok("3") => held_out_three_tasks(),
+        _ => held_out_tasks(),
+    };
     let p1 = run_gate_with(
-        held_out_tasks(),
+        set(()),
         0,
         report
             .as_ref()
@@ -1976,7 +2176,7 @@ fn gate_route_memory_repeat_ten_tasks_with_a_local_model() {
         Some((port, posts.clone())),
     );
     let p2 = run_gate_with(
-        held_out_tasks(),
+        set(()),
         0,
         report
             .as_ref()
@@ -2031,6 +2231,8 @@ fn run_gate_with(
     c.budgets.max_seconds = 900;
     // NTI-132 A/B: NEXUS_BROWSER_AGENT_NO_GUARDS=1 runs the same tasks with the loop guards off (the NTI-87 agent).
     c.loop_guards_off = std::env::var("NEXUS_BROWSER_AGENT_NO_GUARDS").is_ok_and(|v| v == "1");
+    // NTI-134 A/B: NEXUS_BROWSER_AGENT_NO_SCOUT=1 runs the same tasks without the site-map scout.
+    c.scout_off = std::env::var("NEXUS_BROWSER_AGENT_NO_SCOUT").is_ok_and(|v| v == "1");
     c.download_dir = Some(dir.clone());
     let mut rows = Vec::new();
     let mut passed = 0;

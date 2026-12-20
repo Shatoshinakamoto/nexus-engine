@@ -1066,6 +1066,9 @@ pub struct AgentConfig {
     /// NTI-132: `true` turns the loop guards and their notes off (the `NTI-87` behaviour), for A/B measurements.
     /// Default `false`: guards on. Turning them off removes no security check: the guards only ever refuse.
     pub loop_guards_off: bool,
+    /// NTI-134: `true` turns the site-map scout off (the NTI-132 behaviour), for A/B measurements. Default `false`.
+    /// Turning it off removes no security check: the scout only opens same-site links read-only.
+    pub scout_off: bool,
 }
 
 /// One step of the report (typed passwords redacted).
@@ -1203,6 +1206,8 @@ pub const CYCLE_VISITS: usize = 3;
 const MAX_SEEN_URLS: usize = 2_000;
 /// NTI-132: most start-page links listed for the model after a refused guess or a missing page.
 const MAX_START_LINKS: usize = 15;
+/// NTI-134: most seconds one scout may take (CWE-400).
+const SCOUT_SECONDS: u64 = 90;
 
 /// NTI-132: a page address in one canonical form for comparisons: lower-case scheme and host, `/` for an empty
 /// path, no fragment. `None` for anything that is not `http(s)://` with a host and no user info.
@@ -1636,6 +1641,116 @@ impl Run<'_> {
     }
 
     /// Runs one action; returns (outcome, approval, extracted text, final answer).
+    /// NTI-134: reads a few same-site pages itself (read only, no model call) when no link on the start page names
+    /// the task's topic, then puts the tab back on the start page. Returns the site-map block for the next prompt,
+    /// or `None` when nothing was read. Every opened address joins `pages.seen`, so the model may `navigate` to it.
+    ///
+    /// # Security
+    /// GET navigation only, through the broker's allow-list (CWE-918); links with a risk class or an action word
+    /// (sign out, delete, cart...) are never opened; at most [`browser_scout::MAX_PAGES`] pages and
+    /// [`SCOUT_SECONDS`] seconds (CWE-400); page text shown is capped and cleaned (OWASP LLM01); the history
+    /// entry of the start page is restored so `back` is unchanged.
+    fn scout(
+        &mut self,
+        start: &PageState,
+        topic: &[String],
+        pages: &mut RunPages,
+    ) -> Result<Option<String>> {
+        use super::browser_scout as sc;
+        let Some(start_norm) = normalize_url(&start.url) else {
+            return Ok(None);
+        };
+        let Ok(mark) = self.session.history_mark() else {
+            return Ok(None);
+        };
+        let began = Instant::now();
+        let mut map = sc::SiteMap::default();
+        let add_links =
+            |map: &mut sc::SiteMap, st: &PageState, parent: Option<usize>, depth: usize| {
+                let mut taken = 0;
+                for e in st.elements.iter().filter(|e| sc::scoutable(e)) {
+                    if taken >= sc::MAX_LINKS_PER_PAGE {
+                        break;
+                    }
+                    let Some(n) = normalize_url(&e.href) else {
+                        continue;
+                    };
+                    if origin_of(&n) != origin_of(&start_norm) || n == start_norm {
+                        continue;
+                    }
+                    if map
+                        .add(n, &e.caption(), parent, depth, taken, topic)
+                        .is_some()
+                    {
+                        taken += 1;
+                    }
+                }
+            };
+        add_links(&mut map, start, None, 1);
+        let mut opened = 0;
+        while opened < sc::MAX_PAGES && began.elapsed().as_secs() < SCOUT_SECONDS {
+            let Some(i) = map.next_unread() else { break };
+            map.nodes[i].read = true;
+            opened += 1;
+            let url = map.nodes[i].url.clone();
+            let depth = map.nodes[i].depth;
+            let bar = |map: &mut sc::SiteMap| {
+                // A page that could not be read is never picked again and never shown.
+                map.nodes[i].read = false;
+                map.nodes[i].depth = sc::MAX_DEPTH + 1;
+            };
+            if self.session.navigate(&url).is_err() {
+                bar(&mut map);
+                continue;
+            }
+            let st = match observe(self.session) {
+                Ok(s) => s,
+                Err(_) => {
+                    let _ = self.session.wait_settled();
+                    match observe(self.session) {
+                        Ok(s) => s,
+                        Err(_) => {
+                            bar(&mut map);
+                            continue;
+                        }
+                    }
+                }
+            };
+            map.nodes[i].title = display_safe(&st.title, 80);
+            if looks_missing(&st) {
+                bar(&mut map);
+                continue;
+            }
+            let head: String = st.text.chars().take(sc::SCORED_TEXT_CHARS).collect();
+            let found = sc::score_text(topic, &format!("{} {head}", st.title));
+            map.nodes[i].score = map.nodes[i].score.max(found);
+            let mut kids: Vec<String> = Vec::new();
+            for e in st.elements.iter().filter(|e| e.tag == "a") {
+                let c = display_safe(&e.caption(), 30);
+                if !c.is_empty() && !kids.contains(&c) && kids.len() < 10 {
+                    kids.push(c);
+                }
+            }
+            map.nodes[i].children = kids;
+            if depth < sc::MAX_DEPTH {
+                add_links(&mut map, &st, Some(i), depth + 1);
+            }
+            if map.good_enough(topic) {
+                break;
+            }
+        }
+        // Put the tab back on the start page (history entry restored; plain navigation if that fails).
+        if self.session.history_restore(mark).is_err() {
+            self.session.navigate(&start.url)?;
+        }
+        for n in map.nodes.iter().filter(|n| n.read || n.depth == 1) {
+            if pages.seen.len() < MAX_SEEN_URLS {
+                pages.seen.insert(n.url.clone());
+            }
+        }
+        Ok(map.render(&link_path(&start.url).unwrap_or_else(|| "the start page".into())))
+    }
+
     fn act(&mut self, state: &PageState, action: &Action) -> Result<ActOutcome> {
         let mut approval = None;
         let mut extracted = None;
@@ -1918,6 +2033,8 @@ pub fn run_task_with_memory(
     // NTI-77: the remembered answer page of this task, and whether replay is still on for this run.
     let goal = memory.as_deref().and_then(|m| m.goal(&task, start_url));
     let mut replay_on = goal.is_some();
+    let mut scouted = false;
+    let mut goal_extracted = false;
     loop {
         if started.elapsed().as_secs() >= cfg.budgets.max_seconds {
             run.report.stop = "time_budget".into();
@@ -1996,9 +2113,66 @@ pub fn run_task_with_memory(
                 continue;
             }
         }
+        // NTI-133: on the remembered answer page the model's next step is nearly always `extract` (the page's text
+        // is what it answers from), so read it for the model, once, without a model call. Read only; the text is
+        // shown as website content like any extract. Only while the route has gone as the atlas expected
+        // (`replay_on`), so a surprise leaves the model in charge.
+        if let (true, false, Some(goal), Some(from)) = (
+            replay_on,
+            goal_extracted,
+            goal.as_deref(),
+            from_id.as_deref(),
+        ) {
+            if from == goal {
+                goal_extracted = true;
+                let (outcome, _, got) = run.act(&state, &Action::Extract)?;
+                if outcome.starts_with("ok") {
+                    extra = got;
+                    last_extract_url = Some(state.url.clone());
+                    run.report.replayed += 1;
+                    let shown = "extract".to_string();
+                    let outcome = format!("{outcome} (replayed from memory, no model call)");
+                    last_before = Some(state.clone());
+                    same_in_row = 1;
+                    last_moved = false;
+                    same_moved = false;
+                    last_shown = Some(shown.clone());
+                    history.push(format!("{k}. {shown} -> {outcome}"));
+                    run.report.steps.push(StepLog {
+                        n: k,
+                        action: shown,
+                        outcome,
+                        approval: None,
+                        url: state.url.clone(),
+                        blocked_writes: Vec::new(),
+                    });
+                    continue;
+                }
+            }
+        }
         if run.report.model_calls >= cfg.budgets.max_steps {
             run.report.stop = "step_budget".into();
             break;
+        }
+        // NTI-134: before the first model call, when no link on the page names the task's topic, read a few pages
+        // (menus and "More" first) and show a site map. Once per run; off with `scout_off` or `loop_guards_off`.
+        if !scouted && run.report.steps.is_empty() && run.report.model_calls == 0 {
+            scouted = true;
+            let topic = super::browser_scout::topic_words(&task);
+            if guards
+                && !cfg.scout_off
+                && !topic.is_empty()
+                && !super::browser_scout::page_names_topic(&topic, &state.elements)
+            {
+                if let Some(block) = run.scout(&state, &topic, &mut pages)? {
+                    push_extra(&mut extra, block);
+                    if let Ok(s) = observe(run.session) {
+                        if s.url == state.url {
+                            state = s;
+                        }
+                    }
+                }
+            }
         }
         let prompt = build_prompt(&task, &history, &state, extra.as_deref());
         extra = None;
