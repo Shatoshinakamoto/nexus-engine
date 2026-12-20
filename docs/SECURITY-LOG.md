@@ -1,3 +1,18 @@
+## 2026-12-20 — Embodied memory settings and stores owner-only on Windows (EMB-PC-8)
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment)
+- **Severity:** not scored; local only: another signed-in Windows account could edit `embodb.json` (`enabled`,
+  `allow_write`, `trusted_pack_keys`) and so make the runtime trust its packs or allow writes
+- **Affected:** `crates/nexus-runtime/src/embodb_routes.rs` (`ensure_dir`, `save_config`), `embodb_nxdb.rs`
+  (`make_private_dir`)
+- **What changed:** Windows folders get `winacl::restrict_dir_to_owner` (one inherited owner ACE) every time they are
+  ensured; `embodb.json` is written through a `create_new` temp file that is mode 0600 on Unix and owner-only on
+  Windows before any byte is written, synced, then renamed. A failure to set the ACL fails the save (closed).
+- **Why it is secure now:** NIST AC-3 / AC-6, CWE-732; same control as the embodb stores and key files.
+- **Verification:** `cargo test -p nexus-runtime --lib embodb_routes` 1/1 (run
+  `HistoryTest/runs/2026-12-20_111038Z_embodb-acl_7ecf932`); `cargo check -p nexus-runtime --lib --target
+  x86_64-pc-windows-gnu` clean; Windows ACL recheck of EMB-PC-8 queued on the PC.
+
 ## 2026-12-20 — GPU adapter listing isolates each backend; driver strings sanitized in reports
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-248 (uncaught exception), CWE-117 (log/message injection)

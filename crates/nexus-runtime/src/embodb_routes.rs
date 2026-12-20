@@ -162,6 +162,11 @@ fn ensure_dir(dir: &Path) -> Result<(), EmbError> {
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
             .map_err(|_| EmbError("io"))?;
     }
+    // SECURITY: Windows: one owner-only ACE, inherited by every file inside, so another local account cannot edit
+    // embodb.json (enabled, allow_write, trusted_pack_keys) or the stores (CWE-732, NIST AC-3). EMB-PC-8 found the
+    // folder inheriting the drive ACL (Authenticated Users: Modify). Fail closed if the ACL cannot be set.
+    #[cfg(windows)]
+    crate::winacl::restrict_dir_to_owner(dir).map_err(|_| EmbError("io"))?;
     Ok(())
 }
 
@@ -184,11 +189,30 @@ fn save_config(models_dir: &Path, cfg: &EmbodbConfig) -> Result<(), EmbError> {
     let dir = embodb_dir(models_dir);
     ensure_dir(&dir)?;
     let tmp = dir.join(format!(".{CONFIG_FILE}.{}.tmp", std::process::id()));
-    std::fs::write(
-        &tmp,
-        serde_json::to_vec_pretty(cfg).map_err(|_| EmbError("encode"))?,
-    )
-    .map_err(|_| EmbError("io"))?;
+    let bytes = serde_json::to_vec_pretty(cfg).map_err(|_| EmbError("encode"))?;
+    let _ = std::fs::remove_file(&tmp);
+    let written = (|| -> std::io::Result<()> {
+        use std::io::Write;
+        let mut o = std::fs::OpenOptions::new();
+        // SECURITY: create_new never follows or reuses an existing path (CWE-59, CWE-367).
+        o.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            // SECURITY: the switches that gate writes and pack trust are owner-only (CWE-732).
+            o.mode(0o600);
+        }
+        let mut f = o.open(&tmp)?;
+        // SECURITY: Windows: owner-only ACL on the temp file before its bytes land; the rename keeps it (CWE-732).
+        #[cfg(windows)]
+        crate::winacl::restrict_to_owner(&tmp)?;
+        f.write_all(&bytes)?;
+        f.sync_all()
+    })();
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(EmbError("io"));
+    }
     std::fs::rename(&tmp, dir.join(CONFIG_FILE)).map_err(|_| {
         let _ = std::fs::remove_file(&tmp);
         EmbError("io")
@@ -511,5 +535,31 @@ pub async fn handle_tool(
     match r {
         Ok(v) => Json(json!({"result": v})).into_response(),
         Err(e) => route_err(e),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// EMB-PC-8 finding (CWE-732): the settings file and its folder are owner-only.
+    #[cfg(unix)]
+    #[test]
+    fn config_and_folder_are_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let models = std::env::temp_dir().join(format!("embodb-acl-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&models);
+        std::fs::create_dir_all(&models).unwrap();
+        let cfg = EmbodbConfig::default();
+        save_config(&models, &cfg).unwrap();
+        save_config(&models, &cfg).unwrap(); // a second save replaces the file and keeps the mode
+        let dir = embodb_dir(&models);
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&dir), 0o700);
+        assert_eq!(mode(&dir.join(CONFIG_FILE)), 0o600);
+        assert_eq!(load_config(&models).unwrap().enabled, cfg.enabled);
+        // No temp file is left behind.
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(&models).unwrap();
     }
 }

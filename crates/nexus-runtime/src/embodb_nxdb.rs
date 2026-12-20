@@ -79,6 +79,9 @@ fn make_private_dir(dir: &Path) -> Result<(), &'static str> {
         // SECURITY: received packs are another node's data, kept owner-only until imported (NIST AC-3, CWE-732).
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).map_err(|_| "io")?;
     }
+    // SECURITY: Windows: same owner-only rule through one inherited ACE (CWE-732; EMB-PC-8 finding class).
+    #[cfg(windows)]
+    crate::winacl::restrict_dir_to_owner(dir).map_err(|_| "io")?;
     Ok(())
 }
 

@@ -1,0 +1,11 @@
+id: 2026-12-20_111038Z_embodb-acl_7ecf932
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.5
+commit: 7ecf932ba77395053febfbd97dc3fa452cac6f57
+machine: cloud
