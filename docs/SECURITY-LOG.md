@@ -1,3 +1,13 @@
+## 2026-12-20 — Unique scratch directories for the fourth-mode assimilation helpers
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-377 class (temp path shared between concurrent users), CWE-362 (race)
+- **Severity:** not scored; test helpers under the OS temp dir, no secret data. KEV n/a
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_assimilation.rs` (`scratch`)
+- **What changed:** the directory name adds a per-process atomic counter to pid + nanoseconds.
+- **Why it is secure now:** two concurrent callers can no longer share, or delete, one another's scratch files
+  (NIST SP 800-53 SC-4, information in shared resources).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_iii_v_deep` 122 passed;
+  `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_engine` 6 passed; fmt clean; clippy -D warnings clean.
 ## 2026-12-20 — Cargo.lock refresh: nxdb → aws-lc-rs edge (locked builds)
 - **Type:** patch (supply-chain integrity: lock file matches manifests again)
 - **CVE / CWE / advisory:** none. OSV.dev queried live 2026-12-20: aws-lc-rs 1.20.0 and aws-lc-sys 0.48.0 have no known advisories.

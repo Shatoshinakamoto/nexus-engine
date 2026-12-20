@@ -1,3 +1,13 @@
+## 2026-12-20 - Two test races seen on the GitHub runner
+### Fixed
+- `fourth_mode_assimilation::scratch` named its directory by pid + clock nanoseconds only. Two parallel tests
+  (`deep_transcoder_c5`/`c7`) got the same name on the runner, and one test's cleanup deleted the other's Ollama
+  store mid-run. A per-process counter now makes every name unique.
+- `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs`: the MCP grid's pins and pipe artifacts are
+  process-global and covered by the savepoint digest, so a parallel test mutating them made
+  `xiv_proxy_profile_rollback_db_group` see `savepoint_restore_failed`. The six tests now hold one async lock each.
+  No test was skipped or weakened.
+
 ## 2026-12-20 - Cargo.lock: nxdb's aws-lc-rs dependency recorded
 ### Fixed
 - `Cargo.lock` lacked `aws-lc-rs` in the dependency list of the sibling `nxdb` crate (nexus-database pins
