@@ -4,6 +4,7 @@
   - The ubuntu-26.04 image ships Postgres 18, not 16. A new CI step sets `NEXUS_FED_PG_BIN` to the newest `/usr/lib/postgresql/*/bin`, and installs the signed distribution package if none is present.
   - The MariaDB fixture passed `--user=root`, which `mariadb-install-db` can't honour as the non-root `runner` user ("Cannot change ownership ... to the 'root' user", reproduced in ubuntu:26.04). The fixture now passes it only when running as root.
   - All 8 tests pass in ubuntu:26.04 as an ordinary user with Postgres 18, and still pass as root.
+- `cap306_browser_dom_broker_ephemeral_profile` (nexus-proxy) could not start a browser on GitHub, because its default path is the cloud container's Playwright shell. A CI step now sets `NEXUS_TEST_CHROMIUM` to the runner's Chrome (`CHROME_BIN`, else `google-chrome`/`chromium`), and the test fails with "set NEXUS_TEST_CHROMIUM" when the path is missing. The test passed in ubuntu:26.04 as an ordinary user with Google Chrome and the sandbox on.
 
 ## 2026-12-20 - Efferent profile: tile overlap check no longer wraps
 ### Fixed

@@ -189,6 +189,17 @@ jobs:
           test -x "$bin/initdb"
           echo "NEXUS_FED_PG_BIN=$bin" >> "$GITHUB_ENV"
 
+      # nexus-proxy's CAP-306 browser broker test drives a real headless Chrome. The cloud container has a
+      # Playwright headless shell; the hosted runner image ships Google Chrome (CHROME_BIN). The test fails
+      # (never skips) without one. SECURITY: the runner is not root, so Chrome keeps its sandbox.
+      - name: Locate the runner's Chrome (browser broker test)
+        run: |
+          set -euo pipefail
+          chrome="${CHROME_BIN:-}"
+          [ -n "$chrome" ] || chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          test -x "$chrome"
+          echo "NEXUS_TEST_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+
       # The five real-model tests ran in release above (see "real-model tests"); everything else runs here.
       - name: cargo test --workspace
         run: >-
