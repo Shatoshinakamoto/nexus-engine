@@ -1,3 +1,18 @@
+## 2026-12-20 - Zero-telemetry network-I/O surface audit (roadmap D12, audit item #22a)
+### Added
+- `crates/nexus-runtime/tests/egress_surface_audit.rs`: a CI-enforced audit that freezes the set of
+  `crates/*/src` files allowed to open a network socket. It scans the whole workspace source and
+  fails if any un-allowlisted file names a network-I/O constructor (`reqwest`, `TcpStream`,
+  `UdpSocket`, `hyper`, `ureq`, `quinn`, …), and also fails on stale allowlist entries. A new
+  telemetry/egress call therefore cannot reach a shipping build without review — the enforcement
+  point behind "zero telemetry by default". Pure std, no new dependency; a negative case (an orphan
+  `reqwest::` file) was confirmed to trip it. 2 tests.
+- New `docs/files/egress-allowlist.md`: the reviewed 50-file network-I/O surface, each entry with
+  its reason (opt-in server / local-LAN / explicit user fetch / TLS provider).
+### Security
+- Hardening (CWE-200/CWE-359, NIST SC-7): the outbound/listening surface is now frozen and
+  reviewed. See `docs/SECURITY-LOG.md`.
+
 ## 2026-12-20 - TTL-expiring safeguard overrides + inspector (roadmap D05/D10, audit item #21)
 ### Added
 - `crates/nexus-runtime/src/guard_override_ttl.rs`: time-bounded overrides for *switchable*

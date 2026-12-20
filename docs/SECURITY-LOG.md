@@ -1,3 +1,26 @@
+## 2026-12-20 — Zero-telemetry network-I/O surface audit added (roadmap D12, audit item #22a)
+- **Type:** hardening (supply-chain / privacy regression gate)
+- **CVE / CWE / advisory:** none; CWE-200 (information exposure), CWE-359 (privacy), reduces the
+  CWE-918 (SSRF) review surface
+- **Severity:** not scored; preventive control. NEXUS is local-first and promises no default
+  telemetry; before this nothing stopped a new outbound call from landing in a shipping module.
+- **Affected:** `crates/nexus-runtime/tests/egress_surface_audit.rs` (new),
+  `docs/files/egress-allowlist.md` (new). No product code changed.
+- **What changed:** added a CI-enforced audit (`cargo test`) that freezes the set of `crates/*/src`
+  files allowed to name a network-I/O constructor (`reqwest`, `TcpStream`, `TcpListener`,
+  `UdpSocket`, `hyper`, `ureq`, `tokio::net`, `quinn`). The live surface must equal a reviewed
+  50-file allowlist; a new un-allowlisted egress site fails the build, and a stale entry fails it
+  too (so the list stays honest). The scan is conservative (file granularity, substring) so it can
+  only over-report, never miss a new egress site. A negative case (an orphan `reqwest::` file) was
+  confirmed to trip the gate.
+- **Why it is secure now:** "no telemetry by default" is an auditable, enforced property, not a
+  promise — any new outbound/listening socket requires a documented review before it can ship
+  (NIST SC-7 boundary protection, CM-3 change control; CISA Secure-by-Design). Each allowlisted
+  file's reason is recorded in `docs/files/egress-allowlist.md`.
+- **Verification:** `cargo test -p nexus-runtime --test egress_surface_audit` 2/2 (plus a confirmed
+  failing negative case); `cargo fmt -- --check` clean; `cargo clippy -p nexus-runtime
+  --test egress_surface_audit -- -D warnings` exit 0.
+
 ## 2026-12-20 — TTL-expiring safeguard overrides added (roadmap D05/D10, audit item #21)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-613 (Insufficient Expiration), CWE-284 (improper access
