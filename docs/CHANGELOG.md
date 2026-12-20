@@ -1,3 +1,9 @@
+## 2026-12-20 - Cargo.lock: nxdb's aws-lc-rs dependency recorded
+### Fixed
+- `Cargo.lock` lacked `aws-lc-rs` in the dependency list of the sibling `nxdb` crate (nexus-database pins
+  `aws-lc-rs = "=1.20.0"` since NXDB-58.14), so `cargo ... --locked` refused the lock file. One line added; no new
+  package or version (aws-lc-rs 1.20.0 and aws-lc-sys 0.48.0 were already locked). `cargo metadata --locked` passes.
+
 ## 2026-12-20 - E2E tiers 1-2: static-scan backlog cleared
 ### Fixed
 - E2E tiers 1 and 2 had never passed on GitHub: they run after `Rust build & unit tests`, which was red on main. Their
@@ -16,6 +22,24 @@
     must contain a certificate and no private key.
 - See `docs/files/e2e-tracked-file-exceptions.md`. Locally: tier 1 100/100, tier 2 100/100, tier 3 22/22, tier 4 12/12.
 
+## 2026-12-20 - LAN peer key pinning / trust-on-first-use (roadmap P02, audit #8)
+### Added
+- `crates/nexus-swarm/src/tofu.rs`: a trust-on-first-use (TOFU) pin store for LAN peers, SSH `known_hosts` style, closing audit item #8 "LAN-TLS-Ed25519-TOFU: MISSING". `TofuStore::observe(reference, key, now)` pins a peer's raw Ed25519 key on first contact under a stable reference (its mDNS instance name, LAN address or an operator alias) and returns `Pinned` / `Match` / `Conflict { pinned, seen }`; a changed key under a known reference is refused **fail-closed** and the store is left unchanged (MITM / impersonation / key-swap detection). A pinned key changes only via the explicit `repin` operator action, never automatically. Persisted as schema-tagged JSON with a symlink-refused size-capped read and an owner-only (0600) atomic write; references validated (≤256, no control bytes), store bounded (65 536 pins / 8 MiB). Complements the mDNS discovery added the same day. `serde`/`hex` only — **no new dependency**. 9 unit tests.
+- `docs/features/lan-tofu-pinning.md`: feature page (flow diagram, threat model, API, limitations).
+### Changed
+- `crates/nexus-swarm/src/lib.rs`: `pub mod tofu;`.
+- **Honest scope:** store only; the caller chooses the reference and supplies key + time. Wiring TOFU into the QUIC handshake path is the follow-up. TOFU detects key *change*, not a hostile *first* responder — initial trust is still the signed advert. See `SECURITY-LOG.md`.
+- `cargo test -p nexus-swarm --lib tofu` — 9 passed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+
+## 2026-12-20 - Embodied memory (NXDB backend) writes on Windows
+### Added
+- With `embodb.json` `backend: "nxdb"` and `allow_write`, Windows no longer refuses with `jail_unavailable`: the
+  long-lived `nxdb mcp --body` helper (and `nxdb body init`) runs in a new capability-free AppContainer
+  `nexus.nxdb.body-writer` inside a job (`sandbox_windows::spawn_body_writer`, piped stdin / stdout): full access to
+  the body folder only, read access to the pack inbox, one process, 4 GiB, killed with the runtime. Needs nxdb
+  e3951e5 or later (owner-only body files keep the container's SID). PC test
+  `body_writer_jail_with_the_real_helper` (NXDB_BIN); `embodb_http_nxdb` / `embodb_swarm_lab_nxdb` should pass on
+  Windows too. Job CPU cap 0 now means "none" (the long-lived helper is timed out per call instead).
 ## 2026-12-20 - CI: Rust job time limit 90 -> 120 min
 ### Fixed
 - `Rust build & unit tests` was cancelled at its 90-minute limit on PR #503 (head a86cffb9) while `fourth_mode_zk_disclosure`

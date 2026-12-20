@@ -116,7 +116,11 @@ faculty, measured faster than these SQLite files on every write and plan path). 
 crate: it keeps one `nxdb mcp --body <models>/.nexus-embodb/body` helper per runtime and talks MCP lines to it. The
 helper is found only at `NEXUS_NXDB_BIN` (absolute) or next to the runtime, starts with an empty environment, and runs
 in the NXDB-52 store-writer jail (Landlock: file changes only inside `body/`) when writes are on, else in the
-read-only jail; without Landlock the backend refuses (`jail_unavailable`). Its answers are capped, parsed and its
+read-only jail; without Landlock the backend refuses (`jail_unavailable`). On Windows (2026-12-20) a writer helper
+runs in its own capability-free AppContainer `nexus.nxdb.body-writer` inside a job instead (no network, full access
+to `body/` only, read access to the pack inbox, one process, 4 GiB, killed with the runtime; PC test
+`sandbox_windows::body_writer_jail_with_the_real_helper`); the Windows read-only helper still runs without an OS
+sandbox (accepted risk, as for NXDB-39 compose). Its answers are capped, parsed and its
 error codes allow-listed. Code: `crates/nexus-runtime/src/embodb_nxdb.rs`; test `tests/embodb_http_nxdb.rs` (needs
 `NXDB_BIN`).
 

@@ -63,6 +63,7 @@ pub mod servers;
 pub mod settings;
 pub mod stage;
 pub mod stun;
+pub mod tofu;
 pub mod topic;
 pub mod transport;
 pub mod work;

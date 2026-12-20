@@ -1,3 +1,13 @@
+## 2026-12-20 — Cargo.lock refresh: nxdb → aws-lc-rs edge (locked builds)
+- **Type:** patch (supply-chain integrity: lock file matches manifests again)
+- **CVE / CWE / advisory:** none. OSV.dev queried live 2026-12-20: aws-lc-rs 1.20.0 and aws-lc-sys 0.48.0 have no known advisories.
+- **Severity:** n/a; KEV n/a
+- **Affected:** `Cargo.lock` (one dependency edge under `nxdb`)
+- **What changed:** recorded the existing `aws-lc-rs` dependency of the path crate `nxdb` (../nexus-database).
+  No package added or upgraded.
+- **Why it is secure now:** `--locked` builds work again, so CI and release builds use exactly the reviewed lock
+  file instead of resolving at build time (SLSA build integrity, NIST SP 800-218 PS.3/PW.4).
+- **Verification:** `cargo metadata --locked` exit 0 with nexus-database main 90505ee as the sibling checkout.
 ## 2026-12-20 — E2E static scans: reviewed SQL markers, per-language crypto/eval scan, exact test-CA exception
 - **Type:** hardening (and accepted-risk record for the scan scope)
 - **CVE / CWE / advisory:** none; CWE-89, CWE-95, CWE-327, CWE-502, CWE-798
@@ -13,6 +23,32 @@
 - **Accepted risk:** a wrong `SECURITY: ... (CWE-89)` marker would hide an injection. Reviewers must check the interpolated part.
 - **Verification:** E2E tiers 1-4 run locally on the branch: 100/100, 100/100, 22/22, 12/12;
   `cargo clippy --workspace --all-targets -D warnings` and `cargo fmt --check` clean.
+## 2026-12-20 — LAN trust-on-first-use key pinning, fail-closed on key change (roadmap P02, audit #8)
+- **Type:** hardening (new control; closes a MISSING audit item with continuity-of-identity for keyless LANs)
+- **CVE / CWE / advisory:** CWE-295 (improper certificate/key validation — a changed key under a known identity is refused, not accepted), CWE-322 (key exchange without entity authentication — TOFU supplies continuity where no PKI exists), CWE-345 (TOFU narrows, never widens, trust; initial trust remains the signed advert), CWE-20/CWE-117 (reference validation refuses control bytes / log injection), CWE-400 (store bounded: 65 536 pins, 8 MiB file, capped read), CWE-59 (symlink-refused read), CWE-276/CWE-367 (owner-only 0600 atomic temp+rename write). NIST SP 800-53 IA-3 (device identification/authentication), SC-8/SC-23 (transmission integrity / session authenticity); FIPS 186-5 (Ed25519). No CVE (first-party new code). No invented IDs.
+- **Severity:** no CVSS assigned (first-party). The gap: QUIC sessions pinned a peer's key per-connection but nothing remembered across sessions that a given LAN identity used a given key, so a key swap under the same name/address (MITM/impersonation) was undetectable.
+- **Affected:** `crates/nexus-swarm/src/tofu.rs` (new), `crates/nexus-swarm/src/lib.rs` (+`pub mod tofu;`).
+- **What changed:** added an SSH-`known_hosts`-style TOFU pin store: pin on first use, confirm on match, refuse fail-closed on a changed key, replace only via an explicit operator `repin`; persisted owner-only and atomically.
+- **Why it is secure now:** a different key presented under a pinned reference returns `Conflict` and leaves the pin intact, so an attacker cannot overwrite a pin merely by presenting a key; key rotation is an explicit, isolated call; references and store size are bounded; the store file cannot be read through a symlink or grown without bound and is written owner-only. TOFU is continuity, not first-contact authentication — the signed advert still establishes initial trust, and conflicts are surfaced to the operator. Proven by 9 unit tests incl. the conflict-leaves-store-unchanged and reload-preserves-conflict cases.
+- **Verification:** `cargo test -p nexus-swarm --lib tofu` — 9 passed, 0 failed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+## 2026-12-20 — Windows jail for the embodied-memory NXDB writer
+- **Type:** hardening (closes a fail-closed refusal with a real sandbox)
+- **CVE / CWE / advisory:** none; CWE-732, CWE-250 (least privilege), CWE-400, CWE-404, CWE-459; NIST SP 800-53
+  AC-6, SC-7, SC-39
+- **Severity:** no CVSS (first-party feature work); KEV n/a
+- **Affected:** `crates/nexus-runtime/src/sandbox_windows.rs` (`spawn_body_writer`, `grant_body_writer_read`,
+  `grant_folder_mask`, job CPU cap 0 = none), `crates/nexus-runtime/src/embodb_nxdb.rs` (Windows writer path)
+- **What changed:** on Windows the body writer used to be refused (`jail_unavailable`). It now runs in its own
+  AppContainer profile `nexus.nxdb.body-writer` with no capabilities, inside a job with one process, a 4 GiB memory
+  cap and kill-on-close. Granted: the body folder (full), the pack inbox (read only, re-granted after the inbox is
+  reset to owner-only), a fresh per-run folder with the helper copy (removed when the helper ends). stdin/stdout are
+  anonymous pipes listed in the handle list; stderr is drained and dropped. Every call keeps its 30 s timeout.
+- **Why it is secure now:** the helper cannot reach the network, the models folder, the user's profile or another
+  store; a separate profile per use keeps the store writer and converter out of the body (NIST AC-6, SC-7). Any API
+  failure starts no child (fail closed, CWE-636). Accepted risk unchanged: the Windows read-only helper has no OS
+  sandbox.
+- **Verification:** Linux real-helper tests unchanged and passing, Windows cross-check of the runtime lib + tests
+  clean, run `HistoryTest/runs/2026-12-20_190103Z_embodb-nxdb-windows-writer_942694e`; Windows behaviour is a PC check (NXDB-PC-23 in the nexus-database plan).
 
 ## 2026-12-20 — mDNS / DNS-SD codec parses untrusted multicast fail-closed (roadmap P02, audit #7)
 - **Type:** hardening (new control; closes a STUB audit item with a parser for untrusted LAN packets)

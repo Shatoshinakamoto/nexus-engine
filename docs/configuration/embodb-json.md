@@ -29,7 +29,7 @@ Feature: [`features/embodied-databases.md`](../features/embodied-databases.md). 
 | `share_apps` | array of app ids | `[]` | ≤ 32 ids, `[A-Za-z0-9._:-]{1,64}` | no | EMB-15: apps whose atlas and skills this node shares as one signed pack on the swarm `share.skills` topic (also needs swarm `share_skills`) | Empty shares nothing; which apps you use is private, so list only apps you mean to share. Labels are never shared over the swarm |
 | `swarm_import` | bool | `false` | | no | EMB-15: import packs received over the swarm | Deny by default (NIST AC-3); imports only from `trusted_pack_keys` |
 | `trusted_pack_keys` | array of hex keys | `[]` | ≤ 32 keys, 64 hex each (stored lower-case) | no | EMB-15: publisher keys (Ed25519) whose packs may be imported | Integrity of shared data (NIST SI-7, CWE-345). A key is a public key, not a secret; get it from the publisher directly |
-| `backend` | string | `"embodb"` | `"embodb"`, `"nxdb"` | no | NXDB-58.13: which store answers the routes. `embodb` = the SQLite files above; `nxdb` = one NXDB body folder `<models_dir>/.nexus-embodb/body/` served by the `nxdb` helper (`NEXUS_NXDB_BIN` or the runtime's sibling `nxdb`), same tool names and answers. Swarm sharing publishes and imports nothing while `nxdb` is chosen | The helper runs jailed: with `allow_write` in the NXDB-52 store-writer jail (Landlock: it may change files only inside `body/`), else in the read-only jail; without Landlock the NXDB backend refuses (503 `jail_unavailable`, fail closed). Recommended: `embodb` until the NXDB helper is installed |
+| `backend` | string | `"embodb"` | `"embodb"`, `"nxdb"` | no | NXDB-58.13: which store answers the routes. `embodb` = the SQLite files above; `nxdb` = one NXDB body folder `<models_dir>/.nexus-embodb/body/` served by the `nxdb` helper (`NEXUS_NXDB_BIN` or the runtime's sibling `nxdb`), same tool names and answers. Swarm sharing publishes and imports nothing while `nxdb` is chosen | The helper runs jailed: with `allow_write` in the NXDB-52 store-writer jail (Landlock: it may change files only inside `body/`), else in the read-only jail; without Landlock the NXDB backend refuses (503 `jail_unavailable`, fail closed). On Windows a writer runs in the `nexus.nxdb.body-writer` AppContainer (body folder full, pack inbox read only, no network) instead. Recommended: `embodb` until the NXDB helper is installed |
 | `allow_write` | bool | `false` | `true`/`false` | no | Lists and runs the write tools (`atlas_observe`, `atlas_record`, `task_add`, `skill_compile`, `competence_record`, `trail_touch`, ...). While false they are absent from `/tools` and refused with 404 | Least privilege (NIST AC-6, OWASP LLM06). Turn on only for an agent you trust to change the owner's records |
 
 No key holds a secret. The routes need the runtime management token like every other `/v1/nexus/*` management route.
@@ -87,7 +87,8 @@ data is copied between the two).
 ## Troubleshooting
 
 - `503 nxdb_unavailable` (backend `nxdb`): no `nxdb` binary at `NEXUS_NXDB_BIN` (absolute path) or next to the
-  runtime. `503 jail_unavailable`: the kernel has no Landlock, so the helper is not started. `502 nxdb_timeout` /
+  runtime. `503 jail_unavailable`: the kernel has no Landlock (Linux), or the AppContainer could not be created
+  (Windows 7 or older, or a profile API failure), so the helper is not started. `502 nxdb_timeout` /
   `nxdb_failed` / `bad_answer`: the helper did not answer in 30 s, ended, or answered something malformed; it is
   restarted on the next call.
 

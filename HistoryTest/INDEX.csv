@@ -2508,3 +2508,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_131133Z_nxdb52b-windows-jail_4254648,2026-12-20T13:11:33Z,nxdb52b-windows-jail,4254648,,cloud container,pass,603,0,0,nxdb52b-windows-jail
 2026-12-20_133829Z_notebook-nti114_df722ba,2026-12-20T13:38:29Z,notebook-nti114,df722ba,,cloud container,fail,,,,"NTI-114 notebook retrieval on a NEW question set (20 in-scope + 4 out-of-scope, Qwen2.5-7B)"
 2026-12-20_135822Z_runtime-tool-calls_95114c8,2026-12-20T13:58:22Z,runtime-tool-calls,95114c8,,cloud container,pass,9,0,0,PC-NXDB-43-1 fix: <tools>-wrapped tool calls parsed
+2026-12-20_190103Z_embodb-nxdb-windows-writer_942694e,2026-12-20T19:01:03Z,embodb-nxdb-windows-writer,942694e,,cloud container,pass,4,0,0,embodb-nxdb-windows-writer
