@@ -541,6 +541,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/files/claude-desktop-data-folder.md`](./files/claude-desktop-data-folder.md) | The redesigned NEXUS Desktop's data folder, for both shells: location, permissions, every file and folder, backups and risks. |
 | [`docs/files/claude-rust-capabilities.md`](./files/claude-rust-capabilities.md) | The Tauri variant's window capability (`capabilities/main.json`): the three permissions it grants and why, what it does not grant, and how to change it safely. |
 | [`docs/files/gitleaks-ignore.md`](./files/gitleaks-ignore.md) | The secret-scan ignore list (`.gitleaksignore`): format, every reviewed finding with its date and reason, and how to change it safely. |
+| [`docs/files/egress-allowlist.md`](./files/egress-allowlist.md) | Zero-telemetry network-I/O surface allowlist (roadmap D12, audit #22a): the reviewed set of `crates/*/src` files allowed to open sockets, each with its reason; enforced by the `egress_surface_audit` test so new egress fails CI. |
 | [`docs/files/nxz-format.md`](./files/nxz-format.md) | `.nxz` compressed-update wrapper: layout, codecs, reason codes. |
 | [`docs/files/replay-receipt.md`](./files/replay-receipt.md) | `.nxr` signed replay receipt: settings and data hash so `update replay` needs only the data (NT-17). |
 | [`docs/files/nxu-format.md`](./files/nxu-format.md) | `.nxu` v1 layout, manifest fields, target allow-list (every entry with reason and date), reason codes. |
