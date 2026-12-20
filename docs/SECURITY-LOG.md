@@ -1,3 +1,28 @@
+## 2026-12-20 — TTL-expiring safeguard overrides added (roadmap D05/D10, audit item #21)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-613 (Insufficient Expiration), CWE-284 (improper access
+  control / over-broad relaxation), CWE-400 (resource exhaustion), CWE-20 (input validation),
+  CWE-190 (integer overflow), CWE-345 (insufficient integrity of persisted state)
+- **Severity:** not scored; integrity/availability of the running safeguard policy. Before this,
+  switching a configurable guard off was permanent — a forgotten relaxation stayed open forever.
+- **Affected:** `crates/nexus-runtime/src/guard_override_ttl.rs` (new),
+  `crates/nexus-runtime/src/lib.rs` (module registration).
+- **What changed:** added time-bounded overrides for switchable Fourth-Mode safeguards. An override
+  relaxes a guard only for `min(ttl, policy_max, 7 days)`; `reconcile(now)` re-imposes (toggles ON)
+  any expired guard and drops the override. The locked core cannot be overridden (grant routes
+  through the registry's `toggle_safeguard`, which rejects non-configurable ids). The ledger is
+  bounded to 64 and refuses a new id when full (never evicts a live one); notes are length/NUL
+  bounded; `clamp_on_load` drops invariant-breaking entries from untrusted persisted state; a
+  backwards clock cannot extend a window or overflow. Time is caller-supplied, so there is no
+  hidden TOCTOU and the logic is deterministic.
+- **Why it is secure now:** a relaxation self-heals on a deadline, fail-closed to guard-ON
+  (CWE-613); it can never exceed the hard 7-day ceiling (CWE-613); the locked core stays locked
+  (CWE-284, NIST AC-3); memory and stored fields are bounded (CWE-400); persisted state is
+  validated on load (CWE-345, CWE-20); deadlines saturate (CWE-190); every toggle is in the
+  registry's hash-chained audit log (NIST AU-2/AU-10). NIST SSDF PW.5/PW.7, SP 800-53 SI-10.
+- **Verification:** `cargo test -p nexus-runtime --lib guard_override_ttl` 12/12;
+  `cargo fmt -- --check` clean; `cargo clippy -p nexus-runtime --all-targets -- -D warnings` exit 0.
+
 ## 2026-12-20 — Evidence-Before-Done gate added (roadmap D08, audit item #20)
 - **Type:** hardening (integrity control)
 - **CVE / CWE / advisory:** none; CWE-1068 (fabricated/faked security-relevant behaviour), CWE-400

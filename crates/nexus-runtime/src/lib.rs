@@ -194,6 +194,7 @@ pub mod fourth_mode_hw;
 pub mod fourth_mode_safeguards;
 pub mod fourth_mode_sweep_engine;
 pub mod fourth_mode_sweep_finish;
+pub mod guard_override_ttl;
 // Fourth mode Domains IX-X (2026-12-07, opt-in; nothing in the default generate path calls these).
 pub mod fourth_mode_assurance;
 pub mod fourth_mode_audit_slices;

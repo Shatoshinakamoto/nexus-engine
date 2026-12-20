@@ -80,6 +80,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/features/chat-template-fidelity.md`](./features/chat-template-fidelity.md) | Chat-template rendering fidelity and bounded template verification. |
 | [`docs/features/quantization-drift-bounds.md`](./features/quantization-drift-bounds.md) | Property-based quantization drift bounds (roadmap D12, audit #22): seeded-random proof of the ternary quantizer's per-element and matvec error bounds + CPU/SIMD backend equivalence. Test-only. |
 | [`docs/features/evidence-gate.md`](./features/evidence-gate.md) | Evidence-Before-Done gate (roadmap D08, audit #20): fail-closed verifier that a "done" claim is backed by a verified passing test run and/or a hash-verified artifact within a freshness window. |
+| [`docs/features/guard-override-ttl.md`](./features/guard-override-ttl.md) | TTL-expiring safeguard overrides + inspector (roadmap D05/D10, audit #21): a switchable guard can be relaxed only for a bounded window, then is re-imposed (ON) automatically — fail-closed (CWE-613). |
 | [`docs/features/lean-checker.md`](./features/lean-checker.md) | Local Lean theorem-prover verification sandbox integration. |
 | [`docs/features/nexus-challenge.md`](./features/nexus-challenge.md) | Local coding/reasoning challenge evaluation harness. |
 | [`docs/features/nexus-run-code.md`](./features/nexus-run-code.md) | Confined local code execution runner. |
