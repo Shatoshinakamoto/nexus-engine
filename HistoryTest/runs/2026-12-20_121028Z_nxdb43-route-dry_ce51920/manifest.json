@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "98326e1f7f1f8de9e5496d0182ac3501e2c32fe56964d5439ddf20555c0e696e",
+   "size": 1613
+  },
+  "command.txt": {
+   "sha256": "9376485cfa422823b17468689bca6147148968436e247a09899a6422391f95d9",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "a6e8ddc4d618f0614185dc25f7d15354315d93b06284c44bc4447a5f0b723891",
+   "size": 279
+  },
+  "logs/output.log": {
+   "sha256": "c6e2054c69e5f8299f1dfb662ca9c633bf1e570bf4d65c4b1774d6d7dfcf22df",
+   "size": 283
+  },
+  "projects/input/route_dry.py": {
+   "sha256": "40d87bdf045ea03bad7448465973ae63435ab8666e1cf562672495b81ce5d87c",
+   "size": 822
+  },
+  "results/summary.txt": {
+   "sha256": "b7bef0b8a3153d3f5d43b0da3311283718249570bb79cc3107d099b16fbb8fd8",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8dba87a5ef756ac74ec17c022908b77f42b662558994e62c5f4d5694d337e54",
+  "run_id": "2026-12-20_115143Z_desktop-convert-nxdb51_311d028"
+ },
+ "run": {
+  "area": "nxdb43-route-dry",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ce5192007823f245bb722cacf5f36ec52d785fcd",
+  "count_unit": "",
+  "date_utc": "2026-12-20T12:10:28Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_121028Z_nxdb43-route-dry_ce51920",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

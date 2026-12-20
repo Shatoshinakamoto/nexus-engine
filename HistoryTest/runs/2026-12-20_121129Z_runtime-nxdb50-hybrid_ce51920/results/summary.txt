@@ -1,0 +1,11 @@
+id: 2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 3.9
+commit: ce5192007823f245bb722cacf5f36ec52d785fcd
+machine: cloud

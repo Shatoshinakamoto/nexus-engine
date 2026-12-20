@@ -1346,8 +1346,10 @@ pub async fn run_convert_job(
     };
     // `.dbrt` output (desktop Convert, 2026-12-07): compiled like `.nexus`, then packed (convert_repack.rs).
     let dbrt_out = crate::convert_repack::wants_dbrt(spec.format.as_deref(), &spec.output_name);
+    // NXDB-51: an NXDB model folder output (`format: "nxdb"` or a `.nxdbm` name) is imported, not compiled.
+    let nxdb_out = crate::convert_repack::wants_nxdb(spec.format.as_deref(), &spec.output_name);
     let requested_fmt = match spec.format.as_deref() {
-        _ if dbrt_out => OutputContainerFormat::NexusV1,
+        _ if dbrt_out || nxdb_out => OutputContainerFormat::NexusV1,
         Some(f) => match OutputContainerFormat::from_str(f) {
             Ok(v) => v,
             Err(_) => {
@@ -1376,6 +1378,7 @@ pub async fn run_convert_job(
         explicit => explicit,
     };
     let target = match resolved_fmt {
+        _ if nxdb_out => crate::convert_repack::TargetContainer::Nxdb,
         _ if dbrt_out => crate::convert_repack::TargetContainer::Dbrt,
         OutputContainerFormat::NxmV2 => crate::convert_repack::TargetContainer::NxmV2,
         _ => crate::convert_repack::TargetContainer::NexusV1,
@@ -1400,6 +1403,10 @@ pub async fn run_convert_job(
             return;
         }
     };
+    // NXDB-51: an NXDB output is a folder, staged as a folder beside the staging file. Cleanup removes the output
+    // folder only when this job created it, never one that was there before (CWE-459, data-loss guard).
+    let staged_dir = staged_path.with_extension("nxdbm");
+    let output_was_there = output_path.exists();
     let group_size = spec.group_size.unwrap_or(128).clamp(1, 4096);
     let opts = CompileOptions {
         policy,
@@ -1409,7 +1416,12 @@ pub async fn run_convert_job(
 
     let source = {
         let p = std::path::Path::new(&spec.source);
-        if !p.is_absolute() && !p.exists() && state.models_dir.join(p).is_file() {
+        // NXDB-51: an NXDB model folder in the models folder resolves like a model file.
+        let in_models = state.models_dir.join(p);
+        if !p.is_absolute()
+            && !p.exists()
+            && (in_models.is_file() || crate::convert_repack::is_nxdb_source(&in_models))
+        {
             state.models_dir.join(p).to_string_lossy().into_owned()
         } else {
             spec.source.clone()
@@ -1423,6 +1435,7 @@ pub async fn run_convert_job(
     let requested_min = spec.min_mean_cosine_similarity;
     let output_path_bg = output_path.clone();
     let staged_bg = staged_path.clone();
+    let staged_dir_bg = staged_dir.clone();
     // DRV-15: the drive write safeguards switched on in the Safeguards page apply to conversions too (never from
     // the request: CWE-20).
     let write_cfg = state.safeguards.read().await.drive_write_config();
@@ -1434,6 +1447,55 @@ pub async fn run_convert_job(
         // failure fails the job with the digest error. Nothing unverified is ever published (CWE-345, NIST SI-7).
         // Repack (desktop parity with `nexus-ollama dbrt-pack` / `dbrt-unpack`): a NEXUS container source keeps its
         // tensors unchanged; its own lineage already holds the conversion's fidelity gate.
+        // NXDB-51: GGUF -> NXDB model folder (bytes unchanged, every partition hashed on the way), and NXDB model
+        // folder -> `.nexus` / `.nxm` / `.dbrt`. The lineage hashes the folder's `model.nxdbp`, which records the
+        // source SHA-256 and every partition root.
+        let src_path = std::path::Path::new(&source);
+        let from_nxdb = crate::convert_repack::is_nxdb_source(src_path);
+        if target == crate::convert_repack::TargetContainer::Nxdb || from_nxdb {
+            let manifest = if from_nxdb {
+                crate::convert_repack::repack_nxdb(src_path, &output_path_bg, target, &staged_bg, opts.policy)?
+            } else {
+                crate::convert_repack::import_gguf_as_nxdb(src_path, &output_path_bg, &staged_dir_bg)?
+            };
+            log_write_guard("conversion", &write_guard.report());
+            let mut entry = crate::conversion_lineage::build_entry(
+                &crate::convert_repack::lineage_file(src_path),
+                &crate::convert_repack::lineage_file(&output_path_bg),
+                &manifest,
+                target.compile_format(),
+                &opts,
+                Some(job_id),
+            )
+            .map_err(|e| RuntimeError::Format(format!("the lineage entry could not be built: {e}")))?;
+            let base = |p: &std::path::Path| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            entry.input.name = base(src_path);
+            entry.output.name = base(&output_path_bg);
+            entry.output.format = target.label().to_string();
+            if from_nxdb {
+                entry.input.format = "nxdb".to_string();
+            }
+            entry.recipe.container = if from_nxdb {
+                format!("{} (from an NXDB model folder)", target.label())
+            } else {
+                "nxdb (import, tensor bytes unchanged)".to_string()
+            };
+            entry.fidelity_gate = Some(crate::fidelity_gate::FidelityGateRecord {
+                verdict: "not-applicable".to_string(),
+                basis: if from_nxdb {
+                    "NXDB source: chunks hashed on read; tensors kept or transcoded as a direct GGUF load would".to_string()
+                } else {
+                    "NXDB import: GGUF tensor bytes stored unchanged and hashed".to_string()
+                },
+                threshold: None,
+                measured: None,
+                accepted_by_user: false,
+            });
+            crate::conversion_lineage::append_lineage(&models_dir, &entry).map_err(|e| {
+                RuntimeError::Format(format!("the lineage ledger could not be written: {e}"))
+            })?;
+            return Ok(manifest);
+        }
         if crate::convert_repack::is_container_source(std::path::Path::new(&source)) {
             let (manifest, _from) = crate::convert_repack::repack(
                 std::path::Path::new(&source),
@@ -1537,6 +1599,7 @@ pub async fn run_convert_job(
     if state.jobs.is_cancelled(&id) {
         let _ = fs::remove_file(&output_path);
         let _ = fs::remove_file(&staged_path);
+        cleanup_nxdb_output(&output_path, &staged_dir, output_was_there);
         let _ = state.jobs.finish_cancelled(&id);
         on_job_terminal(&state, &id, false);
         return;
@@ -1554,6 +1617,7 @@ pub async fn run_convert_job(
         Ok(Err(lineage_err)) => {
             let _ = fs::remove_file(&output_path);
             let _ = fs::remove_file(&staged_path);
+            cleanup_nxdb_output(&output_path, &staged_dir, output_was_there);
             let detail = match lineage_err {
                 RuntimeError::Format(msg)
                     if msg.contains("lineage") || msg.contains("fidelity") =>
@@ -1574,11 +1638,28 @@ pub async fn run_convert_job(
         Err(_) => {
             let _ = fs::remove_file(&output_path);
             let _ = fs::remove_file(&staged_path);
+            cleanup_nxdb_output(&output_path, &staged_dir, output_was_there);
             let _ = state
                 .jobs
                 .finish_failed(&id, "the conversion worker stopped unexpectedly");
             on_job_terminal(&state, &id, false);
         }
+    }
+}
+
+/// NXDB-51: removes a failed or cancelled job's NXDB folders: the staged folder always, the output folder only when
+/// it was not there before the job started (an existing folder of that name is never deleted).
+///
+/// Security: both paths are built from the validated output name inside the models folder (CWE-22); the
+/// pre-existence check keeps a refused name from deleting someone's model (CWE-459).
+fn cleanup_nxdb_output(
+    output: &std::path::Path,
+    staged_dir: &std::path::Path,
+    output_was_there: bool,
+) {
+    let _ = fs::remove_dir_all(staged_dir);
+    if !output_was_there && output.is_dir() {
+        let _ = fs::remove_dir_all(output);
     }
 }
 

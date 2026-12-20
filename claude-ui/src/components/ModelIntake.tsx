@@ -35,6 +35,8 @@ export const acceptConvertInput: AcceptFn = (m) => {
   // NEXUS's own containers are repacked into another one (.nexus <-> .nxm <-> .dbrt), tensors unchanged; the runtime
   // refuses a repack into the same kind (desktop parity with `nexus-ollama dbrt-pack` / `dbrt-unpack`, 2026-12-07).
   if (m.format === "nxm" || m.format === "nexus-ternary" || m.format === "dbrt") return null;
+  // NXDB-51: an NXDB model folder is written out as .nexus, .nxm or .dbrt (chunks hashed on read).
+  if (m.format === "nxdb") return null;
   return `Conversion from ${m.format} is not available yet.`;
 };
 
