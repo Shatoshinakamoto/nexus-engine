@@ -4,6 +4,13 @@
   APPDATA, LOCALAPPDATA, PATHEXT, COMSPEC, TEMP, TMP, PROGRAMDATA, PROGRAMFILES and DOTNET_CLI_HOME (paths only, no
   credentials). Without SYSTEMROOT the mock could not open a socket (WinError 10106). Linux is unchanged. The
   TypeScript "0 calls" on the PC probably has the same cause (Node opens no sockets without it); not re-run yet.
+## 2026-12-20 (NTI-PC-4 TypeScript cause)
+### Fixed
+- `scripts/research/nti44_porting_eval.py` keeps `RUSTUP_TOOLCHAIN`. The PC TypeScript port failed at build, not at recording
+  (1 of 1 call recorded): napi-build 2.7.0 panics "libnode.dll not found" on the windows-gnu target and official Node for
+  Windows ships no libnode.dll. Run the eval with `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` (msvc delay-loads node.exe).
+  The vendored fast-anything is not edited (manifest-pinned). Product follow-up: row NTI-147 (fast_kit card builds on a gnu host).
+
 ## 2026-12-20 - Learned sites Forget asks first (SL-PC-7 finding)
 ### Fixed
 - Desktop Learned sites: "Forget site and what it taught" now asks for confirmation (site, scope, pages, database;
