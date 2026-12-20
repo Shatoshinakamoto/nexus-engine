@@ -1,3 +1,24 @@
+## 2026-12-20 - Real ggml decode for all nine IQ GGUF formats, oracle-validated
+### Fixed
+- `crates/nexus-ollama/src/iq_dequant.rs` decoded every IQ GGUF format with a made-up 16-entry
+  lattice and a cyclic nibble walk, producing wrong weights while reporting success (roadmap audit
+  2026-12-19 finding #6). Replaced with the **authoritative ggml decode for all nine formats**:
+  IQ1_S (50 B), IQ1_M (56 B), IQ2_XXS (66 B), IQ2_XS (74 B), IQ2_S (82 B), IQ3_XXS (98 B),
+  IQ3_S (110 B), IQ4_NL (18 B → 32 weights) and IQ4_XS (136 B → 256 weights). Each decoder mirrors
+  ggml's `dequantize_row_iq*` exactly (block layout, index masking, scale/delta/sign arithmetic).
+### Added
+- `crates/nexus-ollama/src/iq_grids.rs`: the ggml grid/sign/mask codebooks (`iq2xxs_grid`,
+  `iq2xs_grid`, `iq2s_grid`, `iq3xxs_grid`, `iq3s_grid`, `iq1s_grid`, `ksigns_iq2xs`, `kmask_iq2xs`),
+  transcribed verbatim from ggml-common.h with exact element-count assertions.
+- `crates/nexus-ollama/tests/iq_oracle.rs` + `tests/iq_oracle_vectors.jsonl`: an oracle test that
+  checks all nine decoders against ggml's own `dequantize_row_*` output byte-for-byte (fixture
+  produced by a CPU build of ggml — regeneration documented in the feature page).
+### Changed
+- `IqQuantKind::is_implemented()` is now `true` for all nine; `block_bytes()` returns `Some(len)` for
+  every format; added `decode_f16_bits`.
+- Docs: `docs/features/iq-quant-dequant.md` rewritten (all nine formats + oracle method).
+- Tests: `cargo test -p nexus-ollama --lib iq_dequant` 5/5; `--test iq_oracle` 1/1 (all 9 vs ggml).
+
 ## 2026-12-20 - Routed tool benchmark for NXDB-43 (PC-NXDB-43-1)
 ### Added
 - `tests/real/runtime/tool_loop_bench.py --catalog N` (3 task tools + fixed distractors, 13/36/120 in the plan) and
