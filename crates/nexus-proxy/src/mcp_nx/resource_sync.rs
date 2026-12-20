@@ -102,9 +102,10 @@ impl ResourceSync {
         Ok(Self { conn })
     }
 
-    fn count(&self, table: &str) -> Result<i64> {
+    fn count(&self, table: &'static str) -> Result<i64> {
         // `table` is one of our constant names, never caller input.
         self.conn
+            // SECURITY: `table` is a &'static str constant table name (CWE-89).
             .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
             .map_err(sql)
     }

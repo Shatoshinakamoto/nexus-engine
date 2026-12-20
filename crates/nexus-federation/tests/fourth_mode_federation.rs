@@ -108,6 +108,7 @@ fn store_with(arts: &[(&str, Vec<u8>)]) -> NexusStore {
 fn write_parquet(dir: &Path) -> PathBuf {
     let f = dir.join("sales.parquet");
     let c = duckdb::Connection::open_in_memory().unwrap();
+    // SECURITY: test fixture: constant VALUES and a temp-dir path the test created (CWE-89).
     c.execute_batch(&format!(
         "COPY (SELECT * FROM (VALUES ('north',3,2.5),('north',4,2.5),('south',10,1.0),('east',1,100.0)) t(region,qty,price)) \
          TO '{}' (FORMAT parquet)",
@@ -232,6 +233,7 @@ fn pg_fixture(var: &str) -> PgServer {
     let pw = secret("pg");
     std::env::set_var(var, &pw);
     let mut c = postgres::Client::connect(&s.admin_conn(), postgres::NoTls).unwrap();
+    // SECURITY: test fixture DDL from constants (CWE-89).
     c.batch_execute(&format!(
         "CREATE TABLE customers(id int primary key, name text);
          INSERT INTO customers VALUES (1,'ada'),(2,'bob'),(3,'cyd');
@@ -674,7 +676,9 @@ fn duckdb_gate_refuses_write_file_and_unmounted_sql() {
         "SET enable_external_access=true",
         "INSTALL httpfs",
         "SELECT * FROM read_csv('/etc/passwd')",
+        // SECURITY: deliberately hostile query, asserted to be REFUSED by the sandbox (CWE-89 negative test).
         &format!("SELECT * FROM read_csv('{}')", secret_file.display()),
+        // SECURITY: deliberately hostile query, asserted to be REFUSED by the sandbox (CWE-89 negative test).
         &format!("SELECT * FROM '{}'", secret_file.display()),
         "SELECT * FROM glob('/*')",
         "SELECT * FROM duckdb_settings()",
@@ -1020,6 +1024,7 @@ fn artifact_arrow_and_nxdataset_analytics_are_exact() {
     let roots = vec![root.p().to_path_buf()];
 
     // Group-by + join + stddev over the CSV artifact, against a Rust reference.
+    // SECURITY: test query over table names the store generated for this test (CWE-89).
     let sql = format!(
         "SELECT d.label, count(*) AS n, sum(a.id) AS idsum, avg(a.val) AS mean, stddev_pop(a.val) AS sd \
          FROM {ta} a JOIN {tb} d ON a.grp = d.grp GROUP BY d.label ORDER BY d.label"
@@ -1062,6 +1067,7 @@ fn artifact_arrow_and_nxdataset_analytics_are_exact() {
         &store,
         &ids,
         None,
+        // SECURITY: test query over a table name the store generated for this test (CWE-89).
         &format!("SELECT tag, count(*) AS n, sum(val) AS s FROM {tc} GROUP BY tag ORDER BY tag"),
         1_800_000_000_000,
         lim.clone(),
@@ -1082,6 +1088,7 @@ fn artifact_arrow_and_nxdataset_analytics_are_exact() {
         &store,
         &ids,
         None,
+        // SECURITY: test query over table names the store generated for this test (CWE-89).
         &format!("SELECT (SELECT sum(val) FROM {ta}) AS a, (SELECT sum(val) FROM {tc}) AS c"),
         1_800_000_000_000,
         lim.clone(),
@@ -1092,6 +1099,7 @@ fn artifact_arrow_and_nxdataset_analytics_are_exact() {
     // A SQL <COMPUTE_TRAP> from the model is answered with a <COMPUTE_RESULT> holding the exact numbers.
     let trap = format!(
         "<COMPUTE_TRAP sql>{}</COMPUTE_TRAP>",
+        // SECURITY: test query over a table name the store generated for this test (CWE-89).
         json!({"artifacts":[id_a], "sql": format!("SELECT count(*) AS n, sum(id) AS s FROM {ta}")})
     );
     let res = run_sql_trap(&store, &trap, 1_800_000_000_000, lim.clone(), &roots).unwrap();

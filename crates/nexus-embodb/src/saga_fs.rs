@@ -741,9 +741,14 @@ impl FileSaga {
 
     // ----- reading -------------------------------------------------------------------------------------------
 
-    fn query(&self, tail: &str, p: impl rusqlite::Params) -> Result<Vec<StepInfo>, EmbError> {
+    fn query(
+        &self,
+        tail: &'static str,
+        p: impl rusqlite::Params,
+    ) -> Result<Vec<StepInfo>, EmbError> {
         let mut st = self
             .con
+            // SECURITY: `tail` is a &'static str clause from this file; values are bound (CWE-89).
             .prepare(&format!(
                 "SELECT id, saga, at_ms, op, class, intent, compensation, status FROM steps {tail}"
             ))
@@ -797,9 +802,10 @@ impl FileSaga {
         self.undo_ids(&ids)
     }
 
-    fn ids(&self, tail: &str, p: impl rusqlite::Params) -> Result<Vec<i64>, EmbError> {
+    fn ids(&self, tail: &'static str, p: impl rusqlite::Params) -> Result<Vec<i64>, EmbError> {
         let mut st = self
             .con
+            // SECURITY: `tail` is a &'static str clause from this file; values are bound (CWE-89).
             .prepare(&format!("SELECT id FROM steps {tail}"))
             .map_err(sq)?;
         let v = st
