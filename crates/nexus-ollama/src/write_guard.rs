@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, NIST SC-5, CWE-20, ASVS V5.1, CWE-190, CWE-345, CWE-459, CWE-158 (cited in the comments below).
+//
 // File: crates/nexus-ollama/src/write_guard.rs
 // Purpose: Write-side drive safeguards for fuse (DRV-7 of
 //          docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md, 2026-12-05).

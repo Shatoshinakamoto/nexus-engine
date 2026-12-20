@@ -9,6 +9,7 @@
 //          shared table can only change speed, never text); bounded scratch folder removed
 //          on drop.
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
 use nexus_runtime::speculative::PromptLookupConfig;

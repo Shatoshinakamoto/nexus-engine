@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-209, NIST SC-39, CWE-426, CWE-427, CWE-400, CWE-409, CWE-88, CWE-117 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/doc_ocr.rs
 // Purpose: NTI-104 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md, study docs/research/nti47-ocr-study.md):
 //          scanned-PDF OCR fallback for `nexus-docconv`. A PDF page without a text layer used to make the whole

@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-runtime/examples/ogec_video_loop.rs
 // Purpose: OGEC-9 measurement harness (docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md):
 //          video-to-video on a source clip with SD-Turbo image-to-image.

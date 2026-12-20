@@ -1,3 +1,19 @@
+## 2026-12-20 — E2E static scans: reviewed SQL markers, per-language crypto/eval scan, exact test-CA exception
+- **Type:** hardening (and accepted-risk record for the scan scope)
+- **CVE / CWE / advisory:** none; CWE-89, CWE-95, CWE-327, CWE-502, CWE-798
+- **Severity:** not scored. No injectable value was found: all 27 SQL matches interpolate identifiers or constants, and values are bound.
+- **Affected:** `tests/e2e/tier2_f01_f10.py`, `tests/e2e/tier2_f11_f20.py`; marker comments in `nexus-federation`, `nexus-embodb`,
+  `nexus-store` (test), `nexus-runtime` (`cognitive_workspace.rs`), `nexus-proxy` (`mcp_nx/resource_sync.rs`), `nexus-sitelearn`, `nexus-catdb`
+- **What changed:** the SQL scan still fails on every unmarked interpolation. A match passes only with a reviewed
+  `SECURITY: ... (CWE-89)` comment, and clause helpers take `&'static str`. The crypto/eval scan matches by language: the old
+  regex flagged Rust methods named `eval` and string literals in our own scanners. Rust gains a weak-hash crate check.
+  The `.pem` rule has one exact-path exception for a public test CA; the exception must hold a certificate and no private key.
+- **Why it is secure now:** the remaining exceptions are explicit, reviewed and documented (NIST SP 800-218 PW.7, ASVS V5.3.4).
+  The compiler now rejects runtime strings in the clause helpers.
+- **Accepted risk:** a wrong `SECURITY: ... (CWE-89)` marker would hide an injection. Reviewers must check the interpolated part.
+- **Verification:** E2E tiers 1-4 run locally on the branch: 100/100, 100/100, 22/22, 12/12;
+  `cargo clippy --workspace --all-targets -D warnings` and `cargo fmt --check` clean.
+
 ## 2026-12-20 — `<tools>`-wrapped tool calls accepted (PC-NXDB-43-1)
 - **Type:** hardening review of a widened parser
 - **CVE / CWE / advisory:** none; CWE-20, CWE-1333, OWASP LLM07 considered

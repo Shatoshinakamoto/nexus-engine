@@ -10,6 +10,7 @@
 //          loopback server with proxies disabled. The fuzz PRNG is a test-only xorshift (not used for secrets).
 // Run:     cargo test -p nexus-runtime --features docconv --test nti45_docconv
 //          (NTI45_FUZZ_ITERS=N raises the fuzz iterations per fixture; default 25).
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 // =============================================================================
 #![cfg(all(feature = "docconv", target_os = "linux", target_arch = "x86_64"))]
 

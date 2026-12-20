@@ -9,6 +9,8 @@
 //!
 //! Security: the loopback server is reachable only because the test config lists `site.test` in
 //! `insecure_allow_private_hosts` (INSECURE — DEV ONLY); the SSRF tests prove that nothing else is.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use std::collections::HashMap;
 use std::io::{Read, Write};

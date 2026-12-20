@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, NIST SC-5, CWE-20, CWE-502, CWE-532, CWE-209, CWE-119, CWE-787 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/ogec_vits.rs
 // Purpose: OGEC-6c of docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md: a fast
 //          native English voice that runs inside NEXUS with no external

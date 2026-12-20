@@ -1,6 +1,8 @@
 //! Fourth mode Domain XII: true Linux DMA-BUF import into Vulkan for texture-to-tensor and SEG 6 patch
 //! projection (CAP-470, XII topic 7 rows CAP-1638..1702, deep XII topic 4 CAP-13661..13860).
 //!
+//! Security references in this file: CWE-125, CWE-787, CWE-20, CWE-400, CWE-775, NIST SI-7, CWE-367 (cited in the comments below).
+//!
 //! Purpose: the lead ruled on 2026-12-12 that rows whose titles promise DMA-BUF import do not tick on the
 //! WebGPU texture path (`fourth_mode_gpu_texture`). This module does the real thing on Linux: a frame lives in a
 //! DMA-BUF (a Linux file descriptor shared between drivers, e.g. a compositor's window surface or a camera

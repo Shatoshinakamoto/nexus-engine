@@ -1,3 +1,21 @@
+## 2026-12-20 - E2E tiers 1-2: static-scan backlog cleared
+### Fixed
+- E2E tiers 1 and 2 had never passed on GitHub: they run after `Rust build & unit tests`, which was red on main. Their
+  static scans had built up a backlog:
+  - T1-F20-04: 216 source files had no CWE/NIST/OWASP/ASVS/STIG citation in their first 1,500 characters. Each now
+    has one. 147 files list the IDs already cited in their own comments. 17 source files got a reviewed note on what
+    they do and do not touch. Tests and examples are marked as test-only (NIST SP 800-218 PW.8).
+  - T2-F20-01: 27 `format!` SQL builders were reviewed. Each one interpolates only a constant or quoted identifier,
+    an integer, the caller's own read-only federated query, or a test fixture; values were already bound. Each now
+    carries a `SECURITY: ... (CWE-89)` comment. The scan accepts a match only with such a comment within three lines.
+    The private clause helpers in `embodb` (saga_fs, receipts), `sitelearn` (ledger), `catdb` (lessons) and `proxy`
+    (resource_sync) now take `&'static str`.
+  - T2-F20-02: the Python/JavaScript patterns now apply to `.py`/`.ts` only. `.eval()` methods and `def eval` no
+    longer match. Rust is checked for md5/sha1 crate APIs instead.
+  - T2-F01-01: an exact-path exception for the public test CA `crates/nexus-p2p-core/tests/data/test-ca.pem`, which
+    must contain a certificate and no private key.
+- See `docs/files/e2e-tracked-file-exceptions.md`. Locally: tier 1 100/100, tier 2 100/100, tier 3 22/22, tier 4 12/12.
+
 ## 2026-12-20 - Tool calls wrapped in `<tools>` (PC-NXDB-43-1 finding)
 ### Fixed
 - nexus-runtime parses `<tools>{"name": .., "arguments": ..}</tools>` (object or list) when no `<tool_call>` tag was

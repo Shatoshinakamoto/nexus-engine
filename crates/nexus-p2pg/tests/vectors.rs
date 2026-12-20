@@ -3,6 +3,8 @@
 //! interop frames). Passing them proves byte compatibility of plans, signatures, plan hashes and frames.
 //!
 //! SECURITY-WARNING: the seed in plan-v1.txt is public and TEST ONLY.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use std::collections::BTreeMap;
 

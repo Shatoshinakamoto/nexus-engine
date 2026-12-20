@@ -1,5 +1,7 @@
 //! File: crates/nexus-embodb/src/saga_fs.rs
 //!
+//! Security references in this file: CWE-22, CWE-59, CWE-377, NIST AC-3, OWASP LLM06, CWE-862, CWE-367, CWE-400 (cited in the comments below).
+//!
 //! Purpose: EMB-18b file-acting saga journal, "undo for the real world" (docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md
 //! section 9). Complements `saga.rs` (EMB-18), which RECORDS effector calls and emits rollback plans: this journal
 //! PERFORMS file and settings actions itself, keeps what it needs, and undoes them exactly.

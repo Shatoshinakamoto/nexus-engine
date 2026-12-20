@@ -1,5 +1,7 @@
 //! File: crates/nexus-sitelearn/src/learner.rs
 //!
+//! Security references in this file: CWE-918, CWE-400, CWE-770, CWE-312, CWE-522, OWASP LLM01, NIST AU-3, CWE-20 (cited in the comments below).
+//!
 //! Purpose: the site-learning engine.
 //! - [`SiteLearner::request`]: "learn this site". Checks the link (SSRF guard), the requester's
 //!   daily quota, and the per-site window: a site learned less than `refresh_days` ago is NOT

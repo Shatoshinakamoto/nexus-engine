@@ -9,6 +9,8 @@
 //!
 //! Security: two fixed test key names (`NEXUS-Mesh-fmpcvii3-a|b-ecdh*`) in the Platform Crypto
 //! Provider, reused across runs; temp folders are removed. No real data is used.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 #![cfg(all(windows, feature = "tpm", feature = "sqlite-nx"))]
 
 use nexus_mesh::hwdb::{open_state_db, save_state_db};

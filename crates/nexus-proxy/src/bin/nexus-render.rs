@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-918, NIST SC-7, NIST AC-6, OWASP LLM06, CWE-359, CWE-200, CWE-94, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/bin/nexus-render.rs
 // Purpose: `nexus-render` (NTI-11) — the helper that renders ONE web page with JavaScript for site learning
 //          ("render JavaScript" option of `nexus-sitelearn`). Site learning runs below the browser broker

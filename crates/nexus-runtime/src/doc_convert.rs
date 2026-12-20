@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-250, NIST SC-39, CWE-636, CWE-78, CWE-88, CWE-214, CWE-200 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/doc_convert.rs
 // Purpose: NTI-45 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), the converter behind NTI-1 / NTI-2: office
 //          documents, PDFs and e-books (DOCX, PPTX, XLSX, ODT/ODS/ODP, legacy DOC/PPT/XLS, RTF, EPUB, CSV, PDF

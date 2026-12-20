@@ -1,5 +1,7 @@
 //! BSL-17: prefix-cache keys for prompts that hold pictures (opt-in, exact).
 //!
+//! Security references in this file: CWE-200, CWE-345, CWE-129, CWE-312, CWE-400, CWE-20 (cited in the comments below).
+//!
 //! Purpose: a prompt with pictures carries placeholder token ids at each picture's positions (the same ids for every
 //! picture), so the prompt prefix cache (`engine.rs` `PrefixCache`) never served such prompts: a cached prefix could
 //! belong to another picture. This module builds a **media key**: the prompt's ids with every picture position

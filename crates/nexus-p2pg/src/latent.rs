@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-130, CWE-770, CWE-345, CWE-347, CWE-290, CWE-294, CWE-117 (cited in the comments below).
+//
 // File: crates/nexus-p2pg/src/latent.rs
 // Purpose: Latent thought packets over P2PG frames (p2p porting plan, Phase C item 1, "C1"): a NEXUS-to-NEXUS
 //          extension that carries a fourth-mode `LatentThoughtPacket` (the `NXLP\x00\x01` anchor vector, CAP-406)

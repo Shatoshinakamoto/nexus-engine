@@ -11,6 +11,9 @@
 //! Security: loopback only; the test key is a fixed dummy value built at run time (no secret in the source); tests
 //! that set NEXUS_ROUTER9_KEY are serialised with every other test in this file by one lock (the variable is
 //! process-wide).
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
+//!
 //! Dependencies: tokio, axum, reqwest (through nexus-tls), serde_json (workspace dependencies of the crate).
 
 use axum::extract::State;

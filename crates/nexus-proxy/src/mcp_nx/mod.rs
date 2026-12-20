@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, OWASP ASVS V5, CWE-400, CWE-770, CWE-74, OWASP LLM01, CWE-345, NIST SI-7 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/mcp_nx/mod.rs
 // Purpose: MCP-NX, the fourth-mode MCP tool layer (Domain VIII of the fourth-mode
 //          encyclopedia, docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md,

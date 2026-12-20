@@ -6,6 +6,7 @@
 //! math on the CPU. No GPU device is created. Real driver counters and adapters are PC check FM-PC-33.
 //! SECURITY: loopback sockets only, temporary directories, no secrets.
 // Index loops mirror the numbered steps of the CAP contracts they check (allowed, 2026-12-19).
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 #![allow(clippy::needless_range_loop)]
 
 use nexus_runtime::fourth_mode::SweepFinding;

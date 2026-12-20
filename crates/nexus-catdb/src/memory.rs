@@ -1,5 +1,7 @@
 //! File: crates/nexus-catdb/src/memory.rs
 //!
+//! Security references in this file: CWE-532, CWE-200, CWE-20, CWE-400, CWE-770, CWE-89, CWE-74, CWE-362 (cited in the comments below).
+//!
 //! Purpose: NTI-58 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md). The **agent memory contract**: the four tools
 //! that Agency agents with a "Memory Integration" section expect from an MCP memory server (`remember`, `recall`,
 //! `rollback`, `search`; agency-agents `integrations/mcp-memory/README.md` and `examples/workflow-with-memory.md`),

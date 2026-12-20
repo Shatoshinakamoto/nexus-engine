@@ -9,6 +9,7 @@
 // - needless_range_loop: kernel and tensor loops index several arrays with one counter; iterator zips read worse.
 // - neg_cmp_op_on_partial_ord: `!(a > b)` is used on purpose so NaN takes the safe branch.
 // - result_large_err / large_enum_variant: error and route enums are built once per request, not in hot loops.
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 #![allow(
     clippy::needless_range_loop,
     clippy::neg_cmp_op_on_partial_ord,

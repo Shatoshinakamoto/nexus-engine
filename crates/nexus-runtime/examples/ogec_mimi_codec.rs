@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-502 (cited in the comments below).
+//
 // File: crates/nexus-runtime/examples/ogec_mimi_codec.rs
 // Purpose: OGEC-11 step 1 measurement harness (docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md
 //          section 9.21): Kyutai's Mimi speech codec (the audio tokenizer of

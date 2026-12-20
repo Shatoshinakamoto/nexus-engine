@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-400, CWE-125, CWE-682, CWE-532, CWE-117, CWE-150 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/decision.rs
 // Purpose: Decision primitives from one prefill (NXDB row NXDB-27, nexus-database plan). A decision model such as
 //          TypeSafe's Jev answers "which of these options", "how much on this scale" or "yes or no" with calibrated

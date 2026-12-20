@@ -1,5 +1,7 @@
 //! File: crates/nexus-router9/src/bench.rs
 //!
+//! Security references in this file: CWE-400, CWE-367 (cited in the comments below).
+//!
 //! Purpose: the setup benchmark for local models (NEXUS addition to the 9router port). One run:
 //!  1. tests every chosen local model alone on a fixed task suite with checkable answers (instruction following,
 //!     arithmetic, code reading, JSON extraction, a real tool call, a needle in ~5k tokens), measuring load time,

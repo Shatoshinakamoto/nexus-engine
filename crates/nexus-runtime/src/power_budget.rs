@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-20, CWE-22, NIST CM-7 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/power_budget.rs
 // Purpose: Adaptive hardware proprioception and power-budget scaling, the shared fourth mode
 //          "power" profile quality (2026-12-08). Reads live RAM, thermal and battery headroom and

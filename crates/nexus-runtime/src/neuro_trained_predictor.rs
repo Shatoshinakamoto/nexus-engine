@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-190, CWE-400, CWE-125, CWE-754, CWE-20 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/neuro_trained_predictor.rs
 // Purpose: Neuro-Synaptic plan task NNS-5 (docs/roadmap/NEURO-SYNAPTIC-PLAN.md), the trained part: a small two-layer
 //          network per dense FFN layer (Deja Vu, Liu et al. 2023) that predicts which FFN neurons matter for the

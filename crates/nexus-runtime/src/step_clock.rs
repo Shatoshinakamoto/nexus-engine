@@ -1,5 +1,7 @@
 //! step_clock.rs -- BSL-8 (Basalt plan): where a decode step's time goes (opt-in).
 //!
+//! Security references in this file: CWE-200, CWE-532, CWE-190, CWE-400 (cited in the comments below).
+//!
 //! Purpose: a speed claim needs a cause. With `NEXUS_STEP_CLOCK=1`, every decode step (`GenSession::step`) is split
 //! into exclusive time parts: weight matvecs, attention over the KV cache, the LM head, sampling, drafting, and
 //! "other" (norms, RoPE, residual adds, routing, bookkeeping: whatever no named part claimed). Parts are exclusive:

@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, NIST SC-5, CWE-833, CWE-362 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/qos.rs
 // Purpose: CAP-424 (fourth mode, Domain XI) - priority QoS lanes. Interactive chat requests
 //          preempt background work: while any interactive request is in flight, a thread that

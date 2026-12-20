@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-200, CWE-306, CWE-352, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-proxy/tests/fourth_mode_vii_telemetry.rs
 // Purpose: FM-V contract tests for the fourth mode Domain VII telemetry rows CAP-1286..1293
 //          ("Real-Time Desktop UI & CLI Telemetry Stream Integration" for each SQLite-NX topic).

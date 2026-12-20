@@ -1,5 +1,7 @@
 //! Domain XIV API-shape quality columns (fourth mode deep grid `CAP-14861`..`CAP-16860`), opt-in per request.
 //!
+//! Security references in this file: OWASP ASVS V5, CWE-20, CWE-1284, CWE-674, CWE-400, CWE-770, CWE-113, CWE-209 (cited in the comments below).
+//!
 //! # Purpose
 //! Three of the 25 quality columns of the Domain XIV grid are about the *shape* of the API rather than about one
 //! handler: request validation against a published schema (column 1), streamed progress over SSE and one multiplexed

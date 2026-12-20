@@ -1,5 +1,7 @@
 //! Fourth mode Domain XIV API endpoints (CAP-544, 550, 552, 554, 559, 560), opt-in, 2026-12-08.
 //!
+//! Security references in this file: NIST SI-10, OWASP ASVS V5, CWE-400, CWE-770, CWE-20, CWE-362, CWE-89, CWE-330 (cited in the comments below).
+//!
 //! Purpose: the runtime routes the encyclopedia's Domain XIV promises that were still missing:
 //! * CAP-544 `POST /v1/nexus/stream/state-patch`: atomic, schema-validated RFC 6902 JSON Patch
 //!   batches (or a state delta turned into patches), persisted in SQLite and streamed as NDJSON

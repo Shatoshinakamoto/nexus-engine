@@ -8,6 +8,8 @@
 //!
 //! (--release: Groth16 proving over BLS12-381 is very slow in debug builds.)
 //! Security: identities are fresh random test keys; rows are synthetic; nothing leaves the process.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 #![cfg(feature = "zk")]
 
 use nexus_mesh::identity::MeshIdentity;

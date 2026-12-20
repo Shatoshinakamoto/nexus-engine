@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-119, CWE-1188, CWE-400, NIST SC-6, CWE-20, CWE-191, CWE-200 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/idle_suspend.rs
 // Purpose: CAP-421 (fourth mode, Domain XI) - zero-overhead idle suspension. Model weights are
 //          clean, read-only file mappings, so when the runtime has been idle for a while (default

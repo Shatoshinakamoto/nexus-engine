@@ -2,6 +2,8 @@
 //! docs/features/p2p-ai-stuns.md): fetch `GET /v1/stuns` from the master registry, verify it under the pinned root key,
 //! and hand the Connectivity and Setup pages the servers it lists.
 //!
+//! Security references in this file: NIST SP 800-57, CWE-294, CWE-347, CWE-345, CWE-694, CWE-20, CWE-400, CWE-636 (cited in the comments below).
+//!
 //! The document format is the master registry's (P2P-AI-Private `master/registry/src/signed.ts`, `verifyMasterList`):
 //!
 //! ```text

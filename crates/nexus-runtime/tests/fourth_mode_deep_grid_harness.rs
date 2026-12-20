@@ -4,6 +4,8 @@
 //! so domain threads can trust a passing check. These tests claim no CAP ids; the domain test
 //! files do. Inputs are synthetic; temp dirs are unique per test (AtomicUsize counter).
 //! Security: exercises the tamper, cross-tenant, stale-state and secret-leak refusals.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_runtime::error::Result;
 use nexus_runtime::fourth_mode_deep_grid::*;

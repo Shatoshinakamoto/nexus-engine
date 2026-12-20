@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-129, CWE-400, NIST SC-5, CWE-119, CWE-1188, CWE-73, CWE-59, CWE-20 (cited in the comments below).
+//
 // expert_tier.rs — BSL-9 / BSL-10: a decaying hot-expert tier for MoE models run from a memory map (opt-in)
 // =============================================================================
 //

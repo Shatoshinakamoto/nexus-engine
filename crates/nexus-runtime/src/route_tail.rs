@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-129, CWE-200, NIST CM-6, CWE-20, NIST SI-10, CWE-117, CWE-125, CWE-400 (cited in the comments below).
+//
 // route_tail.rs — BSL-13: lossy route tail skip for MoE models run from a memory map (opt-in, never default)
 // =============================================================================
 //

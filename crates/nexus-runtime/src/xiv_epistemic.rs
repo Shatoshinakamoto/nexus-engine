@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-682, CWE-532, CWE-190 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/xiv_epistemic.rs
 // Purpose: per-group uncertainty estimators for the Domain XIV epistemic profile rows (CAP-1857..1864, 2026-12-12).
 //   The quality layer (xiv_layer.rs, `x-nexus-epistemic: 1`) hands each request an `EpistemicSlot`; the routes of a group

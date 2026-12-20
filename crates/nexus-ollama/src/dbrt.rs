@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-125, CWE-787, CWE-190, CWE-345, NIST SI-7, CWE-400, CWE-770 (cited in the comments below).
+//
 // File: crates/nexus-ollama/src/dbrt.rs
 // Purpose: `.dbrt` model container (format 2, kind `dbrt-nexus-v1`): the database-style runtime format from
 //          arena-nexus-engine `dbrt/`, carrying a complete NEXUS model so the native engine runs it like a `.nexus`

@@ -1,5 +1,7 @@
 //! File: crates/nexus-catdb/src/lesson_bundle.rs
 //!
+//! Security references in this file: NIST SI-7, CWE-345, CWE-347, OWASP LLM06, CWE-312, CWE-400, CWE-522, NIST SC-12 (cited in the comments below).
+//!
 //! Purpose: signed **lesson bundles** (roadmap LRN-9). One node exports its *verified* lessons (tool, error shape,
 //! the fix that worked, how often it was seen; never the local summary, which quotes a context) as a bundle signed with its Ed25519 key. Another node
 //! that trusts that key imports them: every fix enters as a `peer` candidate at low confidence (0.2) and counts

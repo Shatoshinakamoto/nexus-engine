@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, NIST SC-5, CWE-20, ASVS V5.1, CWE-190, CWE-345, CWE-200 (cited in the comments below).
+//
 // File: crates/nexus-ollama/src/resource_monitor.rs
 // Purpose: DRV-14 of docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md (owner
 //          request 2026-12-06): one monitor of the machine's free RAM and CPU

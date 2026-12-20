@@ -1,5 +1,7 @@
 //! Fourth mode Domain XI deep-expansion engines (CAP-11861..CAP-12860).
 //!
+//! Security references in this file: CWE-400, CWE-20, CWE-94 (cited in the comments below).
+//!
 //! Purpose: Domain XI's deep rows are "engine #n x quality column" cells (5 topics x 8 copies x
 //! 25 columns). Each of the five topics gets a real primitive behind the generic framed-record
 //! engine (`fourth_mode_deep_record::RecordEngine`) so the shared harness

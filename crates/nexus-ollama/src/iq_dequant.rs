@@ -1,5 +1,7 @@
 //! GGML IQ-quantization dequantizers for direct GGUF loading / transcoding.
 //!
+//! Security references in this file: CWE-125, CWE-1068, CWE-20 (cited in the comments below).
+//!
 //! Purpose and place in the project: decodes the GGML "IQ" (importance-aware, grid-codebook)
 //! quantization formats into `f32` weights so `nexus-ollama` can load / transcode GGUF tensors
 //! natively instead of shelling out to a mock runtime. Inputs are raw on-disk block bytes

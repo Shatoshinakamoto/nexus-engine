@@ -10,6 +10,8 @@
 //! Inputs: none from outside; two local loopback test upstreams speak the OpenAI streaming wire format.
 //! Security: loopback only; the router's own validation (base URL, sizes) is used unchanged; no secrets.
 //! Dependencies: tokio, axum, reqwest, serde_json (already workspace dependencies of the crate).
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};

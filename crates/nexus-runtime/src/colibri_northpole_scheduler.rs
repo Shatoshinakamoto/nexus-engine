@@ -9,6 +9,8 @@
 //! - Colibri's 3-tier residency keeps Hot experts load-once in GPU VRAM (mimicking NorthPole
 //!   local SRAM), Warm experts in pinned RAM, and Cold experts streamed from NVMe.
 //! - Supports both `NativeRustColibri` and optional `ExternalColibriBinary` fallback.
+//!
+//! Security: pure scheduling arithmetic with no file, network or process access (NIST SP 800-53 CM-7 least functionality).
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

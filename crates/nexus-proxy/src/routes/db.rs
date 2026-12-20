@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-306, CWE-352, NIST AC-3, CWE-89, CWE-20, CWE-400, CWE-209, NIST SC-28 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/routes/db.rs
 // Purpose: HTTP surface for SQLite-NX, the fourth-mode embedded database engine
 //          (crates/nexus-store/src/sqlite_nx, Domain VII):

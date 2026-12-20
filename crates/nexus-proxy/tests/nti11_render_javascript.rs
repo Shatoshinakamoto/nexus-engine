@@ -12,6 +12,9 @@
 //!     host + ip:port exception site learning passes. `evil.test` is never allowed.
 //! Security notes
 //!     SECURITY-WARNING: Chromium refuses to start as root without `--no-sandbox`; the cloud test container runs as
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
+//!
 //!     root, so `no_sandbox` follows `geteuid() == 0`. INSECURE — DEV ONLY, never the default.
 //! Run: `cargo test -p nexus-proxy --test nti11_render_javascript` (needs Chromium: `NEXUS_TEST_CHROMIUM` or the
 //!     Playwright headless shell path below).

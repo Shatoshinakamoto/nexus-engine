@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST CM-7, NIST AC-3, CWE-306, CWE-20, CWE-918, CWE-400, CWE-312, CWE-532 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/lmstudio_api.rs
 // Purpose: NTI-14 — an opt-in LM Studio-compatible REST layer (`/api/v1/*`) on the native
 //          runtime, so tools written for LM Studio's native REST API can use NEXUS:

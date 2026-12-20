@@ -5,6 +5,8 @@
 //! (owner rule 2026-12-05: experimental code one file from removal). Roadmap NT-12; notes in
 //! `docs/research/nt12-diloco.md`.
 //!
+//! Security references in this file: CWE-20, CWE-400 (cited in the comments below).
+//!
 //! Set-up: `W` workers (default 4), each with its own shard of invented facts ("What is the favourite colour of
 //! Zorvan?" -> "Zorvan's favourite colour is teal."), so no worker sees the others' data. Each worker runs `T` inner
 //! AdamW steps in total (batch 2), split into rounds of `H` steps. After each round the workers' adapter factors are

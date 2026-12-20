@@ -1,5 +1,7 @@
 //! spin_pool.rs -- low-latency worker pool for matvec and attention shards (LAT-5, `docs/roadmap/LATENCY-PLAN.md`).
 //!
+//! Security references in this file: CWE-400, CWE-835, CWE-248, CWE-416, CWE-20 (cited in the comments below).
+//!
 //! Purpose: one decoded token issues about 120 to 200 parallel dispatches (every large matvec and, at long context,
 //! every attention step). The rayon pool behind `matvec_pool::run_shards` parks its workers between dispatches and
 //! the calling thread blocks on a condition variable, so each dispatch paid 47 to 97 microseconds of wake-up time

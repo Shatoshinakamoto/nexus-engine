@@ -1,5 +1,7 @@
 //! Per-request `sla_contract` envelope (fourth mode Domain XIV, `CAP-545`; opt-in per request, 2026-12-07).
 //!
+//! Security references in this file: CWE-20, ASVS V5.1, CWE-400, NIST SI-10, NIST SI-7, CWE-532 (cited in the comments below).
+//!
 //! # Purpose
 //! Any JSON `POST` to the runtime (chat, completions, Ollama-shaped generate, embeddings, audit and
 //! fourth mode routes) may carry a top-level `"sla_contract"` object:

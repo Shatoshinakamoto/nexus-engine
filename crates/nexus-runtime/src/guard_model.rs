@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-74, CWE-20, CWE-400, CWE-125, CWE-682, CWE-532 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/guard_model.rs
 // Purpose: Guard-model detector (NXDB row NXDB-9c, nexus-database plan). Runs Qwen3Guard-Gen (Apache-2.0; 0.6B, 4B,
 //          8B) natively and turns its answer into probabilities that the NXDB guard registry reads as classifier

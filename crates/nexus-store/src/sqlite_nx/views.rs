@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-639, NIST AC-3, CWE-89, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-store/src/sqlite_nx/views.rs
 // Purpose: Semantic materialized views & learned index triggers (fourth mode CAP-254).
 //          Materialized views: the verified output of an expensive evidence program (search +

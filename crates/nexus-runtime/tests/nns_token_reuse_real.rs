@@ -10,6 +10,8 @@
 //! Inputs: model files and frames (read only, PNG through the bounded decoder); `NEXUS_NNS_TOKEN_TOLS` (default
 //! `0.02,0.05,0.1`, strict grammar); `NEXUS_NNS_FRAME_CAPTIONS=0` skips the captions.
 //! Security: no network, no secrets; prints numbers and the model's short captions only.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_ollama::{open_direct, DirectLoadOptions};
 use nexus_runtime::image_codec::{decode_png_rgb, Rgb};

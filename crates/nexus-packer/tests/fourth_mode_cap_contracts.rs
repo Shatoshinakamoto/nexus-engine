@@ -2,6 +2,8 @@
 //!
 //! Each test's first doc line names the CAP ids it verifies (read by
 //! `scripts/fourth_mode_cap_evidence.py`). Uses an in-memory `NexusStore`; no files or network.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_packer::{ContextPacker, WorkingMemoryTurn};
 use nexus_store::{NexusStore, TaskNode};

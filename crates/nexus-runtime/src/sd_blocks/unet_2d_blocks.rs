@@ -2,6 +2,7 @@
 // authors). NEXUS changes are marked "NEXUS change"; see sd_blocks/mod.rs for why and the security notes.
 //! 2D UNet Building Blocks
 //!
+// Security: vendored tensor code, no unsafe and no I/O; shapes are checked by candle on every op (CWE-20); see sd_blocks/mod.rs.
 use super::attention::{
     AttentionBlock, AttentionBlockConfig, SpatialTransformer, SpatialTransformerConfig,
 };

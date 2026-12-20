@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, ASVS V5.1, CWE-400, NIST SC-5 (cited in the comments below).
+//
 // File: crates/nexus-ollama/src/auto_throttle.rs
 // Purpose: Automatic drive throttle with a built-in usage monitor (DRV-13 of
 //          docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md; owner request

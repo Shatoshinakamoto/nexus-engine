@@ -4,6 +4,8 @@
 //! 2. Speculative MoE Expert Prefetch Overlap model (hiding PCIe/RAM transfer behind active GPU compute).
 //! 3. Shared-Weight Multi-Bot Staff Pool (OpenBot/NuboBot): N isolated bot workstations sharing one
 //!    read-only Hot-GPU weight slab for Nx VRAM savings and Nx NorthPole batch-traffic amortization.
+//!
+//! Security: pure cost model with no file, network or process access (NIST SP 800-53 CM-7 least functionality).
 
 use serde::{Deserialize, Serialize};
 

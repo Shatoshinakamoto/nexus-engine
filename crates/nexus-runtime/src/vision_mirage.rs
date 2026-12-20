@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-20, CWE-1284, CWE-22, CWE-59, CWE-502, CWE-209 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/vision_mirage.rs
 // Purpose: NEXUS-native CPU implementation of the Mirage vision model (Cactus Compute, released 2026-11-06 under
 //          Apache-2.0, https://huggingface.co/Cactus-Compute/mirage). It runs the published weights

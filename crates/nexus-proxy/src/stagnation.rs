@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-835, CWE-209, CWE-532, NIST SI-10, NIST AC-3, CWE-20 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/stagnation.rs
 // Purpose: Automatic loop and stagnation escape for tool-using agents (fourth mode CAP-430,
 //          2026-12-07). Agents stuck on a problem tend to repeat the same search or edit until

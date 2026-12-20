@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-306, CWE-20, CWE-22, CWE-59, CWE-400, CWE-732 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/xiv_routes2.rs
 // Purpose: Fourth mode Domain XIV developer API services, part 2 (2026-12-08, lead thread):
 //   - CAP-546 `POST /v1/nexus/workspaces/create` (+ `/put`, `/get`): key-isolated neural

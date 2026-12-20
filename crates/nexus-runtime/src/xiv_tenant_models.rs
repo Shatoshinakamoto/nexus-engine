@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-22, CWE-59, NIST AC-6, CWE-639, CWE-367, NIST AC-4, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/xiv_tenant_models.rs
 // Purpose: Domain XIV profile row CAP-1837 (2026-12-12): per-tenant isolation for the convert / harvest / chimera group
 //   (`POST /v1/nexus/convert/stream`, `GET /v1/nexus/convert/{job_id}/scorecard`, `POST /v1/nexus/harvest/teacher`,
