@@ -2512,6 +2512,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_194433Z_runtime-offline-default_c3710bd,2026-12-20T19:44:33Z,runtime-offline-default,c3710bd,,cloud container,pass,7,0,0,Offline Mode ships on by default (owner decision)
 2026-12-20_195240Z_claude-ui-sitelearn_08908e1,2026-12-20T19:52:40Z,claude-ui-sitelearn,08908e1,,cloud container,pass,6,0,0,SL-PC-7 finding: Learned sites Forget asks first
 2026-12-20_203438Z_sitelearn-prune_5263e10,2026-12-20T20:34:38Z,sitelearn-prune,5263e10,,cloud container,pass,16,0,0,SL-PC-7 follow-up: prune empty categories after forgetting a site
+2026-12-20_205040Z_nxdb44-real-models_5263e10,2026-12-20T20:50:40Z,nxdb44-real-models,5263e10,,cloud container,pass,13,0,0,nxdb44-real-models
 2026-12-20_205249Z_runtime-nxdb41-sd_9319d80,2026-12-20T20:52:49Z,runtime-nxdb41-sd,9319d80,,cloud container,pass,65,0,2,NXDB-41: SD 2.x components load from NXDB partitions
 2026-12-20_211900Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:19:00Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round (Qwen2.5 0.5B, Qwen3Guard 0.6B guards)"
 2026-12-20_212825Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:28:25Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round (Qwen2.5 0.5B, Qwen3Guard 0.6B guards), rerun"

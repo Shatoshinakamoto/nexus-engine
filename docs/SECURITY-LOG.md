@@ -23,6 +23,18 @@
 - **Why it is secure now:** fail-closed delete (NIST SI-10), bounded work (CWE-400), parameterized SQL (CWE-89).
 - **Verification:** `cargo test -p nexus-catdb --test catdb_contracts` 10/10, `-p nexus-sitelearn --test
   site_learning_e2e` 6/6; HistoryTest `2026-12-20_203438Z_sitelearn-prune_5263e10`; gitleaks clean.
+## 2026-12-20 — Loading models from `.nxm` composites with an NXDB component (NXDB-44)
+- **Type:** hardening (new input path for untrusted files, built fail-closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-345, CWE-434, CWE-436; NIST SI-7
+- **Severity:** no CVSS (first-party feature); KEV n/a
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs` (`open_nxm_nxdb_model`)
+- **What changed:** a `.nxm` v2.1 file holding an NXDB model folder can be loaded. It goes through nexus-database's
+  strict composite reader, every blob / chunk / member hash is checked before the unpacked folder is published under
+  a name made only of its 64-hex Merkle root, and a reused cache folder is re-hashed and refused when changed.
+- **Why it is secure now:** no byte of the composite is used before its hash passed; no name from the file reaches
+  the file system; links in the cache are refused (NIST SI-7, CWE-22, CWE-59).
+- **Verification:** `tests/nxdb_nxm_real.rs` on three real models (tamper of the cache and of the `.nxm` both
+  refused, nothing published); run `HistoryTest/runs/2026-12-20_205040Z_nxdb44-real-models_5263e10`.
 
 ## 2026-12-20 — LAN trust-on-first-use key pinning, fail-closed on key change (roadmap P02, audit #8)
 - **Type:** hardening (new control; closes a MISSING audit item with continuity-of-identity for keyless LANs)

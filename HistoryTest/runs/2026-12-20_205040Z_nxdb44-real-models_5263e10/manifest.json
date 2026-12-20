@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "93e83fe6aac45374fe29e59ee76194049034d76e1cda16e8185a79b3fac3452e",
+   "size": 1371
+  },
+  "command.txt": {
+   "sha256": "17180cd597df01a5d7483771997b306e113eab44fee73539393114bb4806153f",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "5be243dead124348ba3d3feea77c23cee00326a11d42abf6db11898f7b1e9e4d",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "676cbe42c7593e2494fa61ba101b2bd6bf4b1d4a756a99d9663cf60ebc76c484",
+   "size": 2415
+  },
+  "results/summary.txt": {
+   "sha256": "209b283c0a653d4ff12e030116a94fb5340ce60425046b5b955140f64e46bfbb",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cf5f0fdb3e80e79c3902be9275109cbf0749e06d84a8a7a83dc2d54f37b2685",
+  "run_id": "2026-12-20_195240Z_claude-ui-sitelearn_08908e1"
+ },
+ "run": {
+  "area": "nxdb44-real-models",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5263e1055f53ea749d3a360fc800e895cdf3c028",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T20:50:40Z",
+  "dirty": true,
+  "duration_s": 1026.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_205040Z_nxdb44-real-models_5263e10",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nxdb44-real-models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

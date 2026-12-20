@@ -1,0 +1,18 @@
+== qwen2.5-0.5b-instruct-q8_0.gguf
+test a_model_loads_from_an_nxdb_component_of_an_nxm_with_identical_logits ... {"cached_open_s (rehash + load)":1.26,"first_open_s (unpack + verify + load)":2.88,"folder_bytes":676614659,"gguf_bytes":675710816,"logits_bit_identical_to_gguf":true,"model":"qwen2.5-0.5b-instruct-q8_0.gguf","nxm_bytes":676634624,"pack_s":4.36,"tokens":8}
+test a_real_nexus_file_reads_as_nxdb_extents ... {"family":"qwen2","layers":24,"model":"qwen2.5-0.5b-instruct-q8_0.gguf","nexus_bytes":673672256,"tensor_bytes_identical_to_engine":669763072,"tensors":291,"tensors_named_by_a_layer":288}
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.16s
+== granite-3.1-1b-a400m-instruct-Q8_0.gguf
+test a_model_loads_from_an_nxdb_component_of_an_nxm_with_identical_logits ... {"cached_open_s (rehash + load)":2.6,"first_open_s (unpack + verify + load)":5.93,"folder_bytes":1425104095,"gguf_bytes":1422239776,"logits_bit_identical_to_gguf":true,"model":"granite-3.1-1b-a400m-instruct-Q8_0.gguf","nxm_bytes":1425121280,"pack_s":9.43,"tokens":8}
+test a_real_nexus_file_reads_as_nxdb_extents ... {"family":"granitemoe","layers":24,"model":"granite-3.1-1b-a400m-instruct-Q8_0.gguf","nexus_bytes":1420187264,"tensor_bytes_identical_to_engine":1418190016,"tensors":2474,"tensors_named_by_a_layer":2472}
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.05s
+== granite-4.0-h-350m-Q8_0.gguf
+test a_model_loads_from_an_nxdb_component_of_an_nxm_with_identical_logits ... {"cached_open_s (rehash + load)":0.71,"first_open_s (unpack + verify + load)":1.69,"folder_bytes":368245787,"gguf_bytes":366195616,"logits_bit_identical_to_gguf":true,"model":"granite-4.0-h-350m-Q8_0.gguf","nxm_bytes":368263168,"pack_s":2.44,"tokens":8}
+test a_real_nexus_file_reads_as_nxdb_extents ... {"family":"granitehybrid","layers":32,"model":"granite-4.0-h-350m-Q8_0.gguf","nexus_bytes":364908416,"tensor_bytes_identical_to_engine":362624768,"tensors":402,"tensors_named_by_a_layer":400}
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.52s
+== nexus-runtime lib (direct_load)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1513 filtered out; finished in 0.00s
+== Windows cross-check
+    Finished `dev` profile [unoptimized] target(s) in 1m 21s
+== clippy on changed files
+0 clippy findings in changed files
