@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: learn bodies are exact and hostile links are refused
+ok 1 - learn bodies are exact and hostile links are refused
+  ---
+  duration_ms: 3.148916
+  type: 'test'
+  ...
+# Subtest: render JavaScript is asked per site and its refusals are explained (NTI-11 follow-up)
+ok 2 - render JavaScript is asked per site and its refusals are explained (NTI-11 follow-up)
+  ---
+  duration_ms: 0.854797
+  type: 'test'
+  ...
+# Subtest: refresh and settings bodies
+ok 3 - refresh and settings bodies
+  ---
+  duration_ms: 0.285166
+  type: 'test'
+  ...
+# Subtest: bridge: op allow-list, nested learn keys and settings keys
+ok 4 - bridge: op allow-list, nested learn keys and settings keys
+  ---
+  duration_ms: 0.75732
+  type: 'test'
+  ...
+# Subtest: labels
+ok 5 - labels
+  ---
+  duration_ms: 0.328432
+  type: 'test'
+  ...
+# Subtest: forget asks first and keeps a long scope short (SL-PC-7)
+ok 6 - forget asks first and keeps a long scope short (SL-PC-7)
+  ---
+  duration_ms: 0.275275
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 854.421581

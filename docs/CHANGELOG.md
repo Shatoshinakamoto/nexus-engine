@@ -1,3 +1,10 @@
+## 2026-12-20 - Learned sites Forget asks first (SL-PC-7 finding)
+### Fixed
+- Desktop Learned sites: "Forget site and what it taught" now asks for confirmation (site, scope, pages, database;
+  "This cannot be undone") before deleting, like NXDB store Forget. It deleted at once before (LearnedSites.tsx).
+  Test `forget asks first and keeps a long scope short (SL-PC-7)`; run `2026-12-20_195240Z_claude-ui-sitelearn_08908e1`
+  (6/6); typecheck clean.
+
 ## 2026-12-20 - Offline Mode ships on (owner decision)
 ### Changed
 - Documented and pinned by test: nexus-runtime ships with Offline Mode ON by default (owner decision 2026-12-20

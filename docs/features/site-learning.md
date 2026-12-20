@@ -98,7 +98,7 @@ network reasons is retried up to 3 times with back-off.
   refresh switch, a link box with **Check** (runs `suggest`: shows the scope and whether it is already learned,
   reads nothing) and **Learn this site**, then a list with state, pages, queue/progress, next refresh, "shared by a
   peer" for imported sites, and per site: pages with their read time and HTTP status, what changed, the refresh
-  window, pause/resume and "forget site and what it taught". Bridge actions `sitesList`, `sitesSettingsSet`
+  window, pause/resume and "forget site and what it taught" (asks "This cannot be undone" first, since 2026-12-20, SL-PC-7). Bridge actions `sitesList`, `sitesSettingsSet`
   (sensitive: native confirmation + audit) and `sitesOp` (allow-list: learn, pages, set_refresh, pause, resume,
   forget, changes, suggest, key, stats; export/import/tick stay CLI/API). Settings go to
   `POST /v1/nexus/catdb/sites/settings`, which merges only window-safe keys (`enabled`, `refresh_days`,

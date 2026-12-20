@@ -1,0 +1,11 @@
+id: 2026-12-20_195240Z_claude-ui-sitelearn_08908e1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.3
+commit: 08908e18bff4e0003d1fcc21b5416f57eed1df0a
+machine: cloud

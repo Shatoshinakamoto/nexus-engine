@@ -24,7 +24,7 @@
 import { useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, statusLabel, type SiteRow } from "../lib/sitelearn";
+import { forgetSiteQuestion, learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, statusLabel, type SiteRow } from "../lib/sitelearn";
 import { Badge, Button, Callout, Field, Input, Select, Switch } from "./ui";
 
 interface Listing {
@@ -223,7 +223,11 @@ export function LearnedSites({ databases, preferDb }: { databases: string[]; pre
                           ) : s.status === "crawling" ? (
                             <Button size="sm" icon="pause" onClick={() => void siteAction({ op: "pause", site_id: s.id }, "Paused")}>Pause</Button>
                           ) : null}
-                          <Button size="sm" variant="ghost" icon="trash" onClick={() => void siteAction({ op: "forget", site_id: s.id, forget_passages: true }, "Site and its passages forgotten")}>Forget site and what it taught</Button>
+                          <Button size="sm" variant="ghost" icon="trash" onClick={() => {
+                              // SECURITY: deleting a site and its passages cannot be undone: ask first (SL-PC-7, ASVS V4.3).
+                              if (!window.confirm(forgetSiteQuestion(s))) return;
+                              void siteAction({ op: "forget", site_id: s.id, forget_passages: true }, "Site and its passages forgotten");
+                            }}>Forget site and what it taught</Button>
                         </div>
                         {changes.length ? (
                           <ul className="small" style={{ margin: 0 }} aria-label={`Changes of site ${s.id}`}>
