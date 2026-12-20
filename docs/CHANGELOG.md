@@ -15,6 +15,16 @@
   `docs/SECURITY-LOG.md`.
 ### Documented
 - New `docs/features/guard-override-ttl.md`.
+## 2026-12-20 - Store changes from the desktop work on Windows (NXDB-52b)
+### Added
+- `POST /v1/nexus/nxdb/op` writes (Teach, Remember, Forget, Import) run on Windows in a store-writer AppContainer
+  inside a job (`sandbox_windows::run_store_writer`): no network, access only to the store folder and a per-run
+  folder, one process, capped. Before, Windows refused every write with `jail_unavailable` (PC run
+  `2026-12-20_103929Z_nxdb-desktop_b753f24`). `sandbox_windows::spawn` now quotes arguments safely for any program
+  (the converter's command line is unchanged).
+### Fixed
+- `nxdb_routes` test `sweep_slices_from_the_helper` uses a shell-script helper and now runs on Unix only, so the
+  runtime's tests compile on Windows again.
 
 ## 2026-12-20 - NXDB model folders chat by their listed name (NXDB-51 PC fix)
 ### Fixed

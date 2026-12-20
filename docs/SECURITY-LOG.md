@@ -22,6 +22,27 @@
   registry's hash-chained audit log (NIST AU-2/AU-10). NIST SSDF PW.5/PW.7, SP 800-53 SI-10.
 - **Verification:** `cargo test -p nexus-runtime --lib guard_override_ttl` 12/12;
   `cargo fmt -- --check` clean; `cargo clippy -p nexus-runtime --all-targets -- -D warnings` exit 0.
+## 2026-12-20 — NXDB store-writer jail on Windows (NXDB-52b)
+- **Type:** hardening (new platform for an existing confined write path)
+- **CVE / CWE / advisory:** none; controls for CWE-732, CWE-22, CWE-59, CWE-88, CWE-377, CWE-400, CWE-459, CWE-636
+- **Severity:** not scored (writes were refused on Windows before; nothing was exposed)
+- **Affected:** `crates/nexus-runtime/src/sandbox_windows.rs` (`run_store_writer`, `spawn_in`, `quote_arg`,
+  `app_container_sid_for`), `nxdb_routes.rs` (`op_via_helper`)
+- **What changed:** Windows store writes run the pinned `nxdb` helper (copied into a fresh per-run folder created
+  with `create_dir`, never reused) in a dedicated capability-free AppContainer (`nexus.nxdb.store-writer`, separate
+  from the converter's) inside a job object (one process, memory and CPU caps, kill on close, created suspended and
+  resumed only inside the job). The container is granted the store folder (inherited full access) and the run folder
+  only; the request and answer travel through files in the run folder; the answer is size-capped and the job killed
+  on timeout. Arguments are quoted for `CommandLineToArgvW` and one that cannot be quoted safely (a quote, NUL or a
+  trailing backslash) is refused (CWE-88). Any API failure refuses the write (`jail_unavailable`, fail closed).
+- **Why it is secure now:** the same rule as the Linux Landlock writer (the helper may change only its store), NIST
+  AC-6, SC-7, SC-39. Residual risk: the store folder keeps the ACE for the store-writer container after the write
+  (only that container can use it); files readable by "ALL APPLICATION PACKAGES" (system DLLs) stay readable, as
+  for every Store app. Needs Windows 8 or later.
+- **Verification:** Windows cross-compile (`cargo check --target x86_64-pc-windows-gnu -p nexus-runtime --lib --tests`)
+  clean for these files; `quote_arg` unit test and `store_writer_jail_with_the_real_helper` (teach in the jail
+  succeeds, an ungranted store cannot be written) run on the PC with `NXDB_BIN` (PC check NXDB-PC-22). Linux suites
+  unchanged; cloud run `2026-12-20_131133Z_nxdb52b-windows-jail_4254648`.
 
 ## 2026-12-20 — Evidence-Before-Done gate added (roadmap D08, audit item #20)
 - **Type:** hardening (integrity control)

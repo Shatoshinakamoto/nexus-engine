@@ -194,8 +194,14 @@ impl Drop for Sid {
 
 /// Creates (or reuses) the capability-free AppContainer profile and returns its SID.
 fn app_container_sid() -> io::Result<Sid> {
-    let name = wide(std::ffi::OsStr::new(APP_CONTAINER_NAME));
-    let display = wide(std::ffi::OsStr::new("NEXUS sandboxed converter"));
+    app_container_sid_for(APP_CONTAINER_NAME, "NEXUS sandboxed converter")
+}
+
+/// Creates (or reuses) the capability-free AppContainer profile `name` and returns its SID. Each use gets its own
+/// profile, so a folder granted to one (a store) is closed to the others (the converter) (NIST AC-6).
+fn app_container_sid_for(name: &str, display: &str) -> io::Result<Sid> {
+    let name = wide(std::ffi::OsStr::new(name));
+    let display = wide(std::ffi::OsStr::new(display));
     let mut sid: PSID = null_mut();
     // SECURITY: zero capabilities -> no network, no library or device access.
     // SAFETY: valid NUL-terminated strings; out pointer valid.
@@ -419,6 +425,56 @@ pub fn spawn(
     limits: Limits,
 ) -> io::Result<WinChild> {
     let sid = app_container_sid()?;
+    spawn_in(
+        &sid,
+        converter,
+        &[std::ffi::OsStr::new(flag)],
+        stdin,
+        stdout,
+        run_dir,
+        limits,
+    )
+}
+
+/// Quotes one command-line argument for `CommandLineToArgvW`. A plain word (`[A-Za-z0-9._-]`) is kept as it is;
+/// anything else is wrapped in quotes. An argument holding a quote, a NUL or ending in a backslash (which would
+/// escape the closing quote) is refused, so an argument can never split into two (CWE-88).
+fn quote_arg(a: &std::ffi::OsStr) -> io::Result<String> {
+    let s = a.to_str().ok_or_else(|| {
+        io::Error::new(io::ErrorKind::InvalidInput, "argument is not valid Unicode")
+    })?;
+    if !s.is_empty()
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    {
+        return Ok(s.to_string());
+    }
+    if s.contains('"') || s.contains('\0') || s.ends_with('\\') {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "argument cannot be quoted safely",
+        ));
+    }
+    Ok(format!("\"{s}\""))
+}
+
+/// [`spawn`] for any program: `exe` (already staged in `run_dir`) runs in the AppContainer `sid` inside a job,
+/// with `args` and `stdin` / `stdout` as its only data channel.
+fn spawn_in(
+    sid: &Sid,
+    converter: &Path,
+    args: &[&std::ffi::OsStr],
+    stdin: &File,
+    stdout: &File,
+    run_dir: &Path,
+    limits: Limits,
+) -> io::Result<WinChild> {
+    // SECURITY: the command line is built before any handle is created; a bad argument fails closed (CWE-88).
+    let mut line = format!("\"{}\"", converter.display());
+    for a in args {
+        line.push(' ');
+        line.push_str(&quote_arg(a)?);
+    }
 
     // stderr pipe: the write end is inherited, the read end stays here.
     let sa = SECURITY_ATTRIBUTES {
@@ -515,10 +571,7 @@ pub fn spawn(
     let app = wide(converter.as_os_str());
     // SECURITY: fixed command line: the quoted converter path and the protocol flag only.
     // A Windows path cannot contain '"', so the quoting cannot be broken (CWE-78, CWE-88).
-    let mut cmdline: Vec<u16> = wide(std::ffi::OsStr::new(&format!(
-        "\"{}\" {flag}",
-        converter.display()
-    )));
+    let mut cmdline: Vec<u16> = wide(std::ffi::OsStr::new(&line));
     let mut env = env_block(run_dir);
     let cwd = wide(run_dir.as_os_str());
     // SAFETY: zeroed POD out struct.
@@ -594,4 +647,177 @@ pub fn spawn(
         job,
         stderr: Some(err_read),
     })
+}
+
+/// NXDB-52b: the AppContainer profile of the NXDB store writer (separate from the converter's).
+pub const STORE_WRITER_CONTAINER: &str = "nexus.nxdb.store-writer";
+
+/// NXDB-52b: runs one NXDB store write (`<helper> store op <store> --write`, `request` on stdin) in the Windows
+/// store-writer jail and returns the exit code and stdout (at most `max_answer` bytes).
+///
+/// The jail mirrors the Linux store writer (Landlock + seccomp): an AppContainer with no capabilities (no network,
+/// NIST SC-7) that may open only objects granted to it: the store folder (full access, inherited by every file in
+/// it) and a fresh per-run folder holding the staged helper copy, the request and the answer. Everything else of
+/// the user's (models, profile, documents, other stores) stays closed (NIST AC-6, CWE-732). The job allows one
+/// process, caps memory and CPU time and is killed on timeout or close (CWE-400).
+///
+/// # Errors
+/// Any API failure, an argument that cannot be quoted, a timeout (`TimedOut`) or an answer past `max_answer`
+/// (`InvalidData`). No child runs unconfined: every failure happens before the process is resumed or kills it.
+pub fn run_store_writer(
+    helper: &Path,
+    store: &Path,
+    request: &[u8],
+    max_answer: u64,
+    timeout: std::time::Duration,
+) -> io::Result<(i32, Vec<u8>)> {
+    run_store_writer_inner(helper, store, request, max_answer, timeout, true)
+}
+
+/// [`run_store_writer`]; `grant_store: false` is for the test that proves an ungranted folder is closed.
+fn run_store_writer_inner(
+    helper: &Path,
+    store: &Path,
+    request: &[u8],
+    max_answer: u64,
+    timeout: std::time::Duration,
+    grant_store: bool,
+) -> io::Result<(i32, Vec<u8>)> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static RUN: AtomicU64 = AtomicU64::new(0);
+    let sid = app_container_sid_for(STORE_WRITER_CONTAINER, "NEXUS NXDB store writer")?;
+    // SECURITY: a fresh per-run folder under the user's temp folder; create_dir refuses an existing one, so a
+    // planted folder or link is never reused (CWE-59, CWE-377).
+    let run_dir = std::env::temp_dir().join(format!(
+        "nexus-nxdb-writer-{}-{}",
+        std::process::id(),
+        RUN.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir(&run_dir)?;
+    let result = (|| {
+        grant_folder(&run_dir, &sid)?;
+        if grant_store {
+            // SECURITY: the store folder is the only user folder the writer may change (NIST AC-6).
+            grant_folder(store, &sid)?;
+        }
+        let exe = stage_converter(helper, &run_dir)?;
+        let req_path = run_dir.join("request.json");
+        std::fs::write(&req_path, request)?;
+        let stdin = File::open(&req_path)?;
+        let out_path = run_dir.join("answer.json");
+        let stdout = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&out_path)?;
+        let limits = Limits {
+            memory_bytes: 4 << 30,
+            cpu_seconds: timeout.as_secs().max(1),
+        };
+        let args = [
+            std::ffi::OsStr::new("store"),
+            std::ffi::OsStr::new("op"),
+            store.as_os_str(),
+            std::ffi::OsStr::new("--write"),
+        ];
+        let mut child = spawn_in(&sid, &exe, &args, &stdin, &stdout, &run_dir, limits)?;
+        drop((stdin, stdout));
+        let start = std::time::Instant::now();
+        let code = loop {
+            if let Some(code) = child.try_wait()? {
+                break code;
+            }
+            // SECURITY: answer size and wall time are capped; the job is killed past either (CWE-400).
+            let size = std::fs::metadata(&out_path).map(|m| m.len()).unwrap_or(0);
+            if size > max_answer {
+                child.kill();
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "answer too large",
+                ));
+            }
+            if start.elapsed() > timeout {
+                child.kill();
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "store writer timed out",
+                ));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        };
+        drop(child);
+        let out = std::fs::read(&out_path)?;
+        if out.len() as u64 > max_answer {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "answer too large",
+            ));
+        }
+        Ok((code, out))
+    })();
+    // SECURITY: the per-run folder (helper copy, request, answer) is removed on every path (CWE-459).
+    let _ = std::fs::remove_dir_all(&run_dir);
+    result
+}
+
+#[cfg(test)]
+mod store_writer_tests {
+    use super::*;
+
+    #[test]
+    fn arguments_are_quoted_or_refused() {
+        let q = |s: &str| quote_arg(std::ffi::OsStr::new(s));
+        assert_eq!(q("--write").unwrap(), "--write");
+        assert_eq!(q("C:\\data\\my store").unwrap(), "\"C:\\data\\my store\"");
+        assert!(q("a\"b").is_err(), "a quote would end the argument");
+        assert!(
+            q("C:\\store\\").is_err(),
+            "a trailing backslash would escape the quote"
+        );
+        assert!(q("").unwrap() == "\"\"");
+    }
+
+    /// NXDB-52b on the PC: with `NXDB_BIN` set to an absolute `nxdb.exe`, a teach runs in the jail and changes the
+    /// store; the same write against a folder that was NOT granted fails (the container cannot open it).
+    #[test]
+    fn store_writer_jail_with_the_real_helper() {
+        let Some(bin) = std::env::var_os("NXDB_BIN")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute() && p.is_file())
+        else {
+            eprintln!("skipped: NXDB_BIN not set");
+            return;
+        };
+        let d = std::env::temp_dir().join(format!("nxdb52b-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let corpus = d.join("c.jsonl");
+        std::fs::write(
+            &corpus,
+            "{\"id\":0,\"topic\":\"A/B\",\"shard\":\"A/B/s0\",\"text\":\"the lunar crater has a basalt rim\"}\n\
+             {\"id\":1,\"topic\":\"A/C\",\"shard\":\"A/C/s0\",\"text\":\"rivers carry silt to the delta\"}\n",
+        )
+        .unwrap();
+        for name in ["granted", "closed"] {
+            let st = std::process::Command::new(&bin)
+                .args(["store", "build"])
+                .arg(&corpus)
+                .arg(d.join(name))
+                .stdout(std::process::Stdio::null())
+                .status()
+                .unwrap();
+            assert!(st.success());
+        }
+        let req = br#"{"op":"teach","topic":"A/B","text":"a new note about craters"}"#;
+        let t = std::time::Duration::from_secs(60);
+        let (code, out) = run_store_writer(&bin, &d.join("granted"), req, 1 << 20, t).unwrap();
+        let text = String::from_utf8_lossy(&out);
+        assert_eq!(code, 0, "{text}");
+        assert!(text.contains("\"id\""), "{text}");
+        let closed = run_store_writer_inner(&bin, &d.join("closed"), req, 1 << 20, t, false);
+        assert!(
+            !matches!(&closed, Ok((0, _))),
+            "an ungranted store must not be writable: {closed:?}"
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }
