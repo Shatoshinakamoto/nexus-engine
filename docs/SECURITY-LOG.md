@@ -1,3 +1,12 @@
+## 2026-12-20 — CI real-model step installs numpy only from a hash-locked file
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (supply-chain control, CWE-494 / CWE-829)
+- **Severity:** n/a
+- **Affected:** `.github/workflows/ci.yml` (real-model test step), new `scripts/real/requirements-ci.lock.txt`
+- **What changed:** the CAP-376 reference script needs numpy. Instead of an unpinned `pip install numpy` into the runner's system Python, CI creates an isolated venv under `$RUNNER_TEMP` and installs one exact pin with `pip install --require-hashes`; the test gets it through `NEXUS_PYTHON`.
+- **Why it is secure now:** pip refuses any artifact whose SHA-256 is not in the lock file (SLSA / NIST SSDF PW.4, SP 800-161 SR-4); the venv is discarded with the runner and does not change the system interpreter. OSV lookup for numpy 2.5.5 on 2026-12-19: no known vulnerabilities.
+- **Verification:** local `cargo test --release -p nexus-runtime --test fourth_mode_ix_x_real cap376` with `NEXUS_PYTHON` pointing at a venv built from the lock file (see the HistoryTest run for this change).
+
 ## 2026-12-19 — CI fetches MariaDB and test models with checksum pins
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-494 considered)

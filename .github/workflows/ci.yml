@@ -131,9 +131,17 @@ jobs:
         env:
           NEXUS_REAL_MODELS: ${{ runner.temp }}/real-models
         run: python3 -I scripts/real/fetch_models.py fetch qwen2.5-0.5b-instruct-gguf qwen2.5-coder-1.5b-instruct-gguf nli-minilm2-l6-h768
+      # CAP-376 checks the runtime against an independent float64 reference (scripts/real/nli_ref.py) that
+      # needs numpy; the runner's python3 has none (ModuleNotFoundError on df5e235f). Hash-locked venv, passed
+      # to the test through NEXUS_PYTHON. SECURITY: --require-hashes (CWE-494).
+      - name: Python for the real-model reference scripts
+        run: |
+          python3 -m venv "$RUNNER_TEMP/real-py"
+          "$RUNNER_TEMP/real-py/bin/pip" install --quiet --require-hashes -r scripts/real/requirements-ci.lock.txt
       - name: cargo test --release (real-model tests)
         env:
           NEXUS_REAL_MODELS: ${{ runner.temp }}/real-models
+          NEXUS_PYTHON: ${{ runner.temp }}/real-py/bin/python
         run: cargo test --release -p nexus-runtime --test fourth_mode_ix_x_real
 
       # The release tree (~10 GB) is not needed once the binaries are uploaded; free it before the test build.
