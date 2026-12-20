@@ -68,7 +68,8 @@ Model Workshop › Convert › Output **".dbrt database runtime"** sends `format
 (same quantisation policy, fidelity report, gate and lineage entry as `.nexus` output) in the private
 `<models_dir>/.convert-staging/` folder and then written as `.dbrt`; the staging file is removed on every path. A
 `.nexus`, compiled `.nxm` or `.dbrt` source is **repacked** into the chosen container (`.nexus` ↔ `.nxm` ↔ `.dbrt`)
-with every tensor byte unchanged; its lineage entry records `repack, tensors unchanged` and gate verdict
+with every tensor byte unchanged (since 2026-12-20 an NXDB model folder is a source and an output too, NXDB-51: see
+[direct-model-loading.md](direct-model-loading.md) section 2b); its lineage entry records `repack, tensors unchanged` and gate verdict
 `not-applicable`. Repacking into the same kind is refused. The desktop lists `.dbrt` files in model scans, drop /
 Browse intake and the Browse dialog filter.
 

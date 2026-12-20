@@ -10,6 +10,19 @@
 - MCP gateway: an approved id is spent on its first use even when the resent arguments differ (fail-safe against
   trying variants, CWE-294); a corrected call needs a new approval (`docs/features/held-tool-calls.md`,
   `docs/MCP-GATEWAY.md`).
+## 2026-12-20 - Desktop Convert to and from NXDB model folders (NXDB-51)
+### Added
+- Model Workshop › Convert › Output **"NXDB model folder"**: a GGUF becomes `<name>.nxdbm` (`format: "nxdb"`),
+  tensor bytes unchanged, every partition hashed before the folder is moved into place; lineage + `not-applicable`
+  fidelity gate recorded. An NXDB model folder is now a Convert source (written out as `.nexus`, `.nxm` or `.dbrt`).
+- Desktop scan (claude-rust) lists an NXDB model folder as one model with format `nxdb` instead of skipping it.
+- Runtime: `convert_repack::{wants_nxdb, is_nxdb_source, import_gguf_as_nxdb, repack_nxdb, lineage_file}`,
+  `TargetContainer::Nxdb`; `validate_model_name` strips `.nxdbm`; a relative NXDB folder source resolves in the
+  models folder. Test `desktop_convert_to_and_from_an_nxdb_model_folder`; run
+  `2026-12-20_115143Z_desktop-convert-nxdb51_311d028` (all local CI green).
+### Fixed
+- Row NXDB-51 was marked done, but the Convert step had no NXDB output or source and the scan did not list NXDB
+  folders (audit 2026-12-20).
 
 ## 2026-12-20 - Embodied memory settings owner-only on Windows (EMB-PC-8 finding)
 ### Fixed
