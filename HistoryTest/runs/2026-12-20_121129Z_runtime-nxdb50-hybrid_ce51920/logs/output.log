@@ -1,0 +1,3 @@
+c7d9873640dc303b6773dcc44e72e5bdf533e1c95ca8421e6191fbff5c94c942
+{"expert_bytes":0,"expert_bytes_resident":0,"expert_segments":0,"expert_segments_touched":0,"import_s":0.94,"load_path":"nxdb-direct","load_s":0.13,"logits_bit_identical_to_gguf":true,"model":"granite-4.0-h-350m-Q8_0.gguf","other_bytes":362624768,"other_bytes_resident":363155456,"tokens":1}
+{"expert_bytes":0,"expert_bytes_resident":0,"expert_segments":0,"expert_segments_touched":0,"import_s":0.86,"load_path":"nxdb-direct","load_s":0.13,"logits_bit_identical_to_gguf":true,"model":"granite-4.0-h-350m-Q8_0.gguf","other_bytes":362624768,"other_bytes_resident":363155456,"tokens":8}

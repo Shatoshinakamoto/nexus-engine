@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "203d48c5034e983ea004452d63cf8781efcdf53a01793773695d8862f31816b8",
+   "size": 1585
+  },
+  "command.txt": {
+   "sha256": "9376485cfa422823b17468689bca6147148968436e247a09899a6422391f95d9",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "e9a18544d905e14c1bdcfe1b3c3789fd0e43d939b804eee9dd4afea9534fbfc3",
+   "size": 279
+  },
+  "logs/output.log": {
+   "sha256": "918bcbe7aa978e9c2aed1abe316fa626270e718036895bb3779de604736c1977",
+   "size": 1877
+  },
+  "projects/input/route_dry.py": {
+   "sha256": "40d87bdf045ea03bad7448465973ae63435ab8666e1cf562672495b81ce5d87c",
+   "size": 822
+  },
+  "results/summary.txt": {
+   "sha256": "7d98fdc223f0056b3c8dfd59cc25a753603687ea6aaf52f75880e5e33b5efd6e",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "19f2c03321869de972c036d1ee4c953f320f46eda93f16447ae3d922b9adefa2",
+  "run_id": "2026-12-20_121028Z_nxdb43-route-dry_ce51920"
+ },
+ "run": {
+  "area": "nxdb43-route-dry",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ce5192007823f245bb722cacf5f36ec52d785fcd",
+  "count_unit": "",
+  "date_utc": "2026-12-20T12:10:36Z",
+  "dirty": true,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_121036Z_nxdb43-route-dry_ce51920",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

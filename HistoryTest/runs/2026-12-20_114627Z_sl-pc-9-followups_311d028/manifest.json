@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fc583fe7de33330fa7a4f84ccb16628ba2f5ad3157c059c1e785adc7e5cb2cd1",
+   "size": 1505
+  },
+  "command.txt": {
+   "sha256": "2a0d96aaaee8ba98995b512c2a44e010a7ab3960b57391b290857c16747ee060",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "ae2e786de29776952457f85d26cff4797c246852e912ec221d963d134cb1f586",
+   "size": 377
+  },
+  "logs/output.log": {
+   "sha256": "5d9d03b291caa228dbf8af98cec5e29daf948bab1aba26b0f6c94ac2887ccbd1",
+   "size": 289
+  },
+  "results/summary.txt": {
+   "sha256": "65ceda64a644b61cd7226f0231ad2e6b780bb28df8b9180add5f5a864dc60b47",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "360f1e1e380e912cb8cb671a63a9f201bbebfd4fa1356fcd4853997c7c7a31ae",
+  "run_id": "2026-12-20_111038Z_embodb-acl_7ecf932"
+ },
+ "run": {
+  "area": "sl-pc-9-followups",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "311d028c14b509813ac97a99c177aec19dfef2a6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T11:46:27Z",
+  "dirty": true,
+  "duration_s": 1.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_114627Z_sl-pc-9-followups_311d028",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 58,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SL-PC-9 follow-ups: site_status state, direct-load subfolders",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

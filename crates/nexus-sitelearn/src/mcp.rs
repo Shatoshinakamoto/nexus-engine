@@ -154,10 +154,22 @@ pub async fn handle(sl: &mut SiteLearner, o: &McpOptions, msg: &Value) -> Option
 }
 
 /// `site_status`: one link's scope and state, or a short list of sites. Status fields only, never page text.
+/// Plain state of a ledger site: `queued` (requested, nothing fetched yet), `learning` (crawl running with pages
+/// learned), `learned` (idle with pages), `paused`, `failed`, or the raw ledger status for anything newer.
+fn site_state(s: &crate::ledger::SiteRow) -> String {
+    match s.status.as_str() {
+        "crawling" if s.pages_learned == 0 => "queued".into(),
+        "crawling" => "learning".into(),
+        "idle" => "learned".into(),
+        other => other.to_string(),
+    }
+}
+
 fn status(sl: &SiteLearner, url: Option<&str>) -> Value {
     let row = |s: &crate::ledger::SiteRow| {
-        json!({"site_id": s.id, "scope": s.scope, "status": s.status, "pages_learned": s.pages_learned,
-               "catdb": s.catdb, "category": s.category, "next_refresh_at": s.next_refresh_at})
+        json!({"site_id": s.id, "scope": s.scope, "status": s.status, "state": site_state(s),
+               "pages_learned": s.pages_learned, "pages_queued": s.queued, "catdb": s.catdb,
+               "category": s.category, "next_refresh_at": s.next_refresh_at})
     };
     match url {
         Some(u) => {
@@ -173,10 +185,15 @@ fn status(sl: &SiteLearner, url: Option<&str>) -> Value {
                 .as_ref()
                 .and_then(|k| sl.ledger().site_id(k).ok().flatten())
                 .and_then(|id| sl.ledger().site(id).ok());
+            // `state` names where the site is in plain words, so a model does not read `learned: false` for a
+            // site that is queued or being learned as "not requested" (PC check SL-PC-9, 2026-12-20).
             let v = match known {
-                Some(s) => json!({"url": l.url, "learned": s.status == "idle", "site": row(&s)}),
+                Some(s) => {
+                    json!({"url": l.url, "learned": s.status == "idle", "state": site_state(&s), "site": row(&s)})
+                }
                 None => {
-                    json!({"url": l.url, "learned": false, "scope": l.scope, "category": l.category})
+                    json!({"url": l.url, "learned": false, "state": "not_requested", "scope": l.scope,
+                           "category": l.category})
                 }
             };
             tool_text(v.to_string(), false)
@@ -302,7 +319,54 @@ mod tests {
         .unwrap();
         let v: Value =
             serde_json::from_str(r["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
-        assert_eq!(v["learned"], false);
+        assert_eq!(
+            (v["learned"].as_bool(), v["state"].as_str()),
+            (Some(false), Some("not_requested"))
+        );
+        // A learn request only queues the site (the updater fetches later): status must say so (PC check
+        // SL-PC-9). The ledger row is written directly because learn_site resolves DNS.
+        let scope = v["scope"].as_str().unwrap().to_string();
+        let mut led = crate::ledger::Ledger::open(sl.ledger().path()).unwrap();
+        led.insert_site(
+            &crate::ledger::NewSite {
+                site_key: &scope,
+                seed_url: "https://docs.example.org/guide/",
+                scheme: "https",
+                host: "docs.example.org",
+                port: 443,
+                prefix: "/guide/",
+                whole_host: false,
+                catdb: "kb",
+                category: "web",
+                requested_by: "agent",
+                refresh_days: 30,
+                auto_refresh: true,
+                max_pages: 10,
+                max_depth: 2,
+                render_js: false,
+            },
+            "https://docs.example.org/guide/",
+            crate::now_ms(),
+        )
+        .unwrap();
+        let r = handle(
+            &mut sl,
+            &on,
+            &call(
+                "site_status",
+                json!({"url": "https://docs.example.org/guide/"}),
+            ),
+        )
+        .await
+        .unwrap();
+        let v: Value =
+            serde_json::from_str(r["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            (v["learned"].as_bool(), v["state"].as_str()),
+            (Some(false), Some("queued")),
+            "{v}"
+        );
+        assert_eq!(v["site"]["state"], "queued");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

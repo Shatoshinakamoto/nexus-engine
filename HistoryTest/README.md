@@ -166,6 +166,13 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-20 12:11:48 | front-matter-nti113 | `eeb8abe` | fail | [NTI-113 front-matter gate on new held-out set 3 (44 docs, Qwen2.5-7B)](runs/2026-12-20_121148Z_front-matter-nti113_eeb8abe/RUN.md) |
+| 2026-12-20 12:11:29 | runtime-nxdb50-hybrid | `ce51920` | pass | [runtime-nxdb50-hybrid](runs/2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920/RUN.md) |
+| 2026-12-20 12:10:36 | nxdb43-route-dry | `ce51920` | pass | [PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)](runs/2026-12-20_121036Z_nxdb43-route-dry_ce51920/RUN.md) |
+| 2026-12-20 12:10:28 | nxdb43-route-dry | `ce51920` | invalid | [INVALID (setup error: NXDB_BIN was not exported in the shell; rerun is 2026-12-20_121036Z): PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)](runs/2026-12-20_121028Z_nxdb43-route-dry_ce51920/RUN.md) |
+| 2026-12-20 11:51:43 | desktop-convert-nxdb51 | `311d028` | pass | [desktop-convert-nxdb51](runs/2026-12-20_115143Z_desktop-convert-nxdb51_311d028/RUN.md) |
+| 2026-12-20 11:46:27 | sl-pc-9-followups | `311d028` | pass | [SL-PC-9 follow-ups: site_status state, direct-load subfolders](runs/2026-12-20_114627Z_sl-pc-9-followups_311d028/RUN.md) |
+| 2026-12-20 11:44:46 | desktop-convert-nxdb51 | `311d028` | invalid | [INVALID (CI script error: claude-rust-core was run from the engine workspace (not a member); runtime results in it were valid (1479 + 3 + 5 passed). Re-run with the fixed script.): desktop-convert-nxd](runs/2026-12-20_114446Z_desktop-convert-nxdb51_311d028/RUN.md) |
+| 2026-12-20 11:36:47 | desktop-convert-nxdb51 | `311d028` | invalid | [INVALID (cloud disk filled during the lib test build (No space left on device); output not captured. Re-run after clearing build caches.): desktop-convert-nxdb51](runs/2026-12-20_113647Z_desktop-convert-nxdb51_311d028/RUN.md) |
 | 2026-12-20 11:10:38 | embodb-acl | `7ecf932` | pass | [EMB-PC-8 finding: embodb settings folder and embodb.json owner-only](runs/2026-12-20_111038Z_embodb-acl_7ecf932/RUN.md) |
 | 2026-12-20 08:24:05 | gpu-safety | `665b36a` | pass | [NEXUS_GPU_ADAPTER pick rule shared by all GPU paths](runs/2026-12-20_082405Z_gpu-safety_665b36a/RUN.md) |
 | 2026-12-20 08:21:29 | fourth-mode-gpu | `b75f42d` | pass | [FM-PC-GPU-0/1/2/3 on the RX 7900 XT](runs/2026-12-20_082129Z_fourth-mode-gpu_b75f42d/RUN.md) |
