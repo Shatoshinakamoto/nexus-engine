@@ -1,3 +1,16 @@
+## 2026-12-20 - GPU adapter listing: one instance per backend, with a report
+### Fixed
+- FM-PC-GPU-1/2 failed on the owner's Windows PC (main 5413904e): every GPU cell said "no hardware GPU adapter" while
+  `vulkaninfo` listed the RX 7900 XT as a discrete GPU. `gpu_safety::enumerate_adapters()` now lists Vulkan, DX12 and
+  Metal each with its own wgpu instance (`enumerate_with_report()`), so a backend that fails to start or panics cannot
+  hide the others, and it returns an error only when every compiled backend panicked.
+### Added
+- `gpu_safety::adapter_report()` / `adapter_summary()`: one line per backend (adapters with type and driver, "no adapter",
+  "driver panicked" or "not in this build"). The "no hardware GPU adapter" errors of the GPU cells (`fourth_mode_gpu_coexec`),
+  the texture path and WebGPU paging now end with `listed: ...`.
+- Listing-only PC diagnostic `gpu_safety::tests::gpu_list_adapters` (FM-PC-GPU-0; `#[ignore]`, creates no device) that prints
+  every adapter plus wgpu's own debug lines. `log` 0.4 added as a test-only dependency (already in the lock).
+
 ## 2026-12-20 - CI: real-model tests get numpy from a hash-locked venv
 ### Fixed
 - `Rust build & unit tests` failed on main (df5e235f) only in `fourth_mode_ix_x_real` CAP-376: its Python reference script imports numpy, which the GitHub runner's system Python lacks (`ModuleNotFoundError`). The job now builds a throwaway venv in `$RUNNER_TEMP`, installs `scripts/real/requirements-ci.lock.txt` (numpy 2.5.5, `--require-hashes`, same hashes as `research/weight-compiler/requirements.lock.txt`) and passes it to the tests as `NEXUS_PYTHON`.

@@ -358,7 +358,11 @@ fn pick_adapter() -> Result<wgpu::Adapter> {
         .filter(|a| gpu_safety::is_hardware(&a.get_info()))
         .collect();
     if hw.is_empty() {
-        return Err(bad("gpu texture: no hardware GPU adapter"));
+        // FM-PC-GPU-1 (2026-12-20): say what each backend listed so a PC run shows why nothing qualified.
+        return Err(bad(format!(
+            "gpu texture: no hardware GPU adapter; listed: {}",
+            gpu_safety::adapter_report()
+        )));
     }
     match std::env::var(ADAPTER_ENV) {
         Ok(sel) if !sel.trim().is_empty() => {

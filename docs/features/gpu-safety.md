@@ -24,7 +24,7 @@ closed, not only one.
 
 | Id | Safeguard | Where |
 |---|---|---|
-| GS-1 | Only Vulkan, DX12 (when compiled in) and Metal are opened; OpenGL and browser WebGPU never are. | `gpu_safety::BACKENDS`, `instance()`, `enumerate_adapters()` |
+| GS-1 | Only Vulkan, DX12 (when compiled in) and Metal are opened; OpenGL and browser WebGPU never are. Since 2026-12-20 each backend is listed with its own instance, so a backend that fails to start (or panics in its driver) cannot hide another backend's adapters; `enumerate_with_report()` / `adapter_report()` say what each backend gave. | `gpu_safety::BACKENDS`, `instance()`, `enumerate_adapters()`, `enumerate_with_report()` |
 | GS-2 | One NEXUS GPU job at a time in the runtime process: device creation, upload and each matvec hold a process-wide lock. | `gpu_safety::lock()` |
 | GS-3 | Each GPU submission is capped at 256 Mi multiply-adds (a 0.5B model's 151 936 × 896 output matrix is 136 Mi), so every job is a few milliseconds to well under 100 ms even on small integrated GPUs, far below the 2 s TDR limit. Bigger matrices are refused with a plain message. | `gpu_safety::check_submission()` |
 | GS-4 | Results are polled with a 1.5 s deadline instead of an endless wait; on timeout NEXUS stops, reports it and drops the device, which releases the GPU. | `gpu_safety::wait_for_map()` |
@@ -79,7 +79,8 @@ Writing code this way does not certify it against these standards; a formal asse
 
 ## 5. Dependencies
 
-No new dependency: `wgpu` 0.20 (already used; `default-features = false`, `wgsl`). CVE status unchanged from the last
+No new dependency: `wgpu` 30.0.2 since MDC-7 (`default-features = false`, `wgsl`, `vulkan`, `dx12`, `metal`). The
+listing diagnostic uses `log` 0.4.35 as a test-only dependency; it was already in the lock through wgpu. CVE status unchanged from the last
 `cargo audit` of the workspace.
 
 ## 6. Limitations and known risks
@@ -100,6 +101,12 @@ No new dependency: `wgpu` 0.20 (already used; `default-features = false`, `wgsl`
 | `the GPU did not finish within 1500 ms; NEXUS stopped waiting and released it` | The GPU was busy or reset; try again later, close games or video tools. |
 | `... the GPU safety cap is 256 M ...` | The chosen matrix is too large for one bounded GPU job; pick a smaller one. |
 | `GPU work runs only on hardware adapters` | A software rasterizer was chosen. |
+| `no hardware GPU adapter ...; listed: Vulkan: ...; DX12: ...; Metal: ...` | No backend exposed a discrete, integrated or virtual GPU. The `listed:` part says per backend which adapters it gave (with type and driver), that it gave none (the backend did not start, or wgpu hid the adapter), that the driver panicked, or that the backend is not in this build. Run the listing-only diagnostic below for wgpu's own reasons. |
+
+**Listing-only diagnostic (FM-PC-GPU-0).** `cargo test -p nexus-ternary-kernels --lib gpu_safety::tests::gpu_list_adapters -- --ignored --nocapture`
+prints every adapter of every primary backend (backend, name, type, vendor/device id, driver) and wgpu-core/wgpu-hal debug
+lines such as `failed to create Dx12 backend` or `hiding adapter`. It creates no device, so it needs no GPU consent and is
+safe on the GPU that draws the screen. It fails when no hardware adapter is listed.
 
 ## 8. Test evidence
 

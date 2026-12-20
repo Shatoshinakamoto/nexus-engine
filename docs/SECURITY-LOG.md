@@ -1,3 +1,20 @@
+## 2026-12-20 — GPU adapter listing isolates each backend; driver strings sanitized in reports
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-248 (uncaught exception), CWE-117 (log/message injection)
+- **Severity:** none assigned (availability of a safety-gated feature; no CVSS)
+- **Affected:** `crates/nexus-ternary-kernels/src/gpu_safety.rs`; error text in `nexus-runtime` `fourth_mode_gpu_coexec.rs`,
+  `fourth_mode_gpu_texture.rs`, `fourth_mode_webgpu_paging.rs`
+- **What changed:** adapters are listed with one wgpu instance per primary backend (Vulkan, DX12, Metal; still never GL
+  or browser WebGPU, GS-1), each inside `catch_unwind`, so a driver panic or failed backend start in one backend no longer
+  hides the others. Errors now carry a per-backend adapter summary; adapter names and driver strings from the local driver
+  are cut to 96 characters with control characters removed. A listing-only diagnostic test (no device) was added.
+- **Why it is secure now:** GS-1..GS-6 are unchanged: listing creates no device (CLAUDE.md GPU rule: listing adapters is
+  fine), software rasterizers are still never used (GS-6), and the consent gate (`NEXUS_GPU_CELLS`, GS-7) is untouched.
+  Driver text cannot inject extra lines into logs or error envelopes (CWE-117, NIST SI-11).
+- **Verification:** `cargo test -p nexus-ternary-kernels --lib gpu_safety` (5 passed), the diagnostic on a cloud box with
+  Mesa lavapipe (listed as `Cpu, not used: GS-6`), `cargo check --workspace --all-targets`. Run folder in
+  docs/features/gpu-safety.md test evidence. Root cause on the PC is confirmed only by the FM-PC-GPU-0 rerun.
+
 ## 2026-12-20 — CI real-model step installs numpy only from a hash-locked file
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (supply-chain control, CWE-494 / CWE-829)

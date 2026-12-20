@@ -473,6 +473,10 @@ GPU work: needs the owner's yes (standing yes for PC GPU test runs 2026-12-06 st
 `NEXUS_GPU_ADAPTER` (keep the display GPU out of it if the owner prefers). Tests are `#[ignore]`d, so use `-- --ignored`.
 Feature page: [features/fourth-mode-gpu-column.md](../features/fourth-mode-gpu-column.md).
 
+- [ ] FM-PC-GPU-0 (listing only, no device, run first): `cargo test -p nexus-ternary-kernels --lib
+      gpu_safety::tests::gpu_list_adapters -- --ignored --nocapture`. Expect the RX 7900 XT (and any other GPU) listed under
+      Vulkan and/or DX12 as `DiscreteGpu`; keep the whole output (backend lines + `wgpu-log` lines) in the run. Added
+      2026-12-20 after FM-PC-GPU-1/2 found "no hardware GPU adapter" on main 5413904e while `vulkaninfo` listed both GPUs.
 - [ ] FM-PC-GPU-1: `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
       Domains III, IV, V, IX, X, XI, XIII). Expect 35 ok, each a few ms. Archive (machine pc), then run
       `scripts/fourth_mode_cap_evidence.py --run <run>`. Record the adapter name printed in the failure/evidence detail.

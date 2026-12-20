@@ -177,7 +177,13 @@ impl GpuPagePool {
                     .map(|w| a.get_info().name.to_lowercase().contains(w))
                     .unwrap_or(true)
             })
-            .ok_or_else(|| bad("no hardware GPU adapter (or none matches NEXUS_GPU_ADAPTER)"))?;
+            .ok_or_else(|| {
+                // FM-PC-GPU-1 (2026-12-20): name what each backend listed so a PC run shows why nothing qualified.
+                bad(format!(
+                    "no hardware GPU adapter (or none matches NEXUS_GPU_ADAPTER); listed: {}",
+                    nexus_ternary_kernels::gpu_safety::adapter_report()
+                ))
+            })?;
         let adapter_name = adapter.get_info().name;
         // SECURITY (GS-5): one NEXUS GPU job at a time, from device creation on.
         let _gpu = nexus_ternary_kernels::gpu_safety::lock();
