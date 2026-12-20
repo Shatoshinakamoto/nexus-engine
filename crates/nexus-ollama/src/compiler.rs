@@ -1560,7 +1560,9 @@ pub(crate) fn emit_gguf<S: TensorSink>(
     // Vision or audio encoder tensors (validated above by `vision_spec_from_mmproj` / `audio_spec_from_mmproj`),
     // kept at F16/F32 (quantised projector tensors, such as Voxtral's Q8_0, are widened to F16).
     if let Some(mm) = mmproj {
-        // Sources are the model's shards (one per split file, `info.shard`), then the projector.
+        // Sources are the model's shards (one per split file, `info.shard`), then the projector's own sources: one
+        // for a projector file, or one per partition for an NXDB projector folder (NXDB-50), indexed by its
+        // `info.shard`. The direct sink bounds-checks every index and range (CWE-125).
         let mm_source = gguf.shard_files().len();
         let f16 = CompileOptions {
             policy: QuantPolicy::F16,
@@ -1576,7 +1578,7 @@ pub(crate) fn emit_gguf<S: TensorSink>(
                     &info.name,
                     &info.row_major_shape,
                     dt,
-                    mm_source,
+                    mm_source + info.shard,
                     info.abs_offset,
                     info.byte_len as u64,
                 )? {

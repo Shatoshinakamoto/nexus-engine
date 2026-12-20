@@ -1,0 +1,11 @@
+id: 2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2303
+failed: 0
+skipped: 16
+count_unit: tests
+exit_code: 0
+duration_s: 891.1
+commit: bd7480cdef76de15af0eeb21237f8c961cf0310d
+machine: cloud

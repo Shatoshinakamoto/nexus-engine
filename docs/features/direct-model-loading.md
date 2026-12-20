@@ -150,7 +150,46 @@ projectors inside a llamafile are not used (text only).
   resident (ideal 321 MB = 24 layers x 8 experts x 3 tensors) plus the 137 MB of dense tensors; before
   the readahead advice it was 443 MB, and before the zero-copy expert path the loader read the whole
   model and wrote a 1.42 GB temp copy before the first token. 8 tokens: 810 MB.
+- Mamba-2 hybrid (2026-12-20, NXDB-50 gap closed for hybrids): real Granite 4.0-H 350M Q8_0 (`granitehybrid`,
+  Apache-2.0) imports in 0.9 s, loads zero-copy (`nxdb-direct`, 0.13 s) and gives logits bit-identical to the
+  GGUF for 1 and 8 tokens; run [`2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920`](../../HistoryTest/runs/2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920/RUN.md).
+  Pure SSM models too: real `mamba-130m-hf` (Mamba v1) and `mamba2-130m-hf` Q8_0 load zero-copy from NXDB with
+  bit-identical logits for 1 and 8 tokens; run [`2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c`](../../HistoryTest/runs/2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c/RUN.md).
+- Vision / audio projectors (2026-12-20, NXDB-50): a projector is stored as its own NXDB model folder
+  `<model>/projector/`, imported from the one `mmproj*.gguf` beside the GGUF (the same file a direct GGUF load picks
+  up) by the desktop Convert job (`convert_repack::import_gguf_as_nxdb`); for the CLI, run
+  `nxdb model import mmproj-x.gguf <model>/projector` after importing the model. `open_nxdb_model` loads it zero-copy
+  after the model's partitions (`nexus_ollama::open_nxdb_parts_direct_with_projector`), checks it fits the model
+  exactly like a projector file (`validate_mmproj`; a misfit runs text-only with a note) and refuses one that fails
+  its schema or chunk checks. The verified temp-GGUF fallback rebuilds the projector too (checked against its own
+  recorded SHA-256). `projector_folder` never follows a link (CWE-59). Real SmolVLM-256M Q8_0 + f16 mmproj: the
+  NXDB folder gives the same vision spec, the same 471 tensors (198 vision), bit-identical text logits and the same
+  greedy answer about a picture as the GGUF pair (`tests/nxdb_projector_real.rs`, `NEXUS_REAL_VISION_GGUF`).
+  Audio projectors take the same code path (`emit_gguf` picks vision or audio from the projector) but no real
+  audio model was tested in the cloud.
 - Limitations: GGUF-sourced folders via the GGUF loader; no non-GGUF source formats.
+
+### 2b. NXDB-51 desktop Convert to and from NXDB model folders (2026-12-20)
+- **Model Workshop › Convert › Output "NXDB model folder"** sends `format: "nxdb"` and `output_name: <name>.nxdbm`
+  to `POST /v1/nexus/jobs/convert`. The job (`convert_repack::import_gguf_as_nxdb`) checks the source's `GGUF`
+  magic bytes, imports it with `nexus_nxdb::model::import_gguf` into a private staging folder inside
+  `.convert-staging/` (0700), opens the result with `open_nxdb_model` and `verify_digest` (every partition chunk
+  hashed), and only then renames the folder to `<models>/<name>.nxdbm`. Tensor bytes are stored unchanged, so the
+  fidelity gate is `not-applicable`; the lineage entry hashes the folder's `model.nxdbp` (which records the source
+  SHA-256 and every partition root) and names the folder.
+- **An NXDB model folder is a Convert source**: the desktop scan (`claude-rust/core/src/models.rs`) lists a folder
+  holding a regular `model.nxdbp` as one model with format `nxdb` (size = its regular files and `layers/`, at most
+  70,000 entries, links never followed) and does not list the partitions inside it. Choosing `.nexus`, `.nxm` or
+  `.dbrt` writes it out (`convert_repack::repack_nxdb`): tensors the engine runs as stored are copied unchanged,
+  others are transcoded with the chosen policy exactly as a direct GGUF load would.
+- **Refusals**: a source that is not GGUF (a `.nexus`, `.nxm`, `.dbrt`, safetensors file) for NXDB output; an
+  output folder that already exists (it is never touched: cleanup removes an output folder only if this job created
+  it); an NXDB folder into NXDB again. Staging is removed on every path.
+- Test: `crates/nexus-runtime/tests/convert_dbrt_catdb_http.rs::desktop_convert_to_and_from_an_nxdb_model_folder`
+  (GGUF -> `.nxdbm` -> `.nexus`, every tensor byte equal to the GGUF loaded directly), `convert_repack::tests`,
+  `models::tests::an_nxdb_model_folder_is_one_model`, `claude-ui/tests/workshop-real-jobs.test.ts`.
+  Run [`2026-12-20_115143Z_desktop-convert-nxdb51_311d028`](../../HistoryTest/runs/2026-12-20_115143Z_desktop-convert-nxdb51_311d028/RUN.md):
+  runtime lib 1,479 passed, HTTP 3/3, families 5/5, claude-rust-core 621, claude-ui 603 + typecheck, parity fixtures unchanged.
 
 ## 5. Dependencies
 

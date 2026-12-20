@@ -4,6 +4,126 @@
   (CAP-396, one debug-build Groth16 proof that takes about 17.5 minutes) was still running. The run before it passed in 87
   minutes, so the job had no headroom. The limit is now 120 minutes. No test failed, and no test was skipped.
 
+## 2026-12-20 - Zero-telemetry network-I/O surface audit (roadmap D12, audit item #22a)
+### Added
+- `crates/nexus-runtime/tests/egress_surface_audit.rs`: a CI-enforced audit that freezes the set of
+  `crates/*/src` files allowed to open a network socket. It scans the whole workspace source and
+  fails if any un-allowlisted file names a network-I/O constructor (`reqwest`, `TcpStream`,
+  `UdpSocket`, `hyper`, `ureq`, `quinn`, …), and also fails on stale allowlist entries. A new
+  telemetry/egress call therefore cannot reach a shipping build without review — the enforcement
+  point behind "zero telemetry by default". Pure std, no new dependency; a negative case (an orphan
+  `reqwest::` file) was confirmed to trip it. 2 tests.
+- New `docs/files/egress-allowlist.md`: the reviewed 50-file network-I/O surface, each entry with
+  its reason (opt-in server / local-LAN / explicit user fetch / TLS provider).
+### Security
+- Hardening (CWE-200/CWE-359, NIST SC-7): the outbound/listening surface is now frozen and
+  reviewed. See `docs/SECURITY-LOG.md`.
+
+## 2026-12-20 - TTL-expiring safeguard overrides + inspector (roadmap D05/D10, audit item #21)
+### Added
+- `crates/nexus-runtime/src/guard_override_ttl.rs`: time-bounded overrides for *switchable*
+  Fourth-Mode safeguards. An operator relaxes a configurable guard for a stated window only; when
+  the window ends the guard is re-imposed (ON) automatically — fail-closed. `GuardOverrideLedger`
+  drives the real `SafeguardPolicyRegistry` through its audited `toggle_safeguard` path (so the
+  locked core, scope checks and hash-chained receipts still apply), with `grant_override`,
+  `reconcile` (re-impose expired), `revoke_override` (early), and the D10 inspector views
+  `active_overrides` / `due_for_reimpose`. Lifetime is clamped to `min(ttl, policy_max, 7 days)`;
+  the ledger is bounded (64) and `clamp_on_load` sanitises untrusted persisted state. Closes the
+  CWE-613 (Insufficient Expiration) gap where a switch-off was permanent. 12 unit tests; no new
+  dependency. Time is caller-supplied (`now_unix`), so the logic is deterministic and testable.
+### Security
+- Hardening (CWE-613): a relaxed guard now self-heals on a deadline instead of staying off. See
+  `docs/SECURITY-LOG.md`.
+### Documented
+- New `docs/features/guard-override-ttl.md`.
+## 2026-12-20 - Store changes from the desktop work on Windows (NXDB-52b)
+### Added
+- `POST /v1/nexus/nxdb/op` writes (Teach, Remember, Forget, Import) run on Windows in a store-writer AppContainer
+  inside a job (`sandbox_windows::run_store_writer`): no network, access only to the store folder and a per-run
+  folder, one process, capped. Before, Windows refused every write with `jail_unavailable` (PC run
+  `2026-12-20_103929Z_nxdb-desktop_b753f24`). `sandbox_windows::spawn` now quotes arguments safely for any program
+  (the converter's command line is unchanged).
+### Fixed
+- `nxdb_routes` test `sweep_slices_from_the_helper` uses a shell-script helper and now runs on Unix only, so the
+  runtime's tests compile on Windows again.
+
+## 2026-12-20 - NXDB model folders chat by their listed name (NXDB-51 PC fix)
+### Fixed
+- A chat with `<name>.nxdbm` answered 404 `model_not_found`: the model-name validator stripped `.nxdbm`, so the
+  direct-load lookup missed the folder. The suffix is now kept in names and stripped only to build the convert
+  output. An empty `.convert-staging` folder is no longer left in the models folder. Run
+  `2026-12-20_125502Z_desktop-convert-nxdb51-fix_96bc882`.
+
+## 2026-12-20 - Property-based quantization drift bounds (roadmap D12, audit item #22)
+### Added
+- `crates/nexus-ternary-kernels/tests/quant_drift_bounds.rs`: a property-based test suite (seeded
+  xorshift PRNG, ~300 varied random cases + degenerate inputs, no new dependency) that proves the
+  ternary absmean quantizer's reconstruction error stays within its theoretical bounds — range
+  safety ({-1,0,+1}), `alpha == absmean`, per-element `|W - W~| <= max(0.5α, |W|-α)`, the matvec
+  drift bound, and CPU/SIMD/`matmul(..)` backend equivalence (all equal the explicit reconstruction).
+  Guards CWE-682 (incorrect calculation) and quantizer/SIMD regressions. Test-only; no runtime change.
+### Documented
+- New `docs/features/quantization-drift-bounds.md`.
+
+## 2026-12-20 - Evidence-Before-Done gate (roadmap D08, audit item #20)
+### Added
+- `crates/nexus-runtime/src/evidence_gate.rs`: a fail-closed verifier that a capability's "done"
+  claim is backed by real evidence — a verified passing test run and/or a hash-verified artifact,
+  within a freshness window — before anything may report it done. This is the missing counterpart to
+  the always-true universal-matrix checker the 2026-12-19 audit flagged (nothing gated "done").
+  `evaluate_done_gate(claim, &evidence, now, &policy) -> GateVerdict`; `GatePolicy::default()` /
+  `tests_only(n)`; `Evidence::{Test, Artifact}`. Re-hashes files with FIPS 180-4 SHA-256 through a
+  byte cap; rejects missing/short/oversized/mismatched files, failing/empty test runs, stale or
+  future-dated records and malformed digests. 13 unit tests.
+### Security
+- Integrity (CWE-1068): "done" is now evidence-gated, not asserted. See `docs/SECURITY-LOG.md`.
+### Documented
+- New `docs/features/evidence-gate.md`.
+
+## 2026-12-20 - Real ggml decode for all nine IQ GGUF formats, oracle-validated
+### Fixed
+- `crates/nexus-ollama/src/iq_dequant.rs` decoded every IQ GGUF format with a made-up 16-entry
+  lattice and a cyclic nibble walk, producing wrong weights while reporting success (roadmap audit
+  2026-12-19 finding #6). Replaced with the **authoritative ggml decode for all nine formats**:
+  IQ1_S (50 B), IQ1_M (56 B), IQ2_XXS (66 B), IQ2_XS (74 B), IQ2_S (82 B), IQ3_XXS (98 B),
+  IQ3_S (110 B), IQ4_NL (18 B → 32 weights) and IQ4_XS (136 B → 256 weights). Each decoder mirrors
+  ggml's `dequantize_row_iq*` exactly (block layout, index masking, scale/delta/sign arithmetic).
+### Added
+- `crates/nexus-ollama/src/iq_grids.rs`: the ggml grid/sign/mask codebooks (`iq2xxs_grid`,
+  `iq2xs_grid`, `iq2s_grid`, `iq3xxs_grid`, `iq3s_grid`, `iq1s_grid`, `ksigns_iq2xs`, `kmask_iq2xs`),
+  transcribed verbatim from ggml-common.h with exact element-count assertions.
+- `crates/nexus-ollama/tests/iq_oracle.rs` + `tests/iq_oracle_vectors.jsonl`: an oracle test that
+  checks all nine decoders against ggml's own `dequantize_row_*` output byte-for-byte (fixture
+  produced by a CPU build of ggml — regeneration documented in the feature page).
+### Changed
+- `IqQuantKind::is_implemented()` is now `true` for all nine; `block_bytes()` returns `Some(len)` for
+  every format; added `decode_f16_bits`.
+- Docs: `docs/features/iq-quant-dequant.md` rewritten (all nine formats + oracle method).
+- Tests: `cargo test -p nexus-ollama --lib iq_dequant` 5/5; `--test iq_oracle` 1/1 (all 9 vs ggml).
+## 2026-12-20 - NXDB model folders keep vision / audio projectors; pure Mamba verified (NXDB-50)
+### Added
+- A projector is stored as `<model>/projector/` (its own NXDB model folder); the desktop Convert job imports the
+  `mmproj*.gguf` beside the GGUF into it, and NXDB loads pass it to the engine (zero-copy, fit-checked like a
+  projector file). New `nexus_ollama::{open_nxdb_parts_direct_with_projector, NxdbParts, sibling_mmproj}`,
+  `direct_load::{projector_folder, NXDB_PROJECTOR_DIR}`; projector tensors may now come from several sources
+  (`mm_source + info.shard`, unchanged for a projector file). Desktop scan counts the projector in the size.
+### Fixed
+- NXDB model folders silently dropped the vision projector (models ran text-only).
+### Verified
+- Real SmolVLM-256M from NXDB equals the GGUF pair (tensors, vision spec, logits, picture answer); real Mamba v1 and
+  Mamba-2 130M bit-identical. Runs `2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c` and `2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c`.
+
+## 2026-12-20 - Routed tool benchmark for NXDB-43 (PC-NXDB-43-1)
+### Added
+- `tests/real/runtime/tool_loop_bench.py --catalog N` (3 task tools + fixed distractors, 13/36/120 in the plan) and
+  `--route lean|recall` (each request gets only the tools `nxdb tools route` picks; `--nxdb` or `NXDB_BIN`), with
+  prompt tokens from `usage` and tools sent per task in the JSON. Routing dry run (no model): the needed tool is sent
+  30/30 (run `2026-12-20_121036Z_nxdb43-route-dry_ce51920`; the earlier `121028Z` run is invalid, setup error).
+## 2026-12-20 - NXDB model folders: Mamba-2 hybrid verified (NXDB-50)
+### Verified
+- Real Granite 4.0-H 350M (Mamba-2 + attention) through an NXDB model folder: zero-copy load, logits bit-identical to
+  the GGUF for 1 and 8 tokens. Run `2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920`.
+
 ## 2026-12-20 - PC check SL-PC-9 follow-ups
 ### Changed
 - `nexus-sitelearn mcp` `site_status` answers a plain `state` (`not_requested`, `queued`, `learning`, `learned`,
@@ -16,6 +136,19 @@
 - MCP gateway: an approved id is spent on its first use even when the resent arguments differ (fail-safe against
   trying variants, CWE-294); a corrected call needs a new approval (`docs/features/held-tool-calls.md`,
   `docs/MCP-GATEWAY.md`).
+## 2026-12-20 - Desktop Convert to and from NXDB model folders (NXDB-51)
+### Added
+- Model Workshop › Convert › Output **"NXDB model folder"**: a GGUF becomes `<name>.nxdbm` (`format: "nxdb"`),
+  tensor bytes unchanged, every partition hashed before the folder is moved into place; lineage + `not-applicable`
+  fidelity gate recorded. An NXDB model folder is now a Convert source (written out as `.nexus`, `.nxm` or `.dbrt`).
+- Desktop scan (claude-rust) lists an NXDB model folder as one model with format `nxdb` instead of skipping it.
+- Runtime: `convert_repack::{wants_nxdb, is_nxdb_source, import_gguf_as_nxdb, repack_nxdb, lineage_file}`,
+  `TargetContainer::Nxdb`; `validate_model_name` strips `.nxdbm`; a relative NXDB folder source resolves in the
+  models folder. Test `desktop_convert_to_and_from_an_nxdb_model_folder`; run
+  `2026-12-20_115143Z_desktop-convert-nxdb51_311d028` (all local CI green).
+### Fixed
+- Row NXDB-51 was marked done, but the Convert step had no NXDB output or source and the scan did not list NXDB
+  folders (audit 2026-12-20).
 
 ## 2026-12-20 - Embodied memory settings owner-only on Windows (EMB-PC-8 finding)
 ### Fixed

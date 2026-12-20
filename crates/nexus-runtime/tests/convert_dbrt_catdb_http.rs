@@ -6,6 +6,9 @@
 //             (compiled like `.nexus`, then packed), leaves no staging file, and the engine loads it.
 //          2. Repack jobs between NEXUS containers keep every tensor byte: `.dbrt` -> `.nexus` -> `.nxm`; repacking a
 //             container into its own kind is refused.
+//          4. NXDB-51: `format: "nxdb"` imports a GGUF into an NXDB model folder (`.nxdbm`, tensor bytes unchanged)
+//             and that folder converts back to `.nexus` with the same bytes; a non-GGUF source and an existing
+//             output folder are refused, and a refused job never deletes the folder that was already there.
 //          3. The opt-in category database (`/v1/nexus/catdb/*`) is off by default (409), and once on it creates a
 //             database, teaches categories, routes prompts, and adds routed context to a chat through
 //             `nexus_catdb` (the prompt grows) or through a bound model with `auto_bound`.
@@ -311,4 +314,103 @@ async fn catdb_is_opt_in_and_adds_routed_context_to_chats() {
     assert_eq!(st, 200);
     let (_, auto) = post(&base, "/v1/chat/completions", chat(json!({}))).await;
     assert_eq!(auto["usage"]["prompt_tokens"].as_u64().unwrap(), p1);
+}
+
+/// NXDB-51: GGUF -> NXDB model folder -> `.nexus`, over the real convert job route.
+#[tokio::test]
+async fn desktop_convert_to_and_from_an_nxdb_model_folder() {
+    let s = scratch("nxdb");
+    let models = s.0.join("models");
+    fs::create_dir_all(&models).unwrap();
+    build_synthetic_transformer_gguf(&models.join("src.gguf")).unwrap();
+    let base = serve(&models).await;
+
+    // 1. GGUF -> NXDB model folder: bytes unchanged, no staging left, lineage written.
+    let j = convert(&base, json!({"source": "src.gguf", "output_name": "tiny.nxdbm", "policy": "q8_0", "format": "nxdb"})).await;
+    assert_eq!(j["state"], "completed", "{j}");
+    let folder = models.join("tiny.nxdbm");
+    assert!(
+        folder.join("model.nxdbp").is_file(),
+        "the folder holds its schema partition"
+    );
+    let staging = models.join(".convert-staging");
+    assert_eq!(
+        fs::read_dir(&staging).map(|d| d.count()).unwrap_or(0),
+        0,
+        "no staging left"
+    );
+    let ledger: String = fs::read_dir(&models)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().contains("lineage"))
+        .map(|e| fs::read_to_string(e.path()).unwrap_or_default())
+        .collect();
+    assert!(
+        ledger.contains("tiny.nxdbm") && ledger.contains("not-applicable"),
+        "lineage names the folder"
+    );
+
+    assert!(
+        !staging.exists(),
+        "the empty staging folder is removed (PC check 2026-12-20)"
+    );
+
+    // 1b. The folder chats under its listed name, with or without the suffix being stripped anywhere (PC check
+    // 2026-12-20: the name was stripped to `tiny` and the chat answered 404 model_not_found).
+    std::env::set_var("NEXUS_DIRECT_LOAD", "1");
+    let (st, v) = post(
+        &base,
+        "/v1/chat/completions",
+        json!({"model": "tiny.nxdbm", "messages": [{"role": "user", "content": "hi"}], "max_tokens": 2}),
+    )
+    .await;
+    assert_eq!(st, 200, "chat with the NXDB folder: {v}");
+
+    // 2. NXDB folder -> .nexus: every tensor byte equals the GGUF loaded directly.
+    let j = convert(&base, json!({"source": "tiny.nxdbm", "output_name": "back", "format": "nexus-v1", "policy": "q8_0"})).await;
+    assert_eq!(j["state"], "completed", "{j}");
+    let back = NexusFile::open(models.join("back.nexus")).unwrap();
+    let direct = nexus_ollama::open_direct(
+        &models.join("src.gguf"),
+        &nexus_ollama::DirectLoadOptions::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        tensors(&back),
+        tensors(&direct),
+        "tensor bytes unchanged through NXDB"
+    );
+
+    // 3. Refusals: a NEXUS container is not a GGUF; an existing output folder is refused AND kept.
+    let j = convert(
+        &base,
+        json!({"source": "back.nexus", "output_name": "again.nxdbm", "format": "nxdb"}),
+    )
+    .await;
+    assert_eq!(j["state"], "failed", "{j}");
+    assert!(!models.join("again.nxdbm").exists());
+    let before = fs::read(folder.join("model.nxdbp")).unwrap();
+    let j = convert(
+        &base,
+        json!({"source": "src.gguf", "output_name": "tiny.nxdbm", "format": "nxdb"}),
+    )
+    .await;
+    assert_eq!(j["state"], "failed", "{j}");
+    assert_eq!(
+        fs::read(folder.join("model.nxdbp")).unwrap(),
+        before,
+        "the existing folder was not touched"
+    );
+    // An NXDB folder into NXDB again is refused too.
+    let j = convert(
+        &base,
+        json!({"source": "tiny.nxdbm", "output_name": "twice.nxdbm", "format": "nxdb"}),
+    )
+    .await;
+    assert_eq!(j["state"], "failed", "{j}");
+    assert_eq!(
+        fs::read_dir(&staging).map(|d| d.count()).unwrap_or(0),
+        0,
+        "no staging left after refusals"
+    );
 }

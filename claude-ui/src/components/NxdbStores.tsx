@@ -21,7 +21,8 @@
  *  - Removing a store only unregisters it: the folder is never changed or deleted (the runtime only ever reads a
  *    store, in a read-only helper jail on Linux).
  *  - Store changes (NXDB-52) go to `POST /v1/nexus/nxdb/op`, which the runtime answers only while NXDB stores are on
- *    and runs in a jail that may change only the named store's folder (Landlock; refused with `jail_unavailable`
+ *    and runs in a jail that may change only the named store's folder (Landlock on Linux, an AppContainer on Windows;
+ *    refused with `jail_unavailable`
  *    where it is missing). The window names the store, never a path, and sends only a picked file's base name and
  *    text (CWE-22, CWE-200). Forgetting asks the person first (window confirm) and is per document.
  *  - Store text, sources and runtime answers render as React text only (CWE-79).

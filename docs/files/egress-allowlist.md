@@ -1,0 +1,115 @@
+# Network-I/O surface allowlist (zero-telemetry audit)
+
+Roadmap **D12 "Zero-Telemetry Network-Socket Audit"** (audit item #22, first half).
+
+## What this is and what reads it
+
+NEXUS is local-first: by default it opens **no outbound network socket**, and network I/O is
+confined to a small, named set of opt-in modules. The test
+`crates/nexus-runtime/tests/egress_surface_audit.rs` enforces that: it scans every
+`crates/*/src/**.rs` file and **fails CI** if a file that is not on the allowlist names a
+network-I/O constructor. The authoritative allowlist is the `ALLOWED_NET_IO_FILES` array in that
+test; this page is its human-readable companion — the *why* for each entry.
+
+The audit runs under `cargo test` (the nexus-engine CI gate), so a new `reqwest` / `TcpStream` /
+`UdpSocket` / QUIC call cannot reach a shipping build without a reviewer adding the file here and
+to the test. That is the enforcement point that makes "zero telemetry by default" auditable.
+
+Security standards: NIST SP 800-53 **SC-7** (boundary protection), **CM-3** (change control),
+**AU-6**; CISA Secure-by-Design; guards against **CWE-200** (information exposure), **CWE-359**
+(privacy) and shrinks the **CWE-918** (SSRF) review surface.
+
+## Format and how the audit matches
+
+- **Granularity:** whole files, workspace-relative, forward slashes (e.g.
+  `crates/nexus-proxy/src/upstream.rs`).
+- **Markers (substring, conservative):** `reqwest::`, `TcpStream::connect`, `TcpListener::bind`,
+  `UdpSocket::`, `hyper::Client`, `hyper_util::`, `ureq::`, `tokio::net::Tcp`, `tokio::net::Udp`,
+  `quinn::`. A file that names any of these — even in a comment — is "on the surface". This can
+  only **over**-report (a mention in a comment forces a one-line review), never under-report.
+- **Scope:** `src/` only. `tests/`, `examples/` and `benches/` are development code that may open
+  sockets freely; they are not in a shipping build.
+- The audit fails in **both** directions: an un-allowlisted file with network I/O (a new,
+  un-reviewed egress site — the thing the gate exists to catch), **and** an allowlisted file that
+  no longer has network I/O (a stale entry to prune, so the list keeps reflecting reality).
+
+## How to change it safely
+
+1. Confirm the new file's network use is **intentional and opt-in / local-only** — not telemetry.
+   Check it resolves/validates destinations (loopback or private where applicable, CWE-918) and
+   logs no secrets or PII (CWE-200/532).
+2. Add the file to `ALLOWED_NET_IO_FILES` (keep it **sorted**) and add a row below with the reason
+   and date.
+3. A reviewer approves the addition the way a firewall-rule change is reviewed. An over-broad entry
+   (e.g. a core inference module) would defeat the audit — do not add one to silence the test.
+
+## Allowlist entries
+
+Every entry below is network I/O that is either explicitly opt-in (the operator turns the feature
+on) or confined to loopback / the local LAN. All added **2026-12-20** to seed the audit (roadmap
+D12 / audit item #22a); the "who/what requested" is the pre-existing networking feature each file
+already implements.
+
+### Proxy — the OpenAI/Ollama-compatible gateway and its upstreams (opt-in server)
+These run only when the operator starts the proxy server; they forward chat/embed/tool calls to
+configured upstreams (local or operator-chosen), not to any NEXUS-controlled endpoint.
+- `crates/nexus-proxy/src/server.rs` — the gateway HTTP listener.
+- `crates/nexus-proxy/src/upstream.rs` — upstream request forwarding.
+- `crates/nexus-proxy/src/routes/chat.rs`, `routes/embed.rs`, `routes/tags.rs`,
+  `routes/tools.rs`, `routes/inject.rs`, `routes/swarm.rs` — per-endpoint forwarding.
+- `crates/nexus-proxy/src/offline.rs` — offline-mode gating of the above.
+- `crates/nexus-proxy/src/artex.rs`, `routes/artex.rs` — the opt-in ARTEX console (AGPL, gated).
+- `crates/nexus-proxy/src/decepticon.rs` — opt-in Decepticon client; endpoint validated to
+  loopback/private only (CWE-918, hardened in PR #503).
+- `crates/nexus-proxy/src/mcp_nx/browser.rs`, `mcp_nx/browser_agent.rs` — opt-in native browser
+  agent (CAP-306 broker), behind an approval/write gate.
+
+### router9 — the 9Router port (opt-in routing gateway)
+- `crates/nexus-router9/src/server.rs`, `upstream.rs`, `ollama.rs`, `orchestra.rs`,
+  `bin/nexus-router9.rs` — the local routing gateway and its provider upstreams; runs only when
+  the operator starts it.
+
+### swarm / P2P transport (opt-in peering; LAN discovery is multicast, not internet)
+- `crates/nexus-swarm/src/transport.rs`, `client.rs`, `relay.rs`, `responder.rs`, `manager.rs`,
+  `bin/nexus-stuns.rs` — the NEXUS-owned QUIC transport, STUN and relay for slice swarms.
+- `crates/nexus-swarm/src/discovery.rs` — LAN discovery over UDP multicast (local segment only).
+- `crates/nexus-mesh/src/gossip.rs` — mesh gossip among opted-in peers.
+
+### P2P core (the contributor/node control plane; opt-in)
+- `crates/nexus-p2p-core/src/account.rs`, `admin.rs`, `master_list.rs`, `tls.rs` — node account,
+  admin control, master-list fetch and the node's TLS.
+
+### Site learning & hub lookup (explicit, user-initiated fetches)
+- `crates/nexus-sitelearn/src/fetch.rs` — "learn this site" crawler; SSRF-guarded, user-initiated.
+- `crates/nexus-runtime/src/hub_lookup.rs` — model-hub metadata lookup for an explicit pull.
+- `crates/nexus-catdb/src/model_summary.rs`, `notebook.rs` — fetch model cards / notebooks on
+  explicit request.
+
+### Runtime server & opt-in runtime features
+- `crates/nexus-runtime/src/server.rs` — the runtime's own HTTP listener (bind).
+- `crates/nexus-runtime/src/catdb_routes.rs`, `catdb_snapshot_routes.rs` — catdb HTTP routes.
+- `crates/nexus-runtime/src/p2pg_stage.rs`, `p2pg_tls.rs` — P2P stage gateway + its TLS.
+- `crates/nexus-runtime/src/tool_share_connector.rs` — opt-in tool-share connector (gateway URLs
+  validated to https-or-loopback).
+- `crates/nexus-runtime/src/front_matter.rs` — `check_loopback` endpoint validation helper.
+- `crates/nexus-runtime/src/media_produce.rs` — opt-in remote media backends.
+- `crates/nexus-runtime/src/telemetry_tail.rs` — local UI telemetry tail (SSE to the local
+  dashboard; named only because it mentions the markers — no outbound beacon).
+- `crates/nexus-runtime/src/fourth_mode_sweep_finish.rs` (`validate_remote_url`),
+  `fourth_mode_swe_audit.rs`, `fourth_mode_iii_v_closure.rs`, `fourth_mode_pcie.rs`,
+  `xiv_layer.rs` — opt-in Fourth-Mode features with their own remote-URL validation.
+
+### TLS provider
+- `crates/nexus-tls/src/lib.rs` — the one place the workspace selects its TLS crypto provider
+  (rustls + aws-lc-rs, hybrid PQ); every HTTPS client takes the provider from here.
+
+## Limitations & known risks
+
+- **Substring, file-granularity:** the audit proves *which files may touch the network*, not that
+  each call is safe. Per-call SSRF / telemetry review is still the author's and reviewer's job
+  (this page's reasons record that review). A file could, in principle, add a *second* unrelated
+  network call without re-tripping the gate — mitigation: the reason column is reviewed on any
+  change to an allowlisted file.
+- **Not a runtime block:** this is a build/CI gate, not a sandbox. It cannot stop a dependency from
+  opening a socket. Pair it with `cargo audit` (dependency CVEs) and, for hard runtime egress
+  control, OS/network policy.

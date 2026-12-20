@@ -897,6 +897,50 @@ pub fn is_nxdb_model_folder(path: &Path) -> bool {
     path.is_dir() && path.join(nexus_nxdb::model::MODEL_FILE).is_file()
 }
 
+/// NXDB-50: the folder name of a vision / audio projector stored beside a model, itself an NXDB model folder
+/// imported from the `mmproj*.gguf` (`<model>/projector/model.nxdbp`).
+pub const NXDB_PROJECTOR_DIR: &str = "projector";
+
+/// The projector folder of the NXDB model folder `model_dir`, when it holds one.
+///
+/// Security: a link is never followed (`symlink_metadata`), so a projector cannot point outside the model folder
+/// (CWE-59).
+pub fn projector_folder(model_dir: &Path) -> Option<PathBuf> {
+    let p = model_dir.join(NXDB_PROJECTOR_DIR);
+    let meta = std::fs::symlink_metadata(&p).ok()?;
+    let model = std::fs::symlink_metadata(p.join(nexus_nxdb::model::MODEL_FILE)).ok()?;
+    (meta.is_dir() && model.is_file()).then_some(p)
+}
+
+/// Zero-copy parts of the projector folder of `model_dir` (`None` when there is none). A projector whose
+/// tensors are not single extents (never the case for real projectors, which have no experts) is left out with
+/// a note. A projector that fails its schema or chunk checks is refused, not skipped (NIST SI-7, CWE-345).
+fn nxdb_projector_parts(
+    model_dir: &Path,
+    opts: &DirectLoadOptions,
+) -> Result<Option<nexus_ollama::NxdbParts>> {
+    let Some(pdir) = projector_folder(model_dir) else {
+        return Ok(None);
+    };
+    let pm = nexus_nxdb::model::Model::open(&pdir)
+        .map_err(|e| RuntimeError::Format(format!("NXDB projector: {e}")))?;
+    let Some((part_paths, placements, _)) = zero_copy_parts(&pm, &pdir, opts)? else {
+        eprintln!(
+            "note: the NXDB projector is not stored as single extents; the model runs text-only"
+        );
+        return Ok(None);
+    };
+    let header_bytes = pm
+        .gguf_header_bytes()
+        .map_err(|e| RuntimeError::Format(format!("NXDB projector gguf header: {e}")))?;
+    Ok(Some(nexus_ollama::NxdbParts {
+        dir: pdir,
+        header_bytes,
+        part_paths,
+        placements,
+    }))
+}
+
 /// Partition files, `(tensor, partition, offset, length)` placements and `(partition, offset, length)` stacked-expert
 /// extents (read without readahead) of a zero-copy NXDB model load.
 type ZeroCopyParts = (
@@ -1035,12 +1079,14 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
                 .gguf_header_bytes()
                 .map_err(|e| RuntimeError::Format(format!("NXDB gguf header: {e}")))?;
             let (part_paths, placements, expert_ranges) = fast;
-            return nexus_ollama::open_nxdb_parts_direct(
+            let projector = nxdb_projector_parts(path, opts)?;
+            return nexus_ollama::open_nxdb_parts_direct_with_projector(
                 path,
                 &header_bytes,
                 &part_paths,
                 &placements,
                 &expert_ranges,
+                projector.as_ref(),
                 source_sha,
                 opts,
             )
@@ -1074,8 +1120,34 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
                 .into(),
         ));
     }
-    let load = nexus_ollama::open_gguf_direct(&tmp, None, opts);
+    // NXDB-50: a projector folder beside the model is rebuilt the same way (verified against its own recorded
+    // SHA-256) and passed as the `mmproj` file; both temp files are removed after loading (CWE-459).
+    let mm_tmp = tmp_dir.join(format!("projector-{}.gguf", hex_prefix(&source_sha)));
+    let mmproj = match projector_folder(path) {
+        Some(pdir) => {
+            let pm = nexus_nxdb::model::Model::open(&pdir)
+                .map_err(|e| RuntimeError::Format(format!("NXDB projector: {e}")))?;
+            let _ = std::fs::remove_file(&mm_tmp);
+            match pm.export_gguf(&mm_tmp) {
+                Ok(r)
+                    if r.bytes == pm.schema.source.bytes && r.sha256 == pm.schema.source.sha256 =>
+                {
+                    Some(mm_tmp.clone())
+                }
+                _ => {
+                    let _ = std::fs::remove_file(&mm_tmp);
+                    let _ = std::fs::remove_file(&tmp);
+                    return Err(RuntimeError::Format(
+                        "NXDB projector rebuild does not match its recorded SHA-256/size; refusing to load it".into(),
+                    ));
+                }
+            }
+        }
+        None => None,
+    };
+    let load = nexus_ollama::open_gguf_direct(&tmp, mmproj.as_deref(), opts);
     let _ = std::fs::remove_file(&tmp);
+    let _ = std::fs::remove_file(&mm_tmp);
     let mut file = load?;
     let _ = file.set_direct_source_digest(source_sha);
     Ok(file)
@@ -1110,6 +1182,40 @@ fn report(file: &NexusFile, label: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// NXDB-50: a projector folder is found only as a real folder holding a regular `model.nxdbp`; a link is
+    /// never followed (CWE-59).
+    #[cfg(unix)]
+    #[test]
+    fn projector_folder_is_a_real_folder_never_a_link() {
+        let d = std::env::temp_dir().join(format!("nxdb-proj-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let m = d.join("m.nxdbm");
+        let elsewhere = d.join("elsewhere");
+        std::fs::create_dir_all(&m).unwrap();
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        std::fs::write(elsewhere.join(nexus_nxdb::model::MODEL_FILE), b"x").unwrap();
+        assert!(projector_folder(&m).is_none(), "no projector");
+        std::os::unix::fs::symlink(&elsewhere, m.join(NXDB_PROJECTOR_DIR)).unwrap();
+        assert!(
+            projector_folder(&m).is_none(),
+            "a linked projector folder is refused"
+        );
+        std::fs::remove_file(m.join(NXDB_PROJECTOR_DIR)).unwrap();
+        std::fs::create_dir_all(m.join(NXDB_PROJECTOR_DIR)).unwrap();
+        assert!(
+            projector_folder(&m).is_none(),
+            "a folder without model.nxdbp is not a projector"
+        );
+        std::fs::write(
+            m.join(NXDB_PROJECTOR_DIR)
+                .join(nexus_nxdb::model::MODEL_FILE),
+            b"x",
+        )
+        .unwrap();
+        assert_eq!(projector_folder(&m), Some(m.join(NXDB_PROJECTOR_DIR)));
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     /// NFL-5: a fake hub cache lists its snapshot, resolves blob links inside the cache, and refuses a link that
     /// leaves it (CWE-59).

@@ -133,7 +133,7 @@ interface QueueItem {
 /** A safe output base name from a model name: letters, digits, . _ - only, at most 48 characters. */
 function outputBase(name: string): string {
   const leaf = name.replace(/^ollama · /, "").split(/[\\/]/).pop() ?? name;
-  return leaf.replace(/\.(gguf|safetensors|index\.json|bin|pt|pth|nexus|nxm|dbrt)$/i, "").replace(/\.safetensors$/i, "").replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+/, "").slice(0, 48) || "model";
+  return leaf.replace(/\.(gguf|safetensors|index\.json|bin|pt|pth|nexus|nxm|dbrt|nxdbm)$/i, "").replace(/\.safetensors$/i, "").replace(/[^A-Za-z0-9._-]/g, "-").replace(/^[-.]+/, "").slice(0, 48) || "model";
 }
 
 /** Adds models to a list without duplicates (same path). */
@@ -217,8 +217,8 @@ function Convert({ models }: { models: LocalModel[] }) {
         <Select id="ws-model" value="" onChange={(e) => { const m = usable.find((x) => x.path === e.target.value); if (m) add([m]); }} options={[{ value: "", label: usable.length ? "Choose a model…" : "No local models found" }, ...usable.map((m) => ({ value: m.path, label: `${m.name} (${m.format})` }))]} />
       </Field>
       <div className="grid cols-2">
-        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm v2.1 is the signed bundle format; .dbrt is the database-runtime container (one hashed extent per tensor) and runs in the runtime like .nexus. A .nexus, .nxm or .dbrt model is repacked into the other format with its weights unchanged.">
-          <Select id="ws-container" value={container} onChange={(e) => setContainer(e.target.value as ConvertContainer)} options={[{ value: "nexus-v1", label: ".nexus (native runtime)" }, { value: "nxm-v2", label: ".nxm v2.1 bundle" }, { value: "dbrt", label: ".dbrt database runtime" }]} />
+        <Field label="Output" htmlFor="ws-container" hint=".nexus runs in the native NEXUS runtime (chat, vision, embeddings, LoRA training); .nxm v2.1 is the signed bundle format; .dbrt is the database-runtime container (one hashed extent per tensor) and runs in the runtime like .nexus. An NXDB model folder stores a GGUF's tensors unchanged in hashed partitions that the runtime reads by key (GGUF sources only). A .nexus, .nxm, .dbrt or NXDB model is repacked into another format with its weights unchanged.">
+          <Select id="ws-container" value={container} onChange={(e) => setContainer(e.target.value as ConvertContainer)} options={[{ value: "nexus-v1", label: ".nexus (native runtime)" }, { value: "nxm-v2", label: ".nxm v2.1 bundle" }, { value: "dbrt", label: ".dbrt database runtime" }, { value: "nxdb", label: "NXDB model folder" }]} />
         </Field>
         <Field label="Quantisation" htmlFor="ws-policy" hint="Used for GGUF, SafeTensors, PyTorch and Ollama sources. Repacking a NEXUS model keeps its weights as they are.">
           <Select id="ws-policy" value={policy} onChange={(e) => setPolicy(e.target.value as ConvertPolicy)} options={CONVERT_POLICIES.map((p) => ({ value: p, label: p }))} />

@@ -557,6 +557,8 @@ export type ModelFormat =
   | "nexus-ternary"
   | "nxm"
   | "dbrt"
+  // NXDB-51: an NXDB model folder (model.nxdbp + per-block partitions), listed by the scan as one model.
+  | "nxdb"
   | "onnx"
   | "pytorch"
   | "numpy"
