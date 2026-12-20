@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-20 20:52:49 | runtime-nxdb41-sd | `9319d80` | pass | [NXDB-41: SD 2.x components load from NXDB partitions](runs/2026-12-20_205249Z_runtime-nxdb41-sd_9319d80/RUN.md) |
+| 2026-12-20 20:50:40 | nxdb44-real-models | `5263e10` | pass | [nxdb44-real-models](runs/2026-12-20_205040Z_nxdb44-real-models_5263e10/RUN.md) |
 | 2026-12-20 20:34:38 | sitelearn-prune | `5263e10` | pass | [SL-PC-7 follow-up: prune empty categories after forgetting a site](runs/2026-12-20_203438Z_sitelearn-prune_5263e10/RUN.md) |
 | 2026-12-20 19:52:40 | claude-ui-sitelearn | `08908e1` | pass | [SL-PC-7 finding: Learned sites Forget asks first](runs/2026-12-20_195240Z_claude-ui-sitelearn_08908e1/RUN.md) |
 | 2026-12-20 19:44:33 | runtime-offline-default | `c3710bd` | pass | [Offline Mode ships on by default (owner decision)](runs/2026-12-20_194433Z_runtime-offline-default_c3710bd/RUN.md) |

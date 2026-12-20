@@ -22,6 +22,13 @@
   APPDATA, LOCALAPPDATA, PATHEXT, COMSPEC, TEMP, TMP, PROGRAMDATA, PROGRAMFILES and DOTNET_CLI_HOME (paths only, no
   credentials). Without SYSTEMROOT the mock could not open a socket (WinError 10106). Linux is unchanged. The
   TypeScript "0 calls" on the PC probably has the same cause (Node opens no sockets without it); not re-run yet.
+## 2026-12-20 - NXDB-44: models load from an NXDB component of a `.nxm` v2.1 composite
+### Added
+- `direct_load::open_nxm_nxdb_model`: opens the model stored as a declared `nxdb-folder-v1` component of a `.nxm`
+  v2.1 file (written by `nxdb nxm pack`), unpacking it once into a content-addressed cache folder (every hash
+  checked, a changed cache refused). Real-model test `tests/nxdb_nxm_real.rs` (`NEXUS_REAL_NXDB_GGUF`): Qwen2.5 0.5B,
+  Granite 3.1 1B MoE and Granite 4.0-H 350M give logits bit-identical to their GGUF; a real `.nexus` reads through
+  nxdb's `NexusView` byte-identical to the engine's own reader (PC-NXDB-44-2 done in the cloud). Run `HistoryTest/runs/2026-12-20_205040Z_nxdb44-real-models_5263e10`.
 ## 2026-12-20 - Learned sites Forget asks first (SL-PC-7 finding)
 ### Fixed
 - Desktop Learned sites: "Forget site and what it taught" now asks for confirmation (site, scope, pages, database;

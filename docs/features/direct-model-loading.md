@@ -191,6 +191,28 @@ projectors inside a llamafile are not used (text only).
   Run [`2026-12-20_115143Z_desktop-convert-nxdb51_311d028`](../../HistoryTest/runs/2026-12-20_115143Z_desktop-convert-nxdb51_311d028/RUN.md):
   runtime lib 1,479 passed, HTTP 3/3, families 5/5, claude-rust-core 621, claude-ui 603 + typecheck, parity fixtures unchanged.
 
+### 2c. NXDB-44 models inside a `.nxm` v2.1 composite (2026-12-20)
+
+An NXDB model folder can travel as a declared `nxdb-folder-v1` component of a `.nxm` v2.1 composite (`nxdb nxm pack`
+in nexus-database). `direct_load::open_nxm_nxdb_model(nxm, component, cache_root, opts)` opens it:
+
+1. nexus-database's strict reader (`NxmFile::open`) checks the file: no hidden tail, zero-only gaps, no overlap,
+   canonical directory, known component format only (CWE-434, CWE-436, CWE-20).
+2. The component is unpacked once into `cache_root/<folder root>.nxdbm` (64-hex Merkle root as the only name,
+   CWE-22): blob SHA-256, chunk tree and every member hash are checked before the folder is renamed in (NIST SI-7).
+3. A later open re-hashes the cached folder and refuses it if a byte changed (CWE-345); a link there is refused.
+4. The folder loads through `open_nxdb_model` (zero-copy partitions, every chunk verified).
+
+Cost: one copy of the model on disk. Measured (release, cloud, test `tests/nxdb_nxm_real.rs` with
+`NEXUS_REAL_NXDB_GGUF`): Qwen2.5 0.5B Q8_0 pack 4.3 s, first open (unpack + verify + load) 2.9 s, cached open 1.3 s;
+Granite 3.1 1B MoE 9.6 / 5.9 / 2.6 s; Granite 4.0-H 350M hybrid 2.4 / 1.6 / 0.7 s. Logits for 8 tokens are
+bit-identical to a direct GGUF load on all three. A zero-copy read in place would need 4 KiB-aligned members inside
+the blob (the packer packs them back to back): not built.
+
+The same test also opens a real `.nexus` v1 (compiled by nexus-ollama, policy `q8_0`) through nexus-database's
+read-only `NexusView`: every tensor's bytes equal the engine's `NexusFile` bytes, one layer kind per layer, the
+payload hash verifies and a flipped payload byte fails it (Qwen2.5 291 tensors, Granite 4.0-H hybrid 402 tensors).
+
 ## 5. Dependencies
 
 No new crates. `memmap2` (already used by every reader in `nexus-ollama`), `serde`, `serde_json`. Live check: see
