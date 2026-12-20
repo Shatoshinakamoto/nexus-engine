@@ -8,6 +8,15 @@
   dev/test builds (workspace `Cargo.toml`), like the existing wasmi override. Locally the test now takes about 2 minutes.
   It still makes and verifies a real proof.
 
+## 2026-12-20 - mDNS / DNS-SD service discovery codec (roadmap P02, audit #7)
+### Added
+- `crates/nexus-swarm/src/mdns.rs`: a standards-compliant, dependency-free wire codec for multicast DNS (RFC 6762) and DNS-SD (RFC 6763), turning audit item #7 from a bare `LanMdnsDevMesh` label into real protocol code. `Message::{parse,encode}` handle the DNS message format with the mDNS cache-flush (record) and unicast-response (question) class bits; records cover PTR/SRV/TXT/A/AAAA with any other type preserved as `Raw` (lossless round-trip). DNS-SD helpers: `browse_query(service_type)`, `ServiceInstance::announcement()` (PTR + SRV + TXT + A/AAAA), `extract_instances(&msg, type)`, and `encode_txt`/`decode_txt` for `key=value` attributes. Constants for `224.0.0.251`/`ff02::fb`, port 5353 and the NEXUS type `_nexus._udp.local`. **Parsing is strict and fail-closed on untrusted packets:** name-compression pointers are followed only strictly backwards with a jump cap (crafted pointer-loop DoS rejected), and message size / record counts / label & name length are all bounded before allocation. No trust at this layer — a discovered node is a hint, trusted only via its signed advert. Std only; **no new dependency**. 13 unit tests (round-trips + malicious inputs).
+- `docs/features/mdns-dns-sd.md`: feature page (flow diagram, threat model, API, honest codec-only scope).
+### Changed
+- `crates/nexus-swarm/src/lib.rs`: `pub mod mdns;`.
+- **Honest scope:** this is the wire codec only; binding/joining the multicast group and the RFC 6762 probe/announce timing are the integration follow-up (P02-IO) and must reuse `discovery.rs`'s hardened socket patterns. See `SECURITY-LOG.md`.
+- `cargo test -p nexus-swarm --lib mdns` — 13 passed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+
 ## 2026-12-20 - Tool calls wrapped in `<tools>` (PC-NXDB-43-1 finding)
 ### Fixed
 - nexus-runtime parses `<tools>{"name": .., "arguments": ..}</tools>` (object or list) when no `<tool_call>` tag was
