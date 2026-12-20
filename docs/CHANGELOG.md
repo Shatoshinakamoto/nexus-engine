@@ -1,3 +1,10 @@
+## 2026-12-20 - Category database panel follows site learning (SL-PC-7 recheck note)
+### Fixed
+- Desktop Category database: the Categories / Passages panel now re-reads when the Learned sites card sees a site
+  learn pages, change state, or be forgotten (`sitesSignature` in `lib/sitelearn.ts`, `onChanged` prop). Before, it
+  showed "No passages" after pages were learned and kept forgotten categories until reopened. Run
+  `2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2` (7/7); typecheck clean.
+
 ## 2026-12-20 - SD 2.x loads weights from NXDB partitions (NXDB-41)
 ### Added
 - nexus-runtime's multi-step SD pipeline accepts `<component>.nxdbp` (an NXDB safetensors partition) for the text

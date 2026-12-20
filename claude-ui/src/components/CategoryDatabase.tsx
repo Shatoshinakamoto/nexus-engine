@@ -300,7 +300,7 @@ export function CategoryDatabase({ models }: { models: LocalModel[] }) {
               <NotebookView db={db} categories={cats.map((c) => c.path)} models={models} />
             </>
           ) : null}
-          <LearnedSites databases={list.databases.map((d) => d.name)} preferDb={db} />
+          <LearnedSites databases={list.databases.map((d) => d.name)} preferDb={db} onChanged={() => void refresh(db)} />
         </>
       )}
     </Card>
