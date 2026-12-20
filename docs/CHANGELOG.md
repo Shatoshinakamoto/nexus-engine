@@ -1,3 +1,21 @@
+## 2026-12-20 - TTL-expiring safeguard overrides + inspector (roadmap D05/D10, audit item #21)
+### Added
+- `crates/nexus-runtime/src/guard_override_ttl.rs`: time-bounded overrides for *switchable*
+  Fourth-Mode safeguards. An operator relaxes a configurable guard for a stated window only; when
+  the window ends the guard is re-imposed (ON) automatically — fail-closed. `GuardOverrideLedger`
+  drives the real `SafeguardPolicyRegistry` through its audited `toggle_safeguard` path (so the
+  locked core, scope checks and hash-chained receipts still apply), with `grant_override`,
+  `reconcile` (re-impose expired), `revoke_override` (early), and the D10 inspector views
+  `active_overrides` / `due_for_reimpose`. Lifetime is clamped to `min(ttl, policy_max, 7 days)`;
+  the ledger is bounded (64) and `clamp_on_load` sanitises untrusted persisted state. Closes the
+  CWE-613 (Insufficient Expiration) gap where a switch-off was permanent. 12 unit tests; no new
+  dependency. Time is caller-supplied (`now_unix`), so the logic is deterministic and testable.
+### Security
+- Hardening (CWE-613): a relaxed guard now self-heals on a deadline instead of staying off. See
+  `docs/SECURITY-LOG.md`.
+### Documented
+- New `docs/features/guard-override-ttl.md`.
+
 ## 2026-12-20 - Property-based quantization drift bounds (roadmap D12, audit item #22)
 ### Added
 - `crates/nexus-ternary-kernels/tests/quant_drift_bounds.rs`: a property-based test suite (seeded
