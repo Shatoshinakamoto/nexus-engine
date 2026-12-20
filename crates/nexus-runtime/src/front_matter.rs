@@ -354,6 +354,29 @@ pub fn strip_honorific(name: &str) -> String {
             "mx",
             "ing.",
             "ing",
+            // NTI-113 (set 3): German, Dutch, Italian, Spanish and French forms. Longer forms come first, and each
+            // must be followed by whitespace, so "Herrmann" or "Drake" is never cut.
+            "herr",
+            "frau",
+            "fräulein",
+            "mevrouw",
+            "mevr.",
+            "meneer",
+            "dhr.",
+            "drs.",
+            "ir.",
+            "mr.",
+            "dott.ssa",
+            "dott.",
+            "sig.ra",
+            "sig.",
+            "sra.",
+            "sr.",
+            "señor",
+            "señora",
+            "mme",
+            "mlle",
+            "m.",
         ]
         .iter()
         .find(|p| {
@@ -369,6 +392,15 @@ pub fn strip_honorific(name: &str) -> String {
             break;
         }
     }
+    // NTI-113 (set 3): a role or address after a comma or a spaced dash ("Rafael Montoya, Jefe de Mantenimiento")
+    // is not part of the name. Initials with a dot ("Jr.") keep working because only ", " and " - " cut.
+    let cut = s
+        .find(", ")
+        .into_iter()
+        .chain(s.find(" - "))
+        .chain(s.find(" – "))
+        .min();
+    let s = cut.map_or(s, |i| &s[..i]);
     s.trim().to_string()
 }
 
@@ -766,5 +798,25 @@ mod tests {
             from_signers.authors,
             vec!["Jane Doe".to_string(), "Alan Turing".to_string()]
         );
+    }
+
+    /// NTI-113 (set 3 misses): honorifics in more languages and roles after a comma are cut; look-alike names stay.
+    #[test]
+    fn nti113_more_honorifics_and_trailing_roles() {
+        for (raw, want) in [
+            ("Herr Matthias Eberle", "Matthias Eberle"),
+            ("Frau Dr. Sabine Hofmann", "Sabine Hofmann"),
+            ("mevrouw drs. Karin Verhoeven", "Karin Verhoeven"),
+            ("Dott.ssa Giulia Ferrante", "Giulia Ferrante"),
+            (
+                "Rafael Montoya, Jefe de Mantenimiento Edificio Torres del Sur",
+                "Rafael Montoya",
+            ),
+            ("Herrmann Braun", "Herrmann Braun"),
+            ("Drake Miller", "Drake Miller"),
+            ("Frauke Lang", "Frauke Lang"),
+        ] {
+            assert_eq!(strip_honorific(raw), want, "{raw}");
+        }
     }
 }

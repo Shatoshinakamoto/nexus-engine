@@ -1,3 +1,10 @@
+## 2026-12-20 - Front matter authors: set 3 gate not met, honorific fix (NTI-113)
+### Changed
+- `strip_honorific` also cuts German, Dutch, Italian, Spanish and French forms (Herr, Frau, mevrouw, drs., Dott.ssa,
+  Sig., Sra., Mme ...) and a role after a comma or spaced dash; look-alikes (Herrmann, Drake, Frauke) stay.
+### Tests
+- `HistoryTest/runs/2026-12-20_121148Z_front-matter-nti113_eeb8abe` (7B on the new 44-document set 3: overall 82.6 percent, authors 50 percent, 0 ungrounded: FAIL, kept). New
+  gate set = row NTI-145.
 ## 2026-12-20 - Embodied memory settings owner-only on Windows (EMB-PC-8 finding)
 ### Fixed
 - The runtime's `.nexus-embodb` folder now gets one owner-only inherited ACE on Windows, and `embodb.json` is written

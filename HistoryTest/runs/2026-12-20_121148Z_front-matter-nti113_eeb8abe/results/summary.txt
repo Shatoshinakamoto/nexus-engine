@@ -1,0 +1,11 @@
+id: 2026-12-20_121148Z_front-matter-nti113_eeb8abe
+verdict: fail
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.0
+commit: eeb8abe34eb7acf340b897695ae714d543a458eb
+machine: cloud

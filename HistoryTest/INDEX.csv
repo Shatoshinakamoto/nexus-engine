@@ -2494,3 +2494,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_082129Z_fourth-mode-gpu_b75f42d,2026-12-20T08:21:29Z,fourth-mode-gpu,b75f42d,,user PC (Windows),pass,47,0,0,FM-PC-GPU-0/1/2/3 on the RX 7900 XT
 2026-12-20_082405Z_gpu-safety_665b36a,2026-12-20T08:24:05Z,gpu-safety,665b36a,,cloud container,pass,11,0,1,NEXUS_GPU_ADAPTER pick rule shared by all GPU paths
 2026-12-20_111038Z_embodb-acl_7ecf932,2026-12-20T11:10:38Z,embodb-acl,7ecf932,,cloud container,pass,1,0,0,EMB-PC-8 finding: embodb settings folder and embodb.json owner-only
+2026-12-20_121148Z_front-matter-nti113_eeb8abe,2026-12-20T12:11:48Z,front-matter-nti113,eeb8abe,,cloud container,fail,,,,"NTI-113 front-matter gate on new held-out set 3 (44 docs, Qwen2.5-7B)"
