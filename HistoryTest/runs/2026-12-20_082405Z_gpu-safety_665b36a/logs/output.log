@@ -1,0 +1,47 @@
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+    Finished `test` profile [unoptimized] target(s) in 10.40s
+     Running unittests src/lib.rs (target/debug/deps/nexus_ternary_kernels-35d283c07717b589)
+
+running 7 tests
+test gpu_safety::tests::gpu_list_adapters ... ignored
+test gpu_safety::tests::submission_cap_refuses_huge_jobs_and_allows_a_small_model_head ... ok
+test gpu_safety::tests::opengl_is_never_opened ... ok
+test gpu_safety::tests::adapter_pick_uses_small_numbers_as_index_and_big_numbers_as_name ... ok
+test gpu_safety::tests::the_lock_serializes_and_survives_a_panic ... ok
+test gpu_safety::tests::the_summary_strips_control_characters_and_names_every_backend ... ok
+test gpu_safety::tests::the_wait_deadline_is_below_the_windows_display_timeout ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 64 filtered out; finished in 0.00s
+
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 34s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-0f1251653e6666c4)
+
+running 5 tests
+test fourth_mode_gpu_coexec::tests::cpu_reference_is_sensitive_and_deterministic ... ok
+test fourth_mode_gpu_coexec::tests::gpu_work_is_refused_without_consent_or_over_the_cap ... ok
+test fourth_mode_gpu_texture::tests::gpu_refuses_without_opt_in_or_when_cancelled ... ok
+test fourth_mode_gpu_texture::tests::shader_validates_without_a_gpu ... ok
+test fourth_mode_gpu_texture::tests::cpu_reference_is_exact_and_validates ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1481 filtered out; finished in 0.01s
+
+    Finished `test` profile [unoptimized] target(s) in 0.32s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-0f1251653e6666c4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1486 filtered out; finished in 0.00s
+
+    Checking nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+    Checking nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Checking nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+    Checking nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Checking nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+    Checking nexus-proxy v0.1.0 (/home/user/nexus-engine/crates/nexus-proxy)
+    Finished `dev` profile [unoptimized] target(s) in 1m 34s
+    Checking nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+    Finished `dev` profile [unoptimized] target(s) in 6.11s

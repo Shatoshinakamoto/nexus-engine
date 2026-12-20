@@ -1,0 +1,137 @@
+nexus-runtime 1a1bbb08a, 5900X, below-normal priority, order rotated per rep, only the test model visible
+== pc6-m15
+f32_r1 exit 0 1692 s at 17:19 prefill s: 689t=6.04 689t=5.68 689t=5.61 1339t=11.77 1339t=11.75 1339t=12.16
+int8c_r1 exit 0 1645 s at 17:46 prefill s: 689t=6.96 689t=6.59 689t=6.44 1339t=14.13 1339t=13.9 1339t=13.85
+k8v5_r1 exit 0 1723 s at 18:15 prefill s: 689t=7.44 689t=7.26 689t=7.15 1339t=16.59 1339t=16.14 1339t=16
+  r1 int8c vs f32: same 82/100 ratio 1.0257
+  r1 k8v5 vs f32: same 65/100 ratio 0.9672
+-- speed_int8c_r1.json
+{
+  "pairs": 100,
+  "identical_completions": 82,
+  "all_identical": false,
+  "differing": [
+    "3674#0",
+    "3687#0",
+    "3709#0",
+    "3720#0",
+    "3725#0",
+    "3743#0",
+    "3771#0",
+    "abc392_d#0",
+    "abc394_f#0",
+    "abc395_c#0",
+    "abc399_c#0",
+    "abc399_e#0",
+    "abc400_d#0",
+    "abc400_g#0",
+    "arc190_c#0",
+    "arc190_d#0",
+    "arc191_a#0",
+    "arc192_b#0"
+  ],
+  "a_tok_per_s": 10.816,
+  "b_tok_per_s": 11.094,
+  "throughput_ratio": 1.0257,
+  "throughput_ratio_ci95": [
+    0.9995,
+    1.0594
+  ],
+  "median_request_ratio": 0.9856,
+  "a_tokens": 17714,
+  "b_tokens": 17550,
+  "a_seconds": 1637.767,
+  "b_seconds": 1581.957
+}
+-- speed_k8v5_r1.json
+{
+  "pairs": 100,
+  "identical_completions": 65,
+  "all_identical": false,
+  "differing": [
+    "3674#0",
+    "3687#0",
+    "3697#0",
+    "3701#0",
+    "3709#0",
+    "3725#0",
+    "3737#0",
+    "3739#0",
+    "3743#0",
+    "3748#0",
+    "3750#0",
+    "3768#0",
+    "3771#0",
+    "3777#0",
+    "3799#0",
+    "abc389_g#0",
+    "abc390_f#0",
+    "abc391_f#0",
+    "abc391_g#0",
+    "abc392_a#0"
+  ],
+  "a_tok_per_s": 10.816,
+  "b_tok_per_s": 10.461,
+  "throughput_ratio": 0.9672,
+  "throughput_ratio_ci95": [
+    0.9363,
+    1.0027
+  ],
+  "median_request_ratio": 0.9449,
+  "a_tokens": 17714,
+  "b_tokens": 17271,
+  "a_seconds": 1637.767,
+  "b_seconds": 1650.933
+}
+== pc6-m7
+f32_r1 exit 0 1169 s at 18:34 prefill s: 689t=26.51 689t=25.72 689t=25.71 1339t=52.56 1339t=53.44 1339t=54.11
+int8c_r1 exit 0 1060 s at 18:52 prefill s: 689t=27.89 689t=27 689t=26.87 1339t=56.68 1339t=56.08 1339t=55.86
+k8v5_r1 exit 0 1096 s at 19:10 prefill s: 689t=28.86 689t=28.15 689t=28.16 1339t=60.38 1339t=60.17 1339t=59.94
+  r1 int8c vs f32: same 16/20 ratio 1.1356
+  r1 k8v5 vs f32: same 18/20 ratio 1.1077
+-- speed_int8c_r1.json
+{
+  "pairs": 20,
+  "identical_completions": 16,
+  "all_identical": false,
+  "differing": [
+    "3832#0",
+    "abc391_b#0",
+    "abc393_b#0",
+    "abc395_b#0"
+  ],
+  "a_tok_per_s": 2.784,
+  "b_tok_per_s": 3.161,
+  "throughput_ratio": 1.1356,
+  "throughput_ratio_ci95": [
+    1.1131,
+    1.1581
+  ],
+  "median_request_ratio": 1.1415,
+  "a_tokens": 2465,
+  "b_tokens": 2423,
+  "a_seconds": 885.516,
+  "b_seconds": 766.524
+}
+-- speed_k8v5_r1.json
+{
+  "pairs": 20,
+  "identical_completions": 18,
+  "all_identical": false,
+  "differing": [
+    "abc391_b#0",
+    "abc396_b#0"
+  ],
+  "a_tok_per_s": 2.784,
+  "b_tok_per_s": 3.083,
+  "throughput_ratio": 1.1077,
+  "throughput_ratio_ci95": [
+    1.0828,
+    1.1323
+  ],
+  "median_request_ratio": 1.1114,
+  "a_tokens": 2465,
+  "b_tokens": 2429,
+  "a_seconds": 885.516,
+  "b_seconds": 787.748
+}

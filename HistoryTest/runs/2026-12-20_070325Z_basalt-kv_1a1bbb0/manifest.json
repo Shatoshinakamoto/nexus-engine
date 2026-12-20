@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "41a9dd66324655fc42ea353eba3d5ff079c83896a03b9c2aeb7ea23a8e01cb21",
+   "size": 1647
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1d917f82629daef0b981046931769bbe68143382babd804f26920caa89221026",
+   "size": 130
+  },
+  "logs/bsl-pc-6.txt": {
+   "sha256": "dc44441caedddd86f1bb42ae0a1e36192a0fb7b870ef1de0e681c0fd52f298f7",
+   "size": 3302
+  },
+  "results/summary.txt": {
+   "sha256": "87ed6c057975588235e5014fc73c54c496cbbd016c42306e9f55af92972373b1",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9b2aa65896a4182321618054bcb396fcbfd3de19aba40977bfd469ddf6be4d37",
+  "run_id": "2026-12-20_070311Z_basalt-mtp_1a1bbb0"
+ },
+ "run": {
+  "area": "basalt-kv",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T07:03:25Z",
+  "commit": "1a1bbb08ab956a744ee538b150cc2daf032a9734",
+  "count_unit": "",
+  "date_utc": "2026-12-20T07:03:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_070325Z_basalt-kv_1a1bbb0",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-PC-6: KV store f32 vs int8c vs k8v5",
+  "verdict": "pass",
+  "verdict_reason": "Measured on the owner's PC."
+ },
+ "schema": 1
+}

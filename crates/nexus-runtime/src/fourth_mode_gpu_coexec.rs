@@ -130,18 +130,18 @@ fn open_ctx() -> Result<Ctx> {
         .iter()
         .filter(|a| gpu_safety::is_hardware(&a.get_info()))
         .collect();
+    // NEXUS_GPU_ADAPTER: small number = index, otherwise a name part (gpu_safety::pick_adapter_index).
+    let names: Vec<String> = hw.iter().map(|a| a.get_info().name).collect();
     let pick = std::env::var("NEXUS_GPU_ADAPTER").ok();
-    let adapter = match pick.as_deref() {
-        None | Some("") => hw.first().copied(),
-        Some(s) => match s.parse::<usize>() {
-            Ok(i) => hw.get(i).copied(),
-            Err(_) => hw
-                .iter()
-                .copied()
-                .find(|a| a.get_info().name.to_lowercase().contains(&s.to_lowercase())),
-        },
-    }
-    .ok_or_else(|| bad("no hardware GPU adapter (software rasterizers are never used, GS-6)"))?;
+    let adapter = gpu_safety::pick_adapter_index(&names, pick.as_deref())
+        .map(|i| hw[i])
+        .ok_or_else(|| {
+            // FM-PC-GPU-2 (2026-12-20): name what each backend listed so a PC run shows why nothing qualified.
+            bad(format!(
+                "no hardware GPU adapter (software rasterizers are never used, GS-6); listed: {}",
+                gpu_safety::adapter_report()
+            ))
+        })?;
     let info = adapter.get_info();
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         label: Some("nexus-gpu-coexec"),

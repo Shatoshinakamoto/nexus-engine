@@ -41,3 +41,7 @@ path = "src/main.rs"
 # (RR-W7: `signed` was a reserved keyword and panicked every Q8_0 GPU kernel). 30.0.2 is the naga line cubecl already
 # pulls (MDC-7), so it re-enters the lock through the same checksum as wgpu 30's own naga dependency — no new crate.
 naga = { version = "30", features = ["wgsl-in"] }
+# QA (FM-PC-GPU-0, 2026-12-20): the listing-only adapter diagnostic captures wgpu-core/wgpu-hal debug lines ("failed to
+# create Dx12 backend", "hiding adapter") so a PC run shows why a backend exposed nothing. log 0.4.35 is already in the
+# lock through wgpu itself — no new crate. Test-only; never in the shipped library.
+log = "0.4"

@@ -1,0 +1,9 @@
+test colliding_state_refuses_the_whole_pack ... ok
+test embodb_cross_language_vector_imports ... ok
+test key_files_are_private_and_never_in_the_body ... ok
+test large_atlas_is_written_in_several_records ... ok
+test nxdb_pack_vectors_verify_and_import ... ok
+test pack_import_method_is_runtime_only_and_keeps_the_rules ... ok
+test round_trip_between_two_bodies_with_peer_rules ... ok
+test tampering_downgrades_and_policy_are_refused ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.01s

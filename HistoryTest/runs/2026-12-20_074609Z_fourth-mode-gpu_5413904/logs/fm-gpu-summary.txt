@@ -1,0 +1,44 @@
+nexus-engine 5413904ec, Windows 11, RX 7900 XT (driver 32.0.32031.5009) + RX 580 (parked). vulkaninfo --summary lists both as PHYSICAL_DEVICE_TYPE_DISCRETE_GPU (loader 1.4.363).
+FM-PC-GPU-3 negative: without NEXUS_GPU_CELLS the cell refuses ("needs the owner's yes"), exit 101. PASS.
+FM-PC-GPU-1 with NEXUS_GPU_CELLS=1 NEXUS_GPU_ADAPTER=7900: 0 of 35 pass, each "no hardware GPU adapter (software rasterizers are never used, GS-6)".
+FM-PC-GPU-2 gpu_coexec: same error, all fail.
+No device was created; 0 display-driver events in the System log during the run.
+Uncertainty copy 1: Security violation: GPU co-execution needs the owner's yes: set NEXUS_GPU_CELLS=1 (GPU work can disturb the display)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.01s
+Uncertainty copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Ec05Ledger copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+EchoFirewall copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+BisectUnlearn copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+SlopTrojan copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+GitCycle copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+LatentBus copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+SelfDraft copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Dream copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Packer copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+XiiiFuzzSynth copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+XiiiDifferential copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+XiiiTaintLock copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+XiiiAllocAtomic copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+XiiiCommentResweep copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Blt copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Coconut copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Titans copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+TttGdn copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+NsaMla copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Cat copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Mitosis copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Ledger copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Reflex copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Lion4 copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Transcoder copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+KMeans copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Linearizer copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Harvester copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Grafter copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+TypedHeads copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+MathTrap copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+SatRegex copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+CopySpan copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+Contrast copy 1: Invalid input: no hardware GPU adapter (software rasterizers are never used, GS-6)
+test result: FAILED. 0 passed; 35 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.26s
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 121 filtered out; finished in 3.03s

@@ -1,3 +1,27 @@
+## 2026-12-20 - NEXUS_GPU_ADAPTER: big numbers match the name; CAP-280 and GPU cells verified on the PC
+### Fixed
+- `NEXUS_GPU_ADAPTER=7900` was read as adapter index 7900 and picked nothing (part of the FM-PC-GPU-1 failure on
+  5413904e). All GPU paths (cells, texture, WebGPU paging) now share `gpu_safety::pick_adapter_index`: a number below the
+  hardware adapter count is an index, anything else matches part of the name. WebGPU paging also accepts an index now.
+### Verified
+- PC runs archived: `2026-12-20_073320Z_fourth-mode-vii_5413904` (CAP-280 TPM-keyed state database, pass; FM-V 16,577 /
+  16,860, Domain VII 1,117 / 1,117), `2026-12-20_082129Z_fourth-mode-gpu_b75f42d` (FM-PC-GPU-0..3 pass, 360 GPU ids
+  re-verified on the per-backend listing), the failing `2026-12-20_074609Z_fourth-mode-gpu_5413904`, and the other runs
+  of the same PC zip (Basalt, NXDB, sitelearn) so the run chain stays whole.
+
+## 2026-12-20 - GPU adapter listing: one instance per backend, with a report
+### Fixed
+- FM-PC-GPU-1/2 failed on the owner's Windows PC (main 5413904e): every GPU cell said "no hardware GPU adapter" while
+  `vulkaninfo` listed the RX 7900 XT as a discrete GPU. `gpu_safety::enumerate_adapters()` now lists Vulkan, DX12 and
+  Metal each with its own wgpu instance (`enumerate_with_report()`), so a backend that fails to start or panics cannot
+  hide the others, and it returns an error only when every compiled backend panicked.
+### Added
+- `gpu_safety::adapter_report()` / `adapter_summary()`: one line per backend (adapters with type and driver, "no adapter",
+  "driver panicked" or "not in this build"). The "no hardware GPU adapter" errors of the GPU cells (`fourth_mode_gpu_coexec`),
+  the texture path and WebGPU paging now end with `listed: ...`.
+- Listing-only PC diagnostic `gpu_safety::tests::gpu_list_adapters` (FM-PC-GPU-0; `#[ignore]`, creates no device) that prints
+  every adapter plus wgpu's own debug lines. `log` 0.4 added as a test-only dependency (already in the lock).
+
 ## 2026-12-20 - CI: federation tests run on the ubuntu-26.04 runner
 ### Fixed
 - `fourth_mode_federation` failed 3 server tests on GitHub (main 5413904e, PR #503). There were two causes:

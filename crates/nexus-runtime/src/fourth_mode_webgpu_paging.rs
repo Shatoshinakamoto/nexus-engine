@@ -166,18 +166,23 @@ impl GpuPagePool {
         let table = PageTable::new(slots)?;
         // SECURITY (GS-2): adapters only from the shared helper (primary backends, never GL).
         let adapters = nexus_ternary_kernels::gpu_safety::enumerate_adapters().map_err(bad)?;
-        let want = std::env::var("NEXUS_GPU_ADAPTER")
-            .ok()
-            .map(|s| s.to_lowercase());
-        let adapter = adapters
+        // NEXUS_GPU_ADAPTER: small number = index, otherwise a name part (gpu_safety::pick_adapter_index).
+        let hw: Vec<wgpu::Adapter> = adapters
             .into_iter()
             .filter(|a| nexus_ternary_kernels::gpu_safety::is_hardware(&a.get_info()))
-            .find(|a| {
-                want.as_deref()
-                    .map(|w| a.get_info().name.to_lowercase().contains(w))
-                    .unwrap_or(true)
-            })
-            .ok_or_else(|| bad("no hardware GPU adapter (or none matches NEXUS_GPU_ADAPTER)"))?;
+            .collect();
+        let names: Vec<String> = hw.iter().map(|a| a.get_info().name).collect();
+        let pick = std::env::var("NEXUS_GPU_ADAPTER").ok();
+        let adapter =
+            nexus_ternary_kernels::gpu_safety::pick_adapter_index(&names, pick.as_deref())
+                .and_then(|i| hw.into_iter().nth(i))
+                .ok_or_else(|| {
+                    // FM-PC-GPU-1 (2026-12-20): name what each backend listed so a PC run shows why nothing qualified.
+                    bad(format!(
+                        "no hardware GPU adapter (or none matches NEXUS_GPU_ADAPTER); listed: {}",
+                        nexus_ternary_kernels::gpu_safety::adapter_report()
+                    ))
+                })?;
         let adapter_name = adapter.get_info().name;
         // SECURITY (GS-5): one NEXUS GPU job at a time, from device creation on.
         let _gpu = nexus_ternary_kernels::gpu_safety::lock();

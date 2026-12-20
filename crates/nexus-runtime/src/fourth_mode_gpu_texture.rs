@@ -358,24 +358,22 @@ fn pick_adapter() -> Result<wgpu::Adapter> {
         .filter(|a| gpu_safety::is_hardware(&a.get_info()))
         .collect();
     if hw.is_empty() {
-        return Err(bad("gpu texture: no hardware GPU adapter"));
+        // FM-PC-GPU-1 (2026-12-20): say what each backend listed so a PC run shows why nothing qualified.
+        return Err(bad(format!(
+            "gpu texture: no hardware GPU adapter; listed: {}",
+            gpu_safety::adapter_report()
+        )));
     }
-    match std::env::var(ADAPTER_ENV) {
-        Ok(sel) if !sel.trim().is_empty() => {
-            let sel = sel.trim();
-            if let Ok(i) = sel.parse::<usize>() {
-                return hw
-                    .into_iter()
-                    .nth(i)
-                    .ok_or_else(|| bad("gpu texture: NEXUS_GPU_ADAPTER index out of range"));
-            }
-            let lower = sel.to_lowercase();
-            hw.into_iter()
-                .find(|a| a.get_info().name.to_lowercase().contains(&lower))
-                .ok_or_else(|| bad("gpu texture: no adapter matches NEXUS_GPU_ADAPTER"))
-        }
-        _ => Ok(hw.into_iter().next().expect("checked non-empty")),
-    }
+    // NEXUS_GPU_ADAPTER: small number = index, otherwise a name part (gpu_safety::pick_adapter_index).
+    let names: Vec<String> = hw.iter().map(|a| a.get_info().name).collect();
+    let sel = std::env::var(ADAPTER_ENV).ok();
+    let i = gpu_safety::pick_adapter_index(&names, sel.as_deref()).ok_or_else(|| {
+        bad("gpu texture: no adapter matches NEXUS_GPU_ADAPTER (index or name part)")
+    })?;
+    Ok(hw
+        .into_iter()
+        .nth(i)
+        .expect("index from pick_adapter_index"))
 }
 
 fn build_ctx() -> Result<Ctx> {

@@ -1,0 +1,11 @@
+id: 2026-12-20_080347Z_sitelearn-nxdb_5413904
+verdict: partial
+verdict_reason: Works on Windows; desktop part pending.
+passed: 5
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 5413904ec6537ecb4af1bf636d6fb709e095bfc0
+machine: pc

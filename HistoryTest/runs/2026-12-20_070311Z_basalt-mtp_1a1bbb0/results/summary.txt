@@ -1,0 +1,11 @@
+id: 2026-12-20_070311Z_basalt-mtp_1a1bbb0
+verdict: pass
+verdict_reason: Measured on the owner's PC.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1a1bbb08ab956a744ee538b150cc2daf032a9734
+machine: pc

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9231a3039af62dd36bca00cdc351148da6a6f6b6d7de5862182008250769d87b",
+   "size": 1520
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ebf8dd2faefef21ad6158c95aefac317dd30f56ce09422131754b1d039842e9f",
+   "size": 133
+  },
+  "logs/bsl-pc-1-7b.txt": {
+   "sha256": "5f46f741cc38614e54861462473623f1329e5a7afb6502527e6a2889b0834738",
+   "size": 639
+  },
+  "results/summary.txt": {
+   "sha256": "7ded041950da546298f462a643a90fe2412523fbb7e0f591ac21f67aeaa4d6a9",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0c824d70e35fc2c3955e06ca25965c5396bde92e97bf672f6a3dafd51bd4b252",
+  "run_id": "2026-12-20_070325Z_basalt-kv_1a1bbb0"
+ },
+ "run": {
+  "area": "basalt-wave1",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T07:03:26Z",
+  "commit": "1a1bbb08ab956a744ee538b150cc2daf032a9734",
+  "count_unit": "",
+  "date_utc": "2026-12-20T07:03:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_070326Z_basalt-wave1_1a1bbb0",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BSL-PC-1 7B reduced: base vs suffix + bucket",
+  "verdict": "pass",
+  "verdict_reason": "Measured on the owner's PC."
+ },
+ "schema": 1
+}

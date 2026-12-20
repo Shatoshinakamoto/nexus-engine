@@ -1,0 +1,64 @@
+nexus-engine b75f42dfe, Windows 11, adapter AMD Radeon RX 7900 XT (Vulkan, AMD proprietary driver 26.12.1 LLPC; DX12 driver 32.0.32031.5009). RX 580 listed but not used. NEXUS_GPU_CELLS=1, NEXUS_GPU_ADAPTER=RX 7900.
+FM-PC-GPU-0 adapter listing:
+backend Vulkan: compiled=true panicked=false adapters=2
+  Vulkan | AMD Radeon RX 7900 XT | type=DiscreteGpu hardware=true | vendor=0x1002 device=0x744c | driver=AMD proprietary driver 26.12.1 (LLPC)
+  Vulkan | AMD Radeon RX 580 2048SP | type=DiscreteGpu hardware=true | vendor=0x1002 device=0x6fdf | driver=AMD proprietary driver 26.12.1 (AMD proprietary shader compiler)
+backend DX12: compiled=true panicked=false adapters=3
+  Dx12 | AMD Radeon RX 7900 XT | type=DiscreteGpu hardware=true | vendor=0x1002 device=0x744c | driver=32.0.32031.5009 
+  Dx12 | AMD Radeon RX 580 2048SP | type=DiscreteGpu hardware=true | vendor=0x1002 device=0x6fdf | driver=31.0.21927.6001 
+  Dx12 | Microsoft Basic Render Driver | type=Cpu hardware=false | vendor=0x1414 device=0x008c | driver=10.0.26100.9818 
+backend Metal: compiled=false panicked=false adapters=0
+summary: Vulkan: AMD Radeon RX 7900 XT (DiscreteGpu, driver AMD proprietary driver 26.12.1 (LLPC)), AMD Radeon RX 580 2048SP (DiscreteGpu, driver AMD proprietary driver 26.12.1 (AMD proprietary shader compiler)); DX12: AMD Radeon RX 7900 XT (DiscreteGpu, driver 32.0.32031.5009 ), AMD Radeon RX 580 2048SP (DiscreteGpu, driver 31.0.21927.6001 ), Microsoft Basic Render Driver (Cpu, not used: GS-6, driver 10.0.26100.9818 ); Metal: not in this build
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 1.91s
+FM-PC-GPU-3 negative (earlier today on 5413904ec): refused without NEXUS_GPU_CELLS, PASS.
+FM-PC-GPU-1 and GPU-2:
+test gpu_cell_d10_t0_uncertainty ... ok
+test gpu_cell_d10_t1_ec05ledger ... ok
+test gpu_cell_d10_t2_echofirewall ... ok
+test gpu_cell_d10_t3_bisectunlearn ... ok
+test gpu_cell_d10_t4_sloptrojan ... ok
+test gpu_cell_d11_t0_gitcycle ... ok
+test gpu_cell_d11_t1_latentbus ... ok
+test gpu_cell_d11_t2_selfdraft ... ok
+test gpu_cell_d11_t3_dream ... ok
+test gpu_cell_d11_t4_packer ... ok
+test gpu_cell_d13_t0_xiiifuzzsynth ... ok
+test gpu_cell_d13_t1_xiiidifferential ... ok
+test gpu_cell_d13_t2_xiiitaintlock ... ok
+test gpu_cell_d13_t3_xiiiallocatomic ... ok
+test gpu_cell_d13_t4_xiiicommentresweep ... ok
+test gpu_cell_d3_t0_blt ... ok
+test gpu_cell_d3_t1_coconut ... ok
+test gpu_cell_d3_t2_titans ... ok
+test gpu_cell_d3_t3_tttgdn ... ok
+test gpu_cell_d3_t4_nsamla ... ok
+test gpu_cell_d4_t0_cat ... ok
+test gpu_cell_d4_t1_mitosis ... ok
+test gpu_cell_d4_t2_ledger ... ok
+test gpu_cell_d4_t3_reflex ... ok
+test gpu_cell_d4_t4_lion4 ... ok
+test gpu_cell_d5_t0_transcoder ... ok
+test gpu_cell_d5_t1_kmeans ... ok
+test gpu_cell_d5_t2_linearizer ... ok
+test gpu_cell_d5_t3_harvester ... ok
+test gpu_cell_d5_t4_grafter ... ok
+test gpu_cell_d9_t0_typedheads ... ok
+test gpu_cell_d9_t1_mathtrap ... ok
+test gpu_cell_d9_t2_satregex ... ok
+test gpu_cell_d9_t3_copyspan ... ok
+test gpu_cell_d9_t4_contrast ... ok
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.17s
+test deep_mcpnx_gpu_coexec_t0 ... ok
+test deep_mcpnx_gpu_coexec_t1 ... ok
+test deep_mcpnx_gpu_coexec_t2 ... ok
+test deep_mcpnx_gpu_coexec_t3 ... ok
+test deep_mcpnx_gpu_coexec_t4 ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 2.14s
+test deep_vii_gpu_coexec_t0 ... ok
+test deep_vii_gpu_coexec_t1 ... ok
+test deep_vii_gpu_coexec_t2 ... ok
+test deep_vii_gpu_coexec_t3 ... ok
+test deep_vii_gpu_coexec_t4 ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 2.35s
+System log: 0 display-driver events (amdkmdag/Display/dxgkrnl/4101) during all runs.
+Note: NEXUS_GPU_ADAPTER=7900 is parsed as index 7900 (all-digit value), so use a name part with a letter.

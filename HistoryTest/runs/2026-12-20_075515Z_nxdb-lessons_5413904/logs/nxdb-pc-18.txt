@@ -1,0 +1,20 @@
+nexus-database b30c39cda, Windows 11, store on A:
+test a_folder_without_a_store_is_refused ... ok
+test alternative_fix_on_a_verified_lesson_does_not_unverify_it ... ok
+test candidates_are_bounded_and_the_newest_is_kept ... ok
+test compaction_settles_old_lessons ... ok
+test failed_fix_loses_to_a_new_candidate_and_success_keeps_it ... ok
+test failure_fix_verify_clears_errors_and_regression_is_caught ... ok
+test families_merge_shapes_with_one_fix_and_aliases_keep_counting ... ok
+test history_import_learns_from_failed_and_passing_runs ... ok
+test journal_is_chained_reopens_folds_and_sees_other_writers ... ok
+test mcp_lookup_returns_ranked_fixes_or_similar_hints ... ok
+test mcp_write_tools_are_off_by_default_and_full_cycle_works_with_the_flag ... ok
+test secrets_never_reach_the_file_and_labels_are_checked ... ok
+test similar_lessons_are_hints_for_new_shapes ... ok
+test storm_stays_bounded ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.52s
+import-history on nexus-engine HistoryTest/runs (2,465 runs): 258 failures recorded, 143 verified by a later pass, 127 skipped, 140 lessons, 65 s.
+lookup of the newest failing run (batching-cancel-nti131-unit, 2026-12-14): found, status verified, fix = the passing rerun, 17 ms.
+ACL: lessons.journal and lessons-samples.journal owner-only (only the user, full control). edits.journal inherits the folder ACL (Authenticated Users: Modify).
+Note: on a one-topic store the import stops after 3 lessons with the bare error "store"; the hidden cause is EditStore::open "corpus needs at least two topics".

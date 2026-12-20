@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3fe744d9e053e270546362760427186452aed0b252925659de3763c4652a24dc",
+   "size": 1778
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2c0ddadd5512738e9478a04762da47bb40e13608d71cb4ef9f595be416fef903",
+   "size": 136
+  },
+  "logs/fm-gpu-summary.txt": {
+   "sha256": "93eae01573b19fe378b284dac823fb7359c0d7fa523da10fcbf9a20e4fa23019",
+   "size": 4567
+  },
+  "results/summary.txt": {
+   "sha256": "f187873c35764b0bac0d38ae45a519afae80af4b3128da2d158375297458bd2f",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6dcc4bb7507393176bb43d603e8427dc8b5a04a149f350148e0e7ab93760fd28",
+  "run_id": "2026-12-20_073320Z_fourth-mode-vii_5413904"
+ },
+ "run": {
+  "area": "fourth-mode-gpu",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T07:46:09Z",
+  "commit": "5413904ec6537ecb4af1bf636d6fb709e095bfc0",
+  "count_unit": "",
+  "date_utc": "2026-12-20T07:46:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_074609Z_fourth-mode-gpu_5413904",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FM-PC-GPU-1/2/3 on Windows: no adapter found by gpu_safety",
+  "verdict": "fail",
+  "verdict_reason": "Cells cannot reach the GPU."
+ },
+ "schema": 1
+}

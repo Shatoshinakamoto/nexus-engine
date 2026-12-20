@@ -1,0 +1,35 @@
+
+== bsl16_kv_fidelity qwen2.5-coder-1.5b-instruct-q8_0.gguf
+[nexus-runtime] loaded 'qwen2.5-coder-1.5b-instruct-q8_0.gguf' directly (gguf-direct): 339 of 339 tensors used in place, 0 MiB transcoded into RAM
+format  kv_bytes   vs_f32  mean_kl     p99_kl      top1
+f32     242221056  1.000   0           0           1.000
+f16     121110528  0.500   0.000001    0.000007    1.000
+int8c   63128576   0.261   0.000332    0.004801    1.000
+k8v5    55587840   0.229   0.000755    0.014472    1.000
+exit 0
+== bsl16_kv_fidelity qwen2.5-coder-7b-instruct-q4_k_m.gguf
+[nexus-runtime] loaded 'qwen2.5-coder-7b-instruct-q4_k_m.gguf' directly (gguf-direct): 141 of 339 tensors used in place, 7716 MiB transcoded into RAM
+format  kv_bytes   vs_f32  mean_kl     p99_kl      top1
+f32     484442112  1.000   0           0           1.000
+f16     242221056  0.500   0.000000    0.000003    1.000
+int8c   126257152  0.261   0.000066    0.000977    1.000
+k8v5    111175680  0.229   0.000133    0.001552    1.000
+exit 0
+mtp3 prompt 1 exit 0 "speculative": { "rounds": 129, "proposed": 385, "accepted": 271, "rolled_back": 114, "auto_off": false }
+mtp3 prompt 2 exit 0 "speculative": { "rounds": 155, "proposed": 464, "accepted": 244, "rolled_back": 220, "auto_off": false }
+mtp3 prompt 3 exit 0 "speculative": { "rounds": 141, "proposed": 423, "accepted": 258, "rolled_back": 165, "auto_off": false }
+mtp3_v32k prompt 1 exit 0 "speculative": { "rounds": 135, "proposed": 405, "accepted": 264, "rolled_back": 141, "auto_off": false }
+mtp3_v32k prompt 2 exit 0 "speculative": { "rounds": 168, "proposed": 503, "accepted": 231, "rolled_back": 272, "auto_off": false }
+mtp3_v32k prompt 3 exit 0 "speculative": { "rounds": 146, "proposed": 437, "accepted": 253, "rolled_back": 184, "auto_off": false }
+chance3 prompt 1 exit 0 "speculative": { "rounds": 6, "proposed": 13, "accepted": 12, "rolled_back": 1, "auto_off": false }
+chance3 prompt 2 exit 0 "speculative": { "rounds": 92, "proposed": 169, "accepted": 165, "rolled_back": 4, "auto_off": false }
+chance3 prompt 3 exit 0 "speculative": { "rounds": 20, "proposed": 46, "accepted": 42, "rolled_back": 4, "auto_off": false }
+chance6 prompt 1 exit 0 "speculative": { "rounds": 32, "proposed": 84, "accepted": 79, "rolled_back": 5, "auto_off": false }
+chance6 prompt 2 exit 0 "speculative": { "rounds": 82, "proposed": 182, "accepted": 174, "rolled_back": 8, "auto_off": false }
+chance6 prompt 3 exit 0 "speculative": { "rounds": 35, "proposed": 98, "accepted": 93, "rolled_back": 5, "auto_off": false }
+chance3_v32k prompt 1 exit 0 "speculative": { "rounds": 119, "proposed": 271, "accepted": 241, "rolled_back": 30, "auto_off": false }
+chance3_v32k prompt 2 exit 0 "speculative": { "rounds": 121, "proposed": 216, "accepted": 179, "rolled_back": 37, "auto_off": false }
+chance3_v32k prompt 3 exit 0 "speculative": { "rounds": 121, "proposed": 284, "accepted": 241, "rolled_back": 43, "auto_off": false }
+chance6_v32k prompt 1 exit 0 "speculative": { "rounds": 106, "proposed": 296, "accepted": 256, "rolled_back": 40, "auto_off": false }
+chance6_v32k prompt 2 exit 0 "speculative": { "rounds": 110, "proposed": 228, "accepted": 183, "rolled_back": 45, "auto_off": false }
+chance6_v32k prompt 3 exit 0 "speculative": { "rounds": 108, "proposed": 284, "accepted": 249, "rolled_back": 35, "auto_off": false }

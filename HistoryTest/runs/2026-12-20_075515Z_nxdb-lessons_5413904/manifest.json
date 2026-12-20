@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9f20ea5d258d0769d70f07dfe79c9381fff4afd8c9098af27aa5e2d271b235c4",
+   "size": 1671
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d7baab2fd51cd60911616a9f529d153966a5134f18abd906b8e6f850c4d811f1",
+   "size": 133
+  },
+  "logs/nxdb-pc-18.txt": {
+   "sha256": "98b9e03dc479b8680b957bd755836614783f3060d5f07a9fbfcb51360acaf046",
+   "size": 1620
+  },
+  "results/summary.txt": {
+   "sha256": "9fee1872ec0fb06fefa30464c11a8acbe1f11b57415f321dc3eb7a96e92954e4",
+   "size": 280
+  }
+ },
+ "previous": {
+  "manifest_sha256": "495855b0e06a5cdedb3d68530b0195df18162d1b06d46a57f9a6e626b0277716",
+  "run_id": "2026-12-20_074609Z_fourth-mode-gpu_5413904"
+ },
+ "run": {
+  "area": "nxdb-lessons",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-20T07:55:15Z",
+  "commit": "5413904ec6537ecb4af1bf636d6fb709e095bfc0",
+  "count_unit": "",
+  "date_utc": "2026-12-20T07:55:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_075515Z_nxdb-lessons_5413904",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-PC-18: experience memory on Windows",
+  "verdict": "pass",
+  "verdict_reason": "Works on Windows; two follow-ups noted."
+ },
+ "schema": 1
+}
