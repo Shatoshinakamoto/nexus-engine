@@ -1,3 +1,10 @@
+## 2026-12-20 - LAN discovery wired end to end: mDNS/DNS-SD + TOFU (roadmap P02)
+### Added
+- `crates/nexus-swarm/src/mdns_discovery.rs`: joins the mDNS/DNS-SD codec (`mdns.rs`, audit #7) and the TOFU pin store (`tofu.rs`, audit #8) into one working LAN discovery path on the hardened `discovery::lan_socket` (224.0.0.251:5353, TTL 1). `our_service_instance`/`announcement_bytes` publish this node under `_nexus._udp.local` with its Ed25519 key in the `nxk` TXT so standard browsers (Avahi/Bonjour/`dns-sd`) see it; `ingest_datagram` (the pure, tested receive core) parses an untrusted datagram, extracts only instances carrying a valid 64-hex key, and pins each via `TofuStore::observe` — a changed key under a known instance name returns `Conflict` and the store is left unchanged. Thin async `announce_loop` (consent + kill gated) and `browse_loop` (public-source + size + per-source-rate guarded, poisoned-lock fail-closed) wrap it. Discovered peers are hints only until their signed advert verifies (CWE-345). No new dependency. 10 unit tests (wire round-trip → pin, re-announce match, impersonation conflict, source/size/parse rejection, no-key drop, strict key parse, browse-query shape, two-peers-one-message).
+- `docs/features/lan-discovery-wiring.md`: feature page (flow diagram, threat-model table, usage, limitations).
+### Changed
+- `crates/nexus-swarm/src/lib.rs`: `pub mod mdns_discovery;`.
+- **Honest scope:** announces on a timer + pins on receive; it does not yet answer incoming browse queries on demand (continuous-responder) — a follow-up. Never dials and never grants trust on its own.
 ## 2026-12-20 - SL-PC-5 site bundle exchange PC to cloud (pass)
 ### Verified
 - The owner's PC exported its semver.org site (nexus-site-bundle-v1, Ed25519 + PQ signed, key owner-only). In the

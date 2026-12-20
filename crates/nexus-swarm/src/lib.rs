@@ -56,6 +56,7 @@ pub mod identity;
 pub mod manager;
 pub mod manifest;
 pub mod mdns;
+pub mod mdns_discovery;
 pub mod relay;
 pub mod responder;
 pub mod ring;
