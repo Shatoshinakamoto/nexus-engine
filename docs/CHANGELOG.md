@@ -1,3 +1,18 @@
+## 2026-12-20 - Evidence-Before-Done gate (roadmap D08, audit item #20)
+### Added
+- `crates/nexus-runtime/src/evidence_gate.rs`: a fail-closed verifier that a capability's "done"
+  claim is backed by real evidence — a verified passing test run and/or a hash-verified artifact,
+  within a freshness window — before anything may report it done. This is the missing counterpart to
+  the always-true universal-matrix checker the 2026-12-19 audit flagged (nothing gated "done").
+  `evaluate_done_gate(claim, &evidence, now, &policy) -> GateVerdict`; `GatePolicy::default()` /
+  `tests_only(n)`; `Evidence::{Test, Artifact}`. Re-hashes files with FIPS 180-4 SHA-256 through a
+  byte cap; rejects missing/short/oversized/mismatched files, failing/empty test runs, stale or
+  future-dated records and malformed digests. 13 unit tests.
+### Security
+- Integrity (CWE-1068): "done" is now evidence-gated, not asserted. See `docs/SECURITY-LOG.md`.
+### Documented
+- New `docs/features/evidence-gate.md`.
+
 ## 2026-12-20 - PC check SL-PC-9 follow-ups
 ### Changed
 - `nexus-sitelearn mcp` `site_status` answers a plain `state` (`not_requested`, `queued`, `learning`, `learned`,
