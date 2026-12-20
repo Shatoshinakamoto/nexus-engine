@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ea6ff05f7e0cfec83c4046404fa60f6e1e38d35e4fc0adf523cd6d260cac14c1",
+   "size": 1645
+  },
+  "command.txt": {
+   "sha256": "21d0d6e5f7e36bdf9904d35d8a924b35edd9a1a068fb3f2256abdd630fdd8840",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "55eeffe86c69f3762d1a2aee9767210ca36c4df8a48eb13c979c8349d958be59",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "4880f5a4f544b413772ebe72f373ce5dc3468dc8bfd4faeb8e2acb05796a3a95",
+   "size": 298
+  },
+  "results/summary.txt": {
+   "sha256": "0ce5553c64df5ecbb318e2ec3d957ecbcd46cbc50ca30da15c2fb6292d9feb87",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ffaa9bb8d32bb7b6c86116147472a62d63f7fad3883881a208d2f765c997fc44",
+  "run_id": "2026-12-20_203438Z_sitelearn-prune_5263e10"
+ },
+ "run": {
+  "area": "runtime-nxdb41-sd",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9319d801cc04c051821b2d41f18989e2bb46d23c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T20:52:49Z",
+  "dirty": true,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_205249Z_runtime-nxdb41-sd_9319d80",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 65,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-41: SD 2.x components load from NXDB partitions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

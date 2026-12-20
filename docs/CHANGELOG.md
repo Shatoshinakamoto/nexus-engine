@@ -1,3 +1,11 @@
+## 2026-12-20 - SD 2.x loads weights from NXDB partitions (NXDB-41)
+### Added
+- nexus-runtime's multi-step SD pipeline accepts `<component>.nxdbp` (an NXDB safetensors partition) for the text
+  encoder, U-Net and VAE when no safetensors file is there. Bytes are rebuilt in memory by
+  `nexus_nxdb::safetensors::StPartition::to_bytes` (cap, chunk hashes, import SHA-256), so pictures and the U-Net hash
+  equal the plain load. `image_lora::tensors_from_bytes` shared helper. PC test `tests/nxdb41_sd_partitions_real.rs`
+  (PC-NXDB-41-1). Run `2026-12-20_205249Z_runtime-nxdb41-sd_9319d80`.
+
 ## 2026-12-20 - Forgetting a learned site prunes its empty categories (SL-PC-7 recheck)
 ### Fixed
 - Forgetting a learned site with its passages now also removes the categories it left empty (`web`,

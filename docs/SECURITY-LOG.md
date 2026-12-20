@@ -1,3 +1,16 @@
+## 2026-12-20 — SD weights from NXDB partitions are hash-checked end to end (NXDB-41)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345, CWE-400, CWE-502 (none filed)
+- **Severity:** none (new load path; no CVSS)
+- **Affected:** `crates/nexus-runtime/src/image_diffusion_sd.rs` (`read_weights`, `weight_file`), `image_lora.rs`
+- **What changed:** a `.nxdbp` component is opened with the nxdb partition reader (header re-validated), rebuilt in
+  memory under the component's size cap, every chunk hash-checked, and the result compared with the source SHA-256
+  recorded at import; any mismatch is the fixed error `nxdb-weights-invalid` (no path echoed). Bytes then go through
+  the same safetensors loader as before (no pickle, no mmap).
+- **Why it is secure now:** integrity (NIST SI-7), bounded allocation (CWE-400), fail closed, no new deserializer.
+- **Verification:** unit test flips one stored tensor byte and is refused; HistoryTest
+  `2026-12-20_205249Z_runtime-nxdb41-sd_9319d80` (65 passed); gitleaks clean.
+
 ## 2026-12-20 — Prune empty site-learning categories, fail closed on taught text
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-89, CWE-400 (none filed)
