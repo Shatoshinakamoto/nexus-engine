@@ -1,0 +1,26 @@
+fe5308bdea04c5f6c560b1f5450cc4d99a279d6f6594e68c5753e401984e8992
+== import without the key listed (expect untrusted_publisher)
+sitelearn: untrusted_publisher
+== import with the key listed
+{
+  "next_refresh_at": 1797890148908,
+  "outcome": "imported",
+  "pages": 20,
+  "passages": 188,
+  "publisher": "peer:e99de2e118c21a55",
+  "site_id": 1
+}
+== learn the same site again (expect already_learned)
+{
+  "catdb": "research",
+  "category": "web/semver-org",
+  "last_completed_at": 1797803748908,
+  "next_allowed_at": 1797890148908,
+  "outcome": "already_learned",
+  "pages_learned": 20,
+  "scope": "https://semver.org:443/",
+  "site_id": 1
+}
+== fetch counters (expect usage 0 rows, host 0 rows = no request sent)
+usage_rows 0 pages 0 hosts 0
+SL-PC-5 cloud half PASS

@@ -117,7 +117,16 @@ pub fn read_tensors(
     device: &Device,
 ) -> Result<HashMap<String, Tensor>, String> {
     let bytes = crate::image_diffusion_candle::read_capped(path, cap)?;
-    let map = candle_core::safetensors::load_buffer(&bytes, device)
+    tensors_from_bytes(&bytes, device)
+}
+
+/// Parses safetensors bytes already read under a cap into f32 tensors (shared by [`read_tensors`] and the
+/// NXDB-41 partition load in `image_diffusion_sd.rs`). Errors: `weights-invalid` (no detail, CWE-209).
+pub fn tensors_from_bytes(
+    bytes: &[u8],
+    device: &Device,
+) -> Result<HashMap<String, Tensor>, String> {
+    let map = candle_core::safetensors::load_buffer(bytes, device)
         .map_err(|_| "weights-invalid".to_string())?;
     map.into_iter()
         .map(|(k, v)| {

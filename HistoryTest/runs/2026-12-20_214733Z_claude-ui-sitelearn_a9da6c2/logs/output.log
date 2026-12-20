@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: learn bodies are exact and hostile links are refused
+ok 1 - learn bodies are exact and hostile links are refused
+  ---
+  duration_ms: 8.457123
+  type: 'test'
+  ...
+# Subtest: render JavaScript is asked per site and its refusals are explained (NTI-11 follow-up)
+ok 2 - render JavaScript is asked per site and its refusals are explained (NTI-11 follow-up)
+  ---
+  duration_ms: 0.524258
+  type: 'test'
+  ...
+# Subtest: refresh and settings bodies
+ok 3 - refresh and settings bodies
+  ---
+  duration_ms: 0.325442
+  type: 'test'
+  ...
+# Subtest: bridge: op allow-list, nested learn keys and settings keys
+ok 4 - bridge: op allow-list, nested learn keys and settings keys
+  ---
+  duration_ms: 0.506292
+  type: 'test'
+  ...
+# Subtest: labels
+ok 5 - labels
+  ---
+  duration_ms: 0.165716
+  type: 'test'
+  ...
+# Subtest: forget asks first and keeps a long scope short (SL-PC-7)
+ok 6 - forget asks first and keeps a long scope short (SL-PC-7)
+  ---
+  duration_ms: 0.15298
+  type: 'test'
+  ...
+# Subtest: site signature changes on learned pages, state, new and forgotten sites, not on order (SL-PC-7 recheck)
+ok 7 - site signature changes on learned pages, state, new and forgotten sites, not on order (SL-PC-7 recheck)
+  ---
+  duration_ms: 0.191042
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 380.710189

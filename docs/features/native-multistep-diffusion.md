@@ -61,6 +61,7 @@ flowchart LR
 | Harmful pictures | the same order as SD-Turbo: consent check, prompt gate (locked child-safety rule), refusal when no image classifier is installed, output gate on the pixels, then mark and store | UNX-SEC-15, W5-F6, NIST SC-24 |
 | Resource exhaustion | one generation at a time per backend (engine mutex); the pipeline loads on first use | CWE-400 |
 | Data leaks | the prompt is never logged; a blocked picture is never stored or returned | CWE-532 |
+| Weights from an NXDB partition (NXDB-41) | a component may be `<name>.nxdbp` (made by `nxdb safetensors import`; a safetensors file beside it wins). It is rebuilt in memory with the cap checked first, every chunk hash-checked and the whole file checked against the import SHA-256, so the bytes, the U-Net hash and the pixels equal the plain load; a damaged partition is refused (`nxdb-weights-invalid`) | NIST SI-7, CWE-400 |
 | Model supply chain | the community mirror is pinned by Hub revision and SHA-256 in `scripts/real/models.lock.json` | CWE-494, NIST SI-7 |
 
 ## 4. How to use it
@@ -125,6 +126,8 @@ No new crate:
 | `content-blocked:...no-image-classifier-installed` | Install the image safety classifier; pictures are never returned unchecked. |
 
 ## 8. Test evidence
+
+- NXDB-41 partition load: unit test `nxdb_partition_component_loads_the_same_bytes` + 65 image tests: [`HistoryTest/runs/2026-12-20_205249Z_runtime-nxdb41-sd_9319d80`](../../HistoryTest/runs/2026-12-20_205249Z_runtime-nxdb41-sd_9319d80/RUN.md). Real SD 2.1 pixel identity (PC-NXDB-41-1): `NEXUS_REAL_SD2_DIR=<sd21-base> cargo test --release -p nexus-runtime --test nxdb41_sd_partitions_real -- --nocapture` mirrors the folder as partitions and compares two requests byte for byte.
 
 - Real SD 2.1-base, DDIM and UniPC, determinism, step hook, refusals and four 512 x 512 pictures: [`HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065`](../../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md).
 - Route wiring (backend choice, named limits, a real guided 12-step DDIM request through consent, prompt and output gates, mark and storage; 7 of 7 passed, 313 s for the render): [`HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6`](../../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md).

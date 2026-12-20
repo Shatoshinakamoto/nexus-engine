@@ -6,6 +6,34 @@
 - **What changed:** added `ingest_datagram` (validate source/size → parse → extract → pin) plus consent/kill-gated `announce_loop` and guarded `browse_loop`, reusing the hardened `discovery::lan_socket`.
 - **Why it is secure now:** every inbound byte is bounded and source-checked before parsing; only instances with a valid identity key become pin candidates; a key change is refused fail-closed and the pin is preserved; announcements carry no secret and never leave the link. Proven by 10 unit tests incl. the impersonation conflict (store unchanged) and the source/size/parse rejection cases.
 - **Verification:** `cargo test -p nexus-swarm --lib mdns_discovery` — 10 passed, 0 failed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+## 2026-12-20 — On-disk image token cache (NXDB-42)
+- **Type:** hardening (new on-disk cache, built fail-safe)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-130, CWE-345, CWE-400; NIST SI-7
+- **Severity:** no CVSS (first-party feature, off unless attached); KEV n/a
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`attach_nxdb_encoder_cache`, encoder path)
+- **What changed:** image soft tokens can be kept in an NXDB folder. The key binds the vision weights (SHA-256 over
+  the vision spec and every vision tensor) and the decoded picture, so no other model or picture can be served an
+  entry. Every read is chunk-verified; the shape header must match the bytes and the model width, else the entry is a
+  miss and the encoder runs. Size caps per entry (256 MiB) and in total.
+- **Why it is secure now:** a changed or foreign entry can only cost a re-encode, never change an answer (NIST SI-7,
+  CWE-345); no unbounded growth (CWE-400). The folder holds derived image features: it is created by nexus-database
+  with owner-only permissions.
+- **Verification:** `tests/nxdb_vision_cache_real.rs` (corruption of all 8 entries detected and re-encoded with the
+  same answer); run `HistoryTest/runs/2026-12-20_212500Z_nxdb42-vision-cache_80d6b24`.
+
+## 2026-12-20 — SD weights from NXDB partitions are hash-checked end to end (NXDB-41)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345, CWE-400, CWE-502 (none filed)
+- **Severity:** none (new load path; no CVSS)
+- **Affected:** `crates/nexus-runtime/src/image_diffusion_sd.rs` (`read_weights`, `weight_file`), `image_lora.rs`
+- **What changed:** a `.nxdbp` component is opened with the nxdb partition reader (header re-validated), rebuilt in
+  memory under the component's size cap, every chunk hash-checked, and the result compared with the source SHA-256
+  recorded at import; any mismatch is the fixed error `nxdb-weights-invalid` (no path echoed). Bytes then go through
+  the same safetensors loader as before (no pickle, no mmap).
+- **Why it is secure now:** integrity (NIST SI-7), bounded allocation (CWE-400), fail closed, no new deserializer.
+- **Verification:** unit test flips one stored tensor byte and is refused; HistoryTest
+  `2026-12-20_205249Z_runtime-nxdb41-sd_9319d80` (65 passed); gitleaks clean.
+
 ## 2026-12-20 — Prune empty site-learning categories, fail closed on taught text
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-20, CWE-89, CWE-400 (none filed)
@@ -18,6 +46,18 @@
 - **Why it is secure now:** fail-closed delete (NIST SI-10), bounded work (CWE-400), parameterized SQL (CWE-89).
 - **Verification:** `cargo test -p nexus-catdb --test catdb_contracts` 10/10, `-p nexus-sitelearn --test
   site_learning_e2e` 6/6; HistoryTest `2026-12-20_203438Z_sitelearn-prune_5263e10`; gitleaks clean.
+## 2026-12-20 — Loading models from `.nxm` composites with an NXDB component (NXDB-44)
+- **Type:** hardening (new input path for untrusted files, built fail-closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-59, CWE-345, CWE-434, CWE-436; NIST SI-7
+- **Severity:** no CVSS (first-party feature); KEV n/a
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs` (`open_nxm_nxdb_model`)
+- **What changed:** a `.nxm` v2.1 file holding an NXDB model folder can be loaded. It goes through nexus-database's
+  strict composite reader, every blob / chunk / member hash is checked before the unpacked folder is published under
+  a name made only of its 64-hex Merkle root, and a reused cache folder is re-hashed and refused when changed.
+- **Why it is secure now:** no byte of the composite is used before its hash passed; no name from the file reaches
+  the file system; links in the cache are refused (NIST SI-7, CWE-22, CWE-59).
+- **Verification:** `tests/nxdb_nxm_real.rs` on three real models (tamper of the cache and of the `.nxm` both
+  refused, nothing published); run `HistoryTest/runs/2026-12-20_205040Z_nxdb44-real-models_5263e10`.
 
 ## 2026-12-20 — LAN trust-on-first-use key pinning, fail-closed on key change (roadmap P02, audit #8)
 - **Type:** hardening (new control; closes a MISSING audit item with continuity-of-identity for keyless LANs)

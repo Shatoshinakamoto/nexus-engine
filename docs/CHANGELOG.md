@@ -5,6 +5,43 @@
 ### Changed
 - `crates/nexus-swarm/src/lib.rs`: `pub mod mdns_discovery;`.
 - **Honest scope:** announces on a timer + pins on receive; it does not yet answer incoming browse queries on demand (continuous-responder) — a follow-up. Never dials and never grants trust on its own.
+## 2026-12-20 - SL-PC-5 site bundle exchange PC to cloud (pass)
+### Verified
+- The owner's PC exported its semver.org site (nexus-site-bundle-v1, Ed25519 + PQ signed, key owner-only). In the
+  cloud it is refused as `untrusted_publisher` until its key is in `trusted_bundle_keys`, then imports 20 pages and
+  188 passages. Learning the same site again answers `already_learned`, and the ledger shows no page fetched and no
+  host contacted. Run `2026-12-20_215935Z_sitelearn-bundle_bb22aff`.
+
+## 2026-12-20 - NXDB-48 self-train round on a real model (pass)
+### Added
+- `crates/nexus-runtime/tests/nxdb48_selftrain_round_real.rs`: one full round. Taught facts go through NXDB guards and
+  provenance, then a LoRA round runs, the score is measured before and after, both growth caps refuse, rollback
+  restores the score, and the signed adapter is read back from the store. Skipped unless
+  `NEXUS_REAL_TRAIN_MODEL` and `NEXUS_REAL_GUARD_MODEL` are set; `NEXUS_NXDB48_STEPS` and `NEXUS_NXDB48_LR` are
+  optional and range-checked.
+- Cloud pass on Qwen2.5 0.5B: facts 0/8 -> 8/8, paraphrases 0/8 -> 6/8, retention 8/8. Run
+  `2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2`.
+
+## 2026-12-20 - Category database panel follows site learning (SL-PC-7 recheck note)
+### Fixed
+- Desktop Category database: the Categories / Passages panel now re-reads when the Learned sites card sees a site
+  learn pages, change state, or be forgotten (`sitesSignature` in `lib/sitelearn.ts`, `onChanged` prop). Before, it
+  showed "No passages" after pages were learned and kept forgotten categories until reopened. Run
+  `2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2` (7/7); typecheck clean.
+
+## 2026-12-20 - NXDB-42: image tokens kept on disk in NXDB across restarts
+### Added
+- `NexusEngine::attach_nxdb_encoder_cache` / `nxdb_encoder_cache_stats`: an on-disk NXDB cache of image soft tokens
+  keyed by (vision-weights id, picture hash). Real test `tests/nxdb_vision_cache_real.rs` (SmolVLM-256M): same 16
+  answers as without NXDB, 8/8 second questions after a restart skip the encoder (1,543 ms -> 0.4 ms per picture),
+  corrupted entries re-encoded, image lookup recall@1 8/8 (f32 and int8). Run `HistoryTest/runs/2026-12-20_212500Z_nxdb42-vision-cache_80d6b24`.
+## 2026-12-20 - SD 2.x loads weights from NXDB partitions (NXDB-41)
+### Added
+- nexus-runtime's multi-step SD pipeline accepts `<component>.nxdbp` (an NXDB safetensors partition) for the text
+  encoder, U-Net and VAE when no safetensors file is there. Bytes are rebuilt in memory by
+  `nexus_nxdb::safetensors::StPartition::to_bytes` (cap, chunk hashes, import SHA-256), so pictures and the U-Net hash
+  equal the plain load. `image_lora::tensors_from_bytes` shared helper. PC test `tests/nxdb41_sd_partitions_real.rs`
+  (PC-NXDB-41-1). Run `2026-12-20_205249Z_runtime-nxdb41-sd_9319d80`.
 
 ## 2026-12-20 - Forgetting a learned site prunes its empty categories (SL-PC-7 recheck)
 ### Fixed
@@ -22,6 +59,13 @@
   APPDATA, LOCALAPPDATA, PATHEXT, COMSPEC, TEMP, TMP, PROGRAMDATA, PROGRAMFILES and DOTNET_CLI_HOME (paths only, no
   credentials). Without SYSTEMROOT the mock could not open a socket (WinError 10106). Linux is unchanged. The
   TypeScript "0 calls" on the PC probably has the same cause (Node opens no sockets without it); not re-run yet.
+## 2026-12-20 - NXDB-44: models load from an NXDB component of a `.nxm` v2.1 composite
+### Added
+- `direct_load::open_nxm_nxdb_model`: opens the model stored as a declared `nxdb-folder-v1` component of a `.nxm`
+  v2.1 file (written by `nxdb nxm pack`), unpacking it once into a content-addressed cache folder (every hash
+  checked, a changed cache refused). Real-model test `tests/nxdb_nxm_real.rs` (`NEXUS_REAL_NXDB_GGUF`): Qwen2.5 0.5B,
+  Granite 3.1 1B MoE and Granite 4.0-H 350M give logits bit-identical to their GGUF; a real `.nexus` reads through
+  nxdb's `NexusView` byte-identical to the engine's own reader (PC-NXDB-44-2 done in the cloud). Run `HistoryTest/runs/2026-12-20_205040Z_nxdb44-real-models_5263e10`.
 ## 2026-12-20 - Learned sites Forget asks first (SL-PC-7 finding)
 ### Fixed
 - Desktop Learned sites: "Forget site and what it taught" now asks for confirmation (site, scope, pages, database;

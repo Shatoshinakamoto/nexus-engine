@@ -1,0 +1,11 @@
+id: 2026-12-20_215935Z_sitelearn-bundle_bb22aff
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.9
+commit: bb22aff5d5a6ce60322966ecf647a86ef5514c9d
+machine: cloud

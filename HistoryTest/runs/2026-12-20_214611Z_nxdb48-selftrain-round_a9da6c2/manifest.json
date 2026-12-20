@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07d4238b55da3dc64b0a0a70cdb568c13694f5b709dee34e2cdee3796273f543",
+   "size": 1614
+  },
+  "command.txt": {
+   "sha256": "c40442f972132725fb96471ae8a60c6fb2cdbb249fc83a4a7517e37a828a5830",
+   "size": 164
+  },
+  "environment.md": {
+   "sha256": "73f13ca0afa2c36cb9dc6d2556f6fbd136736759ab7e39d0a3cff83ee10f0bf7",
+   "size": 386
+  },
+  "logs/output.log": {
+   "sha256": "46815794228d193279a3ad16f9be1aa3ec68eaf81c194d88a8e2d10ba06e8b77",
+   "size": 1051
+  },
+  "results/summary.txt": {
+   "sha256": "5f6e69c8f0dd3afc385ef8deda1f07698dbbcd53f0b29077c0213f65912ebd3f",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "deb86fdff55079dcbb957da1dc42571dd1453896d2aa68f1d9f6a34dd042b4eb",
+  "run_id": "2026-12-20_213830Z_nxdb48-selftrain-round_a9da6c2"
+ },
+ "run": {
+  "area": "nxdb48-selftrain-round",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a9da6c272594b6648025a0ae73c8baf72363377a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T21:46:11Z",
+  "dirty": false,
+  "duration_s": 516.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-48: one real self-train round, lr 3e-4 x 40 steps (cap check fixed)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

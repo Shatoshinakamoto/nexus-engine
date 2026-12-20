@@ -1,0 +1,13 @@
+
+running 1 test
+[nexus-runtime] loaded 'qwen3guard-gen-0.6b' directly (safetensors-direct): 0 of 311 tensors used in place, 761 MiB transcoded into RAM
+prepare: kept 8 dropped_by_guard 0 dropped_unverified 1
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct' directly (safetensors-direct): 0 of 290 tensors used in place, 500 MiB transcoded into RAM
+test nxdb48_one_round_scores_caps_and_rollback has been running for over 60 seconds
+before: facts 0.000, paraphrases 0.000
+trained 40 steps in 321 s: loss 1.353 -> 0.003
+after: facts 1.000, paraphrases 0.750, replay retention 1.000
+NXDB48_REPORT {"adapter_bytes":17637648,"adapter_parameters":4399104,"guard_seconds":26.637342623,"kept":8,"loss_first":1.3534822463989258,"loss_last":0.0032029931899160147,"lr":0.0003,"paraphrase_after":0.75,"paraphrase_before":0.0,"replay_retention":1.0,"rows":16,"score_after":1.0,"score_before":0.0,"score_seconds":48.502114394,"steps":40,"train_seconds":320.683819007}
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 512.65s
+
