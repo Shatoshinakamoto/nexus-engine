@@ -1,3 +1,10 @@
+## 2026-12-20 - Embodied memory settings owner-only on Windows (EMB-PC-8 finding)
+### Fixed
+- The runtime's `.nexus-embodb` folder now gets one owner-only inherited ACE on Windows, and `embodb.json` is written
+  as an owner-only temp file (0600 on Unix, owner ACL on Windows) before the rename; the NXDB pack inbox folder
+  gets the same ACE. The PC run found both inheriting the drive ACL (Authenticated Users: Modify). Test
+  `embodb_routes::tests::config_and_folder_are_owner_only`, run `2026-12-20_111038Z_embodb-acl_7ecf932`.
+
 ## 2026-12-20 - NEXUS_GPU_ADAPTER: big numbers match the name; CAP-280 and GPU cells verified on the PC
 ### Fixed
 - `NEXUS_GPU_ADAPTER=7900` was read as adapter index 7900 and picked nothing (part of the FM-PC-GPU-1 failure on

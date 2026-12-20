@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d3f1fd8a4f4f5c7bc9043f2eb4d755a5bd14db706460c3dfc07a5178e3daa497",
+   "size": 1503
+  },
+  "command.txt": {
+   "sha256": "87eef5b7331b9ad71def3a33cb79b4fda6dc8ba0e6d97ae8f260ff107f79dfaa",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "d5ef777cf45a5744fbaaac60c84e8ba3e5a39ec989b29905ed133d1bd9c605f8",
+   "size": 370
+  },
+  "logs/output.log": {
+   "sha256": "5e6d1634c26d2e211ccd9a778329ea0dd88d5205538b79c895e5a30a8b745220",
+   "size": 116
+  },
+  "results/summary.txt": {
+   "sha256": "a5bded0ae21420e74a1d4b938719fa7dae32e74f4a38bd69c69c9f7087a1069f",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c88cf06ba27fb078852d497df4e29e55f89a1b4914dc03baf06724fa49244d62",
+  "run_id": "2026-12-20_082405Z_gpu-safety_665b36a"
+ },
+ "run": {
+  "area": "embodb-acl",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7ecf932ba77395053febfbd97dc3fa452cac6f57",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T11:10:38Z",
+  "dirty": true,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_111038Z_embodb-acl_7ecf932",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "EMB-PC-8 finding: embodb settings folder and embodb.json owner-only",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
