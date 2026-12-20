@@ -200,6 +200,23 @@ jobs:
           test -x "$chrome"
           echo "NEXUS_TEST_CHROMIUM=$chrome" >> "$GITHUB_ENV"
 
+      # fourth_mode_xii_xiii_profiles compares its DWARF reader with `llvm-dwarfdump --debug-line` on a real
+      # gcc build. The runner image only ships versioned LLVM (/usr/lib/llvm-N/bin); put the newest on PATH,
+      # or install the distribution's llvm package (signed Ubuntu archive) if there is none.
+      - name: Put llvm-dwarfdump on PATH (DWARF test)
+        run: |
+          set -euo pipefail
+          if ! command -v llvm-dwarfdump >/dev/null; then
+            d="$(ls -d /usr/lib/llvm-*/bin 2>/dev/null | sort -V | while read -r b; do [ -x "$b/llvm-dwarfdump" ] && echo "$b"; done | tail -n 1 || true)"
+            if [ -z "$d" ]; then
+              sudo apt-get update -q
+              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends llvm
+              d="$(dirname "$(readlink -f "$(command -v llvm-dwarfdump)")")"
+            fi
+            echo "$d" >> "$GITHUB_PATH"
+            "$d/llvm-dwarfdump" --version | head -n 2
+          fi
+
       # The five real-model tests ran in release above (see "real-model tests"); everything else runs here.
       - name: cargo test --workspace
         run: >-
