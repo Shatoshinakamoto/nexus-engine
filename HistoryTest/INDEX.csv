@@ -2511,3 +2511,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_190103Z_embodb-nxdb-windows-writer_942694e,2026-12-20T19:01:03Z,embodb-nxdb-windows-writer,942694e,,cloud container,pass,4,0,0,embodb-nxdb-windows-writer
 2026-12-20_194433Z_runtime-offline-default_c3710bd,2026-12-20T19:44:33Z,runtime-offline-default,c3710bd,,cloud container,pass,7,0,0,Offline Mode ships on by default (owner decision)
 2026-12-20_195240Z_claude-ui-sitelearn_08908e1,2026-12-20T19:52:40Z,claude-ui-sitelearn,08908e1,,cloud container,pass,6,0,0,SL-PC-7 finding: Learned sites Forget asks first
+2026-12-20_203438Z_sitelearn-prune_5263e10,2026-12-20T20:34:38Z,sitelearn-prune,5263e10,,cloud container,pass,16,0,0,SL-PC-7 follow-up: prune empty categories after forgetting a site

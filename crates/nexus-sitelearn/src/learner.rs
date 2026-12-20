@@ -648,7 +648,8 @@ impl SiteLearner {
     }
 
     /// Removes a site from the ledger; with `forget_passages`, also forgets every passage it
-    /// taught from its catdb (exact forget, overwritten on disk). Returns passages forgotten.
+    /// taught from its catdb (exact forget, overwritten on disk) and prunes the site's categories
+    /// that are left with no passage. Returns passages forgotten.
     pub fn forget_site(
         &mut self,
         site_id: i64,
@@ -667,6 +668,11 @@ impl SiteLearner {
                     Err(e) => return Err(e),
                 }
             }
+        }
+        if forget_passages {
+            // SL-PC-7: drop the site's categories left empty (others' passages keep theirs).
+            let mut db = crate::sink::open(&self.cfg.sink, &self.catdb_dir, &s.catdb)?;
+            db.prune_empty(&s.category)?;
         }
         Ok(n)
     }

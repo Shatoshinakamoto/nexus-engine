@@ -711,6 +711,104 @@ impl CatDb {
         Ok(path)
     }
 
+    /// Removes the category `path` and its sub-categories when none of them holds a passage, then
+    /// removes each now-empty parent (no passages, no other sub-categories) up to the top. Used after
+    /// a learned site is forgotten, so its empty `web/<host>/...` categories do not linger (SL-PC-7).
+    /// Returns the removed paths, deepest first; an unknown or non-empty `path` removes nothing.
+    ///
+    /// Security: `path` goes through [`parse_category`] (CWE-20) and every value is a bound
+    /// parameter (CWE-89). A category is removed only when its subtree has zero passages, checked
+    /// against the `passage` table itself, not only the cached `docs` count, so a damaged count can
+    /// never delete taught text (fail closed, NIST SI-10). The walk is bounded by `MAX_NODES` and
+    /// `MAX_DEPTH` (CWE-400) and runs in one transaction (no half-pruned tree).
+    pub fn prune_empty(&mut self, path: &str) -> Result<Vec<String>, CatDbError> {
+        let segs = parse_category(path)?;
+        let tx = self.con.transaction().map_err(sq)?;
+        let start: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM node WHERE path = ?1",
+                params![segs.join("/")],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(sq)?;
+        let Some(start) = start else {
+            return Ok(Vec::new());
+        };
+        // Collect the subtree breadth first (parents before children).
+        let mut sub = vec![start];
+        let mut i = 0;
+        while i < sub.len() {
+            if sub.len() as i64 > MAX_NODES {
+                return Err(CatDbError("corrupt_tree"));
+            }
+            let mut st = tx
+                .prepare_cached("SELECT id FROM node WHERE parent = ?1")
+                .map_err(sq)?;
+            let kids = st
+                .query_map(params![sub[i]], |r| r.get::<_, i64>(0))
+                .map_err(sq)?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(sq)?;
+            sub.extend(kids);
+            i += 1;
+        }
+        let has_passages = |con: &Connection, id: i64| -> Result<bool, CatDbError> {
+            con.query_row(
+                "SELECT EXISTS(SELECT 1 FROM passage WHERE node = ?1)",
+                params![id],
+                |r| r.get::<_, bool>(0),
+            )
+            .map_err(sq)
+        };
+        // SECURITY: any passage anywhere in the subtree keeps the whole subtree (fail closed).
+        for &id in &sub {
+            if has_passages(&tx, id)? {
+                return Ok(Vec::new());
+            }
+        }
+        // The parent chain is read before any delete (the start node goes first).
+        let chain = Self::ancestors(&tx, start)?;
+        let mut removed = Vec::new();
+        let delete =
+            |con: &Connection, id: i64, removed: &mut Vec<String>| -> Result<(), CatDbError> {
+                let p: String = con
+                    .query_row("SELECT path FROM node WHERE id = ?1", params![id], |r| {
+                        r.get(0)
+                    })
+                    .map_err(sq)?;
+                con.execute("DELETE FROM node_token WHERE node = ?1", params![id])
+                    .map_err(sq)?;
+                con.execute("DELETE FROM node WHERE id = ?1", params![id])
+                    .map_err(sq)?;
+                removed.push(p);
+                Ok(())
+            };
+        // Children before parents.
+        for &id in sub.iter().rev() {
+            delete(&tx, id, &mut removed)?;
+        }
+        // Walk up: drop each parent left with no passages and no sub-categories (never the root).
+        for &id in chain.iter().skip(1) {
+            if id == 1 {
+                break;
+            }
+            let kids: i64 = tx
+                .query_row(
+                    "SELECT COUNT(*) FROM node WHERE parent = ?1",
+                    params![id],
+                    |r| r.get(0),
+                )
+                .map_err(sq)?;
+            if kids > 0 || has_passages(&tx, id)? {
+                break;
+            }
+            delete(&tx, id, &mut removed)?;
+        }
+        tx.commit().map_err(sq)?;
+        Ok(removed)
+    }
+
     /// One passage's category, source label and full text (used by site-learning exports).
     /// Errors: `not_found`.
     pub fn passage_text(&self, id: i64) -> Result<(String, String, String), CatDbError> {

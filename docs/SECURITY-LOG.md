@@ -1,3 +1,16 @@
+## 2026-12-20 — Prune empty site-learning categories, fail closed on taught text
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-89, CWE-400 (none filed)
+- **Severity:** none (data hygiene after a person-confirmed forget; no CVSS)
+- **Affected:** `crates/nexus-catdb/src/db.rs` (`prune_empty`), `crates/nexus-sitelearn/src/{sink,learner}.rs`
+- **What changed:** forgetting a learned site with its passages removes the categories it left empty. The category
+  path is allow-listed, every value bound, the subtree walk capped by the node limit, and the delete runs in one
+  transaction. A category is removed only when the `passage` table has no row in its subtree (not only the cached
+  count), so damaged counts can never remove taught text; parents go only when empty and childless; never the root.
+- **Why it is secure now:** fail-closed delete (NIST SI-10), bounded work (CWE-400), parameterized SQL (CWE-89).
+- **Verification:** `cargo test -p nexus-catdb --test catdb_contracts` 10/10, `-p nexus-sitelearn --test
+  site_learning_e2e` 6/6; HistoryTest `2026-12-20_203438Z_sitelearn-prune_5263e10`; gitleaks clean.
+
 ## 2026-12-20 — LAN trust-on-first-use key pinning, fail-closed on key change (roadmap P02, audit #8)
 - **Type:** hardening (new control; closes a MISSING audit item with continuity-of-identity for keyless LANs)
 - **CVE / CWE / advisory:** CWE-295 (improper certificate/key validation — a changed key under a known identity is refused, not accepted), CWE-322 (key exchange without entity authentication — TOFU supplies continuity where no PKI exists), CWE-345 (TOFU narrows, never widens, trust; initial trust remains the signed advert), CWE-20/CWE-117 (reference validation refuses control bytes / log injection), CWE-400 (store bounded: 65 536 pins, 8 MiB file, capped read), CWE-59 (symlink-refused read), CWE-276/CWE-367 (owner-only 0600 atomic temp+rename write). NIST SP 800-53 IA-3 (device identification/authentication), SC-8/SC-23 (transmission integrity / session authenticity); FIPS 186-5 (Ed25519). No CVE (first-party new code). No invented IDs.
