@@ -78,6 +78,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md`](./roadmap/BASALT-OPTIMIZATIONS-PLAN.md) | Basalt speed plan (`BSL-0`..`BSL-20`, 2026-12-12, plan only): licence (MIT) and reuse rules, Basalt core techniques mapped to NEXUS files, benchmark-gated rollout (LiveCodeBench token identity + tokens/s), PC checks, upstream tracking. |
 | [`docs/features/building-from-existing-models.md`](./features/building-from-existing-models.md) | Canonical glossary and lane map for NEXUS model-building verbs (`MBT-11`: Convert, Merge, Grow, Bundle `.nxm`, Train, Distil, Self-train, Combine updates, Passive). |
 | [`docs/features/chat-template-fidelity.md`](./features/chat-template-fidelity.md) | Chat-template rendering fidelity and bounded template verification. |
+| [`docs/features/quantization-drift-bounds.md`](./features/quantization-drift-bounds.md) | Property-based quantization drift bounds (roadmap D12, audit #22): seeded-random proof of the ternary quantizer's per-element and matvec error bounds + CPU/SIMD backend equivalence. Test-only. |
 | [`docs/features/lean-checker.md`](./features/lean-checker.md) | Local Lean theorem-prover verification sandbox integration. |
 | [`docs/features/nexus-challenge.md`](./features/nexus-challenge.md) | Local coding/reasoning challenge evaluation harness. |
 | [`docs/features/nexus-run-code.md`](./features/nexus-run-code.md) | Confined local code execution runner. |
