@@ -259,3 +259,65 @@ fn database_file_is_owner_only() {
         0o600
     );
 }
+
+/// SL-PC-7 follow-up: after a learned site's passages are forgotten, its empty categories
+/// (`web`, `web/<host>`, `web/<host>/<section>`) are pruned; categories that still hold a passage,
+/// or share a parent with one, are kept, and the check reads the passage table (fail closed).
+#[test]
+fn prune_empty_removes_only_empty_categories() {
+    let mut db = seeded("prune");
+    let a = db
+        .teach(
+            "web/semver-org/lang",
+            "Semantic versioning major minor patch rules.",
+            "t",
+        )
+        .unwrap();
+    let b = db
+        .teach(
+            "web/semver-org",
+            "Pre-release versions have lower precedence.",
+            "t",
+        )
+        .unwrap();
+    // Not empty yet: nothing removed.
+    assert!(db.prune_empty("web/semver-org").unwrap().is_empty());
+    db.forget(a.passage_id).unwrap();
+    db.forget(b.passage_id).unwrap();
+    let removed = db.prune_empty("web/semver-org").unwrap();
+    assert_eq!(
+        removed,
+        vec!["web/semver-org/lang", "web/semver-org", "web"]
+    );
+    let paths: Vec<String> = db
+        .categories()
+        .unwrap()
+        .into_iter()
+        .map(|c| c.path)
+        .collect();
+    assert!(paths.iter().all(|p| !p.starts_with("web")), "{paths:?}");
+    assert!(paths.contains(&"science/space".to_string()));
+    // A sibling site keeps the shared parent.
+    let c = db
+        .teach(
+            "web/other-site",
+            "Another site's passage about crates.",
+            "t",
+        )
+        .unwrap();
+    db.add_category("web/gone-site/docs").unwrap();
+    assert_eq!(
+        db.prune_empty("web/gone-site").unwrap(),
+        vec!["web/gone-site/docs", "web/gone-site"]
+    );
+    assert!(db
+        .categories()
+        .unwrap()
+        .iter()
+        .any(|x| x.path == "web/other-site"));
+    // Populated categories and unknown or hostile paths remove nothing.
+    assert!(db.prune_empty("science").unwrap().is_empty());
+    assert!(db.prune_empty("web/nope").unwrap().is_empty());
+    assert_eq!(db.prune_empty("../etc"), Err(CatDbError("bad_category")));
+    db.forget(c.passage_id).unwrap();
+}

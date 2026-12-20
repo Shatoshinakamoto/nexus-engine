@@ -1,0 +1,11 @@
+id: 2026-12-20_203438Z_sitelearn-prune_5263e10
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 64.4
+commit: 5263e1055f53ea749d3a360fc800e895cdf3c028
+machine: cloud

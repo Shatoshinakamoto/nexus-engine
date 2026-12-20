@@ -1,3 +1,13 @@
+## 2026-12-20 - Forgetting a learned site prunes its empty categories (SL-PC-7 recheck)
+### Fixed
+- Forgetting a learned site with its passages now also removes the categories it left empty (`web`,
+  `web/<host>`, `web/<host>/<section>`); before, Categories kept listing them with 0 passages. New
+  `CatDb::prune_empty(path)` removes a category subtree only when no passage is in it (checked against the passage
+  table, not the cached count) and then each parent left with no passage and no sub-category; the root and any
+  category still holding text are kept. Site learning calls it from `forget_site` (catdb sink; NXDB topics have
+  no tree). Tests `prune_empty_removes_only_empty_categories` and the site e2e forget step; run
+  `2026-12-20_203438Z_sitelearn-prune_5263e10`.
+
 ## 2026-12-20 - Porting eval keeps the Windows system variables (NTI-PC-4 finding)
 ### Fixed
 - scripts/research/nti44_porting_eval.py: on Windows the child environment now keeps SYSTEMROOT, WINDIR, USERPROFILE,

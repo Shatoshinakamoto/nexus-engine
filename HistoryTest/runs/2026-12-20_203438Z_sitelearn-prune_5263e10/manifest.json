@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "597414a6baaff71f044b2d1a41fc8327fc87c690aab8b15435bb452caed45114",
+   "size": 1562
+  },
+  "command.txt": {
+   "sha256": "f24a88d3b146bf8ca1f3d3aa23ae390499deb19b19fed75e83d8e9895a4e9e07",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "c5e8b967c8d36309fc8272993a3cd60516b3cf2ce9f9d5ce535179134b94df67",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "b3c4e97850a31da591c2e62ed3187e6def58dacf258b1aa32d27c53bfc46c075",
+   "size": 245
+  },
+  "results/summary.txt": {
+   "sha256": "71a7371e5e96a18a034750f816d649a8a3cf15cb5b2d2233dfb63fa5ead67da2",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cf5f0fdb3e80e79c3902be9275109cbf0749e06d84a8a7a83dc2d54f37b2685",
+  "run_id": "2026-12-20_195240Z_claude-ui-sitelearn_08908e1"
+ },
+ "run": {
+  "area": "sitelearn-prune",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5263e1055f53ea749d3a360fc800e895cdf3c028",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T20:34:38Z",
+  "dirty": true,
+  "duration_s": 64.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_203438Z_sitelearn-prune_5263e10",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SL-PC-7 follow-up: prune empty categories after forgetting a site",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

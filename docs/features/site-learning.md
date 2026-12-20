@@ -315,7 +315,9 @@ Following these controls does not by itself make the system compliant with any s
    button per allowed link.
 9. Ask again inside the window: `already_learned` with `next_allowed_at`. Change the cadence with
    `op: "set_refresh"` (`refresh_days`, `auto_refresh`), pause/resume, or `op: "forget"` with
-   `forget_passages: true` to remove the site and everything it taught.
+   `forget_passages: true` to remove the site and everything it taught. Categories the site
+   leaves empty (no passage in them or below) are removed too (catdb `prune_empty`, 2026-12-20,
+   SL-PC-7); categories that still hold any passage are kept.
 10. A site that builds its pages with scripts (`NTI-11`): put `"render_javascript": true` in `sitelearn.json`,
     install `nexus-render` next to the runtime and set `NEXUS_CHROMIUM` to a Chromium or chrome-headless-shell
     program, then learn with `"render_javascript": true` in the request (or `nexus-sitelearn learn URL --catdb NAME
