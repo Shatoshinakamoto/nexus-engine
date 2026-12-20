@@ -65,6 +65,13 @@ pub fn off_router(reason: String) -> Router {
         .layer(middleware::from_fn(management_guard))
 }
 
+/// Returns the configured management token, or `None` when it is unset/empty.
+fn management_token() -> Option<String> {
+    std::env::var("NEXUS_MANAGEMENT_TOKEN")
+        .ok()
+        .filter(|t| !t.is_empty())
+}
+
 async fn management_guard(req: Request, next: Next) -> Response {
     if req.headers().get(header::ORIGIN).is_some() {
         return (
@@ -73,8 +80,17 @@ async fn management_guard(req: Request, next: Next) -> Response {
         )
             .into_response();
     }
-    if let Ok(expected) = std::env::var("NEXUS_MANAGEMENT_TOKEN") {
-        if !expected.is_empty() {
+    let method = req.method().clone();
+    let path = req.uri().path().to_string();
+    // SECURITY (CWE-306 / NIST AC-3, deny-by-default): mutating and exec routes
+    // require a configured management token. Previously, when
+    // NEXUS_MANAGEMENT_TOKEN was unset the token check was skipped entirely, so
+    // any non-browser local process could rewrite the policy and grant itself
+    // ExecAllowed. Now those routes fail closed when no token is set.
+    let is_privileged =
+        method != axum::http::Method::GET && (path.ends_with("/policy") || path.ends_with("/exec"));
+    match management_token() {
+        Some(expected) => {
             let provided = req
                 .headers()
                 .get(header::AUTHORIZATION)
@@ -89,6 +105,17 @@ async fn management_guard(req: Request, next: Next) -> Response {
                     .into_response();
             }
         }
+        None if is_privileged => {
+            return (
+                StatusCode::FORBIDDEN,
+                Json(json!({
+                    "ok": false,
+                    "error": "NEXUS_MANAGEMENT_TOKEN must be set to change policy or exec"
+                })),
+            )
+                .into_response();
+        }
+        None => {}
     }
     next.run(req).await
 }

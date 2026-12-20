@@ -194,3 +194,23 @@ opt-level = 3
 # wasmparser (validation only, no generic host-call path) keeps opt-level 3: not implicated in the crash.
 [profile.dev.package.wasmparser]
 opt-level = 3
+
+# CAP-396 zero-knowledge disclosure (nexus-zk-audit): Groth16 proving over BLS12-381 is built optimised even in
+# dev/test builds. At opt-level 0 the one proof in tests/fourth_mode_zk_disclosure.rs took 17-24 minutes on the
+# GitHub runner and pushed "Rust build & unit tests" past its job limit (PR #503, 2026-12-20). The generic prover
+# is instantiated in nexus-zk-audit itself, so that crate is listed too. This changes only how the code is
+# compiled, not what it computes: the test still makes and verifies a real proof (no skipped or weakened check).
+[profile.dev.package.nexus-zk-audit]
+opt-level = 3
+[profile.dev.package.bellman]
+opt-level = 3
+[profile.dev.package.groth16]
+opt-level = 3
+[profile.dev.package.bls12_381]
+opt-level = 3
+[profile.dev.package.ff]
+opt-level = 3
+[profile.dev.package.group]
+opt-level = 3
+[profile.dev.package.pairing]
+opt-level = 3

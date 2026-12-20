@@ -27,7 +27,10 @@ jobs:
   rust:
     name: Rust build & unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # The job took 87 min on 2026-12-20 (PR #503, e47a17ef) and the next run was cancelled at the 90 min limit
+    # while fourth_mode_zk_disclosure (a debug-build Groth16 proof, ~17.5 min) was still running. 120 min keeps
+    # a bounded runaway guard (CM-6, resource limits) without cancelling a healthy run.
+    timeout-minutes: 120
     env:
       # Test and dev builds without debug info: the full workspace test build ran the 14 GB runner disk out of
       # space on 2026-12-18 (45 MB left, `ld terminated with signal 7`). Release builds are unaffected.
@@ -157,7 +160,7 @@ jobs:
       - name: Install claude-ui packages from the lock file
         run: npm --prefix claude-ui ci --ignore-scripts --no-audit --no-fund
 
-      # nexus-federation's server tests start a real MariaDB 11.4 (and the runner image's Postgres 16). The
+      # nexus-federation's server tests start a real MariaDB 11.4 (and the runner image's Postgres). The
       # tarball is pinned by SHA-256 (also recorded in docs/features/federation.md) and only unpacked.
       # SECURITY: integrity check before use (CWE-494, NIST SI-7); the server runs as the runner user on a
       # private socket in a temp dir created by the test.
@@ -173,10 +176,56 @@ jobs:
           rm "$dir/mdb.tgz"
           echo "NEXUS_FED_MARIADB_DIR=$dir/mariadb-11.4.14-linux-systemd-x86_64" >> "$GITHUB_ENV"
 
+      # The runner image ships one Postgres major (18 on ubuntu-26.04, 16 before); the federation tests start the
+      # newest one present. If an image ships none, install the distribution's package from the signed Ubuntu
+      # archive. SECURITY: apt verifies the archive signatures (NIST SI-7); nothing is fetched outside apt.
+      - name: Locate the runner's Postgres (federation tests)
+        run: |
+          set -euo pipefail
+          pick() { ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -n 1; }
+          bin="$(pick || true)"
+          if [ -z "$bin" ]; then
+            sudo apt-get update -q
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends postgresql
+            bin="$(pick)"
+          fi
+          test -x "$bin/initdb"
+          echo "NEXUS_FED_PG_BIN=$bin" >> "$GITHUB_ENV"
+
+      # nexus-proxy's CAP-306 browser broker test drives a real headless Chrome. The cloud container has a
+      # Playwright headless shell; the hosted runner image ships Google Chrome (CHROME_BIN). The test fails
+      # (never skips) without one. SECURITY: the runner is not root, so Chrome keeps its sandbox.
+      - name: Locate the runner's Chrome (browser broker test)
+        run: |
+          set -euo pipefail
+          chrome="${CHROME_BIN:-}"
+          [ -n "$chrome" ] || chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          test -x "$chrome"
+          echo "NEXUS_TEST_CHROMIUM=$chrome" >> "$GITHUB_ENV"
+
+      # fourth_mode_xii_xiii_profiles compares its DWARF reader with `llvm-dwarfdump --debug-line` on a real
+      # gcc build. The runner image only ships versioned LLVM (/usr/lib/llvm-N/bin); put the newest on PATH,
+      # or install the distribution's llvm package (signed Ubuntu archive) if there is none.
+      - name: Put llvm-dwarfdump on PATH (DWARF test)
+        run: |
+          set -euo pipefail
+          if ! command -v llvm-dwarfdump >/dev/null; then
+            d="$(ls -d /usr/lib/llvm-*/bin 2>/dev/null | sort -V | while read -r b; do [ -x "$b/llvm-dwarfdump" ] && echo "$b"; done | tail -n 1 || true)"
+            if [ -z "$d" ]; then
+              sudo apt-get update -q
+              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends llvm
+              d="$(dirname "$(readlink -f "$(command -v llvm-dwarfdump)")")"
+            fi
+            echo "$d" >> "$GITHUB_PATH"
+            "$d/llvm-dwarfdump" --version | head -n 2
+          fi
+
       # The five real-model tests ran in release above (see "real-model tests"); everything else runs here.
+      # --no-fail-fast: run every test binary and report all failures in one run (cargo otherwise stops at the
+      # first failing binary and hides the rest); the step still fails if any test fails.
       - name: cargo test --workspace
         run: >-
-          cargo test --workspace --
+          cargo test --workspace --no-fail-fast --
           --skip cap340_contrastive_decoding_on_a_real_model_pair
           --skip cap358_confidence_colours_stream_from_a_real_model
           --skip cap376_citation_entailment_on_a_real_nli_model

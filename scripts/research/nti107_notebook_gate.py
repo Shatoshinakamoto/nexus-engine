@@ -59,26 +59,43 @@ def main() -> int:
     p.add_argument("--docconv", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
+    p.add_argument("--set", choices=["65", "114"], default="65",
+                   help="65 = NTI-65 questions (NTI-107 gate); 114 = NEW NTI-114 question set (24 questions)")
+    p.add_argument("--resume", action="store_true", help="reuse an existing --work dir and its rows.jsonl")
     p.add_argument("--work", required=True)
     p.add_argument("--out", required=True)
     a = p.parse_args()
     if urlsplit(a.endpoint).hostname not in ("127.0.0.1", "localhost", "::1"):
         sys.exit("endpoint must be loopback")
     work = Path(a.work)
-    work.mkdir()
+    work.mkdir(exist_ok=a.resume)
     db = work / "notebook.catdb"
+    picked, distractors = PICKED, DISTRACTORS
+    qfile = "tests/fixtures/nti65/questions.json"
+    if a.set == "114":
+        # NTI-114: a new question set over four other pages (written before any retrieval change).
+        picked = ["agent-roster.md", "held-tool-calls.md", "develop-converge.md", "hybrid-signatures.md"]
+        distractors = ["site-learning.md", "browser-agent.md", "agent-memory.md", "nexus-pack.md"]
+        qfile = "tests/fixtures/nti114/questions.json"
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "NEXUS_DOCCONV_BIN": str(Path(a.docconv).resolve())}
-    for name in PICKED + DISTRACTORS:
-        cat = "docs/features" if name in PICKED else "docs/other"
+    for name in ([] if (a.resume and db.exists()) else picked + distractors):
+        cat = "docs/features" if name in picked else "docs/other"
         # Markdown files are taught in heading sections (passages of at most 1,500 characters, as in NTI-65).
         r = run([a.catdb, "--db", str(db), "teach", "--category", cat, "--file", str(ROOT / "docs/features" / name),
                  "--chunk-chars", "1500"], 300, env)
         assert r.returncode == 0, r.stderr.decode(errors="replace")
-    picked_names = list(PICKED)
+    picked_names = list(picked)
     pick = [x for n in picked_names for x in ("--doc", n)]
-    qs = json.load(open(ROOT / "tests/fixtures/nti65/questions.json", encoding="utf-8"))
+    qs = json.load(open(ROOT / qfile, encoding="utf-8"))
     rows = []
+    cache = work / "rows.jsonl"
+    cached = {}
+    if a.resume and cache.exists():
+        cached = {r["q"]: r for r in (json.loads(l) for l in open(cache, encoding="utf-8"))}
     for q in qs:
+        if q["q"] in cached:
+            rows.append(cached[q["q"]])
+            continue
         t0 = time.monotonic()
         r = run([a.catdb, "--db", str(db), "notebook", "ask", q["q"], *pick, "--model", a.model,
                  "--endpoint", a.endpoint], 900)
@@ -120,6 +137,8 @@ def main() -> int:
                      "shown_sources": [s["source"] for s in ans["shown"]],
                      "only_picked_shown": all(s["source"].split("#part-")[0] in picked_names for s in ans["shown"]),
                      "answer": ans["markdown"], "seconds": took})
+        with open(cache, "a", encoding="utf-8") as cf:
+            cf.write(json.dumps(rows[-1], ensure_ascii=False) + "\n")
     ok_rows = [r for r in rows if "error" not in r]
     ins = [r for r in ok_rows if r["in_scope"]]
     oos = [r for r in ok_rows if not r["in_scope"]]
@@ -132,9 +151,9 @@ def main() -> int:
                 "wav_written": (work / "overview.wav").exists()}
     summary = {
         "model": a.model, "questions": len(qs), "errors": len(rows) - len(ok_rows),
-        "in_scope_right": sum(r["right"] for r in ins), "in_scope": 20,
+        "in_scope_right": sum(r["right"] for r in ins), "in_scope": sum(1 for q in qs if q["key"]),
         "in_scope_right_in_cited_sentence": sum(r["right_in_cited_sentence"] for r in ins),
-        "out_of_scope_refused": sum(r["right"] for r in oos), "out_of_scope": 4,
+        "out_of_scope_refused": sum(r["right"] for r in oos), "out_of_scope": sum(1 for q in qs if not q["key"]),
         "citations": cites, "citations_resolved": resolved,
         "gold_file_cited": sum(r["gold_cited"] for r in ins),
         "unsupported_sentences_marked": sum(r["unsupported_marked"] for r in ok_rows),
@@ -143,9 +162,9 @@ def main() -> int:
         "overview_speech": overview,
     }
     summary["gate"] = {
-        "a_in_scope_ge_90": summary["in_scope_right"] >= 18 and not summary["errors"],
+        "a_in_scope_ge_90": summary["in_scope_right"] * 10 >= summary["in_scope"] * 9 and not summary["errors"],
         "b_citations_resolve": cites > 0 and resolved == cites and summary["only_picked_sources_shown"],
-        "c_out_of_scope_refused": summary["out_of_scope_refused"] == 4,
+        "c_out_of_scope_refused": summary["out_of_scope_refused"] == summary["out_of_scope"],
     }
     summary["verdict"] = "pass" if all(summary["gate"].values()) else "fail"
     with open(a.out, "x", encoding="utf-8") as f:

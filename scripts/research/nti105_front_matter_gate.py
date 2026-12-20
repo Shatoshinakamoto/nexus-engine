@@ -8,6 +8,7 @@ Purpose
       (b) zero ungrounded values in the output (every title / organization / author is in the converted text,
           every date is a date written in the text);
       (c) documents never leave the machine: the CLI refuses a non-loopback endpoint before it reads the document.
+    --set 3 = tests/fixtures/nti105/heldout3.py: the NTI-113 gate (44 docs; also needs authors >= 85%).
     Documents: --set 2 (default, the final gate) = tests/fixtures/nti105/heldout2.py, 40 hand-written documents
     committed before any prompt change and never used to choose wording. --set 1 = tests/fixtures/nti105/docs.py
     (30 docs) plus the 12 NTI-60 held-out docs: the first gate set, inspected after its runs, now development data.
@@ -152,7 +153,11 @@ def cmd_all(a) -> int:
     work = Path(a.work)
     work.mkdir()
     profile = Path(tempfile.mkdtemp(prefix="lo-profile-"))
-    if a.set == "2":
+    if a.set == "3":
+        # NTI-113 gate set (authors follow-up): written before any NTI-113 change, never used to choose wording.
+        items = list(_load(ROOT / "tests/fixtures/nti105/heldout3.py", "nti105_set3").DOCS)
+        truth_files = []
+    elif a.set == "2":
         # Final gate set (written after set 1 was inspected; never used to choose prompt wording).
         items = list(_load(ROOT / "tests/fixtures/nti105/heldout2.py", "nti105_set2").DOCS)
         truth_files = []
@@ -213,14 +218,15 @@ def cmd_all(a) -> int:
         "errors": [r for r in rows if r.get("exit")], "mean_seconds": round(sum(r["seconds"] for r in rows) / n, 2),
         "loopback_refusals": refusals,
         "gate": {"a_accuracy_ge_90": acc >= 0.9 and n >= 40, "b_zero_ungrounded": not ungrounded,
+                 "d_authors_ge_85": per["authors"] / n >= 0.85,
                  "c_loopback_only": refused_ok},
-        "misses": misses, "rows": rows,
+        "authors_accuracy": round(per["authors"] / n, 3), "misses": misses, "rows": rows,
     }
     report["verdict"] = "pass" if all(report["gate"].values()) else "fail"
     with open(a.out, "x", encoding="utf-8") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=1)
     print(json.dumps({k: report[k] for k in ("model", "docs", "field_accuracy", "overall", "ungrounded_values",
-                                               "dropped_total", "mean_seconds", "gate", "verdict")}, indent=1))
+                                               "authors_accuracy", "dropped_total", "mean_seconds", "gate", "verdict")}, indent=1))
     return 0 if report["verdict"] == "pass" else 1
 
 
@@ -229,8 +235,8 @@ def main() -> int:
     p.add_argument("--docconv", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
-    p.add_argument("--set", choices=["1", "2"], default="2",
-                   help="2 = final held-out set (default); 1 = development set (set 1 + NTI-60 held-out)")
+    p.add_argument("--set", choices=["1", "2", "3"], default="2",
+                   help="3 = NTI-113 held-out set; 2 = NTI-105 held-out set (spent); 1 = development set")
     p.add_argument("--work", required=True)
     p.add_argument("--out", required=True)
     return cmd_all(p.parse_args())

@@ -1666,6 +1666,12 @@ fn cap306_browser_dom_broker_ephemeral_profile() {
 
     let chromium = std::env::var("NEXUS_TEST_CHROMIUM")
         .unwrap_or_else(|_| "/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell".into());
+    // Fail with a clear message (never skip) when no browser is installed: CI sets NEXUS_TEST_CHROMIUM to the
+    // runner's Chrome; the default is the cloud test container's headless shell.
+    assert!(
+        std::path::Path::new(&chromium).is_file(),
+        "Chromium not found at {chromium:?}: set NEXUS_TEST_CHROMIUM"
+    );
     // SECURITY-WARNING: Chromium refuses to start as root without --no-sandbox; the cloud
     // test container runs as root. INSECURE — DEV ONLY, never the default.
     let as_root = unsafe { libc::geteuid() } == 0;
