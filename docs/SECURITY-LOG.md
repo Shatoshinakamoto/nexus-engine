@@ -1,3 +1,12 @@
+## 2026-12-20 — mDNS / DNS-SD codec parses untrusted multicast fail-closed (roadmap P02, audit #7)
+- **Type:** hardening (new control; closes a STUB audit item with a parser for untrusted LAN packets)
+- **CVE / CWE / advisory:** CWE-835 (infinite loop — DNS name-compression pointers followed only strictly backwards with a jump cap, so a crafted pointer loop is rejected not hung on), CWE-400/CWE-770 (message size 9000, record count 256, name 255, label 63 all bounded before allocation), CWE-20 (strict RDATA length/shape and reserved-bit validation), CWE-345 (no trust at this layer — a discovered node is a hint, authority is the signed advert), CWE-209 (generic errors, no attacker content echoed). NIST SP 800-53 SI-10 (information input validation), SA-11 (developer testing); RFC 6762 (mDNS), RFC 6763 (DNS-SD), RFC 1035. No CVE (first-party new code). No invented IDs.
+- **Severity:** no CVSS assigned (first-party). The risk addressed: a hostile host on the same L2 segment can send arbitrary multicast packets; a naive DNS parser is a classic target for compression-pointer-loop DoS and unbounded allocation.
+- **Affected:** `crates/nexus-swarm/src/mdns.rs` (new), `crates/nexus-swarm/src/lib.rs` (+`pub mod mdns;`).
+- **What changed:** added a dependency-free RFC 6762/6763 wire codec whose every `parse_*` path is strict and fail-closed, with DNS-SD browse/announce/extract helpers for `_nexus._udp.local`.
+- **Why it is secure now:** name decompression cannot loop or over-expand; all counts and sizes are capped before allocation; malformed RDATA is rejected; the layer grants no trust, so a spoofed response cannot by itself cause a node to be dialed or believed — the signed advert in the TXT is still verified. The socket/send-receive layer is a documented follow-up (P02-IO) and must add non-public-source and rate-limit checks as `discovery.rs` already does. Correctness is proven by 13 unit tests including the pointer-loop, forward-pointer, truncation, oversize, too-many-records and bad-RDATA cases. Formal Zeroconf conformance still requires assessment.
+- **Verification:** `cargo test -p nexus-swarm --lib mdns` — 13 passed, 0 failed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+
 ## 2026-12-20 — `<tools>`-wrapped tool calls accepted (PC-NXDB-43-1)
 - **Type:** hardening review of a widened parser
 - **CVE / CWE / advisory:** none; CWE-20, CWE-1333, OWASP LLM07 considered

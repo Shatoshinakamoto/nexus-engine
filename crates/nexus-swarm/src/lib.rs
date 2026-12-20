@@ -55,6 +55,7 @@ pub mod grant;
 pub mod identity;
 pub mod manager;
 pub mod manifest;
+pub mod mdns;
 pub mod relay;
 pub mod responder;
 pub mod ring;
