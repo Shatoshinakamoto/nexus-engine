@@ -56,7 +56,8 @@ The owner's app lists pending approvals with `GET /v1/approvals` and decides wit
 `POST /v1/approvals/decide {"id","decision":"approve"|"decline"}`, both with `Authorization: Bearer <approver token>`
 (the Gateway token is refused there, so the caller cannot approve its own calls). The caller then sends the same
 call again with `"approval_id"`; it runs once, only if server, tool and arguments match the approved ones exactly
-(SHA-256 over canonical JSON). A mismatched, declined, expired (5 minutes) or used id gets **403**. At most 16
+(SHA-256 over canonical JSON). A mismatched, declined, expired (5 minutes) or used id gets **403**. The id is spent
+on its first use even when the arguments do not match, so a corrected resend needs a new approval. At most 16
 approvals wait at once (503 beyond). Pending approvals are in memory and are lost when the Gateway restarts.
 Setting `NEXUS_MCP_APPROVER_TOKEN` without `NEXUS_MCP_APPROVAL_TOOLS`, listing a readonly or unknown tool, or a
 short or reused approver token stops the Gateway at start.

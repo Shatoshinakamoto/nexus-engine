@@ -2494,3 +2494,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_082129Z_fourth-mode-gpu_b75f42d,2026-12-20T08:21:29Z,fourth-mode-gpu,b75f42d,,user PC (Windows),pass,47,0,0,FM-PC-GPU-0/1/2/3 on the RX 7900 XT
 2026-12-20_082405Z_gpu-safety_665b36a,2026-12-20T08:24:05Z,gpu-safety,665b36a,,cloud container,pass,11,0,1,NEXUS_GPU_ADAPTER pick rule shared by all GPU paths
 2026-12-20_111038Z_embodb-acl_7ecf932,2026-12-20T11:10:38Z,embodb-acl,7ecf932,,cloud container,pass,1,0,0,EMB-PC-8 finding: embodb settings folder and embodb.json owner-only
+2026-12-20_114627Z_sl-pc-9-followups_311d028,2026-12-20T11:46:27Z,sl-pc-9-followups,311d028,,cloud container,pass,58,0,0,"SL-PC-9 follow-ups: site_status state, direct-load subfolders"
