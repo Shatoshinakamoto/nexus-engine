@@ -227,6 +227,31 @@ pub fn scan_models(
                 // `file_type` does not follow links: a link to a folder is a link here, never a folder.
                 let Ok(ft) = d.file_type() else { continue };
                 if ft.is_dir() {
+                    // NXDB-51: an NXDB model folder (`model.nxdbp` + per-block partitions, nexus-database
+                    // `nxdb model import`) is one model, listed by its folder and not entered.
+                    if let Some((size, modified)) = nxdb_model_folder(&full) {
+                        let rel = full
+                            .strip_prefix(&root)
+                            .map(|r| {
+                                r.components()
+                                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                                    .collect::<Vec<_>>()
+                                    .join("/")
+                            })
+                            .unwrap_or_else(|_| name.clone());
+                        models.push((
+                            modified.unwrap_or(0.0),
+                            json!({
+                                "name": rel,
+                                "path": path_text(&full),
+                                "root": path_text(&root),
+                                "format": "nxdb",
+                                "sizeBytes": number_value(size as f64),
+                                "modifiedAt": modified.map(number_value).unwrap_or(Value::Null),
+                            }),
+                        ));
+                        continue;
+                    }
                     // SECURITY: real folders only; linked folders are not entered (CWE-59).
                     if depth + 1 < limits.max_depth && !name.starts_with(".git") {
                         queue.push_back((full, depth + 1));
@@ -285,6 +310,38 @@ pub fn scan_models(
     Ok(
         json!({ "roots": roots, "models": models.into_iter().map(|(_, m)| m).collect::<Vec<_>>(), "truncated": truncated }),
     )
+}
+
+/// Most files counted for the size of one NXDB model folder (a model has one partition per block plus a few).
+const MAX_NXDB_FOLDER_FILES: usize = 70_000;
+
+/// NXDB-51: `Some((bytes, modified ms))` when `dir` is an NXDB model folder: it holds a regular file `model.nxdbp`
+/// (not a link). The size is the sum of the regular files directly in the folder and in its `layers` folder.
+///
+/// Security: only names and sizes are read, links are neither followed nor counted, and at most
+/// `MAX_NXDB_FOLDER_FILES` entries are looked at (CWE-59, CWE-400). Nothing in the folder is opened.
+fn nxdb_model_folder(dir: &Path) -> Option<(u64, Option<f64>)> {
+    let schema = fs::symlink_metadata(dir.join("model.nxdbp")).ok()?;
+    if !schema.is_file() {
+        return None;
+    }
+    let mut total = 0u64;
+    let mut seen = 0usize;
+    for sub in [dir.to_path_buf(), dir.join("layers")] {
+        let Ok(rd) = fs::read_dir(&sub) else { continue };
+        for e in rd.filter_map(Result::ok) {
+            seen += 1;
+            if seen > MAX_NXDB_FOLDER_FILES {
+                return Some((total, mtime_ms(&schema)));
+            }
+            if let Ok(m) = fs::symlink_metadata(e.path()) {
+                if m.is_file() {
+                    total = total.saturating_add(m.len());
+                }
+            }
+        }
+    }
+    Some((total, mtime_ms(&schema)))
 }
 
 /// True for an Ollama blob file name: `sha256-` and 64 hex digits (the runtime's `fuse_native` uses the same rule).
@@ -719,6 +776,32 @@ mod tests {
         );
         assert_eq!(spoken_duration(120_000), "2 minutes");
         assert_eq!(spoken_duration(1_000), "1 second");
+    }
+
+    #[test]
+    fn an_nxdb_model_folder_is_one_model() {
+        let base = std::env::temp_dir().join(format!("cr-nxdb-scan-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let m = base.join("qwen.nxdbm");
+        fs::create_dir_all(m.join("layers")).unwrap();
+        fs::write(m.join("model.nxdbp"), vec![0u8; 2048]).unwrap();
+        fs::write(m.join("globals.nxdbp"), vec![0u8; 4096]).unwrap();
+        fs::write(m.join("layers").join("l00000.nxdbp"), vec![0u8; 8192]).unwrap();
+        // A folder with a model.nxdbp FOLDER is not a model (and is entered as usual).
+        fs::create_dir_all(base.join("fake").join("model.nxdbp")).unwrap();
+        let r = scan_models(
+            Some(&json!([path_text(&base)])),
+            &[],
+            ScanLimits::default(),
+            &base,
+        )
+        .unwrap();
+        let ms = r["models"].as_array().unwrap();
+        assert_eq!(ms.len(), 1, "{ms:?}");
+        assert_eq!(ms[0]["format"], "nxdb");
+        assert_eq!(ms[0]["name"], "qwen.nxdbm");
+        assert_eq!(ms[0]["sizeBytes"], json!(14336));
+        let _ = fs::remove_dir_all(&base);
     }
 
     #[test]

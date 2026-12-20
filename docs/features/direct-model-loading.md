@@ -150,7 +150,34 @@ projectors inside a llamafile are not used (text only).
   resident (ideal 321 MB = 24 layers x 8 experts x 3 tensors) plus the 137 MB of dense tensors; before
   the readahead advice it was 443 MB, and before the zero-copy expert path the loader read the whole
   model and wrote a 1.42 GB temp copy before the first token. 8 tokens: 810 MB.
+- Mamba-2 hybrid (2026-12-20, NXDB-50 gap closed for hybrids): real Granite 4.0-H 350M Q8_0 (`granitehybrid`,
+  Apache-2.0) imports in 0.9 s, loads zero-copy (`nxdb-direct`, 0.13 s) and gives logits bit-identical to the
+  GGUF for 1 and 8 tokens; run [`2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920`](../../HistoryTest/runs/2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920/RUN.md).
+  The synthetic Mamba / hybrid builders write safetensors, which NXDB does not import, so the family test does not
+  cover them; pure Mamba v1 GGUFs are not tested yet.
 - Limitations: GGUF-sourced folders via the GGUF loader; no non-GGUF source formats.
+
+### 2b. NXDB-51 desktop Convert to and from NXDB model folders (2026-12-20)
+- **Model Workshop › Convert › Output "NXDB model folder"** sends `format: "nxdb"` and `output_name: <name>.nxdbm`
+  to `POST /v1/nexus/jobs/convert`. The job (`convert_repack::import_gguf_as_nxdb`) checks the source's `GGUF`
+  magic bytes, imports it with `nexus_nxdb::model::import_gguf` into a private staging folder inside
+  `.convert-staging/` (0700), opens the result with `open_nxdb_model` and `verify_digest` (every partition chunk
+  hashed), and only then renames the folder to `<models>/<name>.nxdbm`. Tensor bytes are stored unchanged, so the
+  fidelity gate is `not-applicable`; the lineage entry hashes the folder's `model.nxdbp` (which records the source
+  SHA-256 and every partition root) and names the folder.
+- **An NXDB model folder is a Convert source**: the desktop scan (`claude-rust/core/src/models.rs`) lists a folder
+  holding a regular `model.nxdbp` as one model with format `nxdb` (size = its regular files and `layers/`, at most
+  70,000 entries, links never followed) and does not list the partitions inside it. Choosing `.nexus`, `.nxm` or
+  `.dbrt` writes it out (`convert_repack::repack_nxdb`): tensors the engine runs as stored are copied unchanged,
+  others are transcoded with the chosen policy exactly as a direct GGUF load would.
+- **Refusals**: a source that is not GGUF (a `.nexus`, `.nxm`, `.dbrt`, safetensors file) for NXDB output; an
+  output folder that already exists (it is never touched: cleanup removes an output folder only if this job created
+  it); an NXDB folder into NXDB again. Staging is removed on every path.
+- Test: `crates/nexus-runtime/tests/convert_dbrt_catdb_http.rs::desktop_convert_to_and_from_an_nxdb_model_folder`
+  (GGUF -> `.nxdbm` -> `.nexus`, every tensor byte equal to the GGUF loaded directly), `convert_repack::tests`,
+  `models::tests::an_nxdb_model_folder_is_one_model`, `claude-ui/tests/workshop-real-jobs.test.ts`.
+  Run [`2026-12-20_115143Z_desktop-convert-nxdb51_311d028`](../../HistoryTest/runs/2026-12-20_115143Z_desktop-convert-nxdb51_311d028/RUN.md):
+  runtime lib 1,479 passed, HTTP 3/3, families 5/5, claude-rust-core 621, claude-ui 603 + typecheck, parity fixtures unchanged.
 
 ## 5. Dependencies
 

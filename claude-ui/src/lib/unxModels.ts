@@ -111,12 +111,18 @@ export type ConvertPolicy = (typeof CONVERT_POLICIES)[number];
 /** Output name rule shared with the runtime (`validate_model_name`): 1-64 of letters, digits, . _ -. */
 const OUT_NAME = /^[A-Za-z0-9._-]{1,64}$/;
 
-/** Output container of a conversion: `.nexus` v1 (native runtime), `.nxm` v2 bundle, or `.dbrt` database runtime. */
-export type ConvertContainer = "nexus-v1" | "nxm-v2" | "dbrt";
+/**
+ * Output container of a conversion: `.nexus` v1 (native runtime), `.nxm` v2 bundle, `.dbrt` database runtime, or an
+ * NXDB model folder (`.nxdbm`, NXDB-51: a GGUF imported with its tensor bytes unchanged, read by key at load).
+ */
+export type ConvertContainer = "nexus-v1" | "nxm-v2" | "dbrt" | "nxdb";
 
-/** True for NEXUS's own containers, which the runtime repacks (tensors unchanged) instead of converting. */
+/**
+ * True for NEXUS's own containers, which the runtime repacks (tensors unchanged) instead of converting. An NXDB model
+ * folder (NXDB-51) is written out the same way: tensors the engine runs as stored are copied unchanged.
+ */
 export function isNexusContainerFormat(format: string): boolean {
-  return format === "nexus-ternary" || format === "nxm" || format === "dbrt";
+  return format === "nexus-ternary" || format === "nxm" || format === "dbrt" || format === "nxdb";
 }
 
 /**
@@ -125,7 +131,8 @@ export function isNexusContainerFormat(format: string): boolean {
  * @param source the model path (absolute, as the scan lists it, or relative to the runtime models folder).
  * @param outputName the output's base name; ".nexus" or ".nxm" is added. @param policy one of CONVERT_POLICIES.
  * @param container "nexus-v1" (runs in the native runtime; 2026-11-30), "nxm-v2" (the v2.1 bundle, default) or "dbrt"
- *   (database-runtime container, 2026-12-07). A NEXUS container source is repacked into the chosen container.
+ *   (database-runtime container, 2026-12-07) or "nxdb" (NXDB model folder from a GGUF, NXDB-51). A NEXUS container or
+ *   NXDB model folder source is repacked into the chosen container.
  * @returns the request body; throws on a name or policy outside the allow-lists.
  * Security: allow-listed policy and name (CWE-20); the runtime re-validates the source path (CWE-22).
  */
@@ -135,13 +142,16 @@ export function convertRequest(
   policy: ConvertPolicy,
   container: ConvertContainer = "nxm-v2",
 ): Record<string, unknown> {
-  const base = outputName.replace(/\.(nxm|nexus|dbrt)$/i, "");
+  const base = outputName.replace(/\.(nxm|nexus|dbrt|nxdbm)$/i, "");
   if (!OUT_NAME.test(base)) throw new Error("Output name must be 1-64 letters, digits, . _ or -.");
   if (!CONVERT_POLICIES.includes(policy)) throw new Error("Unknown quantisation policy.");
-  // SECURITY: the container is one of three fixed values, never the caller's text (CWE-20).
+  // SECURITY: the container is one of four fixed values, never the caller's text (CWE-20).
   if (container === "nexus-v1") return { source, output_name: `${base}.nexus`, policy, format: "nexus-v1", verify_digest: true };
   // `.dbrt` (DBRT-NX-1): compiled like `.nexus` with the same policy and fidelity gate, then packed by the runtime.
   if (container === "dbrt") return { source, output_name: `${base}.dbrt`, policy, format: "dbrt", verify_digest: true };
+  // NXDB-51: a GGUF source becomes an NXDB model folder (bytes unchanged, every partition hashed); the runtime refuses
+  // any other source kind for this output. The policy is sent for the allow-list but does not change the bytes.
+  if (container === "nxdb") return { source, output_name: `${base}.nxdbm`, policy, format: "nxdb", verify_digest: true };
   return { source, output_name: `${base}.nxm`, policy, format: "nxm-v2", verify_digest: true };
 }
 
