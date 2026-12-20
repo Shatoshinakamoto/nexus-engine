@@ -122,7 +122,8 @@ SL-2 agent tool: an MCP server on stdio (JSON-RPC 2.0, protocol `2025-06-18`, on
 | `--requester` | `[A-Za-z0-9_.@-]{1,64}` | `agent` | Requester label for quotas and provenance; the model cannot change it |
 | `--catdb` | catdb name | none | Default target database when a call names none |
 
-Tools: `site_status {url}` (read-only) and `learn_site {url, catdb?, category?}` (only with `--allow-learn`).
+Tools: `site_status {url}` (read-only; answers `learned` plus a plain `state`: `not_requested`, `queued`, `learning`,
+`learned`, `paused` or `failed`) and `learn_site {url, catdb?, category?}` (only with `--allow-learn`).
 Register it in the gateway (format in docs/MCP-GATEWAY.md), for example
 `NEXUS_MCP_SERVERS='[{"name":"sitelearn","options":{"type":"stdio","command":"nexus-sitelearn","args":["--dir","<models>/.nexus-catdb","mcp"],"env":{}}}]'`,
 and list `learn_site` in `NEXUS_MCP_APPROVAL_TOOLS` and

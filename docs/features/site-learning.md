@@ -122,7 +122,8 @@ network reasons is retried up to 3 times with back-off.
   tick. A provably bad bundle (malformed, bad signature, bad content) is a strike against the sending peer; an
   untrusted publisher is just ignored.
 - **Agent tool (SL-2).** `nexus-sitelearn mcp` is a small MCP server (stdio, JSON-RPC 2.0, protocol 2025-06-18):
-  `site_status` (read-only: is a link learned, when, next refresh) and, only when the owner starts it with
+  `site_status` (read-only: is a link learned, when, next refresh; `state` says `not_requested`, `queued`,
+  `learning`, `learned`, `paused` or `failed`, and each site shows `pages_queued`) and, only when the owner starts it with
   `--allow-learn`, `learn_site` (queues the site; the slow crawler does the reading). The requester label is fixed on
   the command line (`--requester`), never taken from the model. Register it in the NEXUS MCP gateway
   (`NEXUS_MCP_SERVERS`), so the gateway's tool policy and approvals, the proxy's `NEXUS_ALLOW_WRITE_TOOLS` and the

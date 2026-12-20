@@ -19,6 +19,19 @@
 - Docs: `docs/features/iq-quant-dequant.md` rewritten (all nine formats + oracle method).
 - Tests: `cargo test -p nexus-ollama --lib iq_dequant` 5/5; `--test iq_oracle` 1/1 (all 9 vs ggml).
 
+## 2026-12-20 - PC check SL-PC-9 follow-ups
+### Changed
+- `nexus-sitelearn mcp` `site_status` answers a plain `state` (`not_requested`, `queued`, `learning`, `learned`,
+  `paused`, `failed`) and each site's `pages_queued`: a queued site no longer reads only as `learned: false`.
+- Direct loading lists `.gguf` files (and safetensors / NXDB model folders) up to two subfolder levels below the
+  models folder and `NEXUS_DIRECT_DIRS` folders (LM Studio's `<publisher>/<model>/` layout), named
+  `<sub>__<sub>__<stem>`; folder links are not followed, top-level names are unchanged. Test
+  `direct_load::tests::subfolder_models_are_listed_two_levels_deep`.
+### Documented
+- MCP gateway: an approved id is spent on its first use even when the resent arguments differ (fail-safe against
+  trying variants, CWE-294); a corrected call needs a new approval (`docs/features/held-tool-calls.md`,
+  `docs/MCP-GATEWAY.md`).
+
 ## 2026-12-20 - Embodied memory settings owner-only on Windows (EMB-PC-8 finding)
 ### Fixed
 - The runtime's `.nexus-embodb` folder now gets one owner-only inherited ACE on Windows, and `embodb.json` is written

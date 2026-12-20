@@ -345,6 +345,35 @@ fn prefixed(prefix: Option<&str>, name: &str) -> String {
 /// Lists `.gguf` files and safetensors folders directly inside `dir`, keeping only entries that resolve inside
 /// `containment`. Shared by the models folder, `NEXUS_DIRECT_DIRS` folders and Hugging Face snapshots.
 fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec<DirectModel>) {
+    scan_dir(dir, containment, prefix, "", 0, out);
+}
+
+/// How deep [`scan_dir`] looks for `.gguf` files below a root (PC check SL-PC-9, 2026-12-20: files kept in
+/// `<publisher>/<model>/` subfolders, the LM Studio layout, were not listed). 2 covers that layout.
+const MAX_SUBFOLDER_DEPTH: u8 = 2;
+
+/// [`scan_root`] for one folder. `sub` is the path of `dir` below the root with `__` between folder names
+/// (empty at the root); it becomes part of every name found below the root (`<sub>__<stem>`), so files in two
+/// subfolders never share a name and top-level names stay as they were.
+///
+/// Security: depth-capped (`MAX_SUBFOLDER_DEPTH`) and count-capped (`MAX_LISTED`), so a folder link loop or a huge
+/// tree cannot make listing unbounded (CWE-400, CWE-835); every entry must still resolve inside `containment`
+/// (CWE-59, CWE-22).
+fn scan_dir(
+    dir: &Path,
+    containment: &Path,
+    prefix: Option<&str>,
+    sub: &str,
+    depth: u8,
+    out: &mut Vec<DirectModel>,
+) {
+    let joined = |name: &str| -> String {
+        if sub.is_empty() {
+            name.to_string()
+        } else {
+            format!("{sub}__{name}")
+        }
+    };
     // SECURITY: entries are listed only when they resolve inside the models folder, so a link to a file elsewhere is
     // neither listed nor loadable (CWE-59, CWE-22).
     let canon_dir = std::fs::canonicalize(containment).ok();
@@ -353,7 +382,7 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
         let Some(fname) = dir.file_name().and_then(|n| n.to_str()).map(str::to_string) else {
             return;
         };
-        let name = prefixed(prefix, &fname);
+        let name = prefixed(prefix, &joined(&fname));
         if crate::server::validate_model_name(&name).is_ok() {
             let size = dir_size(dir);
             out.push(DirectModel {
@@ -385,7 +414,7 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
             }
             // NXDB-50/60: a child directory can itself be an NXDB model folder.
             if is_nxdb_model_folder(&path) {
-                let name = prefixed(prefix, &fname);
+                let name = prefixed(prefix, &joined(&fname));
                 if crate::server::validate_model_name(&name).is_ok() {
                     let size = dir_size(&path);
                     out.push(DirectModel {
@@ -420,7 +449,7 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
                         }
                         stem = set_stem;
                     }
-                    let stem = prefixed(prefix, &stem);
+                    let stem = prefixed(prefix, &joined(&stem));
                     if crate::server::validate_model_name(&stem).is_ok() {
                         out.push(DirectModel {
                             name: stem,
@@ -437,7 +466,7 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
                 Some(nexus_ollama::DirectSourceKind::Llamafile) if llamafile_enabled() => {
                     let stem = prefixed(
                         prefix,
-                        path.file_stem().and_then(|s| s.to_str()).unwrap_or(""),
+                        &joined(path.file_stem().and_then(|s| s.to_str()).unwrap_or("")),
                     );
                     let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
                     if crate::server::validate_model_name(&stem).is_ok() {
@@ -453,18 +482,28 @@ fn scan_root(dir: &Path, containment: &Path, prefix: Option<&str>, out: &mut Vec
                 }
                 Some(nexus_ollama::DirectSourceKind::Safetensors)
                     if path.is_dir()
-                        && crate::server::validate_model_name(&prefixed(prefix, &fname))
-                            .is_ok() =>
+                        && crate::server::validate_model_name(&prefixed(
+                            prefix,
+                            &joined(&fname),
+                        ))
+                        .is_ok() =>
                 {
                     let size = dir_size(&path);
                     out.push(DirectModel {
-                        name: prefixed(prefix, &fname),
+                        name: prefixed(prefix, &joined(&fname)),
                         source: DirectSource::Safetensors,
                         label: fname,
                         size_bytes: size,
                         path,
                         licence_text: None,
                     });
+                }
+                // A plain subfolder (not a model folder): look inside it for model files, a bounded number of levels.
+                _ if depth < MAX_SUBFOLDER_DEPTH
+                    && out.len() < MAX_LISTED
+                    && std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_dir()) =>
+                {
+                    scan_dir(&path, containment, prefix, &joined(&fname), depth + 1, out);
                 }
                 _ => {}
             }
@@ -1115,6 +1154,33 @@ mod tests {
         scan_root(&base, &base, Some("dir"), &mut out);
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].name, "dir--m");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// PC check SL-PC-9: `.gguf` files in subfolders (LM Studio's `<publisher>/<model>/` layout) are listed as
+    /// `<publisher>__<model>__<stem>`, two levels deep at most; a folder link is not followed.
+    #[test]
+    fn subfolder_models_are_listed_two_levels_deep() {
+        let base = std::env::temp_dir().join(format!("sl-pc-9-sub-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("acme/tiny/deeper")).unwrap();
+        std::fs::write(base.join("top.gguf"), b"GGUF-x").unwrap();
+        std::fs::write(base.join("acme/tiny/tiny-q8.gguf"), b"GGUF-x").unwrap();
+        std::fs::write(base.join("acme/tiny/deeper/too-deep.gguf"), b"GGUF-x").unwrap();
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(base.join("acme"), base.join("loop")).unwrap();
+        let mut out = Vec::new();
+        scan_root(&base, &base, None, &mut out);
+        let mut names: Vec<_> = out.iter().map(|m| m.name.clone()).collect();
+        names.sort();
+        assert_eq!(
+            names,
+            vec!["acme__tiny__tiny-q8".to_string(), "top".to_string()],
+            "{names:?}"
+        );
+        assert!(out
+            .iter()
+            .all(|m| crate::server::validate_model_name(&m.name).is_ok()));
         let _ = std::fs::remove_dir_all(&base);
     }
 

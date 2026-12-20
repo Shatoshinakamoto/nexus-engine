@@ -49,8 +49,9 @@ sequenceDiagram
   shard is mapped as its own region, so a Q4_0 or Q8_0 set loads with nothing copied however many files it spans. The
   converter (`nexus-ollama compile`) accepts a set the same way. The models folder lists a set once, under its name
   without the shard suffix, with the size of all shards.
-- **Where models are found.** The runtime lists `.gguf` files and safetensors folders directly inside its models
-  folder, installed Ollama models (`OLLAMA_MODELS` or `~/.ollama/models`) and LM Studio models (`LMSTUDIO_MODELS` or
+- **Where models are found.** The runtime lists `.gguf` files and safetensors folders inside its models
+  folder and up to two subfolder levels below it (named `<folder>__<sub>__<stem>`, for example
+  `acme__tiny__tiny-q8`; folder links are not followed; added 2026-12-20 after PC check SL-PC-9), installed Ollama models (`OLLAMA_MODELS` or `~/.ollama/models`) and LM Studio models (`LMSTUDIO_MODELS` or
   `~/.lmstudio/models`). Ollama names become server names like `ollama--qwen2.5--0.5b`; LM Studio ids become
   `lmstudio--publisher__repo__file.gguf`.
 

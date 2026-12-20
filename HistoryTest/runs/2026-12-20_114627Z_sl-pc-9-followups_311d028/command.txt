@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cargo test -q --offline -p nexus-sitelearn --lib && cargo test -q --offline -p nexus-runtime --lib direct_load

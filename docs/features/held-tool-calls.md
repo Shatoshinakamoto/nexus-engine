@@ -128,6 +128,7 @@ No new dependency. The desktop side uses the crates and npm packages already pin
 | "The gateway was started by an earlier session of the app …" | Adopted gateway with another approver token (401) | Restart the gateway from Home |
 | "This call is no longer waiting" | It expired (5 minutes) or was answered | Ask the agent to try again |
 | "The gateway's list of held calls could not be read." | The answer did not match the expected shape (refused whole) | Check that the gateway and the app come from the same release |
+| An approved call resent with changed arguments gets 403, and the exact resend after it gets 403 too | By design: an approved id is spent on its first use, matching or not, so a caller cannot try variants against one approval (CWE-294). Seen on the PC (SL-PC-9, 2026-12-20) | Send the call again without `approval_id` (it is held again) and approve the new one; resend exactly the approved arguments the first time |
 | A destructive tool is still refused | Not on the Ask me first list, or the proxy was not restarted | Switch Ask me first on and restart the proxy |
 
 ## 8. Test evidence
