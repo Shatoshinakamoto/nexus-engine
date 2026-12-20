@@ -1,3 +1,9 @@
+## 2026-12-20 - Notebook retrieval: new question set gate not met (NTI-114)
+### Changed
+- scripts/research/nti107_notebook_gate.py takes `--set 114` (new 24 questions over four other pages) and `--resume`.
+### Tests
+- `HistoryTest/runs/2026-12-20_133829Z_notebook-nti114_df722ba` (7B: 13 of 20 in scope right, 4 of 4 out of scope refused, 10 of 10 citations open: FAIL, kept).
+  Follow-up row NTI-146.
 ## 2026-12-20 - Front matter authors: set 3 gate not met, honorific fix (NTI-113)
 ### Changed
 - `strip_honorific` also cuts German, Dutch, Italian, Spanish and French forms (Herr, Frau, mevrouw, drs., Dott.ssa,

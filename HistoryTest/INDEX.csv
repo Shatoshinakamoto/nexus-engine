@@ -2502,3 +2502,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_121036Z_nxdb43-route-dry_ce51920,2026-12-20T12:10:36Z,nxdb43-route-dry,ce51920,,cloud container,pass,,,,PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)
 2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920,2026-12-20T12:11:29Z,runtime-nxdb50-hybrid,ce51920,,cloud container,pass,,,,runtime-nxdb50-hybrid
 2026-12-20_121148Z_front-matter-nti113_eeb8abe,2026-12-20T12:11:48Z,front-matter-nti113,eeb8abe,,cloud container,fail,,,,"NTI-113 front-matter gate on new held-out set 3 (44 docs, Qwen2.5-7B)"
+2026-12-20_133829Z_notebook-nti114_df722ba,2026-12-20T13:38:29Z,notebook-nti114,df722ba,,cloud container,fail,,,,"NTI-114 notebook retrieval on a NEW question set (20 in-scope + 4 out-of-scope, Qwen2.5-7B)"
