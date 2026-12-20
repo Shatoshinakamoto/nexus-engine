@@ -1,3 +1,14 @@
+## 2026-12-20 - Property-based quantization drift bounds (roadmap D12, audit item #22)
+### Added
+- `crates/nexus-ternary-kernels/tests/quant_drift_bounds.rs`: a property-based test suite (seeded
+  xorshift PRNG, ~300 varied random cases + degenerate inputs, no new dependency) that proves the
+  ternary absmean quantizer's reconstruction error stays within its theoretical bounds — range
+  safety ({-1,0,+1}), `alpha == absmean`, per-element `|W - W~| <= max(0.5α, |W|-α)`, the matvec
+  drift bound, and CPU/SIMD/`matmul(..)` backend equivalence (all equal the explicit reconstruction).
+  Guards CWE-682 (incorrect calculation) and quantizer/SIMD regressions. Test-only; no runtime change.
+### Documented
+- New `docs/features/quantization-drift-bounds.md`.
+
 ## 2026-12-20 - Evidence-Before-Done gate (roadmap D08, audit item #20)
 ### Added
 - `crates/nexus-runtime/src/evidence_gate.rs`: a fail-closed verifier that a capability's "done"
