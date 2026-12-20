@@ -8,6 +8,25 @@
   dev/test builds (workspace `Cargo.toml`), like the existing wasmi override. Locally the test now takes about 2 minutes.
   It still makes and verifies a real proof.
 
+## 2026-12-20 - Draft UI from screenshot, CLI part (NTI-98)
+### Added
+- `nexus draft-ui SHOT.png --model M` (claude-rust/core/src/ui_draft.rs): a vision model writes one HTML page from a
+  screenshot; the answer is cut at a repetition loop, made inert (scripts, handlers, external references removed) and
+  saved as a new owner-only draft file that NEXUS never opens or runs. 8 unit tests pass; the model gate (4 of 5 pages
+  at layout score 0.8 or more) is not run yet.
+## 2026-12-20 - Notebook retrieval: new question set gate not met (NTI-114)
+### Changed
+- scripts/research/nti107_notebook_gate.py takes `--set 114` (new 24 questions over four other pages) and `--resume`.
+### Tests
+- `HistoryTest/runs/2026-12-20_133829Z_notebook-nti114_df722ba` (7B: 13 of 20 in scope right, 4 of 4 out of scope refused, 10 of 10 citations open: FAIL, kept).
+  Follow-up row NTI-146.
+## 2026-12-20 - Front matter authors: set 3 gate not met, honorific fix (NTI-113)
+### Changed
+- `strip_honorific` also cuts German, Dutch, Italian, Spanish and French forms (Herr, Frau, mevrouw, drs., Dott.ssa,
+  Sig., Sra., Mme ...) and a role after a comma or spaced dash; look-alikes (Herrmann, Drake, Frauke) stay.
+### Tests
+- `HistoryTest/runs/2026-12-20_121148Z_front-matter-nti113_eeb8abe` (7B on the new 44-document set 3: overall 82.6 percent, authors 50 percent, 0 ungrounded: FAIL, kept). New
+  gate set = row NTI-145.
 ## 2026-12-20 - mDNS / DNS-SD service discovery codec (roadmap P02, audit #7)
 ### Added
 - `crates/nexus-swarm/src/mdns.rs`: a standards-compliant, dependency-free wire codec for multicast DNS (RFC 6762) and DNS-SD (RFC 6763), turning audit item #7 from a bare `LanMdnsDevMesh` label into real protocol code. `Message::{parse,encode}` handle the DNS message format with the mDNS cache-flush (record) and unicast-response (question) class bits; records cover PTR/SRV/TXT/A/AAAA with any other type preserved as `Raw` (lossless round-trip). DNS-SD helpers: `browse_query(service_type)`, `ServiceInstance::announcement()` (PTR + SRV + TXT + A/AAAA), `extract_instances(&msg, type)`, and `encode_txt`/`decode_txt` for `key=value` attributes. Constants for `224.0.0.251`/`ff02::fb`, port 5353 and the NEXUS type `_nexus._udp.local`. **Parsing is strict and fail-closed on untrusted packets:** name-compression pointers are followed only strictly backwards with a jump cap (crafted pointer-loop DoS rejected), and message size / record counts / label & name length are all bounded before allocation. No trust at this layer — a discovered node is a hint, trusted only via its signed advert. Std only; **no new dependency**. 13 unit tests (round-trips + malicious inputs).

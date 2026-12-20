@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 140745. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 140747. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -628,7 +628,7 @@ docs/roadmap/MOE-ENGRAM-MODEL-CONVERSION-PLAN.md | checkbox-only | total=0 | sou
 docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=3 | needs review=17 | independently verified=0 | not independently verified=20
 docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md | checkboxes + feature-plan task rows | total=10 | source-claimed complete=7 | needs review=3 | independently verified=0 | not independently verified=10
 docs/roadmap/NATIVE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=11 | source-claimed complete=11 | needs review=0 | independently verified=0 | not independently verified=11
-docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=145 | source-claimed complete=105 | needs review=40 | independently verified=0 | not independently verified=145
+docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | total=147 | source-claimed complete=105 | needs review=42 | independently verified=0 | not independently verified=147
 docs/roadmap/NETWORK-TRAINING-ROADMAP.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
@@ -1102,7 +1102,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] UNX-RSH-09 | Study: quantisation-aware training or distillation into the Nexus ternary layout, against today's round-to-nearest conversion, on one small public model
     source=docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md:334 | source-claims-done | independently-verified=no | phase=P7; dependencies=`UNX-RSH-01`; label=Met on 2026-11-26 (Report with a verdict, task-level: [`../../research/qat-ternary-study.md`](../../research/qat-ternary-study.md)):
 
-===== Feature-plan task rows | total=622 | source-claimed complete=512 | needs review=110 | independently verified=0 | not independently verified=622 =====
+===== Feature-plan task rows | total=624 | source-claimed complete=512 | needs review=112 | independently verified=0 | not independently verified=624 =====
 [x] ALR-0 | This plan, index links, changelog (with `MDC-0`).
     source=docs/roadmap/ALTERNATIVE-RUNTIMES-PLAN.md:129 | source-claims-done | independently-verified=no | status=`[x]` this PR
 [ ] ALR-1 | **Engine protocol v1** spec in `docs/specs/`: OpenAI-compatible `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`; `/v1/nexus/engine/info` (name, language, version, devices, model formats, capabilities such as streaming, mid-prompt injection, images, audio); `/health`; error shape; JSON Schemas.
@@ -1846,7 +1846,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NTI-97 | Discover fit badge from the GGUF header (KV cache at the chosen context, like `nexus-fit`), read by a range request of the header only (follow-up of `NTI-31`)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:576 | source-claims-done | independently-verified=no | status=done 2026-12-12 (`claude-rust/core/src/gguf_head.rs`, `hub.fit`, Discover "Check exact fit"; [feature page](../features/lm-studio-model-management.md)): gate me
 [ ] NTI-98 | Develop "Draft UI from screenshot" on a native vision model (follow-up of `NTI-67`): answer saved as a draft file the person reviews (never run), repetition stop, layout score over non-background pixels
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:577 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:577 | source-unmarked | independently-verified=no | status=built 2026-12-20 (`nexus draft-ui SHOT.png --model M` in `claude-rust/core/src/ui_draft.rs`: repetition stop, inert draft file, never run; 8 unit tests pass; th
 [ ] NTI-99 | Gemini-API surface in router9 (`/v1beta/models/*:generateContent` and `:streamGenerateContent`) so Gemini CLI can use NEXUS (from `NTI-28`)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:578 | source-unmarked | independently-verified=no | status=built 2026-12-13: `crates/nexus-router9/src/gemini.rs` + `/v1beta/models/*` route, key in `x-goog-api-key` only ([router9](../features/router9.md), [item 12 sec
 [x] NTI-100 | Native runtime dialect gaps seen by `NTI-28`: streaming `/v1/messages`, the `developer` role, opt-in clamp of `max_tokens` above the cap instead of 400, and a larger default than 32 tokens when a request sets no limit (`NTI-30`)
@@ -1874,9 +1874,9 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NTI-112 | CWF worker kind "external CLI": agent spec (`{task}`/`{dir}`/`{base}`/`{model}`), scratch task folder, loopback counting relay with a per-task token budget, coordinator-side sandboxed checks; per-tool presets with terms note and advisory check (no Aider preset while CVE-2026-10175/10177 are unfixed)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:590 | source-claims-done | independently-verified=no | status=done 2026-12-13: Develop card "Hand to a CLI worker" + `develop.act cliWorker*` (claude-rust cli_worker.rs / cli_worker_bridge.rs): presets Qwen Code, Codex, Cl
 [ ] NTI-113 | Front matter authors (found by `NTI-105`): take signers from signature and contact lines of press releases and memos, strip honorifics (Dr., Prof., Arch.) before grounding, keep companies out of names; judged only on a NEW held-out set 3 (sets 1 and 2 are spent)
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:591 | source-unmarked | independently-verified=no | status=built 2026-12-16 (`strip_honorific`, `looks_like_company`, `signature_and_contact_authors` in `crates/nexus-runtime/src/front_matter.rs`, wired into `ground()`;
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:591 | source-unmarked | independently-verified=no | status=built 2026-12-16; gate on NEW held-out set 3 NOT met 2026-12-20 (44 docs: overall 82.6 percent, authors 50 percent, 0 ungrounded; misses = Herr/Frau/mevrouw/Dot
 [ ] NTI-114 | Notebook retrieval (found by `NTI-107`): rank sections by heading and body (heading words count more), show up to 6 passages within the same prompt budget, and let an overview read uncited sentences aloud only with a spoken "not checked" note; judged on a NEW question set of at least 20 in-scope + 4 out-of-scope questions
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:592 | source-unmarked | independently-verified=no | status=built 2026-12-16 (`SHOWN=6`, `PASSAGE_CHARS=1000`, 3x heading boost in `bm25_top`, and `overview_speech_text` with `"Not checked:"` note in `crates/nexus-catdb/
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:592 | source-unmarked | independently-verified=no | status=built 2026-12-16; gate on the NEW 24-question set NOT met 2026-12-20 (7B: 13 of 20 in scope right = 65 percent, 4 of 4 out of scope refused, 10 of 10 citations
 [x] NTI-115 | Runtime load hygiene found by `NTI-100`: stop generation when a streaming client disconnects (abandoned requests kept computing and stacked up), and measure prefill throughput for long agent prompts (~17-20 tokens/s on 4 cloud cores, so a 14k-token Claude Code prompt takes over 10 minutes cold)
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:593 | source-claims-done | independently-verified=no | status=done 2026-12-13: per-request cancel probe (`nexus_runtime::request_cancel`) checked before each 64-token prefill sub-chunk and after each decoded token on chat
 [x] NTI-116 | Discover publisher picks (incl. `lmstudio-community`, the account LM Studio's catalog points at) and a capability filter (vision, embedding, tool use, reasoning) ([item 13](../research/nti-items/13-model-sources.md))
@@ -1939,6 +1939,10 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:622 | source-claims-done | independently-verified=no | status=**done 2026-12-16** (`safe_flags` + `cwe_patterns` in `pentest_catalog.rs`, `crates/nexus-catdb/src/security_pack.rs` indexing Kali tools/CWE rules/languages in
 [x] NTI-143 | **Decepticon** (`BitterSecurity/Decepticon`, Apache-2.0): adapt its on-demand specialist workload lifecycle (Kali/REA/Ghidra/BloodHound) and structured operation-plan -> recon -> approval-gated exploit -> report loop onto native NEXUS + NXDB ([plan](KALI-PENTEST-BUNDLE-PLAN.md))
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:623 | source-claims-done | independently-verified=no | status=done 2026-12-16 (full-stack native Rust: `LocalAuditExecutor` + `DecepticonSession` in `crates/nexus-proxy/src/mcp_nx/decepticon.rs`, `/v1/nexus/decepticon/*` r
+[ ] NTI-145 | Front matter authors gate on a NEW held-out set 4 (at least 40 documents written before any run; set 3 is spent), after the NTI-113 honorific and signer fixes; also read signer lines when the model returns an author that is not grounded
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:624 | source-unchecked | independently-verified=no | status=not started
+[ ] NTI-146 | Notebook fact lookup (found by `NTI-114`): when the right page is shown but the passage holding the asked number or name is not, widen retrieval inside the picked pages (query-term and number matching on sentences, then show the best sentence passage) within the same prompt budget; judged on a NEW question set of at least 20 in-scope + 4 out-of-scope questions
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:625 | source-unchecked | independently-verified=no | status=not started
 [x] NT-00 | Design, threat model, this roadmap
     source=docs/roadmap/NETWORK-TRAINING-ROADMAP.md:14 | source-claims-done | independently-verified=no | status=`[x]` #334
 [x] NT-01 | `.nxu` format: manifest, canonical JSON, Ed25519 signer, fail-closed verifier, CLI `update sign / verify / inspect`, `POST /v1/nexus/updates/verify`
