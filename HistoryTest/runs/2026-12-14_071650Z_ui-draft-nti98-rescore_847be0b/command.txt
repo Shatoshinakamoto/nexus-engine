@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NODE_PATH=/opt/node-tools/node_modules python3 -I scripts/research/nti67_screenshot_to_code.py --rescore HistoryTest/runs/2026-12-12_222134Z_nti67-screenshot-ui_e72935b/artifacts/run2 --out /tmp/ntiwork/nti98/rescore2 --model-name Qwen3-VL-2B (recorded answers)

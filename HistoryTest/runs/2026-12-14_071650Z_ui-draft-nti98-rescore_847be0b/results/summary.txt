@@ -1,0 +1,11 @@
+id: 2026-12-14_071650Z_ui-draft-nti98-rescore_847be0b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 14.4
+commit: 847be0bb931d36234a9b1af516af0f771e42f9b9
+machine: cloud

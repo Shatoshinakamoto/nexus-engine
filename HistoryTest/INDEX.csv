@@ -2460,3 +2460,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-14_050238Z_ngc-linkout-nti130_f709a52,2026-12-14T05:02:38Z,ngc-linkout-nti130,f709a52,,cloud container,pass,600,0,0,"NTI-130 link-out: allow-list, Discover button, UI tests"
 2026-12-14_051151Z_hf-mirror-nti126_4889e70,2026-12-14T05:11:51Z,hf-mirror-nti126,4889e70,,cloud container,pass,,,,NTI-126: nexus get and search through a Hugging Face mirror
 2026-12-14_052247Z_kaggle-nti123_a2cf0aa,2026-12-14T05:22:47Z,kaggle-nti123,a2cf0aa,,cloud container,pass,33,0,1,"NTI-123 Kaggle Models search (real, anonymous) + bridge/UI tests"
+2026-12-14_071650Z_ui-draft-nti98-rescore_847be0b,2026-12-14T07:16:50Z,ui-draft-nti98-rescore,847be0b,,cloud container,pass,,,,NTI-98 fixed layout score: rescoring the recorded NTI-67 answers

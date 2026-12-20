@@ -1,0 +1,9 @@
+{"page": "01-login", "seconds": 0.0, "answer_chars": 2216, "model": {"text_f1": 1.0, "layout": 0.7161, "elements": 1.0, "mean": 0.9054}, "baseline_empty": {"text_f1": 0.0, "layout": 0.0, "elements": 0.0, "mean": 0.0}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.0, "elements": 0.0, "mean": 0.3333}}
+{"page": "02-pricing", "seconds": 0.0, "answer_chars": 3935, "model": {"text_f1": 0.0, "layout": 0.0, "elements": 0.0, "mean": 0.0}, "baseline_empty": {"text_f1": 0.0, "layout": 0.0, "elements": 0.0, "mean": 0.0}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.0571, "elements": 0.0, "mean": 0.3524}}
+{"page": "03-landing", "seconds": 0.0, "answer_chars": 2343, "model": {"text_f1": 0.8571, "layout": 0.9305, "elements": 1.0, "mean": 0.9292}, "baseline_empty": {"text_f1": 0.0, "layout": 0.0, "elements": 0.0, "mean": 0.0}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.2334, "elements": 0.0, "mean": 0.4111}}
+{"page": "04-table", "seconds": 0.0, "answer_chars": 1700, "model": {"text_f1": 0.9615, "layout": 0.8731, "elements": 1.0, "mean": 0.9449}, "baseline_empty": {"text_f1": 0.0, "layout": 0.0, "elements": 0.0, "mean": 0.0}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.0956, "elements": 0.0, "mean": 0.3652}}
+{"page": "05-article", "seconds": 0.0, "answer_chars": 1733, "model": {"text_f1": 1.0, "layout": 0.6653, "elements": 0.3333, "mean": 0.6662}, "baseline_empty": {"text_f1": 0.0, "layout": 0.0, "elements": 0.0, "mean": 0.0}, "baseline_text_only": {"text_f1": 1.0, "layout": 0.295, "elements": 0.0, "mean": 0.4317}}
+NTI-67 screenshot-to-UI study, Qwen3-VL-2B (recorded answers), 5 hand-made pages
+model                text_f1=0.764 layout=0.637 elements=0.667 mean=0.689
+baseline_text_only   text_f1=1.000 layout=0.136 elements=0.000 mean=0.379
+baseline_empty       text_f1=0.000 layout=0.000 elements=0.000 mean=0.000

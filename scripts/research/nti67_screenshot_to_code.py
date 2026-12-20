@@ -9,7 +9,8 @@
 #               reproduces the screenshot;
 #            3. render the model's HTML the same way and score it against the original:
 #               - text F1: visible words of the original vs. the copy (case-folded word multiset);
-#               - layout: 1 - mean absolute grey-level difference of the two screenshots at 64 x 43 (0..1);
+#               - layout (NTI-98 fix): Dice overlap of the two pages' non-background ink maps (48 x 32 cells,
+#                 neighbour-tolerant, 0..1; an empty page scores 0, the old grey difference gave it 0.93);
 #               - elements: share of the original's element kinds (h1-h3, button, input, table, li, nav, aside)
 #                 whose count the copy matches exactly.
 #            Two baselines are scored the same way so the numbers mean something: an empty page, and a page that
@@ -121,15 +122,58 @@ def text_f1(want: list[str], got: list[str]) -> float:
     return 2 * p * r / (p + r)
 
 
-def layout(png_a: Path, png_b: Path) -> float:
-    """1 - mean |grey difference| of the two screenshots shrunk to 64 x 43 (coarse layout and colour blocks)."""
+def ink_map(png: Path, cols: int = 48, rows: int = 32, ink_share: float = 0.02):
+    """Coarse map of where a page has non-background pixels (NTI-98: replaces the grey-difference layout score).
+
+    The background is the page's most common grey level (after 32-level binning); a cell of the cols x rows grid is
+    "ink" when more than `ink_share` of its pixels differ from the background by more than 24 grey levels. An empty
+    page therefore has no ink, so it cannot out-score a real copy (the NTI-67 flaw: empty white page 0.931).
+    Returns a list of 0/1 cells, row-major.
+    """
     from PIL import Image  # local import: only needed when scoring
 
-    size = (64, 43)
-    a = Image.open(png_a).convert("L").resize(size, Image.BILINEAR)
-    b = Image.open(png_b).convert("L").resize(size, Image.BILINEAR)
-    diff = sum(abs(x - y) for x, y in zip(a.getdata(), b.getdata())) / (size[0] * size[1] * 255.0)
-    return 1.0 - diff
+    im = Image.open(png).convert("L")
+    w, h = im.size
+    px = im.load()
+    hist = collections.Counter(px[x, y] // 32 for y in range(0, h, 2) for x in range(0, w, 2))
+    bg_bin = hist.most_common(1)[0][0]
+    members = [px[x, y] for y in range(0, h, 2) for x in range(0, w, 2) if px[x, y] // 32 == bg_bin]
+    bg = sorted(members)[len(members) // 2]
+    cells = []
+    for r in range(rows):
+        for c in range(cols):
+            x0, x1, y0, y1 = c * w // cols, (c + 1) * w // cols, r * h // rows, (r + 1) * h // rows
+            total = ink = 0
+            for y in range(y0, y1):
+                for x in range(x0, x1):
+                    total += 1
+                    ink += abs(px[x, y] - bg) > 24
+            cells.append(1 if total and ink / total > ink_share else 0)
+    return cells
+
+
+def layout(png_a: Path, png_b: Path) -> float:
+    """Layout score over non-background pixels: Dice overlap of the two pages' ink maps, widened by one cell.
+
+    A cell of one page counts as matched when the other page has ink in the same or a neighbouring cell (so a copy
+    shifted by a few pixels is not punished). Two empty pages score 1.0, an empty page against a real one scores 0.0.
+    """
+    cols, rows = 48, 32
+    a, b = ink_map(png_a, cols, rows), ink_map(png_b, cols, rows)
+    na, nb = sum(a), sum(b)
+    if na == 0 and nb == 0:
+        return 1.0
+    if na == 0 or nb == 0:
+        return 0.0
+
+    def near(m, i):
+        r, c = divmod(i, cols)
+        return any(m[rr * cols + cc] for rr in range(max(0, r - 1), min(rows, r + 2))
+                   for cc in range(max(0, c - 1), min(cols, c + 2)))
+
+    hit_a = sum(1 for i, v in enumerate(a) if v and near(b, i))
+    hit_b = sum(1 for i, v in enumerate(b) if v and near(a, i))
+    return (hit_a + hit_b) / (na + nb)
 
 
 def elements(want: collections.Counter, got: collections.Counter) -> float:
@@ -169,8 +213,10 @@ def ask(runtime: str, model: str, png: Path, max_tokens: int, timeout: int) -> t
 def main() -> int:
     """Run the study; see the module header. Exit 0 when every page was scored."""
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--runtime", required=True, help="path to the nexus-runtime binary")
-    ap.add_argument("--model", required=True, help="native vision model (.nexus)")
+    ap.add_argument("--runtime", help="path to the nexus-runtime binary (not needed with --rescore)")
+    ap.add_argument("--model", help="native vision model (.nexus) (not needed with --rescore)")
+    ap.add_argument("--rescore", metavar="RUN_DIR", help="re-score the recorded answers/*.html of an earlier run "
+                    "(with the fixed layout score) instead of calling a model")
     ap.add_argument("--model-name", default="model", help="label for the report")
     ap.add_argument("--pages", default="tests/fixtures/nti67/pages")
     ap.add_argument("--out", required=True)
@@ -179,6 +225,8 @@ def main() -> int:
     a = ap.parse_args()
     if not 16 <= a.max_tokens <= 4096:
         ap.error("--max-tokens must be 16..4096")
+    if not a.rescore and not (a.runtime and a.model):
+        ap.error("--runtime and --model are required unless --rescore is given")
 
     out = Path(a.out)
     for d in ("shots", "answers"):
@@ -198,9 +246,18 @@ def main() -> int:
         base_empty = score(browser, orig, shot, "<html><body></body></html>", out / "shots" / f"{name}.empty.png")
         base_text = score(browser, orig, shot, f"<html><body><p>{words}</p></body></html>",
                           out / "shots" / f"{name}.textonly.png")
-        answer, secs = ask(a.runtime, a.model, shot, a.max_tokens, a.timeout)
+        if a.rescore:
+            # Re-score a recorded answer (an earlier run's answers/NAME.html); no model call.
+            prev = Path(a.rescore) / "answers" / f"{name}.html"
+            if not prev.is_file():
+                print(f"no recorded answer for {name}", file=sys.stderr)
+                return 2
+            html = prev.read_text(encoding="utf-8")[:ANSWER_CAP]
+            answer, secs = html, 0.0
+        else:
+            answer, secs = ask(a.runtime, a.model, shot, a.max_tokens, a.timeout)
         (out / "answers" / f"{name}.raw.txt").write_text(answer, encoding="utf-8")
-        html = extract_html(answer)
+        html = extract_html(answer) if not a.rescore else html
         (out / "answers" / f"{name}.html").write_text(html, encoding="utf-8")
         model_score = score(browser, orig, shot, html, out / "shots" / f"{name}.model.png")
         row = {"page": name, "seconds": round(secs, 1), "answer_chars": len(answer), "model": model_score,

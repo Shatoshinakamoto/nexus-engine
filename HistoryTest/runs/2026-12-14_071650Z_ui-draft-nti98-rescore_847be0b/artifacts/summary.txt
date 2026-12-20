@@ -1,0 +1,4 @@
+NTI-67 screenshot-to-UI study, Qwen3-VL-2B (recorded answers), 5 hand-made pages
+model                text_f1=0.764 layout=0.637 elements=0.667 mean=0.689
+baseline_text_only   text_f1=1.000 layout=0.136 elements=0.000 mean=0.379
+baseline_empty       text_f1=0.000 layout=0.000 elements=0.000 mean=0.000

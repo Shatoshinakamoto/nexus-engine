@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f1b8397152b832ab6197dc88f8df4c210747aedc0e400ed8f576ff034134ea2e",
+   "size": 1955
+  },
+  "artifacts/scores.json": {
+   "sha256": "7ada5efbe1e32c1ad33860a03fb3ba877cc2d939b1cf37f1cfa286a42df0647a",
+   "size": 3120
+  },
+  "artifacts/summary.txt": {
+   "sha256": "cdd421a63e38f6622422a74a84532ea8b6c24fc3213d876eb9e4af73285cced1",
+   "size": 303
+  },
+  "command.txt": {
+   "sha256": "425753ce3c5d3f8e69b6ab7ccf3f69614e0abe243e0a303977d8d5662d601d6f",
+   "size": 329
+  },
+  "environment.md": {
+   "sha256": "92be08bc1b8818a315e022491aafeb1e5c5ad764f7a8947923205ab359b70319",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "2886cb0c8a8e5825517e4530302154d4e35e88594522bf7dfffbeee8c2474b30",
+   "size": 1853
+  },
+  "results/summary.txt": {
+   "sha256": "c16d9a05893bcd404a4ef56667b7d14d2e810adc251466d3fbb5b0902d63cfb6",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "baa68127b7d132246eb11b1edc4155718a7144e163a718a0e0e732e1e1712729",
+  "run_id": "2026-12-14_052247Z_kaggle-nti123_a2cf0aa"
+ },
+ "run": {
+  "area": "ui-draft-nti98-rescore",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "847be0bb931d36234a9b1af516af0f771e42f9b9",
+  "count_unit": "",
+  "date_utc": "2026-12-14T07:16:50Z",
+  "dirty": true,
+  "duration_s": 14.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-14_071650Z_ui-draft-nti98-rescore_847be0b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-98 fixed layout score: rescoring the recorded NTI-67 answers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
