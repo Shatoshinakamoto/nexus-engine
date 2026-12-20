@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "80a0265dce7a560d9bf60a474629bcbc8543f6d90936a22e88b8bed760525ba6",
+   "size": 1568
+  },
+  "command.txt": {
+   "sha256": "2dfc7f67fc662cb05456a8ea03da90d931ebbf9821e7374785efbd2fd89d91da",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "3ecb583fef834770236088c717cd115e68223fd671382432b8e9ce1f8c125daa",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "ac09fcef1a3d1500c908cd3d06f474f4033e82f0f55f7a0cfc3792646daabd30",
+   "size": 19954
+  },
+  "results/summary.txt": {
+   "sha256": "6f52a5cfc1b2e6f0b67deafe3488cc1f4f94f245ca1d26703b9d5af1a3877f0d",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4a890fb44ff33a4158f3057f842eca7ce64b22412b1661d837504e74e47731a3",
+  "run_id": "2026-12-20_034055Z_ci-real-numpy_df5e235"
+ },
+ "run": {
+  "area": "gpu-safety",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "60d6a976f4df4dd81da3dd85d3d5dfc248fc3c32",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T07:54:25Z",
+  "dirty": false,
+  "duration_s": 345.3,
+  "exit_code": 0,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_075425Z_gpu-safety_60d6a97",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 75,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 37,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Per-backend GPU adapter listing + listing-only diagnostic (FM-PC-GPU-0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
