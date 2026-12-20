@@ -314,6 +314,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [mDNS DNS-SD](../features/mdns-dns-sd.md)
 - [Quantization drift bounds](../features/quantization-drift-bounds.md)
 - [Egress allow-list](../files/egress-allowlist.md)
+- [LAN TOFU pinning](../features/lan-tofu-pinning.md)
 - [Accuracy modes: best-of-N candidates in the work loop and LCB accuracy modes (ACC-1..4)](../features/accuracy-modes.md) and [the retest of dropped items](../research/accuracy-retest-dropped-items.md)
 - [NXDB store chat context (NXDB-39)](../features/nxdb-chat-context.md), [its chat eval](../commands/nxdb-chat-eval.md) and [`nxdb.json`](../configuration/nxdb-json.md)
 - [Tool, MCP-server and app catalog with licences (NTI-22/61)](../features/tool-catalog.md)

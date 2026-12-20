@@ -60,9 +60,19 @@ ENV_KEEP = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "CARGO_HOME", "RUSTUP_HO
             "CARGO_HTTP_CAINFO", "NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE")
 
 
+# Windows only (NTI-PC-4 finding, 2026-12-20): without SYSTEMROOT a child cannot start Winsock (Python WinError 10106,
+# so the mock never started; Node opens no sockets either, which is the likely cause of the TypeScript "0 calls").
+# These hold paths and system directories only, never credentials. Names are compared case-insensitively because
+# Windows environment names are.
+ENV_KEEP_WINDOWS = ("SYSTEMROOT", "WINDIR", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PATHEXT", "COMSPEC", "TEMP",
+                    "TMP", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "DOTNET_CLI_HOME")
+
+
 def env() -> dict[str, str]:
     """The reduced environment for every child (no API keys; proxy and CA settings kept so cargo can fetch crates)."""
-    return {k: v for k, v in os.environ.items() if k in ENV_KEEP}
+    keep = ENV_KEEP + (ENV_KEEP_WINDOWS if os.name == "nt" else ())
+    wanted = {k.upper() for k in keep} if os.name == "nt" else set(keep)
+    return {k: v for k, v in os.environ.items() if (k.upper() if os.name == "nt" else k) in wanted}
 
 
 def run(argv: list[str], cwd: Path, timeout: int, extra_env: dict[str, str] | None = None) -> tuple[int | None, str, str, float]:
