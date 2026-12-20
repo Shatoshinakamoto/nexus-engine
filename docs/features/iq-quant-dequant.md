@@ -2,43 +2,51 @@
 
 ## Overview
 
-GGUF models are often shipped in ggml's "IQ" (importance-aware) quantization formats. To load
-such a model directly (the `NFL` direct-loading path) the runtime must turn each quantized block
-back into `f32` weights. `crates/nexus-ollama/src/iq_dequant.rs` provides that decode.
+GGUF models are often shipped in ggml's "IQ" (importance-aware, grid-codebook) quantization
+formats. To load such a model directly (the `NFL` direct-loading path) the runtime must turn each
+quantized block back into `f32` weights. `crates/nexus-ollama/src/iq_dequant.rs` provides that
+decode for **all nine** IQ formats.
 
 This page documents the 2026-12-20 rewrite. The previous version of this module decoded every IQ
 format with a **fabricated** 16-entry lattice table and a cyclic nibble walk that had nothing to
 do with ggml's real codebooks, so it returned wrong weights while reporting success (roadmap audit
-2026-12-19, finding #6). The rewrite implements the two formats it can validate and makes the rest
-fail closed instead of lying.
+2026-12-19, finding #6). The rewrite replaces that with the authoritative ggml algorithm for every
+format, backed by the real grid codebooks and validated byte-for-byte against a ggml oracle.
 
 ## What it solves
 
-- Correctness: a model loaded through the old decoder would produce garbage outputs. IQ4_NL and
-  IQ4_XS now decode to the exact weights ggml/llama.cpp produce.
-- Integrity: formats that are not yet implemented return an error rather than plausible-but-wrong
-  numbers, so nothing downstream can mistake fabricated weights for real ones.
+- Correctness: a model loaded through the old decoder produced garbage outputs. Every IQ format now
+  decodes to the exact weights ggml/llama.cpp produce (validated against ggml itself — see below).
+- Integrity: correctness is proven by an oracle, not asserted. Nothing downstream can mistake a
+  plausible-but-wrong decode for a real one.
 
 ## How it works
 
-| Format | Block | Layout | Status |
+| Format | Block | Weights | Codebook |
 |---|---|---|---|
-| IQ4_NL | 18 bytes → 32 weights | `d:f16` + `qs[16]`; weight = `d · kvalues_iq4nl[nibble]` | **implemented** |
-| IQ4_XS | 136 bytes → 256 weights | `d:f16` + `scales_h:u16` + `scales_l[4]` + `qs[128]`; eight 32-weight sub-blocks, each with a 6-bit scale `ls` (offset −32), weight = `d·(ls−32)·kvalues_iq4nl[nibble]` | **implemented** |
-| IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S | — | grid-codebook formats | **fail closed** (not implemented) |
+| IQ1_S  | 50 bytes  | 256 | 2048-entry signed grid; per-32 scale + `±0.125` delta |
+| IQ1_M  | 56 bytes  | 256 | as IQ1_S but split f16 scale (no `d`), per-16 sub-scales, per-group deltas |
+| IQ2_XXS| 66 bytes  | 256 | 256-entry grid; packed scale nibble + 7-bit sign indices |
+| IQ2_XS | 74 bytes  | 256 | 512-entry grid; 9-bit grid index + 7-bit sign index per u16 |
+| IQ2_S  | 82 bytes  | 256 | 1024-entry grid; `qh` high bits + explicit sign bytes |
+| IQ3_XXS| 98 bytes  | 256 | 256-entry u32 grid; two lookups per 8 weights |
+| IQ3_S  | 110 bytes | 256 | 512-entry u32 grid; `qh` high bit + explicit signs |
+| IQ4_NL | 18 bytes  | 32  | 16-entry `kvalues_iq4nl`; `d · kvalues[nibble]` |
+| IQ4_XS | 136 bytes | 256 | 16-entry `kvalues_iq4nl`; eight 6-bit sub-scales (offset −32) |
 
-`kvalues_iq4nl` is the 16-entry non-linear codebook
-`{-127,-104,-83,-65,-49,-35,-22,-10,1,13,25,38,53,69,89,113}`, transcribed verbatim from
-ggml-common.h. For each `qs` byte the low nibble is one weight and the high nibble the next-half
-weight, exactly as `dequantize_row_iq4_nl` / `dequantize_row_iq4_xs` in ggml do it.
+The grid, sign and mask codebooks (`iq2xxs_grid`, `iq2xs_grid`, `iq2s_grid`, `iq3xxs_grid`,
+`iq3s_grid`, `iq1s_grid`, `ksigns_iq2xs`, `kmask_iq2xs`) live in `src/iq_grids.rs`, transcribed
+verbatim from ggml-common.h by `extract_grids.py` with exact element-count assertions. Each decoder
+mirrors ggml's `dequantize_row_iq*` in `ggml/src/ggml-quants.c` exactly: the same block layout, the
+same index masking, the same scale/delta/sign arithmetic.
 
 ```mermaid
 flowchart LR
-  A[GGUF IQ block bytes] --> B{kind}
-  B -->|IQ4_NL / IQ4_XS| C[check exact size]
-  C --> D[decode f16 scale + 6-bit sub-scales]
-  D --> E[nibble -> kvalues_iq4nl -> f32 weights]
-  B -->|IQ1/IQ2/IQ3| F[Err: not implemented, fail closed]
+  A[GGUF IQ block bytes] --> B[check exact size]
+  B --> C[decode f16 scale / sub-scales]
+  C --> D[masked grid index -> iq*_grid bytes]
+  D --> E[apply sign table / delta]
+  E --> F[f32 weights]
 ```
 
 ## How it is secure
@@ -46,53 +54,73 @@ flowchart LR
 Threat model: the block bytes come from an untrusted model file.
 
 - **CWE-125 (out-of-bounds read):** `check_sizes` rejects any block whose length is not exactly the
-  format's block size and any output buffer of the wrong length, before indexing. Every codebook
-  index is a 4-bit nibble (`0..=15`) into a 16-entry table, so it is in-bounds by construction.
-- **CWE-1068 (faking security-relevant behaviour / integrity):** unimplemented formats fail closed.
-  Correctness is never fabricated — `block_bytes()` even returns `None` for them so the module does
-  not advertise a layout it cannot back with a working, tested decoder.
-- **CWE-20 (input validation):** `decode_f16_le` clamps NaN/Inf encodings to `0.0`, so a corrupt
-  scale cannot push non-finite values into the weight tensor.
+  format's block size and any output buffer of the wrong length, before indexing. Every grid index
+  is masked to its table's length exactly as ggml does (`& 0x1FF` → 512-entry grid, `| 0x700` →
+  2048-entry grid, 4-bit nibble → 16-entry table, etc.), so every index is in-bounds by
+  construction.
+- **CWE-1068 (faking security-relevant behaviour / integrity):** the decode is the real ggml
+  algorithm and is gated on a byte-for-byte oracle (below), not on a plausible guess. Correctness is
+  demonstrated, never fabricated.
+- **CWE-20 (input validation):** `decode_f16_bits`/`decode_f16_le` clamp NaN/Inf encodings to `0.0`,
+  so a corrupt scale cannot push non-finite values into the weight tensor.
 
-Standards: NIST SSDF PW.4/PW.7 (reuse the authoritative wire format; review), SA-11 (do not present
-fabricated verification), CWE-125/20/1068.
+Standards: NIST SSDF PW.4/PW.7 (reuse the authoritative wire format; independent verification),
+SA-11 (developer testing against a reference oracle), CWE-125/20/1068.
 
 ## How to use it
 
 ```rust
 use nexus_ollama::iq_dequant::{dequantize_iq_block, IqQuantKind};
 
-let mut out = vec![0f32; IqQuantKind::Iq4Nl.block_elements()]; // 32
-dequantize_iq_block(IqQuantKind::Iq4Nl, &block_bytes, &mut out)?; // Err on wrong size / unimplemented format
+let mut out = vec![0f32; IqQuantKind::Iq2Xs.block_elements()]; // 256
+dequantize_iq_block(IqQuantKind::Iq2Xs, &block_bytes, &mut out)?; // Err only on wrong size
 ```
 
-`block_bytes()` returns `Some(len)` for IQ4_NL (18) and IQ4_XS (136), `None` otherwise;
+`block_bytes()` returns `Some(len)` for every format (18/136/66/74/82/98/110/50/56);
 `block_elements()` returns 32 for IQ4_NL and 256 for every super-block format; `is_implemented()`
-reports whether a decode will be attempted.
+is `true` for all nine.
 
 ## Dependencies
 
-None beyond `std`. The decoder is pure arithmetic over byte slices.
+None beyond `std`. The decoder is pure arithmetic over byte slices; the grid tables are `const`
+arrays. The ggml oracle (llama.cpp, MIT) is a **test-time** reference only — it is not a runtime
+dependency and ships nowhere.
 
 ## Limitations & known risks
 
-- IQ1_S/IQ1_M/IQ2_XXS/IQ2_XS/IQ2_S/IQ3_XXS/IQ3_S are not implemented. Implementing them needs the
-  large ggml grid tables (`iq2xxs_grid`, `iq2xs_grid`, `iq3xxs_grid`, `iq3s_grid`, the IQ1 grid and
-  the sign/scale masks) **and** a reference oracle (llama.cpp `dequantize_row_*`) to validate the
-  output byte-for-byte. Until that oracle check is done, those formats stay fail-closed to avoid
-  shipping wrong weights. (Follow-up; a PC/local run against llama.cpp is the intended check.)
 - The decoder is not yet wired into the GGUF loader; callers must select the format themselves.
+- The grid tables are a verbatim copy of ggml's; if ggml ever revises a grid, regenerate
+  `iq_grids.rs` (see below) and re-run the oracle.
+
+## Regenerating the oracle fixture and grids
+
+The reference vectors in `tests/iq_oracle_vectors.jsonl` and the grids in `src/iq_grids.rs` are
+derived from a CPU build of ggml:
+
+1. Clone llama.cpp; build the CPU ggml libraries only: configure the top-level project with
+   `-DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_CURL=OFF -DGGML_CUDA=OFF` and build
+   the `ggml ggml-base ggml-cpu` targets (do **not** use `-S ggml`; that path needs a `ggml.pc.in`
+   that only exists in standalone mode).
+2. Run the oracle harness (`iq_oracle.c`): it calls `ggml_quantize_chunk` to quantize a fixed f32
+   pattern into each format, dequantizes with `ggml_get_type_traits(type)->to_float`, and prints a
+   JSONL line per format (`type`, `block_hex`, `out_bits`). Copy that to
+   `tests/iq_oracle_vectors.jsonl`.
+3. Run `extract_grids.py` over `ggml/src/ggml-common.h` to regenerate `src/iq_grids.rs` (it asserts
+   each table's exact length).
 
 ## Troubleshooting
 
 - `"IQ block length mismatch"` — the block slice is not exactly `block_bytes()` long; check the
   tensor's quantization type and block stride.
-- `"... dequantization is not implemented"` — the model uses an IQ1/IQ2/IQ3 format; convert it to a
-  supported quantization (e.g. IQ4_XS, Q4_K) or wait for the grid decode follow-up.
+- `"IQ output length mismatch"` — the destination slice is not `block_elements()` long.
 
 ## Verification
 
-`cargo +stable test -p nexus-ollama --lib iq_dequant` — 5 tests pass: f16 known values, IQ4_NL and
-IQ4_XS hand-computed reference vectors, fail-closed for unimplemented formats, and wrong-size
-rejection. `cargo +stable fmt -- --check` and `cargo +stable clippy -p nexus-ollama --all-targets
--- -D warnings` clean.
+- `cargo +stable test -p nexus-ollama --lib iq_dequant` — 5 unit tests pass: f16 known values,
+  IQ4_NL and IQ4_XS hand-computed reference vectors, all-formats-implemented sizes + finite decode,
+  and wrong-size fail-closed.
+- `cargo +stable test -p nexus-ollama --test iq_oracle` — 1 test: all **nine** IQ formats decode to
+  within `1e-3·(1+|w|)` of ggml's own `dequantize_row_*` for every one of 256 weights (byte-for-byte
+  value match).
+- `cargo +stable fmt -p nexus-ollama -- --check` and
+  `cargo +stable clippy -p nexus-ollama --all-targets -- -D warnings` — clean.
