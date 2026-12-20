@@ -1,3 +1,10 @@
+## 2026-12-20 - SL-PC-5 site bundle exchange PC to cloud (pass)
+### Verified
+- The owner's PC exported its semver.org site (nexus-site-bundle-v1, Ed25519 + PQ signed, key owner-only). In the
+  cloud it is refused as `untrusted_publisher` until its key is in `trusted_bundle_keys`, then imports 20 pages and
+  188 passages. Learning the same site again answers `already_learned`, and the ledger shows no page fetched and no
+  host contacted. Run `2026-12-20_215935Z_sitelearn-bundle_bb22aff`.
+
 ## 2026-12-20 - NXDB-48 self-train round on a real model (pass)
 ### Added
 - `crates/nexus-runtime/tests/nxdb48_selftrain_round_real.rs`: one full round. Taught facts go through NXDB guards and
