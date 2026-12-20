@@ -1,3 +1,25 @@
+## 2026-12-20 — Fabricated IQ dequantizer replaced with real IQ4 decode + fail-closed (audit finding #6)
+- **Type:** patch (integrity / correctness)
+- **CVE / CWE / advisory:** none; CWE-1068 (fabricated security-relevant behaviour), CWE-125 (OOB read), CWE-20
+- **Severity:** not scored; integrity — the decoder produced wrong weights while reporting success, so any model
+  loaded through it would run with corrupt weights (silent incorrect output). Not reachable in production today:
+  the module is exported but not wired into the GGUF loader.
+- **Affected:** `crates/nexus-ollama/src/iq_dequant.rs`
+- **What changed:** removed the made-up 16-entry lattice and cyclic nibble decode. Implemented the authoritative
+  ggml IQ4_NL (18-byte block → 32 weights) and IQ4_XS (136-byte super-block → 256 weights, eight 6-bit sub-block
+  scales offset −32) decoders with the `kvalues_iq4nl` codebook transcribed verbatim from ggml-common.h. All other
+  IQ formats (IQ1_S/IQ1_M/IQ2_XXS/IQ2_XS/IQ2_S/IQ3_XXS/IQ3_S) now fail closed with an explicit error instead of
+  emitting fabricated weights; `block_bytes()` returns `None` for them. Exact size checks fail closed before any
+  indexing; f16 decode clamps NaN/Inf to 0.
+- **Why it is secure now:** correctness is no longer faked — unimplemented formats cannot return plausible-but-wrong
+  data (CWE-1068), block/output sizes are validated before indexing (CWE-125), and codebook indices are 4-bit
+  nibbles into a 16-entry table (in-bounds by construction). NIST SSDF PW.4/SA-11 (no fabricated verification).
+- **Verification:** `cargo +stable test -p nexus-ollama --lib iq_dequant` 5/5 (f16 known values; IQ4_NL and IQ4_XS
+  hand-computed reference vectors; unimplemented-formats fail-closed; wrong-size fail-closed). `cargo +stable fmt --
+  --check` clean; `cargo +stable clippy -p nexus-ollama --all-targets -- -D warnings` clean (stable 1.100.1).
+- **Follow-up:** real IQ1/IQ2/IQ3 grid decode needs the ggml grid tables + a llama.cpp reference oracle to validate
+  byte-for-byte (tracked; a local/PC check against llama.cpp `dequantize_row_*`). Until then they stay fail-closed.
+
 ## 2026-12-20 — Embodied memory settings and stores owner-only on Windows (EMB-PC-8)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-732 (incorrect permission assignment)

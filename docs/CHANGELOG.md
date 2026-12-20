@@ -1,3 +1,18 @@
+## 2026-12-20 - Real IQ4_NL/IQ4_XS dequant; fabricated IQ1/IQ2/IQ3 decoder removed
+### Fixed
+- `crates/nexus-ollama/src/iq_dequant.rs` decoded every IQ GGUF format with a made-up 16-entry
+  lattice and a cyclic nibble walk, producing wrong weights while reporting success (roadmap audit
+  2026-12-19 finding #6). Replaced with the authoritative ggml decode for **IQ4_NL** (18-byte block,
+  32 weights) and **IQ4_XS** (136-byte super-block, 256 weights, eight 6-bit sub-block scales offset
+  by −32), using the `kvalues_iq4nl` codebook transcribed verbatim from ggml-common.h.
+### Changed
+- IQ1_S / IQ1_M / IQ2_XXS / IQ2_XS / IQ2_S / IQ3_XXS / IQ3_S now **fail closed** (explicit error)
+  instead of emitting fabricated weights; `block_bytes()` returns `Option<usize>` (`None` for the
+  unimplemented formats); added `IqQuantKind::{Iq4Nl, Iq4Xs}` and `is_implemented()`.
+- Docs: new `docs/features/iq-quant-dequant.md`.
+- Tests: f16 known values, IQ4_NL and IQ4_XS hand-computed reference vectors, fail-closed and
+  wrong-size rejection (`cargo test -p nexus-ollama --lib iq_dequant`, 5/5).
+
 ## 2026-12-20 - Embodied memory settings owner-only on Windows (EMB-PC-8 finding)
 ### Fixed
 - The runtime's `.nexus-embodb` folder now gets one owner-only inherited ACE on Windows, and `embodb.json` is written
