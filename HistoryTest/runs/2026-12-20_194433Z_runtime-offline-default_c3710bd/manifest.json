@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "94a2f1cb2e09801cca974c004c9d669096efa56abbc0c844bd0d6eb78d33dfd2",
+   "size": 1465
+  },
+  "command.txt": {
+   "sha256": "87d130fdd07f8bf81891a25f09e714ad92cc9df4f9305f12baeb0766799f4cb2",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "97dc6204192de783e0e0291cc0a002cdb742cf7ac2b39e2342daf84f7dcf60b3",
+   "size": 383
+  },
+  "logs/output.log": {
+   "sha256": "4e54c16610cd0f3a60ede6af1bc40ae525d50300c3fb42694f1f76bfc3f4cfe1",
+   "size": 1241
+  },
+  "results/summary.txt": {
+   "sha256": "ca58b1763d4ee4ab249b872d3b848c629b6261b65f9545af6f68a915bdb71044",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07e488d09c3fa92aa6a72678ff1bc7ec860704c96d2db0717be3ad9802e9693a",
+  "run_id": "2026-12-20_135822Z_runtime-tool-calls_95114c8"
+ },
+ "run": {
+  "area": "runtime-offline-default",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c3710bd1ae9cf89f86bc3795483fff4e62e17ea8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T19:44:33Z",
+  "dirty": true,
+  "duration_s": 224.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_194433Z_runtime-offline-default_c3710bd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Offline Mode ships on by default (owner decision)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

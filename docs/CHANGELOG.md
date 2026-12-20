@@ -6,6 +6,39 @@
 - `crates/nexus-swarm/src/lib.rs`: `pub mod mdns_discovery;`.
 - **Honest scope:** announces on a timer + pins on receive; it does not yet answer incoming browse queries on demand (continuous-responder) — a follow-up. Never dials and never grants trust on its own.
 
+## 2026-12-20 - Forgetting a learned site prunes its empty categories (SL-PC-7 recheck)
+### Fixed
+- Forgetting a learned site with its passages now also removes the categories it left empty (`web`,
+  `web/<host>`, `web/<host>/<section>`); before, Categories kept listing them with 0 passages. New
+  `CatDb::prune_empty(path)` removes a category subtree only when no passage is in it (checked against the passage
+  table, not the cached count) and then each parent left with no passage and no sub-category; the root and any
+  category still holding text are kept. Site learning calls it from `forget_site` (catdb sink; NXDB topics have
+  no tree). Tests `prune_empty_removes_only_empty_categories` and the site e2e forget step; run
+  `2026-12-20_203438Z_sitelearn-prune_5263e10`.
+
+## 2026-12-20 - Porting eval keeps the Windows system variables (NTI-PC-4 finding)
+### Fixed
+- scripts/research/nti44_porting_eval.py: on Windows the child environment now keeps SYSTEMROOT, WINDIR, USERPROFILE,
+  APPDATA, LOCALAPPDATA, PATHEXT, COMSPEC, TEMP, TMP, PROGRAMDATA, PROGRAMFILES and DOTNET_CLI_HOME (paths only, no
+  credentials). Without SYSTEMROOT the mock could not open a socket (WinError 10106). Linux is unchanged. The
+  TypeScript "0 calls" on the PC probably has the same cause (Node opens no sockets without it); not re-run yet.
+## 2026-12-20 - Learned sites Forget asks first (SL-PC-7 finding)
+### Fixed
+- Desktop Learned sites: "Forget site and what it taught" now asks for confirmation (site, scope, pages, database;
+  "This cannot be undone") before deleting, like NXDB store Forget. It deleted at once before (LearnedSites.tsx).
+  Test `forget asks first and keeps a long scope short (SL-PC-7)`; run `2026-12-20_195240Z_claude-ui-sitelearn_08908e1`
+  (6/6); typecheck clean.
+
+## 2026-12-20 - Offline Mode ships on (owner decision)
+### Changed
+- Documented and pinned by test: nexus-runtime ships with Offline Mode ON by default (owner decision 2026-12-20
+  19:42Z); test runs turn it off with `POST /v1/nexus/offline {"offline_mode": false}`. No behavior change (the
+  default was already on). Test `offline_mode_ships_on_by_default`.
+## 2026-12-20 - Embodied NXDB tests run on Windows
+### Fixed
+- `embodb_http_nxdb` and `embodb_swarm_lab_nxdb` skipped themselves on Windows ("no Landlock"), so the PC run
+  NXDB-PC-23 did not cover the NXDB path there. They now skip only on Linux without Landlock; Windows uses the
+  body-writer AppContainer. Linux results unchanged (both pass with NXDB_BIN), Windows test build clean.
 ## 2026-12-20 - LAN peer key pinning / trust-on-first-use (roadmap P02, audit #8)
 ### Added
 - `crates/nexus-swarm/src/tofu.rs`: a trust-on-first-use (TOFU) pin store for LAN peers, SSH `known_hosts` style, closing audit item #8 "LAN-TLS-Ed25519-TOFU: MISSING". `TofuStore::observe(reference, key, now)` pins a peer's raw Ed25519 key on first contact under a stable reference (its mDNS instance name, LAN address or an operator alias) and returns `Pinned` / `Match` / `Conflict { pinned, seen }`; a changed key under a known reference is refused **fail-closed** and the store is left unchanged (MITM / impersonation / key-swap detection). A pinned key changes only via the explicit `repin` operator action, never automatically. Persisted as schema-tagged JSON with a symlink-refused size-capped read and an owner-only (0600) atomic write; references validated (≤256, no control bytes), store bounded (65 536 pins / 8 MiB). Complements the mDNS discovery added the same day. `serde`/`hex` only — **no new dependency**. 9 unit tests.

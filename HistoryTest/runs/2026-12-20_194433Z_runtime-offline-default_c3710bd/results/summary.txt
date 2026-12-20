@@ -1,0 +1,11 @@
+id: 2026-12-20_194433Z_runtime-offline-default_c3710bd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 224.8
+commit: c3710bd1ae9cf89f86bc3795483fff4e62e17ea8
+machine: cloud

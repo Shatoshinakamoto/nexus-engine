@@ -6,6 +6,18 @@
 - **What changed:** added `ingest_datagram` (validate source/size → parse → extract → pin) plus consent/kill-gated `announce_loop` and guarded `browse_loop`, reusing the hardened `discovery::lan_socket`.
 - **Why it is secure now:** every inbound byte is bounded and source-checked before parsing; only instances with a valid identity key become pin candidates; a key change is refused fail-closed and the pin is preserved; announcements carry no secret and never leave the link. Proven by 10 unit tests incl. the impersonation conflict (store unchanged) and the source/size/parse rejection cases.
 - **Verification:** `cargo test -p nexus-swarm --lib mdns_discovery` — 10 passed, 0 failed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+## 2026-12-20 — Prune empty site-learning categories, fail closed on taught text
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-89, CWE-400 (none filed)
+- **Severity:** none (data hygiene after a person-confirmed forget; no CVSS)
+- **Affected:** `crates/nexus-catdb/src/db.rs` (`prune_empty`), `crates/nexus-sitelearn/src/{sink,learner}.rs`
+- **What changed:** forgetting a learned site with its passages removes the categories it left empty. The category
+  path is allow-listed, every value bound, the subtree walk capped by the node limit, and the delete runs in one
+  transaction. A category is removed only when the `passage` table has no row in its subtree (not only the cached
+  count), so damaged counts can never remove taught text; parents go only when empty and childless; never the root.
+- **Why it is secure now:** fail-closed delete (NIST SI-10), bounded work (CWE-400), parameterized SQL (CWE-89).
+- **Verification:** `cargo test -p nexus-catdb --test catdb_contracts` 10/10, `-p nexus-sitelearn --test
+  site_learning_e2e` 6/6; HistoryTest `2026-12-20_203438Z_sitelearn-prune_5263e10`; gitleaks clean.
 
 ## 2026-12-20 — LAN trust-on-first-use key pinning, fail-closed on key change (roadmap P02, audit #8)
 - **Type:** hardening (new control; closes a MISSING audit item with continuity-of-identity for keyless LANs)

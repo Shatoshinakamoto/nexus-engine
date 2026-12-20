@@ -108,6 +108,17 @@ export function settingsBody(s: { enabled?: boolean; refresh_days?: number; auto
 }
 
 /** Plain-words label and badge tone for a site state. */
+/**
+ * The question shown before Learned sites "Forget site and what it taught" (SL-PC-7 finding: it deleted at once).
+ * The scope is shown as plain text inside quotes and capped, so a hostile scope cannot fill the dialog.
+ * @param s site id, scope, pages learned and target database. @returns the confirm text.
+ * Security: destructive action needs an explicit yes (OWASP ASVS V4.3, NIST AC-3); text only, no markup (CWE-79).
+ */
+export function forgetSiteQuestion(s: { id: number; scope: string; pages_learned: number; catdb: string }): string {
+  const scope = s.scope.length > 120 ? `${s.scope.slice(0, 117)}...` : s.scope;
+  return `Forget site ${s.id} ("${scope}") and the ${s.pages_learned} pages it taught ${s.catdb}? This cannot be undone.`;
+}
+
 export function statusLabel(status: string): { label: string; tone: "ok" | "warn" | "danger" | "neutral" | "accent" } {
   switch (status) {
     case "crawling":

@@ -9,7 +9,8 @@
 //! bytes are a strike, import off is ignored, A ignores its own pack, emptying `share_apps` withdraws it.
 //!
 //! Needs the real helper: set `NXDB_BIN` to an absolute `nxdb` binary (nexus-database, `cargo build -p nxdb`);
-//! skipped otherwise, and without Landlock (NXDB writes are never run unjailed).
+//! skipped otherwise, and on Linux without Landlock (Windows uses its AppContainer jail; NXDB writes are never run
+//! unjailed).
 //!
 //! Inputs/Outputs: per-test folders under the cargo test temp folder. No internet.
 //! Security controls exercised: deny by default (empty share_apps, import off, untrusted publisher), CWE-347 /
@@ -39,7 +40,9 @@ fn helper() -> Option<PathBuf> {
     let bin = std::env::var_os("NXDB_BIN")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute() && p.is_file())?;
-    if nexus_runtime::isolation::landlock_abi() == 0 {
+    // The writer jail: Landlock on Linux, the body-writer AppContainer on Windows (always built there, so the test
+    // runs; PC run NXDB-PC-23 found it skipped on Windows before this gate).
+    if !cfg!(windows) && nexus_runtime::isolation::landlock_abi() == 0 {
         eprintln!("skipped: no Landlock");
         return None;
     }

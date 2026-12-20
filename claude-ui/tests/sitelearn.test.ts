@@ -10,7 +10,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, statusLabel } from "../src/lib/sitelearn";
+import { forgetSiteQuestion, learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, statusLabel } from "../src/lib/sitelearn";
 import { RUNTIME_ENDPOINTS, resolveEndpoint } from "../src/shared/endpoints";
 import { SENSITIVE_RUNTIME_ACTIONS } from "../src/bridge/types";
 
@@ -69,4 +69,11 @@ test("labels", () => {
   assert.equal(relTime(null), "never");
   assert.equal(relTime(1_000 + 3 * 86_400_000, 1_000), "in 3 days");
   assert.equal(relTime(1_000, 1_000 + 2 * 3_600_000), "2 hours ago");
+});
+
+test("forget asks first and keeps a long scope short (SL-PC-7)", () => {
+  const q = forgetSiteQuestion({ id: 4, scope: "https://semver.org/", pages_learned: 4, catdb: "notes" });
+  assert.equal(q, 'Forget site 4 ("https://semver.org/") and the 4 pages it taught notes? This cannot be undone.');
+  const long = forgetSiteQuestion({ id: 1, scope: "https://e.org/" + "a".repeat(500), pages_learned: 0, catdb: "x" });
+  assert.ok(long.length < 220 && long.includes("..."));
 });

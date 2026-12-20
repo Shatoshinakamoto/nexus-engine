@@ -333,6 +333,15 @@ async fn learns_a_site_politely_once_per_window() {
             .passages,
         0
     );
+    // SL-PC-7: no empty categories left behind by the forgotten site.
+    assert!(
+        CatDb::open(dir.join("web.catdb"))
+            .unwrap()
+            .categories()
+            .unwrap()
+            .is_empty(),
+        "forgotten site left empty categories"
+    );
 }
 
 /// NXDB-53: the same crawl with `sink: "nxdb"` writes into an NXDB store folder `<dir>/web.nxdb` (no catdb file),
