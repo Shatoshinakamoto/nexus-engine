@@ -157,7 +157,7 @@ jobs:
       - name: Install claude-ui packages from the lock file
         run: npm --prefix claude-ui ci --ignore-scripts --no-audit --no-fund
 
-      # nexus-federation's server tests start a real MariaDB 11.4 (and the runner image's Postgres 16). The
+      # nexus-federation's server tests start a real MariaDB 11.4 (and the runner image's Postgres). The
       # tarball is pinned by SHA-256 (also recorded in docs/features/federation.md) and only unpacked.
       # SECURITY: integrity check before use (CWE-494, NIST SI-7); the server runs as the runner user on a
       # private socket in a temp dir created by the test.
@@ -172,6 +172,22 @@ jobs:
           tar -xzf "$dir/mdb.tgz" -C "$dir"
           rm "$dir/mdb.tgz"
           echo "NEXUS_FED_MARIADB_DIR=$dir/mariadb-11.4.14-linux-systemd-x86_64" >> "$GITHUB_ENV"
+
+      # The runner image ships one Postgres major (18 on ubuntu-26.04, 16 before); the federation tests start the
+      # newest one present. If an image ships none, install the distribution's package from the signed Ubuntu
+      # archive. SECURITY: apt verifies the archive signatures (NIST SI-7); nothing is fetched outside apt.
+      - name: Locate the runner's Postgres (federation tests)
+        run: |
+          set -euo pipefail
+          pick() { ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -n 1; }
+          bin="$(pick || true)"
+          if [ -z "$bin" ]; then
+            sudo apt-get update -q
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends postgresql
+            bin="$(pick)"
+          fi
+          test -x "$bin/initdb"
+          echo "NEXUS_FED_PG_BIN=$bin" >> "$GITHUB_ENV"
 
       # The five real-model tests ran in release above (see "real-model tests"); everything else runs here.
       - name: cargo test --workspace

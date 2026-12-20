@@ -1,3 +1,10 @@
+## 2026-12-20 - CI: federation tests run on the ubuntu-26.04 runner
+### Fixed
+- `fourth_mode_federation` failed 3 server tests on GitHub (main 5413904e, PR #503). There were two causes:
+  - The ubuntu-26.04 image ships Postgres 18, not 16. A new CI step sets `NEXUS_FED_PG_BIN` to the newest `/usr/lib/postgresql/*/bin`, and installs the signed distribution package if none is present.
+  - The MariaDB fixture passed `--user=root`, which `mariadb-install-db` can't honour as the non-root `runner` user ("Cannot change ownership ... to the 'root' user", reproduced in ubuntu:26.04). The fixture now passes it only when running as root.
+  - All 8 tests pass in ubuntu:26.04 as an ordinary user with Postgres 18, and still pass as root.
+
 ## 2026-12-20 - Efferent profile: tile overlap check no longer wraps
 ### Fixed
 - `ogec_profile::EfferentProfile::validate` doubled the u16 tile overlap before comparing it to the tile. An overlap of 32768 or more overflowed: it panicked in debug builds (found by `fuzz_nxn` in CI) and wrapped to a small value in release builds, so an overlap larger than the tile passed validation. The check is now done in u32, and the regression test `huge_overlap_is_refused_not_wrapped` covers it.
