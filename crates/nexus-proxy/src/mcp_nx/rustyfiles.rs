@@ -387,10 +387,7 @@ impl RustyFilesPolicy {
             return Err("empty program name".to_string());
         }
         let prog_path = Path::new(program);
-        if program.contains('/')
-            || program.contains('\\')
-            || prog_path.components().count() != 1
-        {
+        if program.contains('/') || program.contains('\\') || prog_path.components().count() != 1 {
             return Err(format!(
                 "program `{program}` must be a bare command name, not a path (CWE-78)"
             ));
@@ -425,8 +422,10 @@ impl RustyFilesPolicy {
         // outlives DEFAULT_EXEC_TIMEOUT_SECS.
         let out_pipe = child.stdout.take();
         let err_pipe = child.stderr.take();
-        let out_join = std::thread::spawn(move || read_capped(out_pipe, DEFAULT_MAX_EXEC_OUTPUT_BYTES));
-        let err_join = std::thread::spawn(move || read_capped(err_pipe, DEFAULT_MAX_EXEC_OUTPUT_BYTES));
+        let out_join =
+            std::thread::spawn(move || read_capped(out_pipe, DEFAULT_MAX_EXEC_OUTPUT_BYTES));
+        let err_join =
+            std::thread::spawn(move || read_capped(err_pipe, DEFAULT_MAX_EXEC_OUTPUT_BYTES));
 
         let child = Arc::new(Mutex::new(child));
         let timed_out = Arc::new(AtomicBool::new(false));
@@ -457,7 +456,9 @@ impl RustyFilesPolicy {
         let (mut stderr, err_trunc) = err_join.join().unwrap_or_default();
         let status = {
             let mut guard = child.lock().map_err(|_| "exec lock poisoned".to_string())?;
-            guard.wait().map_err(|e| format!("wait `{program}` failed: {e}"))?
+            guard
+                .wait()
+                .map_err(|e| format!("wait `{program}` failed: {e}"))?
         };
         let _ = watchdog.join();
         let mut truncated = out_trunc || err_trunc;
@@ -700,9 +701,7 @@ mod tests {
         let (mode_ok, _) = policy.resolve_access(&inside.join("ok.txt")).unwrap();
         assert!(mode_ok.can_read());
         // Reading through the symlink escapes the root and must be denied.
-        let (mode_bad, _) = policy
-            .resolve_access(&link.join("secret.txt"))
-            .unwrap();
+        let (mode_bad, _) = policy.resolve_access(&link.join("secret.txt")).unwrap();
         assert_eq!(mode_bad, AccessMode::Denied);
         assert!(policy.read_file_bounded(&link.join("secret.txt")).is_err());
         let _ = fs::remove_dir_all(&root);

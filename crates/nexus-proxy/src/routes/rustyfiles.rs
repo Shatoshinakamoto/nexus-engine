@@ -87,8 +87,8 @@ async fn management_guard(req: Request, next: Next) -> Response {
     // NEXUS_MANAGEMENT_TOKEN was unset the token check was skipped entirely, so
     // any non-browser local process could rewrite the policy and grant itself
     // ExecAllowed. Now those routes fail closed when no token is set.
-    let is_privileged = method != axum::http::Method::GET
-        && (path.ends_with("/policy") || path.ends_with("/exec"));
+    let is_privileged =
+        method != axum::http::Method::GET && (path.ends_with("/policy") || path.ends_with("/exec"));
     match management_token() {
         Some(expected) => {
             let provided = req
