@@ -3,6 +3,10 @@
 - `Rust build & unit tests` was cancelled at its 90-minute limit on PR #503 (head a86cffb9) while `fourth_mode_zk_disclosure`
   (CAP-396, one debug-build Groth16 proof that takes about 17.5 minutes) was still running. The run before it passed in 87
   minutes, so the job had no headroom. The limit is now 120 minutes. No test failed, and no test was skipped.
+- The next run (588e112e) still hit 120 minutes: the same proof ran over 23 minutes on that runner. The Groth16 crates
+  (`nexus-zk-audit`, `bellman`, `groth16`, `bls12_381`, `ff`, `group`, `pairing`) are now built at opt-level 3 in
+  dev/test builds (workspace `Cargo.toml`), like the existing wasmi override. Locally the test now takes about 2 minutes.
+  It still makes and verifies a real proof.
 
 ## 2026-12-20 - Zero-telemetry network-I/O surface audit (roadmap D12, audit item #22a)
 ### Added
