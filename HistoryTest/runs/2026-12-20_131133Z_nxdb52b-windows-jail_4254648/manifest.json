@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb3cf160441a5dcddf6d31364b5cc98b7a477dc455591cdc47821c9251b6bb25",
+   "size": 1378
+  },
+  "command.txt": {
+   "sha256": "b7f06005a9cebba01ab3ce9922a9a1070ed4dbc6882e3b444a826e595688171c",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "c2301767c4cf90996df83abff30f5bc9a471af5d13eaed04b0b5704ca01fc719",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "49ab7ed50a2aeee9d8c06225e794bdfcdf97a7d484fc4b027850c65c9c1c9661",
+   "size": 205
+  },
+  "results/summary.txt": {
+   "sha256": "d1a62c46387f8584110d726d09f65b24ef980794df51735f12464dcbf660b089",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b7d4eafb99e748948b712254d3095bec23962989997378f008ef6ec302e9f568",
+  "run_id": "2026-12-20_125502Z_desktop-convert-nxdb51-fix_96bc882"
+ },
+ "run": {
+  "area": "nxdb52b-windows-jail",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "42546488d5637804fba8f96fcddbaafb1530eced",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T13:11:33Z",
+  "dirty": true,
+  "duration_s": 188.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_131133Z_nxdb52b-windows-jail_4254648",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 603,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nxdb52b-windows-jail",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

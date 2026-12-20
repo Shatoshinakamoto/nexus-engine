@@ -327,7 +327,16 @@ fn nxdb_model_folder(dir: &Path) -> Option<(u64, Option<f64>)> {
     }
     let mut total = 0u64;
     let mut seen = 0usize;
-    for sub in [dir.to_path_buf(), dir.join("layers")] {
+    // NXDB-50: a vision / audio projector is stored as its own NXDB folder `projector/` inside the model folder.
+    // read_dir on a link to a folder would follow it, so a linked `projector` or `layers` is skipped (CWE-59).
+    let real_dir = |p: PathBuf| fs::symlink_metadata(&p).is_ok_and(|m| m.is_dir()).then_some(p);
+    let subs = [
+        Some(dir.to_path_buf()),
+        real_dir(dir.join("layers")),
+        real_dir(dir.join("projector")),
+        real_dir(dir.join("projector").join("layers")),
+    ];
+    for sub in subs.into_iter().flatten() {
         let Ok(rd) = fs::read_dir(&sub) else { continue };
         for e in rd.filter_map(Result::ok) {
             seen += 1;
@@ -787,6 +796,9 @@ mod tests {
         fs::write(m.join("model.nxdbp"), vec![0u8; 2048]).unwrap();
         fs::write(m.join("globals.nxdbp"), vec![0u8; 4096]).unwrap();
         fs::write(m.join("layers").join("l00000.nxdbp"), vec![0u8; 8192]).unwrap();
+        // NXDB-50: a projector folder inside counts toward the size.
+        fs::create_dir_all(m.join("projector")).unwrap();
+        fs::write(m.join("projector").join("model.nxdbp"), vec![0u8; 1024]).unwrap();
         // A folder with a model.nxdbp FOLDER is not a model (and is entered as usual).
         fs::create_dir_all(base.join("fake").join("model.nxdbp")).unwrap();
         let r = scan_models(
@@ -800,7 +812,7 @@ mod tests {
         assert_eq!(ms.len(), 1, "{ms:?}");
         assert_eq!(ms[0]["format"], "nxdb");
         assert_eq!(ms[0]["name"], "qwen.nxdbm");
-        assert_eq!(ms[0]["sizeBytes"], json!(14336));
+        assert_eq!(ms[0]["sizeBytes"], json!(15360));
         let _ = fs::remove_dir_all(&base);
     }
 

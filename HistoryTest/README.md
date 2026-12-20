@@ -166,6 +166,11 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-20 13:58:22 | runtime-tool-calls | `95114c8` | pass | [PC-NXDB-43-1 fix: <tools>-wrapped tool calls parsed](runs/2026-12-20_135822Z_runtime-tool-calls_95114c8/RUN.md) |
+| 2026-12-20 13:11:33 | nxdb52b-windows-jail | `4254648` | pass | [nxdb52b-windows-jail](runs/2026-12-20_131133Z_nxdb52b-windows-jail_4254648/RUN.md) |
+| 2026-12-20 12:55:02 | desktop-convert-nxdb51-fix | `96bc882` | pass | [desktop-convert-nxdb51-fix](runs/2026-12-20_125502Z_desktop-convert-nxdb51-fix_96bc882/RUN.md) |
+| 2026-12-20 12:22:39 | runtime-nxdb50-projector | `bd7480c` | pass | [runtime-nxdb50-projector](runs/2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c/RUN.md) |
+| 2026-12-20 12:13:34 | runtime-nxdb50-mamba | `bd7480c` | pass | [runtime-nxdb50-mamba](runs/2026-12-20_121334Z_runtime-nxdb50-mamba_bd7480c/RUN.md) |
+| 2026-12-20 12:11:29 | runtime-nxdb50-hybrid | `ce51920` | pass | [runtime-nxdb50-hybrid](runs/2026-12-20_121129Z_runtime-nxdb50-hybrid_ce51920/RUN.md) |
 | 2026-12-20 12:10:36 | nxdb43-route-dry | `ce51920` | pass | [PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)](runs/2026-12-20_121036Z_nxdb43-route-dry_ce51920/RUN.md) |
 | 2026-12-20 12:10:28 | nxdb43-route-dry | `ce51920` | invalid | [INVALID (setup error: NXDB_BIN was not exported in the shell; rerun is 2026-12-20_121036Z): PC-NXDB-43-1 prep: routed tool_loop_bench dry run (no model)](runs/2026-12-20_121028Z_nxdb43-route-dry_ce51920/RUN.md) |
 | 2026-12-20 11:51:43 | desktop-convert-nxdb51 | `311d028` | pass | [desktop-convert-nxdb51](runs/2026-12-20_115143Z_desktop-convert-nxdb51_311d028/RUN.md) |

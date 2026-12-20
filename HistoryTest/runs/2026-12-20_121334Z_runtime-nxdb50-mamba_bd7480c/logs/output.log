@@ -1,0 +1,6 @@
+10942ee44b3c35ab182f5b282f2615500b65cda5240e5130359a79e729bce976  mamba-130m-Q8_0.gguf
+c5d91a0653794a159f19d60159c362b179b506a206be120f8b63f43013155839  mamba2-130m-q8_0.gguf
+{"expert_bytes":0,"expert_bytes_resident":0,"expert_segments":0,"expert_segments_touched":0,"import_s":0.36,"load_path":"nxdb-direct","load_s":0.07,"logits_bit_identical_to_gguf":true,"model":"mamba-130m-Q8_0.gguf","other_bytes":139753344,"other_bytes_resident":140025856,"tokens":1}
+{"expert_bytes":0,"expert_bytes_resident":0,"expert_segments":0,"expert_segments_touched":0,"import_s":0.37,"load_path":"nxdb-direct","load_s":0.08,"logits_bit_identical_to_gguf":true,"model":"mamba-130m-Q8_0.gguf","other_bytes":139753344,"other_bytes_resident":140025856,"tokens":8}
+{"expert_bytes":0,"expert_bytes_resident":0,"expert_segments":0,"expert_segments_touched":0,"import_s":0.45,"load_path":"nxdb-direct","load_s":0.06,"logits_bit_identical_to_gguf":true,"model":"mamba2-130m-q8_0.gguf","other_bytes":178887936,"other_bytes_resident":138473472,"tokens":1}
+{"expert_bytes":0,"expert_bytes_resident":0,"expert_segments":0,"expert_segments_touched":0,"import_s":0.5,"load_path":"nxdb-direct","load_s":0.07,"logits_bit_identical_to_gguf":true,"model":"mamba2-130m-q8_0.gguf","other_bytes":178887936,"other_bytes_resident":138473472,"tokens":8}

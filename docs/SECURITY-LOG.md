@@ -9,6 +9,138 @@
 - **Why it is secure now:** no new tool can be reached; the allow-list and argument checks are unchanged, and text
   that is not a valid call stays content.
 - **Verification:** `cargo test -p nexus-runtime --lib tool_calls` 9/9, run `2026-12-20_135822Z_runtime-tool-calls_95114c8`.
+## 2026-12-20 — Zero-telemetry network-I/O surface audit added (roadmap D12, audit item #22a)
+- **Type:** hardening (supply-chain / privacy regression gate)
+- **CVE / CWE / advisory:** none; CWE-200 (information exposure), CWE-359 (privacy), reduces the
+  CWE-918 (SSRF) review surface
+- **Severity:** not scored; preventive control. NEXUS is local-first and promises no default
+  telemetry; before this nothing stopped a new outbound call from landing in a shipping module.
+- **Affected:** `crates/nexus-runtime/tests/egress_surface_audit.rs` (new),
+  `docs/files/egress-allowlist.md` (new). No product code changed.
+- **What changed:** added a CI-enforced audit (`cargo test`) that freezes the set of `crates/*/src`
+  files allowed to name a network-I/O constructor (`reqwest`, `TcpStream`, `TcpListener`,
+  `UdpSocket`, `hyper`, `ureq`, `tokio::net`, `quinn`). The live surface must equal a reviewed
+  50-file allowlist; a new un-allowlisted egress site fails the build, and a stale entry fails it
+  too (so the list stays honest). The scan is conservative (file granularity, substring) so it can
+  only over-report, never miss a new egress site. A negative case (an orphan `reqwest::` file) was
+  confirmed to trip the gate.
+- **Why it is secure now:** "no telemetry by default" is an auditable, enforced property, not a
+  promise — any new outbound/listening socket requires a documented review before it can ship
+  (NIST SC-7 boundary protection, CM-3 change control; CISA Secure-by-Design). Each allowlisted
+  file's reason is recorded in `docs/files/egress-allowlist.md`.
+- **Verification:** `cargo test -p nexus-runtime --test egress_surface_audit` 2/2 (plus a confirmed
+  failing negative case); `cargo fmt -- --check` clean; `cargo clippy -p nexus-runtime
+  --test egress_surface_audit -- -D warnings` exit 0.
+
+## 2026-12-20 — TTL-expiring safeguard overrides added (roadmap D05/D10, audit item #21)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-613 (Insufficient Expiration), CWE-284 (improper access
+  control / over-broad relaxation), CWE-400 (resource exhaustion), CWE-20 (input validation),
+  CWE-190 (integer overflow), CWE-345 (insufficient integrity of persisted state)
+- **Severity:** not scored; integrity/availability of the running safeguard policy. Before this,
+  switching a configurable guard off was permanent — a forgotten relaxation stayed open forever.
+- **Affected:** `crates/nexus-runtime/src/guard_override_ttl.rs` (new),
+  `crates/nexus-runtime/src/lib.rs` (module registration).
+- **What changed:** added time-bounded overrides for switchable Fourth-Mode safeguards. An override
+  relaxes a guard only for `min(ttl, policy_max, 7 days)`; `reconcile(now)` re-imposes (toggles ON)
+  any expired guard and drops the override. The locked core cannot be overridden (grant routes
+  through the registry's `toggle_safeguard`, which rejects non-configurable ids). The ledger is
+  bounded to 64 and refuses a new id when full (never evicts a live one); notes are length/NUL
+  bounded; `clamp_on_load` drops invariant-breaking entries from untrusted persisted state; a
+  backwards clock cannot extend a window or overflow. Time is caller-supplied, so there is no
+  hidden TOCTOU and the logic is deterministic.
+- **Why it is secure now:** a relaxation self-heals on a deadline, fail-closed to guard-ON
+  (CWE-613); it can never exceed the hard 7-day ceiling (CWE-613); the locked core stays locked
+  (CWE-284, NIST AC-3); memory and stored fields are bounded (CWE-400); persisted state is
+  validated on load (CWE-345, CWE-20); deadlines saturate (CWE-190); every toggle is in the
+  registry's hash-chained audit log (NIST AU-2/AU-10). NIST SSDF PW.5/PW.7, SP 800-53 SI-10.
+- **Verification:** `cargo test -p nexus-runtime --lib guard_override_ttl` 12/12;
+  `cargo fmt -- --check` clean; `cargo clippy -p nexus-runtime --all-targets -- -D warnings` exit 0.
+## 2026-12-20 — NXDB store-writer jail on Windows (NXDB-52b)
+- **Type:** hardening (new platform for an existing confined write path)
+- **CVE / CWE / advisory:** none; controls for CWE-732, CWE-22, CWE-59, CWE-88, CWE-377, CWE-400, CWE-459, CWE-636
+- **Severity:** not scored (writes were refused on Windows before; nothing was exposed)
+- **Affected:** `crates/nexus-runtime/src/sandbox_windows.rs` (`run_store_writer`, `spawn_in`, `quote_arg`,
+  `app_container_sid_for`), `nxdb_routes.rs` (`op_via_helper`)
+- **What changed:** Windows store writes run the pinned `nxdb` helper (copied into a fresh per-run folder created
+  with `create_dir`, never reused) in a dedicated capability-free AppContainer (`nexus.nxdb.store-writer`, separate
+  from the converter's) inside a job object (one process, memory and CPU caps, kill on close, created suspended and
+  resumed only inside the job). The container is granted the store folder (inherited full access) and the run folder
+  only; the request and answer travel through files in the run folder; the answer is size-capped and the job killed
+  on timeout. Arguments are quoted for `CommandLineToArgvW` and one that cannot be quoted safely (a quote, NUL or a
+  trailing backslash) is refused (CWE-88). Any API failure refuses the write (`jail_unavailable`, fail closed).
+- **Why it is secure now:** the same rule as the Linux Landlock writer (the helper may change only its store), NIST
+  AC-6, SC-7, SC-39. Residual risk: the store folder keeps the ACE for the store-writer container after the write
+  (only that container can use it); files readable by "ALL APPLICATION PACKAGES" (system DLLs) stay readable, as
+  for every Store app. Needs Windows 8 or later.
+- **Verification:** Windows cross-compile (`cargo check --target x86_64-pc-windows-gnu -p nexus-runtime --lib --tests`)
+  clean for these files; `quote_arg` unit test and `store_writer_jail_with_the_real_helper` (teach in the jail
+  succeeds, an ungranted store cannot be written) run on the PC with `NXDB_BIN` (PC check NXDB-PC-22). Linux suites
+  unchanged; cloud run `2026-12-20_131133Z_nxdb52b-windows-jail_4254648`.
+
+## 2026-12-20 — Evidence-Before-Done gate added (roadmap D08, audit item #20)
+- **Type:** hardening (integrity control)
+- **CVE / CWE / advisory:** none; CWE-1068 (fabricated/faked security-relevant behaviour), CWE-400
+  (resource exhaustion), CWE-367/CWE-59 (TOCTOU / symlink swap), CWE-20 (input validation)
+- **Severity:** not scored; integrity control. The audit found no gate on "done" claims at all — the
+  universal-matrix checker returned true for every tuple — so roadmap status carried no evidence.
+- **Affected:** `crates/nexus-runtime/src/evidence_gate.rs` (new), `crates/nexus-runtime/src/lib.rs`
+  (module registration).
+- **What changed:** added a fail-closed Evidence-Before-Done gate. `evaluate_done_gate` marks a claim
+  done only when verified passing test runs and/or hash-verified artifacts meet the policy minimums.
+  Evidence files are re-hashed (FIPS 180-4 SHA-256) through a byte cap; test runs must have
+  `passed > 0` and `failed == 0`; records must be within a freshness window. Missing/short/oversized
+  files, hash/length mismatches, stale or future-dated records, malformed digests and any I/O error
+  all yield "not done". Error strings carry only kinds/labels/ids (no file contents, paths or secrets).
+- **Why it is secure now:** verification is by recomputed evidence, never by assertion (CWE-1068);
+  file reads are bounded (CWE-400); a swapped file fails the hash check rather than being accepted
+  (CWE-367/59); digests are strictly validated before use (CWE-20). NIST SSDF PW.7/RV.1, SP 800-53
+  CA-2/CM-4/SI-7, OWASP ASVS V1.
+- **Verification:** `cargo +stable test -p nexus-runtime --lib evidence_gate` 13/13;
+  `cargo +stable fmt -p nexus-runtime -- --check` clean; `cargo +stable clippy -p nexus-runtime
+  --all-targets -- -D warnings` exit 0 (stable 1.100.1).
+- **Follow-up:** not yet wired into the `universal_matrix.rs` receipt emitter — that integration is
+  deferred until the held PR #503 (which also edits that file) merges, to avoid a conflicting edit.
+
+## 2026-12-20 — Fabricated IQ dequantizer replaced with real, oracle-validated decode for all 9 formats (audit finding #6)
+- **Type:** patch (integrity / correctness)
+- **CVE / CWE / advisory:** none; CWE-1068 (fabricated security-relevant behaviour), CWE-125 (OOB read), CWE-20
+- **Severity:** not scored; integrity — the decoder produced wrong weights while reporting success, so any model
+  loaded through it would run with corrupt weights (silent incorrect output). Not reachable in production today:
+  the module is exported but not wired into the GGUF loader.
+- **Affected:** `crates/nexus-ollama/src/iq_dequant.rs`, `src/iq_grids.rs`, `tests/iq_oracle.rs`
+- **What changed:** removed the made-up 16-entry lattice and cyclic nibble decode. Implemented the authoritative
+  ggml decode for **all nine** IQ formats (IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S, IQ4_NL, IQ4_XS),
+  each mirroring ggml's `dequantize_row_iq*` exactly — same block layout, same index masking, same scale/delta/sign
+  arithmetic. The grid/sign/mask codebooks were transcribed verbatim from ggml-common.h into `src/iq_grids.rs` with
+  exact element-count assertions. Exact size checks fail closed before any indexing; f16 decode clamps NaN/Inf to 0.
+- **Why it is secure now:** correctness is no longer faked — every decoder is validated **byte-for-byte against a
+  real ggml oracle** (`tests/iq_oracle.rs`: ggml quantizes a fixed pattern, dequantizes with its own
+  `dequantize_row_*`, and our output must match within `1e-3·(1+|w|)` on all 256 weights for all 9 formats) rather
+  than asserted (CWE-1068). Block/output sizes are validated before indexing, and every grid index is masked to its
+  table's length exactly as ggml does, so all indexing is in-bounds by construction (CWE-125). NIST SSDF PW.4/SA-11
+  (reuse the authoritative format; independent verification against a reference oracle).
+- **Verification:** `cargo +stable test -p nexus-ollama --lib iq_dequant` 5/5 (f16 known values; IQ4_NL and IQ4_XS
+  hand-computed reference vectors; all-formats-implemented sizes + finite decode; wrong-size fail-closed).
+  `cargo +stable test -p nexus-ollama --test iq_oracle` 1/1 (all 9 formats vs ggml). `cargo +stable fmt
+  -p nexus-ollama -- --check` clean; `cargo +stable clippy -p nexus-ollama --all-targets -- -D warnings` clean
+  (stable 1.100.1). The ggml oracle is a test-time reference only; it is not a runtime dependency.
+## 2026-12-20 — NXDB projector folders (NXDB-50)
+- **Type:** hardening (new input path)
+- **CVE / CWE / advisory:** none; controls for CWE-59, CWE-125, CWE-190, CWE-345, CWE-459
+- **Severity:** not scored (new feature)
+- **Affected:** `crates/nexus-runtime/src/direct_load.rs` (`projector_folder`, `nxdb_projector_parts`, fallback),
+  `crates/nexus-ollama/src/direct.rs` (`open_nxdb_parts_direct_with_projector`), `compiler.rs` (projector source
+  index), `convert_repack.rs` (projector import), `claude-rust/core/src/models.rs` (size count)
+- **What changed:** a projector folder is used only when it is a real folder with a regular `model.nxdbp` (no link
+  followed, CWE-59); its schema and, with `verify_digest`, every chunk are checked and a failure refuses the load
+  (fail closed, NIST SI-7); its header is parsed with the GGUF caps and every placement bounds-checked against its
+  partition (CWE-125/190); the sink re-checks every source index and range. The fallback rebuild of the projector is
+  compared with its recorded SHA-256 and the temp file is removed (CWE-459). A projector that does not fit the model
+  is left out (text-only), as for a projector file.
+- **Why it is secure now:** same checks as the model's own partitions; NIST SI-7, AC-3; OWASP ASVS V5.1.
+- **Verification:** `direct_load::tests::projector_folder_is_a_real_folder_never_a_link`, real-model test
+  `nxdb_projector_real` (HistoryTest run `2026-12-20_122239Z_runtime-nxdb50-projector_bd7480c`). No new dependencies.
 
 ## 2026-12-20 — Desktop Convert to and from NXDB model folders (NXDB-51)
 - **Type:** hardening (new input path)

@@ -1383,6 +1383,18 @@ pub async fn run_convert_job(
         OutputContainerFormat::NxmV2 => crate::convert_repack::TargetContainer::NxmV2,
         _ => crate::convert_repack::TargetContainer::NexusV1,
     };
+    // NXDB-51: an NXDB folder keeps its `.nxdbm` suffix in the model name (the direct-load listing names it
+    // `<name>.nxdbm`, and chats ask for it by that name), so the name is not stripped by `validate_model_name`;
+    // strip it here only to build `<name>.nxdbm` once (PC check 2026-12-20: stripping it in the validator made the
+    // chat lookup miss the folder).
+    let clean_out = if target == crate::convert_repack::TargetContainer::Nxdb {
+        clean_out
+            .strip_suffix(".nxdbm")
+            .unwrap_or(&clean_out)
+            .to_string()
+    } else {
+        clean_out
+    };
     let ext = target.extension();
     if !state.models_dir.exists() && fs::create_dir_all(&state.models_dir).is_err() {
         let _ = state
@@ -1606,10 +1618,18 @@ pub async fn run_convert_job(
     }
     match result {
         Ok(Ok(_manifest)) => {
+            // The staging folder is removed when this job leaves it empty (PC check 2026-12-20, NXDB-51).
+            if let Some(dir) = staged_path.parent() {
+                let _ = fs::remove_dir(dir);
+            }
             state.jobs.progress(&id, 1, Some(2));
             // Invalidate any cached engine under the same name so reloads
-            // pick up the fresh file (same behavior as the sync route).
-            state.unload_engine(&clean_out).await;
+            // pick up the fresh file (same behavior as the sync route). An NXDB folder is named with its suffix.
+            if target == crate::convert_repack::TargetContainer::Nxdb {
+                state.unload_engine(&format!("{clean_out}.nxdbm")).await;
+            } else {
+                state.unload_engine(&clean_out).await;
+            }
             state.jobs.progress(&id, 2, Some(2));
             let _ = state.jobs.finish_completed(&id, 2, 2);
             on_job_terminal(&state, &id, true);
@@ -1658,6 +1678,10 @@ fn cleanup_nxdb_output(
     output_was_there: bool,
 ) {
     let _ = fs::remove_dir_all(staged_dir);
+    // The private staging folder goes too once it is empty (`remove_dir` never removes a folder with files).
+    if let Some(dir) = staged_dir.parent() {
+        let _ = fs::remove_dir(dir);
+    }
     if !output_was_there && output.is_dir() {
         let _ = fs::remove_dir_all(output);
     }
