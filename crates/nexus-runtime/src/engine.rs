@@ -1712,6 +1712,9 @@ pub struct NexusEngine {
     nns_frames: std::sync::Mutex<crate::neuro_frame_reuse::FrameReuse>,
     /// Exact reuse cache of image soft tokens (NNS-4), keyed by SHA-256 of the decoded picture.
     reuse_images: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
+    /// NXDB-42: optional on-disk cache of image soft tokens in an NXDB folder (survives restarts), with this
+    /// model's encoder id. Off (`None`) unless [`Self::attach_nxdb_encoder_cache`] is called.
+    nxdb_images: std::sync::Mutex<Option<(String, nexus_nxdb::vision::EncoderCache)>>,
     /// Exact per-window cache of audio soft tokens (NNS-11), keyed by SHA-256 of the window's log-mel values.
     reuse_audio: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
     /// Exact reuse cache of `embed_text` results (NNS-4), keyed by SHA-256 of the prompt text.
@@ -2474,6 +2477,7 @@ impl NexusEngine {
                 crate::reuse_cache::MAX_ENTRIES,
                 crate::reuse_cache::enabled_from_env(),
             ),
+            nxdb_images: std::sync::Mutex::new(None),
             reuse_audio: crate::reuse_cache::ExactCache::new(
                 crate::reuse_cache::DEFAULT_AUDIO_CACHE_BYTES,
                 crate::reuse_cache::MAX_ENTRIES,
@@ -4469,10 +4473,18 @@ impl NexusEngine {
         let tokens = self.reuse_images.get_or_compute(
             key,
             |v| v.iter().map(|r| r.len() * 4 + 24).sum::<usize>() + 24,
-            || match tower {
-                VisionTower::Siglip(v) => v.encode(img).map(std::sync::Arc::new),
-                VisionTower::Qwen2Vl(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
-                VisionTower::Pixtral(v) => v.encode(img).map(|(t, _)| std::sync::Arc::new(t)),
+            || {
+                // NXDB-42: a picture this model encoded before (even in an earlier run) is read from disk.
+                if let Some(t) = self.nxdb_encoder_get(img) {
+                    return Ok::<_, RuntimeError>(std::sync::Arc::new(t));
+                }
+                let t = match tower {
+                    VisionTower::Siglip(v) => v.encode(img)?,
+                    VisionTower::Qwen2Vl(v) => v.encode(img)?.0,
+                    VisionTower::Pixtral(v) => v.encode(img)?.0,
+                };
+                self.nxdb_encoder_put(img, &t);
+                Ok(std::sync::Arc::new(t))
             },
         )?;
         if let Ok(mut f) = self.nns_frames.lock() {
@@ -4615,6 +4627,165 @@ impl NexusEngine {
         crate::reuse_cache::CacheStats,
     ) {
         (self.reuse_images.stats(), self.reuse_texts.stats())
+    }
+
+    /// NXDB-42: keeps this model's image soft tokens in the NXDB encoder cache folder `dir` (created owner-only by
+    /// nexus-database `vision::EncoderCache`), so a picture is encoded once even across restarts. At most
+    /// `max_total_bytes` on disk (oldest evicted).
+    ///
+    /// The encoder id is SHA-256 over the vision spec and every vision tensor (`v.*`, `mm.*`: name, dtype, bytes),
+    /// so another model, another projector or changed weights can never hit an entry (CWE-345). Answers are the
+    /// same as without the cache: the f32 tokens are stored bit for bit, and every read is chunk-verified.
+    ///
+    /// # Errors
+    /// No vision encoder, or the folder cannot be opened.
+    pub fn attach_nxdb_encoder_cache(
+        &self,
+        dir: &std::path::Path,
+        max_total_bytes: u64,
+    ) -> Result<()> {
+        use sha2::{Digest, Sha256};
+        let spec = self
+            .file
+            .manifest()
+            .architecture
+            .variant
+            .vision
+            .as_ref()
+            .ok_or_else(|| {
+                RuntimeError::InvalidInput(
+                    "this model has no vision encoder; it cannot read images".into(),
+                )
+            })?;
+        let mut h = Sha256::new();
+        h.update(b"nexus-encoder-id-v1");
+        let spec_json =
+            serde_json::to_vec(spec).map_err(|e| RuntimeError::Format(e.to_string()))?;
+        h.update((spec_json.len() as u64).to_le_bytes());
+        h.update(&spec_json);
+        let mut n = 0usize;
+        for t in &self.file.manifest().tensors {
+            if !(t.name.starts_with("v.") || t.name.starts_with("mm.")) {
+                continue;
+            }
+            let b = self.file.tensor_bytes(t)?;
+            for f in [t.name.as_bytes(), format!("{:?}", t.dtype).as_bytes(), b] {
+                h.update((f.len() as u64).to_le_bytes());
+                h.update(f);
+            }
+            n += 1;
+        }
+        if n == 0 {
+            return Err(RuntimeError::InvalidInput(
+                "no vision tensors to identify the encoder".into(),
+            ));
+        }
+        let id = format!("nexus-enc:{}", hex::encode(h.finalize()));
+        let limits = nexus_nxdb::imagegen::CacheLimits {
+            // SECURITY: one entry is at most 256 MiB of tokens (CWE-400); the total is the caller's cap.
+            max_entry_bytes: 256 << 20,
+            max_total_bytes,
+        };
+        // SECURITY: the folder holds features derived from the person's pictures: owner-only, created before the
+        // cache writes anything (0700 on Unix, one owner ACE on Windows; CWE-732, NIST AC-3). A link is refused.
+        if std::fs::symlink_metadata(dir).is_ok_and(|m| m.file_type().is_symlink()) {
+            return Err(RuntimeError::InvalidInput(
+                "the encoder cache folder is a link".into(),
+            ));
+        }
+        std::fs::create_dir_all(dir)
+            .map_err(|e| RuntimeError::Format(format!("NXDB encoder cache: {e}")))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+                .map_err(|e| RuntimeError::Format(format!("NXDB encoder cache: {e}")))?;
+        }
+        #[cfg(windows)]
+        crate::winacl::restrict_dir_to_owner(dir)
+            .map_err(|e| RuntimeError::Format(format!("NXDB encoder cache: {e}")))?;
+        let cache = nexus_nxdb::vision::EncoderCache::open(dir, limits)
+            .map_err(|e| RuntimeError::Format(format!("NXDB encoder cache: {e}")))?;
+        if let Ok(mut g) = self.nxdb_images.lock() {
+            *g = Some((id, cache));
+        }
+        Ok(())
+    }
+
+    /// NXDB-42: counters of the on-disk encoder cache (`None` when none is attached). Counts only, no content.
+    pub fn nxdb_encoder_cache_stats(&self) -> Option<nexus_nxdb::imagegen::CacheCounters> {
+        self.nxdb_images
+            .lock()
+            .ok()?
+            .as_ref()
+            .map(|(_, c)| c.counters())
+    }
+
+    /// Image id for the encoder cache: SHA-256 over the decoded picture (size and pixels), the same picture the
+    /// encoder sees.
+    fn nxdb_image_id(img: &crate::image_codec::Rgb) -> String {
+        use sha2::{Digest, Sha256};
+        let mut h = Sha256::new();
+        h.update(b"nexus-picture-v1");
+        h.update(img.width.to_le_bytes());
+        h.update(img.height.to_le_bytes());
+        h.update(&img.pixels);
+        hex::encode(h.finalize())
+    }
+
+    /// NXDB-42: the cached tokens of `img`, or `None` (no cache, a miss, or an entry that fails its checks).
+    ///
+    /// Security: the entry is untrusted bytes: chunk hashes are checked by the cache, then the shape header must
+    /// match the bytes exactly and the width must equal the model's hidden size (CWE-20, CWE-130); a bad entry is
+    /// a miss, so the encoder runs (fail safe).
+    fn nxdb_encoder_get(&self, img: &crate::image_codec::Rgb) -> Option<Vec<Vec<f32>>> {
+        let mut g = self.nxdb_images.lock().ok()?;
+        let (id, cache) = g.as_mut()?;
+        let b = cache.get(id, &Self::nxdb_image_id(img))?;
+        let rows = u32::from_le_bytes(b.get(0..4)?.try_into().ok()?) as usize;
+        let dim = u32::from_le_bytes(b.get(4..8)?.try_into().ok()?) as usize;
+        if rows == 0 || dim != self.file.manifest().architecture.hidden_size {
+            return None;
+        }
+        if rows.checked_mul(dim)?.checked_mul(4)?.checked_add(8)? != b.len() {
+            return None;
+        }
+        Some(
+            b[8..]
+                .chunks_exact(dim * 4)
+                .map(|r| {
+                    r.chunks_exact(4)
+                        .map(|f| f32::from_le_bytes([f[0], f[1], f[2], f[3]]))
+                        .collect()
+                })
+                .collect(),
+        )
+    }
+
+    /// NXDB-42: stores `tokens` for `img` when a cache is attached; a failed write only costs a later re-encode.
+    fn nxdb_encoder_put(&self, img: &crate::image_codec::Rgb, tokens: &[Vec<f32>]) {
+        let Ok(mut g) = self.nxdb_images.lock() else {
+            return;
+        };
+        let Some((id, cache)) = g.as_mut() else {
+            return;
+        };
+        let dim = tokens.first().map_or(0, Vec::len);
+        if dim == 0 || tokens.iter().any(|r| r.len() != dim) {
+            return;
+        }
+        let (Ok(r32), Ok(d32)) = (u32::try_from(tokens.len()), u32::try_from(dim)) else {
+            return;
+        };
+        let mut b = Vec::with_capacity(8 + tokens.len() * dim * 4);
+        b.extend_from_slice(&r32.to_le_bytes());
+        b.extend_from_slice(&d32.to_le_bytes());
+        for r in tokens {
+            for v in r {
+                b.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        let _ = cache.put(id, &Self::nxdb_image_id(img), &b);
     }
 
     /// Counters of the exact audio window cache (NNS-11). Counts and times only, no content.

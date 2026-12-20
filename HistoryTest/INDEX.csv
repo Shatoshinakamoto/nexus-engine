@@ -2515,6 +2515,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_205040Z_nxdb44-real-models_5263e10,2026-12-20T20:50:40Z,nxdb44-real-models,5263e10,,cloud container,pass,13,0,0,nxdb44-real-models
 2026-12-20_205249Z_runtime-nxdb41-sd_9319d80,2026-12-20T20:52:49Z,runtime-nxdb41-sd,9319d80,,cloud container,pass,65,0,2,NXDB-41: SD 2.x components load from NXDB partitions
 2026-12-20_211900Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:19:00Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round (Qwen2.5 0.5B, Qwen3Guard 0.6B guards)"
+2026-12-20_212500Z_nxdb42-vision-cache_80d6b24,2026-12-20T21:25:00Z,nxdb42-vision-cache,80d6b24,,cloud container,pass,2,0,0,nxdb42-vision-cache
 2026-12-20_212825Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:28:25Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round (Qwen2.5 0.5B, Qwen3Guard 0.6B guards), rerun"
 2026-12-20_213830Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:38:30Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round, lr 3e-4 x 40 steps"
 2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2,2026-12-20T21:47:33Z,claude-ui-sitelearn,a9da6c2,,cloud container,pass,7,0,0,SL-PC-7 recheck note: Category database panel re-reads after learn progress and forget

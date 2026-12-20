@@ -5,6 +5,12 @@
   showed "No passages" after pages were learned and kept forgotten categories until reopened. Run
   `2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2` (7/7); typecheck clean.
 
+## 2026-12-20 - NXDB-42: image tokens kept on disk in NXDB across restarts
+### Added
+- `NexusEngine::attach_nxdb_encoder_cache` / `nxdb_encoder_cache_stats`: an on-disk NXDB cache of image soft tokens
+  keyed by (vision-weights id, picture hash). Real test `tests/nxdb_vision_cache_real.rs` (SmolVLM-256M): same 16
+  answers as without NXDB, 8/8 second questions after a restart skip the encoder (1,543 ms -> 0.4 ms per picture),
+  corrupted entries re-encoded, image lookup recall@1 8/8 (f32 and int8). Run `HistoryTest/runs/2026-12-20_212500Z_nxdb42-vision-cache_80d6b24`.
 ## 2026-12-20 - SD 2.x loads weights from NXDB partitions (NXDB-41)
 ### Added
 - nexus-runtime's multi-step SD pipeline accepts `<component>.nxdbp` (an NXDB safetensors partition) for the text
