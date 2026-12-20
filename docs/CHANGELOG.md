@@ -1,3 +1,9 @@
+## 2026-12-20 - CI: Rust job time limit 90 -> 120 min
+### Fixed
+- `Rust build & unit tests` was cancelled at its 90-minute limit on PR #503 (head a86cffb9) while `fourth_mode_zk_disclosure`
+  (CAP-396, one debug-build Groth16 proof that takes about 17.5 minutes) was still running. The run before it passed in 87
+  minutes, so the job had no headroom. The limit is now 120 minutes. No test failed, and no test was skipped.
+
 ## 2026-12-20 - PC check SL-PC-9 follow-ups
 ### Changed
 - `nexus-sitelearn mcp` `site_status` answers a plain `state` (`not_requested`, `queued`, `learning`, `learned`,

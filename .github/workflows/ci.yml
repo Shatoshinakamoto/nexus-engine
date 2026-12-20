@@ -27,7 +27,10 @@ jobs:
   rust:
     name: Rust build & unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # The job took 87 min on 2026-12-20 (PR #503, e47a17ef) and the next run was cancelled at the 90 min limit
+    # while fourth_mode_zk_disclosure (a debug-build Groth16 proof, ~17.5 min) was still running. 120 min keeps
+    # a bounded runaway guard (CM-6, resource limits) without cancelling a healthy run.
+    timeout-minutes: 120
     env:
       # Test and dev builds without debug info: the full workspace test build ran the 14 GB runner disk out of
       # space on 2026-12-18 (45 MB left, `ld terminated with signal 7`). Release builds are unaffected.
