@@ -1,3 +1,10 @@
+## 2026-12-20 - NXDB model folders chat by their listed name (NXDB-51 PC fix)
+### Fixed
+- A chat with `<name>.nxdbm` answered 404 `model_not_found`: the model-name validator stripped `.nxdbm`, so the
+  direct-load lookup missed the folder. The suffix is now kept in names and stripped only to build the convert
+  output. An empty `.convert-staging` folder is no longer left in the models folder. Run
+  `2026-12-20_125502Z_desktop-convert-nxdb51-fix_96bc882`.
+
 ## 2026-12-20 - Property-based quantization drift bounds (roadmap D12, audit item #22)
 ### Added
 - `crates/nexus-ternary-kernels/tests/quant_drift_bounds.rs`: a property-based test suite (seeded

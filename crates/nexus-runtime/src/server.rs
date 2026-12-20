@@ -1275,8 +1275,6 @@ pub fn validate_model_name(raw: &str) -> Result<String> {
         .strip_suffix(".nexus")
         .or_else(|| trimmed.strip_suffix(".nxm"))
         .or_else(|| trimmed.strip_suffix(".dbrt"))
-        // NXDB-51: an NXDB model folder name.
-        .or_else(|| trimmed.strip_suffix(".nxdbm"))
         .unwrap_or(trimmed);
     if clean.is_empty()
         || clean.starts_with('.')
