@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6c5f09643b341a1a8b8b16b5be0c178ebc9bf96dbc11c926c1c84f09cda733a2",
+   "size": 1839
+  },
+  "artifacts/report.json": {
+   "sha256": "ddc1788cab1ccc1657fcfcedeb7708e58bbd0cf753b1f7d817193f884b8f8b79",
+   "size": 25565
+  },
+  "command.txt": {
+   "sha256": "be4f53cfb03ce4c5d2bf6d38cac0f248b051c2398622e101a69a42760806d573",
+   "size": 68
+  },
+  "environment.md": {
+   "sha256": "9fe857ad3011dfc0d81bada338c8de5b04f2a0611bf7bc709b1161497738a504",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "ff8d098c3380bcc18071e58f0f81e3500a83a1453bc5749abf296f6dda554457",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ff1d7df5177712ea12eae2c8fbc5183e40b09e9ab063bab4a76861963d5ba32c",
+  "run_id": "2026-12-20_121148Z_front-matter-nti113_eeb8abe"
+ },
+ "run": {
+  "area": "notebook-nti114",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "df722baf44360dd9b7280963e946133deabe376b",
+  "count_unit": "",
+  "date_utc": "2026-12-20T13:38:29Z",
+  "dirty": true,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_133829Z_notebook-nti114_df722ba",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-114 notebook retrieval on a NEW question set (20 in-scope + 4 out-of-scope, Qwen2.5-7B)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

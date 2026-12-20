@@ -1,0 +1,162 @@
+[
+ {
+  "q": "How many specialist agent definitions does the imported agent roster hold?",
+  "key": [
+   "283"
+  ],
+  "file": "agent-roster.md"
+ },
+ {
+  "q": "What is the largest size of one file the roster importer reads?",
+  "key": [
+   "256 KiB"
+  ],
+  "file": "agent-roster.md"
+ },
+ {
+  "q": "What file mode is the roster JSON created with when --out is used?",
+  "key": [
+   "0600"
+  ],
+  "file": "agent-roster.md"
+ },
+ {
+  "q": "How is the division of the suggested roles chosen?",
+  "key": [
+   "weighted vote"
+  ],
+  "file": "agent-roster.md"
+ },
+ {
+  "q": "What top-1 division accuracy did the routing gate demand?",
+  "key": [
+   "80%"
+  ],
+  "file": "agent-roster.md"
+ },
+ {
+  "q": "How often does the Activity view poll for held tool calls?",
+  "key": [
+   "3 seconds"
+  ],
+  "file": "held-tool-calls.md"
+ },
+ {
+  "q": "How long is the second approver token the supervisor makes?",
+  "key": [
+   "32 bytes"
+  ],
+  "file": "held-tool-calls.md"
+ },
+ {
+  "q": "How many held calls does the gateway list at most?",
+  "key": [
+   "16"
+  ],
+  "file": "held-tool-calls.md"
+ },
+ {
+  "q": "Which environment variable carries the tools that need approval to the gateway?",
+  "key": [
+   "NEXUS_MCP_APPROVAL_TOOLS"
+  ],
+  "file": "held-tool-calls.md"
+ },
+ {
+  "q": "Which button in the native dialog approves a held call?",
+  "key": [
+   "Run once"
+  ],
+  "file": "held-tool-calls.md"
+ },
+ {
+  "q": "How many acceptance lines does converge read from one item at most?",
+  "key": [
+   "32"
+  ],
+  "file": "develop-converge.md"
+ },
+ {
+  "q": "What prefix does the title of an item added by converge start with?",
+  "key": [
+   "Left:"
+  ],
+  "file": "develop-converge.md"
+ },
+ {
+  "q": "How large can one code file be before converge counts it as not read?",
+  "key": [
+   "1 MiB"
+  ],
+  "file": "develop-converge.md"
+ },
+ {
+  "q": "How many file names does converge index at most?",
+  "key": [
+   "100,000"
+  ],
+  "file": "develop-converge.md"
+ },
+ {
+  "q": "In which state does an item added by converge start?",
+  "key": [
+   "triage"
+  ],
+  "file": "develop-converge.md"
+ },
+ {
+  "q": "How long is an ML-DSA-65 signature in bytes?",
+  "key": [
+   "3,309"
+  ],
+  "file": "hybrid-signatures.md"
+ },
+ {
+  "q": "Which NIST standard defines ML-DSA?",
+  "key": [
+   "FIPS 204"
+  ],
+  "file": "hybrid-signatures.md"
+ },
+ {
+  "q": "Which environment variable makes version 1 signed files fail verification?",
+  "key": [
+   "NEXUS_REQUIRE_PQ"
+  ],
+  "file": "hybrid-signatures.md"
+ },
+ {
+  "q": "How many hex characters does the pq_public_key field hold?",
+  "key": [
+   "3,904"
+  ],
+  "file": "hybrid-signatures.md"
+ },
+ {
+  "q": "What domain label is signed for a lesson bundle?",
+  "key": [
+   "nexus-lesson-bundle"
+  ],
+  "file": "hybrid-signatures.md"
+ },
+ {
+  "q": "What does the hardware security token for ML-DSA keys cost?",
+  "key": [],
+  "file": ""
+ },
+ {
+  "q": "Which graphics card does the role picker require?",
+  "key": [],
+  "file": ""
+ },
+ {
+  "q": "Who designed the icon of the Ask me first switch?",
+  "key": [],
+  "file": ""
+ },
+ {
+  "q": "How many people use the converge card every day?",
+  "key": [],
+  "file": ""
+ }
+]

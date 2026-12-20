@@ -160,11 +160,11 @@ fn bus_sink(
 fn telemetry_event(
     topic: &'static str,
     op: Box<dyn FnOnce() + Send>,
-    want_id: fn(&str) -> bool,
+    want: fn(&Value) -> bool,
 ) -> Value {
     telemetry::set_sink(Some(bus_sink));
     assert!(telemetry::enabled());
-    xi_check_telemetry(topic, op, want_id)
+    xi_check_telemetry(topic, op, want)
 }
 
 // ----------------------------------------------------------------------------- telemetry
@@ -177,7 +177,9 @@ fn prof_viii_telemetry_transport() {
         Box::new(|| {
             frame::encode(FrameKind::Artifact, &json!({}), &vec![7u8; 4321], false).unwrap();
         }),
-        |id| id == "artifact",
+        // The topic and id are process-wide and other tests here encode frames in parallel, so match
+        // this frame's own byte count too (a 33-byte frame from another test arrived first on CI).
+        |v| v["id"] == "artifact" && v["value"] == 4321.0,
     );
     assert_eq!(v["value"], 4321.0);
     assert_eq!(v["done"], true);
@@ -194,7 +196,7 @@ fn prof_viii_telemetry_router() {
             lazy.show_cards(&reg, &ids());
             lazy.expand(&reg, "fs:read_file").unwrap();
         }),
-        |id| id == "expanded",
+        |v| v["id"] == "expanded",
     );
     assert_eq!(v["value"], 1.0);
     assert_eq!(v["total"], 3.0);
@@ -218,7 +220,7 @@ fn prof_viii_telemetry_pins() {
                 )
                 .is_err());
         }),
-        |id| id == "fs:read_file",
+        |v| v["id"] == "fs:read_file",
     );
     assert_eq!(v["value"], 0.0);
 }
@@ -234,7 +236,7 @@ fn prof_viii_telemetry_validator() {
             drop(vs);
             let _ = std::fs::remove_dir_all(d);
         }),
-        |id| id == "fs:read_file",
+        |v| v["id"] == "fs:read_file",
     );
     assert_eq!(v["value"], 0.0);
 }
@@ -289,7 +291,7 @@ fn prof_viii_telemetry_synth() {
             )
             .unwrap();
         }),
-        |id| id == "upper_tel",
+        |v| v["id"] == "upper_tel",
     );
     assert_eq!(v["total"], 3.0);
     assert!((1.0..=3.0).contains(&v["value"].as_f64().unwrap()));
@@ -310,7 +312,7 @@ fn prof_viii_telemetry_cards() {
             )
             .unwrap();
         }),
-        |id| id == "table",
+        |v| v["id"] == "table",
     );
     assert_eq!(
         v["value"],
@@ -1257,12 +1259,12 @@ fn xi_check_tenant<T: serde::Serialize + serde::de::DeserializeOwned + Clone>(
 /// Shared telemetry-quality check: serves the runtime router with a management token, opens
 /// `GET /v1/nexus/telemetry/stream?topics=<topic>` (401 without the token, 400 for a bad filter),
 /// runs `op` (a real topic operation that publishes), and returns the first `telemetry` SSE event
-/// of that topic whose id passes `want_id`. Also checks the 60 Hz limit per (topic, id) on a
+/// of that topic that passes `want`. Also checks the 60 Hz limit per (topic, id) on a
 /// burst: delivered <= frames elapsed + 1, the rest counted as coalesced, the final event delivered.
 fn xi_check_telemetry(
     topic: &'static str,
     op: Box<dyn FnOnce() + Send>,
-    want_id: fn(&str) -> bool,
+    want: fn(&Value) -> bool,
 ) -> serde_json::Value {
     use nexus_runtime::server::{build_router, RuntimeAppState};
     use nexus_runtime::telemetry_bus::*;
@@ -1332,7 +1334,7 @@ fn xi_check_telemetry(
                         v["topic"], topic,
                         "filter must only pass the requested topic"
                     );
-                    if want_id(v["id"].as_str().unwrap()) {
+                    if want(&v) {
                         return v;
                     }
                 }

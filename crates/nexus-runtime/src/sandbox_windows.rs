@@ -240,6 +240,12 @@ fn app_container_sid_for(name: &str, display: &str) -> io::Result<Sid> {
 /// Grants the AppContainer full access to `dir` and everything created in it
 /// (inheritable ACE). Only the per-run scratch folder is ever passed here.
 fn grant_folder(dir: &Path, sid: &Sid) -> io::Result<()> {
+    grant_folder_mask(dir, sid, GENERIC_ALL)
+}
+
+/// [`grant_folder`] with the access mask `mask` (NXDB-58.13 Windows: read-only grants use
+/// `FILE_GENERIC_READ | FILE_GENERIC_EXECUTE`, so the container can read a folder's files but not change them).
+fn grant_folder_mask(dir: &Path, sid: &Sid, mask: u32) -> io::Result<()> {
     let path = wide(dir.as_os_str());
     let mut old: *mut ACL = null_mut();
     let mut sd: PSECURITY_DESCRIPTOR = null_mut();
@@ -260,7 +266,7 @@ fn grant_folder(dir: &Path, sid: &Sid) -> io::Result<()> {
         return Err(io::Error::from_raw_os_error(rc as i32));
     }
     let ea = EXPLICIT_ACCESS_W {
-        grfAccessPermissions: GENERIC_ALL,
+        grfAccessPermissions: mask,
         grfAccessMode: GRANT_ACCESS,
         grfInheritance: SUB_CONTAINERS_AND_OBJECTS_INHERIT,
         Trustee: TRUSTEE_W {
@@ -325,8 +331,12 @@ fn make_job(limits: Limits) -> io::Result<HANDLE> {
     info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
         | JOB_OBJECT_LIMIT_ACTIVE_PROCESS
         | JOB_OBJECT_LIMIT_PROCESS_MEMORY
-        | JOB_OBJECT_LIMIT_PROCESS_TIME
         | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
+    // `cpu_seconds == 0`: no CPU-time cap (a long-lived helper whose every call the caller times out and kills,
+    // NXDB-58.13 Windows); every other value caps user CPU time like RLIMIT_CPU.
+    if limits.cpu_seconds > 0 {
+        info.BasicLimitInformation.LimitFlags |= JOB_OBJECT_LIMIT_PROCESS_TIME;
+    }
     info.BasicLimitInformation.ActiveProcessLimit = 1;
     info.BasicLimitInformation.PerProcessUserTimeLimit = (limits.cpu_seconds as i64) * 10_000_000; // 100 ns units
     info.ProcessMemoryLimit = usize::try_from(limits.memory_bytes).unwrap_or(usize::MAX);
@@ -759,6 +769,136 @@ fn run_store_writer_inner(
     result
 }
 
+/// NXDB-58.13 (Windows): the AppContainer profile of the embodied-memory body writer (its own profile, so a body
+/// granted to it stays closed to the store writer and the converter, and the other way round).
+pub const BODY_WRITER_CONTAINER: &str = "nexus.nxdb.body-writer";
+
+/// A program running in the body-writer jail with piped stdin / stdout (the long-lived `nxdb mcp --body` helper of
+/// `embodb_nxdb.rs`, or a one-shot `nxdb body init`). Dropping it kills the job and removes its per-run folder.
+pub struct JailedPipeChild {
+    child: Option<WinChild>,
+    /// Write end of the child's stdin (taken by the caller).
+    pub stdin: Option<File>,
+    /// Read end of the child's stdout (taken by the caller).
+    pub stdout: Option<File>,
+    run_dir: PathBuf,
+}
+
+impl JailedPipeChild {
+    /// The exit code once the child has exited.
+    pub fn try_wait(&mut self) -> io::Result<Option<i32>> {
+        match self.child.as_mut() {
+            Some(c) => c.try_wait(),
+            None => Ok(Some(1)),
+        }
+    }
+
+    /// Kills the job (every process in it).
+    pub fn kill(&mut self) {
+        if let Some(c) = self.child.as_mut() {
+            c.kill();
+        }
+    }
+}
+
+impl Drop for JailedPipeChild {
+    fn drop(&mut self) {
+        // SECURITY: never leave a helper behind (CWE-404); the job closes with the child value (kill on close).
+        self.kill();
+        self.stdin.take();
+        self.stdout.take();
+        self.child.take();
+        // SECURITY: the per-run folder (helper copy) is removed when the helper ends (CWE-459).
+        let _ = std::fs::remove_dir_all(&self.run_dir);
+    }
+}
+
+/// Grants the body-writer AppContainer READ access to `dir` and the files later created in it (the pack inbox: the
+/// helper reads received packs there and never writes). Call again after anything resets `dir`'s ACL.
+pub fn grant_body_writer_read(dir: &Path) -> io::Result<()> {
+    use windows_sys::Win32::Storage::FileSystem::{FILE_GENERIC_EXECUTE, FILE_GENERIC_READ};
+    let sid = app_container_sid_for(BODY_WRITER_CONTAINER, "NEXUS NXDB body writer")?;
+    grant_folder_mask(dir, &sid, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)
+}
+
+/// NXDB-58.13 (Windows): starts `helper args...` in the body-writer jail with stdin / stdout as anonymous pipes.
+///
+/// The jail mirrors the Linux store-writer jail used for the body (Landlock + seccomp): an AppContainer with no
+/// capabilities (no network, NIST SC-7) that may open only what is granted to it: `body` (full access, inherited by
+/// every file in it), each of `read_dirs` (read only) and a fresh per-run folder holding the staged helper copy.
+/// The job allows one process, caps memory at `memory_bytes`, caps CPU time at `cpu_seconds` (0: none, the caller
+/// times out and kills each call) and kills the child when the value is dropped (NIST AC-6, SC-39, CWE-400).
+/// stderr is drained and discarded (CWE-209: helper messages are never relayed; a full pipe would stall the child).
+///
+/// # Errors
+/// Any API failure or an argument that cannot be quoted; no child runs unconfined (fail closed, CWE-636).
+pub fn spawn_body_writer(
+    helper: &Path,
+    body: &Path,
+    read_dirs: &[&Path],
+    args: &[&std::ffi::OsStr],
+    memory_bytes: u64,
+    cpu_seconds: u64,
+) -> io::Result<JailedPipeChild> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static RUN: AtomicU64 = AtomicU64::new(0);
+    use windows_sys::Win32::Storage::FileSystem::{FILE_GENERIC_EXECUTE, FILE_GENERIC_READ};
+    let sid = app_container_sid_for(BODY_WRITER_CONTAINER, "NEXUS NXDB body writer")?;
+    // SECURITY: a fresh per-run folder; create_dir refuses an existing one, so a planted folder or link is never
+    // reused (CWE-59, CWE-377).
+    let run_dir = std::env::temp_dir().join(format!(
+        "nexus-nxdb-body-{}-{}",
+        std::process::id(),
+        RUN.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir(&run_dir)?;
+    // From here on the value's Drop removes `run_dir` on every path.
+    let mut out = JailedPipeChild {
+        child: None,
+        stdin: None,
+        stdout: None,
+        run_dir: run_dir.clone(),
+    };
+    grant_folder(&run_dir, &sid)?;
+    // SECURITY: the body is the only user folder the writer may change (NIST AC-6).
+    grant_folder(body, &sid)?;
+    for d in read_dirs {
+        grant_folder_mask(d, &sid, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)?;
+    }
+    let exe = stage_converter(helper, &run_dir)?;
+    // Two anonymous pipes; neither end is inheritable until spawn_in marks the child's ends (handle list, CWE-403).
+    let sa = SECURITY_ATTRIBUTES {
+        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+        lpSecurityDescriptor: null_mut(),
+        bInheritHandle: 0,
+    };
+    let pipe = || -> io::Result<(File, File)> {
+        let (mut r, mut w): (HANDLE, HANDLE) = (null_mut(), null_mut());
+        // SAFETY: out pointers valid.
+        check(unsafe { CreatePipe(&mut r, &mut w, &sa, 0) }, "CreatePipe")?;
+        // SAFETY: both handles were just created and are owned by the Files from here on.
+        Ok(unsafe { (File::from_raw_handle(r as _), File::from_raw_handle(w as _)) })
+    };
+    let (in_read, in_write) = pipe()?;
+    let (out_read, out_write) = pipe()?;
+    let limits = Limits {
+        memory_bytes,
+        cpu_seconds,
+    };
+    let mut child = spawn_in(&sid, &exe, args, &in_read, &out_write, &run_dir, limits)?;
+    // The child holds its own copies of its ends.
+    drop((in_read, out_write));
+    if let Some(mut err) = child.take_stderr() {
+        std::thread::spawn(move || {
+            let _ = std::io::copy(&mut err, &mut std::io::sink());
+        });
+    }
+    out.child = Some(child);
+    out.stdin = Some(in_write);
+    out.stdout = Some(out_read);
+    Ok(out)
+}
+
 #[cfg(test)]
 mod store_writer_tests {
     use super::*;
@@ -818,6 +958,51 @@ mod store_writer_tests {
             !matches!(&closed, Ok((0, _))),
             "an ungranted store must not be writable: {closed:?}"
         );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Embodied-memory writer (NXDB-58.13) on the PC: with `NXDB_BIN` set to an absolute `nxdb.exe`, `nxdb body
+    /// init` in the body-writer jail creates a body in the granted folder, and cannot create one in a folder that
+    /// was not granted (the container cannot open it).
+    #[test]
+    fn body_writer_jail_with_the_real_helper() {
+        let Some(bin) = std::env::var_os("NXDB_BIN")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute() && p.is_file())
+        else {
+            eprintln!("skipped: NXDB_BIN not set");
+            return;
+        };
+        let d = std::env::temp_dir().join(format!("nxdb-body-jail-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let (granted, closed) = (d.join("granted"), d.join("closed"));
+        std::fs::create_dir_all(&granted).unwrap();
+        std::fs::create_dir_all(&closed).unwrap();
+        let run = |target: &Path| -> i32 {
+            let args = [
+                std::ffi::OsStr::new("body"),
+                std::ffi::OsStr::new("init"),
+                target.as_os_str(),
+            ];
+            let mut c = spawn_body_writer(&bin, &granted, &[], &args, 4 << 30, 20).unwrap();
+            c.stdin.take();
+            let start = std::time::Instant::now();
+            loop {
+                if let Some(code) = c.try_wait().unwrap() {
+                    return code;
+                }
+                assert!(start.elapsed().as_secs() < 30, "body init timed out");
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+        };
+        assert_eq!(
+            run(&granted),
+            0,
+            "a body in the granted folder must be created"
+        );
+        assert!(granted.join("body.nxdbp").is_file());
+        assert_ne!(run(&closed), 0, "an ungranted folder must stay closed");
+        assert!(!closed.join("body.nxdbp").exists());
         let _ = std::fs::remove_dir_all(&d);
     }
 }

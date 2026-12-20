@@ -76,10 +76,10 @@ Use a **read-only database role**; the gate is not a substitute for it.
 
 ## 7. Troubleshooting
 - `federation is disabled`: set `NEXUS_FEDERATION=1`. `file is outside the allowed roots`: pass the directory in `roots`.
-- Server tests fail with "not found": set `NEXUS_FED_PG_BIN` (Postgres 16 `bin`) and `NEXUS_FED_MARIADB_DIR` (unpacked
+- Server tests fail with "not found": set `NEXUS_FED_PG_BIN` (Postgres 16 or newer `bin`; CI picks the newest under `/usr/lib/postgresql`) and `NEXUS_FED_MARIADB_DIR` (unpacked
   `mariadb-11.4.x-linux-systemd-x86_64`, sha256 of 11.4.14: `6fa13ea11d07a53ae4795c8c3736dc5aa99c2ef22ece754cff07363dc1faba0d`).
   As root the Postgres tests use `runuser -u postgres`.
 
 ## 8. Test evidence
-`cargo test -p nexus-federation --test fourth_mode_federation` (8 tests, real DuckDB, Postgres 16, MariaDB 11.4, git).
+`cargo test -p nexus-federation --test fourth_mode_federation` (8 tests, real DuckDB, Postgres 16+, MariaDB 11.4, git; verified 2026-12-20 on ubuntu:26.04 as an ordinary user with Postgres 18).
 Archived run: see the `HistoryTest/runs/*_fourth-mode-caps_*` folder named in `docs/CHANGELOG.md` (2026-12-08, federation entry).

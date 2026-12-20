@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "881e6a02aac24055c6b24b55c292925ffc3383dfa9cf21faa37d231dcbd58871",
+   "size": 1396
+  },
+  "command.txt": {
+   "sha256": "7a2174152757e6be71535fc77f1447998083d638b73e61c9e9091bbc38de3e4b",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "b036b983487f70b05051272e67862a13d63940fff74f7649a36b6753c9ab0ee6",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "ba02e9710c7afd2150ad7722eb31dda1f144884bacdc3cae1eea3d5db8eab442",
+   "size": 679
+  },
+  "results/summary.txt": {
+   "sha256": "500dcf48525bb7caf8550506a103c0a00c234e6afe51e4d09d5e51b162a5c624",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07e488d09c3fa92aa6a72678ff1bc7ec860704c96d2db0717be3ad9802e9693a",
+  "run_id": "2026-12-20_135822Z_runtime-tool-calls_95114c8"
+ },
+ "run": {
+  "area": "embodb-nxdb-windows-writer",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "942694e2ff94b53cb74c6e5a5b16bbf6be3629bd",
+  "count_unit": "tests",
+  "date_utc": "2026-12-20T19:01:03Z",
+  "dirty": true,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_190103Z_embodb-nxdb-windows-writer_942694e",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "embodb-nxdb-windows-writer",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

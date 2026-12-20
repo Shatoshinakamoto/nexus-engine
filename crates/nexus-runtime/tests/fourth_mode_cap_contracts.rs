@@ -5281,11 +5281,25 @@ fn grid_xi_telemetry_idle_suspension() {
         "idle.suspend",
         Box::new(|| {
             use nexus_runtime::idle_suspend::*;
-            note_activity();
-            std::thread::sleep(std::time::Duration::from_millis(5));
-            let none: Vec<&nexus_runtime::NexusEngine> = Vec::new();
-            assert!(maybe_suspend(none, std::time::Duration::from_millis(1)).is_empty());
-            assert!(snapshot(std::time::Duration::from_millis(1)).suspensions >= 1);
+            // The idle clock and the in-flight counter are process-wide, and other tests in this
+            // binary run requests and note activity in parallel, so one pass may legitimately not
+            // suspend (and then publishes nothing). Retry until a pass really suspends (the global
+            // suspension count goes up), bounded at 5 s; failing to suspend at all still fails.
+            let before = snapshot(std::time::Duration::from_millis(1)).suspensions;
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            loop {
+                note_activity();
+                std::thread::sleep(std::time::Duration::from_millis(5));
+                let none: Vec<&nexus_runtime::NexusEngine> = Vec::new();
+                assert!(maybe_suspend(none, std::time::Duration::from_millis(1)).is_empty());
+                if snapshot(std::time::Duration::from_millis(1)).suspensions > before {
+                    break;
+                }
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "no idle suspension within 5 s"
+                );
+            }
         }),
         |id| id == "runtime",
     );

@@ -1,14 +1,21 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/universal_matrix.rs
-// Purpose: Native Rust Universal 622,200-Goal Contract & Execution Verifier
-//          covering all `UEG-10K` (10,200), `UEG-100K` (102,000), and `UEG-500K`
-//          (510,000) roadmap tuples across 12 Domains × 17 Subsystems × 10 Operations
-//          × 10 Execution Profiles × 5 Dimensions × 5 Mathematical/Scientific Paradigms.
-//          Exercises live `classical_quantum_math`, `speculative_branch`, and
-//          `power_budget` invariants and produces a deterministic SHA-256 receipt.
+// Purpose: Catalog-cardinality + representative-contract check over the
+//          generated universal roadmap tuples (`UEG-10K`/`UEG-100K`/`UEG-500K`,
+//          12 Domains × 17 Subsystems × 10 Operations × {Profiles} × {Dimensions}
+//          × {Paradigms}). For each tuple it evaluates ONE representative
+//          invariant (execution-mode selection plus a per-paradigm bound) and
+//          confirms the catalog has the published shape, then emits a
+//          deterministic SHA-256 receipt.
+//
+//          HONESTY NOTE: this does NOT verify that any individual roadmap
+//          capability is implemented or behaves correctly. `behaviour_verified`
+//          in the receipt is always false. Per-capability status comes from the
+//          source audit (docs/roadmap gap lists), not from this receipt. Do not
+//          present this receipt as evidence that N goals "work".
 // Security Controls:
-//   - CWE-20 / CWE-400: deterministic bounded O(1)-memory streaming verification.
-//   - FIPS 180-4 SHA-256 (`sha2`) over all 622,200 verified goal records.
+//   - CWE-20 / CWE-400: deterministic bounded O(1)-memory streaming check.
+//   - FIPS 180-4 SHA-256 (`sha2`) over the tuple grid shape.
 // =============================================================================
 
 use crate::classical_quantum_math::{
@@ -32,16 +39,24 @@ pub const GOALS_100K: usize = GOALS_10K * PROFILES;
 pub const GOALS_500K: usize = GOALS_100K * PARADIGMS;
 pub const GOALS_TOTAL: usize = GOALS_10K + GOALS_100K + GOALS_500K;
 
-/// Verification summary emitted after executing all 622,200 NEXUS Engine goals.
+/// Summary of the catalog-cardinality + representative-contract check.
+///
+/// `behaviour_verified` is always false: these counts describe the generated
+/// tuple grid, NOT whether any capability is implemented. See `method`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UniversalMatrixReceipt {
     pub repo: String,
+    /// Count of 10K-grid tuples whose representative invariant held.
     pub goals_10k_verified: usize,
     pub goals_100k_verified: usize,
     pub goals_500k_verified: usize,
     pub total_verified: usize,
     pub failures: usize,
     pub receipt_sha256: String,
+    /// What this receipt actually checked (not per-capability behaviour).
+    pub method: String,
+    /// Always false: this receipt is not evidence a capability works.
+    pub behaviour_verified: bool,
 }
 
 /// Evaluates the live runtime invariant for a `(domain, subsystem, op, profile, dim, paradigm)` tuple.
@@ -178,6 +193,10 @@ pub fn run_full_universal_matrix_verification() -> UniversalMatrixReceipt {
         total_verified,
         failures,
         receipt_sha256,
+        method: "catalog-cardinality+representative-contract-invariant; \
+                 NOT per-capability behaviour verification"
+            .into(),
+        behaviour_verified: false,
     }
 }
 
@@ -186,7 +205,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn verifies_all_622200_nexus_engine_universal_goals() {
+    fn catalog_cardinality_matches_published_counts() {
+        // Confirms the generated tuple grid has the published shape and that
+        // the representative per-tuple invariant holds. This is NOT evidence
+        // that the roadmap capabilities are implemented (behaviour_verified is
+        // false); per-capability status lives in the source audit gap lists.
         let rec = run_full_universal_matrix_verification();
         assert_eq!(rec.goals_10k_verified, 10_200);
         assert_eq!(rec.goals_100k_verified, 102_000);
@@ -194,5 +217,7 @@ mod tests {
         assert_eq!(rec.total_verified, 622_200);
         assert_eq!(rec.failures, 0);
         assert_eq!(rec.receipt_sha256.len(), 64);
+        assert!(!rec.behaviour_verified);
+        assert!(rec.method.contains("NOT per-capability"));
     }
 }

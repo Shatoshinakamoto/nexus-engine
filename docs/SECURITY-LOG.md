@@ -6,6 +6,24 @@
 - **What changed:** added an SSH-`known_hosts`-style TOFU pin store: pin on first use, confirm on match, refuse fail-closed on a changed key, replace only via an explicit operator `repin`; persisted owner-only and atomically.
 - **Why it is secure now:** a different key presented under a pinned reference returns `Conflict` and leaves the pin intact, so an attacker cannot overwrite a pin merely by presenting a key; key rotation is an explicit, isolated call; references and store size are bounded; the store file cannot be read through a symlink or grown without bound and is written owner-only. TOFU is continuity, not first-contact authentication — the signed advert still establishes initial trust, and conflicts are surfaced to the operator. Proven by 9 unit tests incl. the conflict-leaves-store-unchanged and reload-preserves-conflict cases.
 - **Verification:** `cargo test -p nexus-swarm --lib tofu` — 9 passed, 0 failed; `cargo fmt -p nexus-swarm -- --check` clean; `cargo clippy -p nexus-swarm --all-targets -- -D warnings` clean.
+## 2026-12-20 — Windows jail for the embodied-memory NXDB writer
+- **Type:** hardening (closes a fail-closed refusal with a real sandbox)
+- **CVE / CWE / advisory:** none; CWE-732, CWE-250 (least privilege), CWE-400, CWE-404, CWE-459; NIST SP 800-53
+  AC-6, SC-7, SC-39
+- **Severity:** no CVSS (first-party feature work); KEV n/a
+- **Affected:** `crates/nexus-runtime/src/sandbox_windows.rs` (`spawn_body_writer`, `grant_body_writer_read`,
+  `grant_folder_mask`, job CPU cap 0 = none), `crates/nexus-runtime/src/embodb_nxdb.rs` (Windows writer path)
+- **What changed:** on Windows the body writer used to be refused (`jail_unavailable`). It now runs in its own
+  AppContainer profile `nexus.nxdb.body-writer` with no capabilities, inside a job with one process, a 4 GiB memory
+  cap and kill-on-close. Granted: the body folder (full), the pack inbox (read only, re-granted after the inbox is
+  reset to owner-only), a fresh per-run folder with the helper copy (removed when the helper ends). stdin/stdout are
+  anonymous pipes listed in the handle list; stderr is drained and dropped. Every call keeps its 30 s timeout.
+- **Why it is secure now:** the helper cannot reach the network, the models folder, the user's profile or another
+  store; a separate profile per use keeps the store writer and converter out of the body (NIST AC-6, SC-7). Any API
+  failure starts no child (fail closed, CWE-636). Accepted risk unchanged: the Windows read-only helper has no OS
+  sandbox.
+- **Verification:** Linux real-helper tests unchanged and passing, Windows cross-check of the runtime lib + tests
+  clean, run `HistoryTest/runs/2026-12-20_190103Z_embodb-nxdb-windows-writer_942694e`; Windows behaviour is a PC check (NXDB-PC-23 in the nexus-database plan).
 
 ## 2026-12-20 — mDNS / DNS-SD codec parses untrusted multicast fail-closed (roadmap P02, audit #7)
 - **Type:** hardening (new control; closes a STUB audit item with a parser for untrusted LAN packets)
@@ -209,6 +227,15 @@
 - **Verification:** `cargo test -p nexus-ternary-kernels --lib gpu_safety` (5 passed), the diagnostic on a cloud box with
   Mesa lavapipe (listed as `Cpu, not used: GS-6`), `cargo check --workspace --all-targets`. Run folder in
   docs/features/gpu-safety.md test evidence. Root cause on the PC is confirmed only by the FM-PC-GPU-0 rerun.
+
+## 2026-12-20 — Integer overflow in the .nxn efferent profile range check
+- **Type:** patch
+- **CVE / CWE / advisory:** none assigned; CWE-190 (integer overflow), CWE-20
+- **Severity:** low. Exploiting it needs a record signed by a trusted `.nxn` key; release builds accepted an out-of-range tile overlap, and the profile only suggests decode settings (nothing applies it automatically). Not scored (no CVSS/EPSS/KEV).
+- **Affected:** `crates/nexus-runtime/src/ogec_profile.rs` (`EfferentProfile::validate`), read by `nxn::parse_efferent`
+- **What changed:** `decode_overlap * 2 < decode_tile` was computed in u16. It is now computed in u32, so overlaps of 32768 or more are refused instead of wrapping (release) or panicking (debug).
+- **Why it is secure now:** the range check can't overflow, so every field is checked as documented (NIST SI-10). A regression test covers 128, 32768, 32800 and 65535.
+- **Verification:** the new test fails on the old line (overflow panic) and passes after the fix; `cargo test -p nexus-runtime --lib ogec_profile` 2 passed; clippy `-D warnings` and `cargo fmt --check` clean. Found by the CI `Fuzz smoke (UNX-SEC-02)` job, `fuzz_nxn` (run 50579864258).
 
 ## 2026-12-20 — CI real-model step installs numpy only from a hash-locked file
 - **Type:** hardening

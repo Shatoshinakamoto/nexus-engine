@@ -22,6 +22,9 @@
 //!   access in the read-only jail. Where the writer jail cannot be built, the backend refuses (`jail_unavailable`,
 //!   fail closed, CWE-636); read-only on other platforms runs without an OS sandbox (same accepted risk as
 //!   NXDB-39 compose, SECURITY-LOG 2026-12-13).
+//! - Windows writer (2026-12-20, after NXDB-52b): the helper runs in its own capability-free AppContainer
+//!   `nexus.nxdb.body-writer` inside a job (sandbox_windows.rs `spawn_body_writer`): no network, full access to the
+//!   body folder only, read access to the pack inbox, one process, 4 GiB, killed with the runtime (NIST SC-7, AC-6).
 //! - CWE-400: one request at a time (mutex), answers read line by line to at most 8 MiB, 30 s per call, then the
 //!   child is killed and restarted on the next call.
 //! - CWE-20 / CWE-117: an error code from the helper must be 1..=48 of `[a-z0-9_]`, else `bad_answer`.
@@ -30,7 +33,7 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -55,6 +58,9 @@ const MAX_LINE_BYTES: u64 = 8 * 1024 * 1024;
 const CALL_TIMEOUT: Duration = Duration::from_secs(30);
 /// Longest time `nxdb body init` may take.
 const INIT_TIMEOUT: Duration = Duration::from_secs(20);
+/// Windows body-writer job: committed memory cap per process (mirrors the Linux store-writer rlimit class).
+#[cfg(windows)]
+const WIN_MEMORY: u64 = 4 << 30;
 
 /// The body folder of a runtime.
 pub fn body_dir(embodb_dir: &Path) -> PathBuf {
@@ -85,10 +91,43 @@ fn make_private_dir(dir: &Path) -> Result<(), &'static str> {
     Ok(())
 }
 
+/// The helper process: a plain child (Linux jail applied in `pre_exec`, or the unjailed read-only helper elsewhere)
+/// or, on Windows with write access, a child in the body-writer AppContainer.
+enum Proc {
+    Std(Child),
+    #[cfg(windows)]
+    Jailed(crate::sandbox_windows::JailedPipeChild),
+}
+
+impl Proc {
+    /// Exit status once ended: `Some(true)` success, `Some(false)` failure, `None` still running.
+    fn try_wait(&mut self) -> Result<Option<bool>, ()> {
+        match self {
+            Proc::Std(c) => c.try_wait().map(|s| s.map(|s| s.success())).map_err(|_| ()),
+            #[cfg(windows)]
+            Proc::Jailed(c) => c
+                .try_wait()
+                .map(|s| s.map(|code| code == 0))
+                .map_err(|_| ()),
+        }
+    }
+
+    fn kill(&mut self) {
+        match self {
+            Proc::Std(c) => {
+                let _ = c.kill();
+                let _ = c.wait();
+            }
+            #[cfg(windows)]
+            Proc::Jailed(c) => c.kill(),
+        }
+    }
+}
+
 /// A running `nxdb mcp` child.
 struct Helper {
-    child: Child,
-    stdin: ChildStdin,
+    child: Proc,
+    stdin: Box<dyn Write + Send>,
     /// Answer lines (None: end of output, or an oversized line).
     lines: Receiver<Option<Vec<u8>>>,
     next_id: u64,
@@ -97,8 +136,7 @@ struct Helper {
 impl Drop for Helper {
     fn drop(&mut self) {
         // SECURITY: never leave a helper behind (CWE-404).
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        self.child.kill();
     }
 }
 
@@ -181,28 +219,55 @@ fn init_body(helper: &Path, body: &Path) -> Result<(), &'static str> {
         // SECURITY: the body holds the owner's plans and skills (NIST AC-3).
         std::fs::set_permissions(body, std::fs::Permissions::from_mode(0o700)).map_err(|_| "io")?;
     }
-    let mut cmd = base_command(helper);
-    cmd.arg("body")
-        .arg("init")
-        .arg(body)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null());
-    jail(&mut cmd, helper, body, true, None)?;
-    let mut child = cmd.spawn().map_err(|_| "nxdb_unavailable")?;
+    #[cfg(windows)]
+    let mut child = {
+        let args = [
+            std::ffi::OsStr::new("body"),
+            std::ffi::OsStr::new("init"),
+            body.as_os_str(),
+        ];
+        // SECURITY: the body-writer AppContainer (no jail, no write: fail closed, NIST SC-39).
+        let mut c = crate::sandbox_windows::spawn_body_writer(
+            helper,
+            body,
+            &[],
+            &args,
+            WIN_MEMORY,
+            INIT_TIMEOUT.as_secs(),
+        )
+        .map_err(|_| "jail_unavailable")?;
+        // No request: close stdin at once; stdout is drained so a chatty child never stalls.
+        c.stdin.take();
+        if let Some(mut o) = c.stdout.take() {
+            std::thread::spawn(move || {
+                let _ = std::io::copy(&mut o, &mut std::io::sink());
+            });
+        }
+        Proc::Jailed(c)
+    };
+    #[cfg(not(windows))]
+    let mut child = {
+        let mut cmd = base_command(helper);
+        cmd.arg("body")
+            .arg("init")
+            .arg(body)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null());
+        jail(&mut cmd, helper, body, true, None)?;
+        Proc::Std(cmd.spawn().map_err(|_| "nxdb_unavailable")?)
+    };
     let start = Instant::now();
     loop {
         match child.try_wait() {
-            Ok(Some(s)) if s.success() => return Ok(()),
-            Ok(Some(_)) => return Err("nxdb_failed"),
+            Ok(Some(true)) => return Ok(()),
+            Ok(Some(false)) => return Err("nxdb_failed"),
             Ok(None) if start.elapsed() > INIT_TIMEOUT => {
-                let _ = child.kill();
-                let _ = child.wait();
+                child.kill();
                 return Err("nxdb_timeout");
             }
             Ok(None) => std::thread::sleep(Duration::from_millis(5)),
-            Err(_) => {
-                let _ = child.kill();
-                let _ = child.wait();
+            Err(()) => {
+                child.kill();
                 return Err("nxdb_failed");
             }
         }
@@ -219,26 +284,54 @@ fn spawn(helper: &Path, body: &Path, allow_write: bool) -> Result<Helper, &'stat
     if !body_exists(body) {
         init_body(helper, body)?;
     }
-    let mut cmd = base_command(helper);
-    cmd.arg("mcp").arg("--body").arg(body);
+    let mut args: Vec<std::ffi::OsString> =
+        vec!["mcp".into(), "--body".into(), body.as_os_str().to_owned()];
     // NXDB-58.15: a writer also takes received swarm packs from the inbox beside the body (`nxdb/pack_import`, a
     // method that is not a tool, so no model reaches it).
     let inbox = if allow_write {
         let i = body.parent().map(inbox_dir).ok_or("io")?;
         make_private_dir(&i)?;
-        cmd.arg("--allow-write").arg("--pack-inbox").arg(&i);
+        args.extend([
+            "--allow-write".into(),
+            "--pack-inbox".into(),
+            i.as_os_str().to_owned(),
+        ]);
         Some(i)
     } else {
         None
     };
-    cmd.arg("--stores")
-        .arg(STORES)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped());
-    jail(&mut cmd, helper, body, allow_write, inbox.as_deref())?;
-    let mut child = cmd.spawn().map_err(|_| "nxdb_unavailable")?;
-    let stdin = child.stdin.take().ok_or("nxdb_unavailable")?;
-    let stdout = child.stdout.take().ok_or("nxdb_unavailable")?;
+    args.extend(["--stores".into(), STORES.into()]);
+    type Started = (Proc, Box<dyn Write + Send>, Box<dyn Read + Send>);
+    // Windows writer: the body-writer AppContainer; everything else: a plain child with the Linux jail (if any).
+    #[cfg(windows)]
+    let jailed: Option<Started> = if allow_write {
+        let a: Vec<&std::ffi::OsStr> = args.iter().map(|s| s.as_os_str()).collect();
+        let reads: Vec<&Path> = inbox.iter().map(PathBuf::as_path).collect();
+        // SECURITY: body full access, inbox read only, nothing else of the user's (NIST AC-6). CPU time is not
+        // capped (0): every call is timed out by `request` and the helper killed and restarted (CWE-400).
+        let mut c =
+            crate::sandbox_windows::spawn_body_writer(helper, body, &reads, &a, WIN_MEMORY, 0)
+                .map_err(|_| "jail_unavailable")?;
+        let i = c.stdin.take().ok_or("nxdb_unavailable")?;
+        let o = c.stdout.take().ok_or("nxdb_unavailable")?;
+        Some((Proc::Jailed(c), Box::new(i), Box::new(o)))
+    } else {
+        None
+    };
+    #[cfg(not(windows))]
+    let jailed: Option<Started> = None;
+    let (child, stdin, stdout): Started = match jailed {
+        Some(t) => t,
+        None => {
+            let mut cmd = base_command(helper);
+            cmd.args(&args).stdin(Stdio::piped()).stdout(Stdio::piped());
+            jail(&mut cmd, helper, body, allow_write, inbox.as_deref())?;
+            let mut child = cmd.spawn().map_err(|_| "nxdb_unavailable")?;
+            let i = child.stdin.take().ok_or("nxdb_unavailable")?;
+            let o = child.stdout.take().ok_or("nxdb_unavailable")?;
+            (Proc::Std(child), Box::new(i), Box::new(o))
+        }
+    };
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
         let mut r = BufReader::new(stdout);
@@ -523,6 +616,11 @@ pub fn pack_import(
     use sha2::{Digest, Sha256};
     let inbox = inbox_dir(embodb_dir);
     make_private_dir(&inbox).map_err(str::to_string)?;
+    // SECURITY: make_private_dir resets the inbox to owner-only; give the Windows body writer its READ grant back,
+    // so it can read the pack written next (never write it, NIST AC-6).
+    #[cfg(windows)]
+    crate::sandbox_windows::grant_body_writer_read(&inbox)
+        .map_err(|_| "jail_unavailable".to_string())?;
     let name = format!("{}.pack", hex::encode(Sha256::digest(bytes)));
     let path = inbox.join(&name);
     {

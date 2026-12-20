@@ -1,0 +1,1081 @@
+{
+ "model": "qwen2.5-7b-instruct-q4_k_m",
+ "set": "3",
+ "docs": 44,
+ "formats": {
+  "docx": 11,
+  "odt": 11,
+  "pdf": 11,
+  "html": 11
+ },
+ "field_accuracy": {
+  "title": 0.841,
+  "authors": 0.5,
+  "date": 0.955,
+  "doc_type": 0.886,
+  "organization": 0.773,
+  "language": 1.0
+ },
+ "overall": 0.8258,
+ "ungrounded_values": 0,
+ "ungrounded": [],
+ "dropped_total": 8,
+ "errors": [],
+ "mean_seconds": 28.96,
+ "loopback_refusals": [
+  {
+   "endpoint": "http://example.com:80",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://[REDACTED:private-ip]:11436",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://user@127.0.0.1:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "https://[::2]:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  }
+ ],
+ "gate": {
+  "a_accuracy_ge_90": false,
+  "b_zero_ungrounded": true,
+  "d_authors_ge_85": false,
+  "c_loopback_only": true
+ },
+ "authors_accuracy": 0.5,
+ "misses": [
+  [
+   "c03",
+   "title",
+   "Pressemitteilung",
+   "Stadtwerke Lindau senken den Strompreis zum 1. Juli"
+  ],
+  [
+   "c03",
+   "authors",
+   [
+    "Herr Matthias Eberle"
+   ],
+   [
+    "Matthias Eberle"
+   ]
+  ],
+  [
+   "c06",
+   "title",
+   null,
+   "Les Ateliers Dufresne ouvrent une boutique à Nantes"
+  ],
+  [
+   "c06",
+   "authors",
+   [],
+   [
+    "Lucie Perrin"
+   ]
+  ],
+  [
+   "c07",
+   "organization",
+   null,
+   "Ashgrove Logistics"
+  ],
+  [
+   "c08",
+   "doc_type",
+   "paper",
+   "other"
+  ],
+  [
+   "c09",
+   "authors",
+   [
+    "Rafael Montoya, Jefe de Mantenimiento Edificio Torres del Sur"
+   ],
+   [
+    "Rafael Montoya"
+   ]
+  ],
+  [
+   "c09",
+   "organization",
+   null,
+   "Edificio Torres del Sur"
+  ],
+  [
+   "c10",
+   "title",
+   null,
+   "Nordvik Software launches a free tier"
+  ],
+  [
+   "c10",
+   "authors",
+   [
+    "Ingrid Solheim",
+    "Henrik Aas"
+   ],
+   [
+    "Henrik Aas"
+   ]
+  ],
+  [
+   "c11",
+   "authors",
+   [
+    "mevrouw drs. Karin Verhoeven"
+   ],
+   [
+    "Karin Verhoeven"
+   ]
+  ],
+  [
+   "c14",
+   "title",
+   null,
+   "Bäckerei Hofmann gewinnt Landespreis für Brot"
+  ],
+  [
+   "c14",
+   "authors",
+   [
+    "Frau Dr. Sabine Hofmann"
+   ],
+   [
+    "Sabine Hofmann"
+   ]
+  ],
+  [
+   "c14",
+   "organization",
+   null,
+   "Bäckerei Hofmann"
+  ],
+  [
+   "c15",
+   "organization",
+   null,
+   "Brightwater Insurance"
+  ],
+  [
+   "c16",
+   "authors",
+   [
+    "Ben Ashworth Site Manager"
+   ],
+   [
+    "Ben Ashworth"
+   ]
+  ],
+  [
+   "c17",
+   "authors",
+   [],
+   [
+    "Tiago Serra"
+   ]
+  ],
+  [
+   "c17",
+   "date",
+   null,
+   "2025-06-11"
+  ],
+  [
+   "c19",
+   "authors",
+   [],
+   [
+    "Eleanor Voss"
+   ]
+  ],
+  [
+   "c20",
+   "organization",
+   null,
+   "Greenfold Packaging"
+  ],
+  [
+   "c21",
+   "authors",
+   [
+    "Dott.ssa Giulia Ferrante"
+   ],
+   [
+    "Giulia Ferrante"
+   ]
+  ],
+  [
+   "c23",
+   "title",
+   null,
+   "Bodegas Alcántara recibe medalla de oro en Madrid"
+  ],
+  [
+   "c23",
+   "authors",
+   [],
+   [
+    "Marta Quintero"
+   ]
+  ],
+  [
+   "c24",
+   "doc_type",
+   "memo",
+   "other"
+  ],
+  [
+   "c25",
+   "authors",
+   [],
+   [
+    "Rhys Pritchard"
+   ]
+  ],
+  [
+   "c28",
+   "title",
+   null,
+   "Association Les Petits Pas: programme de mars"
+  ],
+  [
+   "c28",
+   "authors",
+   [
+    "Mme Odile Marchand, présidente"
+   ],
+   [
+    "Odile Marchand"
+   ]
+  ],
+  [
+   "c28",
+   "doc_type",
+   "letter",
+   "other"
+  ],
+  [
+   "c29",
+   "organization",
+   null,
+   "Skybridge Consulting"
+  ],
+  [
+   "c30",
+   "authors",
+   [],
+   [
+    "Helen Marsh"
+   ]
+  ],
+  [
+   "c31",
+   "title",
+   null,
+   "Brief: Mietminderung"
+  ],
+  [
+   "c32",
+   "authors",
+   [
+    "Dame Rosalind Keane",
+    "Tom Yates"
+   ],
+   [
+    "Rosalind Keane",
+    "Tom Yates"
+   ]
+  ],
+  [
+   "c33",
+   "authors",
+   [
+    "de heer Bram Janssen"
+   ],
+   [
+    "Bram Janssen"
+   ]
+  ],
+  [
+   "c33",
+   "date",
+   null,
+   "2025-05-20"
+  ],
+  [
+   "c33",
+   "doc_type",
+   "other",
+   "press_release"
+  ],
+  [
+   "c33",
+   "organization",
+   null,
+   "Fietsenmaker Janssen"
+  ],
+  [
+   "c34",
+   "organization",
+   "Harlow Borough Council",
+   "Echo Lane Acoustics"
+  ],
+  [
+   "c35",
+   "authors",
+   [
+    "Ola Nilsen IT Operations, Fjordline Shipping"
+   ],
+   [
+    "Ola Nilsen"
+   ]
+  ],
+  [
+   "c36",
+   "authors",
+   [
+    "Sister Joy Mbeki",
+    "Recruitment Lead"
+   ],
+   [
+    "Joy Mbeki"
+   ]
+  ],
+  [
+   "c37",
+   "organization",
+   "Hotel Mirador del Sur Málaga",
+   "Hotel Mirador del Sur"
+  ],
+  [
+   "c40",
+   "authors",
+   [
+    "Herr Dr. Jonas Neumann"
+   ],
+   [
+    "Jonas Neumann"
+   ]
+  ],
+  [
+   "c42",
+   "authors",
+   [],
+   [
+    "Dev Patel"
+   ]
+  ],
+  [
+   "c43",
+   "authors",
+   [
+    "Abel Tesfaye, PhD"
+   ],
+   [
+    "Abel Tesfaye"
+   ]
+  ],
+  [
+   "c43",
+   "doc_type",
+   "paper",
+   "report"
+  ],
+  [
+   "c43",
+   "organization",
+   null,
+   "Institute for Field Ecology"
+  ],
+  [
+   "c44",
+   "authors",
+   [
+    "dott. Marco Bellini"
+   ],
+   [
+    "Marco Bellini"
+   ]
+  ]
+ ],
+ "rows": [
+  {
+   "doc": "c01",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 212.52,
+   "title": "Harbourline Ferries expands the Friday evening timetable",
+   "authors": [
+    "Tomasz Wrona"
+   ],
+   "date": "2025-03-12",
+   "doc_type": "press_release",
+   "organization": "Harbourline Ferries",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c02",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 26.97,
+   "title": "Autoclave servicing",
+   "authors": [
+    "Amara Okafor"
+   ],
+   "date": "2025-02-03",
+   "doc_type": "memo",
+   "organization": "Rowan Institute",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c03",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 31.1,
+   "title": "Pressemitteilung",
+   "authors": [
+    "Herr Matthias Eberle"
+   ],
+   "date": "2025-06-18",
+   "doc_type": "press_release",
+   "organization": "Stadtwerke Lindau GmbH",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "c04",
+   "format": "html",
+   "exit": 0,
+   "seconds": 25.23,
+   "title": "Meeting notes: kitchen refit",
+   "authors": [
+    "Petra Novak"
+   ],
+   "date": "2025-04-22",
+   "doc_type": "minutes",
+   "organization": "Larkfield Bakery",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c05",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 31.71,
+   "title": "Oggetto: Sopralluogo del 12 maggio",
+   "authors": [
+    "Luca Bianchi"
+   ],
+   "date": "2025-05-05",
+   "doc_type": "letter",
+   "organization": "Studio Moretti Architetti",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "c06",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 29.64,
+   "title": null,
+   "authors": [],
+   "date": "2025-10-02",
+   "doc_type": "press_release",
+   "organization": "Les Ateliers Dufresne",
+   "language": "fr",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "c07",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 21.3,
+   "title": "Memo: visitor parking",
+   "authors": [
+    "Gwen Tallis"
+   ],
+   "date": "2025-07-14",
+   "doc_type": "memo",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c08",
+   "format": "html",
+   "exit": 0,
+   "seconds": 24.41,
+   "title": "Spring term at Kestrel Primary School",
+   "authors": [
+    "Alison Teague"
+   ],
+   "date": "2025-02-28",
+   "doc_type": "paper",
+   "organization": "Kestrel Primary School",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c09",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 27.95,
+   "title": "Informe de mantenimiento: ascensores",
+   "authors": [
+    "Rafael Montoya, Jefe de Mantenimiento Edificio Torres del Sur"
+   ],
+   "date": "2025-06-03",
+   "doc_type": "report",
+   "organization": null,
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "c10",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 27.85,
+   "title": null,
+   "authors": [
+    "Ingrid Solheim",
+    "Henrik Aas"
+   ],
+   "date": "2025-09-09",
+   "doc_type": "press_release",
+   "organization": "Nordvik Software",
+   "language": "en",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "c11",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 27.4,
+   "title": "Beleidsnota: thuiswerken",
+   "authors": [
+    "mevrouw drs. Karin Verhoeven"
+   ],
+   "date": "2025-10-01",
+   "doc_type": "policy",
+   "organization": "Gemeente Waterbeek",
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "c12",
+   "format": "html",
+   "exit": 0,
+   "seconds": 20.79,
+   "title": "Meeting minutes: parish council",
+   "authors": [
+    "Fiona Gray"
+   ],
+   "date": "2025-11-06",
+   "doc_type": "minutes",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c13",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 24.13,
+   "title": "Re: Proofs for the annual lecture programme",
+   "authors": [
+    "Sunita Rao"
+   ],
+   "date": "2025-01-08",
+   "doc_type": "letter",
+   "organization": "Quill & Ink Printers",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c14",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 29.28,
+   "title": null,
+   "authors": [
+    "Frau Dr. Sabine Hofmann"
+   ],
+   "date": "2025-08-25",
+   "doc_type": "press_release",
+   "organization": null,
+   "language": "de",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "c15",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 22.93,
+   "title": "Quarterly report: customer complaints",
+   "authors": [
+    "Yusuf Demir",
+    "Kate Mullins"
+   ],
+   "date": "2025-04-15",
+   "doc_type": "report",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c16",
+   "format": "html",
+   "exit": 0,
+   "seconds": 22.54,
+   "title": "Fire drill on Thursday",
+   "authors": [
+    "Ben Ashworth Site Manager"
+   ],
+   "date": "2025-05-19",
+   "doc_type": "memo",
+   "organization": "Calloway Textiles",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c17",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 25.1,
+   "title": "Cafés Serra apresenta nova mistura de verão",
+   "authors": [],
+   "date": null,
+   "doc_type": "press_release",
+   "organization": "Cafés Serra",
+   "language": "pt",
+   "dropped": [
+    "date"
+   ]
+  },
+  {
+   "doc": "c18",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 24.13,
+   "title": "Invoice 2025-0412",
+   "authors": [
+    "Colin Marsh"
+   ],
+   "date": "2025-04-12",
+   "doc_type": "invoice",
+   "organization": "Ridgeway Plumbing Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c19",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 20.24,
+   "title": "Policy: use of personal devices",
+   "authors": [],
+   "date": "2025-03-01",
+   "doc_type": "policy",
+   "organization": "Marlowe Council",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c20",
+   "format": "html",
+   "exit": 0,
+   "seconds": 23.41,
+   "title": "Greenfold Packaging wins the circular economy award",
+   "authors": [
+    "Neil Eastwood",
+    "Aisha Karim"
+   ],
+   "date": "2025-11-07",
+   "doc_type": "press_release",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c21",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 26.04,
+   "title": "Chiusura estiva",
+   "authors": [
+    "Dott.ssa Giulia Ferrante"
+   ],
+   "date": "2025-01-20",
+   "doc_type": "memo",
+   "organization": "Comune di Ravenna",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "c22",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 23.92,
+   "title": "Conference paper: Low-cost soil moisture sensing",
+   "authors": [
+    "Leila Haddad",
+    "Peter Lindqvist"
+   ],
+   "date": "2025-09-02",
+   "doc_type": "paper",
+   "organization": "Northgate University",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c23",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 29.66,
+   "title": null,
+   "authors": [],
+   "date": "2025-09-16",
+   "doc_type": "press_release",
+   "organization": "Bodegas Alcántara",
+   "language": "es",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "c24",
+   "format": "html",
+   "exit": 0,
+   "seconds": 22.77,
+   "title": "Weekly update: allotment society",
+   "authors": [
+    "Agnes Blythe"
+   ],
+   "date": "2025-06-30",
+   "doc_type": "memo",
+   "organization": "Willowbank Allotment Society",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c25",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 22.18,
+   "title": "Tidewater Bank opens an advice centre in Cardiff",
+   "authors": [],
+   "date": "2025-12-03",
+   "doc_type": "press_release",
+   "organization": "Tidewater Bank plc",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c26",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 27.28,
+   "title": "Handbuch: Wartung der Heizungsanlage",
+   "authors": [
+    "Olaf Berger"
+   ],
+   "date": "2025-02-10",
+   "doc_type": "manual",
+   "organization": "Hausverwaltung Berger & Söhne",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "c27",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 23.99,
+   "title": "Minutes: tenants’ association",
+   "authors": [
+    "Lars Holm"
+   ],
+   "date": "2025-03-12",
+   "doc_type": "minutes",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c28",
+   "format": "html",
+   "exit": 0,
+   "seconds": 26.96,
+   "title": null,
+   "authors": [
+    "Mme Odile Marchand, présidente"
+   ],
+   "date": "2025-02-24",
+   "doc_type": "letter",
+   "organization": "Association Les Petits Pas",
+   "language": "fr",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "c29",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 20.4,
+   "title": "Memo: new expenses form",
+   "authors": [
+    "Samuel Okonkwo"
+   ],
+   "date": "2025-04-07",
+   "doc_type": "memo",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c30",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 23.02,
+   "title": "University of Eastmoor opens a new library",
+   "authors": [],
+   "date": "2025-01-17",
+   "doc_type": "press_release",
+   "organization": "University of Eastmoor",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c31",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 23.89,
+   "title": null,
+   "authors": [
+    "Hannelore Kraus"
+   ],
+   "date": "2025-05-11",
+   "doc_type": "letter",
+   "organization": null,
+   "language": "de",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "c32",
+   "format": "html",
+   "exit": 0,
+   "seconds": 25.37,
+   "title": "Safety bulletin 14",
+   "authors": [
+    "Dame Rosalind Keane",
+    "Tom Yates"
+   ],
+   "date": "2025-10-08",
+   "doc_type": "other",
+   "organization": "Millbrook Chemicals Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c33",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 27.63,
+   "title": "Fietsenmaker Janssen verhuist naar het centrum",
+   "authors": [
+    "de heer Bram Janssen"
+   ],
+   "date": null,
+   "doc_type": "other",
+   "organization": null,
+   "language": "nl",
+   "dropped": [
+    "date"
+   ]
+  },
+  {
+   "doc": "c34",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 23.74,
+   "title": "Report: Noise survey, Dock Road",
+   "authors": [
+    "Maya Chandran"
+   ],
+   "date": "2025-09-26",
+   "doc_type": "report",
+   "organization": "Harlow Borough Council",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c35",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 24.97,
+   "title": "Memo: server maintenance window",
+   "authors": [
+    "Ola Nilsen IT Operations, Fjordline Shipping"
+   ],
+   "date": "2025-06-04",
+   "doc_type": "memo",
+   "organization": "Fjordline Shipping",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c36",
+   "format": "html",
+   "exit": 0,
+   "seconds": 20.89,
+   "title": "Ashdown Community Hospital recruits twenty nurses",
+   "authors": [
+    "Sister Joy Mbeki",
+    "Recruitment Lead"
+   ],
+   "date": "2025-08-13",
+   "doc_type": "press_release",
+   "organization": "Ashdown Community Hospital",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c37",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 24.11,
+   "title": "Carta: confirmación de reserva",
+   "authors": [
+    "Pilar Navarro"
+   ],
+   "date": "2025-03-02",
+   "doc_type": "letter",
+   "organization": "Hotel Mirador del Sur Málaga",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "c38",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 22.08,
+   "title": "Minutes of the finance committee",
+   "authors": [
+    "Zainab Ali"
+   ],
+   "date": "2025-05-21",
+   "doc_type": "minutes",
+   "organization": "Pennine Housing Association",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c39",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 24.04,
+   "title": "Solent Wind Partners submits plans for a new array",
+   "authors": [
+    "Ewan Mackenzie"
+   ],
+   "date": "2025-10-29",
+   "doc_type": "press_release",
+   "organization": "Solent Wind Partners",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c40",
+   "format": "html",
+   "exit": 0,
+   "seconds": 24.59,
+   "title": "Anleitung: Rauchmelder prüfen",
+   "authors": [
+    "Herr Dr. Jonas Neumann"
+   ],
+   "date": "2025-01-05",
+   "doc_type": "manual",
+   "organization": "Hausverwaltung Neumann",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "c41",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 20.75,
+   "title": "Memo: holiday cover",
+   "authors": [
+    "Imogen Fraser"
+   ],
+   "date": "2025-06-16",
+   "doc_type": "memo",
+   "organization": "Aldgate Planning Partners",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c42",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 20.19,
+   "title": "Merrow Dairy to double its milk collection",
+   "authors": [],
+   "date": "2025-03-04",
+   "doc_type": "press_release",
+   "organization": "Merrow Dairy",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c43",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 21.24,
+   "title": "Research note: pollinator counts",
+   "authors": [
+    "Abel Tesfaye, PhD"
+   ],
+   "date": "2025-07-18",
+   "doc_type": "paper",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "c44",
+   "format": "html",
+   "exit": 0,
+   "seconds": 26.05,
+   "title": "Caseificio Valsesia presenta il nuovo formaggio stagionato",
+   "authors": [
+    "dott. Marco Bellini"
+   ],
+   "date": "2025-04-09",
+   "doc_type": "press_release",
+   "organization": "Caseificio Valsesia",
+   "language": "it",
+   "dropped": []
+  }
+ ],
+ "verdict": "fail"
+}
