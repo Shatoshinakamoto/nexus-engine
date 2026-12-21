@@ -1,3 +1,17 @@
+## 2026-12-21 — Escaped benchmark results block for model pages (NBS-25)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-74
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-bench/src/markdown.rs`, `crates/nexus-bench/src/bin/nexus-bench.rs`
+- **What changed:** model names, citations and titles come from signed but third-party records and end up in model
+  description pages. Every such text is escaped for Markdown and HTML (`\` punctuation escapes, `<` `>` `&` as
+  entities), length-capped and stripped of control characters; links are written only as `https` autolinks; the
+  README fill replaces text only between exactly one marker pair and never overwrites an existing output file.
+- **Why it is secure now:** output encoding for the target context (OWASP ASVS V5.3, CWE-79); fail closed on
+  missing or repeated markers.
+- **Verification:** `cargo test -p nexus-bench` (32 pass, incl. escaping and hostile-name tests);
+  `bash scripts/real/nbs_score_check.sh` (pass).
+
 ## 2026-12-21 — Community block seeding in the runtime, off by default (CSH-12b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-22, CWE-200

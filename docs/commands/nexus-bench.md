@@ -16,6 +16,8 @@ nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
 nexus-bench verify FILE|DIR... [--require-pq]
 nexus-bench score FILE|DIR... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
 nexus-bench cite FILE [--require-pq]
+nexus-bench block FILE|DIR... --model KEY [--compare N] [--view all|network] [--rounds N]
+                  [--readme FILE --out FILE] [--require-pq]
 nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
 ```
 
@@ -26,14 +28,16 @@ nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--
 | `--axis` | axis name | all | `registry` | Only benchmarks on this axis (`coding`, `math`, `perception`, ...) |
 | `--signature` | model type | all | `registry` | Only benchmarks that score this type (`t2t`, `it2t`, `t2i`, ...) |
 | `--key-dir` | folder | required | `sign-*` | Holds `bench-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` beside it |
-| `--out` | file | required | `sign-*` | Where the signed record is written; never overwrites an existing file |
+| `--out` | file | required | `sign-*`, `block` with `--readme` | Where the signed record / filled README is written; never overwrites an existing file |
 | `--pq` | switch | off | `sign-*` | Adds an ML-DSA-65 signature (hybrid, FIPS 204) |
 | `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | `verify`, `score`, `cite` | Refuse records without the ML-DSA-65 signature |
-| `--model` | model key | all | `score` | Score only this model (artefact CID, or `id:<vendor id>` for closed models) |
-| `--view` | `all` \| `network` | `all` | `score` | `network` counts only network runs (N1/N2) |
+| `--model` | model key | all (`score`), required (`block`) | `score`, `block` | Score only this model / render its block (artefact CID, `name:<name key>` or `id:<vendor id>`; `score` prints the keys) |
+| `--compare` | 0..N | 3 | `block` | How many other models with the closest score on the model's strongest type go in the comparison table |
+| `--readme` | file | none | `block` | A Markdown description holding exactly one `<!-- nexus-bench:start -->` ... `<!-- nexus-bench:end -->` pair; the block replaces the text between them, everything else is kept byte for byte |
+| `--view` | `all` \| `network` | `all` | `score`, `block` | `network` counts only network runs (N1/N2) |
 | `--out-dir` | folder | required | `import` | Where signed import records go, one file per record, named `<source>--<benchmark>--<content hash>.json`; existing files are kept |
 | `--retrieved-at` | `YYYY-MM-DDTHH:MM:SSZ` | now (UTC) | `import` | Retrieval time written into every citation |
-| `--rounds` | 0..2000 | 200 | `score` | Bootstrap rounds for the 95 % interval; 0 = no interval |
+| `--rounds` | 0..2000 | 200 | `score`, `block` | Bootstrap rounds for the 95 % interval; 0 = no interval |
 
 `sign-*` reads an unsigned record (any JSON layout); an empty `created_at` is set to the current UTC time.
 `import` reads a folder made by `scripts/research/nbs_fetch_sources.py` (`epoch/` = unzipped Epoch AI data,
@@ -49,7 +53,9 @@ Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each a
 
 ## Output and exit codes
 
-JSON on stdout (`score` prints `reports`, `notes` and `refused`; `cite` prints one line). Errors are fixed codes on
+JSON on stdout (`score` prints `reports`, `notes` and `refused`; `cite` prints one line; `block` prints Markdown, or
+`{"written": FILE}` with `--readme`). `block` errors: `model_not_found`, `no_markers`, `bad_markers` (more than one
+pair, or end before start), `out_exists_or_unwritable`. Errors are fixed codes on
 stderr (`error: bad_signature`). Exit 0 = ok, 1 = refused or failed (including any bad file in `verify`), 2 = usage.
 
 ## Security notes
@@ -58,6 +64,9 @@ stderr (`error: bad_signature`). Exit 0 = ok, 1 = refused or failed (including a
   others can read.
 - `score` never counts I3 claims or records that fail verification; refused files are listed with their error.
 - `--require-pq` is recommended once all providers sign with `--pq`.
+- `block` escapes every text that comes from a record (model names, citations, titles) for Markdown and HTML, and
+  writes links only as `https` autolinks, so a hostile record cannot inject HTML, images or script into a model
+  page (CWE-79). Imported numbers are always labelled `Imported` and footnoted to their source.
 
 ## Examples
 
@@ -69,4 +78,7 @@ nexus-bench sign-result run.json --key-dir ~/.config/nexus/bench --out records/r
 nexus-bench score records/
 # Advanced: one model, network-verified view, more bootstrap rounds, PQ required
 NEXUS_REQUIRE_PQ=1 nexus-bench score records/ --model bafkrei... --view network --rounds 1000
+# Markdown block for a model page (NBS-25), printed or filled into a README copy
+nexus-bench block records/ --model name:claude35sonnet20241022 --compare 3
+nexus-bench block records/ --model name:claude35sonnet20241022 --readme README.md --out README.new.md
 ```

@@ -80,6 +80,17 @@ flowchart LR
 The plan's worked examples are unit tests: top text LLM 549, top text-to-image model 526, strong omni model 663,
 weak omni model 317.
 
+### Markdown results block (NBS-25, engine part)
+
+`nexus-bench block` (module `markdown.rs`) turns one model's report into a "Benchmark results (NEXUS network)"
+section for its Markdown description: the Universal Score with its interval (or "not enough evidence yet"), a type
+table (score, interval, coverage, status), a benchmark table with an evidence badge per row (`Verified (network)`,
+`Network`, `Imported, independent`, `Imported, self-reported`), a comparison table with the nearest models on the
+model's strongest type, and a numbered source list for every imported number. With `--readme` it replaces only the
+text between `<!-- nexus-bench:start -->` and `<!-- nexus-bench:end -->`, so re-running after new results updates
+the section in place. The catalog preview, Community tab and Hugging Face `.eval_results` export are the rest of
+NBS-25 (they need the community hub's preview code, CSH-10/11).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -96,6 +107,7 @@ weak omni model 317.
 | Unreproducible scores | Pure functions + seeded bootstrap; anyone can recompute | NIST AU-10 |
 | SSRF | No network code in the crate; source URLs are only checked (`https`) and printed; the fetcher uses fixed URLs | CWE-918 |
 | Hostile downloads | Fetcher size caps, safe unzip (no absolute paths, `..`, links; size and member caps); importer opens only plain file names, bounded CSV reader (rows, columns, field size), values range-checked, text cleaned | CWE-22, CWE-409, CWE-400, CWE-117 |
+| Markup injection into model pages | `block` escapes Markdown punctuation and `<`, `>`, `&` in every record text; links only as `https` autolinks; README filled only between one marker pair, output never overwrites | CWE-79, CWE-74, OWASP A03 |
 | Licence / attribution | Only CC BY 4.0 sources so far; every record carries publisher, title, link, licence and the file digest; Artificial Analysis blocked until its terms are checked | NIST SA-9 |
 
 ## 4. How to use it
@@ -110,6 +122,7 @@ $B verify signed/
 $B score signed/ --rounds 200              # all evidence (default view)
 $B score signed/ --view network --rounds 0 # network-verified only
 $B cite signed/vendor.json
+$B block signed/ --model name:mymodel --readme README.md --out README.new.md   # results section
 # Published scores (network access needed only for the download step)
 python3 -I scripts/research/nbs_fetch_sources.py --out /tmp/nbs-src
 $B import epoch /tmp/nbs-src/epoch --key-dir ~/.config/nexus/bench --out-dir records/ --pq
@@ -165,7 +178,7 @@ the workspace applies.
 
 ## 8. Test evidence
 
-- Unit tests: 19 (`cargo test -p nexus-bench`), including the plan's worked examples.
-- Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run).
+- Unit tests: 32 (`cargo test -p nexus-bench`), including the plan's worked examples.
+- Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run, Markdown block + README fill).
 - Gate `scripts/real/nbs_import_real.sh` (live Epoch AI + LMArena download, import, verify with `--require-pq`, score).
 - Run: `HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/` (pass; t2t 549 [472, 633], U 379 for the gate's synthetic text model).

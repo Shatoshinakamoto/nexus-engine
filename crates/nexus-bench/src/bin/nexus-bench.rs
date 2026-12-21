@@ -4,7 +4,8 @@
 //          list the benchmark registry and weight profiles, sign result and import records, verify them, score
 //          a folder of records into axis / type / Universal Scores, print an import's citation, and turn downloaded
 //          Epoch AI / LMArena / Hugging Face eval-results data into signed import records (NBS-21; downloading is scripts/research/
-//          nbs_fetch_sources.py, so this binary stays offline).
+//          nbs_fetch_sources.py, so this binary stays offline), and render a model's escaped "Benchmark results"
+//          Markdown block, optionally filled between markers in a README copy (NBS-25, CWE-79).
 //          Docs: docs/commands/nexus-bench.md.
 // Inputs / trust boundaries: command-line arguments (the local user); record files from anywhere (UNTRUSTED until
 //          `verify_result` / `verify_import` pass).
@@ -26,13 +27,14 @@ use ring::rand::SystemRandom;
 use ring::signature::Ed25519KeyPair;
 
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
+use nexus_bench::markdown;
 use nexus_bench::profile::Profiles;
 use nexus_bench::record::{
     time_ok, verify_import, verify_result, ImportRecord, ResultRecord, VerifiedImport,
     VerifiedResult, IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
 };
 use nexus_bench::registry::Registry;
-use nexus_bench::score::{collect, score_model, View, DEFAULT_ROUNDS};
+use nexus_bench::score::{collect, score_model, Note, Report, View, DEFAULT_ROUNDS};
 use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
 use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
@@ -45,6 +47,8 @@ const USAGE: &str = "usage:
   nexus-bench verify FILE... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
   nexus-bench cite FILE [--require-pq]
+  nexus-bench block PATH... --model KEY [--compare N] [--view all|network] [--rounds N]
+                    [--readme FILE --out FILE] [--require-pq]
   nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]";
 
 /// Most record files one `score` call reads (CWE-400).
@@ -220,6 +224,45 @@ fn expand(paths: &[String]) -> Vec<PathBuf> {
     out
 }
 
+/// Verifies every record under the positional paths and scores every model, or only `--model`
+/// when `only_wanted` is true (`score`). `block` passes false: it needs every model for comparisons.
+fn score_all_full(a: &Args, only_wanted: bool) -> (Vec<Report>, Vec<Note>, Vec<serde_json::Value>) {
+    let p = policy(a);
+    let view = match a.one("--view").as_deref() {
+        None | Some("all") => View::AllEvidence,
+        Some("network") => View::NetworkOnly,
+        _ => usage(),
+    };
+    let rounds = a
+        .one("--rounds")
+        .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
+        .unwrap_or(DEFAULT_ROUNDS);
+    let mut results = Vec::new();
+    let mut imports = Vec::new();
+    let mut refused = Vec::new();
+    for f in expand(&a.pos) {
+        match load_record(&f, p) {
+            Ok(Loaded::Result(v)) => results.push(v),
+            Ok(Loaded::Import(v)) => imports.push(v),
+            Err(e) => {
+                refused.push(serde_json::json!({"file": f.display().to_string(), "error": e}))
+            }
+        }
+    }
+    let reg = Registry::builtin();
+    let prof = Profiles::builtin();
+    let (by_model, notes) = collect(&reg, &results, &imports);
+    let want = a.one("--model");
+    let mut reports = Vec::new();
+    for (m, obs) in &by_model {
+        if only_wanted && want.as_ref().is_some_and(|w| w != m) {
+            continue;
+        }
+        reports.push(score_model(&reg, &prof, m, obs, view, rounds).unwrap_or_else(|e| fail(&e)));
+    }
+    (reports, notes, refused)
+}
+
 fn main() {
     let mut raw: Vec<String> = std::env::args().skip(1).collect();
     if raw.is_empty() {
@@ -320,45 +363,39 @@ fn main() {
             if a.pos.is_empty() {
                 usage();
             }
-            let p = policy(&a);
-            let view = match a.one("--view").as_deref() {
-                None | Some("all") => View::AllEvidence,
-                Some("network") => View::NetworkOnly,
-                _ => usage(),
-            };
-            let rounds = a
-                .one("--rounds")
-                .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
-                .unwrap_or(DEFAULT_ROUNDS);
-            let mut results = Vec::new();
-            let mut imports = Vec::new();
-            let mut refused = Vec::new();
-            for f in expand(&a.pos) {
-                match load_record(&f, p) {
-                    Ok(Loaded::Result(v)) => results.push(v),
-                    Ok(Loaded::Import(v)) => imports.push(v),
-                    Err(e) => refused
-                        .push(serde_json::json!({"file": f.display().to_string(), "error": e})),
-                }
-            }
-            let reg = Registry::builtin();
-            let prof = Profiles::builtin();
-            let (by_model, notes) = collect(&reg, &results, &imports);
-            let want = a.one("--model");
-            let mut reports = Vec::new();
-            for (m, obs) in &by_model {
-                if want.as_ref().is_some_and(|w| w != m) {
-                    continue;
-                }
-                reports.push(
-                    score_model(&reg, &prof, m, obs, view, rounds).unwrap_or_else(|e| fail(&e)),
-                );
-            }
+            let (reports, notes, refused) = score_all_full(&a, true);
             print_json(&serde_json::json!({
                 "reports": reports,
                 "notes": notes,
                 "refused": refused,
             }));
+        }
+        "block" => {
+            if a.pos.is_empty() {
+                usage();
+            }
+            let want = a.req("--model");
+            let reports = score_all_full(&a, false).0;
+            let Some(me) = reports.iter().find(|r| r.model == want) else {
+                fail("model_not_found")
+            };
+            let k = a
+                .one("--compare")
+                .map(|v| v.parse::<usize>().unwrap_or_else(|_| usage()))
+                .unwrap_or(3);
+            let near = markdown::nearest(me, &reports, k);
+            let md = markdown::block(&Registry::builtin(), me, &near);
+            match (a.one("--readme"), a.one("--out")) {
+                (Some(readme), Some(out)) => {
+                    let text = read_capped(Path::new(&readme)).unwrap_or_else(|e| fail(e));
+                    let text = String::from_utf8(text).unwrap_or_else(|_| fail("bad_utf8"));
+                    let filled = markdown::fill_markers(&text, &md).unwrap_or_else(|e| fail(&e));
+                    write_new(Path::new(&out), filled.as_bytes());
+                    print_json(&serde_json::json!({"written": out}));
+                }
+                (None, None) => print!("{md}"),
+                _ => usage(),
+            }
         }
         "cite" => {
             let f = a.pos.first().cloned().unwrap_or_else(|| usage());

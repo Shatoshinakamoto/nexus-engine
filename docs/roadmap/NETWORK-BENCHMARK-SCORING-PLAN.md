@@ -490,7 +490,7 @@ providers, then media types.
 | NBS-22 | engine | Vendor-page importer: fetch, hash, extract table cells with a reviewable mapping; review queue for unmapped names/configs | 20 |
 | NBS-23 | Private | Import review queue (approve mappings, reject bad records) | 22 |
 | NBS-24 | engine | **Partial 2026-12-21**: benchmark name map `data/source-map-v1.json` (Epoch 11, LMArena 5, Hugging Face 10 names) and model name key joining sources (`score::name_key`); reviewed alias table for names that differ by more than spelling open. Name and version mapping table (source names to canonical benchmark ids), with tests from real cards | 20 |
-| NBS-25 | engine | Benchmark results block in the catalog preview and Community tab; comparison to nearest models; versus-base tables; README marker fill; HF `.eval_results` export | 3, 20, CSH-10 |
+| NBS-25 | engine | **Partial 2026-12-21**: `nexus-bench block` + `markdown.rs` (escaped results block, badges, cited sources, nearest-model comparison, README marker fill; gate `scripts/real/nbs_score_check.sh`); catalog preview, Community tab, versus-base tables and HF `.eval_results` export open. Benchmark results block in the catalog preview and Community tab; comparison to nearest models; versus-base tables; README marker fill; HF `.eval_results` export | 3, 20, CSH-10 |
 | NBS-26 | engine | Score fields and filters in the catalog index and search | 3, CSH-8 |
 | NBS-27 | P2P-AI | Federation of queues and score snapshots between gateways | 16, CSH-15 |
 | NBS-28 | engine | Freshness: dated item windows per model, contamination flags, saturation and `q_b` updates per scoring version | 3 |

@@ -1,3 +1,12 @@
+## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
+
+- `nexus-bench block`: renders a model's "Benchmark results (NEXUS network)" Markdown section (Universal Score or
+  "not enough evidence yet", type table, benchmark table with evidence badges, nearest-model comparison, numbered
+  citations for imported numbers) and, with `--readme FILE --out FILE`, fills it between
+  `<!-- nexus-bench:start -->` / `<!-- nexus-bench:end -->` markers. New module `crates/nexus-bench/src/markdown.rs`.
+- Gate `scripts/real/nbs_score_check.sh` now checks the block and the README fill (markers, no overwrite, unknown
+  model refused).
+
 ## 2026-12-21 - Join one model's scores across sources by name key (NBS-24 part)
 ### Changed
 - `nexus-bench score`: models without a CID are grouped by `name:<lowercase letters and digits>` instead of the raw
