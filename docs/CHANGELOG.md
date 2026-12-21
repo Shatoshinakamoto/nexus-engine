@@ -1,3 +1,9 @@
+## 2026-12-21 - Join one model's scores across sources by name key (NBS-24 part)
+### Changed
+- `nexus-bench score`: models without a CID are grouped by `name:<lowercase letters and digits>` instead of the raw
+  name, so Epoch AI, LMArena and Hugging Face spellings of the same model join (143 models on 2026-12-21 data);
+  reports list every joined name in `names`. Different dates, sizes or effort settings stay separate.
+
 ## 2026-12-21 - Hugging Face eval results importer (NBS-21 part)
 ### Added
 - `nexus-bench import huggingface`: per-repo `expand[]=evalResults` files into signed import records (open pull

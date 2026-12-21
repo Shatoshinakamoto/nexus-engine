@@ -106,6 +106,8 @@ pub struct Observation {
     pub provenance: Provenance,
     /// Where it came from: `result:<producer key prefix>` or the import's citation.
     pub source: String,
+    /// The model's name as this record states it (shown, so a reader sees which names were joined).
+    pub model_name: String,
 }
 
 /// Something the collector or scorer set aside or wants shown.
@@ -116,7 +118,17 @@ pub struct Note {
     pub code: String,
 }
 
-/// Key that groups records of one model: the artefact CID, or `id:<vendor id>` for closed models.
+/// Name key for models without a CID (NBS-24): lowercase letters and digits only, so the same name written
+/// differently by different sources joins (`gpt-6.3-astra_max` = `GPT-6.3 Astra (Max)`), while any real difference
+/// (another date, size or effort setting) keeps them apart. Empty when the name has no letter or digit.
+pub fn name_key(name: &str) -> String {
+    name.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
+}
+
+/// Key that groups records of one model: the artefact CID, or `name:<name key>` for models without one.
 pub fn model_key_result(r: &VerifiedResult) -> String {
     r.record.model_cid.clone()
 }
@@ -125,7 +137,10 @@ pub fn model_key_result(r: &VerifiedResult) -> String {
 pub fn model_key_import(i: &VerifiedImport) -> String {
     match &i.record.model_cid {
         Some(c) => c.clone(),
-        None => format!("id:{}", i.record.model_id),
+        None => match name_key(&i.record.model_id) {
+            k if k.is_empty() => format!("id:{}", i.record.model_id),
+            k => format!("name:{k}"),
+        },
     }
 }
 
@@ -230,6 +245,7 @@ pub fn collect(
                     },
                     provenance: Provenance::N1,
                     source: format!("result:{}", &key[..key.len().min(16)]),
+                    model_name: r.record.model_name.clone(),
                 }
             })
             .collect();
@@ -276,6 +292,7 @@ pub fn collect(
                 ImportTier::I3 => Provenance::I3,
             },
             source: rec.citation(),
+            model_name: rec.model_id.clone(),
         });
     }
     (out, notes)
@@ -322,6 +339,8 @@ pub struct TypeScore {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Report {
     pub model: String,
+    /// Every name the model's records use (more than one when sources were joined by name key).
+    pub names: Vec<String>,
     pub scoring_version: String,
     pub view: View,
     pub benchmarks: Vec<BenchmarkScore>,
@@ -680,8 +699,10 @@ pub fn score_model(
         }
     }
 
+    let names: BTreeSet<String> = obs.iter().map(|o| o.model_name.clone()).collect();
     Ok(Report {
         model: model.to_string(),
+        names: names.into_iter().collect(),
         scoring_version: reg.scoring_version.clone(),
         view,
         benchmarks,
@@ -756,7 +777,17 @@ mod tests {
             items: Vec::new(),
             provenance: p,
             source: src.into(),
+            model_name: "m".into(),
         }
+    }
+
+    #[test]
+    fn name_keys_join_spelling_not_versions() {
+        assert_eq!(name_key("gpt-6.3-astra_max"), name_key("GPT-6.3 Astra (Max)"));
+        assert_eq!(name_key("Claude 3.5 Sonnet (20241022)"), name_key("claude-3-5-sonnet-20241022"));
+        assert_ne!(name_key("claude-3-5-sonnet-20240620"), name_key("claude-3-5-sonnet-20241022"));
+        assert_ne!(name_key("model_high"), name_key("model_low"));
+        assert_eq!(name_key("---"), "");
     }
 
     fn text_suite(p: Provenance) -> Vec<Observation> {

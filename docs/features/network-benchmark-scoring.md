@@ -43,8 +43,8 @@ flowchart LR
 
 1. **Verify.** `verify_result` / `verify_import` accept only canonical JSON (integer-only RFC 8785 subset shared
    with `nexus-share`), check every field, and check the hybrid Ed25519 (+ optional ML-DSA-65) signature.
-2. **Collect** (`score::collect`). Records are grouped by model (artefact CID, or `id:<vendor id>` for closed
-   models). Results for unknown benchmarks or another benchmark version are set aside with a note. One producer
+2. **Collect** (`score::collect`). Records are grouped by model (artefact CID, or `name:<name key>` for models
+   without one). Results for unknown benchmarks or another benchmark version are set aside with a note. One producer
    key counts once per model, benchmark and data digest (its latest run). A run becomes **N2** when a different
    producer key ran the same thing and the two agree (overlapping gap-closed intervals, or within 0.02 without
    intervals); otherwise **N1**. Imports keep their tier (I1 independent, I2 self-reported, I3 claim).
@@ -141,8 +141,11 @@ the workspace applies.
   type score, all provisional, best text coverage about 40 %): the sources cover knowledge, reasoning, math, coding
   and preference, not agents, instruction following, long context or language quality. LMArena ratings sit on the
   preference axis, which has weight 0 for text models, so they are shown but do not move T→T.
-- The same model has different names in different sources (`claude-x-2026...` vs `Claude X`); until the model alias
-  table (rest of NBS-24) exists, each name is its own model.
+- Models without a CID are joined across sources by a **name key** (lowercase letters and digits only):
+  `claude-3-5-sonnet-20241022` and `Claude 3.5 Sonnet (20241022)` become one model, while another date, size or
+  effort setting stays separate. Every report lists all `names` it joined. Names that differ by more than spelling
+  (`Llama-2-70b-hf` vs `Llama 2 70B`) stay apart until a reviewed alias table exists (rest of NBS-24). Real data
+  2026-12-21 (Epoch AI + LMArena): 143 models joined, 155 with both arena ratings and accuracy benchmarks.
 - Epoch rows collected from elsewhere with no stated source are treated as self-reported (I2) on purpose.
 - Hugging Face eval results are mostly open pull requests (2026-12-21 sample of 127 repos: 2,405 of 2,638 entries,
   none verified), so they are mostly I3 and never scored; a card value between 0 and 1 for a percent benchmark would
