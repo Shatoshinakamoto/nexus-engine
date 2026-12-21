@@ -62,6 +62,8 @@ struct Node {
     diag: bool,
     /// The community block store when `share_community` was on at start (CSH-12b); `None` otherwise.
     share_store: Option<Arc<nexus_share::blocks::DiskBlocks>>,
+    /// The swarm state folder (holds `share-blocks/` and the community `share/` folders, CSH-11).
+    swarm_dir: PathBuf,
 }
 
 /// The swarm fetch handle and community block store while the node runs with `share_community` on (CSH-12b), for
@@ -69,12 +71,14 @@ struct Node {
 pub fn community() -> Option<(
     nexus_swarm::manager::FetchHandle,
     Arc<nexus_share::blocks::DiskBlocks>,
+    PathBuf,
 )> {
     let g = slot();
     let n = g.as_ref()?;
     Some((
         n.manager.fetch_handle(),
         Arc::clone(n.share_store.as_ref()?),
+        n.swarm_dir.clone(),
     ))
 }
 
@@ -330,6 +334,7 @@ pub async fn reconcile(models_dir: PathBuf) {
                     shared: HashSet::new(),
                     diag: settings.share_diag,
                     share_store,
+                    swarm_dir: swarm_dir.clone(),
                 });
             }
             Err(e) => {

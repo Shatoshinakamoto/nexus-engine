@@ -1,3 +1,11 @@
+## 2026-12-21 - Runtime routes for community seeding and fetching (CSH-11 part)
+### Added
+- `GET /v1/nexus/swarm/share/status`, `POST /v1/nexus/swarm/share/seed`, `POST /v1/nexus/swarm/share/fetch`
+  (`crates/nexus-runtime/src/share_routes.rs`, management token, only with `share_community` on): seed a packed
+  package from `swarm/share/packages/<name>/` after checking its signature and root, fetch a package by its signed
+  manifest into `swarm/share/installed/<manifest CID>/` in the background, read state and the last result.
+- Route rows in docs/features/nexus-runtime.md; docs/COVERAGE.md regenerated.
+
 ## 2026-12-21 - `nexus-share fit` reads Ollama blobs and explains missing layers (CSH-PC-2 follow-up)
 ### Fixed
 - `fit` / `profile` recognise a single file as GGUF by its magic bytes, so Ollama's `sha256-<hash>` blobs are graded

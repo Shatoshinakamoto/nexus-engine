@@ -1,3 +1,18 @@
+## 2026-12-21 — Community share routes behind the management token (CSH-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-20, CWE-22, CWE-59, CWE-345, CWE-770, CWE-200
+- **Severity:** none (new opt-in routes); no CVSS
+- **Affected:** `crates/nexus-runtime/src/share_routes.rs`, `server.rs` (route table, management read list)
+- **What changed:** three routes to seed and fetch community packages. POSTs fall in the `/v1/nexus/swarm/` management
+  family and the status GET was added to the management read list (it lists what this node seeds). A package is
+  named by an allow-listed plain folder name inside a fixed folder, symbolic links are refused, the manifest is
+  verified before anything else and the CAR root must equal the signed root; installs go to a folder named by the
+  manifest's own CID; one fetch at a time; fixed-text audit events.
+- **Why it is secure now:** NIST AC-3 / IA-2 (token), SI-10 (input allow-lists), SI-7 (signed content only), SC-5
+  (one fetch at a time, caps), AU-2 (audit).
+- **Verification:** `cargo test -p nexus-runtime --lib -- share_routes management` (4 passed), lab test
+  `share_community_lab`; HistoryTest run in the CHANGELOG entry.
+
 ## 2026-12-21 — Signed benchmark packs, licence gate and sealed share (NBS-2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-347, CWE-345, CWE-494, CWE-732, CWE-330, CWE-400
