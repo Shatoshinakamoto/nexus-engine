@@ -5,6 +5,38 @@
   and IFEval. `scripts/bench/ifeval_checks.py`: the 25 IFEval instruction checkers (standard library only).
 - Gate `scripts/real/nbs_adapters_real.sh`; command page `docs/commands/nbs-adapters.md`.
 
+## 2026-12-21 - `nexus share` in the main CLI (CSH-11)
+### Added
+- `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,
+  key from `NEXUS_API_KEY`); every other share command is handed to the `nexus-share` tool without a shell.
+  [Command page](commands/nexus-share-cli.md). Code `claude-rust/core/src/share_cli.rs`.
+
+## 2026-12-21 - Runtime routes for community seeding and fetching (CSH-11 part)
+### Added
+- `GET /v1/nexus/swarm/share/status`, `POST /v1/nexus/swarm/share/seed`, `POST /v1/nexus/swarm/share/fetch`
+  (`crates/nexus-runtime/src/share_routes.rs`, management token, only with `share_community` on): seed a packed
+  package from `swarm/share/packages/<name>/` after checking its signature and root, fetch a package by its signed
+  manifest into `swarm/share/installed/<manifest CID>/` in the background, read state and the last result.
+- Route rows in docs/features/nexus-runtime.md; docs/COVERAGE.md regenerated.
+
+## 2026-12-21 - `nexus-share fit` reads Ollama blobs and explains missing layers (CSH-PC-2 follow-up)
+### Fixed
+- `fit` / `profile` recognise a single file as GGUF by its magic bytes, so Ollama's `sha256-<hash>` blobs are graded
+  instead of failing with `no_weights` (found on the owner's PC, CSH-PC-2).
+- An Incompatible grade for a missing layer now says why: fused q/k/v (`attn_qkv`), multi-head latent attention,
+  a hybrid or recurrent block, fewer blocks, or no attention layers at all.
+- `scripts/real/csh_real_lora_fit.sh` finds a working `python3`, `python` or `py -3` (Windows Git Bash) and also
+  grades a GGUF named like an Ollama blob. Real run:
+  [2026-12-21_100452Z_share-real_4e1ac82](../HistoryTest/runs/2026-12-21_100452Z_share-real_4e1ac82/RUN.md) (pass).
+
+## 2026-12-21 - Plan: Sheprd concepts (SHP)
+
+- [roadmap/SHEPRD-CONCEPTS-PLAN.md](roadmap/SHEPRD-CONCEPTS-PLAN.md): brainstorm of the Sheprd agent workspace
+  (Apache-2.0; concepts only, no code copied) mapped to what NEXUS, P2P-AI-IDE, TandemForge and nexus-p2p-network
+  already have: 25 SHP rows (parallel agents, review loop, durable sessions, budgets and failover, fleet, programmable
+  surfaces, local merge queue) and 15 SHP-N rows for a personal fleet on the network. Docs only here; SHP-1/SHP-2 core
+  built in nexus-p2p-ide the same day.
+
 ## 2026-12-21 - Benchmark packs with a licence gate and sealed share (NBS-2)
 
 - `nexus-bench pack build` / `pack verify`: signed `nexus-bench-pack-v1` manifest (benchmark + registry version,
@@ -12,6 +44,28 @@
   sealed share commitment). New module `crates/nexus-bench/src/pack.rs`, licence list
   `crates/nexus-bench/data/pack-licences-v1.json` (redistribute vs pointer-only; unknown refused).
 - Real gate `scripts/real/nbs_pack_real.sh`: IFEval (google/IFEval, Apache-2.0) at a pinned revision.
+## 2026-12-21 - `.nxs` plain-text sheets and the omasheet concepts plan (OMS-E1)
+### Added
+- `crates/nexus-sheet` + `nexus-sheet lint | print | eval [--exact]`: Markdown-table sheets with typed columns and
+  units (time, data, tokens, %), one formula per column (`Col := expr`) or per cell (`= expr`), exact rational
+  arithmetic, uncertainty (`a ± b`, `10.5(3)`, first-order propagation, `.estimate()` = mean ± standard error),
+  `prev()` running totals, cycle paths, every error at once with `help:` lines. Format
+  [docs/files/nxs-sheet-format.md](files/nxs-sheet-format.md), command [docs/commands/nexus-sheet.md](commands/nexus-sheet.md),
+  feature [docs/features/nxs-sheets.md](features/nxs-sheets.md); golden example `crates/nexus-sheet/examples/bench.{nxs,expected}`.
+- Plan [docs/roadmap/OMASHEET-CONCEPTS-PLAN.md](roadmap/OMASHEET-CONCEPTS-PLAN.md): 17 concepts from omasheet (MIT;
+  ideas only) and OMS rows for nexus-engine, nexus-database, nexus-p2p-network, nexus-p2p-ide and TandemForge.
+- `CREDITS.md`: omasheet as an idea source.
+- Evidence: [HistoryTest run](../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md) (pass: 13 tests, clippy `-D warnings` clean). `history_test.py verify` reports one older, unrelated chain problem (2026-12-06 runtime-latency runs).
+
+## 2026-12-21 — NXDB-41-2/41-3: video from NXDB partitions and latent-cache resume
+
+### Added
+- `SdPipeline::generate_resumed` (DDIM): finishes a run from the latent saved before a given step; pixels equal the uninterrupted run.
+- `crates/nexus-runtime/src/sd_resume.rs`: `resume_model_id` (cache model id covering every setting) and `generate_with_cache` (store a latent every N steps in an NXDB `GenCache`, resume from the latest one).
+- Real tests `sd21_video_from_nxdb_partitions_is_frame_identical` (PC-NXDB-41-2) and `sd21_latent_cache_resume_matches_recompute` (PC-NXDB-41-3). Cloud: 4 video frames byte-identical; resume from step 15 byte-identical in 32 % of the recompute time. Run `HistoryTest/runs/2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20`.
+
+### Changed
+- `SdPipeline::generate_with_plan` now delegates to a private `run_steps` that can start from a saved latent; behaviour of existing calls is unchanged.
 
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 

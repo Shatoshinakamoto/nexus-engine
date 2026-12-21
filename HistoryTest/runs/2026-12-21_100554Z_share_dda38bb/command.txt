@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; CARGO_INCREMENTAL=0 cargo test -p nexus-share 2>&1 | grep -E "test result|FAILED|panicked"; cargo clippy -p nexus-share --all-targets -- -D warnings; cargo fmt -p nexus-share -- --check

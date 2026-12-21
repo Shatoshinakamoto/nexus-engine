@@ -1,0 +1,37 @@
+   Compiling nexus-codescan v0.1.0 (/home/user/nexus-engine/crates/nexus-codescan)
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+   Compiling nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-codeingest v0.1.0 (/home/user/nexus-engine/crates/nexus-codeingest)
+   Compiling nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+   Compiling nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+   Compiling nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+   Compiling nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 8m 06s
+     Running tests/nxdb41_sd_partitions_real.rs (target/release/deps/nxdb41_sd_partitions_real-feebb369cc3b05e9)
+
+running 2 tests
+test sd21_latent_cache_resume_matches_recompute ... recompute: 334.2 s, stored 3 latents, cache 221184 bytes
+resume from step 15: 106.3 s (32 % of recompute), differing bytes 0, max diff 0
+PC-NXDB-41-3 PASS: resume byte-identical
+ok
+test sd21_video_from_nxdb_partitions_is_frame_identical ... imported text_encoder/model.fp16.safetensors: 373 tensors, 649 MiB in 1.6 s
+imported unet/diffusion_pytorch_model.fp16.safetensors: 686 tensors, 1652 MiB in 3.9 s
+imported vae/diffusion_pytorch_model.fp16.safetensors: 248 tensors, 160 MiB in 0.4 s
+import: 2461 MiB in 5.9 s
+frame 0: differing bytes 0 of 196608, max diff 0
+frame 1: differing bytes 0 of 196608, max diff 0
+frame 2: differing bytes 0 of 196608, max diff 0
+frame 3: differing bytes 0 of 196608, max diff 0
+video 4 frames 256x256 12 steps: safetensors 175.7 s, nxdb 177.6 s, joint steps 11
+PC-NXDB-41-2 PASS: 4 frames byte-identical
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 876.06s
+

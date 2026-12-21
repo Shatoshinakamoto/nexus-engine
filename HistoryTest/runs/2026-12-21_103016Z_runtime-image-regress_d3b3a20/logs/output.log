@@ -1,0 +1,79 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 6m 14s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-9878f0f6c5f0e580)
+
+running 71 tests
+test image_backend::tests::the_pipeline_planner_offers_only_parts_that_fit ... ok
+test image_backend::tests::the_task_table_covers_the_parity_rows ... ok
+test image_codec::tests::a_product_png_round_trips_and_filters_are_undone ... ok
+test image_backend::tests::the_request_validation_names_every_refusal ... ok
+test image_codec::tests::base64_decodes_the_rfc_vectors_and_refuses_garbage ... ok
+test image_codec::tests::hostile_pngs_are_refused_by_name ... ok
+test image_codec::tests::inflate_handles_stored_fixed_and_dynamic_blocks ... ok
+test image_codec::tests::resize_keeps_flat_colour_and_checks_shapes ... ok
+test image_diffusion_candle::tests::live_generation_writes_a_png ... ignored
+test image_diffusion_candle::tests::adler32_matches_the_known_check_value ... ok
+test image_codec::tests::jpeg_decodes_and_hostile_jpegs_are_refused ... ok
+test image_diffusion_candle::tests::out_of_range_parameters_are_refused_before_any_work ... ok
+test image_diffusion_candle::tests::sigmas_start_small_and_end_near_fourteen ... ok
+test image_diffusion_candle::tests::a_folder_without_the_layout_is_not_accepted ... ok
+test image_diffusion_candle::tests::the_generator_is_deterministic_per_seed_and_roughly_normal ... ok
+test image_diffusion_candle::tests::trailing_spacing_matches_the_reference_schedule ... ok
+test image_diffusion_candle::tests::the_png_encoder_writes_a_valid_file ... ok
+test image_diffusion_sd::tests::gelu_choice_defaults_to_exact ... ok
+test image_diffusion_sd::tests::rcr11_shared_unet_pass ... ignored, needs the SD 2.1 base folder; a CPU timing, run by hand
+test image_diffusion_sd::tests::scheduler_names_are_allow_listed ... ok
+test image_diffusion_sdxl::tests::euler_leading_schedule_matches_diffusers_numbers ... ok
+test image_diffusion_candle::tests::tiny_decoder_is_found_next_to_the_model_or_refused ... ok
+test image_diffusion_sdxl::tests::request_ranges_are_checked ... ok
+test image_diffusion_sdxl::tests::scheduler_config_allow_list ... ok
+test image_diffusion_sdxl::tests::scheduler_names_are_allow_listed ... ok
+test image_diffusion_sdxl::tests::sdxl_base_unet_config_parses_to_the_known_graph ... ok
+test image_diffusion_sdxl::tests::find_and_folder_check_need_the_text_time_unet ... ok
+test image_diffusion_sd::tests::folder_check_refuses_partial_and_turbo_folders ... ok
+test image_diffusion_sdxl::tests::unet_config_refuses_unknown_features ... ok
+test image_diffusion_sdxl::tests::streaming_reader_converts_and_refuses_bad_files ... ok
+test image_instruct_edit::tests::limits_are_named ... ok
+test image_instruct_edit::tests::noise_is_seeded_and_sized ... ok
+test image_instruct_edit::tests::a_folder_without_an_8_channel_unet_is_not_taken ... ok
+test image_diffusion_sd::tests::nxdb_partition_component_loads_the_same_bytes ... ok
+test image_lora::tests::a_misfit_or_hostile_adapter_is_refused ... ok
+test image_lora::tests::names_are_allow_listed ... ok
+test image_lora::tests::kohya_and_peft_merge_the_same_delta ... ok
+test image_produce::tests::base64_matches_the_rfc_vectors ... ok
+test image_produce::tests::limits_are_named ... ok
+test image_lora::tests::resolve_refuses_traversal_symlinks_and_bad_weights ... ok
+test image_produce::tests::multistep_is_chosen_only_when_asked_for ... ok
+test image_produce::tests::multistep_limits_are_named ... ok
+test image_produce::tests::samplers_map_to_the_two_native_schedulers ... ok
+test image_produce::tests::sdxl_limits_allow_1024_and_refuse_out_of_range ... ok
+test image_produce::tests::sdxl_sampler_names_map_to_allow_listed_schedulers ... ok
+test image_produce::tests::backend_choice_follows_the_installed_folders ... ok
+test image_video_production_backend::run29_tests::a_media_adapter_job_is_submitted_with_confirmation_and_digests ... ok
+test image_produce::tests::real_multistep_request_goes_through_the_gates ... ok
+test image_video_production_backend::run29_tests::captions_are_read_from_the_sidecar_bounded ... ok
+test image_video_production_backend::run29_tests::an_image_lora_is_produced_applied_and_passes_qa10 ... ok
+test image_video_production_backend::run29_tests::a_video_lora_is_produced_after_the_p6_gate_and_passes_qa10 ... ok
+test image_video_production_backend::run29_tests::the_backend_env_enforces_the_policy_and_safetensors_output ... ok
+test image_video_production_backend::run29_tests::the_backends_join_the_run23_catalog_with_safetensors_output ... ok
+test image_video_production_backend::run29_tests::the_four_media_backends_are_offered_with_a_hardware_row ... ok
+test image_video_production_backend::run29_tests::the_training_config_forces_safetensors_and_reads_captions_by_digest ... ok
+test image_video_production_backend::run29_tests::trust_remote_code_is_off_and_telemetry_is_off_for_every_backend ... ok
+test media_content_gate::tests::image_output_is_denied_without_a_classifier_unless_the_caller_records_it ... ok
+test media_content_gate::tests::the_image_classifier_labels_deny_and_shape_errors_fail_closed ... ok
+test media_content_gate::tests::an_intimate_image_finding_plus_a_minor_in_the_prompt_is_the_locked_child_rule ... ok
+test media_content_gate::tests::the_intimate_rule_is_switchable_and_only_for_image_and_video ... ok
+test server::desktop_task_routes::tests::image_decode_choice_is_an_allow_list ... ok
+test media_safety_models::tests::a_broken_image_safety_folder_denies_image_output ... ok
+test merge_backend::run31_tests::an_image_checkpoint_merge_uses_the_same_record ... ok
+test video_zero::tests::gif_round_trips_through_the_video_reader ... ok
+test video_zero::tests::limits_are_named ... ok
+test video_zero::tests::reflection_matches_grid_sample_for_whole_pixels ... ok
+test video_zero::tests::translate_moves_content_and_reflects ... ok
+test vision_mirage_mask::tests::bitmap_rle_counts_cover_image_and_clip_to_box ... ok
+test server::tests::test_image_backend_contract_generate_and_queue_http ... ok
+test server::tests::test_jobs_image_job_progress_and_cancel_http ... ok
+test image_diffusion_sdxl::tests::text_time_unet_refuses_missing_or_misshaped_conditioning ... ok
+
+test result: ok. 69 passed; 0 failed; 2 ignored; 0 measured; 1455 filtered out; finished in 0.10s
+
