@@ -1,0 +1,16 @@
+{
+ "adapter": "ifeval",
+ "adapter_version": "2",
+ "items": 60,
+ "pack_items": 541,
+ "correct": 22,
+ "accuracy": 0.3667,
+ "wilson95": [
+  0.2562,
+  0.4932
+ ],
+ "no_answer": 0,
+ "seconds": 879.7,
+ "completion_tokens": 24528,
+ "per_task": {}
+}

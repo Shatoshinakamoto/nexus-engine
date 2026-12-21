@@ -1,0 +1,16 @@
+{
+ "adapter": "mmlu-pro",
+ "adapter_version": "2",
+ "items": 60,
+ "pack_items": 12032,
+ "correct": 7,
+ "accuracy": 0.1167,
+ "wilson95": [
+  0.0577,
+  0.2218
+ ],
+ "no_answer": 12,
+ "seconds": 990.2,
+ "completion_tokens": 26969,
+ "per_task": {}
+}

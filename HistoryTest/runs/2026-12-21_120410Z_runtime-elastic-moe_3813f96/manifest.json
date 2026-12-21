@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50ea5d0c8c62a95f7a9d3865a2cd8fc010cd850c01b6232847a62225465e163b",
+   "size": 1603
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "07b926c3421fe550efb2b8712048c9e23f13f00d121e9ef405df774374080da7",
+   "size": 140
+  },
+  "logs/mrg5b-summary.txt": {
+   "sha256": "0d44e6185e53f0f110fbdf056e6623479f9a9ec169f9e1fccae5d8de72c5cac4",
+   "size": 2068
+  },
+  "results/summary.txt": {
+   "sha256": "96ab681a60d6fea5aded3b22a1b87d1c676bb8dc1c577081837f3efb64f3c9ab",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7732f2d48aba2c5b8d2bc5b786e9a5f4249caadfd77abe8a7ee6eb8b4134be8e",
+  "run_id": "2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96"
+ },
+ "run": {
+  "area": "runtime-elastic-moe",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T12:04:10Z",
+  "commit": "3813f965aa8221d7e6f894a804167f8310de23c3",
+  "count_unit": "",
+  "date_utc": "2026-12-21T12:04:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_120410Z_runtime-elastic-moe_3813f96",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-MRG-5 follow-up: 4-bit against 3-bit copies on Q8_0 experts",
+  "verdict": "pass",
+  "verdict_reason": "Coordinator follow-up."
+ },
+ "schema": 1
+}

@@ -93,6 +93,25 @@ share of the items is held out into an owner-only `sealed.jsonl` for the sealed 
 only its count and digest. `nexus-bench pack verify` re-checks the signature, the rules and every digest and CID.
 First real pack: IFEval (google/IFEval, Apache-2.0, 541 items, harness lm-evaluation-harness v0.4.13).
 
+### Benchmark adapters (NBS-4, wave 1 part)
+
+`scripts/bench/nbs_adapters.py` ([command](../commands/nbs-adapters.md)) is the provider-side harness: it downloads a
+benchmark's source files pinned by SHA-256, turns them into pack items and a pack spec, and runs a verified pack
+against an OpenAI-compatible endpoint (native `nexus-runtime serve` first), writing per-item samples and an unsigned
+result record for `nexus-bench sign-result`. Built so far: GSM8K, MATH-500, BBH (27 tasks), MMLU-Pro and IFEval (25 instruction checkers in
+`scripts/bench/ifeval_checks.py`, standard library only) run end to end. GPQA (gated on Hugging Face: needs a token and its terms, so a pointer pack), BLiMP (needs log-probabilities from the
+endpoint) and RULER (synthetic long-context generator) are the rest of the row.
+
+### Speed and usage beside every score (NBS-12)
+
+A result record may carry a signed `usage` object: wall time, prompt and completion tokens, and when measured the
+median time to first token and peak memory. The scorer turns it into tokens per second, tokens per item and tokens
+per solved item (from the per-item 0/1 scores) on the stated hardware class, and the Markdown block shows them in a
+"Speed and usage" table. These numbers never enter an axis, type or Universal Score (owner triangle rule: Speed,
+Accuracy and Usage are each shown, none hides another); a unit test checks that a report with and without usage has
+the same scores. The adapters write `usage` in every result. A "value" view (type score per GiB or per credit) is
+the rest of the row.
+
 ### Markdown results block (NBS-25, engine part)
 
 `nexus-bench block` (module `markdown.rs`) turns one model's report into a "Benchmark results (NEXUS network)"
@@ -185,7 +204,12 @@ the workspace applies.
   harness adapters (NBS-4). The sealed vault that receives `sealed.jsonl` is NBS-19 (P2P-AI-Private); until then
   the builder keeps the file. The licence list is a reviewed starting set, not legal advice; each new pack's
   dataset terms should still be read.
-- No queue, adapters or network transport yet (NBS-4..19, 26..31).
+- Adapter scores are zero-shot chain-of-thought with NEXUS's own answer extraction, so they are comparable between
+  NEXUS runs but not identical to lm-evaluation-harness few-shot numbers; MATH-500 uses string/numeric matching
+  (no symbolic equivalence), which can under-count equivalent forms. A cross-check against lm-eval itself is open, and so is a
+  check of the IFEval checkers against Google's reference code (language detection and sentence counting are
+  approximations of langdetect and nltk punkt).
+- No queue or network transport yet (NBS-5..19, 26..31).
 
 ## 7. Troubleshooting
 
@@ -200,8 +224,17 @@ the workspace applies.
 
 ## 8. Test evidence
 
-- Unit tests: 38 (`cargo test -p nexus-bench`), including the plan's worked examples.
+- Unit tests: 40 (`cargo test -p nexus-bench`), including the plan's worked examples.
 - Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run, Markdown block + README fill).
+- Adapter unit tests: `python3 -I -m unittest discover -s scripts/bench` (extraction, normalisation, hostile output,
+  pins, seeded selection). Gate `scripts/real/nbs_adapters_real.sh` (four adapters against a served model,
+  tampered pack refused before any model call, results signed with `--pq` and scored).
 - Gate `scripts/real/nbs_pack_real.sh` (real IFEval download pinned by revision + SHA-256, pack with sealed share, verify with `--require-pq`, tampering and licence-gate refusals).
 - Gate `scripts/real/nbs_import_real.sh` (live Epoch AI + LMArena download, import, verify with `--require-pq`, score).
+- Adapters real gate (with usage facts): `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8/` (pass, 3 items per
+  adapter on the native runtime). The first attempt `2026-12-21_113028Z_bench_f6e33f8` is marked invalid (recorder
+  misuse, the gate never started).
+- Full wave-1 runs, Qwen2.5-0.5B-Instruct Q4_K_M on native `nexus-runtime serve`, signed and scored:
+  `HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8/` (GSM8K 51/100, MATH-500 17/60, BBH 29/135, IFEval 22/60
+  loose, MMLU-Pro 7/60; T2T type score 92, coverage 0.457, provisional, so no Universal Score yet).
 - Run: `HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/` (pass; t2t 549 [472, 633], U 379 for the gate's synthetic text model).

@@ -83,6 +83,22 @@
    "source": "NEXUS addition"
   },
   {
+   "id": "nexus-p2p",
+   "name": "NEXUS P2P network (nexus-p2p-network gateway)",
+   "format": "openai",
+   "base_url": "http://127.0.0.1:8080/v1",
+   "key_env": "NEXUS_P2P_API_KEY",
+   "local": false,
+   "network": true,
+   "website": "https://github.com/Shatoshinakamoto/nexus-p2p-network",
+   "example_models": [
+    "qwen2.5:7b#route=climb-up",
+    "qwen2.5:7b#tier=apex",
+    "qwen2.5:7b#distributed"
+   ],
+   "source": "NEXUS addition"
+  },
+  {
    "id": "agnes",
    "name": "Agnes AI",
    "format": "openai",

@@ -4466,6 +4466,60 @@ pub(crate) async fn gate_chat_text(
     .map_err(|r| ApiError(RuntimeError::Security(r)))
 }
 
+/// NXDB-39: adds the context of a registered NXDB store to `messages` (explicit `explicit` store name, or the store
+/// registered for `model` when `auto_bound` is on) and returns the `nexus_nxdb` report, or `None` when nothing
+/// applies or nothing was found. Off by default; the `nxdb` binary composes the context in a read-only jail
+/// (nxdb_routes.rs); the block goes in as its own system message after the caller's system prompt and is gated
+/// like the prompt (OWASP LLM01). Shared by `/v1/chat/completions` and `/api/chat` (the desktop chat goes through
+/// the proxy's `/api/chat`: before 2026-12-21 it got no store context at all, PC check NXDB-PC-20 finding 2).
+///
+/// # Errors
+/// As [`crate::nxdb_routes::chat_context`] (fixed codes, prefixed `nxdb:`), and content-gate refusals.
+pub(crate) async fn add_nxdb_chat_context(
+    state: &Arc<RuntimeAppState>,
+    messages: &mut Vec<ChatMessageInput>,
+    explicit: Option<String>,
+    model_name: String,
+) -> std::result::Result<Option<serde_json::Value>, ApiError> {
+    let last_user = messages
+        .iter()
+        .rev()
+        .find(|m| m.role == "user")
+        .map(|m| m.content.clone())
+        .unwrap_or_default();
+    let models_dir = state.models_dir.clone();
+    let ctx = tokio::task::spawn_blocking(move || {
+        crate::nxdb_routes::chat_context(&models_dir, explicit.as_deref(), &model_name, &last_user)
+    })
+    .await
+    .map_err(|_| ApiError(RuntimeError::InvalidInput("nxdb: internal".into())))?
+    .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("nxdb: {}", e.0))))?;
+    let Some(c) = ctx else {
+        return Ok(None);
+    };
+    // NXDB-PC-26: an automatic store that was skipped adds nothing; its report (`skipped`) goes back to the caller.
+    if c.passages.is_empty() {
+        tracing::warn!(
+            "nxdb context: automatic store skipped ({})",
+            c.report["skipped"].as_str().unwrap_or("unknown")
+        );
+        return Ok(Some(c.report));
+    }
+    // The content gate may leave out passages it refuses; the person's message was gated before this call.
+    let (block, report) = gate_nxdb_context(state, c).await?;
+    if let Some(block) = block {
+        let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
+        messages.insert(
+            at,
+            ChatMessageInput {
+                role: "system".to_string(),
+                content: block,
+            },
+        );
+    }
+    Ok(Some(report))
+}
+
 /// NXDB-39: the content gate for an NXDB context block. A block the gate allows is sent as it is. When the gate
 /// refuses it with a content block (a passage of harmless reference text can trip the locked child-safety baseline,
 /// which reads a whole block as one document: in the NXDB-39 eval, 12 of 100 encyclopedia contexts), the passages
@@ -4652,48 +4706,14 @@ pub(crate) async fn handle_v1_chat_completions(
         }
     }
     // NXDB-39: context from a registered NXDB store (explicit `nexus_nxdb`, or the store registered for this model
-    // when `auto_bound` is on). Off by default; the `nxdb` binary composes it in a read-only jail (nxdb_routes.rs);
-    // added as its own system message after the caller's system prompt and gated like the prompt (OWASP LLM01).
-    let nxdb_json: Option<serde_json::Value> = {
-        let last_user = messages
-            .iter()
-            .rev()
-            .find(|m| m.role == "user")
-            .map(|m| m.content.clone())
-            .unwrap_or_default();
-        let models_dir = state.models_dir.clone();
-        let explicit = req.nexus_nxdb.clone();
-        let model_name = clean_model.clone();
-        let ctx = tokio::task::spawn_blocking(move || {
-            crate::nxdb_routes::chat_context(
-                &models_dir,
-                explicit.as_deref(),
-                &model_name,
-                &last_user,
-            )
-        })
-        .await
-        .map_err(|_| ApiError(RuntimeError::InvalidInput("nxdb: internal".into())))?
-        .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("nxdb: {}", e.0))))?;
-        match ctx {
-            Some(c) => {
-                // The content gate may leave out passages it refuses; the person's message was gated above.
-                let (block, report) = gate_nxdb_context(&state, c).await?;
-                if let Some(block) = block {
-                    let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
-                    messages.insert(
-                        at,
-                        ChatMessageInput {
-                            role: "system".to_string(),
-                            content: block,
-                        },
-                    );
-                }
-                Some(report)
-            }
-            None => None,
-        }
-    };
+    // when `auto_bound` is on); see [`add_nxdb_chat_context`].
+    let nxdb_json: Option<serde_json::Value> = add_nxdb_chat_context(
+        &state,
+        &mut messages,
+        req.nexus_nxdb.clone(),
+        clean_model.clone(),
+    )
+    .await?;
     // LIC-10b: a licence pool is checked against the model before it loads (fail closed, CWE-863).
     licence_pool_check(&state, &clean_model, req.nexus_licence_pool.as_ref()).await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
@@ -5936,6 +5956,11 @@ struct OllamaChatRequest {
     /// RCR-5 part 3: run this request with a library adapter of the model (its `.nxu` update digest).
     #[serde(default)]
     nexus_adapter: Option<String>,
+    /// NXDB-39 on `/api/chat` (2026-12-21, PC check NXDB-PC-20 finding 2: the desktop chat goes through the proxy's
+    /// `/api/chat`, which had no store context): name of a registered NXDB store, as on `/v1/chat/completions`.
+    /// The final frame carries `nexus_nxdb` (store, sources, path, costs).
+    #[serde(default)]
+    nexus_nxdb: Option<String>,
     /// NR-8 (2026-12-20): Ollama-/OpenAI-shaped function tool declarations
     /// (`[{"type":"function","function":{"name","description","parameters"}}]`). Previously ABSENT, so any `tools`
     /// a client sent to `/api/chat` were dropped silently (serde ignored the unknown field) and never reached the
@@ -6379,6 +6404,14 @@ async fn handle_api_chat(
             content: m.content,
         })
         .collect();
+    // NXDB-39: store context (explicit `nexus_nxdb`, or auto-bound), the same hook as `/v1/chat/completions`.
+    let nxdb_json = add_nxdb_chat_context(
+        &state,
+        &mut messages,
+        req.nexus_nxdb.clone(),
+        clean_model.clone(),
+    )
+    .await?;
     // NR-8: tool calling on `/api/chat`, driven through the same validated path as `/v1/chat/completions`.
     // The tools are validated (name allow-list, count cap, parsable schema) before a prompt block is positioned
     // for the loaded model's template (CWE-20; OWASP LLM07). An empty list / `tool_choice: "none"` is a no-op.
@@ -6436,6 +6469,7 @@ async fn handle_api_chat(
     if stream_enabled {
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
         let model_clone = clean_model.clone();
+        let nxdb_json_frame = nxdb_json.clone();
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "ollama-chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
@@ -6581,6 +6615,9 @@ async fn handle_api_chat(
                 &mut final_json,
                 linger_secs,
             );
+            if let Some(v) = &nxdb_json_frame {
+                final_json["nexus_nxdb"] = v.clone();
+            }
             crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
@@ -6664,6 +6701,9 @@ async fn handle_api_chat(
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
     });
+    if let Some(v) = nxdb_json {
+        out["nexus_nxdb"] = v;
+    }
     linger_json(think_after.as_ref(), &mut out, linger_secs);
     Ok(Json(out).into_response())
 }

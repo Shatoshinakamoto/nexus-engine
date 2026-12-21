@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "88e94791f019d181134e3fa5cbe149ad9fd4047b63e5c26147f48ec5adab0460",
+   "size": 1545
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2f027da04e2acd10121ddec590c1e69493de1de86cacb5723a2e2bb5bb3e74f8",
+   "size": 135
+  },
+  "logs/mrg1b.txt": {
+   "sha256": "8aa289a4ea1256817a6eb64f48409a3c309210c42ca47e2f04980cd3756991b8",
+   "size": 5718
+  },
+  "results/summary.txt": {
+   "sha256": "0238974c954181578f749e5d7a08afb5a0952666cb86104d554b199584bff2d1",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7732f2d48aba2c5b8d2bc5b786e9a5f4249caadfd77abe8a7ee6eb8b4134be8e",
+  "run_id": "2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T12:04:10Z",
+  "commit": "3813f965aa8221d7e6f894a804167f8310de23c3",
+  "count_unit": "",
+  "date_utc": "2026-12-21T12:04:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_120409Z_runtime-mirage_3813f96",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 13,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-MRG-1 native half with the repo fixtures",
+  "verdict": "partial",
+  "verdict_reason": "Mirage PC rows."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-21_120410Z_runtime-elastic-moe_3813f96
+verdict: pass
+verdict_reason: Coordinator follow-up.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3813f965aa8221d7e6f894a804167f8310de23c3
+machine: pc

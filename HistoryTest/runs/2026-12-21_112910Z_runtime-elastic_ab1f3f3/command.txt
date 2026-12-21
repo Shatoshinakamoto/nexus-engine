@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -q -p nexus-runtime --lib -- neuro_elastic vision_mirage && cargo test -q -p nexus-runtime --test nns_moe -- elastic

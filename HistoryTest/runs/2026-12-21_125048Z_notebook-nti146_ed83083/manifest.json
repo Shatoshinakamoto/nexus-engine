@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a3f1925267e7753744827f3f3ce8c7a1ea31c357e4770607dff193867ae5bcf8",
+   "size": 2538
+  },
+  "artifacts/report.json": {
+   "sha256": "bc81a6a46ab0379e86a955e644fa96b0346afaffd70c815258bd9a29873e2ed4",
+   "size": 28702
+  },
+  "artifacts/rows.jsonl": {
+   "sha256": "453f08d8e7dd6db7a246c8f100235a205d72c74cc8d40d482f4fc85f1da9d154",
+   "size": 25718
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6db0f32c71f92230a9ccd060890b6425bfbd218f0b7a87799cb3e98e16d74cfd",
+   "size": 134
+  },
+  "results/summary.txt": {
+   "sha256": "da039f9be95b4dd86830b28b77385281077d9b3a931ae74eaeaa3082d0726f6a",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "37cba2acb3ff3a268141d632eb15f1205cf59683e3316c366ac7547938e0d2ff",
+  "run_id": "2026-12-21_095945Z_bench_2d7a98f"
+ },
+ "run": {
+  "area": "notebook-nti146",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T12:50:48Z",
+  "commit": "ed83083f4e632e2ff50f6874b2973f7e675420ce",
+  "count_unit": "",
+  "date_utc": "2026-12-21T12:50:48Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_125048Z_notebook-nti146_ed83083",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Notebook window gate on new 28-question set, Qwen2.5-7B",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

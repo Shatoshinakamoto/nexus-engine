@@ -127,6 +127,15 @@ pub async fn open(
             r
         }
         Format::Openai => {
+            // NSR-40: a network gateway takes `model#selector`; the selector becomes X-P2P-* headers.
+            // SECURITY: values come only from fixed word lists or allow-listed tier names (CWE-113); a bad
+            // selector fails this attempt before anything is sent (CWE-20).
+            let (model, p2p_headers) = if p.network {
+                crate::p2p::resolve(model, p.network_defaults.as_deref())
+                    .map_err(|e| Fail::soft(format!("{}: {e}", p.id)))?
+            } else {
+                (model, Vec::new())
+            };
             let mut b = body.clone();
             cap_output_tokens(&mut b, p.max_output_tokens);
             b["model"] = Value::String(model.to_string());
@@ -135,6 +144,9 @@ pub async fn open(
                 o.remove("stream_options");
             }
             let mut r = http.post(format!("{base}/chat/completions")).json(&b);
+            for (name, value) in p2p_headers {
+                r = r.header(name, value);
+            }
             if let Some(k) = &key {
                 r = r.bearer_auth(k);
             }

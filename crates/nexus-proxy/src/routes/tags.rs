@@ -125,6 +125,45 @@ pub async fn openai_models_handler(
         })));
     }
 
+    let ollama = ollama_openai_models(&state).await;
+    // NXDB-PC-26: with a runtime configured its models are listed too (as `/api/tags` already does), so
+    // `/v1/models` keeps working while Ollama is off. Without a runtime the answer is exactly Ollama's, as before.
+    let runtime = crate::upstream::runtime_models(&state).await;
+    if runtime.is_empty() {
+        return ollama.map(Json);
+    }
+    let mut data: Vec<Value> = runtime
+        .iter()
+        .filter_map(|m| m.get("name").and_then(Value::as_str))
+        .map(|id| json!({ "id": id, "object": "model", "created": 1763424000u64, "owned_by": "nexus-runtime" }))
+        .collect();
+    // SECURITY: when only Ollama is down, its error is not passed on (CWE-209); the runtime's models still serve
+    // (availability, NIST SC-5). Names the runtime lists win, as in `/api/tags`.
+    if let Ok(val) = ollama {
+        let taken: std::collections::HashSet<String> = data
+            .iter()
+            .filter_map(|m| m["id"].as_str().map(str::to_string))
+            .collect();
+        for m in val
+            .get("data")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if m.get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|id| !taken.contains(id))
+            {
+                data.push(m.clone());
+            }
+        }
+    }
+    Ok(Json(json!({ "object": "list", "data": data })))
+}
+
+/// Ollama's model list in OpenAI shape: its own `/v1/models`, else built from `/api/tags` (fails closed with a
+/// generic message on any problem).
+async fn ollama_openai_models(state: &AppState) -> Result<Value, ProxyError> {
     let base = state.config.ollama_url.trim_end_matches('/');
     let openai_url = format!("{base}/v1/models");
     state.gate_upstream(&openai_url).await?;
@@ -132,7 +171,7 @@ pub async fn openai_models_handler(
         if resp.status().is_success() {
             if let Ok(val) = resp.json::<Value>().await {
                 if val.get("data").and_then(Value::as_array).is_some() {
-                    return Ok(Json(val));
+                    return Ok(val);
                 }
             }
         }
@@ -172,10 +211,10 @@ pub async fn openai_models_handler(
                 })
         })
         .collect();
-    Ok(Json(json!({
+    Ok(json!({
         "object": "list",
         "data": data,
-    })))
+    }))
 }
 
 /// `POST /api/show` handler returning model details from live Ollama or labeled mock fixture.

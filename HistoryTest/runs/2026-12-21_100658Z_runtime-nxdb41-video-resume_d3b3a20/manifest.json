@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "66b55a03872019863cdfd7c91bee0444436a3851c709a31ad35ce13072e683b3",
+   "size": 1715
+  },
+  "command.txt": {
+   "sha256": "e192c7d560d385eb78ed88268cc748e2c8cdfaf7bda02267736e8d6beb93328f",
+   "size": 258
+  },
+  "environment.md": {
+   "sha256": "93e2b0d385d2b3bb12df83a677563c329ecf3dd86f6b1d1bf0e0ea1fa7deaa22",
+   "size": 381
+  },
+  "logs/output.log": {
+   "sha256": "2d5622e51d099016e1972ec425f9d4881ac01bdc08f360dd5e3b1b8be29344c6",
+   "size": 2410
+  },
+  "results/summary.txt": {
+   "sha256": "d592cd09a57b8016cc6f928ea47a127003175344612907b8487a811a435453d8",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "37cba2acb3ff3a268141d632eb15f1205cf59683e3316c366ac7547938e0d2ff",
+  "run_id": "2026-12-21_095945Z_bench_2d7a98f"
+ },
+ "run": {
+  "area": "runtime-nxdb41-video-resume",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d3b3a2082dd039234258a56a292254962acfe95d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T10:06:58Z",
+  "dirty": true,
+  "duration_s": 1362.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-41-2/41-3 cloud: SD 2.1 video from NXDB partitions + latent-cache resume",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

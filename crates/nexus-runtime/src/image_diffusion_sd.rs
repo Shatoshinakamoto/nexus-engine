@@ -471,8 +471,57 @@ impl SdPipeline {
     pub fn generate_with_plan(
         &self,
         req: &SdRequest<'_>,
+        plan: Option<PlanHook<'_>>,
+        hook: Option<StepHook<'_>>,
+    ) -> Result<SdOutput, String> {
+        self.run_steps(req, plan, hook, None)
+    }
+
+    /// NXDB-41 (latent-cache resume): finishes a DDIM run from the latent a hook saw BEFORE step `start_step` of the
+    /// same request (`x` in [`StepHook`]), running only steps `start_step..steps` and the VAE. DDIM with eta 0 keeps
+    /// no state besides the latent and the timestep, so the pixels equal the uninterrupted run byte for byte.
+    ///
+    /// # Errors
+    /// `resume-needs-ddim` (UniPC is multistep: its history is not in one latent), `resume-step-out-of-range`
+    /// (`start_step` must be below `steps`), `resume-latent-shape` (wrong element count for the size) and
+    /// `resume-latent-not-finite`, plus every check of [`Self::generate`].
+    ///
+    /// # Security
+    /// The latent may come from a cache on disk, so it is treated as untrusted: exact length for the request's size
+    /// and only finite values (CWE-20); nothing else in the run comes from it. The caller keys the cache by a model id
+    /// that covers every setting ([`crate::sd_resume::resume_model_id`]) so a latent of another run is never found.
+    pub fn generate_resumed(
+        &self,
+        req: &SdRequest<'_>,
+        start_step: usize,
+        latent: &[f32],
+    ) -> Result<Vec<u8>, String> {
+        if req.scheduler != SdScheduler::Ddim {
+            return Err("resume-needs-ddim".into());
+        }
+        if start_step >= req.steps as usize {
+            return Err("resume-step-out-of-range".into());
+        }
+        // SECURITY: CWE-20 - exact element count for this size (4 latent channels at 1/8 resolution), finite only.
+        let want = 4 * (req.width as usize / 8) * (req.height as usize / 8);
+        if latent.len() != want {
+            return Err("resume-latent-shape".into());
+        }
+        if !latent.iter().all(|v| v.is_finite()) {
+            return Err("resume-latent-not-finite".into());
+        }
+        self.run_steps(req, None, None, Some((start_step, latent)))
+            .map(|o| o.pixels)
+    }
+
+    /// The step loop behind [`Self::generate_with_plan`] and [`Self::generate_resumed`]: `start` = (first step to
+    /// run, latent before it); `None` starts from the seeded noise at step 0.
+    fn run_steps(
+        &self,
+        req: &SdRequest<'_>,
         mut plan: Option<PlanHook<'_>>,
         mut hook: Option<StepHook<'_>>,
+        start: Option<(usize, &[f32])>,
     ) -> Result<SdOutput, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
         let (w, h) = (req.width, req.height);
@@ -516,18 +565,28 @@ impl SdPipeline {
         }
         .map_err(e2s)?;
         let (lw, lh) = ((w / 8) as usize, (h / 8) as usize);
-        let mut rng = Rng(req.seed);
-        let noise: Vec<f32> = (0..4 * lw * lh).map(|_| rng.normal()).collect();
-        let mut x = (Tensor::from_vec(noise, (1, 4, lh, lw), &self.device).map_err(e2s)?
-            * sched.init_noise_sigma())
-        .map_err(e2s)?;
+        let (first_step, mut x) = match start {
+            // Resume: the saved latent already carries the noise and the first `s` steps.
+            Some((s, lat)) => (
+                s,
+                Tensor::from_vec(lat.to_vec(), (1, 4, lh, lw), &self.device).map_err(e2s)?,
+            ),
+            None => {
+                let mut rng = Rng(req.seed);
+                let noise: Vec<f32> = (0..4 * lw * lh).map(|_| rng.normal()).collect();
+                let x = (Tensor::from_vec(noise, (1, 4, lh, lw), &self.device).map_err(e2s)?
+                    * sched.init_noise_sigma())
+                .map_err(e2s)?;
+                (0, x)
+            }
+        };
         let timesteps = sched.timesteps().to_vec();
         // NNS-7: the last guided prediction the U-Net made (or reused), for a skipped step.
         let mut prev_eps: Option<Tensor> = None;
         let mut skipped_steps = 0usize;
         // NNS-7 part 2: up-block features of this run's last full pass (dropped at the end of the call).
         let mut feats = crate::unet_deepcache::DeepFeatures::default();
-        for (i, &t) in timesteps.iter().enumerate() {
+        for (i, &t) in timesteps.iter().enumerate().skip(first_step) {
             let step_plan = plan.as_mut().map_or(StepPlan::Full, |f| f(i, t));
             let eps = if step_plan == StepPlan::Reuse {
                 // SECURITY: CWE-20 - only a prediction of this run can be reused; none exists before step 0.

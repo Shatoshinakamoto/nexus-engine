@@ -8,6 +8,152 @@
   (confirmed by the P2P-AI parity gate on the owner's PC). Honoured on streamed and non-streamed requests, with and
   without tools. New `tokenizer::ChatmlThinkGuard` (request-scoped thread-local, same pattern as the response-format
   and adapter guards) and `server::parse_ollama_think`. Docs: [features/ollama-think-control.md](features/ollama-think-control.md).
+## 2026-12-21 - Network benchmark scoring: network rows NBS-15/16/17 status
+
+### Changed
+- [NETWORK-BENCHMARK-SCORING-PLAN](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md): NBS-15 (durable signed benchmark queue)
+  and NBS-17 (`p2pbench` provider that keeps nothing) marked done, NBS-16 (scheduler: crypto-random provider offers,
+  signed capability adverts, automatic Quick jobs ordered by catalog posting time) partial until the CSH-14 hub calls
+  it. The code and evidence live in nexus-p2p-network (`docs/features/benchmark-queue.md`, runs
+  `2026-12-21_120243Z_bench_6abb33e`). Master roadmap row: 7 done, 6 partial, 19 open.
+
+## 2026-12-21 - NXDB desktop chat: second PC-26 recheck fixes
+
+### Changed
+- A store added automatically (`auto_bound`) that cannot be used (folder moved, helper missing, ...) no longer
+  fails every chat of its model: the chat answers without store context and `nexus_nxdb` says
+  `{"store": ..., "skipped": "<code>", "sources": []}`; the window shows "Store <name> could not be used ...". A store
+  asked for by name (`nexus_nxdb`) still fails, as before. The proxy passes the runtime's store refusal text whether
+  or not the request named the store.
+
+### Fixed
+- While a reply streamed, the Chat view's composer row (Adds live, add-kind select, Add, Keep going, Stop) ran past
+  the window and scrolled sideways, hiding Stop; the row now wraps and the add-kind select has a fixed width.
+
+## 2026-12-21 - NXDB desktop chat: PC-26 recheck fixes
+
+### Fixed
+- The Chat view's store picker took the composer's whole width (the shared `.select` style is 100 % wide) and pushed
+  Send / Stop out of view; it now has a fixed width (190 px, at most 30 %).
+- A reply that ran out of tokens (often all spent thinking) ended with no answer and no reason; the window now says
+  "Stopped at the reply limit ...", and when only thinking came out, that there is no answer. The shell passes
+  `stopReason: "length"` (fixed word only) from `done_reason`.
+- `Cargo.lock` again holds `zstd` 0.14.5 and `zstd-safe` 8.4.0 (needed by nexus-database since its zstd chunks):
+  `b14f2314a` ("Cargo.lock refresh from build") had dropped them, probably by building against an older
+  nexus-database checkout, so `cargo build --locked` failed on the PC. Checksums match nexus-database's own lock;
+  OSV lists no advisories for either. CI's `cargo metadata --locked` step (from `10971fb52`) catches this on GitHub.
+
+## 2026-12-21 - NXDB store in the desktop chat: PC check NXDB-PC-26 fixes
+
+### Added
+- Under each answer the Chat view lists the NXDB store's sources (`[n]` and the page address or `nxdb:` id), or says
+  that nothing matched. The shell passes them in the chat's `done` event (`nxdb`), cleaned.
+- The store picker's empty choice reads "Store: <name> (automatic)" when the runtime adds a store by itself.
+
+### Fixed
+- An unknown or unusable store gave `502 Upstream Ollama /api/chat returned HTTP 400`; the proxy now answers
+  `400 the NXDB store was refused: <code>` (streamed chats end with that error).
+- `GET /v1/models` on the proxy failed with 502 while Ollama was off although `/api/tags` listed the runtime's
+  models; it now lists them (`owned_by: nexus-runtime`). Without a runtime the answer is unchanged.
+- The store picker narrowed to about 45 px while a reply streamed (now at least 160 px).
+- A reply's raw `<think>` text showed inline; it is now folded under "Thinking", as in Develop.
+- Off-topic questions still got passages (2 of 4 on the PC): fixed in nexus-database e3cf6c1 (the relevance floor now
+  checks documents found by a one-word run too).
+
+## 2026-12-21 - Elastic copies: Q8_0 default confirmed on the PC
+
+### Verified
+- PC-MRG-5 follow-up: Q8_0 experts keep `Q4_0` copies at `bits=4` (ppl 6.874 vs CQ3 7.037); Q4_0 CQ3 default
+  confirmed in reverse order (9.836 / 230 ms vs Q2A 9.949 / 691 ms). Earlier Q8_0 `bits=3` time 501 ms corrected to 330 ms.
+- PC-MRG-1 native half on the repo fixtures equals the cloud (6/6, 2/3, 5/9). Runs `2026-12-21_120409Z_runtime-mirage_3813f96`,
+  `2026-12-21_120410Z_runtime-elastic-moe_3813f96`.
+## 2026-12-21 - NXDB store picker in the desktop chat (PC check NXDB-PC-20 finding 2)
+
+### Added
+- NEXUS Desktop Chat view: a store picker ("No store" / "Store: <name>") listing enabled, readable NXDB stores; the
+  pick goes with each message as `nxdbStore` and reaches the runtime as `nexus_nxdb`.
+- Runtime `POST /api/chat` honours `nexus_nxdb` and `auto_bound` like `/v1/chat/completions` (shared
+  `add_nxdb_chat_context`); the report is on the answer or the final streamed frame.
+
+### Fixed
+- The desktop chat path (`/api/chat`) never added NXDB context, so a store could only be used through
+  `/v1/chat/completions`.
+
+### Security
+- Shell and proxy accept the store pick only as a name `[a-z0-9_-]{1,48}`; the proxy refuses it for Ollama
+  upstreams. Test `crates/nexus-runtime/tests/nxdb_api_chat_http.rs` (needs `NXDB_BIN`).
+
+## 2026-12-21 - NXDB chat context: relevance floor (PC check NXDB-PC-20 finding)
+
+### Added
+- `nxdb.json` key `min_overlap` (default 0.5, 0 = off; route `POST /v1/nexus/nxdb/config` accepts it, `GET`
+  shows it): passed to the helper as `nxdb compose --min-overlap`, so passages that share too few of the prompt's
+  content words are left out. On the PC an auto-bound store had put 7+ semver.org passages into "What is the capital
+  of France?" (11.8 s to the first token on CPU). Measured in nexus-database (`docs/research/nxdb-relevance-floor.md`):
+  same on-topic hits, off-topic context 974 -> 159 estimated tokens.
+
+## 2026-12-21 - Speed and usage facts in benchmark results (NBS-12)
+
+- `nexus-bench-result-v1` gains an optional signed `usage` object (wall time, prompt and completion tokens, optional
+  median time to first token and peak memory). Older records without it still verify.
+- The scorer derives tokens per second, per item and per solved item; `nexus-bench block` shows a "Speed and usage"
+  table beside the scores. Usage never changes any score.
+- `scripts/bench/nbs_adapters.py` writes `usage` in every result; the adapters gate checks it end to end.
+
+## 2026-12-21 - Mirage/elastic: CQ3 is the default copy for Q4_0 experts; PC results; test pictures
+
+### Changed
+- `NEXUS_NNS_ELASTIC` default `bits=4`: `Q4_0` and K-quant experts now get `CQ3` copies (was `Q2A`, K-quant: none) when
+  every input width is a whole 128-group. Measured on the PC (PC-MRG-5): Q4_0 ppl 7.046 vs 7.332, 351 vs 811 ms per
+  token. `bits=2` still selects `Q2A`; `Q8_0` experts keep `Q4_0` copies.
+
+### Fixed
+- Docs: `NEXUS_KQUANT_NATIVE` only affects direct `.gguf` loads; `nexus-ollama compile` always re-encodes to the
+  chosen policy (environment-variables.md, native-kquant-kernels.md).
+
+### Added
+- `scripts/research/mirage/fixtures/`: synth1.png, gray.png and the official answers, for PC-MRG-1/4.
+- HistoryTest: PC runs `2026-12-21_110619Z_runtime-mirage_1ffd14d`, `2026-12-21_110642Z_runtime-elastic-moe_1ffd14d`.
+
+## 2026-12-21 - 9router tab: P2P network provider (NSR-40..42)
+### Added
+- `nexus-router9` network providers (`network: true`, `network_defaults`): models written `model#selector` reach a
+  nexus-p2p-network gateway as the bare name plus `X-P2P-*` routing headers (`src/p2p.rs`). Catalogue entry
+  `nexus-p2p`. 9router tab: P2P network badge, routing-defaults field, selector help.
+- Setup benchmark `network_models` (up to 6): scores network models on the same single tasks; report and tab show
+  them. The approval dialog names them as real network requests.
+### Changed
+- The warm pool refuses network models (nothing to load on this computer).
+### Security
+- Selector values allow-listed and capped; bad selectors fail before sending (CWE-20, CWE-113, CWE-400); benchmark
+  network models must name a saved, enabled network provider (CWE-918).
+- Tests: [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) (65 pass), claude-ui 613 pass, claude-rust-core all pass.
+## 2026-12-21 - Benchmark adapters wave 1 (NBS-4 part)
+
+- `scripts/bench/nbs_adapters.py`: pinned-source `fetch`, `items` (items.jsonl + pack spec) and `run` (verified pack
+  -> endpoint -> per-item scores -> unsigned `nexus-bench-result-v1`) for GSM8K, MATH-500, BBH (27 tasks), MMLU-Pro
+  and IFEval. `scripts/bench/ifeval_checks.py`: the 25 IFEval instruction checkers (standard library only).
+- Gate `scripts/real/nbs_adapters_real.sh`; command page `docs/commands/nbs-adapters.md`.
+
+## 2026-12-21 - Chat shows which model really answered (NSR-15..18)
+### Added
+- `nexus-proxy` chat answers carry `x-nexus-upstream` (ollama | runtime | mock) and `x-nexus-served-model`; the
+  desktop Chat stores both on each turn and shows the served model in the turn header ("asked for X" when it
+  differs, a "demo reply" badge for mock answers) and in the Turn inspector (NSR-17).
+- Chat toolbar chip: Loaded / Loading… / Not loaded for the chosen model, from the proxy's loaded-model list,
+  refreshed on window focus, after each answer and every 30 s (NSR-16).
+### Changed
+- A chat whose model the proxy no longer serves is no longer switched silently: a banner names the gap and offers
+  "Switch to …" (NSR-15). New chats start on the Settings default model when the proxy serves it, else the first
+  served model.
+- The chat Mode/Tier bar is labelled "Mode preference" / "Tier preference": the proxy saves these but routing does
+  not read them yet (NSR-18). The runtime's own mode stays in Runtime Studio.
+### Security
+- Header values are allow-listed before they are stored or shown (model names `[A-Za-z0-9._:/@+-]{1,200}`,
+  upstream `[a-z0-9_-]` with an optional `:name`); React renders them as text (CWE-20, CWE-79, CWE-113).
+- Checks: claude-ui typecheck, `npm test` 613 pass / 0 fail (new tests/chat-served-model.test.ts), root JS job,
+  `cargo test -p nexus-proxy` all pass, clippy (nexus-proxy, -D warnings) clean, fmt clean, e2e tiers 1-2 same
+  failures as main before the change.
 ## 2026-12-21 - `nexus share` in the main CLI (CSH-11)
 ### Added
 - `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,
@@ -59,6 +205,23 @@
   ideas only) and OMS rows for nexus-engine, nexus-database, nexus-p2p-network, nexus-p2p-ide and TandemForge.
 - `CREDITS.md`: omasheet as an idea source.
 - Evidence: [HistoryTest run](../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md) (pass: 13 tests, clippy `-D warnings` clean). `history_test.py verify` reports one older, unrelated chain problem (2026-12-06 runtime-latency runs).
+
+## 2026-12-21 — NXDB-41-2/41-3: video from NXDB partitions and latent-cache resume
+
+### Added
+- `SdPipeline::generate_resumed` (DDIM): finishes a run from the latent saved before a given step; pixels equal the uninterrupted run.
+- `crates/nexus-runtime/src/sd_resume.rs`: `resume_model_id` (cache model id covering every setting) and `generate_with_cache` (store a latent every N steps in an NXDB `GenCache`, resume from the latest one).
+- Real tests `sd21_video_from_nxdb_partitions_is_frame_identical` (PC-NXDB-41-2) and `sd21_latent_cache_resume_matches_recompute` (PC-NXDB-41-3). Cloud: 4 video frames byte-identical; resume from step 15 byte-identical in 32 % of the recompute time. Run `HistoryTest/runs/2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20`.
+
+### Changed
+- `SdPipeline::generate_with_plan` now delegates to a private `run_steps` that can start from a saved latent; behaviour of existing calls is unchanged.
+
+## 2026-12-21 (NTI-146 notebook window)
+### Changed
+- `nexus-catdb` notebook: a passage longer than 1,000 characters is shown as the window around the sentence that shares the
+  most words with the question (numbers count double; a leading heading is kept), not its first 1,000 characters. New test
+  `nti146_window_keeps_the_sentence_with_the_asked_number`. 7B gate on a new set: 20/24 (83%), not the 90% target; run
+  `HistoryTest/runs/2026-12-21_125048Z_notebook-nti146_ed83083`. Follow-up row NTI-148. Gate script gained `--set 146`.
 
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 
@@ -367,6 +530,13 @@
   APPDATA, LOCALAPPDATA, PATHEXT, COMSPEC, TEMP, TMP, PROGRAMDATA, PROGRAMFILES and DOTNET_CLI_HOME (paths only, no
   credentials). Without SYSTEMROOT the mock could not open a socket (WinError 10106). Linux is unchanged. The
   TypeScript "0 calls" on the PC probably has the same cause (Node opens no sockets without it); not re-run yet.
+## 2026-12-20 (NTI-PC-4 TypeScript cause)
+### Fixed
+- `scripts/research/nti44_porting_eval.py` keeps `RUSTUP_TOOLCHAIN`. The PC TypeScript port failed at build, not at recording
+  (1 of 1 call recorded): napi-build 2.7.0 panics "libnode.dll not found" on the windows-gnu target and official Node for
+  Windows ships no libnode.dll. Run the eval with `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` (msvc delay-loads node.exe).
+  The vendored fast-anything is not edited (manifest-pinned). Product follow-up: row NTI-147 (fast_kit card builds on a gnu host).
+
 ## 2026-12-20 - NXDB-44: models load from an NXDB component of a `.nxm` v2.1 composite
 ### Added
 - `direct_load::open_nxm_nxdb_model`: opens the model stored as a declared `nxdb-folder-v1` component of a `.nxm`
