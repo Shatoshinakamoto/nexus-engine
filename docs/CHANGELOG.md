@@ -1,3 +1,17 @@
+## 2026-12-21 - 9router tab: P2P network provider (NSR-40..42)
+### Added
+- `nexus-router9` network providers (`network: true`, `network_defaults`): models written `model#selector` reach a
+  nexus-p2p-network gateway as the bare name plus `X-P2P-*` routing headers (`src/p2p.rs`). Catalogue entry
+  `nexus-p2p`. 9router tab: P2P network badge, routing-defaults field, selector help.
+- Setup benchmark `network_models` (up to 6): scores network models on the same single tasks; report and tab show
+  them. The approval dialog names them as real network requests.
+### Changed
+- The warm pool refuses network models (nothing to load on this computer).
+### Security
+- Selector values allow-listed and capped; bad selectors fail before sending (CWE-20, CWE-113, CWE-400); benchmark
+  network models must name a saved, enabled network provider (CWE-918).
+- Tests: [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) (65 pass), claude-ui 613 pass, claude-rust-core all pass.
+
 ## 2026-12-21 - Chat shows which model really answered (NSR-15..18)
 ### Added
 - `nexus-proxy` chat answers carry `x-nexus-upstream` (ollama | runtime | mock) and `x-nexus-served-model`; the

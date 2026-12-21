@@ -421,11 +421,16 @@ pub fn describe_proxy(
         ),
         "r9BenchStart" => {
             let models = b.get("models").and_then(Value::as_array).map_or(0, Vec::len);
-            let lines = vec![
+            let network = b.get("network_models").and_then(Value::as_array).map_or(0, Vec::len);
+            let mut lines = vec![
                 if models == 0 { "Tests every installed local model (up to 12), one at a time.".into() } else { format!("Tests {models} chosen model(s), one at a time.") },
                 "Then loads the planned models together and runs them at once.".into(),
                 "Models run through Ollama and may use the graphics card: the screen can slow down while it runs. Stop ends it.".into(),
             ];
+            // NSR-42: say plainly that network models get real requests sent to the configured network gateway.
+            if network > 0 {
+                lines.push(format!("Also sends the same test tasks to {network} network model(s) through your network gateway (real requests to other people's computers; free requests only)."));
+            }
             req(act, body, "9router benchmark".into(), "Run the local model benchmark?".into(), lines, "Run")
         }
         // Only SENSITIVE_PROXY_ACTIONS reach this function; anything else is described generically.
