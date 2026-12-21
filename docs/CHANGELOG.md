@@ -1,3 +1,11 @@
+## 2026-12-21 - Speed and usage facts in benchmark results (NBS-12)
+
+- `nexus-bench-result-v1` gains an optional signed `usage` object (wall time, prompt and completion tokens, optional
+  median time to first token and peak memory). Older records without it still verify.
+- The scorer derives tokens per second, per item and per solved item; `nexus-bench block` shows a "Speed and usage"
+  table beside the scores. Usage never changes any score.
+- `scripts/bench/nbs_adapters.py` writes `usage` in every result; the adapters gate checks it end to end.
+
 ## 2026-12-21 - Benchmark adapters wave 1 (NBS-4 part)
 
 - `scripts/bench/nbs_adapters.py`: pinned-source `fetch`, `items` (items.jsonl + pack spec) and `run` (verified pack

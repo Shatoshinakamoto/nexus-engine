@@ -42,6 +42,7 @@ fi
 test ! -e "$W/run/bad/samples.jsonl"
 $B verify "$W/rec" --require-pq >/dev/null
 $B score "$W/rec" --rounds 200 > "$W/score.json"
+$B block "$W/rec" --model "$CID" | grep -q "Speed and usage" || { echo "block lacks usage table"; exit 1; }
 python3 -I - "$W/score.json" "$CID" "$LIMIT" "$ADAPTERS" <<'PY'
 import json, sys
 s = json.load(open(sys.argv[1])); cid = sys.argv[2]; n = int(sys.argv[3])
@@ -52,6 +53,9 @@ by = {b["benchmark"]: b for b in r["benchmarks"]}
 assert set(by) == set(sys.argv[4].split()), by.keys()
 for b in by.values():
     assert b["provenance"] == "N1", b
+    # NBS-12: every network result carries signed speed and usage facts, shown beside the score.
+    u = b["usage"]
+    assert u["hardware"] == "cpu-cloud" and u["wall_seconds"] > 0 and u["tokens_per_item"] > 0, u
 t = {x["signature"]: x for x in r["types"]}["t2t"]
 print("adapters gate:", {k: v.get("value_micro", v.get("value")) for k, v in by.items()}, "t2t", t["score"],
       "coverage", t["coverage_milli"], "provisional", t["provisional"])

@@ -477,7 +477,7 @@ providers, then media types.
 | NBS-9 | engine | Audio adapters (Open ASR sets + FLEURS WER, TTS: Seed-TTS-eval WER + speaker similarity + UTMOS, MMAU, AudioCaps FAD/CLAP) | 2 |
 | NBS-10 | engine | Retrieval adapters (MTEB v2 tasks, BEIR, BRIGHT, ViDoRe) | 2 |
 | NBS-11 | engine | Any-to-any cross-modal axis (OmniBench, WorldSense, MME-Unify) | 6, 7, 9 |
-| NBS-12 | engine | Speed and usage facts in every result bundle; value views | 3 |
+| NBS-12 | engine | **Partial 2026-12-21**: signed `usage` in `nexus-bench-result-v1` (`record.rs` `UsageFacts`), derived tokens per second / per item / per solved item (`score.rs` `UsageView`), "Speed and usage" table in the Markdown block, adapters write it; value views open. Speed and usage facts in every result bundle; value views | 3 |
 | NBS-13 | engine | Judge runner: open-weight judges, rubric packs, calibration set, commit-reveal records | 2 |
 | NBS-14 | engine | IRT fitter (2PL per axis), Quick-tier item selection, anchor mapping | 3, and enough results |
 | NBS-15 | P2P-AI | Durable FIFO queue: signed submission receipts, append-only log (SQLite WAL / shared Redis stream), lease + heartbeat + return-to-same-position, idempotent job ids, per-user caps, position/ETA API | 1 |

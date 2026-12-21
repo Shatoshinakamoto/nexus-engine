@@ -610,6 +610,14 @@ def cmd_run(a) -> int:
               "hardware": a.hardware, "created_at": ""}
     if n <= 20000:
         result["item_scores_micro"] = [s * 1_000_000 for s in scores]
+    # NBS-12: speed and usage facts, signed with the result but never part of any score (owner triangle rule).
+    # Whole numbers only (canonical JSON has no floats); wall_ms is at least 1 so a reader never divides by zero.
+    usage_of = [(done[it["id"]]["usage"] or {}) for it in chosen]
+    result["usage"] = {
+        "wall_ms": max(1, int(round(sum(done[it["id"]]["seconds"] for it in chosen) * 1000))),
+        "prompt_tokens": sum(int(u.get("prompt_tokens", 0) or 0) for u in usage_of),
+        "completion_tokens": sum(int(u.get("completion_tokens", 0) or 0) for u in usage_of),
+    }
     fixed_child(out, "result.unsigned.json").write_text(json.dumps(result) + "\n", encoding="utf-8")
     per_task = {}
     if a.adapter == "bbh":

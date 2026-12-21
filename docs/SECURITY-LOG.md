@@ -1,3 +1,18 @@
+## 2026-12-21 — Range-checked speed and usage facts in benchmark records (NBS-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-369, CWE-79, CWE-345
+- **Severity:** none (new optional field); no CVSS
+- **Affected:** `crates/nexus-bench/src/record.rs` (`UsageFacts`), `score.rs` (`UsageView`), `markdown.rs`
+- **What changed:** the new `usage` object is covered by the record signature, refuses unknown keys, and every field
+  is range-checked (wall time 1 ms to 30 days, tokens ≤ 10^12, memory 1 MiB to 64 TiB), so derived rates can never
+  divide by zero or show absurd values. The hardware text is escaped in the Markdown table like every other cell.
+  Usage is shown beside scores and never used in them, so a provider cannot raise a model's score by reporting speed.
+- **Why it is secure now:** input validation at the record boundary (CWE-20, ASVS V5.1), no division by zero
+  (CWE-369), output encoding (CWE-79), integrity of the reported facts (NIST SI-7 via the hybrid signature).
+- **Verification:** `cargo test -p nexus-bench` (40 pass, incl. `usage_facts_are_signed_and_checked` and
+  `usage_is_shown_beside_scores_and_never_changes_them`); adapters real gate (HistoryTest run linked from the
+  feature page).
+
 ## 2026-12-21 — Benchmark adapters: pinned sources and linear-time answer checks (NBS-4)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-494, CWE-1333, CWE-400, CWE-532, CWE-22

@@ -102,6 +102,16 @@ result record for `nexus-bench sign-result`. Built so far: GSM8K, MATH-500, BBH 
 `scripts/bench/ifeval_checks.py`, standard library only) run end to end. GPQA (gated on Hugging Face: needs a token and its terms, so a pointer pack), BLiMP (needs log-probabilities from the
 endpoint) and RULER (synthetic long-context generator) are the rest of the row.
 
+### Speed and usage beside every score (NBS-12)
+
+A result record may carry a signed `usage` object: wall time, prompt and completion tokens, and when measured the
+median time to first token and peak memory. The scorer turns it into tokens per second, tokens per item and tokens
+per solved item (from the per-item 0/1 scores) on the stated hardware class, and the Markdown block shows them in a
+"Speed and usage" table. These numbers never enter an axis, type or Universal Score (owner triangle rule: Speed,
+Accuracy and Usage are each shown, none hides another); a unit test checks that a report with and without usage has
+the same scores. The adapters write `usage` in every result. A "value" view (type score per GiB or per credit) is
+the rest of the row.
+
 ### Markdown results block (NBS-25, engine part)
 
 `nexus-bench block` (module `markdown.rs`) turns one model's report into a "Benchmark results (NEXUS network)"
