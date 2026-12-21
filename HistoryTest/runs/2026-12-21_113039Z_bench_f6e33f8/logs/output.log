@@ -1,0 +1,13 @@
+.......error: bad_name
+error: bad_name
+..........
+----------------------------------------------------------------------
+Ran 17 tests in 0.052s
+
+OK
+{"adapter": "gsm8k", "adapter_version": "2", "items": 3, "pack_items": 1319, "correct": 3, "accuracy": 1.0, "wilson95": [0.4385, 1.0], "no_answer": 0, "seconds": 20.4, "completion_tokens": 751, "per_task": {}}
+{"adapter": "math-500", "adapter_version": "2", "items": 3, "pack_items": 500, "correct": 1, "accuracy": 0.3333, "wilson95": [0.0615, 0.7923], "no_answer": 1, "seconds": 45.7, "completion_tokens": 1611, "per_task": {}}
+{"adapter": "bbh", "adapter_version": "2", "items": 3, "pack_items": 6511, "correct": 2, "accuracy": 0.6667, "wilson95": [0.2077, 0.9385], "no_answer": 0, "seconds": 13.5, "completion_tokens": 480, "per_task": {"navigate": "1/1", "ruin_names": "0/1", "temporal_sequences": "1/1"}}
+{"adapter": "ifeval", "adapter_version": "2", "items": 3, "pack_items": 541, "correct": 0, "accuracy": 0.0, "wilson95": [0.0, 0.5615], "no_answer": 0, "seconds": 31.3, "completion_tokens": 1280, "per_task": {}}
+adapters gate: {'bbh': 0.666667, 'gsm8k': 1.0, 'ifeval': 0.0, 'math-500': 0.333333} t2t 332 coverage 343 provisional True
+Benchmark adapters real gate: PASS

@@ -224,11 +224,17 @@ the workspace applies.
 
 ## 8. Test evidence
 
-- Unit tests: 38 (`cargo test -p nexus-bench`), including the plan's worked examples.
+- Unit tests: 40 (`cargo test -p nexus-bench`), including the plan's worked examples.
 - Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run, Markdown block + README fill).
 - Adapter unit tests: `python3 -I -m unittest discover -s scripts/bench` (extraction, normalisation, hostile output,
   pins, seeded selection). Gate `scripts/real/nbs_adapters_real.sh` (four adapters against a served model,
   tampered pack refused before any model call, results signed with `--pq` and scored).
 - Gate `scripts/real/nbs_pack_real.sh` (real IFEval download pinned by revision + SHA-256, pack with sealed share, verify with `--require-pq`, tampering and licence-gate refusals).
 - Gate `scripts/real/nbs_import_real.sh` (live Epoch AI + LMArena download, import, verify with `--require-pq`, score).
+- Adapters real gate (with usage facts): `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8/` (pass, 3 items per
+  adapter on the native runtime). The first attempt `2026-12-21_113028Z_bench_f6e33f8` is marked invalid (recorder
+  misuse, the gate never started).
+- Full wave-1 runs, Qwen2.5-0.5B-Instruct Q4_K_M on native `nexus-runtime serve`, signed and scored:
+  `HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8/` (GSM8K 51/100, MATH-500 17/60, BBH 29/135, IFEval 22/60
+  loose, MMLU-Pro 7/60; T2T type score 92, coverage 0.457, provisional, so no Universal Score yet).
 - Run: `HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/` (pass; t2t 549 [472, 633], U 379 for the gate's synthetic text model).

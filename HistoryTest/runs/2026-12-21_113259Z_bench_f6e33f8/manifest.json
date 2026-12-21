@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5c9aa440d213f3dbbf940487899602b4fc786d495a7cabe147da6b004d100ab1",
+   "size": 2480
+  },
+  "command.txt": {
+   "sha256": "e043516a633b99fb826f83201e9d7c7d7bdd2bf1ce7bcdd14b10dc45ad5e4c4f",
+   "size": 131
+  },
+  "environment.md": {
+   "sha256": "e7d37854ce49d2e19e031d9f955decb79223d0d8dd11217520630eca5b63cae3",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "43dfff1b628708d6d0d65116102f846ffffaeae8ccd663fd67b46fd344d16d67",
+   "size": 3872
+  },
+  "results/block.md": {
+   "sha256": "0aa7d92e87b2ecdfb59f5e46851efb71078749a4f7f47882df8ca0f3ae2ebb3c",
+   "size": 1253
+  },
+  "results/record-bbh.json": {
+   "sha256": "9636681220d72a7dd7ac14e670a0fe8bf7c3a4d5f06f43102f6aa3c971d858e7",
+   "size": 11929
+  },
+  "results/record-gsm8k.json": {
+   "sha256": "d337d3661723fb5d80056133d9d3a57675cfcd9c7fee982278dcb1db4cd90858",
+   "size": 11992
+  },
+  "results/record-ifeval.json": {
+   "sha256": "1bab54fa2f85cf3350ce87742c263ed946fb52460760c56c76fbaa2efd17553e",
+   "size": 11737
+  },
+  "results/record-math-500.json": {
+   "sha256": "cdf739400122dce45f1913c603503dae8345fae444ca9d44ddedd2e42b16aa39",
+   "size": 11709
+  },
+  "results/record-mmlu-pro.json": {
+   "sha256": "a3a6542c3440e3c1be15c74396dfb65f9faed6d87e70b50976259f576cd4b56c",
+   "size": 11649
+  },
+  "results/summary-bbh.json": {
+   "sha256": "44ecbbc8e48256d834fba4cd72b3fc39462b0f6caa363ee2fb6702b8d333a745",
+   "size": 1158
+  },
+  "results/summary-gsm8k.json": {
+   "sha256": "9fe76ae3de373165d22c23881ae863b882d16fc43a0a211766ca29efa88306e7",
+   "size": 240
+  },
+  "results/summary-ifeval.json": {
+   "sha256": "8fb82832b2bae6e76b48d19ac149241b974ff7f0589c7c5963c2bdc8fcc959ca",
+   "size": 241
+  },
+  "results/summary-math-500.json": {
+   "sha256": "24548902bb160c52ca6d0f70aae2f1ef1978e5892784c621608d7d8dc703bf37",
+   "size": 244
+  },
+  "results/summary-mmlu-pro.json": {
+   "sha256": "164301f6f168fddb6465c066bf879c4d9ebe8c2f19ca04a6639b469371d3e296",
+   "size": 245
+  },
+  "results/summary.txt": {
+   "sha256": "b650e715cd0ed78e973169a65bee1f0e99ab5c7183e5bc40fa2d3081b8836f92",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1c15765d19254caf8eb56d5a5045221634491850557f6271e1964a80b353428b",
+  "run_id": "2026-12-21_113039Z_bench_f6e33f8"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f6e33f8c",
+  "count_unit": "",
+  "date_utc": "2026-12-21T11:32:59Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_113259Z_bench_f6e33f8",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-4 wave 1 full runs: Qwen2.5-0.5B-Instruct Q4_K_M on the native runtime",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

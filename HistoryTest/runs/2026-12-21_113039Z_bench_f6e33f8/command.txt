@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NBS_ENDPOINT=http://127.0.0.1:11520 NBS_MODEL=qwen2.5-0.5b-instruct-q4_k_m NBS_MODEL_FILE=[REDACTED:hostname]/models/qwen2.5-0.5b-instruct-q4_k_m.gguf NBS_LIMIT=3 bash scripts/real/nbs_adapters_real.sh

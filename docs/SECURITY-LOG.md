@@ -10,8 +10,8 @@
 - **Why it is secure now:** input validation at the record boundary (CWE-20, ASVS V5.1), no division by zero
   (CWE-369), output encoding (CWE-79), integrity of the reported facts (NIST SI-7 via the hybrid signature).
 - **Verification:** `cargo test -p nexus-bench` (40 pass, incl. `usage_facts_are_signed_and_checked` and
-  `usage_is_shown_beside_scores_and_never_changes_them`); adapters real gate (HistoryTest run linked from the
-  feature page).
+  `usage_is_shown_beside_scores_and_never_changes_them`); adapters real gate
+  `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8` (pass).
 
 ## 2026-12-21 — Benchmark adapters: pinned sources and linear-time answer checks (NBS-4)
 - **Type:** hardening
@@ -26,8 +26,8 @@
   fixed names inside the chosen folder.
 - **Why it is secure now:** supply-chain integrity of benchmark data (NIST SI-7, SR-4), ReDoS-free parsing of
   untrusted text (CWE-1333), no secrets in outputs (CWE-532).
-- **Verification:** `python3 -I -m unittest discover -s scripts/bench` (17 pass); real run on the native runtime
-  (HistoryTest run linked from the feature page).
+- **Verification:** `python3 -I -m unittest discover -s scripts/bench` (17 pass); real gate
+  `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8` and full runs `HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8`.
 
 ## 2026-12-21 — Latent-cache resume treats cached latents as untrusted (NXDB-41-3)
 - **Type:** hardening

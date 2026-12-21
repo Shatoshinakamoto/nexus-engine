@@ -36,6 +36,21 @@ metrics follow. Results are recorded with `harness = nexus-bench-adapters`, `har
 thought on, greedy (temperature 0). Numbers are therefore close to, but not the same as, lm-eval's own few-shot
 configurations; they are comparable between NEXUS runs.
 
+## Measured results (2026-12-21)
+
+Qwen2.5-0.5B-Instruct Q4_K_M on native `nexus-runtime serve`, cloud CPU, seed 1, greedy:
+
+| Adapter | Items | Correct | Accuracy (Wilson 95 %) | No answer | Tokens/s | Tokens per solved item |
+|---|---|---|---|---|---|---|
+| gsm8k | 100 | 51 | 0.51 (0.41-0.61) | 0 | 36.3 | 586 |
+| math-500 | 60 | 17 | 0.28 (0.19-0.41) | 10 | 37.0 | 1844 |
+| bbh | 135 | 29 | 0.21 (0.15-0.29) | 12 | 30.0 | 1052 |
+| ifeval (loose) | 60 | 22 | 0.37 (0.26-0.49) | 0 | 27.9 | 1115 |
+| mmlu-pro | 60 | 7 | 0.12 (0.06-0.22) | 12 | 27.2 | 3853 |
+
+Qwen's own report gives 49.6 % for GSM8K, inside our interval. Evidence:
+`HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8/`. Small samples: treat these as a pipeline check, not a ranking.
+
 ## Options
 
 | Subcommand | Option | Type | Default | What it does |
