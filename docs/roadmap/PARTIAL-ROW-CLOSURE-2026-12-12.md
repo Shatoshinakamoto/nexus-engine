@@ -355,7 +355,8 @@ Delivered: batched Q8_0 kernel and the adaptive draft scheduler (`NEXUS_SPEC_ADA
 
 Delivered: residency manager with budget, LRU idle unload and pins built with integration tests. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:55`.
 
-- [ ] PRC-46 (PC) RSS versus budget on real models
+- [x] PRC-46 (PC) RSS versus budget on real models: ran on the owner's PC 2026-12-21 (engine `6d62d2a78`, record `pc-pass-runs-2026-12-21h.zip`) and **found the budget under-counted** — `tier_plan().estimated_ram_footprint_bytes` counted only the pinned private copy, dropping the mmap'd (file-backed) streamed weights, so a 642 MB Qwen2.5 0.5B estimated 275 MiB vs ~734 MiB resident and a 1200 MB budget evicted nothing while the working set hit 1,607 MiB. **Fixed** 2026-12-21: the estimate is now the full host-resident weight set (`disk_footprint − GPU-resident`), see [`model-residency-budget.md`](../features/model-residency-budget.md).
+- [ ] PRC-46b (PC) re-run RSS-versus-budget on the same real models with the corrected estimate (engine ≥ the PRC-46 fix): confirm a 1200 MB budget now unloads the idle model before the pair's working set exceeds it, and record the private vs file-backed split.
 
 ## RTM-11
 

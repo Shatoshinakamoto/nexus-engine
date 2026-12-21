@@ -84,9 +84,13 @@ pub fn generate_with_cache(
             if let Some((bytes, prov)) = cache.get_latent(&model, req.prompt, req.seed, step) {
                 // SECURITY: CWE-20 - dtype and shape recorded with the entry must be what this run expects.
                 if step > 0 && prov.dtype == "F32" && prov.shape == shape && bytes.len() % 4 == 0 {
+                    // clippy::chunks_exact_to_as_chunks (inherited main drift): len % 4 == 0 is
+                    // checked above, so the remainder is empty; behaviour identical.
                     let lat: Vec<f32> = bytes
-                        .chunks_exact(4)
-                        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .map(|c| f32::from_le_bytes(*c))
                         .collect();
                     if let Ok(px) = pipe.generate_resumed(req, step as usize, &lat) {
                         report.resumed_from = step as usize;
@@ -99,7 +103,7 @@ pub fn generate_with_cache(
     // Each latent is written as soon as the step reaches it, so a run that is stopped part way can be resumed.
     let mut stored = 0usize;
     let mut hook = |i: usize, _t: usize, x: &candle_core::Tensor, _e: &candle_core::Tensor| {
-        if every > 0 && i > 0 && i % every == 0 {
+        if every > 0 && i > 0 && i.is_multiple_of(every) {
             let v = x
                 .flatten_all()
                 .and_then(|f| f.to_vec1::<f32>())

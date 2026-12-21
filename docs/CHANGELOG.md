@@ -1,3 +1,22 @@
+## 2026-12-21 - Residency budget counts mmap'd (file-backed) weights (PRC-46)
+### Fixed
+- The multi-model residency budget (RTM-9) evicts and admits on `tier_plan().estimated_ram_footprint_bytes`, which
+  counted only the pinned private weight copy and dropped the `StreamedMmap` layers. Those mmap'd weight pages are
+  resident in host RAM (file-backed page cache) while the model runs, so a mostly-streamed small model reported a
+  footprint ~10x below its real working set — on the owner's PC (PRC-46, engine `6d62d2a78`) a 642 MB Qwen2.5 0.5B
+  estimated 275 MiB vs ~734 MiB resident, and a 1200 MB budget evicted nothing while the Qwen pair's working set hit
+  1,607 MiB. The estimate is now the full host-resident weight set (`disk_footprint − GPU-resident`, plus one
+  layer's decode scratch); only GPU-resident layers leave host RAM. KV-cache/activations stay bounded separately.
+  `crates/nexus-runtime/src/hardware.rs`; new unit test `test_footprint_counts_streamed_mmap_weights_not_only_pinned`;
+  residency-budget integration tests unchanged (they scale off the live estimate) and still pass.
+- Roadmap: PRC-46 closed with the PC finding + fix; opened PRC-46b (PC re-measure with the corrected estimate). See
+  [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md) and
+  [features/model-residency-budget.md](features/model-residency-budget.md).
+- Lint (no behaviour change): carried the inherited main-side `-D warnings` clippy fixes that otherwise block the
+  workspace gate for this branch's CI — `nexus-bench importers.rs` (needless_late_init), `nexus-runtime sd_resume.rs`
+  (chunks_exact→as_chunks, manual is_multiple_of), `nexus-runtime tests/nxdb_api_chat_http.rs` (last→rfind). Each is
+  a clippy-suggested rewrite; they no-op once a lower-numbered PR merges the same fixes to main.
+
 ## 2026-12-21 - Network benchmark scoring: network rows NBS-15/16/17 status
 
 ### Changed
