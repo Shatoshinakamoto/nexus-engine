@@ -1,3 +1,19 @@
+## 2026-12-21 — Bounded, non-executing sheet formulas (OMS-E1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-94, CWE-400, CWE-674, CWE-20, CWE-1284, CWE-116
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-sheet` (new)
+- **What changed:** `.nxs` files and formulas are untrusted. They are parsed by our own tokenizer and
+  recursive-descent parser into plain data and evaluated by a closed set of operators and functions (nothing is
+  executed as code). File size (4 MiB), sheets, columns, rows, formula length and nesting, reference chains and
+  big-number size (4,096 bits) are capped before work; units are allow-listed and every add/compare checks the
+  dimension; printed Markdown cells escape `|`, `\` and newlines. Dependencies are existing lock entries
+  (num-bigint 0.4.8, num-rational 0.4.2, num-traits 0.2.19, num-integer 0.1.47), OSV.dev clean 2026-12-21.
+- **Why it is secure now:** no code-injection path (CWE-94), resource use bounded (CWE-400/674), unit confusion
+  refused (CWE-1284), output encoded for its context (CWE-116; OWASP ASVS V5.3).
+- **Verification:** `cargo test -p nexus-sheet` (13 pass, incl. hostile-input test); clippy `-D warnings` clean;
+  HistoryTest run linked in `docs/CHANGELOG.md`.
+
 ## 2026-12-21 — Escaped benchmark results block for model pages (NBS-25)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-79, CWE-74

@@ -1,3 +1,16 @@
+## 2026-12-21 - `.nxs` plain-text sheets and the omasheet concepts plan (OMS-E1)
+### Added
+- `crates/nexus-sheet` + `nexus-sheet lint | print | eval [--exact]`: Markdown-table sheets with typed columns and
+  units (time, data, tokens, %), one formula per column (`Col := expr`) or per cell (`= expr`), exact rational
+  arithmetic, uncertainty (`a ± b`, `10.5(3)`, first-order propagation, `.estimate()` = mean ± standard error),
+  `prev()` running totals, cycle paths, every error at once with `help:` lines. Format
+  [docs/files/nxs-sheet-format.md](files/nxs-sheet-format.md), command [docs/commands/nexus-sheet.md](commands/nexus-sheet.md),
+  feature [docs/features/nxs-sheets.md](features/nxs-sheets.md); golden example `crates/nexus-sheet/examples/bench.{nxs,expected}`.
+- Plan [docs/roadmap/OMASHEET-CONCEPTS-PLAN.md](roadmap/OMASHEET-CONCEPTS-PLAN.md): 17 concepts from omasheet (MIT;
+  ideas only) and OMS rows for nexus-engine, nexus-database, nexus-p2p-network, nexus-p2p-ide and TandemForge.
+- `CREDITS.md`: omasheet as an idea source.
+- Evidence: HISTORYRUN
+
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 
 - `nexus-bench block`: renders a model's "Benchmark results (NEXUS network)" Markdown section (Universal Score or
