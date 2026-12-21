@@ -1,3 +1,11 @@
+## 2026-12-21 - Benchmark packs with a licence gate and sealed share (NBS-2)
+
+- `nexus-bench pack build` / `pack verify`: signed `nexus-bench-pack-v1` manifest (benchmark + registry version,
+  dataset source/revision/SHA-256/licence, pinned harness commit and licence, scorer, items CID + SHA-256, optional
+  sealed share commitment). New module `crates/nexus-bench/src/pack.rs`, licence list
+  `crates/nexus-bench/data/pack-licences-v1.json` (redistribute vs pointer-only; unknown refused).
+- Real gate `scripts/real/nbs_pack_real.sh`: IFEval (google/IFEval, Apache-2.0) at a pinned revision.
+
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 
 - `nexus-bench block`: renders a model's "Benchmark results (NEXUS network)" Markdown section (Universal Score or

@@ -1,3 +1,16 @@
+## 2026-12-21 — Signed benchmark packs, licence gate and sealed share (NBS-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-347, CWE-345, CWE-494, CWE-732, CWE-330, CWE-400
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-bench/src/pack.rs`, `data/pack-licences-v1.json`, `src/bin/nexus-bench.rs`
+- **What changed:** benchmark packs are signed (hybrid Ed25519 + optional ML-DSA-65) and bind their items by
+  SHA-256 and UnixFS CID; items must be in one normal form with unique ids and capped sizes. A licence gate refuses
+  unknown licences and keeps non-redistributable data pointer-only (never packed or sealed). The sealed share is
+  chosen with a never-stored CSPRNG salt and written owner-only. Output folders are new; failures remove partial output.
+- **Why it is secure now:** integrity of benchmark inputs (NIST SI-7), supply-chain/licence control (NIST SA-9,
+  SR-3), least privilege on held-out data (CWE-732), bounded input (CWE-400).
+- **Verification:** `cargo test -p nexus-bench` (38 pass); `bash scripts/real/nbs_pack_real.sh` (pass).
+
 ## 2026-12-21 — Escaped benchmark results block for model pages (NBS-25)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-79, CWE-74

@@ -467,7 +467,7 @@ providers, then media types.
 |---|---|---|---|
 | NBS-0 | engine | **Done 2026-12-21.** This plan, the benchmark catalog and Hugging Face card survey (`scripts/research/nbs_hf_card_survey.py`), pointer pages, memory note | - |
 | NBS-1 | engine | **Done 2026-12-21** (`crates/nexus-bench`, gate `scripts/real/nbs_score_check.sh`). `nexus-bench` crate: canonical benchmark registry (ids, versions, axis, metric kind, floor, ceiling, human marker, licence), result record `nexus-bench-result-v1` (signed) | 0 |
-| NBS-2 | engine | Benchmark pack format (CID, items, scorer, harness pin, sealed share); licence check of every harness and dataset before packing | 1 |
+| NBS-2 | engine | **Done 2026-12-21** (`pack.rs`, `data/pack-licences-v1.json`, `nexus-bench pack build/verify`, real gate `scripts/real/nbs_pack_real.sh` with IFEval). Benchmark pack format (CID, items, scorer, harness pin, sealed share); licence check of every harness and dataset before packing | 1 |
 | NBS-3 | engine | **Done 2026-12-21** (`crates/nexus-bench`, gate `scripts/real/nbs_score_check.sh`). Scorer levels 1-4 (normalise, axis, type, universal) with weight profiles per type, bootstrap intervals, coverage, provisional rules, `score --recompute` | 1 |
 | NBS-4 | engine | Text adapters wave 1: LiveCodeBench (existing), lm-evaluation-harness tasks (MMLU-Pro, GPQA, BBH, IFEval, GSM8K, MATH-500), BLiMP, RULER | 2 |
 | NBS-5 | engine | Text adapters wave 2: BFCL, tau-bench, EvalPlus, BigCodeBench, LongBench v2, creative writing (judge), Global-MMLU, FLORES | 4, 13 |
