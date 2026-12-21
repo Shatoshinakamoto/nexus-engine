@@ -7,6 +7,51 @@
 - **Why it is secure now:** the budget that refuses/evicts models to bound total RAM (RTM-9) now sees a truthful resident footprint, so it cannot be silently overshot by mostly-streamed small models. File-backed pages are kernel-reclaimable, so the figure is a conservative upper bound (the safe direction for an anti-OOM budget).
 - **Verification:** found by the owner's PC run 2026-12-21 (PRC-46, engine `6d62d2a78`, record `pc-pass-runs-2026-12-21h.zip`: 642 MB model estimated 275 MiB vs ~734 MiB resident; 1200 MB budget evicted nothing). `cargo +stable test -p nexus-runtime --lib hardware::` → 13/13 (incl. new `test_footprint_counts_streamed_mmap_weights_not_only_pinned`); `--test residency_budget` → 3/3; `cargo +stable clippy --workspace --all-targets -- -D warnings` → exit 0; `cargo +stable fmt --check` → exit 0. PC re-measure tracked as PRC-46b.
 
+## 2026-12-21 — Memory-bandwidth probe measures DRAM, not L3 (PRC-38b)
+- **Type:** patch (measurement-accuracy / truthful-metric fix)
+- **CVE / CWE / advisory:** none. CWE-1390 (a value reported as "memory bandwidth" must actually measure memory, not cache). NIST SSDF PW.4/PW.5; the project's standing truthful-metrics rule (the audit theme).
+- **Severity:** not scored. Material property: the archived host bandwidth, which feeds the fit/tune planners, now reflects DRAM throughput instead of partly L3-cache throughput on high-L3 CPUs.
+- **Affected:** `crates/nexus-runtime/src/mem_bandwidth.rs` (`cached()` default buffer; new `DEFAULT_MIB`/`MAX_KNOWN_L3_MIB` constants and invariant test).
+- **What changed:** the default process-wide sweep buffer was raised from 64 MiB to 256 MiB. 64 MiB equalled a Ryzen 9 5900X's 64 MiB L3 (and undershot 128 MiB X3D/EPYC L3), so the sweep was partly cache-resident; 256 MiB clears every shipping L3. The existing clamp (16–256 MiB) and the documented "allocates up to 256 MiB" envelope are unchanged.
+- **Why it is secure now:** the measurement is honest — a compile-time `const { assert!(DEFAULT_MIB > MAX_KNOWN_L3_MIB && DEFAULT_MIB <= MAX_MIB) }` block in `mem_bandwidth.rs` fails the build if the default buffer is ever shrunk back below the largest known L3 (128 MiB) or above the clamp, so the regression cannot silently return.
+- **Verification:** `cargo +stable test -p nexus-runtime --lib mem_bandwidth` → 3/3 pass (the invariant is enforced by the compiler, so no runtime test is needed); `cargo +stable clippy --workspace --all-targets -- -D warnings` → exit 0; `cargo +stable fmt --check` → exit 0. Found by the owner's 2026-12-21 PC bandwidth run (PRC-38) on a 5900X where the probe buffer == L3.
+
+## 2026-12-21 — Real prompt cache-hit telemetry replaces a fabricated zero (NR-9)
+- **Type:** hardening (truthful telemetry)
+- **CVE / CWE / advisory:** none; CWE-20 (improper input validation / integer soundness), CWE-200 (information
+  exposure, considered and bounded)
+- **Severity:** low (read-only telemetry; no new trust boundary); no CVSS
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession`, `GenerationResult`),
+  `crates/nexus-runtime/src/server.rs` (`/api/chat`, `/api/generate`, `telemetry_json`)
+- **What changed:** the runtime now measures how many prompt tokens were served from the KV prefix cache and
+  reports it as `prompt_cache_hit_tokens` / `cached_prompt_tokens`, so the P2P gateway can surface a real
+  `cached_tokens` instead of a hard-coded `0`. The value is clamped to the prompt length and stays `0` when the
+  cache was off, missed, or the backend does not report it.
+- **Why it is secure now:** only an integer count is exposed — never cached text or another session's data; it is a
+  count of this prompt's own leading tokens (CWE-20). It replaces a fabricated zero with an honest measured value
+  and still reports `0` when nothing came from cache (CISA Secure by Design — truthful telemetry; NIST SSDF
+  PW.4/PW.5). The additive field is absent on upstream Ollama, so no existing contract changes.
+- **Verification:** `cargo test -p nexus-runtime --test runtime_integration prefix_` 4/4 (cold=0, 48-token
+  shared-prefix=48, count ≤ prompt_tokens); fmt --check clean; clippy -p nexus-runtime --lib -D warnings exit 0.
+## 2026-12-21 — Honour Ollama `think` reasoning control honestly on `/api/chat` (NR-8b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74 (improper neutralization of special elements — prompt construction),
+  CWE-668 (exposure of resource to wrong sphere — cross-request thread-local leak), OWASP LLM01
+- **Severity:** low; no CVSS (local/self-hosted inference control)
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`OllamaChatRequest.think`, `parse_ollama_think`,
+  `handle_api_chat` streamed + non-streamed), `crates/nexus-runtime/src/tokenizer.rs` (`ChatmlThinkGuard`,
+  `chatml_generation_extra_ids`)
+- **What changed:** `/api/chat` honours `think: false` by rendering the model's own `enable_thinking=false` chat
+  template form (a closed `<think></think>` block in the prompt) so the model produces no reasoning, rather than
+  the client having to strip a leaked block. A request-scoped thread-local guard carries the choice to the
+  generation thread and restores the previous value on drop.
+- **Why it is secure now:** reasoning is controlled through the prompt the model is given, never by deleting output
+  it already produced (honest reporting); the `think` value only selects between two template-authored prefixes and
+  is never concatenated as text (CWE-74); the guard cannot leak between requests on a reused worker thread
+  (CWE-668); a non-reacting template fails safe to the model's default (matches Ollama). Standard: NIST SSDF PW.5.
+- **Verification:** `cargo test -p nexus-runtime --lib chatml` 6/6 (incl.
+  `chatml_think_guard_disables_reasoning_for_reacting_templates`) and `--lib ollama_tool_call` 5/5;
+  `rustfmt --edition 2021 --check` clean; `cargo clippy -p nexus-runtime --lib -- -D warnings` exit 0.
 ## 2026-12-21 — NXDB store pick from the desktop chat
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, OWASP LLM01
@@ -21,6 +66,34 @@
 - **Verification:** `nxdb_api_chat_http` 1 passed (real helper), proxy `routes::chat` 30 passed (incl.
   `nxdb_store_field_is_checked_and_refused_for_ollama`), claude-rust-core `an_nxdb_store_pick_is_a_name_only`,
   claude-ui `nxdb-store-pick.test.ts`.
+
+## 2026-12-21 — Automatic NXDB store failure: reported, not blocking
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754, CWE-209, CWE-117
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (`chat_context_with`), `server.rs` (`add_nxdb_chat_context`), proxy `routes/{chat,inject}.rs`, shell `chat::nxdb_report`
+- **What changed:** an unusable automatic store is skipped with a fixed code in the answer (`skipped`), shown in the
+  window; explicit stores still fail closed. Only the runtime's allow-listed codes travel to the window.
+- **Why it is secure now:** the failure is visible, not silent (CWE-754) and no internal text is reflected
+  (CWE-209); asked-for context still fails closed.
+- **Verification:** `nxdb_routes` unit tests 21 passed; `nxdb_api_chat_http` (moved store folder) passed; proxy 37,
+  claude-rust-core chat 13, claude-ui 616 passed.
+
+## 2026-12-21 — NXDB sources in the desktop chat; store refusals
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-209, CWE-400
+- **Severity:** low; no CVSS
+- **Affected:** `claude-rust/core/src/chat.rs` (`nxdb_report`), `claude-ui` Chat view (`cleanNxdb`, `NxdbSourceList`), `crates/nexus-proxy/src/routes/{chat,inject,tags}.rs`
+- **What changed:** new data path runtime -> proxy -> shell -> window for the sources of an answer: allow-listed
+  store name, bounded numbers, labels without control characters (300 characters, 32 sources), `http(s)` addresses
+  only, shown as plain text. The proxy turns a runtime store refusal into `400` with a fixed text plus an
+  allow-listed code, reading at most 8 KiB of the upstream body. `/v1/models` lists runtime models when Ollama is
+  off, without passing Ollama's error on.
+- **Why it is secure now:** untrusted text is validated at each boundary and never rendered as markup (ASVS V5.1,
+  V5.3; NIST SI-10); error text from upstreams is not reflected (CWE-209); bounded reads (NIST SC-5).
+- **Verification:** proxy `runtime_store_refusal_passes_only_an_allow_listed_code`,
+  `runtime_store_refusal_and_models_without_ollama`; claude-rust-core `nxdb_sources_are_cleaned_for_the_window`;
+  claude-ui `tests/nxdb-store-pick.test.ts`.
 
 ## 2026-12-21 — NXDB chat context relevance floor
 - **Type:** hardening

@@ -421,6 +421,43 @@ fn check_confidence(
     }
 }
 
+/// Longest upstream error body read to find a store refusal (NXDB-PC-26; CWE-400).
+const MAX_REFUSAL_BODY: usize = 8 * 1024;
+
+/// NXDB-PC-26: when the NEXUS runtime refused a chat because of its NXDB store pick (unknown store, store off, ...),
+/// returns the plain refusal such as `the NXDB store was refused: not_found`, so the person sees why instead of a
+/// generic upstream 502. Reads at most [`MAX_REFUSAL_BODY`] bytes of a 4xx answer.
+///
+/// Security: the upstream body is untrusted; only a fixed prefix plus an allow-listed code (`[a-z_]{1,48}`) is ever
+/// passed on, never upstream text (CWE-20, CWE-117, CWE-209); bounded read (CWE-400).
+pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option<String> {
+    if !resp.status().is_client_error() {
+        return None;
+    }
+    let mut body = Vec::new();
+    while let Ok(Some(chunk)) = resp.chunk().await {
+        let room = MAX_REFUSAL_BODY.saturating_sub(body.len());
+        body.extend_from_slice(&chunk[..chunk.len().min(room)]);
+        if body.len() >= MAX_REFUSAL_BODY {
+            break;
+        }
+    }
+    store_refusal_code(&body).map(|code| format!("the NXDB store was refused: {code}"))
+}
+
+/// The runtime's NXDB refusal code in an error body (`... "message": "...nxdb: <code>"`), allow-listed.
+fn store_refusal_code(body: &[u8]) -> Option<String> {
+    let v: Value = serde_json::from_slice(body).ok()?;
+    let msg = v.get("error")?.get("message")?.as_str()?;
+    let code = msg.split("nxdb: ").nth(1)?;
+    let code: String = code
+        .chars()
+        .take_while(|c| c.is_ascii_lowercase() || *c == '_')
+        .collect();
+    // SECURITY: allow-listed code only (CWE-20, CWE-117).
+    (!code.is_empty() && code.len() <= 48).then_some(code)
+}
+
 /// NXDB-PC-20 finding 2 (2026-12-21): `nexus_nxdb` (an NXDB store whose context the runtime adds) must be a store
 /// name, `[a-z0-9_-]{1,48}` like the runtime's allow-list, and needs a model the NEXUS runtime serves: Ollama does not
 /// know the field, so it is refused instead of silently ignored.
@@ -1176,9 +1213,17 @@ pub async fn api_chat_handler(
             .map_err(|e| ProxyError::Upstream(format!("Upstream Ollama unreachable: {e}")))?;
 
         if !client_resp.status().is_success() {
+            let code = client_resp.status().as_u16();
+            // NXDB-PC-26: the runtime's store refusal is the person's to fix; say so instead of a 502.
+            // (Also without the field: an automatic store; the code is allow-listed either way.)
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
+                if let Some(why) = runtime_store_refusal(client_resp).await {
+                    return Err(ProxyError::BadRequest(why));
+                }
+            }
             return Err(ProxyError::Upstream(format!(
-                "Upstream Ollama /api/chat returned HTTP {}",
-                client_resp.status().as_u16()
+                "Upstream {} /api/chat returned HTTP {code}",
+                upstream.label()
             )));
         }
 
@@ -2358,6 +2403,24 @@ mod tests {
 
     /// NXDB-PC-20: `nexus_nxdb` must be a store name, and is refused for Ollama-served models (no silent no-op).
     #[test]
+    fn runtime_store_refusal_passes_only_an_allow_listed_code() {
+        let ok = br#"{"error":{"type":"invalid_request_error","message":"invalid input: nxdb: not_found"}}"#;
+        assert_eq!(store_refusal_code(ok).as_deref(), Some("not_found"));
+        // SECURITY: upstream text after the code, other errors and junk never pass (CWE-117, CWE-209).
+        let tail = br#"{"error":{"message":"nxdb: nxdb_disabled\r\nInjected: 1"}}"#;
+        assert_eq!(store_refusal_code(tail).as_deref(), Some("nxdb_disabled"));
+        assert_eq!(
+            store_refusal_code(br#"{"error":{"message":"model not found"}}"#),
+            None
+        );
+        assert_eq!(
+            store_refusal_code(br#"{"error":{"message":"nxdb: <script>"}}"#),
+            None
+        );
+        assert_eq!(store_refusal_code(b"not json"), None);
+    }
+
+    #[test]
     fn nxdb_store_field_is_checked_and_refused_for_ollama() {
         use crate::upstream::Upstream;
         let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
@@ -2564,6 +2627,61 @@ mod tests {
         }
         rt.abort();
         ol.abort();
+    }
+
+    // NXDB-PC-26: a store the runtime refuses is reported as the person's error, not a bare upstream 502; and
+    // `/v1/models` lists the runtime's models while Ollama is off.
+    #[tokio::test]
+    async fn runtime_store_refusal_and_models_without_ollama() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let rt_url = format!("http://{}", listener.local_addr().unwrap());
+        let app = Router::new()
+            .route(
+                "/api/tags",
+                axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }),
+            )
+            .route(
+                "/api/chat",
+                post(|| async {
+                    (
+                        StatusCode::BAD_REQUEST,
+                        Json(json!({"error": {"type": "invalid_request_error",
+                            "message": "invalid input: nxdb: not_found"}})),
+                    )
+                }),
+            );
+        let rt = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let mut st = test_state(false);
+        // Nothing listens here: Ollama is off.
+        st.config.ollama_url = "http://127.0.0.1:9".to_string();
+        st.config.runtime_url = Some(rt_url);
+        let request = json!({
+            "model": "native-qwen",
+            "messages": [{"role": "user", "content": "store refusal test"}],
+            "stream": false,
+            "nexus_nxdb": "nope"
+        });
+        match api_chat_handler(State(st.clone()), Json(request)).await {
+            Err(ProxyError::BadRequest(m)) => {
+                assert_eq!(m, "the NXDB store was refused: not_found")
+            }
+            other => panic!(
+                "expected the runtime's refusal, got {:?}",
+                other.map(|r| r.status())
+            ),
+        }
+        let models = crate::routes::tags::openai_models_handler(State(st))
+            .await
+            .unwrap()
+            .into_response();
+        assert_eq!(models.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(models.into_body(), 8192)
+            .await
+            .unwrap();
+        let body: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(body["data"][0]["id"], "native-qwen");
+        assert_eq!(body["data"][0]["owned_by"], "nexus-runtime");
+        rt.abort();
     }
 
     // ---- MPI-11: mid-prompt injection through the proxy ----------------------------------------------------------

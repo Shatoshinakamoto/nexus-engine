@@ -1031,8 +1031,10 @@ pub fn fitted_report(ctx: &ChatContext, f: &Fitted) -> Value {
 ///
 /// # Errors
 /// With `explicit` set, a disabled feature, an unknown or missing store, or a helper failure is an error (the caller
-/// asked for it; never ignored, CWE-754). With `auto_bound`, the same failures are errors too (a chat of a bound
-/// model must not silently lose its context).
+/// asked for it; never ignored, CWE-754). With `auto_bound` (no `explicit`), a failure of the bound store no longer
+/// blocks every chat of that model (PC check NXDB-PC-26: a moved store folder made each chat fail): the chat goes on
+/// without context and the report says so, `{"store": name, "skipped": "<code>", "sources": []}`, with an empty
+/// `block` and no passages. It is not silent: the window and API callers see `skipped`.
 pub fn chat_context_with(
     models_dir: &Path,
     explicit: Option<&str>,
@@ -1066,16 +1068,30 @@ pub fn chat_context_with(
             }
         }
     };
-    let dir = store_dir(&cfg, &name)?;
-    let helper = helper.ok_or(NxdbError("nxdb_unavailable"))?;
-    let a = compose_via_helper(
-        helper,
-        &dir,
-        prompt,
-        cfg.budget_tokens,
-        cfg.min_overlap,
-        HELPER_TIMEOUT,
-    )?;
+    let composed = store_dir(&cfg, &name).and_then(|dir| {
+        let helper = helper.ok_or(NxdbError("nxdb_unavailable"))?;
+        compose_via_helper(
+            helper,
+            &dir,
+            prompt,
+            cfg.budget_tokens,
+            cfg.min_overlap,
+            HELPER_TIMEOUT,
+        )
+    });
+    let a = match composed {
+        Ok(a) => a,
+        // NXDB-PC-26: an automatic store that cannot be used is reported and skipped; asked-for stores still fail.
+        // SECURITY: the reason is one of this module's fixed codes, never helper or path text (CWE-209).
+        Err(e) if explicit.is_none() => {
+            return Ok(Some(ChatContext {
+                block: String::new(),
+                report: json!({"store": name, "skipped": e.0, "sources": []}),
+                passages: Vec::new(),
+            }))
+        }
+        Err(e) => return Err(e),
+    };
     if a.render.is_empty() {
         return Ok(None);
     }
@@ -1988,6 +2004,20 @@ mod tests {
         assert_eq!(
             chat_context_with(&d, None, "other-model", prompt, Some(&h)).unwrap(),
             None
+        );
+        // NXDB-PC-26: a bound store that cannot be used (no helper here) is skipped and reported, not an error;
+        // the same store asked for by name still fails.
+        let c = chat_context_with(&d, None, "qwen-7b", prompt, None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            c.report,
+            json!({"store": "notes", "skipped": "nxdb_unavailable", "sources": []})
+        );
+        assert!(c.block.is_empty() && c.passages.is_empty());
+        assert_eq!(
+            chat_context_with(&d, Some("notes"), "qwen-7b", prompt, None).unwrap_err(),
+            NxdbError("nxdb_unavailable")
         );
         // A prompt over 64 KiB is cut on a character boundary before it is sent (C locale: ${#q} counts bytes).
         let h = script(

@@ -18,7 +18,8 @@ import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
-import { activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
+import { splitThinking } from "../lib/develop";
+import { nxdbChoices, nxdbPickerOptions, activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
@@ -36,6 +37,63 @@ const QUICK_MODES = [
   { value: "fourth_mode", label: "Fourth" },
 ] as const;
 const QUICK_TIERS = ["low", "medium", "high", "ultra"] as const;
+
+/**
+ * NXDB-PC-26: a reply's <think> part folded (as in Develop), then the answer. The model's raw thinking was shown
+ * inline before. Security: thinking is shown as plain text (no Markdown, no links); the answer renders as before.
+ */
+function ThinkingAndAnswer({ turn }: { turn: ChatTurn }) {
+  const bridge = useBridge();
+  const { thinking, answer } = splitThinking(turn.content);
+  return (
+    <>
+      {thinking ? (
+        <details className="thinking">
+          <summary className="small muted">{turn.streaming && !answer ? "Thinking…" : "Thinking"}</summary>
+          <div className="small muted" style={{ whiteSpace: "pre-wrap" }}>{thinking}</div>
+        </details>
+      ) : null}
+      <Markdown
+        text={answer}
+        onLink={(url) => void bridge.app.openExternal(url)}
+        // NTI-89: code blocks of a finished answer can run in the sandbox after the native dialog's "Run".
+        onRunCode={turn.streaming ? undefined : (lang, code) => bridge.code.run(lang, code)}
+      />
+    </>
+  );
+}
+
+/** NXDB-PC-26: says that a reply stopped at its token limit, and when nothing but thinking came out. */
+function LimitNote({ turn }: { turn: ChatTurn }) {
+  const { thinking, answer } = splitThinking(turn.content);
+  const tokens = turn.stats?.completionTokens ? ` (${fmtNumber(turn.stats.completionTokens)} tokens)` : "";
+  const text = thinking && !answer.trim()
+    ? `Stopped at the reply limit${tokens} while still thinking, so there is no answer. Ask again, or ask for a shorter answer.`
+    : `Stopped at the reply limit${tokens}; the answer may be cut off.`;
+  return <div className="callout warn small" style={{ marginTop: 6 }}>{text}</div>;
+}
+
+/**
+ * NXDB-PC-26: the sources an NXDB store gave this reply, numbered as the reply cites them (`[n]`). Security: labels
+ * come cleaned from the shell and are shown as text only, never as links or HTML (CWE-79).
+ */
+function NxdbSourceList({ nxdb }: { nxdb: NonNullable<ChatTurn["nxdb"]> }) {
+  if (nxdb.skipped)
+    return (
+      <div className="callout warn small" style={{ marginTop: 6 }}>{`Store ${nxdb.store} could not be used (${nxdb.skipped.replace(/_/g, " ")}), so this answer has no store context. Check it in Model Workshop › NXDB stores.`}</div>
+    );
+  if (nxdb.sources.length === 0) return <div className="small muted" style={{ marginTop: 6 }}>{`Store ${nxdb.store}: nothing matched this question, so no context was added.`}</div>;
+  return (
+    <div className="small" style={{ marginTop: 6 }} aria-label="Sources">
+      <div className="muted">{`Sources from store ${nxdb.store}`}</div>
+      <ol style={{ margin: "2px 0 0", paddingLeft: 0, listStyle: "none" }}>
+        {nxdb.sources.map((s) => (
+          <li key={s.n} style={{ overflowWrap: "anywhere" }}>{`[${s.n}] ${s.label}`}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 function ReceiptChips({ turn, onInspect }: { turn: ChatTurn; onInspect: () => void }) {
   const r = turn.receipt;
@@ -225,7 +283,6 @@ function ConfidenceText({ text, spans }: { text: string; spans: EpiSpan[] }) {
 }
 
 function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, onBranch, onEdit }: MessageProps) {
-  const bridge = useBridge();
   const showReceipts = useApp((s) => s.config?.chat.showReceipts ?? true);
   const assistant = turn.role === "assistant";
   return (
@@ -247,14 +304,11 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
               {turn.epistemic?.length ? (
                 <ConfidenceText text={turn.content} spans={turn.epistemic} />
               ) : (
-                <Markdown
-                  text={turn.content}
-                  onLink={(url) => void bridge.app.openExternal(url)}
-                  // NTI-89: code blocks of a finished answer can run in the sandbox after the native dialog's "Run".
-                  onRunCode={turn.streaming ? undefined : (lang, code) => bridge.code.run(lang, code)}
-                />
+                <ThinkingAndAnswer turn={turn} />
               )}
               {turn.streaming ? <span className="cursor" aria-label="Writing" /> : null}
+              {turn.cutAtLimit && !turn.streaming ? <LimitNote turn={turn} /> : null}
+              {turn.nxdb && !turn.streaming ? <NxdbSourceList nxdb={turn.nxdb} /> : null}
             </>
           ) : (
             <div style={{ whiteSpace: "pre-wrap" }}>{turn.content}</div>
@@ -363,10 +417,10 @@ export function ChatView() {
   }, [proxyState, modelsVersion]);
 
   // Registered NXDB stores that can be read (shown only when NXDB stores are on in Settings and one is registered).
+  // NXDB-PC-26: also which store the runtime adds by itself for a model, so the picker can say so.
   const nxdbStores = useAsync(async () => {
-    const r = await bridge.runtime.call<{ enabled?: boolean; stores?: { name?: string; ok?: boolean }[] }>("nxdbList", {});
-    if (!r.ok || !r.data.enabled) return { ok: true as const, data: [] as string[] };
-    return { ok: true as const, data: (r.data.stores ?? []).filter((s) => s.ok && s.name).map((s) => String(s.name)) };
+    const r = await bridge.runtime.call<Parameters<typeof nxdbChoices>[0]>("nxdbList", {});
+    return { ok: true as const, data: nxdbChoices(r.ok ? r.data : null) };
   }, [proxyState]);
 
   const modelOptions = useMemo(() => {
@@ -479,7 +533,7 @@ export function ChatView() {
       systemPrompt: systemPrompt.trim() || undefined,
       images: images.length ? images : undefined,
       confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
-      nxdbStore: nxdbStore && (nxdbStores.data ?? []).includes(nxdbStore) ? nxdbStore : undefined,
+      nxdbStore: nxdbStore && (nxdbStores.data?.names ?? []).includes(nxdbStore) ? nxdbStore : undefined,
     });
   };
 
@@ -755,7 +809,8 @@ export function ChatView() {
                 });
               }}
             />
-            <div className="composer-row">
+            {/* NXDB-PC-26: the row wraps, so Stop / Send stay in view when a reply adds its streaming controls. */}
+            <div className="composer-row" style={{ flexWrap: "wrap" }}>
               <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision (DR-15)"}>
                 Image
               </Button>
@@ -765,13 +820,15 @@ export function ChatView() {
                   <input type="checkbox" checked={confidenceOn} onChange={(e) => setConfidenceOn(e.target.checked)} /> Confidence colours
                 </label>
               ) : null}
-              {(nxdbStores.data ?? []).length > 0 ? (
+              {(nxdbStores.data?.names ?? []).length > 0 ? (
                 <Select
                   aria-label="Store context"
                   title="Add context from an NXDB store to each reply (NEXUS runtime models)"
                   value={nxdbStore}
                   onChange={(e) => setNxdbStore(e.target.value)}
-                  options={[{ value: "", label: "No store" }, ...(nxdbStores.data ?? []).map((n) => ({ value: n, label: `Store: ${n}` }))]}
+                  // NXDB-PC-26: a fixed width (the shared .select style is width 100 %), so Send / Stop stay in view.
+                  style={{ width: 190, maxWidth: "30%", flex: "0 0 auto" }}
+                  options={nxdbPickerOptions(nxdbStores.data ?? { names: [], auto: {} }, selectedModel)}
                 />
               ) : null}
               <span style={{ flex: 1 }} />
@@ -782,6 +839,8 @@ export function ChatView() {
                   </Badge>
                   <Select
                     aria-label="How to add your message"
+                    // NXDB-PC-26: fixed width (the shared .select style is 100 % wide).
+                    style={{ width: 190, maxWidth: "40%", flex: "0 0 auto" }}
                     value={injectMode !== "native" && addKind === "boundary" ? "now" : addKind}
                     onChange={(e) => setAddKind(e.target.value as AddKind)}
                     options={[

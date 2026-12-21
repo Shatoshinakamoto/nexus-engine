@@ -17,6 +17,47 @@
   (chunks_exact→as_chunks, manual is_multiple_of), `nexus-runtime tests/nxdb_api_chat_http.rs` (last→rfind). Each is
   a clippy-suggested rewrite; they no-op once a lower-numbered PR merges the same fixes to main.
 
+## 2026-12-21 - Bandwidth probe measures DRAM, not L3 (PRC-38b)
+### Fixed
+- `mem_bandwidth::cached()` (the process-wide "memory read bandwidth" used by the fit/tune planners) read a
+  64 MiB buffer by default — exactly the L3 of a Ryzen 9 5900X, and under the 128 MiB L3 of X3D/EPYC parts — so the
+  archived figure was partly L3-cache bandwidth, not DRAM (found on the owner's PC, PRC-38 PC run 2026-12-21). The
+  default buffer is now 256 MiB (`DEFAULT_MIB`), which clears every shipping L3, within the module's already
+  documented "allocates up to 256 MiB" envelope. A compile-time `const` assertion locks the invariant that the
+  default buffer stays above the largest known L3 and within the clamp, so the regression cannot silently return.
+- Roadmap: closed PRC-08 (thread-curve → keep default `min(CPUs, 8)`), PRC-38 (bandwidth archived), PRC-43 (auto
+  kernel pick = `1`), PRC-45c (batch-width PASS, pick 24) from the 2026-12-21 PC run; opened PRC-38c (re-measure at
+  256 MiB) and PRC-43b (`fast` default) as the remaining PC items. See
+  [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md).
+- Docs: [features/cpu-topology-and-bandwidth.md](features/cpu-topology-and-bandwidth.md) buffer note updated.
+- Lint (no behaviour change): rewrote `nexus-bench importers.rs` `order_key` late-init into an if-expression to
+  satisfy `clippy::needless_late_init -D warnings` (inherited main-side drift; the workspace clippy gate must pass
+  for this branch's CI). Same fix as on the Ollama-think branch.
+
+## 2026-12-21 - Real prompt cache-hit telemetry on the native runtime (NR-9)
+### Added
+- The native runtime now reports how many of a request's prompt tokens were served from the KV prefix cache, as a
+  new `prompt_cache_hit_tokens` field on `/api/chat` and `/api/generate` (non-streamed body and streamed final
+  event) and as `nexus_telemetry.cached_prompt_tokens`. Backs the P2P gateway's OpenAI Responses `cached_tokens`
+  with a real measured value instead of a hard-coded `0`.
+- [features/prompt-cache-telemetry.md](features/prompt-cache-telemetry.md): overview, data flow, security, usage.
+### Changed
+- `GenerationResult` gains `cached_prompt_tokens` (`#[serde(default)]`, clamped to `prompt_tokens`); `GenSession`
+  records the cache-hit count at every prefix-attach site (construction, media, late lookup, flight adopt).
+### Verified
+- `cargo test -p nexus-runtime --test runtime_integration prefix_` 4/4: a cold prompt reports 0 and a prompt
+  sharing a 48-token prefix reports exactly 48 (matching `prefix_cache_stats().reused_tokens`). fmt --check clean;
+  clippy -p nexus-runtime --lib -D warnings exit 0.
+## 2026-12-21 - Honour Ollama `think` reasoning control on `/api/chat` (NR-8b)
+### Added
+- `POST /api/chat` now accepts Ollama's `think` field. `think: false` turns reasoning OFF **server-side**: the
+  prompt is built with the model's `enable_thinking=false` chat-template form (a closed `<think></think>` block in
+  the prompt), so a reasoning model (Qwen3/3.5 and kin) produces no `<think>` block in its output — matching Ollama.
+  `true` / `"low"`/`"medium"`/`"high"` keep reasoning on; absent/`null` keeps the model's default. Previously the
+  field was dropped silently and the runtime leaked an (often empty) `<think></think>` prefix a client had to strip
+  (confirmed by the P2P-AI parity gate on the owner's PC). Honoured on streamed and non-streamed requests, with and
+  without tools. New `tokenizer::ChatmlThinkGuard` (request-scoped thread-local, same pattern as the response-format
+  and adapter guards) and `server::parse_ollama_think`. Docs: [features/ollama-think-control.md](features/ollama-think-control.md).
 ## 2026-12-21 - Network benchmark scoring: network rows NBS-15/16/17 status
 
 ### Changed
@@ -25,6 +66,49 @@
   signed capability adverts, automatic Quick jobs ordered by catalog posting time) partial until the CSH-14 hub calls
   it. The code and evidence live in nexus-p2p-network (`docs/features/benchmark-queue.md`, runs
   `2026-12-21_120243Z_bench_6abb33e`). Master roadmap row: 7 done, 6 partial, 19 open.
+
+## 2026-12-21 - NXDB desktop chat: second PC-26 recheck fixes
+
+### Changed
+- A store added automatically (`auto_bound`) that cannot be used (folder moved, helper missing, ...) no longer
+  fails every chat of its model: the chat answers without store context and `nexus_nxdb` says
+  `{"store": ..., "skipped": "<code>", "sources": []}`; the window shows "Store <name> could not be used ...". A store
+  asked for by name (`nexus_nxdb`) still fails, as before. The proxy passes the runtime's store refusal text whether
+  or not the request named the store.
+
+### Fixed
+- While a reply streamed, the Chat view's composer row (Adds live, add-kind select, Add, Keep going, Stop) ran past
+  the window and scrolled sideways, hiding Stop; the row now wraps and the add-kind select has a fixed width.
+
+## 2026-12-21 - NXDB desktop chat: PC-26 recheck fixes
+
+### Fixed
+- The Chat view's store picker took the composer's whole width (the shared `.select` style is 100 % wide) and pushed
+  Send / Stop out of view; it now has a fixed width (190 px, at most 30 %).
+- A reply that ran out of tokens (often all spent thinking) ended with no answer and no reason; the window now says
+  "Stopped at the reply limit ...", and when only thinking came out, that there is no answer. The shell passes
+  `stopReason: "length"` (fixed word only) from `done_reason`.
+- `Cargo.lock` again holds `zstd` 0.14.5 and `zstd-safe` 8.4.0 (needed by nexus-database since its zstd chunks):
+  `b14f2314a` ("Cargo.lock refresh from build") had dropped them, probably by building against an older
+  nexus-database checkout, so `cargo build --locked` failed on the PC. Checksums match nexus-database's own lock;
+  OSV lists no advisories for either. CI's `cargo metadata --locked` step (from `10971fb52`) catches this on GitHub.
+
+## 2026-12-21 - NXDB store in the desktop chat: PC check NXDB-PC-26 fixes
+
+### Added
+- Under each answer the Chat view lists the NXDB store's sources (`[n]` and the page address or `nxdb:` id), or says
+  that nothing matched. The shell passes them in the chat's `done` event (`nxdb`), cleaned.
+- The store picker's empty choice reads "Store: <name> (automatic)" when the runtime adds a store by itself.
+
+### Fixed
+- An unknown or unusable store gave `502 Upstream Ollama /api/chat returned HTTP 400`; the proxy now answers
+  `400 the NXDB store was refused: <code>` (streamed chats end with that error).
+- `GET /v1/models` on the proxy failed with 502 while Ollama was off although `/api/tags` listed the runtime's
+  models; it now lists them (`owned_by: nexus-runtime`). Without a runtime the answer is unchanged.
+- The store picker narrowed to about 45 px while a reply streamed (now at least 160 px).
+- A reply's raw `<think>` text showed inline; it is now folded under "Thinking", as in Develop.
+- Off-topic questions still got passages (2 of 4 on the PC): fixed in nexus-database e3cf6c1 (the relevance floor now
+  checks documents found by a one-word run too).
 
 ## 2026-12-21 - Elastic copies: Q8_0 default confirmed on the PC
 
@@ -181,6 +265,13 @@
 
 ### Changed
 - `SdPipeline::generate_with_plan` now delegates to a private `run_steps` that can start from a saved latent; behaviour of existing calls is unchanged.
+
+## 2026-12-21 (NTI-146 notebook window)
+### Changed
+- `nexus-catdb` notebook: a passage longer than 1,000 characters is shown as the window around the sentence that shares the
+  most words with the question (numbers count double; a leading heading is kept), not its first 1,000 characters. New test
+  `nti146_window_keeps_the_sentence_with_the_asked_number`. 7B gate on a new set: 20/24 (83%), not the 90% target; run
+  `HistoryTest/runs/2026-12-21_125048Z_notebook-nti146_ed83083`. Follow-up row NTI-148. Gate script gained `--set 146`.
 
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 
@@ -489,6 +580,13 @@
   APPDATA, LOCALAPPDATA, PATHEXT, COMSPEC, TEMP, TMP, PROGRAMDATA, PROGRAMFILES and DOTNET_CLI_HOME (paths only, no
   credentials). Without SYSTEMROOT the mock could not open a socket (WinError 10106). Linux is unchanged. The
   TypeScript "0 calls" on the PC probably has the same cause (Node opens no sockets without it); not re-run yet.
+## 2026-12-20 (NTI-PC-4 TypeScript cause)
+### Fixed
+- `scripts/research/nti44_porting_eval.py` keeps `RUSTUP_TOOLCHAIN`. The PC TypeScript port failed at build, not at recording
+  (1 of 1 call recorded): napi-build 2.7.0 panics "libnode.dll not found" on the windows-gnu target and official Node for
+  Windows ships no libnode.dll. Run the eval with `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` (msvc delay-loads node.exe).
+  The vendored fast-anything is not edited (manifest-pinned). Product follow-up: row NTI-147 (fast_kit card builds on a gnu host).
+
 ## 2026-12-20 - NXDB-44: models load from an NXDB component of a `.nxm` v2.1 composite
 ### Added
 - `direct_load::open_nxm_nxdb_model`: opens the model stored as a declared `nxdb-folder-v1` component of a `.nxm`

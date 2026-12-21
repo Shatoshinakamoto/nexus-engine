@@ -212,6 +212,57 @@ fn valid_store_name(n: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
+/// Most NXDB sources one answer shows (the runtime caps them at 256; a reply cites far fewer).
+const MAX_NXDB_SOURCES: usize = 32;
+/// Longest source label shown (characters).
+const MAX_NXDB_LABEL_CHARS: usize = 300;
+
+/// NXDB-PC-26: the sources the runtime's NXDB store gave an answer (`nexus_nxdb` on the final frame), cleaned for
+/// the window: `{"store": name, "sources": [{"n": 1, "label": "https://semver.org/#part-2"}]}`. The label is the
+/// page address when the source has an `http(s)` one, else the `nxdb:` source id.
+///
+/// Security: the report comes from the proxy (untrusted). The store must be a valid store name, `n` a whole number
+/// 1..=256, labels at most 300 characters with no control characters (no terminal escapes or line breaks), at most
+/// 32 sources; anything else is dropped, never guessed (CWE-20, CWE-117, CWE-400). The window shows labels as
+/// text only.
+pub fn nxdb_report(v: Option<&Value>) -> Option<Value> {
+    let v = v?.as_object()?;
+    let store = v.get("store")?.as_str().filter(|n| valid_store_name(n))?;
+    let clean = |t: &str| -> Option<String> {
+        (!t.is_empty() && t.chars().count() <= MAX_NXDB_LABEL_CHARS && !t.chars().any(char::is_control))
+            .then(|| t.to_string())
+    };
+    let sources: Vec<Value> = v
+        .get("sources")
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .filter_map(|s| {
+                    let n = s.get("n")?.as_u64().filter(|n| (1..=256).contains(n))?;
+                    let cite = s
+                        .get("cite")
+                        .and_then(Value::as_str)
+                        .filter(|c| c.starts_with("https://") || c.starts_with("http://"))
+                        .and_then(clean);
+                    let label = cite.or_else(|| s.get("source").and_then(Value::as_str).and_then(clean))?;
+                    Some(json!({ "n": n, "label": label }))
+                })
+                .take(MAX_NXDB_SOURCES)
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut out = json!({ "store": store, "sources": sources });
+    // NXDB-PC-26: an automatic store the runtime skipped (`store_missing`, ...): allow-listed code only (CWE-117).
+    if let Some(code) = v
+        .get("skipped")
+        .and_then(Value::as_str)
+        .filter(|c| !c.is_empty() && c.len() <= 48 && c.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'))
+    {
+        out["skipped"] = json!(code);
+    }
+    Some(out)
+}
+
 /// DEV-18: largest thinking budget a chat asks for (the runtime's and proxy's `MAX_MIN_THINK_TOKENS`).
 pub const MAX_THINK_TOKENS: u64 = 16384;
 
@@ -568,12 +619,17 @@ impl ChatStreams {
                     .and_then(Value::as_u64)
                     .unwrap_or(0)
                     .min(MAX_ANNOUNCED_INJECTIONS as u64);
-                self.finish(
-                    id,
-                    slot,
-                    json!({ "streamId": id, "type": "done", "stats": stats_value(&chunk_stats(&obj)), "followUpsDropped": dropped }),
-                    false,
-                );
+                let mut done = json!({ "streamId": id, "type": "done", "stats": stats_value(&chunk_stats(&obj)), "followUpsDropped": dropped });
+                // NXDB-PC-26: the store's sources for this answer, cleaned (see `nxdb_report`).
+                if let Some(r) = nxdb_report(obj.get("nexus_nxdb")) {
+                    done["nxdb"] = r;
+                }
+                // NXDB-PC-26: say when the reply stopped at its token limit (Ollama / runtime `done_reason`).
+                // SECURITY: only the fixed word `length` is passed on, never upstream text (CWE-20, CWE-117).
+                if obj.get("done_reason").and_then(Value::as_str) == Some("length") {
+                    done["stopReason"] = json!("length");
+                }
+                self.finish(id, slot, done, false);
                 return false;
             }
             true
@@ -860,6 +916,35 @@ mod tests {
     }
 
     #[test]
+    fn nxdb_sources_are_cleaned_for_the_window() {
+        let r = nxdb_report(Some(&json!({
+            "store": "web",
+            "sources": [
+                {"n": 1, "cite": "https://semver.org/#part-2", "source": "nxdb:web/a#4"},
+                {"n": 2, "source": "nxdb:web/a#9"},
+                {"n": 3, "cite": "javascript:alert(1)", "source": "nxdb:web/a#10"},
+                {"n": 4, "cite": "https://x.example/\u{1b}[2J", "source": "bad\nline"},
+                {"n": 0, "source": "nxdb:web/a#1"},
+                {"n": "5", "source": "nxdb:web/a#1"}
+            ]
+        })))
+        .unwrap();
+        assert_eq!(r["store"], "web");
+        let labels: Vec<&str> = r["sources"].as_array().unwrap().iter().map(|s| s["label"].as_str().unwrap()).collect();
+        // SECURITY: non-http links fall back to the source id; control characters and bad numbers are dropped.
+        assert_eq!(labels, vec!["https://semver.org/#part-2", "nxdb:web/a#9", "nxdb:web/a#10"]);
+        assert!(nxdb_report(Some(&json!({"store": "../x", "sources": []}))).is_none());
+        let r = nxdb_report(Some(&json!({"store": "web", "skipped": "store_missing", "sources": []}))).unwrap();
+        assert_eq!(r["skipped"], "store_missing");
+        let r = nxdb_report(Some(&json!({"store": "web", "skipped": "x\ny", "sources": []}))).unwrap();
+        assert!(r.get("skipped").is_none());
+        assert!(nxdb_report(None).is_none());
+        let many: Vec<Value> = (1..=100).map(|n| json!({"n": n, "source": "nxdb:s#1"})).collect();
+        let r = nxdb_report(Some(&json!({"store": "web", "sources": many}))).unwrap();
+        assert_eq!(r["sources"].as_array().unwrap().len(), MAX_NXDB_SOURCES);
+    }
+
+    #[test]
     fn an_nxdb_store_pick_is_a_name_only() {
         let req = |n: Value| json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "nxdbStore": n});
         let b = validate_chat_request(&req(json!("semver-docs_2"))).unwrap();
@@ -967,7 +1052,29 @@ mod tests {
             "a character split across reads is kept whole"
         );
         assert_eq!(events[3]["stats"]["promptTokens"], 3);
+        assert!(events[3].get("stopReason").is_none() && events[3].get("nxdb").is_none());
         assert_eq!(chats.open(), 0);
+    }
+
+    /// NXDB-PC-26: a reply cut at its token limit says so, and the store's cleaned sources ride on `done`.
+    #[tokio::test]
+    async fn done_carries_the_token_limit_and_nxdb_sources() {
+        let (port, _) = serve(|_| {
+            let body = "{\"message\":{\"content\":\"<think>hmm\"}}\n{\"done\":true,\"done_reason\":\"length\",\"nexus_nxdb\":{\"store\":\"web\",\"sources\":[{\"n\":1,\"cite\":\"https://semver.org/#part-2\",\"source\":\"nxdb:web/a#4\"}]}}\n";
+            vec![
+                b"HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\nconnection: close\r\n\r\n".to_vec(),
+                body.as_bytes().to_vec(),
+            ]
+        })
+        .await;
+        let (emit, seen) = collector();
+        let chats = ChatStreams::new(Arc::new(move || port), emit, ChatLimits::default());
+        let r = chats.start(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}]}));
+        assert_eq!(r["ok"], true);
+        let events = wait_done(&seen).await;
+        let done = events.iter().find(|e| e["type"] == "done").unwrap();
+        assert_eq!(done["stopReason"], "length");
+        assert_eq!(done["nxdb"], json!({"store": "web", "sources": [{"n": 1, "label": "https://semver.org/#part-2"}]}));
     }
 
     /// CAP-358: `confidence: true` becomes `nexus_confidence`, and a line's `nexus_epistemic` spans reach the window

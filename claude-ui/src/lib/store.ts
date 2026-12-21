@@ -61,6 +61,18 @@ export interface ChatTurn extends ChatMessage {
   injectMode?: "native" | "restart" | null;
   /** CAP-358: confidence colours of this reply (code points of `content`), when the runtime sent them. */
   epistemic?: import("./confidence").EpiSpan[];
+  /** NXDB-PC-26: the NXDB store and the sources it gave this reply (cleaned by the shell; shown as text only). */
+  nxdb?: NxdbSources | null;
+  /** NXDB-PC-26: the reply stopped at its token limit (`done_reason: "length"`). */
+  cutAtLimit?: boolean;
+}
+
+/** NXDB-PC-26: sources an NXDB store gave one reply; `n` is the `[n]` the reply may cite. */
+export interface NxdbSources {
+  store: string;
+  sources: { n: number; label: string }[];
+  /** An automatic store the runtime could not use (`store_missing`, ...); the reply came without its context. */
+  skipped?: string;
 }
 
 export interface Conversation {

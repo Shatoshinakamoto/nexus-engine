@@ -24,6 +24,7 @@ This feature lets a chat use an NXDB store as its context source, the same way `
   2026-12-21 (NXDB-PC-20 finding 2): the report is `nexus_nxdb` on the answer, or on the final (`done: true`) frame
   when streaming. Before that date `/api/chat` ignored stores, so the desktop chat never got NXDB context.
 - With `auto_bound` on, chats of the model a store is registered for get that store's context without the field.
+  If that store cannot be used, the chat goes on without it and the report carries `skipped` (NXDB-PC-26).
 - `POST /v1/nexus/nxdb/context` previews the block a chat would get (after the same content-gate step as a chat);
   `GET /v1/nexus/nxdb/list` shows the registered stores and whether the `nxdb` helper was found.
 - `POST /v1/nexus/nxdb/config` changes only the keys it names (a patch): a switch never drops the registered stores,
@@ -31,7 +32,10 @@ This feature lets a chat use an NXDB store as its context source, the same way `
 - NEXUS Desktop: **Model Workshop › NXDB stores** (NXDB-39b) turns it on or off, sets automatic use and the budget,
   registers and removes store folders (optionally bound to a model) and previews a question (section 4). The
   **Chat** view shows a store picker ("No store" / "Store: <name>") when the feature is on and a store is readable;
-  the pick is sent as `nexus_nxdb` for that chat's messages.
+  the pick is sent as `nexus_nxdb` for that chat's messages. When automatic use is on and a store is bound to the
+  chat's model, the empty choice reads "Store: <name> (automatic)" (NXDB-PC-26). Under each answer the window lists
+  the store's sources as `[n] <page address or nxdb: id>` (text only), or says that nothing matched; the model's
+  `<think>` part is folded under "Thinking".
 
 Why a second context source next to catdb: on the same 240,942 DBpedia documents NXDB found the asked-about
 document far more often than catdb (known items 99.1 vs 54.9 %, plain "Who is X?" questions 97.6 vs 41.2 %), refuses
@@ -109,6 +113,8 @@ owner-controlled; callers of the management routes hold the management token.
 | Config file tampering | `nxdb.json` is 0600 in a 0700 folder, written by create-new + rename, validated on every read (invalid file: `bad_config`, fail closed) | CWE-276, CWE-367 |
 | Lost or partial config changes | `POST /v1/nexus/nxdb/config` reads, changes, validates and saves under one lock, and changes only the keys it names; a damaged file is replaced only by a patch that names the whole store list | CWE-362, CWE-636 |
 | A window registering folders or switching context on by itself | `nxdbConfigSet` is a sensitive desktop action (native confirmation naming the change, audit log); the window sends documented keys only and the runtime refuses unknown keys | NIST AC-3, AU-2, CWE-915 |
+| Hostile source labels reaching the window (NXDB-PC-26) | the shell (`chat::nxdb_report`) passes on only a valid store name, whole `n` 1..256 and labels of at most 300 characters without control characters (a page address only when it is `http(s)`), at most 32; the window checks the shape again and shows labels as plain text, never as links or HTML | CWE-20, CWE-79, CWE-117, CWE-400 |
+| Upstream error text reaching the person (NXDB-PC-26) | when the runtime refuses a store pick, the proxy reads at most 8 KiB of the answer and passes on only `the NXDB store was refused: <code>` with an allow-listed code | CWE-209, CWE-117, CWE-400 |
 | A window or page sending a path or hostile text as the store pick | the shell (`validate_chat_request`) passes `nxdbStore` on only if it matches `[a-z0-9_-]{1,48}` (else "The store name is not valid."); the proxy checks the same pattern again and refuses the field for Ollama upstreams; the runtime looks the name up in `nxdb.json` (never a path) | CWE-20, CWE-22, NIST SI-10 |
 | Preview showing more than a chat gets | the preview route runs the same content-gate step as a chat (`server::gate_nxdb_context`) | OWASP LLM01, NIST SI-10 |
 
@@ -258,6 +264,8 @@ by this feature (no dependency added or updated), checked 2026-12-13.
 | `504 nxdb_timeout` | the compose took over 20 s (very cold disk or a huge store); try again or lower `budget_tokens` |
 | `bad_config` on every NXDB request | `nxdb.json` was edited by hand and is invalid; save it again through the config route |
 | context empty, no `nexus_nxdb` in the answer | nothing in the store matched the question |
+| `400 the NXDB store was refused: not_found` from the proxy (desktop: the reply stops with that text) | the picked store is not registered (any more); pick another in the Chat view or register it in Model Workshop › NXDB stores |
+| an off-topic question still gets sources | `min_overlap` is 0 or low; since nexus-database e3cf6c1 the floor also checks documents found by a run of question words (before, a one-word run such as "long" passed) |
 | `nexus_nxdb.left_out_by_gate` > 0, fewer sources than expected | the content gate refused those passages (alone or together); the runtime log has `nxdb context: content gate refused the block; left out N of M passages` |
 
 ## 8. Test evidence
@@ -275,5 +283,9 @@ by this feature (no dependency added or updated), checked 2026-12-13.
 `NXDB_BIN`: off by default refused, explicit store adds context and the report, missing store refused, streamed final
 frame carries the report, `auto_bound`, off-topic question gets no sources) 1 passed; nexus-proxy `routes::chat` 30
 passed; claude-rust-core lib 642 passed; claude-ui 613 passed, 3 skipped (incl. `tests/nxdb-store-pick.test.ts`).
+
+2026-12-21 (NXDB-PC-26 fixes): proxy `routes::chat::tests::runtime_store_refusal_*` 2 passed (refusal text, `/v1/models`
+without Ollama), proxy `routes::{chat,tags,inject}` 36 passed; claude-rust-core lib + parity 643 + 13 passed
+(`nxdb_sources_are_cleaned_for_the_window`); claude-ui 616 passed, 3 skipped.
 
 The model eval (no context vs catdb vs NXDB through the runtime) is archived with the evidence commit that follows.

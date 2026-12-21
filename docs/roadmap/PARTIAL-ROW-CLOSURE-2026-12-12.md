@@ -105,7 +105,7 @@ Delivered: topology probe built for Linux, Windows and macOS with fixtures and c
 
 Delivered: cap lifted to 64, `NEXUS_MATVEC_THREADS=topology`, cloud curve archived, tokens equal. Source: `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:191`.
 
-- [ ] PRC-08 (PC) owner PC thread curve 1..N, then decide the default (stays min(CPUs, 8) until then)
+- [x] PRC-08 (PC) owner PC thread curve 1..N, then decide the default (stays min(CPUs, 8) until then) — **Done 2026-12-21** (PC, Ryzen 9 5900X 12c/24t, engine 3813f965a): two rounds (2nd reversed), identical tokens at every setting; speed peaks at 4-6 threads (Qwen2.5 0.5B ~44.5 tok/s, Granite Tiny Q4_0 ~11.5), default 8 within ~3% of best, 24 threads 14-20% slower. **Decision: keep the default at min(CPUs, 8)** (don't raise).
 - [ ] PRC-09 (HW) a machine with more than 64 logical CPUs for the processor-group check
 
 ## NFL-2
@@ -314,7 +314,9 @@ Delivered: measured (1.12-1.13x for two guided requests, bit-identical) and park
 
 Delivered: bandwidth probe and knee rule built and unit-tested; cloud 38.9 GB/s knee 4 of 4. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:47`.
 
-- [ ] PRC-38 (PC) PC bandwidth value archived
+- [x] PRC-38 (PC) PC bandwidth value archived — **Done 2026-12-21** (PC, 5900X, engine 3813f965a): three takes peaked 41.1 / 43.1 / 60.6 GB/s (knee at 2 / 8 / 8 threads), noisy. **Finding → PRC-38b:** the default probe buffer was 64 MiB, equal to the 5900X's 64 MiB L3, so the sweep partly measured L3 not DRAM; the default is now 256 MiB (clears any shipping L3).
+- [x] PRC-38b (BUILD) bandwidth probe default buffer must clear L3 so the figure is DRAM, not cache — **Done 2026-12-21**: `mem_bandwidth::cached()` default raised 64 MiB → 256 MiB (`DEFAULT_MIB`), within the module's documented 256 MiB envelope; invariant test `default_probe_buffer_clears_largest_l3`. Re-measure on the PC for the true DRAM figure (likely ~2× the capped values above) = **PRC-38c (PC)**.
+- [ ] PRC-38c (PC) re-run the bandwidth probe at the 256 MiB buffer on the 5900X and archive the DRAM figure
 
 ## RTM-2
 
@@ -340,7 +342,8 @@ Delivered: fit cards (`--card`, `--sign`, `--verify-card`), schema and tamper re
 
 Delivered: exact kernel 1.03-1.48x, opt-in `fast` 1.55x with identical tokens, per-machine pick `auto` built. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:51`.
 
-- [ ] PRC-43 (PC) `NEXUS_EXACT_TRANSPOSED_HSUM=auto` pick on the PC and the `fast` default decision
+- [x] PRC-43 (PC) `NEXUS_EXACT_TRANSPOSED_HSUM=auto` pick on the PC and the `fast` default decision — **auto pick done 2026-12-21** (PC, 5900X, engine 3813f965a): `auto` picked `1` in 3 of 3 runs (variants within ~11% of each other). The `fast` default decision was not evaluated → **PRC-43b**.
+- [ ] PRC-43b (PC) evaluate the `fast` default for `NEXUS_EXACT_TRANSPOSED_HSUM` against the `auto` pick on the PC
 - [x] PRC-44 (BUILD) NEON / VNNI kernels — AVX-VNNI (`q8_int8_vnni`, `q8_int8_vnni_multi` via `_mm256_dpbusd_avx_epi32`) and AArch64 NEON (`q8_int8_neon`, `q8_int8_neon_multi` via `neon_dot32_s8`) in `crates/nexus-ternary-kernels/src/fast_kernels.rs`, alongside existing NEON attention & block-sparse kernels (`attention_fast.rs`, `block_sparse.rs`, `simd.rs`); `fast_kernels::tests` (9/9 passed).
 
 ## RTM-6
@@ -349,7 +352,7 @@ Delivered: batched Q8_0 kernel and the adaptive draft scheduler (`NEXUS_SPEC_ADA
 
 - [x] PRC-45 (BUILD) keep the measured `c(W)` per loaded model so new sessions start from it: done 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md))
 - [x] PRC-45b (BUILD) write the `c(W)` table into the fit card on disk, and choose batch width for parallel chats (Fibonacci search on measured throughput). Done 2026-12-12 ([tests](../../HistoryTest/runs/2026-12-12_141116Z_runtime-batchwidth_cf8279c/RUN.md), [cloud run](../../HistoryTest/runs/2026-12-12_141214Z_runtime-batchwidth-real_cf8279c/RUN.md): search pick 81-84 % of the exhaustive best with 6-7 of 16 measurements on a flat, noisy 4 vCPU curve)
-- [ ] PRC-45c (PC) `nexus-fit --batch-width --model <Qwen2.5 0.5B Q8_0> --max-batch 32 --exhaustive --json` on 12 cores, then 8 parallel chats with `serve --max-sessions <pick>` vs `--max-sessions 1`: throughput with the pick >= the fixed-width baseline
+- [x] PRC-45c (PC) `nexus-fit --batch-width --model <Qwen2.5 0.5B Q8_0> --max-batch 32 --exhaustive --json` on 12 cores, then 8 parallel chats with `serve --max-sessions <pick>` vs `--max-sessions 1`: throughput with the pick >= the fixed-width baseline — **PASS 2026-12-21** (PC, 5900X, engine 3813f965a): pick = 24, exhaustive best = 32 (only 0.7% faster); 8 concurrent chats 172 tok/s vs 43 tok/s single-session, identical answers, each measured twice.
 
 ## RTM-9
 

@@ -393,12 +393,11 @@ async fn run_native(
     let resp = match send_stream(state, &url, &forward).await {
         Ok(r) if r.status().is_success() => r,
         Ok(r) => {
-            return fail(
-                tx,
-                &model,
-                &format!("upstream /api/chat returned HTTP {}", r.status().as_u16()),
-            )
-            .await
+            let code = r.status().as_u16();
+            // NXDB-PC-26: say why the runtime refused a store pick instead of a bare status.
+            let why = crate::routes::chat::runtime_store_refusal(r).await;
+            let msg = why.unwrap_or_else(|| format!("upstream /api/chat returned HTTP {code}"));
+            return fail(tx, &model, &msg).await;
         }
         Err(e) => return fail(tx, &model, e).await,
     };
