@@ -146,6 +146,17 @@ fn set_sql(dir: &Path, sql: &str) {
     con.execute_batch(sql).unwrap();
 }
 
+// Run a single parameterized UPDATE against the ledger, binding every value
+// positionally. Preconditions: `sql` is a trusted, test-authored constant
+// statement; `params` carry the dynamic values.
+// SECURITY: values are bound, never string-interpolated, so no SQL injection is
+// possible even if a value were attacker-influenced (CWE-89; OWASP ASVS V5.3;
+// NIST SSDF PW.5). Use this instead of format!-building SQL in tests.
+fn set_sql_params(dir: &Path, sql: &str, params: &[&dyn rusqlite::ToSql]) {
+    let con = rusqlite::Connection::open(dir.join("sitelearn.ledger")).unwrap();
+    con.execute(sql, params).unwrap();
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn learns_a_site_politely_once_per_window() {
     let (port, log) = start_site();
@@ -368,9 +379,13 @@ async fn a_site_at_its_page_cap_still_refreshes() {
     assert!(learned > 0, "nothing learned on the first crawl");
     // Pin the site exactly at its lifetime cap — the SL-PC-6 trigger — and make
     // it due for a refresh.
-    set_sql(
+    // SECURITY: bind `learned` as a parameter rather than interpolating it into
+    // the SQL text (CWE-89). `learned` is a trusted u64 from our own ledger, but
+    // parameter binding keeps the query injection-proof regardless.
+    set_sql_params(
         &dir,
-        &format!("UPDATE site SET max_pages = {learned}, next_refresh_at = 0"),
+        "UPDATE site SET max_pages = ?1, next_refresh_at = 0",
+        &[&(learned as i64)],
     );
 
     let r = sl.tick(Duration::from_secs(20)).await.unwrap();
