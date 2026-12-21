@@ -1,3 +1,12 @@
+## 2026-12-21 - NXDB chat context: relevance floor (PC check NXDB-PC-20 finding)
+
+### Added
+- `nxdb.json` key `min_overlap` (default 0.5, 0 = off; route `POST /v1/nexus/nxdb/config` accepts it, `GET`
+  shows it): passed to the helper as `nxdb compose --min-overlap`, so passages that share too few of the prompt's
+  content words are left out. On the PC an auto-bound store had put 7+ semver.org passages into "What is the capital
+  of France?" (11.8 s to the first token on CPU). Measured in nexus-database (`docs/research/nxdb-relevance-floor.md`):
+  same on-topic hits, off-topic context 974 -> 159 estimated tokens.
+
 ## 2026-12-21 - Speed and usage facts in benchmark results (NBS-12)
 
 - `nexus-bench-result-v1` gains an optional signed `usage` object (wall time, prompt and completion tokens, optional

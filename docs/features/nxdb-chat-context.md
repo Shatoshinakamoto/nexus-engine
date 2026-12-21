@@ -53,7 +53,8 @@ flowchart LR
 
 1. The runtime does not link the nexus-database crate. It runs the `nxdb` binary once per chat turn, found only at
    the absolute path in `NEXUS_NXDB_BIN` or beside the runtime executable (`nxdb`, `nxdb.exe`).
-2. Arguments are fixed: `compose <store folder> - --chat --budget <budget_tokens>`. The prompt goes on stdin (cut
+2. Arguments are fixed: `compose <store folder> - --chat --budget <budget_tokens>`, plus `--min-overlap <min_overlap>`
+   when the relevance floor is on (default 0.5, see [nxdb-json.md](../configuration/nxdb-json.md)). The prompt goes on stdin (cut
    to 64 KiB on a character boundary), never on the command line. The environment is cleared and stderr discarded.
 3. The helper answers one JSON object, format `nxdb-chat-context-v1`:
    `{format, render, sources[{n, source, partition_root, cite?, at}], path, tokens, partitions_read,

@@ -1,3 +1,16 @@
+## 2026-12-21 — NXDB chat context relevance floor
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-88; OWASP LLM01 (less unrelated retrieved text)
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (`NxdbConfig::min_overlap`, `ConfigPatch`, `compose_via_helper`)
+- **What changed:** new config key, range-checked 0..=1 (`bad_min_overlap`, NaN refused); the helper gets it as a
+  number the runtime formats (never caller text) after the fixed arguments; off-topic prompts no longer receive
+  unrelated store passages by default.
+- **Why it is secure now:** less untrusted text reaches the model per turn and prompt time is bounded better (NIST
+  SC-5); argv stays fixed in shape (CWE-88).
+- **Verification:** `nxdb_routes` unit tests (helper argv check for the floor, refusals), nexus-database
+  `compose` tests and study.
+
 ## 2026-12-21 — Range-checked speed and usage facts in benchmark records (NBS-12)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-369, CWE-79, CWE-345
