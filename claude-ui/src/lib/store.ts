@@ -48,6 +48,10 @@ export interface ChatTurn extends ChatMessage {
   id: string;
   ts: number;
   model?: string;
+  /** NSR-17: the model the proxy really answered with (x-nexus-served-model), when it told us. */
+  servedModel?: string;
+  /** NSR-17: which backend answered (x-nexus-upstream: ollama | runtime | mock | remote:<name>), when known. */
+  upstream?: string;
   receipt?: Receipt | null;
   headers?: Record<string, string>;
   stats?: { promptTokens: number | null; completionTokens: number | null; totalMs: number | null } | null;
