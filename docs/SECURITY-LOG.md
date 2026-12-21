@@ -7,6 +7,16 @@
 - **Why it is secure now:** off by default and refused in Offline Mode, unreachable runtime = on (NIST CM-7, SC-7); pinned Ed25519 key, EdDSA only, card re-checked every call, no redirects (CWE-345, CWE-347, CWE-601); JSON-RPC only on the card host, https only off this computer (CWE-918, CWE-319); tokens only from `NEXUS_A2A_TOKEN_*` at call time, never saved or printed (CWE-522, CWE-532); remote text stripped of control/bidi/zero-width characters, capped and labelled untrusted, suggested commands built only from checked ids (CWE-150, CWE-74, CWE-78); answers capped at 4 MiB with timeouts (CWE-400); owner-only allow-list, any bad entry refuses the file (CWE-732).
 - **Accepted / open risk:** the person must obtain the agent's key out of band; a wrong key they type is trusted. Desktop UI entries and IDE dispatch are follow-ups.
 - **Verification:** `cargo test --locked -p claude-rust-core` and the rest of the ci.yml desktop job replayed locally: pass ([run](../HistoryTest/runs/2026-12-21_040257Z_claude-rust_50fad37/RUN.md)). E2E F-20 repo-rule checks pass; F20-05 needs binaries not built in the cloud clone ([run](../HistoryTest/runs/2026-12-21_040516Z_e2e_50fad37/RUN.md), partial).
+## 2026-12-21 — Cargo.lock refresh (zstd 0.14.5 from nxdb) and a CI lock-drift gate
+- **Type:** patch + hardening (supply-chain integrity)
+- **CVE / CWE / advisory:** none. OSV.dev queried live 2026-12-21: zstd 0.14.5, zstd-safe 8.4.0, zstd-sys 2.2.0+zstd.1.6.0, getrandom 0.4.3 have no known advisories.
+- **Severity:** n/a; KEV n/a
+- **Affected:** `Cargo.lock`, `.github/workflows/ci.yml`
+- **What changed:** lock re-resolved for nexus-database main's new `zstd` pin; CI now fails when the lock does not match the manifests.
+- **Why it is secure now:** every build resolves to the reviewed lock (SLSA build integrity, NIST SP 800-218 PS.3/PW.4);
+  drift from the sibling repo is caught at the first CI step instead of silently rewritten.
+- **Verification:** `cargo metadata --locked` exit 0; `cargo clippy --locked --workspace --all-targets -D warnings` clean;
+  fmt clean; E2E tiers 1-2 100/100.
 ## 2026-12-20 — Unique scratch directories for the fourth-mode assimilation helpers
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-377 class (temp path shared between concurrent users), CWE-362 (race)

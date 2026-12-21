@@ -15,6 +15,15 @@
   record [features/a2a-protocol-support.md](features/a2a-protocol-support.md). Evidence:
   [desktop job replay](../HistoryTest/runs/2026-12-21_040257Z_claude-rust_50fad37/RUN.md) (637 core lib tests + all integration binaries pass),
   [E2E F-20 checks](../HistoryTest/runs/2026-12-21_040516Z_e2e_50fad37/RUN.md) (partial: F20-05 needs binaries not built in the cloud clone).
+## 2026-12-21 - Cargo.lock refreshed for nexus-database main; CI lock-drift check
+### Fixed
+- `Cargo.lock` re-resolved against nexus-database main c1851f9, whose `nxdb` now pins `zstd =0.14.5` (opt-in chunk
+  compression). New locked crates: zstd 0.14.5, zstd-safe 8.4.0; getrandom 0.4.3 now also used. `cargo --locked` passes.
+### Added
+- `.github/workflows/ci.yml` (Rust job): step "Cargo.lock matches the manifests" runs `cargo metadata --locked` right
+  after the toolchain install, so a dependency added in nexus-database main fails this repo's CI in seconds with a
+  clear message instead of being silently re-resolved in CI and breaking `--locked` builds elsewhere.
+
 ## 2026-12-20 - Two test races seen on the GitHub runner
 ### Fixed
 - `fourth_mode_assimilation::scratch` named its directory by pid + clock nanoseconds only. Two parallel tests
