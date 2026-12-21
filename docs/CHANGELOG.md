@@ -1,3 +1,21 @@
+## 2026-12-21 - Ollama-parity decode/prefill durations; nexus-fit probe help; PC topology & fit-pick checks
+
+### Fixed
+- `/api/chat` and `/api/generate` (Ollama shape) now report `prompt_eval_duration` (prefill) and `eval_duration`
+  (decode) alongside `total_duration`, on both the non-streamed body and the final streamed frame. Without them
+  the P2P-AI gateway's fit-router divided tokens by whole-job time and rated NEXUS lanes at ~5–17 tok/s vs ~47 real
+  decode, sinking their routing rank. `prompt_eval_duration = ttft`, `eval_duration = total − ttft` (floored at 0),
+  nanoseconds. New test `crates/nexus-runtime/tests/api_ollama_durations_http.rs`. See
+  [`ollama-generation-timings.md`](features/ollama-generation-timings.md).
+- `nexus-fit --hardware` / `--kernel-pick` help and the `auto_main` doc comment said the bandwidth probe is 64 MiB;
+  it has been 256 MiB since PRC-38b. Corrected (no behaviour change). (PRC-40 PC finding.)
+
+### Verified (PC, Ryzen 9 5900X)
+- PRC-07: CPU topology (sockets, cores, logical CPUs, L1d/L2/L3, NUMA node count, total memory) matches Windows.
+  Known minor gap: per-NUMA-node `ram_bytes` reports 0 (Windows path sets 0 in code).
+- PRC-40: `nexus-fit` recommendation equalled the measured best in 9/9 (8 models × 3 knob settings); all 12
+  unmeasured-speed predictions inside the 80% interval.
+
 ## 2026-12-21 - Residency estimate ignores advisory GPU placement (PRC-46b); PC bandwidth & kernel checks
 
 ### Fixed

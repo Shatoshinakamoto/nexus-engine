@@ -99,7 +99,7 @@ Delivered: the cortex speech loop already takes mailbox edits between sentences 
 
 Delivered: topology probe built for Linux, Windows and macOS with fixtures and cloud values. Source: `docs/roadmap/MULTI-DEVICE-COMPUTE-PLAN.md:190`.
 
-- [ ] PRC-07 (PC) owner PC topology values archived
+- [x] PRC-07 (PC) owner PC topology values archived — **Done 2026-12-21** (PC, engine `212d255f6`): sockets, cores, logical CPUs, L1d/L2/L3, NUMA node count and total memory all match Windows. Known gap: per-NUMA-node `ram_bytes` is reported 0 (the Windows topology path sets 0 in code) — a minor follow-up, not a blocker; the total-memory figure is correct.
 
 ## MDC-2
 
@@ -329,7 +329,7 @@ Delivered: bar met for GGUF: resident and KV bytes equal the engine on 9 files. 
 
 Delivered: posterior, recommender and frozen confirmation built; cloud 19/21 inside the 80 % interval; PC eta calibration within 5.2 %. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:49`.
 
-- [ ] PRC-40 (PC) pick-equals-best check on 8 models x 3 knob settings
+- [x] PRC-40 (PC) pick-equals-best check on 8 models x 3 knob settings — **Done 2026-12-21** (PC, engine `212d255f6`, record `pc-pass-runs-2026-12-21r.zip`): the `nexus-fit` recommendation equalled the measured best in **9 of 9** cases (8 models × 3 knob settings; speeds at 1/3/8 measured, best computed from them via `fit_recommend.rs`), and all 12 unmeasured-speed predictions fell inside the 80% interval. The knob set, 8 tok/s floor and 16 GB limit were the PC session's choice. Follow-up (fixed 2026-12-21): `nexus-fit --hardware`/`--kernel-pick` help still said the probe is 64 MiB — corrected to 256 MiB (the real default since PRC-38b).
 
 ## RTM-4
 
