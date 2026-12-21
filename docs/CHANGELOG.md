@@ -1,3 +1,18 @@
+## 2026-12-21 - Network benchmark scoring core: registry, signed records, Universal Score (NBS-1, NBS-3, NBS-20)
+### Added
+- New crate `crates/nexus-bench` ([feature](features/network-benchmark-scoring.md),
+  [formats](files/bench-record-formats.md), [command](commands/nexus-bench.md)): a 101-entry benchmark registry and
+  per-type weight profiles (scoring version `NBS-2026.4`), signed `nexus-bench-result-v1` and
+  `nexus-bench-import-v1` records (hybrid Ed25519 + optional ML-DSA-65, canonical JSON, citations with provenance
+  tiers I1/I2/I3), and the scorer: gap-closed normalisation, axis / type scores with coverage and provisional
+  rules, the NEXUS Universal Score with peak view, N2 when a second provider reproduces a run, discrepancy flags,
+  imported share and a deterministic bootstrap interval. The plan's worked examples (549 / 526 / 663 / 317) are
+  unit tests.
+- CLI `nexus-bench` (registry, profiles, sign-result, sign-import, verify, score, cite); gate
+  `scripts/real/nbs_score_check.sh`.
+### Changed
+- `crates/nexus-swarm/src/community.rs`: rustfmt only (one long line on main failed `cargo fmt -- --check`).
+
 ## 2026-12-21 - Plan: network benchmark scoring and universal score (NBS-0)
 ### Added
 - [roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md): opt-in network benchmarking

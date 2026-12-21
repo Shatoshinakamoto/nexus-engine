@@ -161,6 +161,9 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/community-sharing-hub.md`](./features/community-sharing-hub.md) | Community sharing hub: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades and lineage (CSH-1..7). |
 | [`docs/files/share-package-format.md`](./files/share-package-format.md) | The `nexus-share-v1` manifest, canonical JSON, signature domain, CID and CAR layout. |
 | [`docs/commands/nexus-share.md`](./commands/nexus-share.md) | `nexus-share` CLI: cid, pack, verify, install, inspect-lora, profile, fit. |
+| [`docs/features/network-benchmark-scoring.md`](./features/network-benchmark-scoring.md) | Network benchmark scoring core (`crates/nexus-bench`, NBS-1/3/20): benchmark registry, signed result and import records with citations, gap-closed / axis / type scores and the NEXUS Universal Score. |
+| [`docs/files/bench-record-formats.md`](./files/bench-record-formats.md) | `nexus-bench-result-v1` and `nexus-bench-import-v1` record fields, the benchmark registry and weight profile files. |
+| [`docs/commands/nexus-bench.md`](./commands/nexus-bench.md) | `nexus-bench` CLI: registry, profiles, sign-result, sign-import, verify, score, cite. |
 | [`docs/features/a2a-client.md`](./features/a2a-client.md) | A2A client: how `nexus a2a` checks cards, gates on `NEXUS_A2A_CLIENT` and Offline Mode, and treats remote output as untrusted. |
 | [`docs/features/a2a-protocol-support.md`](./features/a2a-protocol-support.md) | A2A evaluation, threat model, owner decisions D1-D8 and plan A2A-0..4 across the repositories. |
 | [`docs/commands/nti128-import-gate.md`](./commands/nti128-import-gate.md) | `scripts/research/nti128_import_gate.py` (NTI-128): imports a real GGUF three ways and checks nexus-runtime lists and loads it. |
@@ -222,7 +225,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md`](./roadmap/universal-nxm/review/2026-11-24-doc08-sources.md) | The URLs read on 2026-11-24 for the 106 tools of the second software pass on page 06 (task `UNX-DOC-08`), with the fields a second reader corrected. |
 | [`docs/roadmap/universal-nxm/review/data/README.md`](./roadmap/universal-nxm/review/data/README.md) | The raw research records of the 2026-11-24 review thread (model production; the second software pass), with how to read them. |
 | [`docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md`](./roadmap/COMMUNITY-SHARING-HUB-PLAN.md) | Plan (2026-12-21, CSH ids): decentralized community sharing hub for every NEXUS item kind (quorums, LoRA adapters with model-fit grades and lineage, skills, router setups, redacted settings, packs, model files), Markdown previews, categories and search, provider tiers with temporary leases and optional IPFS. Nothing built yet. |
-| [`docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md`](./roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md) | Plan (2026-12-21, NBS ids): opt-in network benchmarking of every catalog model (posting-time FIFO queue, ephemeral provider storage, verification), imported published scores with citations, per-type scores and the NEXUS Universal Score, automatic benchmark section in model descriptions, search by score. Nothing built yet. |
+| [`docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md`](./roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md) | Plan (2026-12-21, NBS ids): opt-in network benchmarking of every catalog model (posting-time FIFO queue, ephemeral provider storage, verification), imported published scores with citations, per-type scores and the NEXUS Universal Score, automatic benchmark section in model descriptions, search by score. Built: NBS-1/3/20 (`crates/nexus-bench`). |
 
 ---
 

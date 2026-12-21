@@ -1,0 +1,368 @@
+// =============================================================================
+// File: crates/nexus-bench/src/bin/nexus-bench.rs
+// Purpose: `nexus-bench`, the command-line front of network benchmark scoring (plan rows NBS-1, NBS-3, NBS-20):
+//          list the benchmark registry and weight profiles, sign result and import records, verify them, score
+//          a folder of records into axis / type / Universal Scores, and print an import's citation.
+//          Docs: docs/commands/nexus-bench.md.
+// Inputs / trust boundaries: command-line arguments (the local user); record files from anywhere (UNTRUSTED until
+//          `verify_result` / `verify_import` pass).
+// Outputs: JSON on stdout; fixed error codes on stderr; exit 0 ok, 1 refused/failed, 2 usage.
+// Security controls:
+//   - CWE-732 / NIST SC-12: the signing key is a PKCS#8 file created owner-only through nexus-pq-sign's key_file
+//     helpers, checked private on every load; links refused (CWE-59).
+//   - CWE-400: every file is size-capped before reading; folders are read one level deep with a file cap.
+//   - CWE-209 / CWE-532: errors are fixed codes; no key bytes are printed.
+//   - CWE-345: unverifiable records are listed as refused and never scored.
+//   - No network access (CWE-918): importers that fetch sources are separate rows (NBS-21).
+// Dependencies: nexus-bench, ring (Ed25519 PKCS#8), nexus-pq-sign (key files, ML-DSA-65), nexus-share (clock).
+// =============================================================================
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use ring::rand::SystemRandom;
+use ring::signature::Ed25519KeyPair;
+
+use nexus_bench::profile::Profiles;
+use nexus_bench::record::{
+    verify_import, verify_result, ImportRecord, ResultRecord, VerifiedImport, VerifiedResult,
+    IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
+};
+use nexus_bench::registry::Registry;
+use nexus_bench::score::{collect, score_model, View, DEFAULT_ROUNDS};
+use nexus_pq_sign::hybrid::Policy;
+use nexus_pq_sign::key_file;
+use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
+
+const USAGE: &str = "usage:
+  nexus-bench registry [--axis AXIS] [--signature SIG]
+  nexus-bench profiles
+  nexus-bench sign-result FILE --key-dir DIR --out FILE [--pq]
+  nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
+  nexus-bench verify FILE... [--require-pq]
+  nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
+  nexus-bench cite FILE [--require-pq]";
+
+/// Most record files one `score` call reads (CWE-400).
+const MAX_FILES: usize = 20_000;
+/// Key file name inside `--key-dir`.
+const KEY_FILE: &str = "bench-ed25519.pk8";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
+    std::process::exit(2)
+}
+
+fn fail(code: &str) -> ! {
+    // SECURITY: fixed codes only, never file contents or key bytes (CWE-209, CWE-532).
+    eprintln!("error: {code}");
+    std::process::exit(1)
+}
+
+struct Args {
+    pos: Vec<String>,
+    flags: Vec<(String, Option<String>)>,
+}
+
+const SWITCHES: &[&str] = &["--pq", "--require-pq"];
+
+impl Args {
+    fn parse(raw: Vec<String>) -> Args {
+        let mut a = Args {
+            pos: vec![],
+            flags: vec![],
+        };
+        let mut it = raw.into_iter();
+        while let Some(x) = it.next() {
+            if x.starts_with("--") {
+                if SWITCHES.contains(&x.as_str()) {
+                    a.flags.push((x, None));
+                } else {
+                    let v = it.next().unwrap_or_else(|| usage());
+                    a.flags.push((x, Some(v)));
+                }
+            } else {
+                a.pos.push(x);
+            }
+        }
+        a
+    }
+    fn one(&self, k: &str) -> Option<String> {
+        self.flags
+            .iter()
+            .rev()
+            .find(|(f, _)| f == k)
+            .and_then(|(_, v)| v.clone())
+    }
+    fn req(&self, k: &str) -> String {
+        self.one(k).unwrap_or_else(|| usage())
+    }
+    fn has(&self, k: &str) -> bool {
+        self.flags.iter().any(|(f, _)| f == k)
+    }
+}
+
+fn print_json<T: serde::Serialize>(v: &T) {
+    println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
+}
+
+fn policy(a: &Args) -> Policy {
+    let mut p = Policy::from_env();
+    if a.has("--require-pq") {
+        p.require_pq = true;
+    }
+    p
+}
+
+/// Reads a regular file of at most `MAX_RECORD` bytes; links refused.
+fn read_capped(path: &Path) -> Result<Vec<u8>, &'static str> {
+    // SECURITY: lstat so a link to a device or a huge file is refused before any read (CWE-59, CWE-400).
+    let m = std::fs::symlink_metadata(path).map_err(|_| "unreadable")?;
+    if !m.is_file() {
+        return Err("not_a_file");
+    }
+    if m.len() > MAX_RECORD as u64 {
+        return Err("too_big");
+    }
+    std::fs::read(path).map_err(|_| "unreadable")
+}
+
+/// Loads the signer's Ed25519 key from `<dir>/bench-ed25519.pk8`, creating it owner-only on first use.
+fn load_key(dir: &Path) -> Ed25519KeyPair {
+    let existed = dir.exists();
+    std::fs::create_dir_all(dir).unwrap_or_else(|_| fail("key-folder"));
+    key_file::lock_new_dir(dir, existed).unwrap_or_else(|e| fail(&e));
+    let path = dir.join(KEY_FILE);
+    match std::fs::symlink_metadata(&path) {
+        Ok(m) => {
+            // SECURITY: a small regular file that only this account can read (CWE-59, CWE-732).
+            if !m.is_file() || m.len() > 4096 {
+                fail("key-unreadable");
+            }
+            key_file::check_private(&path).unwrap_or_else(|e| fail(&e));
+            let b = std::fs::read(&path).unwrap_or_else(|_| fail("key-unreadable"));
+            Ed25519KeyPair::from_pkcs8(&b).unwrap_or_else(|_| fail("key-malformed"))
+        }
+        Err(_) => {
+            let pk = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new())
+                .unwrap_or_else(|_| fail("key-generation"));
+            let mut f = key_file::create_private(&path).unwrap_or_else(|e| fail(&e));
+            f.write_all(pk.as_ref())
+                .unwrap_or_else(|_| fail("key-write-failed"));
+            f.sync_all().unwrap_or_else(|_| fail("key-write-failed"));
+            Ed25519KeyPair::from_pkcs8(pk.as_ref()).unwrap_or_else(|_| fail("key-malformed"))
+        }
+    }
+}
+
+fn signing_keys(a: &Args) -> (Ed25519KeyPair, Option<PqSigningKey>) {
+    let dir = PathBuf::from(a.req("--key-dir"));
+    let key = load_key(&dir);
+    let pq = a.has("--pq").then(|| {
+        PqSigningKey::load_or_create_at(&key_path_beside(&dir.join(KEY_FILE)))
+            .unwrap_or_else(|e| fail(&e))
+    });
+    (key, pq)
+}
+
+/// Writes `bytes` to a new file (never over an existing one, so a signed record is not silently replaced).
+fn write_new(path: &Path, bytes: &[u8]) {
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .unwrap_or_else(|_| fail("out_exists_or_unwritable"));
+    f.write_all(bytes).unwrap_or_else(|_| fail("write_failed"));
+}
+
+enum Loaded {
+    Result(VerifiedResult),
+    Import(VerifiedImport),
+}
+
+/// Verifies one record file of either kind (the `format` field decides).
+fn load_record(path: &Path, p: Policy) -> Result<Loaded, String> {
+    let bytes = read_capped(path)?;
+    let v: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| "bad_json")?;
+    match v.get("format").and_then(|f| f.as_str()) {
+        Some(RESULT_FORMAT) => verify_result(&bytes, p).map(Loaded::Result),
+        Some(IMPORT_FORMAT) => verify_import(&bytes, p).map(Loaded::Import),
+        _ => Err("unknown_format".into()),
+    }
+}
+
+/// Expands files and folders (one level, `*.json`, sorted) into a bounded list of files.
+fn expand(paths: &[String]) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for p in paths {
+        let path = PathBuf::from(p);
+        let m = std::fs::symlink_metadata(&path).unwrap_or_else(|_| fail("unreadable"));
+        if m.is_dir() {
+            let mut v: Vec<PathBuf> = std::fs::read_dir(&path)
+                .unwrap_or_else(|_| fail("unreadable"))
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|x| x.extension().is_some_and(|e| e == "json"))
+                .collect();
+            v.sort();
+            out.extend(v);
+        } else {
+            out.push(path);
+        }
+        // SECURITY: bound the work (CWE-400).
+        if out.len() > MAX_FILES {
+            fail("too_many_files");
+        }
+    }
+    out
+}
+
+fn main() {
+    let mut raw: Vec<String> = std::env::args().skip(1).collect();
+    if raw.is_empty() {
+        usage();
+    }
+    let cmd = raw.remove(0);
+    let a = Args::parse(raw);
+    match cmd.as_str() {
+        "registry" => {
+            let r = Registry::builtin();
+            let axis = a.one("--axis");
+            let sig = a.one("--signature");
+            let list: Vec<_> = r
+                .iter()
+                .filter(|b| axis.as_ref().is_none_or(|x| &b.axis == x))
+                .filter(|b| sig.as_ref().is_none_or(|s| b.signatures.contains(s)))
+                .collect();
+            print_json(&serde_json::json!({
+                "scoring_version": r.scoring_version,
+                "count": list.len(),
+                "benchmarks": list,
+            }));
+        }
+        "profiles" => {
+            let p = Profiles::builtin();
+            let sigs: serde_json::Map<String, serde_json::Value> = p
+                .signatures
+                .iter()
+                .map(|(k, v)| {
+                    (
+                        k.clone(),
+                        serde_json::json!({"family": v.family, "axes": v.axes}),
+                    )
+                })
+                .collect();
+            print_json(&serde_json::json!({
+                "scoring_version": p.scoring_version,
+                "power_p": p.p(), "beta": p.beta(), "tau": p.tau(),
+                "families": p.families,
+                "signatures": sigs,
+            }));
+        }
+        "sign-result" | "sign-import" => {
+            let src = a.pos.first().cloned().unwrap_or_else(|| usage());
+            let out = PathBuf::from(a.req("--out"));
+            let bytes = read_capped(Path::new(&src)).unwrap_or_else(|e| fail(e));
+            let (key, pq) = signing_keys(&a);
+            let signed = if cmd == "sign-result" {
+                let mut r: ResultRecord =
+                    serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
+                if r.created_at.is_empty() {
+                    r.created_at = nexus_share::publish::now_utc();
+                }
+                r.sign(&key, pq.as_ref()).unwrap_or_else(|e| fail(&e))
+            } else {
+                let mut r: ImportRecord =
+                    serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
+                if r.created_at.is_empty() {
+                    r.created_at = nexus_share::publish::now_utc();
+                }
+                r.sign(&key, pq.as_ref()).unwrap_or_else(|e| fail(&e))
+            };
+            write_new(&out, &signed);
+            let key_hex = match load_record(&out, Policy::default()).unwrap_or_else(|e| fail(&e)) {
+                Loaded::Result(v) => v.producer_key,
+                Loaded::Import(v) => v.importer_key,
+            };
+            print_json(&serde_json::json!({"written": out.display().to_string(), "key": key_hex}));
+        }
+        "verify" => {
+            if a.pos.is_empty() {
+                usage();
+            }
+            let p = policy(&a);
+            let mut bad = false;
+            let mut rows = Vec::new();
+            for f in expand(&a.pos) {
+                let row = match load_record(&f, p) {
+                    Ok(Loaded::Result(v)) => serde_json::json!({
+                        "file": f.display().to_string(), "ok": true, "kind": "result",
+                        "key": v.producer_key, "benchmark": v.record.benchmark}),
+                    Ok(Loaded::Import(v)) => serde_json::json!({
+                        "file": f.display().to_string(), "ok": true, "kind": "import",
+                        "key": v.importer_key, "benchmark": v.record.benchmark}),
+                    Err(e) => {
+                        bad = true;
+                        serde_json::json!({"file": f.display().to_string(), "ok": false, "error": e})
+                    }
+                };
+                rows.push(row);
+            }
+            print_json(&rows);
+            if bad {
+                std::process::exit(1);
+            }
+        }
+        "score" => {
+            if a.pos.is_empty() {
+                usage();
+            }
+            let p = policy(&a);
+            let view = match a.one("--view").as_deref() {
+                None | Some("all") => View::AllEvidence,
+                Some("network") => View::NetworkOnly,
+                _ => usage(),
+            };
+            let rounds = a
+                .one("--rounds")
+                .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
+                .unwrap_or(DEFAULT_ROUNDS);
+            let mut results = Vec::new();
+            let mut imports = Vec::new();
+            let mut refused = Vec::new();
+            for f in expand(&a.pos) {
+                match load_record(&f, p) {
+                    Ok(Loaded::Result(v)) => results.push(v),
+                    Ok(Loaded::Import(v)) => imports.push(v),
+                    Err(e) => refused
+                        .push(serde_json::json!({"file": f.display().to_string(), "error": e})),
+                }
+            }
+            let reg = Registry::builtin();
+            let prof = Profiles::builtin();
+            let (by_model, notes) = collect(&reg, &results, &imports);
+            let want = a.one("--model");
+            let mut reports = Vec::new();
+            for (m, obs) in &by_model {
+                if want.as_ref().is_some_and(|w| w != m) {
+                    continue;
+                }
+                reports.push(
+                    score_model(&reg, &prof, m, obs, view, rounds).unwrap_or_else(|e| fail(&e)),
+                );
+            }
+            print_json(&serde_json::json!({
+                "reports": reports,
+                "notes": notes,
+                "refused": refused,
+            }));
+        }
+        "cite" => {
+            let f = a.pos.first().cloned().unwrap_or_else(|| usage());
+            match load_record(Path::new(&f), policy(&a)).unwrap_or_else(|e| fail(&e)) {
+                Loaded::Import(v) => println!("{}", v.record.citation()),
+                Loaded::Result(_) => fail("not_an_import"),
+            }
+        }
+        _ => usage(),
+    }
+}

@@ -1,0 +1,137 @@
+# Network benchmark scoring (`nexus-bench`)
+
+> Plan: [NETWORK-BENCHMARK-SCORING-PLAN.md](../roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md) (rows NBS-1, NBS-3, NBS-20
+> built 2026-12-21). Command: [nexus-bench](../commands/nexus-bench.md). Formats:
+> [bench-record-formats](../files/bench-record-formats.md). Security references: CWE-345, CWE-347, CWE-20, CWE-400,
+> CWE-732, NIST SP 800-53 SI-7, SI-10, AU-10, SC-12; OWASP ASVS V5 (input validation) and V6 (cryptography).
+
+## 1. Overview
+
+`crates/nexus-bench` is the core of network benchmark scoring. It holds:
+
+- the **benchmark registry**: 101 benchmarks across text, code, agents, vision, audio, image, video, 3D, retrieval
+  and cross-modal tasks, each with a version, axis, model types, metric kind, floor, ceiling, human marker, tier,
+  harness, link and quality factor (`data/benchmarks-v1.json`, scoring version `NBS-2026.4`);
+- the **weight profiles** per model type (T→T, image+text→text, audio→text, T→I, image editing, T→V, I→V, T→A,
+  T→3D, I→3D, embeddings, cross-modal) and the formula constants (`data/profiles-v1.json`);
+- the signed **result record** `nexus-bench-result-v1` that a network provider writes after a run;
+- the signed **import record** `nexus-bench-import-v1` that carries a published score (vendor card, Epoch AI,
+  LMArena, ...) with its full citation and provenance tier;
+- the **scorer**: gap-closed normalisation, axis scores, type scores with coverage and provisional flags, the NEXUS
+  Universal Score `U`, the peak view, imported share, discrepancy flags and a deterministic bootstrap interval.
+
+It solves the problem that a text model and an image model share no benchmark: every number is mapped to "how much
+of the gap between a trivial system and the best achievable did this model close", and those values are combined
+per type and across types with published, versioned weights.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  P[Provider run] -->|sign-result| R[result record]
+  V[Published score] -->|sign-import| I[import record]
+  R --> C[collect: verify, group by model, N1/N2]
+  I --> C
+  C --> S[score_model]
+  S --> G[g per benchmark]
+  G --> A[axis scores]
+  A --> T[type scores + coverage]
+  T --> U[Q, B, U, peak]
+```
+
+1. **Verify.** `verify_result` / `verify_import` accept only canonical JSON (integer-only RFC 8785 subset shared
+   with `nexus-share`), check every field, and check the hybrid Ed25519 (+ optional ML-DSA-65) signature.
+2. **Collect** (`score::collect`). Records are grouped by model (artefact CID, or `id:<vendor id>` for closed
+   models). Results for unknown benchmarks or another benchmark version are set aside with a note. One producer
+   key counts once per model, benchmark and data digest (its latest run). A run becomes **N2** when a different
+   producer key ran the same thing and the two agree (overlapping gap-closed intervals, or within 0.02 without
+   intervals); otherwise **N1**. Imports keep their tier (I1 independent, I2 self-reported, I3 claim).
+3. **Choose** one observation per benchmark: highest trust (N2 > N1 > I1 > I2), then most items, then source text.
+   I3 is never chosen. The network view drops imports. Every other scorable observation that disagrees with the
+   chosen one is listed in `differs_from` (the "differs from vendor claim" flag).
+4. **Normalise** (`normalize::gap_closed`): accuracy and ratings linear between floor and ceiling; error metrics on
+   a log scale; Elo as mean win probability against floor, middle and ceiling anchors; win rate as `min(1, 2w)`.
+5. **Axis score** per type: `A = Σ q_b·t·g / Σ q_b·t` over that type's benchmarks on the axis, where `q_b` is the
+   quality factor and `t` the trust weight (1.0 / 0.9 / 0.85 / 0.6).
+6. **Type score**: power mean with `p = 0.5` over present axes weighted by the profile; coverage = present weight /
+   total weight. Provisional when coverage < 0.6, fewer than 3 benchmarks, or fewer than 300 items (when every item
+   count is known).
+7. **Universal Score**: `Q` = power mean of type scores, `B` = mean over the 8 families of `min(1, best type score
+   in the family / 0.5)`, `U = 1000 · Q^0.75 · B^0.25`; peak = `1000 · Q`. `U` is given only when at least one type
+   score is not provisional. Cross-modal counts in `Q` but not in `B`.
+8. **Interval**: 200 bootstrap rounds by default (cap 2,000) resample benchmarks and, inside a benchmark, its items
+   (accuracy runs) or a normal draw inside its stated interval. The random stream is SplitMix64 seeded from SHA-256
+   of the scoring version, model key and chosen values, so the same inputs always give the same report.
+
+The plan's worked examples are unit tests: top text LLM 549, top text-to-image model 526, strong omni model 663,
+weak omni model 317.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| Forged or edited results | Hybrid Ed25519 + ML-DSA-65 signature over the canonical text; non-canonical text refused | CWE-345, CWE-347, NIST SI-7, ASVS V6 |
+| Signature downgrade | `--require-pq` / `NEXUS_REQUIRE_PQ` refuses Ed25519-only records (fail closed on odd values) | CWE-757, NIST SC-13 |
+| One provider "reproducing" itself | N2 needs a different producer key; one vote per key | CWE-345 |
+| Community claims inflating scores | I3 is shown, never scored; network beats imports on the same benchmark | CWE-345 |
+| Lying intervals | An interval must contain its value; values capped at 10^15 millionths | CWE-20, NIST SI-10, ASVS V5 |
+| Huge or hostile files | 512 KiB per record, 20,000 items, 10,000 observations, 20,000 files, 2,000 rounds; links refused | CWE-400, CWE-59 |
+| NaN / division by zero | Non-finite values give 0; every denominator checked; registry refuses floor = ceiling | CWE-369, CWE-20 |
+| Terminal / log injection via record text | No control characters, trimmed, length-capped text fields | CWE-117 |
+| Key theft | Key file created owner-only (0600 / owner-only DACL) and checked private on every load | CWE-732, NIST SC-12 |
+| Unreproducible scores | Pure functions + seeded bootstrap; anyone can recompute | NIST AU-10 |
+| SSRF | No network code in the crate; source URLs are only checked (`https`) and printed | CWE-918 |
+
+## 4. How to use it
+
+```bash
+cargo build -p nexus-bench
+B=target/debug/nexus-bench
+$B registry --signature t2t | head          # benchmarks that score text models
+$B sign-result run.json --key-dir ~/.config/nexus/bench --out signed/run.json --pq
+$B sign-import vendor.json --key-dir ~/.config/nexus/bench --out signed/vendor.json
+$B verify signed/
+$B score signed/ --rounds 200              # all evidence (default view)
+$B score signed/ --view network --rounds 0 # network-verified only
+$B cite signed/vendor.json
+```
+
+The record fields are listed in [bench-record-formats](../files/bench-record-formats.md); the gate
+`scripts/real/nbs_score_check.sh` is a full worked example.
+
+## 5. Dependencies
+
+No new third-party crate. Workspace pins only: `serde`, `serde_json`, `sha2`, `hex`, `ring` (Ed25519),
+`nexus-pq-sign` (hybrid envelope, key files), `nexus-share` (canonical JSON, CID and URL checks). Cargo.lock gained
+only the `nexus-bench` entry (2026-12-21); no dependency versions changed, so the existing OSV/`cargo audit` status of
+the workspace applies.
+
+## 6. Limitations and known risks
+
+- Scores use `f64` (`powf`, `ln`); different platforms' maths libraries can differ in the last bits, which could
+  move a rounded score by 1 in rare cases. Published reports are integers in thousandths.
+- Family weights are equal; the demand-weighted switch, IRT (v2 axis scores), dated windows (6.7) and saturation
+  updates of `q_b` are later rows (NBS-14, NBS-28).
+- Config matching for discrepancy flags compares benchmarks only, not shots/thinking settings; the flag text names
+  the source so a reader can check.
+- Imports with another or unstated benchmark version are kept with a `version_differs` note.
+- Each benchmark's data licence is not a registry field yet; it is listed in the benchmark catalog and is checked
+  per harness and dataset when packs are built (NBS-2).
+- No queue, adapters, importers or network transport yet (NBS-2, 4..19, 21..31).
+
+## 7. Troubleshooting
+
+| Error | Meaning / fix |
+|---|---|
+| `not_canonical` | The file was pretty-printed or reordered after signing; use the bytes `sign-*` wrote. |
+| `bad_signature` | The record was changed after signing. |
+| `pq_required` | `--require-pq` or `NEXUS_REQUIRE_PQ` is on and the record has no ML-DSA-65 signature; sign with `--pq`. |
+| `version_mismatch` note | The result was run on another benchmark version than the registry's; re-run on the pinned version. |
+| `out_exists_or_unwritable` | `sign-*` never overwrites; pick a new `--out`. |
+| `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
+
+## 8. Test evidence
+
+- Unit tests: 19 (`cargo test -p nexus-bench`), including the plan's worked examples.
+- Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run).
+- Runs: see the HistoryTest folder linked from the 2026-12-21 CHANGELOG entry.

@@ -1,6 +1,7 @@
 # Network benchmark scoring and the NEXUS Universal Score (NBS plan)
 
-Status: **Planned** (2026-12-21). Nothing built yet. Row ids `NBS-*`; owner decisions `NBS-D*`.
+Status: **In progress** (2026-12-21). Built: NBS-1, NBS-3, NBS-20 (`crates/nexus-bench`,
+[feature page](../features/network-benchmark-scoring.md)); everything else planned. Row ids `NBS-*`; owner decisions `NBS-D*`.
 Research behind it: [benchmark catalog and Hugging Face card survey](../research/benchmark-catalog-2026-12.md).
 Builds on the [community sharing hub](COMMUNITY-SHARING-HUB-PLAN.md) (CSH) catalog and on the
 [LiveCodeBench method](../qa/livecodebench-method.md) (the owner's main test method since 2026-12-12).
@@ -464,10 +465,10 @@ providers, then media types.
 
 | Id | Repo | Task | Depends |
 |---|---|---|---|
-| NBS-0 | engine | This plan, the benchmark catalog and Hugging Face card survey (`scripts/research/nbs_hf_card_survey.py`), pointer pages, memory note | - |
-| NBS-1 | engine | `nexus-bench` crate: canonical benchmark registry (ids, versions, axis, metric kind, floor, ceiling, human marker, licence), result record `nexus-bench-result-v1` (signed) | 0 |
+| NBS-0 | engine | **Done 2026-12-21.** This plan, the benchmark catalog and Hugging Face card survey (`scripts/research/nbs_hf_card_survey.py`), pointer pages, memory note | - |
+| NBS-1 | engine | **Done 2026-12-21** (`crates/nexus-bench`, gate `scripts/real/nbs_score_check.sh`). `nexus-bench` crate: canonical benchmark registry (ids, versions, axis, metric kind, floor, ceiling, human marker, licence), result record `nexus-bench-result-v1` (signed) | 0 |
 | NBS-2 | engine | Benchmark pack format (CID, items, scorer, harness pin, sealed share); licence check of every harness and dataset before packing | 1 |
-| NBS-3 | engine | Scorer levels 1-4 (normalise, axis, type, universal) with weight profiles per type, bootstrap intervals, coverage, provisional rules, `score --recompute` | 1 |
+| NBS-3 | engine | **Done 2026-12-21** (`crates/nexus-bench`, gate `scripts/real/nbs_score_check.sh`). Scorer levels 1-4 (normalise, axis, type, universal) with weight profiles per type, bootstrap intervals, coverage, provisional rules, `score --recompute` | 1 |
 | NBS-4 | engine | Text adapters wave 1: LiveCodeBench (existing), lm-evaluation-harness tasks (MMLU-Pro, GPQA, BBH, IFEval, GSM8K, MATH-500), BLiMP, RULER | 2 |
 | NBS-5 | engine | Text adapters wave 2: BFCL, tau-bench, EvalPlus, BigCodeBench, LongBench v2, creative writing (judge), Global-MMLU, FLORES | 4, 13 |
 | NBS-6 | engine | Vision understanding adapters (VLMEvalKit / lmms-eval tasks: MMMU, MMBench, MathVista, ChartQA, DocVQA, OCRBench, HallusionBench, Video-MME) | 2 |
@@ -484,7 +485,7 @@ providers, then media types.
 | NBS-17 | P2P-AI | Go provider client: `bench.run` switch, caps, eligibility check (disk, RAM, VRAM, modality) before claiming, ephemeral per-job workspace deleted after submit or crash, claim/lease/heartbeat/submit, signed result receipts | 15 |
 | NBS-18 | P2P-AI | Verification: redundancy sampling, tolerance checks, calibration jobs, reputation strikes, credits per verified shard | 16, 17 |
 | NBS-19 | Private | Sealed item vault, master queue replica, score snapshot witness | 15 |
-| NBS-20 | engine | Import record `nexus-bench-import-v1`, verifier, citation rendering, discrepancy flags | 1 |
+| NBS-20 | engine | **Done 2026-12-21** (`crates/nexus-bench`, gate `scripts/real/nbs_score_check.sh`). Import record `nexus-bench-import-v1`, verifier, citation rendering, discrepancy flags | 1 |
 | NBS-21 | engine | Importers: Epoch AI CSV (CC BY 4.0), LMArena dataset (CC BY 4.0), Hugging Face eval results + `model-index`; Artificial Analysis only after its terms check | 20 |
 | NBS-22 | engine | Vendor-page importer: fetch, hash, extract table cells with a reviewable mapping; review queue for unmapped names/configs | 20 |
 | NBS-23 | Private | Import review queue (approve mappings, reject bad records) | 22 |

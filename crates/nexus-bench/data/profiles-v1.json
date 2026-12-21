@@ -1,0 +1,131 @@
+{
+ "format": "nexus-bench-profiles-v1",
+ "scoring_version": "NBS-2026.4",
+ "power_p_milli": 500,
+ "beta_milli": 250,
+ "tau_milli": 500,
+ "families": [
+  "language",
+  "vision_understanding",
+  "audio_understanding",
+  "image_generation",
+  "video_generation",
+  "audio_generation",
+  "generation_3d",
+  "retrieval"
+ ],
+ "signatures": {
+  "t2t": {
+   "family": "language",
+   "axes": {
+    "knowledge": 1000,
+    "reasoning": 1250,
+    "math": 1000,
+    "coding": 1250,
+    "agents": 1000,
+    "instruction": 750,
+    "long_context": 750,
+    "language": 750,
+    "creativity": 500,
+    "truthfulness": 500,
+    "preference": 0,
+    "safety": 0
+   }
+  },
+  "it2t": {
+   "family": "vision_understanding",
+   "axes": {
+    "knowledge": 1000,
+    "reasoning": 500,
+    "perception": 1500,
+    "math": 750,
+    "agents": 750,
+    "truthfulness": 500,
+    "preference": 0
+   }
+  },
+  "a2t": {
+   "family": "audio_understanding",
+   "axes": {
+    "perception": 1500,
+    "language": 1000,
+    "reasoning": 1000,
+    "instruction": 750
+   }
+  },
+  "t2i": {
+   "family": "image_generation",
+   "axes": {
+    "alignment": 1500,
+    "fidelity": 1000,
+    "preference": 1000,
+    "creativity": 500
+   }
+  },
+  "it2i": {
+   "family": "image_generation",
+   "axes": {
+    "editing": 1500,
+    "fidelity": 1000,
+    "preference": 1000
+   }
+  },
+  "t2v": {
+   "family": "video_generation",
+   "axes": {
+    "fidelity": 1000,
+    "alignment": 1000,
+    "consistency": 1000,
+    "creativity": 500,
+    "preference": 1000
+   }
+  },
+  "i2v": {
+   "family": "video_generation",
+   "axes": {
+    "fidelity": 1000,
+    "alignment": 1000,
+    "consistency": 1000,
+    "preference": 1000
+   }
+  },
+  "t2a": {
+   "family": "audio_generation",
+   "axes": {
+    "alignment": 1000,
+    "fidelity": 1000,
+    "creativity": 750,
+    "preference": 1000
+   }
+  },
+  "t23d": {
+   "family": "generation_3d",
+   "axes": {
+    "alignment": 1000,
+    "consistency": 1000
+   }
+  },
+  "i23d": {
+   "family": "generation_3d",
+   "axes": {
+    "alignment": 1000,
+    "consistency": 1000
+   }
+  },
+  "embed": {
+   "family": "retrieval",
+   "axes": {
+    "retrieval": 1500,
+    "language": 1000,
+    "reasoning": 500,
+    "perception": 500
+   }
+  },
+  "xmodal": {
+   "family": "cross_modal",
+   "axes": {
+    "cross_modal": 1000
+   }
+  }
+ }
+}

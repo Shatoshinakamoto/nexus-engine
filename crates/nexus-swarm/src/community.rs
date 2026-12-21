@@ -133,6 +133,9 @@ mod tests {
         assert_eq!(server(false).handle(&peer, &req), vec![3]);
         assert_eq!(server(true).handle(&peer, &req), vec![0, 42]);
         assert_eq!(server(true).handle(&peer, &[1, 49]), vec![1]);
-        assert_eq!(server(true).handle(&peer, &vec![1u8; MAX_REQUEST + 1]), vec![1]);
+        assert_eq!(
+            server(true).handle(&peer, &vec![1u8; MAX_REQUEST + 1]),
+            vec![1]
+        );
     }
 }

@@ -1,3 +1,18 @@
+## 2026-12-21 — Signed benchmark results and imported scores (NBS-1, NBS-3, NBS-20)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-345, CWE-347, CWE-20, CWE-369, CWE-400, CWE-59, CWE-732, CWE-117
+- **Severity:** n/a (new code)
+- **Affected:** new crate `crates/nexus-bench` (lib + `nexus-bench` binary), `Cargo.toml` / `Cargo.lock` (workspace member only)
+- **What changed:** benchmark results and imported published scores are accepted only as canonical, signed records
+  (hybrid Ed25519 + optional ML-DSA-65; `--require-pq` / `NEXUS_REQUIRE_PQ` refuses Ed25519-only). The scorer never
+  counts community claims (I3), lets a network run win over an imported number for the same benchmark, counts one
+  vote per producer key (no self-reproduction), and caps record size, items, observations, files and bootstrap
+  rounds. Key files are created owner-only and checked private on load; `sign-*` never overwrites a file.
+- **Why it is secure now:** integrity of every scored number (NIST SI-7), input validation (NIST SI-10, OWASP ASVS
+  V5), key protection (NIST SC-12), deterministic recomputation of published scores (NIST AU-10).
+- **Verification:** `bash scripts/real/nbs_score_check.sh` (fmt, clippy -D warnings, 19 unit tests, end-to-end CLI
+  with a tampered record refused and a vendor-number discrepancy flagged); evidence in HistoryTest (see CHANGELOG).
+
 ## 2026-12-21 — Community package fetch/seed over peers and signed leases (CSH-12, CSH-13)
 - **Type:** hardening (new opt-in feature, fail-closed)
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-345, CWE-494, CWE-347, CWE-613, CWE-400, CWE-770, CWE-200, CWE-22, CWE-59, CWE-367; NIST SI-7, AC-3, SC-13

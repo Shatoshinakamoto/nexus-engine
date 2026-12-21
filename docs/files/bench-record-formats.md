@@ -1,0 +1,71 @@
+# Benchmark record formats and data files (`nexus-bench`)
+
+> Feature: [network-benchmark-scoring](../features/network-benchmark-scoring.md). Security: CWE-345/347 (signed
+> canonical records), CWE-20/400 (strict limits), NIST SI-7, SI-10. Added 2026-12-21 (NBS-1, NBS-3, NBS-20), requested
+> by the owner's network benchmark scoring ask (thread "Plan network benchmark scoring and universal score").
+
+All records are canonical JSON (keys sorted, no spaces, integers only; the RFC 8785 subset in
+`nexus_share::canonical`). Raw values are stored as integers in **millionths** of the registry unit (`*_micro`),
+so one value has exactly one signed text. Signatures use the shared hybrid envelope (`sig.public_key`,
+`sig.signature`, optional `sig.pq_alg` = `ml-dsa-65`, `sig.pq_public_key`, `sig.pq_signature`) with the format id as
+the signing domain.
+
+## `nexus-bench-result-v1` (written by a provider after a run)
+
+| Field | Type | Rule |
+|---|---|---|
+| `format` | string | `nexus-bench-result-v1` |
+| `model_cid` | string | CID of the exact artefact (one quantisation / merge / base + adapter) |
+| `model_name` | string | 1..200 chars, no control characters |
+| `benchmark` | string | registry id `[a-z0-9-]`, ≤ 64 |
+| `benchmark_version` | string | must equal the registry version to be scored |
+| `data_sha256` | hex | SHA-256 of the benchmark pack's item data |
+| `config` | object | `shots` ≤ 1000, `chain_of_thought`, `tools`, `thinking` (≤ 32), `temperature_milli` ≤ 5000, `seed`, `harness` id, `harness_version` |
+| `value_micro` | int | \|v\| ≤ 10^15 |
+| `ci_low_micro`, `ci_high_micro` | int, optional | both or neither; must contain the value |
+| `n_items` | int | 1..10,000,000 |
+| `item_scores_micro` | int array, optional | ≤ 20,000 and exactly `n_items` long when present |
+| `hardware` | string | hardware class id (`cpu-avx2-16g`, `gpu-24g`) |
+| `created_at` | string | `YYYY-MM-DDTHH:MM:SSZ` |
+| `sig` | object | hybrid signature |
+
+## `nexus-bench-import-v1` (written by an importer for a published number)
+
+| Field | Type | Rule |
+|---|---|---|
+| `format` | string | `nexus-bench-import-v1` |
+| `model_id` | string | model as the source names it (≤ 200) |
+| `model_cid` | string, optional | catalog CID for open-weight models |
+| `source_benchmark` | string | the benchmark name exactly as the source writes it (≤ 120) |
+| `benchmark`, `benchmark_version` | string | mapped registry id; version as stated or `unstated` |
+| `value_micro`, `ci_low_micro`, `ci_high_micro`, `n_items` | int | as for results; `n_items` optional |
+| `config` | object | all optional: `shots`, `tools`, `thinking`, `pass_k` (1..1000), `judge`, `notes` (≤ 300) |
+| `source` | object | `url` (https, no user info or port), `publisher`, `title`, `published` (`YYYY-MM-DD`, optional), `retrieved_at`, `sha256` of the fetched page or file, `locator` (table / row / quote), `licence` |
+| `tier` | string | `I1` independent, `I2` self-reported, `I3` community claim (never scored) |
+| `created_at`, `sig` | | as for results |
+
+Citation text (`nexus-bench cite`): `Publisher, "Title", published DATE, retrieved DATE, URL (licence; badge)`.
+
+## `crates/nexus-bench/data/benchmarks-v1.json` (registry, compiled in)
+
+`{"format":"nexus-bench-registry-v1","scoring_version":"NBS-2026.4","benchmarks":[...]}`; each entry: `id`,
+`version`, `title`, `axis` (one of 19 axes), `signatures` (model types), `metric` (`accuracy`, `error`, `rating`,
+`elo`, `winrate`), `floor`, `ceiling`, optional `human`, `tier` (`core`, `hard`, `extreme`, `preference`), `harness`
+(`import-only` when the network cannot run it), `url` (https), `quality_milli` (250..1000), `unit`.
+
+- **Why each entry is there:** the NBS suite v1 from the benchmark catalog
+  ([benchmark-catalog-2026-12.md](../research/benchmark-catalog-2026-12.md)), built from the 2026-12-21 Hugging Face
+  card survey plus the hard and extreme lists; all 101 entries were added 2026-12-21 for NBS-1.
+- **Changing it:** any change of a floor, ceiling, quality factor or weight changes scores, so it needs a new
+  `scoring_version` and a CHANGELOG entry; reviewers check the chance floor against the benchmark's paper. Entries
+  are refused at load if bounds are not finite, equal, or in the wrong order for the metric (error metrics need
+  floor > ceiling > 0), if the quality factor is outside 250..1000, or the URL is not https.
+- **Risk of mistakes:** a wrong floor inflates or deflates every model on that benchmark equally; a wrong axis moves
+  weight between axes. The unit tests load the file, so a malformed edit fails the build.
+
+## `crates/nexus-bench/data/profiles-v1.json` (weights, compiled in)
+
+`power_p_milli` (500 = p 0.5), `beta_milli` (250), `tau_milli` (500), the 8 breadth `families`, and per model type a
+`family` and axis weights in thousandths (0 = shown, not counted). Same change rules as the registry. Load refuses
+unknown types, axes or families, a type with no positive weight, and constants out of range (no division by zero,
+CWE-369).
