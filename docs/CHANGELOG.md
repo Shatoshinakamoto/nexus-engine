@@ -7,6 +7,9 @@
   process-global and covered by the savepoint digest, so a parallel test mutating them made
   `xiv_proxy_profile_rollback_db_group` see `savepoint_restore_failed`. The six tests now hold one async lock each.
   No test was skipped or weakened.
+- `claude-rust/core/src/spawn.rs` test `runs_a_real_child_and_stops_its_group` signalled the group right after sh
+  forked its helper, before the helper exec'd `sleep`; on the runner the helper sometimes survived (an orphan `sleep`
+  was reaped at job end). The test now waits until the helper runs `sleep`, and a failure prints its signal masks.
 - After merging main again: `engine.rs` NXDB-42 token decode uses `as_chunks::<4>()` (clippy 1.100
   `chunks_exact_to_as_chunks` failed `-D warnings` on main), and `tests/nxdb_nxm_real.rs` got a header citation (E2E T1-F20-04).
 
