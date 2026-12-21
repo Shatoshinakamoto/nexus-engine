@@ -168,6 +168,10 @@ runs.
 | 2026-12-21 11:32:59 | bench | `f6e33f8` | pass | [NBS-4 wave 1 full runs: Qwen2.5-0.5B-Instruct Q4_K_M on the native runtime](runs/2026-12-21_113259Z_bench_f6e33f8/RUN.md) |
 | 2026-12-21 11:30:39 | bench | `f6e33f8` | pass | [NBS-4/12 adapters real gate on the native runtime (3 items each)](runs/2026-12-21_113039Z_bench_f6e33f8/RUN.md) |
 | 2026-12-21 11:30:28 | bench | `f6e33f8` | invalid | [INVALID (Recorder misuse: --env only records variables, so the gate ran without NBS_ENDPOINT and stopped at its first check; re-run with env in the command): NBS-4/12 adapters real gate on the native](runs/2026-12-21_113028Z_bench_f6e33f8/RUN.md) |
+| 2026-12-21 11:29:10 | runtime-elastic | `ab1f3f3` | pass | [CQ3 default for Q4_0 experts: unit + nns_moe tests](runs/2026-12-21_112910Z_runtime-elastic_ab1f3f3/RUN.md) |
+| 2026-12-21 11:06:42 | runtime-elastic-moe | `1ffd14d` | pass | [PC-MRG-5: 3-bit against 2-bit expert copies on Granite 4 Tiny](runs/2026-12-21_110642Z_runtime-elastic-moe_1ffd14d/RUN.md) |
+| 2026-12-21 11:06:19 | runtime-mirage | `1ffd14d` | partial | [PC-MRG-1 native half: Mirage on Windows against stored official output](runs/2026-12-21_110619Z_runtime-mirage_1ffd14d/RUN.md) |
+| 2026-12-21 10:53:01 | router9 | `bb42b4b` | pass | [NSR-40..42 network provider: selector headers, config rules, bench network models](runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) |
 | 2026-12-21 10:30:16 | runtime-image-regress | `d3b3a20` | pass | [Image and video unit tests after the DDIM resume refactor (NXDB-41-3)](runs/2026-12-21_103016Z_runtime-image-regress_d3b3a20/RUN.md) |
 | 2026-12-21 10:30:03 | runtime-image-regress | `d3b3a20` | invalid | [INVALID (cargo rejected two positional test filters (command error, no test ran); re-run with the filters after --): Image and video unit tests after the DDIM resume refactor (NXDB-41-3)](runs/2026-12-21_103003Z_runtime-image-regress_d3b3a20/RUN.md) |
 | 2026-12-21 10:24:48 | share-cli | `e0dd5e9` | pass | [CSH-11: nexus share CLI](runs/2026-12-21_102448Z_share-cli_e0dd5e9/RUN.md) |

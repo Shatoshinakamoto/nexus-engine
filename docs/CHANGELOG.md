@@ -6,6 +6,34 @@
   table beside the scores. Usage never changes any score.
 - `scripts/bench/nbs_adapters.py` writes `usage` in every result; the adapters gate checks it end to end.
 
+## 2026-12-21 - Mirage/elastic: CQ3 is the default copy for Q4_0 experts; PC results; test pictures
+
+### Changed
+- `NEXUS_NNS_ELASTIC` default `bits=4`: `Q4_0` and K-quant experts now get `CQ3` copies (was `Q2A`, K-quant: none) when
+  every input width is a whole 128-group. Measured on the PC (PC-MRG-5): Q4_0 ppl 7.046 vs 7.332, 351 vs 811 ms per
+  token. `bits=2` still selects `Q2A`; `Q8_0` experts keep `Q4_0` copies.
+
+### Fixed
+- Docs: `NEXUS_KQUANT_NATIVE` only affects direct `.gguf` loads; `nexus-ollama compile` always re-encodes to the
+  chosen policy (environment-variables.md, native-kquant-kernels.md).
+
+### Added
+- `scripts/research/mirage/fixtures/`: synth1.png, gray.png and the official answers, for PC-MRG-1/4.
+- HistoryTest: PC runs `2026-12-21_110619Z_runtime-mirage_1ffd14d`, `2026-12-21_110642Z_runtime-elastic-moe_1ffd14d`.
+
+## 2026-12-21 - 9router tab: P2P network provider (NSR-40..42)
+### Added
+- `nexus-router9` network providers (`network: true`, `network_defaults`): models written `model#selector` reach a
+  nexus-p2p-network gateway as the bare name plus `X-P2P-*` routing headers (`src/p2p.rs`). Catalogue entry
+  `nexus-p2p`. 9router tab: P2P network badge, routing-defaults field, selector help.
+- Setup benchmark `network_models` (up to 6): scores network models on the same single tasks; report and tab show
+  them. The approval dialog names them as real network requests.
+### Changed
+- The warm pool refuses network models (nothing to load on this computer).
+### Security
+- Selector values allow-listed and capped; bad selectors fail before sending (CWE-20, CWE-113, CWE-400); benchmark
+  network models must name a saved, enabled network provider (CWE-918).
+- Tests: [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) (65 pass), claude-ui 613 pass, claude-rust-core all pass.
 ## 2026-12-21 - Benchmark adapters wave 1 (NBS-4 part)
 
 - `scripts/bench/nbs_adapters.py`: pinned-source `fetch`, `items` (items.jsonl + pack spec) and `run` (verified pack

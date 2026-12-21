@@ -13,6 +13,18 @@
   `usage_is_shown_beside_scores_and_never_changes_them`); adapters real gate
   `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8` (pass).
 
+## 2026-12-21 — 9router network selectors fail closed (NSR-40..42)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-113, CWE-400, CWE-918 (no CVE)
+- **Severity:** none known; new input path (client model names become gateway request headers)
+- **Affected:** crates/nexus-router9 (p2p.rs, upstream.rs, config.rs, bench.rs), claude-rust core describe/endpoints, claude-ui Router9 tab
+- **What changed:** `model#selector` on a network provider is parsed with fixed word lists and an allow-listed tier
+  name pattern, capped (200 chars, 8 tiers, 256-byte route), and refused on any bad, repeated or contradictory item
+  before a request is sent. Benchmark `network_models` must name an enabled network provider from the saved config
+  (max 6); the approval dialog says they are real network requests. Network models cannot join the warm pool.
+- **Why it is secure now:** no client text reaches a header unless it matches a fixed value (OWASP ASVS V5.1, NIST SI-10);
+  the benchmark cannot be pointed at a host the person did not configure (NIST AC-3).
+- **Verification:** `cargo test -p nexus-router9` (hostile selectors incl. CR/LF injection), run [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md): 65 pass.
 ## 2026-12-21 — Benchmark adapters: pinned sources and linear-time answer checks (NBS-4)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-494, CWE-1333, CWE-400, CWE-532, CWE-22

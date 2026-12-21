@@ -201,7 +201,7 @@ export const PROXY_ENDPOINTS: Record<ProxyAction, Builder> = {
   r9PoolApply: (b) => ({ method: "POST", path: "/r9/api/pool/apply", body: pick(obj(b), ["members", "combo", "vram_gb"]) }),
   r9PoolRelease: () => ({ method: "POST", path: "/r9/api/pool/release", body: {} }),
   r9BenchGet: () => ({ method: "GET", path: "/r9/api/bench" }),
-  r9BenchStart: (b) => ({ method: "POST", path: "/r9/api/bench/start", body: pick(obj(b), ["models", "target", "num_ctx", "orchestration", "task_timeout_s", "confirm_gpu", "vram_gb", "use_cache"]) }),
+  r9BenchStart: (b) => ({ method: "POST", path: "/r9/api/bench/start", body: pick(obj(b), ["models", "target", "num_ctx", "orchestration", "task_timeout_s", "confirm_gpu", "vram_gb", "use_cache", "network_models"]) }),
   r9BenchStop: () => ({ method: "POST", path: "/r9/api/bench/stop", body: {} }),
   // SQLite-NX database telemetry (CAP-1286..1293): the same page and the same checks as the runtime's telemetryRecent,
   // read from nexus-proxy's /v1/nexus/db/telemetry/recent (management read; NEXUS_SQLITE_NX=1 on the proxy).

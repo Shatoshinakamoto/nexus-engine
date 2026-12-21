@@ -56,8 +56,9 @@ pub fn parse_elastic(s: &str) -> Result<Option<u64>, String> {
 }
 
 /// Parses the full setting: `off`, or `budget=<GiB>` optionally followed by `,bits=4` (default), `,bits=2` or
-/// `,bits=3`. `bits` is the precision of copies of `Q8_0` experts; copies of `Q4_0` experts are 2-bit (`Q2A`) at
-/// `bits=2|4`, since a 4-bit copy of a 4-bit expert would save nothing. `bits=3` gives every expert (either source)
+/// `,bits=3`. `bits` is the precision of copies of `Q8_0` experts. Copies of `Q4_0` and K-quant experts are `CQ3`
+/// at the default `bits=4` (since 2026-12-21, measured on the PC; a 4-bit copy of a 4-bit expert would save
+/// nothing) and 2-bit `Q2A` at `bits=2` (K-quant experts get no copy at `bits=2`). `bits=3` gives every expert (either source)
 /// a `CQ3` copy (MRG-R1: Hadamard-128 groups, 3.125 bits per weight; on Qwen2.5 0.5B with every MLP matrix copied
 /// from Q4_0, perplexity 45.9 versus 341 for `Q2A` at 3.0 bits per weight).
 ///
@@ -162,7 +163,7 @@ pub fn build_copy(source_q8: bool, bits: u8, slices: [&[u8]; 3]) -> Result<Exper
 }
 
 /// Like [`build_copy`], with the column count (input width) of each projection (gate, up, down), so that `bits = 3`
-/// can build `CQ3` copies. `CQ3` groups 128 weights of one row, so it needs every column count to be a multiple of
+/// (every expert) and the default `bits = 4` (`Q4_0` experts only, since 2026-12-21) can build `CQ3` copies. `CQ3` groups 128 weights of one row, so it needs every column count to be a multiple of
 /// 128; otherwise the expert falls back to the `bits = 2` encoding (`Q2A` / `Q4_0` rules of [`build_copy`]).
 ///
 /// # Errors
@@ -173,7 +174,12 @@ pub fn build_copy_shaped(
     slices: [&[u8]; 3],
     cols: [usize; 3],
 ) -> Result<ExpertCopy, String> {
-    if bits != 3 {
+    // MRG-R1 PC result (2026-12-21, Granite 4.0 H Tiny Q4_0, 2 GiB budget, WikiText 1024 tokens): CQ3 copies of
+    // Q4_0 experts beat Q2A on both quality (ppl 7.046 vs 7.332, no copies 7.004) and speed (351 vs 811 ms/token),
+    // so the default (`bits = 4`) now gives Q4_0 experts CQ3 copies too; `bits = 2` keeps Q2A as an explicit choice.
+    // Q8_0 experts keep their Q4_0 copies at `bits = 4` (not measured against CQ3 yet).
+    let cq3 = bits == 3 || (bits == 4 && !source_q8);
+    if !cq3 {
         return build_copy(source_q8, bits, slices);
     }
     if cols.iter().any(|&c| c == 0 || !c.is_multiple_of(CQ3_GROUP)) {
@@ -1163,6 +1169,41 @@ mod tests {
         ] {
             assert!(parse_elastic_setting(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn default_bits_give_q4_0_experts_cq3_copies() {
+        // 2026-12-21 default (measured on the PC): Q4_0 experts get CQ3 at bits=4, Q2A only when bits=2 is asked;
+        // Q8_0 experts keep Q4_0 copies at bits=4.
+        let q8: Vec<u8> = (0..64 * 256 / 32)
+            .flat_map(|b| {
+                let mut v = [0i8; 32];
+                for (i, o) in v.iter_mut().enumerate() {
+                    *o = ((b * 7 + i * 13) % 255) as i8;
+                }
+                q8_block(&v, 0.01)
+            })
+            .collect();
+        let q4 = requant_q8_0_to_q4_0(&q8).unwrap();
+        let s = [q4.as_slice(), q4.as_slice(), q4.as_slice()];
+        assert_eq!(
+            build_copy_shaped(false, 4, s, [256; 3]).unwrap().kind,
+            CopyKind::Cq3
+        );
+        assert_eq!(
+            build_copy_shaped(false, 2, s, [256; 3]).unwrap().kind,
+            CopyKind::Q2A
+        );
+        // Widths that are not whole CQ3 groups fall back to Q2A at the default too.
+        assert_eq!(
+            build_copy_shaped(false, 4, s, [64; 3]).unwrap().kind,
+            CopyKind::Q2A
+        );
+        let s8 = [q8.as_slice(), q8.as_slice(), q8.as_slice()];
+        assert_eq!(
+            build_copy_shaped(true, 4, s8, [256; 3]).unwrap().kind,
+            CopyKind::Q4_0
+        );
     }
 
     #[test]
