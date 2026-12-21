@@ -1,3 +1,13 @@
+## 2026-12-21 - Plan: network benchmark scoring and universal score (NBS-0)
+### Added
+- [roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md): opt-in network benchmarking
+  of every catalog model, gap-closed normalisation, axis / type / NEXUS Universal Score formulas, imported published
+  scores with provenance tiers and citations, durable posting-time FIFO queue, ephemeral provider workspaces,
+  automatic benchmark section in model descriptions, search by score. Rows NBS-0..31, decisions NBS-D1..D10.
+- [research/benchmark-catalog-2026-12.md](research/benchmark-catalog-2026-12.md) and survey script
+  `scripts/research/nbs_hf_card_survey.py` (Hugging Face card survey across 35 model types; data in
+  `docs/research/data/nbs-hf-card-survey-2026-12-21.json`).
+
 ## 2026-12-21 - Community hub peer fetch, seeding and provider leases (CSH-12, CSH-13 part)
 ### Added
 - `nexus-share`: verified block stores (memory, 0700 disk store re-hashed on read), the HAVE/GET block protocol,
