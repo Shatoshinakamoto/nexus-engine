@@ -2547,3 +2547,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_095159Z_bench_fdd0cce,2026-12-21T09:51:59Z,bench,fdd0cce,,cloud container,pass,32,0,0,NBS-25 Markdown results block gate
 2026-12-21_095937Z_bench_2d7a98f,2026-12-21T09:59:37Z,bench,2d7a98f,,cloud container,pass,38,0,0,NBS-2 pack unit + score gate
 2026-12-21_095945Z_bench_2d7a98f,2026-12-21T09:59:45Z,bench,2d7a98f,,cloud container,pass,,,,NBS-2 real IFEval pack gate
+2026-12-21_100452Z_share-real_4e1ac82,2026-12-21T10:04:52Z,share-real,4e1ac82,,cloud container,pass,,,,CSH-PC-2 follow-up: real LoRA fit incl. Ollama-named GGUF blob
+2026-12-21_100554Z_share_dda38bb,2026-12-21T10:05:54Z,share,dda38bb,,cloud container,pass,56,0,0,"CSH-PC-2 follow-up unit tests (magic-byte GGUF, missing-layer reasons)"
