@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-21). CSH-0..9 and CSH-12 built; CSH-11 and CSH-13 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-21). CSH-0..9, CSH-11 and CSH-12 built; CSH-13 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -277,7 +277,7 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-8 | engine | **Done 2026-12-21.** Local index (FTS5) + search filters + signed index snapshots | 1 |
 | CSH-9 | engine | **Done 2026-12-21** (preview text + desktop card; the tab is CSH-10). Safe Markdown renderer (desktop) + preview card | 1 |
 | CSH-10 | engine | Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
-| CSH-11 | engine | **Partial 2026-12-21:** `nexus-share` covers pack/verify/install/search/snapshot/preview; runtime routes `/v1/nexus/swarm/share/{status,seed,fetch}` (`share_routes.rs`) built; the `nexus share` subcommand of the main CLI is open. CLI `nexus share …` | 4, 8 |
+| CSH-11 | engine | **Done 2026-12-21:** `nexus-share` covers pack/verify/install/search/snapshot/preview; runtime routes `/v1/nexus/swarm/share/{status,seed,fetch}` (`share_routes.rs`); `nexus share` in the main CLI (`claude-rust/core/src/share_cli.rs`, [command page](../commands/nexus-share-cli.md)). CLI `nexus share …` | 4, 8 |
 | CSH-12 | engine | **Done 2026-12-21:** block stores, protocol, multi-peer fetch with bans and resume, `share.community` switch and swarm routing (`nexus-swarm/src/community.rs`), CLI seed/fetch; CSH-12b runtime wiring (`nexus-runtime/src/share_node.rs`: seeding store as the manager's community hook, well-known community swarm id in adverts, `fetch_package` over live sessions, strikes for bad seeders; lab test `tests/share_community_lab.rs`). HTTP route and desktop button are CSH-10/11. Peer fetch/seed over `nexus-swarm` (block requests, parallel, resume, ban on bad block), caps | 2 |
 | CSH-13 | engine | **Partial 2026-12-21:** signed leases + availability/recruit flag (`lease.rs`, CLI); lease exchange via hubs is CSH-14/15, the recruit action is open. Lease records, availability score, auto-recruit, publisher-away mode | 12 |
 | CSH-14 | P2P-AI | Gateway hub routes `/v1/hub/*` (listings, snapshots, leases, votes, reports, mirror), off by default | 1, 8 |

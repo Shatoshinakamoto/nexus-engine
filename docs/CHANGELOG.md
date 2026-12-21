@@ -1,3 +1,9 @@
+## 2026-12-21 - `nexus share` in the main CLI (CSH-11)
+### Added
+- `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,
+  key from `NEXUS_API_KEY`); every other share command is handed to the `nexus-share` tool without a shell.
+  [Command page](commands/nexus-share-cli.md). Code `claude-rust/core/src/share_cli.rs`.
+
 ## 2026-12-21 - Runtime routes for community seeding and fetching (CSH-11 part)
 ### Added
 - `GET /v1/nexus/swarm/share/status`, `POST /v1/nexus/swarm/share/seed`, `POST /v1/nexus/swarm/share/fetch`

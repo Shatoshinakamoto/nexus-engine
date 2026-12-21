@@ -437,6 +437,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`scripts/vendor/agency_agents_sync.py`: keep the pinned agent roster in step with upstream (NTI-12)](../commands/agency-agents-sync.md)
 - [`nexus-browse`: run the native browser agent from the terminal (NTI-10)](../commands/nexus-browse.md)
 - [`nexus-share`: pack, verify, install share packages and grade LoRA fit (CSH)](../commands/nexus-share.md)
+- [`nexus share`: community packages from the main CLI (CSH-11)](../commands/nexus-share-cli.md)
 - [`nexus a2a`: A2A 1.0 client](../commands/nexus-a2a.md)
 - [`nexus-runtime decide`](../commands/decide.md)
 - [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
