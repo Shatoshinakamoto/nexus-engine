@@ -23,15 +23,24 @@ flowchart LR
 ```
 
 - Sizes are each engine's own estimate (`tier_plan().estimated_ram_footprint_bytes`).
-  - **What the estimate counts (PRC-46, 2026-12-21):** every weight byte resident in host RAM —
-    shared/embedding bytes, pinned private layers, and the mmap'd (`StreamedMmap`) weight pages that
-    sit in the file-backed page cache while the model runs. Expressed as `disk_footprint − GPU-resident`
-    plus one layer's decode scratch. Only layers assigned to the GPU leave host RAM. KV-cache and
-    activations are bounded separately (`recommended_kv_cache_budget_bytes`), so they are not in this
-    figure. Before the fix the estimate counted only the pinned private copy, which under-counted a
-    mostly-streamed small model roughly tenfold (a 642 MB model at ~275 MiB vs ~734 MiB resident) and
-    let the budget evict nothing. File-backed pages are reclaimable by the kernel, so the figure is a
-    conservative upper bound — the safe direction for a budget whose job is to prevent memory pressure.
+  - **What the estimate counts (PRC-46 / PRC-46b, 2026-12-21):** every weight byte resident in host
+    RAM — shared/embedding bytes, pinned private layers, and the mmap'd (`StreamedMmap`) weight pages
+    that sit in the file-backed page cache while the model runs. It is the **full on-disk weight set**
+    (`disk_footprint`) plus one streamed layer's decode scratch. KV-cache and activations are bounded
+    separately (`recommended_kv_cache_budget_bytes`), so they are not in this figure.
+    - The original estimate counted only the pinned private copy, which under-counted a mostly-streamed
+      small model roughly tenfold (a 642 MB model at ~275 MiB vs ~734 MiB resident) and let the budget
+      evict nothing (PRC-46).
+    - A first fix then subtracted the GPU-assigned bytes (`disk_footprint − GPU-resident`). **That was
+      wrong (PRC-46b):** the `LayerResidency::GpuCompute` tier the planner assigns is *advisory compute*
+      placement, not storage relocation. Real GPU execution is gated behind an `ExecutionGate` that
+      defaults closed (owner consent + parity proof + per-device safety; `placement_executor.rs`), and
+      even under a satisfied gate the Q8 matvec offload keeps the authoritative weight copy host-resident.
+      So on a host that merely *has* a GPU but executes on CPU (`gpu_q8_matvecs == 0`) the subtract
+      under-counted straight back to the old numbers. The estimate therefore does **not** subtract
+      advisory GPU bytes; GPU presence does not change the resident footprint.
+    - File-backed pages are reclaimable by the kernel, so the figure is a conservative upper bound — the
+      safe direction for a budget whose job is to prevent memory pressure.
 - "Idle" means no request holds the model: the cache owns the only handle.
 - The decision is taken under the model cache's write lock (`crates/nexus-runtime/src/residency.rs`,
   `RuntimeAppState::load_engine_uncached`).
@@ -61,9 +70,12 @@ None added (std only).
 
 - The new model is loaded before the plan runs, so the peak briefly holds old + new (models are memory-mapped, so
   most of the new model is not yet resident). A pre-load estimate from the file size is a follow-up.
-- Estimates, not measured RSS: the PC check (PRC-46/PRC-46b) compares them with real resident memory. The
-  estimate now tracks the resident weight set closely; the remaining gap to RSS is KV-cache/activations (bounded
-  separately) and allocator overhead.
+- Estimates, not measured RSS: the PC check (PRC-46 / PRC-46b / PRC-46c) compares them with real resident memory.
+  The estimate now tracks the resident weight set closely; the remaining gap to RSS is KV-cache/activations
+  (bounded separately) and allocator overhead.
+- GPU offload is not modelled as a residency reduction: if/when gated GPU execution is wired so that weights
+  genuinely leave host RAM (rather than the current transient Q8 upload), this estimate should subtract only the
+  bytes actually relocated, under the same `ExecutionGate` that authorises the execution.
 - With continuous batching a scheduler may hold an extra handle, so such a model counts as "in use".
 
 ## 7. Troubleshooting

@@ -420,15 +420,31 @@ impl TierPlanner {
 
         let mut remaining_ram = weight_budget;
         let mut max_streamed_layer = 0u64;
-        // PRC-46 (2026-12-21): accumulate the weight bytes assigned to the GPU. Only those
-        // leave host RAM; every other weight byte (pinned/private AND streamed/mmap) is
-        // resident in physical RAM while the model runs — mmap'd pages sit in the file-backed
-        // page cache, reclaimable but real. The old estimate counted only the pinned private
-        // copy and dropped the streamed bytes, so a small model whose layers were nearly all
-        // streamed reported ~10x below its real working set and the residency budget (RTM-9,
-        // server.rs) evicted nothing. SECURITY: truthful resource accounting prevents a
-        // memory-pressure/page-cache-thrash DoS (CWE-400 / CWE-770); honest-metrics rule.
-        let mut gpu_resident_bytes = 0u64;
+        // PRC-46 (2026-12-21): every pinned/private AND streamed/mmap weight byte is resident in
+        // physical RAM while the model runs — mmap'd pages sit in the file-backed page cache,
+        // reclaimable but real. The old estimate counted only the pinned private copy and dropped
+        // the streamed bytes, so a small model whose layers were nearly all streamed reported
+        // ~10x below its real working set and the residency budget (RTM-9, server.rs) evicted
+        // nothing.
+        //
+        // PRC-46b (2026-12-21): the first fix then subtracted the GPU-assigned bytes
+        // (`disk_footprint - gpu_resident`). That was WRONG: the `LayerResidency::GpuCompute`
+        // tier this planner assigns is ADVISORY COMPUTE placement, not a storage relocation.
+        //   1. It is gated — real GPU execution requires an `ExecutionGate` with owner consent +
+        //      parity proof + per-device safety (all default false; see placement_executor.rs,
+        //      NIST AC-3 / MDC-SR-5 / MDC-D5). `plan()` has no gate and marks layers GpuCompute
+        //      purely from `wgpu_available` + the 512 MiB advisory budget, so a host that merely
+        //      HAS a GPU but executes on CPU (gpu_q8_matvecs == 0) still keeps every weight in RAM.
+        //   2. Even under a satisfied gate, the Q8 matvec offload uploads weights transiently per
+        //      call; the authoritative Q8 weight stays host-resident as the upload source.
+        // So NO weight byte leaves host RAM because of this planner's GPU assignment. The subtract
+        // under-counted straight back to the old numbers on the owner's PC (a GPU present marked
+        // 24 small-model layers GpuCompute, so a 642 MB model again estimated ~275 MiB and the
+        // 1200 MB budget evicted nothing). The host-resident weight footprint is therefore the
+        // FULL on-disk weight set, regardless of advisory GPU assignment.
+        // SECURITY: truthful resource accounting prevents a memory-pressure/page-cache-thrash DoS
+        // (CWE-400 / CWE-770); conservative (never under-counting) is the safe direction for an
+        // anti-OOM budget; honest-metrics rule, NIST SSDF PW.4.
         let mut pinned_layers = 0usize;
         let mut streamed_layers = 0usize;
         let mut gpu_layers = 0usize;
@@ -463,8 +479,10 @@ impl TierPlanner {
                 && total_layer_bytes <= remaining_gpu
             {
                 remaining_gpu = remaining_gpu.saturating_sub(total_layer_bytes);
-                // PRC-46: only GPU-resident weights leave host RAM.
-                gpu_resident_bytes = gpu_resident_bytes.saturating_add(total_layer_bytes);
+                // PRC-46b: this is an ADVISORY compute placement only (gated behind an
+                // ExecutionGate that defaults closed, and the Q8 offload keeps the host weight
+                // copy). It does NOT move the weight off host RAM, so it is NOT subtracted from
+                // the resident footprint below — it is tracked only for diagnostics (`gpu_layers`).
                 gpu_layers += 1;
                 LayerResidency::GpuCompute
             } else if total_layer_bytes <= remaining_ram
@@ -494,19 +512,19 @@ impl TierPlanner {
         } else {
             0
         };
-        // PRC-46: the resident host-RAM weight footprint is every weight byte that is NOT on
-        // the GPU (shared/embedding bytes + pinned private layers + streamed mmap layers),
-        // plus one layer's decode scratch. Expressed as `disk_footprint - gpu_resident` it
-        // counts shared and streamed bytes that the previous `pinned_bytes + stream_overhead`
-        // estimate dropped — fixing a ~10x under-count for mostly-streamed small models (e.g.
-        // a 642 MB Qwen2.5 0.5B estimated at 275 MiB vs ~734 MiB resident) that defeated the
-        // residency budget. KV-cache/activations are bounded separately (see
-        // `recommended_kv_cache_budget_bytes`). All saturating (CWE-190). File-backed pages
-        // are reclaimable, so this is a conservative upper bound — the safe direction for an
-        // anti-OOM budget.
-        let host_resident_weight_bytes = disk_footprint_bytes.saturating_sub(gpu_resident_bytes);
-        let estimated_ram_footprint_bytes =
-            host_resident_weight_bytes.saturating_add(stream_overhead);
+        // PRC-46 / PRC-46b: the resident host-RAM weight footprint is the FULL on-disk weight
+        // set (shared/embedding bytes + pinned private layers + streamed mmap layers + any layer
+        // the advisory plan marked GpuCompute — see the loop above for why GPU assignment does
+        // NOT relocate bytes off host), plus one streamed layer's decode scratch. This counts the
+        // shared and streamed bytes that the original `pinned_bytes + stream_overhead` estimate
+        // dropped (a ~10x under-count for mostly-streamed small models: a 642 MB Qwen2.5 0.5B
+        // estimated at 275 MiB vs ~734 MiB resident), and does NOT subtract advisory GPU bytes
+        // (the PRC-46b regression that let a GPU-equipped-but-CPU-executing host under-count back
+        // to the old numbers). KV-cache/activations are bounded separately (see
+        // `recommended_kv_cache_budget_bytes`). All saturating (CWE-190). File-backed pages are
+        // reclaimable, so this is a conservative upper bound — the safe direction for an anti-OOM
+        // budget.
+        let estimated_ram_footprint_bytes = disk_footprint_bytes.saturating_add(stream_overhead);
         let recommended_sparsity_ratio = (1.0 - active_param_ratio).clamp(0.0, 0.99);
 
         // MDC-9: derive an N-device placement plan from declared device facts.
@@ -1965,16 +1983,39 @@ mod tests {
         assert_eq!(pinned.pinned_layers, 4);
         assert!(pinned.estimated_ram_footprint_bytes >= layer_weight_bytes);
 
-        // GPU-resident layers DO leave host RAM and must be subtracted.
+        // PRC-46b: a host that HAS a GPU (`wgpu_available = true`) but executes on CPU — the
+        // real-world case the owner's PC hit — advisorily marks layers `GpuCompute`, yet those
+        // weights stay in host RAM (the GpuCompute tier is gated/transient, never a storage
+        // relocation; see the loop comment). So the footprint must STILL count the full on-disk
+        // weight set, exactly as the no-GPU case does. The pre-PRC-46b code subtracted the
+        // advisory GPU bytes and under-counted here, defeating the residency budget.
         let mut gpu_profile = HardwareProfile::probe();
         gpu_profile.wgpu_available = true;
         let gpu = TierPlanner::plan(&gpu_profile, Some(64), &manifest);
-        if gpu.gpu_layers > 0 {
-            assert!(
-                gpu.estimated_ram_footprint_bytes < gpu.disk_footprint_bytes + 4 * 1024 * 1024,
-                "GPU-resident layers must not inflate the host footprint"
-            );
-        }
+        // Force the advisory GPU-placement path to be exercised: with a GPU present and a
+        // non-zero budget, at least one layer must be marked GpuCompute, else this assertion
+        // would pass vacuously.
+        assert!(
+            gpu.gpu_layers > 0,
+            "expected advisory GPU layers with wgpu_available=true (got {})",
+            gpu.gpu_layers
+        );
+        // Footprint is unchanged by advisory GPU assignment: the full host-resident weight set.
+        assert!(
+            gpu.estimated_ram_footprint_bytes >= gpu.disk_footprint_bytes,
+            "advisory GPU layers must NOT reduce the host footprint: footprint {} < disk {} \
+             (gpu_layers={})",
+            gpu.estimated_ram_footprint_bytes,
+            gpu.disk_footprint_bytes,
+            gpu.gpu_layers
+        );
+        // And it matches the CPU-only plan for the same model/budget (GPU presence is irrelevant
+        // to the resident footprint).
+        assert_eq!(
+            gpu.estimated_ram_footprint_bytes, pinned.estimated_ram_footprint_bytes,
+            "GPU-present footprint {} must equal the CPU-only footprint {}",
+            gpu.estimated_ram_footprint_bytes, pinned.estimated_ram_footprint_bytes
+        );
     }
 
     #[test]
