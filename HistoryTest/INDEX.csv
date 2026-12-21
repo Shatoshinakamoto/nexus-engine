@@ -2551,3 +2551,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_100554Z_share_dda38bb,2026-12-21T10:05:54Z,share,dda38bb,,cloud container,pass,56,0,0,"CSH-PC-2 follow-up unit tests (magic-byte GGUF, missing-layer reasons)"
 2026-12-21_100618Z_sheet_bf76780,2026-12-21T10:06:18Z,sheet,bf76780,,cloud container,pass,13,0,0,nexus-sheet tests + clippy (OMS-E1)
 2026-12-21_101805Z_share_e4dd2c7,2026-12-21T10:18:05Z,share,e4dd2c7,,cloud container,pass,7,0,0,CSH-11: runtime share routes
+2026-12-21_102448Z_share-cli_e0dd5e9,2026-12-21T10:24:48Z,share-cli,e0dd5e9,,cloud container,pass,3,0,0,CSH-11: nexus share CLI

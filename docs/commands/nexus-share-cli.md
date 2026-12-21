@@ -72,5 +72,7 @@ nexus share fit --adapter ~/.nexus/swarm/share/installed/<cid> --model ~/models/
 
 ## Test evidence
 
-Unit tests `share_cli::tests` (URL rules, request plans, refusals, manifest cap); see the CSH-11 CLI HistoryTest run
-listed in docs/CHANGELOG.md.
+Unit tests `share_cli::tests` (URL rules, request plans, refusals, manifest cap) and the built binary's help and
+URL refusal: [2026-12-21_102448Z_share-cli_e0dd5e9](../../HistoryTest/runs/2026-12-21_102448Z_share-cli_e0dd5e9/RUN.md)
+(pass). Not yet run against a live runtime with `share_community` on (the routes are covered by the runtime's lab
+test, see the feature page).
