@@ -523,8 +523,6 @@ pub mod nxdb_routes;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
-/// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
-pub mod share_node;
 pub mod sitelearn_routes;
 pub mod sitelearn_share;
 pub mod swarm_chat;
