@@ -34,6 +34,18 @@ const FALLBACK_TOTAL_RAM_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 const FALLBACK_AVAILABLE_RAM_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// Minimum bounded page-cache streaming working buffer (16 MiB).
 const MIN_STREAM_BUFFER_BYTES: u64 = 16 * 1024 * 1024;
+/// PRC-46d (2026-12-21): per-model private working-set floor added to the resident estimate.
+/// A loaded model's RSS sits ABOVE its mmap'd weight pages by a private (anonymous) working set:
+/// KV-cache baseline, activation/compute scratch, the quantiser's own buffers, allocator overhead
+/// and the process's share. The PC pass measured this at ~95 MiB (Qwen2.5 0.5B) and ~147 MiB
+/// (Qwen3.5 0.8B) above the file size; with the weights-only estimate two models that each "fit"
+/// summed under a 1500 MB budget while the real RSS ran ~105 MiB over. 160 MiB covers the measured
+/// range with margin (anti-OOM: over-counting is the safe direction). CWE-400 / CWE-770, NIST SC-5.
+const MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES: u64 = 160 * 1024 * 1024;
+/// Larger models carry proportionally larger buffers/KV; allow at least disk/this fraction as the
+/// private working set so the floor does not under-count big models (the PC pass only measured
+/// small ones). disk/5 = 20% matches the small-model data and stays conservative for large models.
+const MODEL_PRIVATE_WORKING_SET_DIVISOR: u64 = 5;
 
 static CACHED_HARDWARE_PROFILE: OnceLock<HardwareProfile> = OnceLock::new();
 
@@ -524,7 +536,17 @@ impl TierPlanner {
         // `recommended_kv_cache_budget_bytes`). All saturating (CWE-190). File-backed pages are
         // reclaimable, so this is a conservative upper bound — the safe direction for an anti-OOM
         // budget.
-        let estimated_ram_footprint_bytes = disk_footprint_bytes.saturating_add(stream_overhead);
+        // PRC-46d: add the per-model private working set that sits above the mmap'd weights (KV
+        // baseline, activation/compute scratch, quantiser buffers, allocator + process share). The
+        // weights-only estimate let two models that each individually fit a budget both stay
+        // admitted while the combined RSS ran over (PC pass, 1500 MB case). Floor-with-fraction so
+        // small models get the measured ~160 MiB and large models scale up; conservative (over-
+        // counting) is the safe direction for an anti-OOM admission budget.
+        let private_working_set_bytes = MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES
+            .max(disk_footprint_bytes / MODEL_PRIVATE_WORKING_SET_DIVISOR);
+        let estimated_ram_footprint_bytes = disk_footprint_bytes
+            .saturating_add(stream_overhead)
+            .saturating_add(private_working_set_bytes);
         let recommended_sparsity_ratio = (1.0 - active_param_ratio).clamp(0.0, 0.99);
 
         // MDC-9: derive an N-device placement plan from declared device facts.
@@ -2015,6 +2037,53 @@ mod tests {
             gpu.estimated_ram_footprint_bytes, pinned.estimated_ram_footprint_bytes,
             "GPU-present footprint {} must equal the CPU-only footprint {}",
             gpu.estimated_ram_footprint_bytes, pinned.estimated_ram_footprint_bytes
+        );
+    }
+
+    // PRC-46d (2026-12-21): the resident estimate must include the per-model private working set
+    // (KV baseline, activation/compute scratch, allocator + process share) that sits above the
+    // mmap'd weights. Without it two models that each individually fit a budget both stayed
+    // admitted while the combined RSS ran ~105 MiB over (PC pass, 1500 MB case). A 160 MiB floor
+    // for small models, disk/5 for large ones; conservative (over-count) for an anti-OOM budget.
+    #[test]
+    fn test_footprint_includes_private_working_set_allowance() {
+        let mut profile = HardwareProfile::probe();
+        profile.wgpu_available = false;
+
+        // Small model (4 x 4 MiB + 1 MiB shared = 17 MiB): disk/5 is far below the 160 MiB floor,
+        // so the floor applies. A generous budget pins every layer (no streamed scratch), so the
+        // footprint is exactly disk + floor.
+        let small = mock_manifest_for_tiering(4, 4 * 1024 * 1024, false);
+        let plan_small = TierPlanner::plan(&profile, Some(64), &small);
+        assert_eq!(
+            plan_small.streamed_layers, 0,
+            "expected an all-pinned small plan"
+        );
+        assert_eq!(
+            plan_small.estimated_ram_footprint_bytes,
+            plan_small.disk_footprint_bytes + MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES,
+            "small-model footprint must be disk + the {} MiB private floor",
+            MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES >> 20
+        );
+
+        // Large model (4 x 250 MiB + 1 MiB = ~1001 MiB): disk/5 (~200 MiB) exceeds the floor, so
+        // the fraction applies. The allowance is based on disk size alone, so the estimate must be
+        // at least disk + disk/5 whether the layers end up pinned or streamed.
+        let big = mock_manifest_for_tiering(4, 250 * 1024 * 1024, false);
+        let plan_big = TierPlanner::plan(&profile, Some(4096), &big);
+        let expect_private = MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES
+            .max(plan_big.disk_footprint_bytes / MODEL_PRIVATE_WORKING_SET_DIVISOR);
+        assert!(
+            expect_private > MODEL_PRIVATE_WORKING_SET_FLOOR_BYTES,
+            "the large mock should exercise the disk-fraction path, not the floor"
+        );
+        assert!(
+            plan_big.estimated_ram_footprint_bytes
+                >= plan_big.disk_footprint_bytes + expect_private,
+            "large-model footprint {} must be at least disk {} + private {}",
+            plan_big.estimated_ram_footprint_bytes,
+            plan_big.disk_footprint_bytes,
+            expect_private
         );
     }
 
