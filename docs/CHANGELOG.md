@@ -1,3 +1,16 @@
+## 2026-12-21 - Mirage official engine: offline by default, clear errors, strict route check
+
+### Changed
+- Official engine child now gets `HF_HUB_OFFLINE=1` (it re-downloaded a `config.json` from Hugging Face on every
+  start, PC pass 2026-12-21). New `NEXUS_MIRAGE_ALLOW_DOWNLOAD=1` lifts it for the one-time fetch.
+- Official failures map to fixed codes `mirage-official-package-missing`, `-files-missing`, `-out-of-memory` (else
+  `-failed`) with a fixed `hint`; the child's stderr is read (capped 64 KiB) only to pick the code, never shown.
+- `scripts/research/mirage/route_check.sh`: the official step checks the answer's shape (`EXPECT_OFFICIAL=ok|error`).
+
+### Verified
+- PC-MRG-1 official half, PC-MRG-4 (gap recorded, no intermediate tensors) and PC-MRG-6 official half 9/9 on the PC:
+  runs `2026-12-21_192433Z_runtime-mirage_e3a94e3`, `-2`.
+
 ## 2026-12-21 - Honour Ollama `think` reasoning control on `/api/chat` (NR-8b)
 ### Added
 - `POST /api/chat` now accepts Ollama's `think` field. `think: false` turns reasoning OFF **server-side**: the

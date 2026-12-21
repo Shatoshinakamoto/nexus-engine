@@ -4,7 +4,8 @@
 # Purpose: Live check of POST /v1/nexus/vision/mirage on a loopback runtime server: native answer with masks,
 #          official engine off by default (403), opt-in "both" still returns the native answer, and refusals for a
 #          bad model name, a bad threshold, an unknown field and a non-image. Research/test tool; not shipped.
-# Inputs:  MODELS_DIR (folder holding a real `mirage/` model folder), PICTURE (PNG), BIN (nexus-runtime binary).
+# Inputs:  MODELS_DIR (folder holding a real `mirage/` model folder), PICTURE (PNG), BIN (nexus-runtime binary),
+#          EXPECT_OFFICIAL (optional: ok | error; see the last check).
 # Security: binds 127.0.0.1 only; no shell built from input; temp request files via mktemp, removed on exit.
 # Exit:    0 all checks pass, 1 any check fails.
 # =============================================================================
@@ -50,6 +51,18 @@ check not-an-image 422 "d['refused']=='image-invalid'" "$WORK/notimage.json" 116
 code=$(curl -s -m 30 -o /dev/null -w '%{http_code}' -H 'content-type: application/json' --data-binary @"$WORK/unknown.json" http://127.0.0.1:11601/v1/nexus/vision/mirage || true)
 if [ "$code" = 422 ] || [ "$code" = 400 ]; then echo "PASS unknown-field-refused (HTTP $code)"; pass=$((pass+1)); else echo "FAIL unknown-field-refused (HTTP $code)"; fail=$((fail+1)); fi
 start 11602 "NEXUS_MIRAGE_OFFICIAL=1"
-check opt-in-both-keeps-native 200 "len(d['native']['objects'])>=4 and 'official' in d" "$WORK/both.json" 11602
+# The official part must have one of the two real shapes (tightened 2026-12-21 after the PC pass: the old check only
+# tested that an `official` key existed, which also passed on an error). EXPECT_OFFICIAL=ok (where the official
+# package and its cached files are installed, e.g. the PC) requires a real official answer; EXPECT_OFFICIAL=error
+# (cloud, no package) requires a fixed error code with its hint; unset accepts either shape but nothing else.
+OK_SHAPE="d['official'].get('engine')=='cactus-official' and d['official'].get('licence')=='Apache-2.0' and isinstance(d['official'].get('result',{}).get('objects'),list) and len(d['official']['result']['objects'])>=1"
+ERR_SHAPE="str(d['official'].get('error','')).startswith('mirage-official-') and set(d['official'])<={'error','hint'}"
+case "${EXPECT_OFFICIAL:-}" in
+  ok) OFF="$OK_SHAPE" ;;
+  error) OFF="$ERR_SHAPE" ;;
+  "") OFF="($OK_SHAPE) or ($ERR_SHAPE)" ;;
+  *) echo "EXPECT_OFFICIAL must be ok, error or unset" >&2; exit 2 ;;
+esac
+check opt-in-both-keeps-native 200 "len(d['native']['objects'])>=4 and isinstance(d.get('official'),dict) and ($OFF)" "$WORK/both.json" 11602
 echo "passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

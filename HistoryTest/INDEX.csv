@@ -2568,3 +2568,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96,2026-12-21T12:04:09Z,sitelearn-nxdb-chat,3813f96,,user PC (Windows),pass,3,0,0,NXDB-PC-20 recheck: relevance floor in NXDB chat context
 2026-12-21_120410Z_runtime-elastic-moe_3813f96,2026-12-21T12:04:10Z,runtime-elastic-moe,3813f96,,user PC (Windows),pass,4,0,0,PC-MRG-5 follow-up: 4-bit against 3-bit copies on Q8_0 experts
 2026-12-21_125048Z_notebook-nti146_ed83083,2026-12-21T12:50:48Z,notebook-nti146,ed83083,,cloud container,fail,,,,"Notebook window gate on new 28-question set, Qwen2.5-7B"
+2026-12-21_192433Z_runtime-mirage_e3a94e3,2026-12-21T19:24:33Z,runtime-mirage,e3a94e3,,user PC (Windows),partial,12,6,0,PC-MRG-1 and PC-MRG-4: NEXUS Mirage beside the official Cactus engine
+2026-12-21_192433Z_runtime-mirage_e3a94e3-2,2026-12-21T19:24:33Z,runtime-mirage,e3a94e3,,user PC (Windows),pass,10,0,0,PC-MRG-6 official half: Mirage HTTP route with both engines
+2026-12-21_193944Z_runtime-mirage_961fb4a,2026-12-21T19:39:44Z,runtime-mirage,961fb4a,,user PC (Windows),partial,14,56,0,"PC-MRG-3: five own pictures, NEXUS Mirage beside the official engine"
+2026-12-21_194459Z_runtime-mirage_9ba19b0,2026-12-21T19:44:59Z,runtime-mirage,9ba19b0,,cloud container,pass,32,0,1,Mirage official adapter offline + fixed error hints; strict route check

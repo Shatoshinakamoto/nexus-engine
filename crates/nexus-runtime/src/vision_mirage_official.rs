@@ -17,10 +17,13 @@
 //   - CWE-20: options are allow-listed by key and type (sections, fields, conf, text_conf, max_objects,
 //     max_text_lines, max_tokens, mask_format, language, form) with ranges; anything else is refused.
 //   - CWE-22 / CWE-59: the image must be an existing regular file (no symlink); the path is canonicalised.
-//   - CWE-400: stdout capped at `MAX_OUTPUT_BYTES`; wall-clock timeout kills the child; stderr is discarded.
-//   - CWE-209: errors are fixed codes; the child's stderr is never echoed to callers.
+//   - CWE-400: stdout capped at `MAX_OUTPUT_BYTES`, stderr read into a capped buffer (`MAX_STDERR_BYTES`) and only
+//     matched against fixed markers; wall-clock timeout kills the child.
+//   - CWE-209: errors are fixed codes (with fixed hints, `error_hint`); the child's stderr is never echoed.
 //   - Privacy (NIST PT-2, CWE-359): cactus-compute's default usage telemetry is turned off in every child
-//     (`CACTUS_TELEMETRY=0`, `DO_NOT_TRACK=1`, `CACTUS_TELEMETRY_URL` removed); see `privacy_env`.
+//     (`CACTUS_TELEMETRY=0`, `DO_NOT_TRACK=1`, `CACTUS_TELEMETRY_URL` removed), and since 2026-12-21 it runs offline
+//     (`HF_HUB_OFFLINE=1`) unless the operator sets `NEXUS_MIRAGE_ALLOW_DOWNLOAD=1` for the one-time fetch; see
+//     `privacy_env`.
 //   - Python `-I` (isolated mode): ignores PYTHON* environment variables and the user site directory, and does not
 //     put the current directory on sys.path, so a planted module next to the image cannot be imported.
 // Dependencies: std::process, serde_json. Third-party at run time (operator-installed, not shipped):
@@ -34,6 +37,8 @@ use std::time::{Duration, Instant};
 
 /// Largest JSON record accepted from the child process.
 pub const MAX_OUTPUT_BYTES: usize = 16 << 20;
+/// Bytes of the child's stderr kept for classifying a failure (never shown to callers).
+pub const MAX_STDERR_BYTES: usize = 64 << 10;
 /// Default wall-clock limit for one call (first use also downloads the engine and the 21.6 MB weights).
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(300);
 
@@ -77,10 +82,65 @@ pub fn python_path() -> PathBuf {
 /// the owner's PC pass 2026-12-12). NEXUS turns it off: `CACTUS_TELEMETRY=0` and `DO_NOT_TRACK=1` (both honoured
 /// upstream), and `CACTUS_TELEMETRY_URL` is removed so an inherited value cannot redirect anything
 /// (NIST SP 800-53 SC-7 / PT-2, CWE-359). Python's `-I` does not cover these, since it only ignores `PYTHON*` variables.
+///
+/// Offline by default (owner's PC pass 2026-12-21): online, the package re-downloads a small `config.json` from
+/// Hugging Face on every start, which is a per-use network contact. `HF_HUB_OFFLINE=1` stops that; the engine and
+/// weights it fetched once stay in the local cache. `NEXUS_MIRAGE_ALLOW_DOWNLOAD=1` (exactly `1`) lifts it for the
+/// first fetch or an upgrade (NIST SC-7, deny network by default).
 fn privacy_env(cmd: &mut Command) -> &mut Command {
     cmd.env("CACTUS_TELEMETRY", "0")
         .env("DO_NOT_TRACK", "1")
-        .env_remove("CACTUS_TELEMETRY_URL")
+        .env_remove("CACTUS_TELEMETRY_URL");
+    if !download_allowed() {
+        cmd.env("HF_HUB_OFFLINE", "1");
+    }
+    cmd
+}
+
+/// `NEXUS_MIRAGE_ALLOW_DOWNLOAD=1` lets the official package reach Hugging Face (first fetch / upgrade only).
+pub fn download_allowed() -> bool {
+    std::env::var("NEXUS_MIRAGE_ALLOW_DOWNLOAD").is_ok_and(|v| v == "1")
+}
+
+/// Turns a failed child's stderr into a fixed error code. Only fixed markers are matched; no stderr text is returned
+/// (CWE-209).
+fn classify_failure(stderr: &[u8]) -> &'static str {
+    let t = String::from_utf8_lossy(stderr);
+    if t.contains("No module named 'cactus'") {
+        "mirage-official-package-missing"
+    } else if [
+        "LocalEntryNotFoundError",
+        "HF_HUB_OFFLINE",
+        "outgoing traffic has been disabled",
+        "offline mode is enabled",
+        "Cannot find the requested files in the local cache",
+    ]
+    .iter()
+    .any(|m| t.contains(m))
+    {
+        "mirage-official-files-missing"
+    } else if t.contains("MemoryError") {
+        "mirage-official-out-of-memory"
+    } else {
+        "mirage-official-failed"
+    }
+}
+
+/// A fixed, human-readable hint for an error code from [`describe_official`] (none for unknown codes).
+pub fn error_hint(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "mirage-official-python-missing" => "Python was not found; set NEXUS_MIRAGE_PYTHON to the venv's python.",
+        "mirage-official-package-missing" => {
+            "cactus-compute is not installed in that Python; run `pip install cactus-compute==4.3.1` in the venv."
+        }
+        "mirage-official-files-missing" => {
+            "The official engine or weights are not in the local cache and downloads are off; run once with NEXUS_MIRAGE_ALLOW_DOWNLOAD=1."
+        }
+        "mirage-official-out-of-memory" => "The official engine ran out of memory.",
+        "mirage-official-timeout" => "The official engine did not finish in time; raise --timeout.",
+        "mirage-official-failed" => "The official engine failed; run the venv's python by hand to see its error.",
+        _ => return None,
+    })
 }
 
 /// True when the interpreter can import the `cactus` package (does not download anything).
@@ -203,7 +263,7 @@ pub fn describe_official(
         .args(["-I", "-c", SCRIPT])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|_| "mirage-official-python-missing".to_string())?;
     {
@@ -218,6 +278,17 @@ pub fn describe_official(
         let _ = (&mut stdout)
             .take(MAX_OUTPUT_BYTES as u64 + 1)
             .read_to_end(&mut buf);
+        buf
+    });
+    // SECURITY (CWE-400): stderr is drained on its own thread (so the child never blocks on a full pipe) and only the
+    // first MAX_STDERR_BYTES are kept, for `classify_failure`; the rest is read and dropped.
+    let mut stderr = child.stderr.take().ok_or("mirage-official-io")?;
+    let err_reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        let _ = (&mut stderr)
+            .take(MAX_STDERR_BYTES as u64)
+            .read_to_end(&mut buf);
+        let _ = std::io::copy(&mut stderr, &mut std::io::sink());
         buf
     });
     let deadline = Instant::now() + timeout;
@@ -235,8 +306,9 @@ pub fn describe_official(
     let out = reader
         .join()
         .map_err(|_| "mirage-official-io".to_string())?;
+    let err = err_reader.join().unwrap_or_default();
     if !status.success() {
-        return Err("mirage-official-failed".into());
+        return Err(classify_failure(&err).into());
     }
     if out.len() > MAX_OUTPUT_BYTES {
         return Err("mirage-official-output-too-large".into());
@@ -313,6 +385,35 @@ mod tests {
         assert!(envs.contains(&("CACTUS_TELEMETRY".into(), Some("0".into()))));
         assert!(envs.contains(&("DO_NOT_TRACK".into(), Some("1".into()))));
         assert!(envs.contains(&("CACTUS_TELEMETRY_URL".into(), None)));
+        if !download_allowed() {
+            assert!(envs.contains(&("HF_HUB_OFFLINE".into(), Some("1".into()))));
+        }
         std::env::remove_var("CACTUS_TELEMETRY_URL");
+    }
+
+    #[test]
+    fn failures_map_to_fixed_codes_with_hints() {
+        let cases = [
+            (
+                &b"ModuleNotFoundError: No module named 'cactus'"[..],
+                "mirage-official-package-missing",
+            ),
+            (
+                b"huggingface_hub.errors.LocalEntryNotFoundError: ...",
+                "mirage-official-files-missing",
+            ),
+            (b"MemoryError", "mirage-official-out-of-memory"),
+            (
+                b"Traceback: secret path C:\\Users\\x",
+                "mirage-official-failed",
+            ),
+        ];
+        for (err, code) in cases {
+            assert_eq!(classify_failure(err), code);
+            let hint = error_hint(code).unwrap();
+            // SECURITY: hints are fixed text; nothing from stderr leaks through (CWE-209).
+            assert!(!hint.contains("Users"));
+        }
+        assert!(error_hint("anything-else").is_none());
     }
 }

@@ -1,3 +1,16 @@
+## 2026-12-21 - Mirage official engine runs offline by default
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-359, CWE-209, CWE-400 considered)
+- **Severity:** low; a per-start network contact by a third-party package, no data beyond a file request seen
+- **Affected:** crates/nexus-runtime/src/vision_mirage_official.rs, vision_mirage_route.rs, bin/nexus-mirage.rs
+- **What changed:** every official-engine child gets `HF_HUB_OFFLINE=1` unless `NEXUS_MIRAGE_ALLOW_DOWNLOAD=1`. The
+  child's stderr, previously discarded, is drained into a 64 KiB capped buffer (rest dropped) and only matched against
+  fixed markers to choose a fixed error code and hint; no stderr text reaches callers.
+- **Why it is secure now:** network off by default for the third-party child (NIST SC-7, PT-2); errors stay fixed
+  codes (CWE-209); stderr cannot fill memory or block the child (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --lib -- vision_mirage` (new `failures_map_to_fixed_codes_with_hints`,
+  telemetry test checks `HF_HUB_OFFLINE`); PC observation in HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3.
+
 ## 2026-12-21 — Honour Ollama `think` reasoning control honestly on `/api/chat` (NR-8b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-74 (improper neutralization of special elements — prompt construction),
