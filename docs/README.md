@@ -218,6 +218,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md`](./roadmap/universal-nxm/review/2026-11-24-independent-review.md) | Independent review of the plan on 2026-11-24: every reviewer finding with evidence and proposed text, the skeptic verdicts, and the critic's list of missing software, formats and gaps. The work list for the follow-up corrections. |
 | [`docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md`](./roadmap/universal-nxm/review/2026-11-24-doc08-sources.md) | The URLs read on 2026-11-24 for the 106 tools of the second software pass on page 06 (task `UNX-DOC-08`), with the fields a second reader corrected. |
 | [`docs/roadmap/universal-nxm/review/data/README.md`](./roadmap/universal-nxm/review/data/README.md) | The raw research records of the 2026-11-24 review thread (model production; the second software pass), with how to read them. |
+| [`docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md`](./roadmap/COMMUNITY-SHARING-HUB-PLAN.md) | Plan (2026-12-21, CSH ids): decentralized community sharing hub for every NEXUS item kind (quorums, LoRA adapters with model-fit grades and lineage, skills, router setups, redacted settings, packs, model files), Markdown previews, categories and search, provider tiers with temporary leases and optional IPFS. Nothing built yet. |
 
 ---
 

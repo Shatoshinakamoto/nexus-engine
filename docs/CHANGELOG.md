@@ -1,3 +1,13 @@
+## 2026-12-21 - Plan: decentralized community sharing hub (CSH-0)
+### Added
+- [roadmap/COMMUNITY-SHARING-HUB-PLAN.md](roadmap/COMMUNITY-SHARING-HUB-PLAN.md): one signed, content-addressed
+  package format (`nexus-share-v1`) for every shareable kind (quorum, LoRA, skill, router, redacted settings, MCP,
+  prompts, runtime presets, embodied and NXDB packs, models, later datasets); LoRA compatibility block and fit grades
+  (Exact / same weights other quant / compatible variant / reported / family only / incompatible) with a model lineage
+  graph; safe Markdown previews, categories, local search with signed index snapshots; provider tiers (publisher,
+  seeders, temporary leases, gateways/hubs, optional IPFS via native CIDs/CAR, delegated routing, trustless gateways
+  and the Pinning Service API); repo split, rows CSH-0..27, owner decisions CSH-D1..D10 auto-decided with the
+  recommended option. Docs only; nothing built.
 ## 2026-12-21 - `nexus a2a directory` / `adopt`: agents from a federation hub's signed directory (A2A-4a)
 ### Added
 - `nexus a2a directory HUB` lists the agents a NEXUS P2P federation hub publishes at `GET /a2a/directory`
