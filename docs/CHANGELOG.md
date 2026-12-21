@@ -1,3 +1,17 @@
+## 2026-12-21 - Real prompt cache-hit telemetry on the native runtime (NR-9)
+### Added
+- The native runtime now reports how many of a request's prompt tokens were served from the KV prefix cache, as a
+  new `prompt_cache_hit_tokens` field on `/api/chat` and `/api/generate` (non-streamed body and streamed final
+  event) and as `nexus_telemetry.cached_prompt_tokens`. Backs the P2P gateway's OpenAI Responses `cached_tokens`
+  with a real measured value instead of a hard-coded `0`.
+- [features/prompt-cache-telemetry.md](features/prompt-cache-telemetry.md): overview, data flow, security, usage.
+### Changed
+- `GenerationResult` gains `cached_prompt_tokens` (`#[serde(default)]`, clamped to `prompt_tokens`); `GenSession`
+  records the cache-hit count at every prefix-attach site (construction, media, late lookup, flight adopt).
+### Verified
+- `cargo test -p nexus-runtime --test runtime_integration prefix_` 4/4: a cold prompt reports 0 and a prompt
+  sharing a 48-token prefix reports exactly 48 (matching `prefix_cache_stats().reused_tokens`). fmt --check clean;
+  clippy -p nexus-runtime --lib -D warnings exit 0.
 ## 2026-12-21 - Honour Ollama `think` reasoning control on `/api/chat` (NR-8b)
 ### Added
 - `POST /api/chat` now accepts Ollama's `think` field. `think: false` turns reasoning OFF **server-side**: the

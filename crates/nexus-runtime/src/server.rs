@@ -6583,6 +6583,8 @@ async fn handle_api_chat(
                     "done": true,
                     "done_reason": r.finish_reason,
                     "prompt_eval_count": r.prompt_tokens,
+                    // NR-9: real prefix-cache hit count (additive; absent on upstream Ollama).
+                    "prompt_cache_hit_tokens": r.cached_prompt_tokens,
                     "eval_count": r.generated_tokens,
                     "total_duration": (r.total_ms * 1_000_000.0) as u64,
                 }),
@@ -6697,6 +6699,8 @@ async fn handle_api_chat(
         "done": true,
         "done_reason": done_reason,
         "prompt_eval_count": res.prompt_tokens,
+        // NR-9: additive, NEXUS-specific; absent on upstream Ollama. How many prompt tokens hit the prefix cache.
+        "prompt_cache_hit_tokens": res.cached_prompt_tokens,
         "eval_count": res.generated_tokens,
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
@@ -6958,6 +6962,8 @@ async fn handle_api_generate(
                     "done": true,
                     "done_reason": r.finish_reason,
                     "prompt_eval_count": r.prompt_tokens,
+                    // NR-9: real prefix-cache hit count (additive; absent on upstream Ollama).
+                    "prompt_cache_hit_tokens": r.cached_prompt_tokens,
                     "eval_count": r.generated_tokens,
                     "total_duration": (r.total_ms * 1_000_000.0) as u64,
                 }),
@@ -7041,6 +7047,8 @@ async fn handle_api_generate(
         "done": true,
         "done_reason": res.finish_reason,
         "prompt_eval_count": res.prompt_tokens,
+        // NR-9: additive, NEXUS-specific; absent on upstream Ollama. How many prompt tokens hit the prefix cache.
+        "prompt_cache_hit_tokens": res.cached_prompt_tokens,
         "eval_count": res.generated_tokens,
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
@@ -10982,6 +10990,8 @@ fn telemetry_json(res: &GenerationResult) -> serde_json::Value {
         "experts_skipped": res.experts_skipped,
         "kv_cache_bytes": res.kv_cache_bytes,
         "ssm_state_bytes": res.ssm_state_bytes,
+        // NR-9: real prefix-cache hit telemetry (how many prompt tokens were served from cache this request).
+        "cached_prompt_tokens": res.cached_prompt_tokens,
         // L9 escalation signal: top-1 probability summary of the answer (null when nothing was sampled).
         "confidence": res.confidence,
     })
