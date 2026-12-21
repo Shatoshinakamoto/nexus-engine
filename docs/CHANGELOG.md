@@ -1,3 +1,20 @@
+## 2026-12-21 - Bandwidth probe measures DRAM, not L3 (PRC-38b)
+### Fixed
+- `mem_bandwidth::cached()` (the process-wide "memory read bandwidth" used by the fit/tune planners) read a
+  64 MiB buffer by default — exactly the L3 of a Ryzen 9 5900X, and under the 128 MiB L3 of X3D/EPYC parts — so the
+  archived figure was partly L3-cache bandwidth, not DRAM (found on the owner's PC, PRC-38 PC run 2026-12-21). The
+  default buffer is now 256 MiB (`DEFAULT_MIB`), which clears every shipping L3, within the module's already
+  documented "allocates up to 256 MiB" envelope. A compile-time `const` assertion locks the invariant that the
+  default buffer stays above the largest known L3 and within the clamp, so the regression cannot silently return.
+- Roadmap: closed PRC-08 (thread-curve → keep default `min(CPUs, 8)`), PRC-38 (bandwidth archived), PRC-43 (auto
+  kernel pick = `1`), PRC-45c (batch-width PASS, pick 24) from the 2026-12-21 PC run; opened PRC-38c (re-measure at
+  256 MiB) and PRC-43b (`fast` default) as the remaining PC items. See
+  [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md).
+- Docs: [features/cpu-topology-and-bandwidth.md](features/cpu-topology-and-bandwidth.md) buffer note updated.
+- Lint (no behaviour change): rewrote `nexus-bench importers.rs` `order_key` late-init into an if-expression to
+  satisfy `clippy::needless_late_init -D warnings` (inherited main-side drift; the workspace clippy gate must pass
+  for this branch's CI). Same fix as on the Ollama-think branch.
+
 ## 2026-12-21 - `nexus share` in the main CLI (CSH-11)
 ### Added
 - `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,
