@@ -1,3 +1,18 @@
+## 2026-12-21 - Site-learning refresh cap counts the current generation (SL-PC-6)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (CWE-670 incorrect control-flow / stale-state logic error)
+- **Severity:** low; a correctness/availability defect (background refresh silently no-ops for a full site), no
+  external input and no data exposure
+- **Affected:** crates/nexus-sitelearn/src/learner.rs, crates/nexus-sitelearn/src/ledger.rs
+- **What changed:** the per-tick page-cap check now counts pages of the current refresh generation
+  (`Ledger::pages_in_generation`) instead of the cumulative lifetime `pages_learned`, so a site at its `max_pages`
+  cap revalidates up to `max_pages` pages per refresh instead of dropping the whole re-queued frontier.
+- **Why it is secure now:** the fix narrows a stale cumulative counter to a per-generation one; robots.txt,
+  SSRF/scope, redaction and quota controls are unchanged, and the cap still bounds work per refresh (no new
+  resource-exhaustion surface).
+- **Verification:** `cargo test -p nexus-sitelearn` — lib 2/2 (incl. `pages_in_generation_is_per_generation_not_cumulative`)
+  and e2e 7/7 (incl. `a_site_at_its_page_cap_still_refreshes`). PC finding record `pc-pass-runs-2026-12-21x.zip`.
+
 ## 2026-12-21 - Mirage official engine runs offline by default
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-359, CWE-209, CWE-400 considered)
