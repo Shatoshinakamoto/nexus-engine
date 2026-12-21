@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-125, CWE-190, NIST SC-13, CWE-330, CWE-276, CWE-732, CWE-532 (cited in the comments below).
+//
 // File: crates/nexus-store/src/sqlite_nx/qualities.rs
 // Purpose: Fourth mode Domain VII "profile qualities" for the SQLite-NX database topics
 //          (extended rows CAP-1246..1322, 2026-12-08). Each quality is one reusable mechanism

@@ -1,5 +1,7 @@
 //! Fourth mode Domains IX-X deep-expansion engines (CAP-9861..CAP-11860) on the shared harness.
 //!
+//! Security references in this file: CWE-20, CWE-400, CWE-94, CWE-209 (cited in the comments below).
+//!
 //! Purpose: the encyclopedia's deep blocks for Domain IX (typed output ports, compute traps, copy
 //! pointers) and Domain X (calibration, provenance, anti-degradation, unlearning) are 5 topics x 8
 //! copies x 25 quality columns each. This module gives each of the 10 topics a `RecordTopic` whose

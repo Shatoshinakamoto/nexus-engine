@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-918, OWASP API7, CWE-350, CWE-359, CWE-200, CWE-94, CWE-400, CWE-22 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/mcp_nx/browser.rs
 // Purpose: CAP-306 browser DOM action broker with ephemeral profile isolation.
 //          Browser tools never touch the person's own browser profile. Each

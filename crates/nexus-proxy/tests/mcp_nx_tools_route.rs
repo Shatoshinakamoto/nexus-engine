@@ -6,6 +6,7 @@
 //           allow-listed filters (400), and that no embedding/tag/signature field leaks.
 // One #[test] sets env vars, so everything lives in one test (env is process-global).
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 use nexus_airlock::Airlock;
 use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache, Verifier};
 use nexus_store::{NexusStore, ToolCard};

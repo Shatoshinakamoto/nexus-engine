@@ -20,6 +20,8 @@ fn main() {
         share_sites: true,
         share_skills: true,
         share_lessons: true,
+        // CSH-12: off here so the generated seed corpus stays byte-identical.
+        share_community: false,
         share_nxu: true,
         inference: Some(PeerScope::All),
         training: Some(PeerScope::Trusted),

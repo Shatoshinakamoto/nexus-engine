@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-522, CWE-532, NIST AC-3, NIST SC-8, CWE-295, CWE-20, CWE-915, NIST AC-6 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/p2p_gateway_admin.rs
 // Purpose: P2P porting plan, Phase A step 3 (the rest): the owner's own P2P-AI gateway, administered from NEXUS
 //          Desktop with P2P-AI's own desktop core (`nexus_p2p_core::{admin, keys, issue}`): list attached nodes,

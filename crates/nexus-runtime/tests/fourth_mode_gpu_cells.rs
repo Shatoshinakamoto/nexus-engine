@@ -8,6 +8,8 @@
 //! Safety: all GPU work goes through `nexus_runtime::fourth_mode_gpu_coexec` -> `nexus_ternary_kernels::gpu_safety`
 //! (primary backends only, one job at a time, 1.5 s bounded waits, size caps, cancellable). A run with no hardware
 //! adapter FAILS (it never silently passes). Engines are left exactly as they started.
+//!
+//! Security references in this file: CWE-190, CWE-362 (cited in the comments below).
 
 use nexus_runtime::fourth_mode_deep_grid::{deep_cap_id, DeepColumn, DeepEngine};
 use nexus_runtime::fourth_mode_deep_record::{record_stream, RecordEngine, RecordTopic};

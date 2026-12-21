@@ -1,0 +1,34 @@
+# =============================================================================
+# File: crates/nexus-bench/Cargo.toml
+# Purpose: network benchmark scoring core (plan docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md, rows NBS-1, NBS-3,
+#          NBS-20): the canonical benchmark registry, signed result and import records, and the scorer that turns
+#          raw results into gap-closed, axis, type and NEXUS Universal Scores.
+# Security: CWE-345/347 (signed canonical records, hybrid Ed25519 + ML-DSA-65), CWE-20/400 (strict size and shape
+#          limits before any work), CWE-918 (no network code here: source URLs are only checked and printed).
+#          NIST SI-7 / SI-10. No new third-party crate: every dependency is already pinned in the workspace lock.
+# =============================================================================
+[package]
+name = "nexus-bench"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Benchmark registry, signed result/import records and the NEXUS Universal Score"
+publish = false
+
+[dependencies]
+# Records, registry and profile parsing (strict structs, deny unknown fields).
+serde.workspace = true
+serde_json.workspace = true
+# SHA-256 (FIPS 180-4) for the deterministic bootstrap seed and digest checks.
+sha2.workspace = true
+hex.workspace = true
+# Ed25519 key pairs (RFC 8032), the same pin every NEXUS signed format uses.
+ring.workspace = true
+# Hybrid Ed25519 + ML-DSA-65 envelope (FIPS 204) and owner-only key files.
+nexus-pq-sign.workspace = true
+# Canonical JSON (integer-only RFC 8785 subset) and the https URL check, shared with the community catalog.
+nexus-share.workspace = true
+
+[[bin]]
+name = "nexus-bench"
+path = "src/bin/nexus-bench.rs"

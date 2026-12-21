@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-20, CWE-532 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/video_zero.rs
 // Purpose: Native text-to-video and image-to-video on the SD 2.1 multi-step
 //          pipeline (UNX-RUN-10, 2026-12-08), using the training-free

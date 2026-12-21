@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST CM-7, NIST SC-5, CWE-400, CWE-770, NIST AU-9, CWE-209, NIST AC-3 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/mcp_nx/tool_gate.rs
 // Purpose: Opt-in process-wide binding of the run-level `guardrail` to the tool
 //          execution path (ARX-6). When NEXUS_GUARDRAIL=1, every /nexus/tools/execute

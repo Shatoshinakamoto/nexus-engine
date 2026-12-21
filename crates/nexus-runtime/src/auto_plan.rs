@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-78 (cited in the comments below).
+//
 // auto_plan.rs — "Auto" runtime settings from measured machine facts and three knobs (RTM-16)
 // =============================================================================
 //

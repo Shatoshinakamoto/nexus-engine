@@ -804,8 +804,9 @@ impl CatDb {
                 |r| r.get(0),
             )
             .map_err(sq)?;
-        let pick = |sql: &str| -> Result<Vec<Lesson>, CatDbError> {
+        let pick = |sql: &'static str| -> Result<Vec<Lesson>, CatDbError> {
             let mut st = c
+                // SECURITY: LESSON_COLS is a constant and `sql` a &'static str clause; values are bound (CWE-89).
                 .prepare(&format!("SELECT {LESSON_COLS} FROM lesson {sql}"))
                 .map_err(sq)?;
             let rows = st
@@ -1049,6 +1050,7 @@ impl CatDb {
             let col = if ok { "successes" } else { "failures" };
             self.conn()
                 .execute(
+                    // SECURITY: `col` is one of two constant column names; values are bound (CWE-89).
                     &format!(
                         "UPDATE lesson_fix SET {col} = {col} + 1 WHERE signature = ?1 AND fix = ?2"
                     ),

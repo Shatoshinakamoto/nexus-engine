@@ -4,6 +4,8 @@
 //! nexus-codeingest learn <folder|https-url> --db code.db [--scratch DIR] [--host git.example.org]
 //! nexus-codeingest search <words> --db code.db [--lang Rust] [--target-license MIT] [--limit 5]
 //! ```
+//!
+//! Security: a thin CLI over the library; fetch, ingest and store keep their own controls (CWE-22, CWE-88, CWE-89, CWE-918, see their module headers).
 
 use clap::{Parser, Subcommand};
 use nexus_codeingest::fetch::{learn_remote, FetchOptions};

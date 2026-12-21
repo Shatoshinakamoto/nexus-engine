@@ -1,0 +1,11 @@
+== SmolVLM-256M (model + mmproj)
+test vision_answers_match_and_the_encoder_runs_once_per_picture has been running for over 60 seconds
+{"after_corruption":{"corrupt":1,"hits":0},"after_restart":{"hits":8,"puts":0},"answers_identical_to_runtime_without_nxdb":true,"cache_hit_ms_per_picture":0.4,"corrupted_entries":8,"encoder_ms_per_picture":1543.1,"first_run":{"hits":0,"puts":8},"image_lookup_recall_at_1_noise12":{"f32":"8/8","int8":"8/8"},"model":"SmolVLM-256M-Instruct-Q8_0.gguf","pictures":8,"questions":16}
+test vision_answers_match_and_the_encoder_runs_once_per_picture ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 94.89s
+== projector test still passes (same picture path)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.79s
+== Windows cross-check
+    Finished `dev` profile [unoptimized] target(s) in 1m 42s
+== clippy on changed files
+0 clippy findings in changed code

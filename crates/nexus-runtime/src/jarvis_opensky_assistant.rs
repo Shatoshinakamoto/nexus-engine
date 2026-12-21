@@ -5,6 +5,8 @@
 //! - Send-Lock human confirmation gate blocking irreversible actions (email send, bookings)
 //! - Air-Touch MediaPipe-compatible hand-landmark gesture mapper (scroll, point, pinch-confirm)
 //! - Supports both `NativeRust` execution and optional `ExternalOpenSkyBinary` fallback.
+//!
+//! Security: pure policy model; the Send-Lock gate requires a person's confirmation for irreversible actions (NIST SP 800-53 AC-3, OWASP ASVS V4); no file, network or process access here.
 
 use serde::{Deserialize, Serialize};
 

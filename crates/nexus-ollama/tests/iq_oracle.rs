@@ -9,6 +9,8 @@
 //! so there is no fail-closed path left to exercise here (that is covered by the unit tests).
 //!
 //! Regenerate: see `docs/features/iq-quant-dequant.md` (build ggml CPU, run `iq_oracle`).
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_ollama::iq_dequant::{dequantize_iq_block, IqQuantKind};
 

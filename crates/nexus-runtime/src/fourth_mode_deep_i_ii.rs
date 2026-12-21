@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-502, CWE-129, CWE-89, CWE-400, CWE-22 (cited in the comments below).
+//
 // fourth_mode_deep_i_ii.rs — the ten Domain 1 / Domain 2 deep-grid engines (CAP-1861..3860)
 // =============================================================================
 // Purpose: the fourth mode encyclopedia's deep expansion lists, per domain, 5 engines x 8 copies x 25

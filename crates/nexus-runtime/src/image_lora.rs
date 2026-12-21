@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-22, CWE-59, CWE-502, CWE-400, CWE-20, CWE-209 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/image_lora.rs
 // Purpose: UNX-RUN-09 G4 / PAR-G4 - LoRA adapters for the native SD 2.x image backend. Adapter files are merged
 //          into the base weights at load time (W' = W + weight * alpha/rank * up @ down), for the U-Net and the
@@ -117,7 +119,16 @@ pub fn read_tensors(
     device: &Device,
 ) -> Result<HashMap<String, Tensor>, String> {
     let bytes = crate::image_diffusion_candle::read_capped(path, cap)?;
-    let map = candle_core::safetensors::load_buffer(&bytes, device)
+    tensors_from_bytes(&bytes, device)
+}
+
+/// Parses safetensors bytes already read under a cap into f32 tensors (shared by [`read_tensors`] and the
+/// NXDB-41 partition load in `image_diffusion_sd.rs`). Errors: `weights-invalid` (no detail, CWE-209).
+pub fn tensors_from_bytes(
+    bytes: &[u8],
+    device: &Device,
+) -> Result<HashMap<String, Tensor>, String> {
+    let map = candle_core::safetensors::load_buffer(bytes, device)
         .map_err(|_| "weights-invalid".to_string())?;
     map.into_iter()
         .map(|(k, v)| {

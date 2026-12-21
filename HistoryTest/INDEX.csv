@@ -2512,3 +2512,38 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_194433Z_runtime-offline-default_c3710bd,2026-12-20T19:44:33Z,runtime-offline-default,c3710bd,,cloud container,pass,7,0,0,Offline Mode ships on by default (owner decision)
 2026-12-20_195240Z_claude-ui-sitelearn_08908e1,2026-12-20T19:52:40Z,claude-ui-sitelearn,08908e1,,cloud container,pass,6,0,0,SL-PC-7 finding: Learned sites Forget asks first
 2026-12-20_203438Z_sitelearn-prune_5263e10,2026-12-20T20:34:38Z,sitelearn-prune,5263e10,,cloud container,pass,16,0,0,SL-PC-7 follow-up: prune empty categories after forgetting a site
+2026-12-20_205040Z_nxdb44-real-models_5263e10,2026-12-20T20:50:40Z,nxdb44-real-models,5263e10,,cloud container,pass,13,0,0,nxdb44-real-models
+2026-12-20_205249Z_runtime-nxdb41-sd_9319d80,2026-12-20T20:52:49Z,runtime-nxdb41-sd,9319d80,,cloud container,pass,65,0,2,NXDB-41: SD 2.x components load from NXDB partitions
+2026-12-20_211900Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:19:00Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round (Qwen2.5 0.5B, Qwen3Guard 0.6B guards)"
+2026-12-20_212500Z_nxdb42-vision-cache_80d6b24,2026-12-20T21:25:00Z,nxdb42-vision-cache,80d6b24,,cloud container,pass,2,0,0,nxdb42-vision-cache
+2026-12-20_212825Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:28:25Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round (Qwen2.5 0.5B, Qwen3Guard 0.6B guards), rerun"
+2026-12-20_213830Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:38:30Z,nxdb48-selftrain-round,a9da6c2,,cloud container,fail,0,1,0,"NXDB-48: one real self-train round, lr 3e-4 x 40 steps"
+2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2,2026-12-20T21:46:11Z,nxdb48-selftrain-round,a9da6c2,,cloud container,pass,1,0,0,"NXDB-48: one real self-train round, lr 3e-4 x 40 steps (cap check fixed)"
+2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2,2026-12-20T21:47:33Z,claude-ui-sitelearn,a9da6c2,,cloud container,pass,7,0,0,SL-PC-7 recheck note: Category database panel re-reads after learn progress and forget
+2026-12-20_215935Z_sitelearn-bundle_bb22aff,2026-12-20T21:59:35Z,sitelearn-bundle,bb22aff,,cloud container,pass,,,,SL-PC-5 cloud half: import the PC's signed semver.org bundle
+2026-12-21_003903Z_runtime-nxdb41-sd-real_0b721be,2026-12-21T00:39:03Z,runtime-nxdb41-sd-real,0b721be,,cloud container,pass,1,0,0,"PC-NXDB-41-1 cloud: SD 2.1-base pixel identity, safetensors vs NXDB partitions"
+2026-12-21_012017Z_runtime-nxdb41-repeat_305d2c2,2026-12-21T01:20:17Z,runtime-nxdb41-repeat,305d2c2,,cloud container,pass,1,0,0,PC-NXDB-41-1 control: same SD 2.1 request drawn 4 times from one load (no NXDB)
+2026-12-21_012443Z_runtime-nxdb41-repeat24_305d2c2,2026-12-21T01:24:43Z,runtime-nxdb41-repeat24,305d2c2,,cloud container,pass,1,0,0,PC-NXDB-41-1 control: same SD 2.1 request 4 times with 24 rayon threads on 4 cores
+2026-12-21_013058Z_runtime-nxdb41-sd-skip_305d2c2,2026-12-21T01:30:58Z,runtime-nxdb41-sd-skip,305d2c2,,cloud container,pass,2,0,0,nxdb41 test after the report-every-case change: build + skip without a model
+2026-12-21_040257Z_claude-rust_50fad37,2026-12-21T04:02:57Z,claude-rust,50fad37,,cloud container,pass,42,0,0,Local replay of ci.yml desktop job with the nexus a2a client
+2026-12-21_040516Z_e2e_50fad37,2026-12-21T04:05:16Z,e2e,50fad37,,cloud container,partial,,,,E2E suite validation + tier 1-2 F-20 repo-rule checks for the A2A client files
+2026-12-21_042226Z_docs_b0aec8a,2026-12-21T04:22:26Z,docs,b0aec8a,,cloud container,pass,,,,A2A design record status row: docs checks
+2026-12-21_044116Z_claude-rust_2471dc5,2026-12-21T04:41:16Z,claude-rust,2471dc5,,cloud container,pass,42,0,0,ci.yml desktop job replay for A2A-4a nexus a2a directory/adopt
+2026-12-21_044340Z_e2e_2471dc5,2026-12-21T04:43:40Z,e2e,2471dc5,,cloud container,partial,,,,E2E F-20 tiers 1-2 for A2A-4a client
+2026-12-21_061922Z_share_4c4dd10,2026-12-21T06:19:22Z,share,4c4dd10,,cloud container,pass,34,0,0,"nexus-share unit + Kubo vector tests, clippy, fmt (CSH-1..7)"
+2026-12-21_062006Z_share-real_78acd7f,2026-12-21T06:20:06Z,share-real,78acd7f,,cloud container,pass,,,,Real PEFT LoRA vs real Qwen bases; pack/verify/install; Kubo cross-check (CSH-2/5/7)
+2026-12-21_062614Z_e2e_64e47be,2026-12-21T06:26:14Z,e2e,64e47be,,cloud container,partial,,,,E2E tiers 1-2 after nexus-share (CSH-1..7)
+2026-12-21_063624Z_share_47b3e19,2026-12-21T06:36:24Z,share,47b3e19,,cloud container,pass,5,0,0,"nexus-share CSH-8/9/11: index, search, snapshots, previews"
+2026-12-21_065051Z_share_4ca6586,2026-12-21T06:50:51Z,share,4ca6586,,cloud container,pass,214,0,0,nexus-share CSH-12/13 + nexus-swarm share.community
+2026-12-21_085826Z_share_3d4441b,2026-12-21T08:58:26Z,share,3d4441b,,cloud container,pass,5,0,0,CSH-PC-1 follow-up: pack staging cleanup + pinned real-fit downloads
+2026-12-21_090321Z_bench_dc84e92,2026-12-21T09:03:21Z,bench,dc84e92,,cloud container,pass,19,0,0,"nexus-bench gate: fmt, clippy, unit tests, end-to-end CLI scoring (NBS-1/3/20)"
+2026-12-21_091828Z_bench_d10691c,2026-12-21T09:18:28Z,bench,d10691c,,cloud container,pass,26,0,0,nexus-bench gate incl. importer unit tests (NBS-1/3/20/21)
+2026-12-21_091833Z_bench_d10691c,2026-12-21T09:18:33Z,bench,d10691c,,cloud container,pass,,,,"Real Epoch AI + LMArena import, verify, score (NBS-21)"
+2026-12-21_092018Z_share_129f267,2026-12-21T09:20:18Z,share,129f267,,cloud container,pass,272,0,0,CSH-12b: community packages over live swarm sessions
+2026-12-21_093553Z_bench_0e0de93,2026-12-21T09:35:53Z,bench,0e0de93,,cloud container,pass,27,0,0,nexus-bench gate (27 unit tests incl. Hugging Face importer)
+2026-12-21_093626Z_bench_0e0de93,2026-12-21T09:36:26Z,bench,0e0de93,,cloud container,pass,,,,"Real Epoch AI + LMArena + Hugging Face import, verify, score (NBS-21)"
+2026-12-21_094439Z_bench_8799ba3,2026-12-21T09:44:39Z,bench,8799ba3,,cloud container,fail,,,,nexus-bench gate after name-key joining (28 unit tests)
+2026-12-21_094447Z_bench_77279eb,2026-12-21T09:44:47Z,bench,77279eb,,cloud container,pass,28,0,0,"nexus-bench gate after name-key joining, rerun after rustfmt (28 unit tests)"
+2026-12-21_095159Z_bench_fdd0cce,2026-12-21T09:51:59Z,bench,fdd0cce,,cloud container,pass,32,0,0,NBS-25 Markdown results block gate
+2026-12-21_095937Z_bench_2d7a98f,2026-12-21T09:59:37Z,bench,2d7a98f,,cloud container,pass,38,0,0,NBS-2 pack unit + score gate
+2026-12-21_095945Z_bench_2d7a98f,2026-12-21T09:59:45Z,bench,2d7a98f,,cloud container,pass,,,,NBS-2 real IFEval pack gate

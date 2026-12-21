@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-306, CWE-346, CWE-400, CWE-20, CWE-209, CWE-532, CWE-22 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/realtime_ws.rs
 // Purpose: The realtime voice channel (UNX-RUN-11, 2026-12-08): a WebSocket at
 //          `GET /v1/nexus/realtime/ws?model=<chat model>` that carries speech both

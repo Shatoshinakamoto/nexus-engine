@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-400, CWE-190, CWE-89, NIST SI-7 (cited in the comments below).
+//
 // File: crates/nexus-store/src/sqlite_nx/embed.rs
 // Purpose: Deterministic hash-embedding fallback + pluggable 1.58-bit neural micro-embedder,
 //          with every stored vector versioned by `embedding_model_id` (fourth mode CAP-259).

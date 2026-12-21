@@ -1,6 +1,8 @@
 //! issue -- write a join file (`p2p-join/1`) from a gateway's setup folder (Gateway view, phase 2;
 //! docs/restructure/desktop-app.md sections 4 and 6).
 //!
+//! Security references in this file: CWE-20, NIST SI-10, CWE-59, CWE-522, CWE-532, NIST SC-12, CWE-400, CWE-200 (cited in the comments below).
+//!
 //! Purpose: a gateway operator hands each volunteer one join file instead of five values and a token. This module
 //! reads what `deploy/volunteer/setup.sh --role gateway` left in the setup folder and builds the file:
 //!

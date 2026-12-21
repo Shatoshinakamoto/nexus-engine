@@ -12,6 +12,7 @@
 //          NEXUS_GEMMA3N_AUDIO_REF (reference folder). Skips when unset.
 // Security: test-only; reads local files named by the operator.
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_ollama::{open_gguf_direct, DirectLoadOptions};
 use nexus_runtime::speech_asr_candle::decode_wav_to_mono_16k;

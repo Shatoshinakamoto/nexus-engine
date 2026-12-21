@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c python3 -I -B scripts/coverage-audit.py --check && python3 -I -B scripts/verify-fourth-mode-checklist.py

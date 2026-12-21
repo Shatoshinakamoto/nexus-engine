@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST AC-3, CWE-345, CWE-20, CWE-400, CWE-94 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/mcp_nx/macros.rs
 // Purpose: CAP-320 workflow recorder: turn a verified interactive tool session into a
 //          parameterized, replayable DAG macro (`nxmacro/1`). The same JSON format is

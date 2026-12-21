@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-306, CWE-22, CWE-59, CWE-345, NIST SI-7, CWE-400, CWE-73, CWE-639 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/xiv_models.rs
 // Purpose: Fourth mode Domain XIV model-assembly developer API (2026-12-08, lead thread):
 //   - CAP-534 `POST /v1/nexus/convert/stream`: converts an Ollama store model (`ollama:<name:tag>`), a

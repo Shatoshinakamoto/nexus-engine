@@ -1,0 +1,11 @@
+id: 2026-12-21_012017Z_runtime-nxdb41-repeat_305d2c2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 246.8
+commit: 305d2c27b83109bbbf4b3e28e238358843a18dfe
+machine: cloud

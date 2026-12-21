@@ -109,6 +109,9 @@ pub struct SwarmSettings {
     /// Share verified lesson bundles (fix candidates / verified lessons from `catdb.json` `share_lessons_dbs`)
     /// and collect others' (LRN-9b). Off by default; receivers import only from trusted publisher keys.
     pub share_lessons: bool,
+    /// Seed community share packages (quorums, LoRA adapters, skills...) the person chose to keep available, and
+    /// fetch from other seeders (CSH-12). Off by default (plan decision CSH-D3: ask once).
+    pub share_community: bool,
     /// Distributed inference.
     pub inference: ComputeSharing,
     /// Swarmed training.
@@ -155,6 +158,7 @@ impl Default for SwarmSettings {
             share_sites: false,
             share_skills: false,
             share_lessons: false,
+            share_community: false,
             inference: ComputeSharing::default(),
             training: ComputeSharing::default(),
             stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),
@@ -308,6 +312,7 @@ impl SwarmSettings {
             share_sites: on && self.share_sites,
             share_skills: on && self.share_skills,
             share_lessons: on && self.share_lessons,
+            share_community: on && self.share_community,
             inference: if on { scope(&self.inference) } else { None },
             training: if on { scope(&self.training) } else { None },
             ogec_gate_ready,

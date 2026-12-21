@@ -34,6 +34,7 @@ Threat model: a host on the same L2 segment answers for a name/address it does n
 | Control | Where | Standard |
 |---|---|---|
 | Continuity of identity without PKI; changed key refused | `observe` → `Conflict` | CWE-295, CWE-322 |
+| Peer device identification across sessions | the pin store as a whole | NIST SP 800-53 IA-3, SC-23 |
 | Key replacement only via explicit `repin`, never on conflict | `repin` vs `observe` | CWE-295 |
 | TOFU narrows, never widens, trust (initial trust is the signed advert) | module doc + callers | CWE-345 |
 | Reference validated (non-empty, ≤256, no control bytes) | `check_ref` | CWE-20, CWE-117 |

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce9edbc9102d42bf0e5bd47fb48af2a9bbba09e5375cd66eb8ae8806aeb2ee30",
+   "size": 1581
+  },
+  "command.txt": {
+   "sha256": "3831baeba0c06c8c42836ac7a3db865d35290b1569bb1cc7856880feeaeb42af",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "224877b624041c0f978ca70b722714699a6fb19987527c1ce23f92fee6310e5a",
+   "size": 376
+  },
+  "logs/output.log": {
+   "sha256": "70fd72cc09977c33edb078f86b58ede257e2594d4a172454ffbc3103120e03d4",
+   "size": 978
+  },
+  "results/summary.txt": {
+   "sha256": "2e66c78c4fe0fb8528304cb9f49099d5846273d363dfb5c512a789755b4d8d1d",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f03e47127f9cdb9325c298e19339c38d28b2bb479386191f46ee9ac212ac31d",
+  "run_id": "2026-12-20_215935Z_sitelearn-bundle_bb22aff"
+ },
+ "run": {
+  "area": "runtime-nxdb41-sd-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0b721be38a03d7d396f8bd9db6634a95a1a33eb1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T00:39:03Z",
+  "dirty": false,
+  "duration_s": 667.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_003903Z_runtime-nxdb41-sd-real_0b721be",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-41-1 cloud: SD 2.1-base pixel identity, safetensors vs NXDB partitions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

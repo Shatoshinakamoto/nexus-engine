@@ -5,6 +5,8 @@
 //! Every test is `#[ignore]`: run them on the PC with `NEXUS_GPU_CELLS=1`. Listing adapters creates no device; the
 //! CAP-022 and topic 9 tests create one device through the gpu_safety-bounded page pool (one job at a time, capped
 //! submissions, bounded waits). SECURITY: no secrets; results print adapter names and timings only.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_runtime::fourth_mode_pcie::*;
 use nexus_runtime::fourth_mode_webgpu_paging::{GpuPagePool, GpuTier, PAGE_BYTES};

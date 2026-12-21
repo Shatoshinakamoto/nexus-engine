@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST CM-7, CWE-1385, CWE-346, CWE-350, CWE-306, NIST AU-2, CWE-20, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/lmstudio_ws.rs
 // Purpose: NTI-79 — an opt-in minimal subset of the WebSocket protocol that LM Studio's SDKs (`@lmstudio/sdk`,
 //          `lmstudio` for Python) and the `lms` command speak, so their example scripts can use the native runtime:

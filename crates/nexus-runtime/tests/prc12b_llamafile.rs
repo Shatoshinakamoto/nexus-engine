@@ -10,6 +10,7 @@
 // Security checks covered: odd (non page-aligned) member offsets map correctly; the program part is never executed
 //          (the fixture's program bytes are not valid code and the file is not executable).
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_ollama::llamafile::{build_stored_zip, find_gguf_member};
 use nexus_ollama::{build_synthetic_transformer_gguf, open_direct, DirectLoadOptions, NexusFile};

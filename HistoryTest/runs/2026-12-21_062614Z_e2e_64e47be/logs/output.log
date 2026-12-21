@@ -1,0 +1,2685 @@
+Starting NEXUS Engine E2E Test Run (100 test(s), run_id=run_1797834375132_9760)...
+[PASS] T1-F01-01 (749.0ms) - Verify .gitignore exists and excludes .agents/, target/, node_modules/, .venv/, *.db*, and .env*
+[PASS] T1-F01-02 (63.7ms) - Verify Cargo workspace manifest and all 6 member crates via cargo metadata
+[FAIL] T1-F01-03 (0.2ms) - Verify Node/TypeScript workspace manifest, tsconfig.json, and compiled dist entrypoints: Missing compiled JS entrypoint at /home/user/nexus-engine/packages/mcp-gateway/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 212, in test_t1_f01_03_node_typescript_workspace
+    assert ep.exists() and ep.stat().st_size > 0, f"Missing compiled JS entrypoint at {ep}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Missing compiled JS entrypoint at /home/user/nexus-engine/packages/mcp-gateway/dist/index.js
+
+[PASS] T1-F01-04 (60.9ms) - Verify Dual-Track architectural decoupling between Track 1 middleware and Track 2 runtime crates
+[FAIL] T1-F01-05 (0.1ms) - Verify compiled Rust binaries (nexus-proxy, nexus-ir, nexus-ternary) and docs/ directory structure: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 257, in test_t1_f01_05_binaries_and_docs_tree
+    bin_path = ctx.find_rust_binary(bin_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F02-01 (0.1ms) - Verify baseline-runner --mode mock executes end-to-end and writes valid JSON report: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 284, in test_t1_f02_01_baseline_runner_mock_execution
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T1-F02-02 (0.1ms) - Verify 20 MCP tool schemas evaluated and >= 90% tool schema token reduction in benchmark report: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 302, in test_t1_f02_02_schema_token_reduction_target
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T1-F02-03 (0.1ms) - Verify Data Airlock large tool output token reduction (>= 85%) in comparative benchmark: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 332, in test_t1_f02_03_airlock_compression_benchmark
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T1-F02-04 (0.0ms) - Verify TTFT, tokens/sec, RAM footprint, and readonly cache hit rate metrics in benchmark report: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 359, in test_t1_f02_04_latency_ram_and_cache_metrics
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T1-F02-05 (0.0ms) - Verify redundant tool calls and failure loop prevention in comparative benchmark: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 384, in test_t1_f02_05_redundant_tool_call_reduction
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T1-F03-01 (0.0ms) - Verify SQLite WAL mode, 5 core tables, and 2 FTS5 virtual tables on nexus-proxy startup: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 410, in test_t1_f03_01_sqlite_schema_and_wal_init
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F03-02 (0.1ms) - Verify artifacts table lossless BLOB persistence, byte_size, SHA-256 args_hash, and structure_map: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 427, in test_t1_f03_02_artifacts_blob_persistence
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F03-03 (0.0ms) - Verify episodic_memories and episodic_memories_fts persistence across all 5 entry_type values: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 464, in test_t1_f03_03_episodic_memories_persistence
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F03-04 (0.0ms) - Verify task_nodes and task_edges transactional persistence and graph inspection: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 496, in test_t1_f03_04_task_graph_persistence
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F03-05 (0.2ms) - Verify tool_cards and tool_cards_fts persistence and hybrid routing via nexus-cli: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 564, in test_t1_f03_05_tool_cards_and_fts_persistence
+    reg_res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F04-01 (0.1ms) - Verify GET /health and GET /nexus/state/summary HTTP endpoints on nexus-proxy: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 594, in test_t1_f04_01_health_and_state_summary
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F04-02 (0.0ms) - Verify POST /api/chat non-streaming (stream: false) returns valid Ollama chat completion: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 614, in test_t1_f04_02_api_chat_non_streaming
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F04-03 (0.1ms) - Verify POST /api/chat streaming (stream: true) delivers multi-chunk NDJSON/SSE stream: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 639, in test_t1_f04_03_api_chat_streaming
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F04-04 (0.0ms) - Verify POST /v1/chat/completions OpenAI JSON (stream: false) and SSE (stream: true): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 668, in test_t1_f04_04_openai_chat_completions
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F04-05 (0.0ms) - Verify POST /api/embed returns L2-normalized float32 embeddings and GET /api/tags lists models: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 706, in test_t1_f04_05_embed_and_tags_endpoints
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F05-01 (0.0ms) - Verify small tool output (<= 250 tokens) passes through Airlock without creating an artifact: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 739, in test_t1_f05_01_small_payload_passthrough
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F05-02 (0.1ms) - Verify large JSON payload (> 250 tokens) is intercepted, archived losslessly, and mapped: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 760, in test_t1_f05_02_large_json_interception
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F05-03 (0.0ms) - Verify large Markdown payload (> 250 tokens) interception extracts line count and section headers: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 798, in test_t1_f05_03_large_markdown_interception
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F05-04 (0.2ms) - Verify deterministic 64-hex SHA-256 args_hash and artifact_id generation in Airlock: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 839, in test_t1_f05_04_deterministic_sha256_hashing
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F05-05 (9.9ms) - Verify automatic Airlock interception during POST /nexus/tools/execute on bulky tool output: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 879, in test_t1_f05_05_auto_interception_on_tool_execute
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F06-01 (20.1ms) - Verify ordered context sections and role-preserving upstream forwarding: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 915, in test_t1_f06_01_deterministic_six_section_order
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url, top_k_tools=3)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F06-02 (13.5ms) - Verify KV-cache prefix_hash stability across multi-turn conversations when Task Graph is unchanged: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 964, in test_t1_f06_02_kv_prefix_hash_stability
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F06-03 (0.6ms) - Verify active Working Memory token/word budget enforcement on multi-turn history: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1008, in test_t1_f06_03_working_memory_budget_enforcement
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url, token_budget=600)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F06-04 (0.7ms) - Verify Context Packer preserves exact file paths, numbers, identifiers, and latest errors: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1040, in test_t1_f06_04_preserve_high_signal_tokens
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url, token_budget=600)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F06-05 (23.4ms) - Verify AVAILABLE_TOOL_ENGRAMS mounts 4 virtual tools + top-k summaries and 0 raw MCP schemas: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1072, in test_t1_f06_05_virtual_tools_and_topk_engrams_only
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url, top_k_tools=3)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F07-01 (16.4ms) - Verify capability.find discovers matching tool by natural language and mounts full_schema_json: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1105, in test_t1_f07_01_capability_find_natural_language
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F07-02 (15.8ms) - Verify capability.find lookup by exact capability_tags mounts target tool schema: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1124, in test_t1_f07_02_capability_find_exact_tags
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F07-03 (5.4ms) - Verify automatic lazy schema expansion when NEED_CAPABILITY: <tag> is emitted: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1151, in test_t1_f07_03_need_capability_lazy_expansion
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F07-04 (16.1ms) - Verify capability.find ranks filesystem:read_file #1 for reading text file from disk: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1177, in test_t1_f07_04_capability_find_ranking_order
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F07-05 (14.4ms) - Verify capability.find includes side_effect_level, compact_signature, and full_schema_json: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1199, in test_t1_f07_05_capability_find_complete_metadata
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F08-01 (0.0ms) - Verify 1-indexed inclusive line range extraction (lines:15-25) via artifact.query: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1223, in test_t1_f08_01_artifact_query_line_range
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F08-02 (0.1ms) - Verify JSONPath extraction ($.clusters[1].endpoint and jsonpath:$.meta.version) via artifact.query: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1248, in test_t1_f08_02_artifact_query_jsonpath
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F08-03 (0.0ms) - Verify Markdown section header extraction (section:Security Controls) via artifact.query: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1280, in test_t1_f08_03_artifact_query_section
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F08-04 (0.0ms) - Verify bounded regex extraction (regex:CRITICAL_ERR_[0-9]{3}) via artifact.query: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1308, in test_t1_f08_04_artifact_query_regex
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F08-05 (0.0ms) - Verify nexus-cli airlock query extracts artifact slices with provenance citation: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1332, in test_t1_f08_05_cli_airlock_query
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F09-01 (7.5ms) - Verify FTS5 BM25 keyword recall accuracy via memory.recall: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1363, in test_t1_f09_01_memory_recall_bm25_accuracy
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F09-02 (5.9ms) - Verify hybrid FTS5 BM25 + float32 cosine similarity rank fusion in memory.recall: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1389, in test_t1_f09_02_memory_recall_hybrid_fusion
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F09-03 (22.4ms) - Verify strict budget_tokens truncation in memory.recall: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1413, in test_t1_f09_03_memory_recall_budget_truncation
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F09-04 (6.7ms) - Verify memory.recall preserves source_artifact_id provenance and confidence score: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1445, in test_t1_f09_04_memory_recall_provenance_and_confidence
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F09-05 (8.7ms) - Verify memory.recall retrieves across all 5 entry_type categories: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1469, in test_t1_f09_05_memory_recall_all_entry_types
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F10-01 (5.6ms) - Verify task.update(status='completed') marks subgoal completed and creates verified Fact node: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1497, in test_t1_f10_01_task_update_creates_verified_fact
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F10-02 (5.0ms) - Verify derived_from edge is linked in task_edges between verified Fact and completed Subgoal: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1531, in test_t1_f10_02_derived_from_edge_linking
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F10-03 (10.3ms) - Verify Working Memory Scrubber prunes intermediate ToolCall/Observation nodes on subgoal completion: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1571, in test_t1_f10_03_scrubber_prunes_intermediate_nodes
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F10-04 (8.7ms) - Verify task.update non-completion status transitions (active, pruned, failed): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1623, in test_t1_f10_04_non_completion_status_transitions
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F10-05 (6.9ms) - Verify sequential multi-subgoal scrubbing accumulates verified Facts in Task Graph: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f01_f10.py", line 1655, in test_t1_f10_05_sequential_multi_subgoal_scrubbing
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F11-01 (0.2ms) - Verify compilation of a single readonly MCP tool into ToolCard with L2-normalized float32 embedding: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 88, in test_t1_f11_01_compile_single_readonly_tool
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_json), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F11-02 (0.4ms) - Verify batch compilation of 6 MCP tools across 3 servers and all 3 side_effect_level values with FTS5 sync: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 125, in test_t1_f11_02_batch_compilation_and_fts5_sync
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F11-03 (0.1ms) - Verify verbose 120-word description compression to <= 15 words and signature minification: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 177, in test_t1_f11_03_purpose_compression_and_signature_minification
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F11-04 (0.1ms) - Verify secret redaction (API_KEY, TOKEN, PASSWORD, SECRET, Bearer) during tool registration: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 210, in test_t1_f11_04_secret_redaction_on_tool_metadata
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F11-05 (0.2ms) - Verify idempotent ToolCard upsert and FTS5 refresh on re-registration: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 253, in test_t1_f11_05_idempotent_toolcard_upsert
+    r1 = ctx.run_nexus_cli(["tools", "register", "--file", str(v1_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F12-01 (0.5ms) - Verify top-k hybrid routing over 20 registered MCP tools via nexus-cli tools route: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 279, in test_t1_f12_01_topk_hybrid_routing_20_tools
+    reg = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F12-02 (10.6ms) - Verify multi-domain hybrid tool routing accuracy across sql, git, web, and slack queries: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 313, in test_t1_f12_02_multi_domain_routing_accuracy
+    res = ctx.run_nexus_cli(
+        ["tools", "route", "--query", q_text, "--top-k", "3", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F12-03 (12.0ms) - Verify >= 90% tool schema token reduction in nexus-proxy POST /api/chat with 20 tools registered: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 334, in test_t1_f12_03_ninety_percent_schema_token_reduction
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url, top_k_tools=5)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F12-04 (13.8ms) - Verify lazy full_schema_json expansion via capability.find on routed tool: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 358, in test_t1_f12_04_lazy_full_schema_expansion
+    proxy = ctx.start_proxy(top_k_tools=3)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F12-05 (10.6ms) - Verify deterministic offline embedding fallback reproducibility across /api/embed and tools route: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 377, in test_t1_f12_05_deterministic_embedding_reproducibility
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F13-01 (11.8ms) - Verify exact cache miss (cache_hit: false) followed by cache hit (cache_hit: true) on readonly tool: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 403, in test_t1_f13_01_readonly_exact_cache_miss_then_hit
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F13-02 (19.2ms) - Verify canonical JSON argument key normalization produces cache_hit: true on reordered keys: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 430, in test_t1_f13_02_canonical_json_args_hash_cache_hit
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F13-03 (12.6ms) - Verify server_version / ETag change invalidates readonly tool cache entry: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 452, in test_t1_f13_03_server_version_cache_invalidation
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F13-04 (11.4ms) - Verify write calls bypass cache and unsupported idempotency keys fail closed: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 485, in test_t1_f13_04_write_tool_cache_bypass_and_idempotency
+    proxy = ctx.start_proxy(env={"NEXUS_ALLOW_WRITE_TOOLS": "filesystem:write_file"})
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F13-05 (11.3ms) - Verify Failure Memory blocks repeated broken tool calls and records an Error node in task_nodes: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 517, in test_t1_f13_05_failure_memory_blocks_repeated_broken_calls
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F14-01 (11.2ms) - Verify Verifier JSON Schema validation passes on valid tool call arguments: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 555, in test_t1_f14_01_verifier_schema_validation_pass
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F14-02 (0.0ms) - Verify Verifier provenance check and Scrubber on task.update(status='completed') with valid artifact_id: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 573, in test_t1_f14_02_verifier_provenance_enforcement
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F14-03 (28.3ms) - Verify persistence and CLI inspection of all 9 TaskNode types and all 6 TaskEdge relations: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 632, in test_t1_f14_03_all_nine_node_types_and_six_edge_relations
+    res = ctx.run_nexus_cli(["graph", "inspect", "--session", "sess-all-9", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[PASS] T1-F14-04 (9.3ms) - Verify Fact supersession and contradiction edge linking preserves audit history
+[FAIL] T1-F14-05 (16.8ms) - Verify Verifier tracks produced_by provenance chains across airlocked tool execution: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 669, in test_t1_f14_05_produced_by_provenance_chain
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F15-01 (16.5ms) - Verify 3-step readonly declarative workflow executes in a single turn via POST /nexus/workflows/execute: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 696, in test_t1_f15_01_three_step_readonly_workflow
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F15-02 (22.3ms) - Verify workflow Airlock integration when an intermediate step produces > 250 tokens: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 717, in test_t1_f15_02_workflow_airlock_integration
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F15-03 (13.1ms) - Verify declarative workflow records step execution nodes in task_nodes: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 747, in test_t1_f15_03_workflow_task_graph_recording
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F15-04 (32.5ms) - Verify workflow writes require an operator grant and then execute to completion: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 781, in test_t1_f15_04_preapproved_write_workflow_step
+    denied_proxy = ctx.start_proxy(env={"NEXUS_ALLOW_WRITE_TOOLS": ""})
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F15-05 (14.6ms) - Verify declarative workflow step reuses readonly tool cache (cache_hit: true): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 801, in test_t1_f15_05_workflow_step_reuses_readonly_cache
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T1-F16-01 (18.1ms) - Verify nexus-cli status --db reports exact row counts across all 5 core tables: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 854, in test_t1_f16_01_cli_status_table_counts
+    res = ctx.run_nexus_cli(["status", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F16-02 (0.5ms) - Verify nexus-cli tools register and nexus-cli tools route end-to-end workflow: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 870, in test_t1_f16_02_cli_tools_register_and_route
+    r_reg = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F16-03 (8.9ms) - Verify nexus-cli graph inspect --session outputs session nodes and edges: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 894, in test_t1_f16_03_cli_graph_inspect
+    res = ctx.run_nexus_cli(["graph", "inspect", "--session", "sess-cli-01", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F16-04 (5.2ms) - Verify nexus-cli airlock query --artifact-id --query extracts lines with provenance: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 915, in test_t1_f16_04_cli_airlock_query_lines
+    res = ctx.run_nexus_cli(
+        ["airlock", "query", "--artifact-id", "art-cli-1", "--query", "lines:2-4", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F16-05 (0.0ms) - Verify nexus-cli benchmark --mode mock --output generates comparative JSON report: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 933, in test_t1_f16_05_cli_benchmark_subcommand
+    res = ctx.run_nexus_cli(["benchmark", "--mode", "mock", "--output", str(report_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T1-F17-01 (0.2ms) - Verify nexus-ir inspect on valid .safetensors fixture produces complete .nexus-ir manifest: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 957, in test_t1_f17_01_nexus_ir_inspect_safetensors
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-02 (0.3ms) - Verify nexus-ir inspect on valid GGUF v3 model fixture extracts topology and tensor offsets: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 991, in test_t1_f17_02_nexus_ir_inspect_gguf_v3
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(gguf_path), "--output", str(out_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-03 (0.1ms) - Verify nexus-ir inspect on valid GGUF v2 model fixture with F16 and F32 tensors: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1024, in test_t1_f17_03_nexus_ir_inspect_gguf_v2
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(gguf_v2), "--output", str(out_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-04 (0.2ms) - Verify nexus-ir route CPU Lookahead Router (L0-L3) maintains 2%-15% active parameter ratio: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1041, in test_t1_f17_04_nexus_ir_lookahead_router_ratio
+    ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F17-05 (0.2ms) - Verify domain-specific paged block selection across coding, math, tool_routing, and summarization: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1067, in test_t1_f17_05_nexus_ir_multi_domain_routing
+    ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T1-F18-01 (106.1ms) - Verify compile_weights.py quantizes .safetensors checkpoint to 1.58-bit ternary weights: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1099, in test_t1_f18_01_compile_safetensors_to_ternary
+    assert res.returncode == 0, f"compile_weights.py failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-02 (112.1ms) - Verify analytical Absmean alpha = 0.775 and ternary rounding on known 2x4 matrix: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1120, in test_t1_f18_02_analytical_absmean_alpha_verification
+    assert res.returncode == 0, f"compile_weights.py failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-03 (105.9ms) - Verify --calibrate mode performs SVD low-rank analysis and reports per-layer cosine similarity: compile_weights.py --calibrate failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1138, in test_t1_f18_03_calibrate_svd_and_cosine_similarity
+    assert res.returncode == 0, f"compile_weights.py --calibrate failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py --calibrate failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-04 (108.1ms) - Verify --profile-sparsity mode generates 3D Concept Graph domain clusters across 4 domains: compile_weights.py --profile-sparsity failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1155, in test_t1_f18_04_profile_sparsity_domain_clustering
+    assert res.returncode == 0, f"compile_weights.py --profile-sparsity failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py --profile-sparsity failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F18-05 (111.3ms) - Verify combined --calibrate --profile-sparsity end-to-end export on 4-layer fixture: Combined compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1174, in test_t1_f18_05_combined_calibrate_and_sparsity_export
+    assert res.returncode == 0, f"Combined compile_weights.py failed: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: Combined compile_weights.py failed: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T1-F19-01 (0.2ms) - Verify nexus-ternary quantize computes Absmean alpha and 2-bit physical packing (4 weights/byte): Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1196, in test_t1_f19_01_ternary_quantize_2bit_packing
+    res = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["quantize", "--rows", "2", "--cols", "4", "--input", str(mat_file), "--output", str(out_file)],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[FAIL] T1-F19-02 (0.3ms) - Verify nexus-ternary matmul --backend cpu performs exact zero-skipping addition/subtraction: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1217, in test_t1_f19_02_ternary_matmul_cpu_exact
+    res = ctx.run_rust_cli(
+        "nexus-ternary",
+    ...<12 lines>...
+        ],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[FAIL] T1-F19-03 (1.7ms) - Verify nexus-ternary matmul --backend simd matches scalar --backend cpu on 64x128 matrix: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1253, in test_t1_f19_03_ternary_matmul_simd_parity
+    res_cpu = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["matmul", "--rows", "64", "--cols", "128", "--weights", str(w_file), "--input", str(x_file), "--backend", "cpu"],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[FAIL] T1-F19-04 (0.5ms) - Verify nexus-ternary matmul --backend wgpu and --backend auto portable execution / CPU fallback: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1283, in test_t1_f19_04_ternary_matmul_wgpu_and_auto_fallback
+    res_cpu = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["matmul", "--rows", "32", "--cols", "64", "--weights", str(w_file), "--input", str(x_file), "--backend", "cpu"],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[FAIL] T1-F19-05 (0.3ms) - Verify high-sparsity (90% zeros) quantized weight execution via nexus-ternary matmul: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1316, in test_t1_f19_05_high_sparsity_quantized_matmul
+    r_q = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["quantize", "--rows", "16", "--cols", "64", "--input", str(w_file), "--output", str(q_file)],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[PASS] T1-F20-01 (5.1ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (53.8ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (0.7ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[PASS] T1-F20-04 (55.6ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks
+[FAIL] T1-F20-05 (0.1ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1444, in test_t1_f20_05_lockfiles_and_sha256_cryptography
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=8, failed=92, duration=5678.8ms
+Starting NEXUS Engine E2E Test Run (100 test(s), run_id=run_1797834381018_10086)...
+[PASS] T2-F01-01 (118.1ms) - Verify zero .agents/, target/, node_modules/, .venv/, or .db/.env files are tracked in git ls-files
+[PASS] T2-F01-02 (67.9ms) - Verify acyclic dependency graph (DAG) and valid Rust edition across all workspace crates
+[PASS] T2-F01-03 (93.6ms) - Verify cross-OS path portability with zero hardcoded D:\NexusEngine or C:\Users\ paths in source
+[PASS] T2-F01-04 (0.5ms) - Verify Cargo.lock and package-lock.json structure and lockfileVersion >= 2
+[FAIL] T2-F01-05 (0.1ms) - Verify unknown CLI flag rejection across nexus-proxy, nexus-ir, and nexus-ternary without panic: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 187, in test_t2_f01_05_unknown_cli_flag_rejection
+    res = ctx.run_rust_cli(bin_name, ["--unknown-flag-xyz"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F02-01 (0.1ms) - Verify baseline-runner rejects invalid --mode flag with non-zero exit code: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 207, in test_t2_f02_01_invalid_benchmark_mode_rejected
+    res = ctx.run_baseline_runner(["--mode", "invalid_xyz"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F02-02 (0.1ms) - Verify baseline-runner --mode live handles unreachable Ollama server gracefully without hang: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 221, in test_t2_f02_02_unreachable_live_ollama_graceful_handling
+    res = ctx.run_baseline_runner(
+        ["--mode", "live", "--output", str(out_path)],
+        env={"OLLAMA_HOST": "http://127.0.0.1:1", "OLLAMA_URL": "http://127.0.0.1:1"},
+        timeout=15.0,
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F02-03 (0.1ms) - Verify baseline-runner rejects a directory path passed to --output: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 240, in test_t2_f02_03_unwritable_directory_output_path
+    res = ctx.run_baseline_runner(["--mode", "mock", "--output", str(dir_as_file)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F02-04 (0.0ms) - Verify deterministic token and reduction metrics across repeated mock benchmark runs: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 253, in test_t2_f02_04_deterministic_mock_benchmark_metrics
+    ra = ctx.run_baseline_runner(["--mode", "mock", "--output", str(run_a)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F02-05 (0.0ms) - Verify baseline-runner rejects unknown CLI flag or zero task count boundary: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 268, in test_t2_f02_05_unknown_flag_or_zero_tasks_rejected
+    res = ctx.run_baseline_runner(["--unknown-bench-flag-999"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1236, in run_baseline_runner
+    assert entry.exists(), f"Missing baseline-runner entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing baseline-runner entrypoint at /home/user/nexus-engine/benchmarks/baseline-runner/dist/index.js
+
+[FAIL] T2-F03-01 (15.1ms) - Verify SQL injection immunity across memory.recall, capability.find, task.update, and tools route (CWE-89): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 286, in test_t2_f03_01_sql_injection_prevention
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F03-02 (0.1ms) - Verify episodic_memories CHECK constraints on entry_type and confidence [0.0, 1.0] boundaries: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 309, in test_t2_f03_02_episodic_memories_check_constraints
+    ctx.start_proxy()
+    ~~~~~~~~~~~~~~~^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F03-03 (0.0ms) - Verify task_nodes, task_edges, and tool_cards SQLite CHECK constraints reject invalid enums: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 343, in test_t2_f03_03_task_and_tool_check_constraints
+    ctx.start_proxy()
+    ~~~~~~~~~~~~~~~^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F03-04 (0.0ms) - Verify SQLite PRAGMA foreign_keys = ON rejects dangling references in task_edges and episodic_memories: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 371, in test_t2_f03_04_foreign_key_constraint_enforcement
+    ctx.start_proxy()
+    ~~~~~~~~~~~~~~~^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F03-05 (7.2ms) - Verify artifact TTL expiration boundary (expired vs valid future TTL vs NULL persistent): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 406, in test_t2_f03_05_artifact_ttl_expiration_boundary
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F04-01 (0.0ms) - Verify malformed JSON request bodies fail closed with HTTP 400/422 and zero stack traces: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 428, in test_t2_f04_01_malformed_json_body_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F04-02 (0.0ms) - Verify unreachable upstream Ollama returns HTTP 502/503 fail-closed while proxy remains healthy: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 444, in test_t2_f04_02_unreachable_upstream_fail_closed
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url="http://127.0.0.1:1")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F04-03 (0.0ms) - Verify empty messages array or missing required fields returns HTTP 400/422: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 483, in test_t2_f04_03_empty_messages_array_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F04-04 (0.0ms) - Verify unknown route returns HTTP 404 and unsupported HTTP method returns 405: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 497, in test_t2_f04_04_unknown_route_404_and_wrong_method_405
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F04-05 (2.2ms) - Verify custom localhost upstream forwarding (--ollama-url) receives packed prompt sections: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 512, in test_t2_f04_05_custom_upstream_forwarding_inspection
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F05-01 (16.4ms) - Verify exact token threshold boundary (<= threshold pass-through vs > threshold intercepted): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 576, in test_t2_f05_01_exact_token_threshold_boundary
+    proxy = ctx.start_proxy(airlock_threshold=50, env={"NEXUS_FS_ROOT": str(ctx.scratch_dir)})
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F05-02 (0.0ms) - Verify 0-byte empty string tool output passes through with 0 artifacts created: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 642, in test_t2_f05_02_empty_zero_byte_payload_boundary
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F05-03 (0.0ms) - Verify > 250-token truncated/malformed JSON payload is archived losslessly with text outline fallback: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 657, in test_t2_f05_03_malformed_json_payload_fallback
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F05-04 (0.0ms) - Verify > 250-token payload with control characters and replacement sequences archives safely: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 676, in test_t2_f05_04_binary_control_sequence_archival
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F05-05 (0.0ms) - Verify massive 5,000-line log payload achieves > 98% token reduction and records line_count = 5000: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 692, in test_t2_f05_05_massive_five_thousand_line_log
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F06-01 (0.6ms) - Verify ultra-tight token budget (--token-budget 128) truncates working memory safely without panic: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 718, in test_t2_f06_01_ultra_tight_token_budget
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url, token_budget=128)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F06-02 (7.6ms) - Verify prefix_hash updates deterministically when Stable Task Graph Slice changes and then stabilizes: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 741, in test_t2_f06_02_prefix_hash_updates_on_task_graph_change
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F06-03 (0.1ms) - Verify single unbroken 10,000-character token string is truncated safely without budget overflow: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 789, in test_t2_f06_03_unbroken_ten_thousand_char_token
+    proxy = ctx.start_proxy(token_budget=512)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F06-04 (0.1ms) - Verify multibyte UTF-8 and emoji codepoint boundary safety during Context Packer slicing: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 805, in test_t2_f06_04_multibyte_utf8_emoji_boundary_safety
+    proxy = ctx.start_proxy(token_budget=256)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F06-05 (13.7ms) - Verify strict session isolation of [STABLE_TASK_GRAPH_SLICE] across concurrent sessions: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 826, in test_t2_f06_05_session_isolation_of_task_graph_slice
+    proxy = ctx.start_proxy(mock_ollama=False, ollama_url=upstream_url)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F07-01 (20.9ms) - Verify zero-overlap query in capability.find does not dump all 20 full JSON schemas: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 856, in test_t2_f07_01_zero_overlap_query_fallback
+    proxy = ctx.start_proxy(top_k_tools=3)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F07-02 (0.1ms) - Verify capability.find rejects empty or whitespace-only description argument: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 876, in test_t2_f07_02_empty_description_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F07-03 (0.1ms) - Verify capability.find handles empty tool_cards table (0 tools registered) cleanly: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 890, in test_t2_f07_03_empty_tool_registry_boundary
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F07-04 (31.0ms) - Verify capability.find sanitizes FTS5 syntax metacharacters without SQLite error: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 903, in test_t2_f07_04_fts5_metacharacters_in_capability_find
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F07-05 (150.6ms) - Verify capability.find over 100 registered tools completes in < 500ms and bounds top-k: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 930, in test_t2_f07_05_high_cardinality_100_tools_bounded
+    proxy = ctx.start_proxy(top_k_tools=5)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F08-01 (0.0ms) - Verify artifact.query returns NotFound error on non-existent artifact_id: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 950, in test_t2_f08_01_nonexistent_artifact_id_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F08-02 (5.5ms) - Verify artifact.query rejects expired artifact (ttl < now_ms) with Expired error: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 976, in test_t2_f08_02_expired_artifact_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F08-03 (4.8ms) - Verify artifact.query rejects invalid regex syntax and resists ReDoS on (a+)+b: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1010, in test_t2_f08_03_invalid_regex_and_redos_protection
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F08-04 (4.5ms) - Verify artifact.query rejects inverted (lines:20-5), zero (lines:0-5), and non-numeric line ranges: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1041, in test_t2_f08_04_invalid_line_ranges_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F08-05 (4.5ms) - Verify JSONPath query against a plain-text (non-JSON) artifact fails gracefully without crash: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1066, in test_t2_f08_05_jsonpath_on_plain_text_artifact
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F09-01 (5.6ms) - Verify memory.recall returns empty result cleanly when no memories match query: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1089, in test_t2_f09_01_no_match_query_returns_empty
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F09-02 (6.2ms) - Verify memory.recall with budget_tokens: 0 returns 0 memories without leaking content: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1120, in test_t2_f09_02_zero_budget_tokens_boundary
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F09-03 (6.3ms) - Verify memory.recall sanitizes FTS5 injection and malformed boolean operators: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1139, in test_t2_f09_03_fts5_injection_in_memory_recall
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F09-04 (6.2ms) - Verify memory.recall handles episodic_memories row with embedding = NULL via BM25 fallback: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1165, in test_t2_f09_04_null_embedding_blob_graceful_recall
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F09-05 (0.1ms) - Verify memory.recall rejects missing query field or negative budget_tokens: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1182, in test_t2_f09_05_missing_query_or_negative_budget_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F10-01 (5.0ms) - Verify task.update(status='completed') rejects missing or empty provenance_id: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1202, in test_t2_f10_01_missing_provenance_id_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F10-02 (4.7ms) - Verify Verifier rejects forged/non-existent provenance_id on task.update completion: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1237, in test_t2_f10_02_forged_provenance_id_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F10-03 (4.1ms) - Verify task.update rejects invalid status enum value ('cancelled_invalid'): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1261, in test_t2_f10_03_invalid_status_enum_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F10-04 (6.0ms) - Verify task.update rejects empty subgoal_id or whitespace-only distilled_summary: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1285, in test_t2_f10_04_empty_subgoal_or_summary_rejected
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F10-05 (5.9ms) - Verify idempotent re-completion of an already completed subgoal succeeds without SQLite PK error: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f01_f10.py", line 1318, in test_t2_f10_05_idempotent_recompletion_of_subgoal
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F11-01 (0.2ms) - Verify one_line_purpose exact word-count boundary (15 words preserved vs 16 words truncated to <= 15): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 75, in test_t2_f11_01_one_line_purpose_word_count_boundary
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(tools_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F11-02 (0.1ms) - Verify invalid side_effect_level enum ('root_admin') or missing tool_name is rejected: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 104, in test_t2_f11_02_invalid_side_effect_level_rejected
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(bad_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F11-03 (0.1ms) - Verify unauthorized MCP server is blocked when server allow-list is enforced: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 131, in test_t2_f11_03_unauthorized_server_blocked_by_allowlist
+    res = ctx.run_nexus_cli(
+        ["tools", "register", "--file", str(rogue_file), "--db", str(ctx.db_path)],
+        env={"NEXUS_ALLOWED_SERVERS": "filesystem,github,postgres", "MCP_ALLOWED_SERVERS": "filesystem,github,postgres"},
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F11-04 (0.0ms) - Verify MCP Gateway rate-limit boundary enforcement when max_requests is exceeded: Missing mcp-gateway entrypoint at /home/user/nexus-engine/packages/mcp-gateway/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 148, in test_t2_f11_04_mcp_gateway_rate_limit_boundary
+    res = ctx.run_mcp_gateway(
+        ["--test-rate-limit", "3"],
+        env={"NEXUS_RATE_LIMIT_MAX": "3"},
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1210, in run_mcp_gateway
+    assert entry.exists(), f"Missing mcp-gateway entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing mcp-gateway entrypoint at /home/user/nexus-engine/packages/mcp-gateway/dist/index.js
+
+[FAIL] T2-F11-05 (4.2ms) - Verify SQL injection in MCP tool name, capability_tags, and description is safely parameterized (CWE-89): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 197, in test_t2_f11_05_sqli_in_tool_registration
+    res = ctx.run_nexus_cli(["tools", "register", "--file", str(sqli_file), "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-01 (8.2ms) - Verify top_k boundary values (top_k = 1 and top_k = 10 > total_tools = 3): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 226, in test_t2_f12_01_topk_boundary_values
+    r1 = ctx.run_nexus_cli(["tools", "route", "--query", "file", "--top-k", "1", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-02 (3.3ms) - Verify routing against empty tool_cards table (0 registered tools) succeeds cleanly: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 243, in test_t2_f12_02_routing_on_empty_tool_cards_table
+    r_cli = ctx.run_nexus_cli(["tools", "route", "--query", "read file", "--top-k", "5", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-03 (12.3ms) - Verify zero-keyword-overlap query ('zxqv plugh klaatu barada') does not dump all 20 schemas: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 262, in test_t2_f12_03_zero_overlap_query_fallback
+    res = ctx.run_nexus_cli(
+        ["tools", "route", "--query", "zxqv plugh klaatu barada", "--top-k", "3", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-04 (12.3ms) - Verify FTS5 match syntax injection and unbalanced quotes are sanitized in tools route and /api/chat: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 279, in test_t2_f12_04_fts5_syntax_injection_sanitization
+    res = ctx.run_nexus_cli(
+        ["tools", "route", "--query", malformed_query, "--top-k", "3", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F12-05 (302.1ms) - Verify high-cardinality tool registry (200 tools) routes top-5 cleanly within latency bounds: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 312, in test_t2_f12_05_two_hundred_tools_routing_cap
+    res = ctx.run_nexus_cli(
+        ["tools", "route", "--query", "execute database migration script", "--top-k", "5", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F13-01 (30.6ms) - Verify readonly tool cache TTL expiration boundary (hit before TTL, miss after TTL): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 335, in test_t2_f13_01_readonly_cache_ttl_expiration_boundary
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F13-02 (17.1ms) - Verify destructive tool is never served from readonly cache (cache_hit: false on repeated calls): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 370, in test_t2_f13_02_destructive_tool_never_cached
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F13-03 (14.3ms) - Verify Failure Memory recovery when arguments change (distinct args_hash bypasses block): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 396, in test_t2_f13_03_failure_memory_recovery_on_changed_args
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F13-04 (18.5ms) - Verify exact readonly caching within an active subgoal respects session, args and TTL: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 426, in test_t2_f13_04_duplicate_call_prevention_in_active_subgoal
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F13-05 (0.0ms) - Verify malformed or empty JSON body to POST /nexus/tools/execute fails closed: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 457, in test_t2_f13_05_malformed_body_to_tools_execute_fails_closed
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F14-01 (12.6ms) - Verify Verifier rejects tool calls missing required arguments or violating JSON Schema types: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 478, in test_t2_f14_01_verifier_rejects_schema_violations
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F14-02 (4.9ms) - Verify Verifier rejects summarized Fact lacking valid provenance_id (EC-05): Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 494, in test_t2_f14_02_verifier_rejects_unverified_fact
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F14-03 (16.1ms) - Verify Verifier blocks unapproved destructive tool execution: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 532, in test_t2_f14_03_verifier_blocks_unapproved_destructive_tool
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F14-04 (0.0ms) - Verify SQLite Foreign Key and CHECK constraints on task_edges and task_nodes: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 553, in test_t2_f14_04_sqlite_fk_and_check_on_task_graph
+    ctx.start_proxy()
+    ~~~~~~~~~~~~~~~^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[PASS] T2-F14-05 (8.2ms) - Verify contradictory Fact node links via contradicts edge without deleting prior Fact (EC-05)
+[FAIL] T2-F15-01 (11.9ms) - Verify declarative workflow pauses immediately at unapproved destructive/write step boundary: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 606, in test_t2_f15_01_workflow_pauses_at_destructive_boundary
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F15-02 (11.1ms) - Verify workflow halts immediately when mid-workflow step fails JSON Schema validation: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 629, in test_t2_f15_02_workflow_halts_on_schema_error
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F15-03 (17.5ms) - Verify workflow pauses immediately when a step is marked ambiguous or contains <AMBIGUOUS>: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 650, in test_t2_f15_03_workflow_pauses_on_ambiguous_step
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F15-04 (13.8ms) - Verify empty workflow (steps: []) and oversized 100-step workflow boundary handling: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 675, in test_t2_f15_04_empty_and_oversized_workflow_boundaries
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F15-05 (20.3ms) - Verify workflow halts immediately when a step hits Failure Memory: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 698, in test_t2_f15_05_workflow_halts_on_failure_memory_step
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+[FAIL] T2-F16-01 (0.0ms) - Verify nexus-cli rejects unknown subcommand and invalid flag with non-zero exit code: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 729, in test_t2_f16_01_cli_unknown_subcommand_rejected
+    res = ctx.run_nexus_cli(["nonexistent-cmd", "--bad-flag"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F16-02 (0.0ms) - Verify nexus-cli tools register rejects missing input file and path traversal attempts: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 740, in test_t2_f16_02_cli_missing_file_and_traversal_rejected
+    r1 = ctx.run_nexus_cli(["tools", "register", "--file", "/nonexistent/missing.json", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F16-03 (4.2ms) - Verify nexus-cli airlock query rejects non-existent artifact_id and inverted line range: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 754, in test_t2_f16_03_cli_airlock_invalid_queries_rejected
+    r1 = ctx.run_nexus_cli(
+        ["airlock", "query", "--artifact-id", "does-not-exist", "--query", "lines:1-5", "--db", str(ctx.db_path)]
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F16-04 (0.0ms) - Verify nexus-cli tools route rejects invalid --top-k values (0, -3, 'abc'): Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 773, in test_t2_f16_04_cli_invalid_topk_rejected
+    res = ctx.run_nexus_cli(["tools", "route", "--query", "test", "--top-k", bad_k, "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F16-05 (4.2ms) - Verify nexus-cli redacts embedded secrets in terminal output: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 792, in test_t2_f16_05_cli_secret_sanitization_in_output
+    res = ctx.run_nexus_cli(["graph", "inspect", "--session", "sess-sec", "--db", str(ctx.db_path)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1181, in run_nexus_cli
+    assert entry.exists(), f"Missing nexus-cli entrypoint at {entry}"
+           ~~~~~~~~~~~~^^
+AssertionError: Missing nexus-cli entrypoint at /home/user/nexus-engine/packages/nexus-cli/dist/index.js
+
+[FAIL] T2-F17-01 (0.2ms) - Verify nexus-ir inspect rejects 0-byte empty and 4-byte truncated files without panicking (EC-09): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 815, in test_t2_f17_01_empty_and_truncated_model_files_rejected
+    r1 = ctx.run_rust_cli("nexus-ir", ["inspect", str(empty_st)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-02 (0.6ms) - Verify nexus-ir inspect rejects invalid GGUF magic bytes and unsupported GGUF version 99: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 831, in test_t2_f17_02_invalid_magic_and_unsupported_gguf_version
+    r1 = ctx.run_rust_cli("nexus-ir", ["inspect", str(bad_magic)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-03 (0.2ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds header length (N > file_size): Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 845, in test_t2_f17_03_safetensors_oob_header_length_rejected
+    res = ctx.run_rust_cli("nexus-ir", ["inspect", str(oob_st)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-04 (0.4ms) - Verify nexus-ir inspect rejects .safetensors with out-of-bounds or inverted tensor data_offsets: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 865, in test_t2_f17_04_safetensors_oob_and_inverted_tensor_offsets
+    r1 = ctx.run_rust_cli("nexus-ir", ["inspect", str(oob_tensor)])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F17-05 (0.2ms) - Verify nexus-ir route rejects invalid --domain enum ('astrophysics') and corrupt manifest JSON: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 880, in test_t2_f17_05_nexus_ir_route_invalid_domain_and_corrupt_manifest
+    ctx.run_rust_cli("nexus-ir", ["inspect", str(st_path), "--output", str(manifest_path)])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+[FAIL] T2-F18-01 (117.7ms) - Verify all-zero weight matrix boundary (W_ij = 0 -> alpha = 0) succeeds without ZeroDivisionError or NaN: compile_weights.py failed on zero matrix: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 906, in test_t2_f18_01_all_zero_weight_matrix_boundary
+    assert res.returncode == 0, f"compile_weights.py failed on zero matrix: {res.stderr}"
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: compile_weights.py failed on zero matrix: Traceback (most recent call last):
+  File "/home/user/nexus-engine/research/weight-compiler/compile_weights.py", line 29, in <module>
+    import scipy.linalg
+ModuleNotFoundError: No module named 'scipy'
+
+
+[FAIL] T2-F18-02 (106.7ms) - Verify extreme outlier weight matrix clips ternary values to [-1, +1] and flags low cosine similarity: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 923, in test_t2_f18_02_extreme_outlier_clipping_and_flagging
+    assert res.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[FAIL] T2-F18-03 (103.6ms) - Verify non-multiple-of-4 element count ([3, 3] = 9 elements) packs into ceil(9/4) = 3 bytes: 
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 941, in test_t2_f18_03_odd_shape_bit_packing_boundary
+    assert res.returncode == 0
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[PASS] T2-F18-04 (101.4ms) - Verify NaN or Inf weight values in .safetensors are rejected cleanly with non-zero exit code
+[PASS] T2-F18-05 (246.4ms) - Verify compile_weights.py rejects non-existent --input file and corrupt binary input cleanly
+[FAIL] T2-F19-01 (0.3ms) - Verify all-zero matrix boundary (alpha = 0) in nexus-ternary quantize and matmul produces 0.0 without NaN: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 993, in test_t2_f19_01_ternary_all_zero_matrix_boundary
+    r_q = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["quantize", "--rows", "4", "--cols", "4", "--input", str(zeros_file), "--output", str(q_file)],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[FAIL] T2-F19-02 (0.3ms) - Verify nexus-ternary matmul rejects dimension mismatch between --rows/--cols, weights, and input vector: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1023, in test_t2_f19_02_ternary_dimension_mismatch_rejected
+    r1 = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["matmul", "--rows", "4", "--cols", "4", "--weights", str(w_16), "--input", str(x_3)],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[FAIL] T2-F19-03 (0.3ms) - Verify non-SIMD-aligned prime dimensions (rows=7, cols=13) match across cpu, simd, and wgpu: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1047, in test_t2_f19_03_prime_dimensions_simd_tail_handling
+    res = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["matmul", "--rows", "7", "--cols", "13", "--weights", str(w_file), "--input", str(x_file), "--backend", backend],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[FAIL] T2-F19-04 (0.2ms) - Verify reserved 2-bit code 0b11 (byte 0xFF) in packed weight input is handled safely without crash: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1074, in test_t2_f19_04_reserved_2bit_code_0b11_handling
+    res = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["matmul", "--rows", "1", "--cols", "4", "--weights", str(bad_packed), "--input", str(x_file)],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[FAIL] T2-F19-05 (0.2ms) - Verify nexus-ternary rejects zero dimensions (--rows 0) and unknown --backend flag: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1091, in test_t2_f19_05_zero_dimensions_and_invalid_backend_rejected
+    r1 = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["quantize", "--rows", "0", "--cols", "4", "--input", str(w_file)],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[PASS] T2-F20-01 (2020.5ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (14532.6ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (2321.6ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (300.8ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+[FAIL] T2-F20-05 (0.1ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1229, in test_t2_f20_05_fail_closed_zero_stack_trace_leakage
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=11, failed=89, duration=23129.5ms
+PASS: master-roadmap-check: 680/680 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids

@@ -7,6 +7,8 @@
 //! means and lists the PC-pass checks for real hardware.
 //!
 //! SECURITY: tests use temporary directories and per-process shared-memory names; no secrets.
+//!
+//! Security references in this file: CWE-89, CWE-78 (cited in the comments below).
 
 use nexus_fm_sys::arena::Backend;
 use nexus_fm_sys::PAGE;

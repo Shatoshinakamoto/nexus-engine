@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7f37616c41893a40c12914108511ba67031dae574288eee55ad1ce8d18654e40",
+   "size": 1700
+  },
+  "command.txt": {
+   "sha256": "d239e6bfaeb9de56a68cca8b485ed0da0d6f5f1cf8c8e613d43e8fd900ff0f78",
+   "size": 82
+  },
+  "environment.md": {
+   "sha256": "a7e7248b65aba0f967f99b3183fc6a2373498a13656c93e54af565f2d6736f49",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "ec73a0428edf34a916d2b5a5841a8c47862b3d515d77e624cb5e8def948ee442",
+   "size": 761
+  },
+  "results/summary.txt": {
+   "sha256": "c1592c0a4b0caea57a57ab10d8918cf7218706c24412c8149e1ff974bebbb13a",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d471f813e4ac31556a29afd0070e87bf4123fb806eb3c320f95d764d26df3274",
+  "run_id": "2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2"
+ },
+ "run": {
+  "area": "sitelearn-bundle",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bb22aff5d5a6ce60322966ecf647a86ef5514c9d",
+  "count_unit": "",
+  "date_utc": "2026-12-20T21:59:35Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-20_215935Z_sitelearn-bundle_bb22aff",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SL-PC-5 cloud half: import the PC's signed semver.org bundle",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

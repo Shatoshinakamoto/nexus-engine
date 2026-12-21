@@ -623,12 +623,30 @@ pub async fn serve_node_session_full(
     topics: Option<Arc<crate::topic::TopicServer>>,
     stages: Option<Arc<crate::stage::StageServer>>,
 ) {
+    serve_node_session_community(session, slices, directory, topics, stages, None).await
+}
+
+/// [`serve_node_session_full`] that also answers community block requests (types 48 and 49, CSH-12) when
+/// `community` is set.
+///
+/// # Security
+/// The block server checks `share.community`, consent, the kill switch and the upload cap on every request; an
+/// absent server answers `bad-request` (NIST AC-3).
+pub async fn serve_node_session_community(
+    session: Session,
+    slices: Option<Arc<SliceServer>>,
+    directory: Option<Arc<Directory>>,
+    topics: Option<Arc<crate::topic::TopicServer>>,
+    stages: Option<Arc<crate::stage::StageServer>>,
+    community: Option<Arc<crate::community::CommunityServer>>,
+) {
     while let Some((req, reply)) = session.next_request().await {
-        let (slices, directory, topics, stages) = (
+        let (slices, directory, topics, stages, community) = (
             slices.clone(),
             directory.clone(),
             topics.clone(),
             stages.clone(),
+            community.clone(),
         );
         let peer = session.peer_key();
         let observed = session.remote_address();
@@ -641,6 +659,12 @@ pub async fn serve_node_session_full(
                     Some(t) => t.handle(&peer, &req),
                     None => vec![Status::BadRequest as u8],
                 },
+                (crate::community::TYPE_BLOCK_HAVE | crate::community::TYPE_BLOCK_GET, _, _) => {
+                    match &community {
+                        Some(c) => c.handle(&peer, &req),
+                        None => vec![Status::BadRequest as u8],
+                    }
+                }
                 (crate::stage::TYPE_STAGE_OPEN..=crate::stage::TYPE_STAGE_EXPERTS, _, _) => {
                     match &stages {
                         Some(st) => st.handle(&peer, &req).await,

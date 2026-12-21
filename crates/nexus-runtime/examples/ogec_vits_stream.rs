@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-runtime/examples/ogec_vits_stream.rs
 // Purpose: OGEC-6c measurement harness (docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md
 //          section 9.14): the native VITS voice (`ogec_vits.rs`) on fixed benign

@@ -147,3 +147,19 @@ export function relTime(ms: number | null | undefined, now = Date.now()): string
   const txt = `${n} ${unit[0]}${n === 1 ? "" : "s"}`;
   return d > 0 ? `in ${txt}` : `${txt} ago`;
 }
+
+/**
+ * A short signature of the site list: which sites exist, how many pages each has taught and their state.
+ * The Learned sites card compares it between polls and asks the Category database card to re-read its categories
+ * and passages only when it changed (SL-PC-7 recheck 2026-12-20: that panel kept showing "No passages" after pages
+ * were learned, and forgotten categories until the card was reopened).
+ *
+ * @param sites the rows from `sitesList` (trusted runtime output; only ids, counts and states are read).
+ * @returns a string that differs whenever a site is added or removed, learns pages or changes state.
+ */
+export function sitesSignature(sites: SiteRow[]): string {
+  return sites
+    .map((s) => `${s.id}:${s.pages_learned}:${s.status}`)
+    .sort()
+    .join("|");
+}

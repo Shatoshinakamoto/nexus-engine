@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-78, CWE-88, CWE-426, CWE-400, NIST SC-5, CWE-20, CWE-200, CWE-22 (cited in the comments below).
+//
 // File: crates/nexus-ollama/src/gpu_telemetry.rs
 // Purpose: DRV-14 (GPU source of the resource monitor) and DIAG-2 (GPU power
 //          reading) of docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md.

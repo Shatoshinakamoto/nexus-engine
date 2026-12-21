@@ -1,0 +1,116 @@
+# Share package format (`nexus-share-v1`)
+
+Read and written by `crates/nexus-share` (`manifest.rs`, `unixfs.rs`, `car.rs`). Feature:
+[features/community-sharing-hub.md](../features/community-sharing-hub.md). Added 2026-12-21 (plan rows CSH-1, CSH-2).
+Peers will depend on these exact bytes: a change needs a new `format` id.
+
+## 1. Files of a package
+
+| File | What | Who reads it |
+|---|---|---|
+| `manifest.json` | The signed manifest, canonical JSON (below). Its CID (raw codec, sha2-256) is the package's listing id. | Every reader first |
+| `content.car` | CAR v1 with one root: the UnixFS folder of the content files | Installers, providers, IPFS |
+| `redaction-report.json` | What the publish step removed (`nexus-share-redaction-v1`); its SHA-256 is in the manifest | People reviewing a package |
+
+## 2. Manifest fields
+
+| Field | Type | Required | Rule |
+|---|---|---|---|
+| `format` | string | yes | `nexus-share-v1` |
+| `kind` | string | yes | `quorum`, `lora`, `skill`, `router`, `settings`, `mcp`, `prompt`, `runtime`, `embodied-pack`, `nxdb-pack`, `model`, `workflow`, `dataset` |
+| `name` | string | yes | `[a-z0-9]` words joined by single `-`, at most 64 |
+| `version` | string | yes | `MAJOR.MINOR.PATCH`, digits, no leading zeros, each at most 6 digits |
+| `title` | string | yes | 1-120 characters, no control characters, no outer spaces |
+| `summary` | string | yes | 1-500 characters, same rules |
+| `readme` | string | no | path of a listed `.md` file (the Markdown preview) |
+| `categories` | array | no (default: kind's) | at most 4; `top` or `top/sub`; top one of `models adapters quorums routing skills tools prompts runtime embodied databases workflows setups datasets` |
+| `tags` | array | no | at most 16 slugs of at most 32 |
+| `licence` | string | yes | SPDX expression characters `[A-Za-z0-9 .+-()]`, at most 128, or `NOASSERTION` |
+| `publisher` | object | no | `display_name` (1-64 plain text), `account` (slug); display only, the key counts |
+| `files` | array | yes | 1-1,000 `{path, bytes, sha256, cid}`, sorted by path bytes, unique; path = `/`-joined segments `[A-Za-z0-9._-]`, no leading `.`, at most 8 deep |
+| `root_cid` | string | yes | CIDv1 of the content folder |
+| `compat` | object | `lora`, `model` only | `lora`: [LoRA block](#4-lora-compat-block); `model`: `{format, architecture?, family?, layer_fingerprint, layer_count}` |
+| `redaction` | object | set by publish | `{rules: ["nxred1"], removed, report_sha256}` |
+| `labels` | object | no | `{contains_scripts, mature}` booleans |
+| `parent` | string | no | manifest CID this version updates or forks |
+| `pointer_only` | bool | no | listed only; then `source_urls` is required |
+| `source_urls` | array | no | at most 8 `https://host/...` URLs, no user info, no port |
+| `created_at` | string | yes | `YYYY-MM-DDTHH:MM:SSZ` |
+| `sig` | object | yes when shared | `{public_key, signature}` (Ed25519 hex) plus `{pq_alg: "ml-dsa-65", pq_public_key, pq_signature}` for hybrid |
+
+Unknown fields anywhere are refused.
+
+**Canonical JSON**: object keys ASCII and sorted by byte, no white space, integers only (no floats), strings escaped as
+`serde_json` writes them (the RFC 8785 escaping), at most 16 levels and 1 MiB. `manifest.json` must be exactly the
+canonical text of its own value.
+
+**Signature**: nexus-pq-sign hybrid envelope, domain `nexus-share-v1`, payload = canonical manifest without `sig`.
+v1 (Ed25519 only) signs the bare payload; v2 signs `NEXUS-HYBRID-SIG-V2\n` + domain + both public keys + payload with
+both keys ([features/hybrid-signatures.md](../features/hybrid-signatures.md)). `NEXUS_REQUIRE_PQ=1` refuses v1.
+
+## 3. Content ids and CAR
+
+Same rules as Kubo `ipfs add --cid-version=1` (0.39.0 defaults), so CIDs match the public IPFS network:
+
+- CIDv1, multihash sha2-256 only, text form `b` + base32 lower-case without padding.
+- Files: 262,144-byte chunks as **raw** blocks (codec 0x55). A file of one chunk or less is that raw block. Longer
+  files: dag-pb (0x70) UnixFS `File` nodes, balanced, at most 174 links per node, links written with an empty Name,
+  `Tsize` = cumulative bytes, `blocksizes` per child.
+- Folders: basic UnixFS `Directory` nodes, links sorted by name bytes, at most 1,000 entries (far below HAMT sharding).
+- CAR v1: header `{"roots":[root],"version":1}` in canonical DAG-CBOR, then `varint(len) CID block` sections.
+
+Vectors (tests `unixfs::files_match_kubo`, `tests/kubo_vectors.rs`) were made on 2026-12-21 with the Kubo 0.39.0
+release tarball (SHA-512 `b23d2a7a3a0a4ee4…` checked against the release's `.sha512`):
+
+```bash
+export IPFS_PATH="$(mktemp -d)"; ipfs init --profile test
+ipfs add --offline -Q --cid-version=1 FILE            # file vectors: byte i = (i*7+3) mod 251
+ipfs add --offline -Q --cid-version=1 -r pkg          # folder vector
+ipfs dag export ROOT > pkg.car                        # CAR vector (SHA-256 c0df765c…)
+```
+
+## 4. LoRA compat block
+
+| Field | Rule |
+|---|---|
+| `format` | `nxu`, `peft-safetensors` or `gguf-lora` |
+| `base` | `{name?, sha256?, family?, architecture?, params?}`; `sha256` 64 lowercase hex |
+| `rank` | 1-4,096 |
+| `alpha_milli` | alpha x 1000, at most 1e9 |
+| `targets` | 1-4,096 `{name, input, output}`; names in the common naming (`blk.N.attn_q`, ...) |
+| `shape_fingerprint` | `sha256:` + hex of the sorted `name:input:output\n` lines; must match `targets` |
+| `tested_on` | at most 64 `{sha256, result: ok|fail, bench?, score_delta_milli?}` publisher claims |
+
+Install re-derives the block from the adapter file and requires it to equal the signed one (except `tested_on`).
+
+## 5. Index snapshot pages (`nexus-share-index-v1`)
+
+Canonical JSON, at most 1 MiB, signed like a manifest but with domain `nexus-share-index-v1`:
+
+| Field | Type | Rule |
+|---|---|---|
+| `format` | string | `nexus-share-index-v1` |
+| `created_at` | string | `YYYY-MM-DDTHH:MM:SSZ` |
+| `page`, `pages` | integers | 1 <= page <= pages <= 10,000 |
+| `entries` | array of objects | at most 1,000; each is a complete signed `nexus-share-v1` manifest, byte-identical after canonicalisation |
+| `sig` | object | same fields as the manifest `sig` |
+
+Readers verify the page, then every entry with the manifest rules; a bad entry is dropped, not trusted.
+
+## 6. Block requests (types 48 / 49)
+
+`request = 0x01 | type | body`. HAVE (48): `count u16` (1..256) then per CID `len u8 | CID bytes`; answer `0x00 |
+bitmap` (bit i = CID i held, least significant bit first). GET (49): `len u8 | CID bytes`; answer `0x00 | block`
+(<= 1 MiB). Error answers are one byte: 1 bad request, 2 not held, 3 denied, 4 busy. In the swarm these ride
+authenticated sessions and are answered only with `share.community` on.
+
+## 7. Provider leases (`nexus-share-lease-v1`)
+
+Canonical JSON, at most 4 KiB, signed with domain `nexus-share-lease-v1`: `format`, `manifest_cid`, `root_cid`,
+optional `node` (64-hex swarm key), `from` and `until` (unix seconds; `until - from` <= 30 days; `from` at most 10
+minutes in the future), `sig`.
+
+## 8. Safe changes
+
+Changing any rule above changes which packages verify: add a new `format` id instead, keep the old reader, and add
+test vectors from a real IPFS node for any CID or CAR change.

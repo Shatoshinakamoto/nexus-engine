@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST AC-3, CWE-862, NIST SC-39, CWE-250, CWE-636, NIST SI-7, CWE-345, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/dreaming.rs
 // Purpose: Sleep-cycle counterfactual dreaming (fourth mode CAP-410, Domain XI topic 6, 2026-12-08).
 //          During an AUTHORIZED idle window the runtime:

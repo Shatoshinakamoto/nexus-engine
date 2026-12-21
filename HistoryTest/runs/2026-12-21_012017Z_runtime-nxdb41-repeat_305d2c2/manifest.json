@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "be34e869bef06724641f1d1ff745dbeb263318551e8c36a820a44a17436155ed",
+   "size": 1571
+  },
+  "command.txt": {
+   "sha256": "027d0b99d9a41af885ec02fa34c7a393d81913e673a948b7596fcab2189d8de0",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "3fe2575b37697f8e8ebefe4292288429b51cba9a4bf9c57543a2d19281bf11fa",
+   "size": 294
+  },
+  "logs/output.log": {
+   "sha256": "86f365dc28113ada6c6773d7a93c9d13b30dd1fc5b364eefe07ef642a79ab5f1",
+   "size": 612
+  },
+  "results/summary.txt": {
+   "sha256": "f052f3c736be2f9642e6f8dfa3c84a1b0a5835df80704393558669cfa35631b4",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f76f57a8ec3d7d626b2a6bc685c344d2db72adb7e7d0258e8adac64b121784e2",
+  "run_id": "2026-12-21_003903Z_runtime-nxdb41-sd-real_0b721be"
+ },
+ "run": {
+  "area": "runtime-nxdb41-repeat",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "305d2c27b83109bbbf4b3e28e238358843a18dfe",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T01:20:17Z",
+  "dirty": true,
+  "duration_s": 246.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_012017Z_runtime-nxdb41-repeat_305d2c2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-41-1 control: same SD 2.1 request drawn 4 times from one load (no NXDB)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

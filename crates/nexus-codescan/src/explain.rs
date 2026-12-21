@@ -1,5 +1,7 @@
 //! File: crates/nexus-codescan/src/explain.rs
 //!
+//! Security references in this file: CWE-22, CWE-59, CWE-400, CWE-116, CWE-1333 (cited in the comments below).
+//!
 //! Purpose: NTI-108 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md), the explain outline for a large diff, built
 //! from the NTI-53 prototype (`examples/nti53_explain_diff.rs`, study docs/research/nti53-explain-layer-study.md).
 //! It turns a unified diff into a dependency-ordered outline of the changed code symbols and marks each one so a

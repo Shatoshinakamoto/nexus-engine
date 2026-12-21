@@ -16,6 +16,8 @@
 //             `OffensiveClass::Active` step; default `DryRunExecutor` ships zero
 //             offensive payloads).
 // =============================================================================
+//
+// Security references in this file: CWE-78, CWE-400 (cited in the comments below).
 
 use super::engagement::{
     DryRunExecutor, Engagement, EngagementSpec, Executor, HumanApproval, Intent, OffensiveClass,

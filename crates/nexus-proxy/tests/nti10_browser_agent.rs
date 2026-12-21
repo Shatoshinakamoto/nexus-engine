@@ -1,5 +1,7 @@
 //! NTI-10: the native browser agent (`mcp_nx::browser_agent`) on the CAP-306 broker, against a local test site.
 //!
+//! Security references in this file: CWE-200, CWE-918, CWE-359 (cited in the comments below).
+//!
 //! Purpose
 //!     - Deterministic tests (scripted planner, real headless Chromium): indexing, approvals (denied and approved
 //!       through signed cards), the browser-level write gate (a page script's POST is refused), pop-ups closed,

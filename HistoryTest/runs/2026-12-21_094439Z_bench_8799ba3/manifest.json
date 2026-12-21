@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b82c2f803499f41b5848dc103a3c01c06eab1f1e99b763c904eae5aee9e308f4",
+   "size": 1431
+  },
+  "command.txt": {
+   "sha256": "19785fe9c94c8840dcb21e32cc7bf71da72d714775b3a0a3bbbd161ff8ec54d6",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "2ffe7099d0b4fe8423a48c1c50c79b53a5f15f5fa4eaeb24876d3521a411b769",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "831e8c876e31b438edb11622a43bf428881efd581471b579692387afc1a6b5c8",
+   "size": 1074
+  },
+  "results/summary.txt": {
+   "sha256": "30dac52fa7b10d30f7feb9f9d1a923fe6078986c3e8449501f2f00f789fa5216",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cfdf668b15c68b72216796dc552b3e1ad249b0dafdfc9cf1f3baef895f7a5532",
+  "run_id": "2026-12-21_093626Z_bench_0e0de93"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8799ba3adff2deead6b811d03470e3f8895ef638",
+  "count_unit": "",
+  "date_utc": "2026-12-21T09:44:39Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_094439Z_bench_8799ba3",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan network benchmark scoring and universal score",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-bench gate after name-key joining (28 unit tests)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

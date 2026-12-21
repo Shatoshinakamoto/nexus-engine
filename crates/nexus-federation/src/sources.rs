@@ -113,6 +113,7 @@ pub fn pg_query(m: &PgMount, sql: &str, limits: &Limits) -> Result<QueryResult> 
     let result = (|| {
         client.batch_execute("BEGIN READ ONLY").map_err(be)?;
         let probe = client
+            // SECURITY: the caller's own read-only federated query (by design; run in BEGIN READ ONLY) wrapped with a generated alias; no values (CWE-89).
             .prepare(&format!("SELECT * FROM ({inner}) {a1}"))
             .map_err(be)?;
         let columns: Vec<String> = probe
@@ -120,6 +121,7 @@ pub fn pg_query(m: &PgMount, sql: &str, limits: &Limits) -> Result<QueryResult> 
             .iter()
             .map(|c| c.name().to_string())
             .collect();
+        // SECURITY: generated aliases, the caller's own read-only query and an integer row cap; no values are interpolated (CWE-89).
         let wrapped = format!(
             "SELECT coalesce(json_agg(row_to_json({a2})), '[]'::json)::text FROM (SELECT * FROM ({inner}) {a1} LIMIT {}) {a2}",
             cap(limits)
@@ -208,6 +210,7 @@ pub fn mysql_query(m: &MyMount, sql: &str, limits: &Limits) -> Result<QueryResul
     conn.query_drop("START TRANSACTION READ ONLY").map_err(be)?;
     let inner = sql.trim();
     let stmt = conn
+        // SECURITY: the caller's own read-only query (START TRANSACTION READ ONLY) and an integer row cap (CWE-89).
         .prep(format!("SELECT * FROM ({inner}) s LIMIT {}", cap(limits)))
         .map_err(be)?;
     let columns: Vec<String> = stmt

@@ -13,6 +13,8 @@
 //! provenance fields (link, title, hashes) of `pages`.
 //!
 //! Dependencies: clap, serde_json, tokio, nexus-sitelearn.
+//!
+//! Security references in this file: CWE-209, CWE-426, CWE-59, CWE-400 (cited in the comments below).
 
 use std::path::PathBuf;
 use std::process::ExitCode;

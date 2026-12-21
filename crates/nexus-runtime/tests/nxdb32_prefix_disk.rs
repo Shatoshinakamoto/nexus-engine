@@ -7,6 +7,7 @@
 // Inputs:  a synthetic transformer compiled to .nexus in a scratch folder (no network, no real weights).
 // Security: covers the SI-7 checks of the feature (hash trailer, first-page recompute, model mismatch).
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
 use nexus_runtime::prefix_disk::{model_key, DiskCfg, PrefixDisk};

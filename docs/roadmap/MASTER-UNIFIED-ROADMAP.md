@@ -58,6 +58,8 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Mid-prompt injection](MID-PROMPT-INJECTION-PLAN.md) (`MPI-0`..`MPI-12`) | 13 | 5 | 4 | 4 | Turn markers per template, `nexus_inject` on every chat route, proxy passthrough and restart, the desktop "Add to answer" box (`mid_prompt.rs`, `inject_routes.rs`) |
 | [Mid-prompt extensions](MID-PROMPT-EXTENSIONS-PLAN.md) (`MPX-0`..`MPX-13`) | 14 | 3 | 2 | 9 | Context updates that keep the answer going, follow-ups queued until the answer ends, budget extension; builds on `mid_prompt.rs` and `serving.rs` |
 | [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
+| [Community sharing hub](COMMUNITY-SHARING-HUB-PLAN.md) (`CSH-0`..`CSH-27`) | 28 | 10 | 3 | 15 | `crates/nexus-share`: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades, lineage, FTS5 listing index + signed snapshots, README previews, block fetch/seed with bans, signed leases; `nexus-swarm` `share.community`; desktop `SharePreview` card |
+| [Network benchmark scoring and universal score](NETWORK-BENCHMARK-SCORING-PLAN.md) (`NBS-0`..`NBS-31`; [benchmark catalog](../research/benchmark-catalog-2026-12.md)) | 32 | 5 | 3 | 24 | NBS-0/1/2/3/20 done, NBS-21/24/25 partial (Epoch AI + LMArena + HF importers, name keys, `nexus-bench block` Markdown results section) 2026-12-21: crate `crates/nexus-bench` (registry, signed result/import records, scorer, [feature](../features/network-benchmark-scoring.md), [formats](../files/bench-record-formats.md), [command](../commands/nexus-bench.md)); survey script `scripts/research/nbs_hf_card_survey.py`; reuses `scripts/lcb`, `crates/nexus-share` catalog, P2P-AI reputation/canaries/compute receipts |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
 | [Multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md) (`MDC-0`..`MDC-19`) | 20 | 1 | 0 | 19 | One experimental Q8 tensor on one `wgpu` adapter (`gpu_inference.rs`), the GPU safety layer (`gpu_safety.rs`), the 8-thread matvec default (`matvec_threads`); everything else is planned |
@@ -312,6 +314,10 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Guard override TTL](../features/guard-override-ttl.md)
 - [IQ quant dequant](../features/iq-quant-dequant.md)
 - [mDNS DNS-SD](../features/mdns-dns-sd.md)
+- [Community sharing hub: share packages, LoRA fit grades (CSH)](../features/community-sharing-hub.md)
+- [A2A client (`nexus a2a`)](../features/a2a-client.md)
+- [A2A protocol support](../features/a2a-protocol-support.md)
+- [LAN discovery wiring](../features/lan-discovery-wiring.md)
 - [Quantization drift bounds](../features/quantization-drift-bounds.md)
 - [Egress allow-list](../files/egress-allowlist.md)
 - [LAN TOFU pinning](../features/lan-tofu-pinning.md)
@@ -429,6 +435,8 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`scripts/vendor/fast_anything_sync.py`: keep the fast-anything fork in step with upstream (NTI-19)](../commands/fast-anything-sync.md)
 - [`scripts/vendor/agency_agents_sync.py`: keep the pinned agent roster in step with upstream (NTI-12)](../commands/agency-agents-sync.md)
 - [`nexus-browse`: run the native browser agent from the terminal (NTI-10)](../commands/nexus-browse.md)
+- [`nexus-share`: pack, verify, install share packages and grade LoRA fit (CSH)](../commands/nexus-share.md)
+- [`nexus a2a`: A2A 1.0 client](../commands/nexus-a2a.md)
 - [`nexus-runtime decide`](../commands/decide.md)
 - [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
 - [`scripts/sync_project_memory.py`](../commands/sync-project-memory.md)
@@ -482,6 +490,8 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Settings bundle, code, envelope and share-store formats](../files/settings-bundle-format.md)
 - [Settings dictionaries v1 and v2 (`claude-rust/core/src/settings_dict/`)](../files/settings-dictionary.md)
 - [Fit cards (`nexus-fit-card-v1`)](../files/fit-cards.md)
+- [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
+- [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 
 ## Release & signing
 

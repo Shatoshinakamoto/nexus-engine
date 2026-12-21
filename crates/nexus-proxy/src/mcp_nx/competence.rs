@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-345, NIST SI-7, CWE-400, CWE-770 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/mcp_nx/competence.rs
 // Purpose: CAP-310 model-native tool-competence self-calibration. Each model slice
 //          carries competence tags: the schema fingerprints (pinning::fingerprint) of

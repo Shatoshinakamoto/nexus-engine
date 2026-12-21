@@ -1,5 +1,7 @@
 //! BSL-3: chance-binned draft windows for self-drafters that state a confidence (opt-in, exact).
 //!
+//! Security references in this file: CWE-20, CWE-129, CWE-400, CWE-532 (cited in the comments below).
+//!
 //! Purpose: the MTP self-drafter (BSL-4, `NEXUS_SPECULATIVE=mtp`) used to draft a fixed `k` tokens every round. Each
 //! MTP draft also has a *stated chance*: the softmax probability of its own greedy pick. This module turns those
 //! chances into a draft window per round:

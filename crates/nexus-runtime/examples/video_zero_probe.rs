@@ -1,6 +1,8 @@
 //! UNX-RUN-10 debugging probe (TEST TOOLING, not shipped): renders a few short image-to-video / text-to-video clips
 //! with `SdPipeline::generate_video` and writes each frame as PNG. Usage:
 //! `video_zero_probe <sd21 folder> <init png> <out dir>`. Local files only; no network.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 use nexus_runtime::image_diffusion_sd::SdPipeline;
 use nexus_runtime::video_zero::VideoRequest;
 

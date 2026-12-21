@@ -1,5 +1,7 @@
 //! File: crates/nexus-embodb/src/pack_v2.rs
 //!
+//! Security references in this file: CWE-345, NIST SI-7, CWE-200, CWE-359, NIST AC-3, CWE-400, CWE-770, CWE-209 (cited in the comments below).
+//!
 //! Purpose: version 2 of the signed embodied pack (`nexus-embodb-pack-v2`), asked for by the embodied network
 //! (P2P-AI `docs/roadmap/EMBODIED-NETWORK-PLAN.md`): ENW-11 app version fingerprints in the signed head, EMB-45
 //! errand recipes, ENW-14 sound and vocal gesture segments with signed consent for anything made from a voice.

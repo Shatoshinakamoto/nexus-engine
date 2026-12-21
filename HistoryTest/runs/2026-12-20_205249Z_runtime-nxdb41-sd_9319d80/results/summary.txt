@@ -1,0 +1,11 @@
+id: 2026-12-20_205249Z_runtime-nxdb41-sd_9319d80
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 65
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 2.0
+commit: 9319d801cc04c051821b2d41f18989e2bb46d23c
+machine: cloud

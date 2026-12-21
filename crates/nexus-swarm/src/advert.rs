@@ -414,6 +414,7 @@ mod tests {
             share_sites: true,
             share_skills: true,
             share_lessons: true,
+            share_community: true,
             share_nxu: true,
             inference: Some(PeerScope::All),
             training: Some(PeerScope::Trusted),

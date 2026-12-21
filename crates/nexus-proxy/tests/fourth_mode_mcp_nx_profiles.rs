@@ -12,6 +12,7 @@
 //          Every test runs a REAL MCP-NX operation through the module and asserts its
 //          observable effect. The quality helpers are copied unchanged from
 //          crates/nexus-runtime/tests/fourth_mode_cap_contracts.rs (the lead thread's
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 //          reference implementation) so every domain checks a quality the same way.
 // Inputs:  synthetic tools, frames, schemas and WAT modules built here.
 // Security: test-only; asserts refusals (cross-tenant blobs, regressed candidates, drift).

@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-754, CWE-400, CWE-74 (cited in the comments below).
+//
 // File: crates/nexus-runtime/tests/vision_pixtral_real.rs
 // Scope: PRC-18 (NRT-5 leftover): Pixtral vision, docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md.
 // Purpose: On the real Pixtral 12B GGUF (llama text model, Q4_K_M) with its `pixtral` mmproj beside it, loaded

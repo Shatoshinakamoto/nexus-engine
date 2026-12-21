@@ -1,3 +1,302 @@
+## 2026-12-21 - Benchmark packs with a licence gate and sealed share (NBS-2)
+
+- `nexus-bench pack build` / `pack verify`: signed `nexus-bench-pack-v1` manifest (benchmark + registry version,
+  dataset source/revision/SHA-256/licence, pinned harness commit and licence, scorer, items CID + SHA-256, optional
+  sealed share commitment). New module `crates/nexus-bench/src/pack.rs`, licence list
+  `crates/nexus-bench/data/pack-licences-v1.json` (redistribute vs pointer-only; unknown refused).
+- Real gate `scripts/real/nbs_pack_real.sh`: IFEval (google/IFEval, Apache-2.0) at a pinned revision.
+
+## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
+
+- `nexus-bench block`: renders a model's "Benchmark results (NEXUS network)" Markdown section (Universal Score or
+  "not enough evidence yet", type table, benchmark table with evidence badges, nearest-model comparison, numbered
+  citations for imported numbers) and, with `--readme FILE --out FILE`, fills it between
+  `<!-- nexus-bench:start -->` / `<!-- nexus-bench:end -->` markers. New module `crates/nexus-bench/src/markdown.rs`.
+- Gate `scripts/real/nbs_score_check.sh` now checks the block and the README fill (markers, no overwrite, unknown
+  model refused).
+
+## 2026-12-21 - Join one model's scores across sources by name key (NBS-24 part)
+### Changed
+- `nexus-bench score`: models without a CID are grouped by `name:<lowercase letters and digits>` instead of the raw
+  name, so Epoch AI, LMArena and Hugging Face spellings of the same model join (143 models on 2026-12-21 data);
+  reports list every joined name in `names`. Different dates, sizes or effort settings stay separate. Evidence:
+  [gate](../HistoryTest/runs/2026-12-21_094447Z_bench_77279eb/RUN.md) (pass; the run before it failed on rustfmt only).
+
+## 2026-12-21 - Hugging Face eval results importer (NBS-21 part)
+### Added
+- `nexus-bench import huggingface`: per-repo `expand[]=evalResults` files into signed import records (open pull
+  requests = I3, never scored; verified = I1; other card claims = I2), 10 mapped dataset/task names, fetcher
+  `--source huggingface`, real gate extended. Real run: 225 Hugging Face records (196 of all I3 claims come from
+  here), 2,567 records in total. Evidence: [gate](../HistoryTest/runs/2026-12-21_093553Z_bench_0e0de93/RUN.md),
+  [real import](../HistoryTest/runs/2026-12-21_093626Z_bench_0e0de93/RUN.md) (pass).
+
+## 2026-12-21 - Community packages over live swarm sessions (CSH-12b)
+### Added
+- `nexus-runtime` module `share_node`: with `share_community` on, `serve` opens the owner-only block store
+  `swarm/share-blocks/` (20 GB cap) and gives it to the swarm manager as its community hook; `fetch_package`
+  verifies a signed manifest, finds seeders (rendezvous lookup + LAN), fetches blocks over swarm sessions and
+  installs with every check, then seeds what it fetched.
+- `nexus-swarm`: `ManagerConfig::community` (`CommunityHook`), `community::community_swarm()` (the shared id
+  `SHA-256("NEXUS-SHARE-COMMUNITY-V1")` seeders advertise under), `SwarmManager::community_sessions`,
+  `FetchHandle::community_sessions` / `report_bad_peer`.
+- `nexus-share`: `blocks::seed_car` (used by `nexus-share seed`) and `exchange::fetch_from_with_bans` (banned peers
+  also on failure).
+- Lab test `crates/nexus-runtime/tests/share_community_lab.rs` (3 tests): fetch with no address typed, re-seed
+  after the publisher leaves, switch off = never offered, a bad seeder is banned and struck out.
+### Changed
+- Turning `share_community` on or off restarts the swarm manager (its switches and advert are fixed at start).
+
+## 2026-12-21 - Published-score importers: Epoch AI and LMArena (NBS-21, NBS-24 part)
+### Added
+- `crates/nexus-bench`: `importers.rs` (Epoch AI Benchmarking Hub data and LMArena leaderboard dataset, both
+  CC BY 4.0, into signed `nexus-bench-import-v1` records with citations, file digests and I1/I2 tiers), `csv.rs`
+  (bounded RFC 4180 reader), `data/source-map-v1.json` (reviewed benchmark name map), CLI `nexus-bench import`.
+- `scripts/research/nbs_fetch_sources.py` (stdlib downloader with safe unzip) and real gate
+  `scripts/real/nbs_import_real.sh`. First real run: 2,342 records (1,616 I1, 726 I2), 1,433 models; imports alone
+  give type scores but no Universal Score yet (coverage too thin), see the feature page. Evidence:
+  [gate](../HistoryTest/runs/2026-12-21_091828Z_bench_d10691c/RUN.md), [real import](../HistoryTest/runs/2026-12-21_091833Z_bench_d10691c/RUN.md) (pass).
+### Open
+- Hugging Face eval results importer, model alias table across sources; Artificial Analysis stays blocked until its
+  terms are checked.
+
+## 2026-12-21 - Network benchmark scoring core: registry, signed records, Universal Score (NBS-1, NBS-3, NBS-20)
+### Added
+- New crate `crates/nexus-bench` ([feature](features/network-benchmark-scoring.md),
+  [formats](files/bench-record-formats.md), [command](commands/nexus-bench.md)): a 101-entry benchmark registry and
+  per-type weight profiles (scoring version `NBS-2026.4`), signed `nexus-bench-result-v1` and
+  `nexus-bench-import-v1` records (hybrid Ed25519 + optional ML-DSA-65, canonical JSON, citations with provenance
+  tiers I1/I2/I3), and the scorer: gap-closed normalisation, axis / type scores with coverage and provisional
+  rules, the NEXUS Universal Score with peak view, N2 when a second provider reproduces a run, discrepancy flags,
+  imported share and a deterministic bootstrap interval. The plan's worked examples (549 / 526 / 663 / 317) are
+  unit tests.
+- CLI `nexus-bench` (registry, profiles, sign-result, sign-import, verify, score, cite); gate
+  `scripts/real/nbs_score_check.sh`. Evidence: [run](../HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/RUN.md) (pass).
+### Changed
+- `crates/nexus-swarm/src/community.rs`: rustfmt only (one long line on main failed `cargo fmt -- --check`).
+
+## 2026-12-21 - `nexus-share pack` staging cleanup and pinned real-fit downloads (CSH-PC-1 follow-up)
+### Changed
+- `nexus-share pack` now deletes the unsigned staging copy `<out>/content/` after writing `content.car`, so only signed
+  files remain in a package folder; `--keep-staged` keeps it (the real-fit script uses it for the Kubo cross-check).
+  The pack output reports `staged_copy`.
+- `scripts/real/csh_real_lora_fit.sh` pins the adapter's full SHA-256 and a fixed Hugging Face commit for every
+  download instead of `resolve/main` and a 12-hex prefix.
+### Verified
+- CSH-PC-1 Windows half passed on the owner's PC (53 tests, owner-only keys, long paths, tamper refusals).
+
+## 2026-12-21 - Plan: network benchmark scoring and universal score (NBS-0)
+### Added
+- [roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md): opt-in network benchmarking
+  of every catalog model, gap-closed normalisation, axis / type / NEXUS Universal Score formulas, imported published
+  scores with provenance tiers and citations, durable posting-time FIFO queue, ephemeral provider workspaces,
+  automatic benchmark section in model descriptions, search by score. Rows NBS-0..31, decisions NBS-D1..D10.
+- [research/benchmark-catalog-2026-12.md](research/benchmark-catalog-2026-12.md) and survey script
+  `scripts/research/nbs_hf_card_survey.py` (Hugging Face card survey across 35 model types; data in
+  `docs/research/data/nbs-hf-card-survey-2026-12-21.json`).
+
+## 2026-12-21 - Community hub peer fetch, seeding and provider leases (CSH-12, CSH-13 part)
+### Added
+- `nexus-share`: verified block stores (memory, 0700 disk store re-hashed on read), the HAVE/GET block protocol,
+  a resumable multi-peer fetch that bans a peer on its first wrong block, install from fetched blocks, and signed
+  provider leases (`nexus-share-lease-v1`, 14 days by default) with availability counts and a recruit flag.
+- CLI: `nexus-share seed`, `fetch`, `lease`, `availability`.
+- `nexus-swarm`: capability `share.community` (swarm.json `share_community`, off by default) and
+  `community::CommunityServer` answering request types 48/49 under consent, kill switch and the shared upload cap;
+  `discovery::serve_node_session_community`.
+- Gate `scripts/real/csh_fetch_lease_check.sh`. Evidence: [run](../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) (pass).
+### Open
+- Runtime wiring of seeding/fetch to live swarm sessions (CSH-12b); lease exchange through hubs (CSH-14/15).
+## 2026-12-21 - `nexus-share`: listing index, search, signed index snapshots, README previews (CSH-8, CSH-9, CSH-11 part)
+### Added
+- `crates/nexus-share/src/index.rs`: every verified listing in one owner-only SQLite file with FTS5 search and
+  filters (kind, category, tag, licence, "fits my models" by base family or digest, size, publisher, post-quantum
+  only, mature switch, newest version only); equivocation (same publisher, name and version, different content)
+  is reported and the first listing kept.
+- `snapshot.rs`: signed index snapshot pages (`nexus-share-index-v1`); merging re-verifies every entry on its own.
+- `preview.rs`: README preview (256 KiB cap) or a plain README made from the signed listing.
+- CLI: `nexus-share index-add`, `index-merge`, `search`, `show`, `snapshot`, `preview`.
+- Desktop: `claude-ui/src/components/SharePreview.tsx` preview card and `src/lib/sharePreview.ts` (listing shape
+  checks, fit-grade labels, images turned into links, no Run button for shared code).
+- Gate `scripts/real/csh_index_preview_check.sh`. Evidence: [run](../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) (45 unit + Kubo vector, 5 UI tests,
+  typecheck, CLI end-to-end pass).
+## 2026-12-21 - `nexus-share`: signed, content-addressed share packages, LoRA fit grades (CSH-1..CSH-7)
+### Added
+- New crate `crates/nexus-share` and CLI `nexus-share` (`cid`, `pack`, `verify`, `install`, `inspect-lora`,
+  `profile`, `fit`): `nexus-share-v1` manifests in canonical JSON (RFC 8785 subset), Ed25519 + optional ML-DSA-65
+  signatures via `nexus-pq-sign`; IPFS-native CIDv1 / UnixFS / CAR v1 built in Rust that match Kubo 0.39 byte for
+  byte (no IPFS daemon needed); kind validators (quorum, settings, skill, router, mcp, prompt, runtime, lora, model);
+  publish pipeline with `nexus-redact` that stops on secrets; LoRA compat block read from `.nxu`, PEFT and GGUF LoRA;
+  model lineage graph; seven fit grades with plain reasons.
+- Docs: [features/community-sharing-hub.md](features/community-sharing-hub.md),
+  [files/share-package-format.md](files/share-package-format.md), [commands/nexus-share.md](commands/nexus-share.md).
+- Evidence: [unit + Kubo vectors](../HistoryTest/runs/2026-12-21_061922Z_share_4c4dd10/RUN.md) (34 pass),
+  [real adapter + Kubo cross-check](../HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md) (pass).
+## 2026-12-21 - Plan: decentralized community sharing hub (CSH-0)
+### Added
+- [roadmap/COMMUNITY-SHARING-HUB-PLAN.md](roadmap/COMMUNITY-SHARING-HUB-PLAN.md): one signed, content-addressed
+  package format (`nexus-share-v1`) for every shareable kind (quorum, LoRA, skill, router, redacted settings, MCP,
+  prompts, runtime presets, embodied and NXDB packs, models, later datasets); LoRA compatibility block and fit grades
+  (Exact / same weights other quant / compatible variant / reported / family only / incompatible) with a model lineage
+  graph; safe Markdown previews, categories, local search with signed index snapshots; provider tiers (publisher,
+  seeders, temporary leases, gateways/hubs, optional IPFS via native CIDs/CAR, delegated routing, trustless gateways
+  and the Pinning Service API); repo split, rows CSH-0..27, owner decisions CSH-D1..D10 auto-decided with the
+  recommended option. Docs only; nothing built.
+## 2026-12-21 - `nexus a2a directory` / `adopt`: agents from a federation hub's signed directory (A2A-4a)
+### Added
+- `nexus a2a directory HUB` lists the agents a NEXUS P2P federation hub publishes at `GET /a2a/directory`
+  (gateway `GATEWAY_A2A_DIRECTORY=true`, P2P main e2b85242). The document is accepted only when its JWS EdDSA
+  signature verifies with the hub's pinned card key, it is version 1, not expired, issued at most 5 minutes in the
+  future and valid for at most 2 hours, with at most 512 well-formed entries.
+- `nexus a2a adopt HUB MEMBER_ID --as NAME [--token-env VAR]` adds one listed agent to the allow-list with the key
+  the hub vouched for. The agent's own card must still verify with that key on every call.
+- Tests: unit `directory_address_follows_the_verified_card`; e2e mock hub serves a signed directory, plus expired
+  and wrong-signer refusals.
+- Docs: [commands/nexus-a2a.md](commands/nexus-a2a.md), [features/a2a-client.md](features/a2a-client.md),
+  [features/a2a-protocol-support.md](features/a2a-protocol-support.md). Evidence:
+  [desktop job replay](../HistoryTest/runs/2026-12-21_044116Z_claude-rust_2471dc5/RUN.md) (674 Rust tests + npm suites pass),
+  [E2E F-20 checks](../HistoryTest/runs/2026-12-21_044340Z_e2e_2471dc5/RUN.md) (partial: F20-05 needs binaries not built in the cloud clone).
+## 2026-12-21 - `nexus a2a`: opt-in A2A 1.0 client (A2A-2)
+### Added
+- `claude-rust/core/src/a2a_client.rs` and `nexus a2a list|add|remove|card|send|get|tasks|cancel|approve|reject`:
+  NEXUS hands tasks to outside Agent2Agent 1.0 agents (for example a NEXUS P2P gateway with `GATEWAY_A2A=true`).
+  Off unless `NEXUS_A2A_CLIENT=1` and the runtime reports Offline Mode off. Only allow-listed agents
+  (`<data>/a2a/agents.json`) are contacted, and only when their Agent Card carries a JWS EdDSA signature over its
+  RFC 8785 form that verifies with the pinned key; JSON-RPC only on the card's host; tokens from
+  `NEXUS_A2A_TOKEN_*` variables, never stored; remote text cleaned and labelled untrusted; write questions answered
+  with the arguments' SHA-256. Owner decision "Full core opt in" (2026-12-21).
+- `aws-lc-rs` =1.19.0 named in claude-rust (already in the build as the rustls provider) for Ed25519.
+- Tests: 9 unit tests (including a card signed by the Go gateway, `core/tests/fixtures/a2a/go_card.json`) and
+  `core/tests/a2a_client_e2e.rs` (mock agent on loopback: allow-listing, wrong key, write question and approval,
+  Offline Mode and switch fail-closed, foreign JSON-RPC host, missing token).
+- Docs: [features/a2a-client.md](features/a2a-client.md), [commands/nexus-a2a.md](commands/nexus-a2a.md), design
+  record [features/a2a-protocol-support.md](features/a2a-protocol-support.md). Evidence:
+  [desktop job replay](../HistoryTest/runs/2026-12-21_040257Z_claude-rust_50fad37/RUN.md) (637 core lib tests + all integration binaries pass),
+  [E2E F-20 checks](../HistoryTest/runs/2026-12-21_040516Z_e2e_50fad37/RUN.md) (partial: F20-05 needs binaries not built in the cloud clone).
+## 2026-12-21 - Cargo.lock refreshed for nexus-database main; CI lock-drift check
+### Fixed
+- `Cargo.lock` re-resolved against nexus-database main c1851f9, whose `nxdb` now pins `zstd =0.14.5` (opt-in chunk
+  compression). New locked crates: zstd 0.14.5, zstd-safe 8.4.0; getrandom 0.4.3 now also used. `cargo --locked` passes.
+### Added
+- `.github/workflows/ci.yml` (Rust job): step "Cargo.lock matches the manifests" runs `cargo metadata --locked` right
+  after the toolchain install, so a dependency added in nexus-database main fails this repo's CI in seconds with a
+  clear message instead of being silently re-resolved in CI and breaking `--locked` builds elsewhere.
+## 2026-12-20 - Tool calling on the Ollama `/api/chat` endpoint (NR-8)
+### Fixed
+- **`/api/chat` silently dropped `tools` (NR-8).** `OllamaChatRequest` had no `tools` field, so a tools list sent
+  to the Ollama-compatible endpoint was ignored (serde dropped the unknown field) and never reached the model. The
+  dual-engine parity gate caught Qwen2.5-0.5B-Instruct answering in prose on `/api/chat` where it returned a tool
+  call on `/v1/chat/completions` (both the same runtime and model). `OllamaChatRequest` now has `tools` (and an
+  optional `tool_choice`); the tools are validated and positioned in the model's own template, and the answer's
+  tool calls are returned in Ollama's shape — `message.tool_calls: [{ "function": { "name", "arguments": {…} } }]`
+  with `done_reason: "tool_calls"`. Tool calling on `/api/chat` requires `"stream": false` (fail-closed: a call is
+  parsed from the whole completed turn, so a streamed request with tools is refused rather than returning a partial
+  call). Plain streaming without tools is unchanged.
+### Changed
+- `/v1/chat/completions` and `/api/chat` now share one tool-prompt-injection path, `inject_tools_prompt_block`
+  (Mistral `[AVAILABLE_TOOLS]`, Hermes/ChatML `<tools>`, or the generic `[NEXUS_TOOLS]` block). `/v1`'s behaviour is
+  unchanged; the existing `tool_calls` unit suite (14/14) plus 5 new Ollama-path tests cover both.
+- Docs: `docs/features/native-tool-calls.md` gains the Ollama `/api/chat` endpoint (overview, usage, limitation,
+  test evidence).
+
+## 2026-12-20 - Two test races seen on the GitHub runner
+### Fixed
+- `fourth_mode_assimilation::scratch` named its directory by pid + clock nanoseconds only. Two parallel tests
+  (`deep_transcoder_c5`/`c7`) got the same name on the runner, and one test's cleanup deleted the other's Ollama
+  store mid-run. A per-process counter now makes every name unique.
+- `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs`: the MCP grid's pins and pipe artifacts are
+  process-global and covered by the savepoint digest, so a parallel test mutating them made
+  `xiv_proxy_profile_rollback_db_group` see `savepoint_restore_failed`. The six tests now hold one async lock each.
+  No test was skipped or weakened.
+- `claude-rust/core/src/spawn.rs` test `runs_a_real_child_and_stops_its_group` signalled the group right after sh
+  forked its helper, before the helper exec'd `sleep`; on the runner the helper sometimes survived (an orphan `sleep`
+  was reaped at job end). The test now waits until the helper runs `sleep`, and a failure prints its signal masks.
+- After merging main again: `engine.rs` NXDB-42 token decode uses `as_chunks::<4>()` (clippy 1.100
+  `chunks_exact_to_as_chunks` failed `-D warnings` on main), and `tests/nxdb_nxm_real.rs` got a header citation (E2E T1-F20-04).
+
+## 2026-12-20 - Cargo.lock: nxdb's aws-lc-rs dependency recorded
+### Fixed
+- `Cargo.lock` lacked `aws-lc-rs` in the dependency list of the sibling `nxdb` crate (nexus-database pins
+  `aws-lc-rs = "=1.20.0"` since NXDB-58.14), so `cargo ... --locked` refused the lock file. One line added; no new
+  package or version (aws-lc-rs 1.20.0 and aws-lc-sys 0.48.0 were already locked). `cargo metadata --locked` passes.
+
+## 2026-12-20 - E2E tiers 1-2: static-scan backlog cleared
+### Fixed
+- E2E tiers 1 and 2 had never passed on GitHub: they run after `Rust build & unit tests`, which was red on main. Their
+  static scans had built up a backlog:
+  - T1-F20-04: 216 source files had no CWE/NIST/OWASP/ASVS/STIG citation in their first 1,500 characters. Each now
+    has one. 147 files list the IDs already cited in their own comments. 17 source files got a reviewed note on what
+    they do and do not touch. Tests and examples are marked as test-only (NIST SP 800-218 PW.8).
+  - T2-F20-01: 27 `format!` SQL builders were reviewed. Each one interpolates only a constant or quoted identifier,
+    an integer, the caller's own read-only federated query, or a test fixture; values were already bound. Each now
+    carries a `SECURITY: ... (CWE-89)` comment. The scan accepts a match only with such a comment within three lines.
+    The private clause helpers in `embodb` (saga_fs, receipts), `sitelearn` (ledger), `catdb` (lessons) and `proxy`
+    (resource_sync) now take `&'static str`.
+  - T2-F20-02: the Python/JavaScript patterns now apply to `.py`/`.ts` only. `.eval()` methods and `def eval` no
+    longer match. Rust is checked for md5/sha1 crate APIs instead.
+  - T2-F01-01: an exact-path exception for the public test CA `crates/nexus-p2p-core/tests/data/test-ca.pem`, which
+    must contain a certificate and no private key.
+- After merging main: `crates/nexus-swarm/src/tofu.rs` (#513) got a header citation line and
+  `docs/features/lan-tofu-pinning.md` a NIST SP 800-53 IA-3/SC-23 row, so T1-F20-02/04 stay green.
+- See `docs/files/e2e-tracked-file-exceptions.md`. Locally: tier 1 100/100, tier 2 100/100, tier 3 22/22, tier 4 12/12.
+
+## 2026-12-20 - LAN discovery wired end to end: mDNS/DNS-SD + TOFU (roadmap P02)
+### Added
+- `crates/nexus-swarm/src/mdns_discovery.rs`: joins the mDNS/DNS-SD codec (`mdns.rs`, audit #7) and the TOFU pin store (`tofu.rs`, audit #8) into one working LAN discovery path on the hardened `discovery::lan_socket` (224.0.0.251:5353, TTL 1). `our_service_instance`/`announcement_bytes` publish this node under `_nexus._udp.local` with its Ed25519 key in the `nxk` TXT so standard browsers (Avahi/Bonjour/`dns-sd`) see it; `ingest_datagram` (the pure, tested receive core) parses an untrusted datagram, extracts only instances carrying a valid 64-hex key, and pins each via `TofuStore::observe` — a changed key under a known instance name returns `Conflict` and the store is left unchanged. Thin async `announce_loop` (consent + kill gated) and `browse_loop` (public-source + size + per-source-rate guarded, poisoned-lock fail-closed) wrap it. Discovered peers are hints only until their signed advert verifies (CWE-345). No new dependency. 10 unit tests (wire round-trip → pin, re-announce match, impersonation conflict, source/size/parse rejection, no-key drop, strict key parse, browse-query shape, two-peers-one-message).
+- `docs/features/lan-discovery-wiring.md`: feature page (flow diagram, threat-model table, usage, limitations).
+### Changed
+- `crates/nexus-swarm/src/lib.rs`: `pub mod mdns_discovery;`.
+- **Honest scope:** announces on a timer + pins on receive; it does not yet answer incoming browse queries on demand (continuous-responder) — a follow-up. Never dials and never grants trust on its own.
+## 2026-12-21 — PC-NXDB-41-1: repeat control and fair verdict
+
+### Added
+- `sd21_same_request_repeat_control` in `crates/nexus-runtime/tests/nxdb41_sd_partitions_real.rs`: one SD 2.1 load, the same request drawn `NEXUS_SD2_REPEATS` (2..16, default 4) times, all byte-compared. Cloud: 0 differing bytes with 4 and with 24 rayon threads (runs 2026-12-21_012017Z, 012443Z).
+
+### Changed
+- The PC-NXDB-41-1 pixel test reports every case (differing bytes and max difference) before its verdict; when a case differs it runs a plain-vs-plain control and reports INCONCLUSIVE if the machine itself is not bit-repeatable. Build + skip check: run 2026-12-21_013058Z.
+
+## 2026-12-20 - SL-PC-5 site bundle exchange PC to cloud (pass)
+### Verified
+- The owner's PC exported its semver.org site (nexus-site-bundle-v1, Ed25519 + PQ signed, key owner-only). In the
+  cloud it is refused as `untrusted_publisher` until its key is in `trusted_bundle_keys`, then imports 20 pages and
+  188 passages. Learning the same site again answers `already_learned`, and the ledger shows no page fetched and no
+  host contacted. Run `2026-12-20_215935Z_sitelearn-bundle_bb22aff`.
+
+## 2026-12-21 — PC-NXDB-41-1 cloud run: SD 2.1 from NXDB partitions is pixel-identical
+
+### Added
+- Test evidence: SD 2.1-base loaded from NXDB `.nxdbp` partitions gives byte-identical images to the original safetensors folder (2 cases, 0 differing bytes). Run `HistoryTest/runs/2026-12-21_003903Z_runtime-nxdb41-sd-real_0b721be`. The owner approved the SD 2.1-base download and its CreativeML Open RAIL++-M licence on 2026-12-21.
+
+## 2026-12-20 - NXDB-48 self-train round on a real model (pass)
+### Added
+- `crates/nexus-runtime/tests/nxdb48_selftrain_round_real.rs`: one full round. Taught facts go through NXDB guards and
+  provenance, then a LoRA round runs, the score is measured before and after, both growth caps refuse, rollback
+  restores the score, and the signed adapter is read back from the store. Skipped unless
+  `NEXUS_REAL_TRAIN_MODEL` and `NEXUS_REAL_GUARD_MODEL` are set; `NEXUS_NXDB48_STEPS` and `NEXUS_NXDB48_LR` are
+  optional and range-checked.
+- Cloud pass on Qwen2.5 0.5B: facts 0/8 -> 8/8, paraphrases 0/8 -> 6/8, retention 8/8. Run
+  `2026-12-20_214611Z_nxdb48-selftrain-round_a9da6c2`.
+
+## 2026-12-20 - Category database panel follows site learning (SL-PC-7 recheck note)
+### Fixed
+- Desktop Category database: the Categories / Passages panel now re-reads when the Learned sites card sees a site
+  learn pages, change state, or be forgotten (`sitesSignature` in `lib/sitelearn.ts`, `onChanged` prop). Before, it
+  showed "No passages" after pages were learned and kept forgotten categories until reopened. Run
+  `2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2` (7/7); typecheck clean.
+
+## 2026-12-20 - NXDB-42: image tokens kept on disk in NXDB across restarts
+### Added
+- `NexusEngine::attach_nxdb_encoder_cache` / `nxdb_encoder_cache_stats`: an on-disk NXDB cache of image soft tokens
+  keyed by (vision-weights id, picture hash). Real test `tests/nxdb_vision_cache_real.rs` (SmolVLM-256M): same 16
+  answers as without NXDB, 8/8 second questions after a restart skip the encoder (1,543 ms -> 0.4 ms per picture),
+  corrupted entries re-encoded, image lookup recall@1 8/8 (f32 and int8). Run `HistoryTest/runs/2026-12-20_212500Z_nxdb42-vision-cache_80d6b24`.
+## 2026-12-20 - SD 2.x loads weights from NXDB partitions (NXDB-41)
+### Added
+- nexus-runtime's multi-step SD pipeline accepts `<component>.nxdbp` (an NXDB safetensors partition) for the text
+  encoder, U-Net and VAE when no safetensors file is there. Bytes are rebuilt in memory by
+  `nexus_nxdb::safetensors::StPartition::to_bytes` (cap, chunk hashes, import SHA-256), so pictures and the U-Net hash
+  equal the plain load. `image_lora::tensors_from_bytes` shared helper. PC test `tests/nxdb41_sd_partitions_real.rs`
+  (PC-NXDB-41-1). Run `2026-12-20_205249Z_runtime-nxdb41-sd_9319d80`.
+
 ## 2026-12-20 - Forgetting a learned site prunes its empty categories (SL-PC-7 recheck)
 ### Fixed
 - Forgetting a learned site with its passages now also removes the categories it left empty (`web`,
@@ -21,6 +320,13 @@
   Windows ships no libnode.dll. Run the eval with `RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc` (msvc delay-loads node.exe).
   The vendored fast-anything is not edited (manifest-pinned). Product follow-up: row NTI-147 (fast_kit card builds on a gnu host).
 
+## 2026-12-20 - NXDB-44: models load from an NXDB component of a `.nxm` v2.1 composite
+### Added
+- `direct_load::open_nxm_nxdb_model`: opens the model stored as a declared `nxdb-folder-v1` component of a `.nxm`
+  v2.1 file (written by `nxdb nxm pack`), unpacking it once into a content-addressed cache folder (every hash
+  checked, a changed cache refused). Real-model test `tests/nxdb_nxm_real.rs` (`NEXUS_REAL_NXDB_GGUF`): Qwen2.5 0.5B,
+  Granite 3.1 1B MoE and Granite 4.0-H 350M give logits bit-identical to their GGUF; a real `.nexus` reads through
+  nxdb's `NexusView` byte-identical to the engine's own reader (PC-NXDB-44-2 done in the cloud). Run `HistoryTest/runs/2026-12-20_205040Z_nxdb44-real-models_5263e10`.
 ## 2026-12-20 - Learned sites Forget asks first (SL-PC-7 finding)
 ### Fixed
 - Desktop Learned sites: "Forget site and what it taught" now asks for confirmation (site, scope, pages, database;

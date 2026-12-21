@@ -9,6 +9,7 @@
 //! Denoising Diffusion Implicit Models, K. He and al, 2015.
 //! - [Paper](https://arxiv.org/abs/1512.03385)
 //!
+// Security: vendored tensor code, no unsafe and no I/O; shapes are checked by candle on every op (CWE-20); see sd_blocks/mod.rs.
 use super::fast::{conv2d, FastConv2d as Conv2d};
 use candle_core::{Result, Tensor, D};
 use candle_nn as nn;

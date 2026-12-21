@@ -273,9 +273,14 @@ impl ReceiptLog {
         self.fetch("WHERE task_id=?1 ORDER BY seq", params![task_id])
     }
 
-    fn fetch<P: rusqlite::Params>(&self, clause: &str, p: P) -> Result<Vec<Receipt>, EmbError> {
+    fn fetch<P: rusqlite::Params>(
+        &self,
+        clause: &'static str,
+        p: P,
+    ) -> Result<Vec<Receipt>, EmbError> {
         let mut st = self
             .con
+            // SECURITY: `clause` is a &'static str from this file; values are bound (CWE-89).
             .prepare(&format!(
                 "SELECT seq, day, task_id, effector, action, target, outcome, artifact_sha256,
                         at_ms, prev_hash, receipt_hash, public_key, signature

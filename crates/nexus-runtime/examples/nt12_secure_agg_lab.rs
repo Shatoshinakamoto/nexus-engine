@@ -4,6 +4,8 @@
 //! (owner rule 2026-12-05: experimental code one file from removal). Roadmap NT-12; notes in
 //! `docs/research/nt12-secure-aggregation.md`.
 //!
+//! Security references in this file: NIST SC-13, CWE-323, CWE-400, CWE-190 (cited in the comments below).
+//!
 //! What it measures:
 //! * Part A, exactness and cost of pairwise masking. Each pair of clients agrees a fresh X25519 secret, derives a
 //!   one-round ChaCha20 key with HKDF-SHA256, and expands it into a mask. Client `i` adds the masks it shares with

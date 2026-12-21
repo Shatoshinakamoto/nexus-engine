@@ -2,6 +2,8 @@
 //! `nexus_mesh::deep` x 8 copies, run through the shared deep-grid harness
 //! (`nexus_runtime::fourth_mode_deep_grid`, docs/features/fourth-mode-deep-grid-harness.md).
 //!
+//! Security references in this file: CWE-20 (cited in the comments below).
+//!
 //! Id = 6861 + 200*topic + 25*(copy-1) + column. Topics: 0 Noise transport, 1 Merkle-CRDT sync,
 //! 2 .nxskill packager, 3 OpenDiLoCo, 4 .nxbundle tombstone. Each test runs one column check on
 //! all 8 copies and asserts each copy's evidence id. Column 1 (ternary LUT) acts on the DiLoCo worker and, for the other four engines, on their byte novelty meter

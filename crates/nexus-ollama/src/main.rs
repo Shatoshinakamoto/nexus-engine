@@ -2,6 +2,8 @@
 // - needless_range_loop: kernel and tensor loops index several arrays with one counter; iterator zips read worse.
 // - neg_cmp_op_on_partial_ord: `!(a > b)` is used on purpose so NaN takes the safe branch.
 // - result_large_err / large_enum_variant: error and route enums are built once per request, not in hot loops.
+//
+// Security references in this file: NIST SP 800-53 SI, OWASP ASVS L2, CWE-209, CWE-22, CWE-20, CWE-345, CWE-400, CWE-436 (cited in the comments below).
 #![allow(
     clippy::needless_range_loop,
     clippy::neg_cmp_op_on_partial_ord,

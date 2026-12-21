@@ -1,5 +1,7 @@
 //! spin_pool_epoch.rs -- BSL-5 (Basalt plan): spin pool with epoch-tagged task claims and spin-then-yield waits.
 //!
+//! Security references in this file: CWE-400, CWE-835, CWE-190, CWE-248, CWE-416 (cited in the comments below).
+//!
 //! Purpose: the LAT-5 spin pool (`spin_pool.rs`) ends a job only when every task is done AND no worker still holds
 //! the job pointer (`busy == 0`). A worker the OS descheduled between announcing itself and reading the job therefore
 //! holds up the whole token. This pool follows the claim protocol of Basalt's CPU expert pool instead: the job's head

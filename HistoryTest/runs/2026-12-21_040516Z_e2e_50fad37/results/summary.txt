@@ -1,0 +1,11 @@
+id: 2026-12-21_040516Z_e2e_50fad37
+verdict: partial
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 16.6
+commit: 50fad37586cba43595b8c8d212067b341ccf5fc5
+machine: cloud

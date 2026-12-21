@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-400, CWE-89 (cited in the comments below).
+//
 // File: crates/nexus-store/src/sqlite_nx/entity.rs
 // Purpose: Automatic entity resolution & canonical alias merging (fourth mode CAP-264).
 //          "NexusStore", "nexus_store" and "crates/nexus-store/src/lib.rs" become ONE canonical

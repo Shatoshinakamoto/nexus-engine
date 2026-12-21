@@ -11,6 +11,7 @@
 //   - GS-1: `list()` enumerates adapters only; no device is created.
 // Dependencies: cubecl-wgpu 0.11.4 (re-exports wgpu 30.0.2).
 // =============================================================================
+// Standards: CWE-400 (bounded, cancellable GPU work so the display cannot hang) and NIST SP 800-53 SC-6 (resource availability), per the GS rules below.
 
 use crate::{BackendKind, DeviceInfo, GpuError};
 use cubecl::wgpu::wgpu;

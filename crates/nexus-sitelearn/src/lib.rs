@@ -1,5 +1,7 @@
 //! File: crates/nexus-sitelearn/src/lib.rs
 //!
+//! Security references in this file: OWASP LLM01, CWE-918, CWE-400, CWE-770, CWE-522, CWE-312, CWE-89, CWE-20 (cited in the comments below).
+//!
 //! Purpose: `nexus-sitelearn`, the opt-in **site learning** engine. A user says "learn this site"
 //! (for example a GitHub repository link); NEXUS crawls that site slowly and politely in the
 //! background and teaches every page into a category database (`nexus-catdb`, the native store

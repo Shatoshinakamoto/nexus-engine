@@ -1,0 +1,98 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.60s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+     Running unittests src/lib.rs (target/debug/deps/nexus_share-ae42c14a92eed474)
+
+running 53 tests
+test canonical::tests::sorts_and_escapes ... ok
+test canonical::tests::refuses_floats_deep_and_non_ascii_keys ... ok
+test blocks::tests::disk_store_verifies_caps_and_drops_tampered ... ok
+test cid::tests::varint_rejects_non_minimal_and_long ... ok
+test cid::tests::hello_matches_kubo ... ok
+test cid::tests::refuses_other_forms ... ok
+test cid::tests::verify_block_detects_change ... ok
+test exchange::tests::a_wrong_block_bans_the_peer_and_requeues ... ok
+test exchange::tests::limits_and_no_peers ... ok
+test exchange::tests::fetch_from_two_peers_bans_the_liar_and_matches ... ok
+test fit::tests::grade_table ... ok
+test fit::tests::wilson_needs_volume ... ok
+test index::tests::add_search_filters ... ok
+test exchange::tests::wire_round_trip_and_bounds ... ok
+test index::tests::equivocation_and_bad_manifests ... ok
+test car::tests::round_trip_and_tamper ... ok
+test exchange::tests::resume_only_fetches_what_is_missing ... ok
+test index::tests::hostile_search_text_is_inert ... ok
+test kinds::tests::quorum_package ... ok
+test index::tests::file_index_is_owner_only ... ok
+test index::tests::remove_and_block_publisher ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test lineage::tests::cycles_terminate ... ok
+test lineage::tests::reads_model_card ... ok
+test lineage::tests::same_weights_follows_only_weight_edges ... ok
+test lease::tests::sign_verify_and_refusals ... ok
+test lora::tests::nxu_reads_base_hash ... ok
+test lease::tests::availability_counts_distinct_keys ... ok
+test manifest::tests::field_checks ... ok
+test lora::tests::peft_and_gguf_give_same_fingerprint ... ok
+test lora::tests::refuses_non_lora_and_tampered_compat ... ok
+test manifest::tests::unknown_fields_refused ... ok
+test preview::tests::generated_when_missing_and_escaped ... ok
+test manifest::tests::sign_verify_and_tamper ... ok
+test preview::tests::symlinked_readme_refused ... ok
+test publish::tests::now_utc_shape ... ok
+test preview::tests::readme_is_read_cleaned_and_capped ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test index::tests::snapshot_merge_reverifies_entries ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test snapshot::tests::shape_refusals ... ok
+test tensors::tests::gguf_header_and_caps ... ok
+test snapshot::tests::export_verify_round_trip_and_tamper ... ok
+test tensors::tests::normalizes_hf_names ... ok
+test tensors::tests::safetensors_header_caps ... ok
+test unixfs::tests::names ... ok
+test manifest::tests::hybrid_signature_verifies ... ok
+test unixfs::tests::files_match_kubo ... ok
+test snapshot::tests::pages_split_by_budget ... ok
+test unixfs::tests::two_level_tree_matches_kubo ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.30s
+
+     Running unittests src/bin/nexus-share.rs (target/debug/deps/nexus_share-a985fa32f9240f7b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/kubo_vectors.rs (target/debug/deps/kubo_vectors-c1478cb6a39210ed)
+
+running 1 test
+test package_folder_and_car_match_kubo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Doc-tests nexus_share
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s
+CLI fetch/lease end-to-end: PASS
+test result: ok. 119 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.48s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.04s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.35s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.87s

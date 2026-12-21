@@ -1185,6 +1185,20 @@ mod tests {
             other => panic!("expected the helper's PID, got {other:?}"),
         };
         assert!(pid_alive(helper));
+        // The PID line is printed right after sh forks the helper, possibly before the helper has exec'd `sleep`.
+        // Signalling inside that fork-to-exec window is not what a stop of a running service looks like, and on
+        // the CI runner it left the helper alive (the job reaped an orphan `sleep` at its end). Wait until the
+        // helper really runs `sleep` (Linux: /proc/<pid>/exe), at most 2 s, so the test checks the group stop.
+        #[cfg(target_os = "linux")]
+        {
+            let mut waited = 0;
+            while waited < 2000
+                && !proc_identity(helper).is_some_and(|id| id.exe.ends_with("sleep"))
+            {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+                waited += 10;
+            }
+        }
         s.handle.kill(Signal::Term);
         let mut last = None;
         while let Some(e) = s.events.recv().await {
@@ -1210,7 +1224,29 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(20)).await;
             waited += 20;
         }
-        assert!(ended(helper), "the group signal reached the helper");
+        // On failure, show the helper's state and signal masks so the cause is visible in the CI log.
+        let status_of = |p: u32| {
+            std::fs::read_to_string(format!("/proc/{p}/status"))
+                .map(|st| {
+                    st.lines()
+                        .filter(|l| {
+                            [
+                                "Name:", "State:", "PPid:", "SigPnd:", "ShdPnd:", "SigBlk:",
+                                "SigIgn:",
+                            ]
+                            .iter()
+                            .any(|k| l.starts_with(k))
+                        })
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                })
+                .unwrap_or_default()
+        };
+        assert!(
+            ended(helper),
+            "the group signal reached the helper ({})",
+            status_of(helper)
+        );
         s.handle.kill(Signal::Kill); // after the end: does nothing
         assert!(
             !kill_tree(0, Signal::Term, true) && !kill_tree(1, Signal::Kill, false),

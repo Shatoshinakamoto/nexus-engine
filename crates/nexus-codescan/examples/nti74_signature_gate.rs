@@ -11,6 +11,9 @@
 //! Usage: cargo run -p nexus-codescan --example nti74_signature_gate --release -- ROOT [MISSES_OUT]
 //! Output: one JSON line with counts and recall per method; optional file listing the misses of the new method.
 //! Security: reads files only (no writes except MISSES_OUT); skips target/, node_modules/, .git/ and links.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
+//!
 //! Dependencies: syn, quote (oracle), regex (old heuristic), nexus-codescan.
 
 use quote::ToTokens;

@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-400, CWE-532, CWE-639, CWE-613 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/ogec_speech.rs
 // Purpose: OGEC-6 HTTP glue for the native text-to-speech engines: the fast
 //          VITS voice (`ogec_vits.rs`, OGEC-6c, used by default when

@@ -2,6 +2,8 @@
 //! and NuboBot (`siteglade.com/NuboBot` isolated per-bot virtual workstations with
 //! Fast / Advanced / Expert tier routing and 24/7 sandboxed delegation).
 //! Supports both `NativeRustStaff` and optional `ExternalOpenBotBinary` fallback.
+//!
+//! Security: pure data model with no file, network or process access; an external binary is only a named option here, not started (NIST SP 800-53 CM-7 least functionality).
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

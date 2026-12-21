@@ -1,5 +1,7 @@
 //! File: crates/nexus-embodb/src/lib.rs
 //!
+//! Security references: each module header lists its controls (CWE-22 confined roots, CWE-89 bound SQL, CWE-345 hash-chained logs).
+//!
 //! Purpose: `nexus-embodb`, opt-in databases shaped like the faculties an embodied agent needs
 //! (plan: docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md; feature page: docs/features/embodied-databases.md):
 //!
@@ -13,6 +15,7 @@
 //! - [`skills`] (EMB-5): proven atlas routes compiled into one-call skills with per-step screen checks.
 //! - [`voice`] (EMB-7): singing score format `.nxvox` (timeline, pitch contour, guide tone) and a consent-signed
 //!   voice bank that stores pitch statistics, never audio.
+//!
 //! - [`episodes`] (EMB-6, EMB-8): surprising visual keyframes (64-bit hashes) and labelled sound fingerprints.
 //! - [`competence`] (EMB-10): measured competence per app/skill/tool with "ask the person" advice.
 //! - [`trails`] (EMB-11): Memex-style associative links and named trails across everything touched.

@@ -1,0 +1,232 @@
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.83s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.24s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.20s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running unittests src/lib.rs (target/debug/deps/nexus_share-ae42c14a92eed474)
+
+running 53 tests
+test canonical::tests::sorts_and_escapes ... ok
+test canonical::tests::refuses_floats_deep_and_non_ascii_keys ... ok
+test cid::tests::refuses_other_forms ... ok
+test cid::tests::hello_matches_kubo ... ok
+test blocks::tests::disk_store_verifies_caps_and_drops_tampered ... ok
+test cid::tests::varint_rejects_non_minimal_and_long ... ok
+test cid::tests::verify_block_detects_change ... ok
+test exchange::tests::a_wrong_block_bans_the_peer_and_requeues ... ok
+test exchange::tests::limits_and_no_peers ... ok
+test exchange::tests::fetch_from_two_peers_bans_the_liar_and_matches ... ok
+test fit::tests::grade_table ... ok
+test fit::tests::wilson_needs_volume ... ok
+test exchange::tests::wire_round_trip_and_bounds ... ok
+test index::tests::add_search_filters ... ok
+test index::tests::equivocation_and_bad_manifests ... ok
+test index::tests::hostile_search_text_is_inert ... ok
+test car::tests::round_trip_and_tamper ... ok
+test index::tests::file_index_is_owner_only ... ok
+test kinds::tests::quorum_package ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test index::tests::remove_and_block_publisher ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test lease::tests::sign_verify_and_refusals ... ok
+test lineage::tests::cycles_terminate ... ok
+test lineage::tests::reads_model_card ... ok
+test lineage::tests::same_weights_follows_only_weight_edges ... ok
+test lease::tests::availability_counts_distinct_keys ... ok
+test lora::tests::nxu_reads_base_hash ... ok
+test lora::tests::peft_and_gguf_give_same_fingerprint ... ok
+test manifest::tests::field_checks ... ok
+test exchange::tests::resume_only_fetches_what_is_missing ... ok
+test manifest::tests::sign_verify_and_tamper ... ok
+test manifest::tests::unknown_fields_refused ... ok
+test lora::tests::refuses_non_lora_and_tampered_compat ... ok
+test preview::tests::generated_when_missing_and_escaped ... ok
+test preview::tests::symlinked_readme_refused ... ok
+test publish::tests::now_utc_shape ... ok
+test preview::tests::readme_is_read_cleaned_and_capped ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test snapshot::tests::export_verify_round_trip_and_tamper ... ok
+test snapshot::tests::shape_refusals ... ok
+test tensors::tests::gguf_header_and_caps ... ok
+test tensors::tests::normalizes_hf_names ... ok
+test tensors::tests::safetensors_header_caps ... ok
+test index::tests::snapshot_merge_reverifies_entries ... ok
+test unixfs::tests::names ... ok
+test manifest::tests::hybrid_signature_verifies ... ok
+test unixfs::tests::files_match_kubo ... ok
+test snapshot::tests::pages_split_by_budget ... ok
+test unixfs::tests::two_level_tree_matches_kubo ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.74s
+
+     Running unittests src/bin/nexus-share.rs (target/debug/deps/nexus_share-a985fa32f9240f7b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/kubo_vectors.rs (target/debug/deps/kubo_vectors-c1478cb6a39210ed)
+
+running 1 test
+test package_folder_and_car_match_kubo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests nexus_share
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+TAP version 13
+# Subtest: a CLI listing is accepted and mapped
+ok 1 - a CLI listing is accepted and mapped
+  ---
+  duration_ms: 1.356736
+  type: 'test'
+  ...
+# Subtest: out-of-shape listings are refused
+ok 2 - out-of-shape listings are refused
+  ---
+  duration_ms: 0.372161
+  type: 'test'
+  ...
+# Subtest: control and bidi characters are stripped from titles
+ok 3 - control and bidi characters are stripped from titles
+  ---
+  duration_ms: 0.183924
+  type: 'test'
+  ...
+# Subtest: README images become links and text is capped
+ok 4 - README images become links and text is capped
+  ---
+  duration_ms: 0.678698
+  type: 'test'
+  ...
+# Subtest: every grade has a label and only the top three are one click
+ok 5 - every grade has a label and only the top three are one click
+  ---
+  duration_ms: 0.182229
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 150.773556
+
+> @nexus-engine/claude-ui@1.0.0 typecheck
+> tsc -p tsconfig.json --noEmit
+
+{
+  "contains_scripts": false,
+  "files": 2,
+  "hybrid": true,
+  "manifest_cid": "bafkreifqip4nvzaktnvlr2jcifa256gjwabapbykpio3nvk3qx6fyy74iu",
+  "publisher_key": "ca47d41b9405c63448aed82bb6b600b12462f034da8f5ec6d7bb8709367b38a0",
+  "redacted": 0,
+  "root_cid": "bafybeiaxergqf4t2ouzbormnmzhdolljtzzz5au2ukvolduw6ytp2mpdhu",
+  "staged_copy": null
+}
+[
+  {
+    "cid": "bafkreifqip4nvzaktnvlr2jcifa256gjwabapbykpio3nvk3qx6fyy74iu",
+    "result": "new"
+  }
+]
+{
+  "entries": 1,
+  "pages": 1
+}
+CLI end-to-end: PASS
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running unittests src/lib.rs (target/debug/deps/nexus_share-ae42c14a92eed474)
+
+running 53 tests
+test canonical::tests::refuses_floats_deep_and_non_ascii_keys ... ok
+test canonical::tests::sorts_and_escapes ... ok
+test blocks::tests::disk_store_verifies_caps_and_drops_tampered ... ok
+test cid::tests::hello_matches_kubo ... ok
+test cid::tests::refuses_other_forms ... ok
+test cid::tests::varint_rejects_non_minimal_and_long ... ok
+test cid::tests::verify_block_detects_change ... ok
+test exchange::tests::a_wrong_block_bans_the_peer_and_requeues ... ok
+test exchange::tests::limits_and_no_peers ... ok
+test exchange::tests::fetch_from_two_peers_bans_the_liar_and_matches ... ok
+test exchange::tests::wire_round_trip_and_bounds ... ok
+test fit::tests::grade_table ... ok
+test fit::tests::wilson_needs_volume ... ok
+test car::tests::round_trip_and_tamper ... ok
+test index::tests::equivocation_and_bad_manifests ... ok
+test index::tests::add_search_filters ... ok
+test index::tests::hostile_search_text_is_inert ... ok
+test exchange::tests::resume_only_fetches_what_is_missing ... ok
+test index::tests::file_index_is_owner_only ... ok
+test kinds::tests::quorum_package ... ok
+test index::tests::remove_and_block_publisher ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test lineage::tests::cycles_terminate ... ok
+test lineage::tests::reads_model_card ... ok
+test lineage::tests::same_weights_follows_only_weight_edges ... ok
+test lease::tests::sign_verify_and_refusals ... ok
+test lora::tests::nxu_reads_base_hash ... ok
+test lora::tests::peft_and_gguf_give_same_fingerprint ... ok
+test lease::tests::availability_counts_distinct_keys ... ok
+test manifest::tests::field_checks ... ok
+test lora::tests::refuses_non_lora_and_tampered_compat ... ok
+test manifest::tests::unknown_fields_refused ... ok
+test preview::tests::generated_when_missing_and_escaped ... ok
+test manifest::tests::sign_verify_and_tamper ... ok
+test preview::tests::symlinked_readme_refused ... ok
+test publish::tests::now_utc_shape ... ok
+test preview::tests::readme_is_read_cleaned_and_capped ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test snapshot::tests::export_verify_round_trip_and_tamper ... ok
+test snapshot::tests::shape_refusals ... ok
+test tensors::tests::gguf_header_and_caps ... ok
+test tensors::tests::normalizes_hf_names ... ok
+test tensors::tests::safetensors_header_caps ... ok
+test index::tests::snapshot_merge_reverifies_entries ... ok
+test unixfs::tests::names ... ok
+test manifest::tests::hybrid_signature_verifies ... ok
+test unixfs::tests::files_match_kubo ... ok
+test snapshot::tests::pages_split_by_budget ... ok
+test unixfs::tests::two_level_tree_matches_kubo ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.85s
+
+     Running unittests src/bin/nexus-share.rs (target/debug/deps/nexus_share-a985fa32f9240f7b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/kubo_vectors.rs (target/debug/deps/kubo_vectors-c1478cb6a39210ed)
+
+running 1 test
+test package_folder_and_car_match_kubo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests nexus_share
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.19s
+CLI fetch/lease end-to-end: PASS

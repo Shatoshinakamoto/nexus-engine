@@ -1,0 +1,226 @@
+# Community sharing hub: core packages, IPFS-compatible ids, LoRA fit grades, search and previews (CSH-1..CSH-9)
+
+Status: **Experimental, core built 2026-12-21** (crate `crates/nexus-share`, command `nexus-share`). Plan:
+[roadmap/COMMUNITY-SHARING-HUB-PLAN.md](../roadmap/COMMUNITY-SHARING-HUB-PLAN.md). Format:
+[files/share-package-format.md](../files/share-package-format.md). Command: [commands/nexus-share.md](../commands/nexus-share.md).
+Built 2026-12-21 later the same day: the local listing index with full-text search, filters and signed index
+snapshots (CSH-8), README previews plus the desktop preview card (CSH-9), and the search/index commands (CSH-11 part).
+Also built: block stores, the block request protocol and a resumable multi-peer fetch with per-block checks, the
+`share.community` swarm switch and request routing (CSH-12, runtime wiring to live sessions still open), and signed
+provider leases with availability counts (CSH-13). Not built yet: runtime seeding/fetch over live swarm sessions
+(CSH-12b), gateway hub routes (P2P-AI CSH-14..17), optional IPFS
+network client (CSH-20/21), the desktop Community tab that uses the card (CSH-10), model-kind licence checks
+(CSH-22). No network code is in this crate.
+
+## 1. Overview
+
+People can share quorums, LoRA adapters, skills, router setups, redacted setups, MCP toolkits, prompts, runtime
+presets and (later) packs and model files as one kind of **share package**: a signed manifest plus content files.
+This core makes those packages and checks them:
+
+- **One manifest format** (`nexus-share-v1`) with title, summary, README for the preview, categories, tags, licence,
+  a hash and IPFS content id for every file, labels (contains scripts, mature) and a hybrid signature.
+- **Content ids that equal IPFS's**: the same folder gets the same CID as `ipfs add -r --cid-version=1` (Kubo 0.39),
+  and the CAR file is byte-identical to `ipfs dag export`. So any IPFS node or gateway can serve a NEXUS package,
+  and NEXUS checks every block itself.
+- **Kind checks** for each item kind, so a package that installs is one NEXUS can actually use.
+- **Publish step** that removes secrets and personal details, and by default stops and lists them.
+- **LoRA details and fit grades**: what base model an adapter states, which layers it changes with which sizes,
+  and how well it fits each of the person's models (Exact, Same weights, Compatible variant, Reported working,
+  Same family untested, Unknown, Incompatible).
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  S[person's folder] -->|stage: copy, redact, kind check| T[staging copy]
+  T -->|hash files, UnixFS DAG| M[unsigned manifest]
+  M -->|sign Ed25519 (+ ML-DSA-65)| SM[manifest.json canonical]
+  T -->|export| C[content.car]
+  SM & C --> P[(any provider: peer, hub, IPFS)]
+  P -->|install: verify signature, re-hash blocks, root CID, file hashes, kind check, compat| I[new folder]
+  A[LoRA compat block] --> F{fit grade}
+  MP[model profile: GGUF / safetensors headers] --> F
+  L[lineage graph] --> F
+```
+
+Modules: `canonical.rs` (signed JSON text), `manifest.rs` (fields, checks, sign/verify), `cid.rs` + `unixfs.rs` +
+`car.rs` (content ids, DAGs, CAR), `kinds.rs` (per-kind checks), `publish.rs` (stage/redact, export, install),
+`tensors.rs` (header readers, HF<->GGUF layer names), `lora.rs` (adapter compat), `lineage.rs` (family/variant
+graph), `fit.rs` (model profiles, grades).
+
+**Fit grades.** Shapes decide first: every layer the adapter changes must exist in the model with the same input
+and output size (HF names such as `model.layers.0.self_attn.q_proj` and GGUF names such as `blk.0.attn_q` are mapped
+to one naming, so an HF adapter is checked against a GGUF quant and the reverse). Then: the model's hash equals the
+adapter's stated base hash → **Exact**; linked by quantised/converted lineage edges from trusted sources →
+**Same weights**; otherwise → **Compatible variant** ("may be a different fine-tune"). When the model's layers cannot
+be read: at least 3 signed reports with Wilson lower bound ≥ 0.5 → **Reported working**; same family → **Same
+family, untested**; else **Unknown**. Only the first three allow one-click apply.
+
+**Search (CSH-8).** `index.rs` keeps every verified manifest in one SQLite file (`items`, `item_cats`,
+`item_tags`, FTS5 table `items_fts`). Filters: kind, category (a top category also matches its sub-categories),
+tag, licence, "fits my models" (base family or exact base digest of the person's models), size, publisher keys,
+post-quantum only, mature switch (off by default), newest version only. Results are ranked by BM25 when there is
+search text, else newest first. One publisher signing two different manifests for the same name and version is a
+**conflict**: the first stays and the second is reported. **Index snapshots** (`snapshot.rs`, format
+`nexus-share-index-v1`) are signed pages of up to 1,000 manifests (900 KiB budget, 1 MiB cap) that nodes hand each
+other; the page signature only says who curated it, and each entry is verified again on its own before it is
+stored, so a page with one forged entry adds the others and rejects that one.
+
+**Previews (CSH-9).** `preview.rs` returns the package README (256 KiB cap, UTF-8, control characters removed,
+symlinks refused) or a plain README built from the signed manifest with Markdown characters escaped. The desktop
+card `claude-ui/src/components/SharePreview.tsx` shows the listing fields, labels and fit grade, and renders the
+README with the shared safe renderer `claude-ui/src/lib/markdown.tsx` (React text nodes, no raw HTML, link
+allow-list) without a Run button; `src/lib/sharePreview.ts` shape-checks listings and turns Markdown image syntax into a plain
+link so no remote image loads.
+
+**Fetch and seeding (CSH-12).** `blocks.rs` keeps verified blocks in memory or on disk (one file per CID, folder
+0700, temp file + rename, re-hashed on every read, total cap = the seeding cap of CSH-D3). `exchange.rs` defines two
+requests, HAVE (up to 256 CIDs, answer is a bitmap) and GET (one CID, answer is the block, at most 1 MiB), a `serve`
+function that answers from a store after the caller's access decision, and `Fetch`, a resumable fetch engine without
+I/O: it walks what is already held, hands out missing CIDs per peer (8 in flight each), checks every delivered block
+against its CID, bans a peer on its first wrong block and asks someone else, and caps bytes and blocks. `fetch_from`
+drives it with one thread per peer. In the swarm (`crates/nexus-swarm/src/community.rs`) request types 48/49 go to a
+`CommunityServer` that checks `share.community`, consent, the kill switch and the shared upload cap on every request.
+Installing from fetched blocks (`publish::install_from_blocks`) runs every install check again.
+
+**Runtime wiring (CSH-12b).** With `share_community` on in `swarm.json`, `nexus-runtime serve` opens the block store
+`swarm/share-blocks/` (owner-only, 20 GB cap) and hands it to the swarm manager as its community hook
+(`crates/nexus-runtime/src/share_node.rs`, `DiskAnswer`). The manager then lists the node under one well-known
+swarm id, `SHA-256("NEXUS-SHARE-COMMUNITY-V1")` (`community::community_swarm`), with capability `share.community`,
+and answers block requests from peers. One shared id keeps adverts small and does not tell the network which
+packages a node holds. `share_node::fetch_package` verifies the signed manifest, looks the community id up at the
+pinned rendezvous servers (LAN peers are already known), opens sessions to up to 8 seeders
+(`SwarmManager::community_sessions`), runs the fetch engine over them and installs with `install_from_blocks`. The
+fetched blocks stay in the store, so the node seeds the package from then on: a third node still gets it after the
+publisher has left. A seeder that sends a bad block is banned for that fetch and gets a swarm strike; after three
+strikes the manager refuses it. Turning the switch on or off restarts the manager, because its switches and advert
+are fixed at start.
+
+**Leases (CSH-13).** `lease.rs`: a provider signs `nexus-share-lease-v1` "I serve manifest M / root R from `from` to
+`until`" (default 14 days, at most 30, never post-dated). `availability` counts distinct provider keys with a lease
+in force (one per key), marks the state healthy (3+), fragile or unavailable, and sets `recruit` when fewer than 3
+providers remain or all leases end within 2 days (publisher-away mode).
+
+## 3. How it is secure
+
+| Threat (STRIDE) | Control | Standard |
+|---|---|---|
+| Forged or altered manifest (S, T) | Ed25519 over the canonical manifest without `sig`, optional ML-DSA-65 (both required when present), domain `nexus-share-v1`; only the canonical text is accepted, so one manifest CID names one text | CWE-347, NIST SC-13, FIPS 204, RFC 8032 |
+| Altered content from a provider (T) | every CAR block re-hashed against its CID; root CID, each file's SHA-256, size and CID, and the file list must equal the manifest; kind check and derived `compat` re-run on install | CWE-345, NIST SI-7 |
+| Malicious code (E) | pickle formats and native executables refused in every kind (by extension and magic bytes); scripts only in `skill`/`mcp` and always labelled; nothing runs on install | CWE-502, CWE-94, CWE-506 |
+| Path tricks (T, E) | path segments allow-listed `[A-Za-z0-9._-]`, no leading dot; links refused; output folders must be new | CWE-22, CWE-59 |
+| Leaking secrets when publishing (I) | nexus-redact rules on every text file; publish stops with the list unless the person applies the cleaned copy; original folder never changed; report hash signed | CWE-532, CWE-200, CWE-798, NIST AU-9 |
+| Resource exhaustion (D) | manifest 256 KiB, canonical depth 16, safetensors header 64 MiB, GGUF counts capped, CAR section 2 MiB, install bytes/blocks/files capped, DAG depth capped | CWE-400, CWE-409, CWE-674, CWE-789 |
+| Over-trusting "works with" claims (OWASP LLM09) | grades graded by evidence; reports need ≥ 3 and Wilson bound; publisher lineage edges excluded from "same weights" by default; runtime load check stays final | OWASP LLM09 |
+| Spoofed built-in quorum (S) | `is_builtin: true` refused in shared quorums | CWE-290 |
+| Log/terminal injection (R) | titles and summaries plain text without control characters; error codes fixed, file names sanitised | CWE-117, CWE-150 |
+| SQL / FTS5 query injection from search text or filters (T, I) | every value bound; run-time SQL joined only from fixed fragments; search words reduced to quoted alphanumerics; categories, tags, digests, keys allow-listed | CWE-89, CWE-74, ASVS V5.3.4 |
+| Forged listings inside a snapshot (S, T) | page signature (domain `nexus-share-index-v1`) plus per-entry manifest verification; optional issuer allow-list | CWE-345, CWE-347 |
+| Equivocation (same name+version, two contents) (S) | first manifest stays; later one reported as conflict | NIST SI-7 |
+| Index flooding (D) | 200,000-row cap, 200 results per search, 16 words of 64 chars | CWE-400 |
+| Hostile README (T, I) | no HTML, no scripts, no Run button, images become links (nothing fetched), 256 KiB cap, control/bidi characters removed | CWE-79, CWE-94, CWE-150, NIST SC-7 |
+| Browsing history exposure (I) | index file created owner-only (0600) | CWE-276, NIST AC-3 |
+| Poisoned blocks from a peer (T) | every block hashed against its CID before it is stored; the sending peer is banned for the fetch; disk blocks re-hashed on read and dropped when changed | CWE-345, CWE-494, NIST SI-7 |
+| Block request abuse (D, I) | `share.community` off by default, checked per request with consent and kill switch; denied peers learn nothing; 256 CIDs per HAVE, 1 MiB blocks, 16 KiB requests, shared upload cap | CWE-400, CWE-770, CWE-200, NIST AC-3 |
+| Planted links in the block folder (T) | store folder must not be a link; names are the CID text only; temp + rename | CWE-59, CWE-22, CWE-367 |
+| Fake availability (S) | leases signed (domain `nexus-share-lease-v1`), bounded lifetime, one per key; availability only steers seeding, content is still checked by CID | CWE-347, CWE-613 |
+| Publisher key theft (I) | PKCS#8 key file owner-only (0600 / owner-only DACL), checked private on load | CWE-732, NIST SC-12 |
+
+## 4. How to use it
+
+```bash
+cargo build -p nexus-share
+# Describe an adapter and grade it against a model you have.
+target/debug/nexus-share inspect-lora ./my-adapter            # PEFT folder, .nxu or GGUF LoRA
+target/debug/nexus-share fit --adapter ./my-adapter --model ./qwen2.5-0.5b-instruct-q4_k_m.gguf
+# Publish: pack + sign (keys are created owner-only on first use), then verify and install elsewhere.
+target/debug/nexus-share pack ./my-adapter --out ./pkg --kind lora --name my-adapter --version 1.0.0 \
+  --title "My adapter" --summary "What it does." --licence Apache-2.0 --key-dir ~/.nexus/share-keys --pq
+target/debug/nexus-share verify ./pkg --require-pq
+target/debug/nexus-share install ./pkg --to ./installed-adapter
+```
+
+`./pkg` then holds `manifest.json` (signed), `content.car` (what providers serve) and `redaction-report.json`.
+The staged `content/` copy is removed after packing unless `--keep-staged` is given (it is unsigned and never
+read by `verify` or `install`).
+
+Search and previews:
+
+```bash
+nexus-share index-add ./pkg/manifest.json --index ~/.nexus/share-index.sqlite
+nexus-share search "sql helper" --index ~/.nexus/share-index.sqlite --kind lora \
+  --fits-model ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --latest
+nexus-share snapshot --index ~/.nexus/share-index.sqlite --key-dir ~/.nexus/share-keys --out ./snap
+nexus-share index-merge ./snap/page-0001.json --index ./other-index.sqlite --issuer <issuer-key-hex>
+nexus-share preview --manifest ./pkg/manifest.json --content ./installed-adapter
+```
+
+Seeding, fetch and leases (local block stores stand in for swarm peers in the CLI):
+
+```bash
+nexus-share seed ./pkg --store ~/.nexus/share-blocks            # keep a package available
+nexus-share fetch --manifest ./pkg/manifest.json --store ./my-blocks \
+  --peer-store /mnt/peer-a/blocks --peer-store /mnt/peer-b/blocks --to ./installed
+nexus-share lease --manifest ./pkg/manifest.json --key-dir ~/.nexus/share-keys --out lease.json --days 14
+nexus-share availability --manifest ./pkg/manifest.json lease.json other-lease.json
+```
+
+## 5. Dependencies
+
+No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
+FTS5; added to this crate for CSH-8, already pinned for nexus-catdb), and the workspace crates
+nexus-pq-sign and nexus-redact (all already pinned in Cargo.lock). Kubo 0.39.0 is used only as a test oracle
+(release tarball, SHA-512 checked) and is not a dependency. CVE status: no change to the dependency set; the
+workspace OSV check of 2026-12-21 applies.
+
+## 6. Limitations and known risks
+
+- The runtime seeds and fetches over live swarm sessions (CSH-12b), but there is no HTTP route or desktop button
+  for it yet (CSH-10/11), so packages are seeded and fetched from code and tests only. Leases are not yet exchanged
+  through hubs (CSH-14/15) and recruiting is a flag, not an action. No IPFS network access (CSH-20/21).
+- Any node with `share_community` on can learn that another node seeds *something* (the shared community id), and
+  a HAVE request tells it which of the asked CIDs that node holds. Keep the switch off if that is too much.
+- Installing from fetched blocks loads the package into memory (fine for the small kinds; model-size installs need
+  a streaming path, CSH-22).
+- PEFT adapters usually state only a base *name*, not a hash, so they grade at most "Compatible variant" until the
+  lineage graph (CSH-6) is fed from Discover metadata and NEXUS's own conversions; the graph code exists, the
+  feeding is the desktop/runtime wiring row.
+- `.nxm` models have no header reader here yet: their profile is `unknown` (shapes not checked).
+- `embodied-pack`, `nxdb-pack` and `dataset` kinds are refused (`kind_not_enabled`) until CSH-24/26.
+- Redaction is best effort (same rules as logs); the publisher still reviews the staged copy.
+
+## 7. Troubleshooting
+
+| Error | Meaning | Fix |
+|---|---|---|
+| `secrets_found:N:files` | text files hold keys, tokens, emails, home paths or private IPs | remove them, or pack with `--apply-redaction` to publish the cleaned copy |
+| `file_not_allowed:path` | a file type the kind does not take (e.g. a script in a quorum) | move it out, or pick the right kind |
+| `pickle_refused` / `executable_refused` | code-bearing weights or a program | convert weights to safetensors or GGUF |
+| `bad_quorum` | the quorum would not pass the runtime's own rules | fix ids, members (1-16), weights (0-10], thresholds |
+| `not_canonical` | manifest was re-formatted after signing | use the original `manifest.json` bytes |
+| `root_mismatch` / `file_mismatch:path` | the CAR or a file is not what was signed | fetch from another provider |
+| `key-permissions` | the key file is readable by others | restrict it to your account |
+| `bad_category` / `bad_tag` / `bad_digest` / `bad_publisher` | a search filter is out of shape | use `top` or `top/sub` categories, slug tags, 64-hex digests and keys |
+| `no_peers` | no community seeder could be reached (none advertised, all banned, or the kill switch is on) | turn `share_community` on, check the rendezvous list, wait for seeders |
+| `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
+| `store_full` | the block store reached its cap | raise `--store-max-bytes` or remove packages you no longer seed |
+| `store_is_link` | the block folder is a symbolic link | use a real folder |
+| `untrusted_issuer` | the snapshot was signed by a key not in `--issuer` | add the curator's key or drop `--issuer` |
+| `index_full` | 200,000 listings stored | remove publishers you do not need (`Index::remove_publisher`) |
+| merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
+
+## 8. Test evidence
+
+- CSH-12b two-node lab over real swarm sessions (fetch, re-seed after the publisher leaves, switch off, bad seeder
+  struck out): [2026-12-21_092018Z_share_129f267](../../HistoryTest/runs/2026-12-21_092018Z_share_129f267/RUN.md) (pass).
+
+- CSH-12/13 unit + swarm tests and CLI fetch/lease run: [2026-12-21_065051Z_share_4ca6586](../../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) (pass).
+
+- CSH-8/9/11 unit, CLI and desktop tests: [2026-12-21_063624Z_share_47b3e19](../../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) (pass).
+
+- Unit + Kubo vectors, clippy, fmt: [2026-12-21_061922Z_share_4c4dd10](../../HistoryTest/runs/2026-12-21_061922Z_share_4c4dd10/RUN.md) (34 passed).
+- Real files: [2026-12-21_062006Z_share-real_78acd7f](../../HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md):
+  real PEFT LoRA (mavrii-dev/qwen2.5-0.5b-instruct-python-lora) graded Compatible variant against real
+  Qwen2.5-0.5B-Instruct Q4_K_M GGUF and safetensors, Incompatible against Qwen2.5-1.5B (layer sizes differ);
+  hybrid-signed package verified and installed; Kubo 0.39.0 computed the same package CID and imported the CAR.

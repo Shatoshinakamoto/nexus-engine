@@ -1,6 +1,8 @@
 //! End to end: build a small mixed-language, mixed-licence repository, learn it, check the breakdown, the licence
 //! tags, licence-filtered search, and the prune cycle with a real local git repository served over file://
 //! (the https-only rule is covered by unit tests, so the clone step is exercised through `learn_local_clone`).
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_codeingest::fetch::{learn_local_clone, Workspace};
 use nexus_codeingest::ingest::Limits;

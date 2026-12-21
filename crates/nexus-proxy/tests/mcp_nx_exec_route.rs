@@ -5,6 +5,7 @@
 //           to the args, destructive refused without opt-in, caller approval flags ignored,
 //           management token/Origin enforced. Env is process-global, so one test.
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 use nexus_airlock::Airlock;
 use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache, Verifier};
 use nexus_store::{NexusStore, ToolCard};

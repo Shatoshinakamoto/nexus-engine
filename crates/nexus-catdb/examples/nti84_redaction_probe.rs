@@ -6,6 +6,8 @@
 //! secret. Test-only tool; not shipped.
 //!
 //! Dependencies: nexus-catdb, nexus-redact.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 
 use std::io::BufRead;
 

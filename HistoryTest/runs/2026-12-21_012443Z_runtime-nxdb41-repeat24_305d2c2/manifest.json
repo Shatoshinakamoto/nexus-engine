@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "86c4748a453e4a8ed9f3bbbf04c7f5ad269a329c035011533ac5e1a56dbe5d5e",
+   "size": 1532
+  },
+  "command.txt": {
+   "sha256": "027d0b99d9a41af885ec02fa34c7a393d81913e673a948b7596fcab2189d8de0",
+   "size": 182
+  },
+  "environment.md": {
+   "sha256": "2c64abe5da52c9edf9acec4602492884b630205afb8de36b67412115812a7485",
+   "size": 460
+  },
+  "logs/output.log": {
+   "sha256": "718152dc68935eb2cc3bda45f3cc0b18cde6f677cddbfa3b6660798118b16676",
+   "size": 612
+  },
+  "results/summary.txt": {
+   "sha256": "2637ea06c440c0050c131406327a45c59f8beb4e60d7d3a643d945a6f1da9959",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29d94c75757fc7f8351c1b2d2a13c33f03214990aa6b27485eb94d8c0482dcb7",
+  "run_id": "2026-12-21_012017Z_runtime-nxdb41-repeat_305d2c2"
+ },
+ "run": {
+  "area": "runtime-nxdb41-repeat24",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "305d2c27b83109bbbf4b3e28e238358843a18dfe",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T01:24:43Z",
+  "dirty": true,
+  "duration_s": 361.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_012443Z_runtime-nxdb41-repeat24_305d2c2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-41-1 control: same SD 2.1 request 4 times with 24 rayon threads on 4 cores",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

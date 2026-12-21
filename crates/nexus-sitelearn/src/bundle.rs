@@ -1,5 +1,7 @@
 //! File: crates/nexus-sitelearn/src/bundle.rs
 //!
+//! Security references in this file: NIST SI-7, CWE-345, CWE-347, CWE-312, OWASP LLM01, CWE-400, CWE-522, NIST SC-12 (cited in the comments below).
+//!
 //! Purpose: signed **site bundles** (roadmap SL-7). One node crawls a site; it exports what it
 //! learned (pages, chunk texts, provenance, the crawl time) as a bundle signed with its Ed25519
 //! key; other nodes that trust that key import it instead of crawling the site themselves. An

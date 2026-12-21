@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --locked -p nexus-share 2>&1 && cargo clippy --locked -p nexus-share --all-targets -- -D warnings 2>&1 && cargo fmt -p nexus-share -- --check && echo ALL_OK

@@ -178,6 +178,7 @@ fn ident(name: &str) -> String {
 /// All rows of `table` keyed by rowid, each row as its column values.
 fn rows(c: &Connection, table: &str) -> Result<BTreeMap<i64, Vec<Value>>> {
     let mut st = c
+        // SECURITY: table name escaped by ident() (double-quoted, quotes doubled); no values (CWE-89).
         .prepare(&format!("SELECT rowid, * FROM {}", ident(table)))
         .map_err(sql_err)?;
     let n = st.column_count();
@@ -538,6 +539,7 @@ impl CognitiveWorkspace {
                 let qt = ident(&t);
                 match vb {
                     None => {
+                        // SECURITY: `qt` is ident(t); rowid is bound (CWE-89).
                         ca.execute(&format!("DELETE FROM {qt} WHERE rowid = ?1"), [id])
                             .map_err(sql_err)?;
                     }
@@ -547,6 +549,7 @@ impl CognitiveWorkspace {
                         let mut p: Vec<Value> = vec![Value::Integer(id)];
                         p.extend(vals.iter().cloned());
                         ca.execute(
+                            // SECURITY: `qt` and column list escaped by ident(); values are bound placeholders (CWE-89).
                             &format!(
                                 "INSERT OR REPLACE INTO {qt} (rowid, {}) VALUES ({})",
                                 column_list(&ca, &t)?,
@@ -602,6 +605,7 @@ impl CognitiveWorkspace {
 /// Comma-separated quoted column names of a table, in declaration order.
 fn column_list(c: &Connection, table: &str) -> Result<String> {
     let st = c
+        // SECURITY: table name escaped by ident(); no values (CWE-89).
         .prepare(&format!("SELECT * FROM {} LIMIT 0", ident(table)))
         .map_err(sql_err)?;
     let names: Vec<String> = st.column_names().map(ident).collect();

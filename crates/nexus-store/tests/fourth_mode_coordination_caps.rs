@@ -5,6 +5,8 @@
 //! SQLite connections to one WAL database file, as separate agent processes would have.
 //!
 //! Security: temp databases live under the OS temp folder with a per-process name and are removed.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_store::coordination::*;
 use nexus_store::{NexusStore, TaskNode};

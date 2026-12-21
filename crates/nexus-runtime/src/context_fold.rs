@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST SI-7, CWE-345, CWE-400, CWE-89, CWE-1333, CWE-117 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/context_fold.rs
 // Purpose: Context folding pyramid (fourth mode CAP-415) and adaptive context elasticity
 //          (CAP-437), Domain XI, 2026-12-08.

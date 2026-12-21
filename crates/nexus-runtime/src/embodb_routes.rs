@@ -1,5 +1,7 @@
 //! File: crates/nexus-runtime/src/embodb_routes.rs
 //!
+//! Security references in this file: OWASP LLM06, NIST AC-6, CWE-306, NIST AC-3, CWE-22, CWE-400, NIST AU-2, CWE-20 (cited in the comments below).
+//!
 //! Purpose: EMB-13 (docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md): HTTP access from the runtime to the
 //! opt-in embodied intelligence databases (crate `nexus-embodb`: screen atlas, task ledger, skills, competence,
 //! trails, voice bank), so the desktop app and agents that talk to the runtime use the same tools as

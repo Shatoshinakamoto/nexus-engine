@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST SP 800-53 SI, NIST SC-24, CWE-754, CWE-1281, NIST AU-2, CWE-20, NIST SI-6, NIST SI-7 (cited in the comments below).
+//
 // File: crates/nexus-ternary-kernels/src/mount_probe.rs
 // Purpose: CAP-436 (fourth mode, Domain XI) - a self-benchmarking known-answer micro-probe that
 //          runs on every model mount. It pushes fixed test vectors through the kernels the

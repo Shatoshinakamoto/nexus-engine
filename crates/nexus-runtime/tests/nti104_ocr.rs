@@ -10,6 +10,7 @@
 // Security: the fake tool is a file this test writes into its own temp folder; nothing outside it is touched.
 // Run: cargo test -p nexus-runtime --features docconv --test nti104_ocr
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 #![cfg(all(feature = "docconv", target_os = "linux", target_arch = "x86_64"))]
 
 use nexus_runtime::doc_convert::convert_isolated_with;

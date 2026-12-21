@@ -6,6 +6,8 @@
 //! demo capture -> skill with vault handle scrubbing, world atlas over devices, vocal gesture bank,
 //! body schema, learned settle waits, budgeted sandbox curiosity, done criteria gating, turn-taking
 //! cadence memory, single-query explain trace, and MCP read/write gating.
+//!
+//! Security references in this file: CWE-20 (cited in the comments below).
 
 use std::collections::HashMap;
 use std::path::PathBuf;

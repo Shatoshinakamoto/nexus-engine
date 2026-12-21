@@ -14,6 +14,17 @@ model families the native runtime runs, without Ollama or llama.cpp:
 Before NRT-6 the second request of a loop was refused at JSON parsing (`content` was a required field), so an
 OpenAI client could not finish a tool loop on the native runtime.
 
+**Ollama `/api/chat` (NR-8, 2026-12-20).** The Ollama-compatible endpoint now accepts the same `tools` (and an
+optional `tool_choice`) and returns them in Ollama's own shape — `message.tool_calls: [{ "function": { "name",
+"arguments": { … } } }]`, `arguments` a JSON object, `done_reason: "tool_calls"`. Both endpoints drive one audited
+path: `/v1/chat/completions` and `/api/chat` share `inject_tools_prompt_block`, so the tools are positioned in the
+model's template the same way, and both parse calls with the same allow-list/schema checks. Previously
+`OllamaChatRequest` had no `tools` field, so a tools list sent to `/api/chat` was dropped silently (serde ignored
+the unknown field) and never reached the model — the dual-engine parity gate caught Qwen2.5-0.5B-Instruct returning
+prose on `/api/chat` where it returned a tool call on `/v1`. Tool calling on `/api/chat` requires `"stream": false`
+(a call is parsed from the whole completed turn; a streamed request with tools is refused rather than returning a
+partial call — fail-closed).
+
 ## 2. How it works
 
 ```mermaid
@@ -74,6 +85,17 @@ curl -s localhost:11500/v1/chat/completions -d '{"model":"qwen","messages":[{"ro
 #   {"role":"tool","tool_call_id":"call_...","content":"{\"temp_c\": 31}"}
 ```
 
+The Ollama endpoint takes the same tools (non-streamed), and answers in Ollama's shape:
+
+```bash
+curl -s localhost:11500/api/chat -d '{"model":"qwen2.5:0.5b-instruct","stream":false,
+  "messages":[{"role":"user","content":"Weather in Paris?"}],
+  "tools":[{"type":"function","function":{"name":"get_weather","parameters":{"type":"object",
+  "properties":{"city":{"type":"string"}},"required":["city"]}}}]}'
+#   -> {"message":{"role":"assistant","content":"","tool_calls":[{"function":{"name":"get_weather",
+#        "arguments":{"city":"Paris"}}}]}, "done_reason":"tool_calls", ...}
+```
+
 Benchmark: `python3 -I tests/real/runtime/tool_loop_bench.py --model NAME=PATH[,MMPROJ] --out results.json`
 (5 fixed tasks: four calls, three of them full call -> result -> answer loops, one question that needs no tool).
 
@@ -88,7 +110,10 @@ No new dependencies (`serde`, `serde_json`, `sha2`, `hex` as before).
   instruct model (7B v0.3 or newer) needs measuring on the PC.
 - gpt-oss (Harmony) and Llama 3.x calls are covered by unit tests only; the models are too large for the cloud box
   (PC pass).
-- Streaming returns tool calls when the turn ends (the turn is buffered), as before.
+- Streaming on `/v1/chat/completions` returns tool calls when the turn ends (the turn is buffered), as before. On
+  the Ollama `/api/chat` endpoint, a request that carries tools must be non-streamed (`"stream": false`); a streamed
+  request with tools is refused rather than streaming a partial or wrong call (NR-8). Plain streaming without tools
+  is unchanged on both.
 
 ## 7. Troubleshooting
 
@@ -107,3 +132,8 @@ No new dependencies (`serde`, `serde_json`, `sha2`, `hex` as before).
 - Per-family task set (calls right / loop answers right): Qwen 2.5 0.5B 5/5, 4/4; Qwen3.5 0.8B 5/5, 4/4; Gemma 4
   E2B 5/5, 4/4; Voxtral Mini 3B 1/5, 0/1
   [`2026-12-07_223048Z_runtime-tool-bench_3ba26a2`](../../HistoryTest/runs/2026-12-07_223048Z_runtime-tool-bench_3ba26a2/RUN.md)
+- NR-8 Ollama `/api/chat` tool path (2026-12-20): 5 new unit tests
+  (`cargo test -p nexus-runtime --lib ollama_tool_call_tests`) for the Ollama tool-call shape (arguments as an
+  object, no OpenAI id/type, multiple calls, non-JSON fallback) and that `OllamaChatRequest` now deserializes
+  `tools` instead of dropping them — 5/5 pass; the existing `tool_calls` suite (14/14) confirms `/v1` is unchanged
+  after both endpoints moved onto the shared `inject_tools_prompt_block`.

@@ -6,6 +6,8 @@
 //! `vae=1` times the VAE decode of one picture instead of the U-Net).
 //! Inputs are seeded random latents and text conditioning of SDXL's shapes (timing only, no picture).
 //! Local files only; no network.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};

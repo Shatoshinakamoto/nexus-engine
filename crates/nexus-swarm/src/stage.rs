@@ -1,5 +1,7 @@
 //! File: crates/nexus-swarm/src/stage.rs
 //!
+//! Security references in this file: NIST AC-3, CWE-639, CWE-269, CWE-330, CWE-20, CWE-125, CWE-190, CWE-664 (cited in the comments below).
+//!
 //! Purpose: distributed sliced inference across peers, network half (`SWM-11`, plan section 6, `RCR-10`). A
 //! requesting node keeps the model's embedding, sampler and output head and sends the residual stream of its tokens
 //! to a peer that runs a contiguous range of layers ("stage") on the same model and sends the residuals back. The

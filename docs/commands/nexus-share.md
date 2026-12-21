@@ -1,0 +1,113 @@
+# `nexus-share`
+
+Command-line front of the community sharing hub core (plan rows CSH-1..CSH-7; feature
+[features/community-sharing-hub.md](../features/community-sharing-hub.md)). Builds from `crates/nexus-share`
+(`cargo build -p nexus-share`). Runs as a normal user; it never needs admin rights and has no network access.
+
+## Synopsis
+
+```text
+nexus-share cid PATH
+nexus-share pack SRC --out DIR --kind KIND --name NAME --version X.Y.Z --title TEXT --summary TEXT
+                 --licence SPDX --key-dir DIR [--pq] [--category C]... [--tag T]... [--readme PATH]
+                 [--apply-redaction] [--keep-staged] [--mature] [--parent CID] [--pointer-only --source-url URL]...
+nexus-share verify DIR [--require-pq]
+nexus-share install DIR --to NEWDIR [--require-pq] [--max-bytes N]
+nexus-share inspect-lora PATH
+nexus-share profile MODEL_PATH [--hash]
+nexus-share fit (--adapter PATH | --manifest FILE) --model PATH [--hash] [--lineage FILE]
+                [--reports-ok N --reports-fail N]
+nexus-share index-add MANIFEST... --index FILE [--require-pq]
+nexus-share index-merge PAGE... --index FILE [--issuer KEY]... [--require-pq]
+nexus-share search [TEXT] --index FILE [FILTERS]
+nexus-share show CID --index FILE
+nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
+nexus-share preview --manifest FILE --content DIR
+nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
+nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
+nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
+nexus-share availability --manifest FILE LEASE_FILE...
+FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
+         [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
+         [--limit N] [--offset N]
+```
+
+## Commands and flags
+
+| Command / flag | Argument | Default | What it does | Security note |
+|---|---|---|---|---|
+| `cid` | file or folder | - | Prints the IPFS-compatible CID (same as `ipfs add --cid-version=1`) | read only |
+| `pack` | source folder | - | Copies to `DIR/content` (staging), redacts, checks the kind, signs `DIR/manifest.json`, writes `DIR/content.car` and `DIR/redaction-report.json`, then removes the staging copy. The package is only `manifest.json` + `content.car` | source folder never changed |
+| `--keep-staged` | - | off | Keep `DIR/content`, the unsigned staged copy, to review what was redacted. `verify`/`install` never read it | **unsigned working data, not the package** |
+| `--out` | new folder | required | Output folder; must not exist | no overwrite |
+| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow` (`embodied-pack nxdb-pack dataset` are refused for now) | per-kind file allow-list |
+| `--name` / `--version` / `--title` / `--summary` / `--licence` | text | required | Manifest fields ([format](../files/share-package-format.md)) | validated |
+| `--key-dir` | folder | required | Holds `share-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` | keep private; refused if readable by others |
+| `--pq` | - | off | Also sign with ML-DSA-65 (hybrid, both required) | post-quantum ready |
+| `--category`, `--tag` | text, repeatable | kind's category | Listing categories and tags | validated |
+| `--readme` | path in package | `README.md` if present | The Markdown preview file | |
+| `--apply-redaction` | - | off | Publish the cleaned copy when secrets were found; without it, pack stops and lists the files | **review the staged copy first** |
+| `--mature` | - | off | Label as adult content | follows the reader's mature switch |
+| `--parent` | CID | none | Manifest this version updates or forks | |
+| `--pointer-only` + `--source-url` | https URL | off | List only, content comes from the original source | https, no credentials or ports |
+| `verify` | package folder | - | Checks signature, CAR blocks, root, every file, kind and compat; unpacks to a temp folder and removes it | fails closed |
+| `install` + `--to` | new folder | required | Same checks, keeps the files | folder removed on any failure |
+| `--require-pq` | - | from `NEXUS_REQUIRE_PQ` | Refuse Ed25519-only signatures | |
+| `--max-bytes` | integer | 1 GiB | Install size cap (raise for models) | zip-bomb guard |
+| `inspect-lora` | adapter | - | Prints the LoRA compat block (`.nxu`, PEFT folder or `adapter_model.safetensors`, GGUF LoRA) | header-only read |
+| `profile` + `--hash` | model | no hash | Prints format, architecture, family, layer count and the model compat block; `--hash` adds the weights SHA-256 (slow) | header-only unless `--hash` |
+| `fit` | - | - | Grades an adapter (file or verified LoRA manifest) against a model | `--manifest` verifies the signature first |
+| `--lineage` | JSON file | empty | Lineage graph (`Lineage` JSON) for "same weights" | publisher-asserted edges are ignored here |
+| `--reports-ok` / `--reports-fail` | integers | none | Signed "works with" counts for this model | needs ≥ 3 and Wilson ≥ 0.5 |
+| `index-add` | manifest files | - | Verifies each manifest and stores it; prints `new`, `duplicate`, `conflict` or `rejected` per file | only verified manifests are stored |
+| `index-merge` | snapshot pages | - | Verifies the page, then each entry on its own; prints added/duplicate/conflict/rejected counts | forged entries are dropped |
+| `--issuer` | 64-hex key, repeatable | any | Accept snapshot pages only from these curators | trust is your choice |
+| `--index` | file | required | The SQLite index (created owner-only) | holds what you browsed |
+| `search` | words | none | Full-text search (words ANDed, last word as prefix) plus filters; JSON list of listings | text is quoted, filters validated |
+| `--kind` / `--category` / `--tag` / `--licence` | text | none | Exact filters; a top category also matches its sub-categories | allow-listed |
+| `--family` / `--base` / `--fits-model` | text / 64-hex / model path, repeatable | none | "Fits my models": base family or exact base digest; `--fits-model` profiles the model and hashes it (slow for big files) | header read + hash |
+| `--max-bytes` | integer | none | Only packages up to this size | |
+| `--publisher` | 64-hex key, repeatable | any | Only these publishers | |
+| `--pq-only` | - | off | Only hybrid (post-quantum) signed listings | |
+| `--mature` | - | off | Include mature listings (also a `pack` flag that labels a package) | follows the person's switch |
+| `--latest` | - | off | Only the newest version per publisher and name | |
+| `--limit` / `--offset` | integers | 50 / 0 | Paging; limit capped at 200 | |
+| `show` | manifest CID | - | Prints the stored manifest | |
+| `snapshot` | - | - | Writes signed pages `page-0001.json`... of the matching listings to a new folder | signs with your key |
+| `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package | 256 KiB cap, symlinks refused |
+| `seed` | package folder | - | Reads `content.car`, checks every block, stores the blocks in `--store` | blocks re-hashed |
+| `--store` | folder | required | Block store (created 0700; must not be a link) | holds what you seed or fetched |
+| `--store-max-bytes` | integer | 20000000000 | Store cap (plan decision CSH-D3) | disk exhaustion guard |
+| `fetch` | - | - | Fetches the manifest's content from `--peer-store` folders in parallel (protocol bytes as over the swarm), bans a peer on a wrong block, resumes from `--store`, then installs into `--to` with every install check | fails closed; `--to` removed on failure |
+| `--peer-store` | folder, repeatable | required | A block store acting as a peer | read only |
+| `lease` | - | - | Signs a provider lease for the manifest (`--days` default 14, 1..30; `--node` your swarm key hex) and writes it to the new file `--out` | signs with your key |
+| `availability` | lease files | - | Verifies leases for this exact listing and prints providers, state (`healthy`/`fragile`/`unavailable`) and `recruit` | wrong-package leases are counted as rejected |
+
+Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). Output: pretty JSON on
+stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error: secrets_found:2:persona.md`),
+2 usage.
+
+## Examples
+
+```bash
+# Basic: CID of a file, same as IPFS.
+nexus-share cid adapter.safetensors
+# Common: does this shared adapter fit my model?
+nexus-share fit --manifest pkg/manifest.json --model ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+# Advanced: publish a quorum with a hybrid signature, then install it on another machine.
+nexus-share pack ./council --out ./council-pkg --kind quorum --name review-council --version 1.0.0 \
+  --title "Review council" --summary "Four seats that review code changes." --licence MIT \
+  --key-dir ~/.nexus/share-keys --pq --tag review
+nexus-share install ./council-pkg --to ./council-installed --require-pq
+```
+
+Search across what you have seen, then share your index with a friend:
+
+```bash
+nexus-share search "review" --index idx.sqlite --kind quorum --latest --limit 20
+nexus-share snapshot --index idx.sqlite --key-dir ~/.nexus/share-keys --out ./my-snap
+nexus-share index-merge ./my-snap/page-*.json --index friend.sqlite --issuer <your-key-hex>
+```
+
+Real-file check: `scripts/real/csh_real_lora_fit.sh target/debug/nexus-share` (set `KUBO` to an `ipfs` binary to
+also cross-check with Kubo).

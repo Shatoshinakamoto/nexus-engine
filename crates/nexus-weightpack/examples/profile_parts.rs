@@ -1,4 +1,6 @@
 //! Developer micro-profile (not shipped): times tile decode vs SHA-256 vs container overhead on one file.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 use nexus_weightpack::{decode_tile, encode_tile, layout::Kind};
 use sha2::{Digest, Sha256};
 use std::time::Instant;

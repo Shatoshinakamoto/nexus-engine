@@ -1,5 +1,7 @@
 // crates/nexus-swarm/src/tofu.rs
 //
+// Security references: CWE-295, CWE-322, CWE-345, CWE-400; NIST SP 800-53 IA-3 and SC-23 (details below).
+//
 // Purpose: a trust-on-first-use (TOFU) pin store for LAN peers, in the SSH `known_hosts` style. This
 // closes the engine audit's item #8 "LAN-TLS-Ed25519-TOFU (P02): MISSING". When a NEXUS node first
 // meets a peer on the local network - discovered by mDNS/DNS-SD (`mdns.rs`) or by the proprietary

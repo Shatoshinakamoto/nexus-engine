@@ -80,6 +80,10 @@ pub enum Capability {
     /// Serve signed lesson bundles (LRN-9b, docs/features/experience-memory.md): verified failure->fix summaries
     /// stripped of secrets and private notes. Receivers import only bundles signed by trusted publisher keys.
     ShareLessons,
+    /// Serve signed community share packages as IPFS blocks (CSH-12, docs/features/community-sharing-hub.md):
+    /// quorums, LoRA adapters, skills and other items the person chose to seed. Every block is checked against its
+    /// CID by the receiver; the server only says what it holds and sends block bytes.
+    ShareCommunity,
     /// Run layer stages with a native per-architecture engine; the suffix is the architecture (`[a-z0-9]{1,24}`).
     RunEngine(String),
     /// Run layer stages with direct GGUF / safetensors loading.
@@ -115,6 +119,7 @@ impl Capability {
             Capability::ShareSites => "share.sites".into(),
             Capability::ShareSkills => "share.skills".into(),
             Capability::ShareLessons => "share.lessons".into(),
+            Capability::ShareCommunity => "share.community".into(),
             Capability::RunEngine(a) => format!("run.engine.{a}"),
             Capability::RunDirect => "run.direct".into(),
             Capability::RunCubeStage => "run.cube.stage".into(),
@@ -135,6 +140,7 @@ impl Capability {
             "share.sites" => Capability::ShareSites,
             "share.skills" => Capability::ShareSkills,
             "share.lessons" => Capability::ShareLessons,
+            "share.community" => Capability::ShareCommunity,
             "run.direct" => Capability::RunDirect,
             "run.cube.stage" => Capability::RunCubeStage,
             "run.nnsr.stage" => Capability::RunNnsrStage,
@@ -168,7 +174,8 @@ impl Capability {
             | Capability::ShareDiag
             | Capability::ShareSites
             | Capability::ShareSkills
-            | Capability::ShareLessons => Group::Share,
+            | Capability::ShareLessons
+            | Capability::ShareCommunity => Group::Share,
             Capability::TrainLoraSlice | Capability::TrainAggregate => Group::Training,
             _ => Group::Inference,
         }
@@ -203,6 +210,8 @@ pub struct CapabilitySwitches {
     pub share_skills: bool,
     /// Share (and collect) signed lesson bundles (`share.lessons`, LRN-9b).
     pub share_lessons: bool,
+    /// Seed community share packages (`share.community`, CSH-12).
+    pub share_community: bool,
     /// Distributed inference and its peer scope (`swarm.inference.enabled` / `swarm.inference.peers`).
     pub inference: Option<PeerScope>,
     /// Swarmed training and its peer scope.
@@ -266,6 +275,7 @@ impl CapabilitySwitches {
                     Capability::ShareSites => self.share_sites,
                     Capability::ShareSkills => self.share_skills,
                     Capability::ShareLessons => self.share_lessons,
+                    Capability::ShareCommunity => self.share_community,
                     _ => self.share_nxu,
                 };
                 return if on { Ok(()) } else { Err(Denied::SwitchedOff) };
@@ -299,6 +309,7 @@ mod tests {
             Capability::ShareSites,
             Capability::ShareSkills,
             Capability::ShareLessons,
+            Capability::ShareCommunity,
             Capability::RunEngine("deepseek2".into()),
             Capability::RunDirect,
             Capability::RunCubeStage,

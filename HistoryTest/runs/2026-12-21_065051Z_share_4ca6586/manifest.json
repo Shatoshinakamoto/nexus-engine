@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f78581fee3a6bdcec9cd47654c3b80e0cd5381cc9be20c1b0d0d57bcfd8441c",
+   "size": 1724
+  },
+  "command.txt": {
+   "sha256": "802a8d5f37fbd7b7c0a737ae3dfcc1daf6ee18b3365416b14633241d4c1780ae",
+   "size": 330
+  },
+  "environment.md": {
+   "sha256": "53799a99844bf5a7b2d2b43ae6a90761e26759966b4f3f78dff1ac05e58875a0",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "b6a670bc5fa9fac250bd717ddf024ab7e381a81c2bf6f933e064c1ffae1e848d",
+   "size": 5325
+  },
+  "results/summary.txt": {
+   "sha256": "a5629fd025e34ab8732d6341658ea4e4c24573463a0cdabe6ec7540d789c1280",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1a4d4c78333d04f7eb1be9b849d117f675e63b386c96271b048ee62ea254f857",
+  "run_id": "2026-12-21_063624Z_share_47b3e19"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4ca65867907deb0b365c68d6a6e3e4a8cbd29ad8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T06:50:51Z",
+  "dirty": false,
+  "duration_s": 43.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_065051Z_share_4ca6586",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 214,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-share CSH-12/13 + nexus-swarm share.community",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

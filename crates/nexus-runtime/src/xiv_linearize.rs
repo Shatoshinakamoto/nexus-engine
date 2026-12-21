@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-306, CWE-22, CWE-59, CWE-73, CWE-400, NIST SC-5, CWE-20, NIST SI-7 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/xiv_linearize.rs
 // Purpose: Fourth mode Domain XIV grid endpoint 39, `POST /v1/nexus/convert/linearize-ssm` (2026-12-12):
 //   distils the dense softmax attention layers of a Llama-style HuggingFace safetensors model into

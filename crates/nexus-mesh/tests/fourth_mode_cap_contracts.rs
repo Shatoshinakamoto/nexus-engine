@@ -7,6 +7,8 @@
 //!
 //! Security: fixtures never contain literal secret-looking strings (the docs-tests static scan
 //! T2-F20-03 forbids them); secret samples are assembled at run time.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use std::time::Instant;
 

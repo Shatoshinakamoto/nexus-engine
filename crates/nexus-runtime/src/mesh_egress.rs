@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-798, CWE-200, CWE-532, NIST SC-7, CWE-400, CWE-209 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/mesh_egress.rs
 // Purpose: One wire-side secret check for every path on which this runtime sends TEXT to other peers
 //          (p2p porting plan, Phase C item 2). Before this file each path had its own copy of the secret

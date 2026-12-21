@@ -1,5 +1,7 @@
 //! pool_affinity.rs -- BSL-6 (Basalt plan): pin matvec pool workers one per physical core (opt-in).
 //!
+//! Security references in this file: CWE-20, CWE-400, CWE-190, CWE-125 (cited in the comments below).
+//!
 //! Purpose: on SMT machines (the owner's Ryzen 9 5900X: 12 cores, 24 threads) the OS may put two matvec workers on
 //! the two hardware threads of one core. They then share that core's load/store units and L1/L2, and decode is
 //! memory-bound, so the pair runs about as fast as one worker while a whole core elsewhere sits idle. LAT round 1

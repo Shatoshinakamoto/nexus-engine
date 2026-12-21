@@ -1,6 +1,8 @@
 //! Granular UACL (User Administration Control Level) Master Gateway Opt-In Policy
 //! for `nexus-engine` (MCP toolkits, sandbox, out-of-sandbox, model architectures,
 //! decentralized public diagnostics scraping, and Master Gateway admin scopes).
+//!
+//! Security: deny-by-default opt-in scopes for gateway admin access (NIST SP 800-53 AC-3 / AC-6, OWASP ASVS V4); pure data, no I/O.
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};

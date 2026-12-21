@@ -1,5 +1,7 @@
 //! File: crates/nexus-router9/src/lib.rs
 //!
+//! Security references in this file: CWE-400, CWE-20 (cited in the comments below).
+//!
 //! Purpose: NEXUS port of 9router (decolua/9router, MIT): one local endpoint that serves the OpenAI Chat Completions
 //! and Anthropic Messages APIs and routes each request to a combo of models (fallback, round robin, smart switch,
 //! fusion, plus NEXUS's warm first) across local Ollama / LM Studio / llama.cpp / NEXUS runtime and API-key clouds.

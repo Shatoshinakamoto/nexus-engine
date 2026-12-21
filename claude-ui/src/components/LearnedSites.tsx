@@ -21,10 +21,10 @@
  * Dependencies: React, the shared component kit, lib/sitelearn.ts.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { forgetSiteQuestion, learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, statusLabel, type SiteRow } from "../lib/sitelearn";
+import { forgetSiteQuestion, learnBody, learnRefusal, relTime, setRefreshBody, settingsBody, sitesSignature, statusLabel, type SiteRow } from "../lib/sitelearn";
 import { Badge, Button, Callout, Field, Input, Select, Switch } from "./ui";
 
 interface Listing {
@@ -57,7 +57,20 @@ interface ChangeRow {
 }
 
 /** The "Learned sites" section; `databases` are the catdb names the parent card lists. */
-export function LearnedSites({ databases, preferDb }: { databases: string[]; preferDb: string }) {
+/**
+ * @param databases catdb names to learn into; @param preferDb the one picked in the Category database card.
+ * @param onChanged called when sites were added, forgotten, or taught pages since the last poll, so the parent can
+ *        re-read its categories and passages (SL-PC-7 recheck). Not called on the first load.
+ */
+export function LearnedSites({
+  databases,
+  preferDb,
+  onChanged,
+}: {
+  databases: string[];
+  preferDb: string;
+  onChanged?: () => void;
+}) {
   const bridge = useBridge();
   const [list, setList] = useState<Listing | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,9 +88,18 @@ export function LearnedSites({ databases, preferDb }: { databases: string[]; pre
 
   useEffect(() => setDb((d) => d || preferDb), [preferDb]);
 
+  // Last seen site signature (null until the first load, so opening the card does not re-read the parent twice).
+  const lastSig = useRef<string | null>(null);
+  // The 30 s poll keeps the first render's closure, so the latest callback is read through a ref.
+  const onChangedRef = useRef(onChanged);
+  onChangedRef.current = onChanged;
   const refresh = async () => {
     const r = await bridge.runtime.call<Listing>("sitesList", {});
     setList(r.ok ? r.data : null);
+    if (!r.ok) return;
+    const sig = sitesSignature(r.data.sites);
+    if (lastSig.current !== null && sig !== lastSig.current) onChangedRef.current?.();
+    lastSig.current = sig;
   };
   useEffect(() => {
     void refresh();

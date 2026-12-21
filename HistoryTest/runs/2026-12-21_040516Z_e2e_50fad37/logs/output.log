@@ -1,0 +1,78 @@
+==============================================================================
+NEXUS ENGINE — OPAQUE-BOX E2E SUITE VALIDATION SUMMARY
+==============================================================================
+  Tier 1 (Feature Coverage)           : 100 tests (min >= 100)
+  Tier 2 (Boundary, Corner & Security): 100 tests (min >= 100)
+  Tier 3 (Cross-Feature Combinations) :  22 tests (min >=  20)
+  Tier 4 (Real-World Scenarios)       :  12 tests (min >=  10)
+------------------------------------------------------------------------------
+  TOTAL REGISTERED E2E TESTS          : 234 tests (min >= 230)
+==============================================================================
+Feature  | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Total
+-------------------------------------------------------
+  F-01   |    5   |    5   |    2   |    2   |   14
+  F-02   |    5   |    5   |    1   |    2   |   13
+  F-03   |    5   |    5   |   14   |   11   |   35
+  F-04   |    5   |    5   |   12   |   10   |   32
+  F-05   |    5   |    5   |    8   |   10   |   28
+  F-06   |    5   |    5   |    5   |    7   |   22
+  F-07   |    5   |    5   |    1   |    1   |   12
+  F-08   |    5   |    5   |    3   |    5   |   18
+  F-09   |    5   |    5   |    2   |    2   |   14
+  F-10   |    5   |    5   |    4   |    3   |   17
+  F-11   |    5   |    5   |    4   |    4   |   18
+  F-12   |    5   |    5   |    5   |    6   |   21
+  F-13   |    5   |    5   |    5   |    6   |   21
+  F-14   |    5   |    5   |    6   |    8   |   24
+  F-15   |    5   |    5   |    1   |    1   |   12
+  F-16   |    5   |    5   |    6   |    5   |   21
+  F-17   |    5   |    5   |    2   |    4   |   16
+  F-18   |    5   |    5   |    2   |    2   |   14
+  F-19   |    5   |    5   |    2   |    3   |   15
+  F-20   |    5   |    5   |    3   |    2   |   15
+==============================================================================
+[VALIDATION PASSED] All 234 E2E tests and F-01..F-20 contracts verified.
+Starting NEXUS Engine E2E Test Run (5 test(s), run_id=run_1797825917471_4756)...
+[PASS] T1-F20-01 (9.9ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (68.8ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (0.8ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[PASS] T1-F20-04 (187.2ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks
+[FAIL] T1-F20-05 (0.1ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1444, in test_t1_f20_05_lockfiles_and_sha256_cryptography
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+------------------------------------------------------------------------------
+E2E Run Complete: total=5, passed=4, failed=1, duration=270.3ms
+Starting NEXUS Engine E2E Test Run (5 test(s), run_id=run_1797825917968_4757)...
+[PASS] T2-F20-01 (1680.6ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (11403.6ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (2146.3ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (248.3ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+[FAIL] T2-F20-05 (0.1ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1229, in test_t2_f20_05_fail_closed_zero_stack_trace_leakage
+    proxy = ctx.start_proxy()
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+------------------------------------------------------------------------------
+E2E Run Complete: total=5, passed=4, failed=1, duration=15482.3ms

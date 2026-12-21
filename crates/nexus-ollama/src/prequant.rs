@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-754, CWE-125, CWE-129, CWE-190, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-ollama/src/prequant.rs
 // Purpose: NFL-4 pre-quantised Hugging Face checkpoints. Recognises the tensor groups of four common
 //          formats and presents each group as one logical FP32 `<prefix>.weight` tensor, decoded at load:

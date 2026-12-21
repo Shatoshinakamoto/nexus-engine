@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-770, CWE-362 (cited in the comments below).
+//
 // shared_prefix_attn_lab.rs — does Hydragen-style shared-prefix attention pay on CPU? (RTM-10)
 // =============================================================================
 //

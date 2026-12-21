@@ -1,5 +1,7 @@
 //! File: crates/nexus-runtime/src/catdb_routes.rs
 //!
+//! Security references in this file: CWE-306, NIST AC-3, CWE-22, CWE-400, CWE-209, CWE-918, OWASP LLM01, NIST AU-2 (cited in the comments below).
+//!
 //! Purpose: HTTP API and chat hook of the opt-in category database (crate `nexus-catdb`), the
 //! native part of the owner's experimental `.dbrt` / "catdb" design: prompts are routed down a
 //! category > sub-category tree and only related passages are passed to the model as context;

@@ -6,6 +6,7 @@
 // Scope: loopback server, in-memory store; one test because the opt-in switches are process-global environment variables.
 // Security: checks the management token (401), opt-in off state (404), input bounds (400) and drift refusal (409).
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 use nexus_airlock::Airlock;
 use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache, Verifier};
 use nexus_store::{NexusStore, ToolCard};

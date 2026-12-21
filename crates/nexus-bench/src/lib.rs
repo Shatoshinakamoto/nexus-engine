@@ -1,0 +1,24 @@
+// =============================================================================
+// File: crates/nexus-bench/src/lib.rs
+// Purpose: crate root of network benchmark scoring (plan docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md, rows NBS-1,
+//          NBS-3, NBS-20). Feature page: docs/features/network-benchmark-scoring.md; formats:
+//          docs/files/bench-record-formats.md.
+// Inputs / trust boundaries: result and import records come from network providers and importers (UNTRUSTED until
+//          their signature and shape checks pass); the registry and weight profiles are compiled in.
+// Security controls: signed canonical records (CWE-347, NIST SI-7), strict limits on sizes and values (CWE-20,
+//          CWE-400), no floats in signed text (one value = one signed text), deterministic scoring so anyone can
+//          recompute a published score (NIST AU-10 non-repudiation of inputs).
+// Dependencies: see Cargo.toml (workspace pins only).
+// =============================================================================
+
+//! NEXUS network benchmark scoring: registry, signed records and the Universal Score.
+
+pub mod csv;
+pub mod importers;
+pub mod markdown;
+pub mod normalize;
+pub mod pack;
+pub mod profile;
+pub mod record;
+pub mod registry;
+pub mod score;

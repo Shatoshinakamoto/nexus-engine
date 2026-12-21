@@ -7,6 +7,8 @@
 //! Tests talk over real loopback TCP sockets (127.0.0.1, ephemeral ports) between threads.
 //!
 //! Security: fixtures never contain literal secret-looking strings (docs-tests T2-F20-03).
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};

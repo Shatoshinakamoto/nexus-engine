@@ -1,6 +1,7 @@
 // Vendored from candle-transformers 0.11.1 src/models/stable_diffusion/attention.rs (MIT OR Apache-2.0, the candle
 // authors). NEXUS changes are marked "NEXUS change"; see sd_blocks/mod.rs for why and the security notes.
 //! Attention Based Building Blocks
+// Security: vendored tensor code, no unsafe and no I/O; shapes are checked by candle on every op (CWE-20); see sd_blocks/mod.rs.
 use candle_core::{DType, IndexOp, Result, Tensor, D};
 use candle_nn as nn;
 use candle_nn::Module;

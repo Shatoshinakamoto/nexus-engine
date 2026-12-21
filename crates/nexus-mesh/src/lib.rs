@@ -1,5 +1,7 @@
 //! File: crates/nexus-mesh/src/lib.rs
 //!
+//! Security references in this file: NIST AC-3, NIST SC-8, CWE-200, CWE-312, CWE-359, CWE-400, CWE-770, CWE-209 (cited in the comments below).
+//!
 //! Purpose: the opt-in fourth mode **private knowledge mesh** (encyclopedia Domain VI,
 //! `CAP-201`..`CAP-240`, API `CAP-537`/`CAP-538`). A small set of NEXUS nodes that one owner or
 //! team controls share verified dataset rows, knowledge-graph claims and `.nxskill` capsules
