@@ -1,0 +1,196 @@
+[
+ {
+  "q": "How many pins can the LAN pin store hold at most?",
+  "key": [
+   "65 536"
+  ],
+  "file": "lan-tofu-pinning.md"
+ },
+ {
+  "q": "What is the largest size of the pin store file?",
+  "key": [
+   "8 MiB"
+  ],
+  "file": "lan-tofu-pinning.md"
+ },
+ {
+  "q": "What file mode is the pin store written with?",
+  "key": [
+   "0600"
+  ],
+  "file": "lan-tofu-pinning.md"
+ },
+ {
+  "q": "What is the longest reference a pin may use, in bytes?",
+  "key": [
+   "256"
+  ],
+  "file": "lan-tofu-pinning.md"
+ },
+ {
+  "q": "What happens when a peer shows a different key than the pinned one?",
+  "key": [
+   "conflict"
+  ],
+  "file": "lan-tofu-pinning.md"
+ },
+ {
+  "q": "Which function replaces a pinned key on purpose?",
+  "key": [
+   "repin"
+  ],
+  "file": "lan-tofu-pinning.md"
+ },
+ {
+  "q": "How many unit tests does the TOFU module report as passed?",
+  "key": [
+   "9 passed",
+   "9 tests",
+   "nine"
+  ],
+  "file": "lan-tofu-pinning.md"
+ },
+ {
+  "q": "What digest length must a declared SHA-256 have in the evidence gate, in hex characters?",
+  "key": [
+   "64 "
+  ],
+  "file": "evidence-gate.md"
+ },
+ {
+  "q": "Within how many days must evidence be recorded under the default evidence policy?",
+  "key": [
+   "30 days"
+  ],
+  "file": "evidence-gate.md"
+ },
+ {
+  "q": "What is the largest file the evidence gate will hash by default?",
+  "key": [
+   "512 MiB"
+  ],
+  "file": "evidence-gate.md"
+ },
+ {
+  "q": "Which crate does the evidence gate use for SHA-256?",
+  "key": [
+   "sha2"
+  ],
+  "file": "evidence-gate.md"
+ },
+ {
+  "q": "What does the evidence gate do for a record dated in the future?",
+  "key": [
+   "reject"
+  ],
+  "file": "evidence-gate.md"
+ },
+ {
+  "q": "What is the longest lifetime a guard override can have?",
+  "key": [
+   "7d",
+   "7 days"
+  ],
+  "file": "guard-override-ttl.md"
+ },
+ {
+  "q": "How many overrides can be live at the same time?",
+  "key": [
+   "64"
+  ],
+  "file": "guard-override-ttl.md"
+ },
+ {
+  "q": "How long can the operator note of an override be?",
+  "key": [
+   "256"
+  ],
+  "file": "guard-override-ttl.md"
+ },
+ {
+  "q": "What state does a guard return to when its override expires?",
+  "key": [
+   "re-impos",
+   "back on",
+   "guard-on",
+   "guard on"
+  ],
+  "file": "guard-override-ttl.md"
+ },
+ {
+  "q": "Which guard can never be switched off?",
+  "key": [
+   "child-safety"
+  ],
+  "file": "guard-override-ttl.md"
+ },
+ {
+  "q": "Which function lets an operator re-impose a guard early?",
+  "key": [
+   "revoke_override"
+  ],
+  "file": "guard-override-ttl.md"
+ },
+ {
+  "q": "Which UDP port does multicast DNS use?",
+  "key": [
+   "5353"
+  ],
+  "file": "mdns-dns-sd.md"
+ },
+ {
+  "q": "What is the largest mDNS message the codec accepts?",
+  "key": [
+   "9000"
+  ],
+  "file": "mdns-dns-sd.md"
+ },
+ {
+  "q": "How many records per section does the mDNS parser allow at most?",
+  "key": [
+   "256"
+  ],
+  "file": "mdns-dns-sd.md"
+ },
+ {
+  "q": "What service type does NEXUS announce over DNS-SD?",
+  "key": [
+   "_nexus._udp.local"
+  ],
+  "file": "mdns-dns-sd.md"
+ },
+ {
+  "q": "Which multicast IPv4 address does the old NXSWLAN1 protocol use?",
+  "key": [
+   "239.255.78.83"
+  ],
+  "file": "mdns-dns-sd.md"
+ },
+ {
+  "q": "Which RFC defines multicast DNS?",
+  "key": [
+   "6762"
+  ],
+  "file": "mdns-dns-sd.md"
+ },
+ {
+  "q": "Who wrote the TOFU pin store?",
+  "key": [],
+  "file": ""
+ },
+ {
+  "q": "How many LAN peers does the evidence gate approve per day?",
+  "key": [],
+  "file": ""
+ },
+ {
+  "q": "Which cloud region hosts the guard override ledger?",
+  "key": [],
+  "file": ""
+ },
+ {
+  "q": "What colour is the mDNS discovery icon?",
+  "key": [],
+  "file": ""
+ }
+]
