@@ -11,6 +11,56 @@
 - PC-MRG-1 official half, PC-MRG-4 (gap recorded, no intermediate tensors) and PC-MRG-6 official half 9/9 on the PC:
   runs `2026-12-21_192433Z_runtime-mirage_e3a94e3`, `-2`.
 
+## 2026-12-21 - Residency budget counts mmap'd (file-backed) weights (PRC-46)
+### Fixed
+- The multi-model residency budget (RTM-9) evicts and admits on `tier_plan().estimated_ram_footprint_bytes`, which
+  counted only the pinned private weight copy and dropped the `StreamedMmap` layers. Those mmap'd weight pages are
+  resident in host RAM (file-backed page cache) while the model runs, so a mostly-streamed small model reported a
+  footprint ~10x below its real working set — on the owner's PC (PRC-46, engine `6d62d2a78`) a 642 MB Qwen2.5 0.5B
+  estimated 275 MiB vs ~734 MiB resident, and a 1200 MB budget evicted nothing while the Qwen pair's working set hit
+  1,607 MiB. The estimate is now the full host-resident weight set (`disk_footprint − GPU-resident`, plus one
+  layer's decode scratch); only GPU-resident layers leave host RAM. KV-cache/activations stay bounded separately.
+  `crates/nexus-runtime/src/hardware.rs`; new unit test `test_footprint_counts_streamed_mmap_weights_not_only_pinned`;
+  residency-budget integration tests unchanged (they scale off the live estimate) and still pass.
+- Roadmap: PRC-46 closed with the PC finding + fix; opened PRC-46b (PC re-measure with the corrected estimate). See
+  [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md) and
+  [features/model-residency-budget.md](features/model-residency-budget.md).
+- Lint (no behaviour change): carried the inherited main-side `-D warnings` clippy fixes that otherwise block the
+  workspace gate for this branch's CI — `nexus-bench importers.rs` (needless_late_init), `nexus-runtime sd_resume.rs`
+  (chunks_exact→as_chunks, manual is_multiple_of), `nexus-runtime tests/nxdb_api_chat_http.rs` (last→rfind). Each is
+  a clippy-suggested rewrite; they no-op once a lower-numbered PR merges the same fixes to main.
+
+## 2026-12-21 - Bandwidth probe measures DRAM, not L3 (PRC-38b)
+### Fixed
+- `mem_bandwidth::cached()` (the process-wide "memory read bandwidth" used by the fit/tune planners) read a
+  64 MiB buffer by default — exactly the L3 of a Ryzen 9 5900X, and under the 128 MiB L3 of X3D/EPYC parts — so the
+  archived figure was partly L3-cache bandwidth, not DRAM (found on the owner's PC, PRC-38 PC run 2026-12-21). The
+  default buffer is now 256 MiB (`DEFAULT_MIB`), which clears every shipping L3, within the module's already
+  documented "allocates up to 256 MiB" envelope. A compile-time `const` assertion locks the invariant that the
+  default buffer stays above the largest known L3 and within the clamp, so the regression cannot silently return.
+- Roadmap: closed PRC-08 (thread-curve → keep default `min(CPUs, 8)`), PRC-38 (bandwidth archived), PRC-43 (auto
+  kernel pick = `1`), PRC-45c (batch-width PASS, pick 24) from the 2026-12-21 PC run; opened PRC-38c (re-measure at
+  256 MiB) and PRC-43b (`fast` default) as the remaining PC items. See
+  [roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md](roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md).
+- Docs: [features/cpu-topology-and-bandwidth.md](features/cpu-topology-and-bandwidth.md) buffer note updated.
+- Lint (no behaviour change): rewrote `nexus-bench importers.rs` `order_key` late-init into an if-expression to
+  satisfy `clippy::needless_late_init -D warnings` (inherited main-side drift; the workspace clippy gate must pass
+  for this branch's CI). Same fix as on the Ollama-think branch.
+
+## 2026-12-21 - Real prompt cache-hit telemetry on the native runtime (NR-9)
+### Added
+- The native runtime now reports how many of a request's prompt tokens were served from the KV prefix cache, as a
+  new `prompt_cache_hit_tokens` field on `/api/chat` and `/api/generate` (non-streamed body and streamed final
+  event) and as `nexus_telemetry.cached_prompt_tokens`. Backs the P2P gateway's OpenAI Responses `cached_tokens`
+  with a real measured value instead of a hard-coded `0`.
+- [features/prompt-cache-telemetry.md](features/prompt-cache-telemetry.md): overview, data flow, security, usage.
+### Changed
+- `GenerationResult` gains `cached_prompt_tokens` (`#[serde(default)]`, clamped to `prompt_tokens`); `GenSession`
+  records the cache-hit count at every prefix-attach site (construction, media, late lookup, flight adopt).
+### Verified
+- `cargo test -p nexus-runtime --test runtime_integration prefix_` 4/4: a cold prompt reports 0 and a prompt
+  sharing a 48-token prefix reports exactly 48 (matching `prefix_cache_stats().reused_tokens`). fmt --check clean;
+  clippy -p nexus-runtime --lib -D warnings exit 0.
 ## 2026-12-21 - Honour Ollama `think` reasoning control on `/api/chat` (NR-8b)
 ### Added
 - `POST /api/chat` now accepts Ollama's `think` field. `think: false` turns reasoning OFF **server-side**: the

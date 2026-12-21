@@ -182,6 +182,8 @@ async fn api_chat_gets_nxdb_store_context() {
     )
     .await;
     assert_eq!(st, 200, "{text}");
+    // clippy::double_ended_iterator_last (inherited main drift): NextBack avoids walking the
+    // whole iterator; behaviour identical on this finite split.
     let last = text
         .lines()
         .rfind(|l| !l.trim().is_empty())

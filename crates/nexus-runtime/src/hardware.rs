@@ -419,8 +419,16 @@ impl TierPlanner {
         let weight_budget = ram_budget_bytes.saturating_sub(shared_bytes.min(ram_budget_bytes));
 
         let mut remaining_ram = weight_budget;
-        let mut pinned_bytes = shared_bytes.min(ram_budget_bytes);
         let mut max_streamed_layer = 0u64;
+        // PRC-46 (2026-12-21): accumulate the weight bytes assigned to the GPU. Only those
+        // leave host RAM; every other weight byte (pinned/private AND streamed/mmap) is
+        // resident in physical RAM while the model runs — mmap'd pages sit in the file-backed
+        // page cache, reclaimable but real. The old estimate counted only the pinned private
+        // copy and dropped the streamed bytes, so a small model whose layers were nearly all
+        // streamed reported ~10x below its real working set and the residency budget (RTM-9,
+        // server.rs) evicted nothing. SECURITY: truthful resource accounting prevents a
+        // memory-pressure/page-cache-thrash DoS (CWE-400 / CWE-770); honest-metrics rule.
+        let mut gpu_resident_bytes = 0u64;
         let mut pinned_layers = 0usize;
         let mut streamed_layers = 0usize;
         let mut gpu_layers = 0usize;
@@ -455,6 +463,8 @@ impl TierPlanner {
                 && total_layer_bytes <= remaining_gpu
             {
                 remaining_gpu = remaining_gpu.saturating_sub(total_layer_bytes);
+                // PRC-46: only GPU-resident weights leave host RAM.
+                gpu_resident_bytes = gpu_resident_bytes.saturating_add(total_layer_bytes);
                 gpu_layers += 1;
                 LayerResidency::GpuCompute
             } else if total_layer_bytes <= remaining_ram
@@ -462,7 +472,6 @@ impl TierPlanner {
                 && ram_budget_bytes > 0
             {
                 remaining_ram = remaining_ram.saturating_sub(total_layer_bytes);
-                pinned_bytes = pinned_bytes.saturating_add(total_layer_bytes);
                 pinned_layers += 1;
                 LayerResidency::PinnedRam
             } else {
@@ -485,7 +494,19 @@ impl TierPlanner {
         } else {
             0
         };
-        let estimated_ram_footprint_bytes = pinned_bytes.saturating_add(stream_overhead);
+        // PRC-46: the resident host-RAM weight footprint is every weight byte that is NOT on
+        // the GPU (shared/embedding bytes + pinned private layers + streamed mmap layers),
+        // plus one layer's decode scratch. Expressed as `disk_footprint - gpu_resident` it
+        // counts shared and streamed bytes that the previous `pinned_bytes + stream_overhead`
+        // estimate dropped — fixing a ~10x under-count for mostly-streamed small models (e.g.
+        // a 642 MB Qwen2.5 0.5B estimated at 275 MiB vs ~734 MiB resident) that defeated the
+        // residency budget. KV-cache/activations are bounded separately (see
+        // `recommended_kv_cache_budget_bytes`). All saturating (CWE-190). File-backed pages
+        // are reclaimable, so this is a conservative upper bound — the safe direction for an
+        // anti-OOM budget.
+        let host_resident_weight_bytes = disk_footprint_bytes.saturating_sub(gpu_resident_bytes);
+        let estimated_ram_footprint_bytes =
+            host_resident_weight_bytes.saturating_add(stream_overhead);
         let recommended_sparsity_ratio = (1.0 - active_param_ratio).clamp(0.0, 0.99);
 
         // MDC-9: derive an N-device placement plan from declared device facts.
@@ -1902,6 +1923,58 @@ mod tests {
         let zero = TierPlanner::plan(&profile, Some(0), &manifest);
         assert_eq!(zero.pinned_layers, 0);
         assert_eq!(zero.streamed_layers, 4);
+    }
+
+    // PRC-46 (2026-12-21): the residency budget evicts/admits on
+    // `estimated_ram_footprint_bytes`. Mmap'd (`StreamedMmap`) weight pages are resident in
+    // host RAM while the model runs, so the estimate must count them, not only the pinned
+    // private copy. This regression-locks the fix for the owner's PC finding where a mostly
+    // streamed small model reported ~10x below its real working set and nothing was evicted.
+    #[test]
+    fn test_footprint_counts_streamed_mmap_weights_not_only_pinned() {
+        let mut profile = HardwareProfile::probe();
+        profile.wgpu_available = false; // no GPU: every weight byte is host-resident.
+
+        // 4 layers x 4 MiB + 1 MiB shared = 17 MiB on disk.
+        let manifest = mock_manifest_for_tiering(4, 4 * 1024 * 1024, false);
+        let layer_weight_bytes: u64 = 4 * 4 * 1024 * 1024;
+
+        // Zero budget: all 4 layers stream via mmap, yet their pages are resident.
+        let streamed = TierPlanner::plan(&profile, Some(0), &manifest);
+        assert_eq!(streamed.streamed_layers, 4);
+        assert_eq!(streamed.pinned_layers, 0);
+        // The estimate must include the streamed weight bytes — it must be at least the full
+        // host-resident weight set (disk footprint, since nothing is on the GPU). The old
+        // `pinned_bytes + stream_overhead` form collapsed to roughly one layer (~4 MiB) here.
+        assert!(
+            streamed.estimated_ram_footprint_bytes >= streamed.disk_footprint_bytes,
+            "streamed footprint {} must count all resident weights (disk {})",
+            streamed.estimated_ram_footprint_bytes,
+            streamed.disk_footprint_bytes
+        );
+        assert!(
+            streamed.estimated_ram_footprint_bytes > layer_weight_bytes,
+            "streamed footprint {} must exceed the layer weight bytes {}",
+            streamed.estimated_ram_footprint_bytes,
+            layer_weight_bytes
+        );
+
+        // Generous budget: all pinned. The host-resident set is the same, so the footprint is
+        // still ~the disk footprint (pinned weights were already counted before the fix).
+        let pinned = TierPlanner::plan(&profile, Some(64), &manifest);
+        assert_eq!(pinned.pinned_layers, 4);
+        assert!(pinned.estimated_ram_footprint_bytes >= layer_weight_bytes);
+
+        // GPU-resident layers DO leave host RAM and must be subtracted.
+        let mut gpu_profile = HardwareProfile::probe();
+        gpu_profile.wgpu_available = true;
+        let gpu = TierPlanner::plan(&gpu_profile, Some(64), &manifest);
+        if gpu.gpu_layers > 0 {
+            assert!(
+                gpu.estimated_ram_footprint_bytes < gpu.disk_footprint_bytes + 4 * 1024 * 1024,
+                "GPU-resident layers must not inflate the host footprint"
+            );
+        }
     }
 
     #[test]
