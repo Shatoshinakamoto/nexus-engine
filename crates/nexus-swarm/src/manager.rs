@@ -94,6 +94,10 @@ pub struct ManagerConfig {
     /// Swarm grants this node holds (ADR-038 E10 / E9d). The runtime keeps its own handle to add and revoke grants;
     /// the stage and topic servers check them on every request.
     pub grants: Arc<crate::grant::GrantStore>,
+    /// The runtime's community block store (`CSH-12b`). `None` = this node seeds no community packages; with
+    /// `Some`, blocks are still served only while `share.community` is on (checked on every request) and the node
+    /// lists itself under [`crate::community::community_swarm`] only while that switch is advertisable.
+    pub community: Option<crate::community::CommunityHook>,
 }
 
 impl ManagerConfig {
@@ -113,6 +117,7 @@ impl ManagerConfig {
             private_servers: false,
             stages: None,
             grants: Arc::new(crate::grant::GrantStore::new()),
+            community: None,
         }
     }
 }
@@ -206,6 +211,8 @@ struct Inner {
     relay: Mutex<Option<Session>>,
     /// Inference stages served to peers (`SWM-11`), when the runtime gave a backend.
     stages: Option<Arc<crate::stage::StageServer>>,
+    /// Community package blocks served to peers (`CSH-12b`), when the runtime gave a store.
+    community: Option<Arc<crate::community::CommunityServer>>,
 }
 
 /// One pulled topic: where verified blobs go and which ones were already delivered (bounded).
@@ -256,6 +263,17 @@ impl FetchHandle {
         deadline: Duration,
     ) -> Result<Report, ManagerError> {
         self.inner.fetch(swarm, dest, names, deadline).await
+    }
+
+    /// Same as [`SwarmManager::community_sessions`].
+    pub async fn community_sessions(&self, deadline: Duration) -> Vec<Session> {
+        self.inner.community_sessions(deadline).await
+    }
+
+    /// Same as [`SwarmManager::report_bad_blob`]: a strike for a peer that sent data failing the caller's checks
+    /// (for example a community block that did not match its CID).
+    pub fn report_bad_peer(&self, node: [u8; 32]) {
+        self.inner.strike(node);
     }
 
     /// Same as [`SwarmManager::open_stage`].
@@ -422,6 +440,13 @@ impl SwarmManager {
                 .with_grants(Arc::clone(&cfg.grants)),
             )
         });
+        // CSH-12b: the server shares the slice server's switches, trusted list and upload cap.
+        let community = cfg.community.clone().map(|h| {
+            Arc::new(crate::community::CommunityServer::new(
+                Arc::clone(&slices),
+                h.0,
+            ))
+        });
         std::fs::create_dir_all(&cfg.state_dir).map_err(|_| ManagerError::Socket)?;
         // RTM-19: opt-in fit facts; a missing or bad file leaves them out (the node still runs).
         let fit = if cfg.settings.advert_fit {
@@ -449,6 +474,7 @@ impl SwarmManager {
             tasks: Mutex::new(Vec::new()),
             relay: Mutex::new(None),
             stages,
+            community,
         });
         let m = Self { inner };
         m.spawn_tasks()?;
@@ -1012,6 +1038,13 @@ impl SwarmManager {
         Ok(rx)
     }
 
+    /// Open sessions to up to `FETCH_PEERS` peers that advertise community seeding (`CSH-12b`), banned peers left
+    /// out. The caller speaks the block protocol on them and verifies every block against its CID; a peer that
+    /// sends a bad block should be reported with [`SwarmManager::report_bad_blob`].
+    pub async fn community_sessions(&self, deadline: Duration) -> Vec<Session> {
+        self.inner.community_sessions(deadline).await
+    }
+
     /// Record that a blob from `node` failed the caller's checks (bad signature, wrong base): a strike; three
     /// strikes and the peer is refused (SWM-SR-6).
     pub fn report_bad_blob(&self, node: [u8; 32]) {
@@ -1060,12 +1093,13 @@ impl Inner {
             s.close();
             return;
         }
-        tokio::spawn(discovery::serve_node_session_full(
+        tokio::spawn(discovery::serve_node_session_community(
             s,
             Some(Arc::clone(&self.slices)),
             Some(Arc::clone(directory)),
             Some(Arc::clone(&self.topics)),
             self.stages.clone(),
+            self.community.clone(),
         ));
     }
 
@@ -1129,6 +1163,25 @@ impl Inner {
             *self.relay.lock().unwrap_or_else(|p| p.into_inner()) = None;
             s.close();
         }
+    }
+
+    /// Sessions to community seeders (see [`SwarmManager::community_sessions`]). Nothing is dialled under the kill
+    /// switch.
+    async fn community_sessions(&self, deadline: Duration) -> Vec<Session> {
+        if kill::is_engaged() {
+            return Vec::new();
+        }
+        // Seeders met only at a rendezvous are looked up first (LAN peers are already in the table), as in `fetch`.
+        if !self.cfg.settings.rendezvous.is_empty() {
+            self.rendezvous(None, &[crate::community::community_swarm()])
+                .await;
+        }
+        self.dial_offering(
+            &crate::community::community_swarm(),
+            &Capability::ShareCommunity,
+            deadline,
+        )
+        .await
     }
 
     /// Open sessions to up to [`FETCH_PEERS`] peers offering `cap` for `swarm` (banned peers skipped).
@@ -1472,6 +1525,16 @@ impl Inner {
                 caps: caps.clone(),
             })
             .collect();
+        // CSH-12b: community seeders list themselves under one well-known id, only with `share.community` on.
+        if self.community.is_some()
+            && self.switches.advertisable(&Capability::ShareCommunity)
+            && models.len() < advert::MAX_MODELS
+        {
+            models.push(ModelEntry {
+                swarm: crate::community::community_swarm(),
+                caps: vec![Capability::ShareCommunity],
+            });
+        }
         // Blob topics held, each offered with its kind's capability only when the user turned that switch on
         // (`share.nxu` for updates, SWM-14; `share.nxn` for profiles, SWM-17).
         let room = advert::MAX_MODELS.saturating_sub(models.len());

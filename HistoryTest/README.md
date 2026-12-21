@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-21 09:36:26 | bench | `0e0de93` | pass | [Real Epoch AI + LMArena + Hugging Face import, verify, score (NBS-21)](runs/2026-12-21_093626Z_bench_0e0de93/RUN.md) |
 | 2026-12-21 09:35:53 | bench | `0e0de93` | pass | [nexus-bench gate (27 unit tests incl. Hugging Face importer)](runs/2026-12-21_093553Z_bench_0e0de93/RUN.md) |
+| 2026-12-21 09:20:18 | share | `129f267` | pass | [CSH-12b: community packages over live swarm sessions](runs/2026-12-21_092018Z_share_129f267/RUN.md) |
 | 2026-12-21 09:18:33 | bench | `d10691c` | pass | [Real Epoch AI + LMArena import, verify, score (NBS-21)](runs/2026-12-21_091833Z_bench_d10691c/RUN.md) |
 | 2026-12-21 09:18:28 | bench | `d10691c` | pass | [nexus-bench gate incl. importer unit tests (NBS-1/3/20/21)](runs/2026-12-21_091828Z_bench_d10691c/RUN.md) |
 | 2026-12-21 09:03:21 | bench | `dc84e92` | pass | [nexus-bench gate: fmt, clippy, unit tests, end-to-end CLI scoring (NBS-1/3/20)](runs/2026-12-21_090321Z_bench_dc84e92/RUN.md) |
