@@ -30,6 +30,8 @@ nexus-pq-sign.workspace = true
 nexus-redact.workspace = true
 # Linear-time pattern matching for the secret scan (CWE-1333).
 regex.workspace = true
+# Local listing index with FTS5 search (CSH-8); bundled SQLite, parameterized bindings only (CWE-89).
+rusqlite.workspace = true
 
 [[bin]]
 name = "nexus-share"

@@ -17,6 +17,15 @@ nexus-share inspect-lora PATH
 nexus-share profile MODEL_PATH [--hash]
 nexus-share fit (--adapter PATH | --manifest FILE) --model PATH [--hash] [--lineage FILE]
                 [--reports-ok N --reports-fail N]
+nexus-share index-add MANIFEST... --index FILE [--require-pq]
+nexus-share index-merge PAGE... --index FILE [--issuer KEY]... [--require-pq]
+nexus-share search [TEXT] --index FILE [FILTERS]
+nexus-share show CID --index FILE
+nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
+nexus-share preview --manifest FILE --content DIR
+FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
+         [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
+         [--limit N] [--offset N]
 ```
 
 ## Commands and flags
@@ -45,6 +54,22 @@ nexus-share fit (--adapter PATH | --manifest FILE) --model PATH [--hash] [--line
 | `fit` | - | - | Grades an adapter (file or verified LoRA manifest) against a model | `--manifest` verifies the signature first |
 | `--lineage` | JSON file | empty | Lineage graph (`Lineage` JSON) for "same weights" | publisher-asserted edges are ignored here |
 | `--reports-ok` / `--reports-fail` | integers | none | Signed "works with" counts for this model | needs ≥ 3 and Wilson ≥ 0.5 |
+| `index-add` | manifest files | - | Verifies each manifest and stores it; prints `new`, `duplicate`, `conflict` or `rejected` per file | only verified manifests are stored |
+| `index-merge` | snapshot pages | - | Verifies the page, then each entry on its own; prints added/duplicate/conflict/rejected counts | forged entries are dropped |
+| `--issuer` | 64-hex key, repeatable | any | Accept snapshot pages only from these curators | trust is your choice |
+| `--index` | file | required | The SQLite index (created owner-only) | holds what you browsed |
+| `search` | words | none | Full-text search (words ANDed, last word as prefix) plus filters; JSON list of listings | text is quoted, filters validated |
+| `--kind` / `--category` / `--tag` / `--licence` | text | none | Exact filters; a top category also matches its sub-categories | allow-listed |
+| `--family` / `--base` / `--fits-model` | text / 64-hex / model path, repeatable | none | "Fits my models": base family or exact base digest; `--fits-model` profiles the model and hashes it (slow for big files) | header read + hash |
+| `--max-bytes` | integer | none | Only packages up to this size | |
+| `--publisher` | 64-hex key, repeatable | any | Only these publishers | |
+| `--pq-only` | - | off | Only hybrid (post-quantum) signed listings | |
+| `--mature` | - | off | Include mature listings (also a `pack` flag that labels a package) | follows the person's switch |
+| `--latest` | - | off | Only the newest version per publisher and name | |
+| `--limit` / `--offset` | integers | 50 / 0 | Paging; limit capped at 200 | |
+| `show` | manifest CID | - | Prints the stored manifest | |
+| `snapshot` | - | - | Writes signed pages `page-0001.json`... of the matching listings to a new folder | signs with your key |
+| `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package | 256 KiB cap, symlinks refused |
 
 Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). Output: pretty JSON on
 stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error: secrets_found:2:persona.md`),
@@ -62,6 +87,14 @@ nexus-share pack ./council --out ./council-pkg --kind quorum --name review-counc
   --title "Review council" --summary "Four seats that review code changes." --licence MIT \
   --key-dir ~/.nexus/share-keys --pq --tag review
 nexus-share install ./council-pkg --to ./council-installed --require-pq
+```
+
+Search across what you have seen, then share your index with a friend:
+
+```bash
+nexus-share search "review" --index idx.sqlite --kind quorum --latest --limit 20
+nexus-share snapshot --index idx.sqlite --key-dir ~/.nexus/share-keys --out ./my-snap
+nexus-share index-merge ./my-snap/page-*.json --index friend.sqlite --issuer <your-key-hex>
 ```
 
 Real-file check: `scripts/real/csh_real_lora_fit.sh target/debug/nexus-share` (set `KUBO` to an `ipfs` binary to

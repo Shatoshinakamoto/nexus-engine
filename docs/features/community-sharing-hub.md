@@ -1,10 +1,12 @@
-# Community sharing hub: core packages, IPFS-compatible ids and LoRA fit grades (CSH-1..CSH-7)
+# Community sharing hub: core packages, IPFS-compatible ids, LoRA fit grades, search and previews (CSH-1..CSH-9)
 
 Status: **Experimental, core built 2026-12-21** (crate `crates/nexus-share`, command `nexus-share`). Plan:
 [roadmap/COMMUNITY-SHARING-HUB-PLAN.md](../roadmap/COMMUNITY-SHARING-HUB-PLAN.md). Format:
 [files/share-package-format.md](../files/share-package-format.md). Command: [commands/nexus-share.md](../commands/nexus-share.md).
+Built 2026-12-21 later the same day: the local listing index with full-text search, filters and signed index
+snapshots (CSH-8), README previews plus the desktop preview card (CSH-9), and the search/index commands (CSH-11 part).
 Not built yet: peer fetch/seeding and leases (CSH-12/13), gateway hub routes (P2P-AI CSH-14..17), optional IPFS
-network client (CSH-20/21), desktop Community tab and Markdown preview (CSH-9/10), model-kind licence checks
+network client (CSH-20/21), the desktop Community tab that uses the card (CSH-10), model-kind licence checks
 (CSH-22). No network code is in this crate.
 
 ## 1. Overview
@@ -52,6 +54,23 @@ adapter's stated base hash → **Exact**; linked by quantised/converted lineage 
 be read: at least 3 signed reports with Wilson lower bound ≥ 0.5 → **Reported working**; same family → **Same
 family, untested**; else **Unknown**. Only the first three allow one-click apply.
 
+**Search (CSH-8).** `index.rs` keeps every verified manifest in one SQLite file (`items`, `item_cats`,
+`item_tags`, FTS5 table `items_fts`). Filters: kind, category (a top category also matches its sub-categories),
+tag, licence, "fits my models" (base family or exact base digest of the person's models), size, publisher keys,
+post-quantum only, mature switch (off by default), newest version only. Results are ranked by BM25 when there is
+search text, else newest first. One publisher signing two different manifests for the same name and version is a
+**conflict**: the first stays and the second is reported. **Index snapshots** (`snapshot.rs`, format
+`nexus-share-index-v1`) are signed pages of up to 1,000 manifests (900 KiB budget, 1 MiB cap) that nodes hand each
+other; the page signature only says who curated it, and each entry is verified again on its own before it is
+stored, so a page with one forged entry adds the others and rejects that one.
+
+**Previews (CSH-9).** `preview.rs` returns the package README (256 KiB cap, UTF-8, control characters removed,
+symlinks refused) or a plain README built from the signed manifest with Markdown characters escaped. The desktop
+card `claude-ui/src/components/SharePreview.tsx` shows the listing fields, labels and fit grade, and renders the
+README with the shared safe renderer `claude-ui/src/lib/markdown.tsx` (React text nodes, no raw HTML, link
+allow-list) without a Run button; `src/lib/sharePreview.ts` shape-checks listings and turns `![alt](url)` into a plain
+link so no remote image loads.
+
 ## 3. How it is secure
 
 | Threat (STRIDE) | Control | Standard |
@@ -65,6 +84,12 @@ family, untested**; else **Unknown**. Only the first three allow one-click apply
 | Over-trusting "works with" claims (OWASP LLM09) | grades graded by evidence; reports need ≥ 3 and Wilson bound; publisher lineage edges excluded from "same weights" by default; runtime load check stays final | OWASP LLM09 |
 | Spoofed built-in quorum (S) | `is_builtin: true` refused in shared quorums | CWE-290 |
 | Log/terminal injection (R) | titles and summaries plain text without control characters; error codes fixed, file names sanitised | CWE-117, CWE-150 |
+| SQL / FTS5 query injection from search text or filters (T, I) | every value bound; run-time SQL joined only from fixed fragments; search words reduced to quoted alphanumerics; categories, tags, digests, keys allow-listed | CWE-89, CWE-74, ASVS V5.3.4 |
+| Forged listings inside a snapshot (S, T) | page signature (domain `nexus-share-index-v1`) plus per-entry manifest verification; optional issuer allow-list | CWE-345, CWE-347 |
+| Equivocation (same name+version, two contents) (S) | first manifest stays; later one reported as conflict | NIST SI-7 |
+| Index flooding (D) | 200,000-row cap, 200 results per search, 16 words of 64 chars | CWE-400 |
+| Hostile README (T, I) | no HTML, no scripts, no Run button, images become links (nothing fetched), 256 KiB cap, control/bidi characters removed | CWE-79, CWE-94, CWE-150, NIST SC-7 |
+| Browsing history exposure (I) | index file created owner-only (0600) | CWE-276, NIST AC-3 |
 | Publisher key theft (I) | PKCS#8 key file owner-only (0600 / owner-only DACL), checked private on load | CWE-732, NIST SC-12 |
 
 ## 4. How to use it
@@ -83,9 +108,21 @@ target/debug/nexus-share install ./pkg --to ./installed-adapter
 
 `./pkg` then holds `manifest.json` (signed), `content.car` (what providers serve) and `redaction-report.json`.
 
+Search and previews:
+
+```bash
+nexus-share index-add ./pkg/manifest.json --index ~/.nexus/share-index.sqlite
+nexus-share search "sql helper" --index ~/.nexus/share-index.sqlite --kind lora \
+  --fits-model ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf --latest
+nexus-share snapshot --index ~/.nexus/share-index.sqlite --key-dir ~/.nexus/share-keys --out ./snap
+nexus-share index-merge ./snap/page-0001.json --index ./other-index.sqlite --issuer <issuer-key-hex>
+nexus-share preview --manifest ./pkg/manifest.json --content ./installed-adapter
+```
+
 ## 5. Dependencies
 
-No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, and the workspace crates
+No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
+FTS5; added to this crate for CSH-8, already pinned for nexus-catdb), and the workspace crates
 nexus-pq-sign and nexus-redact (all already pinned in Cargo.lock). Kubo 0.39.0 is used only as a test oracle
 (release tarball, SHA-512 checked) and is not a dependency. CVE status: no change to the dependency set; the
 workspace OSV check of 2026-12-21 applies.
@@ -111,8 +148,14 @@ workspace OSV check of 2026-12-21 applies.
 | `not_canonical` | manifest was re-formatted after signing | use the original `manifest.json` bytes |
 | `root_mismatch` / `file_mismatch:path` | the CAR or a file is not what was signed | fetch from another provider |
 | `key-permissions` | the key file is readable by others | restrict it to your account |
+| `bad_category` / `bad_tag` / `bad_digest` / `bad_publisher` | a search filter is out of shape | use `top` or `top/sub` categories, slug tags, 64-hex digests and keys |
+| `untrusted_issuer` | the snapshot was signed by a key not in `--issuer` | add the curator's key or drop `--issuer` |
+| `index_full` | 200,000 listings stored | remove publishers you do not need (`Index::remove_publisher`) |
+| merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-8/9/11 unit, CLI and desktop tests: see the run linked from [CHANGELOG](../CHANGELOG.md) (2026-12-21, CSH-8/9).
 
 - Unit + Kubo vectors, clippy, fmt: [2026-12-21_061922Z_share_4c4dd10](../../HistoryTest/runs/2026-12-21_061922Z_share_4c4dd10/RUN.md) (34 passed).
 - Real files: [2026-12-21_062006Z_share-real_78acd7f](../../HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md):

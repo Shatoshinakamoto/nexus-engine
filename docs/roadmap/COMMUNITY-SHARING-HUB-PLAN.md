@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-21). CSH-0..7 built (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-21). CSH-0..9 built and CSH-11 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -274,10 +274,10 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-5 | engine | **Done 2026-12-21.** LoRA kind: read `.nxu`, PEFT, GGUF LoRA; fill `compat`; shape fingerprint | 3 |
 | CSH-6 | engine | **Done 2026-12-21.** Lineage graph (family/base/variant/artefact edges) from Discover metadata + own conversions | 5 |
 | CSH-7 | engine | **Done 2026-12-21.** Fit grades against local models; "adapters that fit my models"; runtime load re-check | 5, 6 |
-| CSH-8 | engine | Local index (FTS5) + search filters + signed index snapshots | 1 |
-| CSH-9 | engine | Safe Markdown renderer (desktop) + preview card | 1 |
+| CSH-8 | engine | **Done 2026-12-21.** Local index (FTS5) + search filters + signed index snapshots | 1 |
+| CSH-9 | engine | **Done 2026-12-21** (preview text + desktop card; the tab is CSH-10). Safe Markdown renderer (desktop) + preview card | 1 |
 | CSH-10 | engine | Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
-| CSH-11 | engine | CLI `nexus share …` | 4, 8 |
+| CSH-11 | engine | **Partial 2026-12-21:** `nexus-share` covers pack/verify/install/search/snapshot/preview; the `nexus share` subcommand of the main CLI is open. CLI `nexus share …` | 4, 8 |
 | CSH-12 | engine | Peer fetch/seed over `nexus-swarm` (block requests, parallel, resume, ban on bad block), caps | 2 |
 | CSH-13 | engine | Lease records, availability score, auto-recruit, publisher-away mode | 12 |
 | CSH-14 | P2P-AI | Gateway hub routes `/v1/hub/*` (listings, snapshots, leases, votes, reports, mirror), off by default | 1, 8 |

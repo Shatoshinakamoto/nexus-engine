@@ -2,7 +2,8 @@
 // File: crates/nexus-share/src/bin/nexus-share.rs
 // Purpose: `nexus-share`, the command-line front of the community sharing hub core (plan rows CSH-1..CSH-7,
 //          CSH-11 part 1): compute IPFS-compatible CIDs, pack + sign a share package, verify + install one,
-//          describe a LoRA adapter, profile a model, and grade an adapter against a model.
+//          describe a LoRA adapter, profile a model, and grade an adapter against a model; keep a local listing
+//          index, search it, merge and export signed index snapshots, and show a README preview (CSH-8, CSH-9).
 //          Docs: docs/commands/nexus-share.md.
 // Inputs / trust boundaries: command-line arguments (the local user); package files from anywhere (UNTRUSTED).
 // Outputs: JSON on stdout; fixed error codes on stderr; exit 0 ok, 1 refused/failed, 2 usage.
@@ -10,6 +11,8 @@
 //   - CWE-732 / NIST SC-12: the publisher key is a PKCS#8 file created owner-only through nexus-pq-sign's
 //     key_file helpers (0600 / owner-only DACL), checked private on every load; links refused (CWE-59).
 //   - CWE-209 / CWE-532: errors are fixed codes; no key bytes or file contents are printed.
+//   - CWE-89 / CWE-74: search filters and text go to `index::Index`, which binds every value and quotes FTS words.
+//   - CWE-345: snapshot entries are verified one by one; `--issuer` limits which curators are accepted.
 //   - No network access: fetching and seeding are separate rows (CSH-12, CSH-20).
 // Dependencies: nexus-share, ring (Ed25519 PKCS#8), nexus-pq-sign (key files, ML-DSA-65).
 // =============================================================================
@@ -24,11 +27,16 @@ use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
 use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
 use nexus_share::fit::{grade, profile_model, Reports};
+use nexus_share::index::{Index, Query};
 use nexus_share::kinds::Kind;
 use nexus_share::lineage::{Lineage, Source};
 use nexus_share::lora::{inspect_adapter, LoraCompat};
 use nexus_share::manifest::verify_bytes;
+use nexus_share::manifest::Manifest;
+use nexus_share::preview::preview;
+use nexus_share::publish::now_utc;
 use nexus_share::publish::{export_car, install, stage, InstallLimits, PackOptions};
+use nexus_share::snapshot;
 use nexus_share::unixfs::{add_dir, add_file, NullSink};
 
 const USAGE: &str = "usage:
@@ -41,7 +49,16 @@ const USAGE: &str = "usage:
   nexus-share inspect-lora PATH
   nexus-share profile MODEL_PATH [--hash]
   nexus-share fit (--adapter PATH | --manifest FILE) --model PATH [--hash] [--lineage FILE]
-                  [--reports-ok N --reports-fail N]";
+                  [--reports-ok N --reports-fail N]
+  nexus-share index-add MANIFEST... --index FILE [--require-pq]
+  nexus-share index-merge PAGE... --index FILE [--issuer KEY]... [--require-pq]
+  nexus-share search [TEXT] --index FILE [FILTERS]
+  nexus-share show CID --index FILE
+  nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
+  nexus-share preview --manifest FILE --content DIR
+FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
+         [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
+         [--limit N] [--offset N]";
 
 fn fail(code: &str) -> ! {
     let _ = writeln!(std::io::stderr(), "error: {code}");
@@ -65,6 +82,8 @@ const SWITCHES: &[&str] = &[
     "--pointer-only",
     "--require-pq",
     "--hash",
+    "--pq-only",
+    "--latest",
 ];
 
 impl Args {
@@ -148,6 +167,49 @@ fn policy(a: &Args) -> Policy {
         p.require_pq = true;
     }
     p
+}
+
+/// Builds a search query from the command-line filters.
+fn query(a: &Args, text: Option<String>) -> Query {
+    let num = |k: &str| {
+        a.one(k)
+            .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
+    };
+    let mut q = Query {
+        text,
+        kind: a
+            .one("--kind")
+            .map(|k| Kind::parse(&k).unwrap_or_else(|| fail("bad_kind"))),
+        category: a.one("--category"),
+        tag: a.one("--tag"),
+        licence: a.one("--licence"),
+        families: a.many("--family"),
+        base_sha256: a.many("--base"),
+        max_bytes: a
+            .one("--max-bytes")
+            .map(|v| v.parse().unwrap_or_else(|_| usage())),
+        publishers: a.many("--publisher"),
+        pq_only: a.has("--pq-only"),
+        include_mature: a.has("--mature"),
+        latest_only: a.has("--latest"),
+        limit: num("--limit").unwrap_or(50),
+        offset: num("--offset").unwrap_or(0),
+    };
+    // "Fits my models": the family and exact digest of each local model.
+    for m in a.many("--fits-model") {
+        let pr = profile_model(Path::new(&m), true).unwrap_or_else(|e| fail(&e));
+        if let Some(f) = pr.family {
+            q.families.push(f);
+        }
+        if let Some(s) = pr.sha256 {
+            q.base_sha256.push(s);
+        }
+    }
+    q
+}
+
+fn open_index(a: &Args) -> Index {
+    Index::open(Path::new(&a.req("--index"))).unwrap_or_else(|e| fail(&e))
 }
 
 fn main() {
@@ -310,6 +372,85 @@ fn main() {
                 !matches!(s, Source::Publisher(_))
             });
             print_json(&serde_json::to_value(f).unwrap_or_default());
+        }
+        "index-add" => {
+            let mut ix = open_index(&a);
+            let now = now_utc();
+            let mut out = Vec::new();
+            for f in &a.pos {
+                let b = std::fs::read(f).unwrap_or_else(|_| fail("read_failed"));
+                let r = ix.add(&b, policy(&a), &now);
+                out.push(match r {
+                    Ok(x) => serde_json::to_value(x).unwrap_or_default(),
+                    Err(e) => serde_json::json!({"result": "rejected", "error": e}),
+                });
+            }
+            print_json(&serde_json::Value::Array(out));
+        }
+        "index-merge" => {
+            let mut ix = open_index(&a);
+            let issuers = a.many("--issuer");
+            let trusted = (!issuers.is_empty()).then_some(issuers.as_slice());
+            let now = now_utc();
+            let mut out = Vec::new();
+            for f in &a.pos {
+                let b = std::fs::read(f).unwrap_or_else(|_| fail("read_failed"));
+                let rep = ix
+                    .merge_snapshot(&b, policy(&a), trusted, &now)
+                    .unwrap_or_else(|e| fail(&e));
+                out.push(serde_json::to_value(rep).unwrap_or_default());
+            }
+            print_json(&serde_json::Value::Array(out));
+        }
+        "search" => {
+            let ix = open_index(&a);
+            let q = query(&a, (!a.pos.is_empty()).then(|| a.pos.join(" ")));
+            let r = ix.search(&q).unwrap_or_else(|e| fail(&e));
+            print_json(&serde_json::to_value(r).unwrap_or_default());
+        }
+        "show" => {
+            let ix = open_index(&a);
+            let cid = a.pos.first().unwrap_or_else(|| usage());
+            let b = ix
+                .manifest(cid)
+                .unwrap_or_else(|e| fail(&e))
+                .unwrap_or_else(|| fail("not_found"));
+            let v: serde_json::Value =
+                serde_json::from_slice(&b).unwrap_or_else(|_| fail("bad_json"));
+            print_json(&v);
+        }
+        "snapshot" => {
+            let ix = open_index(&a);
+            let out = PathBuf::from(a.req("--out"));
+            if out.exists() {
+                fail("out_exists");
+            }
+            let mut q = query(&a, None);
+            q.limit = 0;
+            let ms = ix.export_manifests(&q).unwrap_or_else(|e| fail(&e));
+            let key_dir = PathBuf::from(a.req("--key-dir"));
+            let key = load_key(&key_dir);
+            let pq = a.has("--pq").then(|| {
+                PqSigningKey::load_or_create_at(&key_path_beside(
+                    &key_dir.join("share-ed25519.pk8"),
+                ))
+                .unwrap_or_else(|e| fail(&e))
+            });
+            let pages =
+                snapshot::export(&ms, &now_utc(), &key, pq.as_ref()).unwrap_or_else(|e| fail(&e));
+            std::fs::create_dir_all(&out).unwrap_or_else(|_| fail("write_failed"));
+            for (i, p) in pages.iter().enumerate() {
+                std::fs::write(out.join(format!("page-{:04}.json", i + 1)), p)
+                    .unwrap_or_else(|_| fail("write_failed"));
+            }
+            print_json(&serde_json::json!({"pages": pages.len(), "entries": ms.len()}));
+        }
+        "preview" => {
+            let b = std::fs::read(a.req("--manifest")).unwrap_or_else(|_| fail("read_failed"));
+            let v = verify_bytes(&b, policy(&a)).unwrap_or_else(|e| fail(&e));
+            let m: &Manifest = &v.manifest;
+            let p = preview(m, Path::new(&a.req("--content"))).unwrap_or_else(|e| fail(&e));
+            print_json(&serde_json::to_value(p).unwrap_or_default());
         }
         _ => usage(),
     }

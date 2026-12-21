@@ -83,7 +83,21 @@ ipfs dag export ROOT > pkg.car                        # CAR vector (SHA-256 c0df
 
 Install re-derives the block from the adapter file and requires it to equal the signed one (except `tested_on`).
 
-## 5. Safe changes
+## 5. Index snapshot pages (`nexus-share-index-v1`)
+
+Canonical JSON, at most 1 MiB, signed like a manifest but with domain `nexus-share-index-v1`:
+
+| Field | Type | Rule |
+|---|---|---|
+| `format` | string | `nexus-share-index-v1` |
+| `created_at` | string | `YYYY-MM-DDTHH:MM:SSZ` |
+| `page`, `pages` | integers | 1 <= page <= pages <= 10,000 |
+| `entries` | array of objects | at most 1,000; each is a complete signed `nexus-share-v1` manifest, byte-identical after canonicalisation |
+| `sig` | object | same fields as the manifest `sig` |
+
+Readers verify the page, then every entry with the manifest rules; a bad entry is dropped, not trusted.
+
+## 6. Safe changes
 
 Changing any rule above changes which packages verify: add a new `format` id instead, keep the old reader, and add
 test vectors from a real IPFS node for any CID or CAR change.
