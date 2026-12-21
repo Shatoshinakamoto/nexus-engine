@@ -1,0 +1,2 @@
+OK   38 features, 539 routes (68 proxy + 471 runtime), 13 CLI commands covered.
+PASS: 16860 capabilities listed in .md and .txt; 16577 ticked, each backed by an archived HistoryTest run.
