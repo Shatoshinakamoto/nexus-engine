@@ -1,0 +1,332 @@
+# Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
+
+Status: **Plan** (2026-12-21). Nothing in this page is built yet. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
+
+- Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
+  which other variants and families it may also work with.
+- Go further: a true **LLM community** where people share quorums, skills, MoE router setups, packs and *any*
+  configuration, using the existing share-and-redact machinery for full setups.
+- Every item gets a **description, a summary and a Markdown preview** when someone clicks it, plus **categories**
+  and **search**.
+- Also share **model files**, fully **decentralized** so items stay available when the publisher is offline, with
+  fallback strategies and **temporary providers** that serve only for a pledged period (the way IPFS pinning works).
+- Optionally use **existing free IPFS networks**, but never depend on them: the hub must work without IPFS.
+- Applies across repos: nexus-p2p-network (P2P-AI), nexus-engine, nexus-p2p-ide, nexus-p2p-private.
+
+Pointer pages with each repo's own rows: P2P-AI `docs/roadmap/COMMUNITY-SHARING-HUB.md`, IDE
+`docs/roadmap/COMMUNITY-SHARING-HUB.md`, Private `docs/roadmap/COMMUNITY-SHARING-HUB.md`.
+
+---
+
+## 1. What exists today (checked on main 2026-12-21)
+
+Honest starting point. Several pieces already do part of the job; the hub should reuse them, not duplicate them.
+
+| Piece | Where | What it already does | Gap for the hub |
+|---|---|---|---|
+| Quorum import/validate | engine `claude-ui/src/components/QuorumStudio.tsx`, runtime `GET/POST /v1/nexus/quorums` | Validates a `.nxquorum.json` before saving; custom quorums run in the runtime | No public listing in the shipping app. The old "Community Quorums Hub" (GitHub-PR registry, category chips, `#tags`) lives in `deprecated/` and is not shipped |
+| Settings export + share codes | engine `settings_bundle.rs`, `settings_share.rs`, `bin/nexus-settings.rs`; P2P-AI `/v1/settings-shares` | Full or **redacted** bundles (rules R01-R10), AES-256-GCM envelope, relay, LAN, QR | Private, single-use codes. Not a public, searchable listing |
+| Redaction | engine `crates/nexus-redact` | Secret/PII redaction used by exports | Needs a "publish report" so the publisher sees what was removed |
+| Embodied commons | P2P-AI `embodied_commons.go` (`GATEWAY_EMBODIED_COMMONS`) | Signed packs, per-app listing, replay votes (Wilson score), early warnings, owner-only storage, caps | One item kind only; gateway-held, not content-addressed across peers |
+| NXDB pack commons | nexus-database `serve_packs.rs`, `serve_votes.rs`, `serve_witness.rs`, `nxdb replica pull-packs` | Signed packs, votes, receipt-log witness, signed revocation lists, replica pull | Same: one kind, server-held |
+| Tool shares | P2P-AI `/v1/tool-shares` | Lend live tools to a project's runs | Live calls, not files; stays as is |
+| Model catalog | P2P-AI `models_catalog.go` | Model identity = SHA-256 digest, allow-listed sources | Operator list, not community |
+| LoRA / `.nxu` updates | engine `adapter_generations.rs`, `docs/files/nxu-format.md`, `train-lora` | Signed LoRA deltas verified against the **exact base model digest** | Exact-digest only; no "also works with" across quants or variants |
+| Model sources | engine `core/src/model_sources.rs`, `source_*.rs`, `discover_filters.rs` | Discover from HF, ModelScope, Docker, Ollama, Civitai with host allow-lists, SHA-256, licence filter, Civitai safe-content lock | Downloads from central hosts only |
+| Peer swarm | engine `crates/nexus-swarm` | Signed identities, STUN, QUIC + TLS 1.3, LAN mDNS discovery, slice swarms | Moves model slices for inference, not general content |
+| Skill import | engine `nexus-catdb skills import` (`nexus-skills-v1`) | Reads Agent Skills folders, SHA-256 per resource | Import only, no publish |
+| Signing | engine `crates/nexus-pq-sign`, Ed25519 + hybrid ML-DSA-65 (`.nxu` v2) | Signatures, PQ option | Reuse for listings |
+| Contributor accounts | P2P-AI contributor accounts with MFA bound to node keys | Identity for publishers | Reuse as publisher identity |
+| Licence routing | engine + P2P-AI `LIC` work, `registry/unx-license-flags.json` | Licence detection and accepted-licence filter | Reuse to block redistribution a licence forbids |
+
+## 2. Design principles
+
+1. **One format for every kind.** Every shared thing is a *share package*: a signed manifest plus content files. A
+   quorum, a LoRA, a skill, a router setup and a 70 GB model differ only in `kind`, the files and the kind's checks.
+2. **Content addressing first.** Every file and the package itself are named by hash (SHA-256 and an IPFS-compatible
+   CIDv1). Anyone can serve the bytes; nobody has to be trusted for them, because the reader checks every block.
+3. **The network is the hub, servers are optional.** Listings and content spread peer to peer between NEXUS nodes.
+   Gateways, federation hubs and IPFS are extra providers and indexes, never the only one.
+4. **IPFS is optional and never trusted.** NEXUS speaks IPFS's open formats natively (CIDv1, raw blocks, CAR files),
+   so the same bytes have the same id inside and outside NEXUS. Using public IPFS is a switch; with it off, nothing
+   changes except fewer providers.
+5. **Redact before publish, show what was removed.** Reuse the settings-share redaction rules; publishing stops on a
+   secret finding until the publisher fixes it.
+6. **Nothing runs on install.** Packages are data. Kinds that carry scripts (skills, MCP toolkits) are labelled and
+   follow the existing approval rules; nothing auto-executes. No pickle or other code-bearing weight formats.
+7. **Fail closed, stay switchable.** Everything is off by default behind Offline Mode (which ships ON) and its own
+   switch. Safety locks follow the owner's standing rules (child-safety core locked, other content rules switchable).
+8. **Accuracy over guesswork.** "Works with" claims are graded by how they were established (proved by shape check,
+   reported by users, or only guessed by family), and the grade is shown.
+
+## 3. Item kinds
+
+| Kind id | What | Content files | Kind-specific checks |
+|---|---|---|---|
+| `quorum` | Quorum / council setup | `.nxquorum.json` | Existing quorum validator; seats reference models by digest or family |
+| `lora` | LoRA / adapter | `.nxu`, PEFT `adapter_model.safetensors` + `adapter_config.json`, GGUF LoRA (`general.type=adapter`) | Section 4 compatibility block; tensor names/shapes; norm cap from `.nxu` verifier |
+| `skill` | Agent skill | Skill folder (`SKILL.md` + resources) | `nexus-skills-v1` parse; "contains scripts" label |
+| `router` | MoE router / routing profile / combo | JSON config | Schema check; models referenced by digest/family |
+| `settings` | Full or partial NEXUS setup | `settings_bundle` (redacted) | Redaction R01-R10 + secret scan; never the encrypted private share path |
+| `mcp` | MCP toolkit definition | `.nxmcp.json` | Existing importer (CWE-798 secret block); servers listed, never auto-started |
+| `prompt` | Persona / system prompt / roster role | Markdown + JSON | Text checks only |
+| `runtime` | Sweep, retrieval, quantisation, fit presets | JSON | Schema check; hardware notes |
+| `embodied-pack` | Screen atlas + motor skills | `nexus-embodb-pack-v1` | Existing embodied verifier (signature, Merkle, segments) |
+| `nxdb-pack` | NXDB body pack | NXDB pack | Existing `body_pack::verify` |
+| `model` | Model weights | GGUF, safetensors, `.nxm`/`.nexus`, NXDB partitions | Format allow-list (no pickle), digest, licence redistribution check (section 9) |
+| `workflow` | Develop/coordinator workflow, agent recipe | JSON + Markdown | Schema check |
+| `dataset` | Training or eval data | JSONL/Parquet | **Later** (CSH-D7): needs PII scan + licence; off at first |
+
+New kinds are added by registering a validator; the manifest, storage, search and preview are shared.
+
+## 4. LoRA adapters: "what is this for, and what else does it work with"
+
+### 4.1 Compatibility block in the manifest
+
+```jsonc
+"compat": {
+  "base": {
+    "name": "Qwen2.5-7B-Instruct",
+    "sha256": "…",                    // exact base weights it was trained on (required if known)
+    "family": "qwen2.5",
+    "architecture": "Qwen2ForCausalLM",
+    "params_b": 7.6
+  },
+  "shape_fingerprint": "sha256:…",     // hash of the sorted (target tensor name, in_dim, out_dim) list it touches
+  "tokenizer_sha256": "…",             // when the adapter changes embeddings or relies on added tokens
+  "targets": ["q_proj","k_proj","v_proj","o_proj"],
+  "rank": 16, "alpha": 32,
+  "format": "nxu-v2 | peft-safetensors | gguf-lora",
+  "tested_on": [ { "sha256": "…", "result": "ok", "score": {"bench": "lcb-mini", "delta": 2.1} } ]
+}
+```
+
+The publisher's app fills this in automatically from the adapter and the local base model (it can read `.nxu`,
+PEFT `adapter_config.json` → `base_model_name_or_path`, and GGUF adapter metadata). The publisher can add
+`tested_on` rows; each is signed with the manifest.
+
+### 4.2 Fit grades shown to the user
+
+For each model the user has (or looks at), the app computes a grade, best first:
+
+| Grade | Meaning | How it is decided |
+|---|---|---|
+| **Exact** | Trained on this exact file | Base SHA-256 matches |
+| **Same weights, other format/quant** | Same base, converted or quantised (e.g. Q4_K_M GGUF of the base) | Lineage record links the digests (section 4.3) and the shape fingerprint matches |
+| **Compatible variant** | Fine-tune or merge of the same base with identical shapes | Shape fingerprint + tokenizer match; may behave differently, labelled so |
+| **Reported working** | Others say it works | Signed "works with" reports (like replay votes), shown with counts and Wilson score |
+| **Same family, untested** | Same family, different size or shapes | Family match only; app explains why it probably will **not** load (shapes differ) |
+| **Incompatible** | Shapes or architecture differ | Refused before download is offered as "install" |
+
+Only the first three can be applied in one click. "Reported working" needs one extra confirm. The runtime still runs
+the full `.nxu`-style check on load and refuses on any mismatch, whatever the listing says (CSH-R3).
+
+### 4.3 Model family and lineage graph
+
+A small shared graph: `family → base model → variants (fine-tunes, merges) → artefacts (formats, quants)`, each node
+a digest with signed edges ("artefact B is a Q4_K_M GGUF of base A", "model C is a fine-tune of A"). Sources: model
+cards and config files read at Discover time (HF `base_model` tags, GGUF `general.base_model.*` keys), NEXUS's own
+conversions (it knows what it converted), and publisher claims. Edges carry who asserted them; edges from NEXUS's
+own conversions are marked "verified by conversion". The same graph powers "show adapters that fit my models" and
+"other quants of this model" in search.
+
+## 5. Package manifest (`nexus-share-v1`)
+
+```jsonc
+{
+  "format": "nexus-share-v1",
+  "kind": "lora",
+  "name": "qwen25-7b-sql-helper",
+  "version": "1.2.0",
+  "title": "SQL helper for Qwen2.5 7B",
+  "summary": "Short one-paragraph summary, ≤ 500 chars",
+  "readme": "README.md",                       // Markdown file inside the package, rendered in the preview
+  "categories": ["coding/sql"], "tags": ["sql","postgres"],
+  "licence": "Apache-2.0",                     // SPDX id; drives redistribution checks
+  "publisher": { "key": "ed25519:…", "pq_key": "mldsa65:…", "account": "optional contributor id" },
+  "files": [ { "path": "adapter.nxu", "bytes": 41943040, "sha256": "…", "cid": "bafy…" } ],
+  "root_cid": "bafy…",                          // CID of the whole package (UnixFS directory or CAR root)
+  "compat": { … },                              // kind-specific block, section 4 for LoRA
+  "redaction": { "rules": ["R01",…,"R10"], "removed": 3, "report_sha256": "…" },
+  "labels": { "contains_scripts": false, "mature": false },
+  "parent": "optional root_cid this was forked from",
+  "created_at": "2026-12-21T06:00:00Z",
+  "signature": "…", "pq_signature": "…"        // over the canonical (RFC 8785) manifest without these fields
+}
+```
+
+Updates are new versions with `parent` pointing back; a mutable "latest" pointer per (publisher, name) is a signed
+record (our own, IPNS-compatible in shape) so readers can follow updates without trusting a server.
+
+## 6. Previews, categories and search
+
+- **Preview card**: title, kind icon, summary, publisher (with verified badge if bound to an MFA contributor account),
+  licence, size, fit grade against the user's own models (LoRA/model/quorum), score and report counts, "contains
+  scripts" / mature labels, availability (how many providers, section 7.4).
+- **Markdown preview** on click: the package's `README.md`, rendered by a safe renderer: CommonMark + tables, no raw
+  HTML, no scripts, remote images off by default (shown as links; switch to load), links open externally with
+  `rel=noopener`, strict CSP, 256 KiB cap. Code blocks highlighted. If the publisher gave no README, the app builds a
+  plain one from the manifest. An optional "AI summary" made locally is labelled as generated.
+- **Categories**: a fixed top level (Models, Adapters, Quorums & councils, Routing, Skills, Tools/MCP, Prompts &
+  personas, Runtime presets, Embodied packs, Databases, Workflows, Setups) with free sub-categories and tags.
+- **Search**: every node keeps a local index (SQLite FTS5, or catdb when present) of listings it has seen. Indexes
+  spread as **signed index snapshots** (themselves content-addressed packages) from gateways, federation hubs and
+  peers, merged locally. Filters: kind, category, tag, base model / family / "fits my models", licence, size,
+  "fits my hardware" (existing fit predictor), score, verified publisher, availability, mature switch.
+  Search runs locally, so it works offline on whatever has been seen.
+
+## 7. Decentralized storage and availability
+
+### 7.1 How IPFS keeps things available (what we borrow)
+
+Checked 2026-12-21: IPFS names content by CID; nodes that hold it announce **provider records** in the Amino DHT,
+which expire after about 22 hours and must be re-announced ([Kubo v0.42 changelog](https://raw.githubusercontent.com/ipfs/kubo/master/docs/changelogs/v0.42.md));
+**pinning** keeps content from being garbage-collected, and pinning services hold it for you while you are offline;
+**Delegated Routing V1** is a plain HTTP API to find providers and IPNS records
+(`GET /routing/v1/providers/{cid}`, `/peers/{id}`, `/ipns/{name}`; [spec](https://specs.ipfs.tech/routing/http-routing-v1));
+**trustless gateways** return raw blocks or CAR files that the client verifies itself. Free pinning tiers exist but
+their limits change often ([Filebase on free tiers](https://filebase.com/blog/upholding-a-free-tier-the-ipfs-challenge/)),
+so no specific provider is hard-coded.
+
+### 7.2 Provider tiers (all speak the same CIDs)
+
+| Tier | Who | How long | Default |
+|---|---|---|---|
+| T1 Publisher | The publisher's node | While online | On when published |
+| T2 Users who seed | Nodes that downloaded it | While installed, within the user's disk/bandwidth caps | Ask once (CSH-D3) |
+| T3 Temporary providers | Volunteers who pledge a **lease**: "I serve CID X for 14 days" | Lease length, then auto-drop | Opt-in |
+| T4 NEXUS gateways / federation hubs / Private master | Operators who mirror popular or requested items | Operator policy | Operator switch |
+| T5 IPFS (optional) | Public IPFS network, the user's own Kubo/IPFS node, or a pinning service the user picks | Per that provider | **Off**; switch in Settings |
+
+**Lease records**: a provider signs `{cid, provider_key, from, until, max_bytes_per_day}`. Leases spread with the
+index; the app counts *live* leases to show availability. Leases end on their own; an early stop is a signed cancel.
+
+### 7.3 Fetch order and fallbacks
+
+1. Local cache. 2. LAN peers (existing mDNS discovery). 3. Swarm peers with live leases or provider records (QUIC,
+parallel by block like slice swarms, resume). 4. NEXUS gateways/hubs. 5. If IPFS is on: delegated routing to find
+IPFS providers, then trustless gateway CAR/raw-block fetch, or the user's local Kubo. 6. The original source URL in
+the manifest (e.g. the HF file for a model), if any and allowed by the source allow-list.
+
+Every block is hashed on arrival; a bad block bans that provider for the session and the fetch moves on. A gateway is
+never trusted for content (trustless only, CSH-R2).
+
+### 7.4 Keeping things alive
+
+- **Availability score** = distinct live providers (by key and network) × uptime; shown on the card.
+- **Auto-recruit**: when an item someone follows falls below N providers (default 3), nodes with spare quota and
+  seeding on are asked to take a lease; if IPFS pinning is set up, the publisher's chosen pinning service is asked to
+  pin (using the standard IPFS Pinning Service API with the user's own token, kept in the secrets store).
+- **Publisher-away mode**: before going offline a publisher can request leases ("keep my items up for 30 days").
+- Re-announce intervals stay below the 22 h DHT expiry when IPFS is on.
+
+### 7.5 Large model files
+
+Chunked (1 MiB raw blocks, CAR for transport), multi-source parallel download with per-block verification and
+resume, disk caps (existing growth and free-space floor rules apply), and the existing drive safeguards. Models are
+listed with the original source and licence; redistribution follows section 9.
+
+## 8. Redaction and privacy on publish
+
+- Publish runs the settings-share redaction rules (R01-R10) plus a secret scan (gitleaks-style rules) over every text
+  file; any finding blocks until fixed or explicitly removed. The publisher sees a diff of what was removed.
+- Absolute paths, user names, host names, private IPs, tokens, connector ids and memory notes are stripped by default.
+- Listings never carry IPs; provider addresses are exchanged only between peers that connect.
+- Seeding reveals that a node holds a CID (as on IPFS). The app says so before seeding is turned on.
+
+## 9. Trust, safety and licences
+
+| Risk | Control |
+|---|---|
+| Forged or altered package | Ed25519 (+ optional ML-DSA-65) over canonical manifest; every file and block hashed; re-verified on load (CWE-345/347, NIST SI-7) |
+| Malicious content in weights or scripts | Weight formats allow-list: GGUF, safetensors, `.nxm/.nexus`, `.nxu`, NXDB; **no pickle/`.bin` torch, no `.ckpt`**. Scripts never auto-run; existing approval rules apply (CWE-502, CWE-94) |
+| XSS in previews | Safe Markdown renderer, no raw HTML, strict CSP (CWE-79) |
+| Licence violations (e.g. gated models) | Licence registry decides if a model may be redistributed; gated or no-redistribute licences are listed as **pointer-only** (manifest + source link, no seeding) |
+| Spam, Sybil, vote stuffing | Publish rate limits per key; reputation from signed votes one per key per item+version (same design as embodied/NXDB commons); verified badge only for MFA-bound accounts |
+| Illegal or abusive content | Child-safety core screen stays locked on all text and labels (owner D10); mature content follows its own switch; signed **revocation lists** (reuse NXDB/Private witness design) that nodes, hubs and gateways honour; report button |
+| Resource abuse by seeding | Per-user caps on disk, upload rate and hours; seeding pauses on metered networks and on battery |
+| Hub operator as single point of control | Listings and content are signed by publishers, so any node can serve them; hubs can hide items locally but cannot alter them |
+| Leaking what a user downloads | Fetch from peers reveals interest in a CID (accepted risk, documented); option to fetch through a gateway only |
+
+## 10. What goes in which repo
+
+| Repo | Builds |
+|---|---|
+| **nexus-engine** | `crates/nexus-share` (manifest, canonical signing, CID/CAR, package build/verify, kind validators, LoRA compat + fit grades, lineage graph, local index), seeding/fetch over `nexus-swarm`, optional IPFS client (delegated routing, trustless gateway, Pinning Service API, local Kubo RPC), runtime routes `/v1/nexus/share/*`, CLI `nexus share publish|search|show|get|seed|lease`, desktop **Community** tab (cards, Markdown preview, filters, "fits my models", publish wizard with redaction diff) |
+| **nexus-p2p-network** | Gateway hub routes (listings, index snapshots, leases, votes, reports, mirrors) built from the embodied-commons pattern; federation hub index exchange; Go node seeding/lease client; reuse contributor accounts for verified publishers |
+| **nexus-p2p-ide** | Community panel in the IDE: browse/install skills, MCP toolkits, prompts, workflows, quorums into the workspace; publish from the workspace with the same wizard; LoRA/model items open in NEXUS |
+| **nexus-p2p-private** | Master index of federations, signed revocation list authority, receipt-log witness for publish/revoke events, moderation queue, mirror policy for the always-on master |
+| **nexus-database** | No new work at first: NXDB packs become kind `nxdb-pack`; `serve_packs` can later serve hub content |
+
+## 11. Rows
+
+Order: build the format and local side first, then peer sharing, then hubs, then IPFS, then models.
+
+| Id | Repo | Task | Depends |
+|---|---|---|---|
+| CSH-0 | engine | This plan, pointer pages, memory note | - |
+| CSH-1 | engine | `nexus-share` crate: `nexus-share-v1` manifest, RFC 8785 canonical form, Ed25519 + ML-DSA signing via `nexus-pq-sign`, file hashing, test vectors | 0 |
+| CSH-2 | engine | CIDv1 (raw + dag-pb UnixFS) and CAR v1 read/write, chunker; vectors cross-checked against Kubo output | 1 |
+| CSH-3 | engine | Kind registry + validators: quorum, settings (redacted), mcp, prompt, router, runtime, skill | 1 |
+| CSH-4 | engine | Publish pipeline: redaction R01-R10 + secret scan, redaction report, README check, package build | 3 |
+| CSH-5 | engine | LoRA kind: read `.nxu`, PEFT, GGUF LoRA; fill `compat`; shape fingerprint | 3 |
+| CSH-6 | engine | Lineage graph (family/base/variant/artefact edges) from Discover metadata + own conversions | 5 |
+| CSH-7 | engine | Fit grades against local models; "adapters that fit my models"; runtime load re-check | 5, 6 |
+| CSH-8 | engine | Local index (FTS5) + search filters + signed index snapshots | 1 |
+| CSH-9 | engine | Safe Markdown renderer (desktop) + preview card | 1 |
+| CSH-10 | engine | Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
+| CSH-11 | engine | CLI `nexus share …` | 4, 8 |
+| CSH-12 | engine | Peer fetch/seed over `nexus-swarm` (block requests, parallel, resume, ban on bad block), caps | 2 |
+| CSH-13 | engine | Lease records, availability score, auto-recruit, publisher-away mode | 12 |
+| CSH-14 | P2P-AI | Gateway hub routes `/v1/hub/*` (listings, snapshots, leases, votes, reports, mirror), off by default | 1, 8 |
+| CSH-15 | P2P-AI | Federation exchange of index snapshots + leases (hello feature `hub_v1`) | 14 |
+| CSH-16 | P2P-AI | Go node seeding/lease client | 12, 14 |
+| CSH-17 | P2P-AI | Verified publisher badge from MFA contributor accounts | 14 |
+| CSH-18 | Private | Master index, revocation authority, receipt-log witness for publish/revoke | 14 |
+| CSH-19 | Private | Moderation queue + mirror policy on the master | 18 |
+| CSH-20 | engine | Optional IPFS: delegated routing client, trustless gateway CAR fetch with local verification | 2, 12 |
+| CSH-21 | engine | Optional IPFS: Pinning Service API client (user's own service + token), local Kubo RPC provide/pin | 20 |
+| CSH-22 | engine | Model kind: format allow-list, licence redistribution check, pointer-only listings, large-file fetch | 12, 20 |
+| CSH-23 | IDE | Community panel (skills, MCP, prompts, workflows, quorums) + publish from workspace | 10 |
+| CSH-24 | engine | Embodied-pack and NXDB-pack kinds wired to existing verifiers | 3 |
+| CSH-25 | engine | Votes and "works with" reports (signed, one per key/item/version, Wilson score) | 8, 14 |
+| CSH-26 | engine | Dataset kind (PII scan + licence), off by default | 4 |
+| CSH-27 | all | Docs: feature pages, file formats, commands, security log, HistoryTest runs | each row |
+
+## 12. Owner decisions (auto-decided with the recommended option; easy to change later)
+
+The owner prefers the recommended option so work keeps moving. Each is a switch or a default, not a one-way door.
+
+| Id | Question | Decided (recommended) | Alternatives |
+|---|---|---|---|
+| CSH-D1 | Native IPFS-compatible formats, or embed a full IPFS node? | **Native formats + small client** (CIDs/CAR/delegated routing/trustless gateways/pinning API); use the user's own Kubo if present | Embed a full IPFS implementation (bigger, more attack surface) |
+| CSH-D2 | IPFS default | **Off**; one switch in Settings, also off under Offline Mode | On by default |
+| CSH-D3 | Seed what you download? | **Ask once**, default caps 20 GB disk, 2 MB/s up, not on metered/battery | Always on / never |
+| CSH-D4 | Default lease length for temporary providers | **14 days**, renewable | 7 / 30 days |
+| CSH-D5 | Weight formats allowed | **GGUF, safetensors, .nxm/.nexus, .nxu, NXDB only** | Also pickle-based (refused: code execution risk) |
+| CSH-D6 | Gated / no-redistribute models | **Pointer-only listing** (no seeding) | Block listing entirely |
+| CSH-D7 | Datasets | **Later, off by default** (CSH-26) | Include from start |
+| CSH-D8 | Who can publish | **Any signed key; verified badge for MFA contributor accounts** | Accounts only |
+| CSH-D9 | Remote images in README previews | **Off by default, switch per user** | On |
+| CSH-D10 | First item kinds to ship | **Quorum, LoRA, skill, router, settings** (small files), then packs, then models | Models first |
+
+## 13. Tests and PC checks (planned)
+
+- Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
+  hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.
+- Integration (cloud): two to three NEXUS nodes on loopback publish, index, fetch from each other, kill the publisher,
+  fetch from a lease holder; bad-block provider gets banned; lease expiry drops availability.
+- Optional IPFS (cloud, if egress allows): fetch a known CID through a trustless gateway and verify locally.
+- LoRA: real small adapter on a small base, check Exact / quantised base / variant / incompatible grades and the
+  runtime's load refusal on mismatch (LiveCodeBench-style score delta for `tested_on`, owner's main method).
+- PC (owner's Windows PC, A: drive): Community tab click-through, seeding caps, firewall prompt, second-machine LAN
+  fetch when available.
+
+## 14. Limitations and known risks
+
+- No anonymity: peers see which CIDs you fetch or serve (same as IPFS). Documented; gateway-only fetch is the option.
+- Public IPFS availability depends on others; the hub's own tiers (T1-T4) are what NEXUS can count on.
+- Free pinning tiers change terms; the app never hard-codes one and shows the user's own quota.
+- "Works with" reports can be wrong or gamed; the runtime's load check is the final word.
+- Model redistribution licences are complex; when unsure the listing is pointer-only.

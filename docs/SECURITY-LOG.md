@@ -1,3 +1,16 @@
+## 2026-12-21 — Signed federation agent directory for the A2A client (A2A-4a)
+- **Type:** hardening (new opt-in read path, fail-closed)
+- **CVE / CWE / advisory:** none remediated. Controls: CWE-345, CWE-347, CWE-918, CWE-20, CWE-400, CWE-613; NIST SC-8, SC-13, SI-10
+- **Severity:** not scored; KEV n/a
+- **Affected:** `claude-rust/core/src/a2a_client.rs`, `claude-rust/core/tests/a2a_client_e2e.rs`
+- **What changed:** `nexus a2a directory` and `adopt` read a hub's signed agent list.
+- **Why it is secure now:** the directory is fetched only from the hub's verified card host, must verify with the
+  hub's pinned Ed25519 key (CWE-347), expires within 2 hours and is refused when stale or post-dated (CWE-613),
+  is size and count capped (CWE-400), and every entry's URL and key are re-validated (CWE-918, CWE-20). Adopting
+  an entry only pins the key; the agent's own card still has to verify on every call. Same client gates as A2A-2.
+- **Accepted / open risk:** trusting a hub means trusting the keys it vouches for; adopt is an explicit person step.
+- **Verification:** desktop job replay pass ([run](../HistoryTest/runs/2026-12-21_044116Z_claude-rust_2471dc5/RUN.md));
+  E2E F-20 partial, binaries not built ([run](../HistoryTest/runs/2026-12-21_044340Z_e2e_2471dc5/RUN.md)).
 ## 2026-12-21 — Opt-in A2A 1.0 client with pinned, signed Agent Cards (A2A-2)
 - **Type:** hardening (new opt-in outbound interface designed fail-closed; no vulnerability being remediated)
 - **CVE / CWE / advisory:** CWE-345, CWE-347, CWE-918, CWE-601, CWE-319, CWE-295, CWE-522, CWE-532, CWE-798, CWE-150, CWE-74, CWE-78, CWE-400, CWE-732, CWE-1188; NIST SC-7, SC-8, SC-13, CM-7; OWASP LLM01. No CVE: `aws-lc-rs` 1.19.0 was already in the build (no RustSec advisory known for it as of 2026-12-21).

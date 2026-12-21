@@ -64,6 +64,7 @@ sequenceDiagram
 | Oversized answers, hung servers | 4 MiB answer cap read chunk by chunk; 90 s request timeout | CWE-400 |
 | A tampered allow-list | Owner-only folder and file, atomic writes; any bad entry refuses the whole file | CWE-732, CWE-20 |
 | Version confusion | `A2A-Version: 1.0` sent; only 1.0 interfaces used | owner decision D4 |
+| Forged or stale hub directory (A2A-4a) | Directory checked with the **hub's pinned** key, refused once expired or with more than 2 h validity; every entry re-checked; `adopt` also checks the member's own card with the listed key; the hub lists only approved `trusted` members | CWE-345, CWE-347, CWE-294, CWE-613, NIST AC-3 |
 
 Not offered on purpose: push notifications (would need an inbound listener), coordinator threads over A2A (D7),
 payments (D8). Following these controls does not by itself make a deployment compliant with any standard.
@@ -91,7 +92,10 @@ No A2A SDK is used (the official Rust crates were young single-author 0.x releas
 
 ## 6. Limitations and known risks
 
-- Terminal only for now; Develop › Agents entries in NEXUS Desktop and the IDE/ADE dispatch (A2A-3) are follow-ups.
+- Terminal only for now; Develop › Agents entries in NEXUS Desktop are a follow-up. The IDE/ADE dispatch (A2A-3) is
+  built in nexus-p2p-ide (`docs/features/a2a-dispatch.md`).
+- A hub directory (A2A-4a) vouches only that an approved, trusted member published that card and key; adopting is
+  the person's choice and inherits trust in the hub's operator.
 - JSON-RPC binding only; no streaming in the client (it waits, bounded by the agent).
 - The person must get the agent's key from its operator out of band; a wrong key the person types is trusted.
 - Only text parts are sent; files go through the agent's own upload routes.
@@ -106,6 +110,8 @@ No A2A SDK is used (the official Rust crates were young single-author 0.x releas
 | `the card's JSON-RPC address is not on the card's own host` | The agent publishes its API elsewhere; ask its operator to serve the card from the same host. |
 | `set NEXUS_A2A_TOKEN_X to the agent's token` | Export the variable named in the entry. |
 | `the agent refused (-32009)` | The agent does not speak A2A 1.0. |
+| `the hub's directory answered HTTP 404` | The hub does not run `GATEWAY_A2A_DIRECTORY=true`, or it is not a federation hub. |
+| `the directory is expired or not yet valid` | Check this computer's clock; the hub signs directories valid for one hour. |
 
 ## 8. Test evidence
 

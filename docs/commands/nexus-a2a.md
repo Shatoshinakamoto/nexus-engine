@@ -22,6 +22,8 @@ nexus a2a tasks NAME
 nexus a2a cancel NAME TASK_ID
 nexus a2a approve NAME TASK_ID --approval ID --sha256 HEX64
 nexus a2a reject  NAME TASK_ID --approval ID --sha256 HEX64
+nexus a2a directory HUB
+nexus a2a adopt HUB MEMBER_ID --as NAME [--token-env NEXUS_A2A_TOKEN_X]
    (every form also takes --runtime URL and --nexus-data-dir=PATH; --help prints this)
 ```
 
@@ -40,6 +42,8 @@ nexus a2a reject  NAME TASK_ID --approval ID --sha256 HEX64
 | `tasks NAME` | yes | `ListTasks` (first 50). |
 | `cancel NAME TASK_ID` | yes | `CancelTask`. |
 | `approve` / `reject` | yes | Answers a write question: `SendMessage` with `taskId` and a data part `{decision, approvalId, argumentsSha256}`. |
+| `directory HUB` | yes | A2A-4a: fetches the signed agent directory of a NEXUS hub already on the list (its card's `/a2a/v1` address with `/a2a/directory`, the hub's token if it has one), checks the signature with the hub's pinned key and the expiry, and prints member id, untrusted name, card address and key prefix. |
+| `adopt HUB MEMBER_ID` | yes | Adds a listed member as `--as NAME` with the key from the verified directory, after its own card verifies with that key and offers a JSON-RPC address on its host. Nothing is saved when any check fails. |
 
 ## Options
 
@@ -54,6 +58,7 @@ nexus a2a reject  NAME TASK_ID --approval ID --sha256 HEX64
 | `--no-wait` | flag | off | | Ask the agent to answer at once (`returnImmediately`). |
 | `--approval ID` | id | none | `A-Z a-z 0-9 _ -` | The approval id shown with the write question. |
 | `--sha256 HEX64` | hex | none | 64 hex digits | The arguments digest shown with the question; the agent refuses a decision whose digest does not match. |
+| `--as NAME` | name | none (needed by `adopt`) | 1-32 of `a-z 0-9 -` | The allow-list name for the adopted agent. |
 | `--runtime URL` | URL | `http://127.0.0.1:11436` | an address on this computer | The NEXUS runtime asked for Offline Mode. |
 | `--nexus-data-dir=PATH` | folder | the NEXUS Desktop data folder | absolute path | Where `a2a/agents.json` lives. |
 
@@ -95,6 +100,10 @@ nexus a2a send home-gw "Summarize the README" --project prj-123 --tools list_fil
 # Advanced: a task that writes; answer the question it raises.
 nexus a2a send home-gw "Fix the typo in a.txt" --project prj-123 --tools read_file,write_file
 nexus a2a approve home-gw run_… --approval ap_… --sha256 <digest shown>
+
+# Federation: list the agents of a hub you already pinned and adopt one (hub runs GATEWAY_A2A_DIRECTORY=true).
+nexus a2a directory home-gw
+nexus a2a adopt home-gw 4251c995497df27e9b6cdfa9a6bc9a282aa2cb54 --as site-a --token-env NEXUS_A2A_TOKEN_SITE_A
 ```
 
 (The key above is the public test key of the repository's fixture, not a real gateway's.)
