@@ -1,0 +1,16 @@
+engine 1ffd14d2b, Windows 11, memory check clean, 1024 WikiText tokens
+convert native k-quant: exit 0, 6.87 GB
+convert q4_0: exit 0, 3.85 GB
+granite-k off: exit 0, peak working set 1927 MiB
+NNS_ELASTIC {"model":"granite-k.nexus","ms_per_token":220.519358984375,"peak_rss_mib":0.0,"ppl":6.882581798914549,"rss_loaded_mib":0.0,"rss_mib":0.0,"setting":"off","stats":null,"tokens":1024}
+granite-k budget=2,bits=3: exit 0, peak working set 1606 MiB
+NNS_ELASTIC {"model":"granite-k.nexus","ms_per_token":500.87337949218744,"peak_rss_mib":0.0,"ppl":7.036804757996866,"rss_loaded_mib":0.0,"rss_mib":0.0,"setting":"budget=2,bits=3","stats":{"bits":3,"budget_bytes":2147483648,"cold_runs":106451,"copies_built":17785,"copies_evicted":16620,"copy_bytes":1073664000,"hot_experts":428,"hot_runs":139309,"released_bytes":64964136960,"sidecar_runs":0},"tokens":1024}
+granite-q4 off: exit 0, peak working set 1997 MiB
+NNS_ELASTIC {"model":"granite-q4.nexus","ms_per_token":139.94032373046875,"peak_rss_mib":0.0,"ppl":7.003750514553337,"rss_loaded_mib":0.0,"rss_mib":0.0,"setting":"off","stats":null,"tokens":1024}
+granite-q4 budget=2,bits=2: exit 0, peak working set 1719 MiB
+NNS_ELASTIC {"model":"granite-q4.nexus","ms_per_token":811.0405431640625,"peak_rss_mib":0.0,"ppl":7.332013370413664,"rss_loaded_mib":0.0,"rss_mib":0.0,"setting":"budget=2,bits=2","stats":{"bits":2,"budget_bytes":2147483648,"cold_runs":62401,"copies_built":9707,"copies_evicted":8494,"copy_bytes":1073184768,"hot_experts":809,"hot_runs":183359,"released_bytes":28734660608,"sidecar_runs":0},"tokens":1024}
+granite-q4 budget=2,bits=3: exit 0, peak working set 1714 MiB
+NNS_ELASTIC {"model":"granite-q4.nexus","ms_per_token":351.05895126953124,"peak_rss_mib":0.0,"ppl":7.046490162699715,"rss_loaded_mib":0.0,"rss_mib":0.0,"setting":"budget=2,bits=3","stats":{"bits":3,"budget_bytes":2147483648,"cold_runs":61926,"copies_built":10505,"copies_evicted":9340,"copy_bytes":1073664000,"hot_experts":809,"hot_runs":183834,"released_bytes":29739335680,"sidecar_runs":0},"tokens":1024}
+NOTE: "granite-k" was meant to hold native Q4_K experts, but nexus-ollama compile re-encoded them to Q8_0 (4.2 GB in, 6.9 GB out) although NEXUS_KQUANT_NATIVE=1 was set. Read those rows as Q8_0 experts.
+granite-q4 is Q4_0 re-encoded from Q4_K_M. Each setting ran once, one after another, 1024 tokens.
+Direct GGUF, Q4_K experts native (8226 of 8226 tensors in place), 48 greedy tokens: off 5.11 tok/s, first token 3.2 s; budget=1,bits=3 0.60 tok/s, first token 30.7 s; both answers sensible, wording differs after about 28 tokens.

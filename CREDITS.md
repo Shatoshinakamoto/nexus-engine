@@ -98,6 +98,14 @@ projects. Only ideas were taken; no source code was copied (checked 2026-12-05).
 | **bubblewrap** (containers project) | LGPL-2.0-or-later | Sandbox for local connectors on Linux, used from the system when installed; not bundled | <https://github.com/containers/bubblewrap> |
 | **9router** (decolua) | MIT | Which providers Browse providers features first (its API-key provider list) | <https://github.com/decolua/9router> |
 
+### Omasheet (ideas for `.nxs` sheets, 2026-12-21)
+
+[librasteve/omasheet](https://github.com/librasteve/omasheet) by Stephen Roe (MIT), a plain-text spreadsheet
+with SI units, exact arithmetic and typed columns. Its concepts (sheets of named typed columns with one formula
+per column, dimension-checked units, exact numbers, propagated uncertainty, all errors at once with `help:` lines,
+live Markdown reports, an agent check loop) shaped `crates/nexus-sheet` and the OMS plan
+(`docs/roadmap/OMASHEET-CONCEPTS-PLAN.md`). No omasheet code is included; syntax and implementation are our own.
+
 ### Repomix (idea for `nexus pack`, 2026-12-12)
 
 `nexus pack` (`claude-rust/core/src/pack.rs`, plan row `NTI-5`) follows the idea of
@@ -118,6 +126,15 @@ reads, conversation store and screened head argmax. On 2026-12-13 three designs 
 copied): the suffix drafter and draft policy (`crates/nexus-runtime/src/spec_suffix.rs`, BSL-1/2) and the epoch-tagged
 job claims with spin-then-yield waits (`crates/nexus-runtime/src/spin_pool_epoch.rs`, BSL-5). Basalt's MIT text is in
 `third_party/licenses/basalt-MIT.txt`, with a `NOTICE` entry and an `Attribution:` header line in each file. Upstream pin and what was taken: [`third_party/basalt.UPSTREAM.json`](third_party/basalt.UPSTREAM.json).
+
+### Sheprd (ideas for the SHP plan, 2026-12-21)
+
+[Sheprd](https://github.com/sheprd-labs/sheprd), a native workspace for running coding agents in parallel, by Fabien
+Penso and contributors (Apache-2.0; parts adapted from Herdr, also Apache-2.0). Its public design documents informed
+the SHP plan ([`docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`](docs/roadmap/SHEPRD-CONCEPTS-PLAN.md)): agent path locks with
+deadlock refusal, turn checkpoints as hidden Git refs, review notes, durable turns, task budgets, machine leases with
+the person first, and the personal-fleet rows for nexus-p2p-network. Ideas only, written clean-room; no Sheprd code is
+copied.
 
 ## 3. Algorithms reimplemented from other code
 

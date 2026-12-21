@@ -134,6 +134,8 @@ pub mod ui_draft;
 pub mod model_import;
 pub mod model_resolve;
 pub mod model_get;
+/// CSH-11: `nexus share` (community packages from the main CLI).
+pub mod share_cli;
 pub mod hub_downloads;
 pub mod hub_shelf;
 pub mod mcp_link;

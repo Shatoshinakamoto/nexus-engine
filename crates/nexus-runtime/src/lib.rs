@@ -325,6 +325,7 @@ pub mod media_safeguards;
 pub mod media_safety_models;
 pub mod media_signing;
 pub mod residency;
+pub mod sd_resume;
 // NTI-91: ML-DSA-65 (FIPS 204) keys for hybrid Ed25519 + ML-DSA-65 `.nxu` signatures. Moved to crates/nexus-pq-sign
 // for NTI-106 (catdb, sitelearn and embodb sign with it too); re-exported so every `pq_signing` path keeps working.
 pub use nexus_pq_sign::mldsa as pq_signing;
@@ -523,6 +524,8 @@ pub mod nxdb_routes;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
+/// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
+pub mod share_routes;
 pub mod sitelearn_routes;
 pub mod sitelearn_share;
 pub mod swarm_chat;

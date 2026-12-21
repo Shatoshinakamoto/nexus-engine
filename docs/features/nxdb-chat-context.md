@@ -20,13 +20,18 @@ This feature lets a chat use an NXDB store as its context source, the same way `
   as its own system message, and the answer is asked to cite passages by their `[n]` numbers.
 - The response carries `nexus_nxdb`: the store, the composer's path, tokens, partitions read and unreadable, compose
   time and the numbered sources (so a client can show where each `[n]` came from and re-check its partition root).
+- Ollama-style `POST /api/chat` (the path NEXUS Desktop's chat uses) takes the same `"nexus_nxdb"` field since
+  2026-12-21 (NXDB-PC-20 finding 2): the report is `nexus_nxdb` on the answer, or on the final (`done: true`) frame
+  when streaming. Before that date `/api/chat` ignored stores, so the desktop chat never got NXDB context.
 - With `auto_bound` on, chats of the model a store is registered for get that store's context without the field.
 - `POST /v1/nexus/nxdb/context` previews the block a chat would get (after the same content-gate step as a chat);
   `GET /v1/nexus/nxdb/list` shows the registered stores and whether the `nxdb` helper was found.
 - `POST /v1/nexus/nxdb/config` changes only the keys it names (a patch): a switch never drops the registered stores,
   and `stores`, when sent, is the whole new list.
 - NEXUS Desktop: **Model Workshop › NXDB stores** (NXDB-39b) turns it on or off, sets automatic use and the budget,
-  registers and removes store folders (optionally bound to a model) and previews a question (section 4).
+  registers and removes store folders (optionally bound to a model) and previews a question (section 4). The
+  **Chat** view shows a store picker ("No store" / "Store: <name>") when the feature is on and a store is readable;
+  the pick is sent as `nexus_nxdb` for that chat's messages.
 
 Why a second context source next to catdb: on the same 240,942 DBpedia documents NXDB found the asked-about
 document far more often than catdb (known items 99.1 vs 54.9 %, plain "Who is X?" questions 97.6 vs 41.2 %), refuses
@@ -53,7 +58,8 @@ flowchart LR
 
 1. The runtime does not link the nexus-database crate. It runs the `nxdb` binary once per chat turn, found only at
    the absolute path in `NEXUS_NXDB_BIN` or beside the runtime executable (`nxdb`, `nxdb.exe`).
-2. Arguments are fixed: `compose <store folder> - --chat --budget <budget_tokens>`. The prompt goes on stdin (cut
+2. Arguments are fixed: `compose <store folder> - --chat --budget <budget_tokens>`, plus `--min-overlap <min_overlap>`
+   when the relevance floor is on (default 0.5, see [nxdb-json.md](../configuration/nxdb-json.md)). The prompt goes on stdin (cut
    to 64 KiB on a character boundary), never on the command line. The environment is cleared and stderr discarded.
 3. The helper answers one JSON object, format `nxdb-chat-context-v1`:
    `{format, render, sources[{n, source, partition_root, cite?, at}], path, tokens, partitions_read,
@@ -103,6 +109,7 @@ owner-controlled; callers of the management routes hold the management token.
 | Config file tampering | `nxdb.json` is 0600 in a 0700 folder, written by create-new + rename, validated on every read (invalid file: `bad_config`, fail closed) | CWE-276, CWE-367 |
 | Lost or partial config changes | `POST /v1/nexus/nxdb/config` reads, changes, validates and saves under one lock, and changes only the keys it names; a damaged file is replaced only by a patch that names the whole store list | CWE-362, CWE-636 |
 | A window registering folders or switching context on by itself | `nxdbConfigSet` is a sensitive desktop action (native confirmation naming the change, audit log); the window sends documented keys only and the runtime refuses unknown keys | NIST AC-3, AU-2, CWE-915 |
+| A window or page sending a path or hostile text as the store pick | the shell (`validate_chat_request`) passes `nxdbStore` on only if it matches `[a-z0-9_-]{1,48}` (else "The store name is not valid."); the proxy checks the same pattern again and refuses the field for Ollama upstreams; the runtime looks the name up in `nxdb.json` (never a path) | CWE-20, CWE-22, NIST SI-10 |
 | Preview showing more than a chat gets | the preview route runs the same content-gate step as a chat (`server::gate_nxdb_context`) | OWASP LLM01, NIST SI-10 |
 
 Following these controls does not by itself make the system compliant with any standard; that needs an assessment.
@@ -130,7 +137,16 @@ curl -s -X POST "$RT/v1/chat/completions" -H 'Content-Type: application/json' \
 #    "source": "nxdb:Agent/Athlete/SoccerPlayer/s008#144789", "partition_root": "..."}], "compose_ms": 38.1, ...}
 ```
 
-Streaming chats carry `nexus_nxdb` on the last chunk. To give one model's chats a store automatically, add
+Streaming chats carry `nexus_nxdb` on the last chunk. `POST /api/chat` works the same way:
+
+```bash
+curl -s -X POST "$RT/api/chat" -H 'Content-Type: application/json' \
+  -d '{"model": "qwen", "messages": [{"role": "user", "content": "Who is Edwin Towler?"}], "nexus_nxdb": "wiki",
+       "stream": false}'
+# -> "message": {...}, "nexus_nxdb": {"store": "wiki", "sources": [...]}
+```
+
+In NEXUS Desktop pick the store in the Chat view's store picker (it lists stores that are enabled and readable). To give one model's chats a store automatically, add
 `"model": "<model name>"` to the store and set `"auto_bound": true`.
 
 The config route is a patch: keys left out keep their saved values, so a switch alone is safe:
@@ -254,5 +270,10 @@ by this feature (no dependency added or updated), checked 2026-12-13.
 | [`2026-12-13_083436Z_claude-rust_12c509d`](../../HistoryTest/runs/2026-12-13_083436Z_claude-rust_12c509d/RUN.md) | claude-rust-core lib tests and the TypeScript parity test | 575 + 13 passed, 5 ignored |
 
 | [`2026-12-19_133714Z_runtime_cffe29b`](../../HistoryTest/runs/2026-12-19_133714Z_runtime_cffe29b/RUN.md) | op route + store-writer jail unit tests, real `nxdb` teach / stats / passages / forget inside the jail, whole nexus-runtime lib | 1,474 passed, 10 ignored |
+
+2026-12-21 (NXDB-PC-20 finding 2, `/api/chat` + desktop picker): `tests/nxdb_api_chat_http.rs` (real `nxdb` via
+`NXDB_BIN`: off by default refused, explicit store adds context and the report, missing store refused, streamed final
+frame carries the report, `auto_bound`, off-topic question gets no sources) 1 passed; nexus-proxy `routes::chat` 30
+passed; claude-rust-core lib 642 passed; claude-ui 613 passed, 3 skipped (incl. `tests/nxdb-store-pick.test.ts`).
 
 The model eval (no context vs catdb vs NXDB through the runtime) is archived with the evidence commit that follows.

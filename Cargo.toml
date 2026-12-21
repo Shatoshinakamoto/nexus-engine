@@ -72,6 +72,8 @@ members = [
     # Network benchmark scoring core: benchmark registry, signed result/import records, NEXUS Universal Score
     # (plan docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md, NBS-1/3/20): docs/features/network-benchmark-scoring.md
     "crates/nexus-bench",
+    # Plain-text .nxs sheets: units, exact arithmetic, uncertainty (OMS-E1, docs/roadmap/OMASHEET-CONCEPTS-PLAN.md).
+    "crates/nexus-sheet",
 ]
 
 [workspace.package]

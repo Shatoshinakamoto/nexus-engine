@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+target/debug/nexus-bench score [REDACTED:hostname]/rec --rounds 200

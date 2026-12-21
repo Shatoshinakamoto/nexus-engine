@@ -188,3 +188,7 @@ Unknown fields are refused. The model is loaded once and cached.
   - HTTP route live check 9/9: [`2026-12-12_130545Z`](../../HistoryTest/runs/2026-12-12_130545Z_runtime-mirage_079de45/RUN.md).
 - CQ codec vs released `mirage.cact` (99.995% identical codes):
   [`2026-12-08_202255Z_runtime-mirage_33249fe`](../../HistoryTest/runs/2026-12-08_202255Z_runtime-mirage_33249fe/RUN.md)
+- 2026-12-21 PC: native engine on Windows matches the cloud on COCO 231049 (5/9 strict), run
+  [`2026-12-21_110619Z`](../../HistoryTest/runs/2026-12-21_110619Z_runtime-mirage_1ffd14d/RUN.md); CQ3 copies on a real
+  MoE (PC-MRG-5), run [`2026-12-21_110642Z`](../../HistoryTest/runs/2026-12-21_110642Z_runtime-elastic-moe_1ffd14d/RUN.md).
+- Comparison pictures and official answers: [`scripts/research/mirage/fixtures/`](../../scripts/research/mirage/fixtures/README.md).

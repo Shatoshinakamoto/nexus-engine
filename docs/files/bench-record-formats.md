@@ -27,6 +27,7 @@ the signing domain.
 | `item_scores_micro` | int array, optional | ≤ 20,000 and exactly `n_items` long when present |
 | `hardware` | string | hardware class id (`cpu-avx2-16g`, `gpu-24g`) |
 | `created_at` | string | `YYYY-MM-DDTHH:MM:SSZ` |
+| `usage` | object, optional | speed and usage facts (NBS-12), signed with the record, never scored: `wall_ms` 1..30 days in ms, `prompt_tokens` and `completion_tokens` ≤ 10^12, optional `first_token_ms_p50` ≤ 30 days, optional `peak_memory_mib` 1..64 TiB; unknown keys refused |
 | `sig` | object | hybrid signature |
 
 ## `nexus-bench-import-v1` (written by an importer for a published number)

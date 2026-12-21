@@ -128,6 +128,20 @@ pub struct NxdbConfig {
     /// The registered stores (at most 64).
     #[serde(default)]
     pub stores: Vec<NxdbStore>,
+    /// Relevance floor handed to `nxdb compose --min-overlap` (0.0..=1.0, default 0.5; 0 = off): a passage that
+    /// does not hold the prompt as written must share at least this share of its content words. PC check
+    /// NXDB-PC-20 (2026-12-21): an auto-bound store added unrelated passages to an off-topic question (11.8 s to
+    /// the first token on CPU). Measured (nexus-database docs/research/nxdb-relevance-floor.md): 0.5 keeps every
+    /// on-topic hit and cuts off-topic context from 974 to 159 estimated tokens.
+    #[serde(default = "default_min_overlap")]
+    pub min_overlap: f64,
+}
+
+/// Default relevance floor (see [`NxdbConfig::min_overlap`]).
+pub const DEFAULT_MIN_OVERLAP: f64 = 0.5;
+
+fn default_min_overlap() -> f64 {
+    DEFAULT_MIN_OVERLAP
 }
 
 impl Default for NxdbConfig {
@@ -137,6 +151,7 @@ impl Default for NxdbConfig {
             auto_bound: false,
             budget_tokens: DEFAULT_BUDGET_TOKENS,
             stores: Vec::new(),
+            min_overlap: DEFAULT_MIN_OVERLAP,
         }
     }
 }
@@ -188,6 +203,10 @@ pub fn validate_config(cfg: &NxdbConfig) -> Result<(), NxdbError> {
     }
     if !BUDGET_RANGE.contains(&cfg.budget_tokens) {
         return Err(NxdbError("bad_budget"));
+    }
+    // SECURITY: range-checked before it reaches the helper's argv (CWE-20); NaN fails the test.
+    if !(0.0..=1.0).contains(&cfg.min_overlap) {
+        return Err(NxdbError("bad_min_overlap"));
     }
     let mut seen = std::collections::BTreeSet::new();
     for s in &cfg.stores {
@@ -554,6 +573,7 @@ pub fn compose_via_helper(
     store: &Path,
     question: &str,
     budget: u32,
+    min_overlap: f64,
     timeout: Duration,
 ) -> Result<Answer, NxdbError> {
     // Very long prompts are routed on their first 64 KiB (the helper's cap), on a character boundary.
@@ -562,7 +582,7 @@ pub fn compose_via_helper(
         cut -= 1;
     }
     let body = question.as_bytes()[..cut].to_vec();
-    let args: Vec<std::ffi::OsString> = vec![
+    let mut args: Vec<std::ffi::OsString> = vec![
         "compose".into(),
         store.as_os_str().to_owned(),
         "-".into(),
@@ -573,6 +593,16 @@ pub fn compose_via_helper(
             .to_string()
             .into(),
     ];
+    // SECURITY: a number formatted here, clamped to 0..=1 (NaN -> 0), never caller text (CWE-88).
+    let floor = if min_overlap.is_nan() {
+        0.0
+    } else {
+        min_overlap.clamp(0.0, 1.0)
+    };
+    if floor > 0.0 {
+        args.push("--min-overlap".into());
+        args.push(format!("{floor}").into());
+    }
     let out = run_helper_jailed(helper, &args, body, MAX_ANSWER_BYTES, timeout)?;
     parse_answer(&out)
 }
@@ -1038,7 +1068,14 @@ pub fn chat_context_with(
     };
     let dir = store_dir(&cfg, &name)?;
     let helper = helper.ok_or(NxdbError("nxdb_unavailable"))?;
-    let a = compose_via_helper(helper, &dir, prompt, cfg.budget_tokens, HELPER_TIMEOUT)?;
+    let a = compose_via_helper(
+        helper,
+        &dir,
+        prompt,
+        cfg.budget_tokens,
+        cfg.min_overlap,
+        HELPER_TIMEOUT,
+    )?;
     if a.render.is_empty() {
         return Ok(None);
     }
@@ -1120,6 +1157,9 @@ pub struct ConfigPatch {
     /// The whole new store list (at most 64).
     #[serde(default)]
     pub stores: Option<Vec<NxdbStore>>,
+    /// New relevance floor (0.0..=1.0).
+    #[serde(default)]
+    pub min_overlap: Option<f64>,
 }
 
 /// The config `saved` becomes after `patch` (not validated here: the caller validates the result).
@@ -1145,6 +1185,9 @@ pub fn apply_patch(saved: Option<NxdbConfig>, patch: ConfigPatch) -> Result<Nxdb
     }
     if let Some(v) = patch.stores {
         cfg.stores = v;
+    }
+    if let Some(v) = patch.min_overlap {
+        cfg.min_overlap = v;
     }
     Ok(cfg)
 }
@@ -1210,6 +1253,7 @@ pub async fn handle_list(State(state): State<Arc<RuntimeAppState>>) -> Response 
             "enabled": cfg.enabled,
             "auto_bound": cfg.auto_bound,
             "budget_tokens": cfg.budget_tokens,
+            "min_overlap": cfg.min_overlap,
             "helper_found": locate_helper_from_env().is_some(),
             "stores": stores,
         }))
@@ -1507,6 +1551,7 @@ mod tests {
                 path: store.to_string_lossy().into_owned(),
                 model: model.map(str::to_string),
             }],
+            min_overlap: 0.0,
         }
     }
 
@@ -1952,6 +1997,22 @@ mod tests {
             ),
         );
         chat_context_with(&d, Some("notes"), "m", &"é".repeat(40_000), Some(&h)).unwrap();
+        // PC-20 finding: the relevance floor reaches the helper as two fixed arguments after the budget.
+        let mut cfg = cfg_with(&s, None);
+        cfg.min_overlap = 0.5;
+        save_config(&d, &cfg).unwrap();
+        let h = script(
+            &d,
+            &format!(
+                "{checks}[ \"$7 $8\" = '--min-overlap 0.5' ] || exit 4\nprintf '%s' '{answer}'"
+            ),
+        );
+        chat_context_with(&d, Some("notes"), "m", prompt, Some(&h)).unwrap();
+        cfg.min_overlap = 1.5;
+        assert_eq!(validate_config(&cfg), Err(NxdbError("bad_min_overlap")));
+        cfg.min_overlap = f64::NAN;
+        assert_eq!(validate_config(&cfg), Err(NxdbError("bad_min_overlap")));
+        save_config(&d, &cfg_with(&s, None)).unwrap();
         // Failure, bad output and a hang: fixed codes, the hang killed.
         let h = script(&d, "exit 3");
         assert_eq!(
@@ -1966,7 +2027,7 @@ mod tests {
         let h = script(&d, "exec /bin/sleep 30");
         let t = Instant::now();
         assert_eq!(
-            compose_via_helper(&h, &s, prompt, 512, Duration::from_millis(300)).unwrap_err(),
+            compose_via_helper(&h, &s, prompt, 512, 0.0, Duration::from_millis(300)).unwrap_err(),
             NxdbError("nxdb_timeout")
         );
         assert!(t.elapsed() < Duration::from_secs(10));
@@ -2063,7 +2124,7 @@ mod tests {
                 v = victim.display()
             ),
         );
-        let a = compose_via_helper(&h, &s, "q", 512, Duration::from_secs(10)).unwrap();
+        let a = compose_via_helper(&h, &s, "q", 512, 0.0, Duration::from_secs(10)).unwrap();
         assert_eq!(a.sources.len(), 1);
         // Not deleted, renamed, appended to, emptied (O_TRUNC), linked or re-moded; nothing new created (O_CREAT).
         assert_eq!(std::fs::read(&victim).unwrap(), b"keep");

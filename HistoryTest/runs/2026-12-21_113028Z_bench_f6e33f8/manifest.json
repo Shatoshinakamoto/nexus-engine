@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4382bc729fbfa05e4245a1fba1dc81b9aa8539988163488880dc6e4d0c85174f",
+   "size": 1769
+  },
+  "command.txt": {
+   "sha256": "8ae3917fd60d8d49023871af189e514b4e491ddfe3c625afd94f1cadaa0ae1f8",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "ae7ee51975c36e5ff1cd5288729fd140499c000e4a9eb2424c7de8a466294fc2",
+   "size": 376
+  },
+  "logs/output.log": {
+   "sha256": "7b604f20fce70e9416d4d1c5cec8f82ec9c676fd0319b03ee77b38d14f41ae21",
+   "size": 75
+  },
+  "results/summary.txt": {
+   "sha256": "57bf2f19912e438156a95b6a7c552395fe62520ec89ac499aa0987bfa036d7f0",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8e5becf051d5b9a57b2492c6264eeed927f3ac61d3db00b6047af8a2af06d4b5",
+  "run_id": "2026-12-21_103016Z_runtime-image-regress_d3b3a20"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f6e33f8c",
+  "count_unit": "",
+  "date_utc": "2026-12-21T11:30:28Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_113028Z_bench_f6e33f8",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-4/12 adapters real gate on the native runtime (3 items each)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

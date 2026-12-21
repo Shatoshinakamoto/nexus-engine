@@ -231,7 +231,7 @@ export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean } = {},
+  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean; nxdbStore?: string } = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
@@ -273,6 +273,8 @@ export async function sendMessage(
     ...(options.thinkTokens ? { thinkTokens: options.thinkTokens } : {}),
     // CAP-358: confidence colours, only when the caller says the model is a NEXUS runtime model.
     ...(options.confidence ? { confidence: true } : {}),
+    // NXDB-PC-20: the NXDB store picked for this chat (the shell checks the name; the runtime adds its context).
+    ...(options.nxdbStore ? { nxdbStore: options.nxdbStore } : {}),
   });
   if (!r.ok) {
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });
@@ -533,6 +535,36 @@ function applyRollback(streamId: string, keepChars: number): void {
   live.set(streamId, { ...l, turn: last.turn, parts, received: keep });
 }
 
+// SECURITY: header values come from the proxy (or anything it relays); only plain model-name characters are kept,
+// and React renders them as text, so a hostile value can neither inject markup nor grow the store (CWE-20, CWE-79).
+const SERVED_MODEL_RE = /^[A-Za-z0-9._:/@+-]{1,200}$/;
+const UPSTREAM_RE = /^[a-z0-9_-]{1,32}(:[A-Za-z0-9._-]{1,64})?$/;
+
+/**
+ * NSR-17: reads `x-nexus-served-model` and `x-nexus-upstream` from an answer's headers.
+ * @param headers the x-nexus-* headers the shell passed on (may be undefined).
+ * @returns the fields that passed the allow-lists; missing or malformed values are left out.
+ */
+export function servedFacts(headers: Record<string, string> | undefined): { servedModel?: string; upstream?: string } {
+  const out: { servedModel?: string; upstream?: string } = {};
+  const model = headers?.["x-nexus-served-model"]?.trim();
+  const upstream = headers?.["x-nexus-upstream"]?.trim();
+  if (model && SERVED_MODEL_RE.test(model)) out.servedModel = model;
+  if (upstream && UPSTREAM_RE.test(upstream)) out.upstream = upstream;
+  return out;
+}
+
+/**
+ * NSR-15: the model a new chat starts on. The Settings default wins when the proxy serves it; else the first
+ * served model; else the default (the send then reports the proxy error instead of switching silently).
+ */
+export function initialChatModel(defaultModel: string, served: readonly string[] | null | undefined): string {
+  const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);
+  if (!served || served.length === 0) return defaultModel;
+  const hit = served.find((n) => bare(n) === bare(defaultModel));
+  return hit ?? served[0];
+}
+
 /** Applies one streamed chat event from the shell. */
 export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
   const target = live.get(event.streamId);
@@ -543,7 +575,9 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
   switch (event.type) {
     case "meta": {
       const receipt = parseReceipt(event.headers);
-      patchTurn(target.conv, target.turn, { headers: event.headers, receipt });
+      // NSR-17: keep what the proxy says really answered, so the turn never claims the requested model did.
+      const served = servedFacts(event.headers);
+      patchTurn(target.conv, target.turn, { headers: event.headers, receipt, ...served });
       recordSavings(receipt, bridge);
       break;
     }

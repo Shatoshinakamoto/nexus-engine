@@ -1,3 +1,138 @@
+## 2026-12-21 - Network benchmark scoring: network rows NBS-15/16/17 status
+
+### Changed
+- [NETWORK-BENCHMARK-SCORING-PLAN](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md): NBS-15 (durable signed benchmark queue)
+  and NBS-17 (`p2pbench` provider that keeps nothing) marked done, NBS-16 (scheduler: crypto-random provider offers,
+  signed capability adverts, automatic Quick jobs ordered by catalog posting time) partial until the CSH-14 hub calls
+  it. The code and evidence live in nexus-p2p-network (`docs/features/benchmark-queue.md`, runs
+  `2026-12-21_120243Z_bench_6abb33e`). Master roadmap row: 7 done, 6 partial, 19 open.
+
+## 2026-12-21 - Elastic copies: Q8_0 default confirmed on the PC
+
+### Verified
+- PC-MRG-5 follow-up: Q8_0 experts keep `Q4_0` copies at `bits=4` (ppl 6.874 vs CQ3 7.037); Q4_0 CQ3 default
+  confirmed in reverse order (9.836 / 230 ms vs Q2A 9.949 / 691 ms). Earlier Q8_0 `bits=3` time 501 ms corrected to 330 ms.
+- PC-MRG-1 native half on the repo fixtures equals the cloud (6/6, 2/3, 5/9). Runs `2026-12-21_120409Z_runtime-mirage_3813f96`,
+  `2026-12-21_120410Z_runtime-elastic-moe_3813f96`.
+## 2026-12-21 - NXDB store picker in the desktop chat (PC check NXDB-PC-20 finding 2)
+
+### Added
+- NEXUS Desktop Chat view: a store picker ("No store" / "Store: <name>") listing enabled, readable NXDB stores; the
+  pick goes with each message as `nxdbStore` and reaches the runtime as `nexus_nxdb`.
+- Runtime `POST /api/chat` honours `nexus_nxdb` and `auto_bound` like `/v1/chat/completions` (shared
+  `add_nxdb_chat_context`); the report is on the answer or the final streamed frame.
+
+### Fixed
+- The desktop chat path (`/api/chat`) never added NXDB context, so a store could only be used through
+  `/v1/chat/completions`.
+
+### Security
+- Shell and proxy accept the store pick only as a name `[a-z0-9_-]{1,48}`; the proxy refuses it for Ollama
+  upstreams. Test `crates/nexus-runtime/tests/nxdb_api_chat_http.rs` (needs `NXDB_BIN`).
+
+## 2026-12-21 - NXDB chat context: relevance floor (PC check NXDB-PC-20 finding)
+
+### Added
+- `nxdb.json` key `min_overlap` (default 0.5, 0 = off; route `POST /v1/nexus/nxdb/config` accepts it, `GET`
+  shows it): passed to the helper as `nxdb compose --min-overlap`, so passages that share too few of the prompt's
+  content words are left out. On the PC an auto-bound store had put 7+ semver.org passages into "What is the capital
+  of France?" (11.8 s to the first token on CPU). Measured in nexus-database (`docs/research/nxdb-relevance-floor.md`):
+  same on-topic hits, off-topic context 974 -> 159 estimated tokens.
+
+## 2026-12-21 - Speed and usage facts in benchmark results (NBS-12)
+
+- `nexus-bench-result-v1` gains an optional signed `usage` object (wall time, prompt and completion tokens, optional
+  median time to first token and peak memory). Older records without it still verify.
+- The scorer derives tokens per second, per item and per solved item; `nexus-bench block` shows a "Speed and usage"
+  table beside the scores. Usage never changes any score.
+- `scripts/bench/nbs_adapters.py` writes `usage` in every result; the adapters gate checks it end to end.
+
+## 2026-12-21 - Mirage/elastic: CQ3 is the default copy for Q4_0 experts; PC results; test pictures
+
+### Changed
+- `NEXUS_NNS_ELASTIC` default `bits=4`: `Q4_0` and K-quant experts now get `CQ3` copies (was `Q2A`, K-quant: none) when
+  every input width is a whole 128-group. Measured on the PC (PC-MRG-5): Q4_0 ppl 7.046 vs 7.332, 351 vs 811 ms per
+  token. `bits=2` still selects `Q2A`; `Q8_0` experts keep `Q4_0` copies.
+
+### Fixed
+- Docs: `NEXUS_KQUANT_NATIVE` only affects direct `.gguf` loads; `nexus-ollama compile` always re-encodes to the
+  chosen policy (environment-variables.md, native-kquant-kernels.md).
+
+### Added
+- `scripts/research/mirage/fixtures/`: synth1.png, gray.png and the official answers, for PC-MRG-1/4.
+- HistoryTest: PC runs `2026-12-21_110619Z_runtime-mirage_1ffd14d`, `2026-12-21_110642Z_runtime-elastic-moe_1ffd14d`.
+
+## 2026-12-21 - 9router tab: P2P network provider (NSR-40..42)
+### Added
+- `nexus-router9` network providers (`network: true`, `network_defaults`): models written `model#selector` reach a
+  nexus-p2p-network gateway as the bare name plus `X-P2P-*` routing headers (`src/p2p.rs`). Catalogue entry
+  `nexus-p2p`. 9router tab: P2P network badge, routing-defaults field, selector help.
+- Setup benchmark `network_models` (up to 6): scores network models on the same single tasks; report and tab show
+  them. The approval dialog names them as real network requests.
+### Changed
+- The warm pool refuses network models (nothing to load on this computer).
+### Security
+- Selector values allow-listed and capped; bad selectors fail before sending (CWE-20, CWE-113, CWE-400); benchmark
+  network models must name a saved, enabled network provider (CWE-918).
+- Tests: [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) (65 pass), claude-ui 613 pass, claude-rust-core all pass.
+## 2026-12-21 - Benchmark adapters wave 1 (NBS-4 part)
+
+- `scripts/bench/nbs_adapters.py`: pinned-source `fetch`, `items` (items.jsonl + pack spec) and `run` (verified pack
+  -> endpoint -> per-item scores -> unsigned `nexus-bench-result-v1`) for GSM8K, MATH-500, BBH (27 tasks), MMLU-Pro
+  and IFEval. `scripts/bench/ifeval_checks.py`: the 25 IFEval instruction checkers (standard library only).
+- Gate `scripts/real/nbs_adapters_real.sh`; command page `docs/commands/nbs-adapters.md`.
+
+## 2026-12-21 - Chat shows which model really answered (NSR-15..18)
+### Added
+- `nexus-proxy` chat answers carry `x-nexus-upstream` (ollama | runtime | mock) and `x-nexus-served-model`; the
+  desktop Chat stores both on each turn and shows the served model in the turn header ("asked for X" when it
+  differs, a "demo reply" badge for mock answers) and in the Turn inspector (NSR-17).
+- Chat toolbar chip: Loaded / Loading… / Not loaded for the chosen model, from the proxy's loaded-model list,
+  refreshed on window focus, after each answer and every 30 s (NSR-16).
+### Changed
+- A chat whose model the proxy no longer serves is no longer switched silently: a banner names the gap and offers
+  "Switch to …" (NSR-15). New chats start on the Settings default model when the proxy serves it, else the first
+  served model.
+- The chat Mode/Tier bar is labelled "Mode preference" / "Tier preference": the proxy saves these but routing does
+  not read them yet (NSR-18). The runtime's own mode stays in Runtime Studio.
+### Security
+- Header values are allow-listed before they are stored or shown (model names `[A-Za-z0-9._:/@+-]{1,200}`,
+  upstream `[a-z0-9_-]` with an optional `:name`); React renders them as text (CWE-20, CWE-79, CWE-113).
+- Checks: claude-ui typecheck, `npm test` 613 pass / 0 fail (new tests/chat-served-model.test.ts), root JS job,
+  `cargo test -p nexus-proxy` all pass, clippy (nexus-proxy, -D warnings) clean, fmt clean, e2e tiers 1-2 same
+  failures as main before the change.
+## 2026-12-21 - `nexus share` in the main CLI (CSH-11)
+### Added
+- `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,
+  key from `NEXUS_API_KEY`); every other share command is handed to the `nexus-share` tool without a shell.
+  [Command page](commands/nexus-share-cli.md). Code `claude-rust/core/src/share_cli.rs`.
+
+## 2026-12-21 - Runtime routes for community seeding and fetching (CSH-11 part)
+### Added
+- `GET /v1/nexus/swarm/share/status`, `POST /v1/nexus/swarm/share/seed`, `POST /v1/nexus/swarm/share/fetch`
+  (`crates/nexus-runtime/src/share_routes.rs`, management token, only with `share_community` on): seed a packed
+  package from `swarm/share/packages/<name>/` after checking its signature and root, fetch a package by its signed
+  manifest into `swarm/share/installed/<manifest CID>/` in the background, read state and the last result.
+- Route rows in docs/features/nexus-runtime.md; docs/COVERAGE.md regenerated.
+
+## 2026-12-21 - `nexus-share fit` reads Ollama blobs and explains missing layers (CSH-PC-2 follow-up)
+### Fixed
+- `fit` / `profile` recognise a single file as GGUF by its magic bytes, so Ollama's `sha256-<hash>` blobs are graded
+  instead of failing with `no_weights` (found on the owner's PC, CSH-PC-2).
+- An Incompatible grade for a missing layer now says why: fused q/k/v (`attn_qkv`), multi-head latent attention,
+  a hybrid or recurrent block, fewer blocks, or no attention layers at all.
+- `scripts/real/csh_real_lora_fit.sh` finds a working `python3`, `python` or `py -3` (Windows Git Bash) and also
+  grades a GGUF named like an Ollama blob. Real run:
+  [2026-12-21_100452Z_share-real_4e1ac82](../HistoryTest/runs/2026-12-21_100452Z_share-real_4e1ac82/RUN.md) (pass).
+
+## 2026-12-21 - Plan: Sheprd concepts (SHP)
+
+- [roadmap/SHEPRD-CONCEPTS-PLAN.md](roadmap/SHEPRD-CONCEPTS-PLAN.md): brainstorm of the Sheprd agent workspace
+  (Apache-2.0; concepts only, no code copied) mapped to what NEXUS, P2P-AI-IDE, TandemForge and nexus-p2p-network
+  already have: 25 SHP rows (parallel agents, review loop, durable sessions, budgets and failover, fleet, programmable
+  surfaces, local merge queue) and 15 SHP-N rows for a personal fleet on the network. Docs only here; SHP-1/SHP-2 core
+  built in nexus-p2p-ide the same day.
+
 ## 2026-12-21 - Benchmark packs with a licence gate and sealed share (NBS-2)
 
 - `nexus-bench pack build` / `pack verify`: signed `nexus-bench-pack-v1` manifest (benchmark + registry version,
@@ -5,6 +140,28 @@
   sealed share commitment). New module `crates/nexus-bench/src/pack.rs`, licence list
   `crates/nexus-bench/data/pack-licences-v1.json` (redistribute vs pointer-only; unknown refused).
 - Real gate `scripts/real/nbs_pack_real.sh`: IFEval (google/IFEval, Apache-2.0) at a pinned revision.
+## 2026-12-21 - `.nxs` plain-text sheets and the omasheet concepts plan (OMS-E1)
+### Added
+- `crates/nexus-sheet` + `nexus-sheet lint | print | eval [--exact]`: Markdown-table sheets with typed columns and
+  units (time, data, tokens, %), one formula per column (`Col := expr`) or per cell (`= expr`), exact rational
+  arithmetic, uncertainty (`a ± b`, `10.5(3)`, first-order propagation, `.estimate()` = mean ± standard error),
+  `prev()` running totals, cycle paths, every error at once with `help:` lines. Format
+  [docs/files/nxs-sheet-format.md](files/nxs-sheet-format.md), command [docs/commands/nexus-sheet.md](commands/nexus-sheet.md),
+  feature [docs/features/nxs-sheets.md](features/nxs-sheets.md); golden example `crates/nexus-sheet/examples/bench.{nxs,expected}`.
+- Plan [docs/roadmap/OMASHEET-CONCEPTS-PLAN.md](roadmap/OMASHEET-CONCEPTS-PLAN.md): 17 concepts from omasheet (MIT;
+  ideas only) and OMS rows for nexus-engine, nexus-database, nexus-p2p-network, nexus-p2p-ide and TandemForge.
+- `CREDITS.md`: omasheet as an idea source.
+- Evidence: [HistoryTest run](../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md) (pass: 13 tests, clippy `-D warnings` clean). `history_test.py verify` reports one older, unrelated chain problem (2026-12-06 runtime-latency runs).
+
+## 2026-12-21 — NXDB-41-2/41-3: video from NXDB partitions and latent-cache resume
+
+### Added
+- `SdPipeline::generate_resumed` (DDIM): finishes a run from the latent saved before a given step; pixels equal the uninterrupted run.
+- `crates/nexus-runtime/src/sd_resume.rs`: `resume_model_id` (cache model id covering every setting) and `generate_with_cache` (store a latent every N steps in an NXDB `GenCache`, resume from the latest one).
+- Real tests `sd21_video_from_nxdb_partitions_is_frame_identical` (PC-NXDB-41-2) and `sd21_latent_cache_resume_matches_recompute` (PC-NXDB-41-3). Cloud: 4 video frames byte-identical; resume from step 15 byte-identical in 32 % of the recompute time. Run `HistoryTest/runs/2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20`.
+
+### Changed
+- `SdPipeline::generate_with_plan` now delegates to a private `run_steps` that can start from a saved latent; behaviour of existing calls is unchanged.
 
 ## 2026-12-21 (NTI-146 notebook window)
 ### Changed

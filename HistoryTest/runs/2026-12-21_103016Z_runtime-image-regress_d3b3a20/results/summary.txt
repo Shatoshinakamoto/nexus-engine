@@ -1,0 +1,11 @@
+id: 2026-12-21_103016Z_runtime-image-regress_d3b3a20
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 69
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 374.9
+commit: d3b3a2082dd039234258a56a292254962acfe95d
+machine: cloud

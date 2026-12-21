@@ -1,0 +1,11 @@
+id: 2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3
+verdict: pass
+verdict_reason: Coordinator queue.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ab1f3f3eef020e1890aadf9c660405af775c1e0d
+machine: pc

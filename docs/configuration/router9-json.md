@@ -30,6 +30,8 @@ Read by `nexus-router9` and by `nexus-proxy` at `/r9` ([feature](../features/rou
 | `key_env` | string | none | UPPERCASE env var name `[A-Z0-9_]`, ≤ 128 | no | Variable holding the API key; never the key (CWE-798). |
 | `enabled` | bool | `true` | — | no | Disabled providers are skipped. |
 | `max_output_tokens` | int | none | ≥ 1 | no | Most output tokens this provider accepts. A client's `max_tokens` / `max_completion_tokens` (and Ollama `num_predict`) above it is lowered to it, never raised (added 2026-12-12, `NTI-28`). The shipped `nexus-runtime` entries set 4096, the native runtime's safety cap: without it Claude Code (8,172+) and Qwen Code (32,768) get a 400. Security: a lower cap bounds the cost and length of each answer (CWE-400). |
+| `network` | bool | false | true/false | no | NSR-40 (2026-12-21): this provider is a nexus-p2p-network gateway. Needs `format: openai`. Models may carry `#selector` (tier, engine, route, mode, trust, pool) that becomes `X-P2P-*` headers; network models cannot be warm-pool members. Not written when false. Security: selector values are allow-listed and length-capped; bad ones fail closed (CWE-20, CWE-113). |
+| `network_defaults` | string | none | selector grammar, ≤ 200 chars | no | NSR-41: selector used when a model names none, e.g. `tier=apex|mid,trust=trusted`. Only with `network: true`; checked on save. A model's own selector wins key by key. |
 
 ## `combos[]`
 

@@ -1,0 +1,11 @@
+id: 2026-12-21_100452Z_share-real_4e1ac82
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.7
+commit: 4e1ac824940306db1cdfc8fdacfc2e4bcea9542e
+machine: cloud

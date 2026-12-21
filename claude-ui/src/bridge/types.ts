@@ -507,6 +507,11 @@ export interface ChatRequest {
   thinkTokens?: number;
   /** CAP-358: ask the native runtime for per-span confidence colours (`epistemic` events). */
   confidence?: boolean;
+  /**
+   * NXDB-PC-20 finding 2 (2026-12-21): name of a registered NXDB store whose context the runtime adds to this reply
+   * (`nexus_nxdb`). A name only, `[a-z0-9_-]{1,48}`; the shell refuses anything else.
+   */
+  nxdbStore?: string;
 }
 
 /** How a streaming reply takes an added message: the runtime continues it, or the proxy re-prompts the upstream. */

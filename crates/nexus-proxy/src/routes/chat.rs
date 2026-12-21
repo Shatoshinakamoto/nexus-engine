@@ -94,6 +94,10 @@ struct TelemetryMetrics {
     tokens_saved: usize,
     vision_images_deduped: usize,
     execution_mode: &'static str,
+    /// NSR-17: which upstream answered ("ollama" | "runtime" | "mock"); empty until a route picks one.
+    upstream: &'static str,
+    /// NSR-17: the model the upstream was asked to serve (validated request model).
+    served_model: String,
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -372,6 +376,8 @@ fn check_think_budget(
     check_licence_pool(obj, upstream)?;
     // CAP-358: confidence colours are checked at the same forward sites.
     check_confidence(obj, upstream)?;
+    // NXDB-PC-20: a picked NXDB store is checked at the same forward sites.
+    check_nxdb_store(obj, upstream)?;
     let Some(v) = obj.get("nexus_min_think_tokens") else {
         return Ok(());
     };
@@ -411,6 +417,39 @@ fn check_confidence(
         Some(Value::Bool(true)) => Ok(()),
         Some(_) => Err(ProxyError::BadRequest(
             "nexus_confidence must be true or false".to_string(),
+        )),
+    }
+}
+
+/// NXDB-PC-20 finding 2 (2026-12-21): `nexus_nxdb` (an NXDB store whose context the runtime adds) must be a store
+/// name, `[a-z0-9_-]{1,48}` like the runtime's allow-list, and needs a model the NEXUS runtime serves: Ollama does not
+/// know the field, so it is refused instead of silently ignored.
+///
+/// Security: strict allow-list at the proxy boundary (CWE-20, CWE-22: a name, never a path); honest refusal instead
+/// of a silent no-op (CWE-754).
+fn check_nxdb_store(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+) -> Result<(), ProxyError> {
+    match obj.get("nexus_nxdb") {
+        None | Some(Value::Null) => Ok(()),
+        Some(Value::String(n))
+            if !n.is_empty()
+                && n.len() <= 48
+                && n.bytes().all(|b| {
+                    b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-'
+                }) =>
+        {
+            if matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+                Err(ProxyError::BadRequest(
+                    "nexus_nxdb needs a model the NEXUS runtime serves".to_string(),
+                ))
+            } else {
+                Ok(())
+            }
+        }
+        Some(_) => Err(ProxyError::BadRequest(
+            "nexus_nxdb must be a store name ([a-z0-9_-], 1..48)".to_string(),
         )),
     }
 }
@@ -962,6 +1001,19 @@ fn attach_nexus_headers(headers: &mut HeaderMap, metrics: &TelemetryMetrics) {
         "x-nexus-execution-mode",
         HeaderValue::from_static(metrics.execution_mode),
     );
+    // NSR-17: say which upstream answered and for which model, so the UI shows what really served the turn.
+    if !metrics.upstream.is_empty() {
+        headers.insert(
+            "x-nexus-upstream",
+            HeaderValue::from_static(metrics.upstream),
+        );
+    }
+    // SECURITY: only a short header-safe name is echoed (HeaderValue refuses control bytes; CWE-113).
+    if !metrics.served_model.is_empty() && metrics.served_model.len() <= 200 {
+        if let Ok(v) = HeaderValue::from_str(&metrics.served_model) {
+            headers.insert("x-nexus-served-model", v);
+        }
+    }
 }
 
 fn compute_telemetry(
@@ -982,6 +1034,8 @@ fn compute_telemetry(
         tokens_saved,
         vision_images_deduped,
         execution_mode: if mock_mode { "mock" } else { "live" },
+        upstream: if mock_mode { "mock" } else { "" },
+        served_model: String::new(),
     }
 }
 
@@ -1078,6 +1132,7 @@ pub async fn api_chat_handler(
         vision_images_deduped,
         state.config.mock_ollama,
     );
+    telemetry.served_model = model.to_string();
     telemetry.packed_tokens = telemetry
         .packed_tokens
         .saturating_add(stage_tools.forwarded_tools_tokens);
@@ -1098,6 +1153,7 @@ pub async fn api_chat_handler(
         // Two-upstream routing (owner request 2026-11-30): models the native runtime lists go to the runtime.
         // SECURITY: only the two startup-validated upstreams can be chosen (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
+        telemetry.upstream = upstream.label();
         let upstream_url = format!("{}/api/chat", upstream.base());
         check_think_budget(obj, &upstream)?;
         state.gate_upstream(&upstream_url).await?;
@@ -1331,6 +1387,7 @@ pub async fn openai_chat_completions_handler(
         vision_images_deduped,
         state.config.mock_ollama,
     );
+    telemetry.served_model = model.to_string();
     telemetry.packed_tokens = telemetry
         .packed_tokens
         .saturating_add(stage_tools.forwarded_tools_tokens);
@@ -1350,6 +1407,7 @@ pub async fn openai_chat_completions_handler(
     if !state.config.mock_ollama {
         // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
+        telemetry.upstream = upstream.label();
         let upstream_url = format!("{}/v1/chat/completions", upstream.base());
         check_think_budget(obj, &upstream)?;
         state.gate_upstream(&upstream_url).await?;
@@ -1636,7 +1694,8 @@ pub async fn api_generate_handler(
     let mut packer = ContextPacker::new(packer_cfg);
     packer.push_message("turn_0", "user", prompt, None);
     let packed = packer.pack_prompt(session_id, prompt, &state.store)?;
-    let telemetry = compute_telemetry(&packed, original_tokens, 0, 0, state.config.mock_ollama);
+    let mut telemetry = compute_telemetry(&packed, original_tokens, 0, 0, state.config.mock_ollama);
+    telemetry.served_model = model.to_string();
     // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
     crate::ledger::record(
         session_id,
@@ -1649,6 +1708,7 @@ pub async fn api_generate_handler(
     if !state.config.mock_ollama {
         // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
+        telemetry.upstream = upstream.label();
         let upstream_url = format!("{}/api/generate", upstream.base());
         check_think_budget(obj, &upstream)?;
         let mut forward_obj = obj.clone();
@@ -1917,6 +1977,9 @@ mod tests {
                 .unwrap();
             assert_eq!(response.status(), StatusCode::OK);
             assert_eq!(response.headers()["x-nexus-execution-mode"], "mock");
+            // NSR-17: the answer names the upstream and the model it served.
+            assert_eq!(response.headers()["x-nexus-upstream"], "mock");
+            assert_eq!(response.headers()["x-nexus-served-model"], "example");
             assert!(response.headers().contains_key("x-nexus-prefix-hash"));
             assert!(response.headers().contains_key("x-nexus-packed-tokens"));
             let bytes = axum::body::to_bytes(response.into_body(), 8192)
@@ -2288,6 +2351,39 @@ mod tests {
             );
         }
         let e = check_think_budget(&body(json!(256)), &ol)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("NEXUS runtime"), "{e}");
+    }
+
+    /// NXDB-PC-20: `nexus_nxdb` must be a store name, and is refused for Ollama-served models (no silent no-op).
+    #[test]
+    fn nxdb_store_field_is_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| {
+            json!({"model": "m", "nexus_nxdb": v})
+                .as_object()
+                .unwrap()
+                .clone()
+        };
+        assert!(check_think_budget(&body(json!("semver")), &rt).is_ok());
+        assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
+        // SECURITY: paths, upper case, empty and non-strings are refused (CWE-22, CWE-20).
+        for bad in [
+            json!("../x"),
+            json!("A"),
+            json!(""),
+            json!("x".repeat(49)),
+            json!(1),
+        ] {
+            assert!(
+                check_think_budget(&body(bad.clone()), &rt).is_err(),
+                "{bad}"
+            );
+        }
+        let e = check_think_budget(&body(json!("semver")), &ol)
             .unwrap_err()
             .to_string();
         assert!(e.contains("NEXUS runtime"), "{e}");

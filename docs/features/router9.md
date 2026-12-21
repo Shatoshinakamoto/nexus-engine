@@ -65,6 +65,20 @@ later" behaviour, NEXUS can keep a **planned set of models loaded together** and
   Ollama API), so it gets context sizing, preload, load status and the warm pool too; an OpenAI-format entry
   (`nexus-runtime-openai`) is in the catalogue as well.
 
+### 1b. P2P network provider (NSR-40..42, 2026-12-21)
+
+A provider with `"network": true` is a **nexus-p2p-network gateway** (OpenAI format; catalogue entry `nexus-p2p`,
+`http://127.0.0.1:8080/v1`, key from `NEXUS_P2P_API_KEY`). Its models may carry a selector after `#` that says where
+on the network the request runs: `nexus-p2p/qwen2.5:7b#tier=apex|mid,engine=nexus-native,trust=trusted`,
+`…#route=climb-up`, `…#distributed`. Keys: `tier` (1–8 names), `engine` (auto, ollama, nexus, nexus-proxy,
+nexus-native, nexus-slice, mixed), `route` (climb-up, climb-down), `mode` (climb, tiered), `trust` (public, trusted,
+private), `pool=distributed`. `src/p2p.rs` turns it into the gateway's `X-P2P-Engine-Policy`, `X-P2P-Mode`,
+`X-P2P-Trust`, `X-P2P-Cluster` and `X-P2P-Route` (`custom:TIER[/lane],…` for tiers) headers and sends the bare model
+name. `network_defaults` on the provider is used when a model names no selector; the model's own selector wins key by
+key. The warm pool refuses network models (nothing loads on this computer); the setup benchmark can score up to 6
+network models on the same single tasks (`network_models`). This tab only sends free requests; paid network use is in
+the separate 9Router app (Network Wallet). Own code: nothing is shared with the 9Router fork (owner rule 2026-12-19).
+
 ## 2. How it works
 
 ```mermaid
@@ -152,6 +166,12 @@ output is untrusted text; status text is shown in the UI.
 | Router model | User text is passed as fenced data; only a member number is taken from the answer, so an injected prompt can at most pick another configured member. | OWASP LLM01 |
 | Swarm | Helpers get only the lead's task text and no tools; answers return fenced as data; rounds, helpers per turn, task (32k chars) and answer (12k chars, `worker_max_tokens`) are capped; client tool calls still go to the client. | OWASP LLM01/LLM06, CWE-400 |
 | Discovery | Probes a fixed list of loopback ports; nothing from the request picks the address. | CWE-918 |
+
+P2P network selectors (NSR-40): every value is allow-listed (fixed word lists, tier names `[A-Za-z0-9_-]{1,32}`),
+the selector is capped at 200 characters, 8 tiers and a 256-byte route header, and any bad, repeated or
+contradictory item fails the attempt before anything is sent (CWE-20, CWE-113, CWE-400; NIST SI-10). Benchmark
+network models must name an enabled network provider from the saved config (CWE-918), at most 6, and the approval
+dialog says they are real requests to the network.
 
 ## 4. How to use it
 
@@ -258,6 +278,10 @@ curl -s -X POST http://127.0.0.1:20129/api/bench/start -H 'content-type: applica
 curl -s http://127.0.0.1:20129/api/bench
 ```
 
+- P2P network models (NSR-40..42): the router does not pay; a gateway that answers 402 for a model fails that
+  attempt. Served-by facts (job id, served model) are not shown in this tab yet. Checked only against a loopback fake
+  gateway in tests, not a live network.
+
 ## 7. Troubleshooting
 
 | Symptom | Fix |
@@ -303,3 +327,4 @@ curl -s http://127.0.0.1:20129/api/bench
 | [`023242Z_client-matrix-nti99_277c4ab`](../../HistoryTest/runs/2026-12-13_023242Z_client-matrix-nti99_277c4ab/RUN.md) | Real Gemini CLI 0.73.0 through router9, protocol upstream, by name and by alias `gemini-2.5-flash` | pass, 2/2 cells ([item 12 section 9](../research/nti-items/12-client-matrix.md#9-gemini-cli-through-router9-nti-99-2026-12-13)) |
 | [`034541Z_client-matrix-nti99_9a2f6a5`](../../HistoryTest/runs/2026-12-13_034541Z_client-matrix-nti99_9a2f6a5/RUN.md) | Real Gemini CLI through router9 to `nexus-runtime` (Qwen2.5-Coder 1.5B), chat cell: by alias and by name | fail, 0/2: alias refused by the locked child-safety check ("explicit" + German "kind" in the CLI's prompt, see the note), name timed out at 480 s cold |
 | [`040459Z_client-matrix-nti99_9a2f6a5`](../../HistoryTest/runs/2026-12-13_040459Z_client-matrix-nti99_9a2f6a5/RUN.md) | Same chat cell, local model by name, 25-minute timeout | pass, 1/1 (`ready` after 266 s) |
+| [`105301Z_router9_bb42b4b`](../../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) | NSR-40..42 network provider: selector headers, config rules, pool refusal (65 tests) | pass |

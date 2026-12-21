@@ -186,11 +186,30 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
         Some(Value::Bool(true)) => body["nexus_confidence"] = Value::Bool(true),
         Some(_) => return Err(bad("The chat request is malformed.".into())),
     }
+    // NXDB-PC-20 finding 2 (2026-12-21): the person's pick of an NXDB store for this chat (the runtime adds that
+    // store's context; `/api/chat` honours `nexus_nxdb` like `/v1/chat/completions`). SECURITY: a store NAME only,
+    // `[a-z0-9_-]{1,48}` like the runtime's allow-list (never a path, CWE-22); anything else is refused (CWE-20).
+    match r.get("nxdbStore") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(n)) if n.is_empty() => {}
+        Some(Value::String(n)) if valid_store_name(n) => {
+            body["nexus_nxdb"] = Value::String(n.clone())
+        }
+        Some(_) => return Err(bad("The store name is not valid.".into())),
+    }
     if !options.is_empty() {
         body["options"] = Value::Object(options);
     }
     encode_body(&body, MAX_CHAT_REQUEST_BYTES + image_bytes)?;
     Ok(body)
+}
+
+/// An NXDB store name as the runtime accepts it (`nxdb_routes::validate_store_name`): `[a-z0-9_-]{1,48}`.
+fn valid_store_name(n: &str) -> bool {
+    !n.is_empty()
+        && n.len() <= 48
+        && n.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
 }
 
 /// DEV-18: largest thinking budget a chat asks for (the runtime's and proxy's `MAX_MIN_THINK_TOKENS`).
@@ -838,6 +857,20 @@ mod tests {
         // Without pictures nothing changes: no `images` key is added.
         let plain = validate_chat_request(&json!({"model": "m", "messages": [{"role": "user", "content": "x", "images": []}]})).unwrap();
         assert!(plain["messages"][0].get("images").is_none());
+    }
+
+    #[test]
+    fn an_nxdb_store_pick_is_a_name_only() {
+        let req = |n: Value| json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "nxdbStore": n});
+        let b = validate_chat_request(&req(json!("semver-docs_2"))).unwrap();
+        assert_eq!(b["nexus_nxdb"], "semver-docs_2");
+        for none in [json!(""), Value::Null] {
+            assert!(validate_chat_request(&req(none)).unwrap().get("nexus_nxdb").is_none());
+        }
+        // SECURITY: paths, upper case, over-long names and non-strings are refused (CWE-22, CWE-20).
+        for bad in [json!("../x"), json!("a/b"), json!("Docs"), json!("x".repeat(49)), json!(3), json!(["a"])] {
+            assert!(validate_chat_request(&req(bad.clone())).is_err(), "{bad}");
+        }
     }
 
     #[test]
