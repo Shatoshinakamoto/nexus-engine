@@ -5,6 +5,25 @@
   and IFEval. `scripts/bench/ifeval_checks.py`: the 25 IFEval instruction checkers (standard library only).
 - Gate `scripts/real/nbs_adapters_real.sh`; command page `docs/commands/nbs-adapters.md`.
 
+## 2026-12-21 - Chat shows which model really answered (NSR-15..18)
+### Added
+- `nexus-proxy` chat answers carry `x-nexus-upstream` (ollama | runtime | mock) and `x-nexus-served-model`; the
+  desktop Chat stores both on each turn and shows the served model in the turn header ("asked for X" when it
+  differs, a "demo reply" badge for mock answers) and in the Turn inspector (NSR-17).
+- Chat toolbar chip: Loaded / Loading… / Not loaded for the chosen model, from the proxy's loaded-model list,
+  refreshed on window focus, after each answer and every 30 s (NSR-16).
+### Changed
+- A chat whose model the proxy no longer serves is no longer switched silently: a banner names the gap and offers
+  "Switch to …" (NSR-15). New chats start on the Settings default model when the proxy serves it, else the first
+  served model.
+- The chat Mode/Tier bar is labelled "Mode preference" / "Tier preference": the proxy saves these but routing does
+  not read them yet (NSR-18). The runtime's own mode stays in Runtime Studio.
+### Security
+- Header values are allow-listed before they are stored or shown (model names `[A-Za-z0-9._:/@+-]{1,200}`,
+  upstream `[a-z0-9_-]` with an optional `:name`); React renders them as text (CWE-20, CWE-79, CWE-113).
+- Checks: claude-ui typecheck, `npm test` 613 pass / 0 fail (new tests/chat-served-model.test.ts), root JS job,
+  `cargo test -p nexus-proxy` all pass, clippy (nexus-proxy, -D warnings) clean, fmt clean, e2e tiers 1-2 same
+  failures as main before the change.
 ## 2026-12-21 - `nexus share` in the main CLI (CSH-11)
 ### Added
 - `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,

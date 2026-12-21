@@ -94,6 +94,10 @@ struct TelemetryMetrics {
     tokens_saved: usize,
     vision_images_deduped: usize,
     execution_mode: &'static str,
+    /// NSR-17: which upstream answered ("ollama" | "runtime" | "mock"); empty until a route picks one.
+    upstream: &'static str,
+    /// NSR-17: the model the upstream was asked to serve (validated request model).
+    served_model: String,
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -962,6 +966,19 @@ fn attach_nexus_headers(headers: &mut HeaderMap, metrics: &TelemetryMetrics) {
         "x-nexus-execution-mode",
         HeaderValue::from_static(metrics.execution_mode),
     );
+    // NSR-17: say which upstream answered and for which model, so the UI shows what really served the turn.
+    if !metrics.upstream.is_empty() {
+        headers.insert(
+            "x-nexus-upstream",
+            HeaderValue::from_static(metrics.upstream),
+        );
+    }
+    // SECURITY: only a short header-safe name is echoed (HeaderValue refuses control bytes; CWE-113).
+    if !metrics.served_model.is_empty() && metrics.served_model.len() <= 200 {
+        if let Ok(v) = HeaderValue::from_str(&metrics.served_model) {
+            headers.insert("x-nexus-served-model", v);
+        }
+    }
 }
 
 fn compute_telemetry(
@@ -982,6 +999,8 @@ fn compute_telemetry(
         tokens_saved,
         vision_images_deduped,
         execution_mode: if mock_mode { "mock" } else { "live" },
+        upstream: if mock_mode { "mock" } else { "" },
+        served_model: String::new(),
     }
 }
 
@@ -1078,6 +1097,7 @@ pub async fn api_chat_handler(
         vision_images_deduped,
         state.config.mock_ollama,
     );
+    telemetry.served_model = model.to_string();
     telemetry.packed_tokens = telemetry
         .packed_tokens
         .saturating_add(stage_tools.forwarded_tools_tokens);
@@ -1098,6 +1118,7 @@ pub async fn api_chat_handler(
         // Two-upstream routing (owner request 2026-11-30): models the native runtime lists go to the runtime.
         // SECURITY: only the two startup-validated upstreams can be chosen (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
+        telemetry.upstream = upstream.label();
         let upstream_url = format!("{}/api/chat", upstream.base());
         check_think_budget(obj, &upstream)?;
         state.gate_upstream(&upstream_url).await?;
@@ -1331,6 +1352,7 @@ pub async fn openai_chat_completions_handler(
         vision_images_deduped,
         state.config.mock_ollama,
     );
+    telemetry.served_model = model.to_string();
     telemetry.packed_tokens = telemetry
         .packed_tokens
         .saturating_add(stage_tools.forwarded_tools_tokens);
@@ -1350,6 +1372,7 @@ pub async fn openai_chat_completions_handler(
     if !state.config.mock_ollama {
         // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
+        telemetry.upstream = upstream.label();
         let upstream_url = format!("{}/v1/chat/completions", upstream.base());
         check_think_budget(obj, &upstream)?;
         state.gate_upstream(&upstream_url).await?;
@@ -1636,7 +1659,8 @@ pub async fn api_generate_handler(
     let mut packer = ContextPacker::new(packer_cfg);
     packer.push_message("turn_0", "user", prompt, None);
     let packed = packer.pack_prompt(session_id, prompt, &state.store)?;
-    let telemetry = compute_telemetry(&packed, original_tokens, 0, 0, state.config.mock_ollama);
+    let mut telemetry = compute_telemetry(&packed, original_tokens, 0, 0, state.config.mock_ollama);
+    telemetry.served_model = model.to_string();
     // Token ledger and live event: counts only, recorded once per packed turn (plan section 8, idea 10).
     crate::ledger::record(
         session_id,
@@ -1649,6 +1673,7 @@ pub async fn api_generate_handler(
     if !state.config.mock_ollama {
         // SECURITY: per-model choice between the two validated upstreams only (CWE-918); see crate::upstream.
         let upstream = crate::upstream::for_model(&state, model).await;
+        telemetry.upstream = upstream.label();
         let upstream_url = format!("{}/api/generate", upstream.base());
         check_think_budget(obj, &upstream)?;
         let mut forward_obj = obj.clone();
@@ -1917,6 +1942,9 @@ mod tests {
                 .unwrap();
             assert_eq!(response.status(), StatusCode::OK);
             assert_eq!(response.headers()["x-nexus-execution-mode"], "mock");
+            // NSR-17: the answer names the upstream and the model it served.
+            assert_eq!(response.headers()["x-nexus-upstream"], "mock");
+            assert_eq!(response.headers()["x-nexus-served-model"], "example");
             assert!(response.headers().contains_key("x-nexus-prefix-hash"));
             assert!(response.headers().contains_key("x-nexus-packed-tokens"));
             let bytes = axum::body::to_bytes(response.into_body(), 8192)

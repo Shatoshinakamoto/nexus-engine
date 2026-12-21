@@ -18,7 +18,7 @@ import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import { DocumentAnswer } from "../components/DocumentAnswer";
-import { activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
+import { activeStream, appendDocumentAnswer, canUndo, conversationMarkdown, deleteConversation, initialChatModel, injectMessage, KEEP_GOING_TOKENS, keepGoing, newConversation, queuedFollowUps, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage, warmModel, type AddKind } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { coverage, HIGHLIGHT_TEXT, segments, type EpiSpan } from "../lib/confidence";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
@@ -108,7 +108,10 @@ function Inspector({ turn, prompt, savingsSeries, onClose }: { turn: ChatTurn | 
           <>
             <KeyValues
               items={[
-                ["Model", turn.model ?? "—"],
+                ["Requested model", turn.model ?? "—"],
+                // NSR-17: what the proxy says really answered, and which backend it was.
+                ["Served model", turn.servedModel ?? "— (not reported)"],
+                ["Answered by", turn.upstream ?? "— (not reported)"],
                 ["Original tokens", fmtNumber(turn.receipt?.originalTokens)],
                 ["Packed tokens", fmtNumber(turn.receipt?.packedTokens)],
                 ["Tokens saved", fmtNumber(turn.receipt?.tokensSaved)],
@@ -232,7 +235,11 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
       </div>
       <div className="msg-body">
         <div className="msg-role">
-          {assistant ? turn.model ?? "Assistant" : "You"} <span className="muted small">{fmtRelative(turn.ts)}</span>
+          {assistant ? turn.servedModel ?? turn.model ?? "Assistant" : "You"}{" "}
+          {/* NSR-17: say so when the answer came from another model than the one asked for, or from the demo backend. */}
+          {assistant && turn.servedModel && turn.model && turn.servedModel !== turn.model ? <span className="muted small">(asked for {turn.model}) </span> : null}
+          {assistant && turn.upstream === "mock" ? <Badge tone="warn">demo reply</Badge> : null}{" "}
+          <span className="muted small">{fmtRelative(turn.ts)}</span>
         </div>
         <div className="msg-content">
           {assistant ? (
@@ -358,16 +365,42 @@ export function ChatView() {
     return [...names].map((n) => ({ value: n, label: directNames.has(n) ? `${n} (direct)` : n }));
   }, [models.data, conv?.model, directNames]);
 
-  // A chat that still names a model the proxy no longer serves (for example a demo model after demo replies were
-  // turned off) would fail its first send with 404: move it to the first model that is there (F7).
-  useEffect(() => {
+  // NSR-15: a chat that names a model the proxy no longer serves (for example a demo model after demo replies were
+  // turned off) would fail its next send with 404 (F7). The chat's model is the one source of truth, so it is never
+  // changed behind the person's back: a banner names the gap and offers a one-click switch instead.
+  const missingModel = useMemo(() => {
     const served = models.data;
-    if (!conv || !served || served.length === 0 || streaming) return;
+    if (!conv || !served || served.length === 0) return null;
     const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);
-    if (served.some((n) => bare(n) === bare(conv.model))) return;
-    setConversationModel(conv.id, served[0]);
-    toast("info", `Model changed to ${served[0]}`, `${conv.model} is not available from the proxy now.`);
-  }, [models.data, conv?.id, conv?.model, streaming]);
+    if (served.some((n) => bare(n) === bare(conv.model))) return null;
+    return { model: conv.model, suggestion: initialChatModel(defaultModel, served) };
+  }, [models.data, conv?.id, conv?.model, defaultModel]);
+  const startModel = initialChatModel(defaultModel, models.data);
+
+  // NSR-16: what the proxy has in memory right now (Ollama /api/ps shape), refreshed on window focus, after each
+  // turn ends and every 30 s. Only names are read; sizes are not shown here.
+  const loaded = useAsync(async () => {
+    const r = await bridge.proxy.call<{ models?: { name?: string; model?: string }[] }>("ps");
+    if (!r.ok) return { ok: false as const, error: r.error };
+    return { ok: true as const, data: (r.data.models ?? []).map((m) => String(m.name ?? m.model ?? "")).filter(Boolean) };
+  }, [proxyState], 30_000);
+  const refreshLoaded = loaded.refresh;
+  useEffect(() => {
+    const onFocus = () => refreshLoaded();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [refreshLoaded]);
+  const wasStreaming = useRef(false);
+  useEffect(() => {
+    if (wasStreaming.current && !streaming) refreshLoaded();
+    wasStreaming.current = streaming;
+  }, [streaming, refreshLoaded]);
+  const loadState: "loaded" | "loading" | "unloaded" | "unknown" = (() => {
+    if (!loaded.data) return loaded.loading ? "loading" : "unknown";
+    const bare = (n: string) => (n.endsWith(":latest") ? n.slice(0, -":latest".length) : n);
+    if (loaded.data.some((n) => bare(n) === bare(selectedModel))) return "loaded";
+    return streaming ? "loading" : "unloaded";
+  })();
 
   // LC-43: load the chosen model while the person is still typing (once per model per app run).
   useEffect(() => {
@@ -423,7 +456,7 @@ export function ChatView() {
       return;
     }
     if (!text || streaming) return;
-    const id = conv?.id ?? newConversation(modelOptions[0]?.value || defaultModel);
+    const id = conv?.id ?? newConversation(startModel);
     // The note keeps the chat history readable; the pictures themselves are sent as PNG (lib/images.ts).
     const imgPrefix = attachedImages.length > 0 ? `[Attached images: ${attachedImages.map((x) => `${x.name} (${Math.round(x.bytes / 1024)} KiB)`).join(", ")}]\n` : "";
     const parsedTopP = Number(topP);
@@ -448,7 +481,7 @@ export function ChatView() {
     setQuickMode(mode);
     setQuickTier(tier);
     const r = await bridge.proxy.call("configSet", { active_model_mode: mode, quality_tier: tier });
-    if (r.ok) toast("ok", `Applied ${mode.replace(/_/g, " ")} · ${tier}`);
+    if (r.ok) toast("ok", `Saved preference ${mode.replace(/_/g, " ")} · ${tier}`);
     else if (r.declined) {
       // The person said no in the approval dialog: show what is really in force, not the button they pressed (F8).
       setQuickMode(before.mode);
@@ -490,7 +523,7 @@ export function ChatView() {
       <aside className="chat-list" aria-label="Conversations">
         <div className="chat-list-head">
           <Input placeholder="Search chats" aria-label="Search chats" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <Button icon="plus" label="New chat" onClick={() => newConversation(modelOptions[0]?.value || defaultModel)} />
+          <Button icon="plus" label="New chat" onClick={() => newConversation(startModel)} />
         </div>
         {!vaultAvailable ? <div className="small muted" style={{ padding: "0 12px 8px" }}>History is kept in memory only (secure storage unavailable).</div> : null}
         <ul>
@@ -543,8 +576,28 @@ export function ChatView() {
             </>
           ) : null}
         </div>
+        {missingModel && conv ? (
+          // NSR-15: the switch is the person's choice; nothing changes until they press the button.
+          <div className="row" role="status" style={{ padding: "6px 16px", borderBottom: "1px solid var(--border)", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <Badge tone="warn" icon="alert">Model not available</Badge>
+            <span className="small">{missingModel.model} is not served by the proxy now, so the next message would fail.</span>
+            {missingModel.suggestion !== missingModel.model ? (
+              <Button size="sm" variant="primary" onClick={() => setConversationModel(conv.id, missingModel.suggestion)}>
+                Switch to {missingModel.suggestion}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <div className="row" style={{ padding: "6px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface-2)", gap: 6, flexWrap: "wrap", alignItems: "center" }} role="group" aria-label="Quick 4-Mode Auto-Run Bar">
-          <span className="small muted" id="chat-mode-label">Mode:</span>
+          {/* NSR-16: is the chosen model in memory now? */}
+          <span title="From the proxy's list of loaded models; refreshed on focus and after each answer.">
+            <Badge tone={loadState === "loaded" ? "ok" : loadState === "loading" ? "info" : "neutral"}>
+              {selectedModel}: {loadState === "loaded" ? "Loaded" : loadState === "loading" ? "Loading…" : loadState === "unloaded" ? "Not loaded" : "Unknown"}
+            </Badge>
+          </span>
+          {/* NSR-18: the proxy stores these two choices but routing does not read them yet, so they are labelled as
+              saved preferences rather than shown as if they switched the engine. */}
+          <span className="small muted" id="chat-mode-label" title="Saved in the proxy settings. Routing does not use it yet; the runtime's own mode is set in Runtime Studio." style={{ marginLeft: 8 }}>Mode preference:</span>
           <span role="group" aria-label="Chat mode" style={{ display: "contents" }}>
           {QUICK_MODES.map((m) => (
             <Button key={m.value} size="sm" aria-pressed={quickMode === m.value} variant={quickMode === m.value ? "primary" : "ghost"} onClick={() => void applyQuickAuto(m.value, quickTier)}>
@@ -552,7 +605,7 @@ export function ChatView() {
             </Button>
           ))}
           </span>
-          <span className="small muted" style={{ marginLeft: 8 }}>Tier:</span>
+          <span className="small muted" style={{ marginLeft: 8 }} title="Saved in the proxy settings. Routing does not use it yet.">Tier preference:</span>
           <span role="group" aria-label="Quality tier" style={{ display: "contents" }}>
           {QUICK_TIERS.map((tier) => (
             <Button key={tier} size="sm" aria-pressed={quickTier === tier} variant={quickTier === tier ? "primary" : "ghost"} onClick={() => void applyQuickAuto(quickMode, tier)}>
@@ -604,7 +657,7 @@ export function ChatView() {
             <DocumentAnswer
               initialQuestion={draft.trim()}
               onAnswer={(question, text, model) => {
-                const id = conv?.id ?? newConversation(modelOptions[0]?.value || defaultModel);
+                const id = conv?.id ?? newConversation(startModel);
                 appendDocumentAnswer(bridge, id, question, text, model);
                 setDraft("");
                 setDocumentOpen(false);
