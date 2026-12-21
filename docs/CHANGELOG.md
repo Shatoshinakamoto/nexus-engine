@@ -6,6 +6,13 @@
   `crates/nexus-bench/data/pack-licences-v1.json` (redistribute vs pointer-only; unknown refused).
 - Real gate `scripts/real/nbs_pack_real.sh`: IFEval (google/IFEval, Apache-2.0) at a pinned revision.
 
+## 2026-12-21 (NTI-146 notebook window)
+### Changed
+- `nexus-catdb` notebook: a passage longer than 1,000 characters is shown as the window around the sentence that shares the
+  most words with the question (numbers count double; a leading heading is kept), not its first 1,000 characters. New test
+  `nti146_window_keeps_the_sentence_with_the_asked_number`. 7B gate on a new set: 20/24 (83%), not the 90% target; run
+  `HistoryTest/runs/2026-12-21_125048Z_notebook-nti146_ed83083`. Follow-up row NTI-148. Gate script gained `--set 146`.
+
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 
 - `nexus-bench block`: renders a model's "Benchmark results (NEXUS network)" Markdown section (Universal Score or

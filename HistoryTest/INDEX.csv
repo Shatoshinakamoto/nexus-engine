@@ -2547,3 +2547,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_095159Z_bench_fdd0cce,2026-12-21T09:51:59Z,bench,fdd0cce,,cloud container,pass,32,0,0,NBS-25 Markdown results block gate
 2026-12-21_095937Z_bench_2d7a98f,2026-12-21T09:59:37Z,bench,2d7a98f,,cloud container,pass,38,0,0,NBS-2 pack unit + score gate
 2026-12-21_095945Z_bench_2d7a98f,2026-12-21T09:59:45Z,bench,2d7a98f,,cloud container,pass,,,,NBS-2 real IFEval pack gate
+2026-12-21_125048Z_notebook-nti146_ed83083,2026-12-21T12:50:48Z,notebook-nti146,ed83083,,cloud container,fail,,,,"Notebook window gate on new 28-question set, Qwen2.5-7B"
