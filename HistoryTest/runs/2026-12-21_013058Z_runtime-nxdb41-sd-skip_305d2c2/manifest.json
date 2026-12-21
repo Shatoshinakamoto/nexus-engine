@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc44e8f6b2f8eb2ac2970f1133919d6821ae92be7955529324ac16e1005c8b74",
+   "size": 1572
+  },
+  "command.txt": {
+   "sha256": "3831baeba0c06c8c42836ac7a3db865d35290b1569bb1cc7856880feeaeb42af",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "bc9d124df1bbca798d5324b049251d46909dbc9046af2b2864bf4d6f05265d92",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "18d487caca2d127e2cab54fad6063b135c0a8cda66736f91ddecbce5da5cef13",
+   "size": 543
+  },
+  "results/summary.txt": {
+   "sha256": "ade3a400d47cbeebd6f1af4e7fd9fe9a990810c909f93a9b91c8fee8c346c84c",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "917f12d2752342e7a38ef72da91be3070ebc207620bc90591b764c6b41f1cbab",
+  "run_id": "2026-12-21_012443Z_runtime-nxdb41-repeat24_305d2c2"
+ },
+ "run": {
+  "area": "runtime-nxdb41-sd-skip",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "305d2c27b83109bbbf4b3e28e238358843a18dfe",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T01:30:58Z",
+  "dirty": true,
+  "duration_s": 1.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_013058Z_runtime-nxdb41-sd-skip_305d2c2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nxdb41 test after the report-every-case change: build + skip without a model",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

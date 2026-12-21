@@ -1,0 +1,13 @@
+    Finished `release` profile [optimized] target(s) in 0.61s
+     Running tests/nxdb41_sd_partitions_real.rs (target/release/deps/nxdb41_sd_partitions_real-20d9ff9932f8a3ac)
+
+running 1 test
+test sd21_same_request_repeat_control has been running for over 60 seconds
+repeat 1: differing bytes 0 of 196608, max diff 0
+repeat 2: differing bytes 0 of 196608, max diff 0
+repeat 3: differing bytes 0 of 196608, max diff 0
+repeat control: worst 0 differing bytes over 4 draws
+test sd21_same_request_repeat_control ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 246.02s
+

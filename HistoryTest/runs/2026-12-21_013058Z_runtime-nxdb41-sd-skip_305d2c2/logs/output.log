@@ -1,0 +1,12 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.81s
+     Running tests/nxdb41_sd_partitions_real.rs (target/release/deps/nxdb41_sd_partitions_real-20d9ff9932f8a3ac)
+
+running 2 tests
+skipped: NEXUS_REAL_SD2_DIR not set
+skipped: NEXUS_REAL_SD2_DIR not set
+test sd21_from_nxdb_partitions_is_pixel_identical ... ok
+test sd21_same_request_repeat_control ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -2522,3 +2522,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-20_214733Z_claude-ui-sitelearn_a9da6c2,2026-12-20T21:47:33Z,claude-ui-sitelearn,a9da6c2,,cloud container,pass,7,0,0,SL-PC-7 recheck note: Category database panel re-reads after learn progress and forget
 2026-12-20_215935Z_sitelearn-bundle_bb22aff,2026-12-20T21:59:35Z,sitelearn-bundle,bb22aff,,cloud container,pass,,,,SL-PC-5 cloud half: import the PC's signed semver.org bundle
 2026-12-21_003903Z_runtime-nxdb41-sd-real_0b721be,2026-12-21T00:39:03Z,runtime-nxdb41-sd-real,0b721be,,cloud container,pass,1,0,0,"PC-NXDB-41-1 cloud: SD 2.1-base pixel identity, safetensors vs NXDB partitions"
+2026-12-21_012017Z_runtime-nxdb41-repeat_305d2c2,2026-12-21T01:20:17Z,runtime-nxdb41-repeat,305d2c2,,cloud container,pass,1,0,0,PC-NXDB-41-1 control: same SD 2.1 request drawn 4 times from one load (no NXDB)
+2026-12-21_012443Z_runtime-nxdb41-repeat24_305d2c2,2026-12-21T01:24:43Z,runtime-nxdb41-repeat24,305d2c2,,cloud container,pass,1,0,0,PC-NXDB-41-1 control: same SD 2.1 request 4 times with 24 rayon threads on 4 cores
+2026-12-21_013058Z_runtime-nxdb41-sd-skip_305d2c2,2026-12-21T01:30:58Z,runtime-nxdb41-sd-skip,305d2c2,,cloud container,pass,2,0,0,nxdb41 test after the report-every-case change: build + skip without a model

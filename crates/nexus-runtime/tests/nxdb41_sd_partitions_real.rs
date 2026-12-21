@@ -50,6 +50,19 @@ fn mirror_as_partitions(src: &Path, dst: &Path) -> u64 {
     total
 }
 
+/// Count of differing bytes and the largest per-byte difference between two images of the same size.
+fn compare(a: &[u8], b: &[u8]) -> (usize, u8) {
+    assert_eq!(a.len(), b.len(), "image sizes differ");
+    let diff = a.iter().zip(b).filter(|(x, y)| x != y).count();
+    let max = a
+        .iter()
+        .zip(b)
+        .map(|(x, y)| x.abs_diff(*y))
+        .max()
+        .unwrap_or(0);
+    (diff, max)
+}
+
 #[test]
 fn sd21_from_nxdb_partitions_is_pixel_identical() {
     let Ok(dir) = std::env::var("NEXUS_REAL_SD2_DIR") else {
@@ -109,6 +122,8 @@ fn sd21_from_nxdb_partitions_is_pixel_identical() {
             seed: 7,
         },
     ];
+    // Every case runs and is reported before any verdict, so one differing case does not hide the others.
+    let mut failed = Vec::new();
     for (i, req) in cases.iter().enumerate() {
         let t = Instant::now();
         let a = plain.generate(req).unwrap();
@@ -116,16 +131,78 @@ fn sd21_from_nxdb_partitions_is_pixel_identical() {
         let t = Instant::now();
         let b = nxdb.generate(req).unwrap();
         let tb = t.elapsed().as_secs_f64();
-        let diff = a.iter().zip(&b).filter(|(x, y)| x != y).count();
+        let (diff, max) = compare(&a, &b);
         eprintln!(
-            "case {i}: {}x{} {} steps: safetensors {ta:.1} s, nxdb {tb:.1} s, differing bytes {diff} of {}",
+            "case {i}: {}x{} {} steps: safetensors {ta:.1} s, nxdb {tb:.1} s, differing bytes {diff} of {}, max diff {max}",
             req.width,
             req.height,
             req.steps,
             a.len()
         );
-        assert_eq!(a, b, "case {i}: pixels must be byte-identical");
+        if diff != 0 {
+            failed.push(i);
+        }
+    }
+    if !failed.is_empty() {
+        // Machine-noise control (2026-12-21, after the PC run): draw the small case twice more from the SAME
+        // safetensors load. If those differ too, this machine's generator is not bit-repeatable, so the comparison
+        // above cannot judge the partitions: say so instead of blaming NXDB. The U-Net hash check above still holds.
+        let a = plain.generate(&cases[1]).unwrap();
+        let b = plain.generate(&cases[1]).unwrap();
+        let (diff, max) = compare(&a, &b);
+        eprintln!(
+            "control: same request, same safetensors load: differing bytes {diff}, max diff {max}"
+        );
+        assert_eq!(
+            diff, 0,
+            "INCONCLUSIVE: this machine's generator is not bit-repeatable (cases {failed:?} differ, but so do two \
+             plain draws); run sd21_same_request_repeat_control and check memory"
+        );
+        panic!("cases {failed:?}: NXDB partitions gave different pixels while plain draws repeat exactly");
     }
     let _ = std::fs::remove_dir_all(&dst);
     eprintln!("PC-NXDB-41-1 PASS: {} cases byte-identical", cases.len());
+}
+
+/// Control for PC-NXDB-41-1 (no NXDB involved): load the safetensors folder once and draw the same request several
+/// times. If these images already differ, the runtime's CPU generator is not bit-repeatable on that machine and the
+/// partition comparison above cannot judge byte identity there. `NEXUS_SD2_REPEATS` (2..16, default 4) sets the count.
+#[test]
+fn sd21_same_request_repeat_control() {
+    let Ok(dir) = std::env::var("NEXUS_REAL_SD2_DIR") else {
+        eprintln!("skipped: NEXUS_REAL_SD2_DIR not set");
+        return;
+    };
+    let repeats = std::env::var("NEXUS_SD2_REPEATS")
+        .ok()
+        .and_then(|v| v.parse::<usize>().ok())
+        .unwrap_or(4)
+        .clamp(2, 16);
+    let pipe = SdPipeline::load(&PathBuf::from(dir)).unwrap();
+    let req = SdRequest {
+        prompt: "a red apple on a wooden table",
+        negative: "",
+        width: 256,
+        height: 256,
+        steps: 12,
+        guidance: 5.0,
+        scheduler: SdScheduler::UniPc,
+        seed: 7,
+    };
+    let first = pipe.generate(&req).unwrap();
+    let mut worst = 0usize;
+    for r in 1..repeats {
+        let next = pipe.generate(&req).unwrap();
+        let (diff, max) = compare(&first, &next);
+        eprintln!(
+            "repeat {r}: differing bytes {diff} of {}, max diff {max}",
+            first.len()
+        );
+        worst = worst.max(diff);
+    }
+    eprintln!("repeat control: worst {worst} differing bytes over {repeats} draws");
+    assert_eq!(
+        worst, 0,
+        "same request, same load, different pixels: generator not bit-repeatable here"
+    );
 }

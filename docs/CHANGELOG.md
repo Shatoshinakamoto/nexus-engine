@@ -5,6 +5,14 @@
 ### Changed
 - `crates/nexus-swarm/src/lib.rs`: `pub mod mdns_discovery;`.
 - **Honest scope:** announces on a timer + pins on receive; it does not yet answer incoming browse queries on demand (continuous-responder) — a follow-up. Never dials and never grants trust on its own.
+## 2026-12-21 — PC-NXDB-41-1: repeat control and fair verdict
+
+### Added
+- `sd21_same_request_repeat_control` in `crates/nexus-runtime/tests/nxdb41_sd_partitions_real.rs`: one SD 2.1 load, the same request drawn `NEXUS_SD2_REPEATS` (2..16, default 4) times, all byte-compared. Cloud: 0 differing bytes with 4 and with 24 rayon threads (runs 2026-12-21_012017Z, 012443Z).
+
+### Changed
+- The PC-NXDB-41-1 pixel test reports every case (differing bytes and max difference) before its verdict; when a case differs it runs a plain-vs-plain control and reports INCONCLUSIVE if the machine itself is not bit-repeatable. Build + skip check: run 2026-12-21_013058Z.
+
 ## 2026-12-20 - SL-PC-5 site bundle exchange PC to cloud (pass)
 ### Verified
 - The owner's PC exported its semver.org site (nexus-site-bundle-v1, Ed25519 + PQ signed, key owner-only). In the
