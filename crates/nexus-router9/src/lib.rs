@@ -24,6 +24,7 @@ pub mod config;
 pub mod gemini;
 pub mod ollama;
 pub mod orchestra;
+pub mod p2p;
 pub mod pool;
 pub mod responses;
 pub mod server;

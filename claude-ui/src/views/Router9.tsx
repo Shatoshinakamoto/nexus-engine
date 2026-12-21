@@ -44,6 +44,10 @@ interface Provider {
   enabled?: boolean;
   /** NTI-28: output-token cap the router trims client requests to (the NEXUS runtime refuses more than 4096). */
   max_output_tokens?: number | null;
+  /** NSR-40: a nexus-p2p-network gateway; models may carry `#selector` (tier, engine, route, mode, trust, pool). */
+  network?: boolean;
+  /** NSR-41: selector used when a model names none (the router checks it on save). */
+  network_defaults?: string | null;
 }
 interface Settings {
   keep_alive: string;
@@ -97,6 +101,7 @@ interface CatalogEntry {
   local: boolean;
   website?: string | null;
   max_output_tokens?: number | null;
+  network?: boolean;
 }
 
 const STRATEGIES: { value: Strategy; label: string }[] = [
@@ -483,15 +488,29 @@ function Providers({ cfg, catalog, keysSet, edit, fetchModels }: { cfg: Config; 
       <Card title="Configured providers" subtitle="Where models are served from. Keys come from environment variables, never from this page.">
         <TableWrap label="Providers">
           <table className="table">
-            <thead><tr><th>On</th><th>Id</th><th>Format</th><th>Base URL</th><th>Key</th><th /></tr></thead>
+            <thead><tr><th>On</th><th>Id</th><th>Format</th><th>Base URL</th><th>Network routing</th><th>Key</th><th /></tr></thead>
             <tbody>
               {cfg.providers.map((p, i) => (
                 <tr key={p.id}>
                   <td><Switch label={`Enable ${p.id}`} checked={p.enabled !== false} onChange={(v) => edit((c) => ({ ...c, providers: c.providers.map((x, j) => (j === i ? { ...x, enabled: v } : x)) }))} /></td>
                   <td>{p.id}</td>
-                  <td><Badge>{p.format}</Badge></td>
+                  <td><Badge>{p.format}</Badge>{p.network ? <> <Badge tone="info">P2P network</Badge></> : null}</td>
                   <td>
                     <Input aria-label={`Base URL of ${p.id}`} value={p.base_url} onChange={(e) => edit((c) => ({ ...c, providers: c.providers.map((x, j) => (j === i ? { ...x, base_url: clip(e.target.value, 512) } : x)) }))} />
+                  </td>
+                  <td>
+                    {p.network ? (
+                      // NSR-41: the default routing for this gateway; the router refuses a selector the gateway would refuse.
+                      <Input
+                        aria-label={`Network routing defaults of ${p.id}`}
+                        placeholder="e.g. tier=apex|mid,trust=trusted"
+                        value={p.network_defaults ?? ""}
+                        onChange={(e) => {
+                          const v = clip(e.target.value, 200);
+                          edit((c) => ({ ...c, providers: c.providers.map((x, j) => (j === i ? { ...x, network_defaults: v.trim() ? v : null } : x)) }));
+                        }}
+                      />
+                    ) : null}
                   </td>
                   <td>{p.key_env ? <><code>{p.key_env}</code> {keysSet[p.key_env] ? <Badge tone="ok">set</Badge> : <Badge tone="warn">not set</Badge>}</> : <span className="muted">none</span>}</td>
                   <td className="row">
@@ -504,15 +523,23 @@ function Providers({ cfg, catalog, keysSet, edit, fetchModels }: { cfg: Config; 
             </tbody>
           </table>
         </TableWrap>
+        {cfg.providers.some((p) => p.network) ? (
+          <p className="small muted">
+            P2P network models run on other people's computers through your nexus-p2p-network gateway. Pick where a request goes by adding a selector to
+            the model name, for example <code>nexus-p2p/qwen2.5:7b#tier=apex|mid,engine=nexus-native</code>, <code>…#route=climb-up</code> or{" "}
+            <code>…#distributed</code>. Keys: tier, engine, route, mode, trust, pool. The selector on a model wins over the routing defaults above.
+            Requests from this tab are free requests; paid network use goes through the 9Router app's Network Wallet.
+          </p>
+        ) : null}
       </Card>
       <Card title="Add from the 9router catalogue" subtitle={`${catalog.length} API-key and local providers ported from 9router (OAuth, web-cookie and client-impersonation providers are left out on purpose)`}>
         <Input aria-label="Search providers" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value.slice(0, 64))} />
         <ul className="stack unstyled">
           {shown.map((c) => (
             <li key={c.id} className="row">
-              <strong>{c.name}</strong> <Badge tone={c.local ? "ok" : "neutral"}>{c.local ? "local" : "cloud"}</Badge> <Badge>{c.format}</Badge>
+              <strong>{c.name}</strong> <Badge tone={c.network ? "info" : c.local ? "ok" : "neutral"}>{c.network ? "P2P network" : c.local ? "local" : "cloud"}</Badge> <Badge>{c.format}</Badge>
               <span className="small muted" style={{ flex: 1 }}>{c.base_url}{c.key_env ? ` · key from ${c.key_env}` : ""}</span>
-              <Button size="sm" variant="ghost" disabled={c.base_url.includes("{")} onClick={() => edit((x) => ({ ...x, providers: [...x.providers, { id: c.id, format: c.format, base_url: c.base_url, key_env: c.key_env, enabled: true, ...(c.max_output_tokens ? { max_output_tokens: c.max_output_tokens } : {}) }] }))}>Add</Button>
+              <Button size="sm" variant="ghost" disabled={c.base_url.includes("{")} onClick={() => edit((x) => ({ ...x, providers: [...x.providers, { id: c.id, format: c.format, base_url: c.base_url, key_env: c.key_env, enabled: true, ...(c.max_output_tokens ? { max_output_tokens: c.max_output_tokens } : {}), ...(c.network ? { network: true } : {}) }] }))}>Add</Button>
             </li>
           ))}
         </ul>
@@ -581,6 +608,8 @@ interface BenchModel {
 }
 interface BenchReport {
   models: BenchModel[];
+  /** NSR-42: network models scored on the same single tasks (no load, no pool). */
+  network_models?: { model: string; passed: number; of: number; avg_ms: number; tasks: TaskRow[] }[];
   plan?: Plan;
   pool_test?: { ran: boolean; could?: boolean; verdict?: string; concurrent_wall_ms?: number; reloads?: number };
   orchestration?: { setup: string; passed: number; of: number; total_ms: number; tasks: TaskRow[] }[];
@@ -610,7 +639,16 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
   const [msg, setMsg] = useState("");
   const [bench, setBench] = useState<BenchInfo | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
-  const local = useMemo(() => models.filter((m) => cfg.providers.some((p) => p.format === "ollama" && m.startsWith(`${p.id}/`))), [models, cfg]);
+  const local = useMemo(() => models.filter((m) => cfg.providers.some((p) => p.format === "ollama" && !p.network && m.startsWith(`${p.id}/`))), [models, cfg]);
+  // NSR-42: network models are never planned into the warm pool; the benchmark can score them on the same tasks.
+  const networkIds = useMemo(() => cfg.providers.filter((p) => p.network && p.enabled !== false).map((p) => p.id), [cfg]);
+  const [networkPicked, setNetworkPicked] = useState("");
+  const networkList = networkPicked
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+  const networkBad = networkList.filter((m) => !networkIds.some((id) => m.startsWith(`${id}/`) && m.length > id.length + 1));
 
   const refresh = useCallback(async () => {
     const [p, b] = await Promise.all([bridge.proxy.call<PoolInfo>("r9PoolGet"), bridge.proxy.call<BenchInfo>("r9BenchGet")]);
@@ -647,8 +685,12 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
     void refresh();
   };
   const startBench = async () => {
+    if (networkBad.length) {
+      setMsg(`Not started: ${networkBad[0]} is not on a P2P network provider.`);
+      return;
+    }
     // SECURITY: sensitive action; the shell warns that models load (maybe on the GPU) before it starts (owner GPU rule).
-    const r = await bridge.proxy.call("r9BenchStart", { models: picked, target, num_ctx: ctx, vram_gb: vram, use_cache: useCache, orchestration: true, task_timeout_s: 400, confirm_gpu: true });
+    const r = await bridge.proxy.call("r9BenchStart", { models: picked, target, num_ctx: ctx, vram_gb: vram, use_cache: useCache, orchestration: true, task_timeout_s: 400, confirm_gpu: true, network_models: networkList });
     setMsg(r.ok ? "Benchmark started." : r.declined ? "Not started (declined)." : `Not started: ${r.error}`);
     void refresh();
   };
@@ -735,6 +777,12 @@ function WarmPool({ cfg, models, onApplied }: { cfg: Config; models: string[]; o
         actions={bench?.running ? <Button variant="ghost" onClick={() => void bridge.proxy.call("r9BenchStop").then(() => refresh())}>Stop</Button> : <Button variant="primary" onClick={() => void startBench()}>Run benchmark</Button>}
       >
         <Callout tone="warn">Models load through Ollama and may use the graphics card, so the screen can slow down during the run. Uses the model choice, count and context above. Stop ends it between steps.</Callout>
+        {networkIds.length ? (
+          <Field label="P2P network models to include (optional)" hint={`Comma-separated, up to 6, e.g. ${networkIds[0]}/qwen2.5:7b#tier=apex. They get the same tasks as real requests to the network; nothing loads on this computer and they are never put in the warm pool.`}>
+            <Input aria-label="P2P network models to benchmark" value={networkPicked} onChange={(e) => setNetworkPicked(clip(e.target.value, 2000))} />
+          </Field>
+        ) : null}
+        {networkBad.length ? <Callout tone="warn">{networkBad.join(", ")}: not on a P2P network provider.</Callout> : null}
         {bench?.running ? <p className="small"><Badge tone="info">{bench.phase}</Badge> {bench.done} / {bench.total}</p> : null}
         {bench?.error ? <Callout tone="warn">{bench.error}</Callout> : null}
         {bench?.log.length ? <pre className="small" style={{ maxHeight: 160, overflow: "auto", whiteSpace: "pre-wrap" }}>{bench.log.slice(-12).join("\n")}</pre> : null}
@@ -766,6 +814,21 @@ function BenchReportView({ report, onApply }: { report: BenchReport; onApply: (p
           </tbody>
         </table>
       </TableWrap>
+      {report.network_models?.length ? (
+        <TableWrap label="P2P network models">
+          <table className="table">
+            <thead><tr><th>Network model</th><th>Passed</th><th>Avg time</th><th>Tasks</th></tr></thead>
+            <tbody>
+              {report.network_models.map((m) => (
+                <tr key={m.model}>
+                  <td>{m.model}</td><td>{m.passed}/{m.of}</td><td>{fmtDuration(m.avg_ms)}</td>
+                  <td className="small">{m.tasks.map((t) => `${t.task}: ${t.could ? "could" : "couldn't"} (${t.reason})`).join(" · ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableWrap>
+      ) : null}
       {report.pool_test?.ran ? <Callout tone={report.pool_test.could ? "ok" : "warn"} title="Pool test">{report.pool_test.verdict}{report.pool_test.concurrent_wall_ms ? ` (all answered in ${fmtDuration(report.pool_test.concurrent_wall_ms)})` : ""}</Callout> : null}
       {report.orchestration?.length ? (
         <TableWrap label="Orchestration comparison">

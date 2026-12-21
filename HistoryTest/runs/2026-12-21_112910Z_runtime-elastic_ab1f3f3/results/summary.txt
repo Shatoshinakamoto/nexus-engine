@@ -1,0 +1,11 @@
+id: 2026-12-21_112910Z_runtime-elastic_ab1f3f3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 36
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 65.8
+commit: ab1f3f3eef020e1890aadf9c660405af775c1e0d
+machine: cloud

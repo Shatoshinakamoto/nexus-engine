@@ -206,3 +206,143 @@ fn sd21_same_request_repeat_control() {
         "same request, same load, different pixels: generator not bit-repeatable here"
     );
 }
+
+/// Partition mirror under `NEXUS_NXDB41_OUT` (or the cargo temp dir) for one test; `tag` keeps tests apart.
+fn mirror_for(src: &Path, tag: &str) -> PathBuf {
+    let root = std::env::var("NEXUS_NXDB41_OUT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(env!("CARGO_TARGET_TMPDIR")));
+    let dst = root.join(format!("nxdb41-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dst);
+    let t0 = Instant::now();
+    let bytes = mirror_as_partitions(src, &dst);
+    eprintln!(
+        "import: {:.0} MiB in {:.1} s",
+        bytes as f64 / 1048576.0,
+        t0.elapsed().as_secs_f64()
+    );
+    dst
+}
+
+/// PC-NXDB-41-2: the runtime's native video model (Text2Video-Zero on SD 2.1, `video_zero.rs`) loaded from NXDB
+/// partitions renders the same frames, byte for byte, as from the safetensors folder.
+#[test]
+fn sd21_video_from_nxdb_partitions_is_frame_identical() {
+    use nexus_runtime::video_zero::VideoRequest;
+    let Ok(dir) = std::env::var("NEXUS_REAL_SD2_DIR") else {
+        eprintln!("skipped: NEXUS_REAL_SD2_DIR not set");
+        return;
+    };
+    let src = PathBuf::from(dir);
+    let dst = mirror_for(&src, "video");
+    let plain = SdPipeline::load(&src).unwrap();
+    let nxdb = SdPipeline::load(&dst).unwrap();
+    assert_eq!(plain.model_sha256, nxdb.model_sha256, "same U-Net hash");
+    let req = VideoRequest {
+        prompt: "a sailing boat on a calm sea, golden hour",
+        negative: "blurry",
+        width: 256,
+        height: 256,
+        frames: 4,
+        steps: 12,
+        guidance: 6.0,
+        motion: (12.0, 12.0),
+        seed: 11,
+        init: None,
+    };
+    let t = Instant::now();
+    let (a, _) = plain.generate_video(&req, &mut |_, _| true).unwrap();
+    let ta = t.elapsed().as_secs_f64();
+    let t = Instant::now();
+    let (b, rep) = nxdb.generate_video(&req, &mut |_, _| true).unwrap();
+    let tb = t.elapsed().as_secs_f64();
+    assert_eq!(a.len(), b.len(), "frame count");
+    let mut total = 0;
+    for (i, (fa, fb)) in a.iter().zip(&b).enumerate() {
+        let (diff, max) = compare(fa, fb);
+        eprintln!(
+            "frame {i}: differing bytes {diff} of {}, max diff {max}",
+            fa.len()
+        );
+        total += diff;
+    }
+    eprintln!(
+        "video {} frames {}x{} {} steps: safetensors {ta:.1} s, nxdb {tb:.1} s, joint steps {}",
+        rep.frames, req.width, req.height, req.steps, rep.joint_steps
+    );
+    let _ = std::fs::remove_dir_all(&dst);
+    assert_eq!(total, 0, "video frames must be byte-identical");
+    eprintln!("PC-NXDB-41-2 PASS: {} frames byte-identical", a.len());
+}
+
+/// PC-NXDB-41-3: latent-cache resume. Run A computes a 512x512 DDIM picture and stores its latent every 5 steps in
+/// an NXDB generation cache. Run B of the same request finds the latest stored latent and finishes from there.
+/// B's pixels must equal A's byte for byte; prints both times (resume vs recompute) and the cache size.
+#[test]
+fn sd21_latent_cache_resume_matches_recompute() {
+    use nexus_nxdb::imagegen::{CacheLimits, GenCache};
+    use nexus_runtime::sd_resume::generate_with_cache;
+    let Ok(dir) = std::env::var("NEXUS_REAL_SD2_DIR") else {
+        eprintln!("skipped: NEXUS_REAL_SD2_DIR not set");
+        return;
+    };
+    let pipe = SdPipeline::load(&PathBuf::from(dir)).unwrap();
+    let root = std::env::var("NEXUS_NXDB41_OUT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(env!("CARGO_TARGET_TMPDIR")));
+    let cdir = root.join(format!("nxdb41-latents-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&cdir);
+    let limits = CacheLimits {
+        max_entry_bytes: 1 << 20,
+        max_total_bytes: 64 << 20,
+    };
+    let mut cache = GenCache::open(&cdir, limits).unwrap();
+    let req = SdRequest {
+        prompt: "a lighthouse on a rocky coast at sunset, oil painting",
+        negative: "blurry",
+        width: 512,
+        height: 512,
+        steps: 20,
+        guidance: 7.5,
+        scheduler: SdScheduler::Ddim,
+        seed: 42,
+    };
+    let t = Instant::now();
+    let (full, ra) = generate_with_cache(&pipe, &req, &mut cache, 5).unwrap();
+    let t_full = t.elapsed().as_secs_f64();
+    assert_eq!(ra.resumed_from, 0, "first run starts from noise");
+    assert_eq!(ra.stored, 3, "latents before steps 5, 10, 15");
+    eprintln!(
+        "recompute: {t_full:.1} s, stored {} latents, cache {} bytes",
+        ra.stored,
+        cache.cache.total_bytes()
+    );
+
+    // Reopen the cache as a new process would.
+    drop(cache);
+    let mut cache = GenCache::open(&cdir, limits).unwrap();
+    let t = Instant::now();
+    let (resumed, rb) = generate_with_cache(&pipe, &req, &mut cache, 5).unwrap();
+    let t_res = t.elapsed().as_secs_f64();
+    let (diff, max) = compare(&full, &resumed);
+    eprintln!(
+        "resume from step {}: {t_res:.1} s ({:.0} % of recompute), differing bytes {diff}, max diff {max}",
+        rb.resumed_from,
+        100.0 * t_res / t_full
+    );
+    assert_eq!(rb.resumed_from, 15, "latest stored step");
+    assert_eq!(diff, 0, "resumed pixels must equal the uninterrupted run");
+
+    // A different seed or a changed setting must not find these latents (key covers every setting).
+    let other = SdRequest {
+        guidance: 7.0,
+        ..req.clone()
+    };
+    let id_a = nexus_runtime::sd_resume::resume_model_id(&pipe, &req);
+    let id_b = nexus_runtime::sd_resume::resume_model_id(&pipe, &other);
+    assert_ne!(id_a, id_b, "guidance is part of the key");
+    assert!(cache.latest_step(&id_b, req.prompt, req.seed, 19).is_none());
+    assert!(cache.latest_step(&id_a, req.prompt, 43, 19).is_none());
+    let _ = std::fs::remove_dir_all(&cdir);
+    eprintln!("PC-NXDB-41-3 PASS: resume byte-identical");
+}

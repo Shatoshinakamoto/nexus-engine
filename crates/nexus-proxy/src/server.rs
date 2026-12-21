@@ -388,7 +388,7 @@ fn apply_cors_headers(headers: &mut HeaderMap, origin: Option<&HeaderValue>) {
     headers.insert(
         header::ACCESS_CONTROL_EXPOSE_HEADERS,
         HeaderValue::from_static(
-            "x-nexus-prefix-hash, x-nexus-original-tokens, x-nexus-packed-tokens, x-nexus-tokens-saved, x-nexus-vision-images-deduped, x-nexus-execution-mode",
+            "x-nexus-prefix-hash, x-nexus-original-tokens, x-nexus-packed-tokens, x-nexus-tokens-saved, x-nexus-vision-images-deduped, x-nexus-execution-mode, x-nexus-upstream, x-nexus-served-model",
         ),
     );
 }

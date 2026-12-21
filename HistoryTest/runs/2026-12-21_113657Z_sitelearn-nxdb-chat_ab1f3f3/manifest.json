@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2a5954c0d5769e6f606e06b9afeee8163dd224389b67956010df062bfe1ab4f5",
+   "size": 1681
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d01c99ad1e1615743eaf83d7226ad9e7350526b8338008f9319ebe9a713308d9",
+   "size": 140
+  },
+  "logs/pc20-chat.txt": {
+   "sha256": "48ce3209f10170ba47bbd8889966b8031bc6dacbb0264702bd114eae521b7595",
+   "size": 816
+  },
+  "results/summary.txt": {
+   "sha256": "ed181151a283995907ea4dc0b2dc408b4b93428d33aea4f3a3e5a6c2b6dd9e87",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c083121a23fdabc0b21a6d0b296a9d55fe816f0521dddec6a1bd61a2337ac988",
+  "run_id": "2026-12-21_105301Z_router9_bb42b4b"
+ },
+ "run": {
+  "area": "sitelearn-nxdb-chat",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T11:36:57Z",
+  "commit": "ab1f3f3eef020e1890aadf9c660405af775c1e0d",
+  "count_unit": "",
+  "date_utc": "2026-12-21T11:36:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_113657Z_sitelearn-nxdb-chat_ab1f3f3",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-PC-20 remainder: chat cites a site learned into NXDB",
+  "verdict": "partial",
+  "verdict_reason": "Remainder of NXDB-PC-20."
+ },
+ "schema": 1
+}

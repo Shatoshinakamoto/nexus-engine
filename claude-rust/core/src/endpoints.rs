@@ -330,7 +330,7 @@ fn proxy(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "r9BenchGet" => EndpointCall::get("/r9/api/bench"),
         "r9BenchStart" => EndpointCall::post(
             "/r9/api/bench/start",
-            Value::Object(pick_keys(&o, &["models", "target", "num_ctx", "orchestration", "task_timeout_s", "confirm_gpu", "vram_gb", "use_cache"])),
+            Value::Object(pick_keys(&o, &["models", "target", "num_ctx", "orchestration", "task_timeout_s", "confirm_gpu", "vram_gb", "use_cache", "network_models"])),
         ),
         "r9BenchStop" => EndpointCall::post("/r9/api/bench/stop", Value::Object(Map::new())),
         // SQLite-NX database telemetry (CAP-1286..1293): same page and checks as the runtime's telemetryRecent.

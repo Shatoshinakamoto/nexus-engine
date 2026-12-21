@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c22da3cc2b15e71384f4a3bca44f22b592694882c33bbe721712d15bd181aeb8",
+   "size": 1523
+  },
+  "command.txt": {
+   "sha256": "1d94a0b75432f237b8accb5b96e7b694b49c57db326dd173fc0e8735b6b1d8a5",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "a5e62f30a8ed7eacd82d6c343b03aaf3f98cd15c89b097659f25a6fcbe525688",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "01c7ad6fcc2b2dc5c729eaa98374f2a5639cd184555387c5217521f8989da015",
+   "size": 6371
+  },
+  "results/summary.txt": {
+   "sha256": "bfacba1b656f91bb25e490be7bf3ab65451317d14aa5efe5ab24e6085128f633",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8dfdd7f05129f92f4f352deb26962725e130e4d8819fa4c8bd3b6aca560537cd",
+  "run_id": "2026-12-21_103003Z_runtime-image-regress_d3b3a20"
+ },
+ "run": {
+  "area": "runtime-image-regress",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d3b3a2082dd039234258a56a292254962acfe95d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T10:30:16Z",
+  "dirty": true,
+  "duration_s": 374.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_103016Z_runtime-image-regress_d3b3a20",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 69,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Image and video unit tests after the DDIM resume refactor (NXDB-41-3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

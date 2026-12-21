@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release -p nexus-runtime --test nxdb41_sd_partitions_real -- --nocapture --test-threads=1 --skip sd21_from_nxdb_partitions_is_pixel_identical --skip sd21_same_request_repeat_control

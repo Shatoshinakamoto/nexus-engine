@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cfa3be5245f7fde6379e54abd32a93d845c62fa46e2f74a0466ff42dce435078",
+   "size": 1538
+  },
+  "command.txt": {
+   "sha256": "4e2f24d4ad783e3bbcfb368da33024151ffa3e95922d8659fbef3002c9f265e5",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "65c504a3c87d233dfb6ca46cd52abb557d1eba9c5ffe8bc23de8d0b4de4e5beb",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "88f202ee93d2a687923bd9882daa729d6361c5b569caafbe36e0880e636eabff",
+   "size": 5053
+  },
+  "results/summary.txt": {
+   "sha256": "3df15a9853f45aa5731b9c439adbf1055fd55f5e3721483c196c6127a8b35b10",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8e5becf051d5b9a57b2492c6264eeed927f3ac61d3db00b6047af8a2af06d4b5",
+  "run_id": "2026-12-21_103016Z_runtime-image-regress_d3b3a20"
+ },
+ "run": {
+  "area": "router9",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bb42b4b257a6affb25f9a43f9fe130e3daa8573b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T10:53:01Z",
+  "dirty": true,
+  "duration_s": 8.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_105301Z_router9_bb42b4b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 65,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NSR-40..42 network provider: selector headers, config rules, bench network models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

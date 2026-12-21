@@ -1568,6 +1568,11 @@ pub struct GenerationResult {
     pub token_ids: Vec<u32>,
     /// Number of prompt tokens evaluated during prefill.
     pub prompt_tokens: usize,
+    /// NR-9: how many of `prompt_tokens` were served from the KV prefix cache (RAM/disk/media/late/flight) rather
+    /// than prefilled in this request. `0` when the prefix cache was off or missed. Honest cache-hit telemetry:
+    /// never exceeds `prompt_tokens`; surfaced to clients as `prompt_cache_hit_tokens`.
+    #[serde(default)]
+    pub cached_prompt_tokens: usize,
     /// Number of new tokens autoregressively generated.
     pub generated_tokens: usize,
     /// Measured time-to-first-token in milliseconds (prefill + first decode sample).
@@ -2805,6 +2810,7 @@ impl NexusEngine {
     }
 
     /// [`Self::set_elastic_budget`] with the precision of copies of `Q8_0` experts: `bits` 4 (`Q4_0`) or 2 (`Q2A`).
+    /// At 4, `Q4_0` and K-quant experts get `CQ3` copies (2026-12-21 default, when widths are whole 128-groups).
     /// Copies of `Q4_0` experts are always 2-bit.
     ///
     /// # Errors
@@ -2948,7 +2954,9 @@ impl NexusEngine {
         let mut dtypes = [NexusTensorDtype::F32; 3];
         // MRG-R1 follow-up: `bits=3` (CQ3 copies) also takes K-quant experts, mixed per projection (`Q4_K_M` files
         // keep `down` in `Q6_K`); their widths must be multiples of 128 (K-quant blocks are 256 wide).
-        let cq3 = el.bits == 3;
+        // Since 2026-12-21 the default `bits=4` also makes CQ3 copies of `Q4_0` / K-quant experts (measured win on
+        // the PC, see `neuro_elastic::build_copy_shaped`); only `Q8_0` experts keep `Q4_0` copies there.
+        let cq3 = el.bits == 3 || el.bits == 4;
         for (i, n) in names.iter().enumerate() {
             let Some(e) = self.file.tensor_entry(n) else {
                 return Ok(None);
@@ -3013,6 +3021,7 @@ impl NexusEngine {
             .iter()
             .any(|d| !matches!(d, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0))
             || dtypes.iter().any(|d| *d != dtypes[0]);
+        // At `bits=4` a pure `Q8_0` expert is not "mixed or K", so it still takes the `Q4_0`-copy path below.
         let copy = if cq3 && mixed_or_k {
             crate::neuro_elastic::build_copy_cq3_mixed(dtypes, slices, cols)
         } else {
@@ -10078,6 +10087,8 @@ impl NexusEngine {
             finish_reason: "length".to_string(),
             matched_stop: false,
             prefill_pos: prefill_start,
+            // NR-9: the construction-time prefix match (RAM/disk) is the first source of cached prompt tokens.
+            cached_prefix_tokens: prefill_start,
             last_logits: Vec::new(),
             step: 0,
             max_gen,
@@ -10208,6 +10219,8 @@ impl NexusEngine {
                 session.state.kv_caches = kv;
                 session.state.tokens_processed = used;
                 session.prefill_pos = used;
+                // NR-9: record the picture-prefix hit (whole-page, whole-picture cut) as cached prompt tokens.
+                session.cached_prefix_tokens = session.cached_prefix_tokens.max(used);
             }
         }
         drop(cache);
@@ -11022,6 +11035,12 @@ pub struct GenSession<'e> {
     finish_reason: String,
     matched_stop: bool,
     prefill_pos: usize,
+    /// NR-9: count of this prompt's leading tokens whose KV came from the prefix cache (RAM, disk, media, a
+    /// late lookup or an adopted flight) instead of being prefilled in this request. Honest cache-hit telemetry:
+    /// it is set only where cached KV is attached, is at most `prompt_ids.len()`, and surfaces as
+    /// `prompt_cache_hit_tokens` so the gateway can report a real `cached_tokens` instead of a fabricated 0.
+    /// Unlike `prefill_pos` (which advances through prefill to the whole prompt), this never moves once set.
+    cached_prefix_tokens: usize,
     last_logits: Vec<f32>,
     step: usize,
     max_gen: usize,
@@ -11333,6 +11352,8 @@ impl<'e> GenSession<'e> {
                     self.state.kv_caches = kv;
                     self.state.tokens_processed = k;
                     self.prefill_pos = k;
+                    // NR-9: a late prefix lookup that landed is still cached prompt tokens for this request.
+                    self.cached_prefix_tokens = self.cached_prefix_tokens.max(k);
                 }
             }
         }
@@ -11778,6 +11799,8 @@ impl<'e> GenSession<'e> {
         self.state.kv_caches = kv;
         self.state.tokens_processed = k;
         self.prefill_pos = k;
+        // NR-9: KV adopted from a concurrent prefix flight is cached prompt tokens for this request.
+        self.cached_prefix_tokens = self.cached_prefix_tokens.max(k);
         k
     }
 
@@ -12655,6 +12678,8 @@ impl<'e> GenSession<'e> {
             generated_tokens: generated,
             token_ids: self.output.tokens,
             prompt_tokens: self.prompt_ids.len(),
+            // NR-9: clamp to the prompt length (defensive; a cached prefix is always <= the prompt, CWE-20).
+            cached_prompt_tokens: self.cached_prefix_tokens.min(self.prompt_ids.len()),
             ttft_ms: self.ttft_ms,
             total_ms,
             tokens_per_sec,
@@ -12681,6 +12706,7 @@ impl GenerationResult {
             text: String::new(),
             token_ids: Vec::new(),
             prompt_tokens: 0,
+            cached_prompt_tokens: 0, // NR-9: nothing was prefilled, so nothing came from cache.
             generated_tokens: 0,
             ttft_ms: 0.0,
             total_ms: 0.0,
