@@ -1,3 +1,11 @@
+## 2026-12-21 - Plan: Sheprd concepts (SHP)
+
+- [roadmap/SHEPRD-CONCEPTS-PLAN.md](roadmap/SHEPRD-CONCEPTS-PLAN.md): brainstorm of the Sheprd agent workspace
+  (Apache-2.0; concepts only, no code copied) mapped to what NEXUS, P2P-AI-IDE, TandemForge and nexus-p2p-network
+  already have: 25 SHP rows (parallel agents, review loop, durable sessions, budgets and failover, fleet, programmable
+  surfaces, local merge queue) and 15 SHP-N rows for a personal fleet on the network. Docs only here; SHP-1/SHP-2 core
+  built in nexus-p2p-ide the same day.
+
 ## 2026-12-21 - Benchmark packs with a licence gate and sealed share (NBS-2)
 
 - `nexus-bench pack build` / `pack verify`: signed `nexus-bench-pack-v1` manifest (benchmark + registry version,
