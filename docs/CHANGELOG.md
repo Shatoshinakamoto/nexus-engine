@@ -1,3 +1,15 @@
+## 2026-12-21 - Community hub peer fetch, seeding and provider leases (CSH-12, CSH-13 part)
+### Added
+- `nexus-share`: verified block stores (memory, 0700 disk store re-hashed on read), the HAVE/GET block protocol,
+  a resumable multi-peer fetch that bans a peer on its first wrong block, install from fetched blocks, and signed
+  provider leases (`nexus-share-lease-v1`, 14 days by default) with availability counts and a recruit flag.
+- CLI: `nexus-share seed`, `fetch`, `lease`, `availability`.
+- `nexus-swarm`: capability `share.community` (swarm.json `share_community`, off by default) and
+  `community::CommunityServer` answering request types 48/49 under consent, kill switch and the shared upload cap;
+  `discovery::serve_node_session_community`.
+- Gate `scripts/real/csh_fetch_lease_check.sh`. Evidence: [run](../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) (pass).
+### Open
+- Runtime wiring of seeding/fetch to live swarm sessions (CSH-12b); lease exchange through hubs (CSH-14/15).
 ## 2026-12-21 - `nexus-share`: listing index, search, signed index snapshots, README previews (CSH-8, CSH-9, CSH-11 part)
 ### Added
 - `crates/nexus-share/src/index.rs`: every verified listing in one owner-only SQLite file with FTS5 search and

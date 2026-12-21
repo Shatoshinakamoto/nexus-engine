@@ -194,7 +194,7 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 8. Test evidence
 
-- CSH-12/13 unit + swarm tests and CLI fetch/lease run: see the CSH-12/13 entry in [CHANGELOG](../CHANGELOG.md).
+- CSH-12/13 unit + swarm tests and CLI fetch/lease run: [2026-12-21_065051Z_share_4ca6586](../../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) (pass).
 
 - CSH-8/9/11 unit, CLI and desktop tests: [2026-12-21_063624Z_share_47b3e19](../../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) (pass).
 

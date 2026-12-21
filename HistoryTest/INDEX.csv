@@ -2534,3 +2534,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_062006Z_share-real_78acd7f,2026-12-21T06:20:06Z,share-real,78acd7f,,cloud container,pass,,,,Real PEFT LoRA vs real Qwen bases; pack/verify/install; Kubo cross-check (CSH-2/5/7)
 2026-12-21_062614Z_e2e_64e47be,2026-12-21T06:26:14Z,e2e,64e47be,,cloud container,partial,,,,E2E tiers 1-2 after nexus-share (CSH-1..7)
 2026-12-21_063624Z_share_47b3e19,2026-12-21T06:36:24Z,share,47b3e19,,cloud container,pass,5,0,0,"nexus-share CSH-8/9/11: index, search, snapshots, previews"
+2026-12-21_065051Z_share_4ca6586,2026-12-21T06:50:51Z,share,4ca6586,,cloud container,pass,214,0,0,nexus-share CSH-12/13 + nexus-swarm share.community

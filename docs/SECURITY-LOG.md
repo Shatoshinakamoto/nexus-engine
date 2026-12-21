@@ -1,3 +1,19 @@
+## 2026-12-21 — Community package fetch/seed over peers and signed leases (CSH-12, CSH-13)
+- **Type:** hardening (new opt-in feature, fail-closed)
+- **CVE / CWE / advisory:** none remediated. Controls: CWE-345, CWE-494, CWE-347, CWE-613, CWE-400, CWE-770, CWE-200, CWE-22, CWE-59, CWE-367; NIST SI-7, AC-3, SC-13
+- **Severity:** not scored; KEV n/a
+- **Affected:** `crates/nexus-share/src/{blocks,exchange,lease,publish}.rs`, `src/bin/nexus-share.rs`, `crates/nexus-swarm/src/{capability,settings,community,discovery}.rs`
+- **What changed:** packages can be seeded as IPFS blocks and fetched from several peers; providers sign leases.
+- **Why it is secure now:** a block counts only after it hashes to its CID, and the peer that sent a wrong one is
+  banned for the fetch (CWE-345, CWE-494); disk blocks are re-hashed on read; the store folder is owner-only, never a
+  link, and written by temp file + rename (CWE-59, CWE-367); requests, blocks, fetch bytes and block counts are
+  capped and serving shares the swarm upload cap (CWE-400, CWE-770); `share.community` is off by default and checked
+  per request with consent and the kill switch, and denied peers learn nothing (NIST AC-3, CWE-200); leases are
+  signed with their own domain, bounded to 30 days and never post-dated (CWE-347, CWE-613). No new dependency.
+- **Accepted / open risk:** availability counts distinct keys, so one person with many keys can inflate it; it only
+  steers seeding, never trust in content. Runtime wiring to live sessions is not done yet.
+- **Verification:** [run](../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) pass: nexus-share 53 unit + Kubo vector, CLI fetch with a tampered peer store,
+  resume and leases; nexus-swarm full tests and clippy; nexus-runtime `cargo check --tests`.
 ## 2026-12-21 — Community hub listing index, snapshots and previews (CSH-8, CSH-9)
 - **Type:** hardening (new opt-in feature, fail-closed)
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-89, CWE-74, CWE-345, CWE-347, CWE-400, CWE-79, CWE-94, CWE-150, CWE-276, CWE-59; NIST SI-7, SI-10, AC-3, SC-7
