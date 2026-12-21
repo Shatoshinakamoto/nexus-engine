@@ -213,7 +213,7 @@ workspace OSV check of 2026-12-21 applies.
 ## 8. Test evidence
 
 - CSH-12b two-node lab over real swarm sessions (fetch, re-seed after the publisher leaves, switch off, bad seeder
-  struck out): see the CSH-12b HistoryTest run listed in docs/CHANGELOG.md (2026-12-21).
+  struck out): [2026-12-21_092018Z_share_129f267](../../HistoryTest/runs/2026-12-21_092018Z_share_129f267/RUN.md) (pass).
 
 - CSH-12/13 unit + swarm tests and CLI fetch/lease run: [2026-12-21_065051Z_share_4ca6586](../../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) (pass).
 
