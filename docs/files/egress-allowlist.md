@@ -73,6 +73,11 @@ configured upstreams (local or operator-chosen), not to any NEXUS-controlled end
 - `crates/nexus-swarm/src/transport.rs`, `client.rs`, `relay.rs`, `responder.rs`, `manager.rs`,
   `bin/nexus-stuns.rs` — the NEXUS-owned QUIC transport, STUN and relay for slice swarms.
 - `crates/nexus-swarm/src/discovery.rs` — LAN discovery over UDP multicast (local segment only).
+- `crates/nexus-swarm/src/mdns_discovery.rs` — mDNS/DNS-SD announce + browse on the hardened LAN
+  multicast socket (224.0.0.251:5353, TTL 1). Added 2026-12-20 (P02 wiring). Non-public-source
+  receive only, consent + kill-switch gated announce, per-source rate limiting; no telemetry and no
+  attacker-controlled destinations, so no SSRF surface (CWE-200/918). Reviewed and approved for this
+  allowlist by this change.
 - `crates/nexus-mesh/src/gossip.rs` — mesh gossip among opted-in peers.
 
 ### P2P core (the contributor/node control plane; opt-in)
