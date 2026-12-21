@@ -5,6 +5,11 @@
   188 passages. Learning the same site again answers `already_learned`, and the ledger shows no page fetched and no
   host contacted. Run `2026-12-20_215935Z_sitelearn-bundle_bb22aff`.
 
+## 2026-12-21 — PC-NXDB-41-1 cloud run: SD 2.1 from NXDB partitions is pixel-identical
+
+### Added
+- Test evidence: SD 2.1-base loaded from NXDB `.nxdbp` partitions gives byte-identical images to the original safetensors folder (2 cases, 0 differing bytes). Run `HistoryTest/runs/2026-12-21_003903Z_runtime-nxdb41-sd-real_0b721be`. The owner approved the SD 2.1-base download and its CreativeML Open RAIL++-M licence on 2026-12-21.
+
 ## 2026-12-20 - NXDB-48 self-train round on a real model (pass)
 ### Added
 - `crates/nexus-runtime/tests/nxdb48_selftrain_round_real.rs`: one full round. Taught facts go through NXDB guards and
