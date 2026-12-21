@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0d67f30fc2d7d4d8cf2553dab0fc0da7043d71a21811f666ae08aa2f38b8d087",
+   "size": 1860
+  },
+  "command.txt": {
+   "sha256": "517c5cb940611b08e2feca731fb662db5bdb139b8938a5ea27708678f246392f",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "271798145135ce22c17aa299a84eefdb02aa67ad15629840f51a13acbb52db40",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "7609c6224873e7bf68c2e404814c1ca3c63ca398fbbd197dcc1b21440cea6f26",
+   "size": 589
+  },
+  "results/summary.txt": {
+   "sha256": "f7e8397ced3e3a24024e337db3ef21beca859c713b302afaf4a13f523d0c7b93",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "92ecda161a6840f4f86c53e52c885420be03da7154482aab960011b763ea2d49",
+  "run_id": "2026-12-21_061922Z_share_4c4dd10"
+ },
+ "run": {
+  "area": "share-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "78acd7f2712c23c8919f88ca2cbdd98b7c89efe7",
+  "count_unit": "",
+  "date_utc": "2026-12-21T06:20:06Z",
+  "dirty": false,
+  "duration_s": 12.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_062006Z_share-real_78acd7f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real PEFT LoRA vs real Qwen bases; pack/verify/install; Kubo cross-check (CSH-2/5/7)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

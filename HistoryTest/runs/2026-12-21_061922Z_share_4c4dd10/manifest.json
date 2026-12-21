@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11865a116ff6aa7f0ae10432d4cac2f0f714cdfc6b6446f1435f06f636f790f6",
+   "size": 1637
+  },
+  "command.txt": {
+   "sha256": "44069318f8f23e14e21e6b3b87725fcd06b16cc34b91c53a21c53b1021a0f442",
+   "size": 239
+  },
+  "environment.md": {
+   "sha256": "853f076ca331691452e1b9e74e970c0b5a18150e8e969461f1843493aac66b41",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "9adcaccaa3b926a7fcd7dd213602508b620a2642e1d5bf0a54cd37d83751c19c",
+   "size": 2661
+  },
+  "results/summary.txt": {
+   "sha256": "5be262dc6dfee30a6c766265b9c4bf6025b3f7bc971d000bb6726fdd9c67652d",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8d2944657ae0c4b3a8e2a29ac5907b57e83d70b5e76dea77076e2ebea7db59d2",
+  "run_id": "2026-12-21_044340Z_e2e_2471dc5"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4c4dd1000996548346b57da73abc93f929204fa8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T06:19:22Z",
+  "dirty": false,
+  "duration_s": 7.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_061922Z_share_4c4dd10",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-share unit + Kubo vector tests, clippy, fmt (CSH-1..7)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

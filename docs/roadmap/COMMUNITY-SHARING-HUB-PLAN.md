@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Plan** (2026-12-21). Nothing in this page is built yet. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-21). CSH-0..7 built (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -91,7 +91,7 @@ New kinds are added by registering a validator; the manifest, storage, search an
     "sha256": "…",                    // exact base weights it was trained on (required if known)
     "family": "qwen2.5",
     "architecture": "Qwen2ForCausalLM",
-    "params_b": 7.6
+    "params": 7615616512             // integer parameter count (no floats in canonical JSON)
   },
   "shape_fingerprint": "sha256:…",     // hash of the sorted (target tensor name, in_dim, out_dim) list it touches
   "tokenizer_sha256": "…",             // when the adapter changes embeddings or relies on added tokens
@@ -117,6 +117,7 @@ For each model the user has (or looks at), the app computes a grade, best first:
 | **Compatible variant** | Fine-tune or merge of the same base with identical shapes | Shape fingerprint + tokenizer match; may behave differently, labelled so |
 | **Reported working** | Others say it works | Signed "works with" reports (like replay votes), shown with counts and Wilson score |
 | **Same family, untested** | Same family, different size or shapes | Family match only; app explains why it probably will **not** load (shapes differ) |
+| **Unknown** | No base digest, no lineage and no shape data | Shown as "cannot tell"; never one click |
 | **Incompatible** | Shapes or architecture differ | Refused before download is offered as "install" |
 
 Only the first three can be applied in one click. "Reported working" needs one extra confirm. The runtime still runs
@@ -266,13 +267,13 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | Id | Repo | Task | Depends |
 |---|---|---|---|
 | CSH-0 | engine | This plan, pointer pages, memory note | - |
-| CSH-1 | engine | `nexus-share` crate: `nexus-share-v1` manifest, RFC 8785 canonical form, Ed25519 + ML-DSA signing via `nexus-pq-sign`, file hashing, test vectors | 0 |
-| CSH-2 | engine | CIDv1 (raw + dag-pb UnixFS) and CAR v1 read/write, chunker; vectors cross-checked against Kubo output | 1 |
-| CSH-3 | engine | Kind registry + validators: quorum, settings (redacted), mcp, prompt, router, runtime, skill | 1 |
-| CSH-4 | engine | Publish pipeline: redaction R01-R10 + secret scan, redaction report, README check, package build | 3 |
-| CSH-5 | engine | LoRA kind: read `.nxu`, PEFT, GGUF LoRA; fill `compat`; shape fingerprint | 3 |
-| CSH-6 | engine | Lineage graph (family/base/variant/artefact edges) from Discover metadata + own conversions | 5 |
-| CSH-7 | engine | Fit grades against local models; "adapters that fit my models"; runtime load re-check | 5, 6 |
+| CSH-1 | engine | **Done 2026-12-21.** `nexus-share` crate: `nexus-share-v1` manifest, RFC 8785 canonical form, Ed25519 + ML-DSA signing via `nexus-pq-sign`, file hashing, test vectors | 0 |
+| CSH-2 | engine | **Done 2026-12-21.** CIDv1 (raw + dag-pb UnixFS) and CAR v1 read/write, chunker; vectors cross-checked against Kubo output | 1 |
+| CSH-3 | engine | **Done 2026-12-21.** Kind registry + validators: quorum, settings (redacted), mcp, prompt, router, runtime, skill | 1 |
+| CSH-4 | engine | **Done 2026-12-21.** Publish pipeline: redaction R01-R10 + secret scan, redaction report, README check, package build | 3 |
+| CSH-5 | engine | **Done 2026-12-21.** LoRA kind: read `.nxu`, PEFT, GGUF LoRA; fill `compat`; shape fingerprint | 3 |
+| CSH-6 | engine | **Done 2026-12-21.** Lineage graph (family/base/variant/artefact edges) from Discover metadata + own conversions | 5 |
+| CSH-7 | engine | **Done 2026-12-21.** Fit grades against local models; "adapters that fit my models"; runtime load re-check | 5, 6 |
 | CSH-8 | engine | Local index (FTS5) + search filters + signed index snapshots | 1 |
 | CSH-9 | engine | Safe Markdown renderer (desktop) + preview card | 1 |
 | CSH-10 | engine | Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
@@ -312,6 +313,12 @@ The owner prefers the recommended option so work keeps moving. Each is a switch 
 | CSH-D10 | First item kinds to ship | **Quorum, LoRA, skill, router, settings** (small files), then packs, then models | Models first |
 
 ## 13. Tests and PC checks (planned)
+
+Built so far (CSH-1..7): `cargo test -p nexus-share` (33 unit + Kubo 0.39 vector test) and
+`scripts/real/csh_real_lora_fit.sh` (real PEFT adapter vs real Qwen2.5 0.5B / 1.5B headers, hybrid-signed package,
+Kubo cross-check). PC checks to list, not queue (owner PC has a memory fault): **CSH-PC-1** run the real-fit script
+on Windows (paths, `\\?\` long paths, key file ACL); **CSH-PC-2** grade an adapter against the owner's LM Studio /
+Ollama GGUF library on A: (`nexus-share fit` over each file).
 
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.

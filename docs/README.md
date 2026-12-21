@@ -158,6 +158,9 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nti33-shelf-build.md`](./commands/nti33-shelf-build.md) | `scripts/research/nti33_shelf_build.py` (NTI-33): rebuilds the curated model shelf from the Hub at pinned commits and prints the digest the shell pins. |
 | [`docs/commands/nexus-get.md`](./commands/nexus-get.md) | `nexus get` (NTI-129): search and download a model from any supported source into the NEXUS library, same checks as Discover. |
 | [`docs/commands/nexus-a2a.md`](./commands/nexus-a2a.md) | `nexus a2a` (A2A-2, opt-in): hand tasks to allow-listed Agent2Agent 1.0 agents with pinned, signed Agent Cards; every flag, env, exit codes. |
+| [`docs/features/community-sharing-hub.md`](./features/community-sharing-hub.md) | Community sharing hub: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades and lineage (CSH-1..7). |
+| [`docs/files/share-package-format.md`](./files/share-package-format.md) | The `nexus-share-v1` manifest, canonical JSON, signature domain, CID and CAR layout. |
+| [`docs/commands/nexus-share.md`](./commands/nexus-share.md) | `nexus-share` CLI: cid, pack, verify, install, inspect-lora, profile, fit. |
 | [`docs/features/a2a-client.md`](./features/a2a-client.md) | A2A client: how `nexus a2a` checks cards, gates on `NEXUS_A2A_CLIENT` and Offline Mode, and treats remote output as untrusted. |
 | [`docs/features/a2a-protocol-support.md`](./features/a2a-protocol-support.md) | A2A evaluation, threat model, owner decisions D1-D8 and plan A2A-0..4 across the repositories. |
 | [`docs/commands/nti128-import-gate.md`](./commands/nti128-import-gate.md) | `scripts/research/nti128_import_gate.py` (NTI-128): imports a real GGUF three ways and checks nexus-runtime lists and loads it. |

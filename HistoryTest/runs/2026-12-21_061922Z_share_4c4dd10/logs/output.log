@@ -1,0 +1,62 @@
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+    Finished `test` profile [unoptimized] target(s) in 3.71s
+     Running unittests src/lib.rs (target/debug/deps/nexus_share-36bf80af82e01f8a)
+
+running 33 tests
+test canonical::tests::refuses_floats_deep_and_non_ascii_keys ... ok
+test cid::tests::hello_matches_kubo ... ok
+test cid::tests::varint_rejects_non_minimal_and_long ... ok
+test cid::tests::refuses_other_forms ... ok
+test canonical::tests::sorts_and_escapes ... ok
+test cid::tests::verify_block_detects_change ... ok
+test fit::tests::wilson_needs_volume ... ok
+test fit::tests::grade_table ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test kinds::tests::quorum_package ... ok
+test lineage::tests::cycles_terminate ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test lineage::tests::reads_model_card ... ok
+test lineage::tests::same_weights_follows_only_weight_edges ... ok
+test lora::tests::nxu_reads_base_hash ... ok
+test manifest::tests::field_checks ... ok
+test lora::tests::peft_and_gguf_give_same_fingerprint ... ok
+test lora::tests::refuses_non_lora_and_tampered_compat ... ok
+test manifest::tests::unknown_fields_refused ... ok
+test publish::tests::now_utc_shape ... ok
+test manifest::tests::sign_verify_and_tamper ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test tensors::tests::gguf_header_and_caps ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test tensors::tests::normalizes_hf_names ... ok
+test tensors::tests::safetensors_header_caps ... ok
+test unixfs::tests::names ... ok
+test car::tests::round_trip_and_tamper ... ok
+test manifest::tests::hybrid_signature_verifies ... ok
+test unixfs::tests::files_match_kubo ... ok
+test unixfs::tests::two_level_tree_matches_kubo ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.99s
+
+     Running unittests src/bin/nexus-share.rs (target/debug/deps/nexus_share-c16c03965849d665)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/kubo_vectors.rs (target/debug/deps/kubo_vectors-0aa946344e8d35c8)
+
+running 1 test
+test package_folder_and_car_match_kubo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests nexus_share
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized] target(s) in 0.33s
+ALL_OK

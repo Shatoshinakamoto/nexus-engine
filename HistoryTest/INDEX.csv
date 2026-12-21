@@ -2530,3 +2530,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_042226Z_docs_b0aec8a,2026-12-21T04:22:26Z,docs,b0aec8a,,cloud container,pass,,,,A2A design record status row: docs checks
 2026-12-21_044116Z_claude-rust_2471dc5,2026-12-21T04:41:16Z,claude-rust,2471dc5,,cloud container,pass,42,0,0,ci.yml desktop job replay for A2A-4a nexus a2a directory/adopt
 2026-12-21_044340Z_e2e_2471dc5,2026-12-21T04:43:40Z,e2e,2471dc5,,cloud container,partial,,,,E2E F-20 tiers 1-2 for A2A-4a client
+2026-12-21_061922Z_share_4c4dd10,2026-12-21T06:19:22Z,share,4c4dd10,,cloud container,pass,34,0,0,"nexus-share unit + Kubo vector tests, clippy, fmt (CSH-1..7)"
+2026-12-21_062006Z_share-real_78acd7f,2026-12-21T06:20:06Z,share-real,78acd7f,,cloud container,pass,,,,Real PEFT LoRA vs real Qwen bases; pack/verify/install; Kubo cross-check (CSH-2/5/7)

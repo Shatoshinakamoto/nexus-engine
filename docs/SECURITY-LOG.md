@@ -1,3 +1,20 @@
+## 2026-12-21 — Signed share packages and safe install for community items (CSH-1..CSH-7)
+- **Type:** hardening (new opt-in feature, fail-closed)
+- **CVE / CWE / advisory:** none remediated. Controls: CWE-347, CWE-345, CWE-22, CWE-59, CWE-400, CWE-502, CWE-200, CWE-532; NIST SC-13, SI-7, SI-10, AC-3
+- **Severity:** not scored; KEV n/a
+- **Affected:** `crates/nexus-share/*`, `scripts/real/csh_real_lora_fit.sh`
+- **What changed:** new package format and installer for shared quorums, LoRA adapters, skills and other items.
+- **Why it is secure now:** manifests verify only as exact canonical bytes with a valid Ed25519 (optionally
+  ML-DSA-65, enforced by `NEXUS_REQUIRE_PQ`) signature (CWE-347); every block is re-hashed against its CID and every
+  file against the signed SHA-256 (CWE-345, SI-7); unpack refuses `..`, absolute, hidden and symlink names and
+  writes into a fresh folder removed on failure (CWE-22, CWE-59); sizes, counts, depth and CAR sections are capped
+  (CWE-400); pickle files and executables are refused in every kind, scripts only in skill/mcp and labelled
+  (CWE-502); publishing stops when `nexus-redact` finds secrets unless redaction is applied (CWE-200, CWE-532).
+  No new third-party dependencies (workspace pins only; `cargo metadata --locked` checked).
+- **Accepted / open risk:** any signed key can publish (badges come later, CSH-17); a "compatible variant" grade
+  can still behave differently, so it is labelled.
+- **Verification:** [unit run](../HistoryTest/runs/2026-12-21_061922Z_share_4c4dd10/RUN.md) 34 pass;
+  [real run](../HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md) pass.
 ## 2026-12-21 — Signed federation agent directory for the A2A client (A2A-4a)
 - **Type:** hardening (new opt-in read path, fail-closed)
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-345, CWE-347, CWE-918, CWE-20, CWE-400, CWE-613; NIST SC-8, SC-13, SI-10

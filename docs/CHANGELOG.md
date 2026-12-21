@@ -1,3 +1,15 @@
+## 2026-12-21 - `nexus-share`: signed, content-addressed share packages, LoRA fit grades (CSH-1..CSH-7)
+### Added
+- New crate `crates/nexus-share` and CLI `nexus-share` (`cid`, `pack`, `verify`, `install`, `inspect-lora`,
+  `profile`, `fit`): `nexus-share-v1` manifests in canonical JSON (RFC 8785 subset), Ed25519 + optional ML-DSA-65
+  signatures via `nexus-pq-sign`; IPFS-native CIDv1 / UnixFS / CAR v1 built in Rust that match Kubo 0.39 byte for
+  byte (no IPFS daemon needed); kind validators (quorum, settings, skill, router, mcp, prompt, runtime, lora, model);
+  publish pipeline with `nexus-redact` that stops on secrets; LoRA compat block read from `.nxu`, PEFT and GGUF LoRA;
+  model lineage graph; seven fit grades with plain reasons.
+- Docs: [features/community-sharing-hub.md](features/community-sharing-hub.md),
+  [files/share-package-format.md](files/share-package-format.md), [commands/nexus-share.md](commands/nexus-share.md).
+- Evidence: [unit + Kubo vectors](../HistoryTest/runs/2026-12-21_061922Z_share_4c4dd10/RUN.md) (34 pass),
+  [real adapter + Kubo cross-check](../HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md) (pass).
 ## 2026-12-21 - Plan: decentralized community sharing hub (CSH-0)
 ### Added
 - [roadmap/COMMUNITY-SHARING-HUB-PLAN.md](roadmap/COMMUNITY-SHARING-HUB-PLAN.md): one signed, content-addressed
