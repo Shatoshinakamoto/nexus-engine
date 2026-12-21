@@ -9,7 +9,7 @@
   imported share and a deterministic bootstrap interval. The plan's worked examples (549 / 526 / 663 / 317) are
   unit tests.
 - CLI `nexus-bench` (registry, profiles, sign-result, sign-import, verify, score, cite); gate
-  `scripts/real/nbs_score_check.sh`.
+  `scripts/real/nbs_score_check.sh`. Evidence: [run](../HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/RUN.md) (pass).
 ### Changed
 - `crates/nexus-swarm/src/community.rs`: rustfmt only (one long line on main failed `cargo fmt -- --check`).
 

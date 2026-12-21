@@ -134,4 +134,4 @@ the workspace applies.
 
 - Unit tests: 19 (`cargo test -p nexus-bench`), including the plan's worked examples.
 - Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run).
-- Runs: see the HistoryTest folder linked from the 2026-12-21 CHANGELOG entry.
+- Run: `HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/` (pass; t2t 549 [472, 633], U 379 for the gate's synthetic text model).
