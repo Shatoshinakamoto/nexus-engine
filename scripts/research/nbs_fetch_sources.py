@@ -9,6 +9,10 @@ Purpose
       lmarena  -> <out>/lmarena/ (LMArena leaderboard dataset, "latest" split,
                   category "overall" rows of the mapped configs, one JSON page per
                   100 rows named <config>__latest__<offset>.json; CC BY 4.0)
+      huggingface -> <out>/huggingface/ (eval results of the most-downloaded
+                  models tagged eval-results, one <owner>__<name>.json per repo
+                  from api/models/<repo>?expand[]=evalResults; numbers are the
+                  repo owners' claims, quoted with citation)
     Artificial Analysis is not fetched: its terms have not been checked
     (owner/coordinator rule, 2026-12-21).
 
@@ -29,7 +33,7 @@ Dependencies
     Python standard library only.
 
 Usage
-    python3 -I scripts/research/nbs_fetch_sources.py --out DIR [--source epoch|lmarena|all]
+    python3 -I scripts/research/nbs_fetch_sources.py --out DIR [--source epoch|lmarena|huggingface|all] [--hf-limit N]
 """
 import argparse
 import io
@@ -45,6 +49,7 @@ import zipfile
 EPOCH_ZIP = "https://epoch.ai/data/benchmark_data.zip"
 ROWS_API = "https://datasets-server.huggingface.co/filter"
 ARENA_DATASET = "lmarena-ai/leaderboard-dataset"
+HF_MODELS = "https://huggingface.co/api/models"
 # Must match the "lmarena" names in crates/nexus-bench/data/source-map-v1.json.
 ARENA_CONFIGS = ["text", "vision", "text_to_image", "image_edit", "text_to_video"]
 UA = {"User-Agent": "nexus-bench-importer/1 (+https://github.com)"}
@@ -138,15 +143,37 @@ def get_lmarena(out):
     print(f"lmarena: {pages} pages")
 
 
+def get_huggingface(out, limit):
+    dest = os.path.join(out, "huggingface")
+    os.makedirs(dest, exist_ok=True)
+    q = urllib.parse.urlencode({"filter": "eval-results", "sort": "downloads", "limit": str(limit)})
+    repos = [m.get("id", "") for m in json.loads(fetch(HF_MODELS + "?" + q, MAX_PAGE))]
+    n = 0
+    for repo in repos:
+        parts = repo.split("/")
+        # SECURITY: repo ids become file names; strict pattern only (CWE-22).
+        if len(parts) != 2 or not all(p and not p.startswith(".") and all(c.isalnum() or c in "._-" for c in p) for p in parts):
+            continue
+        data = fetch(HF_MODELS + "/" + repo + "?expand[]=evalResults", MAX_PAGE)
+        with open(os.path.join(dest, parts[0] + "__" + parts[1] + ".json"), "wb") as f:
+            f.write(data)
+        n += 1
+        time.sleep(0.7)  # polite rate; the Hub answers 429 when pushed
+    print(f"huggingface: {n} repos")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", required=True)
-    ap.add_argument("--source", choices=["epoch", "lmarena", "all"], default="all")
+    ap.add_argument("--source", choices=["epoch", "lmarena", "huggingface", "all"], default="all")
+    ap.add_argument("--hf-limit", type=int, default=150, help="repos to fetch (1..1000)")
     a = ap.parse_args()
     if a.source in ("epoch", "all"):
         get_epoch(a.out)
     if a.source in ("lmarena", "all"):
         get_lmarena(a.out)
+    if a.source in ("huggingface", "all"):
+        get_huggingface(a.out, max(1, min(a.hf_limit, 1000)))
     return 0
 
 

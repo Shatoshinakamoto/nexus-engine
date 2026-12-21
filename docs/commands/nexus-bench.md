@@ -16,7 +16,7 @@ nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
 nexus-bench verify FILE|DIR... [--require-pq]
 nexus-bench score FILE|DIR... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
 nexus-bench cite FILE [--require-pq]
-nexus-bench import epoch|lmarena DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
+nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
 ```
 
 ## Options
@@ -37,7 +37,7 @@ nexus-bench import epoch|lmarena DIR --key-dir DIR --out-dir DIR [--retrieved-at
 
 `sign-*` reads an unsigned record (any JSON layout); an empty `created_at` is set to the current UTC time.
 `import` reads a folder made by `scripts/research/nbs_fetch_sources.py` (`epoch/` = unzipped Epoch AI data,
-`lmarena/` = `<config>__latest__<offset>.json` pages) and prints `written`, `already_present` and the `skipped`
+`lmarena/` = `<config>__latest__<offset>.json` pages, `huggingface/` = `<owner>__<name>.json` per repo) and prints `written`, `already_present` and the `skipped`
 reasons (`benchmark_not_mapped`, `duplicate_row`, `no_model`, `no_score`, `value_out_of_range`, ...). It makes no
 network connections.
 Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each at most 512 KiB; links are refused.

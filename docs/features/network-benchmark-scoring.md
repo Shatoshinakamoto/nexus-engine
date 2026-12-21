@@ -17,7 +17,7 @@
 - the signed **result record** `nexus-bench-result-v1` that a network provider writes after a run;
 - the signed **import record** `nexus-bench-import-v1` that carries a published score (vendor card, Epoch AI,
   LMArena, ...) with its full citation and provenance tier;
-- the **importers** (NBS-21/24, in part) for Epoch AI and LMArena data, with a reviewed benchmark name map
+- the **importers** (NBS-21/24, in part) for Epoch AI, LMArena and Hugging Face eval-results data, with a reviewed benchmark name map
   (`data/source-map-v1.json`); downloading is a separate stdlib script, so the crate stays offline;
 - the **scorer**: gap-closed normalisation, axis scores, type scores with coverage and provisional flags, the NEXUS
   Universal Score `U`, the peak view, imported share, discrepancy flags and a deterministic bootstrap interval.
@@ -72,7 +72,10 @@ flowchart LR
    model (I1) and the first row Epoch collected elsewhere (I1 if the stated source is a listed independent
    leaderboard, else I2 self-reported), and LMArena's `overall` rating with its interval and vote count (I1). Each
    record carries the source file's SHA-256, a row locator and the CC BY 4.0 licence, and is signed; the file name is
-   a hash of the content, so re-runs add nothing.
+   a hash of the content, so re-runs add nothing. `nexus-bench import huggingface DIR` reads per-repo
+   `expand[]=evalResults` files: entries from an open pull request are I3 (shown, never scored), `verified` entries
+   I1, other card claims I2; percent values of fraction benchmarks are divided by 100 (above 1 they can only be
+   percent); per repo and benchmark the most trusted, then newest, entry is kept.
 
 The plan's worked examples are unit tests: top text LLM 549, top text-to-image model 526, strong omni model 663,
 weak omni model 317.
@@ -141,6 +144,9 @@ the workspace applies.
 - The same model has different names in different sources (`claude-x-2026...` vs `Claude X`); until the model alias
   table (rest of NBS-24) exists, each name is its own model.
 - Epoch rows collected from elsewhere with no stated source are treated as self-reported (I2) on purpose.
+- Hugging Face eval results are mostly open pull requests (2026-12-21 sample of 127 repos: 2,405 of 2,638 entries,
+  none verified), so they are mostly I3 and never scored; a card value between 0 and 1 for a percent benchmark would
+  be misread as a fraction (rare; the source link lets a reader check).
 - No queue, adapters, importers or network transport yet (NBS-2, 4..19, 21..31).
 
 ## 7. Troubleshooting

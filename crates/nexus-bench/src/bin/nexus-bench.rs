@@ -3,7 +3,7 @@
 // Purpose: `nexus-bench`, the command-line front of network benchmark scoring (plan rows NBS-1, NBS-3, NBS-20):
 //          list the benchmark registry and weight profiles, sign result and import records, verify them, score
 //          a folder of records into axis / type / Universal Scores, print an import's citation, and turn downloaded
-//          Epoch AI / LMArena data into signed import records (NBS-21; downloading is scripts/research/
+//          Epoch AI / LMArena / Hugging Face eval-results data into signed import records (NBS-21; downloading is scripts/research/
 //          nbs_fetch_sources.py, so this binary stays offline).
 //          Docs: docs/commands/nexus-bench.md.
 // Inputs / trust boundaries: command-line arguments (the local user); record files from anywhere (UNTRUSTED until
@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use ring::rand::SystemRandom;
 use ring::signature::Ed25519KeyPair;
 
-use nexus_bench::importers::{import_epoch, import_lmarena, SourceMap};
+use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
 use nexus_bench::profile::Profiles;
 use nexus_bench::record::{
     time_ok, verify_import, verify_result, ImportRecord, ResultRecord, VerifiedImport,
@@ -45,7 +45,7 @@ const USAGE: &str = "usage:
   nexus-bench verify FILE... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
   nexus-bench cite FILE [--require-pq]
-  nexus-bench import epoch|lmarena DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]";
+  nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]";
 
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
@@ -382,6 +382,7 @@ fn main() {
             let batch = match which.as_str() {
                 "epoch" => import_epoch(&map, Path::new(dir), &retrieved),
                 "lmarena" => import_lmarena(&map, Path::new(dir), &retrieved),
+                "huggingface" => import_huggingface(&map, Path::new(dir), &retrieved),
                 _ => usage(),
             }
             .unwrap_or_else(|e| fail(&e));

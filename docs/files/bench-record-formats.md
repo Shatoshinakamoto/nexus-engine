@@ -82,6 +82,7 @@ Artificial Analysis entry exists.
 |---|---|---|
 | `epoch` (CC BY 4.0) | GPQA diamond, FrontierMath-Tiers-1-3-v2-Private, Aider polyglot, ARC-AGI-2, BBH, GSM8K, HellaSwag, MMLU, Winogrande, TriviaQA, Terminal Bench | Same benchmark as the registry entry; "MATH level 5", "SimpleQA Verified" and others are different sets and stay unmapped |
 | `epoch` independent list | Stanford HELM, Stanford CRFM Leaderboard, Aider LLM Leaderboards (+ link), Terminal-Bench v2 Leaderboard (+ link) | Leaderboards that run the models themselves |
+| `huggingface` (quote with citation) | `dataset id#task id`: Idavidrein/gpqa#diamond, TIGER-Lab/MMLU-Pro#mmlu_pro, cais/hle#hle, SWE-bench/SWE-bench_Verified#swe_bench_%_resolved, MathArena/aime_2026, MathArena/hmmt_feb_2026, MMMU/MMMU_Pro#mmmu_pro_vision, harborframework/terminal-bench-2.0#terminalbench_2, allenai/IFBench_test#prompt_level_loose, likaixin/ScreenSpot-Pro#overall | The most common entries in a 127-repo sample that match a registry benchmark; MTEB single tasks (ArguAna, ...) are not the registry's averages and stay unmapped |
 | `lmarena` (CC BY 4.0) | text, vision, text_to_image, image_edit, text_to_video | The five arena configs that match registry entries; `overall` category only |
 
 Changing it: a new mapping must be the same item set as the registry entry (check the source's description); a

@@ -486,10 +486,10 @@ providers, then media types.
 | NBS-18 | P2P-AI | Verification: redundancy sampling, tolerance checks, calibration jobs, reputation strikes, credits per verified shard | 16, 17 |
 | NBS-19 | Private | Sealed item vault, master queue replica, score snapshot witness | 15 |
 | NBS-20 | engine | **Done 2026-12-21** (`crates/nexus-bench`, gate `scripts/real/nbs_score_check.sh`). Import record `nexus-bench-import-v1`, verifier, citation rendering, discrepancy flags | 1 |
-| NBS-21 | engine | **Partial 2026-12-21**: Epoch AI and LMArena importers built (`importers.rs`, `nexus-bench import`, fetcher `scripts/research/nbs_fetch_sources.py`, gate `scripts/real/nbs_import_real.sh`); Hugging Face eval results open; Artificial Analysis still blocked on terms. Importers: Epoch AI CSV (CC BY 4.0), LMArena dataset (CC BY 4.0), Hugging Face eval results + `model-index`; Artificial Analysis only after its terms check | 20 |
+| NBS-21 | engine | **Partial 2026-12-21**: Epoch AI, LMArena and Hugging Face eval-results importers built (`importers.rs`, `nexus-bench import`, fetcher `scripts/research/nbs_fetch_sources.py`, gate `scripts/real/nbs_import_real.sh`); card `model-index` metadata open; Artificial Analysis still blocked on terms. Importers: Epoch AI CSV (CC BY 4.0), LMArena dataset (CC BY 4.0), Hugging Face eval results + `model-index`; Artificial Analysis only after its terms check | 20 |
 | NBS-22 | engine | Vendor-page importer: fetch, hash, extract table cells with a reviewable mapping; review queue for unmapped names/configs | 20 |
 | NBS-23 | Private | Import review queue (approve mappings, reject bad records) | 22 |
-| NBS-24 | engine | **Partial 2026-12-21**: benchmark name map `data/source-map-v1.json` (Epoch 11, LMArena 5 names); model alias table across sources open. Name and version mapping table (source names to canonical benchmark ids), with tests from real cards | 20 |
+| NBS-24 | engine | **Partial 2026-12-21**: benchmark name map `data/source-map-v1.json` (Epoch 11, LMArena 5, Hugging Face 10 names); model alias table across sources open. Name and version mapping table (source names to canonical benchmark ids), with tests from real cards | 20 |
 | NBS-25 | engine | Benchmark results block in the catalog preview and Community tab; comparison to nearest models; versus-base tables; README marker fill; HF `.eval_results` export | 3, 20, CSH-10 |
 | NBS-26 | engine | Score fields and filters in the catalog index and search | 3, CSH-8 |
 | NBS-27 | P2P-AI | Federation of queues and score snapshots between gateways | 16, CSH-15 |

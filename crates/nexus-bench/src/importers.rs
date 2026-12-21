@@ -7,6 +7,8 @@
 //            - Epoch AI Benchmarking Hub data (CC BY 4.0): the unzipped benchmark_data.zip folder. Epoch's own runs
 //              are tier I1; rows Epoch collected from elsewhere are I1 only when the stated source is on the map's
 //              list of independent leaderboards, otherwise I2 (self-reported), the cautious default.
+//            - Hugging Face model eval results (`expand[]=evalResults`): open pull requests are I3 (never scored),
+//              verified entries I1, other card claims I2.
 //            - LMArena leaderboard dataset (CC BY 4.0): row pages from the Hugging Face datasets-server rows API,
 //              saved as `<config>__<split>__<offset>.json`; tier I1 (independent human votes).
 //          Artificial Analysis is deliberately absent until its terms are checked (owner/coordinator rule).
@@ -21,7 +23,7 @@
 // Dependencies: serde_json, sha2.
 // =============================================================================
 
-//! Published-score importers (Epoch AI, LMArena).
+//! Published-score importers (Epoch AI, LMArena, Hugging Face eval results).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -524,6 +526,200 @@ pub fn import_lmarena(map: &SourceMap, dir: &Path, retrieved_at: &str) -> Result
     Ok(batch)
 }
 
+/// A Hugging Face repo id `owner/name` (letters, digits, `.`, `_`, `-`; at most 96 bytes).
+fn repo_ok(id: &str) -> bool {
+    let mut parts = id.split('/');
+    let ok = |p: &str| {
+        !p.is_empty()
+            && !p.starts_with('.')
+            && p.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+    };
+    id.len() <= 96
+        && matches!((parts.next(), parts.next(), parts.next()), (Some(a), Some(b), None) if ok(a) && ok(b))
+}
+
+#[derive(Deserialize)]
+struct HfModel {
+    id: String,
+    #[serde(default, rename = "evalResults")]
+    eval_results: Vec<serde_json::Value>,
+}
+
+/// Imports Hugging Face model eval results saved from `api/models/<repo>?expand[]=evalResults`, one JSON file per
+/// repo. Tiers: an entry from an open pull request = I3 (shown, never scored); `verified` = I1 (run on Hugging Face
+/// infrastructure); otherwise I2 (the repo owner's own claim). Percent values of fraction benchmarks are scaled to
+/// fractions. Per repo and benchmark the most trusted, then newest, entry is kept.
+///
+/// # Errors
+/// `unknown_source:huggingface`, `unreadable`, `batch_too_big`.
+pub fn import_huggingface(
+    map: &SourceMap,
+    dir: &Path,
+    retrieved_at: &str,
+) -> Result<Batch, String> {
+    let src = map.source("huggingface")?;
+    let reg = crate::registry::Registry::builtin();
+    let mut batch = Batch::default();
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .map_err(|_| "unreadable")?
+        .filter_map(|e| e.ok().and_then(|e| e.file_name().into_string().ok()))
+        .filter(|n| n.ends_with(".json"))
+        .collect();
+    names.sort();
+    let mut keep: BTreeMap<
+        (String, String),
+        ((ImportTier, std::cmp::Reverse<String>), ImportRecord),
+    > = BTreeMap::new();
+    for name in names {
+        let bytes = match read_in(dir, &name) {
+            Ok(b) => b,
+            Err(e) => {
+                batch.skip(&format!("file_{e}"));
+                continue;
+            }
+        };
+        let digest = sha256_hex(&bytes);
+        let Ok(model) = serde_json::from_slice::<HfModel>(&bytes) else {
+            batch.skip("bad_model_json");
+            continue;
+        };
+        // SECURITY: the repo id builds the fallback citation URL; strict pattern (CWE-20).
+        if !repo_ok(&model.id) {
+            batch.skip("bad_repo_id");
+            continue;
+        }
+        for e in &model.eval_results {
+            let Some(data) = e.get("data") else {
+                batch.skip("no_data");
+                continue;
+            };
+            let st = |v: Option<&serde_json::Value>| {
+                v.and_then(|x| x.as_str()).unwrap_or_default().to_string()
+            };
+            let key = format!(
+                "{}#{}",
+                st(data.pointer("/dataset/id")),
+                st(data.pointer("/dataset/task_id"))
+            );
+            let Some(m) = src.benchmarks.iter().find(|b| b.name == key) else {
+                batch.skip("benchmark_not_mapped");
+                continue;
+            };
+            let Some(bench) = reg.get(&m.benchmark) else {
+                batch.skip("benchmark_not_mapped");
+                continue;
+            };
+            let Some(mut v) = data
+                .get("value")
+                .and_then(serde_json::Value::as_f64)
+                .filter(|v| v.is_finite())
+            else {
+                batch.skip("no_score");
+                continue;
+            };
+            if bench.unit == "fraction" {
+                // Cards write percent or fraction; above 1 it can only be percent.
+                if v > 1.0 && v <= 100.0 {
+                    v /= 100.0;
+                }
+                if !(0.0..=1.0).contains(&v) {
+                    batch.skip("value_out_of_range");
+                    continue;
+                }
+            }
+            let mut r = match base_record(src, model.id.clone(), &key, m, v, retrieved_at) {
+                Ok(r) => r,
+                Err(_) => {
+                    batch.skip("bad_value");
+                    continue;
+                }
+            };
+            let file = st(e.get("filename"));
+            let file_ok = file.starts_with(".eval_results/")
+                && file.len() <= 160
+                && file
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'/'))
+                && !file.contains("..");
+            let pr = e.get("pullRequest").and_then(serde_json::Value::as_u64);
+            let verified = e.get("verified").and_then(serde_json::Value::as_bool) == Some(true);
+            r.tier = if pr.is_some() {
+                ImportTier::I3
+            } else if verified {
+                ImportTier::I1
+            } else {
+                ImportTier::I2
+            };
+            let surl = st(data.pointer("/source/url"));
+            r.source.url = if nexus_share::manifest::https_url_ok(&surl) && surl.len() <= 400 {
+                surl
+            } else if file_ok {
+                format!("https://huggingface.co/{}/blob/main/{file}", model.id)
+            } else {
+                format!("https://huggingface.co/{}", model.id)
+            };
+            let sname = clean(&st(data.pointer("/source/name")), 80);
+            let suser = clean(&st(data.pointer("/source/user")), 40);
+            r.source.publisher = clean(
+                &match (sname.is_empty(), suser.is_empty()) {
+                    (true, _) => format!("{} ({})", src.publisher, model.id),
+                    (false, true) => sname,
+                    (false, false) => format!("{sname} (user {suser})"),
+                },
+                120,
+            );
+            r.source.title = clean(
+                &format!(
+                    "{}: {}",
+                    model.id,
+                    if file_ok { &file } else { "eval results" }
+                ),
+                300,
+            );
+            let date = clean(&st(data.get("date")), 10);
+            if date.len() == 10 && date.as_bytes()[4] == b'-' && date.as_bytes()[7] == b'-' {
+                r.source.published = Some(date.clone());
+            }
+            r.source.sha256 = digest.clone();
+            let pr_text = pr
+                .map(|n| format!(", open pull request #{n}"))
+                .unwrap_or_default();
+            r.source.locator = clean(
+                &format!(
+                    "{} {key}{pr_text}",
+                    if file_ok { &file } else { "evalResults" }
+                ),
+                300,
+            );
+            let notes = clean(&st(data.get("notes")), 300);
+            r.config.notes = (!notes.is_empty()).then_some(notes);
+            if r.check().is_err() {
+                batch.skip("record_check_failed");
+                continue;
+            }
+            let rank = (r.tier, std::cmp::Reverse(date));
+            let k = (model.id.clone(), m.benchmark.clone());
+            match keep.get(&k) {
+                None => {
+                    keep.insert(k, (rank, r));
+                }
+                Some((old, _)) => {
+                    if rank < *old {
+                        keep.insert(k, (rank, r));
+                    }
+                    batch.skip("duplicate_row");
+                }
+            }
+            if keep.len() > MAX_BATCH {
+                return Err("batch_too_big".into());
+            }
+        }
+    }
+    batch.records = keep.into_values().map(|(_, r)| r).collect();
+    Ok(batch)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -699,6 +895,57 @@ mod tests {
         assert_eq!(b.skipped["bad_page_name"], 1);
         assert_eq!(b.skipped["not_overall"], 1);
         assert_eq!(b.skipped["no_rating"], 1);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn huggingface_eval_results() {
+        let d = tmp("hf");
+        let m = serde_json::json!({"id": "org/model-1", "evalResults": [
+            {"filename": ".eval_results/gpqa.yaml", "verified": false,
+             "data": {"dataset": {"id": "Idavidrein/gpqa", "task_id": "diamond"}, "value": 82.4,
+                      "source": {"url": "https://arxiv.org/abs/1", "name": "Paper (Table 2)"}, "date": "2026-11-02T14:21:17.000Z"}},
+            {"filename": ".eval_results/gpqa.yaml", "verified": false, "pullRequest": 7,
+             "data": {"dataset": {"id": "Idavidrein/gpqa", "task_id": "diamond"}, "value": 99.0}},
+            {"filename": ".eval_results/hle.yaml", "verified": false, "pullRequest": 9,
+             "data": {"dataset": {"id": "cais/hle", "task_id": "hle"}, "value": 0.408, "notes": "no tools"}},
+            {"filename": ".eval_results/x.yaml", "verified": true,
+             "data": {"dataset": {"id": "TIGER-Lab/MMLU-Pro", "task_id": "mmlu_pro"}, "value": 0.85}},
+            {"filename": ".eval_results/bad.yaml",
+             "data": {"dataset": {"id": "TIGER-Lab/MMLU-Pro", "task_id": "mmlu_pro"}, "value": 850}},
+            {"filename": ".eval_results/u.yaml",
+             "data": {"dataset": {"id": "mteb/arguana", "task_id": "ArguAna"}, "value": 50.1}},
+            {"filename": ".eval_results/n.yaml"}
+        ]});
+        std::fs::write(d.join("org__model-1.json"), serde_json::to_vec(&m).unwrap()).unwrap();
+        std::fs::write(d.join("evil.json"), br#"{"id":"../../x","evalResults":[]}"#).unwrap();
+        let b = import_huggingface(&SourceMap::builtin(), &d, T).unwrap();
+        let by: BTreeMap<&str, &ImportRecord> = b
+            .records
+            .iter()
+            .map(|r| (r.benchmark.as_str(), r))
+            .collect();
+        let g = by["gpqa-diamond"];
+        assert_eq!(
+            g.tier,
+            ImportTier::I2,
+            "merged card claim beats the open pull request"
+        );
+        assert_eq!(g.value_micro, 824_000, "percent scaled to a fraction");
+        assert_eq!(g.source.url, "https://arxiv.org/abs/1");
+        assert_eq!(g.source.published.as_deref(), Some("2026-11-02"));
+        assert_eq!(by["hle"].tier, ImportTier::I3);
+        assert!(by["hle"].source.locator.contains("open pull request #9"));
+        assert_eq!(by["mmlu-pro"].tier, ImportTier::I1);
+        assert_eq!(b.skipped["value_out_of_range"], 1);
+        assert_eq!(b.skipped["benchmark_not_mapped"], 1);
+        assert_eq!(b.skipped["no_data"], 1);
+        assert_eq!(b.skipped["bad_repo_id"], 1);
+        assert_eq!(b.skipped["duplicate_row"], 1);
+        for r in &b.records {
+            r.check().unwrap();
+        }
+        assert!(repo_ok("a/b") && !repo_ok("a/b/c") && !repo_ok("a/.git") && !repo_ok("a"));
         let _ = std::fs::remove_dir_all(&d);
     }
 
