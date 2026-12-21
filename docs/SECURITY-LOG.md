@@ -13,6 +13,22 @@
   `nxdb_store_field_is_checked_and_refused_for_ollama`), claude-rust-core `an_nxdb_store_pick_is_a_name_only`,
   claude-ui `nxdb-store-pick.test.ts`.
 
+## 2026-12-21 — NXDB sources in the desktop chat; store refusals
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-209, CWE-400
+- **Severity:** low; no CVSS
+- **Affected:** `claude-rust/core/src/chat.rs` (`nxdb_report`), `claude-ui` Chat view (`cleanNxdb`, `NxdbSourceList`), `crates/nexus-proxy/src/routes/{chat,inject,tags}.rs`
+- **What changed:** new data path runtime -> proxy -> shell -> window for the sources of an answer: allow-listed
+  store name, bounded numbers, labels without control characters (300 characters, 32 sources), `http(s)` addresses
+  only, shown as plain text. The proxy turns a runtime store refusal into `400` with a fixed text plus an
+  allow-listed code, reading at most 8 KiB of the upstream body. `/v1/models` lists runtime models when Ollama is
+  off, without passing Ollama's error on.
+- **Why it is secure now:** untrusted text is validated at each boundary and never rendered as markup (ASVS V5.1,
+  V5.3; NIST SI-10); error text from upstreams is not reflected (CWE-209); bounded reads (NIST SC-5).
+- **Verification:** proxy `runtime_store_refusal_passes_only_an_allow_listed_code`,
+  `runtime_store_refusal_and_models_without_ollama`; claude-rust-core `nxdb_sources_are_cleaned_for_the_window`;
+  claude-ui `tests/nxdb-store-pick.test.ts`.
+
 ## 2026-12-21 — NXDB chat context relevance floor
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-88; OWASP LLM01 (less unrelated retrieved text)

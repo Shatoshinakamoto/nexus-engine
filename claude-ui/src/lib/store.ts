@@ -61,6 +61,14 @@ export interface ChatTurn extends ChatMessage {
   injectMode?: "native" | "restart" | null;
   /** CAP-358: confidence colours of this reply (code points of `content`), when the runtime sent them. */
   epistemic?: import("./confidence").EpiSpan[];
+  /** NXDB-PC-26: the NXDB store and the sources it gave this reply (cleaned by the shell; shown as text only). */
+  nxdb?: NxdbSources | null;
+}
+
+/** NXDB-PC-26: sources an NXDB store gave one reply; `n` is the `[n]` the reply may cite. */
+export interface NxdbSources {
+  store: string;
+  sources: { n: number; label: string }[];
 }
 
 export interface Conversation {

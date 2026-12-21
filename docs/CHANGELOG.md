@@ -7,6 +7,23 @@
   it. The code and evidence live in nexus-p2p-network (`docs/features/benchmark-queue.md`, runs
   `2026-12-21_120243Z_bench_6abb33e`). Master roadmap row: 7 done, 6 partial, 19 open.
 
+## 2026-12-21 - NXDB store in the desktop chat: PC check NXDB-PC-26 fixes
+
+### Added
+- Under each answer the Chat view lists the NXDB store's sources (`[n]` and the page address or `nxdb:` id), or says
+  that nothing matched. The shell passes them in the chat's `done` event (`nxdb`), cleaned.
+- The store picker's empty choice reads "Store: <name> (automatic)" when the runtime adds a store by itself.
+
+### Fixed
+- An unknown or unusable store gave `502 Upstream Ollama /api/chat returned HTTP 400`; the proxy now answers
+  `400 the NXDB store was refused: <code>` (streamed chats end with that error).
+- `GET /v1/models` on the proxy failed with 502 while Ollama was off although `/api/tags` listed the runtime's
+  models; it now lists them (`owned_by: nexus-runtime`). Without a runtime the answer is unchanged.
+- The store picker narrowed to about 45 px while a reply streamed (now at least 160 px).
+- A reply's raw `<think>` text showed inline; it is now folded under "Thinking", as in Develop.
+- Off-topic questions still got passages (2 of 4 on the PC): fixed in nexus-database e3cf6c1 (the relevance floor now
+  checks documents found by a one-word run too).
+
 ## 2026-12-21 - Elastic copies: Q8_0 default confirmed on the PC
 
 ### Verified

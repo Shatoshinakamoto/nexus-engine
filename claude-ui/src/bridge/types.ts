@@ -534,7 +534,8 @@ export type ChatEvent =
   | { streamId: string; type: "meta"; headers: Record<string, string> }
   | { streamId: string; type: "delta"; content: string }
   /** `followUpsDropped` (MPX-5): queued follow-ups that were not sent because the answer did not end normally. */
-  | { streamId: string; type: "done"; stats: ChatStats; followUpsDropped?: number }
+  /** `nxdb` (NXDB-PC-26): the NXDB store and sources the runtime used for this reply, cleaned by the shell. */
+  | { streamId: string; type: "done"; stats: ChatStats; followUpsDropped?: number; nxdb?: { store: string; sources: { n: number; label: string }[] } }
   | { streamId: string; type: "error"; error: string }
   /** MPI-12: the reply accepts added messages from now on. */
   | { streamId: string; type: "inject-ready"; mode: InjectMode }

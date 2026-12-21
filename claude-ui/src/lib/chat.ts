@@ -15,7 +15,7 @@ import type { Bridge, ChatEvent, ChatMessage, InjectMode } from "../bridge/types
 import { cleanSpan, mergeSpans, spansByTurn, trimSpans, type EpiSpan } from "./confidence";
 import { parseReceipt } from "../shared/stream";
 import { fitHistory } from "./chat-history";
-import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation } from "./store";
+import { getState, newId, recordSavings, setState, setStateDeferred, toast, type ChatTurn, type Conversation, type NxdbSources } from "./store";
 
 export const MAX_PROMPT_CHARS = 100_000;
 const MAX_CONVERSATIONS = 200;
@@ -622,7 +622,7 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
     case "injected":
       break;
     case "done": {
-      patchTurn(target.conv, target.turn, { streaming: false, stats: event.stats, injectMode: null });
+      patchTurn(target.conv, target.turn, { streaming: false, stats: event.stats, injectMode: null, nxdb: cleanNxdb(event.nxdb) });
       live.delete(event.streamId);
       // MPX-5: follow-ups are attached only when the answer ends normally; say which were not sent.
       const left = target.queued ?? [];
@@ -643,6 +643,56 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
       persist(bridge);
       break;
   }
+}
+
+/**
+ * NXDB-PC-26: keeps a reply's NXDB sources only in the shape the shell sends (store name, whole `n`, short text
+ * labels); anything else is dropped. Security: defence in depth for data from the shell, shown as text only (CWE-20).
+ */
+export function cleanNxdb(v: unknown): NxdbSources | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as { store?: unknown; sources?: unknown };
+  if (typeof o.store !== "string" || !/^[a-z0-9_-]{1,48}$/.test(o.store)) return null;
+  const sources = (Array.isArray(o.sources) ? o.sources : [])
+    .filter((x): x is { n: number; label: string } => {
+      const s = x as { n?: unknown; label?: unknown };
+      return Number.isInteger(s?.n) && (s.n as number) >= 1 && (s.n as number) <= 256 && typeof s.label === "string" && s.label.length > 0 && s.label.length <= 300;
+    })
+    .slice(0, 32)
+    .map((s) => ({ n: s.n, label: s.label }));
+  return { store: o.store, sources };
+}
+
+/** NXDB-PC-26: stores the Chat picker offers, and which store the runtime adds by itself for a model. */
+export interface NxdbChoices {
+  names: string[];
+  /** Model (bare name, as the runtime compares it) -> store added automatically; empty when automatic use is off. */
+  auto: Record<string, string>;
+}
+
+/** The runtime's model-name comparison (`nxdb_routes::bare_model`): trimmed, one container suffix removed. */
+function bareModel(name: string): string {
+  const n = name.trim();
+  for (const suf of [".nexus", ".nxm", ".dbrt"]) if (n.endsWith(suf)) return n.slice(0, -suf.length);
+  return n;
+}
+
+/** Reads the runtime's `nxdbList` answer into picker choices (readable stores only; nothing while the feature is off). */
+export function nxdbChoices(data: { enabled?: boolean; auto_bound?: boolean; stores?: { name?: string; ok?: boolean; model?: string | null }[] } | null | undefined): NxdbChoices {
+  if (!data?.enabled) return { names: [], auto: {} };
+  const ok = (data.stores ?? []).filter((s) => s.ok && typeof s.name === "string" && /^[a-z0-9_-]{1,48}$/.test(s.name));
+  const auto: Record<string, string> = {};
+  if (data.auto_bound) for (const s of ok) if (s.model && !(bareModel(s.model) in auto)) auto[bareModel(s.model)] = s.name as string;
+  return { names: ok.map((s) => s.name as string), auto };
+}
+
+/**
+ * The picker's options for `model`: the empty choice says what really happens (the store the runtime adds by itself,
+ * or none), so the picker never reads "No store" while a store is in use (NXDB-PC-26).
+ */
+export function nxdbPickerOptions(c: NxdbChoices, model: string): { value: string; label: string }[] {
+  const auto = c.auto[bareModel(model)];
+  return [{ value: "", label: auto ? `Store: ${auto} (automatic)` : "No store" }, ...c.names.map((n) => ({ value: n, label: `Store: ${n}` }))];
 }
 
 /** Exports one conversation as Markdown (idea 44); receipts included, nothing else. */
