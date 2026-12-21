@@ -6110,6 +6110,11 @@ mod serving_session {
         let got_a = run(&eng, &a, 16, SpecOptions::off());
         assert_eq!(got_a.token_ids, want_a.token_ids);
         assert_eq!(eng.prefix_cache_stats().hits, 0, "first prompt cannot hit");
+        // NR-9: the first (cold) prompt had nothing to reuse, so its per-request cache-hit telemetry is 0.
+        assert_eq!(
+            got_a.cached_prompt_tokens, 0,
+            "cold prompt must report zero cached prompt tokens"
+        );
         let got_b = run(&eng, &b, 16, SpecOptions::off());
         assert_eq!(
             got_b.token_ids, want_b.token_ids,
@@ -6117,6 +6122,14 @@ mod serving_session {
         );
         let st = eng.prefix_cache_stats();
         assert_eq!((st.hits, st.reused_tokens), (1, 48), "{st:?}");
+        // NR-9: honest end-to-end telemetry — the per-request cached count equals the 48 reused tokens the engine
+        // actually served from the prefix cache, and never exceeds the prompt length (CWE-20). This is the real
+        // value the gateway surfaces as `cached_tokens` in place of a hard-coded 0.
+        assert_eq!(
+            got_b.cached_prompt_tokens, 48,
+            "per-request cache-hit count must match the engine's reused tokens"
+        );
+        assert!(got_b.cached_prompt_tokens <= got_b.prompt_tokens);
         // The same prompt again reuses all but the last page-aligned chunk below len-1 and still matches.
         let again = run(&eng, &a, 16, SpecOptions::off());
         assert_eq!(again.token_ids, want_a.token_ids);

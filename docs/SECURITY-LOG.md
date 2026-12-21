@@ -1,3 +1,21 @@
+## 2026-12-21 — Real prompt cache-hit telemetry replaces a fabricated zero (NR-9)
+- **Type:** hardening (truthful telemetry)
+- **CVE / CWE / advisory:** none; CWE-20 (improper input validation / integer soundness), CWE-200 (information
+  exposure, considered and bounded)
+- **Severity:** low (read-only telemetry; no new trust boundary); no CVSS
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession`, `GenerationResult`),
+  `crates/nexus-runtime/src/server.rs` (`/api/chat`, `/api/generate`, `telemetry_json`)
+- **What changed:** the runtime now measures how many prompt tokens were served from the KV prefix cache and
+  reports it as `prompt_cache_hit_tokens` / `cached_prompt_tokens`, so the P2P gateway can surface a real
+  `cached_tokens` instead of a hard-coded `0`. The value is clamped to the prompt length and stays `0` when the
+  cache was off, missed, or the backend does not report it.
+- **Why it is secure now:** only an integer count is exposed — never cached text or another session's data; it is a
+  count of this prompt's own leading tokens (CWE-20). It replaces a fabricated zero with an honest measured value
+  and still reports `0` when nothing came from cache (CISA Secure by Design — truthful telemetry; NIST SSDF
+  PW.4/PW.5). The additive field is absent on upstream Ollama, so no existing contract changes.
+- **Verification:** `cargo test -p nexus-runtime --test runtime_integration prefix_` 4/4 (cold=0, 48-token
+  shared-prefix=48, count ≤ prompt_tokens); fmt --check clean; clippy -p nexus-runtime --lib -D warnings exit 0.
+
 ## 2026-12-21 — Pinned real-fit downloads and no unsigned staging copy in share packages
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-494 (download of code without integrity check), CWE-345 (insufficient
