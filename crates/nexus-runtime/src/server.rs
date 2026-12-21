@@ -5973,6 +5973,14 @@ struct OllamaChatRequest {
     /// itself has no `tool_choice`; absent means `auto` (the model decides). NEXUS clients may pin a choice.
     #[serde(default)]
     tool_choice: Option<serde_json::Value>,
+    /// NR-8b (2026-12-21): Ollama's `think` control for a reasoning model. `false` turns reasoning OFF (the prompt is
+    /// built with the template's `enable_thinking=false` form so the model emits no `<think>` block — matching
+    /// Ollama); `true` or an effort level string (`"low"`/`"medium"`/`"high"`) keeps reasoning ON. Previously ABSENT,
+    /// so a client sending `think:false` to `/api/chat` still saw the runtime emit a (often empty) `<think></think>`
+    /// prefix the parity gate had to strip — now honoured server-side. Absent/null = the model's default. Effort
+    /// levels are not yet differentiated (any non-false value = on). See [`parse_ollama_think`].
+    #[serde(default)]
+    think: Option<serde_json::Value>,
 }
 
 /// One Ollama `/api/chat` message: role, text and optional base64 pictures (NRT-1).
@@ -6219,6 +6227,26 @@ fn ollama_format_schema(
 /// loaded model understands (Mistral `[AVAILABLE_TOOLS]`, Hermes/ChatML `<tools>`, or the generic `[NEXUS_TOOLS]`
 /// block). Shared by `/v1/chat/completions` and the Ollama `/api/chat` path so tool calling is driven through one
 /// audited code path on both — previously only `/v1` injected the block, and `/api/chat` dropped `tools` silently,
+/// Parses Ollama's `think` request field into a reasoning mode (NR-8b, 2026-12-21).
+///
+/// Accepts exactly the shapes Ollama does and fails lenient (never an error, so an unknown shape can't break a chat
+/// request): `false` -> `Some(false)` (reasoning off); `true` or an effort-level string (`"low"`/`"medium"`/`"high"`,
+/// case-insensitive) -> `Some(true)` (on); the strings `"false"`/`"off"`/`"none"`/`"no"` -> `Some(false)`; absent,
+/// `null`, or any other type -> `None` (the model's default). Effort levels are not yet differentiated.
+///
+/// Security: reads only a bool/string from the request; the result just selects between two template-authored
+/// generation prefixes in the tokenizer (CWE-74), never injects caller text, and defaults to the existing behaviour.
+fn parse_ollama_think(v: Option<&serde_json::Value>) -> Option<bool> {
+    match v {
+        Some(serde_json::Value::Bool(b)) => Some(*b),
+        Some(serde_json::Value::String(s)) => Some(!matches!(
+            s.trim().to_ascii_lowercase().as_str(),
+            "false" | "off" | "none" | "no"
+        )),
+        _ => None,
+    }
+}
+
 /// so the model never saw them (NR-8 parity finding, 2026-12-20).
 ///
 /// Preconditions: `tools` has already been validated by the caller (`validate_tool_definitions`); this function
@@ -6394,6 +6422,10 @@ async fn handle_api_chat(
     let tools_active =
         !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None;
     inject_tools_prompt_block(&engine, &mut messages, &tools, &tool_choice);
+    // NR-8b: Ollama `think` control; honoured when building the ChatML prompt on the generation thread below
+    // (ChatmlThinkGuard), so `think:false` genuinely suppresses the model's `<think>` block rather than the client
+    // having to strip it. `Copy`, so it moves freely into the blocking generation task.
+    let think_mode = parse_ollama_think(req.think.as_ref());
     let stream_enabled = req.stream.unwrap_or(false);
     // NR-8: a model's tool call is parsed from its whole completed turn, which the streaming NDJSON path emits
     // token-by-token before the turn ends. Rather than return partial or wrong `tool_calls` mid-stream, tool calling
@@ -6448,6 +6480,8 @@ async fn handle_api_chat(
             let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
             let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
+            // NR-8b: the Ollama `think` mode for ChatML prompts built on this thread (see OllamaChatRequest.think).
+            let _think = crate::tokenizer::ChatmlThinkGuard::set(think_mode);
             // CAP-358: the engine records each emitted token's probability on this thread only while asked.
             let _probs = epi.is_some().then(crate::confidence::TokenProbGuard::set);
             let line_of =
@@ -6614,6 +6648,8 @@ async fn handle_api_chat(
         let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
         // UNX-RUN-05: the Ollama `format` constraint for sessions started on this thread.
         let _json = crate::json_constraint::ConstraintGuard::set(json_schema.clone());
+        // NR-8b: the Ollama `think` mode for ChatML prompts built on this thread (see OllamaChatRequest.think).
+        let _think = crate::tokenizer::ChatmlThinkGuard::set(think_mode);
         match &think {
             Some(i) => {
                 engine.generate_chat_images_injectable(&messages, &pictures, &params, i, |_, _| {

@@ -1,3 +1,22 @@
+## 2026-12-21 — Honour Ollama `think` reasoning control honestly on `/api/chat` (NR-8b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74 (improper neutralization of special elements — prompt construction),
+  CWE-668 (exposure of resource to wrong sphere — cross-request thread-local leak), OWASP LLM01
+- **Severity:** low; no CVSS (local/self-hosted inference control)
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`OllamaChatRequest.think`, `parse_ollama_think`,
+  `handle_api_chat` streamed + non-streamed), `crates/nexus-runtime/src/tokenizer.rs` (`ChatmlThinkGuard`,
+  `chatml_generation_extra_ids`)
+- **What changed:** `/api/chat` honours `think: false` by rendering the model's own `enable_thinking=false` chat
+  template form (a closed `<think></think>` block in the prompt) so the model produces no reasoning, rather than
+  the client having to strip a leaked block. A request-scoped thread-local guard carries the choice to the
+  generation thread and restores the previous value on drop.
+- **Why it is secure now:** reasoning is controlled through the prompt the model is given, never by deleting output
+  it already produced (honest reporting); the `think` value only selects between two template-authored prefixes and
+  is never concatenated as text (CWE-74); the guard cannot leak between requests on a reused worker thread
+  (CWE-668); a non-reacting template fails safe to the model's default (matches Ollama). Standard: NIST SSDF PW.5.
+- **Verification:** `cargo test -p nexus-runtime --lib chatml` 6/6 (incl.
+  `chatml_think_guard_disables_reasoning_for_reacting_templates`) and `--lib ollama_tool_call` 5/5;
+  `rustfmt --edition 2021 --check` clean; `cargo clippy -p nexus-runtime --lib -- -D warnings` exit 0.
 ## 2026-12-21 — NXDB store pick from the desktop chat
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-22, OWASP LLM01
