@@ -2525,3 +2525,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_012017Z_runtime-nxdb41-repeat_305d2c2,2026-12-21T01:20:17Z,runtime-nxdb41-repeat,305d2c2,,cloud container,pass,1,0,0,PC-NXDB-41-1 control: same SD 2.1 request drawn 4 times from one load (no NXDB)
 2026-12-21_012443Z_runtime-nxdb41-repeat24_305d2c2,2026-12-21T01:24:43Z,runtime-nxdb41-repeat24,305d2c2,,cloud container,pass,1,0,0,PC-NXDB-41-1 control: same SD 2.1 request 4 times with 24 rayon threads on 4 cores
 2026-12-21_013058Z_runtime-nxdb41-sd-skip_305d2c2,2026-12-21T01:30:58Z,runtime-nxdb41-sd-skip,305d2c2,,cloud container,pass,2,0,0,nxdb41 test after the report-every-case change: build + skip without a model
+2026-12-21_040257Z_claude-rust_50fad37,2026-12-21T04:02:57Z,claude-rust,50fad37,,cloud container,pass,42,0,0,Local replay of ci.yml desktop job with the nexus a2a client
+2026-12-21_040516Z_e2e_50fad37,2026-12-21T04:05:16Z,e2e,50fad37,,cloud container,partial,,,,E2E suite validation + tier 1-2 F-20 repo-rule checks for the A2A client files

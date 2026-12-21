@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a554df13cf9c25fa38152027a1d90a2cb9b19c07b06ee2adf8d3b7c700272780",
+   "size": 2006
+  },
+  "command.txt": {
+   "sha256": "4abfc8cc9c97ce0d249929005724fefba40fd6b805b6b9f9571a3a934852eda5",
+   "size": 87
+  },
+  "environment.md": {
+   "sha256": "69bfa94f79bf64752282904d65c29ac5c8c65aaff14e1a951d545acbed3bc1ea",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "6c5fea28a97cd03bf3d584cd64ff8fef4d3a53956d6ccbf338d2c275acb79b13",
+   "size": 192696
+  },
+  "results/summary.txt": {
+   "sha256": "34164eb4b5eb261196f5cd5f8c17b871256a9e50183dcaa08c196cf931e43872",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5cb88337a52a378b32eb9e3401731f27a3d7edc4b173729bb0480b3aa5916461",
+  "run_id": "2026-12-21_013058Z_runtime-nxdb41-sd-skip_305d2c2"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50fad37586cba43595b8c8d212067b341ccf5fc5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T04:02:57Z",
+  "dirty": true,
+  "duration_s": 86.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_040257Z_claude-rust_50fad37",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 42,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Evaluate A2A protocol support thread (A2A-2)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Local replay of ci.yml desktop job with the nexus a2a client",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

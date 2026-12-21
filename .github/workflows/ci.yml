@@ -73,6 +73,18 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # Fails fast when Cargo.lock no longer matches the manifests. The sibling nexus-database is cloned at its main,
+      # so a dependency added there changes the resolution here; without `--locked` cargo would silently rewrite the
+      # lock in CI and builds elsewhere (the PC's `--locked` run, release builds) would fail or resolve differently.
+      # SECURITY: builds use exactly the reviewed lock file (SLSA build integrity, NIST SP 800-218 PS.3 / PW.4).
+      - name: Cargo.lock matches the manifests (incl. nexus-database main)
+        run: |
+          set -euo pipefail
+          if ! cargo metadata --locked --format-version 1 > /dev/null; then
+            echo "::error::Cargo.lock is out of date (often a new dependency in nexus-database main). Run 'cargo metadata --format-version 1 > /dev/null' with ../nexus-database at its main, check the new crates (OSV), and commit Cargo.lock."
+            exit 1
+          fi
+
       - name: Cache Cargo
         uses: actions/cache@v4
         with:

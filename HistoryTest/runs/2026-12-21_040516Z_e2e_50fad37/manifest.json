@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d4303bf6a0ff5f09446efe4486788007f4af3024d2c207acac8d58561c970ae",
+   "size": 1929
+  },
+  "command.txt": {
+   "sha256": "d42a3e34d1c020e017b3ededf56f64b3c83bfba23dc40bdf2e0536ff3425fb1c",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "e4fc48b0162d9108e2fe10edbb97acba3af373b3edcd7843fa574833e26d13b0",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "d7654ce0dde61d7c81fa560dc0e2ff199b4e6b07f929cabd1613f7dc099c4524",
+   "size": 5631
+  },
+  "results/summary.txt": {
+   "sha256": "6b605653f2616842fbf4bf969afc7b61d8bc8e5a309d3a9ae6d8cb173af97e97",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e45972ced5fcfade726892ce08f67071ba53a17df7fd78322b2bf87c46f7917c",
+  "run_id": "2026-12-21_040257Z_claude-rust_50fad37"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "50fad37586cba43595b8c8d212067b341ccf5fc5",
+  "count_unit": "",
+  "date_utc": "2026-12-21T04:05:16Z",
+  "dirty": true,
+  "duration_s": 16.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_040516Z_e2e_50fad37",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Evaluate A2A protocol support thread (A2A-2)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E suite validation + tier 1-2 F-20 repo-rule checks for the A2A client files",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
