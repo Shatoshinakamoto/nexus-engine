@@ -231,7 +231,7 @@ export async function sendMessage(
   bridge: Bridge,
   convId: string,
   text: string,
-  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean } = {},
+  options: { temperature?: number; top_p?: number; systemPrompt?: string; images?: string[]; thinkTokens?: number; confidence?: boolean; nxdbStore?: string } = {},
 ): Promise<string | null> {
   const conv = getState().conversations.find((c) => c.id === convId);
   if (!conv) return null;
@@ -273,6 +273,8 @@ export async function sendMessage(
     ...(options.thinkTokens ? { thinkTokens: options.thinkTokens } : {}),
     // CAP-358: confidence colours, only when the caller says the model is a NEXUS runtime model.
     ...(options.confidence ? { confidence: true } : {}),
+    // NXDB-PC-20: the NXDB store picked for this chat (the shell checks the name; the runtime adds its context).
+    ...(options.nxdbStore ? { nxdbStore: options.nxdbStore } : {}),
   });
   if (!r.ok) {
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });

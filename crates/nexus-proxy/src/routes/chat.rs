@@ -376,6 +376,8 @@ fn check_think_budget(
     check_licence_pool(obj, upstream)?;
     // CAP-358: confidence colours are checked at the same forward sites.
     check_confidence(obj, upstream)?;
+    // NXDB-PC-20: a picked NXDB store is checked at the same forward sites.
+    check_nxdb_store(obj, upstream)?;
     let Some(v) = obj.get("nexus_min_think_tokens") else {
         return Ok(());
     };
@@ -415,6 +417,39 @@ fn check_confidence(
         Some(Value::Bool(true)) => Ok(()),
         Some(_) => Err(ProxyError::BadRequest(
             "nexus_confidence must be true or false".to_string(),
+        )),
+    }
+}
+
+/// NXDB-PC-20 finding 2 (2026-12-21): `nexus_nxdb` (an NXDB store whose context the runtime adds) must be a store
+/// name, `[a-z0-9_-]{1,48}` like the runtime's allow-list, and needs a model the NEXUS runtime serves: Ollama does not
+/// know the field, so it is refused instead of silently ignored.
+///
+/// Security: strict allow-list at the proxy boundary (CWE-20, CWE-22: a name, never a path); honest refusal instead
+/// of a silent no-op (CWE-754).
+fn check_nxdb_store(
+    obj: &serde_json::Map<String, Value>,
+    upstream: &crate::upstream::Upstream,
+) -> Result<(), ProxyError> {
+    match obj.get("nexus_nxdb") {
+        None | Some(Value::Null) => Ok(()),
+        Some(Value::String(n))
+            if !n.is_empty()
+                && n.len() <= 48
+                && n.bytes().all(|b| {
+                    b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-'
+                }) =>
+        {
+            if matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
+                Err(ProxyError::BadRequest(
+                    "nexus_nxdb needs a model the NEXUS runtime serves".to_string(),
+                ))
+            } else {
+                Ok(())
+            }
+        }
+        Some(_) => Err(ProxyError::BadRequest(
+            "nexus_nxdb must be a store name ([a-z0-9_-], 1..48)".to_string(),
         )),
     }
 }
@@ -2316,6 +2351,39 @@ mod tests {
             );
         }
         let e = check_think_budget(&body(json!(256)), &ol)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("NEXUS runtime"), "{e}");
+    }
+
+    /// NXDB-PC-20: `nexus_nxdb` must be a store name, and is refused for Ollama-served models (no silent no-op).
+    #[test]
+    fn nxdb_store_field_is_checked_and_refused_for_ollama() {
+        use crate::upstream::Upstream;
+        let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
+        let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
+        let body = |v: Value| {
+            json!({"model": "m", "nexus_nxdb": v})
+                .as_object()
+                .unwrap()
+                .clone()
+        };
+        assert!(check_think_budget(&body(json!("semver")), &rt).is_ok());
+        assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
+        // SECURITY: paths, upper case, empty and non-strings are refused (CWE-22, CWE-20).
+        for bad in [
+            json!("../x"),
+            json!("A"),
+            json!(""),
+            json!("x".repeat(49)),
+            json!(1),
+        ] {
+            assert!(
+                check_think_budget(&body(bad.clone()), &rt).is_err(),
+                "{bad}"
+            );
+        }
+        let e = check_think_budget(&body(json!("semver")), &ol)
             .unwrap_err()
             .to_string();
         assert!(e.contains("NEXUS runtime"), "{e}");

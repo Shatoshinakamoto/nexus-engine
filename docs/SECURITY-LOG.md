@@ -1,3 +1,18 @@
+## 2026-12-21 — NXDB store pick from the desktop chat
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, OWASP LLM01
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`add_nxdb_chat_context`, `/api/chat`), `crates/nexus-proxy/src/routes/chat.rs` (`check_nxdb_store`), `claude-rust/core/src/chat.rs` (`nxdbStore`), `claude-ui` Chat view
+- **What changed:** a new chat input (the store pick) crosses window -> shell -> proxy -> runtime. Each hop checks it
+  as a bare name `[a-z0-9_-]{1,48}` (shell, proxy) and the runtime resolves it only against `nxdb.json`; a bad value
+  is refused, never passed on or turned into a path; the proxy refuses it for Ollama upstreams, which would ignore it.
+  `/api/chat` now runs the same composed-context path, content gate and relevance floor as `/v1/chat/completions`.
+- **Why it is secure now:** allow-list input validation at every trust boundary (ASVS V5.1, NIST SI-10); no path from
+  callers (CWE-22); retrieved text keeps the existing gate (OWASP LLM01).
+- **Verification:** `nxdb_api_chat_http` 1 passed (real helper), proxy `routes::chat` 30 passed (incl.
+  `nxdb_store_field_is_checked_and_refused_for_ollama`), claude-rust-core `an_nxdb_store_pick_is_a_name_only`,
+  claude-ui `nxdb-store-pick.test.ts`.
+
 ## 2026-12-21 — NXDB chat context relevance floor
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-88; OWASP LLM01 (less unrelated retrieved text)

@@ -329,6 +329,9 @@ export function ChatView() {
   const [blindOpen, setBlindOpen] = useState(false);
   // CAP-358: ask the native runtime for confidence colours (direct runtime models only).
   const [confidenceOn, setConfidenceOn] = useState(false);
+  // NXDB-PC-20 finding 2: the NXDB store whose context this chat's replies get ("" = none; the runtime may still add
+  // a store bound to the model when its auto_bound switch is on).
+  const [nxdbStore, setNxdbStore] = useState("");
   const [attachedImages, setAttachedImages] = useState<AttachedImage[]>([]);
   const [quickMode, setQuickMode] = useState(activeMode);
   const [quickTier, setQuickTier] = useState(activeTier);
@@ -358,6 +361,13 @@ export function ChatView() {
     setDirectNames(new Set(list.filter((m) => isDirectFormat(m.details?.format)).map((m) => String(m.name ?? ""))));
     return { ok: true as const, data: list.map((m) => String(m.name ?? "")).filter(Boolean) };
   }, [proxyState, modelsVersion]);
+
+  // Registered NXDB stores that can be read (shown only when NXDB stores are on in Settings and one is registered).
+  const nxdbStores = useAsync(async () => {
+    const r = await bridge.runtime.call<{ enabled?: boolean; stores?: { name?: string; ok?: boolean }[] }>("nxdbList", {});
+    if (!r.ok || !r.data.enabled) return { ok: true as const, data: [] as string[] };
+    return { ok: true as const, data: (r.data.stores ?? []).filter((s) => s.ok && s.name).map((s) => String(s.name)) };
+  }, [proxyState]);
 
   const modelOptions = useMemo(() => {
     const names = new Set(models.data ?? []);
@@ -469,6 +479,7 @@ export function ChatView() {
       systemPrompt: systemPrompt.trim() || undefined,
       images: images.length ? images : undefined,
       confidence: confidenceOn && directNames.has(conv?.model ?? modelOptions[0]?.value ?? defaultModel),
+      nxdbStore: nxdbStore && (nxdbStores.data ?? []).includes(nxdbStore) ? nxdbStore : undefined,
     });
   };
 
@@ -753,6 +764,15 @@ export function ChatView() {
                 <label className="small" title="Colour the reply: green = copied word for word from what you gave, yellow = inferred, red = speculative (NEXUS runtime models)">
                   <input type="checkbox" checked={confidenceOn} onChange={(e) => setConfidenceOn(e.target.checked)} /> Confidence colours
                 </label>
+              ) : null}
+              {(nxdbStores.data ?? []).length > 0 ? (
+                <Select
+                  aria-label="Store context"
+                  title="Add context from an NXDB store to each reply (NEXUS runtime models)"
+                  value={nxdbStore}
+                  onChange={(e) => setNxdbStore(e.target.value)}
+                  options={[{ value: "", label: "No store" }, ...(nxdbStores.data ?? []).map((n) => ({ value: n, label: `Store: ${n}` }))]}
+                />
               ) : null}
               <span style={{ flex: 1 }} />
               {streaming && injectMode ? (

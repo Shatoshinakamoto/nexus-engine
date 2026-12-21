@@ -14,6 +14,21 @@
   confirmed in reverse order (9.836 / 230 ms vs Q2A 9.949 / 691 ms). Earlier Q8_0 `bits=3` time 501 ms corrected to 330 ms.
 - PC-MRG-1 native half on the repo fixtures equals the cloud (6/6, 2/3, 5/9). Runs `2026-12-21_120409Z_runtime-mirage_3813f96`,
   `2026-12-21_120410Z_runtime-elastic-moe_3813f96`.
+## 2026-12-21 - NXDB store picker in the desktop chat (PC check NXDB-PC-20 finding 2)
+
+### Added
+- NEXUS Desktop Chat view: a store picker ("No store" / "Store: <name>") listing enabled, readable NXDB stores; the
+  pick goes with each message as `nxdbStore` and reaches the runtime as `nexus_nxdb`.
+- Runtime `POST /api/chat` honours `nexus_nxdb` and `auto_bound` like `/v1/chat/completions` (shared
+  `add_nxdb_chat_context`); the report is on the answer or the final streamed frame.
+
+### Fixed
+- The desktop chat path (`/api/chat`) never added NXDB context, so a store could only be used through
+  `/v1/chat/completions`.
+
+### Security
+- Shell and proxy accept the store pick only as a name `[a-z0-9_-]{1,48}`; the proxy refuses it for Ollama
+  upstreams. Test `crates/nexus-runtime/tests/nxdb_api_chat_http.rs` (needs `NXDB_BIN`).
 
 ## 2026-12-21 - NXDB chat context: relevance floor (PC check NXDB-PC-20 finding)
 
