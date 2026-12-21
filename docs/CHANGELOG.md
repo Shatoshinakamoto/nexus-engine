@@ -1,3 +1,13 @@
+## 2026-12-21 - `nexus-share pack` staging cleanup and pinned real-fit downloads (CSH-PC-1 follow-up)
+### Changed
+- `nexus-share pack` now deletes the unsigned staging copy `<out>/content/` after writing `content.car`, so only signed
+  files remain in a package folder; `--keep-staged` keeps it (the real-fit script uses it for the Kubo cross-check).
+  The pack output reports `staged_copy`.
+- `scripts/real/csh_real_lora_fit.sh` pins the adapter's full SHA-256 and a fixed Hugging Face commit for every
+  download instead of `resolve/main` and a 12-hex prefix.
+### Verified
+- CSH-PC-1 Windows half passed on the owner's PC (53 tests, owner-only keys, long paths, tamper refusals).
+
 ## 2026-12-21 - Plan: network benchmark scoring and universal score (NBS-0)
 ### Added
 - [roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md): opt-in network benchmarking

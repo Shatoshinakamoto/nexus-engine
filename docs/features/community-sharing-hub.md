@@ -129,6 +129,8 @@ target/debug/nexus-share install ./pkg --to ./installed-adapter
 ```
 
 `./pkg` then holds `manifest.json` (signed), `content.car` (what providers serve) and `redaction-report.json`.
+The staged `content/` copy is removed after packing unless `--keep-staged` is given (it is unsigned and never
+read by `verify` or `install`).
 
 Search and previews:
 

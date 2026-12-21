@@ -1,3 +1,17 @@
+## 2026-12-21 — Pinned real-fit downloads and no unsigned staging copy in share packages
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-494 (download of code without integrity check), CWE-345 (insufficient
+  verification of data authenticity)
+- **Severity:** low (test script and local package folder); no CVSS
+- **Affected:** `crates/nexus-share/src/bin/nexus-share.rs` (`pack`), `scripts/real/csh_real_lora_fit.sh`
+- **What changed:** `pack` removes the unsigned `content/` staging folder that `verify` never checks, unless
+  `--keep-staged` is given; the real-fit script downloads every file from a fixed commit and compares the full
+  64-hex SHA-256 of the adapter.
+- **Why it is secure now:** a package folder holds only signed, verified files, so nobody can mistake the unchecked
+  copy for the published one; test inputs cannot change behind a moving branch (NIST SSDF PW.4, SP 800-161 SR-4).
+- **Verification:** clippy -D warnings clean; `scripts/real/csh_index_preview_check.sh` and
+  `scripts/real/csh_fetch_lease_check.sh` PASS; HistoryTest run below. Found by the owner's PC run CSH-PC-1.
+
 ## 2026-12-21 — Community package fetch/seed over peers and signed leases (CSH-12, CSH-13)
 - **Type:** hardening (new opt-in feature, fail-closed)
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-345, CWE-494, CWE-347, CWE-613, CWE-400, CWE-770, CWE-200, CWE-22, CWE-59, CWE-367; NIST SI-7, AC-3, SC-13
