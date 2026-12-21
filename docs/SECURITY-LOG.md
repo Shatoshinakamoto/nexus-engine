@@ -1,3 +1,12 @@
+## 2026-12-21 — Opt-in A2A 1.0 client with pinned, signed Agent Cards (A2A-2)
+- **Type:** hardening (new opt-in outbound interface designed fail-closed; no vulnerability being remediated)
+- **CVE / CWE / advisory:** CWE-345, CWE-347, CWE-918, CWE-601, CWE-319, CWE-295, CWE-522, CWE-532, CWE-798, CWE-150, CWE-74, CWE-78, CWE-400, CWE-732, CWE-1188; NIST SC-7, SC-8, SC-13, CM-7; OWASP LLM01. No CVE: `aws-lc-rs` 1.19.0 was already in the build (no RustSec advisory known for it as of 2026-12-21).
+- **Severity:** not scored. Material property: NEXUS can now send prompts and tokens to outside agents, but only when the person switches it on, Offline Mode is off, and the agent proves its card with a pinned key.
+- **Affected:** new `claude-rust/core/src/a2a_client.rs`, `claude-rust/core/tests/a2a_client_e2e.rs`, fixture `core/tests/fixtures/a2a/go_card.json`; `core/src/bin/nexus.rs` (dispatch), `core/src/lib.rs`, `claude-rust/Cargo.toml`, `core/Cargo.toml`, `Cargo.lock`.
+- **What changed:** `nexus a2a` client (allow-list, card check, JSON-RPC calls, approvals).
+- **Why it is secure now:** off by default and refused in Offline Mode, unreachable runtime = on (NIST CM-7, SC-7); pinned Ed25519 key, EdDSA only, card re-checked every call, no redirects (CWE-345, CWE-347, CWE-601); JSON-RPC only on the card host, https only off this computer (CWE-918, CWE-319); tokens only from `NEXUS_A2A_TOKEN_*` at call time, never saved or printed (CWE-522, CWE-532); remote text stripped of control/bidi/zero-width characters, capped and labelled untrusted, suggested commands built only from checked ids (CWE-150, CWE-74, CWE-78); answers capped at 4 MiB with timeouts (CWE-400); owner-only allow-list, any bad entry refuses the file (CWE-732).
+- **Accepted / open risk:** the person must obtain the agent's key out of band; a wrong key they type is trusted. Desktop UI entries and IDE dispatch are follow-ups.
+- **Verification:** `cargo test --locked -p claude-rust-core` and the rest of the ci.yml desktop job replayed locally: pass ([run](../HistoryTest/runs/2026-12-21_040257Z_claude-rust_50fad37/RUN.md)). E2E F-20 repo-rule checks pass; F20-05 needs binaries not built in the cloud clone ([run](../HistoryTest/runs/2026-12-21_040516Z_e2e_50fad37/RUN.md), partial).
 ## 2026-12-20 — Unique scratch directories for the fourth-mode assimilation helpers
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-377 class (temp path shared between concurrent users), CWE-362 (race)

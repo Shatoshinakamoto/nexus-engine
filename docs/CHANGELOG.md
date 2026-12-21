@@ -1,3 +1,20 @@
+## 2026-12-21 - `nexus a2a`: opt-in A2A 1.0 client (A2A-2)
+### Added
+- `claude-rust/core/src/a2a_client.rs` and `nexus a2a list|add|remove|card|send|get|tasks|cancel|approve|reject`:
+  NEXUS hands tasks to outside Agent2Agent 1.0 agents (for example a NEXUS P2P gateway with `GATEWAY_A2A=true`).
+  Off unless `NEXUS_A2A_CLIENT=1` and the runtime reports Offline Mode off. Only allow-listed agents
+  (`<data>/a2a/agents.json`) are contacted, and only when their Agent Card carries a JWS EdDSA signature over its
+  RFC 8785 form that verifies with the pinned key; JSON-RPC only on the card's host; tokens from
+  `NEXUS_A2A_TOKEN_*` variables, never stored; remote text cleaned and labelled untrusted; write questions answered
+  with the arguments' SHA-256. Owner decision "Full core opt in" (2026-12-21).
+- `aws-lc-rs` =1.19.0 named in claude-rust (already in the build as the rustls provider) for Ed25519.
+- Tests: 9 unit tests (including a card signed by the Go gateway, `core/tests/fixtures/a2a/go_card.json`) and
+  `core/tests/a2a_client_e2e.rs` (mock agent on loopback: allow-listing, wrong key, write question and approval,
+  Offline Mode and switch fail-closed, foreign JSON-RPC host, missing token).
+- Docs: [features/a2a-client.md](features/a2a-client.md), [commands/nexus-a2a.md](commands/nexus-a2a.md), design
+  record [features/a2a-protocol-support.md](features/a2a-protocol-support.md). Evidence:
+  [desktop job replay](../HistoryTest/runs/2026-12-21_040257Z_claude-rust_50fad37/RUN.md) (637 core lib tests + all integration binaries pass),
+  [E2E F-20 checks](../HistoryTest/runs/2026-12-21_040516Z_e2e_50fad37/RUN.md) (partial: F20-05 needs binaries not built in the cloud clone).
 ## 2026-12-20 - Two test races seen on the GitHub runner
 ### Fixed
 - `fourth_mode_assimilation::scratch` named its directory by pid + clock nanoseconds only. Two parallel tests
