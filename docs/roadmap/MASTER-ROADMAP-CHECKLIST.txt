@@ -13,7 +13,7 @@ registered non-checkbox action/milestone sections. See PLAN_SECTIONS in the
 generator for exact section boundaries. Source lines are
 navigation hints; the full source supplies context and acceptance criteria.
 
-TOTAL INVENTORY ENTRIES = 140753. This is a source-entry count, NOT a
+TOTAL INVENTORY ENTRIES = 140754. This is a source-entry count, NOT a
 count of unique engineering tasks or a workload estimate. It deliberately
 includes overlapping plans, hierarchical milestones/subtasks, research
 proposals, recurring release work, historical items and templates. CAP mirror
@@ -27,7 +27,7 @@ prose, uncatalogued tables and external plans may contain additional tasks.
       can still contain limitations. [ ] = source-unchecked, source-partial, or
       source-unmarked; unmarked does not mean unimplemented. For every item the
       status and source are printed. Independent verification is a separate
-      field: only 3 item(s) are marked independently verified, not 140072.
+      field: only 3 item(s) are marked independently verified, not 140075.
       The initial review and practical next priorities are preserved in
       docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt.
 
@@ -656,7 +656,7 @@ docs/roadmap/NEURO-SYNAPTIC-PLAN.md | checkboxes + feature-plan task rows | tota
 docs/roadmap/NXLLM-ROADMAP.md | checkboxes + registered plan section | total=63 | source-claimed complete=60 | needs review=3 | independently verified=0 | not independently verified=63
 docs/roadmap/OMASHEET-CONCEPTS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md | checkboxes + feature-plan task rows | total=19 | source-claimed complete=15 | needs review=4 | independently verified=0 | not independently verified=19
-docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=94 | source-claimed complete=38 | needs review=56 | independently verified=0 | not independently verified=94
+docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md | checkbox-only | total=95 | source-claimed complete=41 | needs review=54 | independently verified=0 | not independently verified=95
 docs/roadmap/PEER-SWARM-PLAN.md | checkboxes + feature-plan task rows | total=20 | source-claimed complete=20 | needs review=0 | independently verified=0 | not independently verified=20
 docs/roadmap/QUALITY-HUB-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md | checkboxes + feature-plan task rows | total=42 | source-claimed complete=35 | needs review=7 | independently verified=0 | not independently verified=42
@@ -2977,7 +2977,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] DR-52 | A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change
     source=docs/roadmap/universal-nxm/07-nexus-parity-map.md:310 | source-claims-done | independently-verified=no
 
-===== Other linked document checkboxes | total=122653 | source-claimed complete=122500 | needs review=153 | independently verified=0 | not independently verified=122653 =====
+===== Other linked document checkboxes | total=122654 | source-claimed complete=122503 | needs review=151 | independently verified=0 | not independently verified=122654 =====
 [x] docs/architecture/claude-desktop-redesign-plan.md:748 | Unit tests (shared UI logic, Electron main, Rust core) pass; Rust `clippy -D warnings` and TypeScript strict
     source=docs/architecture/claude-desktop-redesign-plan.md:748 | source-checked | independently-verified=no | section=9.1 Definition of "ready for production release"
 [x] docs/architecture/claude-desktop-redesign-plan.md:750 | UI smoke on every view with the mock bridge, zero console errors, `axe-core` with no serious or critical issues,
@@ -3254,14 +3254,14 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/qa/single-pc-pass-2026-12.md:388 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
 [ ] docs/qa/single-pc-pass-2026-12.md:393 | ARX-PC-1 (added 2026-12-08): live test of the arm's-length ARTEX adapter against a REAL,
     source=docs/qa/single-pc-pass-2026-12.md:393 | source-unchecked | independently-verified=no | section=Fourth mode Domain VIII MCP-NX (added 2026-12-07)
-[x] docs/qa/single-pc-pass-2026-12.md:476 | FM-PC-GPU-0 (PASS 2026-12-20 on b75f42df: RX 7900 XT and RX 580 DiscreteGpu on Vulkan and DX12; listing only, no device, run first): `cargo test -p nexus-ternary-kernels --lib
-    source=docs/qa/single-pc-pass-2026-12.md:476 | source-checked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
-[x] docs/qa/single-pc-pass-2026-12.md:480 | FM-PC-GPU-1 (PASS 2026-12-20 on b75f42df, 35/35, run `2026-12-20_082129Z_fourth-mode-gpu_b75f42d`; the failure on 5413904e was partly `NEXUS_GPU_ADAPTER=7900` read as index 7900, fixed the same day): `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
-    source=docs/qa/single-pc-pass-2026-12.md:480 | source-checked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
-[x] docs/qa/single-pc-pass-2026-12.md:483 | FM-PC-GPU-2 (PASS 2026-12-20, 5/5 + 5/5, same run): `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
-    source=docs/qa/single-pc-pass-2026-12.md:483 | source-checked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
-[x] docs/qa/single-pc-pass-2026-12.md:485 | FM-PC-GPU-3 (PASS 2026-12-20, no display-driver events): negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
-    source=docs/qa/single-pc-pass-2026-12.md:485 | source-checked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
+[x] docs/qa/single-pc-pass-2026-12.md:477 | FM-PC-GPU-0 (PASS 2026-12-20 on b75f42df: RX 7900 XT and RX 580 DiscreteGpu on Vulkan and DX12; listing only, no device, run first): `cargo test -p nexus-ternary-kernels --lib
+    source=docs/qa/single-pc-pass-2026-12.md:477 | source-checked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
+[x] docs/qa/single-pc-pass-2026-12.md:481 | FM-PC-GPU-1 (PASS 2026-12-20 on b75f42df, 35/35, run `2026-12-20_082129Z_fourth-mode-gpu_b75f42d`; the failure on 5413904e was partly `NEXUS_GPU_ADAPTER=7900` read as index 7900, fixed the same day): `cargo test -p nexus-runtime --test fourth_mode_gpu_cells -- --ignored --test-threads=1` (35 tests, 280 ids:
+    source=docs/qa/single-pc-pass-2026-12.md:481 | source-checked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
+[x] docs/qa/single-pc-pass-2026-12.md:484 | FM-PC-GPU-2 (PASS 2026-12-20, 5/5 + 5/5, same run): `cargo test -p nexus-proxy --test fourth_mode_vii_deep_grid --test fourth_mode_mcp_nx_deep_grid -- --ignored
+    source=docs/qa/single-pc-pass-2026-12.md:484 | source-checked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
+[x] docs/qa/single-pc-pass-2026-12.md:486 | FM-PC-GPU-3 (PASS 2026-12-20, no display-driver events): negative check: unset `NEXUS_GPU_CELLS` and run one cell with `--ignored`; it must fail with "needs the
+    source=docs/qa/single-pc-pass-2026-12.md:486 | source-checked | independently-verified=no | section=Fourth mode GPU column (col 16) checks, added 2026-12-12
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:92 | 1. **Contain now:** trusted single-user/separate stores, external authenticated access control, no untrusted code execution or host Docker socket; avoid deploying mock/synthetic endpoints as real services. Use external side-effect controls and backups. *(2026-12-07: met for the single-user design: loopback binds and the management token/Origin/Host guard (AUD-NEX-01, AUD-NEX-05), the container needs a bearer token (p2p-ai profile), no Docker socket in `docker-compose.yml`, mock answers labelled `nexus_execution_mode: mock`.)*
     source=docs/reports/20261120-comprehensive-remediation-plan.md:92 | source-checked | independently-verified=no | section=Resolution sequence and acceptance evidence
 [x] docs/reports/20261120-comprehensive-remediation-plan.md:93 | 2. **Release reproducibility (A1, A12, A15, A16):** clean revision, binary hashes, full commands, dependencies/driver/backend, model digests, opt-in/redacted evidence and cross-platform subprocess tests. Keep expected failures, skipped tests and blocked cases separate. *(2026-12-07: met by `scripts/history_test.py` (commit, command, environment, SHA-256 manifest chain, verdicts incl. invalid), `package-manifest.json` + SBOM + SHA256SUMS for installers, and Windows PC + cloud runs of the same suites.)*
@@ -23526,8 +23526,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:317 | source-checked | independently-verified=no | section=RTM-1
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:318 | PRC-38b (BUILD) bandwidth probe default buffer must clear L3 so the figure is DRAM, not cache — **Done 2026-12-21**: `mem_bandwidth::cached()` default raised 64 MiB → 256 MiB (`DEFAULT_MIB`), within the module's documented 256 MiB envelope; invariant test `default_probe_buffer_clears_largest_l3`. Re-measure on the PC for the true DRAM figure (likely ~2× the capped values above) = **PRC-38c (PC)**.
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:318 | source-checked | independently-verified=no | section=RTM-1
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:319 | PRC-38c (PC) re-run the bandwidth probe at the 256 MiB buffer on the 5900X and archive the DRAM figure
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:319 | source-unchecked | independently-verified=no | section=RTM-1
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:319 | PRC-38c (PC) re-run the bandwidth probe at the 256 MiB buffer on the 5900X and archive the DRAM figure — **Done 2026-12-21** (PC, Ryzen 9 5900X, DDR4-2133): five takes peaked 25.3 / 26.3 / 29.5 / 29.8 / 29.0 GB/s, knee at 2 threads, all below the DDR4-2133 theoretical max of 34.1 GB/s. The old 64 MiB probe read **above** that ceiling (41–61 GB/s), confirming it was measuring the 64 MiB L3 cache, not DRAM — the PRC-38b fix is validated. (Note: the 2-thread knee here is a bandwidth artefact, not a good engine thread count; PRC-08 measured decode best at 4–6 threads.)
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:319 | source-checked | independently-verified=no | section=RTM-1
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:325 | PRC-39 (BUILD) same facts for `.nexus`, `.nxm` and safetensors, and move the function into `nexus-detect`. Done 2026-12-12 for safetensors and `.nexus` ([run](../../HistoryTest/runs/2026-12-12_130957Z_runtime-fitfacts_31341e8/RUN.md)); the move was decided against (crate cycle: `nexus-ollama` depends on `nexus-detect`).
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:325 | source-checked | independently-verified=no | section=RTM-2
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:326 | PRC-39b (BUILD) header facts for `.nxm` v2 containers without an embedded card (read the SEG 6 `.nexus` manifest; today they fall back to file size). Done 2026-12-13: basis `nxm-manifest`; real SmolLM2-135M `.nxm` equals its `.nexus` ([tests](../../HistoryTest/runs/2026-12-13_115742Z_runtime-nxmfacts_81ae622/RUN.md), [real run](../../HistoryTest/runs/2026-12-13_115743Z_runtime-nxmfacts-real_81ae622/RUN.md))
@@ -23540,8 +23540,8 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:339 | source-checked | independently-verified=no | section=RTM-4
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:345 | PRC-43 (PC) `NEXUS_EXACT_TRANSPOSED_HSUM=auto` pick on the PC and the `fast` default decision — **auto pick done 2026-12-21** (PC, 5900X, engine 3813f965a): `auto` picked `1` in 3 of 3 runs (variants within ~11% of each other). The `fast` default decision was not evaluated → **PRC-43b**.
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:345 | source-checked | independently-verified=no | section=RTM-5
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:346 | PRC-43b (PC) evaluate the `fast` default for `NEXUS_EXACT_TRANSPOSED_HSUM` against the `auto` pick on the PC
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:346 | source-unchecked | independently-verified=no | section=RTM-5
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:346 | PRC-43b (PC) evaluate the `fast` default against the `auto` pick on the PC — **Done 2026-12-21** (PC, 5900X): keep the `exact` default. `fast`-vs-`exact` speed ratios were qwen05 1.019, qwen35 1.013, Granite Q8_0 1.005 (all within run-to-run noise); greedy token output was **identical** and perplexity equal across all three models. No accuracy or score gain to justify changing the default, and the speed gain is inside noise (owner's accuracy-over-speed rule: no change warranted). **Correction:** this row's wording was wrong — `fast`/`exact` is a value of the `NEXUS_CPU_KERNELS` setting, **not** of `NEXUS_EXACT_TRANSPOSED_HSUM` (the latter is the `auto`/`0`/`1` transposed-hsum pick covered by PRC-43).
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:346 | source-checked | independently-verified=no | section=RTM-5
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:347 | PRC-44 (BUILD) NEON / VNNI kernels — AVX-VNNI (`q8_int8_vnni`, `q8_int8_vnni_multi` via `_mm256_dpbusd_avx_epi32`) and AArch64 NEON (`q8_int8_neon`, `q8_int8_neon_multi` via `neon_dot32_s8`) in `crates/nexus-ternary-kernels/src/fast_kernels.rs`, alongside existing NEON attention & block-sparse kernels (`attention_fast.rs`, `block_sparse.rs`, `simd.rs`); `fast_kernels::tests` (9/9 passed).
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:347 | source-checked | independently-verified=no | section=RTM-5
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:353 | PRC-45 (BUILD) keep the measured `c(W)` per loaded model so new sessions start from it: done 2026-12-12 ([run](../../HistoryTest/runs/2026-12-12_124743Z_runtime-rtm6_bc2acae/RUN.md))
@@ -23550,68 +23550,70 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:354 | source-checked | independently-verified=no | section=RTM-6
 [x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:355 | PRC-45c (PC) `nexus-fit --batch-width --model <Qwen2.5 0.5B Q8_0> --max-batch 32 --exhaustive --json` on 12 cores, then 8 parallel chats with `serve --max-sessions <pick>` vs `--max-sessions 1`: throughput with the pick >= the fixed-width baseline — **PASS 2026-12-21** (PC, 5900X, engine 3813f965a): pick = 24, exhaustive best = 32 (only 0.7% faster); 8 concurrent chats 172 tok/s vs 43 tok/s single-session, identical answers, each measured twice.
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:355 | source-checked | independently-verified=no | section=RTM-6
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:361 | PRC-46 (PC) RSS versus budget on real models: ran on the owner's PC 2026-12-21 (engine `6d62d2a78`, record `pc-pass-runs-2026-12-21h.zip`) and **found the budget under-counted** — `tier_plan().estimated_ram_footprint_bytes` counted only the pinned private copy, dropping the mmap'd (file-backed) streamed weights, so a 642 MB Qwen2.5 0.5B estimated 275 MiB vs ~734 MiB resident and a 1200 MB budget evicted nothing while the working set hit 1,607 MiB. **Fixed** 2026-12-21: the estimate is now the full host-resident weight set (`disk_footprint − GPU-resident`), see [`model-residency-budget.md`](../features/model-residency-budget.md).
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:361 | PRC-46 (PC) RSS versus budget on real models: ran on the owner's PC 2026-12-21 (engine `6d62d2a78`, record `pc-pass-runs-2026-12-21h.zip`) and **found the budget under-counted** — `tier_plan().estimated_ram_footprint_bytes` counted only the pinned private copy, dropping the mmap'd (file-backed) streamed weights, so a 642 MB Qwen2.5 0.5B estimated 275 MiB vs ~734 MiB resident and a 1200 MB budget evicted nothing while the working set hit 1,607 MiB. **Fixed** 2026-12-21: the estimate counts the full host-resident weight set, see [`model-residency-budget.md`](../features/model-residency-budget.md). (The first fix form `disk_footprint − GPU-resident` was itself insufficient — corrected under PRC-46b below.)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:361 | source-checked | independently-verified=no | section=RTM-9
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:362 | PRC-46b (PC) re-run RSS-versus-budget on the same real models with the corrected estimate (engine ≥ the PRC-46 fix): confirm a 1200 MB budget now unloads the idle model before the pair's working set exceeds it, and record the private vs file-backed split.
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:362 | source-unchecked | independently-verified=no | section=RTM-9
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:368 | PRC-47 (BUILD) same check on a 0.5-1.5B pair, then the loader overlay if it holds
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:368 | source-unchecked | independently-verified=no | section=RTM-11
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:374 | PRC-48 (PC) dedup ratio over the owner's model folders; build only if above 5 %
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:374 | source-unchecked | independently-verified=no | section=RTM-12
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:380 | PRC-49 (PC) PC curve (Windows energy counter needs a driver IOCTL)
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:380 | source-unchecked | independently-verified=no | section=RTM-14
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:386 | PRC-50 (BUILD) desktop Auto switch — built 2026-12-16: `POST /v1/nexus/auto-plan` runs `auto_plan::plan` on the desktop's own measured facts (topology, cached bandwidth knee when probed, RAM) and the three 0..1 knobs; settings with a config mapping (`NEXUS_MATVEC_THREADS` → `threads`, `NEXUS_SPECULATIVE` → `speculative_decoding`) apply and persist only when `apply=true`; the rest are reported with reasons plus `env_lines` (never executed). `AutoPlanPanel` in the Runtime view has the switch, preview/apply, and a reasons table (CWE-20 knobs, NIST AC-3/AU-2 sensitive-action confirm, CWE-78 no shell). PRC-51 (PC A/B) still open below.
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:386 | source-checked | independently-verified=no | section=RTM-16
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:387 | PRC-51 (PC) PC A/B
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:387 | source-unchecked | independently-verified=no | section=RTM-16
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:393 | PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting: done 2026-12-12, setting `advert_fit` ([run](../../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md))
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:393 | source-checked | independently-verified=no | section=RTM-19
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:394 | PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread) — implemented as `NR-15` (`GATEWAY_FIT_ROUTING`, `fit_card` parsing & `GET /v1/admin/fit`) in `nexus-p2p-network/P2P-AI-Gateways/Go/internal/gateway/fit_routing.go`; `go test ./internal/gateway -run TestFit` passed.
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:362 | PRC-46b (PC) re-run RSS-versus-budget on the same real models with the corrected estimate — **first PC re-run found the fix still insufficient** (2026-12-21, engine `961fb4a49`, record `pc-pass-runs-2026-12-21p.zip`): estimates stayed at the old 275 / 257 / 3483 MiB and the 1200 MB budget still evicted nothing (qwen05 + qwen35 both resident at 1,605 MiB). **Cause:** the PRC-46 fix subtracted GPU-assigned bytes, but `TierPlanner::plan` marks layers `LayerResidency::GpuCompute` whenever a hardware GPU is merely *present* (advisory 512 MiB budget → 24 layers for the small models, 5 for Granite), while real GPU execution is gated behind an `ExecutionGate` that defaults closed (`placement_executor.rs`; `gpu_q8_matvecs == 0`) and the weights stay in host RAM. **Re-fixed in code** 2026-12-21: the advisory `GpuCompute` tier no longer reduces the footprint — the resident estimate is the full on-disk weight set + one streamed layer's scratch, regardless of GPU presence (`hardware.rs`; new test exercises `wgpu_available = true` with CPU execution). See [`model-residency-budget.md`](../features/model-residency-budget.md). **PC re-run still needed** on an engine carrying this second fix → **PRC-46c (PC)**.
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:362 | source-checked | independently-verified=no | section=RTM-9
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:363 | PRC-46c (PC) re-run RSS-versus-budget on the qwen05 + qwen35 pair at a 1200 MB budget with the engine carrying the PRC-46b code fix: confirm the estimate now reports ~639 / ~764 MiB (full disk + scratch) so the pair exceeds 1200 MB and the idle model is unloaded; record the private vs file-backed split. (Granite refused under 3000 MB only after loading, peak 5,661 MiB, remains the separate pre-load-estimate follow-up already noted in the feature doc's Limitations.)
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:363 | source-unchecked | independently-verified=no | section=RTM-9
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:369 | PRC-47 (BUILD) same check on a 0.5-1.5B pair, then the loader overlay if it holds
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:369 | source-unchecked | independently-verified=no | section=RTM-11
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:375 | PRC-48 (PC) dedup ratio over the owner's model folders; build only if above 5 %
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:375 | source-unchecked | independently-verified=no | section=RTM-12
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:381 | PRC-49 (PC) PC curve (Windows energy counter needs a driver IOCTL)
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:381 | source-unchecked | independently-verified=no | section=RTM-14
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:387 | PRC-50 (BUILD) desktop Auto switch — built 2026-12-16: `POST /v1/nexus/auto-plan` runs `auto_plan::plan` on the desktop's own measured facts (topology, cached bandwidth knee when probed, RAM) and the three 0..1 knobs; settings with a config mapping (`NEXUS_MATVEC_THREADS` → `threads`, `NEXUS_SPECULATIVE` → `speculative_decoding`) apply and persist only when `apply=true`; the rest are reported with reasons plus `env_lines` (never executed). `AutoPlanPanel` in the Runtime view has the switch, preview/apply, and a reasons table (CWE-20 knobs, NIST AC-3/AU-2 sensitive-action confirm, CWE-78 no shell). PRC-51 (PC A/B) still open below.
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:387 | source-checked | independently-verified=no | section=RTM-16
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:388 | PRC-51 (PC) PC A/B
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:388 | source-unchecked | independently-verified=no | section=RTM-16
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:394 | PRC-52 (BUILD) send the fit key from `manager.rs` behind a setting: done 2026-12-12, setting `advert_fit` ([run](../../HistoryTest/runs/2026-12-12_123252Z_swarm-fitroute_fee4345/RUN.md))
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:394 | source-checked | independently-verified=no | section=RTM-19
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:400 | PRC-54 (PC) first two uses: PC-DRV-5 and PC-DRV-6 comparisons
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:400 | source-unchecked | independently-verified=no | section=BENCH-6
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:406 | PRC-55 (PC) PC-DRV-5: 671B decode reads at least 30 % fewer bytes per token. 2026-12-09 run (`HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2`) was not exercised: the DRV-9 guard refused every copy because Windows counts mapped-file pages as used RAM; fixed 2026-12-12 (`paging_guard::room_without_paging`); repeat with that build
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:406 | source-unchecked | independently-verified=no | section=DRV-5
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:412 | PRC-56 (PC) 671B time to first token timing. 2026-12-09 single run was 1017 s on vs 165 s off with the drive already slow; repeat off/on/off
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:412 | source-unchecked | independently-verified=no | section=DRV-6
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:418 | PRC-57 (PC) the 30B "page file too small" case fails early or fits
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:418 | source-unchecked | independently-verified=no | section=DRV-9
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:424 | PRC-58 (PC) PC-DRV-13: fuse half, speed holding where DRV-12 collapsed
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:424 | source-unchecked | independently-verified=no | section=DRV-13
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:430 | PRC-59 (OWNER) settle the memory suspicion: overnight MemTest86 / TestMem5, or one 4-worker run with XMP off
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:430 | source-unchecked | independently-verified=no | section=DRV-16
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:440 | PRC-63 (PC) PC-DRV-16b: `drive-latency` twice over the 671B shards on A: with `--compare`, `mem-soak` at slice-run's load, and the NVMe stornvme/disk events (129 reset, 153 retried I/O) for the same hours. Wrong blocks only with stalls = drive path; wrong blocks at normal speed or soak errors = RAM
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:440 | source-unchecked | independently-verified=no | section=DRV-16
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:446 | PRC-60 (HW) Windows CPU energy needs a driver IOCTL (or the owner's wall meter, PRC-61). GPU power done 2026-12-12 (`gpu_telemetry.rs`, `nexus-ollama gpu-read`; driver counters only); AMD and Intel GPUs on Windows expose no power counter
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:446 | source-unchecked | independently-verified=no | section=DIAG-2
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:452 | PRC-61 (PC) PC-DIAG-3: two archived benchmarks with energy
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:452 | source-unchecked | independently-verified=no | section=DIAG-3
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:458 | PRC-62 (PC) real-window run in the full PC pass
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:458 | source-unchecked | independently-verified=no | section=DIAG-5
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:464 | PRC-63 (BUILD) learned router: needs labelled questions from the B4 runs first — implemented `LearnedSweepRouter` + `SweepRouteClass` + `extract_router_features` (trained 3-class softmax classifier with confidence-gated fallback to `auto_profile`) in `crates/nexus-runtime/src/sweep_plus.rs`; `sweep_plus::tests` (17/17 passed).
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:464 | source-checked | independently-verified=no | section=SWP-R9
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:470 | PRC-64 (BUILD) LRU eviction needs ref-counted handouts first. DONE 2026-12-16: `nexus_ollama::hot_cache::{LruHotCache, HotSlice}` provides `Arc`-based ref-counted tensor handouts that evict LRU unpinned slots within budget while keeping active in-flight handouts pinned (`hot_cache::tests` 4/4 pass).
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:470 | source-checked | independently-verified=no | section=SWP-W4
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:476 | PRC-65 (OWNER) CI build part: GitHub Actions is ignored by owner decision 2026-12-07; optional local CI on the PC during the PC pass
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:476 | source-unchecked | independently-verified=no | section=redesign phase 5
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:477 | PRC-66 (OWNER) signing certificates (see N4)
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:395 | PRC-53 (BUILD) P2P-AI gateway side (P2P restructure thread) — implemented as `NR-15` (`GATEWAY_FIT_ROUTING`, `fit_card` parsing & `GET /v1/admin/fit`) in `nexus-p2p-network/P2P-AI-Gateways/Go/internal/gateway/fit_routing.go`; `go test ./internal/gateway -run TestFit` passed.
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:395 | source-checked | independently-verified=no | section=RTM-19
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:401 | PRC-54 (PC) first two uses: PC-DRV-5 and PC-DRV-6 comparisons
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:401 | source-unchecked | independently-verified=no | section=BENCH-6
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:407 | PRC-55 (PC) PC-DRV-5: 671B decode reads at least 30 % fewer bytes per token. 2026-12-09 run (`HistoryTest/runs/2026-12-09_071355Z_drive-safeguards_565e6d2`) was not exercised: the DRV-9 guard refused every copy because Windows counts mapped-file pages as used RAM; fixed 2026-12-12 (`paging_guard::room_without_paging`); repeat with that build
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:407 | source-unchecked | independently-verified=no | section=DRV-5
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:413 | PRC-56 (PC) 671B time to first token timing. 2026-12-09 single run was 1017 s on vs 165 s off with the drive already slow; repeat off/on/off
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:413 | source-unchecked | independently-verified=no | section=DRV-6
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:419 | PRC-57 (PC) the 30B "page file too small" case fails early or fits
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:419 | source-unchecked | independently-verified=no | section=DRV-9
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:425 | PRC-58 (PC) PC-DRV-13: fuse half, speed holding where DRV-12 collapsed
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:425 | source-unchecked | independently-verified=no | section=DRV-13
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:431 | PRC-59 (OWNER) settle the memory suspicion: overnight MemTest86 / TestMem5, or one 4-worker run with XMP off
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:431 | source-unchecked | independently-verified=no | section=DRV-16
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:441 | PRC-63 (PC) PC-DRV-16b: `drive-latency` twice over the 671B shards on A: with `--compare`, `mem-soak` at slice-run's load, and the NVMe stornvme/disk events (129 reset, 153 retried I/O) for the same hours. Wrong blocks only with stalls = drive path; wrong blocks at normal speed or soak errors = RAM
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:441 | source-unchecked | independently-verified=no | section=DRV-16
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:447 | PRC-60 (HW) Windows CPU energy needs a driver IOCTL (or the owner's wall meter, PRC-61). GPU power done 2026-12-12 (`gpu_telemetry.rs`, `nexus-ollama gpu-read`; driver counters only); AMD and Intel GPUs on Windows expose no power counter
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:447 | source-unchecked | independently-verified=no | section=DIAG-2
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:453 | PRC-61 (PC) PC-DIAG-3: two archived benchmarks with energy
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:453 | source-unchecked | independently-verified=no | section=DIAG-3
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:459 | PRC-62 (PC) real-window run in the full PC pass
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:459 | source-unchecked | independently-verified=no | section=DIAG-5
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:465 | PRC-63 (BUILD) learned router: needs labelled questions from the B4 runs first — implemented `LearnedSweepRouter` + `SweepRouteClass` + `extract_router_features` (trained 3-class softmax classifier with confidence-gated fallback to `auto_profile`) in `crates/nexus-runtime/src/sweep_plus.rs`; `sweep_plus::tests` (17/17 passed).
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:465 | source-checked | independently-verified=no | section=SWP-R9
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:471 | PRC-64 (BUILD) LRU eviction needs ref-counted handouts first. DONE 2026-12-16: `nexus_ollama::hot_cache::{LruHotCache, HotSlice}` provides `Arc`-based ref-counted tensor handouts that evict LRU unpinned slots within budget while keeping active in-flight handouts pinned (`hot_cache::tests` 4/4 pass).
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:471 | source-checked | independently-verified=no | section=SWP-W4
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:477 | PRC-65 (OWNER) CI build part: GitHub Actions is ignored by owner decision 2026-12-07; optional local CI on the PC during the PC pass
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:477 | source-unchecked | independently-verified=no | section=redesign phase 5
-[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:483 | PRC-67 (BUILD) Sandboxed runs card stays off until a sandbox adapter exists (`Workflows.tsx`) — added `sandboxed: bool` confinement to `WorkflowRequest` / `WorkflowResponse` in `crates/nexus-proxy/src/workflows.rs` and `routes/workflows.rs` (`allow_write=false`, `allow_destructive=false`, non-readonly steps paused) and enabled `Sandboxed runs` `<Switch>` in `claude-ui/src/views/Workflows.tsx`; `cargo test -p nexus-proxy --lib` (151/151 passed).
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:483 | source-checked | independently-verified=no | section=redesign phase 9
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:489 | PRC-68 (PC) Windows import check (PC pass list)
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:489 | source-unchecked | independently-verified=no | section=redesign N2
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:490 | PRC-69 (OWNER) vault import, when the owner asks for it
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:478 | PRC-66 (OWNER) signing certificates (see N4)
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:478 | source-unchecked | independently-verified=no | section=redesign phase 5
+[x] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:484 | PRC-67 (BUILD) Sandboxed runs card stays off until a sandbox adapter exists (`Workflows.tsx`) — added `sandboxed: bool` confinement to `WorkflowRequest` / `WorkflowResponse` in `crates/nexus-proxy/src/workflows.rs` and `routes/workflows.rs` (`allow_write=false`, `allow_destructive=false`, non-readonly steps paused) and enabled `Sandboxed runs` `<Switch>` in `claude-ui/src/views/Workflows.tsx`; `cargo test -p nexus-proxy --lib` (151/151 passed).
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:484 | source-checked | independently-verified=no | section=redesign phase 9
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:490 | PRC-68 (PC) Windows import check (PC pass list)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:490 | source-unchecked | independently-verified=no | section=redesign N2
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:496 | PRC-70 (HW) macOS installer needs a Mac
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:496 | source-unchecked | independently-verified=no | section=redesign N3
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:502 | PRC-71 (OWNER) release certificate and the update feed host
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:502 | source-unchecked | independently-verified=no | section=redesign N4
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:508 | PRC-72 (PC) Windows import check (see N2)
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:508 | source-unchecked | independently-verified=no | section=redesign U2
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:509 | PRC-73 (OWNER) vault import, when the owner asks for it
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:491 | PRC-69 (OWNER) vault import, when the owner asks for it
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:491 | source-unchecked | independently-verified=no | section=redesign N2
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:497 | PRC-70 (HW) macOS installer needs a Mac
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:497 | source-unchecked | independently-verified=no | section=redesign N3
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:503 | PRC-71 (OWNER) release certificate and the update feed host
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:503 | source-unchecked | independently-verified=no | section=redesign N4
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:509 | PRC-72 (PC) Windows import check (see N2)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:509 | source-unchecked | independently-verified=no | section=redesign U2
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:521 | PRC-74 (OWNER) principal-scoped multi-user authorization (AUD-NEX-05): the design is single-user today; owner decides whether multi-user is wanted
-    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:521 | source-unchecked | independently-verified=no | section=remediation item 10
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:510 | PRC-73 (OWNER) vault import, when the owner asks for it
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:510 | source-unchecked | independently-verified=no | section=redesign U2
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:522 | PRC-74 (OWNER) principal-scoped multi-user authorization (AUD-NEX-05): the design is single-user today; owner decides whether multi-user is wanted
+    source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:522 | source-unchecked | independently-verified=no | section=remediation item 10
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:101 | RCR-1 layer-range forward, slice plan, tiles, equivalence tests on four layer families.
     source=docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:101 | source-checked | independently-verified=no | section=Todos for the next PRs (RCR-2 first)
 [x] docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md:102 | RCR-2: write `cube_sched.rs` (ring + work-stealing) as a pure scheduler with unit tests, like `batch.rs`.

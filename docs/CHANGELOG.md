@@ -1,3 +1,22 @@
+## 2026-12-21 - Residency estimate ignores advisory GPU placement (PRC-46b); PC bandwidth & kernel checks
+
+### Fixed
+- `TierPlanner::plan` no longer subtracts GPU-assigned bytes from `estimated_ram_footprint_bytes`. The
+  `LayerResidency::GpuCompute` tier is advisory compute placement (gated behind an `ExecutionGate` that defaults
+  closed; the Q8 offload keeps the host weight copy), so it never relocates weight bytes off host RAM. On a host
+  that merely has a GPU but executes on CPU (`gpu_q8_matvecs == 0`) the previous `disk_footprint − GPU-resident`
+  form under-counted straight back to the pre-PRC-46 numbers, letting a 1200 MB budget evict nothing. The estimate
+  is now the full on-disk weight set + one streamed layer's scratch, independent of GPU presence. New unit test
+  exercises `wgpu_available = true` with CPU execution. (`crates/nexus-runtime/src/hardware.rs`.)
+
+### Verified (PC, Ryzen 9 5900X)
+- PRC-38c: bandwidth probe at the 256 MiB buffer peaked 25.3–29.8 GB/s (knee at 2 threads), all below the
+  DDR4-2133 max of 34.1 GB/s — the old 64 MiB probe read 41–61 GB/s (above the ceiling), confirming it measured
+  L3, not DRAM. The PRC-38b fix is validated.
+- PRC-43b: keep the `exact` default. `fast`-vs-`exact` speed ratios 1.005–1.019 (within noise), greedy tokens
+  identical, perplexity equal. (Roadmap row's variable name corrected: `fast`/`exact` is a `NEXUS_CPU_KERNELS`
+  value, not `NEXUS_EXACT_TRANSPOSED_HSUM`.)
+
 ## 2026-12-21 - Mirage: all PC checks done
 
 ### Verified
