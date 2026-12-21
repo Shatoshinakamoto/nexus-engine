@@ -220,8 +220,18 @@ fn vision_answers_match_and_the_encoder_runs_once_per_picture() {
         want[0][0],
         "answer after a corrupted entry"
     );
+    // Look up every other damaged picture too, so `corrupt` counts each damaged entry (PC-NXDB-42-2 showed
+    // corrupt 1 for 8 damaged files: only pics[0] was looked up before).
+    for p in &pics[1..] {
+        let _ = third.encode_image(p).unwrap();
+    }
     let c3 = third.nxdb_encoder_cache_stats().unwrap();
+    // SECURITY: a damaged entry is never served and every one is detected (NIST SI-7).
     assert_eq!(c3.hits, 0, "a corrupted entry is never served: {c3:?}");
+    assert_eq!(
+        c3.corrupt as usize, corrupted,
+        "every damaged entry is counted: {c3:?}"
+    );
 
     // Image lookup by real embeddings: mean-pooled tokens; noisy copies must find their picture.
     let pool = |e: &NexusEngine, p: &Rgb| -> Vec<f32> {
