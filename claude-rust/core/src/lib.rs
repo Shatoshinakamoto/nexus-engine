@@ -54,6 +54,8 @@ pub mod stream;
 pub mod studio_import;
 
 // The running app.
+// A2A-2: opt-in Agent2Agent 1.0 client behind `nexus a2a`.
+pub mod a2a_client;
 pub mod app;
 pub mod approvals;
 pub mod audit_log;

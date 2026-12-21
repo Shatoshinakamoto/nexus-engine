@@ -47,6 +47,7 @@ fn usage() -> &'static str {
      \x20                         docs/features/fast-anything.md. As its agent: --agent \"nexus --endpoint URL --model NAME\n\
      \x20                         --mode auto-edit -\" (task on standard input; commands are then always refused)\n\
      \x20 nexus agents [DIVISION] [--roster FILE]   list the imported agent roster (one JSON line per agent)\n\
+     \x20 nexus a2a list|add|card|send|get|tasks|cancel|approve|reject ...   hand tasks to allow-listed A2A 1.0 agents (opt-in; nexus a2a --help)\n\
      \x20 nexus team list | show SLUG [--format md|json] | deploy SLUG --project ID  [--from DIR] [--roster FILE]\n\
      \x20                         runbook team templates from The Agency's playbook (third_party/agency-agents)\n\
      \x20 nexus pack [FOLDER] [-o FILE] [--format md|xml] [--include GLOB] [--exclude GLOB] [--signatures]\n\
@@ -1286,6 +1287,12 @@ fn main() -> ExitCode {
         let data_dir = args.iter().rev().find_map(|a| a.strip_prefix("--nexus-data-dir=")).map(PathBuf::from).or_else(default_data_dir);
         let rest: Vec<String> = args[1..].iter().filter(|a| !a.starts_with("--nexus-data-dir=")).cloned().collect();
         return ExitCode::from(claude_rust_core::lean_check::cli_main(&rest, data_dir.filter(|d| d.is_absolute())));
+    }
+    // A2A-2: `nexus a2a ...` hands tasks to allow-listed A2A 1.0 agents (opt-in: NEXUS_A2A_CLIENT=1 and Offline
+    // Mode off; claude_rust_core::a2a_client). It handles its own --help.
+    if args.first().map(String::as_str) == Some("a2a") {
+        let data_dir = args.iter().rev().find_map(|a| a.strip_prefix("--nexus-data-dir=")).map(PathBuf::from).or_else(default_data_dir);
+        return ExitCode::from(claude_rust_core::a2a_client::cli_main(&args[1..], data_dir.as_deref().filter(|d| d.is_absolute())));
     }
     // NTI-64: `nexus run-code` (one chat code block in the sandbox after a yes).
     if args.first().map(String::as_str) == Some("run-code") {

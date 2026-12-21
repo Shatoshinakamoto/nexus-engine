@@ -92,6 +92,10 @@ rustls = { version = "=0.23.46", default-features = false, features = ["std", "p
 hyper = { version = "=1.12.0", features = ["client", "server", "http1"] }
 hyper-util = { version = "=0.1.21", features = ["tokio"] }
 http-body-util = "=0.1.5"
+# A2A-2 (2026-12-21): Ed25519 verification of pinned A2A Agent Card signatures (core/src/a2a_client.rs). The same
+# aws-lc-rs that rustls and reqwest already use (FIPS 140-3 validated build available), so no new crate enters the
+# build.
+aws-lc-rs = "=1.19.0"
 # Operating-system key stores (macOS Keychain, Windows Credential Manager, Linux Secret Service).
 keyring = "=4.2.0"
 # POSIX calls the standard library does not expose: umask, process groups, signals, statvfs.
