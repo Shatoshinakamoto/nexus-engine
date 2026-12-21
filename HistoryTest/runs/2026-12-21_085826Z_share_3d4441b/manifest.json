@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4a80c7fc0a3360f2b6c38a3ab0e09d2b0c01add6c1a9bc15edfb311a074581c8",
+   "size": 1528
+  },
+  "command.txt": {
+   "sha256": "441baf9df4851065fda51434868ea807e3a6e1facfd5b06d59ba2e24e10e6a53",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "f23c127e2b8adade5025c174b94201566279325b1147125a8ef93ab4a5436cd0",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "6d76b40c870c6f60aeeda4baeb2279e0873a6d0b9ce03e51d3a8ebe7e287a7c5",
+   "size": 9581
+  },
+  "results/summary.txt": {
+   "sha256": "4f57fc6b48e9275ecb1cec5b8e7026338b4a792fc54eaf17d551343f109f98f5",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f24c59b5c8019811aa2b86751cc0bc6d31bd6f82abe21e8d6298a5ee2b777aff",
+  "run_id": "2026-12-21_065051Z_share_4ca6586"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3d4441be785e93a9cf2b53d920bd514c6ab30e20",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T08:58:26Z",
+  "dirty": false,
+  "duration_s": 18.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_085826Z_share_3d4441b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CSH-PC-1 follow-up: pack staging cleanup + pinned real-fit downloads",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

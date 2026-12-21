@@ -1,0 +1,11 @@
+id: 2026-12-21_085826Z_share_3d4441b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 18.1
+commit: 3d4441be785e93a9cf2b53d920bd514c6ab30e20
+machine: cloud
