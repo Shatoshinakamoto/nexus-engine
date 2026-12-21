@@ -2532,3 +2532,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_044340Z_e2e_2471dc5,2026-12-21T04:43:40Z,e2e,2471dc5,,cloud container,partial,,,,E2E F-20 tiers 1-2 for A2A-4a client
 2026-12-21_061922Z_share_4c4dd10,2026-12-21T06:19:22Z,share,4c4dd10,,cloud container,pass,34,0,0,"nexus-share unit + Kubo vector tests, clippy, fmt (CSH-1..7)"
 2026-12-21_062006Z_share-real_78acd7f,2026-12-21T06:20:06Z,share-real,78acd7f,,cloud container,pass,,,,Real PEFT LoRA vs real Qwen bases; pack/verify/install; Kubo cross-check (CSH-2/5/7)
+2026-12-21_062614Z_e2e_64e47be,2026-12-21T06:26:14Z,e2e,64e47be,,cloud container,partial,,,,E2E tiers 1-2 after nexus-share (CSH-1..7)

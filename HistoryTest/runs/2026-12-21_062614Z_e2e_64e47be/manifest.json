@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "695e6695875d19d98b3dc70dcbb026d7daffba7c18f583eef9d9ebb20b93dfc3",
+   "size": 1448
+  },
+  "command.txt": {
+   "sha256": "b00bb90871d6628e9fb8c11bb75ec84f2bb224bac9cb4d11ad6d1e4e60a74889",
+   "size": 189
+  },
+  "environment.md": {
+   "sha256": "9a8067267395b52d018160a401b51a9903b4c6358f3e77c118190974491a8d49",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "70d25efe3ccdc08ab7b5d8623bc977e9ccf6ad7f4435ebfecec41f8f03c4b497",
+   "size": 196877
+  },
+  "results/summary.txt": {
+   "sha256": "fdbc8cbb223e8748465289be541442f971398b7d8bd2d4380c9fd782357a3997",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "85400a82716332c1e594e5c5875313f7dce4cc679f78e72d20884faab666dec3",
+  "run_id": "2026-12-21_062006Z_share-real_78acd7f"
+ },
+ "run": {
+  "area": "e2e",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "64e47bef14417dcaa75f0126148804339bbb5851",
+  "count_unit": "",
+  "date_utc": "2026-12-21T06:26:14Z",
+  "dirty": false,
+  "duration_s": 29.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_062614Z_e2e_64e47be",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "E2E tiers 1-2 after nexus-share (CSH-1..7)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
