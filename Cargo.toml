@@ -66,6 +66,9 @@ members = [
     # NXDB-50/60: NEXUS Database native model schema runtime binding (nexus-database is the authoritative
     # source; docs/features/nxdb-model-runtime.md):
     "crates/nexus-nxdb",
+    # Community sharing hub core: signed nexus-share-v1 packages, IPFS-compatible CIDs/CAR, kinds, LoRA fit grades
+    # (plan docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md, CSH-1..7): docs/features/community-sharing-hub.md
+    "crates/nexus-share",
 ]
 
 [workspace.package]
@@ -94,6 +97,7 @@ nexus-embodb = { path = "crates/nexus-embodb" }
 nexus-codescan = { path = "crates/nexus-codescan" }
 nexus-redact = { path = "crates/nexus-redact" }
 nexus-pq-sign = { path = "crates/nexus-pq-sign" }
+nexus-share = { path = "crates/nexus-share" }
 nexus-sitelearn = { path = "crates/nexus-sitelearn" }
 nexus-fm-sys = { path = "crates/nexus-fm-sys" }
 nexus-router9 = { path = "crates/nexus-router9" }

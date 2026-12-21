@@ -5551,6 +5551,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-share"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "nexus-pq-sign",
+ "nexus-redact",
+ "regex",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "nexus-sitelearn"
 version = "0.1.0"
 dependencies = [

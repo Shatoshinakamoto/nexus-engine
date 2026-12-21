@@ -1,0 +1,41 @@
+# =============================================================================
+# File: crates/nexus-share/Cargo.toml
+# Purpose: the community sharing hub core (plan docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md, rows CSH-1..CSH-7):
+#          the signed `nexus-share-v1` package manifest, IPFS-compatible content ids (CIDv1, UnixFS, CAR v1), item
+#          kind checks, the publish redaction step, LoRA adapter details, the model lineage graph and fit grades.
+# Security: CWE-345/347 (signed manifests, every block hashed), CWE-20/400 (strict size and shape limits before any
+#          work), CWE-502 (no code-bearing formats), CWE-532 (redaction before publish). No network code here; no new
+#          third-party crate: every dependency is already pinned in the workspace Cargo.lock.
+# =============================================================================
+[package]
+name = "nexus-share"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Signed, content-addressed share packages for the NEXUS community sharing hub"
+publish = false
+
+[dependencies]
+# Manifest and kind-file parsing (strict structs, deny unknown fields).
+serde.workspace = true
+serde_json.workspace = true
+# SHA-256 (FIPS 180-4) for file digests, CIDs and fingerprints.
+sha2.workspace = true
+hex.workspace = true
+# Ed25519 key pairs (RFC 8032) for publisher keys; the same pin every NEXUS signed format uses.
+ring.workspace = true
+# Hybrid Ed25519 + ML-DSA-65 envelope (FIPS 204) shared by NEXUS signed artifacts.
+nexus-pq-sign.workspace = true
+# The shared NEXUS redaction rules (same as logs, `nexus pack`, transcripts).
+nexus-redact.workspace = true
+# Linear-time pattern matching for the secret scan (CWE-1333).
+regex.workspace = true
+
+[[bin]]
+name = "nexus-share"
+path = "src/bin/nexus-share.rs"
+
+[dev-dependencies]
+# Hashing the CAR in the Kubo vector test.
+sha2.workspace = true
+hex.workspace = true

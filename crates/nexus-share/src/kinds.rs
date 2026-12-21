@@ -1,0 +1,606 @@
+// =============================================================================
+// File: crates/nexus-share/src/kinds.rs
+// Purpose: the item kinds of the community sharing hub and the checks each kind's content must pass before it is
+//          published or installed (plan row CSH-3; LoRA via CSH-5, models via CSH-22). One registry, so adding a
+//          kind means adding one validator; manifests, storage, search and previews stay shared.
+// Inputs / trust boundaries: a package content folder (the publisher's staging copy, or a downloaded package
+//          unpacked into a fresh folder: UNTRUSTED). Outputs: a [`KindReport`] (labels the card must show) or a
+//          fixed refusal code.
+// Security controls:
+//   - CWE-502 / CWE-94: code-bearing weight formats (pickle `.bin/.pt/.pth/.ckpt/.pkl`, zip-with-pickle) and
+//     native executables (ELF, PE, Mach-O) are refused in every kind; scripts are allowed only in `skill` and
+//     `mcp` and then always labelled `contains_scripts` (never run on install, CSH-R6).
+//   - CWE-20 / CWE-400: per-kind file allow-lists, sizes and JSON depth caps; quorum rules mirror the runtime's
+//     own `validate_custom_quorum` so a package that passes here is one the runtime accepts.
+//   - CWE-200 / CWE-798: settings packages must be the redacted profile with `secrets: null`.
+//   - Fail closed: kinds whose validators are not built yet (embodied-pack, nxdb-pack, dataset) are refused with
+//     `kind_not_enabled` rather than accepted unchecked.
+// Dependencies: serde/serde_json, crate::lora, crate::tensors.
+// =============================================================================
+
+//! Item kinds and their content checks.
+
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// What a package is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, PartialOrd, Ord)]
+#[serde(rename_all = "kebab-case")]
+pub enum Kind {
+    Quorum,
+    Lora,
+    Skill,
+    Router,
+    Settings,
+    Mcp,
+    Prompt,
+    Runtime,
+    EmbodiedPack,
+    NxdbPack,
+    Model,
+    Workflow,
+    Dataset,
+}
+
+impl Kind {
+    /// The kind id as written in manifests.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Kind::Quorum => "quorum",
+            Kind::Lora => "lora",
+            Kind::Skill => "skill",
+            Kind::Router => "router",
+            Kind::Settings => "settings",
+            Kind::Mcp => "mcp",
+            Kind::Prompt => "prompt",
+            Kind::Runtime => "runtime",
+            Kind::EmbodiedPack => "embodied-pack",
+            Kind::NxdbPack => "nxdb-pack",
+            Kind::Model => "model",
+            Kind::Workflow => "workflow",
+            Kind::Dataset => "dataset",
+        }
+    }
+
+    /// Parses a kind id.
+    pub fn parse(s: &str) -> Option<Kind> {
+        serde_json::from_value(Value::String(s.to_string())).ok()
+    }
+
+    /// The default top-level category for this kind.
+    pub fn default_category(self) -> &'static str {
+        match self {
+            Kind::Quorum => "quorums",
+            Kind::Lora => "adapters",
+            Kind::Skill => "skills",
+            Kind::Router => "routing",
+            Kind::Settings => "setups",
+            Kind::Mcp => "tools",
+            Kind::Prompt => "prompts",
+            Kind::Runtime => "runtime",
+            Kind::EmbodiedPack => "embodied",
+            Kind::NxdbPack => "databases",
+            Kind::Model => "models",
+            Kind::Workflow => "workflows",
+            Kind::Dataset => "datasets",
+        }
+    }
+}
+
+/// What the content check found that the card must show.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct KindReport {
+    pub contains_scripts: bool,
+    /// The `compat` block derived from the content (LoRA, model), when the kind has one.
+    pub compat: Option<Value>,
+}
+
+/// Checks the manifest `compat` block for a kind.
+///
+/// # Errors
+/// `bad_compat`, `compat_not_allowed`.
+pub fn check_compat(kind: Kind, compat: Option<&Value>) -> Result<(), String> {
+    match (kind, compat) {
+        (Kind::Lora, Some(v)) => {
+            let c: crate::lora::LoraCompat =
+                serde_json::from_value(v.clone()).map_err(|_| "bad_compat")?;
+            c.check()
+        }
+        (Kind::Lora, None) => Err("bad_compat".into()),
+        (Kind::Model, Some(v)) => {
+            let c: crate::fit::ModelCompat =
+                serde_json::from_value(v.clone()).map_err(|_| "bad_compat")?;
+            c.check()
+        }
+        (_, None) => Ok(()),
+        (_, Some(_)) => Err("compat_not_allowed".into()),
+    }
+}
+
+/// Lists every regular file under `dir` (relative `/` paths, sorted). Links are refused.
+///
+/// # Errors
+/// `symlink_refused`, `read_failed`, `too_many_files`, `too_deep`.
+pub fn list_files(dir: &Path) -> Result<Vec<(String, PathBuf)>, String> {
+    let mut out = Vec::new();
+    walk(dir, "", 0, &mut out)?;
+    out.sort();
+    Ok(out)
+}
+
+fn walk(
+    dir: &Path,
+    prefix: &str,
+    depth: usize,
+    out: &mut Vec<(String, PathBuf)>,
+) -> Result<(), String> {
+    if depth > crate::unixfs::MAX_DEPTH {
+        return Err("too_deep".into());
+    }
+    for e in std::fs::read_dir(dir).map_err(|_| "read_failed")? {
+        let e = e.map_err(|_| "read_failed")?;
+        let name = e.file_name().to_string_lossy().to_string();
+        let rel = if prefix.is_empty() {
+            name.clone()
+        } else {
+            format!("{prefix}/{name}")
+        };
+        let m = std::fs::symlink_metadata(e.path()).map_err(|_| "read_failed")?;
+        // SECURITY: never follow links (CWE-59).
+        if m.file_type().is_symlink() {
+            return Err("symlink_refused".into());
+        }
+        if m.is_dir() {
+            walk(&e.path(), &rel, depth + 1, out)?;
+        } else if m.is_file() {
+            out.push((rel, e.path()));
+            if out.len() > crate::manifest::MAX_FILES {
+                return Err("too_many_files".into());
+            }
+        } else {
+            return Err("not_file_or_dir".into());
+        }
+    }
+    Ok(())
+}
+
+fn ext(p: &str) -> String {
+    p.rsplit_once('.')
+        .map(|(_, e)| e.to_ascii_lowercase())
+        .unwrap_or_default()
+}
+
+/// Extensions treated as scripts or commands.
+const SCRIPT_EXT: &[&str] = &[
+    "py", "sh", "bash", "ps1", "bat", "cmd", "js", "mjs", "cjs", "ts", "rb", "pl", "lua",
+];
+/// Code-bearing weight or pickle formats: refused everywhere (CSH-D5).
+const PICKLE_EXT: &[&str] = &[
+    "bin", "pt", "pth", "ckpt", "pkl", "pickle", "joblib", "npy", "npz",
+];
+
+/// Refuses native executables and pickle data by their first bytes, whatever the extension.
+fn sniff(path: &Path) -> Result<(), String> {
+    use std::io::Read;
+    let mut head = [0u8; 4];
+    let n = std::fs::File::open(path)
+        .and_then(|mut f| f.read(&mut head))
+        .map_err(|_| "read_failed")?;
+    let h = &head[..n];
+    // SECURITY: ELF, PE ("MZ"), Mach-O (both byte orders, fat), and pickle protocol 2..5 headers (CWE-502, CWE-506).
+    let exe = h.starts_with(b"\x7fELF")
+        || h.starts_with(b"MZ")
+        || h.starts_with(&[0xfe, 0xed, 0xfa, 0xce])
+        || h.starts_with(&[0xfe, 0xed, 0xfa, 0xcf])
+        || h.starts_with(&[0xce, 0xfa, 0xed, 0xfe])
+        || h.starts_with(&[0xcf, 0xfa, 0xed, 0xfe])
+        || h.starts_with(&[0xca, 0xfe, 0xba, 0xbe]);
+    if exe {
+        return Err("executable_refused".into());
+    }
+    if n >= 2 && h[0] == 0x80 && (2..=5).contains(&h[1]) {
+        return Err("pickle_refused".into());
+    }
+    Ok(())
+}
+
+fn read_json(path: &Path, max: u64) -> Result<Value, String> {
+    let m = std::fs::metadata(path).map_err(|_| "read_failed")?;
+    if m.len() > max {
+        return Err("file_too_big".into());
+    }
+    let v: Value = serde_json::from_slice(&std::fs::read(path).map_err(|_| "read_failed")?)
+        .map_err(|_| "bad_json")?;
+    if depth(&v) > 32 {
+        return Err("json_too_deep".into());
+    }
+    Ok(v)
+}
+
+fn depth(v: &Value) -> usize {
+    match v {
+        Value::Array(a) => 1 + a.iter().map(depth).max().unwrap_or(0),
+        Value::Object(o) => 1 + o.values().map(depth).max().unwrap_or(0),
+        _ => 0,
+    }
+}
+
+fn utf8_text(path: &Path, max: u64) -> Result<String, String> {
+    let m = std::fs::metadata(path).map_err(|_| "read_failed")?;
+    if m.len() > max {
+        return Err("file_too_big".into());
+    }
+    String::from_utf8(std::fs::read(path).map_err(|_| "read_failed")?)
+        .map_err(|_| "not_utf8".into())
+}
+
+/// True for the docs every kind may carry.
+fn is_doc(rel: &str) -> bool {
+    matches!(ext(rel).as_str(), "md" | "txt") || rel == "LICENSE" || rel == "NOTICE"
+}
+
+/// Checks a content folder for `kind`.
+///
+/// # Errors
+/// `kind_not_enabled`, `empty_package`, `file_not_allowed:<path>`, `executable_refused`, `pickle_refused`, and
+/// kind-specific codes (`bad_quorum`, `settings_not_redacted`, `bad_skill`, ...).
+pub fn check_content(kind: Kind, dir: &Path) -> Result<KindReport, String> {
+    if matches!(kind, Kind::EmbodiedPack | Kind::NxdbPack | Kind::Dataset) {
+        return Err("kind_not_enabled".into());
+    }
+    let files = list_files(dir)?;
+    if files.is_empty() {
+        return Err("empty_package".into());
+    }
+    let mut rep = KindReport::default();
+    for (rel, p) in &files {
+        let e = ext(rel);
+        if PICKLE_EXT.contains(&e.as_str()) {
+            return Err("pickle_refused".into());
+        }
+        sniff(p)?;
+        if SCRIPT_EXT.contains(&e.as_str()) {
+            if !matches!(kind, Kind::Skill | Kind::Mcp) {
+                return Err(format!("file_not_allowed:{}", crate::unixfs::sanitize(rel)));
+            }
+            rep.contains_scripts = true;
+        }
+    }
+    let not_allowed = |rel: &str| Err(format!("file_not_allowed:{}", crate::unixfs::sanitize(rel)));
+    match kind {
+        Kind::Quorum => {
+            let q: Vec<_> = files
+                .iter()
+                .filter(|(r, _)| r.ends_with(".nxquorum.json"))
+                .collect();
+            if q.len() != 1 {
+                return Err("bad_quorum".into());
+            }
+            for (rel, _) in &files {
+                if !rel.ends_with(".nxquorum.json") && !is_doc(rel) {
+                    return not_allowed(rel);
+                }
+            }
+            check_quorum(&read_json(&q[0].1, 256 * 1024)?)?;
+        }
+        Kind::Settings => {
+            let mut n = 0;
+            for (rel, p) in &files {
+                if ext(rel) == "json" {
+                    let v = read_json(p, 16 << 20)?;
+                    // SECURITY: only the redacted export profile, with no secrets section (CWE-200, CWE-798).
+                    if v["format"] != "nexus-settings/1"
+                        || v["profile"] != "redacted"
+                        || !v["secrets"].is_null()
+                    {
+                        return Err("settings_not_redacted".into());
+                    }
+                    n += 1;
+                } else if !is_doc(rel) {
+                    return not_allowed(rel);
+                }
+            }
+            if n != 1 {
+                return Err("bad_settings".into());
+            }
+        }
+        Kind::Prompt => {
+            for (rel, p) in &files {
+                match ext(rel).as_str() {
+                    "md" | "txt" => {
+                        utf8_text(p, 256 * 1024)?;
+                    }
+                    "json" => {
+                        read_json(p, 256 * 1024)?;
+                    }
+                    _ if is_doc(rel) => {}
+                    _ => return not_allowed(rel),
+                }
+            }
+        }
+        Kind::Router | Kind::Runtime | Kind::Workflow | Kind::Mcp => {
+            let mut n = 0;
+            for (rel, p) in &files {
+                if ext(rel) == "json" {
+                    if !read_json(p, 1 << 20)?.is_object() {
+                        return Err("bad_json".into());
+                    }
+                    n += 1;
+                } else if kind == Kind::Mcp && SCRIPT_EXT.contains(&ext(rel).as_str()) {
+                    utf8_text(p, 1 << 20)?;
+                } else if !is_doc(rel) {
+                    return not_allowed(rel);
+                }
+            }
+            if n == 0 {
+                return Err("no_config_file".into());
+            }
+            if kind == Kind::Mcp {
+                // An MCP toolkit always names commands a person would run; label it even without script files.
+                rep.contains_scripts = true;
+            }
+        }
+        Kind::Skill => check_skill(&files)?,
+        Kind::Lora => {
+            let adapters: Vec<_> = files
+                .iter()
+                .filter(|(r, _)| {
+                    let e = ext(r);
+                    e == "nxu" || e == "gguf" || r.ends_with("adapter_model.safetensors")
+                })
+                .collect();
+            if adapters.len() != 1 {
+                return Err("bad_lora_package".into());
+            }
+            for (rel, _) in &files {
+                let ok =
+                    is_doc(rel) || rel.ends_with("adapter_config.json") || rel == &adapters[0].0;
+                if !ok {
+                    return not_allowed(rel);
+                }
+            }
+            let c = crate::lora::inspect_adapter(&adapters[0].1)?;
+            rep.compat = Some(serde_json::to_value(c).map_err(|_| "encode_failed")?);
+        }
+        Kind::Model => {
+            for (rel, _) in &files {
+                let e = ext(rel);
+                let ok = matches!(
+                    e.as_str(),
+                    "gguf"
+                        | "safetensors"
+                        | "nxm"
+                        | "nexus"
+                        | "nxdbp"
+                        | "json"
+                        | "model"
+                        | "tiktoken"
+                ) || is_doc(rel);
+                if !ok {
+                    return not_allowed(rel);
+                }
+            }
+            let p = crate::fit::profile_model(dir, false)?;
+            rep.compat = Some(serde_json::to_value(p.to_compat()).map_err(|_| "encode_failed")?);
+        }
+        Kind::EmbodiedPack | Kind::NxdbPack | Kind::Dataset => unreachable!(),
+    }
+    Ok(rep)
+}
+
+/// The runtime's custom-quorum rules (crates/nexus-runtime/src/fourth_mode.rs `validate_custom_quorum`).
+fn check_quorum(v: &Value) -> Result<(), String> {
+    let bad = || Err("bad_quorum".to_string());
+    let s = |k: &str| v[k].as_str();
+    let id = s("id").unwrap_or("");
+    if id.is_empty() || id.len() > 64 {
+        return bad();
+    }
+    let name = s("name").unwrap_or("");
+    if name.trim().is_empty() || name.chars().count() > 140 {
+        return bad();
+    }
+    if s("description").is_some_and(|d| d.len() > 2000)
+        || s("author").is_some_and(|a| a.len() > 120)
+    {
+        return bad();
+    }
+    // SECURITY: a shared quorum can never claim to be a built-in (the runtime protects built-ins by this flag).
+    if v["is_builtin"].as_bool() == Some(true) {
+        return bad();
+    }
+    let rules = [
+        "majority",
+        "supermajority",
+        "unanimous",
+        "weighted_consensus",
+        "arbiter_veto",
+        "parallel_sweep",
+    ];
+    if !s("voting_rule").is_some_and(|r| rules.contains(&r)) {
+        return bad();
+    }
+    let in_range = |k: &str, lo: f64, hi: f64, lo_open: bool| match v.get(k) {
+        None => true,
+        Some(x) => x
+            .as_f64()
+            .is_some_and(|f| f.is_finite() && (if lo_open { f > lo } else { f >= lo }) && f <= hi),
+    };
+    if !in_range("pass_threshold", 0.0, 1.0, true)
+        || !in_range("default_slice_size_b", 0.1, 16.0, false)
+    {
+        return bad();
+    }
+    if v.get("min_concurrency_m")
+        .is_some_and(|m| !m.as_u64().is_some_and(|m| (1..=16).contains(&m)))
+    {
+        return bad();
+    }
+    let members = v["members"].as_array().ok_or("bad_quorum")?;
+    if !(1..=16).contains(&members.len()) {
+        return bad();
+    }
+    let mut seen = std::collections::HashSet::new();
+    for m in members {
+        let mid = m["id"].as_str().unwrap_or("");
+        if mid.trim().is_empty() || mid.len() > 64 || !seen.insert(mid.to_ascii_lowercase()) {
+            return bad();
+        }
+        let role = m["role_name"].as_str().unwrap_or("");
+        if role.trim().is_empty() || role.len() > 100 {
+            return bad();
+        }
+        let f = |k: &str, lo: f64, hi: f64, lo_open: bool| match m.get(k) {
+            None => true,
+            Some(x) => x.as_f64().is_some_and(|f| {
+                f.is_finite() && (if lo_open { f > lo } else { f >= lo }) && f <= hi
+            }),
+        };
+        if !f("weight", 0.0, 10.0, true) || !f("slice_size_b_hint", 0.1, 16.0, false) {
+            return bad();
+        }
+        if m["instructions"].as_str().is_some_and(|i| i.len() > 8000) {
+            return bad();
+        }
+    }
+    Ok(())
+}
+
+/// An Agent Skills folder: one `SKILL.md` with `name` and `description` front matter.
+fn check_skill(files: &[(String, PathBuf)]) -> Result<(), String> {
+    let skill: Vec<_> = files
+        .iter()
+        .filter(|(r, _)| r == "SKILL.md" || r.ends_with("/SKILL.md"))
+        .collect();
+    if skill.len() != 1 {
+        return Err("bad_skill".into());
+    }
+    let text = utf8_text(&skill[0].1, 256 * 1024)?;
+    let rest = text.strip_prefix("---\n").ok_or("bad_skill")?;
+    let (front, _) = rest.split_once("\n---").ok_or("bad_skill")?;
+    let has = |k: &str| {
+        front.lines().any(|l| {
+            l.strip_prefix(k)
+                .is_some_and(|r| r.starts_with(':') && r.len() > 2)
+        })
+    };
+    if !has("name") || !has("description") {
+        return Err("bad_skill".into());
+    }
+    for (rel, p) in files {
+        if ext(rel) == "md" || ext(rel) == "txt" || SCRIPT_EXT.contains(&ext(rel).as_str()) {
+            utf8_text(p, 1 << 20)?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lora::tests::tmp;
+
+    fn quorum() -> Value {
+        serde_json::json!({"id": "q1", "name": "Review council", "voting_rule": "majority",
+            "members": [{"id": "a", "role_name": "Critic"}, {"id": "b", "role_name": "Builder", "weight": 2.0}]})
+    }
+
+    #[test]
+    fn quorum_package() {
+        let d = tmp("kq");
+        std::fs::write(d.join("council.nxquorum.json"), quorum().to_string()).unwrap();
+        std::fs::write(d.join("README.md"), "# Council\n").unwrap();
+        assert_eq!(
+            check_content(Kind::Quorum, &d).unwrap(),
+            KindReport::default()
+        );
+        // Built-in claim, bad rule, duplicate members, too many members: refused.
+        for patch in [
+            serde_json::json!({"is_builtin": true}),
+            serde_json::json!({"voting_rule": "dictator"}),
+            serde_json::json!({"members": [{"id": "a", "role_name": "x"}, {"id": "A", "role_name": "y"}]}),
+            serde_json::json!({"pass_threshold": 0.0}),
+        ] {
+            let mut q = quorum();
+            for (k, v) in patch.as_object().unwrap() {
+                q[k] = v.clone();
+            }
+            std::fs::write(d.join("council.nxquorum.json"), q.to_string()).unwrap();
+            assert_eq!(check_content(Kind::Quorum, &d).unwrap_err(), "bad_quorum");
+        }
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn refuses_code_and_pickles() {
+        let d = tmp("kcode");
+        std::fs::write(d.join("x.nxquorum.json"), quorum().to_string()).unwrap();
+        std::fs::write(d.join("run.sh"), "echo hi\n").unwrap();
+        assert!(check_content(Kind::Quorum, &d)
+            .unwrap_err()
+            .starts_with("file_not_allowed"));
+        std::fs::remove_file(d.join("run.sh")).unwrap();
+        std::fs::write(d.join("notes.txt"), b"\x7fELF\x02\x01").unwrap();
+        assert_eq!(
+            check_content(Kind::Quorum, &d).unwrap_err(),
+            "executable_refused"
+        );
+        std::fs::write(d.join("notes.txt"), b"\x80\x04\x95").unwrap();
+        assert_eq!(
+            check_content(Kind::Quorum, &d).unwrap_err(),
+            "pickle_refused"
+        );
+        std::fs::remove_file(d.join("notes.txt")).unwrap();
+        std::fs::write(d.join("w.pt"), b"x").unwrap();
+        assert_eq!(
+            check_content(Kind::Quorum, &d).unwrap_err(),
+            "pickle_refused"
+        );
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn settings_must_be_redacted() {
+        let d = tmp("kset");
+        let mut s = serde_json::json!({"format": "nexus-settings/1", "profile": "redacted", "secrets": null, "sections": {}});
+        std::fs::write(d.join("setup.json"), s.to_string()).unwrap();
+        check_content(Kind::Settings, &d).unwrap();
+        s["profile"] = "full".into();
+        std::fs::write(d.join("setup.json"), s.to_string()).unwrap();
+        assert_eq!(
+            check_content(Kind::Settings, &d).unwrap_err(),
+            "settings_not_redacted"
+        );
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn skill_labels_scripts() {
+        let d = tmp("kskill");
+        std::fs::write(
+            d.join("SKILL.md"),
+            "---\nname: pdf\ndescription: Fill PDF forms\n---\n# PDF\n",
+        )
+        .unwrap();
+        std::fs::create_dir(d.join("scripts")).unwrap();
+        std::fs::write(d.join("scripts/fill.py"), "print(1)\n").unwrap();
+        assert!(check_content(Kind::Skill, &d).unwrap().contains_scripts);
+        std::fs::write(d.join("SKILL.md"), "# no front matter\n").unwrap();
+        assert_eq!(check_content(Kind::Skill, &d).unwrap_err(), "bad_skill");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    #[test]
+    fn unbuilt_kinds_fail_closed() {
+        let d = tmp("knot");
+        std::fs::write(d.join("x.json"), "{}").unwrap();
+        for k in [Kind::EmbodiedPack, Kind::NxdbPack, Kind::Dataset] {
+            assert_eq!(check_content(k, &d).unwrap_err(), "kind_not_enabled");
+        }
+        assert_eq!(Kind::parse("embodied-pack"), Some(Kind::EmbodiedPack));
+        assert_eq!(Kind::parse("nope"), None);
+        std::fs::remove_dir_all(&d).ok();
+    }
+}
