@@ -11,6 +11,12 @@
 - Selector values allow-listed and capped; bad selectors fail before sending (CWE-20, CWE-113, CWE-400); benchmark
   network models must name a saved, enabled network provider (CWE-918).
 - Tests: [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md) (65 pass), claude-ui 613 pass, claude-rust-core all pass.
+## 2026-12-21 - Benchmark adapters wave 1 (NBS-4 part)
+
+- `scripts/bench/nbs_adapters.py`: pinned-source `fetch`, `items` (items.jsonl + pack spec) and `run` (verified pack
+  -> endpoint -> per-item scores -> unsigned `nexus-bench-result-v1`) for GSM8K, MATH-500, BBH (27 tasks), MMLU-Pro
+  and IFEval. `scripts/bench/ifeval_checks.py`: the 25 IFEval instruction checkers (standard library only).
+- Gate `scripts/real/nbs_adapters_real.sh`; command page `docs/commands/nbs-adapters.md`.
 
 ## 2026-12-21 - Chat shows which model really answered (NSR-15..18)
 ### Added

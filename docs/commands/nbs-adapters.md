@@ -1,0 +1,93 @@
+# `scripts/bench/nbs_adapters.py` - network benchmark adapters (NBS-4)
+
+> Feature: [network-benchmark-scoring](../features/network-benchmark-scoring.md). Formats:
+> [bench-record-formats](../files/bench-record-formats.md). Security: CWE-494 (pinned downloads), CWE-1333 (no
+> backtracking patterns on model output), CWE-532 (keys only from the environment), NIST SI-7 (pack verified first).
+
+**Purpose.** Turns a public benchmark into a NEXUS benchmark pack and runs it against an OpenAI-compatible endpoint
+(the native `nexus-runtime serve` first). The output is per-item scores plus an unsigned `nexus-bench-result-v1`
+record that `nexus-bench sign-result` signs. This is the provider-side harness of plan section 8.3.
+**Privileges:** normal user; no code from the model is executed by these adapters.
+**Dependencies:** Python 3.11+ standard library; the `nexus-bench` binary.
+
+**Synopsis.**
+
+```
+python3 -I scripts/bench/nbs_adapters.py fetch ADAPTER --out-dir DIR
+python3 -I scripts/bench/nbs_adapters.py items ADAPTER --src DIR --out-dir DIR
+python3 -I scripts/bench/nbs_adapters.py run --adapter ADAPTER --pack DIR --endpoint URL --model NAME --model-cid CID
+                                             --out-dir DIR [--model-name TEXT] [--limit N] [--seed S] [--hardware ID]
+                                             [--max-tokens N] [--request-timeout SEC] [--api-key-env VAR]
+                                             [--nexus-bench BIN]
+```
+
+## Adapters
+
+| Adapter | Source (pinned) | Licence | Items | Prompt and scoring |
+|---|---|---|---|---|
+| `gsm8k` | openai/grade-school-math `test.jsonl` @ 3101c7d5 | MIT | 1,319 | Step by step, final `#### <number>`; number after the last `####`, else the last number; numeric match |
+| `math-500` | openai/prm800k `math_splits/test.jsonl` @ 7ecc7947 | MIT | 500 | Answer in `\boxed{}`; last boxed answer, `nexus-math-v1` normalisation (text wrappers, `\left`/`\right`, `dfrac`, degrees, `x =`, `10.0`), string or numeric match |
+| `bbh` | suzgunmirac/BIG-Bench-Hard, 27 task files @ 9ee07bd4 | MIT | 6,511 | Zero-shot chain of thought ending "So the answer is ..."; `nexus-bbh-v1` normalisation (case, markup, period, `(A)` -> `a`) |
+| `mmlu-pro` | TIGER-Lab/MMLU-Pro test via the datasets-server JSON pages (rev b189ec76; the assembled JSONL is pinned by SHA-256) | MIT | 12,032 | MMLU-Pro's own chain-of-thought prompt with options A-J; last "the answer is (X)", else "Answer: X" |
+| `ifeval` | google/IFEval `ifeval_input_data.jsonl` @ 966cd895 | Apache-2.0 | 541 | The prompt as written; prompt-level **loose** accuracy from `scripts/bench/ifeval_checks.py` (all 25 instruction types; strict result kept per sample). Language checks use `nexus-lang-v1` (script + stop words) instead of langdetect, and sentence counts use the reference's regex splitter instead of nltk punkt |
+
+Every pack spec pins lm-evaluation-harness v0.4.13 (commit ddd67220) as the reference definition the prompts and
+metrics follow. Results are recorded with `harness = nexus-bench-adapters`, `harness_version = 1`, zero-shot, chain of
+thought on, greedy (temperature 0). Numbers are therefore close to, but not the same as, lm-eval's own few-shot
+configurations; they are comparable between NEXUS runs.
+
+## Options
+
+| Subcommand | Option | Type | Default | What it does |
+|---|---|---|---|---|
+| fetch, items | `ADAPTER` | name | required | `gsm8k`, `math-500`, `bbh`, `ifeval`, `mmlu-pro` |
+| fetch | `--print-digest` | switch | off | Print each downloaded file's SHA-256 and keep a mismatching download as `<name>.unpinned` (for setting a new pin; `items` never reads it) |
+| fetch | `--out-dir` | folder | required | Where the source files go; a file already there with the right SHA-256 is kept |
+| items | `--src` | folder | required | The `fetch` folder; every file is re-checked against its pin |
+| items | `--out-dir` | folder | required | Gets `items.jsonl` and `spec.json` (input of `nexus-bench pack build`) |
+| run | `--adapter` | name | required | `gsm8k`, `math-500`, `bbh`, `ifeval`, `mmlu-pro` |
+| run | `--pack` | folder | required | A pack folder; `nexus-bench pack verify` must pass before any item is read |
+| run | `--endpoint` | URL | required | OpenAI-compatible server (`/v1/chat/completions` is appended); http or https |
+| run | `--model` | text | required | Model id the server knows |
+| run | `--model-cid` | CID | required | CID of the exact model artefact (`nexus-share cid FILE`); goes into the record |
+| run | `--model-name` | text | `--model` | Display name for the record |
+| run | `--out-dir` | folder | required | Gets `samples.jsonl` (resumable), `summary.json`, `result.unsigned.json` |
+| run | `--limit` | int | 0 = all | Seeded subset size (SHA-256(seed:id) order); the record's `n_items` says how many ran |
+| run | `--seed` | int | 0 | Subset seed and the request seed |
+| run | `--hardware` | id | `cpu-generic` | Hardware class written into the record (`[a-z0-9-]`, ≤ 48) |
+| run | `--max-tokens` | int | per adapter (512, or 1024 for MATH-500, IFEval and MMLU-Pro) | Completion cap |
+| run | `--request-timeout` | seconds | 1800 | Per request |
+| run | `--api-key-env` | name | none | Environment variable holding a bearer key (remote APIs only; never printed or stored) |
+| run | `--nexus-bench` | path | `target/debug/nexus-bench` | The verifier binary |
+
+**Environment variables.** Only the one named by `--api-key-env`. **Exit codes:** 0 ok, 1 error (`error: <code>` on
+stderr: `sha256_mismatch`, `pack_refused`, `pack_is_for_another_benchmark`, `adapter_not_runnable`, ...), 2 usage.
+**Output:** JSON summary on stdout; progress on stderr.
+
+## Security notes
+
+- Source files are accepted only with their pinned SHA-256; a changed upstream file stops `fetch` and `items`.
+- `run` verifies the pack (signature, licence gate, digests) first, so edited items never reach a model or a record.
+- Model output is untrusted text: capped at 64 KiB, searched only with linear scans or simple patterns, never run.
+  Where the IFEval reference uses a pattern that is quadratic on hostile text (`\[.*?\]`, `<<[^\n]+>>`, a leading
+  `\s*`), `ifeval_checks.py` uses a linear scan with the same result; a unit test times hostile input.
+- `--api-key-env` keeps keys off the command line (CWE-214) and out of every output file (CWE-532).
+
+## Examples
+
+```sh
+# Build the GSM8K pack
+python3 -I scripts/bench/nbs_adapters.py fetch gsm8k --out-dir src/gsm8k
+python3 -I scripts/bench/nbs_adapters.py items gsm8k --src src/gsm8k --out-dir items/gsm8k
+nexus-bench pack build items/gsm8k/spec.json --items items/gsm8k/items.jsonl --out-dir packs/gsm8k --key-dir ~/.config/nexus/bench --pq
+# Run 100 seeded items on the native runtime, sign and score
+nexus-runtime serve --models-dir ~/models --host 127.0.0.1 --port 11520 &
+python3 -I scripts/bench/nbs_adapters.py run --adapter gsm8k --pack packs/gsm8k --endpoint http://127.0.0.1:11520 \
+  --model qwen2.5-0.5b-instruct-q4_k_m --model-cid "$(nexus-share cid ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf | jq -r .cid)" \
+  --out-dir runs/gsm8k --limit 100 --seed 1 --hardware cpu-avx2-16g
+nexus-bench sign-result runs/gsm8k/result.unsigned.json --key-dir ~/.config/nexus/bench --out records/gsm8k.json --pq
+nexus-bench score records/
+# Full gate (unit tests, four adapters, tampered pack refused, signed and scored)
+NBS_ENDPOINT=http://127.0.0.1:11520 NBS_MODEL=qwen2.5-0.5b-instruct-q4_k_m NBS_MODEL_FILE=~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf \
+  NBS_LIMIT=3 bash scripts/real/nbs_adapters_real.sh
+```

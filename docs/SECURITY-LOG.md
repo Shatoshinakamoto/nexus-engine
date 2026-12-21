@@ -10,6 +10,21 @@
 - **Why it is secure now:** no client text reaches a header unless it matches a fixed value (OWASP ASVS V5.1, NIST SI-10);
   the benchmark cannot be pointed at a host the person did not configure (NIST AC-3).
 - **Verification:** `cargo test -p nexus-router9` (hostile selectors incl. CR/LF injection), run [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md): 65 pass.
+## 2026-12-21 — Benchmark adapters: pinned sources and linear-time answer checks (NBS-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-494, CWE-1333, CWE-400, CWE-532, CWE-22
+- **Severity:** none (new tooling); no CVSS
+- **Affected:** `scripts/bench/nbs_adapters.py`, `scripts/bench/ifeval_checks.py`, `scripts/real/nbs_adapters_real.sh`
+- **What changed:** every benchmark source file is accepted only with its pinned SHA-256; `run` verifies the signed
+  pack before reading items; model output is capped at 64 KiB and checked only with linear scans. Three patterns of
+  the IFEval reference that are quadratic on hostile text (`\[.*?\]`, `<<[^\n]+>>`, leading `\s*`) were replaced
+  by linear code with the same result (a unit test timed the old form at about 70 s on 200 KB of hostile text);
+  deeply nested JSON is caught (`RecursionError`). API keys only from an environment variable; output paths are
+  fixed names inside the chosen folder.
+- **Why it is secure now:** supply-chain integrity of benchmark data (NIST SI-7, SR-4), ReDoS-free parsing of
+  untrusted text (CWE-1333), no secrets in outputs (CWE-532).
+- **Verification:** `python3 -I -m unittest discover -s scripts/bench` (17 pass); real run on the native runtime
+  (HistoryTest run linked from the feature page).
 
 ## 2026-12-21 — Latent-cache resume treats cached latents as untrusted (NXDB-41-3)
 - **Type:** hardening
