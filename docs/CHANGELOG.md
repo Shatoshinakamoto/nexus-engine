@@ -3,7 +3,8 @@
 - `nexus-bench import huggingface`: per-repo `expand[]=evalResults` files into signed import records (open pull
   requests = I3, never scored; verified = I1; other card claims = I2), 10 mapped dataset/task names, fetcher
   `--source huggingface`, real gate extended. Real run: 225 Hugging Face records (196 of all I3 claims come from
-  here), 2,567 records in total.
+  here), 2,567 records in total. Evidence: [gate](../HistoryTest/runs/2026-12-21_093553Z_bench_0e0de93/RUN.md),
+  [real import](../HistoryTest/runs/2026-12-21_093626Z_bench_0e0de93/RUN.md) (pass).
 
 ## 2026-12-21 - Published-score importers: Epoch AI and LMArena (NBS-21, NBS-24 part)
 ### Added
