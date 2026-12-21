@@ -1,3 +1,21 @@
+## 2026-12-20 - Tool calling on the Ollama `/api/chat` endpoint (NR-8)
+### Fixed
+- **`/api/chat` silently dropped `tools` (NR-8).** `OllamaChatRequest` had no `tools` field, so a tools list sent
+  to the Ollama-compatible endpoint was ignored (serde dropped the unknown field) and never reached the model. The
+  dual-engine parity gate caught Qwen2.5-0.5B-Instruct answering in prose on `/api/chat` where it returned a tool
+  call on `/v1/chat/completions` (both the same runtime and model). `OllamaChatRequest` now has `tools` (and an
+  optional `tool_choice`); the tools are validated and positioned in the model's own template, and the answer's
+  tool calls are returned in Ollama's shape — `message.tool_calls: [{ "function": { "name", "arguments": {…} } }]`
+  with `done_reason: "tool_calls"`. Tool calling on `/api/chat` requires `"stream": false` (fail-closed: a call is
+  parsed from the whole completed turn, so a streamed request with tools is refused rather than returning a partial
+  call). Plain streaming without tools is unchanged.
+### Changed
+- `/v1/chat/completions` and `/api/chat` now share one tool-prompt-injection path, `inject_tools_prompt_block`
+  (Mistral `[AVAILABLE_TOOLS]`, Hermes/ChatML `<tools>`, or the generic `[NEXUS_TOOLS]` block). `/v1`'s behaviour is
+  unchanged; the existing `tool_calls` unit suite (14/14) plus 5 new Ollama-path tests cover both.
+- Docs: `docs/features/native-tool-calls.md` gains the Ollama `/api/chat` endpoint (overview, usage, limitation,
+  test evidence).
+
 ## 2026-12-20 - Two test races seen on the GitHub runner
 ### Fixed
 - `fourth_mode_assimilation::scratch` named its directory by pid + clock nanoseconds only. Two parallel tests
