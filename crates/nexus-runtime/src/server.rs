@@ -6586,6 +6586,13 @@ async fn handle_api_chat(
                     // NR-9: real prefix-cache hit count (additive; absent on upstream Ollama).
                     "prompt_cache_hit_tokens": r.cached_prompt_tokens,
                     "eval_count": r.generated_tokens,
+                    // NR (2026-12-21): Ollama-parity split timings. Without them the P2P gateway's
+                    // fit-router divided tokens by WHOLE-job time (load + queue + prefill + decode),
+                    // rating NEXUS lanes at ~5-17 tok/s vs ~47 real decode and sinking their rank.
+                    // prompt_eval_duration = prefill (time-to-first-token); eval_duration = decode
+                    // (total minus prefill, floored at 0). Nanoseconds, matching Ollama's /api/chat.
+                    "prompt_eval_duration": (r.ttft_ms * 1_000_000.0) as u64,
+                    "eval_duration": ((r.total_ms - r.ttft_ms).max(0.0) * 1_000_000.0) as u64,
                     "total_duration": (r.total_ms * 1_000_000.0) as u64,
                 }),
                 Err(e) => serde_json::json!({
@@ -6702,6 +6709,11 @@ async fn handle_api_chat(
         // NR-9: additive, NEXUS-specific; absent on upstream Ollama. How many prompt tokens hit the prefix cache.
         "prompt_cache_hit_tokens": res.cached_prompt_tokens,
         "eval_count": res.generated_tokens,
+        // NR (2026-12-21): Ollama-parity split timings so the gateway fit-router rates this node by
+        // true decode speed, not tokens / whole-job-time. prompt_eval_duration = prefill (ttft);
+        // eval_duration = decode (total minus prefill, floored at 0). Nanoseconds.
+        "prompt_eval_duration": (res.ttft_ms * 1_000_000.0) as u64,
+        "eval_duration": ((res.total_ms - res.ttft_ms).max(0.0) * 1_000_000.0) as u64,
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
     });
@@ -6965,6 +6977,11 @@ async fn handle_api_generate(
                     // NR-9: real prefix-cache hit count (additive; absent on upstream Ollama).
                     "prompt_cache_hit_tokens": r.cached_prompt_tokens,
                     "eval_count": r.generated_tokens,
+                    // NR (2026-12-21): Ollama-parity split timings (see /api/chat). prompt_eval_duration
+                    // = prefill (time-to-first-token); eval_duration = decode (total minus prefill,
+                    // floored at 0). Nanoseconds. Lets the gateway rate the node by true decode speed.
+                    "prompt_eval_duration": (r.ttft_ms * 1_000_000.0) as u64,
+                    "eval_duration": ((r.total_ms - r.ttft_ms).max(0.0) * 1_000_000.0) as u64,
                     "total_duration": (r.total_ms * 1_000_000.0) as u64,
                 }),
                 Err(e) => serde_json::json!({
@@ -7050,6 +7067,10 @@ async fn handle_api_generate(
         // NR-9: additive, NEXUS-specific; absent on upstream Ollama. How many prompt tokens hit the prefix cache.
         "prompt_cache_hit_tokens": res.cached_prompt_tokens,
         "eval_count": res.generated_tokens,
+        // NR (2026-12-21): Ollama-parity split timings (see /api/chat). prompt_eval_duration =
+        // prefill (ttft); eval_duration = decode (total minus prefill, floored at 0). Nanoseconds.
+        "prompt_eval_duration": (res.ttft_ms * 1_000_000.0) as u64,
+        "eval_duration": ((res.total_ms - res.ttft_ms).max(0.0) * 1_000_000.0) as u64,
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
     });

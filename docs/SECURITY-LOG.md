@@ -11,6 +11,15 @@
 - **Verification:** `cargo test -p nexus-runtime --lib -- vision_mirage` (new `failures_map_to_fixed_codes_with_hints`,
   telemetry test checks `HF_HUB_OFFLINE`); PC observation in HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3.
 
+## 2026-12-21 — Honest per-phase generation durations on the Ollama endpoints (NR)
+- **Type:** patch (truthful telemetry / resource-aware routing integrity)
+- **CVE / CWE / advisory:** none. CWE-20 (incomplete output contract), CWE-532/CWE-200 (no text in telemetry considered); NIST SP 800-53 SI-10, SSDF PW.4; honest-metrics rule.
+- **Severity:** low; no data exposure. Integrity impact: a downstream scheduler (the P2P fit-router) made resource-skewed routing decisions from an incomplete timing contract, under-ranking healthy nodes.
+- **Affected:** crates/nexus-runtime/src/server.rs (`/api/chat` and `/api/generate`, streamed-final and non-streamed response builders); crates/nexus-runtime/src/bin/nexus-fit.rs (help text only).
+- **What changed:** both endpoints now emit `prompt_eval_duration` (prefill = time-to-first-token) and `eval_duration` (decode = total − ttft, floored at 0) in nanoseconds, matching Ollama, so a consumer computes decode tok/s as `eval_count / eval_duration` instead of dividing by whole-job `total_duration`. Additive only; no field removed or renamed; durations carry counts/times, never prompt or output text. nexus-fit help corrected to state the 256 MiB probe (PRC-38b) instead of 64 MiB.
+- **Why it is secure now:** the telemetry a scheduler relies on is complete and honest, so routing cannot be skewed by a missing field (SI-10); no text is placed in timing fields (CWE-532/CWE-200); the contract is additive and backward-compatible (CWE-20).
+- **Verification:** `cargo +stable test -p nexus-runtime --test api_ollama_durations_http` (real loopback HTTP, non-streamed + streamed, both endpoints: fields present, nanoseconds, `prompt_eval_duration + eval_duration ≈ total_duration`, decode time non-zero for >1 token); full `cargo +stable clippy --workspace --all-targets -- -D warnings` and `cargo +stable fmt -- --check`.
+
 ## 2026-12-21 — Residency estimate no longer discounts advisory GPU placement (PRC-46b)
 - **Type:** patch (resource-accounting accuracy / anti-DoS; corrects the PRC-46 fix)
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits); NIST SC-5 (DoS protection), SP 800-218 PW.4; the project's honest-metrics rule.
