@@ -2,7 +2,8 @@
 ### Changed
 - `nexus-bench score`: models without a CID are grouped by `name:<lowercase letters and digits>` instead of the raw
   name, so Epoch AI, LMArena and Hugging Face spellings of the same model join (143 models on 2026-12-21 data);
-  reports list every joined name in `names`. Different dates, sizes or effort settings stay separate.
+  reports list every joined name in `names`. Different dates, sizes or effort settings stay separate. Evidence:
+  [gate](../HistoryTest/runs/2026-12-21_094447Z_bench_77279eb/RUN.md) (pass; the run before it failed on rustfmt only).
 
 ## 2026-12-21 - Hugging Face eval results importer (NBS-21 part)
 ### Added
