@@ -5,7 +5,8 @@
   (bounded RFC 4180 reader), `data/source-map-v1.json` (reviewed benchmark name map), CLI `nexus-bench import`.
 - `scripts/research/nbs_fetch_sources.py` (stdlib downloader with safe unzip) and real gate
   `scripts/real/nbs_import_real.sh`. First real run: 2,342 records (1,616 I1, 726 I2), 1,433 models; imports alone
-  give type scores but no Universal Score yet (coverage too thin), see the feature page.
+  give type scores but no Universal Score yet (coverage too thin), see the feature page. Evidence:
+  [gate](../HistoryTest/runs/2026-12-21_091828Z_bench_d10691c/RUN.md), [real import](../HistoryTest/runs/2026-12-21_091833Z_bench_d10691c/RUN.md) (pass).
 ### Open
 - Hugging Face eval results importer, model alias table across sources; Artificial Analysis stays blocked until its
   terms are checked.
