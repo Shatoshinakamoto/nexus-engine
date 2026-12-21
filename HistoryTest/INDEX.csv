@@ -2558,7 +2558,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_105301Z_router9_bb42b4b,2026-12-21T10:53:01Z,router9,bb42b4b,,cloud container,pass,65,0,0,"NSR-40..42 network provider: selector headers, config rules, bench network models"
 2026-12-21_110619Z_runtime-mirage_1ffd14d,2026-12-21T11:06:19Z,runtime-mirage,1ffd14d,,user PC (Windows),partial,5,4,2,PC-MRG-1 native half: Mirage on Windows against stored official output
 2026-12-21_110642Z_runtime-elastic-moe_1ffd14d,2026-12-21T11:06:42Z,runtime-elastic-moe,1ffd14d,,user PC (Windows),pass,7,0,0,PC-MRG-5: 3-bit against 2-bit expert copies on Granite 4 Tiny
+2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3,2026-12-21T11:20:38Z,runtime-nxdb41-sd,ab1f3f3,,user PC (Windows),pass,2,0,0,PC-NXDB-41-2 and 41-3: SD 2.1 frames and resume from NXDB
 2026-12-21_112910Z_runtime-elastic_ab1f3f3,2026-12-21T11:29:10Z,runtime-elastic,ab1f3f3,,cloud container,pass,36,0,1,CQ3 default for Q4_0 experts: unit + nns_moe tests
 2026-12-21_113028Z_bench_f6e33f8,2026-12-21T11:30:28Z,bench,f6e33f8,,cloud container,invalid,,,,"INVALID (Recorder misuse: --env only records variables, so the gate ran without NBS_ENDPOINT and stopped at its first check; re-run with env in the command): NBS-4/12 adapters real gate on the native"
 2026-12-21_113039Z_bench_f6e33f8,2026-12-21T11:30:39Z,bench,f6e33f8,,cloud container,pass,17,0,0,NBS-4/12 adapters real gate on the native runtime (3 items each)
 2026-12-21_113259Z_bench_f6e33f8,2026-12-21T11:32:59Z,bench,f6e33f8,,cloud container,pass,,,,NBS-4 wave 1 full runs: Qwen2.5-0.5B-Instruct Q4_K_M on the native runtime
+2026-12-21_113657Z_sitelearn-nxdb-chat_ab1f3f3,2026-12-21T11:36:57Z,sitelearn-nxdb-chat,ab1f3f3,,user PC (Windows),partial,3,0,1,NXDB-PC-20 remainder: chat cites a site learned into NXDB
+2026-12-21_120409Z_runtime-mirage_3813f96,2026-12-21T12:04:09Z,runtime-mirage,3813f96,,user PC (Windows),partial,13,5,1,PC-MRG-1 native half with the repo fixtures
+2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96,2026-12-21T12:04:09Z,sitelearn-nxdb-chat,3813f96,,user PC (Windows),pass,3,0,0,NXDB-PC-20 recheck: relevance floor in NXDB chat context
+2026-12-21_120410Z_runtime-elastic-moe_3813f96,2026-12-21T12:04:10Z,runtime-elastic-moe,3813f96,,user PC (Windows),pass,4,0,0,PC-MRG-5 follow-up: 4-bit against 3-bit copies on Q8_0 experts

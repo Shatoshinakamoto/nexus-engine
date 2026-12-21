@@ -34,8 +34,10 @@ or other dtypes, experts run as before.
   WikiText 1024 tokens, one run each, `HistoryTest/runs/2026-12-21_110642Z_runtime-elastic-moe_1ffd14d`): Q4_0
   experts with no copies 7.004 ppl / 140 ms per token; `Q2A` copies 7.332 / 811 ms; `CQ3` copies 7.046 / 351 ms.
   `CQ3` wins on both quality and speed. `bits=2` still selects `Q2A`; widths that are not whole 128-groups fall back
-  to `Q2A`. Q8_0 experts: no copies 6.883 / 221 ms, `bits=3` 7.037 / 501 ms (the default `Q4_0` copies were not
-  measured in that run, so they stay).
+  to `Q2A`. Q8_0 experts (follow-up run `2026-12-21_120410Z_runtime-elastic-moe_3813f96`): no copies 6.883, default
+  `bits=4` (`Q4_0` copies) 6.874 / 355 ms, `bits=3` 7.037 / 330 ms (an earlier 501 ms overlapped other PC work), so `Q8_0`
+  experts keep `Q4_0` copies by default. A repeat on Q4_0 in reverse order (512 tokens) confirmed `CQ3` 9.836 / 230 ms
+  against `Q2A` 9.949 / 691 ms.
 - `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=3` (opt-in, 2026-12-12, MRG-R1) builds `CQ3` copies for every expert, from
   `Q8_0` or `Q4_0`: per 128 weights of a row, rotate by the normalised Hadamard matrix, keep the f16 L2 norm and a
   3-bit Lloyd-Max code per coordinate (50 bytes per 128 weights, 3.125 bits per weight). It follows the CQ scheme

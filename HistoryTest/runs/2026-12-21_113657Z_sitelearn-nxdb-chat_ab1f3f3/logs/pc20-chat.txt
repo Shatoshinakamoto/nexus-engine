@@ -1,0 +1,7 @@
+NXDB-PC-20 remainder, engine ab1f3f3ee, nexus-database bba9bfa, Windows 11, all programs rebuilt after the memory fix.
+semver.org learned with sink nxdb: 8 pages, store owner-only.
+Runtime serving the desktop test data folder, nxdb.json auto_bound for Qwen3.5-0.8B-Q8_0.
+Q: major version rule, name the source. A: increment the MAJOR version, source https://semver.org/#part-5. nexus_nxdb.sources: https://semver.org/, https://semver.org/#part-5, https://semver.org/lang/id/#part-7; compose 5.9 ms, 1014 tokens.
+Q: capital of France. A: Paris. The store still added at least 7 unrelated semver.org passages (path "topics"); first token 11.8 s.
+NOT DONE: the same chat in the desktop window; the request for permission to operate the window timed out.
+The desktop window itself opened and started its runtime.

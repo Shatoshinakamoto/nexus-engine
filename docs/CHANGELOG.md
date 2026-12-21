@@ -1,3 +1,11 @@
+## 2026-12-21 - Elastic copies: Q8_0 default confirmed on the PC
+
+### Verified
+- PC-MRG-5 follow-up: Q8_0 experts keep `Q4_0` copies at `bits=4` (ppl 6.874 vs CQ3 7.037); Q4_0 CQ3 default
+  confirmed in reverse order (9.836 / 230 ms vs Q2A 9.949 / 691 ms). Earlier Q8_0 `bits=3` time 501 ms corrected to 330 ms.
+- PC-MRG-1 native half on the repo fixtures equals the cloud (6/6, 2/3, 5/9). Runs `2026-12-21_120409Z_runtime-mirage_3813f96`,
+  `2026-12-21_120410Z_runtime-elastic-moe_3813f96`.
+
 ## 2026-12-21 - NXDB chat context: relevance floor (PC check NXDB-PC-20 finding)
 
 ### Added

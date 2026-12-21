@@ -72,7 +72,8 @@ show improves).
 - Real MoE (PC-MRG-5, 2026-12-21, owner's PC): Granite 4.0 H Tiny, Q4_0 experts, 2 GiB budget, WikiText 1,024 tokens:
   no copies 7.004 ppl / 140 ms per token, Q2A 7.332 / 811 ms, CQ3 7.046 / 351 ms. CQ3 wins on quality and speed, so
   it became the default copy for Q4_0 and K-quant experts (`bits=4`); `bits=2` still picks Q2A. Q4_K direct from GGUF
-  with a 1 GiB budget: 5.11 -> 0.60 tok/s (memory-limited case). Evidence:
+  with a 1 GiB budget: 5.11 -> 0.60 tok/s (memory-limited case). Q8_0 experts: default Q4_0 copies 6.874 / 355 ms beat CQ3
+  7.037 / 330 ms on quality, so they stay (run `2026-12-21_120410Z`). Evidence:
   [`2026-12-21_110642Z`](../../HistoryTest/runs/2026-12-21_110642Z_runtime-elastic-moe_1ffd14d/RUN.md).
 - Evidence: [`2026-12-12_130559Z`](../../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md).
 

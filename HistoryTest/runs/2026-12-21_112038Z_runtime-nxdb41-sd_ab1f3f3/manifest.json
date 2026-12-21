@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f283e23a67d0b2c855d79d3901bf3f6473ea249644ae16855b0c695a7048860b",
+   "size": 1599
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6c2d5641e248e4c909944816fd87414381aebd1b102e1a77467317d40758d7ce",
+   "size": 138
+  },
+  "logs/nxdb41-23.txt": {
+   "sha256": "ab002ce1cd0fb73d66ffa0b4d50339128cf8a4356898bea89c9027bd34fa37c2",
+   "size": 2302
+  },
+  "results/summary.txt": {
+   "sha256": "e17dcc1f7cf343a67262c04ba04eaa3d298cb14485a18f71326bc97182e87e01",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c083121a23fdabc0b21a6d0b296a9d55fe816f0521dddec6a1bd61a2337ac988",
+  "run_id": "2026-12-21_105301Z_router9_bb42b4b"
+ },
+ "run": {
+  "area": "runtime-nxdb41-sd",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T11:20:38Z",
+  "commit": "ab1f3f3eef020e1890aadf9c660405af775c1e0d",
+  "count_unit": "",
+  "date_utc": "2026-12-21T11:20:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_112038Z_runtime-nxdb41-sd_ab1f3f3",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-41-2 and 41-3: SD 2.1 frames and resume from NXDB",
+  "verdict": "pass",
+  "verdict_reason": "Coordinator queue."
+ },
+ "schema": 1
+}
