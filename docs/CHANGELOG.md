@@ -1,3 +1,17 @@
+## 2026-12-21 - `nexus a2a directory` / `adopt`: agents from a federation hub's signed directory (A2A-4a)
+### Added
+- `nexus a2a directory HUB` lists the agents a NEXUS P2P federation hub publishes at `GET /a2a/directory`
+  (gateway `GATEWAY_A2A_DIRECTORY=true`, P2P main e2b85242). The document is accepted only when its JWS EdDSA
+  signature verifies with the hub's pinned card key, it is version 1, not expired, issued at most 5 minutes in the
+  future and valid for at most 2 hours, with at most 512 well-formed entries.
+- `nexus a2a adopt HUB MEMBER_ID --as NAME [--token-env VAR]` adds one listed agent to the allow-list with the key
+  the hub vouched for. The agent's own card must still verify with that key on every call.
+- Tests: unit `directory_address_follows_the_verified_card`; e2e mock hub serves a signed directory, plus expired
+  and wrong-signer refusals.
+- Docs: [commands/nexus-a2a.md](commands/nexus-a2a.md), [features/a2a-client.md](features/a2a-client.md),
+  [features/a2a-protocol-support.md](features/a2a-protocol-support.md). Evidence:
+  [desktop job replay](../HistoryTest/runs/2026-12-21_044116Z_claude-rust_2471dc5/RUN.md) (674 Rust tests + npm suites pass),
+  [E2E F-20 checks](../HistoryTest/runs/2026-12-21_044340Z_e2e_2471dc5/RUN.md) (partial: F20-05 needs binaries not built in the cloud clone).
 ## 2026-12-21 - `nexus a2a`: opt-in A2A 1.0 client (A2A-2)
 ### Added
 - `claude-rust/core/src/a2a_client.rs` and `nexus a2a list|add|remove|card|send|get|tasks|cancel|approve|reject`:
