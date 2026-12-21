@@ -84,6 +84,8 @@ pub fn generate_with_cache(
             if let Some((bytes, prov)) = cache.get_latent(&model, req.prompt, req.seed, step) {
                 // SECURITY: CWE-20 - dtype and shape recorded with the entry must be what this run expects.
                 if step > 0 && prov.dtype == "F32" && prov.shape == shape && bytes.len() % 4 == 0 {
+                    // clippy::chunks_exact_to_as_chunks (inherited main drift): len % 4 == 0 is
+                    // checked above, so the remainder is empty; behaviour identical.
                     let lat: Vec<f32> = bytes
                         .as_chunks::<4>()
                         .0

@@ -1,3 +1,12 @@
+## 2026-12-21 — Residency budget counts mmap'd (file-backed) weights (PRC-46)
+- **Type:** patch (resource-accounting accuracy / anti-DoS)
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits); NIST SC-5 (DoS protection), SP 800-218 PW.4/PW.5; the project's honest-metrics rule.
+- **Severity:** no CVSS (internal accounting bug, not a remote vuln). Operational impact: a residency budget could be silently overshot, risking cross-model memory-pressure / page-cache thrashing (a disk read per token) and eventual OOM on a shared host.
+- **Affected:** `crates/nexus-runtime/src/hardware.rs` (`TierPlanner::plan` → `TierPlan.estimated_ram_footprint_bytes`); consumed by the residency budget and memory arbiter in `crates/nexus-runtime/src/server.rs`.
+- **What changed:** the estimate was `pinned_bytes + stream_overhead`, counting only the pinned private weight copy and omitting `StreamedMmap` (mmap'd, file-backed) weight pages that are resident in host RAM while the model runs. It is now `disk_footprint − GPU-resident + one-layer decode scratch`, i.e. every weight byte not on the GPU. Saturating arithmetic throughout (CWE-190).
+- **Why it is secure now:** the budget that refuses/evicts models to bound total RAM (RTM-9) now sees a truthful resident footprint, so it cannot be silently overshot by mostly-streamed small models. File-backed pages are kernel-reclaimable, so the figure is a conservative upper bound (the safe direction for an anti-OOM budget).
+- **Verification:** found by the owner's PC run 2026-12-21 (PRC-46, engine `6d62d2a78`, record `pc-pass-runs-2026-12-21h.zip`: 642 MB model estimated 275 MiB vs ~734 MiB resident; 1200 MB budget evicted nothing). `cargo +stable test -p nexus-runtime --lib hardware::` → 13/13 (incl. new `test_footprint_counts_streamed_mmap_weights_not_only_pinned`); `--test residency_budget` → 3/3; `cargo +stable clippy --workspace --all-targets -- -D warnings` → exit 0; `cargo +stable fmt --check` → exit 0. PC re-measure tracked as PRC-46b.
+
 ## 2026-12-21 — Memory-bandwidth probe measures DRAM, not L3 (PRC-38b)
 - **Type:** patch (measurement-accuracy / truthful-metric fix)
 - **CVE / CWE / advisory:** none. CWE-1390 (a value reported as "memory bandwidth" must actually measure memory, not cache). NIST SSDF PW.4/PW.5; the project's standing truthful-metrics rule (the audit theme).
