@@ -17,6 +17,19 @@
 - Checks: claude-ui typecheck, `npm test` 613 pass / 0 fail (new tests/chat-served-model.test.ts), root JS job,
   `cargo test -p nexus-proxy` all pass, clippy (nexus-proxy, -D warnings) clean, fmt clean, e2e tiers 1-2 same
   failures as main before the change.
+## 2026-12-21 - `nexus share` in the main CLI (CSH-11)
+### Added
+- `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,
+  key from `NEXUS_API_KEY`); every other share command is handed to the `nexus-share` tool without a shell.
+  [Command page](commands/nexus-share-cli.md). Code `claude-rust/core/src/share_cli.rs`.
+
+## 2026-12-21 - Runtime routes for community seeding and fetching (CSH-11 part)
+### Added
+- `GET /v1/nexus/swarm/share/status`, `POST /v1/nexus/swarm/share/seed`, `POST /v1/nexus/swarm/share/fetch`
+  (`crates/nexus-runtime/src/share_routes.rs`, management token, only with `share_community` on): seed a packed
+  package from `swarm/share/packages/<name>/` after checking its signature and root, fetch a package by its signed
+  manifest into `swarm/share/installed/<manifest CID>/` in the background, read state and the last result.
+- Route rows in docs/features/nexus-runtime.md; docs/COVERAGE.md regenerated.
 
 ## 2026-12-21 - `nexus-share fit` reads Ollama blobs and explains missing layers (CSH-PC-2 follow-up)
 ### Fixed
@@ -55,6 +68,16 @@
   ideas only) and OMS rows for nexus-engine, nexus-database, nexus-p2p-network, nexus-p2p-ide and TandemForge.
 - `CREDITS.md`: omasheet as an idea source.
 - Evidence: [HistoryTest run](../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md) (pass: 13 tests, clippy `-D warnings` clean). `history_test.py verify` reports one older, unrelated chain problem (2026-12-06 runtime-latency runs).
+
+## 2026-12-21 — NXDB-41-2/41-3: video from NXDB partitions and latent-cache resume
+
+### Added
+- `SdPipeline::generate_resumed` (DDIM): finishes a run from the latent saved before a given step; pixels equal the uninterrupted run.
+- `crates/nexus-runtime/src/sd_resume.rs`: `resume_model_id` (cache model id covering every setting) and `generate_with_cache` (store a latent every N steps in an NXDB `GenCache`, resume from the latest one).
+- Real tests `sd21_video_from_nxdb_partitions_is_frame_identical` (PC-NXDB-41-2) and `sd21_latent_cache_resume_matches_recompute` (PC-NXDB-41-3). Cloud: 4 video frames byte-identical; resume from step 15 byte-identical in 32 % of the recompute time. Run `HistoryTest/runs/2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20`.
+
+### Changed
+- `SdPipeline::generate_with_plan` now delegates to a private `run_steps` that can start from a saved latent; behaviour of existing calls is unchanged.
 
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 
