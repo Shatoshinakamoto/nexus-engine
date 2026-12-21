@@ -338,6 +338,11 @@ blocks or attention-free models (still Incompatible: an adapter for separate q/k
 script finds `python3`, `python` or `py -3`. Re-check **CSH-PC-2b**: `nexus-share fit` directly over each Ollama blob
 and the LM Studio library on A:, expecting no `no_weights` for GGUF blobs.
 
+**CSH-PC-2b PASSED (2026-12-21, engine 1ffd14d2b):** 56 of 56 Ollama GGUF files graded with a reason and none gave
+`no_weights`; the old "no layer" group now reads as fused q/k/v, fewer layers or hybrid blocks; two non-GGUF store
+files over 20 MB correctly gave `no_weights`; `csh_real_lora_fit.sh` passed 7/7 on Windows with no Python shim.
+Open: the LM Studio library (no LM Studio folder found in the top two levels of A:) and the Kubo cross-check on the PC.
+
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.
 - Integration (cloud): two to three NEXUS nodes on loopback publish, index, fetch from each other, kill the publisher,
