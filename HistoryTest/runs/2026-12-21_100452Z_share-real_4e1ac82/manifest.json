@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a79506e075a4c145b3e24c0c47fafb572bf4bde568375f8149c3045f6c61e2ee",
+   "size": 1568
+  },
+  "command.txt": {
+   "sha256": "76cfa8f25a4f641e703cbdd03564817eeab3f59d024abb343bd373cfa203b592",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "38b814ccc1e93dbdecb788aeeec596b4aad46d008e397ff98b3cafe532c8e4d3",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "cc87ebcf7e8aaeb549143a220445908c6f66cff0a6f06737a1808d35cbf225dd",
+   "size": 538
+  },
+  "results/summary.txt": {
+   "sha256": "e6d9dc15010a8196e3f3e2972babdda01863bc2d3c286fff91218f7bfb7c071b",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "37cba2acb3ff3a268141d632eb15f1205cf59683e3316c366ac7547938e0d2ff",
+  "run_id": "2026-12-21_095945Z_bench_2d7a98f"
+ },
+ "run": {
+  "area": "share-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "4e1ac824940306db1cdfc8fdacfc2e4bcea9542e",
+  "count_unit": "",
+  "date_utc": "2026-12-21T10:04:52Z",
+  "dirty": false,
+  "duration_s": 4.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_100452Z_share-real_4e1ac82",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CSH-PC-2 follow-up: real LoRA fit incl. Ollama-named GGUF blob",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

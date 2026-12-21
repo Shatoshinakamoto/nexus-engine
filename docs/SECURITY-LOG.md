@@ -17,6 +17,48 @@
 - **Verification:** `cargo test -p nexus-runtime --lib chatml` 6/6 (incl.
   `chatml_think_guard_disables_reasoning_for_reacting_templates`) and `--lib ollama_tool_call` 5/5;
   `rustfmt --edition 2021 --check` clean; `cargo clippy -p nexus-runtime --lib -- -D warnings` exit 0.
+## 2026-12-21 — Signed benchmark packs, licence gate and sealed share (NBS-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-347, CWE-345, CWE-494, CWE-732, CWE-330, CWE-400
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-bench/src/pack.rs`, `data/pack-licences-v1.json`, `src/bin/nexus-bench.rs`
+- **What changed:** benchmark packs are signed (hybrid Ed25519 + optional ML-DSA-65) and bind their items by
+  SHA-256 and UnixFS CID; items must be in one normal form with unique ids and capped sizes. A licence gate refuses
+  unknown licences and keeps non-redistributable data pointer-only (never packed or sealed). The sealed share is
+  chosen with a never-stored CSPRNG salt and written owner-only. Output folders are new; failures remove partial output.
+- **Why it is secure now:** integrity of benchmark inputs (NIST SI-7), supply-chain/licence control (NIST SA-9,
+  SR-3), least privilege on held-out data (CWE-732), bounded input (CWE-400).
+- **Verification:** `cargo test -p nexus-bench` (38 pass); `bash scripts/real/nbs_pack_real.sh` (pass).
+## 2026-12-21 — Bounded, non-executing sheet formulas (OMS-E1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-94, CWE-400, CWE-674, CWE-20, CWE-1284, CWE-116
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-sheet` (new)
+- **What changed:** `.nxs` files and formulas are untrusted. They are parsed by our own tokenizer and
+  recursive-descent parser into plain data and evaluated by a closed set of operators and functions (nothing is
+  executed as code). File size (4 MiB), sheets, columns, rows, formula length and nesting, reference chains and
+  big-number size (4,096 bits) are capped before work; units are allow-listed and every add/compare checks the
+  dimension; printed Markdown cells escape `|`, `\` and newlines. Dependencies are existing lock entries
+  (num-bigint 0.4.8, num-rational 0.4.2, num-traits 0.2.19, num-integer 0.1.47), OSV.dev clean 2026-12-21.
+- **Why it is secure now:** no code-injection path (CWE-94), resource use bounded (CWE-400/674), unit confusion
+  refused (CWE-1284), output encoded for its context (CWE-116; OWASP ASVS V5.3).
+- **Verification:** `cargo test -p nexus-sheet` (13 pass, incl. hostile-input test); clippy `-D warnings` clean;
+  HistoryTest run linked in `docs/CHANGELOG.md`.
+
+## 2026-12-21 — Escaped benchmark results block for model pages (NBS-25)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-74
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-bench/src/markdown.rs`, `crates/nexus-bench/src/bin/nexus-bench.rs`
+- **What changed:** model names, citations and titles come from signed but third-party records and end up in model
+  description pages. Every such text is escaped for Markdown and HTML (`\` punctuation escapes, `<` `>` `&` as
+  entities), length-capped and stripped of control characters; links are written only as `https` autolinks; the
+  README fill replaces text only between exactly one marker pair and never overwrites an existing output file.
+- **Why it is secure now:** output encoding for the target context (OWASP ASVS V5.3, CWE-79); fail closed on
+  missing or repeated markers.
+- **Verification:** `cargo test -p nexus-bench` (32 pass, incl. escaping and hostile-name tests);
+  `bash scripts/real/nbs_score_check.sh` (pass).
+
 ## 2026-12-21 — Community block seeding in the runtime, off by default (CSH-12b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-22, CWE-200

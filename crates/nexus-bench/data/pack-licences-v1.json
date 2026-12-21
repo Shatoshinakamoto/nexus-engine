@@ -1,0 +1,25 @@
+{
+  "format": "nexus-bench-pack-licences-v1",
+  "licences": [
+    {"spdx": "Apache-2.0", "dataset": "redistribute", "harness": true},
+    {"spdx": "BSD-2-Clause", "dataset": "redistribute", "harness": true},
+    {"spdx": "BSD-3-Clause", "dataset": "redistribute", "harness": true},
+    {"spdx": "CC-BY-4.0", "dataset": "redistribute", "harness": false},
+    {"spdx": "CC-BY-SA-4.0", "dataset": "redistribute", "harness": false},
+    {"spdx": "CC0-1.0", "dataset": "redistribute", "harness": true},
+    {"spdx": "CDLA-Permissive-2.0", "dataset": "redistribute", "harness": false},
+    {"spdx": "MIT", "dataset": "redistribute", "harness": true},
+    {"spdx": "ODC-By-1.0", "dataset": "redistribute", "harness": false},
+    {"spdx": "Unlicense", "dataset": "redistribute", "harness": true},
+    {"spdx": "CC-BY-NC-4.0", "dataset": "pointer", "harness": false},
+    {"spdx": "CC-BY-NC-SA-4.0", "dataset": "pointer", "harness": false},
+    {"spdx": "CC-BY-ND-4.0", "dataset": "pointer", "harness": false},
+    {"spdx": "GPL-2.0-only", "dataset": "pointer", "harness": true},
+    {"spdx": "GPL-2.0-or-later", "dataset": "pointer", "harness": true},
+    {"spdx": "GPL-3.0-only", "dataset": "pointer", "harness": true},
+    {"spdx": "GPL-3.0-or-later", "dataset": "pointer", "harness": true},
+    {"spdx": "AGPL-3.0-only", "dataset": "pointer", "harness": true},
+    {"spdx": "AGPL-3.0-or-later", "dataset": "pointer", "harness": true},
+    {"spdx": "MPL-2.0", "dataset": "pointer", "harness": true}
+  ]
+}

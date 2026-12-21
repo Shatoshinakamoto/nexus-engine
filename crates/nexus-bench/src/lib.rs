@@ -15,7 +15,9 @@
 
 pub mod csv;
 pub mod importers;
+pub mod markdown;
 pub mod normalize;
+pub mod pack;
 pub mod profile;
 pub mod record;
 pub mod registry;

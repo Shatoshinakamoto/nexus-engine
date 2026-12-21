@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-sheet 2>&1 && cargo clippy -p nexus-sheet --all-targets -- -D warnings 2>&1 && echo CLIPPY_CLEAN

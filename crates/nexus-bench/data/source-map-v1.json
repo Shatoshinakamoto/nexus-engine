@@ -105,6 +105,65 @@
      "version": "1"
     }
    ]
+  },
+  "huggingface": {
+   "publisher": "Hugging Face model card eval results",
+   "title": "Model repository eval results",
+   "url": "https://huggingface.co/",
+   "licence": "quote-with-citation",
+   "independent": [],
+   "benchmarks": [
+    {
+     "name": "Idavidrein/gpqa#diamond",
+     "benchmark": "gpqa-diamond",
+     "version": "1"
+    },
+    {
+     "name": "TIGER-Lab/MMLU-Pro#mmlu_pro",
+     "benchmark": "mmlu-pro",
+     "version": "1"
+    },
+    {
+     "name": "cais/hle#hle",
+     "benchmark": "hle",
+     "version": "1"
+    },
+    {
+     "name": "SWE-bench/SWE-bench_Verified#swe_bench_%_resolved",
+     "benchmark": "swe-bench-verified",
+     "version": "1"
+    },
+    {
+     "name": "MathArena/aime_2026#MathArena/aime_2026",
+     "benchmark": "aime",
+     "version": "1"
+    },
+    {
+     "name": "MathArena/hmmt_feb_2026#MathArena/hmmt_feb_2026",
+     "benchmark": "hmmt",
+     "version": "1"
+    },
+    {
+     "name": "MMMU/MMMU_Pro#mmmu_pro_vision",
+     "benchmark": "mmmu-pro",
+     "version": "1"
+    },
+    {
+     "name": "harborframework/terminal-bench-2.0#terminalbench_2",
+     "benchmark": "terminal-bench",
+     "version": "1"
+    },
+    {
+     "name": "allenai/IFBench_test#prompt_level_loose",
+     "benchmark": "ifbench",
+     "version": "1"
+    },
+    {
+     "name": "likaixin/ScreenSpot-Pro#overall",
+     "benchmark": "screenspot-pro",
+     "version": "1"
+    }
+   ]
   }
  }
 }

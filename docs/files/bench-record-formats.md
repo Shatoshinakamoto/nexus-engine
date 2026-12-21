@@ -82,8 +82,53 @@ Artificial Analysis entry exists.
 |---|---|---|
 | `epoch` (CC BY 4.0) | GPQA diamond, FrontierMath-Tiers-1-3-v2-Private, Aider polyglot, ARC-AGI-2, BBH, GSM8K, HellaSwag, MMLU, Winogrande, TriviaQA, Terminal Bench | Same benchmark as the registry entry; "MATH level 5", "SimpleQA Verified" and others are different sets and stay unmapped |
 | `epoch` independent list | Stanford HELM, Stanford CRFM Leaderboard, Aider LLM Leaderboards (+ link), Terminal-Bench v2 Leaderboard (+ link) | Leaderboards that run the models themselves |
+| `huggingface` (quote with citation) | `dataset id#task id`: Idavidrein/gpqa#diamond, TIGER-Lab/MMLU-Pro#mmlu_pro, cais/hle#hle, SWE-bench/SWE-bench_Verified#swe_bench_%_resolved, MathArena/aime_2026, MathArena/hmmt_feb_2026, MMMU/MMMU_Pro#mmmu_pro_vision, harborframework/terminal-bench-2.0#terminalbench_2, allenai/IFBench_test#prompt_level_loose, likaixin/ScreenSpot-Pro#overall | The most common entries in a 127-repo sample that match a registry benchmark; MTEB single tasks (ArguAna, ...) are not the registry's averages and stay unmapped |
 | `lmarena` (CC BY 4.0) | text, vision, text_to_image, image_edit, text_to_video | The five arena configs that match registry entries; `overall` category only |
 
 Changing it: a new mapping must be the same item set as the registry entry (check the source's description); a
 wrong mapping puts another benchmark's numbers under our id. Adding a name to `independent` raises trust from 0.6 to
 0.85 for those rows, so it needs evidence that the leaderboard runs the evaluations itself.
+
+## `nexus-bench-pack-v1` (benchmark pack manifest, `pack.json`; NBS-2)
+
+A pack folder holds `pack.json` (canonical, signed by the pack publisher) and, when the dataset licence allows it,
+`items.jsonl`. A provider fetches both by CID before a job. `sealed.jsonl` is written only on the builder's machine
+(owner-only) and goes to the sealed item vault (NBS-19), never to peers.
+
+| Field | Type | Rule |
+|---|---|---|
+| `format` | string | `nexus-bench-pack-v1` |
+| `benchmark`, `benchmark_version` | string | registry id and exactly the registry version; `import-only` benchmarks are refused |
+| `title` | string | 1..200 chars, no control characters |
+| `dataset` | object | `source_url` + `licence_url` (https), `revision` (≤ 128), `sha256` of the source file as downloaded, `licence` (SPDX id on the licence list) |
+| `harness` | object | `name` = the registry's harness, `version`, `source_url` (https), `commit` (40 or 64 hex), `licence` (allowed for harnesses) |
+| `scorer` | object | `kind`: `exact_match`, `choice`, `numeric`, `regex`, `code_tests`, `judge`, `metric`; `params`: ≤ 32 text settings |
+| `items` | object | `mode` `included` (with `cid`, the UnixFS CIDv1 of `items.jsonl`) or `pointer` (no `cid`); `count` 1..1,000,000; `bytes` ≤ 8 GiB; `sha256` of the normalised JSONL |
+| `sealed` | object, optional | `count`, `sha256` of the sealed JSONL; refused for pointer-only licences |
+| `created_at`, `sig` | | as for results |
+
+Items JSONL: one JSON object per line with a unique string `id` (1..128 chars, no control characters), at most
+1 MiB per line. The normal form is compact JSON with sorted keys and one `\n` per line; `pack verify` refuses a file
+that is not already in normal form, so one item set has exactly one digest. Pointer packs carry no items: the
+provider downloads the source at `dataset.revision`, checks `dataset.sha256`, rebuilds the items with the pinned
+harness and must reach `items.sha256`.
+
+Sealed share: with `--sealed-permille N` an item is held out when SHA-256(salt ‖ id) mod 1000 < N, with a fresh
+random 32-byte salt that is never stored, so the held-out set cannot be predicted or recomputed from the ids.
+
+## `crates/nexus-bench/data/pack-licences-v1.json` (licence gate, compiled in)
+
+`{"format":"nexus-bench-pack-licences-v1","licences":[{"spdx","dataset","harness"}]}`. `dataset` is `redistribute`
+(items may be packed and seeded) or `pointer` (only digests; items stay at the source). `harness` says whether code
+under that licence may be pinned and run by providers. A licence that is not listed is refused (fail closed).
+
+| Entries (added 2026-12-21, NBS-2, network benchmark scoring thread) | `dataset` | `harness` | Why |
+|---|---|---|---|
+| Apache-2.0, BSD-2-Clause, BSD-3-Clause, MIT, CC0-1.0, Unlicense | redistribute | yes | Permissive; attribution is kept in the manifest |
+| CC-BY-4.0, CC-BY-SA-4.0, CDLA-Permissive-2.0, ODC-By-1.0 | redistribute | no | Data licences that allow sharing with attribution (SA: the pack keeps the same licence) |
+| CC-BY-NC-4.0, CC-BY-NC-SA-4.0 | pointer | no | Non-commercial: providers may earn credits, so the network does not redistribute the items |
+| CC-BY-ND-4.0 | pointer | no | Normalising the items could count as a derivative |
+| GPL-2.0/3.0 (-only, -or-later), AGPL-3.0 (-only, -or-later), MPL-2.0 | pointer | yes | Fine to run as harness code; datasets under them are fetched from the source rather than re-shared |
+
+Changing it: adding a licence, or moving one from `pointer` to `redistribute`, is a legal decision; it needs the
+licence text read and the owner's OK. Too broad an entry would let the network redistribute data it may not share.

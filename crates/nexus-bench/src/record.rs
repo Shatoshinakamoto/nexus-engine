@@ -209,7 +209,7 @@ pub(crate) fn text_ok(s: &str, min: usize, max: usize) -> bool {
     n >= min && n <= max && !s.chars().any(char::is_control) && s.trim() == s
 }
 
-fn hex_ok(s: &str, len: usize) -> bool {
+pub(crate) fn hex_ok(s: &str, len: usize) -> bool {
     s.len() == len
         && s.bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
@@ -282,7 +282,7 @@ fn payload_without_sig<T: Serialize>(r: &T) -> Result<Vec<u8>, String> {
     canonical(&v).map_err(String::from)
 }
 
-fn sign_into<T: Serialize>(
+pub(crate) fn sign_into<T: Serialize>(
     domain: &str,
     r: &T,
     ed: &Ed25519KeyPair,
@@ -299,7 +299,7 @@ fn sign_into<T: Serialize>(
     })
 }
 
-fn verify_sig<T: Serialize>(
+pub(crate) fn verify_sig<T: Serialize>(
     domain: &str,
     r: &T,
     sig: &SigFields,
@@ -323,7 +323,7 @@ fn verify_sig<T: Serialize>(
 }
 
 /// Parses bytes that must already be canonical JSON.
-fn parse_canonical<T: for<'de> Deserialize<'de>>(bytes: &[u8]) -> Result<T, String> {
+pub(crate) fn parse_canonical<T: for<'de> Deserialize<'de>>(bytes: &[u8]) -> Result<T, String> {
     // SECURITY: size cap before parsing (CWE-400).
     if bytes.len() > MAX_RECORD {
         return Err("too_big".into());

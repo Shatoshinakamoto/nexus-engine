@@ -2540,3 +2540,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_091828Z_bench_d10691c,2026-12-21T09:18:28Z,bench,d10691c,,cloud container,pass,26,0,0,nexus-bench gate incl. importer unit tests (NBS-1/3/20/21)
 2026-12-21_091833Z_bench_d10691c,2026-12-21T09:18:33Z,bench,d10691c,,cloud container,pass,,,,"Real Epoch AI + LMArena import, verify, score (NBS-21)"
 2026-12-21_092018Z_share_129f267,2026-12-21T09:20:18Z,share,129f267,,cloud container,pass,272,0,0,CSH-12b: community packages over live swarm sessions
+2026-12-21_093553Z_bench_0e0de93,2026-12-21T09:35:53Z,bench,0e0de93,,cloud container,pass,27,0,0,nexus-bench gate (27 unit tests incl. Hugging Face importer)
+2026-12-21_093626Z_bench_0e0de93,2026-12-21T09:36:26Z,bench,0e0de93,,cloud container,pass,,,,"Real Epoch AI + LMArena + Hugging Face import, verify, score (NBS-21)"
+2026-12-21_094439Z_bench_8799ba3,2026-12-21T09:44:39Z,bench,8799ba3,,cloud container,fail,,,,nexus-bench gate after name-key joining (28 unit tests)
+2026-12-21_094447Z_bench_77279eb,2026-12-21T09:44:47Z,bench,77279eb,,cloud container,pass,28,0,0,"nexus-bench gate after name-key joining, rerun after rustfmt (28 unit tests)"
+2026-12-21_095159Z_bench_fdd0cce,2026-12-21T09:51:59Z,bench,fdd0cce,,cloud container,pass,32,0,0,NBS-25 Markdown results block gate
+2026-12-21_095937Z_bench_2d7a98f,2026-12-21T09:59:37Z,bench,2d7a98f,,cloud container,pass,38,0,0,NBS-2 pack unit + score gate
+2026-12-21_095945Z_bench_2d7a98f,2026-12-21T09:59:45Z,bench,2d7a98f,,cloud container,pass,,,,NBS-2 real IFEval pack gate
+2026-12-21_100452Z_share-real_4e1ac82,2026-12-21T10:04:52Z,share-real,4e1ac82,,cloud container,pass,,,,CSH-PC-2 follow-up: real LoRA fit incl. Ollama-named GGUF blob
+2026-12-21_100554Z_share_dda38bb,2026-12-21T10:05:54Z,share,dda38bb,,cloud container,pass,56,0,0,"CSH-PC-2 follow-up unit tests (magic-byte GGUF, missing-layer reasons)"
+2026-12-21_100618Z_sheet_bf76780,2026-12-21T10:06:18Z,sheet,bf76780,,cloud container,pass,13,0,0,nexus-sheet tests + clippy (OMS-E1)

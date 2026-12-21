@@ -3,8 +3,10 @@
 // Purpose: `nexus-bench`, the command-line front of network benchmark scoring (plan rows NBS-1, NBS-3, NBS-20):
 //          list the benchmark registry and weight profiles, sign result and import records, verify them, score
 //          a folder of records into axis / type / Universal Scores, print an import's citation, and turn downloaded
-//          Epoch AI / LMArena data into signed import records (NBS-21; downloading is scripts/research/
-//          nbs_fetch_sources.py, so this binary stays offline).
+//          Epoch AI / LMArena / Hugging Face eval-results data into signed import records (NBS-21; downloading is scripts/research/
+//          nbs_fetch_sources.py, so this binary stays offline), and render a model's escaped "Benchmark results"
+//          Markdown block, optionally filled between markers in a README copy (NBS-25, CWE-79), and build / verify
+//          benchmark packs behind the dataset licence gate, with an optional sealed held-out share (NBS-2).
 //          Docs: docs/commands/nexus-bench.md.
 // Inputs / trust boundaries: command-line arguments (the local user); record files from anywhere (UNTRUSTED until
 //          `verify_result` / `verify_import` pass).
@@ -25,14 +27,19 @@ use std::path::{Path, PathBuf};
 use ring::rand::SystemRandom;
 use ring::signature::Ed25519KeyPair;
 
-use nexus_bench::importers::{import_epoch, import_lmarena, SourceMap};
+use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
+use nexus_bench::markdown;
+use nexus_bench::pack::{
+    self, check_items, split_items, unixfs_cid, verify_manifest, DatasetUse, Items, ItemsMode,
+    Licences, PackManifest, PackSpec, Sealed, ITEMS_FILE, MANIFEST_FILE, PACK_FORMAT, SEALED_FILE,
+};
 use nexus_bench::profile::Profiles;
 use nexus_bench::record::{
     time_ok, verify_import, verify_result, ImportRecord, ResultRecord, VerifiedImport,
     VerifiedResult, IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
 };
 use nexus_bench::registry::Registry;
-use nexus_bench::score::{collect, score_model, View, DEFAULT_ROUNDS};
+use nexus_bench::score::{collect, score_model, Note, Report, View, DEFAULT_ROUNDS};
 use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
 use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
@@ -45,7 +52,11 @@ const USAGE: &str = "usage:
   nexus-bench verify FILE... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
   nexus-bench cite FILE [--require-pq]
-  nexus-bench import epoch|lmarena DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]";
+  nexus-bench block PATH... --model KEY [--compare N] [--view all|network] [--rounds N]
+                    [--readme FILE --out FILE] [--require-pq]
+  nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
+  nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
+  nexus-bench pack verify DIR [--require-pq]";
 
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
@@ -220,6 +231,45 @@ fn expand(paths: &[String]) -> Vec<PathBuf> {
     out
 }
 
+/// Verifies every record under the positional paths and scores every model, or only `--model`
+/// when `only_wanted` is true (`score`). `block` passes false: it needs every model for comparisons.
+fn score_all_full(a: &Args, only_wanted: bool) -> (Vec<Report>, Vec<Note>, Vec<serde_json::Value>) {
+    let p = policy(a);
+    let view = match a.one("--view").as_deref() {
+        None | Some("all") => View::AllEvidence,
+        Some("network") => View::NetworkOnly,
+        _ => usage(),
+    };
+    let rounds = a
+        .one("--rounds")
+        .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
+        .unwrap_or(DEFAULT_ROUNDS);
+    let mut results = Vec::new();
+    let mut imports = Vec::new();
+    let mut refused = Vec::new();
+    for f in expand(&a.pos) {
+        match load_record(&f, p) {
+            Ok(Loaded::Result(v)) => results.push(v),
+            Ok(Loaded::Import(v)) => imports.push(v),
+            Err(e) => {
+                refused.push(serde_json::json!({"file": f.display().to_string(), "error": e}))
+            }
+        }
+    }
+    let reg = Registry::builtin();
+    let prof = Profiles::builtin();
+    let (by_model, notes) = collect(&reg, &results, &imports);
+    let want = a.one("--model");
+    let mut reports = Vec::new();
+    for (m, obs) in &by_model {
+        if only_wanted && want.as_ref().is_some_and(|w| w != m) {
+            continue;
+        }
+        reports.push(score_model(&reg, &prof, m, obs, view, rounds).unwrap_or_else(|e| fail(&e)));
+    }
+    (reports, notes, refused)
+}
+
 fn main() {
     let mut raw: Vec<String> = std::env::args().skip(1).collect();
     if raw.is_empty() {
@@ -320,45 +370,39 @@ fn main() {
             if a.pos.is_empty() {
                 usage();
             }
-            let p = policy(&a);
-            let view = match a.one("--view").as_deref() {
-                None | Some("all") => View::AllEvidence,
-                Some("network") => View::NetworkOnly,
-                _ => usage(),
-            };
-            let rounds = a
-                .one("--rounds")
-                .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
-                .unwrap_or(DEFAULT_ROUNDS);
-            let mut results = Vec::new();
-            let mut imports = Vec::new();
-            let mut refused = Vec::new();
-            for f in expand(&a.pos) {
-                match load_record(&f, p) {
-                    Ok(Loaded::Result(v)) => results.push(v),
-                    Ok(Loaded::Import(v)) => imports.push(v),
-                    Err(e) => refused
-                        .push(serde_json::json!({"file": f.display().to_string(), "error": e})),
-                }
-            }
-            let reg = Registry::builtin();
-            let prof = Profiles::builtin();
-            let (by_model, notes) = collect(&reg, &results, &imports);
-            let want = a.one("--model");
-            let mut reports = Vec::new();
-            for (m, obs) in &by_model {
-                if want.as_ref().is_some_and(|w| w != m) {
-                    continue;
-                }
-                reports.push(
-                    score_model(&reg, &prof, m, obs, view, rounds).unwrap_or_else(|e| fail(&e)),
-                );
-            }
+            let (reports, notes, refused) = score_all_full(&a, true);
             print_json(&serde_json::json!({
                 "reports": reports,
                 "notes": notes,
                 "refused": refused,
             }));
+        }
+        "block" => {
+            if a.pos.is_empty() {
+                usage();
+            }
+            let want = a.req("--model");
+            let reports = score_all_full(&a, false).0;
+            let Some(me) = reports.iter().find(|r| r.model == want) else {
+                fail("model_not_found")
+            };
+            let k = a
+                .one("--compare")
+                .map(|v| v.parse::<usize>().unwrap_or_else(|_| usage()))
+                .unwrap_or(3);
+            let near = markdown::nearest(me, &reports, k);
+            let md = markdown::block(&Registry::builtin(), me, &near);
+            match (a.one("--readme"), a.one("--out")) {
+                (Some(readme), Some(out)) => {
+                    let text = read_capped(Path::new(&readme)).unwrap_or_else(|e| fail(e));
+                    let text = String::from_utf8(text).unwrap_or_else(|_| fail("bad_utf8"));
+                    let filled = markdown::fill_markers(&text, &md).unwrap_or_else(|e| fail(&e));
+                    write_new(Path::new(&out), filled.as_bytes());
+                    print_json(&serde_json::json!({"written": out}));
+                }
+                (None, None) => print!("{md}"),
+                _ => usage(),
+            }
         }
         "cite" => {
             let f = a.pos.first().cloned().unwrap_or_else(|| usage());
@@ -382,6 +426,7 @@ fn main() {
             let batch = match which.as_str() {
                 "epoch" => import_epoch(&map, Path::new(dir), &retrieved),
                 "lmarena" => import_lmarena(&map, Path::new(dir), &retrieved),
+                "huggingface" => import_huggingface(&map, Path::new(dir), &retrieved),
                 _ => usage(),
             }
             .unwrap_or_else(|e| fail(&e));
@@ -407,8 +452,188 @@ fn main() {
                 "source": which, "written": written, "already_present": existing, "skipped": batch.skipped,
             }));
         }
+        "pack" => match a.pos.first().map(String::as_str) {
+            Some("build") => pack_build(&a),
+            Some("verify") => pack_verify(&a),
+            _ => usage(),
+        },
         _ => usage(),
     }
+}
+
+/// Opens a regular file for reading, refusing links and devices (CWE-59).
+fn open_plain(path: &Path) -> std::fs::File {
+    let m = std::fs::symlink_metadata(path).unwrap_or_else(|_| fail("unreadable"));
+    if !m.is_file() {
+        fail("not_a_file");
+    }
+    std::fs::File::open(path).unwrap_or_else(|_| fail("unreadable"))
+}
+
+/// `pack build`: normalise the items, split off the sealed share, apply the licence gate, sign the manifest.
+fn pack_build(a: &Args) {
+    let spec_path = a.pos.get(1).cloned().unwrap_or_else(|| usage());
+    let spec_bytes = read_capped(Path::new(&spec_path)).unwrap_or_else(|e| fail(e));
+    let spec: PackSpec = serde_json::from_slice(&spec_bytes).unwrap_or_else(|_| fail("bad_spec"));
+    let items_path = PathBuf::from(a.req("--items"));
+    let out = PathBuf::from(a.req("--out-dir"));
+    let permille = a
+        .one("--sealed-permille")
+        .map(|v| v.parse::<u16>().unwrap_or_else(|_| usage()))
+        .unwrap_or(0);
+    let (reg, lic) = (Registry::builtin(), Licences::builtin());
+    // SECURITY: licence gate first, before any item is copied (NIST SA-9; fail closed on unknown licences).
+    let use_ = lic
+        .dataset_use(&spec.dataset.licence)
+        .unwrap_or_else(|| fail("licence_not_allowed"));
+    if use_ == DatasetUse::Pointer && permille > 0 {
+        fail("licence_forbids_packing");
+    }
+    let (key, pq) = signing_keys(a);
+    // SECURITY: a new folder only, so an existing pack is never overwritten or mixed with another.
+    std::fs::create_dir(&out).unwrap_or_else(|_| fail("out_exists_or_unwritable"));
+    let cleanup = |code: &str| -> ! {
+        for f in [ITEMS_FILE, SEALED_FILE, MANIFEST_FILE] {
+            let _ = std::fs::remove_file(out.join(f));
+        }
+        let _ = std::fs::remove_dir(&out);
+        fail(code)
+    };
+    let mut salt = [0u8; 32];
+    // SECURITY: fresh CSPRNG salt, never stored: nobody can recompute which items were held out.
+    ring::rand::SecureRandom::fill(&SystemRandom::new(), &mut salt)
+        .unwrap_or_else(|_| cleanup("rng_failed"));
+    let mut public: Box<dyn Write> = match use_ {
+        DatasetUse::Redistribute => Box::new(std::io::BufWriter::new(
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(out.join(ITEMS_FILE))
+                .unwrap_or_else(|_| cleanup("write_failed")),
+        )),
+        DatasetUse::Pointer => Box::new(std::io::sink()),
+    };
+    let mut sealed: Box<dyn Write> = if permille > 0 {
+        // SECURITY: the held-out share is owner-only (CWE-732) and goes to the sealed vault, never to peers.
+        Box::new(std::io::BufWriter::new(
+            nexus_pq_sign::key_file::create_private(&out.join(SEALED_FILE))
+                .unwrap_or_else(|_| cleanup("write_failed")),
+        ))
+    } else {
+        Box::new(std::io::sink())
+    };
+    let reader = std::io::BufReader::new(open_plain(&items_path));
+    let (ps, ss) = split_items(reader, &mut public, &mut sealed, permille, &salt)
+        .unwrap_or_else(|e| cleanup(&e));
+    public.flush().unwrap_or_else(|_| cleanup("write_failed"));
+    sealed.flush().unwrap_or_else(|_| cleanup("write_failed"));
+    drop((public, sealed));
+    if permille > 0 && ss.count == 0 {
+        let _ = std::fs::remove_file(out.join(SEALED_FILE));
+    }
+    let cid = match use_ {
+        DatasetUse::Redistribute => Some(
+            unixfs_cid(std::io::BufReader::new(open_plain(&out.join(ITEMS_FILE))))
+                .unwrap_or_else(|e| cleanup(&e)),
+        ),
+        DatasetUse::Pointer => None,
+    };
+    let mut m = PackManifest {
+        format: PACK_FORMAT.into(),
+        benchmark: spec.benchmark,
+        benchmark_version: spec.benchmark_version,
+        title: spec.title,
+        dataset: spec.dataset,
+        harness: spec.harness,
+        scorer: spec.scorer,
+        items: Items {
+            mode: if cid.is_some() {
+                ItemsMode::Included
+            } else {
+                ItemsMode::Pointer
+            },
+            count: ps.count,
+            bytes: ps.bytes,
+            sha256: ps.sha256,
+            cid,
+        },
+        sealed: (ss.count > 0).then_some(Sealed {
+            count: ss.count,
+            sha256: ss.sha256,
+        }),
+        created_at: nexus_share::publish::now_utc(),
+        sig: None,
+    };
+    let bytes = m
+        .sign(&reg, &lic, &key, pq.as_ref())
+        .unwrap_or_else(|e| cleanup(&e));
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(out.join(MANIFEST_FILE))
+        .and_then(|mut f| f.write_all(&bytes))
+        .unwrap_or_else(|_| cleanup("write_failed"));
+    print_json(&serde_json::json!({
+        "pack": out.join(MANIFEST_FILE).display().to_string(),
+        "benchmark": m.benchmark,
+        "items": m.items,
+        "sealed": m.sealed,
+    }));
+}
+
+/// `pack verify`: signature, registry and licence checks, then the items (and sealed share, when present) against
+/// the manifest's digests and CID.
+fn pack_verify(a: &Args) {
+    let dir = PathBuf::from(a.pos.get(1).cloned().unwrap_or_else(|| usage()));
+    let (reg, lic) = (Registry::builtin(), Licences::builtin());
+    let bytes = read_capped(&dir.join(MANIFEST_FILE)).unwrap_or_else(|e| fail(e));
+    let v = verify_manifest(&bytes, policy(a), &reg, &lic).unwrap_or_else(|e| fail(&e));
+    let m = &v.manifest;
+    let items = dir.join(ITEMS_FILE);
+    let items_checked = match (m.items.mode, items.exists()) {
+        (ItemsMode::Included, false) => fail("items_missing"),
+        (ItemsMode::Pointer, true) => fail("items_not_allowed"),
+        (ItemsMode::Pointer, false) => false,
+        (ItemsMode::Included, true) => {
+            let s = check_items(std::io::BufReader::new(open_plain(&items)))
+                .unwrap_or_else(|e| fail(&e));
+            if (s.count, s.bytes, s.sha256.as_str())
+                != (m.items.count, m.items.bytes, m.items.sha256.as_str())
+            {
+                fail("items_digest_mismatch");
+            }
+            let cid = unixfs_cid(std::io::BufReader::new(open_plain(&items)))
+                .unwrap_or_else(|e| fail(&e));
+            if Some(&cid) != m.items.cid.as_ref() {
+                fail("items_cid_mismatch");
+            }
+            true
+        }
+    };
+    let sealed = dir.join(SEALED_FILE);
+    let sealed_checked = match (&m.sealed, sealed.exists()) {
+        (None, true) => fail("sealed_not_in_manifest"),
+        (Some(c), true) => {
+            let s = check_items(std::io::BufReader::new(open_plain(&sealed)))
+                .unwrap_or_else(|e| fail(&e));
+            if (s.count, s.sha256.as_str()) != (c.count, c.sha256.as_str()) {
+                fail("sealed_digest_mismatch");
+            }
+            true
+        }
+        _ => false,
+    };
+    print_json(&serde_json::json!({
+        "ok": true,
+        "format": pack::PACK_FORMAT,
+        "benchmark": m.benchmark,
+        "benchmark_version": m.benchmark_version,
+        "publisher_key": v.publisher_key,
+        "items": m.items,
+        "items_checked": items_checked,
+        "sealed": m.sealed,
+        "sealed_checked": sealed_checked,
+    }));
 }
 
 fn hex_sha256(b: &[u8]) -> String {

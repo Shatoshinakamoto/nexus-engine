@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b0f16edfda88e011cc00df64008ed7c2e6e9e92ec1d4cd7b8573d1cc483198cd",
+   "size": 1413
+  },
+  "command.txt": {
+   "sha256": "b863b9fce4d00333c9201f64fedc8b9b1ed7c4ece6c8bbbeb389cb5a4f32ebe7",
+   "size": 265
+  },
+  "environment.md": {
+   "sha256": "dd776d84275529793f2c4795c1fa7fcb4629768ccc1e24d0a04816da9dec2141",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "e7e22a389525d53efdfc1624083172af85850025e87adc5c6212254a66901199",
+   "size": 449
+  },
+  "results/summary.txt": {
+   "sha256": "a4d7795a807d2c8c25f6006498e882b25376501d948fe8fe9a977732ef37a373",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f56e54356b75e88364a985f5fb8c22884b353d0645cab353a874531605923016",
+  "run_id": "2026-12-21_100452Z_share-real_4e1ac82"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dda38bb0b6ae4b45b1130e419238e3e719c4e629",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T10:05:54Z",
+  "dirty": false,
+  "duration_s": 8.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_100554Z_share_dda38bb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 56,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CSH-PC-2 follow-up unit tests (magic-byte GGUF, missing-layer reasons)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

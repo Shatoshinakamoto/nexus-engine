@@ -17,7 +17,7 @@
 - the signed **result record** `nexus-bench-result-v1` that a network provider writes after a run;
 - the signed **import record** `nexus-bench-import-v1` that carries a published score (vendor card, Epoch AI,
   LMArena, ...) with its full citation and provenance tier;
-- the **importers** (NBS-21/24, in part) for Epoch AI and LMArena data, with a reviewed benchmark name map
+- the **importers** (NBS-21/24, in part) for Epoch AI, LMArena and Hugging Face eval-results data, with a reviewed benchmark name map
   (`data/source-map-v1.json`); downloading is a separate stdlib script, so the crate stays offline;
 - the **scorer**: gap-closed normalisation, axis scores, type scores with coverage and provisional flags, the NEXUS
   Universal Score `U`, the peak view, imported share, discrepancy flags and a deterministic bootstrap interval.
@@ -43,8 +43,8 @@ flowchart LR
 
 1. **Verify.** `verify_result` / `verify_import` accept only canonical JSON (integer-only RFC 8785 subset shared
    with `nexus-share`), check every field, and check the hybrid Ed25519 (+ optional ML-DSA-65) signature.
-2. **Collect** (`score::collect`). Records are grouped by model (artefact CID, or `id:<vendor id>` for closed
-   models). Results for unknown benchmarks or another benchmark version are set aside with a note. One producer
+2. **Collect** (`score::collect`). Records are grouped by model (artefact CID, or `name:<name key>` for models
+   without one). Results for unknown benchmarks or another benchmark version are set aside with a note. One producer
    key counts once per model, benchmark and data digest (its latest run). A run becomes **N2** when a different
    producer key ran the same thing and the two agree (overlapping gap-closed intervals, or within 0.02 without
    intervals); otherwise **N1**. Imports keep their tier (I1 independent, I2 self-reported, I3 claim).
@@ -72,10 +72,37 @@ flowchart LR
    model (I1) and the first row Epoch collected elsewhere (I1 if the stated source is a listed independent
    leaderboard, else I2 self-reported), and LMArena's `overall` rating with its interval and vote count (I1). Each
    record carries the source file's SHA-256, a row locator and the CC BY 4.0 licence, and is signed; the file name is
-   a hash of the content, so re-runs add nothing.
+   a hash of the content, so re-runs add nothing. `nexus-bench import huggingface DIR` reads per-repo
+   `expand[]=evalResults` files: entries from an open pull request are I3 (shown, never scored), `verified` entries
+   I1, other card claims I2; percent values of fraction benchmarks are divided by 100 (above 1 they can only be
+   percent); per repo and benchmark the most trusted, then newest, entry is kept.
 
 The plan's worked examples are unit tests: top text LLM 549, top text-to-image model 526, strong omni model 663,
 weak omni model 317.
+
+### Benchmark packs and the licence gate (NBS-2)
+
+A provider runs a benchmark from a **pack** it fetches by CID (plan 8.3). `nexus-bench pack build` (module
+`pack.rs`) turns an items JSONL file and a short spec into a pack folder: a signed `pack.json` naming the benchmark
+and its registry version, the dataset (source, revision, SHA-256, SPDX licence), the pinned harness (name, version,
+commit, licence) and the scorer, plus `items.jsonl` with its UnixFS CID and SHA-256. The licence gate
+(`data/pack-licences-v1.json`) runs before anything is copied: permissive and attribution licences may be packed;
+non-commercial, no-derivatives and copyleft data become **pointer** packs that carry only digests, so providers
+fetch the items from the source and rebuild them; unknown licences are refused. With `--sealed-permille` a random
+share of the items is held out into an owner-only `sealed.jsonl` for the sealed vault (NBS-19); the manifest keeps
+only its count and digest. `nexus-bench pack verify` re-checks the signature, the rules and every digest and CID.
+First real pack: IFEval (google/IFEval, Apache-2.0, 541 items, harness lm-evaluation-harness v0.4.13).
+
+### Markdown results block (NBS-25, engine part)
+
+`nexus-bench block` (module `markdown.rs`) turns one model's report into a "Benchmark results (NEXUS network)"
+section for its Markdown description: the Universal Score with its interval (or "not enough evidence yet"), a type
+table (score, interval, coverage, status), a benchmark table with an evidence badge per row (`Verified (network)`,
+`Network`, `Imported, independent`, `Imported, self-reported`), a comparison table with the nearest models on the
+model's strongest type, and a numbered source list for every imported number. With `--readme` it replaces only the
+text between `<!-- nexus-bench:start -->` and `<!-- nexus-bench:end -->`, so re-running after new results updates
+the section in place. The catalog preview, Community tab and Hugging Face `.eval_results` export are the rest of
+NBS-25 (they need the community hub's preview code, CSH-10/11).
 
 ## 3. How it is secure
 
@@ -93,6 +120,10 @@ weak omni model 317.
 | Unreproducible scores | Pure functions + seeded bootstrap; anyone can recompute | NIST AU-10 |
 | SSRF | No network code in the crate; source URLs are only checked (`https`) and printed; the fetcher uses fixed URLs | CWE-918 |
 | Hostile downloads | Fetcher size caps, safe unzip (no absolute paths, `..`, links; size and member caps); importer opens only plain file names, bounded CSV reader (rows, columns, field size), values range-checked, text cleaned | CWE-22, CWE-409, CWE-400, CWE-117 |
+| Markup injection into model pages | `block` escapes Markdown punctuation and `<`, `>`, `&` in every record text; links only as `https` autolinks; README filled only between one marker pair, output never overwrites | CWE-79, CWE-74, OWASP A03 |
+| Packing data we may not share | Licence gate before any copy, fail closed on unknown SPDX ids; pointer-only data never packed or sealed; harness licence checked | NIST SA-9, SR-3 |
+| Swapped or edited benchmark items | Signed pack manifest; items bound by SHA-256 and UnixFS CID; only the normal form accepted; unique ids | CWE-347, CWE-345, NIST SI-7 |
+| Training on the held-out set | Sealed share picked with a never-stored CSPRNG salt; `sealed.jsonl` owner-only; only count and digest published | CWE-732, CWE-330 |
 | Licence / attribution | Only CC BY 4.0 sources so far; every record carries publisher, title, link, licence and the file digest; Artificial Analysis blocked until its terms are checked | NIST SA-9 |
 
 ## 4. How to use it
@@ -107,6 +138,9 @@ $B verify signed/
 $B score signed/ --rounds 200              # all evidence (default view)
 $B score signed/ --view network --rounds 0 # network-verified only
 $B cite signed/vendor.json
+$B pack build spec.json --items items.jsonl --out-dir packs/ifeval --key-dir ~/.config/nexus/bench --sealed-permille 100 --pq
+$B pack verify packs/ifeval --require-pq
+$B block signed/ --model name:mymodel --readme README.md --out README.new.md   # results section
 # Published scores (network access needed only for the download step)
 python3 -I scripts/research/nbs_fetch_sources.py --out /tmp/nbs-src
 $B import epoch /tmp/nbs-src/epoch --key-dir ~/.config/nexus/bench --out-dir records/ --pq
@@ -138,10 +172,20 @@ the workspace applies.
   type score, all provisional, best text coverage about 40 %): the sources cover knowledge, reasoning, math, coding
   and preference, not agents, instruction following, long context or language quality. LMArena ratings sit on the
   preference axis, which has weight 0 for text models, so they are shown but do not move T→T.
-- The same model has different names in different sources (`claude-x-2026...` vs `Claude X`); until the model alias
-  table (rest of NBS-24) exists, each name is its own model.
+- Models without a CID are joined across sources by a **name key** (lowercase letters and digits only):
+  `claude-3-5-sonnet-20241022` and `Claude 3.5 Sonnet (20241022)` become one model, while another date, size or
+  effort setting stays separate. Every report lists all `names` it joined. Names that differ by more than spelling
+  (`Llama-2-70b-hf` vs `Llama 2 70B`) stay apart until a reviewed alias table exists (rest of NBS-24). Real data
+  2026-12-21 (Epoch AI + LMArena): 143 models joined, 155 with both arena ratings and accuracy benchmarks.
 - Epoch rows collected from elsewhere with no stated source are treated as self-reported (I2) on purpose.
-- No queue, adapters, importers or network transport yet (NBS-2, 4..19, 21..31).
+- Hugging Face eval results are mostly open pull requests (2026-12-21 sample of 127 repos: 2,405 of 2,638 entries,
+  none verified), so they are mostly I3 and never scored; a card value between 0 and 1 for a percent benchmark would
+  be misread as a fraction (rare; the source link lets a reader check).
+- Pointer packs rely on the source staying online at the pinned revision; the provider rebuild step is part of the
+  harness adapters (NBS-4). The sealed vault that receives `sealed.jsonl` is NBS-19 (P2P-AI-Private); until then
+  the builder keeps the file. The licence list is a reviewed starting set, not legal advice; each new pack's
+  dataset terms should still be read.
+- No queue, adapters or network transport yet (NBS-4..19, 26..31).
 
 ## 7. Troubleshooting
 
@@ -156,7 +200,8 @@ the workspace applies.
 
 ## 8. Test evidence
 
-- Unit tests: 19 (`cargo test -p nexus-bench`), including the plan's worked examples.
-- Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run).
+- Unit tests: 38 (`cargo test -p nexus-bench`), including the plan's worked examples.
+- Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run, Markdown block + README fill).
+- Gate `scripts/real/nbs_pack_real.sh` (real IFEval download pinned by revision + SHA-256, pack with sealed share, verify with `--require-pq`, tampering and licence-gate refusals).
 - Gate `scripts/real/nbs_import_real.sh` (live Epoch AI + LMArena download, import, verify with `--require-pq`, score).
 - Run: `HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/` (pass; t2t 549 [472, 633], U 379 for the gate's synthetic text model).

@@ -328,6 +328,16 @@ wait on the owner's OK for the model download). Fixes from that run: `pack` now 
 `content/` copy (`--keep-staged` keeps it), and the real-fit script pins the adapter's full SHA-256 and fixed
 Hugging Face revisions for every download.
 
+**CSH-PC-1/2 second run (2026-12-21, engine c7edc21be, owner OK'd downloads):** CSH-PC-1 PASSED all 6 checks of the
+real-fit script under Git Bash with the full SHA-256 (Kubo not run); `python3` needed a shim on Windows. CSH-PC-2
+FAILED on the owner's Ollama store: all 56 GGUF blobs gave `no_weights`, because single files were recognised only by
+a `.gguf` name and Ollama names blobs `sha256-<hash>`. Header-only copies graded correctly (control
+compatible_variant, slowest 135 ms); 23 said only "no layer blk.0.attn_k". Fixes: a single file is GGUF by its
+magic bytes; the reason now names fused q/k/v (`attn_qkv`), latent attention, hybrid/recurrent blocks, missing
+blocks or attention-free models (still Incompatible: an adapter for separate q/k/v cannot be applied to them); the
+script finds `python3`, `python` or `py -3`. Re-check **CSH-PC-2b**: `nexus-share fit` directly over each Ollama blob
+and the LM Studio library on A:, expecting no `no_weights` for GGUF blobs.
+
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.
 - Integration (cloud): two to three NEXUS nodes on loopback publish, index, fetch from each other, kill the publisher,

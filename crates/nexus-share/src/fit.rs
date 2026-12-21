@@ -116,7 +116,19 @@ fn sha256_file(p: &Path) -> Result<String, String> {
     Ok(hex::encode(h.finalize()))
 }
 
-/// Reads a model's profile from a `.gguf` file, a `.safetensors` file, or a folder of safetensors shards.
+/// True when the file starts with the GGUF magic `GGUF`. Only 4 bytes are read.
+///
+/// Used for single files whose name says nothing about the format, such as Ollama's content-addressed blobs
+/// (`sha256-<hash>`; PC finding CSH-PC-2, 2026-12-21). The header reader checks the rest.
+pub fn has_gguf_magic(p: &Path) -> bool {
+    let Ok(mut f) = std::fs::File::open(p) else {
+        return false;
+    };
+    let mut m = [0u8; 4];
+    f.read_exact(&mut m).is_ok() && &m == b"GGUF"
+}
+
+/// Reads a model's profile from a `.gguf` file (or any single file with the GGUF magic, such as an Ollama blob), a `.safetensors` file, or a folder of safetensors shards.
 ///
 /// `hash = true` also computes the weights digest (slow for big models: the caller should cache it).
 ///
@@ -139,9 +151,12 @@ pub fn profile_model(path: &Path, hash: bool) -> Result<ModelProfile, String> {
     } else {
         vec![path.to_path_buf()]
     };
+    // A single file is GGUF by its magic bytes, whatever its name; in a folder only `.gguf` names count, so a
+    // folder of unrelated blobs is not read file by file.
+    let single_gguf = !path.is_dir() && has_gguf_magic(path);
     let ggufs: Vec<_> = files
         .iter()
-        .filter(|f| f.to_string_lossy().to_ascii_lowercase().ends_with(".gguf"))
+        .filter(|f| single_gguf || f.to_string_lossy().to_ascii_lowercase().ends_with(".gguf"))
         .collect();
     if ggufs.len() > 1 {
         return Err("several_gguf".into());
@@ -287,6 +302,62 @@ fn fit(grade: Grade, reason: impl Into<String>) -> Fit {
     }
 }
 
+/// Why the model lacks the layer `name` (`blk.N.<part>`) that the adapter changes, in plain words.
+///
+/// Fused or differently built attention cannot take an adapter trained on separate q/k/v layers, so the grade stays
+/// Incompatible; the reason only says which case it is (PC finding CSH-PC-2: 23 library models had no
+/// `blk.0.attn_k`).
+fn missing_reason(model: &ModelProfile, name: &str) -> String {
+    let plain = format!("the model has no layer {name}");
+    let Some(rest) = name.strip_prefix("blk.") else {
+        return plain;
+    };
+    let Some((idx, part)) = rest.split_once('.') else {
+        return plain;
+    };
+    let prefix = format!("blk.{idx}.");
+    let in_block: Vec<&str> = model
+        .layers
+        .keys()
+        .filter_map(|k| k.strip_prefix(&prefix))
+        .collect();
+    let attn_part = matches!(part, "attn_q" | "attn_k" | "attn_v");
+    if attn_part && in_block.contains(&"attn_qkv") {
+        return format!(
+            "the model fuses q, k and v into one layer {prefix}attn_qkv; this adapter changes the separate layer {name}"
+        );
+    }
+    if attn_part
+        && in_block
+            .iter()
+            .any(|p| p.starts_with("attn_kv_a") || p.starts_with("attn_q_a"))
+    {
+        return format!(
+            "the model uses multi-head latent attention (compressed q/kv layers); this adapter changes {name}"
+        );
+    }
+    if in_block.is_empty() {
+        return format!(
+            "the model has no block {idx} (it has fewer layers); this adapter changes {name}"
+        );
+    }
+    let other_has = model
+        .layers
+        .keys()
+        .any(|k| k.starts_with("blk.") && k.ends_with(&format!(".{part}")));
+    if attn_part && other_has && !in_block.iter().any(|p| p.starts_with("attn_")) {
+        return format!(
+            "block {idx} of the model has no attention layers (a hybrid or recurrent block); this adapter changes {name}"
+        );
+    }
+    if !other_has && in_block.iter().all(|p| !p.starts_with("attn_")) {
+        return format!(
+            "the model has no {part} layers at all (a different architecture, e.g. a recurrent or embedding-only model); this adapter changes {name}"
+        );
+    }
+    plain
+}
+
 /// Grades `adapter` against `model`.
 ///
 /// `trusted` decides which lineage sources count for "same weights" (e.g. only NEXUS's own conversions and model
@@ -304,10 +375,7 @@ pub fn grade(
         for t in &adapter.targets {
             match model.layers.get(&t.name) {
                 None => {
-                    return fit(
-                        Grade::Incompatible,
-                        format!("the model has no layer {}", t.name),
-                    );
+                    return fit(Grade::Incompatible, missing_reason(model, &t.name));
                 }
                 Some(&(i, o)) if i != t.input || o != t.output => {
                     return fit(
@@ -465,6 +533,57 @@ mod tests {
         assert_eq!(grade(&ad, &m, &g, None, all).grade, Grade::Unknown);
         assert!(grade(&ad, &model(&a, 64), &g, None, all).one_click);
         assert!(!grade(&ad, &m, &g, Some(Reports { ok: 9, fail: 0 }), all).one_click);
+    }
+
+    #[test]
+    fn missing_layer_reasons_name_the_case() {
+        let ad = adapter(None);
+        let g = Lineage::default();
+        let all = |_: &Source| true;
+        let with = |names: &[&str]| ModelProfile {
+            format: "gguf".into(),
+            layers: names.iter().map(|n| (n.to_string(), (64, 64))).collect(),
+            ..Default::default()
+        };
+        let r = |m: &ModelProfile| {
+            let f = grade(&ad, m, &g, None, all);
+            assert_eq!(f.grade, Grade::Incompatible);
+            f.reason
+        };
+        let fused = r(&with(&["blk.0.attn_qkv", "blk.0.ffn_up"]));
+        assert!(fused.contains("fuses q, k and v"));
+        assert!(!fused.contains("  "), "no stray spaces: {fused}");
+        assert!(r(&with(&["blk.0.attn_kv_a_mqa", "blk.0.attn_q_a"])).contains("latent attention"));
+        assert!(r(&with(&["blk.1.attn_q", "blk.0.ssm_in"])).contains("hybrid or recurrent"));
+        assert!(r(&with(&["blk.1.ffn_up"])).contains("no block 0"));
+        assert!(r(&with(&["blk.0.ssm_in", "blk.0.ssm_out"])).contains("no attn_q layers at all"));
+    }
+
+    #[test]
+    fn a_single_file_is_gguf_by_its_magic() {
+        let d = std::env::temp_dir().join(format!("nexus_share_magic_{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        // An Ollama-style blob name with a real GGUF header inside.
+        let blob = d.join("sha256-0123abcd");
+        std::fs::write(
+            &blob,
+            crate::tensors::testgguf::gguf(
+                &[("general.architecture", "qwen2")],
+                &[],
+                &[("blk.0.attn_q.weight", vec![64, 64])],
+            ),
+        )
+        .unwrap();
+        assert!(has_gguf_magic(&blob));
+        let p = profile_model(&blob, false).unwrap();
+        assert_eq!(p.format, "gguf");
+        assert!(p.layers.contains_key("blk.0.attn_q"));
+        // A blob that is not GGUF still says no_weights.
+        let other = d.join("sha256-feedbeef");
+        std::fs::write(&other, b"{\"not\": \"weights\"}").unwrap();
+        assert!(!has_gguf_magic(&other));
+        assert_eq!(profile_model(&other, false).unwrap_err(), "no_weights");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

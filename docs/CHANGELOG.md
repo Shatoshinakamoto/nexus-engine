@@ -8,6 +8,68 @@
   (confirmed by the P2P-AI parity gate on the owner's PC). Honoured on streamed and non-streamed requests, with and
   without tools. New `tokenizer::ChatmlThinkGuard` (request-scoped thread-local, same pattern as the response-format
   and adapter guards) and `server::parse_ollama_think`. Docs: [features/ollama-think-control.md](features/ollama-think-control.md).
+## 2026-12-21 - `nexus-share fit` reads Ollama blobs and explains missing layers (CSH-PC-2 follow-up)
+### Fixed
+- `fit` / `profile` recognise a single file as GGUF by its magic bytes, so Ollama's `sha256-<hash>` blobs are graded
+  instead of failing with `no_weights` (found on the owner's PC, CSH-PC-2).
+- An Incompatible grade for a missing layer now says why: fused q/k/v (`attn_qkv`), multi-head latent attention,
+  a hybrid or recurrent block, fewer blocks, or no attention layers at all.
+- `scripts/real/csh_real_lora_fit.sh` finds a working `python3`, `python` or `py -3` (Windows Git Bash) and also
+  grades a GGUF named like an Ollama blob. Real run:
+  [2026-12-21_100452Z_share-real_4e1ac82](../HistoryTest/runs/2026-12-21_100452Z_share-real_4e1ac82/RUN.md) (pass).
+
+## 2026-12-21 - Plan: Sheprd concepts (SHP)
+
+- [roadmap/SHEPRD-CONCEPTS-PLAN.md](roadmap/SHEPRD-CONCEPTS-PLAN.md): brainstorm of the Sheprd agent workspace
+  (Apache-2.0; concepts only, no code copied) mapped to what NEXUS, P2P-AI-IDE, TandemForge and nexus-p2p-network
+  already have: 25 SHP rows (parallel agents, review loop, durable sessions, budgets and failover, fleet, programmable
+  surfaces, local merge queue) and 15 SHP-N rows for a personal fleet on the network. Docs only here; SHP-1/SHP-2 core
+  built in nexus-p2p-ide the same day.
+
+## 2026-12-21 - Benchmark packs with a licence gate and sealed share (NBS-2)
+
+- `nexus-bench pack build` / `pack verify`: signed `nexus-bench-pack-v1` manifest (benchmark + registry version,
+  dataset source/revision/SHA-256/licence, pinned harness commit and licence, scorer, items CID + SHA-256, optional
+  sealed share commitment). New module `crates/nexus-bench/src/pack.rs`, licence list
+  `crates/nexus-bench/data/pack-licences-v1.json` (redistribute vs pointer-only; unknown refused).
+- Real gate `scripts/real/nbs_pack_real.sh`: IFEval (google/IFEval, Apache-2.0) at a pinned revision.
+## 2026-12-21 - `.nxs` plain-text sheets and the omasheet concepts plan (OMS-E1)
+### Added
+- `crates/nexus-sheet` + `nexus-sheet lint | print | eval [--exact]`: Markdown-table sheets with typed columns and
+  units (time, data, tokens, %), one formula per column (`Col := expr`) or per cell (`= expr`), exact rational
+  arithmetic, uncertainty (`a ± b`, `10.5(3)`, first-order propagation, `.estimate()` = mean ± standard error),
+  `prev()` running totals, cycle paths, every error at once with `help:` lines. Format
+  [docs/files/nxs-sheet-format.md](files/nxs-sheet-format.md), command [docs/commands/nexus-sheet.md](commands/nexus-sheet.md),
+  feature [docs/features/nxs-sheets.md](features/nxs-sheets.md); golden example `crates/nexus-sheet/examples/bench.{nxs,expected}`.
+- Plan [docs/roadmap/OMASHEET-CONCEPTS-PLAN.md](roadmap/OMASHEET-CONCEPTS-PLAN.md): 17 concepts from omasheet (MIT;
+  ideas only) and OMS rows for nexus-engine, nexus-database, nexus-p2p-network, nexus-p2p-ide and TandemForge.
+- `CREDITS.md`: omasheet as an idea source.
+- Evidence: [HistoryTest run](../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md) (pass: 13 tests, clippy `-D warnings` clean). `history_test.py verify` reports one older, unrelated chain problem (2026-12-06 runtime-latency runs).
+
+## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
+
+- `nexus-bench block`: renders a model's "Benchmark results (NEXUS network)" Markdown section (Universal Score or
+  "not enough evidence yet", type table, benchmark table with evidence badges, nearest-model comparison, numbered
+  citations for imported numbers) and, with `--readme FILE --out FILE`, fills it between
+  `<!-- nexus-bench:start -->` / `<!-- nexus-bench:end -->` markers. New module `crates/nexus-bench/src/markdown.rs`.
+- Gate `scripts/real/nbs_score_check.sh` now checks the block and the README fill (markers, no overwrite, unknown
+  model refused).
+
+## 2026-12-21 - Join one model's scores across sources by name key (NBS-24 part)
+### Changed
+- `nexus-bench score`: models without a CID are grouped by `name:<lowercase letters and digits>` instead of the raw
+  name, so Epoch AI, LMArena and Hugging Face spellings of the same model join (143 models on 2026-12-21 data);
+  reports list every joined name in `names`. Different dates, sizes or effort settings stay separate. Evidence:
+  [gate](../HistoryTest/runs/2026-12-21_094447Z_bench_77279eb/RUN.md) (pass; the run before it failed on rustfmt only).
+
+## 2026-12-21 - Hugging Face eval results importer (NBS-21 part)
+### Added
+- `nexus-bench import huggingface`: per-repo `expand[]=evalResults` files into signed import records (open pull
+  requests = I3, never scored; verified = I1; other card claims = I2), 10 mapped dataset/task names, fetcher
+  `--source huggingface`, real gate extended. Real run: 225 Hugging Face records (196 of all I3 claims come from
+  here), 2,567 records in total. Evidence: [gate](../HistoryTest/runs/2026-12-21_093553Z_bench_0e0de93/RUN.md),
+  [real import](../HistoryTest/runs/2026-12-21_093626Z_bench_0e0de93/RUN.md) (pass).
+
 ## 2026-12-21 - Community packages over live swarm sessions (CSH-12b)
 ### Added
 - `nexus-runtime` module `share_node`: with `share_community` on, `serve` opens the owner-only block store
