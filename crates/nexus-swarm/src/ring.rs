@@ -1,5 +1,7 @@
 //! File: crates/nexus-swarm/src/ring.rs
 //!
+//! Security references in this file: CWE-400, CWE-770, NIST SC-5, CWE-532, CWE-20 (cited in the comments below).
+//!
 //! Purpose: the ring scheduler of the dynamic sliced Rubik's Cube across peers (`SWM-16`, closure item PRC-33,
 //! `RCR-10` network half). Many sessions run on the same ring of stage peers (peer 1 holds the first layers, peer 2
 //! the next, ...). Each session's work is cut into tiles of at most [`RingScheduler::tile_rows`] rows, and each peer

@@ -680,6 +680,7 @@ fn cap266_compaction_and_wal_checkpoint_governor() {
     .iter()
     .map(|t| {
         side.query_row(
+            // SECURITY: test: table names from the constant list above (CWE-89).
             &format!("SELECT COUNT(*) FROM {t} WHERE path = 'src/x.rs'"),
             [],
             |r| r.get::<_, i64>(0),

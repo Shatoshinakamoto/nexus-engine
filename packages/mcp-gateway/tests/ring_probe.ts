@@ -1,6 +1,7 @@
 // Probe used by the Rust CAP-435 test (crates/nexus-proxy/tests/fourth_mode_ring_ipc.rs): a separate Node
 // process connects to the runtime's ring directory (argv[2]) and prints one JSON line with what it got.
 // Run directly with `node packages/mcp-gateway/tests/ring_probe.ts <ring-dir>` (Node >= 22.18 strips types).
+// Security: test-only code, never shipped in a package (NIST SP 800-218 PW.8 developer testing).
 import { RingClient } from "../src/ipc/ring.ts";
 
 const dir = process.argv[2];

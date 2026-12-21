@@ -13,6 +13,9 @@
 //! The real isolated helper is exercised by `crates/nexus-runtime/tests/nti71_documents_in_catdb.rs`.
 //!
 //! Security: the loopback server is reachable only because the test config lists `site.test` in
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
+//!
 //! `insecure_allow_private_hosts` (INSECURE — DEV ONLY).
 
 use std::collections::HashMap;

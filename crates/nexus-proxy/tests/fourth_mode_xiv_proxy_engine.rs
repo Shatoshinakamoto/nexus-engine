@@ -31,6 +31,12 @@ const ENDPOINTS: &[(usize, &str, &str)] = &[
 /// Env is process-wide and read when a router is built: building is serialised.
 static BUILD: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Serialises the tests of this file. The MCP grid's pins and pipe artifacts are process-global (one proxy per process
+/// in production), and the savepoint digest covers them, so a test mutating the grid while another test's savepoint is
+/// open made that restore report a digest mismatch (`savepoint_restore_failed`) on the CI runner. The env vars set in
+/// `server` are process-global too. Holding this lock for the whole test keeps each test's state its own.
+static GRID: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 async fn server(env: &[(&str, String)]) -> String {
     use nexus_airlock::Airlock;
     use nexus_proxy::{build_router, AppState, FailureMemory, ProxyConfig, ToolCache, Verifier};
@@ -144,6 +150,7 @@ fn tmp(name: &str) -> std::path::PathBuf {
 /// socket; tampered (422), missing (404), malformed (400) artifacts and a body plus an artifact (400) are refused.
 #[tokio::test]
 async fn xiv_proxy_engine_wire_every_endpoint() {
+    let _grid = GRID.lock().await;
     let wire = tmp("wire");
     let base = server(&[("NEXUS_XIV_WIRE_DIR", wire.display().to_string())]).await;
     let put = |b: &[u8]| {
@@ -218,6 +225,7 @@ async fn xiv_proxy_engine_wire_every_endpoint() {
 /// kept without the fault.
 #[tokio::test]
 async fn xiv_proxy_engine_savepoint_db_endpoints() {
+    let _grid = GRID.lock().await;
     use serde_json::json;
     let base = server(&[("NEXUS_XIV_FAULT_INJECTION", "1".into())]).await;
     let mut bad = Vec::new();
@@ -427,6 +435,7 @@ fn fake_root(
 /// `retry-after` before the handler runs, while GET reads are still served; a malformed header is 400.
 #[tokio::test]
 async fn xiv_proxy_engine_backpressure_every_endpoint() {
+    let _grid = GRID.lock().await;
     let d = tmp("proprio");
     let total = 16 * 1024 * 1024;
     let healthy = server(&[(
@@ -516,6 +525,7 @@ async fn xiv_proxy_engine_backpressure_every_endpoint() {
 /// header is 400.
 #[tokio::test]
 async fn xiv_proxy_engine_attribution_every_endpoint() {
+    let _grid = GRID.lock().await;
     let base = server(&[]).await;
     let mut bad = Vec::new();
     for (idx, m, p) in ENDPOINTS {
@@ -541,6 +551,7 @@ async fn xiv_proxy_engine_attribution_every_endpoint() {
 /// 2^-24 grid printed exactly) whose SHA-256 is `x-nexus-output-digest`; a malformed seed is 400.
 #[tokio::test]
 async fn xiv_proxy_engine_deterministic_every_endpoint() {
+    let _grid = GRID.lock().await;
     let s1 = server(&[]).await;
     let s2 = server(&[]).await;
     let mut bad = Vec::new();
@@ -590,6 +601,7 @@ async fn xiv_proxy_engine_deterministic_every_endpoint() {
 /// measured (`restore_us`): the median over every faulted call of the group, real twin writes included, is under 1 ms (debug build).
 #[tokio::test]
 async fn xiv_proxy_profile_rollback_db_group() {
+    let _grid = GRID.lock().await;
     use serde_json::json;
     let base = server(&[("NEXUS_XIV_FAULT_INJECTION", "1".into())]).await;
     let fault = [

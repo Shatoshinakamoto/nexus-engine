@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST AC-3, CWE-522, CWE-532, CWE-200, CWE-20, CWE-918, CWE-601, CWE-330 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/p2p_account.rs
 // Purpose: Owner-local "Sign in with a P2P-AI account" for the NEXUS Desktop "P2P-AI Network" Account page (roadmap E6).
 //          It serves the same flow as P2P-AI's desktop app (P2P-AI-Desktop `account_cmds.rs`, ADR-030 phase A3) with the

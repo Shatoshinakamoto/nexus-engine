@@ -7,6 +7,8 @@
 //! The mutual-TLS test PKI (a cluster CA, node-a/b/c, and a foreign CA with node-x) is generated at test time with
 //! rcgen into a fresh 0700 folder under CARGO_TARGET_TMPDIR, so no private key is committed (docs test T2-F20-03).
 //! SECURITY-WARNING: those keys and the seeds below are TEST ONLY; they live only in the build folder.
+//!
+//! Security references in this file: CWE-377, CWE-732, CWE-290 (cited in the comments below).
 
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener};
 use std::path::{Path, PathBuf};

@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-502, CWE-119, CWE-754, CWE-400, CWE-20, CWE-22, CWE-59, NIST SI-7 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/image_diffusion_sdxl.rs
 // Purpose: PRC-20 (docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md): native Stable Diffusion XL text-to-image on
 //          candle, OPT-IN (nothing in the default image route loads it; see docs/features/native-sdxl.md).

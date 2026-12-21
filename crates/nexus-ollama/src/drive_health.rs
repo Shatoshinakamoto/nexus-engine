@@ -1,4 +1,6 @@
 // drive_health.rs — DRV-8 / DIAG-2: drive temperature and health readings, read only when the person turns them on.
+// Security references in this file: NIST AC-6, CWE-22, CWE-73, CWE-125, CWE-20, CWE-772, CWE-359, CWE-400 (cited in the comments below).
+//
 //
 // Purpose
 //   The DRV-12 run on the owner's PC saw an NVMe fall from 2.6 to ~0.3 GB/s during a long 671B read, but the cause

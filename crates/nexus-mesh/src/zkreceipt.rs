@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST SC-13, CWE-345, CWE-20, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-mesh/src/zkreceipt.rs
 // Purpose: Zero-knowledge branch of the proof of verifier execution for untrusted public-mesh
 //          peers (encyclopedia CAP-225). `reexec.rs` is the re-execution branch (any peer re-runs

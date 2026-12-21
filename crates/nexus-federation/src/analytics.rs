@@ -143,6 +143,7 @@ impl AnalyticsBuilder {
 
     fn load_with(&mut self, name: &str, reader_fn: &str, extra: &str, file: &Path) -> Result<()> {
         self.claim(name)?;
+        // SECURITY: table name passes quote_ident; reader_fn/extra are constants from the load_* callers; the file path is bound as ?1 (CWE-89).
         let sql = format!(
             "CREATE TABLE {} AS SELECT * FROM {reader_fn}(?{extra})",
             quote_ident(name)
@@ -207,6 +208,7 @@ impl AnalyticsBuilder {
             let sql = if i == 0 {
                 format!("CREATE TABLE {t} AS SELECT * FROM arrow(?)")
             } else {
+                // SECURITY: `t` is quote_ident(name); the Arrow batch is bound as a parameter (CWE-89).
                 format!("INSERT INTO {t} SELECT * FROM arrow(?)")
             };
             self.conn.execute(&sql, [&reg]).map_err(be)?;
@@ -401,6 +403,7 @@ impl Analytics {
             false
         });
         let al = crate::fresh_alias();
+        // SECURITY: generated alias, the caller's own query inside the sandboxed DuckDB, and an integer limit (CWE-89).
         let wrapped = format!(
             "SELECT to_json({al}) FROM ({inner}) {al} LIMIT {}",
             self.limits.max_rows + 1

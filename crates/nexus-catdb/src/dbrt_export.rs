@@ -1,5 +1,7 @@
 //! File: crates/nexus-catdb/src/dbrt_export.rs
 //!
+//! Security references in this file: CWE-89, CWE-400, CWE-789, CWE-190, CWE-59, CWE-367, CWE-732, CWE-354 (cited in the comments below).
+//!
 //! Purpose: SL-9. Compiles a catdb category tree (or one sub-tree, such as the category a site was
 //! learned into) into an arena **`.dbrt` file** of kind `dbrt-from-catdb-v1`, the same kind
 //! arena-nexus-engine's `dbrt/dbrt/convert.py` writes. A `.dbrt` model routes a prompt by reading

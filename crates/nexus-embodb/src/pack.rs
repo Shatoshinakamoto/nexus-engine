@@ -1,5 +1,7 @@
 //! File: crates/nexus-embodb/src/pack.rs
 //!
+//! Security references in this file: NIST SI-7, CWE-345, CWE-347, CWE-400, CWE-200, CWE-359, OWASP LLM06, CWE-522 (cited in the comments below).
+//!
 //! Purpose: signed **embodied packs** (roadmap EMB-14 and the file half of EMB-15). One machine has learned how an
 //! app's screens connect (screen atlas) and which routes work (skills); it exports that as one signed file. Another
 //! machine that trusts the publisher's key imports it and can plan routes and replay skills in that app without

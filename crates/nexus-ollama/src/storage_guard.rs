@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, NIST SC-5, CWE-190, CWE-20, ASVS V5.1, CWE-22, NIST AC-6, NIST SI-17 (cited in the comments below).
+//
 // File: crates/nexus-ollama/src/storage_guard.rs
 // Purpose: Drive safeguards for sliced model loading (DRV-1..DRV-4 of
 //          docs/roadmap/STORAGE-AND-DIAGNOSTICS-PLAN.md, 2026-12-02).

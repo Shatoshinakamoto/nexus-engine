@@ -1,6 +1,8 @@
 //! PRC-20 speed work (TEST TOOLING, not shipped): times candle's 3x3 conv2d against an im2col + one-matmul conv
 //! and the U-Net's attention against cheaper variants, on SDXL 512 px shapes (batch 2). Random inputs, no files.
 //! Usage: `sdxl_kernel_bench [reps=3]`. Prints candle vs NEXUS (sd_blocks/fast.rs) timings and max differences.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 use std::time::Instant;
 
 use candle_core::{DType, Device, Result, Tensor, D};

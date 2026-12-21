@@ -1,5 +1,7 @@
 //! Domain XIV engine quality columns of the deep API grid (opt-in per request, shared by nexus-runtime and nexus-proxy).
 //!
+//! Security references in this file: CWE-22, CWE-59, CWE-345, CWE-400, CWE-89, CWE-113, CWE-276, CWE-732 (cited in the comments below).
+//!
 //! # Purpose
 //! The cross-cutting API layer (`xiv_layer.rs`) calls into this module for six quality columns that need the engine
 //! underneath rather than only HTTP plumbing. Each is selected by a request header (or an operator switch) and does

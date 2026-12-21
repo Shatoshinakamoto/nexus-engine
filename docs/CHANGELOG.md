@@ -1,3 +1,44 @@
+## 2026-12-20 - Two test races seen on the GitHub runner
+### Fixed
+- `fourth_mode_assimilation::scratch` named its directory by pid + clock nanoseconds only. Two parallel tests
+  (`deep_transcoder_c5`/`c7`) got the same name on the runner, and one test's cleanup deleted the other's Ollama
+  store mid-run. A per-process counter now makes every name unique.
+- `crates/nexus-proxy/tests/fourth_mode_xiv_proxy_engine.rs`: the MCP grid's pins and pipe artifacts are
+  process-global and covered by the savepoint digest, so a parallel test mutating them made
+  `xiv_proxy_profile_rollback_db_group` see `savepoint_restore_failed`. The six tests now hold one async lock each.
+  No test was skipped or weakened.
+- `claude-rust/core/src/spawn.rs` test `runs_a_real_child_and_stops_its_group` signalled the group right after sh
+  forked its helper, before the helper exec'd `sleep`; on the runner the helper sometimes survived (an orphan `sleep`
+  was reaped at job end). The test now waits until the helper runs `sleep`, and a failure prints its signal masks.
+- After merging main again: `engine.rs` NXDB-42 token decode uses `as_chunks::<4>()` (clippy 1.100
+  `chunks_exact_to_as_chunks` failed `-D warnings` on main), and `tests/nxdb_nxm_real.rs` got a header citation (E2E T1-F20-04).
+
+## 2026-12-20 - Cargo.lock: nxdb's aws-lc-rs dependency recorded
+### Fixed
+- `Cargo.lock` lacked `aws-lc-rs` in the dependency list of the sibling `nxdb` crate (nexus-database pins
+  `aws-lc-rs = "=1.20.0"` since NXDB-58.14), so `cargo ... --locked` refused the lock file. One line added; no new
+  package or version (aws-lc-rs 1.20.0 and aws-lc-sys 0.48.0 were already locked). `cargo metadata --locked` passes.
+
+## 2026-12-20 - E2E tiers 1-2: static-scan backlog cleared
+### Fixed
+- E2E tiers 1 and 2 had never passed on GitHub: they run after `Rust build & unit tests`, which was red on main. Their
+  static scans had built up a backlog:
+  - T1-F20-04: 216 source files had no CWE/NIST/OWASP/ASVS/STIG citation in their first 1,500 characters. Each now
+    has one. 147 files list the IDs already cited in their own comments. 17 source files got a reviewed note on what
+    they do and do not touch. Tests and examples are marked as test-only (NIST SP 800-218 PW.8).
+  - T2-F20-01: 27 `format!` SQL builders were reviewed. Each one interpolates only a constant or quoted identifier,
+    an integer, the caller's own read-only federated query, or a test fixture; values were already bound. Each now
+    carries a `SECURITY: ... (CWE-89)` comment. The scan accepts a match only with such a comment within three lines.
+    The private clause helpers in `embodb` (saga_fs, receipts), `sitelearn` (ledger), `catdb` (lessons) and `proxy`
+    (resource_sync) now take `&'static str`.
+  - T2-F20-02: the Python/JavaScript patterns now apply to `.py`/`.ts` only. `.eval()` methods and `def eval` no
+    longer match. Rust is checked for md5/sha1 crate APIs instead.
+  - T2-F01-01: an exact-path exception for the public test CA `crates/nexus-p2p-core/tests/data/test-ca.pem`, which
+    must contain a certificate and no private key.
+- After merging main: `crates/nexus-swarm/src/tofu.rs` (#513) got a header citation line and
+  `docs/features/lan-tofu-pinning.md` a NIST SP 800-53 IA-3/SC-23 row, so T1-F20-02/04 stay green.
+- See `docs/files/e2e-tracked-file-exceptions.md`. Locally: tier 1 100/100, tier 2 100/100, tier 3 22/22, tier 4 12/12.
+
 ## 2026-12-20 - LAN discovery wired end to end: mDNS/DNS-SD + TOFU (roadmap P02)
 ### Added
 - `crates/nexus-swarm/src/mdns_discovery.rs`: joins the mDNS/DNS-SD codec (`mdns.rs`, audit #7) and the TOFU pin store (`tofu.rs`, audit #8) into one working LAN discovery path on the hardened `discovery::lan_socket` (224.0.0.251:5353, TTL 1). `our_service_instance`/`announcement_bytes` publish this node under `_nexus._udp.local` with its Ed25519 key in the `nxk` TXT so standard browsers (Avahi/Bonjour/`dns-sd`) see it; `ingest_datagram` (the pure, tested receive core) parses an untrusted datagram, extracts only instances carrying a valid 64-hex key, and pins each via `TofuStore::observe` — a changed key under a known instance name returns `Conflict` and the store is left unchanged. Thin async `announce_loop` (consent + kill gated) and `browse_loop` (public-source + size + per-source-rate guarded, poisoned-lock fail-closed) wrap it. Discovered peers are hints only until their signed advert verifies (CWE-345). No new dependency. 10 unit tests (wire round-trip → pin, re-announce match, impersonation conflict, source/size/parse rejection, no-key drop, strict key parse, browse-query shape, two-peers-one-message).

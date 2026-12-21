@@ -1398,7 +1398,12 @@ pub fn scratch(label: &str) -> Result<PathBuf> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let p = std::env::temp_dir().join(format!("nx-fm-v-{label}-{}-{n}", std::process::id()));
+    // A per-process counter makes the name unique even when two threads read the same clock tick: pid + nanos
+    // alone collided on the CI runner, and one call's cleanup removed the other's files mid-run (CWE-377 class:
+    // shared temp path between concurrent users).
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let p = std::env::temp_dir().join(format!("nx-fm-v-{label}-{}-{n}-{seq}", std::process::id()));
     std::fs::create_dir_all(&p)?;
     Ok(p)
 }

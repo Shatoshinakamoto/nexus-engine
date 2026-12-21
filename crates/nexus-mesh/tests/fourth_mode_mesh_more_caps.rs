@@ -9,6 +9,8 @@
 //! `scripts/fourth_mode_cap_evidence.py`). In-memory stores, temp folders, fresh keys, no network.
 //!
 //! Security: fixtures never contain literal secret-looking strings (docs-tests T2-F20-03).
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_mesh::config::MeshConfig;
 use nexus_mesh::identity::MeshIdentity;

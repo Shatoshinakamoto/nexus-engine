@@ -9,6 +9,8 @@
 //! Security: reads only files in the folder the caller names; writes sparse copies to a fresh temp folder and the
 //!           fixture to the caller's path; header bytes are parsed by the bounded `nexus_detect` reader.
 //! Dependencies: nexus-runtime (fit_facts), serde_json.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_runtime::fit_facts::{model_facts, RuntimeLayout};
 use std::io::Write;

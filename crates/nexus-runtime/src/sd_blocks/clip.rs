@@ -6,6 +6,8 @@
 //! pairs of images with related texts.
 //!
 //! - [CLIP](https://github.com/openai/CLIP)
+//!
+//! Security references in this file: CWE-20 (cited in the comments below).
 use candle_core::{DType, Device, Result, Tensor, D};
 use candle_nn as nn;
 use candle_nn::Module;

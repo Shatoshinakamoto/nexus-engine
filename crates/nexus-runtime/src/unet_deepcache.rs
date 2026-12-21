@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-400, CWE-200 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/unet_deepcache.rs
 // Purpose: Neuro-Synaptic plan task NNS-7 part 2 (docs/roadmap/NEURO-SYNAPTIC-PLAN.md): the SD 2 U-Net with
 //          DeepCache-style inner feature caching (Ma, Fang and Wang, "DeepCache", CVPR 2024). Neighbouring denoising

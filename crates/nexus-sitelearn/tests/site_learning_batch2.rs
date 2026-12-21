@@ -12,6 +12,8 @@
 //!
 //! Security: the loopback server is reachable only through the test-only
 //! `insecure_allow_private_hosts` exception (INSECURE — DEV ONLY).
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use std::collections::HashMap;
 use std::io::{Read, Write};

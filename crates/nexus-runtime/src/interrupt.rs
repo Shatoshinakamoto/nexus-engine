@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-89, CWE-662, CWE-460, CWE-362, NIST AU-2 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/interrupt.rs
 // Purpose: CAP-411 (fourth mode, Domain XI) - user interrupt that keeps the exact model state.
 //          A user interrupt (Ctrl+C in a client, a Stop button) sets a flag; generation checks it

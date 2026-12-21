@@ -7,6 +7,7 @@
 //          Anything unrecognised is `None`/unknown and is NEVER offered for reuse. The reuse rule is a starting
 //          point for engineering decisions, not legal advice; attribution requirements still apply.
 // =============================================================================
+// Standards: licence text is untrusted input handled by pure, bounded string functions with no I/O (CWE-20); unknown licences fail closed (NIST SP 800-53 SI-10).
 
 fn norm(text: &str) -> String {
     let mut out = String::with_capacity(text.len().min(64 * 1024));

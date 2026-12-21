@@ -11,6 +11,7 @@
 // them as byte streams). Temp files go to per-test private directories and are removed afterwards.
 // Run: cargo test -p nexus-runtime --test fourth_mode_deep_i_ii_caps -- --test-threads=1
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_runtime::error::Result;
 use nexus_runtime::fourth_mode_deep_grid::*;

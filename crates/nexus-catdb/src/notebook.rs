@@ -1,5 +1,7 @@
 //! File: crates/nexus-catdb/src/notebook.rs
 //!
+//! Security references in this file: CWE-89, CWE-918, CWE-601, CWE-400, OWASP LLM09, CWE-117, CWE-150, OWASP LLM01 (cited in the comments below).
+//!
 //! Purpose: the **notebook view** (plan row NTI-107, found by the NTI-65 study): the person picks catdb documents
 //! and/or categories as sources, asks a question, and a LOCAL model answers from those sources only. Citations are
 //! attached by the system, never trusted from the model: a sentence is cited to a shown passage only when that

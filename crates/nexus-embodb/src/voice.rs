@@ -1,5 +1,7 @@
 //! File: crates/nexus-embodb/src/voice.rs
 //!
+//! Security references in this file: OWASP LLM09-style, NIST AC-3, CWE-359, CWE-400, CWE-770, CWE-190, CWE-89, CWE-338 (cited in the comments below).
+//!
 //! Purpose: EMB-7 voice bank and singing score (docs/roadmap/EMBODIED-INTELLIGENCE-DB-PLAN.md sec 5.6). The
 //! "mouth" of an embodied agent needs two things today's TTS lacks: a *score* (what to sing: notes, timing,
 //! lyrics, vocal technique) and a *voice identity* that a real person has agreed to lend.

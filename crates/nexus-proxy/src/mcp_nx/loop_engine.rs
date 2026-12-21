@@ -10,6 +10,7 @@
 //            - Loop Engineering: 5 primitives (Schedule, Worktrees, Skills,
 //              Connectors, Sub-agents) + External State + `loop-cost` / `loop-audit`.
 // =============================================================================
+// Security: plan and state data only (no file, network or process access in this module); merges wait for the Kanban human-gate review described above (NIST SP 800-53 AC-3, CWE-862).
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;

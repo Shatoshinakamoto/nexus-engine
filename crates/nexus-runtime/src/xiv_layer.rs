@@ -1,5 +1,7 @@
 //! Domain XIV cross-cutting API qualities (`CAP-14861`..`CAP-16860` quality columns; opt-in per request).
 //!
+//! Security references in this file: CWE-400, CWE-20, CWE-117, NIST SC-13, CWE-532, CWE-835, NIST CM-7, CWE-787 (cited in the comments below).
+//!
 //! # Purpose
 //! One middleware ([`layer_middleware`]) gives every `/v1/nexus/*` route the same opt-in service
 //! qualities, selected by request headers, so none of them is re-implemented (and re-audited) per route:

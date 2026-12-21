@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST AC-3, CWE-522, CWE-494, NIST SI-7, CWE-73, CWE-276 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/bin/nexus-artex.rs
 // Purpose: `nexus-artex` — a small, opt-in command-line client for the arm's-length
 //          ARTEX adapter (crate::artex). It lets a developer drive their OWN,

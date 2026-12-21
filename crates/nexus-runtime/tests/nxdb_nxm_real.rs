@@ -1,5 +1,7 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/nxdb_nxm_real.rs
+// Security: test-only code, never shipped; checks hash-verified unpack and tamper refusal (NIST SP 800-218 PW.8,
+//           NIST SI-7, CWE-345).
 // Scope: NXDB-44 (nexus-database plan: "the runtime loads a model from [an NXDB store declared in a `.nxm` v2.1
 //        composite] with identical logits").
 // Purpose: On a real GGUF, prove the whole chain GGUF -> NXDB model folder -> `.nxm` v2.1 declared component ->

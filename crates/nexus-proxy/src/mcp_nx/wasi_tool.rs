@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-94, CWE-829, NIST AC-6, CWE-400, CWE-770, NIST SC-5, CWE-345, NIST SI-7 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/mcp_nx/wasi_tool.rs
 // Purpose: In-process WebAssembly micro-tool runtime (CAP-296) and verified
 //          ephemeral tool synthesis (CAP-297), plus the WASI rows of the Domain VIII

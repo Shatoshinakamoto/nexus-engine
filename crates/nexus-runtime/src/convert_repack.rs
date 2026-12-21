@@ -1,5 +1,7 @@
 //! File: crates/nexus-runtime/src/convert_repack.rs
 //!
+//! Security references in this file: CWE-436, CWE-345, NIST SI-7, CWE-377, CWE-459, CWE-20, CWE-22, NIST AC-3 (cited in the comments below).
+//!
 //! Purpose: the parts of the conversion job (`POST /v1/nexus/jobs/convert`) that the NEXUS Desktop
 //! Convert page needs beyond `.nexus` and `.nxm` (thread "Add .dbrt database model format to
 //! desktop", 2026-12-07):

@@ -1,5 +1,7 @@
 //! Fourth mode deep-expansion grid harness (CAP-1861..CAP-16860), shared by every domain.
 //!
+//! Security references in this file: CWE-328, NIST SP 800-131A, NIST SI-7, CWE-693, NIST SC-28, CWE-89, CWE-200, CWE-400 (cited in the comments below).
+//!
 //! Purpose: the encyclopedia's deep-expansion rows are "engine #n x quality" cells. Domain I-XIII
 //! each have 5 engines (topics) x 8 instances (copies) x 25 qualities = 1,000 ids; Domain XIV has
 //! 10 topics (2,000 ids). This module gives every domain thread one way to verify a cell:

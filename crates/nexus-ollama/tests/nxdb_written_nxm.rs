@@ -5,6 +5,8 @@
 //! variable the test does nothing, so the engine's suite never depends on the other repository (it is not a hidden
 //! network or disk access: only an operator-named file is read, read-only).
 //! Security: read-only; the file is untrusted input to the engine's strict reader, which is what is under test.
+//!
+//! Security references in this file: CWE-434 (cited in the comments below).
 
 use nexus_ollama::composite_v21::{
     open_composite, verify_composite, ComponentStore, VerifyOptions,

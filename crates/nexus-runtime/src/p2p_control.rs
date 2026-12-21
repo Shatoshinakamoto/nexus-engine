@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST AC-3, CWE-400, CWE-78, CWE-88, CWE-532, CWE-200, NIST SI-7, CWE-209 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/p2p_control.rs
 // Purpose: Owner-local P2P-AI control routes (p2p porting plan, Phase A step 3): NEXUS Desktop and the CLI read
 //          the P2P-AI volunteer options list, turn the person's choices into the setup argument array, and check

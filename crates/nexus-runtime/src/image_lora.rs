@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-22, CWE-59, CWE-502, CWE-400, CWE-20, CWE-209 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/image_lora.rs
 // Purpose: UNX-RUN-09 G4 / PAR-G4 - LoRA adapters for the native SD 2.x image backend. Adapter files are merged
 //          into the base weights at load time (W' = W + weight * alpha/rank * up @ down), for the U-Net and the

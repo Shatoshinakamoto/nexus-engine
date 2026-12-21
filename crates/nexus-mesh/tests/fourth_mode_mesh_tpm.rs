@@ -8,6 +8,8 @@
 //!
 //! Security: uses two fixed test key names (`NEXUS-Mesh-fmpc13-it-a|b-ecdh*`) in the Platform Crypto
 //! Provider, so repeated runs reuse them instead of piling up keys; temp folders are removed.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 #![cfg(all(windows, feature = "tpm"))]
 
 use nexus_mesh::hwkey::{load_master, open_tpm, wrap};

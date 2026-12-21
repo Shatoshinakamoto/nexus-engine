@@ -335,10 +335,11 @@ impl Ledger {
 
     fn sites_where(
         &self,
-        cond: &str,
+        cond: &'static str,
         p: &[&dyn rusqlite::ToSql],
     ) -> Result<Vec<SiteRow>, SiteLearnError> {
         // `cond` is one of the fixed strings above, never user input (CWE-89).
+        // SECURITY: `cond` is a &'static str condition from this file; values are bound (CWE-89).
         let sql = format!(
             "SELECT s.id, s.seed_url, s.scheme || '://' || s.host || ':' || s.port || s.prefix, s.catdb, s.category, \
              s.requested_by, s.created_at, s.last_requested_at, s.last_started_at, s.last_completed_at, s.refresh_days, \

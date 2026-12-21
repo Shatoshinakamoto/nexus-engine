@@ -477,6 +477,7 @@ impl SkillLibrary {
         // `col` is one of two constants above, never input (CWE-89).
         self.con
             .execute(
+                // SECURITY: `col` is one of two constant SET clauses; name and time are bound (CWE-89).
                 &format!("UPDATE skills SET {col}, updated_ms=?2 WHERE name=?1"),
                 params![name, now_ms()],
             )

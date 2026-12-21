@@ -1,5 +1,7 @@
 //! Fourth mode Domains III-V deep-expansion engines (CAP-3861..CAP-6860).
 //!
+//! Security references in this file: CWE-400, CWE-20, CWE-22, CWE-94, CWE-770, CWE-190 (cited in the comments below).
+//!
 //! Purpose: the encyclopedia's deep rows are "engine #n x quality column" cells: 5 topics per
 //! domain x 8 copies x 25 columns. This module gives each of the 15 III-V deep topics a real
 //! primitive behind the generic framed-record engine (`fourth_mode_deep_record::RecordEngine`),

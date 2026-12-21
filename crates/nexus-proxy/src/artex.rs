@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST AC-3, OWASP ASVS V1, CWE-918, CWE-522, CWE-532, CWE-400, CWE-770, CWE-22 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/artex.rs
 // Purpose: Opt-in, ARM'S-LENGTH adapter that lets a NEXUS developer drive their OWN,
 //          separately installed ARTEX instance (the open-source autonomous

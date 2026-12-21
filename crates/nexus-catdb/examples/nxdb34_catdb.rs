@@ -1,5 +1,7 @@
 //! File: crates/nexus-catdb/examples/nxdb34_catdb.rs
 //!
+//! Security references in this file: CWE-73, CWE-400, CWE-502, CWE-89 (cited in the comments below).
+//!
 //! Purpose: catdb side of the NXDB-34 head-to-head (nexus-database docs/roadmap/NXDB-ARCHITECTURE-PLAN.md): the same
 //! DBpedia corpus and question files that the NXDB benchmarks use are taught into one catdb file and asked through
 //! `CatDb::context`, so recall, latency, build time, size and teach / forget cost can be compared with `nxdb` on

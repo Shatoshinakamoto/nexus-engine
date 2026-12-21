@@ -1,3 +1,38 @@
+## 2026-12-20 — Unique scratch directories for the fourth-mode assimilation helpers
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-377 class (temp path shared between concurrent users), CWE-362 (race)
+- **Severity:** not scored; test helpers under the OS temp dir, no secret data. KEV n/a
+- **Affected:** `crates/nexus-runtime/src/fourth_mode_assimilation.rs` (`scratch`)
+- **What changed:** the directory name adds a per-process atomic counter to pid + nanoseconds.
+- **Why it is secure now:** two concurrent callers can no longer share, or delete, one another's scratch files
+  (NIST SP 800-53 SC-4, information in shared resources).
+- **Verification:** `cargo test -p nexus-runtime --test fourth_mode_iii_v_deep` 122 passed;
+  `cargo test -p nexus-proxy --test fourth_mode_xiv_proxy_engine` 6 passed; fmt clean; clippy -D warnings clean.
+## 2026-12-20 — Cargo.lock refresh: nxdb → aws-lc-rs edge (locked builds)
+- **Type:** patch (supply-chain integrity: lock file matches manifests again)
+- **CVE / CWE / advisory:** none. OSV.dev queried live 2026-12-20: aws-lc-rs 1.20.0 and aws-lc-sys 0.48.0 have no known advisories.
+- **Severity:** n/a; KEV n/a
+- **Affected:** `Cargo.lock` (one dependency edge under `nxdb`)
+- **What changed:** recorded the existing `aws-lc-rs` dependency of the path crate `nxdb` (../nexus-database).
+  No package added or upgraded.
+- **Why it is secure now:** `--locked` builds work again, so CI and release builds use exactly the reviewed lock
+  file instead of resolving at build time (SLSA build integrity, NIST SP 800-218 PS.3/PW.4).
+- **Verification:** `cargo metadata --locked` exit 0 with nexus-database main 90505ee as the sibling checkout.
+## 2026-12-20 — E2E static scans: reviewed SQL markers, per-language crypto/eval scan, exact test-CA exception
+- **Type:** hardening (and accepted-risk record for the scan scope)
+- **CVE / CWE / advisory:** none; CWE-89, CWE-95, CWE-327, CWE-502, CWE-798
+- **Severity:** not scored. No injectable value was found: all 27 SQL matches interpolate identifiers or constants, and values are bound.
+- **Affected:** `tests/e2e/tier2_f01_f10.py`, `tests/e2e/tier2_f11_f20.py`; marker comments in `nexus-federation`, `nexus-embodb`,
+  `nexus-store` (test), `nexus-runtime` (`cognitive_workspace.rs`), `nexus-proxy` (`mcp_nx/resource_sync.rs`), `nexus-sitelearn`, `nexus-catdb`
+- **What changed:** the SQL scan still fails on every unmarked interpolation. A match passes only with a reviewed
+  `SECURITY: ... (CWE-89)` comment, and clause helpers take `&'static str`. The crypto/eval scan matches by language: the old
+  regex flagged Rust methods named `eval` and string literals in our own scanners. Rust gains a weak-hash crate check.
+  The `.pem` rule has one exact-path exception for a public test CA; the exception must hold a certificate and no private key.
+- **Why it is secure now:** the remaining exceptions are explicit, reviewed and documented (NIST SP 800-218 PW.7, ASVS V5.3.4).
+  The compiler now rejects runtime strings in the clause helpers.
+- **Accepted risk:** a wrong `SECURITY: ... (CWE-89)` marker would hide an injection. Reviewers must check the interpolated part.
+- **Verification:** E2E tiers 1-4 run locally on the branch: 100/100, 100/100, 22/22, 12/12;
+  `cargo clippy --workspace --all-targets -D warnings` and `cargo fmt --check` clean.
 ## 2026-12-20 — LAN discovery wiring: untrusted-multicast receive path + TOFU pinning (roadmap P02)
 - **Type:** hardening (wires audit #7 mDNS codec + audit #8 TOFU store into a working, guarded discovery path)
 - **CVE / CWE / advisory:** CWE-345 (discovered peers are hints; trust still requires the signed advert; a key change is surfaced not accepted), CWE-295 (changed key under a pinned name → `Conflict`, store unchanged), CWE-20 (node key accepted only as exactly 64 lowercase hex = 32 bytes, else dropped), CWE-400/CWE-770 (public sources + >9000-byte datagrams dropped before parse; per-source token bucket with a capped source table), CWE-667 (poisoned store lock fails closed for that datagram), CWE-200 (only the public key is published; no secret in TXT/errors). NIST SP 800-53 IA-3, SC-7 (TTL-1 announcements stay on-link; receive path non-public-source only); SWM-D3/SWM-SR-7 (announce gated on consent + kill switch). No CVE (first-party new code). No invented IDs.

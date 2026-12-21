@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-129, CWE-20 (cited in the comments below).
+//
 // bsl9_tier_replay.rs — BSL-9 / BSL-10 offline study: replays a real MoE routing trace through expert-keeping
 // policies and prints how often the routed expert was already kept (a hit) at the same number of places per layer.
 // =============================================================================

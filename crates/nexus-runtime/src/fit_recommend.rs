@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-1284, NIST SI-7 (cited in the comments below).
+//
 // fit_recommend.rs — predict-then-confirm model recommendation (RTM-3, arena AR-19)
 // =============================================================================
 //

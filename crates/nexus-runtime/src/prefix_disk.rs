@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST SI-7, CWE-345, CWE-353, CWE-312, CWE-532, CWE-208, CWE-400, CWE-770 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/prefix_disk.rs
 // Purpose: NXDB-32 (nexus-database plan) persistent prompt-prefix KV. The in-RAM prefix cache (LC-40) lets a
 //          session reuse the KV pages of an earlier prompt that starts the same way, but it is empty after every

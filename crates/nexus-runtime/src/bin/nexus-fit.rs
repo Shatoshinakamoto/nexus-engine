@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-125, CWE-190, CWE-400, CWE-770, CWE-22, CWE-209, CWE-532, NIST SA-11 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/bin/nexus-fit.rs
 // Purpose: EXPERIMENTAL, opt-in prototype for roadmap rows `RTM-1` / `RTM-2` / `RTM-3`
 //          (docs/roadmap/RUNTIME-METHODS-PLAN.md): a "fit predictor" that answers

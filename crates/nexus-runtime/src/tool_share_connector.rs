@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST AC-3, CWE-639, OWASP LLM06, CWE-312, CWE-522, CWE-798, NIST SC-8, CWE-918 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/tool_share_connector.rs
 // Purpose: NEXUS Desktop's tool share connector (desktop redesign plan Phase 10, P2P-AI integration design N6
 //          Mode 2): the owner shares some tools of their own local MCP servers (behind the NEXUS MCP gateway,

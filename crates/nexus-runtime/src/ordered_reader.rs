@@ -1,4 +1,6 @@
 // ordered_reader.rs — DRV-6: one ordered reader for memory-mapped models larger than RAM (opt-in).
+// Security references in this file: CWE-125, CWE-416, CWE-825, CWE-400, NIST SP 800-53 SC, CWE-20, CWE-190 (cited in the comments below).
+//
 //
 // Purpose
 //   Models larger than RAM run from a memory map: every weight a matvec touches that is not resident is a page fault,

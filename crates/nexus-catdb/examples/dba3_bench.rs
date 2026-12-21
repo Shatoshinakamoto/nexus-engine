@@ -7,6 +7,8 @@
 //!   3. Rust `memmap2` aligned extents (`MmapExtentStore`: text BM25 `full`, `top1`, `gated`,
 //!      plus exact F32 & Q8_0 vectors `full` vs `top1`)
 //!      over 4,000 passages across 20 balanced categories (deterministic corpus).
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 
 use std::collections::BTreeMap;
 use std::fs;

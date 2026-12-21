@@ -1,6 +1,8 @@
 //! BSL-7 kernel timing: multi-input native Q4_K / Q6_K matvec vs one call per input (same bits).
 //! Synthetic weights of a Qwen2.5-0.5B MLP shape (4864 x 896) with finite f16 scales; 8 inputs; median of 15.
 //! Usage: `cargo run --release -p nexus-ternary-kernels --example bsl7_kmulti_bench`. No I/O beyond stdout.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 use nexus_ternary_kernels::kquant::{
     matvec_q4_k, matvec_q6_k, try_matvec_k_multi, Q4_K_BLOCK_BYTES, Q6_K_BLOCK_BYTES, QK_K,
 };

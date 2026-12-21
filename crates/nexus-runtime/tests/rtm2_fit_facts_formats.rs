@@ -6,6 +6,7 @@
 // Inputs:  synthetic models written to a scratch folder (no network).
 // Security controls exercised: header-only reads (tensor data is never read by the facts code); scratch removed.
 // =============================================================================
+// Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_ollama::{
     build_synthetic_moe_safetensors, build_synthetic_transformer_gguf, compile_gguf, open_direct,

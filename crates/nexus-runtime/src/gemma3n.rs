@@ -1,6 +1,8 @@
 //! Gemma 3n text graph for the native engine (PRC-21b): alternating updates (AltUp), Laurel blocks and Gaussian
 //! top-k activation sparsity.
 //!
+//! Security references in this file: CWE-125, CWE-787, CWE-20, NIST SI-10, CWE-190, CWE-754, CWE-369 (cited in the comments below).
+//!
 //! Where it fits: a child module of `engine` (declared there with `#[path]`), so it extends [`NexusEngine`] with the
 //! Gemma 3n layer loop while reusing the engine's attention block (Q/K/V norms, RoPE, sliding windows, KV-shared
 //! layers), dense GeGLU MLP block and per-layer-embedding (PLE) inputs unchanged. The engine routes a model here only

@@ -10,6 +10,8 @@
 //!   stage `fullres`: whole pipeline with every component resident (PC-sized for SDXL base)
 //! Keys: prompt, negative, width, height, steps, guidance, scheduler (euler|ddim|unipc), seed.
 //! Local files only; no network. The prompt is test text, never logged by the library.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 use std::collections::HashMap;
 use std::path::Path;
 

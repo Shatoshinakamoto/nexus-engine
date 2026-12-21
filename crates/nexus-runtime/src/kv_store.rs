@@ -1,5 +1,7 @@
 //! Compressed KV-cache page storage (opt-in): FP16 and int8 with centered keys.
 //!
+//! Security references in this file: CWE-125, CWE-117, CWE-682 (cited in the comments below).
+//!
 //! Purpose: `KvLayerCache` (engine.rs) keeps keys and values in fixed pages of `KV_PAGE_TOKENS` tokens. By default a
 //! page holds `f32` (exact, unchanged). This module adds two opt-in page formats chosen per engine with
 //! `NEXUS_KV_DTYPE` or [`crate::engine::NexusEngine::set_kv_store`]:

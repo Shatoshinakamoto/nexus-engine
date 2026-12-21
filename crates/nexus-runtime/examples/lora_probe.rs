@@ -2,6 +2,8 @@
 //! merged natively, for comparison with diffusers + peft from the same starting noise. Usage:
 //! `lora_probe <sd2 folder> <size> <steps> <seed> <prompt> <out png> [<adapter.safetensors>=<weight> ...]`.
 //! Local files only; no network.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 use nexus_runtime::image_diffusion_sd::{SdPipeline, SdRequest, SdScheduler};
 use nexus_runtime::image_lora::Adapter;
 

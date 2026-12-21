@@ -11,6 +11,8 @@
 //!     and absolute URLs / other methods are refused before any route runs.
 //!     Security: temp dirs are 0700; the ring dir is private to this uid; the management token is not sent.
 //!     Honest limits: only non-streaming JSON routes go over the ring (SSE chat stays HTTP); Windows keeps HTTP.
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 #![cfg(unix)]
 
 use nexus_fm_sys::ipc_ring::{make_ring_dir, RingClient};

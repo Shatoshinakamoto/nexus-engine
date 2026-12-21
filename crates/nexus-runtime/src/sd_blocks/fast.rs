@@ -1,5 +1,7 @@
 //! NEXUS fast CPU kernels for the diffusion U-Net blocks (PRC-20 speed work, 2026-12-12).
 //!
+//! Security references in this file: CWE-119, CWE-787, CWE-190 (cited in the comments below).
+//!
 //! Purpose: candle 0.11.1's CPU 3x3 convolution copies and re-lays its input and kernel on every call and runs
 //! many small matrix products; its attention copies every head out of the `[batch, tokens, heads*dim]` layout and
 //! back. On SDXL at 512 px these two cost ~10 s of a ~19 s guided U-Net pass. This file holds two replacements:

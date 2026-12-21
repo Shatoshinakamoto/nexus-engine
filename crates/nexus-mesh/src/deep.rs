@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-400, CWE-345, CWE-323, CWE-190, CWE-125 (cited in the comments below).
+//
 // File: crates/nexus-mesh/src/deep.rs
 // Purpose: the five Domain VI "deep engines" of the fourth mode deep grid (encyclopedia
 //          CAP-6861..7860 = 5 engines x 8 copies x 25 qualities; id = 6861 + 200*topic +

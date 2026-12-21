@@ -1,6 +1,8 @@
 //! Polyglot Zero-Port-Forwarding Decentralized P2P Transport Stack (DBlockbuster-inspired
 //! multi-network + NEXUS P2P + LAN open-source dev mesh) and TandemForge-inspired
 //! GitHub Dreaming & Opt-In Unattended Auto-Autopilot Policy Evaluator.
+//!
+//! Security: pure policy evaluator with no file, network or process access; unattended autopilot stays opt-in through the UACL policy (NIST SP 800-53 AC-6 least privilege).
 
 use crate::uacl_opt_in::{UaclOptInPolicy, UaclScope};
 use serde::{Deserialize, Serialize};

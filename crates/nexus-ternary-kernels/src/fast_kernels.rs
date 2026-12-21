@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-125, CWE-787, CWE-20, CWE-400, NIST SP 800-218 PW.4, CWE-117, CWE-770 (cited in the comments below).
+//
 // File: crates/nexus-ternary-kernels/src/fast_kernels.rs
 // Purpose: Faster CPU kernels for the two dense weight types that dominate CPU decode today
 //          (roadmap `RTM-5` / `RTM-7`, docs/roadmap/RUNTIME-METHODS-PLAN.md). Measured

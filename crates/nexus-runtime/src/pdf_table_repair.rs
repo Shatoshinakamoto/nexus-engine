@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, CWE-1333 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/pdf_table_repair.rs
 // Purpose: NTI-72 (docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md). pdf-inspector's layout heuristic sometimes
 //          pulls the list or paragraph that FOLLOWS a table into the table: either as extra trailing rows

@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-754, CWE-400 (cited in the comments below).
+//
 // File: crates/nexus-runtime/tests/vision_qwen3vl_real.rs
 // Scope: PRC-18 (NRT-5 leftover): Qwen3-VL vision, docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md.
 // Purpose: On a real Qwen3-VL `.nexus` (converted from the llama.cpp GGUF + `qwen3vl_merger` mmproj), prove that

@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-89, CWE-20, NIST SI-10, CWE-400, NIST SI-7, NIST SC-28, CWE-532 (cited in the comments below).
+//
 // File: crates/nexus-store/src/sqlite_nx/mod.rs
 // Purpose: SQLite-NX, the fourth-mode embedded multi-model database engine (encyclopedia
 //          Domain VII, CAP-241..280). One SQLite file holds:

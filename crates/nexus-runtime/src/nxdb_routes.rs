@@ -1,5 +1,7 @@
 //! File: crates/nexus-runtime/src/nxdb_routes.rs
 //!
+//! Security references in this file: CWE-214, CWE-78, CWE-22, CWE-306, NIST AC-3, CWE-426, CWE-427, CWE-200 (cited in the comments below).
+//!
 //! Purpose: NXDB-39 chat hook. An NXDB store (the owner's database format, built and edited with the `nxdb` CLI
 //! from the separate nexus-database repository) becomes a context source of `POST /v1/chat/completions`, beside
 //! the category database (`nexus_catdb`, catdb_routes.rs). The runtime does not link the NXDB format: it runs the

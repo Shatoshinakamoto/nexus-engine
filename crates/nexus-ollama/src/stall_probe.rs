@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-400, NIST SC-5, CWE-770, CWE-20, CWE-200, CWE-532, CWE-59 (cited in the comments below).
+//
 // File: crates/nexus-ollama/src/stall_probe.rs
 // Purpose: DRV-16 follow-up (2026-12-12): tell SSD stalls apart from RAM faults.
 //

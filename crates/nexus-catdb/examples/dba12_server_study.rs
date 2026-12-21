@@ -6,6 +6,8 @@
 //!   (A) Per-prompt category retrieval (1 RPC per prompt returning top-k passages)
 //!   (B) Per-token remote MoE expert serving across batch sizes 1, 4, 16, 32
 //!       (quantifying per-token decode cost when a dense client fetches/executes MoE experts remotely)
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};

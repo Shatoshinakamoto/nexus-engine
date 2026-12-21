@@ -1,5 +1,7 @@
 //! File: crates/nexus-catdb/src/lib.rs
 //!
+//! Security references in this file: CWE-918, CWE-89, CWE-74, CWE-20, CWE-400, CWE-732, CWE-59, CWE-209 (cited in the comments below).
+//!
 //! Purpose: `nexus-catdb`, the opt-in **category database** that gives a NEXUS model (a `.dbrt`
 //! database-runtime model or any `.nexus` / `.nxm` model) category-directed context:
 //!

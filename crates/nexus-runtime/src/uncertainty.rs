@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-400, CWE-682 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/uncertainty.rs
 // Purpose: Cross-slice epistemic uncertainty and divergence scoring, the shared fourth mode
 //          "divergence" profile quality (profile columns 73..80 in every domain, 2026-12-08).

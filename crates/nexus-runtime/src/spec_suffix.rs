@@ -1,5 +1,7 @@
 //! BSL-1 / BSL-2: indexed suffix-lookup drafter and a match-length-aware draft policy (opt-in).
 //!
+//! Security references in this file: CWE-400, CWE-129, CWE-125, CWE-532 (cited in the comments below).
+//!
 //! Purpose: the default prompt-lookup drafter (`speculative.rs`, `AG-01`) searches for one fixed 6-token key by
 //! scanning the whole context backwards every round. This module keeps an incremental index instead and proposes the
 //! tokens that followed the *longest* earlier match of the current suffix:

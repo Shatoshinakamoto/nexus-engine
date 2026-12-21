@@ -3,6 +3,8 @@
 //! run from the identical tensor. Usage:
 //! `instruct_edit_probe <pix2pix folder> <input png> <size> <steps> <seed> <instruction> <out png> <noise file>`.
 //! Local files only; no network.
+//!
+//! Security: developer probe/benchmark, never shipped or exposed to untrusted input (NIST SP 800-218 PW.8 test tooling).
 use nexus_runtime::image_instruct_edit::{EditRequest, Pix2Pix};
 
 fn main() -> Result<(), String> {

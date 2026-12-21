@@ -10,6 +10,8 @@
 //! only if this passes). Run: `cargo test -p nexus-airlock --test nti8_fold_study -- --nocapture`.
 //! Security: fixtures are read-only test data; the store is in memory.
 //! Dependencies: nexus-airlock, nexus-store, regex, serde_json (crate dependencies).
+//!
+//! Security: test-only code, never shipped in a binary or package (NIST SP 800-218 PW.8 developer testing).
 
 use nexus_airlock::fold::{fold_for_query, terms_of};
 use nexus_airlock::{estimate_tokens, Airlock, AirlockOutcome};

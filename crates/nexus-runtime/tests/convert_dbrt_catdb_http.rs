@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-306, NIST AC-3, CWE-22, CWE-345, CWE-459, CWE-754 (cited in the comments below).
+//
 // File: crates/nexus-runtime/tests/convert_dbrt_catdb_http.rs
 // Purpose: Proves the runtime side of the desktop work in thread "Add .dbrt database model format to desktop"
 //          (2026-12-07), over real HTTP on loopback:

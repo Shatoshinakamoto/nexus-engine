@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-20, CWE-345 (cited in the comments below).
+//
 // File: crates/nexus-proxy/tests/fourth_mode_mcp_nx_deep_grid.rs
 // Purpose: Fourth mode Domain VIII deep-expansion grid rows CAP-8861..9860 through the shared
 //          deep-grid harness (crates/nexus-runtime/src/fourth_mode_deep_grid.rs, doc

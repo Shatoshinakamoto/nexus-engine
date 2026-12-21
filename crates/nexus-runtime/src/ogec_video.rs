@@ -1,6 +1,8 @@
 //! OGEC-9: video frame loop that re-generates only the parts of a frame that
 //! changed (video-to-video on CPU).
 //!
+//! Security references in this file: CWE-532, CWE-20, CWE-125, CWE-400 (cited in the comments below).
+//!
 //! Where it fits: the Omnimodal Generative Efferent Cortex plan (`OGEC-9`,
 //! claim `OGEC-C7` "most pixels are predictable between frames"). A source clip
 //! drives the motion. Frame 0 is a keyframe refined whole by an image-to-image

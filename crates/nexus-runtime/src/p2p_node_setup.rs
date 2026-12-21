@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-78, CWE-88, CWE-20, CWE-522, CWE-59, CWE-367, CWE-668, CWE-918 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/p2p_node_setup.rs
 // Purpose: P2P porting plan, Phase B item 2 (process supervision): NEXUS Desktop joins a P2P-AI gateway with the
 //          bundled Go `p2p-node` (ADR-034) running natively under this runtime's supervisor, with no container.

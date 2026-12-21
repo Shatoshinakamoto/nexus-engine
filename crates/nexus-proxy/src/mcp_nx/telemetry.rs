@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-117, CWE-532, CWE-20 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/mcp_nx/telemetry.rs
 // Purpose: Live progress / coverage / epistemic metrics from MCP-NX operations (fourth mode
 //          profile rows CAP-1363..1370, "Real-Time Desktop UI & CLI Telemetry Stream").

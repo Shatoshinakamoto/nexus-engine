@@ -66,8 +66,21 @@ def test_t2_f01_01_zero_ignored_files_tracked_in_git(ctx: E2ETestContext) -> Non
     tracked = [line.strip() for line in res.stdout.splitlines() if line.strip()]
     forbidden_prefixes = (".agents/", "target/", "node_modules/", ".venv/")
     forbidden_suffixes = (".db", ".db-wal", ".db-shm", ".env", ".pem", ".key")
+    # SECURITY: exact-path exceptions for PUBLIC test certificates only, each documented in
+    # docs/files/e2e-tracked-file-exceptions.md. An exception still fails if the file holds any private key
+    # (CWE-321/CWE-798), so a key can never be committed under an allow-listed name.
+    public_cert_exceptions = {
+        # Throwaway test CA (certificate only), mirrored from nexus-p2p-network with a hash in UPSTREAM.json,
+        # read by crates/nexus-p2p-core/tests/gateway_admin.rs (added 2026-12-20).
+        "crates/nexus-p2p-core/tests/data/test-ca.pem",
+    }
     for path in tracked:
         assert not path.startswith(forbidden_prefixes), f"Forbidden directory tracked in git: {path}"
+        if path in public_cert_exceptions:
+            body = (ctx.repo_root / path).read_text(encoding="utf-8", errors="replace")
+            assert "PRIVATE KEY" not in body, f"Allow-listed certificate holds a private key: {path}"
+            assert "BEGIN CERTIFICATE" in body, f"Allow-listed certificate is not a certificate: {path}"
+            continue
         assert not path.endswith(forbidden_suffixes), f"Forbidden artifact/secret file tracked in git: {path}"
 
 

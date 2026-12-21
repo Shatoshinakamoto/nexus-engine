@@ -1,6 +1,8 @@
 //! Fourth mode Domain XII: GPU texture-to-tensor ingestion and SEG 6 patch projection (CAP-470, extended
 //! XII topic 7 rows CAP-1638..1702, deep XII topic 4 CAP-13661..13860).
 //!
+//! Security references in this file: CWE-400, CWE-835, CWE-20, CWE-131, CWE-190, NIST SI-7 (cited in the comments below).
+//!
 //! Purpose: an image frame is uploaded ONCE into a WGPU texture; two compute passes on the same device then
 //! turn that texture into (1) a normalized CHW f32 tensor in a storage buffer and (2) SEG 6 patch embeddings
 //! (patch x patch x 3 pixels projected through a ternary {-1, 0, +1} matrix). Between the texture and the

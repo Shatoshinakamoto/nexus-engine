@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: NIST AC-3, OWASP ASVS V1, OWASP LLM08, NIST SC-5, CWE-400, CWE-770, NIST AU-9, NIST AU-2 (cited in the comments below).
+//
 // File: crates/nexus-proxy/src/mcp_nx/engagement.rs
 // Purpose: NEXUS-native, clean-room authorized-engagement orchestrator. This is the
 //          workflow-and-safety scaffolding for running an AUTHORIZED penetration-test

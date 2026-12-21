@@ -1,4 +1,6 @@
 // =============================================================================
+// Security references in this file: CWE-306, CWE-352, CWE-20, CWE-22, CWE-345, NIST SI-7, CWE-400, CWE-200 (cited in the comments below).
+//
 // File: crates/nexus-runtime/src/xiv_growth.rs
 // Purpose: Fourth mode Domain XIV growth-plane developer API (2026-12-08, lead thread):
 //   - CAP-531 `POST /v1/nexus/growth/consolidate`: in-process, memory-bounded (< 64 MiB) self-training
