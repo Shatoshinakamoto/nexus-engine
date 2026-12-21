@@ -87,7 +87,7 @@ because it pulls in gRPC; the Rust crates available on 2026-12-21 were young sin
 | A2A-0 design record and threat model | nexus-p2p-network, nexus-engine (this page) | done 2026-12-21 |
 | A2A-1 gateway A2A server (`GATEWAY_A2A`) | nexus-p2p-network | built 2026-12-21 |
 | A2A-2 NEXUS client (`NEXUS_A2A_CLIENT`), `nexus a2a` | nexus-engine | built 2026-12-21 (terminal; Develop › Agents entries planned) |
-| A2A-3 IDE/ADE dispatch to A2A agents | nexus-p2p-ide | planned |
+| A2A-3 IDE/ADE dispatch to A2A agents | nexus-p2p-ide | built 2026-12-21 (Agent workspace "Outside agents (A2A)", nexus-p2p-ide `d91c686`) |
 | A2A-4 federation card directory, TandemForge, push notifications behind the SSRF guard, optional 0.3 read | several | planned |
 
 Side finding: MCP's 2026-07-28 revision is stateless (no `initialize`); the gateway's MCP endpoint still speaks
