@@ -605,7 +605,13 @@ pub fn window(text: &str, query: &str, max: usize) -> String {
         let w = words(seg);
         q.iter()
             .filter(|x| w.contains(x))
-            .map(|x| if x.chars().any(|c| c.is_ascii_digit()) { 2 } else { 1 })
+            .map(|x| {
+                if x.chars().any(|c| c.is_ascii_digit()) {
+                    2
+                } else {
+                    1
+                }
+            })
             .sum()
     };
     let (best, top) = segs
@@ -616,7 +622,10 @@ pub fn window(text: &str, query: &str, max: usize) -> String {
     if top == 0 {
         return text.chars().take(max).collect();
     }
-    let heading = segs.first().filter(|s| s.trim_start().starts_with('#') && best > 0).copied();
+    let heading = segs
+        .first()
+        .filter(|s| s.trim_start().starts_with('#') && best > 0)
+        .copied();
     let mut budget = max.saturating_sub(heading.map_or(0, |h| h.chars().count()));
     let (mut lo, mut hi) = (best, best + 1);
     let len = |i: usize| segs[i].chars().count();
@@ -626,10 +635,16 @@ pub fn window(text: &str, query: &str, max: usize) -> String {
     }
     budget -= len(best);
     loop {
-        let before = if lo > 0 && !(heading.is_some() && lo == 1) { Some(lo - 1) } else { None };
+        let before = if lo > 0 && !(heading.is_some() && lo == 1) {
+            Some(lo - 1)
+        } else {
+            None
+        };
         let after = if hi < segs.len() { Some(hi) } else { None };
         match (before, after) {
-            (Some(b), Some(a)) if len(a) <= budget && (len(b) > budget || score(segs[a]) >= score(segs[b])) => {
+            (Some(b), Some(a))
+                if len(a) <= budget && (len(b) > budget || score(segs[a]) >= score(segs[b])) =>
+            {
                 budget -= len(a);
                 hi += 1;
             }
