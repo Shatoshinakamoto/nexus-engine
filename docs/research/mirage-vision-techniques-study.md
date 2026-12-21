@@ -69,7 +69,11 @@ show improves).
 - Built: `NEXUS_NNS_ELASTIC=budget=<GiB>,bits=3` (opt-in), `CopyKind::Cq3` in `neuro_elastic.rs`, with a
   rotate-x-once matvec.
 - Speed: 1.9 ms per 2048 x 7168 matvec, against 1.0 ms for Q2A and 2.9 ms for Q4_0.
-- Not yet measured: a real MoE model (Granite 4 Tiny), listed as PC-MRG-5.
+- Real MoE (PC-MRG-5, 2026-12-21, owner's PC): Granite 4.0 H Tiny, Q4_0 experts, 2 GiB budget, WikiText 1,024 tokens:
+  no copies 7.004 ppl / 140 ms per token, Q2A 7.332 / 811 ms, CQ3 7.046 / 351 ms. CQ3 wins on quality and speed, so
+  it became the default copy for Q4_0 and K-quant experts (`bits=4`); `bits=2` still picks Q2A. Q4_K direct from GGUF
+  with a 1 GiB budget: 5.11 -> 0.60 tok/s (memory-limited case). Evidence:
+  [`2026-12-21_110642Z`](../../HistoryTest/runs/2026-12-21_110642Z_runtime-elastic-moe_1ffd14d/RUN.md).
 - Evidence: [`2026-12-12_130559Z`](../../HistoryTest/runs/2026-12-12_130559Z_runtime-elastic_079de45/RUN.md).
 
 ## 4. Single-pass multi-task design (F2, F5, F6)

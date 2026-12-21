@@ -392,7 +392,12 @@ fn elastic_precision_runs_cold_experts_from_2bit_copies() {
             "{policy:?}: 2-bit experts stay bounded: {d2}"
         );
         if policy == QuantPolicy::Q4_0 {
-            assert_eq!(four, two, "Q4_0 experts get 2-bit copies at either setting");
+            // Since 2026-12-21 bits=4 gives Q4_0 experts CQ3 copies when every input width is a whole 128-group;
+            // this synthetic model's widths are not, so both settings fall back to the same Q2A copies.
+            assert_eq!(
+                four, two,
+                "Q4_0 experts with non-128 widths get Q2A copies at either setting"
+            );
         }
         for bad in [0u8, 1, 3, 8] {
             assert!(engine.set_elastic(Some(64 << 10), bad).is_err());

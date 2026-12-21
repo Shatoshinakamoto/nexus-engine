@@ -1,3 +1,18 @@
+## 2026-12-21 - Mirage/elastic: CQ3 is the default copy for Q4_0 experts; PC results; test pictures
+
+### Changed
+- `NEXUS_NNS_ELASTIC` default `bits=4`: `Q4_0` and K-quant experts now get `CQ3` copies (was `Q2A`, K-quant: none) when
+  every input width is a whole 128-group. Measured on the PC (PC-MRG-5): Q4_0 ppl 7.046 vs 7.332, 351 vs 811 ms per
+  token. `bits=2` still selects `Q2A`; `Q8_0` experts keep `Q4_0` copies.
+
+### Fixed
+- Docs: `NEXUS_KQUANT_NATIVE` only affects direct `.gguf` loads; `nexus-ollama compile` always re-encodes to the
+  chosen policy (environment-variables.md, native-kquant-kernels.md).
+
+### Added
+- `scripts/research/mirage/fixtures/`: synth1.png, gray.png and the official answers, for PC-MRG-1/4.
+- HistoryTest: PC runs `2026-12-21_110619Z_runtime-mirage_1ffd14d`, `2026-12-21_110642Z_runtime-elastic-moe_1ffd14d`.
+
 ## 2026-12-21 - 9router tab: P2P network provider (NSR-40..42)
 ### Added
 - `nexus-router9` network providers (`network: true`, `network_defaults`): models written `model#selector` reach a

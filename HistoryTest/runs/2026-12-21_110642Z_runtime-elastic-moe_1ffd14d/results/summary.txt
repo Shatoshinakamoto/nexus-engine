@@ -1,0 +1,11 @@
+id: 2026-12-21_110642Z_runtime-elastic-moe_1ffd14d
+verdict: pass
+verdict_reason: Decide the default copy format for Q4_0 experts.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1ffd14d2bf294e344dc87caee1e82d5d930bd5eb
+machine: pc

@@ -2556,3 +2556,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_103003Z_runtime-image-regress_d3b3a20,2026-12-21T10:30:03Z,runtime-image-regress,d3b3a20,,cloud container,invalid,,,,"INVALID (cargo rejected two positional test filters (command error, no test ran); re-run with the filters after --): Image and video unit tests after the DDIM resume refactor (NXDB-41-3)"
 2026-12-21_103016Z_runtime-image-regress_d3b3a20,2026-12-21T10:30:16Z,runtime-image-regress,d3b3a20,,cloud container,pass,69,0,2,Image and video unit tests after the DDIM resume refactor (NXDB-41-3)
 2026-12-21_105301Z_router9_bb42b4b,2026-12-21T10:53:01Z,router9,bb42b4b,,cloud container,pass,65,0,0,"NSR-40..42 network provider: selector headers, config rules, bench network models"
+2026-12-21_110619Z_runtime-mirage_1ffd14d,2026-12-21T11:06:19Z,runtime-mirage,1ffd14d,,user PC (Windows),partial,5,4,2,PC-MRG-1 native half: Mirage on Windows against stored official output
+2026-12-21_110642Z_runtime-elastic-moe_1ffd14d,2026-12-21T11:06:42Z,runtime-elastic-moe,1ffd14d,,user PC (Windows),pass,7,0,0,PC-MRG-5: 3-bit against 2-bit expert copies on Granite 4 Tiny
+2026-12-21_112910Z_runtime-elastic_ab1f3f3,2026-12-21T11:29:10Z,runtime-elastic,ab1f3f3,,cloud container,pass,36,0,1,CQ3 default for Q4_0 experts: unit + nns_moe tests
