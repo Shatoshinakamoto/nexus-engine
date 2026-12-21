@@ -48,6 +48,10 @@ class Extraction(unittest.TestCase):
         self.assertEqual(A.score_item("bbh", {"target": "False"}, "So the answer is **False**.")[0], 1)
         self.assertEqual(A.score_item("bbh", {"target": "4"}, "So the answer is 45.")[0], 0)
         self.assertEqual(A.score_item("bbh", it, "I refuse")[0], 0)
+        self.assertEqual(A.score_item("bbh", it, "So, the correct answer is (B) The plums.")[0], 1)
+        self.assertEqual(A.score_item("bbh", it, "Final answer: (B)")[0], 1)
+        self.assertEqual(A.score_item("bbh", it, "The answer is:\n\n(B)")[0], 1)
+        self.assertEqual(A.score_item("bbh", {"target": "01/12/2011"}, "the answer is \\(\\boxed{01/12/2011}\\).")[0], 1)
 
     def test_mmlu_pro(self):
         self.assertEqual(A.extract_choice("...so the answer is (C)."), "C")

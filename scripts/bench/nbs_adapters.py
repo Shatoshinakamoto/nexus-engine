@@ -64,7 +64,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ifeval_checks  # noqa: E402  (same folder; run with python3 -I, so the folder is added explicitly)
 
-ADAPTER_VERSION = "1"
+ADAPTER_VERSION = "2"  # 2: BBH also reads "the correct/final answer is", "Answer:" and \boxed{}; scores recomputed on resume
 MAX_DOWNLOAD = 64 * 1024 * 1024
 MAX_COMPLETION_CHARS = 64 * 1024
 # lm-evaluation-harness v0.4.13: the reference definitions these adapters follow (pinned in every pack spec).
@@ -450,13 +450,20 @@ def math_equal(pred, gold: str) -> bool:
 
 
 def extract_bbh(text: str):
-    """Text after the last 'the answer is' (case-insensitive), up to the end of that line."""
+    """The answer after the last "answer is" / "answer:" (case-insensitive; covers "the correct answer is" and
+    "Final answer:"), up to the end of that line; a \\boxed{} there, or anywhere when no such phrase exists, wins."""
     text = text[:MAX_COMPLETION_CHARS]
-    i = text.lower().rfind("the answer is")
+    low = text.lower()
+    i, n = max((low.rfind(k), len(k)) for k in ("answer is", "answer:"))
     if i < 0:
-        return None
-    rest = text[i + len("the answer is"):].split("\n", 1)[0]
-    return rest.strip()
+        return last_boxed(text)
+    rest = text[i + n:].split("\n", 1)[0].strip().lstrip(":").strip()
+    if not rest:
+        # "The answer is:" followed by the answer on the next non-empty line.
+        nxt = [line.strip() for line in text[i + n:].split("\n")[1:4] if line.strip()]
+        rest = nxt[0] if nxt else ""
+    boxed = last_boxed(rest)
+    return (boxed if boxed is not None else rest) or None
 
 
 def norm_bbh(s: str) -> str:
@@ -565,7 +572,11 @@ def cmd_run(a) -> int:
     samples_path = fixed_child(out, "samples.jsonl")
     done = {}
     if samples_path.exists():
+        by_id = {it["id"]: it for it in items}
         for r in jsonl(samples_path.read_bytes()):
+            # Re-score stored completions with this adapter version, so a resumed run is scored consistently.
+            if r["id"] in by_id:
+                r["score"], r["extracted"] = score_item(a.adapter, by_id[r["id"]], r["completion"])
             done[r["id"]] = r
     max_tokens = a.max_tokens or src["max_tokens"]
     with open(samples_path, "a", encoding="utf-8") as f:
@@ -580,6 +591,10 @@ def cmd_run(a) -> int:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             f.flush()
             print(f"[{n}/{len(chosen)}] {it['id']} score={s}", file=sys.stderr)
+    # Rewrite the samples file so stored scores and extracted answers match this adapter version.
+    tmp = fixed_child(out, "samples.jsonl.tmp")
+    tmp.write_text("".join(json.dumps(done[it["id"]], ensure_ascii=False) + "\n" for it in chosen), encoding="utf-8")
+    os.replace(tmp, samples_path)
     scores = [done[it["id"]]["score"] for it in chosen]
     k, n = sum(scores), len(scores)
     p = k / n

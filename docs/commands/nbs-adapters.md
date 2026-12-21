@@ -27,12 +27,12 @@ python3 -I scripts/bench/nbs_adapters.py run --adapter ADAPTER --pack DIR --endp
 |---|---|---|---|---|
 | `gsm8k` | openai/grade-school-math `test.jsonl` @ 3101c7d5 | MIT | 1,319 | Step by step, final `#### <number>`; number after the last `####`, else the last number; numeric match |
 | `math-500` | openai/prm800k `math_splits/test.jsonl` @ 7ecc7947 | MIT | 500 | Answer in `\boxed{}`; last boxed answer, `nexus-math-v1` normalisation (text wrappers, `\left`/`\right`, `dfrac`, degrees, `x =`, `10.0`), string or numeric match |
-| `bbh` | suzgunmirac/BIG-Bench-Hard, 27 task files @ 9ee07bd4 | MIT | 6,511 | Zero-shot chain of thought ending "So the answer is ..."; `nexus-bbh-v1` normalisation (case, markup, period, `(A)` -> `a`) |
+| `bbh` | suzgunmirac/BIG-Bench-Hard, 27 task files @ 9ee07bd4 | MIT | 6,511 | Zero-shot chain of thought ending "So the answer is ..."; the answer after the last "answer is" or "answer:" (or a `\boxed{}`), `nexus-bbh-v1` normalisation (case, markup, period, `(A)` -> `a`) |
 | `mmlu-pro` | TIGER-Lab/MMLU-Pro test via the datasets-server JSON pages (rev b189ec76; the assembled JSONL is pinned by SHA-256) | MIT | 12,032 | MMLU-Pro's own chain-of-thought prompt with options A-J; last "the answer is (X)", else "Answer: X" |
 | `ifeval` | google/IFEval `ifeval_input_data.jsonl` @ 966cd895 | Apache-2.0 | 541 | The prompt as written; prompt-level **loose** accuracy from `scripts/bench/ifeval_checks.py` (all 25 instruction types; strict result kept per sample). Language checks use `nexus-lang-v1` (script + stop words) instead of langdetect, and sentence counts use the reference's regex splitter instead of nltk punkt |
 
 Every pack spec pins lm-evaluation-harness v0.4.13 (commit ddd67220) as the reference definition the prompts and
-metrics follow. Results are recorded with `harness = nexus-bench-adapters`, `harness_version = 1`, zero-shot, chain of
+metrics follow. Results are recorded with `harness = nexus-bench-adapters`, `harness_version = 2`, zero-shot, chain of
 thought on, greedy (temperature 0). Numbers are therefore close to, but not the same as, lm-eval's own few-shot
 configurations; they are comparable between NEXUS runs.
 
@@ -51,7 +51,7 @@ configurations; they are comparable between NEXUS runs.
 | run | `--model` | text | required | Model id the server knows |
 | run | `--model-cid` | CID | required | CID of the exact model artefact (`nexus-share cid FILE`); goes into the record |
 | run | `--model-name` | text | `--model` | Display name for the record |
-| run | `--out-dir` | folder | required | Gets `samples.jsonl` (resumable), `summary.json`, `result.unsigned.json` |
+| run | `--out-dir` | folder | required | Gets `samples.jsonl` (resumable; stored completions are re-scored with the current adapter version), `summary.json`, `result.unsigned.json` |
 | run | `--limit` | int | 0 = all | Seeded subset size (SHA-256(seed:id) order); the record's `n_items` says how many ran |
 | run | `--seed` | int | 0 | Subset seed and the request seed |
 | run | `--hardware` | id | `cpu-generic` | Hardware class written into the record (`[a-z0-9-]`, ≤ 48) |
