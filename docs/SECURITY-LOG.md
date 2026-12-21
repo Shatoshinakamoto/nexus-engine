@@ -1,3 +1,12 @@
+## 2026-12-21 — Memory-bandwidth probe measures DRAM, not L3 (PRC-38b)
+- **Type:** patch (measurement-accuracy / truthful-metric fix)
+- **CVE / CWE / advisory:** none. CWE-1390 (a value reported as "memory bandwidth" must actually measure memory, not cache). NIST SSDF PW.4/PW.5; the project's standing truthful-metrics rule (the audit theme).
+- **Severity:** not scored. Material property: the archived host bandwidth, which feeds the fit/tune planners, now reflects DRAM throughput instead of partly L3-cache throughput on high-L3 CPUs.
+- **Affected:** `crates/nexus-runtime/src/mem_bandwidth.rs` (`cached()` default buffer; new `DEFAULT_MIB`/`MAX_KNOWN_L3_MIB` constants and invariant test).
+- **What changed:** the default process-wide sweep buffer was raised from 64 MiB to 256 MiB. 64 MiB equalled a Ryzen 9 5900X's 64 MiB L3 (and undershot 128 MiB X3D/EPYC L3), so the sweep was partly cache-resident; 256 MiB clears every shipping L3. The existing clamp (16–256 MiB) and the documented "allocates up to 256 MiB" envelope are unchanged.
+- **Why it is secure now:** the measurement is honest — a compile-time `const { assert!(DEFAULT_MIB > MAX_KNOWN_L3_MIB && DEFAULT_MIB <= MAX_MIB) }` block in `mem_bandwidth.rs` fails the build if the default buffer is ever shrunk back below the largest known L3 (128 MiB) or above the clamp, so the regression cannot silently return.
+- **Verification:** `cargo +stable test -p nexus-runtime --lib mem_bandwidth` → 3/3 pass (the invariant is enforced by the compiler, so no runtime test is needed); `cargo +stable clippy --workspace --all-targets -- -D warnings` → exit 0; `cargo +stable fmt --check` → exit 0. Found by the owner's 2026-12-21 PC bandwidth run (PRC-38) on a 5900X where the probe buffer == L3.
+
 ## 2026-12-21 — Real prompt cache-hit telemetry replaces a fabricated zero (NR-9)
 - **Type:** hardening (truthful telemetry)
 - **CVE / CWE / advisory:** none; CWE-20 (improper input validation / integer soundness), CWE-200 (information

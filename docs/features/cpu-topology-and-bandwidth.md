@@ -38,7 +38,7 @@ flowchart LR
   for hybrid parts), NUMA node and cache records.
 - **macOS**: `sysctl -n` for `hw.packages`, `hw.physicalcpu`, `hw.logicalcpu`, `hw.perflevel{0,1}.physicalcpu`,
   cache sizes.
-- **Bandwidth**: 64 MiB buffer of non-constant words, scoped threads sum disjoint chunks, best of 5 passes
+- **Bandwidth**: 256 MiB buffer of non-constant words (PRC-38b, 2026-12-21: raised from 64 MiB so the sweep clears any shipping CPU L3 — a Ryzen 9 5900X has 64 MiB L3 and X3D/EPYC up to 128 MiB — and measures DRAM, not cache), scoped threads sum disjoint chunks, best of 5 passes
   per thread count; cached once per process (`OnceLock`).
 - `CpuTopology::default_compute_threads()`: physical cores, minus one on machines with more than 4 so the
   desktop stays responsive. `MDC-2` will use it for the matvec pool.

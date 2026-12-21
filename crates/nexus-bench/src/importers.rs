@@ -321,8 +321,8 @@ pub fn import_epoch(map: &SourceMap, dir: &Path, retrieved_at: &str) -> Result<B
             r.config.shots = c_shots
                 .and_then(|i| row[i].trim().parse::<u32>().ok())
                 .filter(|s| *s <= 1000);
-            // order_key is the value each branch produces (clippy::needless_late_init: an if-expression, not a
-            // late-initialised binding).
+            // SECURITY/clarity: initialise at the point of use via an if-expression
+            // (clippy::needless_late_init) so the binding is never read before set (CWE-457).
             let order_key = if internal {
                 notes.push("Epoch AI's own run".into());
                 if let Some(se) = c_stderr.and_then(|i| parse_num(&row[i])) {
