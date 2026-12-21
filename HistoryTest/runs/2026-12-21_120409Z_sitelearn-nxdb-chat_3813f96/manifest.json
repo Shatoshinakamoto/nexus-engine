@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d093ace00e2cb3c653e06c798d1aa38b917229e45cfe23be443a928a9f90a3cd",
+   "size": 1562
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "ceb79bb08e2bf06f5812af064dd369e88cd2fd0e0ae99e60d940b6c6aa7b8c74",
+   "size": 140
+  },
+  "logs/pc20b-summary.txt": {
+   "sha256": "504137a4e1b752b3efeea129890670796233f53f33c4d67e60cc755430a691b4",
+   "size": 473
+  },
+  "results/summary.txt": {
+   "sha256": "74214ada5ece1b58abb0807b52c22aed9916d9f7b9572ea4e79d86812d6b4f4a",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b62ff77c31544aec18e130c76ebb2ebb11741734fdf66703b8a937e9e0fcf59a",
+  "run_id": "2026-12-21_113259Z_bench_f6e33f8"
+ },
+ "run": {
+  "area": "sitelearn-nxdb-chat",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T12:04:09Z",
+  "commit": "3813f965aa8221d7e6f894a804167f8310de23c3",
+  "count_unit": "",
+  "date_utc": "2026-12-21T12:04:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-PC-20 recheck: relevance floor in NXDB chat context",
+  "verdict": "pass",
+  "verdict_reason": "Recheck of the relevance fix."
+ },
+ "schema": 1
+}

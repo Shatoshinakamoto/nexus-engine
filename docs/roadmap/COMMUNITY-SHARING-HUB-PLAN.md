@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-21). CSH-0..9 built; CSH-11, CSH-12 and CSH-13 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-21). CSH-0..9, CSH-11 and CSH-12 built; CSH-13 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -277,8 +277,8 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-8 | engine | **Done 2026-12-21.** Local index (FTS5) + search filters + signed index snapshots | 1 |
 | CSH-9 | engine | **Done 2026-12-21** (preview text + desktop card; the tab is CSH-10). Safe Markdown renderer (desktop) + preview card | 1 |
 | CSH-10 | engine | Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
-| CSH-11 | engine | **Partial 2026-12-21:** `nexus-share` covers pack/verify/install/search/snapshot/preview; the `nexus share` subcommand of the main CLI is open. CLI `nexus share …` | 4, 8 |
-| CSH-12 | engine | **Partial 2026-12-21:** block stores, protocol, multi-peer fetch with bans and resume, `share.community` switch and swarm routing (`nexus-swarm/src/community.rs`), CLI seed/fetch; runtime wiring to live sessions open (CSH-12b). Peer fetch/seed over `nexus-swarm` (block requests, parallel, resume, ban on bad block), caps | 2 |
+| CSH-11 | engine | **Done 2026-12-21:** `nexus-share` covers pack/verify/install/search/snapshot/preview; runtime routes `/v1/nexus/swarm/share/{status,seed,fetch}` (`share_routes.rs`); `nexus share` in the main CLI (`claude-rust/core/src/share_cli.rs`, [command page](../commands/nexus-share-cli.md)). CLI `nexus share …` | 4, 8 |
+| CSH-12 | engine | **Done 2026-12-21:** block stores, protocol, multi-peer fetch with bans and resume, `share.community` switch and swarm routing (`nexus-swarm/src/community.rs`), CLI seed/fetch; CSH-12b runtime wiring (`nexus-runtime/src/share_node.rs`: seeding store as the manager's community hook, well-known community swarm id in adverts, `fetch_package` over live sessions, strikes for bad seeders; lab test `tests/share_community_lab.rs`). HTTP route and desktop button are CSH-10/11. Peer fetch/seed over `nexus-swarm` (block requests, parallel, resume, ban on bad block), caps | 2 |
 | CSH-13 | engine | **Partial 2026-12-21:** signed leases + availability/recruit flag (`lease.rs`, CLI); lease exchange via hubs is CSH-14/15, the recruit action is open. Lease records, availability score, auto-recruit, publisher-away mode | 12 |
 | CSH-14 | P2P-AI | Gateway hub routes `/v1/hub/*` (listings, snapshots, leases, votes, reports, mirror), off by default | 1, 8 |
 | CSH-15 | P2P-AI | Federation exchange of index snapshots + leases (hello feature `hub_v1`) | 14 |
@@ -327,6 +327,21 @@ and `\\?\` paths install; one changed byte in `content.car` gives `bad_block` an
 wait on the owner's OK for the model download). Fixes from that run: `pack` now removes the unsigned staging
 `content/` copy (`--keep-staged` keeps it), and the real-fit script pins the adapter's full SHA-256 and fixed
 Hugging Face revisions for every download.
+
+**CSH-PC-1/2 second run (2026-12-21, engine c7edc21be, owner OK'd downloads):** CSH-PC-1 PASSED all 6 checks of the
+real-fit script under Git Bash with the full SHA-256 (Kubo not run); `python3` needed a shim on Windows. CSH-PC-2
+FAILED on the owner's Ollama store: all 56 GGUF blobs gave `no_weights`, because single files were recognised only by
+a `.gguf` name and Ollama names blobs `sha256-<hash>`. Header-only copies graded correctly (control
+compatible_variant, slowest 135 ms); 23 said only "no layer blk.0.attn_k". Fixes: a single file is GGUF by its
+magic bytes; the reason now names fused q/k/v (`attn_qkv`), latent attention, hybrid/recurrent blocks, missing
+blocks or attention-free models (still Incompatible: an adapter for separate q/k/v cannot be applied to them); the
+script finds `python3`, `python` or `py -3`. Re-check **CSH-PC-2b**: `nexus-share fit` directly over each Ollama blob
+and the LM Studio library on A:, expecting no `no_weights` for GGUF blobs.
+
+**CSH-PC-2b PASSED (2026-12-21, engine 1ffd14d2b):** 56 of 56 Ollama GGUF files graded with a reason and none gave
+`no_weights`; the old "no layer" group now reads as fused q/k/v, fewer layers or hybrid blocks; two non-GGUF store
+files over 20 MB correctly gave `no_weights`; `csh_real_lora_fit.sh` passed 7/7 on Windows with no Python shim.
+Open: the LM Studio library (no LM Studio folder found in the top two levels of A:) and the Kubo cross-check on the PC.
 
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.

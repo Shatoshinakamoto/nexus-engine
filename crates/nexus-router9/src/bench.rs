@@ -41,6 +41,8 @@ use tokio::sync::mpsc;
 
 /// Most models one run tests.
 const MAX_BENCH_MODELS: usize = 12;
+/// NSR-42: most network models one benchmark asks (each task is a real request to the network gateway).
+const MAX_BENCH_NETWORK: usize = 6;
 
 /// Progress and the last report.
 #[derive(Default, Clone, serde::Serialize)]
@@ -422,6 +424,10 @@ pub(crate) struct BenchReq {
     /// Plan with other programs' reclaimable file cache too (see `PoolCfg::use_cache`).
     #[serde(default)]
     pub use_cache: Option<bool>,
+    /// NSR-42: `provider/model[#selector]` names on network providers to score with the same tasks. They are
+    /// not loaded, unloaded or planned into the warm pool (they run on peers).
+    #[serde(default)]
+    pub network_models: Vec<String>,
 }
 
 fn yes() -> bool {
@@ -464,6 +470,34 @@ pub(crate) async fn bench_start(
             ClientApi::Openai,
             "task_timeout_s must be 30-3600",
         );
+    }
+    // NSR-42: network models must name an enabled network provider; at most MAX_BENCH_NETWORK of them.
+    // SECURITY: names are checked against the saved config, so the benchmark cannot be pointed at any other host
+    // (CWE-918), and the count is capped (CWE-400).
+    if req.network_models.len() > MAX_BENCH_NETWORK {
+        return err(
+            StatusCode::BAD_REQUEST,
+            ClientApi::Openai,
+            "at most 6 network models per benchmark",
+        );
+    }
+    {
+        let cfg = s.cfg();
+        for m in &req.network_models {
+            let (pid, name) = split_model(m);
+            let ok = !name.is_empty()
+                && m.len() <= 300
+                && !m.chars().any(char::is_control)
+                && cfg.provider(pid).is_some_and(|p| p.enabled && p.network)
+                && crate::p2p::resolve(name, None).is_ok();
+            if !ok {
+                return err(
+                    StatusCode::BAD_REQUEST,
+                    ClientApi::Openai,
+                    "network_models must be provider/model on an enabled network provider",
+                );
+            }
+        }
     }
     {
         let mut b = s.bench.lock().unwrap_or_else(|e| e.into_inner());
@@ -548,6 +582,33 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
     cfg.settings.max_num_ctx = cfg.settings.max_num_ctx.max(num_ctx);
     let started = now_unix();
 
+    // 0. NSR-42: network models answer the same single tasks; nothing is loaded for them on this computer.
+    let mut network_rows = Vec::new();
+    for (ni, m) in req.network_models.iter().enumerate() {
+        let tasks = single_tasks();
+        let mut rows = Vec::new();
+        for (ti, t) in tasks.iter().enumerate() {
+            if stopped(s) {
+                return Err("stopped by the person".into());
+            }
+            set_phase(
+                s,
+                &format!("network {m}: {}", t.what),
+                ni * tasks.len() + ti,
+                req.network_models.len() * tasks.len(),
+            );
+            rows.push(run_task(s, &cfg, &Target::Model(m.clone()), t, timeout).await);
+        }
+        let passed = rows.iter().filter(|r| r["could"] == true).count();
+        let avg_ms =
+            rows.iter().filter_map(|r| r["ms"].as_u64()).sum::<u64>() / rows.len().max(1) as u64;
+        log(s, format!("network {m}: {passed}/{} tasks", rows.len()));
+        network_rows.push(json!({
+            "model": m, "network": true, "passed": passed, "of": rows.len(),
+            "pass_rate": passed as f64 / rows.len().max(1) as f64, "avg_ms": avg_ms, "tasks": rows,
+        }));
+    }
+
     // 1. inventory
     set_phase(s, "finding local models", 0, 1);
     let (mut cards, notes) = orchestra::local_cards(s, &cfg).await;
@@ -560,6 +621,18 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     cards.truncate(MAX_BENCH_MODELS);
+    if cards.is_empty() && !network_rows.is_empty() {
+        // Network-only run: there is no local pool to plan.
+        let report = json!({
+            "schema": "nexus.router9.bench/v1",
+            "started_unix": started, "finished_unix": now_unix(), "num_ctx": num_ctx,
+            "models": [], "network_models": network_rows,
+            "notes": [format!("no local models were tested {}", notes.join("; "))],
+        });
+        save_report(s, &report);
+        set_phase(s, "done", 1, 1);
+        return Ok(report);
+    }
     if cards.is_empty() {
         return Err(format!("no local models to test {}", notes.join("; ")));
     }
@@ -881,7 +954,7 @@ async fn run_bench(s: &Arc<AppState>, req: BenchReq) -> Result<Value, String> {
         "schema": "nexus.router9.bench/v1",
         "started_unix": started, "finished_unix": now_unix(),
         "host": host, "num_ctx": num_ctx, "target": req.target,
-        "models": model_rows, "plan": plan, "pool_test": pool_test, "orchestration": orch,
+        "models": model_rows, "network_models": network_rows, "plan": plan, "pool_test": pool_test, "orchestration": orch,
         "recommendation": {
             "agent_model": best_agent,
             "best_setup": best_setup,

@@ -15,6 +15,236 @@
   PW.4/PW.5). The additive field is absent on upstream Ollama, so no existing contract changes.
 - **Verification:** `cargo test -p nexus-runtime --test runtime_integration prefix_` 4/4 (cold=0, 48-token
   shared-prefix=48, count ≤ prompt_tokens); fmt --check clean; clippy -p nexus-runtime --lib -D warnings exit 0.
+## 2026-12-21 — Honour Ollama `think` reasoning control honestly on `/api/chat` (NR-8b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-74 (improper neutralization of special elements — prompt construction),
+  CWE-668 (exposure of resource to wrong sphere — cross-request thread-local leak), OWASP LLM01
+- **Severity:** low; no CVSS (local/self-hosted inference control)
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`OllamaChatRequest.think`, `parse_ollama_think`,
+  `handle_api_chat` streamed + non-streamed), `crates/nexus-runtime/src/tokenizer.rs` (`ChatmlThinkGuard`,
+  `chatml_generation_extra_ids`)
+- **What changed:** `/api/chat` honours `think: false` by rendering the model's own `enable_thinking=false` chat
+  template form (a closed `<think></think>` block in the prompt) so the model produces no reasoning, rather than
+  the client having to strip a leaked block. A request-scoped thread-local guard carries the choice to the
+  generation thread and restores the previous value on drop.
+- **Why it is secure now:** reasoning is controlled through the prompt the model is given, never by deleting output
+  it already produced (honest reporting); the `think` value only selects between two template-authored prefixes and
+  is never concatenated as text (CWE-74); the guard cannot leak between requests on a reused worker thread
+  (CWE-668); a non-reacting template fails safe to the model's default (matches Ollama). Standard: NIST SSDF PW.5.
+- **Verification:** `cargo test -p nexus-runtime --lib chatml` 6/6 (incl.
+  `chatml_think_guard_disables_reasoning_for_reacting_templates`) and `--lib ollama_tool_call` 5/5;
+  `rustfmt --edition 2021 --check` clean; `cargo clippy -p nexus-runtime --lib -- -D warnings` exit 0.
+## 2026-12-21 — NXDB store pick from the desktop chat
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, OWASP LLM01
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`add_nxdb_chat_context`, `/api/chat`), `crates/nexus-proxy/src/routes/chat.rs` (`check_nxdb_store`), `claude-rust/core/src/chat.rs` (`nxdbStore`), `claude-ui` Chat view
+- **What changed:** a new chat input (the store pick) crosses window -> shell -> proxy -> runtime. Each hop checks it
+  as a bare name `[a-z0-9_-]{1,48}` (shell, proxy) and the runtime resolves it only against `nxdb.json`; a bad value
+  is refused, never passed on or turned into a path; the proxy refuses it for Ollama upstreams, which would ignore it.
+  `/api/chat` now runs the same composed-context path, content gate and relevance floor as `/v1/chat/completions`.
+- **Why it is secure now:** allow-list input validation at every trust boundary (ASVS V5.1, NIST SI-10); no path from
+  callers (CWE-22); retrieved text keeps the existing gate (OWASP LLM01).
+- **Verification:** `nxdb_api_chat_http` 1 passed (real helper), proxy `routes::chat` 30 passed (incl.
+  `nxdb_store_field_is_checked_and_refused_for_ollama`), claude-rust-core `an_nxdb_store_pick_is_a_name_only`,
+  claude-ui `nxdb-store-pick.test.ts`.
+
+## 2026-12-21 — Automatic NXDB store failure: reported, not blocking
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754, CWE-209, CWE-117
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (`chat_context_with`), `server.rs` (`add_nxdb_chat_context`), proxy `routes/{chat,inject}.rs`, shell `chat::nxdb_report`
+- **What changed:** an unusable automatic store is skipped with a fixed code in the answer (`skipped`), shown in the
+  window; explicit stores still fail closed. Only the runtime's allow-listed codes travel to the window.
+- **Why it is secure now:** the failure is visible, not silent (CWE-754) and no internal text is reflected
+  (CWE-209); asked-for context still fails closed.
+- **Verification:** `nxdb_routes` unit tests 21 passed; `nxdb_api_chat_http` (moved store folder) passed; proxy 37,
+  claude-rust-core chat 13, claude-ui 616 passed.
+
+## 2026-12-21 — NXDB sources in the desktop chat; store refusals
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-209, CWE-400
+- **Severity:** low; no CVSS
+- **Affected:** `claude-rust/core/src/chat.rs` (`nxdb_report`), `claude-ui` Chat view (`cleanNxdb`, `NxdbSourceList`), `crates/nexus-proxy/src/routes/{chat,inject,tags}.rs`
+- **What changed:** new data path runtime -> proxy -> shell -> window for the sources of an answer: allow-listed
+  store name, bounded numbers, labels without control characters (300 characters, 32 sources), `http(s)` addresses
+  only, shown as plain text. The proxy turns a runtime store refusal into `400` with a fixed text plus an
+  allow-listed code, reading at most 8 KiB of the upstream body. `/v1/models` lists runtime models when Ollama is
+  off, without passing Ollama's error on.
+- **Why it is secure now:** untrusted text is validated at each boundary and never rendered as markup (ASVS V5.1,
+  V5.3; NIST SI-10); error text from upstreams is not reflected (CWE-209); bounded reads (NIST SC-5).
+- **Verification:** proxy `runtime_store_refusal_passes_only_an_allow_listed_code`,
+  `runtime_store_refusal_and_models_without_ollama`; claude-rust-core `nxdb_sources_are_cleaned_for_the_window`;
+  claude-ui `tests/nxdb-store-pick.test.ts`.
+
+## 2026-12-21 — NXDB chat context relevance floor
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-88; OWASP LLM01 (less unrelated retrieved text)
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (`NxdbConfig::min_overlap`, `ConfigPatch`, `compose_via_helper`)
+- **What changed:** new config key, range-checked 0..=1 (`bad_min_overlap`, NaN refused); the helper gets it as a
+  number the runtime formats (never caller text) after the fixed arguments; off-topic prompts no longer receive
+  unrelated store passages by default.
+- **Why it is secure now:** less untrusted text reaches the model per turn and prompt time is bounded better (NIST
+  SC-5); argv stays fixed in shape (CWE-88).
+- **Verification:** `nxdb_routes` unit tests (helper argv check for the floor, refusals), nexus-database
+  `compose` tests and study.
+
+## 2026-12-21 — Range-checked speed and usage facts in benchmark records (NBS-12)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-369, CWE-79, CWE-345
+- **Severity:** none (new optional field); no CVSS
+- **Affected:** `crates/nexus-bench/src/record.rs` (`UsageFacts`), `score.rs` (`UsageView`), `markdown.rs`
+- **What changed:** the new `usage` object is covered by the record signature, refuses unknown keys, and every field
+  is range-checked (wall time 1 ms to 30 days, tokens ≤ 10^12, memory 1 MiB to 64 TiB), so derived rates can never
+  divide by zero or show absurd values. The hardware text is escaped in the Markdown table like every other cell.
+  Usage is shown beside scores and never used in them, so a provider cannot raise a model's score by reporting speed.
+- **Why it is secure now:** input validation at the record boundary (CWE-20, ASVS V5.1), no division by zero
+  (CWE-369), output encoding (CWE-79), integrity of the reported facts (NIST SI-7 via the hybrid signature).
+- **Verification:** `cargo test -p nexus-bench` (40 pass, incl. `usage_facts_are_signed_and_checked` and
+  `usage_is_shown_beside_scores_and_never_changes_them`); adapters real gate
+  `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8` (pass).
+
+## 2026-12-21 — 9router network selectors fail closed (NSR-40..42)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-113, CWE-400, CWE-918 (no CVE)
+- **Severity:** none known; new input path (client model names become gateway request headers)
+- **Affected:** crates/nexus-router9 (p2p.rs, upstream.rs, config.rs, bench.rs), claude-rust core describe/endpoints, claude-ui Router9 tab
+- **What changed:** `model#selector` on a network provider is parsed with fixed word lists and an allow-listed tier
+  name pattern, capped (200 chars, 8 tiers, 256-byte route), and refused on any bad, repeated or contradictory item
+  before a request is sent. Benchmark `network_models` must name an enabled network provider from the saved config
+  (max 6); the approval dialog says they are real network requests. Network models cannot join the warm pool.
+- **Why it is secure now:** no client text reaches a header unless it matches a fixed value (OWASP ASVS V5.1, NIST SI-10);
+  the benchmark cannot be pointed at a host the person did not configure (NIST AC-3).
+- **Verification:** `cargo test -p nexus-router9` (hostile selectors incl. CR/LF injection), run [2026-12-21_105301Z_router9_bb42b4b](../HistoryTest/runs/2026-12-21_105301Z_router9_bb42b4b/RUN.md): 65 pass.
+## 2026-12-21 — Benchmark adapters: pinned sources and linear-time answer checks (NBS-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-494, CWE-1333, CWE-400, CWE-532, CWE-22
+- **Severity:** none (new tooling); no CVSS
+- **Affected:** `scripts/bench/nbs_adapters.py`, `scripts/bench/ifeval_checks.py`, `scripts/real/nbs_adapters_real.sh`
+- **What changed:** every benchmark source file is accepted only with its pinned SHA-256; `run` verifies the signed
+  pack before reading items; model output is capped at 64 KiB and checked only with linear scans. Three patterns of
+  the IFEval reference that are quadratic on hostile text (`\[.*?\]`, `<<[^\n]+>>`, leading `\s*`) were replaced
+  by linear code with the same result (a unit test timed the old form at about 70 s on 200 KB of hostile text);
+  deeply nested JSON is caught (`RecursionError`). API keys only from an environment variable; output paths are
+  fixed names inside the chosen folder.
+- **Why it is secure now:** supply-chain integrity of benchmark data (NIST SI-7, SR-4), ReDoS-free parsing of
+  untrusted text (CWE-1333), no secrets in outputs (CWE-532).
+- **Verification:** `python3 -I -m unittest discover -s scripts/bench` (17 pass); real gate
+  `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8` and full runs `HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8`.
+
+## 2026-12-21 — Latent-cache resume treats cached latents as untrusted (NXDB-41-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-532, CWE-400 (no CVE)
+- **Severity:** none (new feature, designed fail-safe)
+- **Affected:** `crates/nexus-runtime/src/sd_resume.rs`, `image_diffusion_sd.rs` (`generate_resumed`, `run_steps`)
+- **What changed:** a run can resume from a latent stored in an NXDB generation cache on disk. The key's model id folds in the U-Net hash, adapters, scheduler, steps, size, guidance and the negative prompt's hash; a read-back latent must have the recorded dtype F32 and shape, the exact element count and only finite values, and NXDB checks the entry hash. Any failing entry is ignored and the run starts from noise. Only DDIM can resume. Prompts are not logged; the cache stores the prompt's SHA-256 only.
+- **Why it is secure now:** input validation at the cache boundary (CWE-20, ASVS V5.1), integrity check on read (NIST SI-7), size caps from `CacheLimits` (CWE-400).
+- **Verification:** `sd21_latent_cache_resume_matches_recompute` (byte-identical resume; changed guidance or seed finds no latent) in `HistoryTest/runs/2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20`.
+## 2026-12-21 — Community share routes behind the management token (CSH-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-20, CWE-22, CWE-59, CWE-345, CWE-770, CWE-200
+- **Severity:** none (new opt-in routes); no CVSS
+- **Affected:** `crates/nexus-runtime/src/share_routes.rs`, `server.rs` (route table, management read list)
+- **What changed:** three routes to seed and fetch community packages. POSTs fall in the `/v1/nexus/swarm/` management
+  family and the status GET was added to the management read list (it lists what this node seeds). A package is
+  named by an allow-listed plain folder name inside a fixed folder, symbolic links are refused, the manifest is
+  verified before anything else and the CAR root must equal the signed root; installs go to a folder named by the
+  manifest's own CID; one fetch at a time; fixed-text audit events.
+- **Why it is secure now:** NIST AC-3 / IA-2 (token), SI-10 (input allow-lists), SI-7 (signed content only), SC-5
+  (one fetch at a time, caps), AU-2 (audit).
+- **Verification:** `cargo test -p nexus-runtime --lib -- share_routes management` (4 passed), lab test
+  `share_community_lab`; HistoryTest run in the CHANGELOG entry.
+
+## 2026-12-21 — Signed benchmark packs, licence gate and sealed share (NBS-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-347, CWE-345, CWE-494, CWE-732, CWE-330, CWE-400
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-bench/src/pack.rs`, `data/pack-licences-v1.json`, `src/bin/nexus-bench.rs`
+- **What changed:** benchmark packs are signed (hybrid Ed25519 + optional ML-DSA-65) and bind their items by
+  SHA-256 and UnixFS CID; items must be in one normal form with unique ids and capped sizes. A licence gate refuses
+  unknown licences and keeps non-redistributable data pointer-only (never packed or sealed). The sealed share is
+  chosen with a never-stored CSPRNG salt and written owner-only. Output folders are new; failures remove partial output.
+- **Why it is secure now:** integrity of benchmark inputs (NIST SI-7), supply-chain/licence control (NIST SA-9,
+  SR-3), least privilege on held-out data (CWE-732), bounded input (CWE-400).
+- **Verification:** `cargo test -p nexus-bench` (38 pass); `bash scripts/real/nbs_pack_real.sh` (pass).
+## 2026-12-21 — Bounded, non-executing sheet formulas (OMS-E1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-94, CWE-400, CWE-674, CWE-20, CWE-1284, CWE-116
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-sheet` (new)
+- **What changed:** `.nxs` files and formulas are untrusted. They are parsed by our own tokenizer and
+  recursive-descent parser into plain data and evaluated by a closed set of operators and functions (nothing is
+  executed as code). File size (4 MiB), sheets, columns, rows, formula length and nesting, reference chains and
+  big-number size (4,096 bits) are capped before work; units are allow-listed and every add/compare checks the
+  dimension; printed Markdown cells escape `|`, `\` and newlines. Dependencies are existing lock entries
+  (num-bigint 0.4.8, num-rational 0.4.2, num-traits 0.2.19, num-integer 0.1.47), OSV.dev clean 2026-12-21.
+- **Why it is secure now:** no code-injection path (CWE-94), resource use bounded (CWE-400/674), unit confusion
+  refused (CWE-1284), output encoded for its context (CWE-116; OWASP ASVS V5.3).
+- **Verification:** `cargo test -p nexus-sheet` (13 pass, incl. hostile-input test); clippy `-D warnings` clean;
+  HistoryTest run linked in `docs/CHANGELOG.md`.
+
+## 2026-12-21 — Escaped benchmark results block for model pages (NBS-25)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-74
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-bench/src/markdown.rs`, `crates/nexus-bench/src/bin/nexus-bench.rs`
+- **What changed:** model names, citations and titles come from signed but third-party records and end up in model
+  description pages. Every such text is escaped for Markdown and HTML (`\` punctuation escapes, `<` `>` `&` as
+  entities), length-capped and stripped of control characters; links are written only as `https` autolinks; the
+  README fill replaces text only between exactly one marker pair and never overwrites an existing output file.
+- **Why it is secure now:** output encoding for the target context (OWASP ASVS V5.3, CWE-79); fail closed on
+  missing or repeated markers.
+- **Verification:** `cargo test -p nexus-bench` (32 pass, incl. escaping and hostile-name tests);
+  `bash scripts/real/nbs_score_check.sh` (pass).
+
+## 2026-12-21 — Community block seeding in the runtime, off by default (CSH-12b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-22, CWE-200
+- **Severity:** none (new opt-in feature); no CVSS
+- **Affected:** `crates/nexus-runtime/src/share_node.rs`, `swarm_node.rs`; `crates/nexus-swarm/src/manager.rs`,
+  `community.rs`; `crates/nexus-share/src/exchange.rs`, `blocks.rs`
+- **What changed:** the runtime can seed and fetch community packages over authenticated swarm sessions. The hook
+  is installed only with `share_community` on; the swarm layer checks the switch, consent, kill switch and upload
+  cap on every request; the manifest signature is checked before any network use; every block is hashed against
+  its CID by the fetch engine and the store, and the install re-checks the DAG against the signed manifest. Bad
+  seeders are banned for the fetch and get swarm strikes (refused after three). Store files are named by CID only.
+- **Why it is secure now:** deny by default and per-request authorization (NIST AC-3, SWM-SR-7); content addressing
+  and signed manifests (NIST SI-7); caps on store, fetch and upload (NIST SC-5). Accepted risk: nodes with the switch
+  on reveal that they seed and, to a HAVE request, which asked CIDs they hold (documented in the feature page).
+- **Verification:** `cargo test -p nexus-runtime --test share_community_lab` 3/3 (three repeat runs),
+  `cargo test -p nexus-share` 53, `cargo test -p nexus-swarm` all pass, clippy -D warnings clean; HistoryTest run
+  in the CSH-12b changelog entry.
+
+## 2026-12-21 — Published-score importers handle untrusted downloads (NBS-21)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-22, CWE-409, CWE-400, CWE-20, CWE-117, CWE-918
+- **Severity:** n/a (new code)
+- **Affected:** `crates/nexus-bench/src/{importers,csv}.rs`, `scripts/research/nbs_fetch_sources.py`, `nexus-bench import`
+- **What changed:** downloads use fixed URLs with size caps; the zip is unpacked only for plain relative member names
+  (no absolute paths, `..` or links) with member-count and total-size caps; the importer opens only plain file names
+  inside the given folder, parses CSV with row, column and field caps, refuses out-of-range values, and strips
+  control characters from every text field before records are checked and signed. Artificial Analysis is not
+  imported until its terms are checked.
+- **Why it is secure now:** input validation and bounded resources (NIST SI-10, OWASP ASVS V5), no traversal or zip
+  bomb (CWE-22, CWE-409), provenance and licence kept per record (NIST SA-9).
+- **Verification:** `cargo test -p nexus-bench` (CSV hostile-input, path-from-metadata, importer tests) and
+  `bash scripts/real/nbs_import_real.sh` (live data, every record verified with `--require-pq`).
+
+## 2026-12-21 — Signed benchmark results and imported scores (NBS-1, NBS-3, NBS-20)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-345, CWE-347, CWE-20, CWE-369, CWE-400, CWE-59, CWE-732, CWE-117
+- **Severity:** n/a (new code)
+- **Affected:** new crate `crates/nexus-bench` (lib + `nexus-bench` binary), `Cargo.toml` / `Cargo.lock` (workspace member only)
+- **What changed:** benchmark results and imported published scores are accepted only as canonical, signed records
+  (hybrid Ed25519 + optional ML-DSA-65; `--require-pq` / `NEXUS_REQUIRE_PQ` refuses Ed25519-only). The scorer never
+  counts community claims (I3), lets a network run win over an imported number for the same benchmark, counts one
+  vote per producer key (no self-reproduction), and caps record size, items, observations, files and bootstrap
+  rounds. Key files are created owner-only and checked private on load; `sign-*` never overwrites a file.
+- **Why it is secure now:** integrity of every scored number (NIST SI-7), input validation (NIST SI-10, OWASP ASVS
+  V5), key protection (NIST SC-12), deterministic recomputation of published scores (NIST AU-10).
+- **Verification:** `bash scripts/real/nbs_score_check.sh` (fmt, clippy -D warnings, 19 unit tests, end-to-end CLI
+  with a tampered record refused and a vendor-number discrepancy flagged); evidence in HistoryTest (see CHANGELOG).
 
 ## 2026-12-21 — Pinned real-fit downloads and no unsigned staging copy in share packages
 - **Type:** hardening

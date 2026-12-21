@@ -1,0 +1,16 @@
+{
+ "adapter": "math-500",
+ "adapter_version": "2",
+ "items": 60,
+ "pack_items": 500,
+ "correct": 17,
+ "accuracy": 0.2833,
+ "wilson95": [
+  0.1851,
+  0.4077
+ ],
+ "no_answer": 10,
+ "seconds": 846.6,
+ "completion_tokens": 31350,
+ "per_task": {}
+}

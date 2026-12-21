@@ -62,6 +62,13 @@ pub struct Provider {
     /// pass the client's value through.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_output_tokens: Option<u64>,
+    /// NSR-40: a nexus-p2p-network gateway (OpenAI format). Models may carry `#selector` (see `p2p.rs`), which
+    /// becomes `X-P2P-*` headers; the warm pool never holds these models (nothing to load on this computer).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub network: bool,
+    /// NSR-41: the selector used when a model names none of its own (e.g. `tier=apex,trust=trusted`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub network_defaults: Option<String>,
 }
 
 fn yes() -> bool {
@@ -349,6 +356,8 @@ fn default_providers() -> Vec<Provider> {
         key_env: None,
         enabled: true,
         max_output_tokens: None,
+        network: false,
+        network_defaults: None,
     }]
 }
 
@@ -462,6 +471,23 @@ impl Config {
                     )));
                 }
             }
+            // NSR-40: a network gateway speaks OpenAI format; its default selector must parse like a request's.
+            if p.network && p.format != Format::Openai {
+                return Err(ConfigError(format!(
+                    "provider '{}': a network gateway uses the openai format",
+                    p.id
+                )));
+            }
+            if let Some(d) = &p.network_defaults {
+                if !p.network {
+                    return Err(ConfigError(format!(
+                        "provider '{}': network_defaults needs network: true",
+                        p.id
+                    )));
+                }
+                crate::p2p::parse_selector(d)
+                    .map_err(|e| ConfigError(format!("provider '{}': {e}", p.id)))?;
+            }
         }
         let mut names = std::collections::HashSet::new();
         for c in &self.combos {
@@ -545,6 +571,14 @@ impl Config {
             check_str("pool model", &m.model)?;
             if !m.model.contains('/') {
                 return Err(ConfigError("pool models are written provider/model".into()));
+            }
+            // NSR-42: network models run on peers; there is nothing to keep loaded here.
+            let pid = m.model.split('/').next().unwrap_or("");
+            if self.provider(pid).is_some_and(|pr| pr.network) {
+                return Err(ConfigError(format!(
+                    "{} is a network model; the warm pool holds local models only",
+                    m.model
+                )));
             }
             if m.role.len() > 32
                 || m.role

@@ -2810,6 +2810,7 @@ impl NexusEngine {
     }
 
     /// [`Self::set_elastic_budget`] with the precision of copies of `Q8_0` experts: `bits` 4 (`Q4_0`) or 2 (`Q2A`).
+    /// At 4, `Q4_0` and K-quant experts get `CQ3` copies (2026-12-21 default, when widths are whole 128-groups).
     /// Copies of `Q4_0` experts are always 2-bit.
     ///
     /// # Errors
@@ -2953,7 +2954,9 @@ impl NexusEngine {
         let mut dtypes = [NexusTensorDtype::F32; 3];
         // MRG-R1 follow-up: `bits=3` (CQ3 copies) also takes K-quant experts, mixed per projection (`Q4_K_M` files
         // keep `down` in `Q6_K`); their widths must be multiples of 128 (K-quant blocks are 256 wide).
-        let cq3 = el.bits == 3;
+        // Since 2026-12-21 the default `bits=4` also makes CQ3 copies of `Q4_0` / K-quant experts (measured win on
+        // the PC, see `neuro_elastic::build_copy_shaped`); only `Q8_0` experts keep `Q4_0` copies there.
+        let cq3 = el.bits == 3 || el.bits == 4;
         for (i, n) in names.iter().enumerate() {
             let Some(e) = self.file.tensor_entry(n) else {
                 return Ok(None);
@@ -3018,6 +3021,7 @@ impl NexusEngine {
             .iter()
             .any(|d| !matches!(d, NexusTensorDtype::Q8_0 | NexusTensorDtype::Q4_0))
             || dtypes.iter().any(|d| *d != dtypes[0]);
+        // At `bits=4` a pure `Q8_0` expert is not "mixed or K", so it still takes the `Q4_0`-copy path below.
         let copy = if cq3 && mixed_or_k {
             crate::neuro_elastic::build_copy_cq3_mixed(dtypes, slices, cols)
         } else {

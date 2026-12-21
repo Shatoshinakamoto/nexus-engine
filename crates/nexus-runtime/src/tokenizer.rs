@@ -1818,14 +1818,25 @@ impl RuntimeTokenizer {
     /// reasoning markers and whitespace. The markers map to their single vocabulary ids by exact name; everything else
     /// is encoded as text (CWE-74).
     fn chatml_generation_extra_ids(&self) -> Vec<u32> {
-        let Some(extra) = self
-            .chatml_probe
-            .as_ref()
-            .map(|p| p.generation_extra.as_str())
-            .filter(|e| !e.is_empty())
-        else {
+        let Some(probe) = self.chatml_probe.as_ref() else {
             return Vec::new();
         };
+        // NR-8b / ADR-038: when the request disabled reasoning (`think: false`) and the template
+        // reacts to `enable_thinking=false` (Qwen3/3.5 and kin write a closed `<think></think>`
+        // block here), use that no-thinking prefix so the model's output carries no reasoning — the
+        // honest fix, versus stripping a block from the output the model already produced. A model
+        // whose template does not react (`generation_extra_no_thinking` is `None`, e.g. Qwen2.5 or a
+        // non-reasoning model) silently keeps its default, matching Ollama's own `think` handling.
+        let extra = match (
+            chatml_think_mode(),
+            probe.generation_extra_no_thinking.as_deref(),
+        ) {
+            (Some(false), Some(no_thinking)) => no_thinking,
+            _ => probe.generation_extra.as_str(),
+        };
+        if extra.is_empty() {
+            return Vec::new();
+        }
         self.encode_with_think_markers(extra)
     }
 
@@ -3114,6 +3125,44 @@ impl RuntimeTokenizer {
             "parameters": parameters,
         })
         .to_string()
+    }
+}
+
+thread_local! {
+    /// NR-8b / ADR-038: request-scoped reasoning mode for the next ChatML chat prompt built on this
+    /// thread. `Some(false)` means the client disabled reasoning (Ollama `think: false`), so the
+    /// ChatML generation prefix is built from the template's `enable_thinking=false` form (an already
+    /// closed `<think></think>` block in the PROMPT) and the model produces no reasoning in its
+    /// OUTPUT. `Some(true)` / `None` keep the model's default. Set by the HTTP handler with
+    /// [`ChatmlThinkGuard`] — the same request-scoped-thread-local pattern as the response-format
+    /// (`json_constraint::ConstraintGuard`) and adapter (`adapter_library::RequestAdapterGuard`)
+    /// guards — so no generation entry point needs a new parameter. SECURITY: the choice is a bool
+    /// from the request, never caller text, and only selects between two template-authored prefixes
+    /// (CWE-74); default (`None`) preserves existing behaviour (fail safe).
+    static CHATML_THINK: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+/// Reads the thread-scoped reasoning mode (see [`CHATML_THINK`]).
+fn chatml_think_mode() -> Option<bool> {
+    CHATML_THINK.with(std::cell::Cell::get)
+}
+
+/// RAII guard that sets the thread-scoped reasoning mode while it lives and restores the previous
+/// value on drop, so a worker thread reused for the next request is never left with a stale choice
+/// (CWE-668: no cross-request state leak).
+#[must_use = "the guard must be held for the life of the request; dropping it clears the mode"]
+pub struct ChatmlThinkGuard(Option<bool>);
+
+impl ChatmlThinkGuard {
+    /// Sets the reasoning mode for ChatML chat prompts built on this thread until the guard drops.
+    pub fn set(think: Option<bool>) -> Self {
+        ChatmlThinkGuard(CHATML_THINK.with(|c| c.replace(think)))
+    }
+}
+
+impl Drop for ChatmlThinkGuard {
+    fn drop(&mut self) {
+        CHATML_THINK.with(|c| c.set(self.0));
     }
 }
 
@@ -5008,6 +5057,52 @@ mod tests {
         let ids = tok.encode_chat(&[msg("user", "x")]);
         let think = tok.token_to_id["<think>"];
         assert_eq!(ids[ids.len() - 2], think);
+    }
+
+    /// NR-8b / ADR-038: a request-scoped `ChatmlThinkGuard::set(Some(false))` makes a reasoning-aware ChatML template
+    /// (Qwen3/3.5) render the `enable_thinking=false` prefix — a closed `<think></think>` in the PROMPT — so the model
+    /// emits no reasoning; `Some(true)`/`None` keep the default; a non-reacting template (Qwen2.5) is unchanged; and
+    /// the guard is strictly thread-scoped and restored on drop (no cross-request leak, CWE-668).
+    #[test]
+    fn chatml_think_guard_disables_reasoning_for_reacting_templates() {
+        let qwen3 = chatml_think_tokenizer(QWEN3_STYLE_CHATML);
+        let user = [msg("user", "x")];
+
+        // Default (guard unset) and Some(true): the model's own default — Qwen3 writes nothing extra.
+        let default_text = qwen3.decode(&qwen3.encode_chat(&user), false);
+        assert_eq!(
+            default_text,
+            "<|im_start|>user\nx<|im_end|>\n<|im_start|>assistant\n"
+        );
+        {
+            let _g = ChatmlThinkGuard::set(Some(true));
+            assert_eq!(qwen3.decode(&qwen3.encode_chat(&user), false), default_text);
+        }
+
+        // think:false on a reacting template -> the closed block is in the prompt (model won't reason).
+        {
+            let _g = ChatmlThinkGuard::set(Some(false));
+            assert_eq!(
+                qwen3.decode(&qwen3.encode_chat(&user), false),
+                "<|im_start|>user\nx<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+            );
+            // The `<think>`/`</think>` markers are single vocabulary ids, not the literal characters (CWE-74).
+            let ids = qwen3.encode_chat(&user);
+            let (open, close) = (qwen3.token_to_id["<think>"], qwen3.token_to_id["</think>"]);
+            assert_eq!(ids.iter().filter(|&&i| i == open).count(), 1);
+            assert_eq!(ids.iter().filter(|&&i| i == close).count(), 1);
+        }
+
+        // The guard restored to the previous (unset) value on drop.
+        assert_eq!(qwen3.decode(&qwen3.encode_chat(&user), false), default_text);
+
+        // A template that does not react to enable_thinking=false (Qwen2.5) ignores think:false (Ollama parity).
+        let qwen25 = chatml_think_tokenizer(QWEN25_STYLE_CHATML);
+        let base = qwen25.decode(&qwen25.encode_chat(&user), false);
+        {
+            let _g = ChatmlThinkGuard::set(Some(false));
+            assert_eq!(qwen25.decode(&qwen25.encode_chat(&user), false), base);
+        }
     }
 
     /// TWL-4b, CWE-74 / CWE-400: a template that writes anything but reasoning markers after the assistant header, a

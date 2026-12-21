@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "24cb8d70b47f81f0c0f5193d34585ab8c48198807f075447ca1486abf15b294a",
+   "size": 1660
+  },
+  "command.txt": {
+   "sha256": "c3199dceb3a2c4013e562028d110e36e0daf76ae6cccbe9cd7a5ba5a85354b4e",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "7103ddc5a8e50c02463bc1843bb52dfc23bda45c84c6bf26af73ac89428b422a",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "62679cb6242e36fd08634d141a4ca970bee2db2c9a01af2d9acf87feb0869e98",
+   "size": 8546
+  },
+  "results/summary.txt": {
+   "sha256": "df247ee6d09a20b0ac8918d97eebae65768dcd590195d9681189c50a8531c928",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3453cba5f2ac1c40177a34799d7a64764fa332b953d4e707907b4f683aeda750",
+  "run_id": "2026-12-21_090321Z_bench_dc84e92"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "129f267c5cd8051b35affe2e71014ff43e70bcdf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T09:20:18Z",
+  "dirty": false,
+  "duration_s": 284.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_092018Z_share_129f267",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 272,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CSH-12b: community packages over live swarm sessions",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

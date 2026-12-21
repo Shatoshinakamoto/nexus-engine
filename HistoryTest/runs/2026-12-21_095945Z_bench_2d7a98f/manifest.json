@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9694490f0d8cb89ba9c6cc5fbbe5b801a2213209ad7194a750b64848df719fdf",
+   "size": 1605
+  },
+  "command.txt": {
+   "sha256": "fd893997ec9f028586207e9ae68525f23fb4de946a570d625729e93fc525fa68",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "d0ab61ae5c200abc117b708c821d3334e222b29ee04123f6fd9db3d9827f4454",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "e27ff73de9c92e90e339a9a4bc1f5100361c73d0388585c1367a41ad55c6fe9b",
+   "size": 148
+  },
+  "results/summary.txt": {
+   "sha256": "610e9a9823f9781640fb0c1d4ca0b85122b5955b41ead496ef7450fcb551fa02",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c29bc1f5d7bc043e02baa5494cf3e1972e395fbc824f351a21e31a4e5f3b282f",
+  "run_id": "2026-12-21_095937Z_bench_2d7a98f"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2d7a98f9be1f59b2b172c1eb1d1b0ff6cef7bd5c",
+  "count_unit": "",
+  "date_utc": "2026-12-21T09:59:45Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_095945Z_bench_2d7a98f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-2 real IFEval pack gate",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

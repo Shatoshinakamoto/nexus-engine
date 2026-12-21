@@ -1,0 +1,11 @@
+id: 2026-12-21_120409Z_runtime-mirage_3813f96
+verdict: partial
+verdict_reason: Mirage PC rows.
+passed: 13
+failed: 5
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3813f965aa8221d7e6f894a804167f8310de23c3
+machine: pc

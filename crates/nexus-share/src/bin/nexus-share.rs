@@ -28,7 +28,7 @@ use ring::signature::Ed25519KeyPair;
 use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
 use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
-use nexus_share::blocks::{Blocks, DiskBlocks};
+use nexus_share::blocks::DiskBlocks;
 use nexus_share::exchange::{fetch_from, serve, Access, BlockPeer, FetchLimits};
 use nexus_share::fit::{grade, profile_model, Reports};
 use nexus_share::index::{Index, Query};
@@ -509,21 +509,17 @@ fn main() {
             let store = open_store(&a.req("--store"), &a);
             let car = std::fs::File::open(dir.join("content.car"))
                 .unwrap_or_else(|_| fail("read_failed"));
-            let (root, mem) = nexus_share::car::read_car(
-                car,
+            let (root, n) = nexus_share::blocks::seed_car(
+                &store,
+                std::io::BufReader::new(car),
                 nexus_share::car::ReadLimits {
                     max_total_bytes: DEFAULT_STORE_BYTES,
                     max_blocks: 1 << 24,
                 },
             )
             .unwrap_or_else(|e| fail(&e));
-            for c in mem.order() {
-                let b = nexus_share::unixfs::BlockSource::get(&mem, c)
-                    .unwrap_or_else(|| fail("missing_block"));
-                store.write(c, b).unwrap_or_else(|e| fail(&e));
-            }
             print_json(
-                &serde_json::json!({"root_cid": root.to_string(), "blocks": mem.len(),
+                &serde_json::json!({"root_cid": root.to_string(), "blocks": n,
                 "store_bytes": store.used_bytes()}),
             );
         }

@@ -1,0 +1,27 @@
+# =============================================================================
+# File: crates/nexus-sheet/Cargo.toml
+# Purpose: `.nxs` plain-text sheets with typed columns, units, exact arithmetic and uncertainty
+#          (plan docs/roadmap/OMASHEET-CONCEPTS-PLAN.md, row OMS-E1; format docs/files/nxs-sheet-format.md).
+# Security: CWE-20 / CWE-400 / CWE-674 (input size, row, column, depth and big-number caps before any work);
+#          no code execution: own tokenizer and parser, formulas are a closed expression language.
+#          NIST SI-10. No new third-party crate versions: num-* are already in the workspace lock.
+# =============================================================================
+[package]
+name = "nexus-sheet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Plain-text sheets (.nxs) with typed columns, units, exact arithmetic and uncertainty"
+publish = false
+
+[dependencies]
+# Exact rationals for every number (no float rounding in stored values). Same versions the lock already has.
+num-bigint = "=0.4.8"
+num-rational = { version = "=0.4.2", default-features = false, features = ["num-bigint", "std"] }
+num-traits = "=0.2.19"
+num-integer = "=0.1.47"
+
+[[bin]]
+name = "nexus-sheet"
+path = "src/bin/nexus-sheet.rs"

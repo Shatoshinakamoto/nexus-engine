@@ -84,6 +84,19 @@ drives it with one thread per peer. In the swarm (`crates/nexus-swarm/src/commun
 `CommunityServer` that checks `share.community`, consent, the kill switch and the shared upload cap on every request.
 Installing from fetched blocks (`publish::install_from_blocks`) runs every install check again.
 
+**Runtime wiring (CSH-12b).** With `share_community` on in `swarm.json`, `nexus-runtime serve` opens the block store
+`swarm/share-blocks/` (owner-only, 20 GB cap) and hands it to the swarm manager as its community hook
+(`crates/nexus-runtime/src/share_node.rs`, `DiskAnswer`). The manager then lists the node under one well-known
+swarm id, `SHA-256("NEXUS-SHARE-COMMUNITY-V1")` (`community::community_swarm`), with capability `share.community`,
+and answers block requests from peers. One shared id keeps adverts small and does not tell the network which
+packages a node holds. `share_node::fetch_package` verifies the signed manifest, looks the community id up at the
+pinned rendezvous servers (LAN peers are already known), opens sessions to up to 8 seeders
+(`SwarmManager::community_sessions`), runs the fetch engine over them and installs with `install_from_blocks`. The
+fetched blocks stay in the store, so the node seeds the package from then on: a third node still gets it after the
+publisher has left. A seeder that sends a bad block is banned for that fetch and gets a swarm strike; after three
+strikes the manager refuses it. Turning the switch on or off restarts the manager, because its switches and advert
+are fixed at start.
+
 **Leases (CSH-13).** `lease.rs`: a provider signs `nexus-share-lease-v1` "I serve manifest M / root R from `from` to
 `until`" (default 14 days, at most 30, never post-dated). `availability` counts distinct provider keys with a lease
 in force (one per key), marks the state healthy (3+), fragile or unavailable, and sets `recruit` when fewer than 3
@@ -153,6 +166,26 @@ nexus-share lease --manifest ./pkg/manifest.json --key-dir ~/.nexus/share-keys -
 nexus-share availability --manifest ./pkg/manifest.json lease.json other-lease.json
 ```
 
+Over the swarm through the runtime (CSH-11; `share_community` on in `swarm.json`, management token in
+`$NEXUS_TOKEN`). Packages to seed go in `swarm/share/packages/<name>/` next to the swarm settings; fetched packages
+land in `swarm/share/installed/<manifest CID>/`:
+
+```bash
+nexus-share pack ./my-adapter --out ~/.nexus/swarm/share/packages/my-adapter --kind lora ...   # as above
+curl -s -H "Authorization: Bearer $NEXUS_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"package":"my-adapter"}' http://127.0.0.1:11435/v1/nexus/swarm/share/seed
+# On another node: hand over the signed manifest text exactly as published.
+jq -Rs '{manifest: .}' manifest.json | curl -s -H "Authorization: Bearer $NEXUS_TOKEN" \
+  -H 'Content-Type: application/json' -d @- http://127.0.0.1:11435/v1/nexus/swarm/share/fetch   # 202
+curl -s -H "Authorization: Bearer $NEXUS_TOKEN" http://127.0.0.1:11435/v1/nexus/swarm/share/status
+```
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /v1/nexus/swarm/share/status` | none | `running`, `store_bytes`, `store_cap`, `packages`, `installed`, `last` (fetch state and result) |
+| `POST /v1/nexus/swarm/share/seed` | `{"package": "<plain folder name>"}` | `root_cid`, `blocks`; 422 with the refusal code (`not_found`, `is_link`, `no_manifest`, `root_mismatch`, signature codes) |
+| `POST /v1/nexus/swarm/share/fetch` | `{"manifest": "<signed manifest text>"}` (at most 256 KiB) | 202 `manifest_cid`; 409 when community sharing is off, 429 while another fetch runs, 422 for a bad manifest |
+
 ## 5. Dependencies
 
 No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -163,9 +196,11 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 6. Limitations and known risks
 
-- Fetch and seeding run between block stores from the CLI and are routed in the swarm, but the runtime does not yet
-  start a `CommunityServer` or fetch over live sessions (CSH-12b); leases are not yet exchanged through hubs
-  (CSH-14/15) and recruiting is a flag, not an action. No IPFS network access (CSH-20/21).
+- The runtime seeds and fetches over live swarm sessions (CSH-12b), but there is no HTTP route or desktop button
+  for it yet (CSH-10/11), so packages are seeded and fetched from code and tests only. Leases are not yet exchanged
+  through hubs (CSH-14/15) and recruiting is a flag, not an action. No IPFS network access (CSH-20/21).
+- Any node with `share_community` on can learn that another node seeds *something* (the shared community id), and
+  a HAVE request tells it which of the asked CIDs that node holds. Keep the switch off if that is too much.
 - Installing from fetched blocks loads the package into memory (fine for the small kinds; model-size installs need
   a streaming path, CSH-22).
 - PEFT adapters usually state only a base *name*, not a hash, so they grade at most "Compatible variant" until the
@@ -187,6 +222,9 @@ workspace OSV check of 2026-12-21 applies.
 | `root_mismatch` / `file_mismatch:path` | the CAR or a file is not what was signed | fetch from another provider |
 | `key-permissions` | the key file is readable by others | restrict it to your account |
 | `bad_category` / `bad_tag` / `bad_digest` / `bad_publisher` | a search filter is out of shape | use `top` or `top/sub` categories, slug tags, 64-hex digests and keys |
+| `no_weights` | the model path is neither a GGUF file (by its `GGUF` magic bytes, any name, e.g. an Ollama `sha256-...` blob) nor safetensors | point at the weights file itself, not a manifest or config |
+| `incompatible` with "fuses q, k and v" / "latent attention" / "hybrid or recurrent block" | the model's attention is built differently from the adapter's base | use an adapter trained for that model family |
+| `no_peers` | no community seeder could be reached (none advertised, all banned, or the kill switch is on) | turn `share_community` on, check the rendezvous list, wait for seeders |
 | `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
 | `store_full` | the block store reached its cap | raise `--store-max-bytes` or remove packages you no longer seed |
 | `store_is_link` | the block folder is a symbolic link | use a real folder |
@@ -195,6 +233,9 @@ workspace OSV check of 2026-12-21 applies.
 | merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-12b two-node lab over real swarm sessions (fetch, re-seed after the publisher leaves, switch off, bad seeder
+  struck out): [2026-12-21_092018Z_share_129f267](../../HistoryTest/runs/2026-12-21_092018Z_share_129f267/RUN.md) (pass).
 
 - CSH-12/13 unit + swarm tests and CLI fetch/lease run: [2026-12-21_065051Z_share_4ca6586](../../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) (pass).
 

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "afc3b9c754b26307d72138e2ca142fd8e7f548dd84a5c5abdcb30d5645a3c1a0",
+   "size": 1444
+  },
+  "command.txt": {
+   "sha256": "d3ff1d54df17ae9aef7387d7bbd30fba90eaa99c288581a06d844d7fcc83959c",
+   "size": 470
+  },
+  "environment.md": {
+   "sha256": "0f057f0320d21eae4cb4c7df400c1d29f34d51363930dfde50ad3599a90816e4",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "da7536d33ecc8cde823620d33613f6908cd3b829e5691c11c75642d115f6cd8d",
+   "size": 480
+  },
+  "results/summary.txt": {
+   "sha256": "8d9530dc89330efc6c6558e7208ee2b69c4140a25adf537ebb9f8a32f7d140fc",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9f968ca2bf7c6a95acdececc1a9f59c93a4aee2dd2dfe40f7a787356e636149e",
+  "run_id": "2026-12-21_101805Z_share_e4dd2c7"
+ },
+ "run": {
+  "area": "share-cli",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e0dd5e9d080aa8db2edd2bb678039edcac3a0dff",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T10:24:48Z",
+  "dirty": false,
+  "duration_s": 31.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_102448Z_share-cli_e0dd5e9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CSH-11: nexus share CLI",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

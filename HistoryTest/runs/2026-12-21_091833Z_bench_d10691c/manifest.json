@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fe86b967875e1325d4ede6ea355a39404ced430bdab4ee8d6cab46d8557724f3",
+   "size": 1536
+  },
+  "command.txt": {
+   "sha256": "b7c9014427486e6731f6a4d88d04a92ba8acaef11fc1c28d752b591ebfb705b6",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "437eb18b2a34879d831db793d7bb9d36694a8112a758aec499d5bceeb0e2328c",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "c0b0164dfb33c51367000903b2c3a8360a12b2c1910b9b4071a2463a56aba814",
+   "size": 1055
+  },
+  "results/summary.txt": {
+   "sha256": "95ecbf23ddcd690f162a191ce1595b7232f64e2854fd0354445a296b4fc95f63",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "13a96426a4697d9ba81e18a844b01643c91058061591d58e248865c275de826f",
+  "run_id": "2026-12-21_091828Z_bench_d10691c"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d10691c8d15d56fa81520e5cdbf25aca7e8dec4f",
+  "count_unit": "",
+  "date_utc": "2026-12-21T09:18:33Z",
+  "dirty": false,
+  "duration_s": 142.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_091833Z_bench_d10691c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan network benchmark scoring and universal score",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real Epoch AI + LMArena import, verify, score (NBS-21)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

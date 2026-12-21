@@ -69,6 +69,11 @@ members = [
     # Community sharing hub core: signed nexus-share-v1 packages, IPFS-compatible CIDs/CAR, kinds, LoRA fit grades
     # (plan docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md, CSH-1..7): docs/features/community-sharing-hub.md
     "crates/nexus-share",
+    # Network benchmark scoring core: benchmark registry, signed result/import records, NEXUS Universal Score
+    # (plan docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md, NBS-1/3/20): docs/features/network-benchmark-scoring.md
+    "crates/nexus-bench",
+    # Plain-text .nxs sheets: units, exact arithmetic, uncertainty (OMS-E1, docs/roadmap/OMASHEET-CONCEPTS-PLAN.md).
+    "crates/nexus-sheet",
 ]
 
 [workspace.package]
@@ -98,6 +103,7 @@ nexus-codescan = { path = "crates/nexus-codescan" }
 nexus-redact = { path = "crates/nexus-redact" }
 nexus-pq-sign = { path = "crates/nexus-pq-sign" }
 nexus-share = { path = "crates/nexus-share" }
+nexus-bench = { path = "crates/nexus-bench" }
 nexus-sitelearn = { path = "crates/nexus-sitelearn" }
 nexus-fm-sys = { path = "crates/nexus-fm-sys" }
 nexus-router9 = { path = "crates/nexus-router9" }

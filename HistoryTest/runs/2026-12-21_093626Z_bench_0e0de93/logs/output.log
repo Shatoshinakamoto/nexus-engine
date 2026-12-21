@@ -1,0 +1,15 @@
+epoch: 2444443 bytes zip, 6910274 bytes unpacked
+lmarena: 10 pages
+huggingface: 150 repos
+epoch written 1533 skipped {'benchmark_not_mapped': 84, 'duplicate_row': 536, 'no_model': 8}
+lmarena written 809 skipped {'duplicate_row': 1}
+huggingface written 225 skipped {'benchmark_not_mapped': 2605, 'duplicate_row': 42, 'no_data': 8}
+records 2567 tiers {'I2': 755, 'I1': 1616, 'I3': 196}
+benchmarks {'aider-polyglot': 71, 'aime': 17, 'arc-agi-2': 300, 'bbh': 53, 'frontiermath': 143, 'gpqa-diamond': 406, 'gsm8k': 157, 'hellaswag': 98, 'hle': 28, 'hmmt': 12, 'ifbench': 14, 'lmarena-image-edit': 67, 'lmarena-t2i': 90, 'lmarena-t2v': 52, 'lmarena-text': 430, 'lmarena-vision': 170, 'mmlu': 167, 'mmlu-pro': 50, 'mmmu-pro': 15, 'screenspot-pro': 11, 'swe-bench-verified': 23, 'terminal-bench': 67, 'triviaqa': 39, 'winogrande': 87}
+models 1513, with a type score 1008, with a Universal Score 0
+  id:gpt-6.2-astra_max: it2t 958 coverage 10 % (1 benchmarks, provisional True)
+  id:gpt-6.2-astra_xhigh: it2t 958 coverage 10 % (1 benchmarks, provisional True)
+  id:gpt-6.3-astra_max: it2t 958 coverage 10 % (1 benchmarks, provisional True)
+  id:gpt-6-astra_max: it2t 950 coverage 10 % (1 benchmarks, provisional True)
+  id:claude-fable-5-2-fallback_max: t2t 947 coverage 11 % (1 benchmarks, provisional True)
+real import: PASS

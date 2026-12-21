@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c858a19709aa5c4482e9d618fe0371c17dd584b1e6c84d68b7af3fc394c0f4e4",
+   "size": 1453
+  },
+  "command.txt": {
+   "sha256": "b7c9014427486e6731f6a4d88d04a92ba8acaef11fc1c28d752b591ebfb705b6",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "f432088fade7a7b347750d0d18274a799e9a7534b3aaa84ffc59bbacec85da0d",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "9c6cb92cf9e3e753fcf27e6eecd60dd15b9c46f696f622a30fa34c1ba1898eb2",
+   "size": 1318
+  },
+  "results/summary.txt": {
+   "sha256": "75b1d46dd09927aca4480f365e1cf6b80d760005f52c8850d45aa0de985dff71",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c300b6d63b82d106a04d6c6c84dd6a7d4d74cf756617906cde6f9efed6c7a2c8",
+  "run_id": "2026-12-21_093553Z_bench_0e0de93"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0e0de93bd6607cd0dbf271f7a2cc2f7c10a4c2f3",
+  "count_unit": "",
+  "date_utc": "2026-12-21T09:36:26Z",
+  "dirty": false,
+  "duration_s": 330.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_093626Z_bench_0e0de93",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan network benchmark scoring and universal score",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real Epoch AI + LMArena + Hugging Face import, verify, score (NBS-21)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
