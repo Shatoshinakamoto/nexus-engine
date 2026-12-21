@@ -10,12 +10,15 @@
 
 //! NEXUS community sharing hub: `nexus-share-v1` packages, IPFS-compatible content ids, kinds, LoRA fit grades.
 
+pub mod blocks;
 pub mod canonical;
 pub mod car;
 pub mod cid;
+pub mod exchange;
 pub mod fit;
 pub mod index;
 pub mod kinds;
+pub mod lease;
 pub mod lineage;
 pub mod lora;
 pub mod manifest;

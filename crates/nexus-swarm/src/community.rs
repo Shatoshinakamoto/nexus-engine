@@ -1,0 +1,138 @@
+// =============================================================================
+// File: crates/nexus-swarm/src/community.rs
+// Purpose: the swarm side of community package seeding (community sharing hub plan row CSH-12,
+//          docs/features/community-sharing-hub.md): routes block requests (types 48 HAVE and 49 GET of the
+//          `nexus-share` block protocol) from authenticated swarm sessions to a block store, after the user's
+//          `share.community` switch, consent, kill switch and upload cap have been checked; and the client call a
+//          fetching node uses on a session. The block protocol itself (encoding, store, verification, fetch
+//          engine) lives in crate `nexus-share` (exchange.rs); this module never parses CIDs or touches files.
+// Inputs:  requests from peers on authenticated sessions (untrusted bytes); the store adapter the runtime installs.
+// Outputs: answers to peers; raw answers for the fetch engine, which verifies every block against its CID.
+// Security controls:
+//   - Deny by default (NIST AC-3, SWM-SR-7): `share.community` (off by default) checked on every request with
+//     consent and the kill switch; a denied peer gets `denied` and learns nothing about what is held (CWE-200).
+//   - One upload cap for slices, topics and blocks (CWE-770): each GET takes a 256 KiB share of the token bucket
+//     before the store is asked; when empty the peer gets `busy`.
+//   - Requests are bounded before dispatch (at most 16 KiB; a HAVE of 256 CIDs is about 9.5 KiB) (CWE-400).
+//   - Content addressing is the receiver's job (nexus-share Fetch::deliver hashes every block, CWE-345).
+// Dependencies: crate modules only (capability, exchange, transport).
+// =============================================================================
+
+//! Block requests for community share packages over swarm sessions.
+
+use std::sync::Arc;
+
+use crate::capability::Capability;
+use crate::exchange::SliceServer;
+use crate::transport::Session;
+
+/// Request type: which of these CIDs are held (nexus-share `exchange::TYPE_HAVE`).
+pub const TYPE_BLOCK_HAVE: u8 = 48;
+/// Request type: one block (nexus-share `exchange::TYPE_GET`).
+pub const TYPE_BLOCK_GET: u8 = 49;
+/// Largest request passed to the store.
+pub const MAX_REQUEST: usize = 16 * 1024;
+/// Upload budget charged per block request (one UnixFS leaf).
+pub const GET_CHARGE: u64 = 256 * 1024;
+
+/// The decision handed to the store adapter (maps to nexus-share `exchange::Access`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockAccess {
+    Allow,
+    Deny,
+    Busy,
+}
+
+/// The store side, installed by the runtime (for example a nexus-share `DiskBlocks` wrapped in `exchange::serve`).
+pub trait BlockAnswer: Send + Sync {
+    /// Answers one block request; must honour `access` (denied: answer `denied` without looking).
+    fn answer(&self, req: &[u8], access: BlockAccess) -> Vec<u8>;
+}
+
+/// Answers block requests from peers.
+pub struct CommunityServer {
+    slices: Arc<SliceServer>,
+    store: Arc<dyn BlockAnswer>,
+}
+
+impl std::fmt::Debug for CommunityServer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("CommunityServer")
+    }
+}
+
+impl CommunityServer {
+    /// A server that uses `slices` for the user's switches, trusted list and upload cap.
+    pub fn new(slices: Arc<SliceServer>, store: Arc<dyn BlockAnswer>) -> Self {
+        Self { slices, store }
+    }
+
+    /// Answer one request from `peer`.
+    pub fn handle(&self, peer: &[u8; 32], req: &[u8]) -> Vec<u8> {
+        // SECURITY: bounded before dispatch (CWE-400); status byte 1 = bad request in the block protocol.
+        if req.len() < 3 || req.len() > MAX_REQUEST {
+            return vec![1];
+        }
+        // SECURITY: switch, consent and kill switch on every request (NIST AC-3, SWM-SR-7).
+        let access = if !self.slices.allows(&Capability::ShareCommunity, peer) {
+            BlockAccess::Deny
+        } else if req[1] == TYPE_BLOCK_GET && !self.slices.take_upload(GET_CHARGE) {
+            // SECURITY: shared upload cap (CWE-770).
+            BlockAccess::Busy
+        } else {
+            BlockAccess::Allow
+        };
+        if access == BlockAccess::Deny {
+            return vec![3];
+        }
+        self.store.answer(req, access)
+    }
+}
+
+/// Sends one block-protocol request on a session and returns the raw answer (verify blocks before use).
+///
+/// # Errors
+/// `closed` when the session or stream failed.
+pub async fn request(session: &Session, req: &[u8]) -> Result<Vec<u8>, &'static str> {
+    session.request(req).await.map_err(|_| "closed")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::capability::CapabilitySwitches;
+
+    struct Echo;
+    impl BlockAnswer for Echo {
+        fn answer(&self, _req: &[u8], access: BlockAccess) -> Vec<u8> {
+            match access {
+                BlockAccess::Allow => vec![0, 42],
+                BlockAccess::Busy => vec![4],
+                BlockAccess::Deny => vec![3],
+            }
+        }
+    }
+
+    fn server(on: bool) -> CommunityServer {
+        let slices = Arc::new(SliceServer::new(
+            CapabilitySwitches {
+                enabled: true,
+                share_community: on,
+                ..Default::default()
+            },
+            Default::default(),
+            u32::MAX,
+        ));
+        CommunityServer::new(slices, Arc::new(Echo))
+    }
+
+    #[test]
+    fn switch_decides_and_bounds_hold() {
+        let peer = [7u8; 32];
+        let req = [1u8, TYPE_BLOCK_GET, 0];
+        assert_eq!(server(false).handle(&peer, &req), vec![3]);
+        assert_eq!(server(true).handle(&peer, &req), vec![0, 42]);
+        assert_eq!(server(true).handle(&peer, &[1, 49]), vec![1]);
+        assert_eq!(server(true).handle(&peer, &vec![1u8; MAX_REQUEST + 1]), vec![1]);
+    }
+}

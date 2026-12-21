@@ -323,13 +323,36 @@ pub fn install<R: std::io::Read>(
     r.map(|_| v)
 }
 
+/// Verifies a manifest and installs its content from a block store (after a peer fetch, CSH-12) into the new
+/// folder `out`. Same checks as [`install`]; `out` is removed on any failure.
+///
+/// # Errors
+/// Manifest codes, `missing_block`, `too_big`, `too_many_blocks`, and the [`install`] codes.
+pub fn install_from_blocks(
+    manifest_bytes: &[u8],
+    blocks: &dyn crate::blocks::Blocks,
+    out: &Path,
+    policy: nexus_pq_sign::hybrid::Policy,
+    lim: InstallLimits,
+) -> Result<Verified, String> {
+    let v = verify_bytes(manifest_bytes, policy)?;
+    let r = (|| {
+        let root = crate::cid::Cid::parse(&v.manifest.root_cid).map_err(|_| "bad_cid")?;
+        let store = crate::blocks::load_dag(blocks, &root, lim.max_total_bytes, lim.max_blocks)?;
+        install_store(&v, root, &store, out, lim)
+    })();
+    if r.is_err() && out.exists() {
+        let _ = std::fs::remove_dir_all(out);
+    }
+    r.map(|_| v)
+}
+
 fn install_checked<R: std::io::Read>(
     v: &Verified,
     car: R,
     out: &Path,
     lim: InstallLimits,
 ) -> Result<(), String> {
-    let m = &v.manifest;
     let (root, store) = read_car(
         car,
         ReadLimits {
@@ -337,11 +360,22 @@ fn install_checked<R: std::io::Read>(
             max_blocks: lim.max_blocks,
         },
     )?;
+    install_store(v, root, &store, out, lim)
+}
+
+fn install_store(
+    v: &Verified,
+    root: crate::cid::Cid,
+    store: &crate::car::MemStore,
+    out: &Path,
+    lim: InstallLimits,
+) -> Result<(), String> {
+    let m = &v.manifest;
     if root.to_string() != m.root_cid {
         return Err("root_mismatch".into());
     }
     unpack(
-        &store,
+        store,
         &root,
         out,
         UnpackLimits {

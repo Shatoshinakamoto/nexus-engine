@@ -3,7 +3,9 @@
 // Purpose: `nexus-share`, the command-line front of the community sharing hub core (plan rows CSH-1..CSH-7,
 //          CSH-11 part 1): compute IPFS-compatible CIDs, pack + sign a share package, verify + install one,
 //          describe a LoRA adapter, profile a model, and grade an adapter against a model; keep a local listing
-//          index, search it, merge and export signed index snapshots, and show a README preview (CSH-8, CSH-9).
+//          index, search it, merge and export signed index snapshots, and show a README preview (CSH-8, CSH-9);
+//          seed a package into a block store, fetch one from several block stores with per-block checks and
+//          install it, sign provider leases and count availability (CSH-12, CSH-13).
 //          Docs: docs/commands/nexus-share.md.
 // Inputs / trust boundaries: command-line arguments (the local user); package files from anywhere (UNTRUSTED).
 // Outputs: JSON on stdout; fixed error codes on stderr; exit 0 ok, 1 refused/failed, 2 usage.
@@ -26,9 +28,12 @@ use ring::signature::Ed25519KeyPair;
 use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
 use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
+use nexus_share::blocks::{Blocks, DiskBlocks};
+use nexus_share::exchange::{fetch_from, serve, Access, BlockPeer, FetchLimits};
 use nexus_share::fit::{grade, profile_model, Reports};
 use nexus_share::index::{Index, Query};
 use nexus_share::kinds::Kind;
+use nexus_share::lease::{availability, Lease, DEFAULT_DAYS};
 use nexus_share::lineage::{Lineage, Source};
 use nexus_share::lora::{inspect_adapter, LoraCompat};
 use nexus_share::manifest::verify_bytes;
@@ -56,6 +61,10 @@ const USAGE: &str = "usage:
   nexus-share show CID --index FILE
   nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
   nexus-share preview --manifest FILE --content DIR
+  nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
+  nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
+  nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
+  nexus-share availability --manifest FILE LEASE_FILE...
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
          [--limit N] [--offset N]";
@@ -206,6 +215,39 @@ fn query(a: &Args, text: Option<String>) -> Query {
         }
     }
     q
+}
+
+/// Default seeding cap (plan decision CSH-D3): 20 GB.
+const DEFAULT_STORE_BYTES: u64 = 20_000_000_000;
+
+fn open_store(dir: &str, a: &Args) -> DiskBlocks {
+    let max = a
+        .one("--store-max-bytes")
+        .map(|v| v.parse().unwrap_or_else(|_| usage()))
+        .unwrap_or(DEFAULT_STORE_BYTES);
+    DiskBlocks::open(Path::new(dir), max).unwrap_or_else(|e| fail(&e))
+}
+
+/// Another local block store acting as a peer (stands in for a swarm session; same protocol bytes).
+struct LocalPeer {
+    name: String,
+    store: DiskBlocks,
+}
+
+impl BlockPeer for LocalPeer {
+    fn name(&self) -> String {
+        self.name.clone()
+    }
+    fn request(&self, req: &[u8]) -> Result<Vec<u8>, String> {
+        Ok(serve(&self.store, req, Access::Allow))
+    }
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 fn open_index(a: &Args) -> Index {
@@ -451,6 +493,123 @@ fn main() {
             let m: &Manifest = &v.manifest;
             let p = preview(m, Path::new(&a.req("--content"))).unwrap_or_else(|e| fail(&e));
             print_json(&serde_json::to_value(p).unwrap_or_default());
+        }
+        "seed" => {
+            let dir = PathBuf::from(a.pos.first().unwrap_or_else(|| usage()));
+            let store = open_store(&a.req("--store"), &a);
+            let car = std::fs::File::open(dir.join("content.car"))
+                .unwrap_or_else(|_| fail("read_failed"));
+            let (root, mem) = nexus_share::car::read_car(
+                car,
+                nexus_share::car::ReadLimits {
+                    max_total_bytes: DEFAULT_STORE_BYTES,
+                    max_blocks: 1 << 24,
+                },
+            )
+            .unwrap_or_else(|e| fail(&e));
+            for c in mem.order() {
+                let b = nexus_share::unixfs::BlockSource::get(&mem, c)
+                    .unwrap_or_else(|| fail("missing_block"));
+                store.write(c, b).unwrap_or_else(|e| fail(&e));
+            }
+            print_json(
+                &serde_json::json!({"root_cid": root.to_string(), "blocks": mem.len(),
+                "store_bytes": store.used_bytes()}),
+            );
+        }
+        "fetch" => {
+            let mbytes = std::fs::read(a.req("--manifest")).unwrap_or_else(|_| fail("read_failed"));
+            let v = verify_bytes(&mbytes, policy(&a)).unwrap_or_else(|e| fail(&e));
+            let root = nexus_share::cid::Cid::parse(&v.manifest.root_cid)
+                .unwrap_or_else(|_| fail("bad_cid"));
+            let mine = open_store(&a.req("--store"), &a);
+            let peers: Vec<LocalPeer> = a
+                .many("--peer-store")
+                .into_iter()
+                .enumerate()
+                .map(|(i, d)| LocalPeer {
+                    name: format!("peer-{}", i + 1),
+                    // SECURITY: a peer store is opened read-mostly with a zero write cap.
+                    store: DiskBlocks::open(Path::new(&d), 0).unwrap_or_else(|e| fail(&e)),
+                })
+                .collect();
+            if peers.is_empty() {
+                usage();
+            }
+            let refs: Vec<&dyn BlockPeer> = peers.iter().map(|p| p as &dyn BlockPeer).collect();
+            let mut lim = InstallLimits::default();
+            if let Some(m) = a.one("--max-bytes") {
+                lim.max_total_bytes = m.parse().unwrap_or_else(|_| usage());
+                lim.max_blocks =
+                    usize::try_from(lim.max_total_bytes / 1024 + 1024).unwrap_or(usize::MAX);
+            }
+            let rep = fetch_from(
+                &mine,
+                root,
+                &refs,
+                FetchLimits {
+                    max_total_bytes: lim.max_total_bytes,
+                    max_blocks: lim.max_blocks,
+                    per_peer: 8,
+                },
+            )
+            .unwrap_or_else(|e| fail(&e));
+            let to = PathBuf::from(a.req("--to"));
+            nexus_share::publish::install_from_blocks(&mbytes, &mine, &to, policy(&a), lim)
+                .unwrap_or_else(|e| fail(&e));
+            print_json(
+                &serde_json::json!({"ok": true, "fetch": rep, "installed_to": to.display().to_string()}),
+            );
+        }
+        "lease" => {
+            let mbytes = std::fs::read(a.req("--manifest")).unwrap_or_else(|_| fail("read_failed"));
+            let v = verify_bytes(&mbytes, policy(&a)).unwrap_or_else(|e| fail(&e));
+            let root = nexus_share::cid::Cid::parse(&v.manifest.root_cid)
+                .unwrap_or_else(|_| fail("bad_cid"));
+            let days = a
+                .one("--days")
+                .map(|d| d.parse().unwrap_or_else(|_| usage()))
+                .unwrap_or(DEFAULT_DAYS);
+            let key_dir = PathBuf::from(a.req("--key-dir"));
+            let key = load_key(&key_dir);
+            let pq = a.has("--pq").then(|| {
+                PqSigningKey::load_or_create_at(&key_path_beside(
+                    &key_dir.join("share-ed25519.pk8"),
+                ))
+                .unwrap_or_else(|e| fail(&e))
+            });
+            let now = now_secs();
+            let b = Lease::new(&v.manifest_cid, &root, a.one("--node"), now, days)
+                .sign(&key, pq.as_ref(), now)
+                .unwrap_or_else(|e| fail(&e));
+            let out = PathBuf::from(a.req("--out"));
+            if out.exists() {
+                fail("out_exists");
+            }
+            std::fs::write(&out, &b).unwrap_or_else(|_| fail("write_failed"));
+            print_json(&serde_json::json!({"ok": true, "days": days.clamp(1, 30)}));
+        }
+        "availability" => {
+            let mbytes = std::fs::read(a.req("--manifest")).unwrap_or_else(|_| fail("read_failed"));
+            let v = verify_bytes(&mbytes, policy(&a)).unwrap_or_else(|e| fail(&e));
+            let now = now_secs();
+            let mut leases = Vec::new();
+            let mut rejected = 0u32;
+            for f in &a.pos {
+                let b = std::fs::read(f).unwrap_or_else(|_| fail("read_failed"));
+                match nexus_share::lease::verify(&b, policy(&a), now) {
+                    // SECURITY: only leases for exactly this listing and content count.
+                    Ok(l)
+                        if l.lease.manifest_cid == v.manifest_cid.to_string()
+                            && l.lease.root_cid == v.manifest.root_cid =>
+                    {
+                        leases.push(l)
+                    }
+                    _ => rejected += 1,
+                }
+            }
+            let av = availability(&leases, &v.publisher_key, now);
+            print_json(&serde_json::json!({"availability": av, "rejected": rejected}));
         }
         _ => usage(),
     }

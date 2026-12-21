@@ -23,6 +23,10 @@ nexus-share search [TEXT] --index FILE [FILTERS]
 nexus-share show CID --index FILE
 nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
 nexus-share preview --manifest FILE --content DIR
+nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
+nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
+nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
+nexus-share availability --manifest FILE LEASE_FILE...
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
          [--limit N] [--offset N]
@@ -70,6 +74,13 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `show` | manifest CID | - | Prints the stored manifest | |
 | `snapshot` | - | - | Writes signed pages `page-0001.json`... of the matching listings to a new folder | signs with your key |
 | `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package | 256 KiB cap, symlinks refused |
+| `seed` | package folder | - | Reads `content.car`, checks every block, stores the blocks in `--store` | blocks re-hashed |
+| `--store` | folder | required | Block store (created 0700; must not be a link) | holds what you seed or fetched |
+| `--store-max-bytes` | integer | 20000000000 | Store cap (plan decision CSH-D3) | disk exhaustion guard |
+| `fetch` | - | - | Fetches the manifest's content from `--peer-store` folders in parallel (protocol bytes as over the swarm), bans a peer on a wrong block, resumes from `--store`, then installs into `--to` with every install check | fails closed; `--to` removed on failure |
+| `--peer-store` | folder, repeatable | required | A block store acting as a peer | read only |
+| `lease` | - | - | Signs a provider lease for the manifest (`--days` default 14, 1..30; `--node` your swarm key hex) and writes it to the new file `--out` | signs with your key |
+| `availability` | lease files | - | Verifies leases for this exact listing and prints providers, state (`healthy`/`fragile`/`unavailable`) and `recruit` | wrong-package leases are counted as rejected |
 
 Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). Output: pretty JSON on
 stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error: secrets_found:2:persona.md`),

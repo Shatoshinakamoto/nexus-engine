@@ -5,7 +5,10 @@ Status: **Experimental, core built 2026-12-21** (crate `crates/nexus-share`, com
 [files/share-package-format.md](../files/share-package-format.md). Command: [commands/nexus-share.md](../commands/nexus-share.md).
 Built 2026-12-21 later the same day: the local listing index with full-text search, filters and signed index
 snapshots (CSH-8), README previews plus the desktop preview card (CSH-9), and the search/index commands (CSH-11 part).
-Not built yet: peer fetch/seeding and leases (CSH-12/13), gateway hub routes (P2P-AI CSH-14..17), optional IPFS
+Also built: block stores, the block request protocol and a resumable multi-peer fetch with per-block checks, the
+`share.community` swarm switch and request routing (CSH-12, runtime wiring to live sessions still open), and signed
+provider leases with availability counts (CSH-13). Not built yet: runtime seeding/fetch over live swarm sessions
+(CSH-12b), gateway hub routes (P2P-AI CSH-14..17), optional IPFS
 network client (CSH-20/21), the desktop Community tab that uses the card (CSH-10), model-kind licence checks
 (CSH-22). No network code is in this crate.
 
@@ -71,6 +74,21 @@ README with the shared safe renderer `claude-ui/src/lib/markdown.tsx` (React tex
 allow-list) without a Run button; `src/lib/sharePreview.ts` shape-checks listings and turns Markdown image syntax into a plain
 link so no remote image loads.
 
+**Fetch and seeding (CSH-12).** `blocks.rs` keeps verified blocks in memory or on disk (one file per CID, folder
+0700, temp file + rename, re-hashed on every read, total cap = the seeding cap of CSH-D3). `exchange.rs` defines two
+requests, HAVE (up to 256 CIDs, answer is a bitmap) and GET (one CID, answer is the block, at most 1 MiB), a `serve`
+function that answers from a store after the caller's access decision, and `Fetch`, a resumable fetch engine without
+I/O: it walks what is already held, hands out missing CIDs per peer (8 in flight each), checks every delivered block
+against its CID, bans a peer on its first wrong block and asks someone else, and caps bytes and blocks. `fetch_from`
+drives it with one thread per peer. In the swarm (`crates/nexus-swarm/src/community.rs`) request types 48/49 go to a
+`CommunityServer` that checks `share.community`, consent, the kill switch and the shared upload cap on every request.
+Installing from fetched blocks (`publish::install_from_blocks`) runs every install check again.
+
+**Leases (CSH-13).** `lease.rs`: a provider signs `nexus-share-lease-v1` "I serve manifest M / root R from `from` to
+`until`" (default 14 days, at most 30, never post-dated). `availability` counts distinct provider keys with a lease
+in force (one per key), marks the state healthy (3+), fragile or unavailable, and sets `recruit` when fewer than 3
+providers remain or all leases end within 2 days (publisher-away mode).
+
 ## 3. How it is secure
 
 | Threat (STRIDE) | Control | Standard |
@@ -90,6 +108,10 @@ link so no remote image loads.
 | Index flooding (D) | 200,000-row cap, 200 results per search, 16 words of 64 chars | CWE-400 |
 | Hostile README (T, I) | no HTML, no scripts, no Run button, images become links (nothing fetched), 256 KiB cap, control/bidi characters removed | CWE-79, CWE-94, CWE-150, NIST SC-7 |
 | Browsing history exposure (I) | index file created owner-only (0600) | CWE-276, NIST AC-3 |
+| Poisoned blocks from a peer (T) | every block hashed against its CID before it is stored; the sending peer is banned for the fetch; disk blocks re-hashed on read and dropped when changed | CWE-345, CWE-494, NIST SI-7 |
+| Block request abuse (D, I) | `share.community` off by default, checked per request with consent and kill switch; denied peers learn nothing; 256 CIDs per HAVE, 1 MiB blocks, 16 KiB requests, shared upload cap | CWE-400, CWE-770, CWE-200, NIST AC-3 |
+| Planted links in the block folder (T) | store folder must not be a link; names are the CID text only; temp + rename | CWE-59, CWE-22, CWE-367 |
+| Fake availability (S) | leases signed (domain `nexus-share-lease-v1`), bounded lifetime, one per key; availability only steers seeding, content is still checked by CID | CWE-347, CWE-613 |
 | Publisher key theft (I) | PKCS#8 key file owner-only (0600 / owner-only DACL), checked private on load | CWE-732, NIST SC-12 |
 
 ## 4. How to use it
@@ -119,6 +141,16 @@ nexus-share index-merge ./snap/page-0001.json --index ./other-index.sqlite --iss
 nexus-share preview --manifest ./pkg/manifest.json --content ./installed-adapter
 ```
 
+Seeding, fetch and leases (local block stores stand in for swarm peers in the CLI):
+
+```bash
+nexus-share seed ./pkg --store ~/.nexus/share-blocks            # keep a package available
+nexus-share fetch --manifest ./pkg/manifest.json --store ./my-blocks \
+  --peer-store /mnt/peer-a/blocks --peer-store /mnt/peer-b/blocks --to ./installed
+nexus-share lease --manifest ./pkg/manifest.json --key-dir ~/.nexus/share-keys --out lease.json --days 14
+nexus-share availability --manifest ./pkg/manifest.json lease.json other-lease.json
+```
+
 ## 5. Dependencies
 
 No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -129,7 +161,11 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 6. Limitations and known risks
 
-- No fetching, seeding, leases, hub routes or IPFS network access yet; packages move as files.
+- Fetch and seeding run between block stores from the CLI and are routed in the swarm, but the runtime does not yet
+  start a `CommunityServer` or fetch over live sessions (CSH-12b); leases are not yet exchanged through hubs
+  (CSH-14/15) and recruiting is a flag, not an action. No IPFS network access (CSH-20/21).
+- Installing from fetched blocks loads the package into memory (fine for the small kinds; model-size installs need
+  a streaming path, CSH-22).
 - PEFT adapters usually state only a base *name*, not a hash, so they grade at most "Compatible variant" until the
   lineage graph (CSH-6) is fed from Discover metadata and NEXUS's own conversions; the graph code exists, the
   feeding is the desktop/runtime wiring row.
@@ -149,11 +185,16 @@ workspace OSV check of 2026-12-21 applies.
 | `root_mismatch` / `file_mismatch:path` | the CAR or a file is not what was signed | fetch from another provider |
 | `key-permissions` | the key file is readable by others | restrict it to your account |
 | `bad_category` / `bad_tag` / `bad_digest` / `bad_publisher` | a search filter is out of shape | use `top` or `top/sub` categories, slug tags, 64-hex digests and keys |
+| `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
+| `store_full` | the block store reached its cap | raise `--store-max-bytes` or remove packages you no longer seed |
+| `store_is_link` | the block folder is a symbolic link | use a real folder |
 | `untrusted_issuer` | the snapshot was signed by a key not in `--issuer` | add the curator's key or drop `--issuer` |
 | `index_full` | 200,000 listings stored | remove publishers you do not need (`Index::remove_publisher`) |
 | merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-12/13 unit + swarm tests and CLI fetch/lease run: see the CSH-12/13 entry in [CHANGELOG](../CHANGELOG.md).
 
 - CSH-8/9/11 unit, CLI and desktop tests: [2026-12-21_063624Z_share_47b3e19](../../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) (pass).
 

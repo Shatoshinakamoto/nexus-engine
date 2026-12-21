@@ -97,7 +97,20 @@ Canonical JSON, at most 1 MiB, signed like a manifest but with domain `nexus-sha
 
 Readers verify the page, then every entry with the manifest rules; a bad entry is dropped, not trusted.
 
-## 6. Safe changes
+## 6. Block requests (types 48 / 49)
+
+`request = 0x01 | type | body`. HAVE (48): `count u16` (1..256) then per CID `len u8 | CID bytes`; answer `0x00 |
+bitmap` (bit i = CID i held, least significant bit first). GET (49): `len u8 | CID bytes`; answer `0x00 | block`
+(<= 1 MiB). Error answers are one byte: 1 bad request, 2 not held, 3 denied, 4 busy. In the swarm these ride
+authenticated sessions and are answered only with `share.community` on.
+
+## 7. Provider leases (`nexus-share-lease-v1`)
+
+Canonical JSON, at most 4 KiB, signed with domain `nexus-share-lease-v1`: `format`, `manifest_cid`, `root_cid`,
+optional `node` (64-hex swarm key), `from` and `until` (unix seconds; `until - from` <= 30 days; `from` at most 10
+minutes in the future), `sig`.
+
+## 8. Safe changes
 
 Changing any rule above changes which packages verify: add a new `format` id instead, keep the old reader, and add
 test vectors from a real IPFS node for any CID or CAR change.
