@@ -395,10 +395,7 @@ async fn run_native(
         Ok(r) => {
             let code = r.status().as_u16();
             // NXDB-PC-26: say why the runtime refused a store pick instead of a bare status.
-            let why = match forward.contains_key("nexus_nxdb") {
-                true => crate::routes::chat::runtime_store_refusal(r).await,
-                false => None,
-            };
+            let why = crate::routes::chat::runtime_store_refusal(r).await;
             let msg = why.unwrap_or_else(|| format!("upstream /api/chat returned HTTP {code}"));
             return fail(tx, &model, &msg).await;
         }

@@ -71,6 +71,8 @@ export interface ChatTurn extends ChatMessage {
 export interface NxdbSources {
   store: string;
   sources: { n: number; label: string }[];
+  /** An automatic store the runtime could not use (`store_missing`, ...); the reply came without its context. */
+  skipped?: string;
 }
 
 export interface Conversation {

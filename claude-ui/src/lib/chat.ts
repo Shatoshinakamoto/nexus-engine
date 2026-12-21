@@ -660,7 +660,8 @@ export function cleanNxdb(v: unknown): NxdbSources | null {
     })
     .slice(0, 32)
     .map((s) => ({ n: s.n, label: s.label }));
-  return { store: o.store, sources };
+  const skipped = (v as { skipped?: unknown }).skipped;
+  return typeof skipped === "string" && /^[a-z_]{1,48}$/.test(skipped) ? { store: o.store, sources, skipped } : { store: o.store, sources };
 }
 
 /** NXDB-PC-26: stores the Chat picker offers, and which store the runtime adds by itself for a model. */

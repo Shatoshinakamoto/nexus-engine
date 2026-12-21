@@ -251,7 +251,16 @@ pub fn nxdb_report(v: Option<&Value>) -> Option<Value> {
                 .collect()
         })
         .unwrap_or_default();
-    Some(json!({ "store": store, "sources": sources }))
+    let mut out = json!({ "store": store, "sources": sources });
+    // NXDB-PC-26: an automatic store the runtime skipped (`store_missing`, ...): allow-listed code only (CWE-117).
+    if let Some(code) = v
+        .get("skipped")
+        .and_then(Value::as_str)
+        .filter(|c| !c.is_empty() && c.len() <= 48 && c.bytes().all(|b| b.is_ascii_lowercase() || b == b'_'))
+    {
+        out["skipped"] = json!(code);
+    }
+    Some(out)
 }
 
 /// DEV-18: largest thinking budget a chat asks for (the runtime's and proxy's `MAX_MIN_THINK_TOKENS`).
@@ -925,6 +934,10 @@ mod tests {
         // SECURITY: non-http links fall back to the source id; control characters and bad numbers are dropped.
         assert_eq!(labels, vec!["https://semver.org/#part-2", "nxdb:web/a#9", "nxdb:web/a#10"]);
         assert!(nxdb_report(Some(&json!({"store": "../x", "sources": []}))).is_none());
+        let r = nxdb_report(Some(&json!({"store": "web", "skipped": "store_missing", "sources": []}))).unwrap();
+        assert_eq!(r["skipped"], "store_missing");
+        let r = nxdb_report(Some(&json!({"store": "web", "skipped": "x\ny", "sources": []}))).unwrap();
+        assert!(r.get("skipped").is_none());
         assert!(nxdb_report(None).is_none());
         let many: Vec<Value> = (1..=100).map(|n| json!({"n": n, "source": "nxdb:s#1"})).collect();
         let r = nxdb_report(Some(&json!({"store": "web", "sources": many}))).unwrap();

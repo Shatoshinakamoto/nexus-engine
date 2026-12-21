@@ -78,6 +78,10 @@ function LimitNote({ turn }: { turn: ChatTurn }) {
  * come cleaned from the shell and are shown as text only, never as links or HTML (CWE-79).
  */
 function NxdbSourceList({ nxdb }: { nxdb: NonNullable<ChatTurn["nxdb"]> }) {
+  if (nxdb.skipped)
+    return (
+      <div className="callout warn small" style={{ marginTop: 6 }}>{`Store ${nxdb.store} could not be used (${nxdb.skipped.replace(/_/g, " ")}), so this answer has no store context. Check it in Model Workshop › NXDB stores.`}</div>
+    );
   if (nxdb.sources.length === 0) return <div className="small muted" style={{ marginTop: 6 }}>{`Store ${nxdb.store}: nothing matched this question, so no context was added.`}</div>;
   return (
     <div className="small" style={{ marginTop: 6 }} aria-label="Sources">
@@ -805,7 +809,8 @@ export function ChatView() {
                 });
               }}
             />
-            <div className="composer-row">
+            {/* NXDB-PC-26: the row wraps, so Stop / Send stay in view when a reply adds its streaming controls. */}
+            <div className="composer-row" style={{ flexWrap: "wrap" }}>
               <Button size="sm" variant="ghost" icon="upload" onClick={() => imageInputRef.current?.click()} title={visionCapable ? "Attach image for vision turn" : "Selected model may not support vision (DR-15)"}>
                 Image
               </Button>
@@ -834,6 +839,8 @@ export function ChatView() {
                   </Badge>
                   <Select
                     aria-label="How to add your message"
+                    // NXDB-PC-26: fixed width (the shared .select style is 100 % wide).
+                    style={{ width: 190, maxWidth: "40%", flex: "0 0 auto" }}
                     value={injectMode !== "native" && addKind === "boundary" ? "now" : addKind}
                     onChange={(e) => setAddKind(e.target.value as AddKind)}
                     options={[

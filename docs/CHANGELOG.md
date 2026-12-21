@@ -7,6 +7,19 @@
   it. The code and evidence live in nexus-p2p-network (`docs/features/benchmark-queue.md`, runs
   `2026-12-21_120243Z_bench_6abb33e`). Master roadmap row: 7 done, 6 partial, 19 open.
 
+## 2026-12-21 - NXDB desktop chat: second PC-26 recheck fixes
+
+### Changed
+- A store added automatically (`auto_bound`) that cannot be used (folder moved, helper missing, ...) no longer
+  fails every chat of its model: the chat answers without store context and `nexus_nxdb` says
+  `{"store": ..., "skipped": "<code>", "sources": []}`; the window shows "Store <name> could not be used ...". A store
+  asked for by name (`nexus_nxdb`) still fails, as before. The proxy passes the runtime's store refusal text whether
+  or not the request named the store.
+
+### Fixed
+- While a reply streamed, the Chat view's composer row (Adds live, add-kind select, Add, Keep going, Stop) ran past
+  the window and scrolled sideways, hiding Stop; the row now wraps and the add-kind select has a fixed width.
+
 ## 2026-12-21 - NXDB desktop chat: PC-26 recheck fixes
 
 ### Fixed

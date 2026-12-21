@@ -4497,6 +4497,14 @@ pub(crate) async fn add_nxdb_chat_context(
     let Some(c) = ctx else {
         return Ok(None);
     };
+    // NXDB-PC-26: an automatic store that was skipped adds nothing; its report (`skipped`) goes back to the caller.
+    if c.passages.is_empty() {
+        tracing::warn!(
+            "nxdb context: automatic store skipped ({})",
+            c.report["skipped"].as_str().unwrap_or("unknown")
+        );
+        return Ok(Some(c.report));
+    }
     // The content gate may leave out passages it refuses; the person's message was gated before this call.
     let (block, report) = gate_nxdb_context(state, c).await?;
     if let Some(block) = block {

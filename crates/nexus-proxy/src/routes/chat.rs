@@ -1215,9 +1215,8 @@ pub async fn api_chat_handler(
         if !client_resp.status().is_success() {
             let code = client_resp.status().as_u16();
             // NXDB-PC-26: the runtime's store refusal is the person's to fix; say so instead of a 502.
-            if matches!(upstream, crate::upstream::Upstream::Runtime(_))
-                && obj.contains_key("nexus_nxdb")
-            {
+            // (Also without the field: an automatic store; the code is allow-listed either way.)
+            if matches!(upstream, crate::upstream::Upstream::Runtime(_)) {
                 if let Some(why) = runtime_store_refusal(client_resp).await {
                     return Err(ProxyError::BadRequest(why));
                 }

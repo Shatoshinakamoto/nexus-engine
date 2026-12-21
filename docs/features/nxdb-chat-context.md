@@ -24,6 +24,7 @@ This feature lets a chat use an NXDB store as its context source, the same way `
   2026-12-21 (NXDB-PC-20 finding 2): the report is `nexus_nxdb` on the answer, or on the final (`done: true`) frame
   when streaming. Before that date `/api/chat` ignored stores, so the desktop chat never got NXDB context.
 - With `auto_bound` on, chats of the model a store is registered for get that store's context without the field.
+  If that store cannot be used, the chat goes on without it and the report carries `skipped` (NXDB-PC-26).
 - `POST /v1/nexus/nxdb/context` previews the block a chat would get (after the same content-gate step as a chat);
   `GET /v1/nexus/nxdb/list` shows the registered stores and whether the `nxdb` helper was found.
 - `POST /v1/nexus/nxdb/config` changes only the keys it names (a patch): a switch never drops the registered stores,

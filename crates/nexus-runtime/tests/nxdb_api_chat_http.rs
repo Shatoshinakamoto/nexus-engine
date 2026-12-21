@@ -184,8 +184,7 @@ async fn api_chat_gets_nxdb_store_context() {
     assert_eq!(st, 200, "{text}");
     let last = text
         .lines()
-        .filter(|l| !l.trim().is_empty())
-        .last()
+        .rfind(|l| !l.trim().is_empty())
         .map(json_of)
         .unwrap();
     assert_eq!(last["done"], true, "{last}");
@@ -212,4 +211,14 @@ async fn api_chat_gets_nxdb_store_context() {
                 .is_some_and(|a| a.is_empty()),
         "{off}"
     );
+    // NXDB-PC-26: the bound store's folder moved away: chats of the model still answer, and the report says the
+    // store was skipped; the same store asked for by name is refused.
+    let moved = s.0.join("store-moved");
+    std::fs::rename(&store, &moved).unwrap();
+    let (st, gone) = post(&base, "/api/chat", chat(q, json!({}))).await;
+    assert_eq!(st, 200, "{gone}");
+    let gone = json_of(&gone);
+    assert_eq!(gone["nexus_nxdb"]["skipped"], "store_missing", "{gone}");
+    let (st, _) = post(&base, "/api/chat", chat(q, json!({"nexus_nxdb": "notes"}))).await;
+    assert_eq!(st, 400);
 }

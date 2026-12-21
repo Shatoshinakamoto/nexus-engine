@@ -13,6 +13,18 @@
   `nxdb_store_field_is_checked_and_refused_for_ollama`), claude-rust-core `an_nxdb_store_pick_is_a_name_only`,
   claude-ui `nxdb-store-pick.test.ts`.
 
+## 2026-12-21 — Automatic NXDB store failure: reported, not blocking
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754, CWE-209, CWE-117
+- **Severity:** low; no CVSS
+- **Affected:** `crates/nexus-runtime/src/nxdb_routes.rs` (`chat_context_with`), `server.rs` (`add_nxdb_chat_context`), proxy `routes/{chat,inject}.rs`, shell `chat::nxdb_report`
+- **What changed:** an unusable automatic store is skipped with a fixed code in the answer (`skipped`), shown in the
+  window; explicit stores still fail closed. Only the runtime's allow-listed codes travel to the window.
+- **Why it is secure now:** the failure is visible, not silent (CWE-754) and no internal text is reflected
+  (CWE-209); asked-for context still fails closed.
+- **Verification:** `nxdb_routes` unit tests 21 passed; `nxdb_api_chat_http` (moved store folder) passed; proxy 37,
+  claude-rust-core chat 13, claude-ui 616 passed.
+
 ## 2026-12-21 — NXDB sources in the desktop chat; store refusals
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-79, CWE-117, CWE-209, CWE-400
