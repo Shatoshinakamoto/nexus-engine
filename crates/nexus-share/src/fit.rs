@@ -324,7 +324,7 @@ fn missing_reason(model: &ModelProfile, name: &str) -> String {
     let attn_part = matches!(part, "attn_q" | "attn_k" | "attn_v");
     if attn_part && in_block.contains(&"attn_qkv") {
         return format!(
-            "the model fuses q, k and v into one layer {prefix}attn_qkv; this adapter changes the separate layer              {name}"
+            "the model fuses q, k and v into one layer {prefix}attn_qkv; this adapter changes the separate layer {name}"
         );
     }
     if attn_part
@@ -347,12 +347,12 @@ fn missing_reason(model: &ModelProfile, name: &str) -> String {
         .any(|k| k.starts_with("blk.") && k.ends_with(&format!(".{part}")));
     if attn_part && other_has && !in_block.iter().any(|p| p.starts_with("attn_")) {
         return format!(
-            "block {idx} of the model has no attention layers (a hybrid or recurrent block); this adapter changes              {name}"
+            "block {idx} of the model has no attention layers (a hybrid or recurrent block); this adapter changes {name}"
         );
     }
     if !other_has && in_block.iter().all(|p| !p.starts_with("attn_")) {
         return format!(
-            "the model has no {part} layers at all (a different architecture, e.g. a recurrent or embedding-only              model); this adapter changes {name}"
+            "the model has no {part} layers at all (a different architecture, e.g. a recurrent or embedding-only model); this adapter changes {name}"
         );
     }
     plain
@@ -550,7 +550,9 @@ mod tests {
             assert_eq!(f.grade, Grade::Incompatible);
             f.reason
         };
-        assert!(r(&with(&["blk.0.attn_qkv", "blk.0.ffn_up"])).contains("fuses q, k and v"));
+        let fused = r(&with(&["blk.0.attn_qkv", "blk.0.ffn_up"]));
+        assert!(fused.contains("fuses q, k and v"));
+        assert!(!fused.contains("  "), "no stray spaces: {fused}");
         assert!(r(&with(&["blk.0.attn_kv_a_mqa", "blk.0.attn_q_a"])).contains("latent attention"));
         assert!(r(&with(&["blk.1.attn_q", "blk.0.ssm_in"])).contains("hybrid or recurrent"));
         assert!(r(&with(&["blk.1.ffn_up"])).contains("no block 0"));

@@ -1,3 +1,13 @@
+## 2026-12-21 - `nexus-share fit` reads Ollama blobs and explains missing layers (CSH-PC-2 follow-up)
+### Fixed
+- `fit` / `profile` recognise a single file as GGUF by its magic bytes, so Ollama's `sha256-<hash>` blobs are graded
+  instead of failing with `no_weights` (found on the owner's PC, CSH-PC-2).
+- An Incompatible grade for a missing layer now says why: fused q/k/v (`attn_qkv`), multi-head latent attention,
+  a hybrid or recurrent block, fewer blocks, or no attention layers at all.
+- `scripts/real/csh_real_lora_fit.sh` finds a working `python3`, `python` or `py -3` (Windows Git Bash) and also
+  grades a GGUF named like an Ollama blob. Real run:
+  [2026-12-21_100452Z_share-real_4e1ac82](../HistoryTest/runs/2026-12-21_100452Z_share-real_4e1ac82/RUN.md) (pass).
+
 ## 2026-12-21 - Plan: Sheprd concepts (SHP)
 
 - [roadmap/SHEPRD-CONCEPTS-PLAN.md](roadmap/SHEPRD-CONCEPTS-PLAN.md): brainstorm of the Sheprd agent workspace
