@@ -1,3 +1,21 @@
+## 2026-12-21 — Community block seeding in the runtime, off by default (CSH-12b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-22, CWE-200
+- **Severity:** none (new opt-in feature); no CVSS
+- **Affected:** `crates/nexus-runtime/src/share_node.rs`, `swarm_node.rs`; `crates/nexus-swarm/src/manager.rs`,
+  `community.rs`; `crates/nexus-share/src/exchange.rs`, `blocks.rs`
+- **What changed:** the runtime can seed and fetch community packages over authenticated swarm sessions. The hook
+  is installed only with `share_community` on; the swarm layer checks the switch, consent, kill switch and upload
+  cap on every request; the manifest signature is checked before any network use; every block is hashed against
+  its CID by the fetch engine and the store, and the install re-checks the DAG against the signed manifest. Bad
+  seeders are banned for the fetch and get swarm strikes (refused after three). Store files are named by CID only.
+- **Why it is secure now:** deny by default and per-request authorization (NIST AC-3, SWM-SR-7); content addressing
+  and signed manifests (NIST SI-7); caps on store, fetch and upload (NIST SC-5). Accepted risk: nodes with the switch
+  on reveal that they seed and, to a HAVE request, which asked CIDs they hold (documented in the feature page).
+- **Verification:** `cargo test -p nexus-runtime --test share_community_lab` 3/3 (three repeat runs),
+  `cargo test -p nexus-share` 53, `cargo test -p nexus-swarm` all pass, clippy -D warnings clean; HistoryTest run
+  in the CSH-12b changelog entry.
+
 ## 2026-12-21 — Published-score importers handle untrusted downloads (NBS-21)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; addresses CWE-22, CWE-409, CWE-400, CWE-20, CWE-117, CWE-918

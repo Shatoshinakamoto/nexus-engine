@@ -35,6 +35,30 @@ pub const MAX_REQUEST: usize = 16 * 1024;
 /// Upload budget charged per block request (one UnixFS leaf).
 pub const GET_CHARGE: u64 = 256 * 1024;
 
+/// Seed text for [`community_swarm`]: every NEXUS node that seeds community packages lists itself under this one
+/// swarm id in its advert, with capability `share.community` (CSH-12b).
+const COMMUNITY_SWARM_SEED: &[u8] = b"NEXUS-SHARE-COMMUNITY-V1";
+
+/// The well-known swarm id under which community seeders advertise (`SHA-256("NEXUS-SHARE-COMMUNITY-V1")`).
+///
+/// One shared id (not one per package) keeps adverts small and does not tell the network which packages a node
+/// holds; a fetcher asks HAVE first (CWE-200: a peer that has `share.community` off answers `denied` to everyone).
+pub fn community_swarm() -> [u8; 32] {
+    use sha2::Digest;
+    sha2::Sha256::digest(COMMUNITY_SWARM_SEED).into()
+}
+
+/// The store adapter given to the manager by the runtime (`ManagerConfig::community`). A wrapper so the config
+/// stays `Clone + Debug`.
+#[derive(Clone)]
+pub struct CommunityHook(pub Arc<dyn BlockAnswer>);
+
+impl std::fmt::Debug for CommunityHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("CommunityHook")
+    }
+}
+
 /// The decision handed to the store adapter (maps to nexus-share `exchange::Access`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BlockAccess {
@@ -111,6 +135,18 @@ mod tests {
                 BlockAccess::Deny => vec![3],
             }
         }
+    }
+
+    #[test]
+    fn community_swarm_id_is_fixed() {
+        // SHA-256 of the seed text; a change would split the network into two community swarms.
+        assert_eq!(
+            hex::encode(community_swarm()),
+            hex::encode(<[u8; 32]>::from(<sha2::Sha256 as sha2::Digest>::digest(
+                b"NEXUS-SHARE-COMMUNITY-V1"
+            )))
+        );
+        assert_ne!(community_swarm(), [0u8; 32]);
     }
 
     fn server(on: bool) -> CommunityServer {

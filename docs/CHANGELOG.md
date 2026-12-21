@@ -1,3 +1,19 @@
+## 2026-12-21 - Community packages over live swarm sessions (CSH-12b)
+### Added
+- `nexus-runtime` module `share_node`: with `share_community` on, `serve` opens the owner-only block store
+  `swarm/share-blocks/` (20 GB cap) and gives it to the swarm manager as its community hook; `fetch_package`
+  verifies a signed manifest, finds seeders (rendezvous lookup + LAN), fetches blocks over swarm sessions and
+  installs with every check, then seeds what it fetched.
+- `nexus-swarm`: `ManagerConfig::community` (`CommunityHook`), `community::community_swarm()` (the shared id
+  `SHA-256("NEXUS-SHARE-COMMUNITY-V1")` seeders advertise under), `SwarmManager::community_sessions`,
+  `FetchHandle::community_sessions` / `report_bad_peer`.
+- `nexus-share`: `blocks::seed_car` (used by `nexus-share seed`) and `exchange::fetch_from_with_bans` (banned peers
+  also on failure).
+- Lab test `crates/nexus-runtime/tests/share_community_lab.rs` (3 tests): fetch with no address typed, re-seed
+  after the publisher leaves, switch off = never offered, a bad seeder is banned and struck out.
+### Changed
+- Turning `share_community` on or off restarts the swarm manager (its switches and advert are fixed at start).
+
 ## 2026-12-21 - Published-score importers: Epoch AI and LMArena (NBS-21, NBS-24 part)
 ### Added
 - `crates/nexus-bench`: `importers.rs` (Epoch AI Benchmarking Hub data and LMArena leaderboard dataset, both

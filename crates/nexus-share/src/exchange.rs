@@ -463,7 +463,21 @@ pub fn fetch_from(
     peers: &[&dyn BlockPeer],
     lim: FetchLimits,
 ) -> Result<FetchReport, String> {
-    let f = std::sync::Mutex::new(Fetch::new(store, root, lim)?);
+    fetch_from_with_bans(store, root, peers, lim).0
+}
+
+/// As [`fetch_from`], also returning the names of the peers banned for bad blocks, on success and on failure, so
+/// the caller can penalise them in its own peer table (CSH-12b: swarm strikes).
+pub fn fetch_from_with_bans(
+    store: &dyn Blocks,
+    root: Cid,
+    peers: &[&dyn BlockPeer],
+    lim: FetchLimits,
+) -> (Result<FetchReport, String>, Vec<String>) {
+    let f = match Fetch::new(store, root, lim) {
+        Ok(f) => std::sync::Mutex::new(f),
+        Err(e) => return (Err(e), Vec::new()),
+    };
     let fatal = std::sync::Mutex::new(None::<String>);
     std::thread::scope(|s| {
         for p in peers {
@@ -517,15 +531,17 @@ pub fn fetch_from(
             });
         }
     });
-    if let Some(e) = fatal.into_inner().unwrap_or_else(|e| e.into_inner()) {
-        return Err(e);
-    }
     let f = f.into_inner().unwrap_or_else(|e| e.into_inner());
+    let report = f.report();
+    let banned = report.banned.clone();
+    if let Some(e) = fatal.into_inner().unwrap_or_else(|e| e.into_inner()) {
+        return (Err(e), banned);
+    }
     if !f.done() {
         let (p, i) = f.outstanding();
-        return Err(format!("no_peers_left:{}", p + i));
+        return (Err(format!("no_peers_left:{}", p + i)), banned);
     }
-    Ok(f.report())
+    (Ok(report), banned)
 }
 
 #[cfg(test)]

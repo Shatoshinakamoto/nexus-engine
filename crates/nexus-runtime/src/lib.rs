@@ -527,6 +527,8 @@ pub mod swarm_chat;
 pub mod swarm_experts;
 pub mod swarm_grants;
 pub mod swarm_manifest;
+/// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
+pub mod share_node;
 pub mod swarm_node;
 pub mod swarm_profile;
 pub mod swarm_stage;
