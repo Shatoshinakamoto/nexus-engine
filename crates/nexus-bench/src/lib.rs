@@ -13,6 +13,8 @@
 
 //! NEXUS network benchmark scoring: registry, signed records and the Universal Score.
 
+pub mod csv;
+pub mod importers;
 pub mod normalize;
 pub mod profile;
 pub mod record;

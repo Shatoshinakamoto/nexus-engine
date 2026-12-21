@@ -2,7 +2,9 @@
 // File: crates/nexus-bench/src/bin/nexus-bench.rs
 // Purpose: `nexus-bench`, the command-line front of network benchmark scoring (plan rows NBS-1, NBS-3, NBS-20):
 //          list the benchmark registry and weight profiles, sign result and import records, verify them, score
-//          a folder of records into axis / type / Universal Scores, and print an import's citation.
+//          a folder of records into axis / type / Universal Scores, print an import's citation, and turn downloaded
+//          Epoch AI / LMArena data into signed import records (NBS-21; downloading is scripts/research/
+//          nbs_fetch_sources.py, so this binary stays offline).
 //          Docs: docs/commands/nexus-bench.md.
 // Inputs / trust boundaries: command-line arguments (the local user); record files from anywhere (UNTRUSTED until
 //          `verify_result` / `verify_import` pass).
@@ -23,10 +25,11 @@ use std::path::{Path, PathBuf};
 use ring::rand::SystemRandom;
 use ring::signature::Ed25519KeyPair;
 
+use nexus_bench::importers::{import_epoch, import_lmarena, SourceMap};
 use nexus_bench::profile::Profiles;
 use nexus_bench::record::{
-    verify_import, verify_result, ImportRecord, ResultRecord, VerifiedImport, VerifiedResult,
-    IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
+    time_ok, verify_import, verify_result, ImportRecord, ResultRecord, VerifiedImport,
+    VerifiedResult, IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
 };
 use nexus_bench::registry::Registry;
 use nexus_bench::score::{collect, score_model, View, DEFAULT_ROUNDS};
@@ -41,7 +44,8 @@ const USAGE: &str = "usage:
   nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
   nexus-bench verify FILE... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
-  nexus-bench cite FILE [--require-pq]";
+  nexus-bench cite FILE [--require-pq]
+  nexus-bench import epoch|lmarena DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]";
 
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
@@ -363,6 +367,51 @@ fn main() {
                 Loaded::Result(_) => fail("not_an_import"),
             }
         }
+        "import" => {
+            let (Some(which), Some(dir)) = (a.pos.first(), a.pos.get(1)) else {
+                usage()
+            };
+            let out = PathBuf::from(a.req("--out-dir"));
+            let retrieved = a
+                .one("--retrieved-at")
+                .unwrap_or_else(nexus_share::publish::now_utc);
+            if !time_ok(&retrieved) {
+                fail("bad_retrieved_at");
+            }
+            let map = SourceMap::builtin();
+            let batch = match which.as_str() {
+                "epoch" => import_epoch(&map, Path::new(dir), &retrieved),
+                "lmarena" => import_lmarena(&map, Path::new(dir), &retrieved),
+                _ => usage(),
+            }
+            .unwrap_or_else(|e| fail(&e));
+            let (key, pq) = signing_keys(&a);
+            std::fs::create_dir_all(&out).unwrap_or_else(|_| fail("write_failed"));
+            let (mut written, mut existing) = (0usize, 0usize);
+            for mut r in batch.records {
+                // Same content (citation, value, retrieval time) = same file name, so re-runs do not pile up copies.
+                let mut unsigned = r.clone();
+                unsigned.sig = None;
+                let id = serde_json::to_vec(&unsigned).unwrap_or_default();
+                let name = format!("{which}--{}--{}.json", r.benchmark, &hex_sha256(&id)[..20]);
+                let path = out.join(name);
+                if path.exists() {
+                    existing += 1;
+                    continue;
+                }
+                let bytes = r.sign(&key, pq.as_ref()).unwrap_or_else(|e| fail(&e));
+                write_new(&path, &bytes);
+                written += 1;
+            }
+            print_json(&serde_json::json!({
+                "source": which, "written": written, "already_present": existing, "skipped": batch.skipped,
+            }));
+        }
         _ => usage(),
     }
+}
+
+fn hex_sha256(b: &[u8]) -> String {
+    use sha2::Digest;
+    hex::encode(sha2::Sha256::digest(b))
 }

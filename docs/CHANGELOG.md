@@ -1,3 +1,15 @@
+## 2026-12-21 - Published-score importers: Epoch AI and LMArena (NBS-21, NBS-24 part)
+### Added
+- `crates/nexus-bench`: `importers.rs` (Epoch AI Benchmarking Hub data and LMArena leaderboard dataset, both
+  CC BY 4.0, into signed `nexus-bench-import-v1` records with citations, file digests and I1/I2 tiers), `csv.rs`
+  (bounded RFC 4180 reader), `data/source-map-v1.json` (reviewed benchmark name map), CLI `nexus-bench import`.
+- `scripts/research/nbs_fetch_sources.py` (stdlib downloader with safe unzip) and real gate
+  `scripts/real/nbs_import_real.sh`. First real run: 2,342 records (1,616 I1, 726 I2), 1,433 models; imports alone
+  give type scores but no Universal Score yet (coverage too thin), see the feature page.
+### Open
+- Hugging Face eval results importer, model alias table across sources; Artificial Analysis stays blocked until its
+  terms are checked.
+
 ## 2026-12-21 - Network benchmark scoring core: registry, signed records, Universal Score (NBS-1, NBS-3, NBS-20)
 ### Added
 - New crate `crates/nexus-bench` ([feature](features/network-benchmark-scoring.md),

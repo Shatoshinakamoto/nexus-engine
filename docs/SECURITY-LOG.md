@@ -1,3 +1,18 @@
+## 2026-12-21 — Published-score importers handle untrusted downloads (NBS-21)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-22, CWE-409, CWE-400, CWE-20, CWE-117, CWE-918
+- **Severity:** n/a (new code)
+- **Affected:** `crates/nexus-bench/src/{importers,csv}.rs`, `scripts/research/nbs_fetch_sources.py`, `nexus-bench import`
+- **What changed:** downloads use fixed URLs with size caps; the zip is unpacked only for plain relative member names
+  (no absolute paths, `..` or links) with member-count and total-size caps; the importer opens only plain file names
+  inside the given folder, parses CSV with row, column and field caps, refuses out-of-range values, and strips
+  control characters from every text field before records are checked and signed. Artificial Analysis is not
+  imported until its terms are checked.
+- **Why it is secure now:** input validation and bounded resources (NIST SI-10, OWASP ASVS V5), no traversal or zip
+  bomb (CWE-22, CWE-409), provenance and licence kept per record (NIST SA-9).
+- **Verification:** `cargo test -p nexus-bench` (CSV hostile-input, path-from-metadata, importer tests) and
+  `bash scripts/real/nbs_import_real.sh` (live data, every record verified with `--require-pq`).
+
 ## 2026-12-21 — Signed benchmark results and imported scores (NBS-1, NBS-3, NBS-20)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; addresses CWE-345, CWE-347, CWE-20, CWE-369, CWE-400, CWE-59, CWE-732, CWE-117

@@ -17,6 +17,8 @@
 - the signed **result record** `nexus-bench-result-v1` that a network provider writes after a run;
 - the signed **import record** `nexus-bench-import-v1` that carries a published score (vendor card, Epoch AI,
   LMArena, ...) with its full citation and provenance tier;
+- the **importers** (NBS-21/24, in part) for Epoch AI and LMArena data, with a reviewed benchmark name map
+  (`data/source-map-v1.json`); downloading is a separate stdlib script, so the crate stays offline;
 - the **scorer**: gap-closed normalisation, axis scores, type scores with coverage and provisional flags, the NEXUS
   Universal Score `U`, the peak view, imported share, discrepancy flags and a deterministic bootstrap interval.
 
@@ -63,6 +65,15 @@ flowchart LR
    (accuracy runs) or a normal draw inside its stated interval. The random stream is SplitMix64 seeded from SHA-256
    of the scoring version, model key and chosen values, so the same inputs always give the same report.
 
+9. **Imports** (`importers.rs`): `scripts/research/nbs_fetch_sources.py` downloads Epoch AI's
+   `benchmark_data.zip` (unpacked with member and size checks) and LMArena's `latest` / `overall` rows (datasets-server
+   `filter` pages). `nexus-bench import epoch|lmarena DIR` reads only mapped benchmarks, scales each value with
+   Epoch's own `scale`, refuses values outside 0..1 (fractions) or 0..5000 (ratings), keeps Epoch's latest own run per
+   model (I1) and the first row Epoch collected elsewhere (I1 if the stated source is a listed independent
+   leaderboard, else I2 self-reported), and LMArena's `overall` rating with its interval and vote count (I1). Each
+   record carries the source file's SHA-256, a row locator and the CC BY 4.0 licence, and is signed; the file name is
+   a hash of the content, so re-runs add nothing.
+
 The plan's worked examples are unit tests: top text LLM 549, top text-to-image model 526, strong omni model 663,
 weak omni model 317.
 
@@ -80,7 +91,9 @@ weak omni model 317.
 | Terminal / log injection via record text | No control characters, trimmed, length-capped text fields | CWE-117 |
 | Key theft | Key file created owner-only (0600 / owner-only DACL) and checked private on every load | CWE-732, NIST SC-12 |
 | Unreproducible scores | Pure functions + seeded bootstrap; anyone can recompute | NIST AU-10 |
-| SSRF | No network code in the crate; source URLs are only checked (`https`) and printed | CWE-918 |
+| SSRF | No network code in the crate; source URLs are only checked (`https`) and printed; the fetcher uses fixed URLs | CWE-918 |
+| Hostile downloads | Fetcher size caps, safe unzip (no absolute paths, `..`, links; size and member caps); importer opens only plain file names, bounded CSV reader (rows, columns, field size), values range-checked, text cleaned | CWE-22, CWE-409, CWE-400, CWE-117 |
+| Licence / attribution | Only CC BY 4.0 sources so far; every record carries publisher, title, link, licence and the file digest; Artificial Analysis blocked until its terms are checked | NIST SA-9 |
 
 ## 4. How to use it
 
@@ -94,6 +107,10 @@ $B verify signed/
 $B score signed/ --rounds 200              # all evidence (default view)
 $B score signed/ --view network --rounds 0 # network-verified only
 $B cite signed/vendor.json
+# Published scores (network access needed only for the download step)
+python3 -I scripts/research/nbs_fetch_sources.py --out /tmp/nbs-src
+$B import epoch /tmp/nbs-src/epoch --key-dir ~/.config/nexus/bench --out-dir records/ --pq
+$B import lmarena /tmp/nbs-src/lmarena --key-dir ~/.config/nexus/bench --out-dir records/ --pq
 ```
 
 The record fields are listed in [bench-record-formats](../files/bench-record-formats.md); the gate
@@ -117,6 +134,13 @@ the workspace applies.
 - Imports with another or unstated benchmark version are kept with a `version_differs` note.
 - Each benchmark's data licence is not a registry field yet; it is listed in the benchmark catalog and is checked
   per harness and dataset when packs are built (NBS-2).
+- Imported data alone gives no Universal Score yet (2026-12-21 real run: 2,342 records, 1,433 models, 994 with a
+  type score, all provisional, best text coverage about 40 %): the sources cover knowledge, reasoning, math, coding
+  and preference, not agents, instruction following, long context or language quality. LMArena ratings sit on the
+  preference axis, which has weight 0 for text models, so they are shown but do not move T→T.
+- The same model has different names in different sources (`claude-x-2026...` vs `Claude X`); until the model alias
+  table (rest of NBS-24) exists, each name is its own model.
+- Epoch rows collected from elsewhere with no stated source are treated as self-reported (I2) on purpose.
 - No queue, adapters, importers or network transport yet (NBS-2, 4..19, 21..31).
 
 ## 7. Troubleshooting
@@ -134,4 +158,5 @@ the workspace applies.
 
 - Unit tests: 19 (`cargo test -p nexus-bench`), including the plan's worked examples.
 - Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run).
+- Gate `scripts/real/nbs_import_real.sh` (live Epoch AI + LMArena download, import, verify with `--require-pq`, score).
 - Run: `HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/` (pass; t2t 549 [472, 633], U 379 for the gate's synthetic text model).

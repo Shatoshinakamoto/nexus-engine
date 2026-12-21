@@ -16,6 +16,7 @@ nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
 nexus-bench verify FILE|DIR... [--require-pq]
 nexus-bench score FILE|DIR... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
 nexus-bench cite FILE [--require-pq]
+nexus-bench import epoch|lmarena DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
 ```
 
 ## Options
@@ -30,9 +31,15 @@ nexus-bench cite FILE [--require-pq]
 | `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | `verify`, `score`, `cite` | Refuse records without the ML-DSA-65 signature |
 | `--model` | model key | all | `score` | Score only this model (artefact CID, or `id:<vendor id>` for closed models) |
 | `--view` | `all` \| `network` | `all` | `score` | `network` counts only network runs (N1/N2) |
+| `--out-dir` | folder | required | `import` | Where signed import records go, one file per record, named `<source>--<benchmark>--<content hash>.json`; existing files are kept |
+| `--retrieved-at` | `YYYY-MM-DDTHH:MM:SSZ` | now (UTC) | `import` | Retrieval time written into every citation |
 | `--rounds` | 0..2000 | 200 | `score` | Bootstrap rounds for the 95 % interval; 0 = no interval |
 
 `sign-*` reads an unsigned record (any JSON layout); an empty `created_at` is set to the current UTC time.
+`import` reads a folder made by `scripts/research/nbs_fetch_sources.py` (`epoch/` = unzipped Epoch AI data,
+`lmarena/` = `<config>__latest__<offset>.json` pages) and prints `written`, `already_present` and the `skipped`
+reasons (`benchmark_not_mapped`, `duplicate_row`, `no_model`, `no_score`, `value_out_of_range`, ...). It makes no
+network connections.
 Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each at most 512 KiB; links are refused.
 
 ## Environment

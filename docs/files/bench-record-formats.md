@@ -69,3 +69,21 @@ Citation text (`nexus-bench cite`): `Publisher, "Title", published DATE, retriev
 `family` and axis weights in thousandths (0 = shown, not counted). Same change rules as the registry. Load refuses
 unknown types, axes or families, a type with no positive weight, and constants out of range (no division by zero,
 CWE-369).
+
+## `crates/nexus-bench/data/source-map-v1.json` (importer name map, compiled in)
+
+`{"format":"nexus-bench-source-map-v1","sources":{"<source>":{...}}}`. Per source: `publisher`, `title`, `url`
+(https), `licence`, `independent` (exact `Source` names or links of independent leaderboards: rows Epoch collected
+from them are I1, all other second-hand rows I2), and `benchmarks` (`name` as the source writes it, registry
+`benchmark` id, registry `version`). A unit test checks every mapped id and version against the registry and that no
+Artificial Analysis entry exists.
+
+| Source | Entries (added 2026-12-21, NBS-21/24, network benchmark scoring thread) | Why |
+|---|---|---|
+| `epoch` (CC BY 4.0) | GPQA diamond, FrontierMath-Tiers-1-3-v2-Private, Aider polyglot, ARC-AGI-2, BBH, GSM8K, HellaSwag, MMLU, Winogrande, TriviaQA, Terminal Bench | Same benchmark as the registry entry; "MATH level 5", "SimpleQA Verified" and others are different sets and stay unmapped |
+| `epoch` independent list | Stanford HELM, Stanford CRFM Leaderboard, Aider LLM Leaderboards (+ link), Terminal-Bench v2 Leaderboard (+ link) | Leaderboards that run the models themselves |
+| `lmarena` (CC BY 4.0) | text, vision, text_to_image, image_edit, text_to_video | The five arena configs that match registry entries; `overall` category only |
+
+Changing it: a new mapping must be the same item set as the registry entry (check the source's description); a
+wrong mapping puts another benchmark's numbers under our id. Adding a name to `independent` raises trust from 0.6 to
+0.85 for those rows, so it needs evidence that the leaderboard runs the evaluations itself.
