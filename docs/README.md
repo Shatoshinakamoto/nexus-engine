@@ -160,6 +160,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-a2a.md`](./commands/nexus-a2a.md) | `nexus a2a` (A2A-2, opt-in): hand tasks to allow-listed Agent2Agent 1.0 agents with pinned, signed Agent Cards; every flag, env, exit codes. |
 | [`docs/features/community-sharing-hub.md`](./features/community-sharing-hub.md) | Community sharing hub: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades and lineage (CSH-1..7). |
 | [`docs/files/share-package-format.md`](./files/share-package-format.md) | The `nexus-share-v1` manifest, canonical JSON, signature domain, CID and CAR layout. |
+| [`docs/commands/nexus-share-cli.md`](./commands/nexus-share-cli.md) | `nexus share` (CSH-11): community status/seed/fetch through the runtime, other share commands through the nexus-share tool. |
 | [`docs/commands/nexus-share.md`](./commands/nexus-share.md) | `nexus-share` CLI: cid, pack, verify, install, inspect-lora, profile, fit. |
 | [`docs/features/network-benchmark-scoring.md`](./features/network-benchmark-scoring.md) | Network benchmark scoring core (`crates/nexus-bench`, NBS-1/3/20): benchmark registry, signed result and import records with citations, gap-closed / axis / type scores and the NEXUS Universal Score. |
 | [`docs/files/bench-record-formats.md`](./files/bench-record-formats.md) | `nexus-bench-result-v1` and `nexus-bench-import-v1` record fields, the benchmark registry and weight profile files. |

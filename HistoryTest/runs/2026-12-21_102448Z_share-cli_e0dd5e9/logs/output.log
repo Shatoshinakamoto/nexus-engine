@@ -1,0 +1,9 @@
+test share_cli::tests::unknown_commands_are_usage_errors ... ok
+test share_cli::tests::runtime_url_rules ... ok
+test share_cli::tests::plans_routes_and_refuses_bad_input ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 644 filtered out; finished in 0.00s
+usage: nexus share <command> [options]
+
+Network (through the local NEXUS runtime; needs share_community on in swarm.json):
+nexus share: --runtime must be a loopback http address or an https address
+CLI-PASS

@@ -1539,6 +1539,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/generators",
     // SECURITY: SWM-10 peer list shows which nodes are in which swarms (no addresses); owner's app only (CWE-200).
     "/v1/nexus/swarm/peers",
+    // SECURITY: CSH-11 community status lists the packages this node seeds and installed (CWE-200).
+    "/v1/nexus/swarm/share/status",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -3710,6 +3712,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/generate",
             post(crate::swarm_node::handle_stage_generate),
+        )
+        // CSH-11: community package status, seeding and fetching (management token; share_community on).
+        .route(
+            "/v1/nexus/swarm/share/status",
+            get(crate::share_routes::handle_status),
+        )
+        .route(
+            "/v1/nexus/swarm/share/seed",
+            post(crate::share_routes::handle_seed),
+        )
+        .route(
+            "/v1/nexus/swarm/share/fetch",
+            post(crate::share_routes::handle_fetch),
         )
         // SWM-11: the same split run behind an OpenAI Chat Completions body (JSON or SSE; management token).
         .route(
@@ -14159,6 +14174,8 @@ mod tests {
             "/v1/nexus/swarm/fetch",
             "/v1/nexus/swarm/generate",
             "/v1/nexus/swarm/chat/completions",
+            "/v1/nexus/swarm/share/seed",
+            "/v1/nexus/swarm/share/fetch",
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }

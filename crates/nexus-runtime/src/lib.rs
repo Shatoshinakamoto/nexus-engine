@@ -522,6 +522,8 @@ pub mod mesh_routes;
 pub mod nxdb_routes;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
+/// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
+pub mod share_routes;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
 pub mod sitelearn_share;

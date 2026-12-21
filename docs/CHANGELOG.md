@@ -8,6 +8,20 @@
   (confirmed by the P2P-AI parity gate on the owner's PC). Honoured on streamed and non-streamed requests, with and
   without tools. New `tokenizer::ChatmlThinkGuard` (request-scoped thread-local, same pattern as the response-format
   and adapter guards) and `server::parse_ollama_think`. Docs: [features/ollama-think-control.md](features/ollama-think-control.md).
+## 2026-12-21 - `nexus share` in the main CLI (CSH-11)
+### Added
+- `nexus share status|seed NAME|fetch MANIFEST.json` call the runtime's share routes (loopback http or https only,
+  key from `NEXUS_API_KEY`); every other share command is handed to the `nexus-share` tool without a shell.
+  [Command page](commands/nexus-share-cli.md). Code `claude-rust/core/src/share_cli.rs`.
+
+## 2026-12-21 - Runtime routes for community seeding and fetching (CSH-11 part)
+### Added
+- `GET /v1/nexus/swarm/share/status`, `POST /v1/nexus/swarm/share/seed`, `POST /v1/nexus/swarm/share/fetch`
+  (`crates/nexus-runtime/src/share_routes.rs`, management token, only with `share_community` on): seed a packed
+  package from `swarm/share/packages/<name>/` after checking its signature and root, fetch a package by its signed
+  manifest into `swarm/share/installed/<manifest CID>/` in the background, read state and the last result.
+- Route rows in docs/features/nexus-runtime.md; docs/COVERAGE.md regenerated.
+
 ## 2026-12-21 - `nexus-share fit` reads Ollama blobs and explains missing layers (CSH-PC-2 follow-up)
 ### Fixed
 - `fit` / `profile` recognise a single file as GGUF by its magic bytes, so Ollama's `sha256-<hash>` blobs are graded

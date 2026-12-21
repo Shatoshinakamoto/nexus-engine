@@ -1,0 +1,13 @@
+test production_routes::api16_tests::every_production_route_is_management_guarded ... ok
+test server::tests::test_management_request_predicate_scope ... ok
+test share_routes::tests::plain_names_only ... ok
+test share_routes::tests::seed_refuses_missing_and_unsigned ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1524 filtered out; finished in 0.00s
+test a_seeder_with_the_switch_off_is_never_offered ... ok
+test a_bad_seeder_is_banned_and_struck_out ... ok
+test packages_travel_over_swarm_sessions_and_stay_available ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+    Checking nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `dev` profile [unoptimized] target(s) in 0.86s
+OK   38 features, 542 routes (68 proxy + 474 runtime), 13 CLI commands covered.
+GATE-PASS

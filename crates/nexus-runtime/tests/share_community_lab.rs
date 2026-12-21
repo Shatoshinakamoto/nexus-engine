@@ -208,6 +208,21 @@ async fn packages_travel_over_swarm_sessions_and_stay_available() {
     let (_r, entry) = rendezvous();
     let w = tmp("travel");
     let manifest = package(&w.join("src"), &w.join("pkg"));
+    // The seed route's check accepts the signed package and refuses a CAR whose root is not the signed root.
+    let check = nexus_share::blocks::MemBlocks::new(1 << 30);
+    let (root, _) = nexus_runtime::share_routes::seed_checked(&check, &w.join("pkg")).unwrap();
+    assert!(root.starts_with('b'));
+    // A second package with one extra file has another root: its manifest beside the first CAR is refused.
+    std::fs::create_dir_all(w.join("src2")).unwrap();
+    std::fs::write(w.join("src2/extra.md"), "extra\n").unwrap();
+    let other_manifest = package(&w.join("src2"), &w.join("other"));
+    std::fs::create_dir_all(w.join("mixed")).unwrap();
+    std::fs::copy(w.join("pkg/content.car"), w.join("mixed/content.car")).unwrap();
+    std::fs::write(w.join("mixed/manifest.json"), &other_manifest).unwrap();
+    assert_eq!(
+        nexus_runtime::share_routes::seed_checked(&check, &w.join("mixed")).unwrap_err(),
+        "root_mismatch"
+    );
     // A: the publisher, seeding with the switch on.
     let a_store = seeded(&w.join("pkg"), "a_store");
     let a = manager("a", &entry, true, Some(share_node::hook(a_store))).await;
