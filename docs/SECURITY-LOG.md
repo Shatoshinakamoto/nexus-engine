@@ -81,6 +81,15 @@
   drift from the sibling repo is caught at the first CI step instead of silently rewritten.
 - **Verification:** `cargo metadata --locked` exit 0; `cargo clippy --locked --workspace --all-targets -D warnings` clean;
   fmt clean; E2E tiers 1-2 100/100.
+## 2026-12-20 — Ollama `/api/chat` honours and validates `tools` (NR-8)
+- **Type:** hardening (silent input drop → validated, explicit)
+- **CVE / CWE / advisory:** none; CWE-20 (improper input handling — a declared input ignored silently), OWASP LLM07 (insecure tool/plugin handling). KEV n/a
+- **Severity:** not scored; correctness/trust issue on a local-by-default runtime endpoint, no secret exposure
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`OllamaChatRequest`, `handle_api_chat`, new `inject_tools_prompt_block`, `ollama_tool_calls_json`)
+- **What changed:** `/api/chat` now carries `tools`/`tool_choice`, runs them through the same `validate_tool_definitions` + allow-list/schema checks as `/v1/chat/completions`, and returns Ollama-shaped `message.tool_calls`. A streamed request carrying tools is refused (`"stream": false` required) rather than emitting a partial call. Both endpoints share one injection path.
+- **Why it is secure now:** a declared input is no longer dropped silently (NIST SSDF PW.5, SI-10 input validation); every parsed call is checked against the declared tools and schema before it is returned (OWASP LLM07, CWE-20); tool mode is opt-in (empty list / `tool_choice:"none"` is a no-op, deny-by-default); no new dependency or network/filesystem I/O; linear scans only (CWE-1333) as in the existing `tool_calls` module.
+- **Verification:** `cargo test -p nexus-runtime --lib ollama_tool_call_tests` 5/5 pass; existing `tool_calls` suite 14/14 pass (no `/v1` regression); `cargo build -p nexus-runtime` exit 0. Behavioural check on a real model is the dual-engine parity gate (`nexus_parity_gate.py` NR-8) on the PC pass.
+
 ## 2026-12-20 — Unique scratch directories for the fourth-mode assimilation helpers
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-377 class (temp path shared between concurrent users), CWE-362 (race)

@@ -4788,52 +4788,8 @@ pub(crate) async fn handle_v1_chat_completions(
     crate::tool_calls::validate_tool_definitions(&tools).map_err(RuntimeError::InvalidInput)?;
     let tool_choice = crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
         .map_err(RuntimeError::InvalidInput)?;
-    let mistral_tools =
-        engine.tokenizer().tool_prompt_format() == crate::tokenizer::ToolPromptFormat::Mistral;
-    if mistral_tools
-        && !tools.is_empty()
-        && tool_choice != crate::tool_calls::NormalizedToolChoice::None
-    {
-        // NRT-6: the template's own `[AVAILABLE_TOOLS]` block, carried to the renderer by the internal last message.
-        messages.push(ChatMessageInput {
-            role: crate::tokenizer::TOOLS_DEFINITION_ROLE.to_string(),
-            content: crate::tool_calls::tools_definition_json(&tools),
-        });
-    } else if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
-        let hermes = engine.tokenizer().supports_hermes_tools();
-        let block = if hermes {
-            crate::tool_calls::format_tools_prompt_block_hermes(&tools, &tool_choice)
-        } else {
-            crate::tool_calls::format_tools_prompt_block(&tools, &tool_choice)
-        };
-        if let Some(first) = messages.first_mut() {
-            if first.role == "system" {
-                first.content.push_str(&block);
-            } else {
-                // Keep the model's own default system turn when the template defines one (Qwen: "You are Qwen ...").
-                let lead = if hermes {
-                    engine
-                        .tokenizer()
-                        .chatml_default_system()
-                        .unwrap_or("")
-                        .to_string()
-                } else {
-                    String::new()
-                };
-                messages.insert(
-                    0,
-                    ChatMessageInput {
-                        role: "system".to_string(),
-                        content: if hermes {
-                            format!("{lead}{block}")
-                        } else {
-                            block
-                        },
-                    },
-                );
-            }
-        }
-    }
+    // NR-8: shared with the Ollama `/api/chat` path (see [`inject_tools_prompt_block`]).
+    inject_tools_prompt_block(&engine, &mut messages, &tools, &tool_choice);
     let created = now_unix_secs();
     let id = format!("chatcmpl-nexus-{created}");
     // RCR-4 part 3: a streamed chat may ask to be open for injection. The session id is sent only to this client
@@ -5965,6 +5921,18 @@ struct OllamaChatRequest {
     /// RCR-5 part 3: run this request with a library adapter of the model (its `.nxu` update digest).
     #[serde(default)]
     nexus_adapter: Option<String>,
+    /// NR-8 (2026-12-20): Ollama-/OpenAI-shaped function tool declarations
+    /// (`[{"type":"function","function":{"name","description","parameters"}}]`). Previously ABSENT, so any `tools`
+    /// a client sent to `/api/chat` were dropped silently (serde ignored the unknown field) and never reached the
+    /// model — the parity gate caught Qwen2.5-Instruct returning prose where Ollama returned a tool call. Now the
+    /// same validated path as `/v1/chat/completions` formats them into a prompt block (`inject_tools_prompt_block`)
+    /// and the answer's tool calls are returned as Ollama `message.tool_calls`.
+    #[serde(default)]
+    tools: Option<Vec<crate::tool_calls::ToolDefinition>>,
+    /// NR-8: optional tool-selection policy (`"none"` | `"auto"` | `"required"` | a named-function object). Ollama
+    /// itself has no `tool_choice`; absent means `auto` (the model decides). NEXUS clients may pin a choice.
+    #[serde(default)]
+    tool_choice: Option<serde_json::Value>,
 }
 
 /// One Ollama `/api/chat` message: role, text and optional base64 pictures (NRT-1).
@@ -6207,6 +6175,97 @@ fn ollama_format_schema(
         .map_err(|e| ApiError(RuntimeError::InvalidInput(e)))
 }
 
+/// NR-8: position the declared `tools` as a prompt block inside `messages`, in whatever tool-prompt format the
+/// loaded model understands (Mistral `[AVAILABLE_TOOLS]`, Hermes/ChatML `<tools>`, or the generic `[NEXUS_TOOLS]`
+/// block). Shared by `/v1/chat/completions` and the Ollama `/api/chat` path so tool calling is driven through one
+/// audited code path on both — previously only `/v1` injected the block, and `/api/chat` dropped `tools` silently,
+/// so the model never saw them (NR-8 parity finding, 2026-12-20).
+///
+/// Preconditions: `tools` has already been validated by the caller (`validate_tool_definitions`); this function
+/// only formats and positions already-checked definitions and never parses untrusted model output.
+///
+/// Security: no network or filesystem I/O; the only growth is the formatted block, whose size is bounded by the
+/// validated tool count/name limits (`crate::tool_calls::MAX_TOOL_DEFS`). A `tool_choice` of `None` or an empty
+/// tool list is a no-op, so a caller can never be forced into tool mode it did not ask for (CWE-20).
+fn inject_tools_prompt_block(
+    engine: &NexusEngine,
+    messages: &mut Vec<ChatMessageInput>,
+    tools: &[crate::tool_calls::ToolDefinition],
+    tool_choice: &crate::tool_calls::NormalizedToolChoice,
+) {
+    // Nothing to inject when the caller declared no tools or explicitly disabled them (deny by default).
+    if tools.is_empty() || *tool_choice == crate::tool_calls::NormalizedToolChoice::None {
+        return;
+    }
+    let mistral_tools =
+        engine.tokenizer().tool_prompt_format() == crate::tokenizer::ToolPromptFormat::Mistral;
+    if mistral_tools {
+        // NRT-6: the template's own `[AVAILABLE_TOOLS]` block, carried to the renderer by the internal last message.
+        messages.push(ChatMessageInput {
+            role: crate::tokenizer::TOOLS_DEFINITION_ROLE.to_string(),
+            content: crate::tool_calls::tools_definition_json(tools),
+        });
+        return;
+    }
+    let hermes = engine.tokenizer().supports_hermes_tools();
+    let block = if hermes {
+        crate::tool_calls::format_tools_prompt_block_hermes(tools, tool_choice)
+    } else {
+        crate::tool_calls::format_tools_prompt_block(tools, tool_choice)
+    };
+    if let Some(first) = messages.first_mut() {
+        if first.role == "system" {
+            // Append to the caller's own system turn so their instructions are kept.
+            first.content.push_str(&block);
+            return;
+        }
+    }
+    // Keep the model's own default system turn when the template defines one (Qwen: "You are Qwen ...").
+    let lead = if hermes {
+        engine
+            .tokenizer()
+            .chatml_default_system()
+            .unwrap_or("")
+            .to_string()
+    } else {
+        String::new()
+    };
+    messages.insert(
+        0,
+        ChatMessageInput {
+            role: "system".to_string(),
+            content: if hermes {
+                format!("{lead}{block}")
+            } else {
+                block
+            },
+        },
+    );
+}
+
+/// NR-8: reshape the OpenAI-form tool calls that [`crate::tool_calls::extract_tool_calls`] returns into the Ollama
+/// `/api/chat` wire shape — `[{"function": {"name": .., "arguments": {<object>}}}]`, where `arguments` is a JSON
+/// object (Ollama) rather than the OpenAI JSON-string. The `arguments` string is already a validated JSON object
+/// (guaranteed by the extractor), so parsing it back cannot fail on trusted input; on the impossible parse error
+/// the raw string is kept so a call is never silently dropped (fail-closed, CWE-20).
+fn ollama_tool_calls_json(calls: &[crate::tool_calls::ChatToolCall]) -> serde_json::Value {
+    serde_json::Value::Array(
+        calls
+            .iter()
+            .map(|c| {
+                let args = serde_json::from_str::<serde_json::Value>(&c.function.arguments)
+                    .unwrap_or_else(|_| serde_json::Value::String(c.function.arguments.clone()));
+                serde_json::json!({
+                    "function": {
+                        "name": c.function.name,
+                        "arguments": args,
+                    }
+                })
+            })
+            .collect(),
+    )
+}
+
 async fn handle_api_chat(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OllamaChatRequest>,
@@ -6269,7 +6328,7 @@ async fn handle_api_chat(
         opts.seed,
         opts.stop,
     )?;
-    let messages: Vec<ChatMessageInput> = req
+    let mut messages: Vec<ChatMessageInput> = req
         .messages
         .into_iter()
         .map(|m| ChatMessageInput {
@@ -6277,7 +6336,25 @@ async fn handle_api_chat(
             content: m.content,
         })
         .collect();
+    // NR-8: tool calling on `/api/chat`, driven through the same validated path as `/v1/chat/completions`.
+    // The tools are validated (name allow-list, count cap, parsable schema) before a prompt block is positioned
+    // for the loaded model's template (CWE-20; OWASP LLM07). An empty list / `tool_choice: "none"` is a no-op.
+    let tools = req.tools.unwrap_or_default();
+    crate::tool_calls::validate_tool_definitions(&tools).map_err(RuntimeError::InvalidInput)?;
+    let tool_choice = crate::tool_calls::NormalizedToolChoice::from_json(req.tool_choice.as_ref())
+        .map_err(RuntimeError::InvalidInput)?;
+    let tools_active =
+        !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None;
+    inject_tools_prompt_block(&engine, &mut messages, &tools, &tool_choice);
     let stream_enabled = req.stream.unwrap_or(false);
+    // NR-8: a model's tool call is parsed from its whole completed turn, which the streaming NDJSON path emits
+    // token-by-token before the turn ends. Rather than return partial or wrong `tool_calls` mid-stream, tool calling
+    // requires a non-streamed request here (fail-closed, CWE-20). Plain streaming without tools is unchanged.
+    if tools_active && stream_enabled {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "tool calling on /api/chat requires \"stream\": false".into(),
+        )));
+    }
     // MPI-5: same contract as `/v1/chat/completions` (RCR-4 part 3): only a streamed request can be injected into;
     // the capability id goes to this client only, in the first line, and stops working when the stream ends.
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
@@ -6503,14 +6580,34 @@ async fn handle_api_chat(
     // DIAG-1: numbers only, and only while the local diagnostics switch is on.
     crate::diagnostics_store::record(&state, &clean_model, &res).await;
 
+    // NR-8: when tools were offered, parse the model's completed turn for a tool call and return it as Ollama
+    // `message.tool_calls` (arguments as a JSON object). The extractor validates each call against the declared
+    // tools and that its arguments parse (OWASP LLM07, CWE-20); non-tool prose is returned as `content` as before.
+    let (assistant_content, extracted_calls) = if tools_active {
+        crate::tool_calls::extract_tool_calls(&res.text, &tools, &tool_choice)
+    } else {
+        (Some(res.text.clone()), Vec::new())
+    };
+    let has_tool_calls = !extracted_calls.is_empty();
+    // Ollama always sends `content` as a string (""), never null, even on a pure tool-call turn.
+    let mut message = serde_json::json!({
+        "role": "assistant",
+        "content": assistant_content.unwrap_or_default(),
+    });
+    if has_tool_calls {
+        message["tool_calls"] = ollama_tool_calls_json(&extracted_calls);
+    }
+    // Ollama marks a tool-call turn with done_reason "tool_calls"; otherwise keep the model's own finish reason.
+    let done_reason = if has_tool_calls {
+        "tool_calls".to_string()
+    } else {
+        res.finish_reason.clone()
+    };
     let mut out = serde_json::json!({
         "model": clean_model,
-        "message": {
-            "role": "assistant",
-            "content": res.text
-        },
+        "message": message,
         "done": true,
-        "done_reason": res.finish_reason,
+        "done_reason": done_reason,
         "prompt_eval_count": res.prompt_tokens,
         "eval_count": res.generated_tokens,
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
@@ -21047,4 +21144,98 @@ fn xiv_layer_telemetry(topic: &str, id: &str, value_ms: f64, done: bool) {
         None,
         done,
     );
+}
+
+#[cfg(test)]
+mod ollama_tool_call_tests {
+    // NR-8 (2026-12-20): the Ollama `/api/chat` tool-call path. These cover the two NR-8-specific pieces —
+    // reshaping the extractor's OpenAI-form calls into the Ollama wire shape, and that `tools` sent to
+    // `/api/chat` now deserialize instead of being dropped silently (the parity-gate finding).
+    use super::OllamaChatRequest;
+    use crate::tool_calls::{ChatToolCall, ChatToolCallFunction};
+
+    fn call(name: &str, arguments: &str) -> ChatToolCall {
+        ChatToolCall {
+            id: "call_test".to_string(),
+            kind: "function".to_string(),
+            function: ChatToolCallFunction {
+                name: name.to_string(),
+                arguments: arguments.to_string(),
+            },
+        }
+    }
+
+    #[test]
+    fn ollama_shape_has_object_arguments_and_no_openai_keys() {
+        let v = super::ollama_tool_calls_json(&[call("get_weather", r#"{"city":"Paris"}"#)]);
+        let arr = v.as_array().expect("array");
+        assert_eq!(arr.len(), 1);
+        let item = &arr[0];
+        // Ollama shape: {"function": {"name", "arguments": {object}}} — no top-level id/type.
+        assert!(item.get("id").is_none(), "Ollama calls carry no id");
+        assert!(item.get("type").is_none(), "Ollama calls carry no type");
+        let f = item.get("function").expect("function");
+        assert_eq!(f.get("name").unwrap(), "get_weather");
+        // arguments MUST be a JSON object, not the OpenAI JSON string.
+        let args = f.get("arguments").expect("arguments");
+        assert!(args.is_object(), "arguments must be an object, got {args}");
+        assert_eq!(args.get("city").unwrap(), "Paris");
+    }
+
+    #[test]
+    fn ollama_shape_keeps_raw_string_when_arguments_do_not_parse() {
+        // Defensive: the extractor guarantees a valid JSON object, but a non-JSON string is never dropped —
+        // it is preserved verbatim so a call is never silently lost (fail-closed, CWE-20).
+        let v = super::ollama_tool_calls_json(&[call("f", "not json")]);
+        let args = v.as_array().unwrap()[0]["function"]["arguments"].clone();
+        assert_eq!(args, serde_json::Value::String("not json".to_string()));
+    }
+
+    #[test]
+    fn ollama_shape_handles_multiple_calls() {
+        let v = super::ollama_tool_calls_json(&[call("a", r#"{"x":1}"#), call("b", r#"{"y":2}"#)]);
+        let arr = v.as_array().unwrap();
+        assert_eq!(arr.len(), 2);
+        assert_eq!(arr[0]["function"]["name"], "a");
+        assert_eq!(arr[1]["function"]["arguments"]["y"], 2);
+    }
+
+    #[test]
+    fn chat_request_now_parses_tools_instead_of_dropping_them() {
+        // NR-8 regression guard: before the fix OllamaChatRequest had no `tools` field, so serde dropped it and
+        // the model never saw the tools. It must now deserialize into the validated tool list.
+        let body = serde_json::json!({
+            "model": "qwen2.5:0.5b-instruct",
+            "messages": [{"role": "user", "content": "weather in Paris?"}],
+            "tools": [{
+                "type": "function",
+                "function": {
+                    "name": "get_weather",
+                    "description": "Get the weather for a city",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"city": {"type": "string"}},
+                        "required": ["city"]
+                    }
+                }
+            }],
+            // Unknown Ollama fields (e.g. `think`) must still be tolerated, not rejected (Ollama compatibility).
+            "think": false
+        });
+        let req: OllamaChatRequest = serde_json::from_value(body).expect("deserialize");
+        let tools = req.tools.expect("tools present");
+        assert_eq!(tools.len(), 1);
+        assert_eq!(tools[0].function.name, "get_weather");
+    }
+
+    #[test]
+    fn chat_request_without_tools_is_unchanged() {
+        let body = serde_json::json!({
+            "model": "m",
+            "messages": [{"role": "user", "content": "hi"}]
+        });
+        let req: OllamaChatRequest = serde_json::from_value(body).expect("deserialize");
+        assert!(req.tools.is_none());
+        assert!(req.tool_choice.is_none());
+    }
 }
