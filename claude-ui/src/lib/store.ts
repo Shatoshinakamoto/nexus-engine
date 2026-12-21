@@ -63,6 +63,8 @@ export interface ChatTurn extends ChatMessage {
   epistemic?: import("./confidence").EpiSpan[];
   /** NXDB-PC-26: the NXDB store and the sources it gave this reply (cleaned by the shell; shown as text only). */
   nxdb?: NxdbSources | null;
+  /** NXDB-PC-26: the reply stopped at its token limit (`done_reason: "length"`). */
+  cutAtLimit?: boolean;
 }
 
 /** NXDB-PC-26: sources an NXDB store gave one reply; `n` is the `[n]` the reply may cite. */

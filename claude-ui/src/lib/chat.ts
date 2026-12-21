@@ -622,7 +622,7 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
     case "injected":
       break;
     case "done": {
-      patchTurn(target.conv, target.turn, { streaming: false, stats: event.stats, injectMode: null, nxdb: cleanNxdb(event.nxdb) });
+      patchTurn(target.conv, target.turn, { streaming: false, stats: event.stats, injectMode: null, nxdb: cleanNxdb(event.nxdb), cutAtLimit: event.stopReason === "length" });
       live.delete(event.streamId);
       // MPX-5: follow-ups are attached only when the answer ends normally; say which were not sent.
       const left = target.queued ?? [];

@@ -615,6 +615,11 @@ impl ChatStreams {
                 if let Some(r) = nxdb_report(obj.get("nexus_nxdb")) {
                     done["nxdb"] = r;
                 }
+                // NXDB-PC-26: say when the reply stopped at its token limit (Ollama / runtime `done_reason`).
+                // SECURITY: only the fixed word `length` is passed on, never upstream text (CWE-20, CWE-117).
+                if obj.get("done_reason").and_then(Value::as_str) == Some("length") {
+                    done["stopReason"] = json!("length");
+                }
                 self.finish(id, slot, done, false);
                 return false;
             }
@@ -1034,7 +1039,29 @@ mod tests {
             "a character split across reads is kept whole"
         );
         assert_eq!(events[3]["stats"]["promptTokens"], 3);
+        assert!(events[3].get("stopReason").is_none() && events[3].get("nxdb").is_none());
         assert_eq!(chats.open(), 0);
+    }
+
+    /// NXDB-PC-26: a reply cut at its token limit says so, and the store's cleaned sources ride on `done`.
+    #[tokio::test]
+    async fn done_carries_the_token_limit_and_nxdb_sources() {
+        let (port, _) = serve(|_| {
+            let body = "{\"message\":{\"content\":\"<think>hmm\"}}\n{\"done\":true,\"done_reason\":\"length\",\"nexus_nxdb\":{\"store\":\"web\",\"sources\":[{\"n\":1,\"cite\":\"https://semver.org/#part-2\",\"source\":\"nxdb:web/a#4\"}]}}\n";
+            vec![
+                b"HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\nconnection: close\r\n\r\n".to_vec(),
+                body.as_bytes().to_vec(),
+            ]
+        })
+        .await;
+        let (emit, seen) = collector();
+        let chats = ChatStreams::new(Arc::new(move || port), emit, ChatLimits::default());
+        let r = chats.start(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}]}));
+        assert_eq!(r["ok"], true);
+        let events = wait_done(&seen).await;
+        let done = events.iter().find(|e| e["type"] == "done").unwrap();
+        assert_eq!(done["stopReason"], "length");
+        assert_eq!(done["nxdb"], json!({"store": "web", "sources": [{"n": 1, "label": "https://semver.org/#part-2"}]}));
     }
 
     /// CAP-358: `confidence: true` becomes `nexus_confidence`, and a line's `nexus_epistemic` spans reach the window

@@ -7,6 +7,19 @@
   it. The code and evidence live in nexus-p2p-network (`docs/features/benchmark-queue.md`, runs
   `2026-12-21_120243Z_bench_6abb33e`). Master roadmap row: 7 done, 6 partial, 19 open.
 
+## 2026-12-21 - NXDB desktop chat: PC-26 recheck fixes
+
+### Fixed
+- The Chat view's store picker took the composer's whole width (the shared `.select` style is 100 % wide) and pushed
+  Send / Stop out of view; it now has a fixed width (190 px, at most 30 %).
+- A reply that ran out of tokens (often all spent thinking) ended with no answer and no reason; the window now says
+  "Stopped at the reply limit ...", and when only thinking came out, that there is no answer. The shell passes
+  `stopReason: "length"` (fixed word only) from `done_reason`.
+- `Cargo.lock` again holds `zstd` 0.14.5 and `zstd-safe` 8.4.0 (needed by nexus-database since its zstd chunks):
+  `b14f2314a` ("Cargo.lock refresh from build") had dropped them, probably by building against an older
+  nexus-database checkout, so `cargo build --locked` failed on the PC. Checksums match nexus-database's own lock;
+  OSV lists no advisories for either. CI's `cargo metadata --locked` step (from `10971fb52`) catches this on GitHub.
+
 ## 2026-12-21 - NXDB store in the desktop chat: PC check NXDB-PC-26 fixes
 
 ### Added

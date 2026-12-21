@@ -63,6 +63,16 @@ function ThinkingAndAnswer({ turn }: { turn: ChatTurn }) {
   );
 }
 
+/** NXDB-PC-26: says that a reply stopped at its token limit, and when nothing but thinking came out. */
+function LimitNote({ turn }: { turn: ChatTurn }) {
+  const { thinking, answer } = splitThinking(turn.content);
+  const tokens = turn.stats?.completionTokens ? ` (${fmtNumber(turn.stats.completionTokens)} tokens)` : "";
+  const text = thinking && !answer.trim()
+    ? `Stopped at the reply limit${tokens} while still thinking, so there is no answer. Ask again, or ask for a shorter answer.`
+    : `Stopped at the reply limit${tokens}; the answer may be cut off.`;
+  return <div className="callout warn small" style={{ marginTop: 6 }}>{text}</div>;
+}
+
 /**
  * NXDB-PC-26: the sources an NXDB store gave this reply, numbered as the reply cites them (`[n]`). Security: labels
  * come cleaned from the shell and are shown as text only, never as links or HTML (CWE-79).
@@ -293,6 +303,7 @@ function Message({ turn, isLatestAssistant, onInspect, onRetry, onRegenerate, on
                 <ThinkingAndAnswer turn={turn} />
               )}
               {turn.streaming ? <span className="cursor" aria-label="Writing" /> : null}
+              {turn.cutAtLimit && !turn.streaming ? <LimitNote turn={turn} /> : null}
               {turn.nxdb && !turn.streaming ? <NxdbSourceList nxdb={turn.nxdb} /> : null}
             </>
           ) : (
@@ -810,8 +821,8 @@ export function ChatView() {
                   title="Add context from an NXDB store to each reply (NEXUS runtime models)"
                   value={nxdbStore}
                   onChange={(e) => setNxdbStore(e.target.value)}
-                  // NXDB-PC-26: keeps its width while a reply streams (the row's buttons change then).
-                  style={{ minWidth: 160, flexShrink: 0 }}
+                  // NXDB-PC-26: a fixed width (the shared .select style is width 100 %), so Send / Stop stay in view.
+                  style={{ width: 190, maxWidth: "30%", flex: "0 0 auto" }}
                   options={nxdbPickerOptions(nxdbStores.data ?? { names: [], auto: {} }, selectedModel)}
                 />
               ) : null}
