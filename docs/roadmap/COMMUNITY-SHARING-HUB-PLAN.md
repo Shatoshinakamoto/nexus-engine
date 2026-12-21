@@ -320,6 +320,14 @@ Kubo cross-check). PC checks to list, not queue (owner PC has a memory fault): *
 on Windows (paths, `\\?\` long paths, key file ACL); **CSH-PC-2** grade an adapter against the owner's LM Studio /
 Ollama GGUF library on A: (`nexus-share fit` over each file).
 
+**CSH-PC-1 result (2026-12-21, engine c7edc21be, archived as partial):** the Windows half PASSED: `cargo test -p
+nexus-share` 53 passed; Ed25519 and ML-DSA key files owner-only; a 273-character folder packs and installs; plain
+and `\\?\` paths install; one changed byte in `content.car` gives `bad_block` and an edited `manifest.json` gives
+`bad_signature`, with nothing installed. The real-fit script, the Kubo cross-check and CSH-PC-2 were not run (they
+wait on the owner's OK for the model download). Fixes from that run: `pack` now removes the unsigned staging
+`content/` copy (`--keep-staged` keeps it), and the real-fit script pins the adapter's full SHA-256 and fixed
+Hugging Face revisions for every download.
+
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.
 - Integration (cloud): two to three NEXUS nodes on loopback publish, index, fetch from each other, kill the publisher,

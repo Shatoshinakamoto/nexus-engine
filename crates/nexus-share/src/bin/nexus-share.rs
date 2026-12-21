@@ -48,7 +48,8 @@ const USAGE: &str = "usage:
   nexus-share cid PATH
   nexus-share pack SRC --out DIR --kind KIND --name NAME --version X.Y.Z --title TEXT --summary TEXT
                    --licence SPDX --key-dir DIR [--pq] [--category C]... [--tag T]... [--readme PATH]
-                   [--apply-redaction] [--mature] [--parent CID] [--pointer-only --source-url URL]...
+                   [--apply-redaction] [--keep-staged] [--mature] [--parent CID]
+                   [--pointer-only --source-url URL]...
   nexus-share verify DIR [--require-pq]
   nexus-share install DIR --to NEWDIR [--require-pq] [--max-bytes N]
   nexus-share inspect-lora PATH
@@ -93,6 +94,7 @@ const SWITCHES: &[&str] = &[
     "--hash",
     "--pq-only",
     "--latest",
+    "--keep-staged",
 ];
 
 impl Args {
@@ -324,6 +326,13 @@ fn main() {
                 .unwrap_or_else(|_| fail("write_failed"));
             export_car(&staging, &s.root, &out.join("content.car")).unwrap_or_else(|e| fail(&e));
             let v = verify_bytes(&bytes, Policy::default()).unwrap_or_else(|e| fail(&e));
+            // The staged copy is unsigned working data; only manifest.json + content.car are the package. Keep it
+            // only when asked (to review a redacted copy), so nobody mistakes it for verified content (PC finding
+            // CSH-PC-1, 2026-12-21).
+            let keep = a.has("--keep-staged");
+            if !keep {
+                std::fs::remove_dir_all(&staging).unwrap_or_else(|_| fail("write_failed"));
+            }
             print_json(&serde_json::json!({
                 "manifest_cid": v.manifest_cid.to_string(),
                 "root_cid": s.root.to_string(),
@@ -332,6 +341,7 @@ fn main() {
                 "files": s.manifest.files.len(),
                 "redacted": s.report.removed,
                 "contains_scripts": s.manifest.labels.contains_scripts,
+                "staged_copy": keep.then(|| staging.display().to_string()),
             }));
         }
         "verify" | "install" => {

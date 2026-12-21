@@ -2535,4 +2535,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_062614Z_e2e_64e47be,2026-12-21T06:26:14Z,e2e,64e47be,,cloud container,partial,,,,E2E tiers 1-2 after nexus-share (CSH-1..7)
 2026-12-21_063624Z_share_47b3e19,2026-12-21T06:36:24Z,share,47b3e19,,cloud container,pass,5,0,0,"nexus-share CSH-8/9/11: index, search, snapshots, previews"
 2026-12-21_065051Z_share_4ca6586,2026-12-21T06:50:51Z,share,4ca6586,,cloud container,pass,214,0,0,nexus-share CSH-12/13 + nexus-swarm share.community
+2026-12-21_085826Z_share_3d4441b,2026-12-21T08:58:26Z,share,3d4441b,,cloud container,pass,5,0,0,CSH-PC-1 follow-up: pack staging cleanup + pinned real-fit downloads
 2026-12-21_090321Z_bench_dc84e92,2026-12-21T09:03:21Z,bench,dc84e92,,cloud container,pass,19,0,0,"nexus-bench gate: fmt, clippy, unit tests, end-to-end CLI scoring (NBS-1/3/20)"

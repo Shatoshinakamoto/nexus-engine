@@ -18,8 +18,13 @@ set -euo pipefail
 BIN="${1:?usage: csh_real_lora_fit.sh PATH_TO_nexus-share}"
 HF="https://huggingface.co"
 LORA_REPO="mavrii-dev/qwen2.5-0.5b-instruct-python-lora"
-# SECURITY: pinned digest of the adapter weights (HF LFS sha256, read 2026-12-21) (CWE-494).
-LORA_SHA="4fd68c466169"
+# SECURITY: full pinned SHA-256 of the adapter weights and fixed repository revisions, so a changed upstream
+# branch cannot change what this check tests (CWE-494, SLSA). Revisions read from the HF API 2026-12-21.
+LORA_SHA="4fd68c46616906d89f50ebad0e8e08cca579a1438759fba8036bba27cc0cfaac"
+LORA_REV="5ecafffc2e23deebae61af586617143e596743a1"
+Q05_GGUF_REV="9217f5db79a29953eb74d5343926648285ec7e67"
+Q15_GGUF_REV="91cad51170dc346986eccefdc2dd33a9da36ead9"
+Q05_ST_REV="7ae557604adf67be50417f59c2c2f167def9a775"
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
 
@@ -27,18 +32,18 @@ fetch() { curl --proto '=https' -sSfL "$@"; }
 
 mkdir -p "${WORK}/lora" "${WORK}/st"
 for f in adapter_model.safetensors adapter_config.json README.md; do
-  fetch -o "${WORK}/lora/${f}" "${HF}/${LORA_REPO}/resolve/main/${f}"
+  fetch -o "${WORK}/lora/${f}" "${HF}/${LORA_REPO}/resolve/${LORA_REV}/${f}"
 done
-got="$(sha256sum "${WORK}/lora/adapter_model.safetensors" | cut -c1-12)"
+got="$(sha256sum "${WORK}/lora/adapter_model.safetensors" | cut -d' ' -f1)"
 [[ "${got}" == "${LORA_SHA}" ]] || { echo "adapter digest mismatch: ${got}" >&2; exit 1; }
 
 # Header-only slices: the readers never touch tensor data, so 24 MiB covers the GGUF metadata + tensor table.
-fetch -r 0-25165823 -o "${WORK}/q05.gguf" "${HF}/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf"
-fetch -r 0-25165823 -o "${WORK}/q15.gguf" "${HF}/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf"
-fetch -r 0-7 -o "${WORK}/n.bin" "${HF}/Qwen/Qwen2.5-0.5B-Instruct/resolve/main/model.safetensors"
+fetch -r 0-25165823 -o "${WORK}/q05.gguf" "${HF}/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/${Q05_GGUF_REV}/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+fetch -r 0-25165823 -o "${WORK}/q15.gguf" "${HF}/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/${Q15_GGUF_REV}/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+fetch -r 0-7 -o "${WORK}/n.bin" "${HF}/Qwen/Qwen2.5-0.5B-Instruct/resolve/${Q05_ST_REV}/model.safetensors"
 n="$(python3 -I -c 'import struct,sys; print(struct.unpack("<Q", open(sys.argv[1],"rb").read(8))[0])' "${WORK}/n.bin")"
-fetch -r "0-$((n + 7))" -o "${WORK}/st/model.safetensors" "${HF}/Qwen/Qwen2.5-0.5B-Instruct/resolve/main/model.safetensors"
-fetch -o "${WORK}/st/config.json" "${HF}/Qwen/Qwen2.5-0.5B-Instruct/resolve/main/config.json"
+fetch -r "0-$((n + 7))" -o "${WORK}/st/model.safetensors" "${HF}/Qwen/Qwen2.5-0.5B-Instruct/resolve/${Q05_ST_REV}/model.safetensors"
+fetch -o "${WORK}/st/config.json" "${HF}/Qwen/Qwen2.5-0.5B-Instruct/resolve/${Q05_ST_REV}/config.json"
 
 grade() { "${BIN}" fit --adapter "${WORK}/lora" --model "$1" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["grade"])'; }
 fail=0
@@ -51,7 +56,7 @@ check "fit vs Qwen2.5-1.5B-Instruct Q4_K_M GGUF" "$(grade "${WORK}/q15.gguf")" i
 
 "${BIN}" pack "${WORK}/lora" --out "${WORK}/pkg" --kind lora --name qwen25-05b-python-lora --version 1.0.0 \
   --title "Python coding LoRA for Qwen2.5 0.5B Instruct" --summary "Real third-party LoRA used to test the sharing hub." \
-  --licence Apache-2.0 --key-dir "${WORK}/keys" --pq --tag python > "${WORK}/pack.json"
+  --licence Apache-2.0 --key-dir "${WORK}/keys" --pq --tag python --keep-staged > "${WORK}/pack.json"
 root="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["root_cid"])' "${WORK}/pack.json")"
 echo "package root ${root}"
 "${BIN}" verify "${WORK}/pkg" --require-pq > /dev/null && echo "PASS verify (hybrid signature required)"
