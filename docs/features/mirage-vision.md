@@ -161,9 +161,12 @@ Unknown fields are refused. The model is loaded once and cached.
 - Many more boxes than the official engine on busy screenshots (PC-MRG-3, 2026-12-21, five game screenshots):
   NEXUS 109 objects vs official 39 (official returns 5-9 per picture). Where both find an object, boxes agree well
   (31 of 39 official boxes at IoU >= 0.5). The extra boxes score up to 0.59 and do not overlap each other, so they are
-  not duplicates. Likely cause (not yet confirmed): an output cap or filter in the official engine (its `max_objects`
-  / `nms` settings have unpublished defaults), or the decoder dropping objects it cannot name. PC-MRG-7 measures this
-  before NEXUS changes anything. Workaround: raise `conf`. Text: each engine misreads some small or slanted text,
+  not duplicates. PC-MRG-7 (2026-12-21) ruled out an output cap and NMS: `max_objects=64` and `nms` true/false give
+  the same counts. `conf` changes the counts a lot, but not in step with the reported scores (an object reported at
+  0.55 disappears at `conf=0.5`, and `max_objects=1` can return nothing). So the official engine filters on a
+  different, unreported score, most likely in its unpublished decoder, which names every object it keeps. NEXUS cannot
+  copy that filter without the decoder (MRG-5 closed, no reverse engineering), so this stays a known difference and
+  no cap was added. Workaround: raise `conf` (for example 0.4) on busy pictures. Text: each engine misreads some small or slanted text,
   in different places.
 - No object names, scene text or relations natively (see section 1). `merged` mask format not offered.
 - CPU only. About 0.4 s encode and 0.04 s per text line on the cloud machine.
@@ -175,6 +178,7 @@ Unknown fields are refused. The model is loaded once and cached.
   - PC-MRG-3: real camera pictures.
   - PC-MRG-4: done 2026-12-21, gap recorded (no intermediate tensors exposed).
   - PC-MRG-5: `bits=3` elastic copies on a real MoE model.
+  - All PC-MRG checks (1-7) were done by 2026-12-21; see the PC list for results.
 
 ## 7. Troubleshooting
 
@@ -215,4 +219,8 @@ Every error code also comes with a fixed `hint` sentence in `--engine both` / `e
 - 2026-12-21 PC with the official engine: PC-MRG-1/4 [`2026-12-21_192433Z`](../../HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3/RUN.md)
   (synth 5/6 vs the PC engine, 6/6 vs the browser capture; grey 2/3; COCO 5/9), PC-MRG-6 official half 9/9
   [`2026-12-21_192433Z-2`](../../HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3-2/RUN.md).
+- PC-MRG-7 [`2026-12-21_200047Z`](../../HistoryTest/runs/2026-12-21_200047Z_runtime-mirage_212d255/RUN.md) and the
+  offline/strict-route recheck [`2026-12-21_200057Z`](../../HistoryTest/runs/2026-12-21_200057Z_runtime-mirage_212d255/RUN.md)
+  (offline `--engine both` works, empty cache gives `mirage-official-files-missing` and downloads nothing, route 9/9
+  with `EXPECT_OFFICIAL=ok`).
 - Comparison pictures and official answers: [`scripts/research/mirage/fixtures/`](../../scripts/research/mirage/fixtures/README.md).

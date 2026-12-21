@@ -1,0 +1,14 @@
+nexus-mirage and nexus-runtime at 212d255f6; HF_HUB_OFFLINE not set by the tester
+picture synth1.png
+describe both: exit 0, official error '', objects official 4 native 5; official child seen 2, connections 0 in 15 polls
+empty cache: exit 0, official {"available":true,"error":"mirage-official-files-missing","hint":"The official engine or weights are not in the local cache and downloads are off; run once with NEXUS_MIRAGE_ALLOW_DOWNLOAD=1."}, native objects 5, bytes fetched 
+PASS native-with-masks (HTTP 200)
+PASS native-bitmap (HTTP 200)
+PASS official-off-by-default (HTTP 403)
+PASS bad-model-name (HTTP 422)
+PASS bad-threshold (HTTP 400)
+PASS bad-mask-format (HTTP 400)
+PASS not-an-image (HTTP 422)
+PASS unknown-field-refused (HTTP 422)
+PASS opt-in-both-keeps-native (HTTP 200)
+passed=9 failed=0

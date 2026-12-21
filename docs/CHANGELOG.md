@@ -1,3 +1,10 @@
+## 2026-12-21 - Mirage: all PC checks done
+
+### Verified
+- PC-MRG-7: the official engine's smaller object count is not a cap or NMS; it filters on an unreported score (likely
+  its decoder). Recorded as a known difference; no change to NEXUS. Offline default and strict route check pass on the
+  PC. Runs `2026-12-21_200047Z_runtime-mirage_212d255`, `2026-12-21_200057Z_runtime-mirage_212d255`.
+
 ## 2026-12-21 - Mirage official engine: offline by default, clear errors, strict route check
 
 ### Changed

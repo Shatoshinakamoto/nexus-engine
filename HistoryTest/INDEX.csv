@@ -2572,3 +2572,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_192433Z_runtime-mirage_e3a94e3-2,2026-12-21T19:24:33Z,runtime-mirage,e3a94e3,,user PC (Windows),pass,10,0,0,PC-MRG-6 official half: Mirage HTTP route with both engines
 2026-12-21_193944Z_runtime-mirage_961fb4a,2026-12-21T19:39:44Z,runtime-mirage,961fb4a,,user PC (Windows),partial,14,56,0,"PC-MRG-3: five own pictures, NEXUS Mirage beside the official engine"
 2026-12-21_194459Z_runtime-mirage_9ba19b0,2026-12-21T19:44:59Z,runtime-mirage,9ba19b0,,cloud container,pass,32,0,1,Mirage official adapter offline + fixed error hints; strict route check
+2026-12-21_200047Z_runtime-mirage_212d255,2026-12-21T20:00:47Z,runtime-mirage,212d255,,user PC (Windows),pass,2,0,0,PC-MRG-7: official Mirage object count against its options
+2026-12-21_200057Z_runtime-mirage_212d255,2026-12-21T20:00:57Z,runtime-mirage,212d255,,user PC (Windows),pass,11,0,0,"Official Mirage engine offline by default, strict web route check"

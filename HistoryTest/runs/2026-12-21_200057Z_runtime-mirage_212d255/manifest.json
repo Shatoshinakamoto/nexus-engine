@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b11390f65e2cad85763ef13531636eabef966d106b29d015ee3172447f0dfd8d",
+   "size": 1646
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "42bb7c7f75cf7d6514fd8e947d88853f9bc427355e08721c0cc8a1432a8d56ad",
+   "size": 135
+  },
+  "logs/mrg7b.txt": {
+   "sha256": "be73a7f5cded36185ba243ea5da44af3f1f70a161f3f04b40e885eddfc68f7b9",
+   "size": 816
+  },
+  "results/summary.txt": {
+   "sha256": "dfebfd6dfd575a48468fe35b8923865a96d918e087389bec93145f0cf08f8990",
+   "size": 279
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d22c94165209683ba556589698570cc7b91b76fb2a104954645f17093aff7138",
+  "run_id": "2026-12-21_200047Z_runtime-mirage_212d255"
+ },
+ "run": {
+  "area": "runtime-mirage",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-21T20:00:57Z",
+  "commit": "212d255f6b10c114af53fb2fdbc0d7a53498c9bb",
+  "count_unit": "",
+  "date_utc": "2026-12-21T20:00:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_200057Z_runtime-mirage_212d255",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 11,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Official Mirage engine offline by default, strict web route check",
+  "verdict": "pass",
+  "verdict_reason": "Follow-up of PC-MRG-1 and PC-MRG-6."
+ },
+ "schema": 1
+}
