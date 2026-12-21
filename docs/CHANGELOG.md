@@ -1,3 +1,14 @@
+## 2026-12-21 - Honour Ollama `think` reasoning control on `/api/chat` (NR-8b)
+### Added
+- `POST /api/chat` now accepts Ollama's `think` field. `think: false` turns reasoning OFF **server-side**: the
+  prompt is built with the model's `enable_thinking=false` chat-template form (a closed `<think></think>` block in
+  the prompt), so a reasoning model (Qwen3/3.5 and kin) produces no `<think>` block in its output — matching Ollama.
+  `true` / `"low"`/`"medium"`/`"high"` keep reasoning on; absent/`null` keeps the model's default. Previously the
+  field was dropped silently and the runtime leaked an (often empty) `<think></think>` prefix a client had to strip
+  (confirmed by the P2P-AI parity gate on the owner's PC). Honoured on streamed and non-streamed requests, with and
+  without tools. New `tokenizer::ChatmlThinkGuard` (request-scoped thread-local, same pattern as the response-format
+  and adapter guards) and `server::parse_ollama_think`. Docs: [features/ollama-think-control.md](features/ollama-think-control.md).
+
 ## 2026-12-21 - `nexus-share pack` staging cleanup and pinned real-fit downloads (CSH-PC-1 follow-up)
 ### Changed
 - `nexus-share pack` now deletes the unsigned staging copy `<out>/content/` after writing `content.car`, so only signed
