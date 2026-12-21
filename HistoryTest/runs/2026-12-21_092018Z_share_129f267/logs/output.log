@@ -1,0 +1,141 @@
+test a_seeder_with_the_switch_off_is_never_offered ... ok
+test a_bad_seeder_is_banned_and_struck_out ... ok
+test packages_travel_over_swarm_sessions_and_stay_available ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 120 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.76s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+    Checking nexus-tls v0.1.0 (/home/user/nexus-engine/crates/nexus-tls)
+    Checking nexus-redact v0.1.0 (/home/user/nexus-engine/crates/nexus-redact)
+    Checking nexus-pq-sign v0.1.0 (/home/user/nexus-engine/crates/nexus-pq-sign)
+    Checking nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+    Checking nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+    Finished `dev` profile [unoptimized] target(s) in 3.51s
+    Checking nexus-pq-sign v0.1.0 (/home/user/nexus-engine/crates/nexus-pq-sign)
+    Checking nexus-codescan v0.1.0 (/home/user/nexus-engine/crates/nexus-codescan)
+    Checking nexus-tls v0.1.0 (/home/user/nexus-engine/crates/nexus-tls)
+    Checking nexus-store v0.1.0 (/home/user/nexus-engine/crates/nexus-store)
+    Checking nexus-redact v0.1.0 (/home/user/nexus-engine/crates/nexus-redact)
+    Checking nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+    Checking nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+    Checking nexus-detect v0.1.0 (/home/user/nexus-engine/crates/nexus-detect)
+    Checking nexus-codeingest v0.1.0 (/home/user/nexus-engine/crates/nexus-codeingest)
+    Checking nexus-catdb v0.1.0 (/home/user/nexus-engine/crates/nexus-catdb)
+    Checking nexus-airlock v0.1.0 (/home/user/nexus-engine/crates/nexus-airlock)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Checking nexus-gpu-backends v0.1.0 (/home/user/nexus-engine/crates/nexus-gpu-backends)
+    Checking nexus-packer v0.1.0 (/home/user/nexus-engine/crates/nexus-packer)
+    Checking nexus-mesh v0.1.0 (/home/user/nexus-engine/crates/nexus-mesh)
+    Checking nexus-embodb v0.1.0 (/home/user/nexus-engine/crates/nexus-embodb)
+    Checking nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+    Checking nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Checking nexus-fm-sys v0.1.0 (/home/user/nexus-engine/crates/nexus-fm-sys)
+    Checking nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+    Checking nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+    Checking nexus-router9 v0.1.0 (/home/user/nexus-engine/crates/nexus-router9)
+    Checking nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+    Checking nexus-p2p-core v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-core)
+    Checking nexus-p2pg v0.1.0 (/home/user/nexus-engine/crates/nexus-p2pg)
+    Finished `dev` profile [unoptimized] target(s) in 1m 38s
+    Checking smallvec v1.16.6
+    Checking nexus-pq-sign v0.1.0 (/home/user/nexus-engine/crates/nexus-pq-sign)
+    Checking rusqlite v0.43.0
+    Checking nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+    Finished `dev` profile [unoptimized] target(s) in 2.75s
+    Finished `test` profile [unoptimized] target(s) in 0.28s
+     Running unittests src/lib.rs (target/debug/deps/nexus_share-98d865be160c6851)
+
+running 53 tests
+test canonical::tests::sorts_and_escapes ... ok
+test canonical::tests::refuses_floats_deep_and_non_ascii_keys ... ok
+test blocks::tests::disk_store_verifies_caps_and_drops_tampered ... ok
+test cid::tests::hello_matches_kubo ... ok
+test cid::tests::varint_rejects_non_minimal_and_long ... ok
+test cid::tests::verify_block_detects_change ... ok
+test cid::tests::refuses_other_forms ... ok
+test exchange::tests::a_wrong_block_bans_the_peer_and_requeues ... ok
+test exchange::tests::limits_and_no_peers ... ok
+test exchange::tests::fetch_from_two_peers_bans_the_liar_and_matches ... ok
+test fit::tests::grade_table ... ok
+test fit::tests::wilson_needs_volume ... ok
+test index::tests::add_search_filters ... ok
+test exchange::tests::resume_only_fetches_what_is_missing ... ok
+test index::tests::equivocation_and_bad_manifests ... ok
+test exchange::tests::wire_round_trip_and_bounds ... ok
+test index::tests::hostile_search_text_is_inert ... ok
+test car::tests::round_trip_and_tamper ... ok
+test index::tests::remove_and_block_publisher ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::quorum_package ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test index::tests::file_index_is_owner_only ... ok
+test lineage::tests::cycles_terminate ... ok
+test lineage::tests::reads_model_card ... ok
+test lineage::tests::same_weights_follows_only_weight_edges ... ok
+test lease::tests::sign_verify_and_refusals ... ok
+test lora::tests::nxu_reads_base_hash ... ok
+test lora::tests::peft_and_gguf_give_same_fingerprint ... ok
+test lease::tests::availability_counts_distinct_keys ... ok
+test lora::tests::refuses_non_lora_and_tampered_compat ... ok
+test manifest::tests::field_checks ... ok
+test manifest::tests::sign_verify_and_tamper ... ok
+test preview::tests::generated_when_missing_and_escaped ... ok
+test manifest::tests::unknown_fields_refused ... ok
+test preview::tests::symlinked_readme_refused ... ok
+test publish::tests::now_utc_shape ... ok
+test preview::tests::readme_is_read_cleaned_and_capped ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test snapshot::tests::export_verify_round_trip_and_tamper ... ok
+test snapshot::tests::shape_refusals ... ok
+test tensors::tests::gguf_header_and_caps ... ok
+test tensors::tests::normalizes_hf_names ... ok
+test tensors::tests::safetensors_header_caps ... ok
+test index::tests::snapshot_merge_reverifies_entries ... ok
+test unixfs::tests::names ... ok
+test manifest::tests::hybrid_signature_verifies ... ok
+test unixfs::tests::files_match_kubo ... ok
+test snapshot::tests::pages_split_by_budget ... ok
+test unixfs::tests::two_level_tree_matches_kubo ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.98s
+
+     Running unittests src/bin/nexus-share.rs (target/debug/deps/nexus_share-b5e2a758e952b0bc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/kubo_vectors.rs (target/debug/deps/kubo_vectors-f94a87c1d7bd7f5a)
+
+running 1 test
+test package_folder_and_car_match_kubo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests nexus_share
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+CLI fetch/lease end-to-end: PASS
+GATE-PASS

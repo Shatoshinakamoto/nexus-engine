@@ -52,6 +52,27 @@ fn check(cid: &Cid, block: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+/// Copies every block of the CAR file read from `car` into `store` (seeding a packed or installed package,
+/// CSH-12). Each block is checked against its CID twice: by the CAR reader and by `store.write`.
+///
+/// Returns the root CID and the number of blocks written.
+///
+/// # Errors
+/// CAR reader codes (`bad_car`, `too_big`, `too_many_blocks`, ...), `missing_block`, and the `write` codes
+/// (`store_full` when the seeding cap is reached).
+pub fn seed_car<R: std::io::Read>(
+    store: &dyn Blocks,
+    car: R,
+    lim: crate::car::ReadLimits,
+) -> Result<(Cid, usize), String> {
+    let (root, mem) = crate::car::read_car(car, lim)?;
+    for c in mem.order() {
+        let b = crate::unixfs::BlockSource::get(&mem, c).ok_or("missing_block")?;
+        store.write(c, b)?;
+    }
+    Ok((root, mem.len()))
+}
+
 /// Blocks in memory (tests, small items).
 #[derive(Debug, Default)]
 pub struct MemBlocks {

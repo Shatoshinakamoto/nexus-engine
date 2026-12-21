@@ -1,0 +1,43 @@
+    Checking nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+    Finished `dev` profile [unoptimized] target(s) in 1.35s
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+    Finished `test` profile [unoptimized] target(s) in 1.39s
+     Running unittests src/lib.rs (target/debug/deps/nexus_bench-867abd184dbe48dc)
+
+running 19 tests
+test profile::tests::bad_profiles_are_refused ... ok
+test profile::tests::builtin_profiles_cover_every_signature ... ok
+test normalize::tests::elo_and_winrate ... ok
+test normalize::tests::accuracy_uses_the_chance_floor ... ok
+test normalize::tests::error_metrics_are_log_scaled ... ok
+test record::tests::result_checks ... ok
+test registry::tests::bad_entries_are_refused ... ok
+test record::tests::import_round_trip_and_citation ... ok
+test registry::tests::builtin_loads_and_covers_every_signature ... ok
+test record::tests::result_round_trip_and_tamper ... ok
+test score::tests::imports_count_in_default_view_only_and_i3_never ... ok
+test score::tests::network_wins_and_disagreement_is_flagged ... ok
+test score::tests::provenance_order_and_trust ... ok
+test score::tests::same_family_counts_once_in_breadth ... ok
+test score::tests::thin_evidence_is_provisional_and_gives_no_universal ... ok
+test score::tests::non_finite_and_unknown_values_are_ignored ... ok
+test score::tests::worked_examples_from_the_plan ... ok
+test score::tests::full_report_for_a_text_model ... ok
+test score::tests::items_drive_the_interval ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/bin/nexus-bench.rs (target/debug/deps/nexus_bench-9adb332561f682cf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_bench
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+t2t 549 [472, 633] coverage 80.0 %; U 379 [334, 422]; peak 549; Q 549 B 125
+CLI end-to-end: PASS

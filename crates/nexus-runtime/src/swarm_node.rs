@@ -60,6 +60,22 @@ struct Node {
     shared: HashSet<PathBuf>,
     /// `share_diag` when the manager started (its switches are fixed at start; DIAG-6).
     diag: bool,
+    /// The community block store when `share_community` was on at start (CSH-12b); `None` otherwise.
+    share_store: Option<Arc<nexus_share::blocks::DiskBlocks>>,
+}
+
+/// The swarm fetch handle and community block store while the node runs with `share_community` on (CSH-12b), for
+/// seeding and fetching community packages. `None` when the swarm is off or community sharing is off.
+pub fn community() -> Option<(
+    nexus_swarm::manager::FetchHandle,
+    Arc<nexus_share::blocks::DiskBlocks>,
+)> {
+    let g = slot();
+    let n = g.as_ref()?;
+    Some((
+        n.manager.fetch_handle(),
+        Arc::clone(n.share_store.as_ref()?),
+    ))
 }
 
 /// The running node. Held only for short, non-blocking steps (never across STUN, hashing or downloads), so the
@@ -242,6 +258,16 @@ pub async fn reconcile(models_dir: PathBuf) {
                 record("swarm-restarted-share-diag");
             }
         }
+        // CSH-12b: the community hook and advert are fixed at start too; restart when the switch changes either way,
+        // so turning it off stops serving blocks at once (NIST AC-3).
+        if g.as_ref()
+            .is_some_and(|n| n.share_store.is_some() != settings.share_community)
+        {
+            if let Some(n) = g.take() {
+                n.manager.stop();
+                record("swarm-restarted-share-community");
+            }
+        }
     }
     let running = slot().is_some();
     if !running {
@@ -273,6 +299,24 @@ pub async fn reconcile(models_dir: PathBuf) {
         }
         // ADR-038 E10 / E9d: one grant store for the process, shared with the p2p profile grant routes.
         cfg.grants = crate::swarm_grants::store();
+        // CSH-12b: seed community packages only with the user's `share_community` switch on (off by default). A store
+        // that cannot be opened (for example a symlinked folder) leaves community sharing off and is recorded.
+        let mut share_store = None;
+        if settings.share_community {
+            let dir = swarm_dir.clone();
+            match tokio::task::spawn_blocking(move || {
+                crate::share_node::open_store(&dir, crate::share_node::DEFAULT_STORE_BYTES)
+            })
+            .await
+            .unwrap_or(Err("join".into()))
+            {
+                Ok(st) => {
+                    cfg.community = Some(crate::share_node::hook(Arc::clone(&st)));
+                    share_store = Some(st);
+                }
+                Err(_) => record("share-store-error"),
+            }
+        }
         match SwarmManager::start(cfg).await {
             Ok(manager) => {
                 // SECURITY: the kill switch may have been engaged while STUN ran; never keep a manager then (SWM-D3).
@@ -285,6 +329,7 @@ pub async fn reconcile(models_dir: PathBuf) {
                     manager,
                     shared: HashSet::new(),
                     diag: settings.share_diag,
+                    share_store,
                 });
             }
             Err(e) => {

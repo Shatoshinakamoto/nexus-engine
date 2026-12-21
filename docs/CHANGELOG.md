@@ -8,6 +8,49 @@
   (confirmed by the P2P-AI parity gate on the owner's PC). Honoured on streamed and non-streamed requests, with and
   without tools. New `tokenizer::ChatmlThinkGuard` (request-scoped thread-local, same pattern as the response-format
   and adapter guards) and `server::parse_ollama_think`. Docs: [features/ollama-think-control.md](features/ollama-think-control.md).
+## 2026-12-21 - Community packages over live swarm sessions (CSH-12b)
+### Added
+- `nexus-runtime` module `share_node`: with `share_community` on, `serve` opens the owner-only block store
+  `swarm/share-blocks/` (20 GB cap) and gives it to the swarm manager as its community hook; `fetch_package`
+  verifies a signed manifest, finds seeders (rendezvous lookup + LAN), fetches blocks over swarm sessions and
+  installs with every check, then seeds what it fetched.
+- `nexus-swarm`: `ManagerConfig::community` (`CommunityHook`), `community::community_swarm()` (the shared id
+  `SHA-256("NEXUS-SHARE-COMMUNITY-V1")` seeders advertise under), `SwarmManager::community_sessions`,
+  `FetchHandle::community_sessions` / `report_bad_peer`.
+- `nexus-share`: `blocks::seed_car` (used by `nexus-share seed`) and `exchange::fetch_from_with_bans` (banned peers
+  also on failure).
+- Lab test `crates/nexus-runtime/tests/share_community_lab.rs` (3 tests): fetch with no address typed, re-seed
+  after the publisher leaves, switch off = never offered, a bad seeder is banned and struck out.
+### Changed
+- Turning `share_community` on or off restarts the swarm manager (its switches and advert are fixed at start).
+
+## 2026-12-21 - Published-score importers: Epoch AI and LMArena (NBS-21, NBS-24 part)
+### Added
+- `crates/nexus-bench`: `importers.rs` (Epoch AI Benchmarking Hub data and LMArena leaderboard dataset, both
+  CC BY 4.0, into signed `nexus-bench-import-v1` records with citations, file digests and I1/I2 tiers), `csv.rs`
+  (bounded RFC 4180 reader), `data/source-map-v1.json` (reviewed benchmark name map), CLI `nexus-bench import`.
+- `scripts/research/nbs_fetch_sources.py` (stdlib downloader with safe unzip) and real gate
+  `scripts/real/nbs_import_real.sh`. First real run: 2,342 records (1,616 I1, 726 I2), 1,433 models; imports alone
+  give type scores but no Universal Score yet (coverage too thin), see the feature page. Evidence:
+  [gate](../HistoryTest/runs/2026-12-21_091828Z_bench_d10691c/RUN.md), [real import](../HistoryTest/runs/2026-12-21_091833Z_bench_d10691c/RUN.md) (pass).
+### Open
+- Hugging Face eval results importer, model alias table across sources; Artificial Analysis stays blocked until its
+  terms are checked.
+
+## 2026-12-21 - Network benchmark scoring core: registry, signed records, Universal Score (NBS-1, NBS-3, NBS-20)
+### Added
+- New crate `crates/nexus-bench` ([feature](features/network-benchmark-scoring.md),
+  [formats](files/bench-record-formats.md), [command](commands/nexus-bench.md)): a 101-entry benchmark registry and
+  per-type weight profiles (scoring version `NBS-2026.4`), signed `nexus-bench-result-v1` and
+  `nexus-bench-import-v1` records (hybrid Ed25519 + optional ML-DSA-65, canonical JSON, citations with provenance
+  tiers I1/I2/I3), and the scorer: gap-closed normalisation, axis / type scores with coverage and provisional
+  rules, the NEXUS Universal Score with peak view, N2 when a second provider reproduces a run, discrepancy flags,
+  imported share and a deterministic bootstrap interval. The plan's worked examples (549 / 526 / 663 / 317) are
+  unit tests.
+- CLI `nexus-bench` (registry, profiles, sign-result, sign-import, verify, score, cite); gate
+  `scripts/real/nbs_score_check.sh`. Evidence: [run](../HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/RUN.md) (pass).
+### Changed
+- `crates/nexus-swarm/src/community.rs`: rustfmt only (one long line on main failed `cargo fmt -- --check`).
 
 ## 2026-12-21 - `nexus-share pack` staging cleanup and pinned real-fit downloads (CSH-PC-1 follow-up)
 ### Changed

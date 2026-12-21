@@ -17,6 +17,53 @@
 - **Verification:** `cargo test -p nexus-runtime --lib chatml` 6/6 (incl.
   `chatml_think_guard_disables_reasoning_for_reacting_templates`) and `--lib ollama_tool_call` 5/5;
   `rustfmt --edition 2021 --check` clean; `cargo clippy -p nexus-runtime --lib -- -D warnings` exit 0.
+## 2026-12-21 — Community block seeding in the runtime, off by default (CSH-12b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-400, CWE-770, CWE-22, CWE-200
+- **Severity:** none (new opt-in feature); no CVSS
+- **Affected:** `crates/nexus-runtime/src/share_node.rs`, `swarm_node.rs`; `crates/nexus-swarm/src/manager.rs`,
+  `community.rs`; `crates/nexus-share/src/exchange.rs`, `blocks.rs`
+- **What changed:** the runtime can seed and fetch community packages over authenticated swarm sessions. The hook
+  is installed only with `share_community` on; the swarm layer checks the switch, consent, kill switch and upload
+  cap on every request; the manifest signature is checked before any network use; every block is hashed against
+  its CID by the fetch engine and the store, and the install re-checks the DAG against the signed manifest. Bad
+  seeders are banned for the fetch and get swarm strikes (refused after three). Store files are named by CID only.
+- **Why it is secure now:** deny by default and per-request authorization (NIST AC-3, SWM-SR-7); content addressing
+  and signed manifests (NIST SI-7); caps on store, fetch and upload (NIST SC-5). Accepted risk: nodes with the switch
+  on reveal that they seed and, to a HAVE request, which asked CIDs they hold (documented in the feature page).
+- **Verification:** `cargo test -p nexus-runtime --test share_community_lab` 3/3 (three repeat runs),
+  `cargo test -p nexus-share` 53, `cargo test -p nexus-swarm` all pass, clippy -D warnings clean; HistoryTest run
+  in the CSH-12b changelog entry.
+
+## 2026-12-21 — Published-score importers handle untrusted downloads (NBS-21)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-22, CWE-409, CWE-400, CWE-20, CWE-117, CWE-918
+- **Severity:** n/a (new code)
+- **Affected:** `crates/nexus-bench/src/{importers,csv}.rs`, `scripts/research/nbs_fetch_sources.py`, `nexus-bench import`
+- **What changed:** downloads use fixed URLs with size caps; the zip is unpacked only for plain relative member names
+  (no absolute paths, `..` or links) with member-count and total-size caps; the importer opens only plain file names
+  inside the given folder, parses CSV with row, column and field caps, refuses out-of-range values, and strips
+  control characters from every text field before records are checked and signed. Artificial Analysis is not
+  imported until its terms are checked.
+- **Why it is secure now:** input validation and bounded resources (NIST SI-10, OWASP ASVS V5), no traversal or zip
+  bomb (CWE-22, CWE-409), provenance and licence kept per record (NIST SA-9).
+- **Verification:** `cargo test -p nexus-bench` (CSV hostile-input, path-from-metadata, importer tests) and
+  `bash scripts/real/nbs_import_real.sh` (live data, every record verified with `--require-pq`).
+
+## 2026-12-21 — Signed benchmark results and imported scores (NBS-1, NBS-3, NBS-20)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; addresses CWE-345, CWE-347, CWE-20, CWE-369, CWE-400, CWE-59, CWE-732, CWE-117
+- **Severity:** n/a (new code)
+- **Affected:** new crate `crates/nexus-bench` (lib + `nexus-bench` binary), `Cargo.toml` / `Cargo.lock` (workspace member only)
+- **What changed:** benchmark results and imported published scores are accepted only as canonical, signed records
+  (hybrid Ed25519 + optional ML-DSA-65; `--require-pq` / `NEXUS_REQUIRE_PQ` refuses Ed25519-only). The scorer never
+  counts community claims (I3), lets a network run win over an imported number for the same benchmark, counts one
+  vote per producer key (no self-reproduction), and caps record size, items, observations, files and bootstrap
+  rounds. Key files are created owner-only and checked private on load; `sign-*` never overwrites a file.
+- **Why it is secure now:** integrity of every scored number (NIST SI-7), input validation (NIST SI-10, OWASP ASVS
+  V5), key protection (NIST SC-12), deterministic recomputation of published scores (NIST AU-10).
+- **Verification:** `bash scripts/real/nbs_score_check.sh` (fmt, clippy -D warnings, 19 unit tests, end-to-end CLI
+  with a tampered record refused and a vendor-number discrepancy flagged); evidence in HistoryTest (see CHANGELOG).
 
 ## 2026-12-21 — Pinned real-fit downloads and no unsigned staging copy in share packages
 - **Type:** hardening
