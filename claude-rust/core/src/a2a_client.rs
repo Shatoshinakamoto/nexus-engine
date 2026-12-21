@@ -69,6 +69,9 @@ Usage:
   nexus a2a cancel NAME TASK_ID
   nexus a2a approve NAME TASK_ID --approval ID --sha256 HEX64
   nexus a2a reject NAME TASK_ID --approval ID --sha256 HEX64
+  nexus a2a directory HUB                     agents a NEXUS hub lists (signed with HUB's pinned key)
+  nexus a2a adopt HUB MEMBER_ID --as NAME [--token-env NEXUS_A2A_TOKEN_X]
+                                              add a listed agent with the key the hub's directory gives
 
 Options for every command:
   --runtime URL            the local runtime asked for Offline Mode (default http://127.0.0.1:11436; this
@@ -78,7 +81,8 @@ Options for every command:
 Network commands need NEXUS_A2A_CLIENT=1 and Offline Mode off. Only agents on the allow-list are contacted, and
 only when their Agent Card is signed with the pinned key (--key: the agent's Ed25519 public key, 64 hex digits).
 A bearer token, when the agent needs one, is read from the named NEXUS_A2A_TOKEN_* variable and never saved.
-Everything an agent sends back is untrusted text.
+Everything an agent sends back is untrusted text. A hub's directory (A2A-4a) is checked with the hub's pinned key
+and must not be expired; adopt still checks the member's own card with the listed key before saving it.
 ";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -498,6 +502,69 @@ pub fn describe_task(task: &Value, agent: &str) -> String {
 // Network
 // ---------------------------------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------------------------------
+// Federation agent directory (A2A-4a, nexus-p2p-network a2a_directory.go)
+// ---------------------------------------------------------------------------------------------------------------
+
+/// Most entries read from one directory (the hub keeps at most 512).
+const MAX_DIR_ENTRIES: usize = 512;
+
+/// One agent a hub lists: its member id, untrusted card name, card address and Ed25519 card key.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DirEntry {
+    pub id: String,
+    pub name: String,
+    pub card_url: String,
+    pub key: [u8; 32],
+}
+
+/// The directory address of a NEXUS hub: its card's JSON-RPC address with `/a2a/v1` replaced by `/a2a/directory`.
+/// Security: derived from the verified card, so it stays on the card's host (CWE-918).
+pub fn directory_url(card: &Value, card_url: &url::Url) -> Result<url::Url, String> {
+    let rpc = jsonrpc_url(card, card_url)?;
+    let path = rpc.path().strip_suffix("/a2a/v1").ok_or("that agent is not a NEXUS gateway (no /a2a/v1 address)")?;
+    let mut u = rpc.clone();
+    u.set_path(&format!("{path}/a2a/directory"));
+    u.set_query(None);
+    Ok(u)
+}
+
+/// Checks a directory against the hub's pinned key and the clock, and returns its entries.
+/// Security: same JWS EdDSA check as a card (CWE-347); refused once `expiresAt` has passed or when it claims more
+/// than two hours of validity or a future issue time (CWE-294, CWE-613); every entry is re-checked (address rules
+/// of `check_url`, 64-hex key, plain id) and its name cleaned (CWE-20, CWE-150). Any bad entry refuses the whole directory.
+pub fn verify_directory(raw: &[u8], hub_key: &[u8; 32], now_unix: i64) -> Result<Vec<DirEntry>, String> {
+    let doc = verify_card(raw, hub_key).map_err(|_| "the directory is not signed with the hub's pinned key".to_string())?;
+    if doc.get("version").and_then(Value::as_i64) != Some(1) {
+        return Err("the directory has an unknown version".into());
+    }
+    let issued = doc.get("issuedAt").and_then(Value::as_i64).ok_or("the directory has no issuedAt")?;
+    let expires = doc.get("expiresAt").and_then(Value::as_i64).ok_or("the directory has no expiresAt")?;
+    if expires <= now_unix || issued > now_unix + 300 || expires - issued > 7200 {
+        return Err("the directory is expired or not yet valid (check this computer's clock)".into());
+    }
+    let list = doc.get("agents").and_then(Value::as_array).ok_or("the directory has no agents list")?;
+    if list.len() > MAX_DIR_ENTRIES {
+        return Err("the directory is too long".into());
+    }
+    let mut out = vec![];
+    for e in list {
+        let s = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("");
+        let id = s("id");
+        if id.is_empty() || id.len() > 128 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b)) {
+            return Err("the directory has an entry with a bad id".into());
+        }
+        // https (or http on this computer only), no user info or fragment; the hub itself accepts https only.
+        check_url(s("cardUrl"))?;
+        out.push(DirEntry { id: id.to_string(), name: clean_remote(s("name"), 80), card_url: s("cardUrl").to_string(), key: parse_key(s("key"))? });
+    }
+    Ok(out)
+}
+
+fn now_unix() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
 /// The client's network side: one https-only client and one for this computer, a small runtime.
 pub struct Net {
     remote: reqwest::Client,
@@ -590,14 +657,36 @@ impl Net {
             .header("A2A-Version", A2A_VERSION)
             .header("Content-Type", "application/json")
             .body(serde_json::to_vec(&rpc_body(1, method, params)).map_err(|e| e.to_string())?);
-        if let Some(var) = &agent.token_env {
-            // SECURITY: the token comes from the environment at call time and is never stored or printed (CWE-522, CWE-532).
-            let tok = std::env::var(var).map_err(|_| format!("set {var} to the agent's token"))?;
-            req = req.bearer_auth(tok);
-        }
+        req = with_token(req, agent)?;
         let (status, body) = self.send(req)?;
         let answer: Value = serde_json::from_slice(&body).map_err(|_| format!("the agent answered HTTP {status} without JSON"))?;
         rpc_result(&answer)
+    }
+}
+
+impl Net {
+    /// Fetches a hub's agent directory and checks it with the hub's pinned key (A2A-4a).
+    pub fn directory(&self, hub: &Agent) -> Result<Vec<DirEntry>, String> {
+        let (card, card_url) = self.card(hub)?;
+        let u = directory_url(&card, &card_url)?;
+        let req = with_token(self.client(&u).get(u.clone()).header("Accept", "application/json"), hub)?;
+        let (status, body) = self.send(req)?;
+        if status != 200 {
+            return Err(format!("the hub's directory answered HTTP {status} (is GATEWAY_A2A_DIRECTORY on?)"));
+        }
+        verify_directory(&body, &hub.key, now_unix())
+    }
+}
+
+/// Adds the agent's bearer token, if it needs one.
+/// Security: the token comes from the environment at call time and is never stored or printed (CWE-522, CWE-532).
+fn with_token(req: reqwest::RequestBuilder, agent: &Agent) -> Result<reqwest::RequestBuilder, String> {
+    match &agent.token_env {
+        Some(var) => {
+            let tok = std::env::var(var).map_err(|_| format!("set {var} to the agent's token"))?;
+            Ok(req.bearer_auth(tok))
+        }
+        None => Ok(req),
     }
 }
 
@@ -634,7 +723,7 @@ fn run(args: &[String], data_dir: Option<&Path>) -> Result<String, CliErr> {
     let mut pos: Vec<String> = vec![];
     let mut opts: std::collections::HashMap<&'static str, String> = Default::default();
     let mut no_wait = false;
-    let valued = ["--card", "--key", "--token-env", "--project", "--model", "--tools", "--approval", "--sha256", "--runtime"];
+    let valued = ["--card", "--key", "--token-env", "--project", "--model", "--tools", "--approval", "--sha256", "--runtime", "--as"];
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -685,7 +774,7 @@ fn run(args: &[String], data_dir: Option<&Path>) -> Result<String, CliErr> {
             save_agents(data_dir, &agents).map_err(|e| (1, e))?;
             return Ok(format!("removed {}\n", a.name));
         }
-        "add" | "card" | "send" | "get" | "tasks" | "cancel" | "approve" | "reject" => {}
+        "add" | "card" | "send" | "get" | "tasks" | "cancel" | "approve" | "reject" | "directory" | "adopt" => {}
         other => return Err(usage_err(format!("unknown command {} (see --help)", clean_remote(other, 40)))),
     }
     // SECURITY: network commands are off unless switched on, and never in Offline Mode (D1, NIST CM-7, SC-7).
@@ -780,6 +869,46 @@ fn run(args: &[String], data_dir: Option<&Path>) -> Result<String, CliErr> {
             let r = net.call(&a, "SendMessage", p).map_err(|e| (1, e))?;
             Ok(describe_task(&r, &a.name))
         }
+        "directory" => {
+            let hub = find(&agents, pos.get(1))?;
+            let list = net.directory(&hub).map_err(|e| (1, e))?;
+            let mut out = format!("agents listed by {} (directory signed with its pinned key; names are untrusted)\n", hub.name);
+            for e in &list {
+                out.push_str(&format!("{}  {}  {}  key {}…\n", e.id, e.name, e.card_url, &to_hex(&e.key)[..16]));
+            }
+            if list.is_empty() {
+                out.push_str("no agents listed\n");
+            }
+            out.push_str("add one with: nexus a2a adopt HUB MEMBER_ID --as NAME\n");
+            Ok(out)
+        }
+        "adopt" => {
+            let hub = find(&agents, pos.get(1))?;
+            let id = pos.get(2).ok_or_else(|| usage_err("give the member id from nexus a2a directory"))?;
+            let name = opts.get("--as").ok_or_else(|| usage_err("--as NAME is needed"))?;
+            if !valid_name(name) {
+                return Err(usage_err("the name must be 1-32 of a-z, 0-9 and -"));
+            }
+            if agents.iter().any(|a| &a.name == name) {
+                return Err((1, format!("{name} is already on the allow-list (remove it first)")));
+            }
+            if agents.len() >= MAX_AGENTS {
+                return Err((1, "the allow-list is full".into()));
+            }
+            let token_env = match opts.get("--token-env") {
+                Some(t) if valid_token_env(t) => Some(t.clone()),
+                Some(_) => return Err(usage_err("--token-env must be NEXUS_A2A_TOKEN_ then A-Z, 0-9 or _")),
+                None => None,
+            };
+            let entry = net.directory(&hub).map_err(|e| (1, e))?.into_iter().find(|e| &e.id == id).ok_or_else(|| (1, format!("{} is not in {}'s directory", clean_remote(id, 64), hub.name)))?;
+            let agent = Agent { name: name.clone(), card_url: entry.card_url.clone(), key: entry.key, token_env };
+            // SECURITY: the member's own card must verify with the listed key before it is saved (CWE-347).
+            let (card, cu) = net.card(&agent).map_err(|e| (1, e))?;
+            jsonrpc_url(&card, &cu).map_err(|e| (1, e))?;
+            agents.push(agent);
+            save_agents(data_dir, &agents).map_err(|e| (1, e))?;
+            Ok(format!("added {name} from {}'s directory (member {}, card name [untrusted]: {}); its card is signed with the listed key\n", hub.name, entry.id, entry.name))
+        }
         _ => Err(usage_err("unknown command")),
     }
 }
@@ -820,6 +949,17 @@ mod tests {
         assert!(verify_card(serde_json::to_vec(&c2).unwrap().as_slice(), &key).is_err());
         c2.as_object_mut().unwrap().remove("signatures");
         assert!(verify_card(serde_json::to_vec(&c2).unwrap().as_slice(), &key).is_err());
+    }
+
+    #[test]
+    fn directory_address_follows_the_verified_card() {
+        let card = json!({"supportedInterfaces": [{"url": "https://gw.example.test/base/a2a/v1", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}]});
+        let cu = check_url("https://gw.example.test/base/.well-known/agent-card.json").unwrap();
+        assert_eq!(directory_url(&card, &cu).unwrap().as_str(), "https://gw.example.test/base/a2a/directory");
+        let other = json!({"supportedInterfaces": [{"url": "https://gw.example.test/rpc", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}]});
+        assert!(directory_url(&other, &cu).is_err());
+        // An unsigned or garbage directory is refused whatever it says.
+        assert!(verify_directory(b"{\"version\":1,\"agents\":[]}", &[1u8; 32], 0).is_err());
     }
 
     #[test]

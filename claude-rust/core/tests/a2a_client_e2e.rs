@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
-use claude_rust_core::a2a_client::{canonical_json, cli_main, load_agents, ENV_GATE};
+use claude_rust_core::a2a_client::{canonical_json, cli_main, load_agents, parse_key, ENV_GATE};
 use serde_json::{json, Value};
 
 /// What the mock agent saw.
@@ -25,6 +25,8 @@ struct Seen {
     versions: Vec<String>,
     methods: Vec<String>,
     decisions: Vec<Value>,
+    /// What GET /a2a/directory answers (A2A-4a); None = 404.
+    directory: Option<Value>,
 }
 
 /// Signs `card` like the Go gateway (JWS EdDSA, detached RFC 8785 payload).
@@ -75,7 +77,10 @@ fn start(kp: Arc<aws_lc_rs::signature::Ed25519KeyPair>, offline: bool, rpc_host:
             };
             let line = head.lines().next().unwrap_or("").to_string();
             let hdr = |name: &str| head.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.trim().to_string()));
-            let reply: Value = if line.starts_with("GET /v1/nexus/offline") {
+            let dir_doc = if line.starts_with("GET /a2a/directory") { seen.lock().unwrap().directory.clone() } else { None };
+            let reply: Value = if let Some(d) = dir_doc {
+                d
+            } else if line.starts_with("GET /v1/nexus/offline") {
                 json!({"offline_mode": offline})
             } else if line.starts_with("GET /.well-known/agent-card.json") {
                 card.clone()
@@ -175,6 +180,35 @@ fn a2a_client_end_to_end_and_fail_closed() {
         assert!(s.versions.iter().all(|v| v == "1.0"));
         assert_eq!(s.decisions[0], json!({"decision": "approve", "approvalId": "ap_1", "argumentsSha256": sha}));
     }
+
+    // A2A-4a: the hub's signed directory, then adopting a listed member with the listed key.
+    let member_kp = keypair(9);
+    let member = start(member_kp.clone(), false, None, Arc::new(Mutex::new(Seen::default())));
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+    let dir_doc = |signer: &aws_lc_rs::signature::Ed25519KeyPair, issued: i64| {
+        sign(
+            &json!({"version": 1, "issuer": card, "issuedAt": issued, "expiresAt": issued + 3600, "agents": [
+                {"id": "mem-1", "name": "Member\u{1b}[2J site", "cardUrl": format!("{member}/.well-known/agent-card.json"),
+                 "key": pub_hex(&member_kp), "publishedAt": issued}]}),
+            signer,
+        )
+    };
+    seen.lock().unwrap().directory = Some(dir_doc(&kp, now));
+    assert_eq!(cli_main(&common(&["directory", "gw"]), Some(&dir)), 0);
+    assert_eq!(cli_main(&common(&["adopt", "gw", "mem-1"]), Some(&dir)), 2); // --as is required
+    assert_eq!(cli_main(&common(&["adopt", "gw", "mem-9", "--as", "site"]), Some(&dir)), 1);
+    assert_eq!(cli_main(&common(&["adopt", "gw", "mem-1", "--as", "site"]), Some(&dir)), 0);
+    let site = load_agents(&dir).unwrap().into_iter().find(|a| a.name == "site").expect("adopted");
+    assert_eq!(site.key, parse_key(&pub_hex(&member_kp)).unwrap());
+    assert_eq!(site.token_env, None);
+    assert_eq!(cli_main(&args(&["remove", "site"]), Some(&dir)), 0);
+    // Expired, or signed by anyone but the pinned hub key: refused.
+    seen.lock().unwrap().directory = Some(dir_doc(&kp, now - 7200));
+    assert_eq!(cli_main(&common(&["directory", "gw"]), Some(&dir)), 1);
+    seen.lock().unwrap().directory = Some(dir_doc(&keypair(8), now));
+    assert_eq!(cli_main(&common(&["adopt", "gw", "mem-1", "--as", "site"]), Some(&dir)), 1);
+    seen.lock().unwrap().directory = None;
+    assert_eq!(load_agents(&dir).unwrap().len(), 1);
 
     // Missing token variable: refused before anything is sent.
     std::env::remove_var("NEXUS_A2A_TOKEN_GW");
