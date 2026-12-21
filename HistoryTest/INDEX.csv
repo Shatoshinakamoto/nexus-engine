@@ -2547,6 +2547,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_095159Z_bench_fdd0cce,2026-12-21T09:51:59Z,bench,fdd0cce,,cloud container,pass,32,0,0,NBS-25 Markdown results block gate
 2026-12-21_095937Z_bench_2d7a98f,2026-12-21T09:59:37Z,bench,2d7a98f,,cloud container,pass,38,0,0,NBS-2 pack unit + score gate
 2026-12-21_095945Z_bench_2d7a98f,2026-12-21T09:59:45Z,bench,2d7a98f,,cloud container,pass,,,,NBS-2 real IFEval pack gate
+2026-12-21_100452Z_share-real_4e1ac82,2026-12-21T10:04:52Z,share-real,4e1ac82,,cloud container,pass,,,,CSH-PC-2 follow-up: real LoRA fit incl. Ollama-named GGUF blob
+2026-12-21_100554Z_share_dda38bb,2026-12-21T10:05:54Z,share,dda38bb,,cloud container,pass,56,0,0,"CSH-PC-2 follow-up unit tests (magic-byte GGUF, missing-layer reasons)"
+2026-12-21_100618Z_sheet_bf76780,2026-12-21T10:06:18Z,sheet,bf76780,,cloud container,pass,13,0,0,nexus-sheet tests + clippy (OMS-E1)
 2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20,2026-12-21T10:06:58Z,runtime-nxdb41-video-resume,d3b3a20,,cloud container,pass,2,0,0,PC-NXDB-41-2/41-3 cloud: SD 2.1 video from NXDB partitions + latent-cache resume
+2026-12-21_101805Z_share_e4dd2c7,2026-12-21T10:18:05Z,share,e4dd2c7,,cloud container,pass,7,0,0,CSH-11: runtime share routes
+2026-12-21_102448Z_share-cli_e0dd5e9,2026-12-21T10:24:48Z,share-cli,e0dd5e9,,cloud container,pass,3,0,0,CSH-11: nexus share CLI
 2026-12-21_103003Z_runtime-image-regress_d3b3a20,2026-12-21T10:30:03Z,runtime-image-regress,d3b3a20,,cloud container,invalid,,,,"INVALID (cargo rejected two positional test filters (command error, no test ran); re-run with the filters after --): Image and video unit tests after the DDIM resume refactor (NXDB-41-3)"
 2026-12-21_103016Z_runtime-image-regress_d3b3a20,2026-12-21T10:30:16Z,runtime-image-regress,d3b3a20,,cloud container,pass,69,0,2,Image and video unit tests after the DDIM resume refactor (NXDB-41-3)

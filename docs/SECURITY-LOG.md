@@ -6,6 +6,20 @@
 - **What changed:** a run can resume from a latent stored in an NXDB generation cache on disk. The key's model id folds in the U-Net hash, adapters, scheduler, steps, size, guidance and the negative prompt's hash; a read-back latent must have the recorded dtype F32 and shape, the exact element count and only finite values, and NXDB checks the entry hash. Any failing entry is ignored and the run starts from noise. Only DDIM can resume. Prompts are not logged; the cache stores the prompt's SHA-256 only.
 - **Why it is secure now:** input validation at the cache boundary (CWE-20, ASVS V5.1), integrity check on read (NIST SI-7), size caps from `CacheLimits` (CWE-400).
 - **Verification:** `sd21_latent_cache_resume_matches_recompute` (byte-identical resume; changed guidance or seed finds no latent) in `HistoryTest/runs/2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20`.
+## 2026-12-21 — Community share routes behind the management token (CSH-11)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-20, CWE-22, CWE-59, CWE-345, CWE-770, CWE-200
+- **Severity:** none (new opt-in routes); no CVSS
+- **Affected:** `crates/nexus-runtime/src/share_routes.rs`, `server.rs` (route table, management read list)
+- **What changed:** three routes to seed and fetch community packages. POSTs fall in the `/v1/nexus/swarm/` management
+  family and the status GET was added to the management read list (it lists what this node seeds). A package is
+  named by an allow-listed plain folder name inside a fixed folder, symbolic links are refused, the manifest is
+  verified before anything else and the CAR root must equal the signed root; installs go to a folder named by the
+  manifest's own CID; one fetch at a time; fixed-text audit events.
+- **Why it is secure now:** NIST AC-3 / IA-2 (token), SI-10 (input allow-lists), SI-7 (signed content only), SC-5
+  (one fetch at a time, caps), AU-2 (audit).
+- **Verification:** `cargo test -p nexus-runtime --lib -- share_routes management` (4 passed), lab test
+  `share_community_lab`; HistoryTest run in the CHANGELOG entry.
 
 ## 2026-12-21 — Signed benchmark packs, licence gate and sealed share (NBS-2)
 - **Type:** hardening
@@ -19,6 +33,21 @@
 - **Why it is secure now:** integrity of benchmark inputs (NIST SI-7), supply-chain/licence control (NIST SA-9,
   SR-3), least privilege on held-out data (CWE-732), bounded input (CWE-400).
 - **Verification:** `cargo test -p nexus-bench` (38 pass); `bash scripts/real/nbs_pack_real.sh` (pass).
+## 2026-12-21 — Bounded, non-executing sheet formulas (OMS-E1)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-94, CWE-400, CWE-674, CWE-20, CWE-1284, CWE-116
+- **Severity:** none (new feature); no CVSS
+- **Affected:** `crates/nexus-sheet` (new)
+- **What changed:** `.nxs` files and formulas are untrusted. They are parsed by our own tokenizer and
+  recursive-descent parser into plain data and evaluated by a closed set of operators and functions (nothing is
+  executed as code). File size (4 MiB), sheets, columns, rows, formula length and nesting, reference chains and
+  big-number size (4,096 bits) are capped before work; units are allow-listed and every add/compare checks the
+  dimension; printed Markdown cells escape `|`, `\` and newlines. Dependencies are existing lock entries
+  (num-bigint 0.4.8, num-rational 0.4.2, num-traits 0.2.19, num-integer 0.1.47), OSV.dev clean 2026-12-21.
+- **Why it is secure now:** no code-injection path (CWE-94), resource use bounded (CWE-400/674), unit confusion
+  refused (CWE-1284), output encoded for its context (CWE-116; OWASP ASVS V5.3).
+- **Verification:** `cargo test -p nexus-sheet` (13 pass, incl. hostile-input test); clippy `-D warnings` clean;
+  HistoryTest run linked in `docs/CHANGELOG.md`.
 
 ## 2026-12-21 — Escaped benchmark results block for model pages (NBS-25)
 - **Type:** hardening

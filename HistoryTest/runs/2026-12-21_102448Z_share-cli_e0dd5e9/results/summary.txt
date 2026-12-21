@@ -1,0 +1,11 @@
+id: 2026-12-21_102448Z_share-cli_e0dd5e9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 31.9
+commit: e0dd5e9d080aa8db2edd2bb678039edcac3a0dff
+machine: cloud

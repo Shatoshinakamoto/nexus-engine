@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -e; cd claude-rust; CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test -p claude-rust-core --lib share_cli 2>&1 | grep -E "^test |test result"; CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo build -q -p claude-rust-core --bin nexus; target/debug/nexus share --help | head -3; if target/debug/nexus share status --runtime http://[REDACTED:private-ip]:1; then exit 1; fi; echo CLI-PASS

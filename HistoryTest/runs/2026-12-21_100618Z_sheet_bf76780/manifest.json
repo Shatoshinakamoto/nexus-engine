@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "24be1985482ce01989c05795e1c70b19fc9694e507c418e6ba2c0329fffe372e",
+   "size": 1389
+  },
+  "command.txt": {
+   "sha256": "c818a25c7dd345707cf1eda23089f213f42066e5d49931778357390c03988369",
+   "size": 188
+  },
+  "environment.md": {
+   "sha256": "bde44fde19729bbdfc4837d7b43348ba0d21f3af0c4ff4022a0a9afee86c1515",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "c83814e3def0b4a16487d34406f62a8f41363160dc837c61e3508ae9da7e237e",
+   "size": 1460
+  },
+  "results/summary.txt": {
+   "sha256": "de6fe3b4a23e72c31036e8d499457cc0637c7cec1ce095cb4df9d716d81e6a45",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d7c106cf71b02715e37afc2621454470b4d7a63d0e89c2992205104d1520131c",
+  "run_id": "2026-12-21_095159Z_bench_fdd0cce"
+ },
+ "run": {
+  "area": "sheet",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "bf767807ef519f7220d98c06e4f70704084552ec",
+  "count_unit": "tests",
+  "date_utc": "2026-12-21T10:06:18Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-21_100618Z_sheet_bf76780",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-sheet tests + clippy (OMS-E1)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

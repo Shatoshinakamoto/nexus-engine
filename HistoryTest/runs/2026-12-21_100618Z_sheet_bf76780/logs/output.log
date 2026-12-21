@@ -1,0 +1,40 @@
+    Finished `test` profile [unoptimized] target(s) in 0.33s
+     Running unittests src/lib.rs (target/debug/deps/nexus_sheet-8c5dce46f6be3f00)
+
+running 7 tests
+test units::tests::refuses_unknown_and_huge ... ok
+test units::tests::rates_and_sizes ... ok
+test value::tests::caps_growth ... ok
+test expr::tests::parses_units_and_precedence ... ok
+test value::tests::rate_hint_and_uncertainty ... ok
+test value::tests::exact_and_units ... ok
+test expr::tests::errors_have_positions_and_help ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/nexus-sheet.rs (target/debug/deps/nexus_sheet-33638e7f660a79dd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sheets.rs (target/debug/deps/sheets-0e3112482380c1d5)
+
+running 6 tests
+test exact_arithmetic_and_money_like_sums ... ok
+test cycle_reports_path_and_prev_is_allowed ... ok
+test unit_mismatch_names_both_dimensions ... ok
+test golden_example ... ok
+test all_errors_at_once_with_help ... ok
+test hostile_input_is_bounded_or_escaped ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests nexus_sheet
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+CLIPPY_CLEAN

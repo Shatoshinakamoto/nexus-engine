@@ -166,6 +166,26 @@ nexus-share lease --manifest ./pkg/manifest.json --key-dir ~/.nexus/share-keys -
 nexus-share availability --manifest ./pkg/manifest.json lease.json other-lease.json
 ```
 
+Over the swarm through the runtime (CSH-11; `share_community` on in `swarm.json`, management token in
+`$NEXUS_TOKEN`). Packages to seed go in `swarm/share/packages/<name>/` next to the swarm settings; fetched packages
+land in `swarm/share/installed/<manifest CID>/`:
+
+```bash
+nexus-share pack ./my-adapter --out ~/.nexus/swarm/share/packages/my-adapter --kind lora ...   # as above
+curl -s -H "Authorization: Bearer $NEXUS_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"package":"my-adapter"}' http://127.0.0.1:11435/v1/nexus/swarm/share/seed
+# On another node: hand over the signed manifest text exactly as published.
+jq -Rs '{manifest: .}' manifest.json | curl -s -H "Authorization: Bearer $NEXUS_TOKEN" \
+  -H 'Content-Type: application/json' -d @- http://127.0.0.1:11435/v1/nexus/swarm/share/fetch   # 202
+curl -s -H "Authorization: Bearer $NEXUS_TOKEN" http://127.0.0.1:11435/v1/nexus/swarm/share/status
+```
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /v1/nexus/swarm/share/status` | none | `running`, `store_bytes`, `store_cap`, `packages`, `installed`, `last` (fetch state and result) |
+| `POST /v1/nexus/swarm/share/seed` | `{"package": "<plain folder name>"}` | `root_cid`, `blocks`; 422 with the refusal code (`not_found`, `is_link`, `no_manifest`, `root_mismatch`, signature codes) |
+| `POST /v1/nexus/swarm/share/fetch` | `{"manifest": "<signed manifest text>"}` (at most 256 KiB) | 202 `manifest_cid`; 409 when community sharing is off, 429 while another fetch runs, 422 for a bad manifest |
+
 ## 5. Dependencies
 
 No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -202,6 +222,8 @@ workspace OSV check of 2026-12-21 applies.
 | `root_mismatch` / `file_mismatch:path` | the CAR or a file is not what was signed | fetch from another provider |
 | `key-permissions` | the key file is readable by others | restrict it to your account |
 | `bad_category` / `bad_tag` / `bad_digest` / `bad_publisher` | a search filter is out of shape | use `top` or `top/sub` categories, slug tags, 64-hex digests and keys |
+| `no_weights` | the model path is neither a GGUF file (by its `GGUF` magic bytes, any name, e.g. an Ollama `sha256-...` blob) nor safetensors | point at the weights file itself, not a manifest or config |
+| `incompatible` with "fuses q, k and v" / "latent attention" / "hybrid or recurrent block" | the model's attention is built differently from the adapter's base | use an adapter trained for that model family |
 | `no_peers` | no community seeder could be reached (none advertised, all banned, or the kill switch is on) | turn `share_community` on, check the rendezvous list, wait for seeders |
 | `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
 | `store_full` | the block store reached its cap | raise `--store-max-bytes` or remove packages you no longer seed |
