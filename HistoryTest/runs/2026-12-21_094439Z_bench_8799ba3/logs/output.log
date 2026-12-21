@@ -1,0 +1,22 @@
+Diff in /home/user/nexus-engine/crates/nexus-bench/src/score.rs:783:
+ 
+     #[test]
+     fn name_keys_join_spelling_not_versions() {
+[31m-        assert_eq!(name_key("gpt-6.3-astra_max"), name_key("GPT-6.3 Astra (Max)"));
+[m[31m-        assert_eq!(name_key("Claude 3.5 Sonnet (20241022)"), name_key("claude-3-5-sonnet-20241022"));
+[m[31m-        assert_ne!(name_key("claude-3-5-sonnet-20240620"), name_key("claude-3-5-sonnet-20241022"));
+[m[32m+        assert_eq!(
+[m[32m+            name_key("gpt-6.3-astra_max"),
+[m[32m+            name_key("GPT-6.3 Astra (Max)")
+[m[32m+        );
+[m[32m+        assert_eq!(
+[m[32m+            name_key("Claude 3.5 Sonnet (20241022)"),
+[m[32m+            name_key("claude-3-5-sonnet-20241022")
+[m[32m+        );
+[m[32m+        assert_ne!(
+[m[32m+            name_key("claude-3-5-sonnet-20240620"),
+[m[32m+            name_key("claude-3-5-sonnet-20241022")
+[m[32m+        );
+[m         assert_ne!(name_key("model_high"), name_key("model_low"));
+         assert_eq!(name_key("---"), "");
+     }

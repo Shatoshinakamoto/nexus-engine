@@ -783,9 +783,18 @@ mod tests {
 
     #[test]
     fn name_keys_join_spelling_not_versions() {
-        assert_eq!(name_key("gpt-6.3-astra_max"), name_key("GPT-6.3 Astra (Max)"));
-        assert_eq!(name_key("Claude 3.5 Sonnet (20241022)"), name_key("claude-3-5-sonnet-20241022"));
-        assert_ne!(name_key("claude-3-5-sonnet-20240620"), name_key("claude-3-5-sonnet-20241022"));
+        assert_eq!(
+            name_key("gpt-6.3-astra_max"),
+            name_key("GPT-6.3 Astra (Max)")
+        );
+        assert_eq!(
+            name_key("Claude 3.5 Sonnet (20241022)"),
+            name_key("claude-3-5-sonnet-20241022")
+        );
+        assert_ne!(
+            name_key("claude-3-5-sonnet-20240620"),
+            name_key("claude-3-5-sonnet-20241022")
+        );
         assert_ne!(name_key("model_high"), name_key("model_low"));
         assert_eq!(name_key("---"), "");
     }
