@@ -2547,3 +2547,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_095159Z_bench_fdd0cce,2026-12-21T09:51:59Z,bench,fdd0cce,,cloud container,pass,32,0,0,NBS-25 Markdown results block gate
 2026-12-21_095937Z_bench_2d7a98f,2026-12-21T09:59:37Z,bench,2d7a98f,,cloud container,pass,38,0,0,NBS-2 pack unit + score gate
 2026-12-21_095945Z_bench_2d7a98f,2026-12-21T09:59:45Z,bench,2d7a98f,,cloud container,pass,,,,NBS-2 real IFEval pack gate
+2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20,2026-12-21T10:06:58Z,runtime-nxdb41-video-resume,d3b3a20,,cloud container,pass,2,0,0,PC-NXDB-41-2/41-3 cloud: SD 2.1 video from NXDB partitions + latent-cache resume
+2026-12-21_103003Z_runtime-image-regress_d3b3a20,2026-12-21T10:30:03Z,runtime-image-regress,d3b3a20,,cloud container,invalid,,,,"INVALID (cargo rejected two positional test filters (command error, no test ran); re-run with the filters after --): Image and video unit tests after the DDIM resume refactor (NXDB-41-3)"
+2026-12-21_103016Z_runtime-image-regress_d3b3a20,2026-12-21T10:30:16Z,runtime-image-regress,d3b3a20,,cloud container,pass,69,0,2,Image and video unit tests after the DDIM resume refactor (NXDB-41-3)

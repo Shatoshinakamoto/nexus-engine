@@ -6,6 +6,16 @@
   `crates/nexus-bench/data/pack-licences-v1.json` (redistribute vs pointer-only; unknown refused).
 - Real gate `scripts/real/nbs_pack_real.sh`: IFEval (google/IFEval, Apache-2.0) at a pinned revision.
 
+## 2026-12-21 — NXDB-41-2/41-3: video from NXDB partitions and latent-cache resume
+
+### Added
+- `SdPipeline::generate_resumed` (DDIM): finishes a run from the latent saved before a given step; pixels equal the uninterrupted run.
+- `crates/nexus-runtime/src/sd_resume.rs`: `resume_model_id` (cache model id covering every setting) and `generate_with_cache` (store a latent every N steps in an NXDB `GenCache`, resume from the latest one).
+- Real tests `sd21_video_from_nxdb_partitions_is_frame_identical` (PC-NXDB-41-2) and `sd21_latent_cache_resume_matches_recompute` (PC-NXDB-41-3). Cloud: 4 video frames byte-identical; resume from step 15 byte-identical in 32 % of the recompute time. Run `HistoryTest/runs/2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20`.
+
+### Changed
+- `SdPipeline::generate_with_plan` now delegates to a private `run_steps` that can start from a saved latent; behaviour of existing calls is unchanged.
+
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 
 - `nexus-bench block`: renders a model's "Benchmark results (NEXUS network)" Markdown section (Universal Score or

@@ -1,3 +1,12 @@
+## 2026-12-21 — Latent-cache resume treats cached latents as untrusted (NXDB-41-3)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-532, CWE-400 (no CVE)
+- **Severity:** none (new feature, designed fail-safe)
+- **Affected:** `crates/nexus-runtime/src/sd_resume.rs`, `image_diffusion_sd.rs` (`generate_resumed`, `run_steps`)
+- **What changed:** a run can resume from a latent stored in an NXDB generation cache on disk. The key's model id folds in the U-Net hash, adapters, scheduler, steps, size, guidance and the negative prompt's hash; a read-back latent must have the recorded dtype F32 and shape, the exact element count and only finite values, and NXDB checks the entry hash. Any failing entry is ignored and the run starts from noise. Only DDIM can resume. Prompts are not logged; the cache stores the prompt's SHA-256 only.
+- **Why it is secure now:** input validation at the cache boundary (CWE-20, ASVS V5.1), integrity check on read (NIST SI-7), size caps from `CacheLimits` (CWE-400).
+- **Verification:** `sd21_latent_cache_resume_matches_recompute` (byte-identical resume; changed guidance or seed finds no latent) in `HistoryTest/runs/2026-12-21_100658Z_runtime-nxdb41-video-resume_d3b3a20`.
+
 ## 2026-12-21 — Signed benchmark packs, licence gate and sealed share (NBS-2)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-347, CWE-345, CWE-494, CWE-732, CWE-330, CWE-400
