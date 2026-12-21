@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-677 reachable local Markdown documents traced recursively from
+681 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -129,6 +129,7 @@ docs/commands/latency-lab.md | checkbox-only | total=0 | source-claimed complete
 docs/commands/licence-detect.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/licence-pool.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nexus-a2a.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-artex.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-browse.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-catalog.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -211,6 +212,8 @@ docs/configuration/router9-json.md | checkbox-only | total=0 | source-claimed co
 docs/configuration/sitelearn-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/configuration/swarm-json.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/cross-project-index.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/a2a-client.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/a2a-protocol-support.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/accuracy-modes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/adapter-generations.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/agent-coordination.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -609,6 +612,7 @@ docs/roadmap/ARTEX-INTEGRATION-PLAN.md | checkboxes + feature-plan task rows | t
 docs/roadmap/BANDWIDTH-OPTIMIZATION-ROUND2-10WAVE.md | checkbox-only | total=5000 | source-claimed complete=5000 | needs review=0 | independently verified=0 | not independently verified=5000
 docs/roadmap/BANDWIDTH-PHYSICS-AND-10WAVE-PLAN.md | checkbox-only | total=5000 | source-claimed complete=5000 | needs review=0 | independently verified=0 | not independently verified=5000
 docs/roadmap/BASALT-OPTIMIZATIONS-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/roadmap/COORDINATOR-WORKFLOWS-PLAN.md | checkboxes + feature-plan task rows | total=18 | source-claimed complete=18 | needs review=0 | independently verified=0 | not independently verified=18
 docs/roadmap/DB-SELF-LEARNING-PLAN.md | checkboxes + feature-plan task rows | total=13 | source-claimed complete=12 | needs review=1 | independently verified=0 | not independently verified=13
 docs/roadmap/DBRT-ARCHITECTURE-PLAN.md | checkboxes + feature-plan task rows | total=17 | source-claimed complete=16 | needs review=1 | independently verified=0 | not independently verified=17
