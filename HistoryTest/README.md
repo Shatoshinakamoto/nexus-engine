@@ -166,6 +166,10 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-21 10:06:18 | sheet | `bf76780` | pass | [nexus-sheet tests + clippy (OMS-E1)](runs/2026-12-21_100618Z_sheet_bf76780/RUN.md) |
+| 2026-12-21 10:05:54 | share | `dda38bb` | pass | [CSH-PC-2 follow-up unit tests (magic-byte GGUF, missing-layer reasons)](runs/2026-12-21_100554Z_share_dda38bb/RUN.md) |
+| 2026-12-21 10:04:52 | share-real | `4e1ac82` | pass | [CSH-PC-2 follow-up: real LoRA fit incl. Ollama-named GGUF blob](runs/2026-12-21_100452Z_share-real_4e1ac82/RUN.md) |
+| 2026-12-21 09:59:45 | bench | `2d7a98f` | pass | [NBS-2 real IFEval pack gate](runs/2026-12-21_095945Z_bench_2d7a98f/RUN.md) |
+| 2026-12-21 09:59:37 | bench | `2d7a98f` | pass | [NBS-2 pack unit + score gate](runs/2026-12-21_095937Z_bench_2d7a98f/RUN.md) |
 | 2026-12-21 09:51:59 | bench | `fdd0cce` | pass | [NBS-25 Markdown results block gate](runs/2026-12-21_095159Z_bench_fdd0cce/RUN.md) |
 | 2026-12-21 09:44:47 | bench | `77279eb` | pass | [nexus-bench gate after name-key joining, rerun after rustfmt (28 unit tests)](runs/2026-12-21_094447Z_bench_77279eb/RUN.md) |
 | 2026-12-21 09:44:39 | bench | `8799ba3` | fail | [nexus-bench gate after name-key joining (28 unit tests)](runs/2026-12-21_094439Z_bench_8799ba3/RUN.md) |

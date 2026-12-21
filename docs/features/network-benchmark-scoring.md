@@ -80,6 +80,19 @@ flowchart LR
 The plan's worked examples are unit tests: top text LLM 549, top text-to-image model 526, strong omni model 663,
 weak omni model 317.
 
+### Benchmark packs and the licence gate (NBS-2)
+
+A provider runs a benchmark from a **pack** it fetches by CID (plan 8.3). `nexus-bench pack build` (module
+`pack.rs`) turns an items JSONL file and a short spec into a pack folder: a signed `pack.json` naming the benchmark
+and its registry version, the dataset (source, revision, SHA-256, SPDX licence), the pinned harness (name, version,
+commit, licence) and the scorer, plus `items.jsonl` with its UnixFS CID and SHA-256. The licence gate
+(`data/pack-licences-v1.json`) runs before anything is copied: permissive and attribution licences may be packed;
+non-commercial, no-derivatives and copyleft data become **pointer** packs that carry only digests, so providers
+fetch the items from the source and rebuild them; unknown licences are refused. With `--sealed-permille` a random
+share of the items is held out into an owner-only `sealed.jsonl` for the sealed vault (NBS-19); the manifest keeps
+only its count and digest. `nexus-bench pack verify` re-checks the signature, the rules and every digest and CID.
+First real pack: IFEval (google/IFEval, Apache-2.0, 541 items, harness lm-evaluation-harness v0.4.13).
+
 ### Markdown results block (NBS-25, engine part)
 
 `nexus-bench block` (module `markdown.rs`) turns one model's report into a "Benchmark results (NEXUS network)"
@@ -108,6 +121,9 @@ NBS-25 (they need the community hub's preview code, CSH-10/11).
 | SSRF | No network code in the crate; source URLs are only checked (`https`) and printed; the fetcher uses fixed URLs | CWE-918 |
 | Hostile downloads | Fetcher size caps, safe unzip (no absolute paths, `..`, links; size and member caps); importer opens only plain file names, bounded CSV reader (rows, columns, field size), values range-checked, text cleaned | CWE-22, CWE-409, CWE-400, CWE-117 |
 | Markup injection into model pages | `block` escapes Markdown punctuation and `<`, `>`, `&` in every record text; links only as `https` autolinks; README filled only between one marker pair, output never overwrites | CWE-79, CWE-74, OWASP A03 |
+| Packing data we may not share | Licence gate before any copy, fail closed on unknown SPDX ids; pointer-only data never packed or sealed; harness licence checked | NIST SA-9, SR-3 |
+| Swapped or edited benchmark items | Signed pack manifest; items bound by SHA-256 and UnixFS CID; only the normal form accepted; unique ids | CWE-347, CWE-345, NIST SI-7 |
+| Training on the held-out set | Sealed share picked with a never-stored CSPRNG salt; `sealed.jsonl` owner-only; only count and digest published | CWE-732, CWE-330 |
 | Licence / attribution | Only CC BY 4.0 sources so far; every record carries publisher, title, link, licence and the file digest; Artificial Analysis blocked until its terms are checked | NIST SA-9 |
 
 ## 4. How to use it
@@ -122,6 +138,8 @@ $B verify signed/
 $B score signed/ --rounds 200              # all evidence (default view)
 $B score signed/ --view network --rounds 0 # network-verified only
 $B cite signed/vendor.json
+$B pack build spec.json --items items.jsonl --out-dir packs/ifeval --key-dir ~/.config/nexus/bench --sealed-permille 100 --pq
+$B pack verify packs/ifeval --require-pq
 $B block signed/ --model name:mymodel --readme README.md --out README.new.md   # results section
 # Published scores (network access needed only for the download step)
 python3 -I scripts/research/nbs_fetch_sources.py --out /tmp/nbs-src
@@ -163,7 +181,11 @@ the workspace applies.
 - Hugging Face eval results are mostly open pull requests (2026-12-21 sample of 127 repos: 2,405 of 2,638 entries,
   none verified), so they are mostly I3 and never scored; a card value between 0 and 1 for a percent benchmark would
   be misread as a fraction (rare; the source link lets a reader check).
-- No queue, adapters, importers or network transport yet (NBS-2, 4..19, 21..31).
+- Pointer packs rely on the source staying online at the pinned revision; the provider rebuild step is part of the
+  harness adapters (NBS-4). The sealed vault that receives `sealed.jsonl` is NBS-19 (P2P-AI-Private); until then
+  the builder keeps the file. The licence list is a reviewed starting set, not legal advice; each new pack's
+  dataset terms should still be read.
+- No queue, adapters or network transport yet (NBS-4..19, 26..31).
 
 ## 7. Troubleshooting
 
@@ -178,7 +200,8 @@ the workspace applies.
 
 ## 8. Test evidence
 
-- Unit tests: 32 (`cargo test -p nexus-bench`), including the plan's worked examples.
+- Unit tests: 38 (`cargo test -p nexus-bench`), including the plan's worked examples.
 - Gate: `scripts/real/nbs_score_check.sh` (fmt, clippy, tests, end-to-end CLI run, Markdown block + README fill).
+- Gate `scripts/real/nbs_pack_real.sh` (real IFEval download pinned by revision + SHA-256, pack with sealed share, verify with `--require-pq`, tampering and licence-gate refusals).
 - Gate `scripts/real/nbs_import_real.sh` (live Epoch AI + LMArena download, import, verify with `--require-pq`, score).
 - Run: `HistoryTest/runs/2026-12-21_090321Z_bench_dc84e92/` (pass; t2t 549 [472, 633], U 379 for the gate's synthetic text model).

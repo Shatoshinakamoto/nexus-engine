@@ -1,0 +1,9 @@
+adapter peft-safetensors rank 16 targets 168 sha256:db468c07bf2df52ae943f6ab1980ac0aaec2e287576b8a6c342a03fb3de04f28
+PASS fit vs Qwen2.5-0.5B-Instruct Q4_K_M GGUF = compatible_variant
+PASS fit vs Qwen2.5-0.5B-Instruct safetensors = compatible_variant
+PASS fit vs Qwen2.5-1.5B-Instruct Q4_K_M GGUF = incompatible
+PASS fit vs the same GGUF named like an Ollama blob = compatible_variant
+package root bafybeiev6w7yacyewzvfk2wxo4yujxtgeaz4khs2wc65sh2jluijx4zo2a
+PASS verify (hybrid signature required)
+PASS install
+PASS installed bytes equal

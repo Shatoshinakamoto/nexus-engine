@@ -1,3 +1,28 @@
+## 2026-12-21 - `nexus-share fit` reads Ollama blobs and explains missing layers (CSH-PC-2 follow-up)
+### Fixed
+- `fit` / `profile` recognise a single file as GGUF by its magic bytes, so Ollama's `sha256-<hash>` blobs are graded
+  instead of failing with `no_weights` (found on the owner's PC, CSH-PC-2).
+- An Incompatible grade for a missing layer now says why: fused q/k/v (`attn_qkv`), multi-head latent attention,
+  a hybrid or recurrent block, fewer blocks, or no attention layers at all.
+- `scripts/real/csh_real_lora_fit.sh` finds a working `python3`, `python` or `py -3` (Windows Git Bash) and also
+  grades a GGUF named like an Ollama blob. Real run:
+  [2026-12-21_100452Z_share-real_4e1ac82](../HistoryTest/runs/2026-12-21_100452Z_share-real_4e1ac82/RUN.md) (pass).
+
+## 2026-12-21 - Plan: Sheprd concepts (SHP)
+
+- [roadmap/SHEPRD-CONCEPTS-PLAN.md](roadmap/SHEPRD-CONCEPTS-PLAN.md): brainstorm of the Sheprd agent workspace
+  (Apache-2.0; concepts only, no code copied) mapped to what NEXUS, P2P-AI-IDE, TandemForge and nexus-p2p-network
+  already have: 25 SHP rows (parallel agents, review loop, durable sessions, budgets and failover, fleet, programmable
+  surfaces, local merge queue) and 15 SHP-N rows for a personal fleet on the network. Docs only here; SHP-1/SHP-2 core
+  built in nexus-p2p-ide the same day.
+
+## 2026-12-21 - Benchmark packs with a licence gate and sealed share (NBS-2)
+
+- `nexus-bench pack build` / `pack verify`: signed `nexus-bench-pack-v1` manifest (benchmark + registry version,
+  dataset source/revision/SHA-256/licence, pinned harness commit and licence, scorer, items CID + SHA-256, optional
+  sealed share commitment). New module `crates/nexus-bench/src/pack.rs`, licence list
+  `crates/nexus-bench/data/pack-licences-v1.json` (redistribute vs pointer-only; unknown refused).
+- Real gate `scripts/real/nbs_pack_real.sh`: IFEval (google/IFEval, Apache-2.0) at a pinned revision.
 ## 2026-12-21 - `.nxs` plain-text sheets and the omasheet concepts plan (OMS-E1)
 ### Added
 - `crates/nexus-sheet` + `nexus-sheet lint | print | eval [--exact]`: Markdown-table sheets with typed columns and

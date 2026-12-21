@@ -127,6 +127,15 @@ copied): the suffix drafter and draft policy (`crates/nexus-runtime/src/spec_suf
 job claims with spin-then-yield waits (`crates/nexus-runtime/src/spin_pool_epoch.rs`, BSL-5). Basalt's MIT text is in
 `third_party/licenses/basalt-MIT.txt`, with a `NOTICE` entry and an `Attribution:` header line in each file. Upstream pin and what was taken: [`third_party/basalt.UPSTREAM.json`](third_party/basalt.UPSTREAM.json).
 
+### Sheprd (ideas for the SHP plan, 2026-12-21)
+
+[Sheprd](https://github.com/sheprd-labs/sheprd), a native workspace for running coding agents in parallel, by Fabien
+Penso and contributors (Apache-2.0; parts adapted from Herdr, also Apache-2.0). Its public design documents informed
+the SHP plan ([`docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`](docs/roadmap/SHEPRD-CONCEPTS-PLAN.md)): agent path locks with
+deadlock refusal, turn checkpoints as hidden Git refs, review notes, durable turns, task budgets, machine leases with
+the person first, and the personal-fleet rows for nexus-p2p-network. Ideas only, written clean-room; no Sheprd code is
+copied.
+
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |

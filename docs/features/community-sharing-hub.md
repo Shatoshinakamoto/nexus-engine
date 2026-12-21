@@ -202,6 +202,8 @@ workspace OSV check of 2026-12-21 applies.
 | `root_mismatch` / `file_mismatch:path` | the CAR or a file is not what was signed | fetch from another provider |
 | `key-permissions` | the key file is readable by others | restrict it to your account |
 | `bad_category` / `bad_tag` / `bad_digest` / `bad_publisher` | a search filter is out of shape | use `top` or `top/sub` categories, slug tags, 64-hex digests and keys |
+| `no_weights` | the model path is neither a GGUF file (by its `GGUF` magic bytes, any name, e.g. an Ollama `sha256-...` blob) nor safetensors | point at the weights file itself, not a manifest or config |
+| `incompatible` with "fuses q, k and v" / "latent attention" / "hybrid or recurrent block" | the model's attention is built differently from the adapter's base | use an adapter trained for that model family |
 | `no_peers` | no community seeder could be reached (none advertised, all banned, or the kill switch is on) | turn `share_community` on, check the rendezvous list, wait for seeders |
 | `no_peers_left:N` | no peer could provide N more blocks (missing, banned or busy) | add another peer store / wait for seeders; the fetch resumes from what is held |
 | `store_full` | the block store reached its cap | raise `--store-max-bytes` or remove packages you no longer seed |

@@ -1,0 +1,11 @@
+id: 2026-12-21_100554Z_share_dda38bb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 56
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 8.1
+commit: dda38bb0b6ae4b45b1130e419238e3e719c4e629
+machine: cloud
