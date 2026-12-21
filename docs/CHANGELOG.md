@@ -1,3 +1,12 @@
+## 2026-12-21 - Network benchmark scoring: network rows NBS-15/16/17 status
+
+### Changed
+- [NETWORK-BENCHMARK-SCORING-PLAN](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md): NBS-15 (durable signed benchmark queue)
+  and NBS-17 (`p2pbench` provider that keeps nothing) marked done, NBS-16 (scheduler: crypto-random provider offers,
+  signed capability adverts, automatic Quick jobs ordered by catalog posting time) partial until the CSH-14 hub calls
+  it. The code and evidence live in nexus-p2p-network (`docs/features/benchmark-queue.md`, runs
+  `2026-12-21_120243Z_bench_6abb33e`). Master roadmap row: 7 done, 6 partial, 19 open.
+
 ## 2026-12-21 - Elastic copies: Q8_0 default confirmed on the PC
 
 ### Verified
