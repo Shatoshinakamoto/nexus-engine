@@ -522,7 +522,7 @@ providers, then media types.
   wrong vendor number raises a discrepancy flag.
 - Real gate: score two small Apache-2.0 models (Qwen2.5-Coder 0.5B and 1.5B, already used for LCB) on the Quick
   text suite in the cloud; check the 1.5B scores higher on coding and the result reproduces on a second run.
-- PC checks are not queued for now (the owner's PC has a confirmed memory fault, 2026-12-21).
+- PC checks: none needed for the plan itself; GPU-heavy suites (video, large image models) will list PC checks in their rows under the GPU display-safety rule.
 
 ## 15. Limitations and known risks
 
