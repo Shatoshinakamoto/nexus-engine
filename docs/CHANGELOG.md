@@ -1,3 +1,10 @@
+## 2026-12-21 - Benchmark adapters wave 1 (NBS-4 part)
+
+- `scripts/bench/nbs_adapters.py`: pinned-source `fetch`, `items` (items.jsonl + pack spec) and `run` (verified pack
+  -> endpoint -> per-item scores -> unsigned `nexus-bench-result-v1`) for GSM8K, MATH-500, BBH (27 tasks), MMLU-Pro
+  and IFEval. `scripts/bench/ifeval_checks.py`: the 25 IFEval instruction checkers (standard library only).
+- Gate `scripts/real/nbs_adapters_real.sh`; command page `docs/commands/nbs-adapters.md`.
+
 ## 2026-12-21 - Benchmark packs with a licence gate and sealed share (NBS-2)
 
 - `nexus-bench pack build` / `pack verify`: signed `nexus-bench-pack-v1` manifest (benchmark + registry version,

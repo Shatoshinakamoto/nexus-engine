@@ -163,6 +163,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-share.md`](./commands/nexus-share.md) | `nexus-share` CLI: cid, pack, verify, install, inspect-lora, profile, fit. |
 | [`docs/features/network-benchmark-scoring.md`](./features/network-benchmark-scoring.md) | Network benchmark scoring core (`crates/nexus-bench`, NBS-1/3/20): benchmark registry, signed result and import records with citations, gap-closed / axis / type scores and the NEXUS Universal Score. |
 | [`docs/files/bench-record-formats.md`](./files/bench-record-formats.md) | `nexus-bench-result-v1`, `nexus-bench-import-v1` and `nexus-bench-pack-v1` fields, the benchmark registry, weight profiles, importer name map and pack licence list. |
+| [`docs/commands/nbs-adapters.md`](./commands/nbs-adapters.md) | `scripts/bench/nbs_adapters.py`: benchmark adapters (NBS-4): pinned source fetch, items + pack spec, run on an endpoint, unsigned result record (GSM8K, MATH-500, BBH; IFEval items). |
 | [`docs/commands/nexus-bench.md`](./commands/nexus-bench.md) | `nexus-bench` CLI: registry, profiles, sign-result, sign-import, verify, score, cite, block, import, pack build/verify. |
 | [`docs/features/a2a-client.md`](./features/a2a-client.md) | A2A client: how `nexus a2a` checks cards, gates on `NEXUS_A2A_CLIENT` and Offline Mode, and treats remote output as untrusted. |
 | [`docs/features/a2a-protocol-support.md`](./features/a2a-protocol-support.md) | A2A evaluation, threat model, owner decisions D1-D8 and plan A2A-0..4 across the repositories. |
