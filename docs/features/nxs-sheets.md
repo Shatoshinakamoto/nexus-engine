@@ -83,5 +83,5 @@ All four were already in `Cargo.lock`; no new versions entered the build.
 
 ## 8. Test evidence
 
-`cargo test -p nexus-sheet`: 13 tests (7 unit, 6 behaviour incl. golden example and hostile input). HistoryTest run
-linked from `docs/CHANGELOG.md` (2026-12-21 entry).
+`cargo test -p nexus-sheet`: 13 tests (7 unit, 6 behaviour incl. golden example and hostile input). [HistoryTest run](../../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md)
+(pass, 2026-12-21).

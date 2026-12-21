@@ -9,7 +9,7 @@
 - Plan [docs/roadmap/OMASHEET-CONCEPTS-PLAN.md](roadmap/OMASHEET-CONCEPTS-PLAN.md): 17 concepts from omasheet (MIT;
   ideas only) and OMS rows for nexus-engine, nexus-database, nexus-p2p-network, nexus-p2p-ide and TandemForge.
 - `CREDITS.md`: omasheet as an idea source.
-- Evidence: HISTORYRUN
+- Evidence: [HistoryTest run](../HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md) (pass: 13 tests, clippy `-D warnings` clean). `history_test.py verify` reports one older, unrelated chain problem (2026-12-06 runtime-latency runs).
 
 ## 2026-12-21 - Benchmark results block for model descriptions (NBS-25 part)
 

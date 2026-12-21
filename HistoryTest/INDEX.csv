@@ -2545,3 +2545,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_094439Z_bench_8799ba3,2026-12-21T09:44:39Z,bench,8799ba3,,cloud container,fail,,,,nexus-bench gate after name-key joining (28 unit tests)
 2026-12-21_094447Z_bench_77279eb,2026-12-21T09:44:47Z,bench,77279eb,,cloud container,pass,28,0,0,"nexus-bench gate after name-key joining, rerun after rustfmt (28 unit tests)"
 2026-12-21_095159Z_bench_fdd0cce,2026-12-21T09:51:59Z,bench,fdd0cce,,cloud container,pass,32,0,0,NBS-25 Markdown results block gate
+2026-12-21_100618Z_sheet_bf76780,2026-12-21T10:06:18Z,sheet,bf76780,,cloud container,pass,13,0,0,nexus-sheet tests + clippy (OMS-E1)
