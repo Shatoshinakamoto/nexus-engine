@@ -1,3 +1,21 @@
+## 2026-12-21 — Community hub listing index, snapshots and previews (CSH-8, CSH-9)
+- **Type:** hardening (new opt-in feature, fail-closed)
+- **CVE / CWE / advisory:** none remediated. Controls: CWE-89, CWE-74, CWE-345, CWE-347, CWE-400, CWE-79, CWE-94, CWE-150, CWE-276, CWE-59; NIST SI-7, SI-10, AC-3, SC-7
+- **Severity:** not scored; KEV n/a
+- **Affected:** `crates/nexus-share/src/{index,snapshot,preview}.rs`, `src/bin/nexus-share.rs`, `claude-ui/src/lib/sharePreview.ts`, `claude-ui/src/components/SharePreview.tsx`
+- **What changed:** local search over signed listings, signed snapshot pages between nodes, README previews.
+- **Why it is secure now:** all SQL values are bound and run-time SQL is joined only from fixed fragments; search
+  words are reduced to quoted alphanumerics so FTS5 operators in user text are inert (CWE-89, CWE-74); only
+  manifests that verify are stored, and snapshot entries are verified one by one regardless of the page signature
+  (CWE-345, CWE-347); equivocating publishers are detected; rows, results and words are capped (CWE-400); the index
+  is owner-only (CWE-276); README previews carry no HTML, no runnable code and no remote images, with control and
+  bidi characters removed and symlinked READMEs refused (CWE-79, CWE-94, CWE-150, CWE-59). Dependency change:
+  `rusqlite` 0.43.0 (already pinned and used by nexus-catdb; bundled SQLite 3.54.1, RUSTSEC-2026-0459 fixed) added to
+  nexus-share; no new crate in Cargo.lock.
+- **Accepted / open risk:** a snapshot issuer can choose what to leave out (censorship by omission); merge from
+  several issuers. Index lists what the person browsed; it stays local.
+- **Verification:** [run](../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) pass: fmt, clippy -D warnings, 45 unit tests + Kubo vector, 5 claude-ui tests,
+  typecheck, CLI end-to-end with hostile filters.
 ## 2026-12-21 — Signed share packages and safe install for community items (CSH-1..CSH-7)
 - **Type:** hardening (new opt-in feature, fail-closed)
 - **CVE / CWE / advisory:** none remediated. Controls: CWE-347, CWE-345, CWE-22, CWE-59, CWE-400, CWE-502, CWE-200, CWE-532; NIST SC-13, SI-7, SI-10, AC-3

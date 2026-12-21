@@ -1,3 +1,16 @@
+## 2026-12-21 - `nexus-share`: listing index, search, signed index snapshots, README previews (CSH-8, CSH-9, CSH-11 part)
+### Added
+- `crates/nexus-share/src/index.rs`: every verified listing in one owner-only SQLite file with FTS5 search and
+  filters (kind, category, tag, licence, "fits my models" by base family or digest, size, publisher, post-quantum
+  only, mature switch, newest version only); equivocation (same publisher, name and version, different content)
+  is reported and the first listing kept.
+- `snapshot.rs`: signed index snapshot pages (`nexus-share-index-v1`); merging re-verifies every entry on its own.
+- `preview.rs`: README preview (256 KiB cap) or a plain README made from the signed listing.
+- CLI: `nexus-share index-add`, `index-merge`, `search`, `show`, `snapshot`, `preview`.
+- Desktop: `claude-ui/src/components/SharePreview.tsx` preview card and `src/lib/sharePreview.ts` (listing shape
+  checks, fit-grade labels, images turned into links, no Run button for shared code).
+- Gate `scripts/real/csh_index_preview_check.sh`. Evidence: [run](../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) (45 unit + Kubo vector, 5 UI tests,
+  typecheck, CLI end-to-end pass).
 ## 2026-12-21 - `nexus-share`: signed, content-addressed share packages, LoRA fit grades (CSH-1..CSH-7)
 ### Added
 - New crate `crates/nexus-share` and CLI `nexus-share` (`cid`, `pack`, `verify`, `install`, `inspect-lora`,

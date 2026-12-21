@@ -68,7 +68,7 @@ stored, so a page with one forged entry adds the others and rejects that one.
 symlinks refused) or a plain README built from the signed manifest with Markdown characters escaped. The desktop
 card `claude-ui/src/components/SharePreview.tsx` shows the listing fields, labels and fit grade, and renders the
 README with the shared safe renderer `claude-ui/src/lib/markdown.tsx` (React text nodes, no raw HTML, link
-allow-list) without a Run button; `src/lib/sharePreview.ts` shape-checks listings and turns `![alt](url)` into a plain
+allow-list) without a Run button; `src/lib/sharePreview.ts` shape-checks listings and turns Markdown image syntax into a plain
 link so no remote image loads.
 
 ## 3. How it is secure
@@ -155,7 +155,7 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 8. Test evidence
 
-- CSH-8/9/11 unit, CLI and desktop tests: see the run linked from [CHANGELOG](../CHANGELOG.md) (2026-12-21, CSH-8/9).
+- CSH-8/9/11 unit, CLI and desktop tests: [2026-12-21_063624Z_share_47b3e19](../../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) (pass).
 
 - Unit + Kubo vectors, clippy, fmt: [2026-12-21_061922Z_share_4c4dd10](../../HistoryTest/runs/2026-12-21_061922Z_share_4c4dd10/RUN.md) (34 passed).
 - Real files: [2026-12-21_062006Z_share-real_78acd7f](../../HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md):
