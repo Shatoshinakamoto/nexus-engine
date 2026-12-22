@@ -42,8 +42,10 @@ struct GeGlu {
     proj: nn::Linear,
     // NEXUS change: exact (erf) GELU like diffusers/PyTorch `F.gelu`, instead of candle's tanh approximation.
     exact: bool,
-    // NEXUS change (PRC-20 speed): built inside sd_blocks::fast::build_fast -> one parallel fused pass.
-    fast: bool,
+    // NEXUS change (PRC-20 speed): built inside one of the builders of sd_blocks::fast -> one parallel fused pass,
+    // bit for bit candle's result for both GELUs (LTX-E32: `build_fast_shared` takes a faster exponential instead,
+    // equal up to float rounding). `None` = candle's operations.
+    fast: Option<fn(&Tensor) -> Result<Tensor>>,
     span: tracing::Span,
 }
 
@@ -51,10 +53,15 @@ impl GeGlu {
     fn new(vs: nn::VarBuilder, dim_in: usize, dim_out: usize, exact: bool) -> Result<Self> {
         let proj = nn::linear(dim_in, dim_out * 2, vs.pp("proj"))?;
         let span = tracing::span!(tracing::Level::TRACE, "geglu");
+        let fast: fn(&Tensor) -> Result<Tensor> = match exact {
+            true => super::fast::geglu_erf,
+            false if super::fast::building_fast_exp() => super::par::geglu_tanh_fast,
+            false => super::par::geglu_tanh,
+        };
         Ok(Self {
             proj,
             exact,
-            fast: super::fast::building_fast(),
+            fast: super::fast::building_parallel().then_some(fast),
             span,
         })
     }
@@ -63,8 +70,8 @@ impl GeGlu {
 impl Module for GeGlu {
     fn forward(&self, xs: &Tensor) -> Result<Tensor> {
         let _enter = self.span.enter();
-        if self.fast && self.exact {
-            return super::fast::geglu_erf(&self.proj.forward(xs)?);
+        if let Some(gate) = self.fast {
+            return gate(&self.proj.forward(xs)?);
         }
         let hidden_states_and_gate = self.proj.forward(xs)?.chunk(2, D::Minus1)?;
         let gate = if self.exact {
@@ -385,7 +392,7 @@ enum Proj {
 // Aka Transformer2DModel
 #[derive(Debug)]
 pub struct SpatialTransformer {
-    norm: nn::GroupNorm,
+    norm: super::par::GroupNorm,
     proj_in: Proj,
     transformer_blocks: Vec<BasicTransformerBlock>,
     proj_out: Proj,
@@ -403,7 +410,7 @@ impl SpatialTransformer {
         config: SpatialTransformerConfig,
     ) -> Result<Self> {
         let inner_dim = n_heads * d_head;
-        let norm = nn::group_norm(config.num_groups, in_channels, 1e-6, vs.pp("norm"))?;
+        let norm = super::par::group_norm(config.num_groups, in_channels, 1e-6, vs.pp("norm"))?;
         let proj_in = if config.use_linear_projection {
             Proj::Linear(nn::linear(in_channels, inner_dim, vs.pp("proj_in"))?)
         } else {
@@ -518,7 +525,7 @@ impl Default for AttentionBlockConfig {
 
 #[derive(Debug)]
 pub struct AttentionBlock {
-    group_norm: nn::GroupNorm,
+    group_norm: super::par::GroupNorm,
     query: nn::Linear,
     key: nn::Linear,
     value: nn::Linear,
@@ -552,7 +559,7 @@ impl AttentionBlock {
         let num_head_channels = config.num_head_channels.unwrap_or(channels);
         let num_heads = channels / num_head_channels;
         let group_norm =
-            nn::group_norm(config.num_groups, channels, config.eps, vs.pp("group_norm"))?;
+            super::par::group_norm(config.num_groups, channels, config.eps, vs.pp("group_norm"))?;
         let (q_path, k_path, v_path, out_path) = if vs.contains_tensor("to_q.weight") {
             ("to_q", "to_k", "to_v", "to_out.0")
         } else {

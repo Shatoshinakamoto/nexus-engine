@@ -1,3 +1,25 @@
+## 2026-12-22 - SD-Turbo makes a 512-pixel picture in about 10 seconds instead of 40 (LTX-E32, opt-in), and the planner checked on the owner's PC
+
+### Added
+- `NEXUS_SD_KERNELS=fast`: NEXUS's own convolution, attention and activation kernels for SD-Turbo. On four cloud cores with
+  the full decoder a picture of 512 pixels takes 10.5 s instead of 40, one of 768 pixels 24.7 s instead of 83.5 with 1.7 GiB
+  less memory at the peak. The engine keeps no extra memory for it. No colour value differs by more than 1 of 255 from
+  the default picture. Off by default.
+- `crates/nexus-runtime/src/sd_blocks/conv.rs` (3x3 and 1x1 convolutions over the model's own weights, in cache-sized bands
+  or with Winograd's F(2x2, 3x3)) and `sd_blocks/par.rs` (normalisation, activations, additions and upsampling on all cores).
+- `sd_turbo_paths kernels` compares default and fast pictures; `media_plan_probe` prints which kernels ran;
+  `sdxl_unet_profile turbo=1` profiles SD-Turbo.
+- Planner check on the owner's Windows PC (LTX-PC-2, 25 pictures): the memory law fitted in the cloud is within 2.5 % in 24
+  of 25 pictures; one time factor per stage is 8.3 % off on average, one for everything 20.4 %.
+
+### Changed
+- SD-Turbo's default kernels run their element-wise layers on all cores. The default picture is the same, bit for bit.
+- SDXL's convolutions work in cache-sized bands. A unit test holds the bits equal; SDXL's times were not measured again.
+- The media job planner keeps the proofs of the two kernel sets apart (`state.json`, `state-fast.json`).
+
+Page: [media job planner](features/media-job-planner.md) sections 2f, 2g and 2k. Plan: LTX-E2, E3, E4, E32 and LTX-PC-2 done. Runs:
+`HistoryTest/runs/@@E32@@` and `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
+
 ## 2026-12-22 - Sana measured against SD-Turbo, and what it says about our own speed (LTX-E31 step 0)
 
 ### Added

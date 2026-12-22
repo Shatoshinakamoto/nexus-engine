@@ -54,8 +54,12 @@ flowchart LR
 - Both CLIP weight layouts load: `text_model.*` (SDXL base) and the flat names newer transformers releases save.
 - **Speed (PRC-20 follow-up).** The SDXL U-Net and VAE are built inside `sd_blocks::fast::build_fast`, so their
   3x3 convolutions, attention and GEGLU use NEXUS's own CPU kernels in `sd_blocks/fast.rs` instead of candle's:
-  - 3x3 convolution: im2col into a reused buffer (bands of output rows, at most 64 MiB) and one matrix product per
-    band, with the kernel re-laid once at load and the bias folded into the product (`FastConv2d`).
+  - 3x3 convolution: im2col into a reused buffer and one matrix product per band, with the kernel re-laid once at
+    load and the bias folded into the product (`FastConv2d`, `sd_blocks/conv.rs`). Since 2026-12-22 (`LTX-E32`) large
+    planes are cut into bands of about 2 MiB that stay in one core's cache, one task per band: the same bits, less
+    traffic to main memory. A test holds both forms bit-equal; SDXL's times below are from before that change.
+  - Normalisation, SiLU, additions and upsampling run on all cores (`sd_blocks/par.rs`, `LTX-E32`), bit for bit
+    candle's results.
   - Attention: reads queries, keys and values straight from the `[batch, tokens, heads*dim]` layout (no head
     copies), one task per (picture, 64 query rows); the softmax is vectorised through `pulp`'s runtime CPU dispatch
     (exp within 4e-7 relative of `f32::exp`; values below f32's normal range are 0).
@@ -115,8 +119,9 @@ let out = p.generate(&SdxlRequest { prompt, negative: "", width: 1024, height: 1
                                     guidance: 5.0, scheduler: SdxlScheduler::Euler, seed: 42 })?;
 ```
 
-Speed tooling (test only): `sdxl_unet_profile <dir> [side=512] [batch=2] [reps=2] [spans=1] [vae=1]` times one
-guided U-Net pass (or, with `vae=1`, one VAE decode) and adds up every tracing span; `sdxl_kernel_bench [reps]`
+Speed tooling (test only): `sdxl_unet_profile <dir> [side=512] [batch=2] [reps=2] [spans=1] [vae=1] [turbo=1]` times one
+guided U-Net pass (or, with `vae=1`, one VAE decode; with `turbo=1` and an SD-Turbo folder, whole SD-Turbo pictures)
+and adds up every tracing span; `sdxl_kernel_bench [reps]`
 compares candle and NEXUS kernels on SDXL shapes; `tests/real/runtime/sdxl_speed_bench.sh` runs the before/after set.
 
 Parity tooling (test only): `cargo run --release -p nexus-runtime --example sdxl_probe -- <text|unet1|full|fullres>
@@ -140,6 +145,8 @@ diffusers 0.43.0 and transformers 5.27.1.
   low-memory run takes 231 s (412 s before), against about 150 s for diffusers float32 on the same box. What is left
   is mostly the matrix kernel itself: `gemm` reaches ~450-500 GFLOP/s on these shapes, MKL ~550-650. 1024 x 1024 is
   about 4x the work per step (the PC check measures it).
+- **SDXL does not use SD-Turbo's newest kernels yet.** Winograd convolution and the vectorised exponential
+  (`LTX-E32`) are SD-Turbo's opt-in; giving them to SDXL needs its own picture check first.
 - **Fast kernels change rounding order only.** Their results differ from candle's by float rounding (attention
   < 1e-6, convolution < 1e-4 on random data); the diffusers parity runs below pass with them on.
 - **Memory.** The resident pipeline holds about 14 GB of f32 weights. Low-memory mode peaks at 10.5 GB (measured) and

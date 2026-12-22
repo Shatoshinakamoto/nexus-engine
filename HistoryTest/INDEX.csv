@@ -2754,3 +2754,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_153811Z_site_8f6de58,2026-12-22T15:38:11Z,site,8f6de58,,cloud container,pass,22,0,0,Site diagrams keep their < and > signs
 2026-12-22_154009Z_site_6e6f1a6,2026-12-22T15:40:09Z,site,6e6f1a6,,cloud container,pass,22,0,0,"Site diagrams keep their signs, long formulas fit a phone"
 2026-12-22_154031Z_mcp-gateway_75575ae,2026-12-22T15:40:31Z,mcp-gateway,75575ae,,cloud container,pass,668,0,6,"Ask me first on read-only tools: gateway, CLI and live proxy check"
+2026-12-22_160500Z_runtime-media-plan_e31bc61,2026-12-22T16:05:00Z,runtime-media-plan,e31bc61,,user PC (Windows),pass,31,0,0,LTX-PC-2: the media planner's cloud law against 25 real SD-Turbo pictures on the owner's Windows PC

@@ -1,3 +1,13 @@
+## 2026-12-22 — New picture kernels: no raw memory access of their own, and proofs that do not cross kernel sets (LTX-E32)
+- **Type:** hardening (new opt-in code path; no vulnerability was reported or found)
+- **CVE / CWE / advisory:** none. CWE-119 / CWE-125 / CWE-787 (index errors in hand-written kernels), CWE-190 (size products), CWE-400 (memory), CWE-20.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/sd_blocks/{conv,par,fast,attention,resnet,vae,unet_2d_blocks}.rs`, `unet_deepcache.rs`, `ogec_vae.rs`, `ogec_decode.rs`, `image_diffusion_candle.rs`, `media_plan_route.rs`. No new dependency.
+- **What changed:** `NEXUS_SD_KERNELS=fast` selects NEXUS's own kernels for SD-Turbo. The convolution file holds no `unsafe`: tasks write slices that the borrow checker split, and every matrix product goes through the one function in `fast.rs` that checks its index ranges before its raw call. `par.rs` has one `unsafe` call, the tensor library's own sum over one live slice.
+- **Why it is secure now:** ranks, channel counts and weight sizes are checked before a buffer is made, size products are checked, and a wrong shape is an error, not a panic or a read past the end (NIST SI-10). Scratch memory is bounded by constants and channel counts, not by the picture (NIST SC-5). The planner keeps proofs per kernel set, so a job proven with one is never admitted for the other on that ground. An unknown value of the switch keeps the default.
+- **Residual risk:** pictures made with the switch differ in last bits, so a picture's SHA-256 depends on the switch and on the processor type. Do not use such a hash as proof across machines; 0 of 25 were equal between the cloud and the owner's PC.
+- **Verification:** unit tests of the kernels against the tensor library (both layouts, wrong shapes and types, bands against one product), five real pictures with two decoders each, the runtime's test suite and clippy with warnings as errors: `HistoryTest/runs/@@E32@@`. Not run on Windows yet (LTX-PC-4).
+
 ## 2026-12-22 — Model downloads: the stricter licence of a part decides (LTX-E31 step 0)
 - **Type:** hardening (test tooling)
 - **CVE / CWE / advisory:** none for the change. CWE-494 / CWE-502 (model files from outside), NIST SP 800-53 SI-7, SR-3. Looked up for the measuring environment: GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940) in Pillow 13.0.0.
