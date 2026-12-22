@@ -1,3 +1,12 @@
+## 2026-12-22 — The owner's approval can be asked for on Read only tools
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-636 (not failing securely), CWE-755 (improper handling of exceptional conditions)
+- **Severity:** no CVSS score assigned. The gateway failed closed: it did not start. The harm was that a person who wanted to be asked before a tool reads private data could not have that, and had to switch the hold off to get the gateway back.
+- **Affected:** `packages/mcp-gateway/src/host/gateway-http.ts` (`parseGatewayConfig`), `scripts/generate-registry.mjs`, `packages/nexus-cli/src/commands/toolkits.ts` (`tools add`, which left a readonly tool out of the approval list without a word).
+- **What changed:** the three places accept a tool of any risk level. The hold, the approver token, the one-time approval id and the proxy were already independent of the level and did not change.
+- **Why it is secure now:** a hold only ever takes away; it grants nothing (NIST AC-3, AC-6). A name that is not allowed or is listed twice still stops the gateway, so a typing mistake cannot leave a tool without its hold (CWE-20, NIST CM-6). A held 202 answer is not cached by the proxy and a call with an approval id skips the cache, so one yes allows one read.
+- **Verification:** unit and HTTP tests of the gateway (a declined read never reaches the tool, an approved one runs once), the live proxy and gateway check: `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 — Questions claimed a sandbox that was not there; `nexus --sandbox on` ran commands on Windows without one
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-693 (protection mechanism failure), CWE-451 (misrepresentation of critical information), CWE-636 (not failing securely)

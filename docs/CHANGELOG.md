@@ -1,3 +1,15 @@
+## 2026-12-22 - "Ask me first" works for Read only tools too
+
+### Fixed
+- **Tools › MCP gateway.** Switching on "Ask me first" for a Read only tool stopped the MCP gateway from starting. The
+  gateway now holds such a tool like any other: nothing is read before you say yes. `NEXUS_MCP_APPROVAL_TOOLS` accepts
+  every allowed tool; a tool that is not allowed, or is listed twice, still stops the gateway.
+- `scripts/generate-registry.mjs` accepts `requires_approval` on a readonly catalog tool, and `nexus-cli tools add` no
+  longer leaves such a tool out of the approval list. No catalog tool uses that combination today.
+
+Pages: [held tool calls](features/held-tool-calls.md), [MCP gateway](MCP-GATEWAY.md). Security log:
+[2026-12-22](SECURITY-LOG.md). Run: `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 - Dialogs name the protection that is really there, and `nexus --sandbox on` refuses on Windows
 
 ### Fixed

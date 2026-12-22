@@ -67,6 +67,10 @@ sequenceDiagram
   shows "stops waiting in N min". Audit entries `gateway.approve` and `gateway.decline` appear in the Activity log;
   the arguments are not written to the log (a digest is).
 
+- **Risk level.** The hold is independent of the tool's policy (Read only, Write, Destructive). A held Read only call
+  never touches the proxy's answer cache: the 202 answer is not stored, and a call with an approval id skips the cache,
+  so each held call needs its own yes.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -79,14 +83,15 @@ sequenceDiagram
 | Path or URL injection through an id | Ids must be exactly 32 lowercase hex characters before they reach a request body | CWE-20 |
 | A large or hostile list | At most 16 entries (the gateway's own cap), a byte cap on the answer, a 10-second timeout | CWE-400, CWE-770 |
 | Destructive tools reachable without a yes | `NEXUS_ALLOW_DESTRUCTIVE_TOOLS` is set only for destructive tools on the Ask me first list; removing one from the list is a sensitive change that asks for confirmation and makes the tool refused again | CWE-862, NIST CM-5 |
+| A hold that silently does not apply | The gateway refuses to start when the list names a tool that is not allowed, or names one twice, so a typing mistake cannot leave a tool without its hold | CWE-20, CWE-636, NIST CM-6 |
 | Repudiation | Each decline and each dialog answer is written to the audit log (action, target, decision, digest), not the arguments themselves | NIST AU-2, AU-3, CWE-532 |
 
 ## 4. How to use it
 
 1. Open **Tools › Gateway**. Allow a tool, then switch **Ask me first** on for it. Only the catalog tools marked
    `requires_approval` start with it on: 3 of the 13 write tools in `registry/mcp-toolkits.json` on 2026-12-22
-   (`fast_scan`, `fast_cuda_trace`, `fast_enable`). Switch it on yourself for the others. The switch is for tools that
-   change something: with it on a tool whose policy is Read only, the gateway refuses to start.
+   (`fast_scan`, `fast_cuda_trace`, `fast_enable`). Switch it on yourself for the others. It works for Read only tools
+   too, for example one that reads private files: nothing is read before you say yes.
 2. Restart the gateway and the proxy (the message after saving says so), so both read the new list.
 3. Use the tool from an agent. The call does not run; it appears in **Activity › Held tool calls**.
 4. Read the arguments. **Decline** drops the call. **Review and run…** opens the native dialog; read the whole
@@ -125,7 +130,8 @@ No new dependency. The desktop side uses the crates and npm packages already pin
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| The gateway stops with "NEXUS_MCP_APPROVAL_TOOLS must list allowed write or destructive tools" | Ask me first is on for a Read only tool, or for a tool that is no longer allowed | Switch it off for that tool, then start the gateway again |
+| The gateway stops with "NEXUS_MCP_APPROVAL_TOOLS must list allowed write or destructive tools" | A gateway from before 2026-12-22, with Ask me first on for a Read only tool | Update NEXUS; or switch it off for that tool and start the gateway again |
+| The gateway stops with "NEXUS_MCP_APPROVAL_TOOLS must list allowed tools, each once" | The gateway was started by hand with a tool that is not in `NEXUS_MCP_ALLOWED_TOOLS`, or with one listed twice (the desktop filters both) | Correct the list |
 | No "Held tool calls" card in Activity | No tool is set to Ask me first (`approvalTools` empty) | Switch it on in Tools › Gateway, then restart the gateway and the proxy |
 | "The MCP gateway is not running. Start it on Home first." | Gateway stopped | Start it on Home |
 | "The gateway holds no calls yet: restart it (Home) …" | The gateway was started before the setting was saved (404) | Restart the gateway |
