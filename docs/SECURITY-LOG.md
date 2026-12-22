@@ -7,6 +7,17 @@
 - **Why it is secure now:** repository links are denied by default (NIST AC-3); the manifest is the single checked input for cross-site links (NIST SI-10); unfinished work branches no longer get a public preview copy and cannot use up the deployment allowance that a security fix would need (NIST SC-5). No control was removed: the Content-Security-Policy and the other headers are unchanged.
 - **Accepted risk:** the three shared files are copies in four repositories and can drift; the command page gives the checksum comparison. Whether a deployment skipped by `ignoreCommand` counts toward Vercel's daily limit is not documented; the branch rule does not depend on it.
 - **Verification:** `node site/tools/build.mjs` (745 pages), `node site/tools/check.mjs` (no problems), `node site/tools/check-ecosystem.mjs --site engine` (0 problems); the check was seen to fail on the private-repository link in `CREDITS.md` before that link was removed; labs opened in headless Chromium at 1366 and 390 pixels wide.
+- **Follow-up, same day:** the built home page carried a block added by hand with an inline `style` attribute (the proxy route list). The site's policy is `style-src 'self'`, so a browser ignored that style (CWE-693: a page that depends on something its own policy forbids). The block is gone; the route list is generated without inline style (`gen route-index`). Checked with `python3 scripts/coverage-audit.py --check` (OK, 68 proxy routes named) and `node site/tools/check.mjs` (no inline style on any page).
+## 2026-12-22 — Broad child-safety screen: "kind" needs German context (NTI-150)
+- **Type:** accepted risk (narrowing of a switchable screen to remove a false flag)
+- **CVE / CWE / advisory:** none. CWE-693 considered (a protection made narrower).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/media_minor_detector.rs` (broad screen word list only), one test in `media_content_gate.rs`.
+- **What changed:** "kind" left the broad screen's plain word list. It counts as a minor word only when a German word stands right before or after it, or the text holds two different German function words. English text with "explicitly" and "kind" (the reported false flag; it blocked a notebook answer in the NTI-148 gate) is no longer refused.
+- **Why it is secure now:** the always-on locked core (`minor-sexual-core`) is unchanged and never used "kind"; German text keeps the old behaviour through the context rule; the broad screen stays on by default.
+- **Gap closed before release:** a test showed that the locked core does not catch a bare "Kind" beside a sexual word (`core("Kind nackt")` is false), so the broad screen also counts "kind" when a sexual word stands within two words of it (tests `hit("Kind nackt")`, `hit("nacktes Kind")`).
+- **Accepted risk:** German text that holds a bare "Kind", no neighbour word from the list, fewer than two German function words and no sexual word within two words is no longer caught by the broad screen. The core still catches clear pairs ("Kinder", "Mädchen" and the other clear words).
+- **Verification:** `cargo test -p nexus-runtime --lib media_` (75 passed, 1 ignored), run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`. The benign-text census was not re-run (corpora not in this container); the change can only remove broad hits.
 
 ## 2026-12-22 — IPFS gateways learned from routing must be public addresses; egress review of the share clients
 - **Type:** hardening

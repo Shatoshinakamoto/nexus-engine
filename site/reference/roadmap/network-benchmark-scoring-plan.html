@@ -1272,7 +1272,7 @@ providers, then media types.</p>
 <tr>
 <td>NBS-36</td>
 <td>P2P-AI</td>
-<td><strong>Partial 2026-12-22</strong> (<code>p2pbench swarm-publish</code> hands a provider's result records to the peer network; open: taking work from the peer network). <code>p2pbench</code> decentralized mode: claim from the swarm or any relay, not one gateway URL</td>
+<td><strong>Partial 2026-12-22</strong> (<code>p2pbench swarm-publish</code> hands a provider's result records to the peer network; <code>p2pbench swarm-work</code> (P2P main 4de818ee2) takes one-shard jobs straight from the peer network: witness, claim, run only as the winner among admitted keys, publish; the Go claim rule matches <code>decentral.rs</code> in 14 shared cases and was checked against a real runtime and model; open: jobs with more shards, the verify role, fetching the model from the community share, Windows and macOS). <code>p2pbench</code> decentralized mode: claim from the swarm or any relay, not one gateway URL</td>
 <td>33, 35</td>
 </tr>
 <tr>

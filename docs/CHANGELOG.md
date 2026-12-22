@@ -28,10 +28,21 @@
   fails the build.
 - Ten lab pages showed an empty "related labs" list because the group name was written without quotes.
 - `CREDITS.md` linked to a private repository. The credit stays; the link is gone.
+- The home page's list of proxy routes was a block typed by hand into the built `site/index.html`, with an inline
+  style that the site's own Content-Security-Policy blocks. A rebuild removed it, and the CI step "Scope coverage
+  audit" (`scripts/coverage-audit.py --check`) then reported 66 gaps. The list is now written by the builder
+  (`gen route-index service=proxy` in `site/content/index.page`, code in `site/tools/lib/gen.mjs`) from the same
+  parse of the Rust source as the API pages, so it lists all 68 current routes and links each to the API reference.
+- `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated: the three new pages
+  under `docs/` made them stale.
 - Phone layout: the buttons under the home page title overlapped; code blocks no longer widen the page.
 
 ### Removed
 - The hand-written project lists on the home page, the credits page and in the footer.
+## 2026-12-22 - Sheprd concepts plan: repository memory, rewind and fork, port forward, dispatch ranking
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-5, SHP-9,
+  second round of Windows fixes) and nexus-p2p-network (SHP-N6, SHP-N15); MASTER-UNIFIED row now 40/3/13/24.
 
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
@@ -136,6 +147,12 @@
 - `host::check_host` and the new `local_score` share one private rule function. The behaviour of `check_host` is the
   same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
 
+
+## 2026-12-22 (NTI-150 broad screen and the word "kind")
+### Changed
+- The switchable broad child-safety screen counts "kind" as the German word for child only with German context
+  (`german_kind` in `media_minor_detector.rs`). English technical text with "explicitly" and "kind" is no longer refused.
+  The locked core is unchanged. Run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`.
 
 ## 2026-12-22 - Community hub in the desktop (CSH-10, CSH-18)
 

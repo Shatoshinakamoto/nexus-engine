@@ -84,6 +84,12 @@ const r = await fetch('http://127.0.0.1:11436/v1/chat/completions', {
 const answer = (await r.json()).choices[0].message.content;
 ```
 
+The proxy is the part other tools connect to. This is every route it serves, read from the Rust source when the site
+is built. Each one opens its entry in the [API reference](api/proxy.html).
+
+```gen route-index service=proxy
+```
+
 :::honest About the numbers on this site
 Every count above is computed from the repository when the site is built (commit `{{build.commit}}`, {{build.date}}).
 Every "recorded from a real run" block came from a real engine and says which model, when and at which commit.
