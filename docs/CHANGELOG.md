@@ -13,9 +13,8 @@
   `rustup update`. If the release cannot be downloaded, the call fails; no other compiler is used.
 - `scripts/setup-dev.sh` and `README.md`: the prerequisite is rustup, which installs the pinned release. The README
   still said "Rust 1.89+"; the workspace minimum is 1.95.
-- [`docs/configuration/ci-workflow.md`](configuration/ci-workflow.md): new section "Which Rust the jobs use". The
-  row of the `rust` job said 60 minutes and informational lint; it is 120 minutes, and the format and lint checks
-  fail the job since 2026-12-19.
+- [`docs/configuration/ci-workflow.md`](configuration/ci-workflow.md): new section "Which Rust the jobs use"; the
+  row of the `rust` job now names the lock check that runs first.
 - Not changed here: the two container builds do not read the pin (`Dockerfile` uses `rust:1-bookworm`;
   `deploy/nexus-stuns/Containerfile` uses `rust:1.90-bookworm`, which is below the workspace minimum of 1.95, so
   that image cannot be built from the current tree); nothing runs the freshness check on a schedule yet; and
@@ -33,6 +32,8 @@
 - [`docs/configuration/rust-toolchain.md`](configuration/rust-toolchain.md): every key, who reads the file, and how
   and how often to raise the pin (within 14 days of each stable release; at once for a security advisory).
 - Run: [`2026-12-22_131800Z_ci-rust-toolchain_a959317`](../HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md) (pass: 275 checks, 0 failed, 8 skipped).
+  On a GitHub runner and on the merged tree: [`2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c`](../HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md)
+  (pass: the runner installed the pinned release by itself in 10 seconds and passed 683 desktop tests).
 
 ## 2026-12-22 - CI runs on `main` finish again instead of being cancelled by the next push
 

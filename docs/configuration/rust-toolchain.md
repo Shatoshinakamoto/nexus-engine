@@ -220,3 +220,6 @@ python3 -I -m unittest discover -s tests -p "test_rust_toolchain.py"
   `check` and `freshness` on the real pin, the lock check, format check and whole-workspace clippy under Rust
   1.100.1, and how rustup behaves when the pinned release is missing (it installs it on the first `cargo` call, and
   it stops when automatic install is off or the download server cannot be reached).
+- [`HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/`](../../HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md): a GitHub-hosted
+  runner with no Rust install step takes the release from this file by itself (10 seconds, then 683 desktop tests
+  pass), and the lock, format, clippy, Python and docs checks pass on the tree merged with `main`.
