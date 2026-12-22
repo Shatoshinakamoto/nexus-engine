@@ -21,6 +21,33 @@
   [old and new scripts with the real GSM8K file](../HistoryTest/runs/2026-12-22_142431Z_bench_87f2796/RUN.md),
   [all Python tests as in CI](../HistoryTest/runs/2026-12-22_142433Z_bench_87f2796/RUN.md) (270 run, 4 skipped)
 
+## 2026-12-22 - Distillation: pilot for the long lesson, and the settings of the PC lesson fixed (DST-PC-1)
+
+### Added
+- Pilot with real models ([run](../HistoryTest/runs/2026-12-22_125605Z_distil_a4f105a/RUN.md)): Qwen2.5-1.5B teaches Qwen2.5-0.5B for
+  300 steps at learning rate 0.00005 with [`dst_long_lesson.py`](commands/dst-long-lesson.md), pass rule "kept" fixed
+  beforehand. Kept; held-out loss 0.8418 to 0.7226; the largest change of a weight matrix is 1.3 %, a quarter of the
+  5 % cap; 13 of 20 held-out answers right after and 12 before (3 gained, 2 lost), `no_clear_difference`; 70.5 minutes on
+  4 CPU cores, memory peak 12.1 GiB. No accuracy gain is shown yet; 20 questions cannot show one.
+- Plan row DST-15 (open): lessons that build on each other. Today each lesson starts from the plain student, so the size
+  cap of one adapter is also the most a student can learn.
+
+### Changed
+- The long lesson for the owner's PC is fixed before it runs
+  ([plan section 13](roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md)): 1,000 steps at learning rate 0.00005,
+  rows from `dst_rows_gsm8k.py --heldout 1100 --train 3000` (digests on the
+  [rows page](commands/dst-rows-gsm8k.md)), 1,000 held-out questions answered before and after, pass = kept and
+  `better`. One rerun is allowed, only after `norm_too_large`, with a learning rate computed from the reported size.
+- Plan row LTS-5 now asks for a plain warning before an adapter trained on `private` or `trusted` data is shared (asked
+  by the community hub thread).
+- Docs: 1,000 questions show a gain of 5 points while no more than 31 % of the answers change (the pages said 32 % and
+  "a third"; `nexus-distil answer-rows --gain-percent 5 --differ-percent 31` prints 971, with 32 it prints 1,003).
+  Memory while training is 9 to 13 GB, not "about 10 GB".
+
+### Fixed
+- `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` listed the distillation row twice after a merge; the older copy is removed
+  (noticed by the benchmark thread). The row now counts 25 rows: 9 done, 2 partial, 14 open.
+
 ## 2026-12-22 - Public site: no more totals of generated idea lists, and no private repository names
 
 ### Changed

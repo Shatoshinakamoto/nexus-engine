@@ -367,11 +367,12 @@ Formal compliance with any of the named standards needs an assessment.
 | DST-12 | engine | Study: chunk-aligned on-policy distillation across tokenizers; build only with a measured gain | 5 | open |
 | DST-13 | all | Add `output-naming` to Llama 3.3 and 4 in every mirror of the licence table | 2 | open |
 | DST-14 | engine, P2P | Answer check that compares the same held-out answers row by row and drops only on a clear loss, as the choice of the teacher does (4.1) | 5 | done 2026-12-22: `answers.rs`, `wins` and `losses` in results and checks, verdict `better` / `worse` / `no_clear_difference`, `nexus-distil answer-rows`, the same whole-number rule in the Go reader. The long lesson that shows whether answers improve is a PC check (section 13) |
+| DST-15 | engine | Lessons that build on each other. Today every lesson starts from the plain student and a kept adapter stays switched off, so the 5 % size cap of one adapter is also the most a student can ever learn. A second lesson would start from the student with its kept adapters; the cap, the answer check and the lineage then have to count the whole chain, not the last step. Build only when a long lesson (DST-PC-1) shows a gain worth chaining | 5, 8, 14 | open |
 | LTS-1 | engine | `nexus-lora-job-v1` record with the data class and placement rule | 4 | done |
 | LTS-2 | engine | Encrypted data hand-over to one provider key, deletion after the job | 1 | open |
 | LTS-3 | engine | Provider mode: switch, caps, claim, train, return `.nxu` and receipt | 1, 2, SWM | open |
 | LTS-4 | engine | Requester side: verify, own held-out check, accept or reject | 3 | open |
-| LTS-5 | engine | Publish an accepted adapter to the community hub with fit grades and lineage | 4, CSH | open |
+| LTS-5 | engine | Publish an accepted adapter to the community hub with fit grades and lineage. Before an adapter that was trained on `private` or `trusted` data is shared, say in plain words that training text can sometimes be read back out of an adapter and ask again (asked by the community hub thread, 2026-12-22) | 4, CSH | open |
 | LTS-6 | P2P | Provider advert, optional relay, credits on acceptance | 3 | open |
 | LTS-7 | engine | Second-provider replay for a drawn share of jobs | 3, NT-16 | open |
 | LTS-8 | engine | Desktop: "Train on my machine / on machines I trust / on the network", with the data table of 6.2 in plain words | 3 | open |
@@ -397,13 +398,21 @@ by more than chance explains? Fixed before the run:
 | Setting | Value | Why |
 |---|---|---|
 | Models | Qwen2.5-0.5B-Instruct (student) and Qwen2.5-1.5B-Instruct (teacher), both Q4_K_M, pinned by SHA-256 | The pair the signed GSM8K scores proved (72 against 51 of 100) |
-| Rows | `dst_rows_gsm8k.py --heldout 1000 --train 3000` | Same bytes on every machine |
-| Held-out questions answered | 1,000 | Shows a gain of 5 points in four of five runs while no more than 32 % of the answers change (4.1) |
+| Rows | `dst_rows_gsm8k.py --heldout 1100 --train 3000` (held-out file SHA-256 `b8090aef...4201b7`, training file `025a6203...b4f419`; the full values are on the [runner page](../commands/dst-long-lesson.md)) | Same bytes on every machine. 1,100 rows are written so that 1,000 are left if a few are longer than the trainer allows |
+| Held-out questions answered | 1,000 | Shows a gain of 5 points in four of five runs while no more than 31 % of the answers change (4.1) |
 | Pass rule | Adapter kept **and** answers `better` | The rule that chooses a teacher, applied to the student before and after |
-| Steps and learning rate | Set from a cloud trial so that the adapter stays under the size cap | A lesson that ends `norm_too_large` costs the training time, never the answer rounds |
+| Steps and learning rate | 1,000 steps at learning rate 0.00005 | The pilot below: 300 steps at this rate change a weight matrix by 1.3 %. In proportion to the steps (the worst case) 1,000 steps end at 4.4 %, under the 5 % cap; growing as it did so far, between 2 and 3 % |
+| The one allowed rerun | Only after `norm_too_large`: once more with the learning rate times 0.04 divided by the reported `largest_change`, rounded down to two digits. Nothing else changes | A lesson that ends at the size cap says nothing about answers. The rule is written before the run so that the rerun is not a second try at a better result |
 
 A run that does not pass is a result too: with 1,000 questions, `no_clear_difference` means that a gain of 5 points or more
 is unlikely for this lesson.
+
+Pilot in the cloud (2026-12-22, [results](../features/autonomous-distillation.md#measured)): 300 steps at learning rate
+0.00005 with the same two models, pass rule "kept", fixed beforehand. Kept; held-out loss 14 % lower; largest change of a
+weight matrix 1.3 %; 13 of 20 answers right after and 12 before (3 gained, 2 lost), `no_clear_difference`; 70.5 minutes on
+4 CPU cores, memory peak 12.1 GiB. From its speeds the long lesson takes about 11 hours on that machine (teacher 1.9, training
+1.4, held-out loss 0.7, the two answer rounds about 6.8); the PC has three times the cores. The exact PC steps are in
+the project file `pc-pass/distillation-long-lesson-pc-steps.md`; the coordinator schedules the run.
 
 Other PC checks later: the benchmark before and after (DST-8); 1.5B to 7B teachers on the owner's Windows PC; a two-machine
 LoRA job; GPU runs under the display rule.
@@ -412,10 +421,12 @@ LoRA job; GPU runs under the display rule.
 
 - 300 items with two agreeing producers mean most models cannot be paired by the network yet. Benchmarks have to come first.
 - A short lesson on a CPU lowers the loss and leaves the answers where they were. Lessons that change answers take hours on a
-  CPU; a 0.5B student with a 1.5B teacher needs about 10 GB of memory.
+  CPU; a 0.5B student with a 1.5B teacher needs 9 to 13 GB of memory.
 - Kept is not proven better. With few checked answers nearly every lesson ends as `no_clear_difference`; showing a gain of
   5 points takes about 500 to 1,100 held-out questions (4.1).
 - A lesson may change no weight matrix by more than 5 %. How much a student can learn under that cap is not measured yet.
+- Lessons do not build on each other: each starts from the plain student and a kept adapter stays switched off, so the cap
+  of one adapter is also the most a student can learn today (DST-15).
 - Small students forget; the second axis check sees some of it, not all.
 - Paired items need the same data version, so a benchmark update resets the evidence.
 - The papers cited in 3.4, 4 and 6.2 are their authors' own results and were not reproduced here.
