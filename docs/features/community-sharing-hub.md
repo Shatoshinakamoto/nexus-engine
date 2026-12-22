@@ -256,6 +256,7 @@ workspace OSV check of 2026-12-21 applies.
 
 - CSH-12/13 unit + swarm tests and CLI fetch/lease run: [2026-12-21_065051Z_share_4ca6586](../../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) (pass).
 
+- CSH-10 desktop Community card and local search routes: [2026-12-22_042619Z_share_85d4397](../../HistoryTest/runs/2026-12-22_042619Z_share_85d4397/RUN.md) (pass).
 - CSH-8/9/11 unit, CLI and desktop tests: [2026-12-21_063624Z_share_47b3e19](../../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) (pass).
 
 - Unit + Kubo vectors, clippy, fmt: [2026-12-21_061922Z_share_4c4dd10](../../HistoryTest/runs/2026-12-21_061922Z_share_4c4dd10/RUN.md) (34 passed).

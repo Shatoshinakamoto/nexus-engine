@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-22 04:28:00 | bench | `134ee9b` | pass | [NBS-14 nexus-bench unit tests, fmt, clippy, adapter tests](runs/2026-12-22_042800Z_bench_134ee9b/RUN.md) |
 | 2026-12-22 04:27:40 | bench | `134ee9b` | pass | [NBS-14 IRT real-data check (LiveBench coding, 100 train / 54 held-out models, 32 of 128 items)](runs/2026-12-22_042740Z_bench_134ee9b/RUN.md) |
+| 2026-12-22 04:26:19 | share | `85d4397` | pass | [CSH-10 desktop Community card + local search routes](runs/2026-12-22_042619Z_share_85d4397/RUN.md) |
 | 2026-12-22 04:22:40 | docs | `dcab2d3` | partial | [Docs checks for the A2A desktop entries](runs/2026-12-22_042240Z_docs_dcab2d3/RUN.md) |
 | 2026-12-22 04:20:01 | desktop | `dcab2d3` | pass | [Desktop job replay for the A2A desktop entries](runs/2026-12-22_042001Z_desktop_dcab2d3/RUN.md) |
 | 2026-12-22 04:18:32 | runtime-nxdb45-bundle-real | `593baa5` | pass | [NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores](runs/2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5/RUN.md) |

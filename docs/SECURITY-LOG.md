@@ -13,7 +13,7 @@
 - **Why it is secure now:** input validation (ASVS V5.1), parameter binding in the index (CWE-89), least privilege
   (NIST AC-3), integrity re-checks (NIST SI-7), audit events for listing adds (NIST AU-2).
 - **Verification:** claude-ui `npm test` 622 pass / 0 fail; claude-rust-core lib 644 pass, parity 13 pass;
-  nexus-runtime `share_community_lab` 3 pass and `share_routes` unit tests pass; HistoryTest run below.
+  nexus-runtime `share_community_lab` 3 pass and `share_routes` unit tests pass; run `HistoryTest/runs/2026-12-22_042619Z_share_85d4397`.
 
 ## 2026-12-22 — IRT fitter and Quick-tier selection read untrusted files safely (NBS-14)
 - **Type:** hardening (new feature designed fail-closed; no vulnerability remediated)

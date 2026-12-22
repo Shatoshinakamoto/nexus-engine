@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "300bde76dbb0cd776c2717e487782cf266da7fdc359645b85083b707357a42e5",
+   "size": 1609
+  },
+  "command.txt": {
+   "sha256": "3c0c138f83ce4db7059efd0808f66561ad64c61a1667090a32cfde39ff88222d",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "888d991d13b01b3eb026754704db8b4b37cb276a22bc632a7d874b2605ebccb9",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "339b20eb372b43ab7bc7273dda0d6b7941d6feaf2818bdfd3d407ed0ee1137d9",
+   "size": 3923
+  },
+  "projects/input/csh10_check.sh": {
+   "sha256": "4fafa58224728e711582caead8c85d182e19ea20fcef9d9b89a198cdc12872d3",
+   "size": 553
+  },
+  "results/summary.txt": {
+   "sha256": "2070475049dad3edb4fb5fa4d9ee1890572a80baf867d7fe150a07a7e7b10331",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "00fb1cf29e07bf8456189650b44b278b50b3edb9334f27048bd326155e3a1002",
+  "run_id": "2026-12-21_200057Z_runtime-mirage_212d255"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "85d43975c97e0e13669e081ecafeb94a64f93c4b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T04:26:19Z",
+  "dirty": false,
+  "duration_s": 3.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_042619Z_share_85d4397",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CSH-10 desktop Community card + local search routes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
