@@ -1,3 +1,12 @@
+## 2026-12-22 - ENW-29: optional intent tag per skill in nexus-embodb packs
+
+### Added
+- `nexus-embodb` `skills::SKILL_INTENTS` / `check_intent`, `Skill.intent`, `SkillLibrary::compile_tagged`, table
+  `skill_intents`; exports and imports carry the tag inside the skill digest only when present, so untagged packs are
+  unchanged. Test `tests/pack.rs` `enw29_intent_tagged_pack_from_nxdb` reads the nexus-database vector
+  (`crates/nexus-embodb/tests/data/enw29-intent-pack-vectors.json`). Docs: features/embodied-databases.md. Run
+  [`2026-12-22_113722Z_embodb-enw29_ec0ad64`](../HistoryTest/runs/2026-12-22_113722Z_embodb-enw29_ec0ad64/RUN.md).
+
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
 ### Changed

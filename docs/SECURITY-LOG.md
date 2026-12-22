@@ -1,3 +1,14 @@
+## 2026-12-22 — Skill intent tags in nexus-embodb are allow-listed and signed (ENW-29)
+- **Type:** hardening (new optional field)
+- **CVE / CWE / advisory:** none. CWE-20 (14-word menu without pay, send, publish, delete or credential words; checked
+  on compile, import and every read), CWE-345 (tag inside the export digest), CWE-89 (bound SQL values).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-embodb/src/skills.rs`.
+- **What changed:** optional intent per skill in its own table; exports and packs carry it only when present.
+- **Why it is secure now:** a peer cannot relabel a skill without `digest_mismatch`; a damaged file with an off-menu
+  word reads as `store`, never exported.
+- **Verification:** `cargo test -p nexus-embodb` all suites pass (HistoryTest run linked in the changelog).
+
 ## 2026-12-22 — Broad child-safety screen: "kind" needs German context (NTI-150)
 - **Type:** accepted risk (narrowing of a switchable screen to remove a false flag)
 - **CVE / CWE / advisory:** none. CWE-693 considered (a protection made narrower).
