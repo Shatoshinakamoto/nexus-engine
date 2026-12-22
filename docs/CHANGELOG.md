@@ -1,3 +1,21 @@
+## 2026-12-22 - Build instructions that can be followed, and a clearer credits page
+
+### Fixed
+- [Getting started](user-guide/getting-started.md), the site tutorial "Start the NEXUS runtime",
+  [RELEASE-VALIDATION.md](RELEASE-VALIDATION.md), [CONTRIBUTING.md](../CONTRIBUTING.md) and the site guide about the
+  architecture named Rust 1.75 or 1.89 and cloned only this repository. They now say that the workspace needs Rust 1.95 or
+  newer (`rust-version` in `Cargo.toml`), that rustup installs the pinned release, and that `nexus-database` must lie beside
+  `nexus-engine`. Two lines for the usual errors are new: a missing `nxdb` and a build that runs out of memory.
+- `docker-compose.yml` hands the `nexus-database` folder to the build. The Dockerfile copies the crate `nxdb` from it, so
+  `docker compose up --build` had nothing to copy it from. `docker compose config` shows the folder now; the image was not
+  built for this change. The [deployment guide](user-guide/deployment-and-security.md) names the folder and sends the
+  token with the request that lists the models.
+- Run: [`SITE-RUN`](../HistoryTest/runs/SITE-RUN/RUN.md).
+
+### Changed
+- The credits page of the site says in plain words which projects gave ideas, which were written again in our own code and
+  whose code is inside, and leads to [CREDITS.md](../CREDITS.md) for the details.
+
 ## 2026-12-22 - Public site: a page may only name commands, options, routes and settings that exist
 
 ### Added
