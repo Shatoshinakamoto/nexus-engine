@@ -32,6 +32,7 @@ A sixth knob is set when the request starts rather than injected (2026-12-05):
 | Task | Field | What you get |
 |---|---|---|
 | `MPX-7` | `"nexus_min_think_tokens": n` | **Think longer.** For models with a `<think>` block (Qwen3, Qwen3.5, DeepSeek-R1 distills, GLM-4.5+), an end of thinking (`</think>`) that comes before `n` thinking tokens is replaced by a short cue ("\nWait,"), so the model keeps reasoning before it answers ("budget forcing", as in the s1 paper). Up to 16384 tokens and 16 cues per answer. |
+| `BML-11` | `"nexus_max_think_tokens": n` | **Thinking cap.** For the same models: once a thinking block holds `n` tokens, the next token is replaced by the model's own `</think>`, so a model that reasons in circles still answers inside `max_tokens`, and a long silent stretch behind a tunnel ends. 1 to 16384, never below `nexus_min_think_tokens`. The reply's `nexus_think` carries `"capped"`. Up to the cap a greedy answer is exactly the uncapped answer; an unused cap changes nothing. With a minimum as well, a "Wait," cue that has started is written whole, so thinking can end a few tokens after the cap. Refused together with `response_format` / `format`. |
 
 They combine: a context update can also wait for the answer to end (`"as": "context", "when": "after_answer"`),
 and any of them can carry `extend_tokens`.
@@ -189,6 +190,7 @@ silent loss of a queued message.
 | Same capability ids, uniform 404 and RAII removal as MPI. | CWE-330, CWE-639, CWE-204, CWE-613 |
 | A tool result is untrusted text: it passes the prompt content gate, is encoded as text inside the template's tool turn (a typed `</tool_response>` or `<|im_end|>` stays text), and takes no picture. | CWE-74, OWASP LLM01, CWE-20 |
 | `nexus_min_think_tokens` is capped at 16384 (route, injector, session); at most 16 cues per answer and only while 64 answer tokens remain, so it cannot loop or hold a request past `max_tokens`. The cue is fixed server text. A model without a thinking block refuses the field; the proxy range-checks it and refuses it for Ollama-served models instead of ignoring it. A request without an open injection gets a private injector with no capability id. | CWE-400, CWE-835, CWE-74, CWE-754, CWE-20 |
+| `nexus_max_think_tokens` (BML-11) is range-checked at the proxy, the route, the injector and the session (0..=16384, not below the minimum); it can only shorten a request. The forced token is the model's own end-of-thinking marker, never client text. Refused for models without a thinking block, for audio prompts, for JSON-constrained answers (a marker inside the JSON would break it) and (at the proxy) for Ollama-served models. | CWE-20, CWE-400, CWE-74, CWE-754 |
 
 | Live parameter updates pass the same validation as a new request and are applied all or nothing; `seed` and `max_tokens` cannot change; logit-bias keys must be decimal token ids inside the vocabulary, at most 300 entries, values finite within -100..100; unknown fields are refused (the proxy rebuilds the body from allow-listed fields and passes back only allow-listed answer fields). An update adds no content to the context, so there is nothing for the content gate to read. | CWE-20, CWE-129, CWE-400, NIST SI-10 |
 | Hot sessions: the linger id is 128 bits from the OS CSPRNG, returned only to the requesting client, compared in constant time and used once; there is no lookup by content, so another client cannot reuse or probe the conversation (the shared prefix cache can be timed; this store cannot). Idle time is capped at 600 s and the store at 16 entries and a token budget; entries are dropped when weights or gates change. `nexus_resume` is format-checked (32 lower-case hex) at the runtime and the proxy; the proxy refuses both fields for Ollama-served models. An unknown or used id reuses nothing and the request runs normally. | CWE-330, CWE-639, CWE-208, CWE-200, CWE-400, CWE-664, CWE-20 |
@@ -396,6 +398,20 @@ curl -N http://127.0.0.1:11436/api/chat -d '{"model":"qwen3-0.6b","stream":true,
 # ... <think> ... \nWait, ... </think> answer; last line: {"done":true, ..., "nexus_think":{"tokens":1031,"cues":2}}
 ```
 
+Thinking cap (`BML-11`), same routes; here the model must answer after at most 256 thinking tokens:
+
+```bash
+curl -N http://127.0.0.1:11436/v1/chat/completions -d '{"model":"qwen3-0.6b","stream":true,
+  "nexus_max_think_tokens":256,"max_tokens":1024,
+  "messages":[{"role":"user","content":"How many minutes from 9:40 to 13:15?"}]}'
+# final chunk: "nexus_think":{"tokens":256,"cues":0,"capped":1}
+```
+
+Keep-alives: `/v1/chat/completions` streams already send an SSE comment every 15 s while no token is ready, and the
+`/v1/messages` and `/v1/responses` dialect streams do the same (`DIALECT_KEEPALIVE`); router9 adds Anthropic `ping`
+events. The Ollama-shaped NDJSON streams (`/api/chat`, `/api/generate`) have no keep-alive, because the format has no
+comment line; behind a tunnel prefer the SSE routes for long prompts.
+
 ```rust
 let inj = engine.new_injector();
 inj.set_min_think_tokens(1024)?;
@@ -497,6 +513,10 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   [full 4-tier E2E 234/234 pass](../../HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md),
   [desktop PC click-through 37/37 pass (`llama3.2-1b`, real app core + proxy + native runtime: follow-up, context, undo-queued, sentence-end boundary, Keep going)](../../HistoryTest/runs/2026-12-03_223410Z_claude-ui-mpx-click_9020dba/RUN.md)
   ([earlier 36/37 try before raising `waitText` prefill timeout to 180s](../../HistoryTest/runs/2026-12-03_222636Z_claude-ui-mpx-click_9020dba/RUN.md)).
+- Thinking cap (`BML-11`): `mpx_think.rs` (`thinking_cap_is_validated_and_refused_without_a_thinking_block`,
+  `thinking_cap_over_http_is_refused_cleanly`; with `NEXUS_REAL_THINK_MODEL` also
+  `thinking_cap_on_a_real_reasoning_model` and `thinking_cap_over_http_on_a_real_reasoning_model`), proxy
+  `think_budget_is_checked_and_refused_for_ollama`.
 - Think longer (`MPX-7`): `crates/nexus-runtime/tests/mpx_think.rs` (refusal without a thinking block, caps,
   serial and batched fail closed; real model with `NEXUS_REAL_THINK_MODEL`), proxy
   `think_budget_is_checked_and_refused_for_ollama`. Runs: [Qwen3-0.6B, budgets 0/512/1024](../../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md),
