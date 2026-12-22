@@ -9,6 +9,9 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | Document | One-Line Description |
 |---|---|
 | [`docs/features/public-website.md`](./features/public-website.md) | The public website (`site/`): sections, generators, live panels, real-stack example apps, security controls, dependencies. Commands: [`commands/site-tools.md`](./commands/site-tools.md) (build, check, serve, vendor, capture). Publication rules: [`files/site-publication-rules.md`](./files/site-publication-rules.md). |
+| [`docs/files/site-ecosystem.md`](./files/site-ecosystem.md) | `site/tools/ecosystem.json`: the list of public NEXUS sites every page links to, every entry and both allow-lists. |
+| [`docs/commands/site-check-ecosystem.md`](./commands/site-check-ecosystem.md) | `site/tools/check-ecosystem.mjs`: checks the links between the NEXUS sites, offline or with `--live`. |
+| [`docs/configuration/site-vercel.md`](./configuration/site-vercel.md) | `site/vercel.json`: which branches deploy, when a deployment is skipped, redirects and every security header. |
 | [`docs/user-guide/getting-started.md`](./user-guide/getting-started.md) | Step-by-step tutorial: install, build, run the proxy (mock + real Ollama), and basic usage. |
 | [`docs/user-guide/using-with-clients.md`](./user-guide/using-with-clients.md) | How to connect Continue.dev, Open WebUI, curl, and Python clients to NEXUS. |
 | [`docs/user-guide/deployment-and-security.md`](./user-guide/deployment-and-security.md) | Local Docker deployment, mock versus real Ollama, persisted state, backups, and network security boundaries. |

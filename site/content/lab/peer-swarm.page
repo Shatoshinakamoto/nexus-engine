@@ -64,5 +64,5 @@ peers, addresses and 12-slice model in the scene are examples; real slices are 6
 
 ## Related scenes
 
-```gen lab-list group=Networks and training
+```gen lab-list group="Networks and training"
 ```

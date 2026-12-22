@@ -2,7 +2,8 @@
 
 *Added 2026-12-01. Feature: [`features/public-website.md`](../features/public-website.md).*
 
-The repository is private; the website is public. Three files decide what crosses that line. Changes to any of them
+The repository is public (it was private when this page was written), but not every working file in it is written
+for readers, and the website shows only what was chosen for it. Three files decide what is shown. Changes to any of them
 need a review by the repository owner.
 
 ## 1. Document allow-list (`site/tools/lib/docs.mjs`)
