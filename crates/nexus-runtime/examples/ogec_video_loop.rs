@@ -104,7 +104,13 @@ fn main() {
     let painted_context = std::env::var("OGEC_VIDEO_PAINTED")
         .map(|v| v == "1")
         .unwrap_or(VideoSpec::default().painted_context);
+    // OGEC_VIDEO_PLATE: OGEC-9c look-ahead window in frames (0 = off, at most 64).
+    let plate_window = std::env::var("OGEC_VIDEO_PLATE")
+        .ok()
+        .map(|v| num::<usize>(&v, "OGEC_VIDEO_PLATE"))
+        .unwrap_or(VideoSpec::default().plate_window);
     let spec = VideoSpec {
+        plate_window,
         painted_context,
         settle_radius,
         min_box,
@@ -158,8 +164,8 @@ fn main() {
             worst = worst.min(p);
             sum += p;
             println!(
-                "{{\"frame\":{},\"key\":{},\"refined_share\":{:.4},\"changed_share\":{:.4},\"psnr_vs_target_db\":{p:.2},\"wrong_pixels\":{bad:.4},\"restored_share\":{:.4},\"settled_share\":{:.4},\"ms\":{:.0}}}",
-                r.index, r.key, r.refined_share, r.changed_share, r.restored_share, r.settled_share, r.ms
+                "{{\"frame\":{},\"key\":{},\"refined_share\":{:.4},\"changed_share\":{:.4},\"psnr_vs_target_db\":{p:.2},\"wrong_pixels\":{bad:.4},\"restored_share\":{:.4},\"settled_share\":{:.4},\"plate_share\":{:.4},\"ms\":{:.0}}}",
+                r.index, r.key, r.refined_share, r.changed_share, r.restored_share, r.settled_share, r.plate_share, r.ms
             );
         }
         let mut f = std::fs::File::create(&args[9]).unwrap_or_else(|_| die("output not writable"));
@@ -218,6 +224,7 @@ fn main() {
                     predictable: 0.0,
                     restored_share: 0.0,
                     settled_share: 0.0,
+                    plate_share: 0.0,
                     ms: t1.elapsed().as_secs_f64() * 1000.0,
                 });
             }
@@ -228,8 +235,8 @@ fn main() {
     let total = t.elapsed().as_secs_f64();
     for r in &reports {
         println!(
-            "{{\"frame\":{},\"key\":{},\"refined_share\":{:.4},\"changed_share\":{:.4},\"predictable\":{:.4},\"restored_share\":{:.4},\"settled_share\":{:.4},\"ms\":{:.0}}}",
-            r.index, r.key, r.refined_share, r.changed_share, r.predictable, r.restored_share, r.settled_share, r.ms
+            "{{\"frame\":{},\"key\":{},\"refined_share\":{:.4},\"changed_share\":{:.4},\"predictable\":{:.4},\"restored_share\":{:.4},\"settled_share\":{:.4},\"plate_share\":{:.4},\"ms\":{:.0}}}",
+            r.index, r.key, r.refined_share, r.changed_share, r.predictable, r.restored_share, r.settled_share, r.plate_share, r.ms
         );
     }
     let mut f = std::fs::File::create(&args[9]).unwrap_or_else(|_| die("output not writable"));
