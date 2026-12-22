@@ -1,3 +1,206 @@
+## 2026-12-22 - Distillation: pilot for the long lesson, and the settings of the PC lesson fixed (DST-PC-1)
+
+### Added
+- Pilot with real models ([run](../HistoryTest/runs/2026-12-22_125605Z_distil_a4f105a/RUN.md)): Qwen2.5-1.5B teaches Qwen2.5-0.5B for
+  300 steps at learning rate 0.00005 with [`dst_long_lesson.py`](commands/dst-long-lesson.md), pass rule "kept" fixed
+  beforehand. Kept; held-out loss 0.8418 to 0.7226; the largest change of a weight matrix is 1.3 %, a quarter of the
+  5 % cap; 13 of 20 held-out answers right after and 12 before (3 gained, 2 lost), `no_clear_difference`; 70.5 minutes on
+  4 CPU cores, memory peak 12.1 GiB. No accuracy gain is shown yet; 20 questions cannot show one.
+- Plan row DST-15 (open): lessons that build on each other. Today each lesson starts from the plain student, so the size
+  cap of one adapter is also the most a student can learn.
+
+### Changed
+- The long lesson for the owner's PC is fixed before it runs
+  ([plan section 13](roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md)): 1,000 steps at learning rate 0.00005,
+  rows from `dst_rows_gsm8k.py --heldout 1100 --train 3000` (digests on the
+  [rows page](commands/dst-rows-gsm8k.md)), 1,000 held-out questions answered before and after, pass = kept and
+  `better`. One rerun is allowed, only after `norm_too_large`, with a learning rate computed from the reported size.
+- Plan row LTS-5 now asks for a plain warning before an adapter trained on `private` or `trusted` data is shared (asked
+  by the community hub thread).
+- Docs: 1,000 questions show a gain of 5 points while no more than 31 % of the answers change (the pages said 32 % and
+  "a third"; `nexus-distil answer-rows --gain-percent 5 --differ-percent 31` prints 971, with 32 it prints 1,003).
+  Memory while training is 9 to 13 GB, not "about 10 GB".
+
+### Fixed
+- `docs/roadmap/MASTER-UNIFIED-ROADMAP.md` listed the distillation row twice after a merge; the older copy is removed
+  (noticed by the benchmark thread). The row now counts 25 rows: 9 done, 2 partial, 14 open.
+## 2026-12-22 - Public site: no more totals of generated idea lists, and no private repository names
+
+### Changed
+- The home page and the roadmap page no longer show "1,652,200 goals" and "8,261,000 across 5 repos" as if they were
+  finished work. The audit note of 2026-12-19 at the top of the `UNIVERSAL-*` files says that "verified" there only
+  means that the rows were counted. The roadmap page now says what those files are, links them, and shows no total.
+
+### Security
+- Pages and data files of the public site no longer name a private NEXUS repository. The shared file
+  `site/tools/ecosystem.mjs` has a new function `hidePrivate()`; the builder writes every page through it, and the
+  site check fails when such a name is left ([files/site-ecosystem.md](files/site-ecosystem.md)). The documents in
+  the repository are unchanged.
+
+### Added
+- `site/tools/ecosystem.test.mjs`: 8 tests of the shared cross-site rules (all spellings, paths, anchors, a long
+  hostile text, and a stand-in site that breaks each rule).
+  Run: [2026-12-22_140601Z_site_fdb81da](../HistoryTest/runs/2026-12-22_140601Z_site_fdb81da/RUN.md)
+
+## 2026-12-22 - Rust release pinned in one place (`rust-toolchain.toml`, 1.100.1), with a check that it does not grow old
+
+### Changed
+- `rust-toolchain.toml`: `channel` is now the exact release `1.100.1` (the newest stable release on 2026-12-22) and
+  no longer `stable`. rustup reads this file for every `cargo` and `rustc` call inside the checkout, so the CI jobs,
+  the owner's PC and every development machine build, format and lint with the same release. No workflow file
+  changed and there is no second copy of the version. Reason: on 2026-12-22 a clippy lint that was new in Rust 1.100
+  failed `main` with no code change (entry "Fix: `cargo clippy` failed on main" below), and a cloud machine with an
+  older `stable` could not see it. The next stable release is expected on 2026-12-24; it now arrives in a commit
+  that raises the pin, not by itself.
+- What to expect on every machine: the next `cargo` call in the checkout downloads Rust 1.100.1 once (about 10
+  seconds in the cloud container), and the first build after that compiles everything again. Nobody has to run
+  `rustup update`. If the release cannot be downloaded, the call fails; no other compiler is used.
+- `scripts/setup-dev.sh` and `README.md`: the prerequisite is rustup, which installs the pinned release. The README
+  still said "Rust 1.89+"; the workspace minimum is 1.95.
+- [`docs/configuration/ci-workflow.md`](configuration/ci-workflow.md): new section "Which Rust the jobs use"; the
+  row of the `rust` job now names the lock check that runs first.
+- Not changed here: the two container builds do not read the pin (`Dockerfile` uses `rust:1-bookworm`;
+  `deploy/nexus-stuns/Containerfile` uses `rust:1.90-bookworm`, which is below the workspace minimum of 1.95, so
+  that image cannot be built from the current tree); nothing runs the freshness check on a schedule yet; and
+  `nexus-database` keeps its own pin (1.97.0) in its workflow.
+
+### Added
+- `scripts/rust_toolchain.py` ([page](commands/rust-toolchain.md)): `pinned` prints the pinned release. `check`
+  confirms that the file names one exact release, lists rustfmt and clippy, is not below `rust-version` in
+  `Cargo.toml`, and that `rustc` in the checkout is that release. `freshness` compares the pin with the newest
+  stable release and exits with 1 when the pin has been behind for more than 14 days or is two feature releases
+  behind.
+- `tests/test_rust_toolchain.py` (30 tests, run by the CI job "E2E suite validation"): fails when someone writes a
+  moving name such as `stable` back into the file, drops a needed component, raises the minimum Rust above the pin
+  or adds a second toolchain file.
+- [`docs/configuration/rust-toolchain.md`](configuration/rust-toolchain.md): every key, who reads the file, and how
+  and how often to raise the pin (within 14 days of each stable release; at once for a security advisory).
+- Run: [`2026-12-22_131800Z_ci-rust-toolchain_a959317`](../HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md) (pass: 275 checks, 0 failed, 8 skipped).
+  On a GitHub runner and on the merged tree: [`2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c`](../HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md)
+  (pass: the runner installed the pinned release by itself in 10 seconds and passed 683 desktop tests).
+
+## 2026-12-22 - FocusQueue and Kairos-IDE plan: the owner's licence decision and the letter to the author (FQK)
+
+### Changed
+- [roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): the owner decided that every
+  repository keeps its licence and that code derived from Kairos-IDE goes only into a separate, unofficial AGPL-3.0 fork.
+  New section 4.6 holds the working rules for that fork: nothing from it enters this repository, it is never a
+  dependency or part of an installer, and NEXUS only starts it as a separate program. Open decision 11 is closed.
+- The letter to the author (section 9.3) is rewritten: it names the fork, asks for a yes or no on each part, and asks for
+  permission to use named parts. It is ready and not sent; only the owner sends it.
+- `CREDITS.md` names the fork and says that code derived from Kairos-IDE is never part of this repository.
+
+No code, `LICENSE`, `NOTICE` or `third_party/` file changed.
+
+## 2026-12-22 - CI no longer tests every pull request commit twice
+
+### Changed
+- `.github/workflows/ci.yml`: a push starts a run on `main` only (`on.push.branches` was `["**"]`). A commit on a
+  branch with a pull request was tested twice, once for the push and once for the pull request (16 of 16 pull request
+  commits today), and 13 more commits were pushed to a branch and to `main` and tested twice as well. At 13:53 UTC
+  about 18 jobs were running and 92 were waiting for the account's limit of jobs that may run at the same time.
+  Pull requests into `main` and the start by hand stay as they were.
+- **A branch without a pull request into `main` now gets no automatic CI.** Open a draft pull request, or start a run
+  with `gh workflow run ci.yml --ref <branch>`. GitHub also starts no run while a pull request has a merge conflict;
+  before, the push run covered that case. A branch keeps the old behaviour until `main` is merged into it, because
+  GitHub reads the workflow from the pushed commit.
+- `docs/configuration/ci-workflow.md` and `.github/workflows/README.md` say so, with the two cases under Known risks
+  and Troubleshooting.
+
+### Added
+- Three checks in `tests/test_ci_concurrency.py`: pushes start a run on `main` only, pull requests and the start by
+  hand stay, and no other event starts a run (`pull_request_target` and `workflow_run` would run a stranger's code
+  with this repository's rights).
+
+## 2026-12-22 - CI runs on `main` finish again instead of being cancelled by the next push
+
+### Fixed
+- `.github/workflows/ci.yml`: `concurrency.cancel-in-progress` was `true` for every ref, so each push to `main`
+  cancelled the CI run before it. Pushes arrived about every 6 minutes and a full run takes 75 to 105 minutes: 95 of
+  the 99 newest runs on `main` were cancelled (half of them within 6 minutes) and none finished after 00:49 UTC, so
+  nobody could see whether `main` still built and passed its tests. The value is now
+  `${{ github.ref != 'refs/heads/main' }}`: a run on `main` that has started always finishes, the newest push waits
+  behind it, and older waiting pushes are dropped. Branches and pull requests still cancel their older run.
+- `docs/configuration/ci-workflow.md`: three statements were out of date. `cargo fmt` and `cargo clippy` do fail the
+  `rust` job (since 2026-12-19), that job's time limit is 120 minutes, and the `fuzz` job was missing from the table.
+
+### Added
+- `tests/test_ci_concurrency.py` (9 tests, standard library only): fails if a newer push would cancel a run on
+  `main` again, if a job sets its own cancel rule, or if a job has no time limit (a stuck run on `main` is no longer
+  ended by the next push). Runs in the existing `e2e-validate` job.
+
+## 2026-12-22 - Front matter: titles in front of an author's name are cut; gate on set 6 missed by one document (NTI-151)
+
+### Changed
+- `nexus-docconv --front-matter`: abbreviations ("Geom.", "Dña.") and articles in front of a name are cut by their
+  shape. For other author names of three or more words (at most three per document) the local model is asked which
+  words are a title; its answer can only remove words. Given names that are also titles (Dean, Earl, Prince ...)
+  are never cut. Code: `front_matter.rs`, `front_matter_signers.rs`.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 6` (now the default) with an authors target of 90 percent.
+
+### Measured
+- Gate on new set 6 (48 documents, run once): overall 92.0%, authors 89.6% (43 of 48, target 90%), nothing
+  ungrounded: **not met**. One title was left on a name and no given name was cut; the other author misses have
+  other causes. About 59 s per document. Runs: [gate](../HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a/RUN.md) (its note says
+  how set 6 was not fully blind), [unit tests](../HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a/RUN.md).
+- Follow-up `NTI-152`.
+
+## 2026-12-22 - NXDB-49 on the PC: the quick merged model scores between its sources (49-1), distil savings hold with a 7B teacher (49-2)
+
+### Added
+- PC results for two of the three NXDB-49 checks, in
+  [features/direct-model-loading.md](features/direct-model-loading.md). No code changed.
+  - PC-NXDB-49-1 (Qwen2.5-1.5B, LiveCodeBench v6 easy 40, greedy; answers made on the PC, graded in the cloud
+    sandbox): base 1/40, Instruct 14/40 (35.0 %), store merge 0.5 / 0.5 of the two 10/40 (25.0 %). Merged minus
+    Instruct -10.0 points (95 % interval -22.5 to +2.5), merged minus base +22.5 points (+7.5 to +37.5). The quick
+    merged model does not beat its best source.
+    Run: [2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f](../HistoryTest/runs/2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f/RUN.md)
+  - PC-NXDB-49-2 (7B teacher): 12/12 pages stored, 0 refused; exact repeats 12/12 from the store in 1.04 ms instead
+    of 115 teacher tokens / 236 s; paraphrases 0/12, 0 wrong pages.
+    Run: [2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f](../HistoryTest/runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md)
+
+## 2026-12-22 - Community hub: skills with Windows line endings, and a separate data folder keeps its own signing key (CSH-PC-3b)
+
+Two faults found by the PC check of the hub on Windows 11 (engine `5e7e037e5`).
+
+### Fixed
+- A `SKILL.md` with Windows line endings (CRLF) was refused as `bad_skill` in NEXUS Desktop, in the IDE and in
+  `nexus-share pack`, because the header check looked for `---` followed by a Unix line ending. git on Windows
+  checks text files out with CRLF (`core.autocrlf`), so every skill checked out there failed. The header is now
+  read with LF or CRLF and with or without a byte order mark (`nexus_share::kinds::front_matter`), in
+  `check_skill` and in the model card reader `lineage::card_parents`. **No file is rewritten**: the package holds
+  the bytes on disk and the signature covers them, so the same skill with CRLF and with LF is two packages.
+  The header rules are unchanged (first thing in the file, `name:` and `description:` with a value, a closing
+  `---`).
+- NEXUS Desktop started with `--nexus-data-dir` (a portable copy or a test copy) signed with, and on first use
+  wrote, the publisher key in the person's usual `~/.nexus/share-keys`. The app drops every inherited `NEXUS_*`
+  variable from the services it starts and its runtime launch plan named no key folder. The plan now sets
+  `NEXUS_SHARE_KEY_DIR=<data folder>/share-keys` for the runtime when, and only when, the data folder came from
+  `--nexus-data-dir` (`claude-rust/core/src/launch.rs`, mirrored in `claude-ui/src/shared/launch.ts`; new field
+  `separate_data_dir` on `LaunchPaths`, `SupervisorOptions` and `AppOptions`, set by `src-tauri/src/main.rs`).
+  With the usual data folder nothing is set, so the keys people already have are still found and the desktop,
+  the IDE and `nexus-share` keep one publisher identity.
+- The one-pack lock of `POST /v1/nexus/swarm/share/pack` is now a guard owned by the job (`PackJob`), like the
+  hashing lock: it is freed when the job ends or panics, also when the app that asked has gone away.
+
+### Added
+- `scripts/real/csh_keys_check.sh`: a real runtime and the real `nexus-share` tool, 34 checks
+  ([commands/csh-keys-check.md](commands/csh-keys-check.md)). It fails with a `nexus-share` from before the fix.
+- Feature page sections 4d (line endings) and 4e (where the publisher key is kept); `NEXUS_SHARE_KEY_DIR` and
+  `NEXUS_SHARE_HUB_KEY` in [configuration/environment-variables.md](configuration/environment-variables.md);
+  `share-keys/` in [files/claude-desktop-data-folder.md](files/claude-desktop-data-folder.md).
+- Tests: Windows line endings and byte order marks for skills (accepted forms, refused forms, signed and installed
+  byte for byte), CRLF for the JSON kinds, the cleaning rules with CRLF, the key folder rule, a separate key folder
+  that leaves the usual one alone, the pack lock, the launch plan in Rust and TypeScript with six parity cases.
+
+### Known limits
+- A skill packed with CRLF cannot be installed by builds older than this change (they answer `bad_skill`).
+- A byte order mark in a JSON kind is still refused (`bad_json`).
+- A `--nexus-data-dir` copy still shares the per-user community folder (`swarm/share/`, hub settings, peer
+  identity); see the feature page, section 6.
+
+Test records: section 8 of [features/community-sharing-hub.md](features/community-sharing-hub.md).
+
 ## 2026-12-22 - Public site: 13 diagrams drawn again, reference pages rebuilt, undrawn diagrams fail the check
 
 ### Fixed

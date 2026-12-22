@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "262e70518013c0db9d6488bf74dabcca1566f93a022415900c6a133cf64e483d",
+   "size": 6894
+  },
+  "command.txt": {
+   "sha256": "add57a2d3fea6e3de0612e35e46b15e4f3bee8e17a4316d69c50570a98a650b9",
+   "size": 420
+  },
+  "environment.md": {
+   "sha256": "51580acb01c5e015685b2d4f6e6879f6018462017cf5823c2a42e96c355ff48d",
+   "size": 658
+  },
+  "logs/rustpin-logs/ci_e2e_validate_other_steps.log": {
+   "sha256": "4406c309aa344e2bc261ec727e12aeb55d7d5819d9cdc9e4183d331e630bb330",
+   "size": 301
+  },
+  "logs/rustpin-logs/ci_python_tests_all.log": {
+   "sha256": "62f513eb957da2a3c64d09be2d14322df08225dc1d97eb7bacfdf11138d87458",
+   "size": 556
+  },
+  "logs/rustpin-logs/commit_under_test.log": {
+   "sha256": "37fac31edd917f416ec8a92aed89d92900bae6288e61a3f67da4f0a6277d12ee",
+   "size": 1018
+  },
+  "logs/rustpin-logs/containerfile_rust_1_90_below_minimum.log": {
+   "sha256": "389d31b2f33d29bbb481fff6bc044fd6b0d08e7d0800f6aef49c7d8312df3301",
+   "size": 724
+  },
+  "logs/rustpin-logs/docs_checks_commit1.log": {
+   "sha256": "c692e03c08d14358814dec90bc190c29509056d0249ac6989956b1ff70c6070a",
+   "size": 768
+  },
+  "logs/rustpin-logs/e2e_static_f20.log": {
+   "sha256": "d3d8efd991e49593b947dcf209fb4ed4dc43f504f5562c3643649d3a6cbf3791",
+   "size": 1833
+  },
+  "logs/rustpin-logs/lock_fmt_clippy_pinned.log": {
+   "sha256": "0da2982af3953be2cb7fc292f7eb41e73c9402ade5fdeee8af26cd5a4e0c9808",
+   "size": 2635
+  },
+  "logs/rustpin-logs/release_lookup.log": {
+   "sha256": "6e84cea8251aee1fc70d6ca3efae5ca740adb0a0ae88fa140a91c9de2ac267f1",
+   "size": 1783
+  },
+  "logs/rustpin-logs/rustup_behaviour.log": {
+   "sha256": "bd51558cbc9fcf4f5de2775eb81387ac7e262e65df93ec0546f2589ec2afdc02",
+   "size": 2429
+  },
+  "logs/rustpin-logs/script_on_real_pin.log": {
+   "sha256": "4183d1acbbb348c58dc979c30792b9b1da919f79b95424c576ab872b25ce3de7",
+   "size": 2475
+  },
+  "logs/rustpin-logs/unit_tests_py311.log": {
+   "sha256": "a7bb84b7559aee08876dbb207c1347544293da59427aee44036a13570ba175f0",
+   "size": 3859
+  },
+  "logs/rustpin-logs/unit_tests_py313.log": {
+   "sha256": "f640ce5a0b609aca6485feda17b3d8efeab7d6610ca6af39de78cf017e493bf9",
+   "size": 3856
+  },
+  "results/summary.txt": {
+   "sha256": "b7659b04528b96a0bd5054bcfcf21cfcc074f8ad03139e432b6c118db75cdf6e",
+   "size": 493
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1ffcea74891d3a8f0e78b0c99df65a021f79c0f75e8e3956b43540dbd2492a49",
+  "run_id": "2026-12-22_124525Z_bench_d1ccc43"
+ },
+ "run": {
+  "area": "ci-rust-toolchain",
+  "branch_or_pr": "claude/project-thread-37a4f5",
+  "collected_utc": "2026-12-22T13:18:00Z",
+  "commit": "a9593179602c3b4769ff5ab32712b48f63035df1",
+  "count_unit": "",
+  "date_utc": "2026-12-22T13:18:00Z",
+  "dirty": false,
+  "duration_s": 420.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_131800Z_ci-rust-toolchain_a959317",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 275,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Learn big-model speed tricks from TPU video (coordinator request: pin the CI Rust version)",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust release pinned in rust-toolchain.toml (1.100.1): pin checks, lock, format and clippy under the pin, rustup behaviou",
+  "verdict": "pass",
+  "verdict_reason": "Every check of the change passed: the pin is exact and in use, the first CI steps pass with it, rustup installs it by itself and stops when it cannot, and the new tests run in the CI test job. The two skipped e2e checks do not depend on this change."
+ },
+ "schema": 1
+}

@@ -43,7 +43,7 @@ import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeRenderer, esc, escAttr } from './lib/md.mjs';
 import { renderPage, rootOf } from './lib/shell.mjs';
-import { loadEcosystem, ecoHome, ecoCredits, ecoLabs } from './ecosystem.mjs';
+import { loadEcosystem, ecoHome, ecoCredits, ecoLabs, hidePrivate } from './ecosystem.mjs';
 import { extractApi, loadSources } from './lib/api.mjs';
 import { collectDocs, deniedList, docResolvers, relUrl, REFERENCE_GROUPS } from './lib/docs.mjs';
 import { loadRoadmap, STATUS } from './lib/roadmap.mjs';
@@ -272,8 +272,6 @@ const facts = {
   'roadmap.m5_total': roadmap.m5Gates.total,
   'roadmap.uip_done': roadmap.uipGoals.filter((u) => u.done).length,
   'roadmap.uip_total': roadmap.uipGoals.length,
-  'roadmap.universal_goals': '1,652,200',
-  'roadmap.ecosystem_goals': '8,261,000',
   'tests.runs': roadmap.runCount, 'tests.pass': roadmap.verdicts.pass || 0, 'tests.fail': roadmap.verdicts.fail || 0,
   'tests.partial': roadmap.verdicts.partial || 0, 'tests.invalid': roadmap.verdicts.invalid || 0,
   'benchmarks.runs': benchmarks.benchRuns.length,
@@ -329,36 +327,17 @@ const gen = (name, info, body, env) => {
     return `<div class="cards lab-cards">${list.map((p) => `<a class="card card-lab" href="${escAttr(relUrl(env.pageUrl, p.url))}" data-scene-thumb="${escAttr(p.meta.scene || '')}">` +
       `<span class="card-kicker">${esc(p.group || 'Scene')}</span><span class="card-title">${esc(p.title)}</span><span class="card-text">${esc(p.description)}</span></a>`).join('')}</div>`;
   }
-  if (name === 'universal-expansion') {
-    const traceFile = join(REPO, 'docs/roadmap/UNIVERSAL-SOURCE-TRACEABILITY.md');
-    let traceRows = '';
-    if (existsSync(traceFile)) {
-      const txt = readFileSync(traceFile, 'utf8').replace(/\r\n/g, '\n');
-      for (const line of txt.split('\n')) {
-        const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|\s*`([0-9a-f]+)`\s*\|\s*([^|]+?)\s*\|$/.exec(line);
-        if (m) {
-          traceRows += `<tr><td><code>${esc(m[1])}</code></td><td class="num">${esc(m[2])}</td><td><code>${esc(m[3])}</code></td><td>${esc(m[4])}</td></tr>`;
-        }
-      }
-    }
-    return `<div class="stats">` +
-      `<span class="stat"><b>1,652,200</b> Universal Expansion goals in <code>nexus-engine</code></span>` +
-      `<span class="stat"><b>8,261,000</b> ecosystem-wide Universal goals (5 repos)</span>` +
-      `<span class="stat"><b>21</b> audited Wave 1–5 Rust/Axum modules (5,499 LOC)</span>` +
-      `<span class="stat"><b>601</b> passing <code>claude-ui</code> tests</span>` +
-      `</div>\n` +
-      `<div class="table-wrap"><table class="fields status-table"><thead><tr>` +
-      `<th>Expansion Wave / Matrix</th><th>Goals in Repo</th><th>Coverage &amp; Implementation</th><th>Status</th>` +
-      `</tr></thead><tbody>` +
-      `<tr><td><strong>Wave 1 · 10K Matrix</strong> (<code>UNIVERSAL-10K-ENGINE-EXPANSION-MATRIX.md</code>)</td><td class="num">10,200</td><td>Domains D01–D12 (Formats, Kernels, Cube, Cortex, Airlock, NXDB, Swarm, Embodied, GUI, Site, SSDF)</td><td>Verified (<code>universal_matrix</code>)</td></tr>` +
-      `<tr><td><strong>Wave 1 · 100K Index</strong> (<code>universal-100k/D01..D12.md</code>)</td><td class="num">102,000</td><td>10x deep domain expansion across NFL, MDC, RCR, OGEC, ARX, DBA, SWM, EMB, UIP, SSDF</td><td>Verified (<code>universal_matrix</code>)</td></tr>` +
-      `<tr><td><strong>Wave 1 · 500K Index</strong> (<code>universal-500k/D01..D12.tsv</code>)</td><td class="num">510,000</td><td>50x high-granularity capability &amp; kernel/UI parity catalog</td><td>Verified (<code>universal_matrix</code>)</td></tr>` +
-      `<tr><td><strong>Wave 2 · Ecosystem Failsafe Mesh</strong> (<code>universal-500k-wave2/E01..E12.tsv</code>)</td><td class="num">510,000</td><td>150+ Unified Bundle integrations × 5-tier decentralized-first failsafe mesh &amp; UACL opt-in</td><td>Implemented (<code>ecosystem_interop_and_mesh.rs</code>)</td></tr>` +
-      `<tr><td><strong>Wave 3 · Polyglot P2P &amp; Dreaming</strong> (<code>universal-500k-wave3/P01..P12.tsv</code>)</td><td class="num">510,000</td><td>8-transport zero-port-forward polyglot P2P, LAN mDNS dev mesh &amp; TandemForge Dreaming/Autopilot</td><td>Implemented (<code>polyglot_p2p_and_dreaming.rs</code>)</td></tr>` +
-      `<tr><td><strong>Bandwidth Physics &amp; NorthPole/Colibri Rounds 1–2</strong></td><td class="num">10,000</td><td>3-tier Hot-GPU Q4 / Warm-RAM Ternary-2bit / Cold-NVMe 4 KiB <code>NXENGM01</code> Engram converter + live RAM probe</td><td>Implemented &amp; Full-Stack Wired (<code>moe_engram_converter.rs</code>, <code>fullstack_ecosystem_routes.rs</code>)</td></tr>` +
-      `<tr class="total"><td><strong>Total Universal Expansion Goals (<code>nexus-engine</code>)</strong></td><td class="num"><strong>1,652,200</strong></td><td>Backed by 21 audited modules, <code>/v1/nexus/uacl/policy</code>, <code>/v1/nexus/diagnostics/decentralized</code>, <code>/v1/nexus/jarvis/turn</code>, <code>/v1/nexus/physics/bandwidth-fit</code>, <code>/v1/nexus/privacy/broker-draft</code>, <code>/v1/nexus/staff/bots</code></td><td><strong>Verified &amp; Released (<code>v0.1.0-alpha.5</code>)</strong></td></tr>` +
-      `</tbody></table></div>\n` +
-      (traceRows ? `<h3>Audited Wave 1–5 Production Modules (<code>UNIVERSAL-SOURCE-TRACEABILITY.md</code>)</h3>\n<div class="table-wrap"><table class="fields"><thead><tr><th>Module</th><th>LOC</th><th>SHA-256 (16)</th><th>Audit Status</th></tr></thead><tbody>${traceRows}</tbody></table></div>\n` : '');
+  // The very long generated lists. The page says what they are and shows no total: an audit of 2026-12-19 (written at the
+  // top of each list) found that their "verified" marks only prove the row count, so a total would mislead readers.
+  if (name === 'idea-lists') {
+    const files = ['UNIVERSAL-10K-EXPANSION-MATRIX.md', 'UNIVERSAL-100K-EXPANSION-INDEX.md', 'UNIVERSAL-500K-EXPANSION-INDEX.md',
+      'UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md', 'UNIVERSAL-500K-WAVE3-POLYGLOT-TANDEM-INDEX.md']
+      .map((f) => `docs/roadmap/${f}`).filter((f) => existsSync(join(REPO, f)));
+    return `<p>The folder <code>docs/roadmap</code> also holds very long generated lists (their names start with <code>UNIVERSAL</code>). ` +
+      `They are idea lists, not finished features. A script made them by combining areas, operations and kinds of checks. ` +
+      `An audit on 2026-12-19 found that the word "verified" in them only means that a check counted the rows and their form. ` +
+      `Their size says nothing about progress. The tables above show the real status.</p>\n<ul>` +
+      files.map((f) => `<li><a class="src-link" rel="noopener noreferrer" href="${escAttr(`${REPO_URL}/blob/main/${f}`)}"><code>${esc(f)}</code></a></li>`).join('') + `</ul>\n`;
   }
   if (name === 'build-stamp') {
     return `<p id="build">Built from the repository at commit <code>${esc(commit)}</code>${commitDate ? ` (${esc(commitDate)})` : ''}. ` +
@@ -536,8 +515,10 @@ if (!args.has('--no-diagrams')) {
 /* ------------------------------------------------------------------ write */
 
 const written = [];
-function emit(rel, content) {
+function emit(rel, raw) {
   const out = resolve(SITE, rel);
+  // SECURITY: the name of a private repository never leaves the repository through a page or a data file (CWE-200).
+  const content = hidePrivate(raw);
   // SECURITY: an output path must stay inside site/ (CWE-22).
   if (!out.startsWith(SITE + sep)) throw new Error(`build.mjs: output path escapes site/: ${rel}`);
   mkdirSync(dirname(out), { recursive: true });

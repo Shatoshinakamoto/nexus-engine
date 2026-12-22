@@ -4,6 +4,8 @@
 nexus-p2p-ide or tandemforge ... utilizing FocusQueue and Kairos-IDE ... properly giving credits ... potentially
 bundling it as another optional IDE ... a dual selection when they choose IDE in the nexus-engine").
 **Status:** plan written and reviewed 2026-12-22. No product code is built. The credit rows are in (section 7).
+**Owner decision, 2026-12-22:** our licences stay as they are. Code derived from Kairos goes only into a separate
+AGPL-3.0 project, the owner's public fork of Kairos-IDE. The owner asks the author for permission in parallel (4.6).
 **In three repositories:** `nexus-engine/docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md` (master copy),
 `nexus-p2p-ide/docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md` and
 `TandemForge/docs/focusqueue-kairos-concepts-plan.md`. The TandemForge copy also has a private appendix. Edit the
@@ -25,13 +27,14 @@ actions), NIST AU-2, AU-3 and AU-12 (audit entries). Naming a control here is a 
 2. **Kairos-IDE is AGPL-3.0-only.** Under its present licence its code cannot go inside NEXUS Engine, P2P-AI-IDE or
    TandemForge (Apache-2.0 / MIT) unless its author grants other terms in writing. It **can** be the optional second
    IDE as a **separate program that the person installs and NEXUS finds and opens**. This is the ARTEX pattern taken
-   one step further: NEXUS talks to ARTEX but never starts it, and here NEXUS would start Kairos.
+   one step further: NEXUS talks to ARTEX but never starts it, and here NEXUS would start Kairos. Kairos code may be
+   changed only in the owner's AGPL-3.0 fork, which is a separate program too (4.6).
 3. **The two-IDE choice is designed in section 4.** P2P-AI-IDE stays the default. Kairos is a second tile. It stays
    out of public releases until four conditions are met (4.2), and after that it is off until the person turns it on.
 4. **An honest limit: today no computer is known to open both IDEs.** Our IDE runs on Windows and Linux. Kairos has a
    tested window only on its author's Mac and has no desktop app package for Windows. On the owner's Windows PC there
    will be two tiles, but only our IDE can open. A real two-way choice needs a Linux tester, a Windows build of
-   Kairos, or a Mac build of our IDE.
+   Kairos, or a Mac build of our IDE. A plan for the Windows build is the first job of the fork (4.6).
 5. **We recommend "find and open", not bundling.** Kairos is alpha and is built from source only. Shipping it inside
    our installer would make us its distributor.
 6. **Sharing a project between the two is partly real.** Our own IDE will read the hand-off folder (FQK-8). Kairos
@@ -42,8 +45,8 @@ actions), NIST AU-2, AU-3 and AU-12 (audit entries). Naming a control here is a 
 8. **How we worked is not a full clean room** (section 1). The planners read public documents and some source files.
    The plan sets a rule for builders. It is close to our ARTEX discipline but not equal to it, because this plan
    itself carries some facts learned from source.
-9. **A short letter to the author** (section 9) could unlock more. It is drafted, not sent. Its one condition, that
-   our wrong "MIT" entries are corrected first, has been met since 2026-12-22 (FQK-2).
+9. **A letter to the author** (section 9) could unlock more. The owner has decided to ask. The text is ready and not
+   sent; only the owner sends it. Section 9.3 lists what to check on that day (FQK-2).
 
 ### Words used here
 
@@ -69,7 +72,7 @@ actions), NIST AU-2, AU-3 and AU-12 (audit entries). Naming a control here is a 
 | Licence | **None published.** No `LICENSE` or `COPYING` at the top level and no licence line in the README. Its own readiness audit (dated 2026-09-13) notes that no product licence was found, and its beta notes list a licence as still needed. With no licence, all rights stay with the author | **AGPL-3.0-only** (`LICENSE` is the stock text, SHA-256 `0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0`; the README says "v3.0 only"; every `package.json` and `Cargo.toml` says `AGPL-3.0-only`). Contributions need a DCO sign-off and a contributor agreement (`CLA.md`) that lets the maintainer license them under other terms |
 | Other licences inside | Two vendored tmux plugins (MIT), a usage-bar script with its own MIT note, and icon shapes from an MIT set. They cover only those parts | One file ported from xterm.js (MIT) and two xterm.js patch files |
 | Who publishes it | The GitHub account `haelyra` | The same account. It also takes outside contributions; contributors keep their copyright |
-| What we may take | Ideas and behaviour only. No code, text, prompts, schemas, strings or images | Ideas and behaviour only. No code, text, prompts, word lists, schemas, test data, strings or images. No porting into any language: a translation is still a derivative work |
+| What these three products may take | Ideas and behaviour only. No code, text, prompts, schemas, strings or images | Ideas and behaviour only. No code, text, prompts, word lists, schemas, test data, strings or images. No porting into any language: a translation is still a derivative work. Changed Kairos code lives only in the AGPL-3.0 fork (4.6) |
 | How Kairos may be offered | n/a | As a separate program the person installs. See section 4 |
 
 We read one commit of each project (shallow copies), so we did not check their history for other contributors.
@@ -99,7 +102,8 @@ stated limit: this plan already holds some facts that the planners learned from 
 * Our own names and wording for everything new. Two short section names ("Today's focus", "Rest of queue") and the
   focus size of five already match FocusQueue and are credited. Sizes named in either project (five, six, a token
   budget, a confidence line) are that author's choices. We set ours from our own measurements.
-* **Builders never open either upstream repository and never see the planners' notes.** A builder works from this
+* **Builders of these three products never open either upstream repository or the fork (4.6), and never see the
+  planners' notes.** The fork's folder is left out of searches and copies as well. A builder works from this
   plan and from a behaviour page that FQK-1 writes from the public documents only (README and docs folders), by a
   fresh reader who has not opened source code. A second reader checks that page for copied text.
 * **This plan is not a clean document.** Some facts in it come from source files, for example the install layout in
@@ -225,7 +229,7 @@ Below both tiles is one strip, **Share this project**, which is the hand-off in 
 |---|---|---|---|
 | What we ship | Our own detector and launcher, the pin record, the tile text. **Zero Kairos bytes** | The pin (constant address, commit, our hash list of the files, licence hash) and a wizard. Zero Kairos bytes | Programs we built from the pin, the complete matching source with build scripts, the AGPL text, every dependency notice, a software bill of materials |
 | What the person does | Installs Kairos from its own guide, switches the tile on, confirms in the pop-up | Approves the fetch, reads the licence, then runs upstream's build command in their own terminal | Nothing |
-| AGPL duties for us | We convey nothing of Kairos, so we think none arise (a lawyer should confirm, 9.4) | Still nothing in our release; the person's computer downloads from upstream (a lawyer should confirm, 9.4) | We become a distributor: keep the licence and notices intact (AGPL section 4), mark any change (AGPL section 5a), give the complete corresponding source (AGPL section 6), add no restrictions (AGPL section 10), and offer source to network users of a changed version (AGPL section 13). In practice: ship it unchanged or not at all |
+| AGPL duties for us | NEXUS conveys nothing of Kairos, so we think none arise for NEXUS (a lawyer should confirm, 9.4). The owner's fork has its own duties (4.6) | Still nothing in our release; the person's computer downloads from upstream (a lawyer should confirm, 9.4) | We become a distributor: keep the licence and notices intact (AGPL section 4), mark any change (AGPL section 5a), give the complete corresponding source (AGPL section 6), add no restrictions (AGPL section 10), and offer source to network users of a changed version (AGPL section 13). In practice: ship it unchanged or not at all |
 | Other cost | Small | The pin proves the files are the ones we read, not that they are safe: the build downloads several GB of toolchains with the person's full rights | We would sign and answer for someone else's alpha: its bundled runtime, several hundred packages, and updates with no update feed |
 | On the owner's Windows PC | Shows status and "no desktop app for Windows yet"; nothing to open | Not offered on Windows | Nothing to ship: no Windows package exists |
 | **Recommendation** | **Build (row FQK-4), opt-in, off by default** | Later (row FQK-5), macOS and Linux only | **Do not build now.** Revisit only after asking the author. The other conditions: the author publishes signed releases or gives written consent, a Windows desktop package exists, and a lawyer has reviewed |
@@ -234,8 +238,9 @@ We also do **not** run Kairos's installer for the person (it can ask for adminis
 services and can file public issue reports), and we do not embed its interface in our window, speak its local
 protocol, or read its token files, database or keychain entries. The only interface is its public command line.
 
-**Why "separate program" matters.** In ways 1 and 2 we convey nothing of Kairos, so the AGPL's conditions on
-conveying do not reach us. Anyone may run an unchanged AGPL program without taking on duties (AGPL section 2), and
+**Why "separate program" matters.** In ways 1 and 2 NEXUS itself conveys nothing of Kairos, so the AGPL's
+conditions on conveying do not reach NEXUS. The owner's public fork does convey Kairos source, and 4.6 lists its
+duties. Anyone may run an unchanged AGPL program without taking on duties (AGPL section 2), and
 nobody has to accept the licence to receive or run a copy (AGPL section 9). The AGPL also has a rule for shipping
 separate programs side by side, for example in one installer. It is the last paragraph of AGPL section 5 and is
 called "aggregate". That rule only matters for way 3. It lets our programs keep their own licences only if they are
@@ -344,7 +349,7 @@ scrub finds known shapes only, which is why the preview comes first.
 
 The hand-off is decentralised: files and standard input/output, no server, no account, works offline.
 
-### 4.5 On the owner's Windows PC
+### 4.5 On the owner's Windows PC (today)
 
 The PC can verify the default tile, opening our own IDE, every state of the default tile, the Windows states of the
 Kairos tile, every refusal and the export and import. It **cannot** verify opening a Kairos window, because Kairos
@@ -352,7 +357,48 @@ has no desktop app package for Windows. Kairos's own documents do not say
 whether the app can be run from source on Windows, so we treat a Kairos window there as unsupported, not as
 impossible. The launch path stays labelled "unverified" until someone tests it on Linux or macOS; the macOS checks
 in rule 8 must be tested on a Mac before FQK-4 closes. The upstream checker (FQK-1) reports when a Windows package
-or a release tag appears. That is the trigger to revisit.
+or a release tag appears. That is the trigger to revisit. A Windows build of the fork (4.6) is a second one.
+
+### 4.6 The fork: a separate AGPL-3.0 program
+
+The owner decided on 2026-12-22 that every repository keeps its licence and that code derived from Kairos goes into a
+separate AGPL project, the way ARTEX is handled. That project is the owner's public fork
+`https://github.com/Shatoshinakamoto/Kairos-IDE`. It started as an exact copy of haelyra/Kairos-IDE at the commit in
+section 1. It is unofficial and not affiliated with haelyra. It holds the whole Kairos program and later our changes to
+it. It is not a plug-in for Kairos.
+
+The points below are working rules that follow from the decision. The owner may change them.
+
+* **Licence.** AGPL-3.0-only. The `LICENSE` file and every copyright notice stay. A changed version carries a
+  prominent notice that it was changed, with the date (AGPL section 5a), and says that it is an unofficial fork.
+* **One direction only.** Our own MIT or Apache code may go into the fork. Nothing from the fork goes into NEXUS
+  Engine, P2P-AI-IDE or TandemForge: no code, text, tests, strings or formats.
+* **Who opens it.** Among agent sessions, only those that work on the fork. They write to the fork and to nothing
+  else. This is a written instruction, not a technical lock. It does not bind the owner; point (j) in 9.4 asks a
+  lawyer about that.
+* **A separate program.** The fork is never a dependency, a submodule or a build step of these three products, and it
+  is never inside their installers. FQK-1 adds a check to the builds of all three products. It fails a build when a
+  Kairos package or path appears in it.
+* **What NEXUS needs from it** is described as behaviour, never as source: print its version and report its health by
+  exit code. Opening a given project is a later option that waits for the owner's decision on FQK-9. Plain text
+  arguments and exit codes only, as in 4.3.
+* **Published source and builds.** The public fork already gives out Kairos source, so AGPL sections 4 and 5 apply to
+  it from the first push. Section 4.3 speaks about NEXUS releases, which hold nothing of Kairos. Whoever publishes a
+  build of the fork is its distributor too. Each build then needs the licence text, the notices and the complete
+  matching source (AGPL section 6). A changed version that people use over a network must offer them its source
+  (AGPL section 13). No build is published before the owner says so.
+* **Support.** Problems with the fork go to the fork's own issue page. Before any build is published, a test shows
+  that its failure reports cannot reach the author's repository.
+* **The author's repository.** Agents open no pull request, issue or discussion there. A pull request accepts the
+  author's contributor agreement, so that is the owner's step.
+* **First job.** A plan for a Windows desktop build, written in the fork. Until a build exists, everything this plan
+  says about Windows stays as it is. After that, launch rule 9 is reviewed again. The tile then says whose build it
+  opens, "unofficial build, made by this project" or "by haelyra". For our build the badge and the warning box get
+  their own text: we made it, we answer for it, and haelyra has not tested it.
+
+If the author grants written permission for named parts under Apache-2.0 or MIT, those parts may go into our own
+products too. Without a grant nothing changes: the fork may use Kairos code under AGPL-3.0, and these three products
+keep to ideas.
 
 ## 5. Rows
 
@@ -384,8 +430,8 @@ the secret check in FQK-13 and the export scrub in FQK-6. Only the person can sw
 
 | Id | Rank | Repo | From | Row | Gate | Status |
 |---|---|---|---|---|---|---|
-| FQK-1 | A | X | ours | **Credits package.** (a) With this plan: credit rows in the three `CREDITS.md` files, a changelog line in each repository, this plan in all three. (b) First fixes, done on 2026-12-22: the engine registry `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` listed FocusQueue as `MIT` and `NativePort`; the public site page `site/content/learn/credits.page` grouped it under "MIT / LGPL-2.0"; the wave-2 table repeated "NativePort". FocusQueue has no licence and nothing of it was ported. All three are corrected: the registry entry says no licence and ideas only, and a test fails if an entry without a licence is marked as anything else; the site page has a FocusQueue row of its own; the wave-2 rows are marked ideas only. The P2P-AI-IDE site credits page, which listed FocusQueue in a shared row under "Various / MIT", was corrected the same day and now has a FocusQueue row of its own that says no licence is published. (c) With the owner's approval for `NOTICE` and `third_party/`: a NOTICE line; two small record files, `third_party/kairos-ide.UPSTREAM.json` and `third_party/focusqueue.UPSTREAM.json` (each says which version we read, what its licence is, and that we did not copy, link or ship any of it); one unchanged copy of the AGPL text; one checker `scripts/upstream/haelyra_upstream.py` (reports new commits, a licence change, a licence appearing in FocusQueue, a Windows package or signed release appearing in Kairos; refuses to re-pin across a licence change). (d) A source map and behaviour pages: for each row, the public document that describes the behaviour, written by a fresh reader who has not opened source code or the planners' notes, then checked by a second reader; a row with no public-document source is marked "waits for permission". The map also lists every fact in this plan that came from a source file. (e) When rows are built: an `Attribution:` line in every file that implements a borrowed idea, an in-app "Inspired by" line driven by a small registry, citation entries. Follows the ARTEX and Basalt pattern | *Paperwork*, with one test that catches 5 of 5 seeded faults: a registry feature with no CREDITS row; a listed file without its Attribution line; an isolation flag not false; a Kairos runtime file name in a release listing; a licence field that disagrees with the pin record | [~] parts (a) and (b) 2026-12-22; (c) to (e) open |
-| FQK-2 | A | X | ours | **Ask the author.** The owner posts the letter in section 9 as a GitHub Discussion or issue on Kairos-IDE, or by any contact the author lists. It is public, so it carries no private details. It ends with the owner's name and a link to NEXUS Engine. Each answer is archived in the repository with its date and scope. Send it only after FQK-1 part (b) is merged and this plan is on the public main branch of nexus-engine (both true since 2026-12-22), so that every sentence is true on the day it is sent. A missing answer blocks no rank A row, unless the source map of FQK-1 part (d) marks that row "waits for permission" | *Paperwork*: owner action | [ ] drafted, not sent |
+| FQK-1 | A | X | ours | **Credits package.** (a) With this plan: credit rows in the three `CREDITS.md` files, a changelog line in each repository, this plan in all three. (b) First fixes, done on 2026-12-22: the engine registry `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` listed FocusQueue as `MIT` and `NativePort`; the public site page `site/content/learn/credits.page` grouped it under "MIT / LGPL-2.0"; the wave-2 table repeated "NativePort". FocusQueue has no licence and nothing of it was ported. All three are corrected: the registry entry says no licence and ideas only, and a test fails if an entry without a licence is marked as anything else; the site page has a FocusQueue row of its own; the wave-2 rows are marked ideas only, and the copies of that table in our other repositories were corrected the same way on the same day. The P2P-AI-IDE site credits page, which listed FocusQueue in a shared row under "Various / MIT", was corrected the same day and now has a FocusQueue row of its own that says no licence is published. (c) With the owner's approval for `NOTICE` and `third_party/`: a NOTICE line; two small record files, `third_party/kairos-ide.UPSTREAM.json` and `third_party/focusqueue.UPSTREAM.json` (each says which version we read, what its licence is, and that none of it is in this product); one unchanged copy of the AGPL text; one checker `scripts/upstream/haelyra_upstream.py` (reports new commits, a licence change, a licence appearing in FocusQueue, a Windows package or signed release appearing in Kairos; refuses to re-pin across a licence change). (d) A source map and behaviour pages: for each row, the public document that describes the behaviour, written by a fresh reader who has not opened source code or the planners' notes, then checked by a second reader; a row with no public-document source is marked "waits for permission". The map also lists every fact in this plan that came from a source file. (e) When rows are built: an `Attribution:` line in every file that implements a borrowed idea, an in-app "Inspired by" line driven by a small registry, citation entries. Follows the ARTEX and Basalt pattern | *Paperwork*, with one test that catches 6 of 6 seeded faults: a Kairos package or path in a product build (4.6); a registry feature with no CREDITS row; a listed file without its Attribution line; an isolation flag not false; a Kairos runtime file name in a release listing; a licence field that disagrees with the pin record | [~] parts (a) and (b) 2026-12-22; (c) to (e) open |
+| FQK-2 | A | X | ours | **Ask the author.** The owner posts the letter in section 9 as a GitHub Discussion or issue on Kairos-IDE, or by any contact the author lists. It is public, so it carries no private details. It ends with the owner's name and a link to NEXUS Engine. Each answer is archived in the repository with its date and scope. Send it only after FQK-1 part (b) is merged and this plan is on the public main branch of nexus-engine so that every sentence is true on the day it is sent (9.3 lists the checks). The owner decided on 2026-12-22 to ask. A missing answer blocks no rank A row, unless the source map of FQK-1 part (d) marks that row "waits for permission" | *Paperwork*: owner action | [ ] ready to send, not sent |
 
 ### 5.2 Two IDEs to choose from
 
@@ -545,10 +591,14 @@ When a row is built, its file header carries a line such as:
    replaces an existing page once its gate passes.
 6. Rows that touch another plan's row extend that row after agreeing with its thread.
 7. `NOTICE` and `third_party/` are not touched without the owner's approval.
+8. **Licence route (the owner's own decision, 2026-12-22).** Every repository keeps its licence. Code derived from
+   Kairos goes only into the separate AGPL-3.0 fork (4.6). The author is asked for permission in parallel. No
+   `LICENSE` file changes. A change of licence would not have helped with FocusQueue, which needs its author's
+   permission.
 
 ### 8.2 Open for the owner
 
-1. **Send the letter in section 9?** (FQK-2)
+1. **Send the letter in section 9.** (FQK-2) You decided on 2026-12-22 to ask. The text is ready, and only you send it.
 2. **Approve the `NOTICE` line and the `third_party/` records?** (FQK-1 part c). The fix of our wrong "MIT" entries
    (part b) needed no decision and was made on 2026-12-22: one registry entry in Rust, one table and one site page.
 3. **Path one or path two** for the clean-room question (8.1 item 2). Path one is in force until you say otherwise.
@@ -566,10 +616,8 @@ When a row is built, its file header carries a line such as:
    (FQK-14, 15, 19, 39 and reading a hand-off folder)? A change needs a security-log entry there.
 9. **Does "fewer interruptions for the person" count as a Usage gain?** (FQK-25)
 10. **A lawyer's check** of section 9.4 before any public release that shows the Kairos tile.
-11. **A licence route for code derived from Kairos.** Today's answer is 8.1 items 1 to 4: ideas only, and Kairos is
-    never bundled or linked. Whether such code is ever built, in a separate AGPL-3.0 add-on or by any change of
-    licence, is the owner's decision. No `LICENSE` file changes in any repository without it. A change of licence
-    would not help with FocusQueue, which needs its author's permission.
+11. *Decided on 2026-12-22, see 8.1 item 8:* the licence route for code derived from Kairos.
+12. **The fork's first published build.** Say yes before any build of the fork is offered for download (4.6).
 
 ## 9. Asking the author
 
@@ -587,66 +635,101 @@ doubt, fixes the credit wording, and could unlock the items below.
 | FocusQueue: will you publish a licence, or license the format documents permissively? | Importing FocusQueue task files; reading the source freely if the licence is permissive |
 | Kairos: is it fine to list Kairos as an optional IDE with our warning text? | One of the four conditions for showing the Kairos tile in a public release (4.2) |
 | Kairos already documents `kairos --version` and its exit codes. Will they stay stable, could there be a health command and a command that opens a given project, and is calling Kairos from another program an intended use? | A reliable running state and "Open this project in Kairos" (FQK-9) |
+| Kairos: written permission to use named parts under Apache-2.0 or MIT | Those parts inside our own code, with no licence change. The permission should name the files, the commit and the licence, and come from the account that owns the project |
 | Kairos: a permissive licence for the format documents only (fact files, start block, export manifest) | Two-way file compatibility |
 | Kairos: signed releases, version tags, and any plan for a Windows desktop package | Pin by tag, a verified download, and the Open button on Windows |
+| Kairos: yes or no to the fork, to an unofficial Windows build and to the tile, and should the fork use another name? | The author's view on record, for each part, before a build is published |
+| Kairos: is a Windows desktop package already being made? | We do not build a second one |
 | Would you consider writing a reader for our hand-off format, once its format page is published? | One-click "open a NEXUS project" inside Kairos with none of our code in their tree |
 
-### 9.3 Draft letter (not sent; the owner sends it)
+### 9.3 The letter (ready, not sent; the owner sends it)
 
-FQK-1 part (b) was merged on 2026-12-22 and this plan is on the public main branch, so the sentence "These entries
-are now corrected" is true. Check it once more on the day the letter is sent.
+Where: a new post in the Kairos Discussions, <https://github.com/haelyra/Kairos-IDE/discussions>. The project's
+contributing guide sends questions and ideas there. The post is public.
 
-> Subject: Using ideas from FocusQueue and Kairos-IDE in NEXUS Engine, with credit
+Check on the day it is sent:
+
+* This version of the plan is on the public main branch of nexus-engine and on the project website. Versions before
+  the owner's decision said that we have no plan to change Kairos.
+* No public repository of ours still marks FocusQueue as MIT, as a port or as verified work (FQK-1 part b).
+* Nothing has been built or published from the fork that the letter does not mention.
+
+> Title: FocusQueue and Kairos-IDE: credit, a public fork, and a permission question
 >
 > Hello,
 >
-> I maintain NEXUS Engine and P2P-AI-IDE (open source, Apache-2.0 / MIT) and a third project, TandemForge, whose
-> repository is private for now (its licence files say MIT OR Apache-2.0). Your work on FocusQueue and Kairos-IDE
-> has shaped several of our plans. We already ship a "Today's focus" list and credit FocusQueue for it in
-> CREDITS.md and in the source files. We would like to build more ideas in our own code: short scoped facts with a
-> start budget, honest agent status, and a review tied to one commit before a push.
+> I maintain NEXUS Engine (MIT or Apache-2.0) and P2P-AI-IDE (Apache-2.0). A third project, TandemForge, is private
+> for now. Your FocusQueue and Kairos-IDE have shaped several of our plans. I want to tell you what we have done, show
+> how we credit you, and hear your view on our next steps. Some work goes on while I wait: ideas built in our own
+> code, and work in an AGPL fork. If you object to showing Kairos in NEXUS, we keep it out of our public releases.
 >
-> How we worked: AI agents working for me read your public documents and parts of your public source, to understand
-> how things behave, and wrote our plan from that. Our local copies of your repositories were deleted on
-> 2026-12-22. The plan itself holds some facts learned from source files; its section 1 gives examples and a full
-> list is planned. From now on, whoever writes our code, a person or an AI agent, works from the plan and from
-> behaviour pages that a separate reader writes from your public documents only, and does not open your
-> repositories or the planners' notes. Nothing from your repositories is copied into ours: no code, prompts or test
-> data. Two short section names in our app match yours ("Today's focus" and "Rest of queue"), and so does the focus
-> size of five. Our IDE also uses the name "Today's focus". Tell us if you would like them changed.
+> **What we have done so far**
 >
-> One mistake was ours. A registry entry and two of our site credits pages listed FocusQueue as MIT, and the
-> registry entry called it a port. FocusQueue has no licence and we ported none of it. These entries are now
-> corrected.
+> - We ship a "Today's focus" list. `CREDITS.md` and the source files credit FocusQueue for the idea. Two short
+>   section names in our app match yours ("Today's focus" and "Rest of queue"), and so does the focus size of five.
+>   Our IDE also uses the name "Today's focus". The desktop app of our nexus-p2p-network project has editable boards
+>   based on the same idea, credited in its `CREDITS.md`. Tell me if you would like any of these changed.
+> - AI agents working for me read your public documents and parts of your public source, to understand how things
+>   behave, and wrote a plan of ideas from that. The plan holds some facts learned from source files, and its section
+>   1 gives examples. As far as I know, our own projects hold no code, prompts or test data from your repositories. If
+>   you see anything that looks copied, tell me and we will remove it.
+> - One mistake was ours. A registry entry, two of our site credits pages and generated planning tables in four public
+>   repositories listed FocusQueue as MIT, as a port, or as verified work. FocusQueue has no licence, and we ported
+>   none of it. We corrected these on 2026-12-22.
+> - I made a public fork of Kairos-IDE: `https://github.com/Shatoshinakamoto/Kairos-IDE`. It started as an exact copy
+>   of your main branch at commit `70c2dd9b`.
 >
-> We credit both projects in CREDITS.md. The source files of our focus list already name FocusQueue, and each file
-> we build from one of your ideas will carry a credit line. We also plan to show a credit line in the app next to
-> each feature. We would also like to list Kairos as an optional second IDE in NEXUS: a separate program that the
-> person installs from your guide. NEXUS would find it, ask it for its version and status, and open it. The tile
-> shows a warning box (alpha, no sandbox of its own, login services, not affiliated); its exact words are in
-> section 4.1 of our plan. The plan also holds two later ideas that are not built: a helper that downloads your
-> source at a fixed commit from your own repository so that the person can build it, and handing a task to Kairos
-> through its command line. We have no plan to bundle, change or redistribute Kairos, and we will ask you first if
-> that ever changes.
+> **What I would like to do next**
 >
-> Could you tell us:
-> 1. How you would like to be credited.
-> 2. Whether you are comfortable with Kairos being listed that way, with a clear "separate program, not
->    affiliated" note.
-> 3. Whether FocusQueue will get a licence, or whether its format documents could be licensed permissively.
-> 4. Whether `kairos --version` and the exit codes will stay stable, whether a health command and a command that
->    opens a given project could be added, and whether calling Kairos from another program is an intended use.
-> 5. Whether signed releases, version tags or a Windows desktop package are planned.
-> 6. Whether the Kairos format documents (fact files, start block, export manifest) could be licensed permissively.
-> 7. Whether you would consider writing a reader in Kairos for our hand-off format, once its format page is
->    published. It is planned, not built.
+> - **Build more ideas in our own code, with credit.** Examples are short scoped facts with a start budget, honest
+>   agent status, and a review tied to one commit before a push. The AI agents that write this code work from our plan
+>   and from pages made from your public documents.
+> - **Use the fork for an unofficial, changed version of Kairos under AGPL-3.0.** It is a whole program of its own,
+>   not a plug-in. The first step is a plan for a Windows desktop build. It keeps your licence and copyright notices,
+>   marks our changes with dated notices, and says that it is not affiliated with you. It is never built into our MIT
+>   and Apache programs. Problems with it belong on the fork's own issue page, not on yours. Before any build is
+>   published, we will check that its failure reports cannot reach your repository.
+> - **List Kairos as an optional second IDE in NEXUS.** The person installs it. NEXUS would find it, ask for its
+>   version and status, and open it. The tile shows a warning box (alpha, no sandbox of its own, login services, not
+>   affiliated). On Windows it could later open the unofficial build from the fork, clearly labelled as ours and not
+>   yours.
 >
-> Our plan is at [link to the file on the main branch of nexus-engine]. If anything in it misdescribes your work,
-> tell us and we will correct it.
+> None of this is built yet. The plan also holds two later ideas. One is a helper that downloads your source at a
+> fixed commit so that the person can build it. The other hands a task to Kairos through its command line.
+>
+> I direct both sides myself. My rule is that the AI agents that work on the fork stay out of our other repositories,
+> and that the agents there open neither your repositories nor the fork.
+>
+> **Four answers would help most**
+>
+> 1. Please say yes or no to each part: (a) the public fork, (b) an unofficial Windows build made from it, (c) the
+>    Kairos tile in NEXUS. Should the fork use another name?
+> 2. Are you or your contributors already making a Windows desktop package? If so, please tell me, so that we do not
+>    build a second one.
+> 3. Will FocusQueue get a licence? A short written permission for its task file format alone would already help.
+> 4. Would you consider a written permission to use named parts of Kairos-IDE in our MIT and Apache projects, under
+>    Apache-2.0 or MIT? I would send a short list of files at a fixed commit, and you could say yes or no to each one.
+>    Such a permission would not be limited to us: anyone who gets our code could reuse those parts under the same
+>    terms, also in closed products. If you prefer to keep everything under AGPL, that is fine, and we stay with the
+>    separate fork.
+>
+> **If you have time**
+>
+> 5. How would you like to be credited?
+> 6. Will `kairos --version` and its exit codes stay stable? Could a health command and a command that opens a given
+>    project be added? Is calling Kairos from another program an intended use?
+> 7. Are signed releases or version tags planned?
+> 8. Could the Kairos format documents (fact files, start block, export manifest) be licensed permissively?
+> 9. Would you consider writing a reader in Kairos for our hand-off format, once its format page is published? It is
+>    planned, not built.
+>
+> Our plan is here:
+> <https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md>. If
+> anything in it misdescribes your work, tell me and we will correct it.
 >
 > Thank you for publishing both projects.
 >
-> [owner's name, and a link to NEXUS Engine]
+> Pheonix, NEXUS Engine: <https://github.com/Shatoshinakamoto/nexus-engine>
 
 ### 9.4 What a lawyer should confirm
 
@@ -654,11 +737,14 @@ are now corrected" is true. Check it once more on the day the letter is sent.
 holds some facts learned from source, and whether path one in 8.1 is needed or more than needed. (b) That way 2 (the
 person's computer fetches a pinned copy) is not distribution by us. (c) The naming and no-affiliation wording on the
 tile. (d) Everything about way 3, if it is ever wanted. (e) That way 1 and FQK-9 put no AGPL duty on us, that a
-launcher written only for Kairos is not an extension of it, and that FQK-9 must stay with plain text arguments. (f)
+launcher written only for Kairos, or for our own fork of it, is not an extension of it, and that FQK-9 must stay with
+plain text arguments. (f)
 What to do with the planners' notes and that deleting the local copies was right. (g) Which country's law applies;
 this plan cites United States law and the AGPL text only. (h) The terms of the Kairos contributor agreement, if we
 ever send it code. (i) Whether using ideas from an unlicensed project (FocusQueue) with credit raises any other
-duty.
+duty. (j) Whether one person may work on the fork and on our other products, and whether the rule that agent sessions
+stay on one side (4.6) is enough. (k) What a written permission from the author must say, and whether outside
+contributors to Kairos limit it.
 
 ## 10. PC checks (owner's Windows PC; listed, not waiting)
 
@@ -672,7 +758,7 @@ duty.
 | FQK-PC-6 | Held turns after killing the IDE (FQK-26) and archive-first finish with Windows file locks (FQK-30) |
 | FQK-PC-7 | Capacity advisor calibration on the CPU (FQK-36); adapter listing only, no GPU work |
 | FQK-PC-8 | The paired accuracy runs with a 7B or larger model (FQK-12, 16, 17, 23) |
-| Not possible on the PC | Opening a Kairos window (FQK-4 launch path, FQK-9). Needs a Linux or macOS tester; the macOS launch checks need a Mac |
+| Not possible on the PC | Opening a Kairos window (FQK-4 launch path, FQK-9). Needs a Linux or macOS tester, or a Windows build of the fork (4.6); the macOS launch checks need a Mac |
 
 ## 11. Build log
 
@@ -689,3 +775,9 @@ duty.
   marked as anything but ideas only. The P2P-AI-IDE site credits row was corrected in the same batch as this
   update. Open decision 11 (licence route for code derived from Kairos) added. No `LICENSE`, `NOTICE` or
   `third_party/` file changed. Nothing was sent to the author.
+* 2026-12-22: the owner chose the licence route: licences stay, code derived from Kairos goes only into the owner's
+  public AGPL-3.0 fork, and the author is asked for permission (4.6, 8.1 item 8). The fork was compared with
+  haelyra/Kairos-IDE that day: both main branches were at the commit in section 1. The letter was rewritten to
+  mention the fork and to ask for permission for named parts. It is ready and not sent. A last check found copies of
+  the wave-2 table in our other repositories that still listed FocusQueue rows as verified. They were corrected too.
+  No product code, `LICENSE`, `NOTICE` or `third_party/` file changed.

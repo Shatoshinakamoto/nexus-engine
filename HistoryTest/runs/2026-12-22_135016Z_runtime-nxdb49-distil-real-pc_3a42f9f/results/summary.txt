@@ -1,0 +1,11 @@
+id: 2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f
+verdict: pass
+verdict_reason: Passes by the check's rule: test ok and 0 refused pages.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 584.0
+commit: 3a42f9f4ce9d8103ca5930cebbf1c2511622f930
+machine: pc

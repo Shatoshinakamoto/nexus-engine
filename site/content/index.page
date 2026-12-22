@@ -27,7 +27,6 @@ layout: wide
 <span class="stat"><b>{{examples.count}}</b> example apps and scripts</span>
 <span class="stat"><b>{{tests.runs}}</b> archived test runs</span>
 <span class="stat"><b>{{docs.count}}</b> documents published</span>
-<span class="stat"><b>{{roadmap.universal_goals}}</b> Universal Expansion goals (<code>{{roadmap.ecosystem_goals}}</code> across 5 repos)</span>
 
 </div>
 
@@ -48,7 +47,7 @@ already downloaded for Ollama or LM Studio without converting them.
 <a class="card" href="lab/index.html"><span class="card-kicker">Visual</span><span class="card-title">Visual Lab ({{lab.scenes}} 3D scenes)</span><span class="card-text">Step through Rubik's Cube flow topologies, dynamic slicing, cycle modes, backported runtimes, ternary kernels, `.dbrt`/database architectures, OS sandboxes and swarms in Three.js — with live Claude vs Gemini visualizer switching.</span></a>
 <a class="card" href="benchmarks/index.html"><span class="card-kicker">Measured</span><span class="card-title">Benchmarks ({{benchmarks.runs}} runs)</span><span class="card-text">Inspect real concurrent batching throughput (RCR-14), dynamic size-ladder slicing under RAM ceilings, native CPU/HTTP trials, and N9/N10 hardware rooflines.</span></a>
 <a class="card" href="test-history/index.html"><span class="card-kicker">Evidence</span><span class="card-title">TestHistory ({{history.runs}} runs)</span><span class="card-text">Search and filter the complete archived HistoryTest ledger by commit, area, verdict, or task ID across all {{history.areas}} subsystems.</span></a>
-<a class="card" href="roadmap/index.html"><span class="card-kicker">Status</span><span class="card-title">Roadmap ({{roadmap.universal_goals}} Universal goals)</span><span class="card-text">What is verified, tested, partial and planned across all 14 feature plans, M1–M10 milestones, UIP-01..13 desktop parity, Universal .nxm, and Waves 1–5 ({{roadmap.ecosystem_goals}} ecosystem goals).</span></a>
+<a class="card" href="roadmap/index.html"><span class="card-kicker">Status</span><span class="card-title">Roadmap</span><span class="card-text">What is verified, tested, partial and planned, plan by plan, read from the repository when the site is built.</span></a>
 
 </div>
 

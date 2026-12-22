@@ -1,6 +1,30 @@
-# Pinned Rust toolchain for reproducible builds.
-# Update deliberately (and re-run the full E2E suite) when bumping.
+# File: rust-toolchain.toml
+# Purpose: names the ONE Rust release that builds this repository. rustup reads this file for every `cargo` and
+#          `rustc` call inside the checkout, on a developer's machine, on the owner's PC and on the CI runners, and
+#          downloads that release first if it is missing. So CI and local checks always use the same compiler, and
+#          no workflow or script carries a second copy of the version.
+# Why an exact release: the file used to say `stable`, which moves by itself every six weeks. On 2026-12-22 a new
+#          clippy lint in Rust 1.100 failed `main` with no code change, and a cloud machine with an older `stable`
+#          could not see the problem at all. An exact release changes only when someone changes this line.
+# Security: one reviewed compiler for every build (NIST SP 800-218 PO.3 / PW.6, NIST SP 800-53 CM-2, SA-10, SLSA
+#          build reproducibility). A pin must not go stale, because compiler and standard-library fixes arrive in
+#          new releases (NIST SP 800-53 SI-2, CWE-1104): `python3 -I scripts/rust_toolchain.py freshness` fails
+#          when this pin has been behind the newest stable release for more than 14 days, or is two or more
+#          feature releases behind.
+# How to raise it (full steps in docs/configuration/rust-toolchain.md):
+#   1. Rust publishes a stable release every six weeks (next expected: 1.101.0 on 2026-12-24, 1.102.0 on
+#      2027-02-04) and point releases in between. Raise the pin within 14 days of a release, and at once when the
+#      release fixes a security advisory in rustc, cargo or the standard library.
+#   2. Change `channel` below, then run in this folder: `python3 -I scripts/rust_toolchain.py check`,
+#      `cargo fmt -- --check`, `cargo clippy --workspace --all-targets --keep-going -- -D warnings` and the tests.
+#      Fix new lints in the same change, record it in docs/CHANGELOG.md, archive the run in HistoryTest/.
+# Checked by: tests/test_rust_toolchain.py (run by CI) fails if `channel` is not one exact release.
 [toolchain]
-channel = "stable"
+# The pinned release. One exact version, never `stable`, `beta`, `nightly` or a two-part number such as `1.100`:
+# those move without a change to this file. Pinned on 2026-12-22 (the newest stable release on that day).
+channel = "1.100.1"
+# rustfmt and clippy are needed by the CI steps `cargo fmt -- --check` and `cargo clippy`. They come from the same
+# release as the compiler, so the lint set is pinned together with it.
 components = ["rustfmt", "clippy"]
+# Smallest install (rustc, cargo, rust-std): no docs or extra tools are downloaded onto build machines.
 profile = "minimal"

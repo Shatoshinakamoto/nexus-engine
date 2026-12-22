@@ -1,0 +1,11 @@
+id: 2026-12-22_131800Z_ci-rust-toolchain_a959317
+verdict: pass
+verdict_reason: Every check of the change passed: the pin is exact and in use, the first CI steps pass with it, rustup installs it by itself and stops when it cannot, and the new tests run in the CI test job. The two skipped e2e checks do not depend on this change.
+passed: 275
+failed: 0
+skipped: 8
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 420.0
+commit: a9593179602c3b4769ff5ab32712b48f63035df1
+machine: cloud

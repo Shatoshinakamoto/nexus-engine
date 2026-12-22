@@ -1,0 +1,7 @@
+$ python3.11 -m compileall -q tests/e2e research/weight-compiler scripts
+exit=0
+$ python3 tests/e2e/run_e2e.py --validate-suite
+[VALIDATION PASSED] All 234 E2E tests and F-01..F-20 contracts verified.
+$ python3 -I scripts/mend_conflicts.py --check
+mend: 0 tracked file(s) with conflict markers
+exit=0

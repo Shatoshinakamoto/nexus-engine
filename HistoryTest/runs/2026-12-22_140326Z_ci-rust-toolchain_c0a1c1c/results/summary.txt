@@ -1,0 +1,11 @@
+id: 2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c
+verdict: pass
+verdict_reason: The pin works on a GitHub runner without a workflow change, and every check that was run on the merged tree passed.
+passed: 942
+failed: 0
+skipped: 25
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 433.0
+commit: c0a1c1c975053a14f026841657fe5438fecc3d36
+machine: cloud
