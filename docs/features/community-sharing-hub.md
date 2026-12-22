@@ -405,6 +405,8 @@ workspace OSV check of 2026-12-21 applies.
 
 - The preview says "The README is inside the package": the files are not on this computer yet. Get the package, or
   seed it if it is yours; then the real README shows.
+- `ipfs_fetch_failed:gateway_private_address` / `gateway_unresolved`: a gateway that routing named does not resolve
+  to a public address and was skipped. Add a gateway you trust to `NEXUS_SHARE_IPFS_GATEWAYS`.
 - `ipfs is off` (409): set `NEXUS_SHARE_IPFS=on` and restart the runtime; `offline mode is on`: turn Offline Mode off.
 - `bad_ipfs_url:<variable>` (422): that setting is not an https DNS name or a loopback http address.
 - `ipfs_fetch_failed:<last error>`: no gateway returned a CAR that verifies (`not_a_car`, `http_status:<n>`,

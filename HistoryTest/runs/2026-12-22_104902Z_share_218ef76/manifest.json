@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff3fe5e3e303de945791cf66de5ba62e41f912e3f1fdcccaa26ed772e72cc4ec",
+   "size": 1808
+  },
+  "command.txt": {
+   "sha256": "1b9b2459714ce342b377cf59b01baf49ce5d3dbf167fab087cc7773b307ee241",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "49ccc7b17a4373eec7b0bc9722e6dff67d8643c37e30c76807d7f16be13c6b36",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "b7c99967809b45fd438b6f25676acc59ccb1ec2cc689b0b90bce1f05be8984f4",
+   "size": 2634
+  },
+  "results/summary.txt": {
+   "sha256": "582d7da1469d2be77913e250532413a662eb8889f4a643ca8b90985aa0474aa1",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3826bc36bc0c33bb7535b130c984683042b1cd8b8ad7a9f3ba0b7a9369bacfd8",
+  "run_id": "2026-12-22_101837Z_runtime-ogec-pc_8a2dac6"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "218ef76a42a4c724f15c95b71fd2cdede7958e65",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T10:49:02Z",
+  "dirty": false,
+  "duration_s": 453.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_104902Z_share_218ef76",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 644,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (cloud session)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Pack listings show the hub commons' replay votes (ENW-21)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
