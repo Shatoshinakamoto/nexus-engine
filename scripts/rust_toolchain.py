@@ -13,15 +13,18 @@ Purpose:
     promises that go with a pin:
       pinned     print the pinned version (for scripts and workflow steps, so no second copy is needed),
       check      the pin is an exact release, has the components CI needs, is not below the workspace's
-                 minimum Rust (`rust-version` in Cargo.toml), and the compiler that `rustc` starts in this
-                 checkout really is the pinned one,
+                 minimum Rust (`rust-version` in Cargo.toml), the container files build with the image of
+                 the same release, and the compiler that `rustc` starts in this checkout really is the
+                 pinned one,
       freshness  compare the pin with the newest stable release and fail when the pin has been behind it
                  for longer than the allowed number of days, or is two or more feature releases behind,
-                 so an old compiler cannot sit unnoticed.
+                 so an old compiler cannot sit unnoticed; fail as well when a container file does not
+                 follow the pin, because rustup does not read the pin for the image a build starts from.
 Inputs:
-    `rust-toolchain.toml` and `Cargo.toml` of the repository (trusted project files, still parsed
-    strictly), the first line of `rustc --version`, and for `freshness` the official stable channel
-    manifest from static.rust-lang.org (UNTRUSTED network data) or a local copy of it.
+    `rust-toolchain.toml`, `Cargo.toml` and the container files (CONTAINER_FILES below) of the repository
+    (trusted project files, still parsed strictly), the first line of `rustc --version`, and for
+    `freshness` the official stable channel manifest from static.rust-lang.org (UNTRUSTED network data) or
+    a local copy of it.
 Outputs:
     Plain text on stdout, one line per fact or check. Exit code 0 = all good, 1 = a check failed or the
     pin is stale, 2 = wrong usage or an unreadable / malformed pin file, 3 = could not find out (no
@@ -42,6 +45,9 @@ Security controls:
     - The pin itself is a supply-chain control: every build uses one reviewed compiler release
       (NIST SP 800-218 PO.3 and PW.6, NIST SP 800-53 CM-2 and SA-10); `freshness` keeps the update path
       open so that fixes in newer releases are taken up (NIST SP 800-53 SI-2, CWE-1104).
+    - A container file may start only from the official Rust image of the pinned release, named with its
+      SHA-256 digest, so a moved tag cannot bring another compiler (CWE-829, NIST SP 800-161 SR-3). A file
+      that is missing, or a FROM line that cannot be judged, is a failure and never a pass.
 Usage:
     python3 -I scripts/rust_toolchain.py pinned
     python3 -I scripts/rust_toolchain.py check [--no-rustc]
@@ -84,6 +90,20 @@ MANIFEST_VERSION_RE = re.compile(r"([0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}) \([0-9a-
 ISO_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 # Components the CI steps `cargo fmt` and `cargo clippy` need from the pinned toolchain.
 REQUIRED_COMPONENTS = ("rustfmt", "clippy")
+# The container files that build Rust code of this repository, as paths from the repository root. It is a fixed list
+# and not a search, so that a file that was not downloaded or was renamed is an error instead of "nothing to check".
+# The weekly workflow (.github/workflows/rust-pin-age.yml) downloads exactly these files: add a new one here AND
+# there. Tests fail when a container file with a Rust image is missing here, or when the workflow lacks one.
+CONTAINER_FILES = ("Dockerfile", "deploy/nexus-stuns/Containerfile")
+# `FROM [--platform=...] IMAGE [AS NAME]`, the line that chooses the image a build stage starts from
+# (https://docs.docker.com/reference/dockerfile/#from). Matched against one whole, already joined line.
+FROM_RE = re.compile(r"FROM(?:\s+--[a-z]+=\S+)*\s+(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE)
+# The one form of a Rust image that is allowed: the official image on Docker Hub, one exact release with or without a
+# Linux variant such as `-bookworm`, and the digest of the image.
+# SECURITY: with a digest the registry can only deliver exactly that image, whatever happens to the tag (CWE-829).
+RUST_IMAGE_RE = re.compile(
+    r"(?:docker\.io/library/)?rust:([0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4})(?:-[a-z0-9.-]{1,40})?@sha256:[0-9a-f]{64}"
+)
 # The official manifest of the stable channel; rustup itself reads this file to find the newest release.
 # SECURITY: one fixed HTTPS URL. No option changes the host or scheme (CWE-918, CWE-319).
 STABLE_MANIFEST_URL = "https://static.rust-lang.org/dist/channel-rust-stable.toml"
@@ -308,6 +328,130 @@ def active_rustc_version(repo: pathlib.Path) -> str:
     return parse_rustc_version((result.stdout.splitlines() or [""])[0])
 
 
+def container_lines(text: str) -> list[tuple[int, str]]:
+    """Split a container file into instructions, the way the image build reads it.
+
+    Args:
+        text: content of a Dockerfile or Containerfile.
+    Returns:
+        `(line number, instruction)` for each instruction. A line that ends with a backslash is joined with the
+        next one; comment lines and blank lines are dropped, also inside a joined instruction.
+    Security: without the joining, `FROM \\` followed by the image on the next line would hide the image from
+        the check (CWE-20). Text inside a here-document is not told apart; it can only cause a refusal.
+    """
+    found: list[tuple[int, str]] = []
+    parts: list[str] = []
+    start = 0
+    for number, raw in enumerate(text.splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if not parts:
+            start = number
+        if line.endswith("\\"):
+            parts.append(line[:-1].strip())
+            continue
+        parts.append(line)
+        found.append((start, " ".join(parts)))
+        parts = []
+    # A file that ends inside a continued instruction: keep what is there, so that it is still looked at.
+    if parts:
+        found.append((start, " ".join(parts)))
+    return found
+
+
+def rust_images(text: str) -> list[tuple[int, str]]:
+    """Find the images in a container file that bring a Rust compiler or could bring one.
+
+    Args:
+        text: content of a Dockerfile or Containerfile.
+    Returns:
+        `(line number, image)` for every FROM line whose image has `rust` in its name, and for every one that is
+        written with a variable (`FROM ${BASE}`), because nobody can tell what such a line starts from. A FROM
+        line that names an earlier stage of the same file is not an image and is left out.
+    Raises:
+        PinError: a FROM line that does not have the documented form.
+    Security: a line that is not understood is refused instead of skipped (fail closed, CWE-20). The name test is
+        wide on purpose: an image such as `example/rust-musl` is found too and then refused by `judge_rust_image`.
+    """
+    found = []
+    stages: set[str] = set()
+    for number, line in container_lines(text):
+        if line.split(None, 1)[0].upper() != "FROM":
+            continue
+        match = FROM_RE.fullmatch(line)
+        if match is None:
+            raise PinError(f"line {number}: a FROM line this script does not understand: {line!r:.120}")
+        image, stage = match.group(1), match.group(2)
+        # Stage names are compared without regard to case, as the image build does.
+        if image.lower() not in stages and ("rust" in image.lower() or "$" in image):
+            found.append((number, image))
+        if stage:
+            stages.add(stage.lower())
+    return found
+
+
+def judge_rust_image(image: str, pinned: str) -> str | None:
+    """Say what is wrong with a Rust image of a container file.
+
+    Args:
+        image: the image as written in the FROM line.
+        pinned: the release pinned in `rust-toolchain.toml`, e.g. `"1.100.1"`.
+    Returns:
+        None when the image is the official one, of exactly the pinned release, with a digest; otherwise one
+        sentence that says what to change.
+    Security: allow-list; every form that is not known to be good gets a sentence (CWE-20, CWE-829). The tag is
+        only a label once a digest is given, so this cannot see a digest that belongs to another release. The
+        container files therefore compare the compiler in the image with the pin while they build.
+    """
+    if "$" in image:
+        return "is written with a variable, so its release cannot be checked; write the image out"
+    match = RUST_IMAGE_RE.fullmatch(image)
+    if match is None:
+        return f"is not the official image in the form rust:{pinned}-VARIANT@sha256:DIGEST"
+    if match.group(1) != pinned:
+        return f"brings Rust {match.group(1)}, but {PIN_FILE} pins {pinned}; change the tag and the digest"
+    return None
+
+
+def container_problems(repo: pathlib.Path, pinned: str) -> list[str]:
+    """Check every container file of the list against the pinned release.
+
+    Args:
+        repo: repository root.
+        pinned: the release pinned in `rust-toolchain.toml`.
+    Returns:
+        One line per problem, empty when every file builds with the pinned release.
+    Raises:
+        PinError: a file of the list is missing, is larger than 1 MiB, is not UTF-8 text, or has a FROM line that
+            cannot be read.
+    Security: fails closed. A missing file and a file without any Rust image are problems and not "nothing to
+        check", so the list and the workflow's download list cannot silently run empty (NIST SP 800-53 CM-2).
+    """
+    problems = []
+    for name in CONTAINER_FILES:
+        path = repo / name
+        if not path.is_file():
+            raise PinError(f"{name} is missing in {repo}; it is on the list CONTAINER_FILES of this script")
+        # SECURITY: these files are a few KiB; the cap bounds memory for one that was replaced (CWE-400).
+        if path.stat().st_size > 1024 * 1024:
+            raise PinError(f"{name} is larger than 1 MiB")
+        try:
+            images = rust_images(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError) as error:
+            raise PinError(f"{name} cannot be read: {error}") from error
+        except PinError as error:
+            raise PinError(f"{name}, {error}") from error
+        if not images:
+            problems.append(f"{name}: no Rust image found; take the file off the list CONTAINER_FILES of this script")
+        for number, image in images:
+            problem = judge_rust_image(image, pinned)
+            if problem is not None:
+                # SECURITY: text from a file, printed as one safe line of limited length (CWE-150, CWE-117).
+                problems.append(printable(f"{name}, line {number}: the image {image[:200]} {problem}"))
+    return problems
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """Refuses every HTTP redirect.
 
@@ -497,7 +641,7 @@ def cmd_pinned(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    """`check`: the pin is exact, complete, not below the minimum Rust, and is the compiler in use here.
+    """`check`: the pin is exact, complete, not below the minimum Rust, and used by the container files and here.
 
     Returns:
         EXIT_OK when every check passes, EXIT_FAILED when one fails. Raises UnknownError when `rustc`
@@ -520,6 +664,14 @@ def cmd_check(args: argparse.Namespace) -> int:
     else:
         failed = True
         print(f"FAIL  Cargo.toml asks for Rust {msrv} or newer, but the pin is {version}: raise the pin")
+    # rustup does not choose the image of a container build, so the container files carry the release themselves.
+    problems = container_problems(args.repo, version)
+    if problems:
+        failed = True
+        for problem in problems:
+            print(f"FAIL  {problem}")
+    else:
+        print(f"ok    the container files build with the Rust {version} image: {', '.join(CONTAINER_FILES)}")
     if args.no_rustc:
         print("note  the installed compiler was not checked (--no-rustc)")
     else:
@@ -537,12 +689,13 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_freshness(args: argparse.Namespace) -> int:
-    """`freshness`: compare the pin with the newest stable release.
+    """`freshness`: compare the pin with the newest stable release, and the container files with the pin.
 
     Returns:
         EXIT_OK when the pin is the newest release or a newer one came out within the allowed number of
-        days, EXIT_FAILED when the pin has been behind for longer or is two or more feature releases
-        behind. Raises UnknownError when the newest release cannot be established.
+        days, and every container file builds with the pinned release. EXIT_FAILED when the pin has been
+        behind for longer, is two or more feature releases behind, or a container file does not follow it.
+        Raises UnknownError when the newest release cannot be established.
     Security: keeps the update path open (NIST SP 800-53 SI-2, CWE-1104). A network or parse problem
         gives exit code 3, never "current".
     """
@@ -561,26 +714,33 @@ def cmd_freshness(args: argparse.Namespace) -> int:
     state, days = judge_freshness(version, newest, published, today, args.max_age_days)
     print(f"pinned         Rust {version} ({PIN_FILE})")
     print(f"newest stable  Rust {newest}, published {published.isoformat()}, {days} day(s) ago ({source})")
-    if state == "current":
-        print("PASS  the pin is the newest stable release")
-        return EXIT_OK
-    if state == "ahead":
-        print("PASS  the pin is newer than this manifest (is the manifest copy out of date?)")
-        return EXIT_OK
+    # Both questions are answered in every run, so one red run shows everything that has to change.
+    problems = container_problems(args.repo, version)
+    for problem in problems:
+        print(f"STALE {problem}")
+    if not problems:
+        print(f"containers     {', '.join(CONTAINER_FILES)} build with the pinned release")
     how = (
         "How to raise it: docs/configuration/rust-toolchain.md. "
         "Raise it at once if the release fixes a security advisory."
     )
-    if state == "behind":
+    if state == "stale":
+        gap = feature_releases_behind(version, newest)
+        if gap >= MAX_FEATURE_RELEASES_BEHIND:
+            print(f"STALE the pin is {gap} feature releases behind the newest stable release. {how}")
+        else:
+            print(f"STALE the pin has been behind for more than {args.max_age_days} day(s). {how}")
+    # SECURITY: PASS is printed only when both the pin and the container files are fine (fail closed).
+    if problems or state == "stale":
+        return EXIT_FAILED
+    if state == "current":
+        print("PASS  the pin is the newest stable release")
+    elif state == "ahead":
+        print("PASS  the pin is newer than this manifest (is the manifest copy out of date?)")
+    else:
         left = args.max_age_days - days
         print(f"PASS  a newer release exists; raise the pin within {left} day(s). {how}")
-        return EXIT_OK
-    gap = feature_releases_behind(version, newest)
-    if gap >= MAX_FEATURE_RELEASES_BEHIND:
-        print(f"STALE the pin is {gap} feature releases behind the newest stable release. {how}")
-    else:
-        print(f"STALE the pin has been behind for more than {args.max_age_days} day(s). {how}")
-    return EXIT_FAILED
+    return EXIT_OK
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -610,7 +770,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     check.set_defaults(run=cmd_check)
 
-    fresh = sub.add_parser("freshness", help="compare the pin with the newest stable Rust release")
+    fresh = sub.add_parser(
+        "freshness", help="compare the pin with the newest stable Rust release, and the container files with the pin"
+    )
     add_repo(fresh)
     fresh.add_argument(
         "--max-age-days",

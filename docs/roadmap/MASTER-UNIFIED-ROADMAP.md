@@ -316,7 +316,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Notebook: answers from picked catdb sources with system-checked citations (NTI-107)](../features/notebook.md)
 - [Command risk tiers: a model cannot approve its own `rm -rf` or force-push (NTI-81)](../features/command-risk.md)
 - [Approval-surface audit: raw action first and whole, written text labelled (NTI-69)](../research/nti69-approval-surfaces.md)
-- [Held tool calls: "Ask me first" for MCP gateway tools, approved only in the native dialog (NTI-86)](../features/held-tool-calls.md)
+- [Held tool calls: "Ask me first" for MCP gateway tools, approved only in the native dialog (NTI-86)](../features/held-tool-calls.md) and [its two checks with real services](../commands/nti86-held-checks.md)
 - [`nexus-render`: render one page with JavaScript for site learning (NTI-11)](../commands/nexus-render.md)
 - [Post-quantum TLS (aws-lc-rs, X25519MLKEM768 first) and hybrid Ed25519 + ML-DSA-65 `.nxu` signatures (NTI-92, NTI-91)](../features/post-quantum-tls.md)
 - [Hybrid Ed25519 + ML-DSA-65 signatures for lesson bundles, archives, snapshot manifests, site bundles and embodied packs (NTI-106)](../features/hybrid-signatures.md)

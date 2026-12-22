@@ -1,0 +1,22 @@
+9.9-1797409667 created 2026-12-16 packages 22 health grades [('A', '2026-12-16', '')]
+9.9-1794478307 created 2026-11-12 packages 22 health grades [('B', '2026-12-11', '2027-01-08'), ('C', '2027-01-08', '2027-03-09'), ('D', '2027-03-09', '2027-12-09'), ('F', '2027-12-09', '')]
+   open: CVE-2026-136270 Important RHSA 2026:110819 [['glibc-2.34-290.el9_9.x86_64', 'glibc-common-2.34-290.el9_9.x86_64', 'glibc-minimal-langpack-2.34-290.el9_9.x86_64']]
+   open: CVE-2026-84243 Moderate RHSA 2026:110819 [['glibc-2.34-290.el9_9.x86_64', 'glibc-common-2.34-290.el9_9.x86_64', 'glibc-minimal-langpack-2.34-290.el9_9.x86_64']]
+changed: glibc-2.34-290.el9_9.x86_64 -> glibc-2.34-290.el9_9.3.x86_64
+changed: glibc-common-2.34-290.el9_9.x86_64 -> glibc-common-2.34-290.el9_9.3.x86_64
+changed: glibc-gconv-extra-2.34-290.el9_9.x86_64 -> glibc-gconv-extra-2.34-290.el9_9.3.x86_64
+changed: glibc-minimal-langpack-2.34-290.el9_9.x86_64 -> glibc-minimal-langpack-2.34-290.el9_9.3.x86_64
+CVE-2026-136270 | Important | 2026-12-08 | cvss3 {'cvss3_base_score': '7.8', 'cvss3_scoring_vector': 'CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H', 'status': 'verified'} | cwe CWE-15
+    glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable
+    The OUTPUT_CHARSET environment variable is not sanitized and is passed to AT_SECURE programs in the GNU C Library versions from 2.2 to 2.44, which may allow an attacker to pass a crafted value for the environment variable, resulting in a privilege escalation.
+The attacker must have access to influence the environment on the target system to exploit this, and must also have access to execute standard setuid programs on that system. A flaw was found in glibc. The OUTPUT_CHARSET environment variable is not properly sanitized before being passed to secure processes running with elevated privileges. A local attacker can exploit this vulnerability by executing standard set-user-ID (setuid) binarie
+    fixed: Red Hat Enterprise Linux 9 RHSA-2026:110819 2026-12-09 glibc-0:2.34-290.el9_9.2
+    fixed: Red Hat Enterprise Linux 9 RHSA-2026:110819 2026-12-09 glibc-0:2.34-290.el9_9.2
+CVE-2026-84243 | Moderate | 2026-10-30 | cvss3 {'cvss3_base_score': '7.0', 'cvss3_scoring_vector': 'CVSS:3.1/AV:L/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H', 'status': 'verified'} | cwe CWE-22
+    glibc: glibc: Arbitrary code execution via directory traversal in LANGUAGE environment variable
+    The gettext family of functions in the GNU C Library version 2.0 and later accept LANGUAGE environment variable entries that contain '/' or that are equal to "..", unless the program is setuid or setgid (AT_SECURE).  An attacker who can set LANGUAGE in the environment of a program that uses gettext can make it load a message catalog (.mo file) from an arbitrary location in the file system.  A crafted .mo file can crash the program through out-of-range offsets, or supply translations whose format directives do not match the arguments passed by the program.  That causes undefined behaviour in the printf family of functions and may allow arbitrary code execution with the privileges of the progr
+    fixed: Red Hat Enterprise Linux 9 RHSA-2026:110819 2026-12-09 glibc-0:2.34-290.el9_9.2
+    fixed: Red Hat Enterprise Linux 9 RHSA-2026:110819 2026-12-09 glibc-0:2.34-290.el9_9.2
+EPSS {'cve': 'CVE-2026-84243', 'epss': '0.002850000', 'percentile': '0.220800000', 'date': '2026-12-22'}
+EPSS {'cve': 'CVE-2026-136270', 'epss': '0.002380000', 'percentile': '0.153890000', 'date': '2026-12-22'}
+KEV 2026.12.22 {'CVE-2026-136270': False, 'CVE-2026-84243': False}

@@ -1,3 +1,33 @@
+## 2026-12-22 - Both container files build with the pinned Rust release, and the STUN server image can be built again
+
+### Added
+- `scripts/rust_toolchain.py` ([page](commands/rust-toolchain.md)): `check` and `freshness` also judge the container files.
+  `Dockerfile` and `deploy/nexus-stuns/Containerfile` must start from the official `rust` image of the pinned release, by
+  digest. The weekly workflow ["Rust pin age"](configuration/rust-pin-age-workflow.md) downloads both files, so a raise of
+  the pin that forgets one turns it red.
+- A step at the start of both container builds that stops the build when the compiler in the image is not the pinned one.
+- `tests/test_image_build_commands.py`: every command of this repository that builds one of its images passes the
+  nexus-database folder.
+
+### Changed
+- `Dockerfile`: the Rust stage starts from `rust:1.100.1-bookworm` by digest (was the moving tag `rust:1-bookworm`).
+- `deploy/nexus-stuns/Containerfile`: the same Rust image (was 1.90, older than the workspace allows), and the
+  UBI 9 micro build of 2026-12-16 to run in, which has the glibc fixes of RHSA-2026:110819.
+- `nexus-stuns serve --listen [::]:PORT` takes IPv6 traffic only, on every system. Before, on Linux, it took IPv4 as well.
+  Give IPv4 its own `--listen`. The error for an address that cannot be opened now names that address.
+- [Steps for raising the pin](configuration/rust-toolchain.md): a new step for the two container files.
+
+### Fixed
+- The `nexus-stuns` image could not be built: its Rust was too old, and Cargo could not read the manifest of the
+  nexus-database repository. Build it with `--build-context nexus-database=../nexus-database`
+  ([page](commands/nexus-stuns.md#container-image)). The same option was missing in `make docker-build`,
+  `scripts/release-check.sh --with-docker` and two release pages, so those builds stopped too.
+- `nexus-stuns serve --listen 0.0.0.0:3478 --listen [::]:3478`, a command from its page, did not start on Linux.
+- Pages: UBI 9 micro does contain `bash` and coreutils (they said it has no shell), and the limits of `--rate` and
+  `--global-rate` count for each `--listen` address, not for the whole server.
+
+Run: [`2026-12-22_185833Z_ci-rust-toolchain_4bbd624`](../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md) (pass).
+
 ## 2026-12-22 - A weekly, read-only check that the pinned Rust release is not out of date
 
 ### Added

@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -727,8 +727,12 @@
 <td>Autonomous distillation (DST-1..7, LTS-1): who teaches whom, the training gate, the ledger, limits and risks.</td>
 </tr>
 <tr>
+<td><a href="../features/lora-data-handover.html"><code>docs/features/lora-data-handover.md</code></a></td>
+<td>Encrypted hand-over of LoRA training data to one provider key (LTS-2): how the package is sealed, who may open it, limits.</td>
+</tr>
+<tr>
 <td><a href="../commands/nexus-distil.html"><code>docs/commands/nexus-distil.md</code></a></td>
-<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, show, lineage, import, export, overlap, answer-rows.</td>
+<td><code>nexus-distil</code> CLI: pairs, plan, pilot, result, check, audit, job, show, lineage, import, export, overlap, answer-rows, data-key, data-seal, data-open, data-wipe.</td>
 </tr>
 <tr>
 <td><a href="../commands/distil.html"><code>docs/commands/distil.md</code></a></td>
@@ -740,7 +744,7 @@
 </tr>
 <tr>
 <td><a href="../files/distil-record-formats.html"><code>docs/files/distil-record-formats.md</code></a></td>
-<td><code>nexus-distil-plan-v1</code>, <code>-result-v1</code>, <code>-check-v1</code> and <code>nexus-lora-job-v1</code> record fields.</td>
+<td><code>nexus-distil-plan-v1</code>, <code>-result-v1</code>, <code>-check-v1</code> and <code>nexus-lora-job-v1</code> record fields; <code>nexus-lora-datakey-v1</code> and the sealed package <code>nexus-lora-data-v1</code>.</td>
 </tr>
 <tr>
 <td><a href="../commands/dst-rows-gsm8k.html"><code>docs/commands/dst-rows-gsm8k.md</code></a></td>
@@ -749,6 +753,10 @@
 <tr>
 <td><a href="../commands/dst-long-lesson.html"><code>docs/commands/dst-long-lesson.md</code></a></td>
 <td><code>scripts/real/dst_long_lesson.py</code>: one long distillation lesson judged by a pass rule and a number of questions fixed beforehand (DST-14).</td>
+</tr>
+<tr>
+<td><a href="../commands/lts-handover-real.html"><code>docs/commands/lts-handover-real.md</code></a></td>
+<td><code>scripts/real/lts_handover_real.sh</code>: gate for the data hand-over with the real program and a real training file, including attacks on the package.</td>
 </tr>
 <tr>
 <td><a href="../commands/nbs-bench-swarm-routes.html"><code>docs/commands/nbs-bench-swarm-routes.md</code></a></td>
@@ -849,6 +857,10 @@
 <tr>
 <td><a href="../features/a2a-protocol-support.html"><code>docs/features/a2a-protocol-support.md</code></a></td>
 <td>A2A evaluation, threat model, owner decisions D1-D8 and plan A2A-0..4 across the repositories.</td>
+</tr>
+<tr>
+<td><a href="../commands/nti86-held-checks.html"><code>docs/commands/nti86-held-checks.md</code></a></td>
+<td><code>scripts/research/nti86_real_gateway_check.mjs</code> and <code>nti86_held_runs_check.mjs</code> (NTI-86): &quot;Ask me first&quot; checked with the real MCP gateway, and with the real proxy.</td>
 </tr>
 <tr>
 <td><a href="../commands/nti128-import-gate.html"><code>docs/commands/nti128-import-gate.md</code></a></td>
@@ -2035,6 +2047,10 @@
 <tr>
 <td><a href="../configuration/rust-toolchain.html"><code>docs/configuration/rust-toolchain.md</code></a></td>
 <td><code>rust-toolchain.toml</code>: the one exact Rust release for CI and local builds, every key, who reads it, and how and how often to raise it.</td>
+</tr>
+<tr>
+<td><a href="../configuration/rust-pin-age-workflow.html"><code>docs/configuration/rust-pin-age-workflow.md</code></a></td>
+<td><code>.github/workflows/rust-pin-age.yml</code>: once a week, a read-only job that turns red when the pinned Rust release is out of date.</td>
 </tr>
 <tr>
 <td><a href="../configuration/claude-desktop-json.html"><code>docs/configuration/claude-desktop-json.md</code></a></td>

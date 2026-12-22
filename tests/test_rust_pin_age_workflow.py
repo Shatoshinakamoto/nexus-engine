@@ -1,12 +1,13 @@
 """Checks the weekly workflow that reports an old Rust pin (`.github/workflows/rust-pin-age.yml`).
 
 Purpose: the workflow must stay what it was agreed to be on 2026-12-22: one short job that only reads, runs once a
-week, fails with a clear sentence when the pinned Rust release is out of date, and changes nothing. These tests fail
-when someone gives it more rights, another trigger, a looser age limit, or an action that is not pinned. The shell
-part of the workflow is also run here with a stand-in for the check script, one time for each exit code, so
-"fails with a clear message" is tried and not only read.
+week, fails with a clear sentence when the pinned Rust release or a container file is out of date, and changes nothing.
+These tests fail when someone gives it more rights, another trigger, a looser age limit, or an action that is not
+pinned, and when it does not download a file that the check needs. The shell part of the workflow is also run here with
+a stand-in for the check script, one time for each exit code, so "fails with a clear message" is tried and not only read.
 
-Input: the workflow file of this checkout, read as text; for the shell part a fake `python3` in a temporary folder.
+Input: the workflow file of this checkout, read as text, and the list of container files in the check script; for the
+shell part a fake `python3` in a temporary folder.
 No network, no GitHub account. Output: unittest results.
 Run: `python3 -m unittest tests.test_rust_pin_age_workflow` from the repository root.
 
@@ -17,11 +18,13 @@ The shell text comes from the reviewed workflow file, never from user input (CWE
 Dependencies: standard library only. The file is read without a YAML package, because the CI job that runs these
 tests does not install one (the same choice as in tests/test_ci_concurrency.py).
 """
+import importlib.util
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -31,6 +34,14 @@ WORKFLOW = ROOT / '.github/workflows/rust-pin-age.yml'
 # The one command the job may run, exactly. An option such as --max-age-days, --today or --manifest-file would
 # change what "out of date" means without touching the script or its own tests.
 CHECK_COMMAND = 'python3 -I scripts/rust_toolchain.py freshness'
+# The check script, loaded by path for its list of container files (the other script tests load scripts the same way).
+SCRIPT = ROOT / 'scripts/rust_toolchain.py'
+spec = importlib.util.spec_from_file_location('rust_toolchain_for_workflow', SCRIPT)
+rust_toolchain = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = rust_toolchain
+spec.loader.exec_module(rust_toolchain)
+# Everything the check reads or runs, as paths from the repository root.
+NEEDED_FILES = ['rust-toolchain.toml', *rust_toolchain.CONTAINER_FILES, 'scripts/rust_toolchain.py']
 
 
 def code_lines(text):
@@ -121,6 +132,22 @@ class RightsAndTriggers(unittest.TestCase):
         self.assertEqual(len(uses), 1, uses)
         self.assertRegex(uses[0], r'\Aactions/checkout@[0-9a-f]{40}\Z')
 
+    def test_it_downloads_every_file_that_the_check_reads_and_nothing_else(self):
+        # Without this a container file that is added to the script's list would turn the weekly run red with "missing"
+        # only days later. SECURITY: fewer files on the runner is also less to go wrong (NIST SP 800-53 CM-7).
+        start = self.lines.index('          sparse-checkout: |')
+        end = self.lines.index('          sparse-checkout-cone-mode: false')
+        self.assertEqual(sorted(line.strip() for line in self.lines[start + 1:end]), sorted('/' + f for f in NEEDED_FILES))
+
+    def test_a_pull_request_that_changes_one_of_these_files_starts_it(self):
+        start = self.lines.index('    paths:')
+        listed = []
+        for line in self.lines[start + 1:]:
+            if not line.startswith('      - '):
+                break
+            listed.append(line.strip().removeprefix('- ').strip('"'))
+        self.assertEqual(sorted(listed), sorted(['.github/workflows/rust-pin-age.yml', *NEEDED_FILES]))
+
     def test_the_job_has_a_short_time_limit(self):
         limits = [int(line.split(':', 1)[1]) for line in self.lines if line.strip().startswith('timeout-minutes:')]
         self.assertEqual(len(limits), 1)
@@ -163,7 +190,8 @@ class WhatThePersonSees(unittest.TestCase):
     def test_an_old_pin_fails_and_says_what_to_do(self):
         done = self.run_with(1)
         self.assertEqual(done.returncode, 1)
-        self.assertIn('::error file=rust-toolchain.toml,title=The pinned Rust release is out of date::', done.stdout)
+        self.assertIn('::error file=rust-toolchain.toml,title=The pinned Rust release or a container file is out of date::',
+                      done.stdout)
         self.assertIn('docs/configuration/rust-toolchain.md', done.stdout)
 
     def test_not_knowing_is_a_failure_with_its_own_sentence(self):
@@ -190,15 +218,30 @@ class WhatThePersonSees(unittest.TestCase):
             repo.mkdir()
             (repo / 'rust-toolchain.toml').write_text(
                 '[toolchain]\nchannel = "1.100.1"\ncomponents = ["rustfmt", "clippy"]\n', encoding='utf-8')
+            for name in rust_toolchain.CONTAINER_FILES:
+                (repo / name).parent.mkdir(parents=True, exist_ok=True)
+                (repo / name).write_text('FROM rust:1.100.1-bookworm@sha256:%s\n' % ('0' * 64), encoding='utf-8')
+            copy = Path(folder) / 'manifest.toml'
+
+            def check(day):
+                """Run the real script on the made-up repository as of `day` and return the finished process."""
+                return subprocess.run(
+                    [shutil.which('python3'), '-I', str(SCRIPT), 'freshness', '--repo', str(repo),
+                     '--manifest-file', str(copy), '--today', day],
+                    text=True, capture_output=True, timeout=60, check=False)
+
             for day, text, expected in cases:
                 with self.subTest(day=day, expected=expected):
-                    copy = Path(folder) / 'manifest.toml'
                     copy.write_text(text, encoding='utf-8')
-                    done = subprocess.run(
-                        [shutil.which('python3'), '-I', str(ROOT / 'scripts/rust_toolchain.py'), 'freshness',
-                         '--repo', str(repo), '--manifest-file', str(copy), '--today', day],
-                        text=True, capture_output=True, timeout=60, check=False)
+                    done = check(day)
                     self.assertEqual(done.returncode, expected, done.stdout + done.stderr)
+            # A container file of another release gives 1 too, and one that was not downloaded gives 2.
+            copy.write_text(manifest, encoding='utf-8')
+            container = repo / rust_toolchain.CONTAINER_FILES[0]
+            container.write_text('FROM rust:1.99.0-bookworm@sha256:%s\n' % ('0' * 64), encoding='utf-8')
+            self.assertEqual(check('2027-01-07').returncode, 1)
+            container.unlink()
+            self.assertEqual(check('2027-01-07').returncode, 2)
 
 
 if __name__ == '__main__':

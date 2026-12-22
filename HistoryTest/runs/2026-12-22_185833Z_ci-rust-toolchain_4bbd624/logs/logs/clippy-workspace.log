@@ -1,0 +1,76 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Checking nexus-pq-sign v0.1.0 (<checkout>/crates/nexus-pq-sign)
+    Checking nexus-codescan v0.1.0 (<checkout>/crates/nexus-codescan)
+    Checking nexus-redact v0.1.0 (<checkout>/crates/nexus-redact)
+    Checking nexus-tls v0.1.0 (<checkout>/crates/nexus-tls)
+    Checking nexus-ternary-kernels v0.1.0 (<checkout>/crates/nexus-ternary-kernels)
+    Checking nexus-store v0.1.0 (<checkout>/crates/nexus-store)
+    Checking nexus-detect v0.1.0 (<checkout>/crates/nexus-detect)
+    Checking nexus-embodb v0.1.0 (<checkout>/crates/nexus-embodb)
+    Checking nexus-catdb v0.1.0 (<checkout>/crates/nexus-catdb)
+    Checking nexus-airlock v0.1.0 (<checkout>/crates/nexus-airlock)
+    Checking nexus-swarm v0.1.0 (<checkout>/crates/nexus-swarm)
+    Checking nexus-share v0.1.0 (<checkout>/crates/nexus-share)
+    Checking nexus-mesh v0.1.0 (<checkout>/crates/nexus-mesh)
+    Checking nexus-ollama v0.1.0 (<checkout>/crates/nexus-ollama)
+    Checking nexus-codeingest v0.1.0 (<checkout>/crates/nexus-codeingest)
+    Checking nexus-bench v0.1.0 (<checkout>/crates/nexus-bench)
+    Checking nexus-router9 v0.1.0 (<checkout>/crates/nexus-router9)
+    Checking nexus-nxdb v0.1.0 (<checkout>/crates/nexus-nxdb)
+    Checking nexus-sitelearn v0.1.0 (<checkout>/crates/nexus-sitelearn)
+    Checking nexus-p2p-profile v0.1.0 (<checkout>/crates/nexus-p2p-profile)
+    Checking nexus-fm-sys v0.1.0 (<checkout>/crates/nexus-fm-sys)
+    Checking nexus-packer v0.1.0 (<checkout>/crates/nexus-packer)
+    Checking nexus-p2p-core v0.1.0 (<checkout>/crates/nexus-p2p-core)
+    Checking nexus-gpu-backends v0.1.0 (<checkout>/crates/nexus-gpu-backends)
+    Checking nexus-p2pg v0.1.0 (<checkout>/crates/nexus-p2pg)
+    Checking nexus-distil v0.1.0 (<checkout>/crates/nexus-distil)
+   Compiling nexus-runtime v0.1.0 (<checkout>/crates/nexus-runtime)
+   Compiling nexus-proxy v0.1.0 (<checkout>/crates/nexus-proxy)
+    Checking nexus-sheet v0.1.0 (<checkout>/crates/nexus-sheet)
+    Checking nexus-weightpack v0.1.0 (<checkout>/crates/nexus-weightpack)
+    Checking nexus-ir v0.1.0 (<checkout>/crates/nexus-ir)
+    Checking nexus-zk-audit v0.1.0 (<checkout>/crates/nexus-zk-audit)
+    Checking nexus-federation v0.1.0 (<checkout>/crates/nexus-federation)
+warning: unused dependency `memmap2`
+  --> crates/nexus-nxdb/Cargo.toml:46:1
+   |
+46 | memmap2 = { workspace = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `memmap2`
+warning: `nexus-nxdb` (manifest) generated 1 warning
+warning: unused dependency `serde`
+  --> crates/nexus-pq-sign/Cargo.toml:29:1
+   |
+29 | serde.workspace = true
+   | ^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde`
+warning: `nexus-pq-sign` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized] target(s) in 2m 02s

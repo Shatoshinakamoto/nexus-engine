@@ -1,0 +1,100 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Containerfile
+#1 transferring dockerfile: 5.57kB done
+#1 DONE 0.0s
+
+#2 [context nexus-database] load .dockerignore
+#2 transferring nexus-database: 2B done
+#2 DONE 0.0s
+
+#3 [context rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d] load metadata for test-rust-with-proxy-ca:1
+#3 DONE 0.0s
+
+#4 [internal] load metadata for registry.access.redhat.com/ubi9/ubi-micro@sha256:1e9b608b3cc00106edbb51b396c9cc4abd7f390b1bec3dbff769afd14ec12d03
+#4 DONE 1.1s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 648B done
+#5 DONE 0.0s
+
+#6 [context nexus-database] load from client
+#6 DONE 0.0s
+
+#7 [context nexus-database] load from client
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 DONE 0.0s
+
+#9 [stage-1 1/3] FROM registry.access.redhat.com/ubi9/ubi-micro@sha256:1e9b608b3cc00106edbb51b396c9cc4abd7f390b1bec3dbff769afd14ec12d03
+#9 resolve registry.access.redhat.com/ubi9/ubi-micro@sha256:1e9b608b3cc00106edbb51b396c9cc4abd7f390b1bec3dbff769afd14ec12d03 0.0s done
+#9 sha256:6bbeb78c4ee130c45ec5f12307d781c90a82488a420b8ad7854f3659716833ec 0B / 7.26MB 0.2s
+#9 sha256:6bbeb78c4ee130c45ec5f12307d781c90a82488a420b8ad7854f3659716833ec 1.05MB / 7.26MB 0.5s
+#9 sha256:6bbeb78c4ee130c45ec5f12307d781c90a82488a420b8ad7854f3659716833ec 7.26MB / 7.26MB 0.7s done
+#9 ...
+
+#10 [context rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d] test-rust-with-proxy-ca:1
+#10 resolve docker.io/library/test-rust-with-proxy-ca:1 0.8s done
+#10 DONE 0.8s
+
+#7 [context nexus-database] load from client
+#7 DONE 0.0s
+
+#6 [context nexus-database] load from client
+#6 transferring nexus-database: 9.49kB done
+#6 DONE 0.0s
+
+#9 [stage-1 1/3] FROM registry.access.redhat.com/ubi9/ubi-micro@sha256:1e9b608b3cc00106edbb51b396c9cc4abd7f390b1bec3dbff769afd14ec12d03
+#9 extracting sha256:6bbeb78c4ee130c45ec5f12307d781c90a82488a420b8ad7854f3659716833ec
+#9 extracting sha256:6bbeb78c4ee130c45ec5f12307d781c90a82488a420b8ad7854f3659716833ec 0.2s done
+#9 DONE 0.9s
+
+#8 [internal] load build context
+#8 transferring context: 101.37kB 0.0s done
+#8 DONE 0.0s
+
+#11 [build  1/10] COPY rust-toolchain.toml /tmp/rust-pin.toml
+#11 CACHED
+
+#12 [build  3/10] RUN apt-get update     && apt-get install -y --no-install-recommends musl-tools     && rm -rf /var/lib/apt/lists/*     && rustup target add x86_64-unknown-linux-musl
+#12 CACHED
+
+#13 [build  6/10] COPY --from=nexus-database crates/nxdb /nexus-database/crates/nxdb
+#13 CACHED
+
+#14 [build  7/10] COPY Cargo.toml Cargo.lock ./
+#14 CACHED
+
+#15 [build  8/10] COPY crates ./crates
+#15 CACHED
+
+#16 [build  4/10] WORKDIR /build
+#16 CACHED
+
+#17 [build  5/10] COPY --from=nexus-database Cargo.toml /nexus-database/Cargo.toml
+#17 CACHED
+
+#18 [build  2/10] RUN tr -d '\r' < /tmp/rust-pin.toml | grep -Fxq "channel = \"$(rustc --version | cut -d ' ' -f 2)\""
+#18 CACHED
+
+#19 [build  9/10] RUN cargo build --release --locked -p nexus-swarm --bin nexus-stuns --target x86_64-unknown-linux-musl     && install -D -m 0555 target/x86_64-unknown-linux-musl/release/nexus-stuns /out/nexus-stuns     && mkdir -p /state
+#19 CACHED
+
+#20 [stage-1 2/3] COPY --from=build /out/nexus-stuns /usr/local/bin/nexus-stuns
+#20 DONE 0.0s
+
+#21 [stage-1 3/3] COPY --from=build --chown=10001:0 --chmod=0700 /state /var/lib/nexus-stuns
+#21 DONE 0.0s
+
+#22 exporting to image
+#22 exporting layers
+#22 exporting layers 0.3s done
+#22 exporting manifest sha256:e815b62763f07e4a10de7851750f06228bf93b3605d3cda466bbc56098d2fd94 done
+#22 exporting config sha256:c08991ac828562636a1e631d584d3fac0b9fd64dedb22083420948b85634270d done
+#22 exporting attestation manifest sha256:31b6722fd89ebfbbe5f37dbb49f1a0e220356d951a4cfe5f3d91319d1b2dd128 done
+#22 exporting manifest list sha256:ba371a70a39786f143d8cbb12cdea8301d9f8f41835d4ea6f9f46a74036aa634 done
+#22 naming to docker.io/library/nexus-stuns:test done
+#22 unpacking to docker.io/library/nexus-stuns:test 0.1s done
+#22 DONE 0.4s
+build exit 0 after 3 s
