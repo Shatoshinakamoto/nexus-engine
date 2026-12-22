@@ -317,6 +317,9 @@ pub mod lora_train;
 pub mod lora_tune;
 /// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS), opt-in `NEXUS_LOWBIT_NATIVE=1`.
 pub mod lowbit;
+// BML-1b: AVX2 kernels behind `lowbit` (called only after a runtime CPU check).
+#[cfg(target_arch = "x86_64")]
+mod lowbit_avx2;
 pub mod media_content_gate;
 pub mod media_inject;
 pub mod media_minor_detector;

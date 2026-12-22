@@ -18,8 +18,9 @@
 //   - CWE-400: the multi-input form is bounded by [`MULTI_MAX`] inputs and uses a fixed-size stack buffer.
 //   - CWE-1068: the decoders are the ggml-oracle-checked ones (`nexus-ollama/tests/iq_oracle.rs`); the kernels are
 //     tested against a plain "dequantize whole tensor, then f32 matvec" reference in `tests/bml1_lowbit_matvec.rs`.
-// Dependencies: `nexus-ollama` (block decoders, `LowBitKind`), no new crates. The dot product is plain Rust that
-//          the compiler vectorises; the AVX2 copy only widens the vectors (no FMA), so both give the same bits.
+// Dependencies: `nexus-ollama` (block decoders, `LowBitKind`), no new crates. The portable kernels here are plain
+//          Rust that the compiler vectorises; on x86-64 with AVX2 the kernels of `lowbit_avx2.rs` (BML-1b) run
+//          instead. They do the same float operations in the same order (no FMA), so both give the same bits.
 // =============================================================================
 
 use crate::{Result, RuntimeError};
@@ -34,7 +35,7 @@ pub const LOWBIT_BLOCK: usize = 256;
 pub const MULTI_MAX: usize = 8;
 
 /// Number of 8-lane accumulators per dot product (fixed, so results never depend on the machine).
-const LANES: usize = 8;
+pub(crate) const LANES: usize = 8;
 
 /// Checks `rows x cols` against the packed bytes and returns the bytes of one row.
 ///
@@ -80,7 +81,7 @@ fn dot_block(w: &[f32; LOWBIT_BLOCK], x: &[f32], acc: &mut [f32; LANES]) {
 
 /// Fixed-order reduction of the lane accumulators.
 #[inline(always)]
-fn reduce(acc: &[f32; LANES]) -> f32 {
+pub(crate) fn reduce(acc: &[f32; LANES]) -> f32 {
     ((acc[0] + acc[4]) + (acc[1] + acc[5])) + ((acc[2] + acc[6]) + (acc[3] + acc[7]))
 }
 
@@ -105,7 +106,7 @@ fn group_kind(kind: LowBitKind) -> Option<IqQuantKind> {
 
 /// Splits one block into its 32 groups (oracle-equivalent: see `iq_dequant::iq_groups`).
 #[inline(always)]
-fn groups_of(kind: IqQuantKind, blk: &[u8], g: &mut [IqGroup; 32]) -> Result<()> {
+pub(crate) fn groups_of(kind: IqQuantKind, blk: &[u8], g: &mut [IqGroup; 32]) -> Result<()> {
     match iq_groups(kind, blk, g) {
         Ok(true) => Ok(()),
         Ok(false) => Err(RuntimeError::Format(format!("{kind:?} has no group form"))),
@@ -129,7 +130,7 @@ fn dot_groups(g: &[IqGroup; 32], x: &[f32], acc: &mut [f32; LANES]) {
     }
 }
 
-/// Rows of the one-input kernel (generic body; the AVX2 copy below only changes the vector width).
+/// Rows of the portable one-input kernel (the arithmetic `lowbit_avx2.rs` reproduces bit for bit).
 #[inline(always)]
 fn rows_body(kind: LowBitKind, rb: usize, data: &[u8], x: &[f32], out: &mut [f32]) -> Result<()> {
     let bb = kind.block_bytes();
@@ -157,7 +158,7 @@ fn rows_body(kind: LowBitKind, rb: usize, data: &[u8], x: &[f32], out: &mut [f32
     Ok(())
 }
 
-/// Rows of the multi-input kernel: each block is decoded ONCE and multiplied with every input.
+/// Rows of the portable multi-input kernel: each block is decoded ONCE and multiplied with every input.
 #[inline(always)]
 fn rows_body_multi(
     kind: LowBitKind,
@@ -200,119 +201,6 @@ fn rows_body_multi(
         }
     }
     Ok(())
-}
-
-#[cfg(target_arch = "x86_64")]
-mod avx2 {
-    use super::*;
-    use std::arch::x86_64::*;
-
-    /// AVX2 form of [`dot_groups`]: widen 8 grid bytes to f32, multiply by the scale, flip the sign bit of the
-    /// lanes whose sign bit is set (exactly a negation), multiply by `x` and add (no FMA), lane by lane. Same bits.
-    ///
-    /// # Safety
-    /// AVX2 must be available; `x` has at least 256 values (checked by the caller).
-    #[target_feature(enable = "avx2")]
-    unsafe fn dot_groups_avx2(g: &[IqGroup; 32], x: &[f32], acc: &mut __m256) {
-        let bits = _mm256_setr_epi32(1, 2, 4, 8, 16, 32, 64, 128);
-        let sign = _mm256_set1_epi32(i32::MIN);
-        for (grp, xc) in g.iter().zip(x.chunks_exact(LANES)) {
-            let b = _mm_cvtsi64_si128(grp.grid as i64);
-            let gf = _mm256_cvtepi32_ps(_mm256_cvtepu8_epi32(b));
-            let w = _mm256_mul_ps(_mm256_set1_ps(grp.scale), gf);
-            let sb = _mm256_set1_epi32(grp.signs as i32);
-            let m = _mm256_cmpeq_epi32(_mm256_and_si256(sb, bits), bits);
-            let w = _mm256_xor_ps(w, _mm256_castsi256_ps(_mm256_and_si256(m, sign)));
-            // SAFETY: `xc` is exactly 8 floats (chunks_exact).
-            *acc = _mm256_add_ps(*acc, _mm256_mul_ps(w, _mm256_loadu_ps(xc.as_ptr())));
-        }
-    }
-
-    /// Lane values of an AVX2 accumulator, for the shared fixed-order [`reduce`].
-    #[target_feature(enable = "avx2")]
-    unsafe fn lanes(v: __m256) -> [f32; LANES] {
-        let mut a = [0.0f32; LANES];
-        _mm256_storeu_ps(a.as_mut_ptr(), v);
-        a
-    }
-
-    /// # Safety
-    /// AVX2 must be available; all slices were size-checked by the caller.
-    #[target_feature(enable = "avx2")]
-    pub(super) unsafe fn group_rows(
-        gk: IqQuantKind,
-        bb: usize,
-        rb: usize,
-        data: &[u8],
-        x: &[f32],
-        out: &mut [f32],
-    ) -> Result<()> {
-        let mut g = [IqGroup::default(); 32];
-        for (row, o) in data.chunks_exact(rb).zip(out.iter_mut()) {
-            let mut acc = _mm256_setzero_ps();
-            for (blk, xs) in row.chunks_exact(bb).zip(x.chunks_exact(LOWBIT_BLOCK)) {
-                groups_of(gk, blk, &mut g)?;
-                dot_groups_avx2(&g, xs, &mut acc);
-            }
-            *o = reduce(&lanes(acc));
-        }
-        Ok(())
-    }
-
-    /// # Safety
-    /// As [`group_rows`].
-    #[target_feature(enable = "avx2")]
-    pub(super) unsafe fn group_rows_multi(
-        gk: IqQuantKind,
-        bb: usize,
-        rb: usize,
-        data: &[u8],
-        xs: &[&[f32]],
-        outs: &mut [&mut [f32]],
-    ) -> Result<()> {
-        let n = xs.len();
-        let mut g = [IqGroup::default(); 32];
-        for (ri, row) in data.chunks_exact(rb).enumerate() {
-            let mut acc = [_mm256_setzero_ps(); MULTI_MAX];
-            for (bi, blk) in row.chunks_exact(bb).enumerate() {
-                groups_of(gk, blk, &mut g)?;
-                let c0 = bi * LOWBIT_BLOCK;
-                for (a, x) in acc[..n].iter_mut().zip(xs) {
-                    dot_groups_avx2(&g, &x[c0..c0 + LOWBIT_BLOCK], a);
-                }
-            }
-            for (o, a) in outs.iter_mut().zip(&acc[..n]) {
-                o[ri] = reduce(&lanes(*a));
-            }
-        }
-        Ok(())
-    }
-
-    /// # Safety
-    /// The caller checks that the CPU has AVX2. All slices were size-checked by the caller.
-    #[target_feature(enable = "avx2")]
-    pub(super) unsafe fn rows(
-        kind: LowBitKind,
-        rb: usize,
-        data: &[u8],
-        x: &[f32],
-        out: &mut [f32],
-    ) -> Result<()> {
-        rows_body(kind, rb, data, x, out)
-    }
-
-    /// # Safety
-    /// As [`rows`].
-    #[target_feature(enable = "avx2")]
-    pub(super) unsafe fn rows_multi(
-        kind: LowBitKind,
-        rb: usize,
-        data: &[u8],
-        xs: &[&[f32]],
-        outs: &mut [&mut [f32]],
-    ) -> Result<()> {
-        rows_body_multi(kind, rb, data, xs, outs)
-    }
 }
 
 /// True when the AVX2 copy runs (`NEXUS_LOWBIT_PORTABLE=1` forces the portable copy for A/B; same bits).
@@ -361,12 +249,8 @@ pub fn matvec_lowbit(
     if use_avx2() {
         #[cfg(target_arch = "x86_64")]
         {
-            if let Some(gk) = group_kind(kind) {
-                // SAFETY: AVX2 was detected by `use_avx2`; every length was checked above.
-                return unsafe { avx2::group_rows(gk, kind.block_bytes(), rb, data, x, out) };
-            }
-            // SAFETY: as above.
-            return unsafe { avx2::rows(kind, rb, data, x, out) };
+            // SAFETY: AVX2 was detected by `use_avx2`; every length was checked above.
+            return unsafe { crate::lowbit_avx2::matvec(kind, rb, data, x, out) };
         }
     }
     rows_body(kind, rb, data, x, out)
@@ -407,14 +291,8 @@ pub fn matvec_lowbit_multi(
     if use_avx2() {
         #[cfg(target_arch = "x86_64")]
         {
-            if let Some(gk) = group_kind(kind) {
-                // SAFETY: AVX2 was detected by `use_avx2`; every length was checked above.
-                return unsafe {
-                    avx2::group_rows_multi(gk, kind.block_bytes(), rb, data, xs, outs)
-                };
-            }
-            // SAFETY: as above.
-            return unsafe { avx2::rows_multi(kind, rb, data, xs, outs) };
+            // SAFETY: AVX2 was detected by `use_avx2`; every length was checked above.
+            return unsafe { crate::lowbit_avx2::matvec_multi(kind, rb, data, xs, outs) };
         }
     }
     rows_body_multi(kind, rb, data, xs, outs)
