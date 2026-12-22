@@ -1,0 +1,11 @@
+id: 2026-12-22_145222Z_front-matter-stays-local_2a98adb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.9
+commit: 2a98adbb87e899b3f7d8570fb90bd73854b820bb
+machine: cloud

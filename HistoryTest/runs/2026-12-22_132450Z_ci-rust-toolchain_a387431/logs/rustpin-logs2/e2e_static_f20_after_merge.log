@@ -1,0 +1,14 @@
+$ python3 -I tests/e2e/run_e2e.py --tier 1 --feature F-20
+[FAIL] T1-F20-05 (0.1ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/wt-rustpin/target/release/nexus-proxy'
+[PASS] T1-F20-01 (6.3ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (56.5ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (0.7ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[PASS] T1-F20-04 (43.0ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks
+E2E Run Complete: total=5, passed=4, failed=1, duration=111.0ms
+$ python3 -I tests/e2e/run_e2e.py --tier 2 --feature F-20
+[FAIL] T2-F20-05 (0.1ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/wt-rustpin/target/release/nexus-proxy', '/h
+[PASS] T2-F20-01 (1742.0ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (11350.3ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (2153.7ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (314.6ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+E2E Run Complete: total=5, passed=4, failed=1, duration=15566.9ms

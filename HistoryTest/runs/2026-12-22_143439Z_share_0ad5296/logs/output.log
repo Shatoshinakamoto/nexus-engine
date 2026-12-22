@@ -1,0 +1,87 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   Compiling nexus-share v0.1.0 (/home/user/wt-csh-fix/crates/nexus-share)
+    Finished `dev` profile [unoptimized] target(s) in 2.02s
+ok the usual key exists
+ok the person accepted the swarm in the usual folder
+ok the usual swarm has a node identity
+ok it is in the usual folder, owner-only
+ok a runtime with nothing set is the person's own peer
+ok a hub and its access key are saved
+ok the status names the saved key
+ok review of a CRLF skill with a byte order mark answers 200
+ok review lists both files and finds nothing to remove
+ok runtime packs the CRLF skill with a byte order mark
+ok it is signed with the key the person already has
+ok nexus-share installs it (the checks run again on install)
+ok installed files equal the source byte for byte (mark and CRLF kept)
+ok the installed skill still starts with the byte order mark
+ok runtime packs the CRLF skill (git on Windows)
+ok verify with nexus-share, both signatures
+ok CRLF skill without a description is still refused
+ok CRLF skill that never closes its header is still refused
+ok the usual key file is unchanged after use
+ok nexus-share packs the CRLF skill with a byte order mark
+ok nexus-share installs its own package
+ok nexus-share kept the bytes too
+ok the CRLF and the LF skill are both packed
+ok other line endings are other bytes, so another address
+ok nexus-share refuses the skill without a description
+ok nexus-share refuses the skill that never closes its header
+ok the usual folder holds the two keys of the person
+ok the copy's swarm folder is made for its owner only
+ok the copy starts with the swarm off and no identity
+ok nobody accepted the consent text there
+ok turning it on there asks for consent, whatever the usual folder says
+ok the copy knows no hub and no hub key
+ok the copy lists none of the person's packages
+ok runtime with its own key folder packs
+ok it made a key of its own
+ok the copy signs with its own key, not the person's usual key
+ok the new key is in the named folder, owner-only
+ok the usual key file is byte for byte what it was
+ok nothing was added to or changed in the usual key folder
+ok the copy uses its key again, also for a hybrid signature
+ok the copy's second key is in its own folder too
+ok the usual key folder is still unchanged after the hybrid signature
+ok its packages are in its own swarm folder
+ok the copy's key folder cannot be published
+ok the copy's node identity is a new one
+ok the copy is another peer than the person's computer
+ok its node key is in its own folder, owner-only
+ok the usual swarm folder is byte for byte what it was
+ok a copy linked to the usual folder keeps the person's identity and consent
+ok and the saved hub key
+ok runtime with an empty value packs
+ok an empty value falls back to the usual key
+ok an empty value falls back to the usual swarm folder
+ok an empty hub key variable counts as not set: the saved key is used
+ok an unusable hub key is refused, the saved one is not used instead
+ok a hub key from the environment counts before the saved one
+ok the status never shows a hub key
+ok the hub key from the environment is not written to disk
+ok the runtime log names no key file and holds no token and no hub key
+nexus-share 0.1.0
+PASS

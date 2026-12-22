@@ -18,7 +18,7 @@ import { Badge, Button, Callout, Card, Field, Input, Select, Switch } from "./ui
 import { useBridge } from "../lib/bridge-context";
 import { setState, toast, useApp } from "../lib/store";
 import type { LocalConnectorDraft, LocalConnectorInfo, SecretMeta } from "../bridge/types";
-import { LOCAL_PRESETS, envVarAllowed, joinCommandLine, localId, localProblem, presetArgv, splitCommandLine } from "../lib/localConnectors";
+import { LOCAL_PRESETS, type ConnectorIsolation, envVarAllowed, isolationConfines, joinCommandLine, localId, localProblem, networkHint, presetArgv, splitCommandLine } from "../lib/localConnectors";
 
 interface FormState {
   id: string;
@@ -40,7 +40,7 @@ const EMPTY_FORM: FormState = { id: "", name: "", command: "", folder: "", env: 
 export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: SecretMeta[] }) {
   const bridge = useBridge();
   const [items, setItems] = useState<LocalConnectorInfo[]>([]);
-  const [isolation, setIsolation] = useState<"bubblewrap" | "seatbelt" | "windows-job" | "windows-low-integrity" | "none">("none");
+  const [isolation, setIsolation] = useState<ConnectorIsolation>("none");
   const [platform, setPlatform] = useState("");
   const [form, setForm] = useState<FormState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -179,7 +179,7 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
                 <code className="small">{joinCommandLine(c.argv)}</code>
                 {c.env.length ? <span className="muted small"> · keys {c.env.map((e) => e.key).join(", ")}</span> : null}
                 {c.folders.length ? <span className="muted small"> · folder {c.folders.join(", ")}</span> : null}
-                {!c.network ? <span className="muted small"> · network off</span> : null}
+                {!c.network ? <span className="muted small"> · {isolationConfines(isolation) ? "network off" : "network not blocked here"}</span> : null}
                 {res ? (
                   <>
                     <br />
@@ -259,7 +259,7 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
                 Hand over a key
               </Button>
               <Switch label="Network" checked={form.network} onChange={(v) => setForm({ ...form, network: v })} />
-              <span className="muted small">{form.network ? "Needed to download npx / uvx packages the first time." : "No network access inside the sandbox."}</span>
+              <span className="muted small">{networkHint(form.network, isolation)}</span>
             </div>
             {problem && form.command ? <p className="small danger-text">{problem}</p> : null}
             {envProblem ? <p className="small danger-text">{envProblem}</p> : null}

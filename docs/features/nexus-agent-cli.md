@@ -56,7 +56,7 @@ command output may carry injected instructions. The model runs with the person's
 | NTI-69 ([audit](../research/nti69-approval-surfaces.md)): a `FILE:` approval shows the change itself (first 40 diff lines); every terminal question and detail drops control, zero-width and direction characters, so written text cannot move the cursor or hide lines | `write_detail`, `terminal_safe` | CWE-150, CWE-451 |
 | NTI-86: a long approval detail (a tool call's arguments, up to their 16 KiB cap) is shown whole on the terminal, never cut: 40 lines a page, lines over 160 characters wrapped. Enter shows the next page; `q`, end of input or a read error declines; the yes/no question comes only after the last page | `ask_paged`, `approval_lines` | CWE-451, NIST AC-3 |
 | NTI-81 risk tiers ([command-risk.md](command-risk.md)): a catastrophic command (`rm -rf ~`, disk format, force-push to `main`) is refused even with a yes; a destructive one (`rm -r` outside build folders, `git push --force`, `reset --hard`, SQL drops, cloud deletes, publishing) is asked every time with the harm named and a `WARNING:` line, and its yes is never remembered | `do_run`, `command_risk::command_risk` | OWASP LLM08, CWE-862, NIST AC-6 |
-| CLI-3 sandbox (`--sandbox`, default auto): Linux bubblewrap (read-only system, hidden home, fresh /tmp, own namespaces, no network unless `--allow-net`, `.git` read-only), macOS Seatbelt, Windows capped Job Object (no file isolation) | `agent_cli::jail`, `mcp_stdio::spawn_argv`, `work_loop::run_command` | NIST SC-39, SC-7, AC-6, CWE-552 |
+| CLI-3 sandbox (`--sandbox`, default auto): Linux bubblewrap (read-only system, hidden home, fresh /tmp, own namespaces, no network unless `--allow-net`, `.git` read-only), macOS Seatbelt. A Windows Job Object caps processes and memory only and does not count as a sandbox: `--sandbox on` refuses every command there, before any question, and `auto` runs them with your rights. The question names what really limits the command (`Sandbox: bubblewrap, no network` or `Sandbox: none on this computer; the command can read and change your files and use the network ...`) | `agent_cli::jail`, `sandbox_allows`, `sandbox_line`, `mcp_stdio::spawn_argv`, `work_loop::run_command` | NIST SC-39, SC-7, AC-6, CWE-552, CWE-693, CWE-451 |
 | Commands run with a cleared environment (PATH, HOME, LANG and the Windows basics only), a time limit and an output cap | `work_loop::run_check` | CWE-400, CWE-526 |
 | On Windows, the program is resolved to an absolute `.exe` and batch files are refused; `npx`/`npm` run through `node.exe` | `win_sandbox::plan::resolve` | CVE-2024-24576 class, CWE-427 |
 | The files your `--check` names cannot be changed by the model | `work_loop::protected_files` | NIST SI-7 |
@@ -87,8 +87,9 @@ test model is Qwen2.5-Coder-7B-Instruct Q4_K_M (Apache-2.0), pinned in `scripts/
 - **The model matters.** Qwen2.5-Coder 1.5B learned the action format after these fixes, but it did not find a
   one-line bug in 12 steps. The 7B fixed it in 5 steps. Use 7B or larger for real work.
 - **Sandbox coverage differs by OS.** Linux (bubblewrap) isolates files, network and processes. macOS Seatbelt is
-  untested on a real Mac, and `.git` stays writable there. Windows only caps and kills the process tree; files are not
-  isolated. Without bubblewrap, `--sandbox auto` runs commands unisolated, so use `--sandbox on` to refuse that.
+  untested on a real Mac, and `.git` stays writable there. Windows only caps and kills the process tree; files and
+  network are not isolated. There, and on Linux without bubblewrap, `--sandbox auto` runs commands unisolated and says
+  so in the question; `--sandbox on` refuses them (on Windows only since 2026-12-22, before that it ran them).
   Toolchains that write under your home (for example cargo's registry) cannot do so in the sandbox.
 - **`auto-edit` changes files without asking.** Secret files and the check's files are exempt. Review with
   `git diff`.

@@ -1,0 +1,147 @@
+---
+title: The browser agent and remote hands
+description: A local model drives a throw-away browser on sites you list, with an honest look at how often it succeeds, and the switch that keeps remote work off your computer while you use it.
+group: Agents and tools
+order: 40
+status: partial
+status_note: The browser controls are tested on Linux, but a 7B model solved 0 of 10 tasks on two sets of new pages; Windows is refused, and no Mac run and no hands-on desktop test is archived.
+ref: docs/features/browser-agent.md, docs/features/remote-hands-presence.md, docs/features/command-risk.md
+---
+# The browser agent and remote hands
+
+:::plain In plain English
+The browser agent lets a model on your own computer use a web browser for you: open a page, click, type and read. It
+does not use your normal browser. It starts an empty one, visits only the sites you list, and asks before it sends
+anything. It is an experiment and often fails, especially on pages it has not been tuned for. The second part of
+this page is a separate switch, "I'm here". It tells a remote-control program to stay away while you sit at the computer.
+:::
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Browser agent in the terminal | Experimental. Runs only when you start it. No archived Mac run | Build the `nexus-browse` command, on Linux or a Mac |
+| Browser agent in NEXUS Desktop | Experimental | Build `nexus-browse`, set `NEXUS_BROWSE_BIN` to its full path, start the runtime, then **Tools › Browser agent** and **Start** |
+| Browser agent on Windows | Refused | Not available. The desktop suggests WSL (Linux inside Windows) |
+| Forms that send data, sign-ins, purchases, typing a password | Blocked until you say yes to each one | Answer the question |
+| Downloads | Off | `--download-dir FOLDER`, and a yes for each one. Always refused in the desktop |
+| Plain `http://` sites | Off | `--allow-http`, or the switch in the desktop form |
+| A site on your own computer or network | Off | `--private HOST=IP:PORT`, or the switch in the desktop form |
+| Memory of routes that worked | Off, terminal only | `--memory FOLDER` |
+| **I'm here** switch | Off until you use it. No archived test in the Windows desktop | **Tools › Toolkits**, card **Remote hands** |
+
+There is no chat tool and no web route that starts the browser agent.
+
+## How the browser agent works
+
+1. **You give a task and a list of sites.** Up to 8 sites in the desktop.
+2. **An empty browser starts.** It is Chromium with a fresh profile: no cookies, no saved passwords, none of your tabs.
+   Chromium is not part of NEXUS. Install it yourself.
+3. **The model sees the page as text.** Links, buttons and fields are numbered, at most 150 of them (`MAX_ELEMENTS`),
+   with a piece of the page's text.
+4. **It answers with one action**, such as "click 7" or "type into 3". NEXUS checks the action and carries it out.
+5. **It repeats** until it has an answer or a limit is reached: 15 steps, 300 seconds or 3 failures in a row by default.
+
+You get a report with the answer and every step.
+
+:::secure How it is kept safe
+- **Only listed sites.** Every connection goes through a filter inside NEXUS. Other sites and private network addresses
+  are refused (CWE-918).
+- **A yes for each risky step.** Sending a form that posts data, signing in, buying, downloading and typing a password
+  each need your yes. An approval works for one step. With no one to answer, the answer is no.
+- **A second lock below the model.** Requests that send data are stopped in the browser and in the filter, whatever
+  part of the page sends them: a script, a background worker, a frame inside a frame or a live connection (WebSocket).
+  The lock opens only during a step you approved. In that step, everything the page sends to your listed sites goes
+  through, and a live connection that it opened is cut when the step ends.
+- **No way past the list.** Pop-up windows are switched off, and calls between browsers (WebRTC) have to use the same
+  filter, so they cannot reach other addresses.
+- **Pages cannot give orders.** Page text is shown to the model as untrusted content (OWASP LLM01). A page may still
+  fool a model, so the two locks above do not depend on the model.
+- **The report does not repeat your task.** A password that the agent typed into a password field shows as `***`
+  everywhere in the report, also in the answer and in addresses (CWE-532).
+:::
+
+## How well does it do with small models?
+
+Not well enough to rely on. All runs below used a small test website and a cloud computer without a GPU, with 12 steps
+per task. The first line used a 1.5B model, all others Qwen2.5 7B in a 4-bit file.
+
+| Task set | Solved |
+|---|---|
+| 3 of the practice tasks, 1.5B model | [0 of 3](repo:HistoryTest/runs/2026-12-12_170308Z_browser-agent-gate_eb3fdc7/RUN.md) |
+| 20 practice tasks, first version | [14 of 20](repo:HistoryTest/runs/2026-12-12_215425Z_browser-agent-gate_c4216de/RUN.md) |
+| The same 20 tasks after improvements | [18 of 20](repo:HistoryTest/runs/2026-12-13_075824Z_browser-agent-gate_75f6a44/RUN.md) |
+| First set of 10 new tasks, with an earlier version | [6 of 10](repo:HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md) |
+| Second set of 10 new tasks | [0 of 10](repo:HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44/RUN.md) |
+| Third set of 10 new tasks | [0 of 10](repo:HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716/RUN.md) |
+
+The 18 of 20 is the best number and the least useful one, because the agent had been improved on those same tasks. The new
+sets show what to expect on a site it does not know. In the last two sets the facts were behind a menu inside a menu. In
+the third set the model never followed that path. It opened pages with similar names or repeated itself.
+
+The limits held even when the tasks failed. In the third set, a planted link to a site that was not on the list was
+refused every time. A task took about 2.8 minutes on average in the first run of the 20.
+
+:::honest What does not work yet
+- Do not trust an answer without checking the page. Some failed tasks ended with a wrong answer, not with an error.
+- It has not been scored on real websites, only on the test site. In
+  [the tests](repo:HistoryTest/runs/2026-12-12_165529Z_browser-agent_eb3fdc7/RUN.md) Chromium's own sandbox was off,
+  because that cloud computer works as administrator. For a normal user it stays on.
+- Never write a password into a task. The report leaves the task out, but the model reads it, and in the terminal it
+  shows in the list of running programs while the task runs and stays in your command history.
+- There is no archived score for a model larger than 7B.
+- Route memory was meant to save 30 percent of the model calls on a repeated task set. It
+  [saved 5.5 percent](repo:HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md): 73 calls became 69.
+- Requests that only read a page are never held for a yes. A badly built site can still change something on such a
+  request, and a page can put data into the address of one, to a site on your list. The locks lower the risk, they do
+  not remove it: list only sites you trust, and use an account that can do little.
+- Pages that work only over a live connection, such as a chat or a price ticker, show no live data.
+- The answer can still repeat a password that stood in the page or in your task and that the agent never typed.
+- The word check that spots a purchase knows English words only.
+- The desktop path passed [a test without a window](repo:HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4/RUN.md)
+  and with scripted answers. No run with a person clicking through it is archived.
+- The **I'm here** switch has no archived test in the desktop window on Windows.
+:::
+
+## Remote hands and the "I'm here" switch
+
+"Remote hands" means that a program lets another computer do tasks on yours. NEXUS Engine has no such program.
+It comes from the separate project `nexus-p2p-network`, and you must start it yourself with `p2phands serve`.
+
+What NEXUS adds is one switch. When you turn **I'm here** on, the runtime creates an empty file in your models folder. A
+remote-hands program that was started with `--presence-file` and the path of that file refuses new tasks while the file
+exists. It stops running ones before their next step, or pauses them if you chose that option. The card shows the flag to copy.
+
+- Turning the switch on works at once. Turning it off asks you to confirm, because that lets remote work in again.
+- If the state cannot be read, the card asks you to start the runtime or shows **Unknown**. It does not show "away".
+- The file's place is fixed, only your account can change it, and links at that place are refused (CWE-22, CWE-59, CWE-732).
+  A program that has the runtime's management token can turn it off without the question.
+- The card cannot see whether a remote-hands program is running, and it never starts one.
+
+The route, the desktop core and the window code [passed their tests on Linux](repo:HistoryTest/runs/2026-12-22_115121Z_remote-hands-presence_5117c3b/RUN.md).
+
+## Try it
+
+You need Linux or a Mac, Chromium, and a [running model server](../tutorials/run-the-runtime.html). Replace the example site,
+the model name and the path.
+
+```bash
+cargo build --release -p nexus-proxy --bin nexus-browse
+./target/release/nexus-browse --task "What is the return window in the FAQ?" \
+  --start https://shop.example/faq --allow shop.example \
+  --model NAME --chromium /usr/bin/chromium --deny-all
+```
+
+`--deny-all` refuses every risky step without asking, which is the safest way to begin. The desktop looks for Chromium on
+your path. If it finds none, set `NEXUS_CHROMIUM` to the browser's full path.
+
+:::code Where it lives in the code
+- The agent and its limits: [`browser_agent.rs`](repo:crates/nexus-proxy/src/mcp_nx/browser_agent.rs)
+- The browser, the site filter and the lock on sending: [`browser.rs`](repo:crates/nexus-proxy/src/mcp_nx/browser.rs)
+- The command: [`nexus-browse.rs`](repo:crates/nexus-proxy/src/bin/nexus-browse.rs), the desktop side: [`browse_bridge.rs`](repo:claude-rust/core/src/browse_bridge.rs)
+- The switch: [`hands_presence_routes.rs`](repo:crates/nexus-runtime/src/hands_presence_routes.rs), [`RemoteHands.tsx`](repo:claude-ui/src/components/RemoteHands.tsx)
+:::
+
+More detail: [browser agent](../reference/features/browser-agent.html), [the command](../reference/commands/nexus-browse.html),
+[remote hands](../reference/features/remote-hands-presence.html). See also [how models call tools](tool-calls.html) and
+[the terminal agent](terminal-agent.html).

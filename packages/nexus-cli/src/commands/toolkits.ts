@@ -256,10 +256,10 @@ export async function executeToolsAdd(options: ToolsAddOptions): Promise<void> {
 
   // NTI-42: tools the catalog marks `requires_approval` wait for the owner's app before they run. The gateway then
   // also needs NEXUS_MCP_APPROVER_TOKEN (a separate secret, never written here; NIST AC-5, CWE-798).
-  // SECURITY: a readonly tool can never be listed (the gateway refuses that config), so only write/destructive ones.
+  // SECURITY: the flag holds a tool of any risk level (readonly too since 2026-12-22). Dropping it here for some tools
+  // would let them run without the asking that the catalog promises (CWE-636, NIST AC-3).
   const approvalTools = toolsMeta
     .filter((t) => (t as { requires_approval?: boolean }).requires_approval === true)
-    .filter((t) => (t.side_effect_level || sideEffect) !== 'readonly')
     .map((t) => `${name}:${t.name}`);
 
   const gatewayEnvConfig = {

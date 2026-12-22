@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scripts/rust_toolchain.py - check the pinned Rust release · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="scripts/rust_toolchain.py - check the pinned Rust release">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<details class="side-group" open><summary>Commands <span class="count">131</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/agency-agents-sync.html">agency_agents_sync.py</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/csh-fit-check.html">csh_fit_check.sh</a></li><li><a href="../../reference/commands/csh-hub-check.html">csh_hub_check.sh</a></li><li><a href="../../reference/commands/csh-keys-check.html">csh_keys_check.sh</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/fast-anything-sync.html">fast_anything_sync.py</a></li><li><a href="../../reference/commands/latency-lab.html">latency_lab (test tooling)</a></li><li><a href="../../reference/commands/nbs-bench-swarm-routes.html">nbs_bench_swarm_routes.sh</a></li><li><a href="../../reference/commands/nbs-evidence-check.html">nbs_evidence_check.sh</a></li><li><a href="../../reference/commands/nbs-hardware-export-check.html">nbs_hardware_export_check.sh</a></li><li><a href="../../reference/commands/nbs-local-pick-check.html">nbs_local_pick_check.sh</a></li><li><a href="../../reference/commands/nbs-queue-decentral-check.html">nbs_queue_decentral_check.sh</a></li><li><a href="../../reference/commands/nbs-runtime-pick-routes.html">nbs_runtime_pick_routes.sh</a></li><li><a href="../../reference/commands/nbs-tally-check.html">nbs_tally_check.sh</a></li><li><a href="../../reference/commands/nexus-a2a.html">nexus a2a — hand tasks to other agents over A2A 1.0 (A2A-2, opt…</a></li><li><a href="../../reference/commands/nexus-get.html">nexus get — search and download a model into the NEXUS library</a></li><li><a href="../../reference/commands/nexus-share-cli.html">nexus share — community packages from the main NEXUS CLI</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-bench.html">nexus-bench</a></li><li><a href="../../reference/commands/nexus-browse.html">nexus-browse</a></li><li><a href="../../reference/commands/nexus-catalog.html">nexus-catalog</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-codeingest.html">nexus-codeingest</a></li><li><a href="../../reference/commands/nexus-distil.html">nexus-distil</a></li><li><a href="../../reference/commands/nexus-docconv.html">nexus-docconv - convert office files, PDFs, e-books, web pages …</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-render.html">nexus-render - render one web page with JavaScript for site lea…</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/decide.html">nexus-runtime decide</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/distil.html">nexus-runtime distil</a></li><li><a href="../../reference/commands/distil-auto.html">nexus-runtime distil-auto</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nexus-runtime-guard.html">nexus-runtime guard</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-share.html">nexus-share</a></li><li><a href="../../reference/commands/nexus-sheet.html">nexus-sheet</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/nti128-import-gate.html">nti128_import_gate.py — import-and-load gate for NTI-128</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bench_archive.py: the benchmark archive</a></li><li><a href="../../reference/commands/nbs-adapters.html">scripts/bench/nbs_adapters.py - network benchmark adapters</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/check-local-http.html">scripts/check_local_http.py</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrt_store_bench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/history_test.py - record and check test runs in History…</a></li><li><a href="../../reference/commands/nexus-lcb.html">scripts/lcb/nexus_lcb.py - LiveCodeBench harness (NEXUS main te…</a></li><li><a href="../../reference/commands/mend-conflicts.html">scripts/mend_conflicts.py - mend merge conflicts in the project…</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/dst-long-lesson.html">scripts/real/dst_long_lesson.py</a></li><li><a href="../../reference/commands/dst-rows-gsm8k.html">scripts/real/dst_rows_gsm8k.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetch_models.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetch_wikitext_eval.py</a></li><li><a href="../../reference/commands/media-plan-cells.html">scripts/real/media_plan_cells.py, media_plan_probe and sd_turbo…</a></li><li><a href="../../reference/commands/needle-check.html">scripts/real/needle_check.py - long-context needle check</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogec_sd_decode_check.sh</a></li><li><a href="../../reference/commands/bsl10-profile.html">scripts/research/bsl10_profile.py - build an expert profile fro…</a></li><li><a href="../../reference/commands/bsl19-serve-identity.html">scripts/research/bsl19_serve_identity.py - served-answer identi…</a></li><li><a href="../../reference/commands/ltx-e31-sana-step0.html">scripts/research/ltx_e31_sana_step0.py</a></li><li><a href="../../reference/commands/nti124-localai-collection.html">scripts/research/nti124_localai_collection.py</a></li><li><a href="../../reference/commands/nti33-shelf-build.html">scripts/research/nti33_shelf_build.py</a></li><li><a href="../../reference/commands/rust-toolchain.html" aria-current="page">scripts/rust_toolchain.py - check the pinned Rust release</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/sync_project_memory.py</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/artex-upstream.html">scripts/upstream/artex_upstream.py - track the ARTEX upstream (…</a></li><li><a href="../../reference/commands/basalt-upstream.html">scripts/upstream/basalt_upstream.py - track the Basalt upstream…</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/site-check-ecosystem.html">site/tools/check-ecosystem.mjs</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensor_dedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/nxdb-chat-eval.html">tests/real/runtime/nxdb_chat_eval.py</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voice_clone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (46)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>scripts/rust_toolchain.py - check the pinned Rust release</span></p>
+<article class="content prose">
+<h1 id="scriptsrust_toolchainpy---check-the-pinned-rust-release"><code>scripts/rust_toolchain.py</code> - check the pinned Rust release</h1>
+<p><strong>Purpose.</strong> <a href="../configuration/rust-toolchain.html"><code>rust-toolchain.toml</code></a> pins the one Rust release that builds this
+repository. A pin is only useful when three things stay true: the file really names one exact release, the compiler
+that starts in the checkout really is that release, and the release does not grow old. This script checks those
+three things and prints the pinned version for other scripts, so that no second copy of the version is needed.</p>
+<p>It was added on 2026-12-22, after a clippy lint that was new in Rust 1.100 failed <code>main</code> with no code change while a
+cloud machine with an older <code>stable</code> reported the same code as clean.</p>
+<p>This is repository tooling. No crate, package, desktop app or container image reads it.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/rust_toolchain.py pinned    [--repo DIR]
+python3 -I scripts/rust_toolchain.py check     [--repo DIR] [--no-rustc]
+python3 -I scripts/rust_toolchain.py freshness [--repo DIR] [--max-age-days N] [--manifest-file FILE] [--today YYYY-MM-DD]</code></pre></div>
+<p><strong>Privileges.</strong> An ordinary user. No root. It changes no file. <code>check</code> starts <code>rustc --version</code>, which lets rustup
+download the pinned release when it is missing. <code>freshness</code> makes one HTTPS request to <code>static.rust-lang.org</code>,
+unless <code>--manifest-file</code> is given.</p>
+<h2 id="what-each-sub-command-does">What each sub-command does</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-command</th>
+<th>What it does</th>
+<th>Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pinned</code></td>
+<td>Prints the pinned release, for example <code>1.100.1</code>, and nothing else.</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td>Four checks: the file names one exact release <code>X.Y.Z</code>; <code>components</code> lists <code>rustfmt</code> and <code>clippy</code>; <code>rust-version</code> in <code>Cargo.toml</code> (the oldest Rust the workspace supports) is not newer than the pin; <code>rustc --version</code>, started in the repository folder, is the pinned release.</td>
+<td>only if rustup has to download the release</td>
+</tr>
+<tr>
+<td><code>freshness</code></td>
+<td>Reads the newest stable release and its date from the official stable channel manifest and compares it with the pin.</td>
+<td>yes, one request (none with <code>--manifest-file</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>freshness</code> knows four states:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+<th>Exit code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>current</td>
+<td>The pin is the newest stable release.</td>
+<td>0</td>
+</tr>
+<tr>
+<td>behind</td>
+<td>A newer release exists. It is at most <code>--max-age-days</code> old and less than two feature releases ahead. The output says how many days are left.</td>
+<td>0</td>
+</tr>
+<tr>
+<td>stale</td>
+<td>A newer release exists and is older than <code>--max-age-days</code>, <strong>or</strong> the newest release is two or more feature releases ahead (for example pin 1.100.1, newest 1.102.0).</td>
+<td>1</td>
+</tr>
+<tr>
+<td>ahead</td>
+<td>The pin is newer than the manifest. This happens only with an old manifest copy.</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>The second stale rule exists because the manifest gives only the date of the newest release, so every new release
+would restart the day count. With it, a pin is reported as merely &quot;behind&quot; for one release cycle (about six weeks)
+at the very most. No option switches that rule off.</p>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Sub-command</th>
+<th>Argument</th>
+<th>Default</th>
+<th>What it does</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--repo</code></td>
+<td>all</td>
+<td>an existing folder</td>
+<td>the repository that holds the script</td>
+<td>The repository root to check.</td>
+<td>Only <code>rust-toolchain.toml</code> and <code>Cargo.toml</code> in that folder are read, and <code>rustc</code> is started there.</td>
+</tr>
+<tr>
+<td><code>--no-rustc</code></td>
+<td><code>check</code></td>
+<td>none</td>
+<td>off</td>
+<td>Checks the two files only and does not start <code>rustc</code>. For machines without Rust, such as the CI job that runs the Python tests.</td>
+<td>Weaker: an override such as <code>RUSTUP_TOOLCHAIN</code> is not noticed. The output says that the compiler was not checked.</td>
+</tr>
+<tr>
+<td><code>--max-age-days</code></td>
+<td><code>freshness</code></td>
+<td>whole number, 0 to 365</td>
+<td><code>14</code></td>
+<td>How many days the pin may stay behind a newer release. <code>0</code> means the pin must follow on the release day.</td>
+<td>A larger number weakens the check. Record the reason in <code>docs/SECURITY-LOG.md</code> when you use one. Values above 365 are refused, and two feature releases behind is stale whatever this value is.</td>
+</tr>
+<tr>
+<td><code>--manifest-file</code></td>
+<td><code>freshness</code></td>
+<td>an existing file, at most 8 MiB</td>
+<td>none</td>
+<td>Reads a saved copy of the manifest instead of the network. For tests and machines without network.</td>
+<td>The copy is as trustworthy as its source. An old copy can make a stale pin look current, so the output names the source (&quot;a local manifest copy&quot;).</td>
+</tr>
+<tr>
+<td><code>--today</code></td>
+<td><code>freshness</code></td>
+<td><code>YYYY-MM-DD</code></td>
+<td>today (UTC)</td>
+<td>Judges as of that day. For tests and for reading an old result again.</td>
+<td>A day in the past can make a stale pin look current. Do not use it in a real check.</td>
+</tr>
+<tr>
+<td><code>-h</code>, <code>--help</code></td>
+<td>all</td>
+<td>none</td>
+<td></td>
+<td>Prints the usage text.</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no option for the address of the manifest. The script asks one fixed HTTPS address,
+<code>https://static.rust-lang.org/dist/channel-rust-stable.toml</code>, and refuses redirects. Options such as <code>--url</code>,
+<code>--host</code> or <code>--insecure</code> do not exist, by design.</p>
+<h2 id="environment-exit-codes-output">Environment, exit codes, output</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HTTPS_PROXY</code>, <code>NO_PROXY</code></td>
+<td>Python's <code>urllib</code> (<code>freshness</code>)</td>
+<td>The request goes through the proxy, as for every other tool on the machine. Certificate checking stays on.</td>
+</tr>
+<tr>
+<td><code>SSL_CERT_FILE</code>, <code>SSL_CERT_DIR</code></td>
+<td>Python's TLS library (<code>freshness</code>)</td>
+<td>Extra trusted certificates, for example of a company proxy.</td>
+</tr>
+<tr>
+<td><code>RUSTUP_TOOLCHAIN</code></td>
+<td>rustup (<code>check</code>)</td>
+<td>Overrides the pin for that process. <code>check</code> then reports a mismatch, which is what it is for.</td>
+</tr>
+<tr>
+<td><code>RUSTUP_AUTO_INSTALL</code></td>
+<td>rustup (<code>check</code>)</td>
+<td><code>0</code> stops rustup from downloading a missing release. <code>check</code> then exits with 3 and shows rustup's message.</td>
+</tr>
+<tr>
+<td><code>PATH</code></td>
+<td>the script (<code>check</code>)</td>
+<td>Finds <code>rustc</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The script itself reads no other variable and no secret.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Exit code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>All checks passed, or the pin is current or still within the allowed days.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>A check failed (<code>check</code>), or the pin is stale (<code>freshness</code>).</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Wrong usage, or the pin file is missing, malformed, not an exact release or has a <code>path</code> key, or a legacy file named <code>rust-toolchain</code> lies next to it.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Could not find out: <code>rustc</code> is missing or failed, the manifest could not be fetched or read. This is never reported as &quot;good&quot;.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Output is plain text on standard output, one line per check: <code>ok</code>, <code>FAIL</code> or <code>note</code>, then <code>PASS</code> or <code>FAILED</code>.
+<code>freshness</code> prints the pinned release, the newest release with its date, then a <code>PASS</code> or <code>STALE</code> line. Errors go
+to standard error as one line that starts with <code>ERROR</code> (exit 2) or <code>UNKNOWN</code> (exit 3), with no stack trace.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: which release is pinned?</span>
+python3 -I scripts/rust_toolchain.py pinned
+<span class="hljs-comment">#   1.100.1</span>
+
+<span class="hljs-comment"># Common: before a local replay of the Rust CI steps. The first call downloads the pinned release if needed.</span>
+python3 -I scripts/rust_toolchain.py check
+<span class="hljs-comment">#   ok    rust-toolchain.toml pins Rust 1.100.1</span>
+<span class="hljs-comment">#   ok    components include rustfmt, clippy</span>
+<span class="hljs-comment">#   ok    minimum Rust in Cargo.toml (1.95) is not newer than the pin</span>
+<span class="hljs-comment">#   ok    rustc in this checkout is 1.100.1</span>
+<span class="hljs-comment">#   PASS</span>
+
+<span class="hljs-comment"># Common: is it time to raise the pin?</span>
+python3 -I scripts/rust_toolchain.py freshness
+<span class="hljs-comment">#   pinned         Rust 1.100.1 (rust-toolchain.toml)</span>
+<span class="hljs-comment">#   newest stable  Rust 1.100.1, published 2026-11-27, 25 day(s) ago (static.rust-lang.org)</span>
+<span class="hljs-comment">#   PASS  the pin is the newest stable release</span>
+
+<span class="hljs-comment"># A machine without Rust (files only).</span>
+python3 -I scripts/rust_toolchain.py check --no-rustc
+
+<span class="hljs-comment"># In another script: use the pinned version without writing it a second time.</span>
+PINNED=<span class="hljs-string">&quot;<span class="hljs-subst">$(python3 -I scripts/rust_toolchain.py pinned)</span>&quot;</span>
+rustup toolchain install <span class="hljs-string">&quot;<span class="hljs-variable">$PINNED</span>&quot;</span> --profile minimal --component rustfmt --component clippy
+
+<span class="hljs-comment"># Advanced: no network. Save the manifest on a machine that has network, then judge with the copy.</span>
+curl --fail --proto <span class="hljs-string">&#x27;=https&#x27;</span> --tlsv1.2 -o /tmp/channel-rust-stable.toml \
+  https://static.rust-lang.org/dist/channel-rust-stable.toml
+python3 -I scripts/rust_toolchain.py freshness --manifest-file /tmp/channel-rust-stable.toml
+
+<span class="hljs-comment"># Advanced: an override is noticed (exit code 1).</span>
+RUSTUP_TOOLCHAIN=1.95.0 python3 -I scripts/rust_toolchain.py check
+<span class="hljs-comment">#   FAIL  rustc in this checkout is 1.95.0, not the pinned 1.100.1. Is RUSTUP_TOOLCHAIN set, ...</span>
+<span class="hljs-comment">#   FAILED</span></code></pre></div>
+<p><code>python3 -I</code> (isolated mode) keeps Python from loading modules from the current folder or from <code>PYTHONPATH</code>.</p>
+<h2 id="security">Security</h2>
+<p>Threat model: the two repository files are project files, but they are parsed strictly all the same. The manifest
+comes from the network and is untrusted. The script runs with the developer's rights and must never turn &quot;I could
+not find out&quot; into &quot;everything is fine&quot;.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The request is sent to another host, or over plain HTTP</td>
+<td>One fixed HTTPS address in the code, no option to change it, redirects refused, certificate and host name checked by Python's defaults.</td>
+<td>CWE-918, CWE-601, CWE-319, CWE-295; NIST SP 800-53 SC-8, SC-23</td>
+</tr>
+<tr>
+<td>A hostile or broken manifest</td>
+<td>Only the fields <code>date</code> and <code>pkg.rust.version</code> are read, each through a full allow-list pattern. Nothing from the manifest is run, written to disk or passed to a shell.</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>An endless or huge download, a server that never answers</td>
+<td>8 MiB cap, 30 second limit.</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>A value from a file ends up on a command line</td>
+<td>The pin must match <code>X.Y.Z</code> in full before it is printed or compared. <code>rustc</code> is started from a fixed argument list, with no shell.</td>
+<td>CWE-20, CWE-78</td>
+</tr>
+<tr>
+<td>Error text carries terminal control characters or forged log lines</td>
+<td>Every error is printed as one line, cut in length, with each non-printable character replaced. Of the output of <code>rustc</code> or rustup only the last two lines are shown. A refused value from the pin file is shown escaped and cut to 80 characters.</td>
+<td>CWE-150, CWE-117</td>
+</tr>
+<tr>
+<td>A moving name passes as a pin</td>
+<td><code>stable</code>, <code>beta</code>, <code>nightly</code>, <code>1.100</code>, dated names and pre-releases are refused.</td>
+<td>NIST SP 800-53 CM-2</td>
+</tr>
+<tr>
+<td>Another file or setting quietly replaces the pin</td>
+<td>A legacy <code>rust-toolchain</code> file is refused; the compiler that really starts is compared with the pin.</td>
+<td>NIST SP 800-53 CM-2</td>
+</tr>
+<tr>
+<td>A toolchain file makes the script start a program of its choosing</td>
+<td>The key <code>path</code> (a local folder with a custom compiler) is refused before <code>check</code> starts <code>rustc</code> in that folder. Do not point <code>--repo</code> at a folder you do not trust all the same: rustup itself reads more than this script checks.</td>
+<td>CWE-426, CWE-829</td>
+</tr>
+<tr>
+<td>The pin grows old</td>
+<td><code>freshness</code> fails on a stale pin; <code>--max-age-days</code> is capped and cannot switch off the two-release rule.</td>
+<td>NIST SP 800-53 SI-2, CWE-1104</td>
+</tr>
+<tr>
+<td>A network problem looks like a pass</td>
+<td>Exit code 3 and an <code>UNKNOWN</code> line. The word <code>PASS</code> is printed only after a real comparison.</td>
+<td>fail closed</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dependencies: Python 3.11 or newer, standard library only (<code>tomllib</code>, <code>urllib</code>, <code>subprocess</code>, <code>argparse</code>). No
+third-party package, so there is nothing to check against the advisory databases beyond Python itself. For <code>check</code>:
+rustup and the pinned Rust release.</p>
+<p>Limits and known risks:</p>
+<ul>
+<li><code>freshness</code> is not run on a schedule. It runs when someone runs it. See the
+<a href="../configuration/rust-toolchain.html"><code>rust-toolchain.toml</code> page</a>, Limitations.</li>
+<li>It knows only the date of the newest release. A point release restarts the day count; the two-release rule
+bounds that to one release cycle.</li>
+<li>It does not read Rust's security advisories. &quot;Raise at once for an advisory&quot; is a rule for people; the script
+only tells that a newer release exists.</li>
+<li><code>check</code> sees <code>RUSTUP_TOOLCHAIN</code> and folder overrides only when it runs in the same environment as the build.
+<code>cargo +name</code> on a single command is not visible to it.</li>
+<li>It trusts the manifest for the newest release and its date. A wrong manifest could hide a new release for a
+while; it could not make the build use another compiler, because the script changes nothing.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ERROR rust-toolchain.toml: channel must be one exact release such as &quot;1.100.1&quot;, not 'stable'</code></td>
+<td>A moving name is in the file. Write the exact release.</td>
+</tr>
+<tr>
+<td><code>ERROR a file named rust-toolchain lies next to rust-toolchain.toml ...</code></td>
+<td>Delete the file <code>rust-toolchain</code>; rustup would use it instead of the pin.</td>
+</tr>
+<tr>
+<td><code>ERROR rust-toolchain.toml: the key path is not allowed; name a release with channel</code></td>
+<td>Remove <code>path</code> from the file. A local compiler folder is not a pinned release.</td>
+</tr>
+<tr>
+<td><code>FAIL  Cargo.toml asks for Rust X or newer, but the pin is Y</code></td>
+<td><code>rust-version</code> was raised above the pin. Raise the pin, or lower <code>rust-version</code>.</td>
+</tr>
+<tr>
+<td><code>FAIL  rustc in this checkout is X, not the pinned Y</code></td>
+<td><code>RUSTUP_TOOLCHAIN</code> is set, a folder override exists (<code>rustup override list</code>), or Rust was installed without rustup.</td>
+</tr>
+<tr>
+<td><code>UNKNOWN rustc is not installed or not on PATH</code></td>
+<td>Install rustup from https://rustup.rs, or use <code>--no-rustc</code> for a files-only check.</td>
+</tr>
+<tr>
+<td><code>UNKNOWN rustc --version failed: error: toolchain '1.100.1-...' is not installed / help: run ...</code></td>
+<td>rustup's automatic install is switched off (<code>RUSTUP_AUTO_INSTALL=0</code>). Run <code>rustup toolchain install</code> inside the checkout.</td>
+</tr>
+<tr>
+<td><code>UNKNOWN the stable channel manifest could not be fetched: ...</code></td>
+<td>No network, a proxy that blocks the host, or a redirect. Fix the network, or use <code>--manifest-file</code> with a fresh copy.</td>
+</tr>
+<tr>
+<td><code>STALE the pin has been behind for more than 14 day(s)</code></td>
+<td>Raise the pin: steps on the <a href="../configuration/rust-toolchain.html"><code>rust-toolchain.toml</code> page</a>.</td>
+</tr>
+<tr>
+<td><code>STALE the pin is 2 feature releases behind the newest stable release</code></td>
+<td>The same, and it is overdue.</td>
+</tr>
+<tr>
+<td><code>error: argument --max-age-days: expected a whole number of days from 0 to 365</code></td>
+<td>The value is out of range.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tests">Tests</h2>
+<p><code>tests/test_rust_toolchain.py</code> (30 tests, no network, no <code>rustc</code>): exact releases pass and moving or hostile values
+are refused (<code>stable</code>, <code>nightly-2026-12-01</code>, <code>1.100</code>, <code>1.100.1-beta.2</code>, <code>1.100.1; rm -rf /</code>, <code>$(id)</code>); a missing or
+malformed file gives exit code 2 with no stack trace; a <code>path</code> key and a legacy <code>rust-toolchain</code> file are refused; a
+hostile value is printed as one short safe line; the minimum-Rust comparison; the <code>rustc --version</code> line, including a beta compiler that must not equal a pin; error text of another
+program is shortened and loses its control characters before it is printed; strict manifest
+parsing, where a bad manifest is &quot;unknown&quot;; the fixed address, refused address options and refused redirects; the
+freshness states, the two-release rule and the option ranges; and the repository's own pin file.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I -m unittest discover -s tests -p <span class="hljs-string">&quot;test_rust_toolchain.py&quot;</span></code></pre></div>
+<h2 id="test-evidence">Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/</code></a>: the unit tests (30 pass), the script on the
+real pin (8 cases, among them an override that must fail and three refused options), and the release lookup of
+2026-12-22.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/rust-toolchain.md"><code>docs/commands/rust-toolchain.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nti33-shelf-build.html"><span>Previous</span>scripts/research/nti33_shelf_build.py</a><a class="pager-next" href="../../reference/commands/script-sweep.html"><span>Next</span>scripts/script-sweep.py - run every offline-safe script and che…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-each-sub-command-does">What each sub-command does</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#environment-exit-codes-output">Environment, exit codes, output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#tests">Tests</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

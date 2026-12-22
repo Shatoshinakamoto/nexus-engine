@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c76f9df9e262c554f6e43ebe24567f05ebf74c04740bba5c598ef9c87e5b5b7c",
+   "size": 2034
+  },
+  "artifacts/keys-gate.sh": {
+   "sha256": "b96694474dd311d77263e0890d92ffd7c591f2208fdf45d11cfec45360adec08",
+   "size": 732
+  },
+  "command.txt": {
+   "sha256": "5d9a73fd12efcc535598a43801fb4d278cdc5bbaafdc22109a937588c99a2eee",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "5bbf74916548ae4de439582222196d14c54036f649717299dc483bd99a19a0f1",
+   "size": 276
+  },
+  "logs/output.log": {
+   "sha256": "dd1ae00f2b50eb0bce9a28601d2a68e0a676d4dc70fbb59cb74ee266e80a07ce",
+   "size": 4022
+  },
+  "results/summary.txt": {
+   "sha256": "9f20967d1996260199a540e19cf0845b6589a96a4c0e9262a9e27dc3ddf5aa89",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "414995fefcbcade9f0d8403b8091a8ad420a87a274942f438da2d591714719a2",
+  "run_id": "2026-12-22_143219Z_share_0ad5296"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "0ad5296b8ceb1a6e09df7bbfc16523979b36e96c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-22T14:34:39Z",
+  "dirty": false,
+  "duration_s": 7.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_143439Z_share_0ad5296",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 59,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Community hub and peer swarm on a real runtime: key folders, swarm folders and hub key status",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

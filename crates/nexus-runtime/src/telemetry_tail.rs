@@ -274,13 +274,14 @@ pub async fn tail_from(
 ) -> Result<u64, String> {
     let interval = Duration::from_millis(opts.interval_ms.clamp(MIN_INTERVAL_MS, MAX_INTERVAL_MS));
     // Validate everything before the first request.
-    recent_url_for(source, &opts.url, &opts.topics, 0)?;
-    let client = nexus_tls::http_client_builder()
-        .timeout(Duration::from_secs(10))
-        // SECURITY: no redirects, so the bearer token is never forwarded to another host (CWE-601).
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|_| "HTTP client could not start".to_string())?;
+    let first = recent_url_for(source, &opts.url, &opts.topics, 0)?;
+    // SECURITY: a runtime on this computer is never asked through a proxy, which would see the bearer token (CWE-200).
+    let client = nexus_tls::local::client_for(&first, |b| {
+        b.timeout(Duration::from_secs(10))
+            // SECURITY: no redirects, so the bearer token is never forwarded to another host (CWE-601).
+            .redirect(reqwest::redirect::Policy::none())
+    })
+    .map_err(|_| "HTTP client could not start".to_string())?;
     let mut after = 0u64;
     let mut printed = 0u64;
     let mut n = 0u64;

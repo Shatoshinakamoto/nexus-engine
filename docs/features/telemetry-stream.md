@@ -17,13 +17,13 @@ and `GET /v1/nexus/db/telemetry/recent?after=N`. The desktop tab reads it as the
 ## 2. How it works
 ```mermaid
 flowchart LR
-  op[topic operation] -->|publish(topic,id,kind,value,total,done)| bus[(telemetry bus)]
-  bus --> ring[recent ring, 4096]
-  bus --> bc[broadcast, 1024 per subscriber]
-  bc --> sse[GET /v1/nexus/telemetry/stream?topics=a,b]
-  ring --> poll[GET /v1/nexus/telemetry/recent?topics=a,b&after=N]
-  poll --> desk[Desktop: Runtime > Live telemetry]
-  poll --> cli[nexus-runtime telemetry tail]
+  op["topic operation"] -->|"publish(topic,id,kind,value,total,done)"| bus[("telemetry bus")]
+  bus --> ring["recent ring, 4096"]
+  bus --> bc["broadcast, 1024 per subscriber"]
+  bc --> sse["GET /v1/nexus/telemetry/stream?topics=a,b"]
+  ring --> poll["GET /v1/nexus/telemetry/recent?topics=a,b&after=N"]
+  poll --> desk["Desktop: Runtime > Live telemetry"]
+  poll --> cli["nexus-runtime telemetry tail"]
 ```
 - `publish` validates names, drops NaN/inf, and limits each `(topic, id)` to 60 events per second. Updates inside
   one 1/60 s frame are coalesced (counted, and the count rides on the next delivered event as `coalesced`). An

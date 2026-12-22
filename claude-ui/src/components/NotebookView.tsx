@@ -3,7 +3,7 @@
  * Purpose: Model Workshop › Category database › "Notebook" (plan row NTI-107, found by the NTI-65 study). The person
  *          picks sources in one catdb database (taught documents by name and/or category sub-trees), asks a
  *          question, and a LOCAL model answers from those sources only. Citations are attached by the runtime, not
- *          by the model: each cited sentence shows `[S1]`..`[S4]`, and a click opens the passage it came from;
+ *          by the model: each cited sentence shows `[S1]`..`[S6]`, and a click opens the passage it came from;
  *          sentences no shown passage supports are shown marked "not found in your sources", never hidden.
  *          "Overview" summarises the picked sources the same way.
  * Inputs: the database name and its categories (from CategoryDatabase.tsx), the local model list, the person's

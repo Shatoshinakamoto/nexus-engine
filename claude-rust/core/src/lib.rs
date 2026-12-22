@@ -34,12 +34,15 @@ pub mod config;
 pub mod config_diff;
 pub mod csp;
 pub mod describe;
+pub mod describe_share;
 pub mod endpoints;
 pub mod errors;
 pub mod js;
 pub mod launch;
 pub mod limits;
 pub mod links;
+// The one client for servers on this computer (same source as nexus_tls::local).
+pub mod local_http;
 pub mod methods;
 pub mod netenv;
 pub mod p2p_join;

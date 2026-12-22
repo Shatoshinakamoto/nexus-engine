@@ -354,6 +354,9 @@ pub mod fit_route_http;
 pub mod media_plan;
 // Read-only `POST /v1/nexus/media/plan`; 404 unless NEXUS_MEDIA_PLAN_ROUTE=1.
 pub mod media_plan_route;
+// LTX-E30 (opt-in, 2026-12-22): the planner around a real SD-Turbo job; off unless NEXUS_MEDIA_PLAN_HOOK is set.
+// Remove this line, media_plan_hook.rs and its one branch in image_produce.rs to drop it.
+pub mod media_plan_hook;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;
 pub mod kv_attention;
@@ -499,6 +502,8 @@ pub mod sweep_exec;
 pub mod sweep_plus;
 /// SWP-15/16: sweep slices from the document index, the `.nxdataset` ledger and a confined codebase folder.
 pub mod sweep_sources;
+/// Which system calls each helper sandbox refuses, and the seccomp filters made from that.
+pub mod syscall_policy;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;

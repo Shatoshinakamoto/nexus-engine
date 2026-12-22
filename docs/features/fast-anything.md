@@ -119,11 +119,12 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 - **Recorded calls hold real arguments** from the app run (could include personal data or secrets). They stay in
   `.fast/` and are git-ignored there. `nexus fast clean --all` deletes them, together with all ports (it disables
   enabled ports first), so commit or copy a port you want to keep before running it.
-- **Local models are weaker porters than large cloud agents.** The plumbing is proven with a mock model; real
-  porting quality with NEXUS models is not measured yet (NTI-PC-4 and a LiveCodeBench-style eval, per the owner's
-  2026-12-12 rule). Use `--attempts` and review.
-- The agent's commands are refused in stdin mode, so it cannot run `cargo check` itself; fast-anything's verify
-  loop gives it the build errors on the next attempt instead.
+- **Local models are weaker porters than large cloud agents.** Measured in section 12: with a 7B model
+  1 of 7 example apps ported correctly in one attempt, 2 of the 5 that were run again with compiler feedback, and none
+  with a 1.5B model. Larger local models are not measured yet (NTI-PC-4). Use `--attempts` and review.
+- In stdin mode the agent's own commands are refused. The Speed up card therefore starts it with the fixed check
+  `cargo check --offline` (`fast_kit::AGENT_CHECK`), which `nexus` runs when the model says it is done and whose errors go
+  back to the model. In the terminal, add `--check '["cargo","check","--offline"]'` yourself for the same.
 - `--agent` is split on spaces: no spaces in the `nexus` path, URL or model name.
 - Java ports need Java 22+ (multi-file source launch); two upstream Java tests fail on JDK 21.
 - Upstream changes daily; the fork is only as current as the last `apply`. `status` exits 1 when behind.
@@ -142,6 +143,7 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 | Speed up card: "The NEXUS runtime is not running" | Start the runtime on Home; the card's port step talks to it on 127.0.0.1. |
 | Speed up card: "Rust crates are not downloaded yet" | Run the `cargo fetch --manifest-path ...` line the card shows, once, with network; then port again. |
 | Speed up card: the model says it verified, but the port shows Failed | Only the Verify result counts; the model's text is its own claim. Press Verify or port again. |
+| Speed up card on Windows: a Node port fails with `libnode.dll not found` | The default Rust toolchain is the gnu one. Run `rustup toolchain install stable-x86_64-pc-windows-msvc` once; the card then uses it by itself (`NTI-147`). Your own `RUSTUP_TOOLCHAIN` is never replaced. |
 | Speed up card: "Verify this port first" | Switch on is offered only for a port that passed every recorded call; press Verify, or port again. |
 | Gateway refuses to start: `NEXUS_MCP_APPROVER_TOKEN` | The fast-anything preset holds tools for approval; set a separate approver token (32+ bytes). |
 | `--fast-anything answered version ...` in package.mjs | Build it from `third_party/fast-anything` (the pin), not another copy. |
@@ -210,6 +212,15 @@ Since NTI-PC-8 (2026-12-13) the card says what to do in that case and keeps the 
   and the card shows the one command to run once with network:
   `cargo fetch --manifest-path "<project>/.fast/ports/<port>/Cargo.toml"`. NEXUS never runs it itself (the sandbox
   stays offline, NIST SC-7); the card shows it only for an answer that starts with `cargo fetch `.
+- **Windows with a gnu Rust default (`NTI-147`).** napi-build cannot build a Node port with the windows-gnu
+  toolchain (it needs `libnode.dll`). When the person set no `RUSTUP_TOOLCHAIN` and rustup's `settings.toml` names a
+  `...-pc-windows-gnu` default, the bridge sets `RUSTUP_TOOLCHAIN` for the card's fast-anything run to an installed
+  msvc toolchain of the same processor (same channel first, then `stable`, then the first name in sorted order).
+  The name comes from a folder name, so it must pass an allow-list (letters, digits, `.`, `_`, `-`, at most 80
+  bytes: CWE-20); the settings file is read only as a regular file of at most 64 KiB and at most 256 folder names
+  are looked at (CWE-59, CWE-400). Nothing is installed or downloaded. When no msvc toolchain is installed and the
+  run's output names `libnode.dll`, the card's error ends with the one `rustup toolchain install` command to run.
+  Unit tests: `HistoryTest/runs/2026-12-22_125126Z_fast-card-nti147_abcb77f`; the Windows run is PC check `NTI-PC-147`.
 - **The model's summary is not proof.** The agent's closing summary is the model's own text: on the PC a 7B wrote that
   it had verified the port although its verify call had been refused. The bridge now returns it apart as
   `modelSummary`, the card shows it under "The model said (its own words, not a check)", and the toast, badges and
@@ -225,8 +236,8 @@ write (they write `.fast/`, build or run). `fast_scan` and `fast_cuda_trace` (ru
 `fast_enable` (changes the app) carry the new `requires_approval` flag: `tools add` turns it into
 `NEXUS_MCP_APPROVAL_TOOLS`, so the gateway answers 202 and waits for the owner's approver token (NIST AC-5). No approver
 token is ever written into the generated settings; the gateway refuses to start until one is set (fail closed).
-`scripts/generate-registry.mjs --check` refuses `requires_approval` on a readonly tool (the gateway would refuse that
-config). The MCP server's `path` argument is not confined by fast-anything itself: start it with `-C <project>` and
+The flag may be set on a tool of any level (until 2026-12-22 the registry and the gateway refused it on a readonly
+tool). The MCP server's `path` argument is not confined by fast-anything itself: start it with `-C <project>` and
 rely on the approval hold for app-changing calls.
 
 ## 11. Shipped in the installers (`NTI-43`)

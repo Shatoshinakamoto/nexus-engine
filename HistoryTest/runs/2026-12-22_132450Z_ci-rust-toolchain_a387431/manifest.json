@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e195d3219095be93e053919e3f1d36711de01a67195ec554af3b63c91ca965c",
+   "size": 3610
+  },
+  "command.txt": {
+   "sha256": "4f536dc0c69ef66544ba8e2291ee480bfcaca466f2dc867847def724ff278b1e",
+   "size": 337
+  },
+  "environment.md": {
+   "sha256": "3a69921de6a4d94f79d89144e6d6fca55969b4b7ac3567cebfd981e94604ae44",
+   "size": 625
+  },
+  "logs/rustpin-logs2/clippy_after_merge.log": {
+   "sha256": "58b0a1fe4900d45d1939cfb26a321a9600d38254270379bc909ee1b0443f33e4",
+   "size": 2187
+  },
+  "logs/rustpin-logs2/e2e_static_f20_after_merge.log": {
+   "sha256": "653ab250acf0bdef3d0835c204999d4781452ef94765799e1be3994a862fae95",
+   "size": 1652
+  },
+  "logs/rustpin-logs2/lock_fmt_after_merge.log": {
+   "sha256": "38f481fd736e3fb6d1a19355424eb557936197beb56658dabf06986dad5d990c",
+   "size": 285
+  },
+  "logs/rustpin-logs2/python_docs_after_merge.log": {
+   "sha256": "136bb6f61e50f56b3ccd673dc0369b21eee730a448d709a9f5048ef40562e7ca",
+   "size": 1865
+  },
+  "results/summary.txt": {
+   "sha256": "2b1cf656e8966835fab8b08b8db98c0a22a7675d9267b7c95019d1d1b9a2d342",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0597e08f3d58669a418c12b0646c7b6a6c1e2efb21b9c2afce71f1b12fe85ec1",
+  "run_id": "2026-12-22_131800Z_ci-rust-toolchain_a959317"
+ },
+ "run": {
+  "area": "ci-rust-toolchain",
+  "branch_or_pr": "claude/project-thread-37a4f5",
+  "collected_utc": "2026-12-22T13:24:50Z",
+  "commit": "a3874312a045161cf9f3ba145767533923193d6f",
+  "count_unit": "",
+  "date_utc": "2026-12-22T13:24:50Z",
+  "dirty": false,
+  "duration_s": 160.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_132450Z_ci-rust-toolchain_a387431",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 269,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Learn big-model speed tricks from TPU video (coordinator request: pin the CI Rust version)",
+  "shortened_logs": [],
+  "skipped": 8,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust pin 1.100.1: lock, format, clippy, Python tests and docs checks again after merging main 67cc4e26",
+  "verdict": "pass",
+  "verdict_reason": "Every check that was run passed on the merged tree."
+ },
+ "schema": 1
+}

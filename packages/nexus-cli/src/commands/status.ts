@@ -10,7 +10,7 @@
 // =============================================================================
 
 import fs from 'node:fs';
-import { SqliteStore } from '@nexus-engine/mcp-gateway';
+import { localFetch, SqliteStore } from '@nexus-engine/mcp-gateway';
 
 export interface StatusOptions {
   db?: string;
@@ -73,8 +73,8 @@ export async function executeStatus(options: StatusOptions): Promise<void> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 2000);
   try {
-    // SECURITY: Validated loopback URL and bounded timeout prevent SSRF and hangs (CWE-400, CWE-918)
-    const res = await fetch(`${validatedProxyOrigin}/health`, { signal: controller.signal });
+    // SECURITY: Validated loopback URL, no proxy, no redirect and a bounded timeout (CWE-200, CWE-400, CWE-601, CWE-918)
+    const res = await localFetch(`${validatedProxyOrigin}/health`, { signal: controller.signal });
 
     if (res.ok) {
       const data = await res.json();

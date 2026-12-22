@@ -13,7 +13,7 @@ the math, and the security controls).
 
 | Section | What it holds |
 |---|---|
-| Learn | Full-stack guides (`full-stack-architecture`, `mathematical-foundations`, `native-backends-and-backports`, `sandbox-and-mcp-security`, `configuration-master-guide`, and feature deep-dives), each pairing plain-English explanations with full technical and mathematical rigor |
+| Learn | Full-stack guides (`full-stack-architecture`, `mathematical-foundations`, `native-backends-and-backports`, `sandbox-and-mcp-security`, `configuration-master-guide`, and feature deep-dives), each pairing plain-English explanations with full technical and mathematical rigor. Since 2026-12-22 also 13 guides to newer features, in the groups "Agents and tools" (tool calls, terminal agent, browser agent, Develop tab, documents and notebook, memory, quality hub) and "Scores, sharing and licences" (benchmark scores, community hub, settings codes, licences and routing), plus distillation and low-bit and expert models. Each of these says what is off by default, what is not tested on Windows, and links the archived run behind every number |
 | Tutorials | Interactive follow-along tutorials with persisted progress checkboxes, real code tabs, "Run against my engine" panels, and real recorded responses |
 | Examples | Working zero-build web pages (`site/examples/apps/*` including `fullstack-console` and `runtime-inspector`) and scripts (`site/examples/scripts/*`), shown with their full source |
 | Visual Lab | 27 interactive Three.js scenes, each with a Claude view and a Gemini view chosen by a `[Claude Visualizer | Gemini Visualizer]` switcher (Rubik's Cube runtime and flow topologies, cycle modes, sweep modes, backported runtimes, ternary kernels, OS sandbox airlock, OGEC + MPX, peer swarm and others). The scenes are JavaScript models that follow the cited Rust code; they are not the engine running |
@@ -127,6 +127,7 @@ The example apps and scripts have no dependencies (browser `fetch`, Python stand
 
 ## 8. Test evidence
 
+- 13 new Learn guides: build, links, and a browser sweep of all Learn pages at desktop and phone size, 74 views without a finding: [`2026-12-22_143159Z_site_16f2ba6`](../../HistoryTest/runs/2026-12-22_143159Z_site_16f2ba6/RUN.md)
 - Example apps and a live API panel against a real runtime, 7 of 7 checks: [`2026-12-01_154742Z_site_4dd58e5`](../../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md)
 - Example scripts against a real runtime: [`2026-12-01_154839Z_site_4dd58e5`](../../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md)
 - Build and pre-publication check, 0 problems: [`2026-12-01_154851Z_site_4dd58e5`](../../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md)

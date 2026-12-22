@@ -1,0 +1,163 @@
+---
+title: How models call tools
+description: Tool calls in each model family's own format, the loop between your program and the model, streaming, the MCP gateway in front of the tools, and calls that wait for your yes.
+group: Agents and tools
+order: 10
+status: tested
+status_note: The tool format, the loop, the gateway and held calls have archived runs on Linux; on Windows only the proxy and its link to the gateway do.
+ref: docs/features/native-tool-calls.md, docs/features/held-tool-calls.md, docs/features/mcp-gateway.md, docs/features/mcp-nx.md, docs/features/tool-catalog.md, docs/features/structured-output.md
+lab: tool-pipeline
+tutorial: mcp-airlock-and-sandbox
+---
+# How models call tools
+
+:::plain In plain English
+A language model can only write text. A **tool call** is a small, strict piece of text that says "please run this
+function with these values", for example "look up the weather, city: Paris". The NEXUS runtime reads that text, does a
+basic check, and hands it to your program. Your program runs the tool and gives the result back, and the model answers from it.
+A second part, the MCP gateway, stands in front of real tools such as a file server. It decides which ones may run and
+can hold a call until you say yes.
+:::
+
+## What you can do with it
+
+- Give a local model your own functions through the same `tools` field that OpenAI-style programs already use.
+- Connect tool servers that speak **MCP** (Model Context Protocol, a common way to offer tools to AI programs).
+- Mark a tool **Ask me first**, so each call of it waits for you.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Tool calls on `/v1/chat/completions` | On, with or without streaming | Send `tools` in the request. The runtime listens on `127.0.0.1:11436` |
+| Tool calls on `/api/chat` (Ollama style) | On, but not with streaming | Send `tools` and `"stream": false` |
+| `/v1/messages` and `/v1/responses` | Off after every start | `POST /v1/nexus/dialects` with `{"adapter":"anthropic-messages","enable":true}`, or the adapter `responses` |
+| MCP gateway | Off | Desktop: **Settings › Services** (needs Node.js 22.13 or newer). By hand: see [MCP gateway](../reference/features/mcp-gateway.html) |
+| Tools that change something | Off until you add them | Desktop: **Tools › Toolkits › Add toolkit** allows the toolkit's tools with the risk level from its list. Change the level in **Tools › Gateway**. By hand: `NEXUS_ALLOW_WRITE_TOOLS` with exact names |
+| **Ask me first** | Off, except for tools the toolkit list marks as needing approval | The switch per tool in **Tools › Gateway**, for tools of every risk level. Then restart gateway and proxy. By hand: `NEXUS_MCP_APPROVAL_TOOLS` and `NEXUS_MCP_APPROVER_TOKEN` |
+| Extra checks in the proxy | Off, and only for a proxy you start by hand | `NEXUS_GUARDRAIL=1` (limits per session). `NEXUS_MCP_NX_EXEC=1` (a write call returns an approval card that your program must show you) |
+
+On Windows, archived runs cover [the link between proxy and gateway](repo:HistoryTest/runs/2026-12-02_204811Z_proxy-gateway-bridge_4eb55d3/RUN.md)
+and [an end-to-end test](repo:HistoryTest/runs/2026-12-03_091557Z_e2e_05d9bff/RUN.md) that also uses the proxy's tool routes.
+The tool formats and the held-call screens have no archived Windows run.
+
+## The tool loop, step by step
+
+```mermaid alt="The program sends a question and tools, the runtime returns a checked call, the program runs it and sends the result back"
+flowchart LR
+  A["Your program"] -->|"question + tools"| B["NEXUS runtime"]
+  B -->|"checked tool call"| A
+  A -->|"run the tool"| C["Tool"]
+  C -->|"result"| A
+  A -->|"result as a tool message"| B
+  B -->|"answer"| A
+```
+
+1. **Describe the tools.** Each has a name, a description and a schema (a list of its values and their types). A
+   request may hold at most 64 tools (`MAX_TOOL_DEFS`).
+2. **Use the model's own format.** Models were trained on different ways of writing calls. The runtime picks one from
+   the model's vocabulary and template: Hermes tags for Qwen, `[AVAILABLE_TOOLS]` for Mistral, Harmony for gpt-oss, the
+   JSON form for Llama 3.1 and newer, and a plain text block for older Llama 3, Gemma, Granite, GLM, Phi and others.
+3. **Read and check the answer.** The runtime accepts a call only when the tool was in your request and the values pass
+   a basic check: all required names are there, no unknown names, and simple types and fixed choices fit. If no call
+   passes, you get the model's text instead. One answer may hold at most 16 calls (`MAX_TOOL_CALLS_PER_TURN`).
+4. **Your program runs the tool.** The runtime never does. You send the result back as a `tool` message with its
+   `tool_call_id`, and ask again.
+
+**Streaming.** With tools in the request, the runtime collects the whole answer first and then sends the call in the
+usual `delta.tool_calls` pieces. You do not see words appear one by one in such a turn.
+
+**Answers in a fixed shape.** If you want data and not a call, use `response_format` with a JSON schema. The model can
+then only write text that fits. If the answer hits your token limit it stops in the middle, and `finish_reason` says
+`length`. It cannot be combined with `tools` in one request, and unsupported schema words are refused by name.
+
+## The gateway and "Ask me first"
+
+The proxy (`127.0.0.1:11435`) finds fitting tools and forwards calls. The gateway (`127.0.0.1:11437`) starts the MCP
+servers you configured and lets through only tools you listed by their exact `server:tool` name.
+
+When a tool is set to **Ask me first**:
+
+1. The gateway does not run the call. It answers "held" with a number for this call.
+2. The desktop shows it under **Activity › Held tool calls**, with all its values.
+3. **Review and run…** opens a system dialog. Only **Run once** there approves. **Decline** drops the call.
+4. The agent sends the same call again with that number, and it runs once. Different values are refused, and that try
+   uses up the approval.
+
+This works for **Read only** tools too, for example one that reads private files. Nothing is read before you say yes,
+and one yes allows one read: [the run](repo:HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae/RUN.md).
+
+A held call expires after 5 minutes (`APPROVAL_TTL_MS`), and at most 16 wait at a time (`MAX_PENDING`). In the desktop,
+a tool marked **Destructive** can run only this way.
+
+:::secure What is checked
+- **Deny by default.** The model cannot call a tool you did not declare (CWE-20, OWASP LLM07). The gateway does not
+  start while an allowed tool has no risk level, and the proxy refuses an unknown tool until you allow its exact name.
+- **The request cannot lower the risk.** The level comes from your settings, never from the caller.
+- **The caller cannot approve itself.** Approving needs a second secret, and the gateway does not start if it is the
+  same as the caller's token (`NIST AC-5`). An approval is tied to the exact values and works once (CWE-345, CWE-294).
+- **Control marks lose their power.** The special marks that separate system, user and tool text are written to the
+  model as ordinary text when they appear inside a message (CWE-74). Plain words in a tool result can still mislead it.
+:::
+
+## What was measured
+
+A small test set of five questions (four that need a tool, one that does not) ran on
+[a cloud computer without a GPU](repo:HistoryTest/runs/2026-12-07_223048Z_runtime-tool-bench_3ba26a2/RUN.md):
+
+| Model | Calls right | Final answers right |
+|---|---|---|
+| Qwen 2.5 0.5B | 5 of 5 | 4 of 4 |
+| Qwen 3.5 0.8B | 5 of 5 | 4 of 4 |
+| Gemma 4 E2B | 5 of 5 | 4 of 4 |
+| Voxtral Mini 3B | 1 of 5 | 0 of 1 |
+
+Voxtral's one point was the question that needs no tool, and its answer to that question was wrong too. Five questions
+show that the format works, not how good a model is at choosing tools. The held-call path passed
+[against the real gateway](repo:HistoryTest/runs/2026-12-12_225339Z_approval-desktop_d059cf3/RUN.md), and a 7B model
+[used it from the terminal agent](repo:HistoryTest/runs/2026-12-07_214941Z_nexus-cli-agent_8b0f7b1-2/RUN.md) after two
+failed tries that led to fixes. In that run a test script gave the yes, not a person.
+
+:::honest What does not work yet
+- `tool_choice: "required"` is only a request to the model. If it answers in plain text, you get plain text.
+- The gpt-oss format is covered by unit tests. No archived run with a real gpt-oss model exists for it.
+- The check of the values looks only at the top level. Nested values and text patterns are not checked, and a broken
+  call next to a good one is dropped. Your program should check the values again.
+- MCP servers you add run with your own user rights. The gateway filters calls but does not lock the server program in.
+- A tool set to **Writes** without **Ask me first** runs without a question when an agent calls it. Most write tools in
+  the toolkit list arrive that way, for example `filesystem:write_file`.
+- Held calls are kept in memory. If the gateway restarts, they are gone.
+- The repository holds searchable lists of 1,363 self-hosted apps and 5,066 MCP servers. They are lists only: nothing
+  is installed, and there is no desktop screen for them.
+:::
+
+## Try it
+
+With the [runtime running](../tutorials/run-the-runtime.html), put a name from `http://127.0.0.1:11436/v1/models` in place of `MODEL`:
+
+```bash
+curl http://127.0.0.1:11436/v1/chat/completions -H "Content-Type: application/json" -d '{
+  "model": "MODEL",
+  "messages": [{"role": "user", "content": "What is the weather in Paris?"}],
+  "tools": [{"type": "function", "function": {"name": "get_weather",
+    "description": "Current weather in a city",
+    "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}}]
+}'
+```
+
+Search the server list:
+
+```bash
+cargo run -q -p nexus-detect --bin nexus-catalog -- search registry/catalog/mcp-servers.jsonl postgres --limit 5
+```
+
+:::code Where it lives in the code
+- Parsing and checks: [`tool_calls.rs`](repo:crates/nexus-runtime/src/tool_calls.rs), formats: [`tokenizer.rs`](repo:crates/nexus-runtime/src/tokenizer.rs)
+- Fixed-shape answers: [`json_constraint.rs`](repo:crates/nexus-runtime/src/json_constraint.rs)
+- Proxy checks: [`verifier.rs`](repo:crates/nexus-proxy/src/verifier.rs), [`executor.rs`](repo:crates/nexus-proxy/src/executor.rs)
+- Gateway and held calls: [`gateway-http.ts`](repo:packages/mcp-gateway/src/host/gateway-http.ts), [`approvals.ts`](repo:packages/mcp-gateway/src/host/approvals.ts)
+:::
+
+More detail: [native tool calls](../reference/features/native-tool-calls.html),
+[held tool calls](../reference/features/held-tool-calls.html), [MCP gateway](../reference/features/mcp-gateway.html). See
+also [the terminal agent](terminal-agent.html) and [sandbox and MCP security](sandbox-and-mcp-security.html).

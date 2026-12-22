@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading documents and asking your own sources · NEXUS Engine</title>
+<meta name="description" content="Turn office files, PDFs, e-books and scans into plain text on your own computer, find who wrote a paper, and ask questions that are answered only from the sources you pick, with citations NEXUS checks itself.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Reading documents and asking your own sources">
+<meta property="og:description" content="Turn office files, PDFs, e-books and scans into plain text on your own computer, find who wrote a paper, and ask questions that are answered only from the sources you pick, with citations NEXUS checks itself.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group" open><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html" aria-current="page">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group"><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>Reading documents and asking your own sources</span></p>
+<article class="content prose">
+<h1 id="reading-documents-and-asking-your-own-sources">Reading documents and asking your own sources</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Conversion, scan reading and the notebook were measured on Linux in a cloud container; the isolated helper does not run on Windows or macOS, and nothing on this page has an archived Windows run.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/catdb-and-site-learning.html">See it move: Category DB &amp; Background Site Learning</a><a class="pill pill-lab" href="../lab/sandbox-os-airlock.html">See it move: Bundled OS Sandbox, Code Execution &amp; MCP Toolkit Airlock</a><a class="pill" href="../reference/features/document-conversion.html">Full reference: Document conversion</a><a class="pill" href="../reference/features/native-ocr.html">Full reference: Native text recognition for image-only pages (nx:ocr, UNX-RUN-14)</a><a class="pill" href="../reference/features/notebook.html">Full reference: Notebook: answers from picked sources with checked citations</a><a class="pill" href="../reference/features/document-embedding.html">Full reference: Document embedding and re-index</a><a class="pill" href="../tutorials/sandboxed-conversion-and-desktop-parity.html">Follow along: Sandboxed Model Conversion &amp; Desktop Parity</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A model can only read plain text, but most papers and reports are Word files, PDFs, e-books or scans. NEXUS turns them into Markdown, which is plain text with simple marks for headings and tables. A file from a stranger can be built to attack the program that opens it, so office files, PDFs and e-books are read by a separate small program that is locked in. You can then ask questions about the documents you pick. NEXUS, not the model, checks which sentences are really backed by a source.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Convert Word, PowerPoint, Excel, OpenDocument, RTF, CSV, PDF and EPUB files to Markdown.</li>
+<li>Read scanned PDFs, and pictures of printed pages, with OCR (software that recognises letters in a picture).</li>
+<li>Get the front matter of a paper or letter: title, authors, date, type, organisation and language.</li>
+<li>Search your documents by words or by meaning.</li>
+<li>Ask a notebook. It answers from the documents and folders you picked, or says &quot;Not in the sources.&quot;</li>
+</ul>
+<h2 id="where-it-works">Where it works</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operating system</th>
+<th>Office files, PDF, EPUB</th>
+<th>HTML, JSON, Markdown, plain text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux on 64-bit Intel or AMD processors</td>
+<td>Yes, in the isolated helper</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Refused</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>macOS, and Linux on ARM</td>
+<td>Refused</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div>
+<p>HTML and JSON go through NEXUS's own small converter, and Markdown and plain text are used as they are. The helper needs a Linux protection called seccomp. Where that is missing, NEXUS refuses the file instead of opening it without protection. The answer says that the converter is not available, for example <code>docconv-unavailable:platform</code>. On Windows, save the document as HTML or text first. The Windows, macOS and ARM rows come from reading the code. No archived run covers them.</p>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTML and JSON conversion in the runtime</td>
+<td>On by default</td>
+<td>Nothing to do</td>
+</tr>
+<tr>
+<td>Office, PDF and EPUB helper</td>
+<td>Not in the default build</td>
+<td>Build <code>nexus-docconv</code> with the feature <code>docconv</code> and put it next to <code>nexus-runtime</code>, or set <code>NEXUS_DOCCONV_BIN</code> to its full path</td>
+</tr>
+<tr>
+<td>OCR for scanned PDFs</td>
+<td>On in the helper when Tesseract 5 is found in <code>/usr/bin</code> or <code>/usr/local/bin</code></td>
+<td>Install Tesseract, or name it in <code>NEXUS_TESSERACT_BIN</code>. <code>NEXUS_DOCCONV_OCR=off</code> turns OCR off, <code>NEXUS_DOCCONV_OCR_LANG</code> sets languages</td>
+</tr>
+<tr>
+<td>Native OCR for page pictures</td>
+<td>Off until a model is there</td>
+<td>Put a TrOCR model folder, with a name that starts with <code>trocr</code>, in the models folder. Then use <code>POST /v1/nexus/ocr</code></td>
+</tr>
+<tr>
+<td>Front matter</td>
+<td>Off by default</td>
+<td>Add <code>--front-matter MODEL</code> to <code>nexus-docconv</code></td>
+</tr>
+<tr>
+<td>Search by words in the runtime</td>
+<td>On by default</td>
+<td><code>POST /v1/nexus/documents/ingest</code> adds a document, <code>GET /v1/nexus/documents/search</code> finds it</td>
+</tr>
+<tr>
+<td>Search by meaning</td>
+<td>Off until you ask</td>
+<td><code>POST /v1/nexus/documents/embed</code> with an embedding model</td>
+</tr>
+<tr>
+<td>Notebook on the command line</td>
+<td>Runs only when you call it</td>
+<td><code>nexus-catdb notebook ask</code></td>
+</tr>
+<tr>
+<td>Notebook in the desktop app</td>
+<td>Off by default, not tested on Windows</td>
+<td>Model Workshop, Category database, switch &quot;Category database on&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-works-step-by-step">How it works, step by step</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/f9c1db2e8e0c7dfc-dark.svg" title="Open the diagram at full size"><img src="../diagrams/f9c1db2e8e0c7dfc-dark.svg" alt="A document goes to the locked helper, becomes Markdown, is stored as passages, and the notebook checks the model&#39;s answer against the passages" loading="lazy"></a><a class="only-light" href="../diagrams/f9c1db2e8e0c7dfc-light.svg" title="Open the diagram at full size"><img src="../diagrams/f9c1db2e8e0c7dfc-light.svg" alt="A document goes to the locked helper, becomes Markdown, is stored as passages, and the notebook checks the model&#39;s answer against the passages" loading="lazy"></a></figure>
+<ol>
+<li><strong>Convert.</strong> The file goes to the helper through a pipe. The helper gives back Markdown, or a short refusal code. On the command line a file may be up to 32 MiB (<code>MAX_INPUT_BYTES</code>). The runtime takes about 3 MB and the desktop app 2.5 MiB.</li>
+<li><strong>Read scans.</strong> A PDF page without text is read by Tesseract. The page is marked in the text, so you can see which parts came from a picture. A page that cannot be read is named, not silently dropped. All work on one file stops after 120 seconds unless you set <code>--timeout</code>, so a long scan may be read only in part. Without Tesseract, a PDF with scanned pages is refused with <code>docconv-needs-ocr</code>.</li>
+<li><strong>Find the authors.</strong> A local model lists every person in the document with a role, such as writer, signer, contact or recipient. NEXUS keeps only the people whose role can mean author. A name, title, organisation or date that does not appear in the document is removed, and <code>dropped:</code> names the field that lost something.</li>
+<li><strong>Pick sources.</strong> The notebook takes up to 32 documents and folders (<code>MAX_PICKS</code>). It ranks their passages by the words of your question and shows the model the best 6 (<code>SHOWN</code>).</li>
+<li><strong>Check citations.</strong> Labels the model writes itself are thrown away. NEXUS adds <code>[S1]</code> only when one shown passage holds every number, code word and quote of the sentence and at least 60 % of its other new words (<code>SUPPORT_SHARE</code>). Other sentences are marked as not found in your sources.</li>
+</ol>
+<h2 id="what-was-measured">What was measured</h2>
+<p>All of these ran in a Linux cloud container.</p>
+<ul>
+<li><strong>Conversion:</strong> on 11 self-written test files, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_134143Z_docconv-recall_c439687/RUN.md" rel="noopener noreferrer" class="src-link">the lowest share of words kept was 99.25 %</a>. That run was only partly passed because a PDF table lost its shape. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_215601Z_docconv-recall_db12455/RUN.md" rel="noopener noreferrer" class="src-link">The repeat after the fix passed</a>.</li>
+<li><strong>Scanned PDFs:</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_005900Z_docconv-ocr_94726d1/RUN.md" rel="noopener noreferrer" class="src-link">128 self-made scans all converted</a>. The middle result had about 1.3 to 1.7 % wrong characters. The average was worse, about 6 to 8 %.</li>
+<li><strong>Native OCR:</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-08_055800Z_unx-run14-ocr_d3751c1/RUN.md" rel="noopener noreferrer" class="src-link">2 printed pages, all 5 lines found, one wrong letter</a>, at 16.6 and 8.9 seconds per page.</li>
+<li><strong>Front matter:</strong> with a 7B model on 48 new documents, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a/RUN.md" rel="noopener noreferrer" class="src-link">authors were right in 89.6 %</a>. The target was 90 %, so the run failed. The organisation was right in only 75 %. It took 59 seconds per document on 4 processor cores.</li>
+<li><strong>Notebook:</strong> four question sets with the same 7B model gave <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01/RUN.md" rel="noopener noreferrer" class="src-link">16 of 20</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_133829Z_notebook-nti114_df722ba/RUN.md" rel="noopener noreferrer" class="src-link">13 of 20</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_125048Z_notebook-nti146_ed83083/RUN.md" rel="noopener noreferrer" class="src-link">20 of 24</a> and, after better ranking, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_102440Z_notebook-nti148_aab54f9/RUN.md" rel="noopener noreferrer" class="src-link">23 of 24</a> right answers. The target was 90 %, so the first three sets failed. In the last run all 4 questions without an answer in the sources were refused. One normal question was wrongly blocked by a safety filter, so that run counts as partial.</li>
+</ul>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>The parser runs in its own process with an empty environment, a memory limit and a time limit. It first receives the document, then blocks the usual system calls for opening files, starting programs and using the network, and only then parses it (CWE-250, NIST <code>SC-39</code>).</li>
+<li>Tesseract runs in a second, weaker lock: it has no network and cannot change files, but it can still read them.</li>
+<li>A helper that is not locked in is refused, never used anyway (CWE-636).</li>
+<li>Input and output sizes are capped (CWE-400), and control characters are removed from the text (CWE-150, CWE-117).</li>
+<li>The helper is never searched for on the program path (CWE-426).</li>
+<li>The notebook and front matter accept only a model address on this computer. They use no web proxy and follow no redirect, so the text stays here (CWE-918, NIST SC-7).</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>No isolated conversion on Windows or macOS, and the helper is not part of the installers. You build it yourself.</li>
+<li>A citation means the facts of the sentence stand in the passage. It does not prove the passage is right. Numbers are compared as text, so a <code>5</code> also counts as found inside <code>150</code>.</li>
+<li>For front matter NEXUS checks only that a name, title, organisation or date stands in the text. The role can still be wrong, and type and language are not checked. The model sees only the first 3,000 characters; the document rules that fill gaps also read the last 1,500.</li>
+<li>Native OCR reads one column of printed text, up to 64 lines per page, and writes capitals. It does not read handwriting.</li>
+<li>The search index in the runtime lives in memory and is gone after a restart. The notebook database is a file and stays.</li>
+<li>Tables in scanned PDFs come out as lines of words.</li>
+<li>The notebook can be slow: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_032300Z_notebook_f588e01/RUN.md" rel="noopener noreferrer" class="src-link">the first question set took about 150 seconds per answer</a> with a 7B model on 4 processor cores.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>On Linux, build the helper and convert a file:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-runtime --features docconv --bin nexus-docconv
+target/release/nexus-docconv report.pdf -o report.md
+target/release/nexus-docconv paper.pdf --front-matter MODEL -o paper.md</code></pre></div>
+<p>Teach the document to a notebook database, then ask. The database file and the category are created on first use, and the helper must sit next to <code>nexus-catdb</code> or be named in <code>NEXUS_DOCCONV_BIN</code>. <code>MODEL</code> is the name of a model your local runtime serves:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-catdb --db notes.catdb teach --category reports --file report.pdf
+nexus-catdb --db notes.catdb notebook ask <span class="hljs-string">&quot;What was the total cost?&quot;</span> --doc report.pdf --model MODEL</code></pre></div>
+<p>All options are in the reference for <a href="../reference/commands/nexus-docconv.html">nexus-docconv</a> and <a href="../reference/commands/nexus-catdb.html">nexus-catdb</a>.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Conversion, limits and isolation: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/doc_convert.rs" rel="noopener noreferrer" class="src-link">doc_convert.rs</a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/isolation.rs" rel="noopener noreferrer" class="src-link">isolation.rs</a></li>
+<li>Scanned PDFs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/doc_ocr.rs" rel="noopener noreferrer" class="src-link">doc_ocr.rs</a>. Page pictures: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/ocr.rs" rel="noopener noreferrer" class="src-link">ocr.rs</a></li>
+<li>Authors and roles: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/front_matter.rs" rel="noopener noreferrer" class="src-link">front_matter.rs</a></li>
+<li>Notebook and citation check: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/notebook.rs" rel="noopener noreferrer" class="src-link">notebook.rs</a>. Desktop card: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/NotebookView.tsx" rel="noopener noreferrer" class="src-link">NotebookView.tsx</a></li>
+<li>More detail: <a href="../reference/features/document-conversion.html">document conversion</a> and <a href="../reference/features/notebook.html">notebook</a></li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/browser-agent.html"><span>Previous</span>The browser agent and remote hands</a><a class="pager-next" href="../learn/memory-and-learning.html"><span>Next</span>What NEXUS can remember and learn</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#where-it-works">Where it works</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-it-works-step-by-step">How it works, step by step</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

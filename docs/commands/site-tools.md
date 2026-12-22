@@ -9,7 +9,7 @@ none listens beyond loopback, and only `vendor.mjs` touches a dependency at run 
 | Script | Purpose | Network | Writes |
 |---|---|---|---|
 | `build.mjs` | Builds every page into `site/` | none (a local headless browser renders new Mermaid diagrams) | `site/**.html`, `site/diagrams/`, `site/assets/search-index.json`, `site/sitemap.xml`, `site/.generated.json` |
-| `check.mjs` | Checks links, CSP policy, privacy patterns, page structure, headers and the links to the other NEXUS sites | none | nothing |
+| `check.mjs` | Checks links, CSP policy, privacy patterns, page structure, headers, the links to the other NEXUS sites, and that every diagram was drawn | none | nothing |
 | `check-ecosystem.mjs` | The sister-site link check alone, and with `--live` over HTTPS ([its own page](site-check-ecosystem.md)) | none; with `--live` HTTPS to the other NEXUS sites only | nothing |
 | `serve.mjs` | Serves `site/` on loopback with the production headers | listens on `127.0.0.1` / `localhost` only | nothing |
 | `vendor.mjs` | Copies the pinned three.js build into `site/vendor/three/` with SHA-256 sums | none | `site/vendor/three/` |
@@ -47,10 +47,21 @@ node site/tools/check.mjs [--links-only] [--json]
 Exit codes: `0` no problem; `1` at least one problem (printed with its file); `2` the site has not been built.
 Findings print the pattern name and a masked sample, never a whole secret (CWE-532).
 
-Since 2026-12-22 `check.mjs` also runs the three offline rules of `check-ecosystem.mjs` (kind `ecosystem`): the pages
+Since 2026-12-22 `check.mjs` also runs the four offline rules of `check-ecosystem.mjs` (kind `ecosystem`): the pages
 this site promises in `site/tools/ecosystem.json` exist, links to another NEXUS site go only to pages that site
-promises, and no link goes to a repository of the project account outside the public allow-list
-([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
+promises, no link goes to a repository of the project account outside the public allow-list, and no page or data file
+names a private repository ([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
+
+Since 2026-12-22 `check.mjs` also fails on a diagram that could not be drawn (kind `diagram`). When the build cannot
+draw a Mermaid block it leaves `site/diagrams/<hash>.failed`, and the page shows the block's source text instead of
+a picture. The mark holds the parser's message and the first lines of the block, so a text search finds the
+document. Fix the block there and rebuild. Common causes: a `;` inside the text of a sequence-diagram message (use a
+comma), and a bracket, slash or `|` inside flowchart text that is not in double quotes (write `A["text (x)"]` and
+`-->|"label (x)"|`). The marks are not uploaded to the public site. Tests: `node --test site/tools/check-diagrams.test.mjs`.
+
+The build also keeps the signs `<` and `>` of flowchart labels. Mermaid drops a `>` there and takes `<id>` for a tag, so
+"rank >= R" was drawn as "rank = R". Since 2026-12-22 both signs are handed over as text, and a drawing in which one is
+missing is refused like a block that cannot be read. You can write the signs as they are.
 
 ## `serve.mjs`
 

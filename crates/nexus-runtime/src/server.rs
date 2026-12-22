@@ -4141,6 +4141,14 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     tokio::spawn(crate::passive_scheduler::run_loop(Arc::clone(&state)));
     // OGEC-7: releases idle generator engines (NEXUS_GEN_IDLE_SECS, NEXUS_GEN_FREE_FLOOR_MB; 0 turns a rule off).
     tokio::spawn(crate::ogec_lazy::run_loop(Arc::clone(&state)));
+    // SWM-20: a swarm folder outside the usual place (a NEXUS Desktop copy with its own data folder) is made private
+    // before any task below can write into it. SECURITY: a failure is not fatal here, because every key and secret
+    // is also written as a private file or not at all (CWE-732).
+    if let Some(p) = crate::swarm_api::default_settings_path() {
+        if let Err(e) = crate::swarm_api::prepare_settings_folder(&p) {
+            eprintln!("[nexus-runtime] {e}; the peer swarm cannot be turned on there");
+        }
+    }
     // SWM-9: the peer swarm (does nothing until the user turns it on with consent; NEXUS_SWARM_NETWORK=0 keeps it
     // off whatever the settings say).
     tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));
@@ -4378,6 +4386,26 @@ fn max_tokens_clamp_enabled() -> bool {
         .unwrap_or(false)
 }
 
+/// BML-11: the thinking cap for a dialect client's thinking budget (`thinking.budget_tokens` on `/v1/messages`).
+///
+/// `asked` is the reply limit the client sent, `served` the one that is used. The budget is the cap, at most
+/// [`crate::engine::MAX_MIN_THINK_TOKENS`]. When the runtime had to lower the reply limit ([`clamp_max_tokens`]), a
+/// quarter of the reply is kept for the answer: a coding agent asks for 32,000 tokens with a budget of 31,999, and
+/// with a reply of 4,096 tokens that budget would cap nothing and the thinking could use up the whole reply.
+///
+/// Security: the result only ends thinking earlier; it never raises a limit (CWE-400).
+fn dialect_think_cap(budget: usize, asked: Option<usize>, served: usize) -> usize {
+    let lowered = asked.is_some_and(|n| n > served);
+    let most = if lowered {
+        served - served / 4
+    } else {
+        usize::MAX
+    };
+    budget
+        .min(most)
+        .clamp(1, crate::engine::MAX_MIN_THINK_TOKENS)
+}
+
 /// Applies the opt-in clamp. SECURITY: the cap itself never moves (CWE-400); only an oversized ask is lowered to
 /// it, and only when the operator opted in.
 fn clamp_max_tokens(requested: Option<usize>, clamp: bool) -> Option<usize> {
@@ -4388,6 +4416,36 @@ fn clamp_max_tokens(requested: Option<usize>, clamp: bool) -> Option<usize> {
             n
         }
     })
+}
+
+#[cfg(test)]
+mod bml11_dialect_think_tests {
+    use super::*;
+
+    #[test]
+    fn the_budget_is_the_cap_and_a_lowered_reply_keeps_room_for_an_answer() {
+        // The client's own numbers stand when its reply limit is served.
+        assert_eq!(dialect_think_cap(1024, Some(2048), 2048), 1024);
+        assert_eq!(dialect_think_cap(5000, Some(2048), 2048), 5000);
+        // A coding agent asks for 32,000 tokens with a budget of 31,999 and is served 4,096: 1,024 stay for the answer.
+        assert_eq!(dialect_think_cap(31_999, Some(32_000), 4096), 3072);
+        assert_eq!(dialect_think_cap(1024, Some(32_000), 4096), 1024);
+        // SECURITY: always inside what the session accepts, and never 0, which would mean "no cap" (CWE-20).
+        let most = crate::engine::MAX_MIN_THINK_TOKENS;
+        assert_eq!(dialect_think_cap(usize::MAX, None, 2048), most);
+        assert_eq!(dialect_think_cap(usize::MAX, Some(9), 1), 1);
+        assert_eq!(dialect_think_cap(0, Some(9), 9), 1);
+    }
+
+    #[test]
+    fn a_request_body_cannot_set_the_dialect_budget() {
+        // SECURITY: only the dialect route may set this field (CWE-915).
+        let r: OpenAiChatRequest = serde_json::from_value(serde_json::json!({
+            "model": "m", "messages": [{"role": "user", "content": "hi"}], "think_budget": 5
+        }))
+        .expect("chat request parses");
+        assert_eq!(r.think_budget, None);
+    }
 }
 
 #[cfg(test)]
@@ -4486,6 +4544,17 @@ pub(crate) struct OpenAiChatRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// BML-11 thinking cap: most tokens inside the model's `<think>` block; then its end-of-thinking token is
+    /// forced so the answer starts (0 = off, at most `MAX_MIN_THINK_TOKENS`, not below the minimum). Models without a
+    /// thinking block refuse it.
+    #[serde(default)]
+    nexus_max_think_tokens: Option<usize>,
+    /// BML-11: the thinking budget of a dialect client (`thinking.budget_tokens` on `/v1/messages`), set by the dialect
+    /// route only. Such a client cannot know whether the model has a thinking block, so this is a wish and not a demand:
+    /// it becomes the thinking cap ([`dialect_think_cap`]) when the model has one and the reply is plain text, and is
+    /// left out otherwise. SECURITY: `serde(skip)` keeps it out of reach of a request body (CWE-915).
+    #[serde(skip)]
+    pub(crate) think_budget: Option<usize>,
     /// LIC-10b: `{"exclude": [part ids]}` from a P2P-AI licence pool; checked by [`licence_pool_check`] before the
     /// model loads (only optional parts of a `.nxm` v2.1 composite may be left out, anything else is refused).
     #[serde(default)]
@@ -4759,6 +4828,7 @@ pub(crate) async fn handle_v1_chat_completions(
             "response-format-unsupported:response_format cannot be combined with tools or nexus_inject".into(),
         )));
     }
+    check_think_cap_format(req.nexus_max_think_tokens, json_schema.is_some())?;
     // `UNX-API-05`: `content` may be a plain string (every existing client,
     // flattened unchanged) or typed parts (text parts joined; image parts
     // counted and reported as received-not-grounded - never decoded).
@@ -4953,9 +5023,12 @@ pub(crate) async fn handle_v1_chat_completions(
         None
     };
     // MPX-7: thinking budget (on the open injection, or a private injector).
-    if req.nexus_min_think_tokens.unwrap_or(0) > 0 && !clips.is_empty() {
+    if (req.nexus_min_think_tokens.unwrap_or(0) > 0 || req.nexus_max_think_tokens.unwrap_or(0) > 0)
+        && !clips.is_empty()
+    {
         return Err(ApiError(RuntimeError::InvalidInput(
-            "nexus_min_think_tokens is not available with audio input".into(),
+            "nexus_min_think_tokens / nexus_max_think_tokens are not available with audio input"
+                .into(),
         )));
     }
     // MPX-10: audio prompts take another path (no injector), so hot sessions are refused rather than ignored.
@@ -4970,10 +5043,21 @@ pub(crate) async fn handle_v1_chat_completions(
             "nexus_linger_secs / nexus_resume are not available with audio input".into(),
         )));
     }
+    // BML-11: the request's own cap, or else a dialect client's thinking budget where a cap can work (see the field).
+    let think_cap = req.nexus_max_think_tokens.filter(|n| *n > 0).or_else(|| {
+        let can_cap = engine.tokenizer().think_markers().is_some()
+            && json_schema.is_none()
+            && clips.is_empty();
+        let asked = chat_max_tokens(req.max_completion_tokens, req.max_tokens);
+        req.think_budget
+            .filter(|_| can_cap)
+            .map(|budget| dialect_think_cap(budget, asked, params.max_tokens))
+    });
     let think = session_injector(
         &engine,
         inject.as_ref(),
         req.nexus_min_think_tokens,
+        think_cap,
         req.nexus_linger_secs,
         req.nexus_resume.as_deref(),
         req.nexus_compact,
@@ -5055,9 +5139,14 @@ pub(crate) async fn handle_v1_chat_completions(
                         "total_ms": r.total_ms,
                     })
                 });
+                // MPX-7 / BML-11: a tool turn reports its thinking length and cap like every other turn.
+                let tool_think = think_json(inject.as_ref().map(|(_, i, _)| i).or(think.as_ref()));
                 let send_last = |mut chunk: serde_json::Value| {
                     if let Some(u) = &tool_usage {
                         chunk["nexus_usage"] = u.clone();
+                    }
+                    if let Some(t) = &tool_think {
+                        chunk["nexus_think"] = t.clone();
                     }
                     if let Some((a, u, r)) = &applied {
                         chunk["nexus_injections_applied"] = a.clone();
@@ -5388,6 +5477,11 @@ pub(crate) async fn handle_v1_chat_completions(
     }
     if let Some(v) = nxdb_json {
         body["nexus_nxdb"] = v;
+    }
+    // MPX-7 / BML-11: a buffered reply reports its thinking length and cap too, so a client that does not stream
+    // can see that its cap was used.
+    if let Some(t) = think_json(think_after.as_ref()) {
+        body["nexus_think"] = t;
     }
     linger_json(think_after.as_ref(), &mut body, linger_secs);
     Ok(Json(body).into_response())
@@ -6033,6 +6127,11 @@ struct OllamaChatRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// BML-11 thinking cap: most tokens inside the model's `<think>` block; then its end-of-thinking token is
+    /// forced so the answer starts (0 = off, at most `MAX_MIN_THINK_TOKENS`, not below the minimum). Models without a
+    /// thinking block refuse it.
+    #[serde(default)]
+    nexus_max_think_tokens: Option<usize>,
     /// LIC-10b: `{"exclude": [part ids]}` from a P2P-AI licence pool; checked by [`licence_pool_check`] before the
     /// model loads (only optional parts of a `.nxm` v2.1 composite may be left out, anything else is refused).
     #[serde(default)]
@@ -6175,11 +6274,14 @@ fn session_injector(
     engine: &Arc<NexusEngine>,
     inject: Option<&OpenInjection>,
     budget: Option<usize>,
+    think_cap: Option<usize>,
     linger_secs: Option<u64>,
     resume: Option<&str>,
     compact: Option<CompactField>,
 ) -> std::result::Result<Option<crate::serving::Injector>, ApiError> {
     let n = budget.unwrap_or(0);
+    // BML-11: the thinking cap rides on the same injector as the minimum.
+    let cap = think_cap.unwrap_or(0);
     let linger = linger_secs.unwrap_or(0);
     // MPX-13: sizes from the request, or defaults from the model's window (an eighth kept at the start, a quarter
     // at the end).
@@ -6202,7 +6304,7 @@ fn session_injector(
             ))));
         }
     }
-    if n == 0 && linger == 0 && resume.is_none() && compact.is_none() {
+    if n == 0 && cap == 0 && linger == 0 && resume.is_none() && compact.is_none() {
         return Ok(None);
     }
     if n > 0 && engine.tokenizer().think_markers().is_none() {
@@ -6211,12 +6313,27 @@ fn session_injector(
                 .into(),
         )));
     }
+    if cap > 0 && engine.tokenizer().think_markers().is_none() {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_max_think_tokens: this model has no thinking block (<think> ... </think>)"
+                .into(),
+        )));
+    }
+    // SECURITY: the pair is checked before the request starts, so a bad value is a clean 400 (CWE-20).
+    if cap > 0 && n > cap {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_max_think_tokens must not be below nexus_min_think_tokens".into(),
+        )));
+    }
     let (injector, private) = match inject {
         Some((_, injector, _)) => (injector.clone(), false),
         None => (engine.new_injector(), true),
     };
     if n > 0 {
         injector.set_min_think_tokens(n)?;
+    }
+    if cap > 0 {
+        injector.set_max_think_tokens(cap)?;
     }
     injector.set_linger_secs(linger)?;
     if let Some(id) = resume {
@@ -6271,10 +6388,15 @@ fn linger_json(
     }
 }
 
-/// MPX-7: `nexus_think` {tokens, cues} for a final frame, when the request had a thinking budget.
+/// MPX-7 and BML-11: `nexus_think` {tokens, cues, capped} for the last frame of a stream or for a buffered reply,
+/// when the request had a thinking budget (`nexus_min_think_tokens`) or a thinking cap (`nexus_max_think_tokens`).
+/// `None` without either, so other replies keep their exact shape. Security: three counters of this client's own
+/// request, no text (CWE-200).
 fn think_json(injector: Option<&crate::serving::Injector>) -> Option<serde_json::Value> {
-    let (tokens, cues) = injector?.think_report()?;
-    Some(serde_json::json!({ "tokens": tokens, "cues": cues }))
+    let injector = injector?;
+    let (tokens, cues) = injector.think_report()?;
+    // BML-11: `capped` counts thinking blocks closed by `nexus_max_think_tokens`.
+    Some(serde_json::json!({ "tokens": tokens, "cues": cues, "capped": injector.think_caps() }))
 }
 
 /// First NDJSON line of an injectable Ollama-shaped stream: empty content plus the capability id and route.
@@ -6299,6 +6421,28 @@ fn inject_first_line(model: &str, sid: &str, chat: bool) -> String {
     let mut line = v.to_string();
     line.push('\n');
     line
+}
+
+/// BML-11: refuses `nexus_max_think_tokens` on a JSON-constrained request (`response_format`, or `format` on the
+/// Ollama-shaped routes). `cap` is the request field, `constrained` whether a constraint was compiled.
+///
+/// # Errors
+/// `InvalidInput` (HTTP 400) when a cap above 0 meets a constraint.
+///
+/// # Security
+/// The forced end-of-thinking token would land inside the JSON value of a model whose template opens the thinking
+/// block, so the pair fails closed before the model loads, with a message that names both fields (CWE-20, CWE-754).
+fn check_think_cap_format(
+    cap: Option<usize>,
+    constrained: bool,
+) -> std::result::Result<(), ApiError> {
+    if constrained && cap.unwrap_or(0) > 0 {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "response-format-unsupported:nexus_max_think_tokens cannot be combined with response_format or format"
+                .into(),
+        )));
+    }
+    Ok(())
 }
 
 /// UNX-RUN-05: the compiled constraint for an Ollama `format` field (`"json"` or a schema object), refused by name
@@ -6481,6 +6625,7 @@ async fn handle_api_chat(
     // RCR-5 part 3: the same per-request adapter as `/v1/chat/completions` (unknown ids refused, CWE-20).
     let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
     let json_schema = ollama_format_schema(req.format.as_ref(), req.nexus_inject)?;
+    check_think_cap_format(req.nexus_max_think_tokens, json_schema.is_some())?;
     // NRT-1: pictures go to the model's native vision encoder; a text-only model refuses them instead of silently
     // answering without seeing them (CWE-754). Caps and decoding live in `vision_input` (CWE-400, CWE-409).
     let image_total: usize = req.messages.iter().map(|m| m.images.len()).sum();
@@ -6584,6 +6729,7 @@ async fn handle_api_chat(
         &engine,
         inject.as_ref(),
         req.nexus_min_think_tokens,
+        req.nexus_max_think_tokens,
         req.nexus_linger_secs,
         req.nexus_resume.as_deref(),
         req.nexus_compact,
@@ -6861,6 +7007,10 @@ async fn handle_api_chat(
     if let Some(v) = nxdb_json {
         out["nexus_nxdb"] = v;
     }
+    // MPX-7 / BML-11: thinking length and cap, as on the last line of a stream.
+    if let Some(t) = think_json(think_after.as_ref()) {
+        out["nexus_think"] = t;
+    }
     linger_json(think_after.as_ref(), &mut out, linger_secs);
     Ok(Json(out).into_response())
 }
@@ -6894,6 +7044,11 @@ struct OllamaGenerateRequest {
     /// at most `MAX_MIN_THINK_TOKENS`). Models without a thinking block refuse it.
     #[serde(default)]
     nexus_min_think_tokens: Option<usize>,
+    /// BML-11 thinking cap: most tokens inside the model's `<think>` block; then its end-of-thinking token is
+    /// forced so the answer starts (0 = off, at most `MAX_MIN_THINK_TOKENS`, not below the minimum). Models without a
+    /// thinking block refuse it.
+    #[serde(default)]
+    nexus_max_think_tokens: Option<usize>,
     /// LIC-10b: `{"exclude": [part ids]}` from a P2P-AI licence pool; checked by [`licence_pool_check`] before the
     /// model loads (only optional parts of a `.nxm` v2.1 composite may be left out, anything else is refused).
     #[serde(default)]
@@ -6985,6 +7140,7 @@ async fn handle_api_generate(
     let engine = state.get_or_load_engine(&clean_model).await?;
     let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
     let json_schema = ollama_format_schema(req.format.as_ref(), req.nexus_inject)?;
+    check_think_cap_format(req.nexus_max_think_tokens, json_schema.is_some())?;
     let opts = req.options.unwrap_or_default();
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -7005,6 +7161,7 @@ async fn handle_api_generate(
         &engine,
         inject.as_ref(),
         req.nexus_min_think_tokens,
+        req.nexus_max_think_tokens,
         req.nexus_linger_secs,
         req.nexus_resume.as_deref(),
         req.nexus_compact,
@@ -7215,6 +7372,10 @@ async fn handle_api_generate(
         "total_duration": (res.total_ms * 1_000_000.0) as u64,
         "nexus_telemetry": telemetry_json(&res),
     });
+    // MPX-7 / BML-11: thinking length and cap, as on the last line of a stream.
+    if let Some(t) = think_json(think_after.as_ref()) {
+        out["nexus_think"] = t;
+    }
     linger_json(think_after.as_ref(), &mut out, linger_secs);
     Ok(Json(out).into_response())
 }

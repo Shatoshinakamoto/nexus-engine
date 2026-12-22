@@ -1,0 +1,11 @@
+id: 2026-12-22_132450Z_ci-rust-toolchain_a387431
+verdict: pass
+verdict_reason: Every check that was run passed on the merged tree.
+passed: 269
+failed: 0
+skipped: 8
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 160.0
+commit: a3874312a045161cf9f3ba145767533923193d6f
+machine: cloud

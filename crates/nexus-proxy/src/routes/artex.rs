@@ -50,7 +50,7 @@ pub fn artex_enabled() -> bool {
 
 /// Router for /v1/nexus/artex when enabled (mounted with `nest_service`). Holds the
 /// shared reqwest client so TLS settings and the pool are reused.
-pub fn router(http: reqwest::Client) -> Router {
+pub fn router(http: nexus_tls::RoutedClient) -> Router {
     Router::new()
         .route("/status", get(handle_status))
         .route("/health", post(handle_health))
@@ -151,7 +151,7 @@ async fn handle_status() -> Response {
 }
 
 /// POST /health — proxy the developer's ARTEX health check.
-async fn handle_health(State(http): State<reqwest::Client>) -> Response {
+async fn handle_health(State(http): State<nexus_tls::RoutedClient>) -> Response {
     let cfg = match ArtexConfig::from_env() {
         Ok(c) => c,
         Err(e) => return artex_error(e),
@@ -174,7 +174,7 @@ struct CreateBody {
 /// POST /engagements — create an engagement on the developer's ARTEX. Requires
 /// NEXUS_ARTEX_AUTHORIZED (enforced by ArtexConfig) and non-empty scope targets.
 async fn handle_create_engagement(
-    State(http): State<reqwest::Client>,
+    State(http): State<nexus_tls::RoutedClient>,
     body: Result<Json<CreateBody>, axum::extract::rejection::JsonRejection>,
 ) -> Response {
     let Json(body) = match body {
@@ -203,7 +203,7 @@ async fn handle_create_engagement(
 }
 
 /// GET /findings — read findings from the developer's ARTEX (read-only).
-async fn handle_findings(State(http): State<reqwest::Client>) -> Response {
+async fn handle_findings(State(http): State<nexus_tls::RoutedClient>) -> Response {
     let cfg = match ArtexConfig::from_env() {
         Ok(c) => c,
         Err(e) => return artex_error(e),

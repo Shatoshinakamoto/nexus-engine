@@ -1,0 +1,11 @@
+id: 2026-12-22_142259Z_share_0ad5296
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 982
+failed: 0
+skipped: 19
+count_unit: tests
+exit_code: 101
+duration_s: 488.8
+commit: 0ad5296b8ceb1a6e09df7bbfc16523979b36e96c
+machine: cloud

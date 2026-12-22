@@ -73,7 +73,7 @@ Two records at the same place in a chain prove that a signer rewrote history; th
 | A swapped model file | `distil-auto` compares the content id with the benchmarked one | CWE-345 |
 | Forbidden teachers | Unknown licences and closed API models never teach | fail closed, CWE-636 |
 | Hostile files | Size caps, exact fields, links refused, errors without file content | CWE-20, CWE-400, CWE-59, CWE-209 |
-| Using up the machine | Off by default; mains power, daily minutes, parameter, storage and free-space limits; no GPU use | NIST SC-5, AC-3 |
+| Using up the machine | Off by default; mains power, daily minutes and a free-space floor (10 GiB unless you change it); parameter and storage limits apply only when you set them ([growth limits](growth-limits.md)); no GPU use. Daily minutes count finished lessons only: a lesson that was stopped is not counted | NIST SC-5, AC-3 |
 | Leaking training data | A LoRA job with `private` data is only valid for the own machine | CWE-200, NIST AC-4 |
 
 Formal compliance with a named standard needs an assessment.
@@ -132,9 +132,32 @@ Second run the same day, same models, rows and settings, with the answers compar
 - **60 steps already use 43 % of the size a lesson may have.** At this learning rate the size cap ends a lesson long before
   time does, so a long lesson needs a lower learning rate. How much a student can learn under the cap is the open question.
 - Whether a lesson makes the student answer better is still not shown. That takes a long lesson and enough questions to
-  tell: 1,000 held-out questions show a gain of 5 points in four of five runs as long as no more than a third of the
+  tell: 1,000 held-out questions show a gain of 5 points in four of five runs as long as no more than 31 % of the
   answers change. The number is fixed before the run; [`dst_long_lesson.py`](../commands/dst-long-lesson.md) is the
   runner (plan section 13).
+
+Third run, a pilot for the long lesson ([run](../../HistoryTest/runs/2026-12-22_125605Z_distil_a4f105a/RUN.md)): the same two models and
+rows, five times as many steps at a quarter of the learning rate, with
+[`dst_long_lesson.py`](../commands/dst-long-lesson.md). Its pass rule, fixed beforehand, was only "kept".
+
+| Step | Result |
+|---|---|
+| Lesson | 300 steps at learning rate 0.00005 on 300 rows: 34.5 minutes for the teacher's part, 24.9 minutes of training, 70.5 minutes in all on 4 CPU cores |
+| Memory | Under 4 GB while the teacher wrote its lessons, then 9 to 13 GB from the start of the training to the end (peak 12.1 GiB) |
+| Loss on the 60 held-out rows | 0.8418 before, 0.7226 after: 14 % lower |
+| Size of the adapter | The largest change of a weight matrix is 1.3 %, a quarter of the 5 % the verifier allows |
+| The same 20 questions without and with the adapter | 12 right before, 13 after: 3 answers gained, 2 lost, 15 unchanged |
+| Verdict on the answers | `no_clear_difference` |
+| Decision | **Kept**. Not proven better |
+
+- A lower learning rate with more steps learns about as much (the loss falls 14 %; 15 % in the 60-step lessons) and uses
+  less of the size cap: 26 % after 300 steps where the 60-step lesson used 43 %.
+- This lesson changed 5 of 20 answers, the 60-step lesson 1 of 20. Three gained and two lost say nothing about a gain;
+  20 questions cannot.
+- **The long lesson is fixed from this**: 1,000 steps at learning rate 0.00005, judged on 1,000 held-out questions (plan
+  section 13). Even if the adapter kept growing in proportion to the steps, 1,000 steps would end at 4.4 %, under the cap;
+  growing as it did so far it ends between 2 and 3 %. It runs on the owner's PC (check DST-PC-1), about 11 hours at the
+  speed of the 4-core cloud machine.
 
 ## Dependencies
 
@@ -149,8 +172,11 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
   ([how many](../commands/nexus-distil.md#how-many-answers-to-check)). A small loss of accuracy that chance could explain
   passes; the signed counts let anyone ask for more.
 - A lesson may change no weight matrix by more than 5 %. How much a student can learn under that cap is not measured yet.
+  Lessons do not build on each other either: each starts from the plain student, and a kept adapter stays switched off
+  (plan row DST-15).
 - Records without `wins` and `losses` are judged by the older strict rule, a lower total fails.
-- A 0.5B student with a 1.5B teacher needs about 10 GB of memory while it trains.
+- A 0.5B student with a 1.5B teacher needs 9 to 13 GB of memory from the start of the training on (peak 12.1 GiB in the
+  300-step run).
 - An adapter for a model that is loaded straight from a GGUF file works with `run --adapter` and inside `distil`.
   `update verify`, the adapter library of `serve` and `generations` need a `.nexus` model.
 - The held-out loss is measured against the rows' own answers. In `answers` mode a student can become more accurate in the
@@ -192,6 +218,8 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | [2026-12-22_120023Z_distil_990db3c](../../HistoryTest/runs/2026-12-22_120023Z_distil_990db3c/RUN.md) | The same steps without stop-on-error; see its note |
 | [2026-12-22_121416Z_distil_efb8e73](../../HistoryTest/runs/2026-12-22_121416Z_distil_efb8e73/RUN.md) | The same steps after merging main once more. The run before it, [2026-12-22_121326Z_distil_b4b6af2](../../HistoryTest/runs/2026-12-22_121326Z_distil_b4b6af2/RUN.md), **failed** at a format difference in a file of another change on main; see its note |
 | [2026-12-22_122519Z_distil_458e75c](../../HistoryTest/runs/2026-12-22_122519Z_distil_458e75c/RUN.md) | The same steps on the newest main, with the format check of the whole tree. The link check of main still names three pages of the sites work; this change adds none |
+| [2026-12-22_125605Z_distil_a4f105a](../../HistoryTest/runs/2026-12-22_125605Z_distil_a4f105a/RUN.md) | Pilot for the long lesson with `dst_long_lesson.py`: 300 steps at learning rate 0.00005, adapter kept, largest change 1.3 %, 13 of 20 answers right after and 12 before, `no_clear_difference` |
+| [2026-12-22_141026Z_distil_19c040e](../../HistoryTest/runs/2026-12-22_141026Z_distil_19c040e/RUN.md) | Docs and records change after the pilot (no code): lock, format, 54 + 6 crate tests, 6 runner tests, roadmap checks |
 | [2026-12-22_104318Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104318Z_distil_f327219/RUN.md) | Format and lint after the lock fix |
 | [2026-12-22_104458Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md) | The 5 training tests 200 times side by side after the lock fix: no failure |
 | [2026-12-22_102700Z_distil_b815739](../../HistoryTest/runs/2026-12-22_102700Z_distil_b815739/RUN.md) | 9 unit tests in the runtime on the merge of main |

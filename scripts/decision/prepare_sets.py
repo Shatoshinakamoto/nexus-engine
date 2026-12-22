@@ -153,7 +153,7 @@ def main() -> int:
             "dataset": ds, "config": cfg, "split": split, "revision_seen": rev, "licence": lic,
             "valid_rows": len(items), "sampled": len(sample), "sha256": sha,
         }
-    with open(a.out / "sources.json", "x") as f:
+    with open(a.out / "sources.json", "x", newline="\n") as f:  # same bytes on every system
         json.dump(sources, f, indent=2)
     print(json.dumps(sources, indent=2))
     return 0

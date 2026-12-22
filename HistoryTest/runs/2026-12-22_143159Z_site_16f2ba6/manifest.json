@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fd4761b5d80ec0ebffe63974e9096bb4bfef64e956a5be78d50eb34415926235",
+   "size": 2361
+  },
+  "command.txt": {
+   "sha256": "7d5a12d3d3140e4b9740c5cc49beef117d45b1089db69dfa1987a5b87bca2fcb",
+   "size": 391
+  },
+  "environment.md": {
+   "sha256": "5d9cb3387c0408160f801bddcad0c6d84572881eee2315c33eac3592897ad912",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "de2e0e492b12e16530af3d837cff9b08a21eeaad58ce4fb6e80b066359c09ac0",
+   "size": 200
+  },
+  "projects/input/learn.txt": {
+   "sha256": "ce59bba327a49f3add697f8d353f49cc4929910a995467bf5d9a3e1f5fec8e30",
+   "size": 1081
+  },
+  "projects/input/page-sweep.cjs": {
+   "sha256": "62075190fc9b38b17151fc538cc5f09bd5fe33199c345a632238ed38937a08dc",
+   "size": 3535
+  },
+  "results/summary.txt": {
+   "sha256": "5ac7de9d84821f695c0a9529895b59fdcb9cc8f783b3f06fb45969de253556b6",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "23ad2ea9fa996fe2ce125b49c04c645f3b90d6cd36447a5d53e952cf5ecc7bc4",
+  "run_id": "2026-12-22_140601Z_site_fdb81da"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "claude/project-thread-y2fgpw",
+  "collected_utc": "",
+  "commit": "16f2ba660b63da0b24440640e14a00728974a41a",
+  "count_unit": "",
+  "date_utc": "2026-12-22T14:31:59Z",
+  "dirty": true,
+  "duration_s": 22.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_143159Z_site_16f2ba6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Public site: 13 new Learn guides, build, link check and browser check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

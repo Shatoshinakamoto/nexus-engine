@@ -58,14 +58,14 @@ All results byte-exact; search 37-116 ms, unpack 17-44 ms (cloud, 4 vCPU, releas
 
 ```mermaid
 flowchart LR
-  S[Stores on this computer] --> B[build: nexus-settings/1 bundle<br/>full or redacted]
-  B --> F[Settings file]
-  B --> P[pack: stored / deflate / deflate+dict / context mix]
+  S["Stores on this computer"] --> B["build: nexus-settings/1 bundle<br/>full or redacted"]
+  B --> F["Settings file"]
+  B --> P["pack: stored / deflate / deflate+dict / context mix"]
   P --> O["Offline code NXS:..."]
-  P --> E[NXE envelope AES-256-GCM<br/>key = HKDF(share token) (+ PBKDF2 passphrase)]
-  E --> FS[Folder store &lt;id&gt;.nxe]
-  E --> R[Relay PUT /v1/settings-shares/&lt;id&gt;]
-  T[16-char share token] -->|SHA-256| ID[lookup id]
+  P --> E["NXE envelope AES-256-GCM<br/>key = HKDF(share token) (+ PBKDF2 passphrase)"]
+  E --> FS["Folder store &lt;id&gt;.nxe"]
+  E --> R["Relay PUT /v1/settings-shares/&lt;id&gt;"]
+  T["16-char share token"] -->|"SHA-256"| ID["lookup id"]
   ID --> FS
   ID --> R
 ```
@@ -125,9 +125,14 @@ Formal compliance with any standard needs an assessment; these controls are desi
 
 ## 4. How to use it
 
-Desktop: **Settings › Backup**. *Export & share settings*: pick full or redacted, sections, then **Save file**,
-**Offline code** or **Share code** (with expiry, uses and optional passphrase). Keep the revoke token. *Import
-settings*: paste a file, an `NXS:` code or a share code, read the plan, then **Apply**.
+Desktop: **Settings › Backup**. *Export & share settings*: pick full or redacted and the sections, then **Make file and
+offline code** (and **Save plain file** to keep the file) or **Make share code** (with expiry, one use and an optional
+passphrase). Keep the revoke token. *Import settings*: use **Choose file**, or paste an `NXS:` code, a share code or the
+settings text; press **Preview**, read the plan, then press **Import…**.
+
+Two things the desktop card does not do yet: the plan shows all changes to the desktop settings as one line ("merged over
+yours"), not one line per setting; and the **Project memory** section carries no files, because the app does not read or
+write project memory. Use `nexus-settings export` and `nexus-settings import --memory-dir` in a terminal for that.
 
 Terminal:
 

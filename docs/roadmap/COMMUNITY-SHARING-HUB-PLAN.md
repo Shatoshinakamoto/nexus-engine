@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-22). CSH-0..9, CSH-11..13 and CSH-15..26 built; CSH-10 built (PC recheck open) and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. **Part 2** (2026-12-22, section 11a): rows CSH-28..58 connect the hub to the newer capabilities (benchmarks, distillation, embodied packs, low-bit kernels) and list what the hub itself still lacks, each with a verdict and one owner. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-22). CSH-0..9, CSH-11..13 and CSH-15..26 built; CSH-10 built (PC recheck open) and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. **Part 2** (2026-12-22, section 11a): rows CSH-28..59 connect the hub to the newer capabilities (benchmarks, distillation, embodied packs, low-bit kernels) and list what the hub itself still lacks, each with a verdict and one owner. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -361,6 +361,7 @@ idea is listed twice.
 | CSH-56 | **The hub mirrors popular items by itself** (CSH-14 leftover) within its storage cap | P2P-AI `hub_mirror.go` | **Later.** The rule needs real traffic numbers. Build when a public hub runs | CSH | Waiting |
 | CSH-57 | **Publisher page**: every item of one key, the verified badge, first seen, conflicts | `index.rs` | **Small yes** | CSH | Planned |
 | CSH-58 | **Search on the hub's side for very large hubs** | hub search route | **Not now.** Local search does not tell the hub what a person looks for; that privacy is worth more until listings pass roughly 50,000 | none | Not planned |
+| CSH-59 | **A split model is one model** (added 2026-12-22 from the PC check). Large GGUF models are stored as several files and a vision model has its encoder in a file of its own. The fit check reads all files of a set as one model, shows one row for it, and names an encoder, an adapter file or a missing part for what it is | `fit.rs`, `split.no` / `split.count` in the GGUF header, the runtime's own split loader rules | **Yes.** True answers for the biggest models, which are the split ones; a wrong reason makes a person distrust the right ones | CSH | **Done 2026-12-22** (`fit.rs` `ModelRole`, `SplitName`; `share_fit.rs`; `nexus-share profile`, `fit`, `pack`, `verify`, `install`). Known limit: a split model has no single SHA-256, so "Check for an exact match" is not offered for it |
 
 ### 11a.4 Build order
 
@@ -430,6 +431,47 @@ README" was invisible (a button with a label but no text). Fixed the same day.
 wizard: check a folder with a planted fake token, the review names file, line and kind, sign after accepting;
 (3) hub card: save a hub address, the key field is a password field and comes back empty, "Get new listings" shows
 a count, "Get from the hub" installs, "List on the hub" publishes; (4) the IDE Publish tab.
+
+**CSH-PC-3b result (2026-12-22, engine 5e7e037e5, IDE 8e9cdf3): partial.** Passed in light and dark: "Show README",
+the publish wizard, "Get from the hub", "List on the hub", new listings and changing the hub, the replay badge, and
+the IDE Publish tab. The Kubo cross-check (Kubo 0.43.2) passed 9 of 9 and the LM Studio library fit passed (26 GGUF
+files answered with a reason, none `no_weights`). Not run: listing from the IDE (needs a key typed into a password
+field) and fetch on a second node. Five findings:
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | A `SKILL.md` with Windows line endings (every skill checked out by git on Windows) is refused as `bad_skill`, in the IDE and in `nexus-share pack` | **Fixed 2026-12-22**: the header is read with LF or CRLF and with a byte order mark; no file is rewritten (feature page 4d) |
+| 2 | Signing in the desktop test copy (`--nexus-data-dir`) put its key into the person's real `~/.nexus/share-keys` | **Fixed 2026-12-22**: such a copy keeps its keys in `<data folder>/share-keys`; the usual folder is unchanged for everyone else (feature page 4e) |
+| 3 | The desktop drops `NEXUS_SHARE_HUB_KEY` from the runtime it starts | **Documented 2026-12-22**, not changed: the desktop drops every inherited `NEXUS_*` variable on purpose (CWE-15, CWE-454), so with the desktop the key is typed into the hub form, and the variable works for a runtime you start yourself (feature page 4b). Also **fixed**: with an empty variable the status said the key came from the environment while the saved key was used; key and status now come from one decision, and an unusable variable never falls back to the saved key |
+| 4 | The hub download, folder check and signing confirmations show raw request text | **Fixed 2026-12-22**: every community confirmation is plain sentences and labelled lines that name each value that decides; a listing is named by its address, computed from the text that is sent (`claude-rust/core/src/describe_share.rs`, feature page 4f) |
+| 5 | Five vision projectors and the second part of a split model are described as "it has fewer layers" | **Fixed 2026-12-22** with CSH-59: the encoder of a vision model, an adapter file and a missing part are named for what they are, and a split model whose files are together is read and graded as one model (feature page, section 2) |
+
+Found while fixing 2 and **fixed 2026-12-22** as row `SWM-20` of [`PEER-SWARM-PLAN.md`](PEER-SWARM-PLAN.md): a
+`--nexus-data-dir` copy also used the person's usual swarm folder (packages, listings, hub settings with the saved key,
+and the peer identity). It now has its own in `<data folder>/peer-swarm`, with the swarm off until someone accepts it
+there. The usual data folder is unchanged. How to keep the old folder for a copy that is in regular use:
+[`commands/claude-rust.md`](../commands/claude-rust.md#a-copy-with-its-own-data-folder).
+
+**CSH-PC-3c (to run, after the fixes above):** on Windows, with the desktop test copy started with
+`--nexus-data-dir=A:\nexus-tests\...`: (1) note the files and their change times in
+`%USERPROFILE%\.nexus\share-keys`; (2) in the copy, check and sign a skill folder that git checked out (CRLF): the
+review opens and signing works; (3) `<data folder>\share-keys\share-ed25519.pk8` now exists and only your account
+may read it (`icacls`); (4) `%USERPROFILE%\.nexus\share-keys` has the same files and change times as in step 1;
+(5) the publisher key shown for the new package differs from the one a package signed in the normal desktop
+shows; (6) `nexus-share pack` on the same CRLF skill works, and `nexus-share install` of that package gives files
+equal to the source (`fc /b`); (7) on an adapter listing, "Check against my models" lists the installed models with
+a grade and a reason (the PC step of CSH-44): a vision projector (`mmproj`) says it is the picture or sound encoder
+that goes with a model, a split model is one row and is graded like a whole model, and no row says "fewer layers";
+(8) the swarm of the copy (`SWM-20`): before starting it, note the SHA-256 of `%APPDATA%\nexus\swarm.json` and of
+every file in `%APPDATA%\nexus\swarm` (a missing file counts as "none"); in the copy the Swarm page shows the swarm
+off and no node id, and the Community page lists none of the usual packages and no hub; `icacls` on
+`<data folder>\peer-swarm` names only your account; after the run the noted hashes are the same; then
+`nexus-runtime swarm --settings <data folder>\peer-swarm\swarm.json identity` prints another node id than
+`nexus-runtime swarm status` prints for the usual folder (only if one exists there: do not create one);
+(9) confirmations in plain words: check a folder, sign it, get a package from the hub, offer it to peers and list it on
+the hub; each dialog names the folder or package, the address and who is contacted, and none shows program text such
+as `{"source":`; (10) hub key: type a key into the hub form, the card says "saved on this computer", the key field
+comes back empty, and the desktop's log and the confirmation do not contain the key.
 
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.

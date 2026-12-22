@@ -427,6 +427,10 @@ struct Mailbox {
     undo_refused: AtomicUsize,
     /// MPX-7: minimum thinking tokens for this request (0 = off); set before the request starts.
     min_think: AtomicUsize,
+    /// BML-11: thinking cap for this request (0 = off); set before the request starts.
+    max_think: AtomicUsize,
+    /// BML-11: times the cap closed a thinking block, recorded when the request ends.
+    think_caps: AtomicUsize,
     /// MPX-7: (thinking tokens in the last block, cues written), recorded when the request ends.
     think_report: Mutex<Option<(usize, usize)>>,
     /// MPX-10: keep the finished session for this many seconds (0 = off); set before the request starts.
@@ -481,6 +485,11 @@ impl Mailbox {
         if n > 0 {
             session.set_min_think_tokens(n)?;
         }
+        // BML-11: the thinking cap, after the minimum so the pair is checked together.
+        let cap = self.max_think.load(Ordering::Relaxed);
+        if cap > 0 {
+            session.set_max_think_tokens(cap)?;
+        }
         // MPX-13: context compaction, on request only (also on a recompute after a preemption).
         if let Some((head, tail)) = *self.compact.lock().unwrap_or_else(|p| p.into_inner()) {
             session.set_compaction(head, tail)?;
@@ -524,7 +533,10 @@ impl Mailbox {
     fn record_think(&self, session: &GenSession<'_>) {
         // MPX-11: a branch asked for just before the end starts from the finished answer.
         self.serve_branches(session);
-        if self.min_think.load(Ordering::Relaxed) > 0 {
+        self.think_caps
+            .store(session.think_caps(), Ordering::Relaxed);
+        if self.min_think.load(Ordering::Relaxed) > 0 || self.max_think.load(Ordering::Relaxed) > 0
+        {
             *self.think_report.lock().unwrap_or_else(|p| p.into_inner()) =
                 Some(session.think_progress());
         }
@@ -947,6 +959,29 @@ impl Injector {
         }
         self.mailbox.min_think.store(min_tokens, Ordering::Relaxed);
         Ok(())
+    }
+
+    /// BML-11 thinking cap: at most `max_tokens` tokens inside a thinking block; then the model's end-of-thinking
+    /// token is forced (see [`crate::engine::GenSession::set_max_think_tokens`]). Set it before the request is
+    /// submitted.
+    ///
+    /// # Errors
+    /// `InvalidInput` above [`crate::engine::MAX_MIN_THINK_TOKENS`] (`CWE-20`). A model without a thinking block,
+    /// or a cap below the minimum, fails the request when it starts.
+    pub fn set_max_think_tokens(&self, max_tokens: usize) -> Result<()> {
+        if max_tokens > crate::engine::MAX_MIN_THINK_TOKENS {
+            return Err(RuntimeError::InvalidInput(format!(
+                "max_think_tokens must be 0..={}",
+                crate::engine::MAX_MIN_THINK_TOKENS
+            )));
+        }
+        self.mailbox.max_think.store(max_tokens, Ordering::Relaxed);
+        Ok(())
+    }
+
+    /// BML-11: times the thinking cap closed a block (known once the request ended).
+    pub fn think_caps(&self) -> usize {
+        self.mailbox.think_caps.load(Ordering::Relaxed)
     }
 
     /// MPX-7: the minimum thinking budget set with [`Self::set_min_think_tokens`] (0 = off).

@@ -1,0 +1,19 @@
+tree under test: 27b659c46e248dfefc56df0266ddfa94c4f3b768
+fmt: no differences
+PASS
+Ran 16 tests in 0.056s
+
+OK
+Ran 28 tests in 3.831s
+
+OK
+mend: 0 tracked file(s) with conflict markers
+OK   38 features, 561 routes (68 proxy + 493 runtime), 13 CLI commands covered.
+PASS: master-roadmap-check: 734/734 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+E2E Run Complete: total=100, passed=100, failed=0, duration=15995.0ms
+E2E Run Complete: total=100, passed=100, failed=0, duration=28956.3ms

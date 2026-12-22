@@ -1,7 +1,7 @@
 /**
  * File: claude-ui/tests/cli-worker-card.test.ts
  * Purpose: Tests for the Develop board's "Hand to a CLI worker" card (NTI-112): the usage line (DevelopCliWorker.tsx)
- *          and the browser preview's cliWorker* actions (src/bridge/mockDevelop.ts).
+ *          and the browser preview's cliWorker* actions (src/bridge/mockDevelop.ts), and that the card claims a sandbox only where there is one.
  * Security: checks that a model may only read the presets (NIST AC-6) and that the run needs an item and a folder.
  * Dependencies: node:test, node:assert.
  */
@@ -10,7 +10,7 @@ import { describe, it } from "node:test";
 
 import type { CliWorkerRun } from "../src/bridge/develop-types";
 import { mockDevelopAct } from "../src/bridge/mockDevelop";
-import { usageLine } from "../src/components/develop/DevelopCliWorker";
+import { sandboxText, usageLine } from "../src/components/develop/DevelopCliWorker";
 
 const run = (over: Partial<CliWorkerRun> = {}): CliWorkerRun => ({
   runId: "cw_0123456789abcdef", preset: "codex", model: "m", exitCode: 0, timedOut: false, seconds: 67.7,
@@ -25,6 +25,19 @@ describe("CLI worker card (NTI-112)", () => {
     assert.equal(usageLine(run()), "2,071 of 200,000 tokens · 1 model call(s) · 68 s");
     const u = { ...run().usage, unmetered: 1, failed: 2, budgetReached: true };
     assert.match(usageLine(run({ usage: u, timedOut: true })), /1 without usage numbers · 2 refused by the runtime · budget reached · time limit reached$/);
+  });
+
+  it("claims a sandbox only where the shell reports one (CWE-693)", () => {
+    for (const s of ["bubblewrap", "seatbelt"]) {
+      assert.equal(sandboxText(s).confined, true);
+      assert.ok(sandboxText(s).text.includes(s));
+    }
+    for (const s of ["none", "windows-job", "windows-low-integrity", "", undefined]) {
+      const g = sandboxText(s);
+      assert.equal(g.confined, false, String(s));
+      assert.match(g.text, /No sandbox on this computer.*use the network/);
+      assert.doesNotMatch(g.text, /without network|cannot read/);
+    }
   });
 
   it("lets a model read the presets only", async () => {

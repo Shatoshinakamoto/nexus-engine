@@ -1,0 +1,10 @@
+$ python3.11 -m unittest discover -s tests -p 'test_*.py'   (the form the CI job E2E suite validation uses)
+FAIL :: mcp-toolkits.json matched prohibited credential/private-key pattern 'gh[pousr]_[A-Za-z0-9_]{20,}'
+FAIL :: duplicate JSON object key 'schema_version'
+FAIL :: community-quorums.json contains forbidden hidden/bidi Unicode U+202E at char offset 555
+......................................ss...................................
+----------------------------------------------------------------------
+Ran 250 tests in 23.847s
+
+OK (skipped=6)
+exit=0

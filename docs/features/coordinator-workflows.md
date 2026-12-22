@@ -28,14 +28,14 @@ sequenceDiagram
   participant C as Coordinator (MCP, --thread=C)
   P->>S: resourceCreate "Owner PC", ruleAdd, roleSet C coordinator
   A->>S: queueJoin PC -> granted
-  B->>S: queueJoin PC -> waiting ("keep working; you'll get a message")
+  B->>S: queueJoin PC -> waiting ("keep working, you'll get a message")
   B->>S: develop_read (other work)
   A->>S: release PC
   S-->>S: grant next waiter, post "Your turn" to B, "handoff" to C
   B->>S: any next tool call
   S-->>B: tool result + "Your turn on Owner PC ..."
   C->>S: any next tool call
-  S-->>C: tool result + "A released Owner PC; next: B"
+  S-->>C: tool result + "A released Owner PC, next: B"
 ```
 
 - **Delivery ("wake")**: each MCP server is bound to one thread. After every tool call it reads the store; if the
@@ -138,8 +138,9 @@ lookup was needed on 2026-12-07.
 
 ## 6. Limitations and known risks
 
-- The desktop panel is checked in the browser preview only; the real-window check waits for a PC slot (DEV-11). Export
-  is terminal-only for now.
+- The desktop panel was opened in a real window on Windows once: the Coordinator step of the click-through run
+  [2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2](../../HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md)
+  passed (the run as a whole is partial: 8 of 10 steps). The export buttons were not part of that step.
 - Desktop wake (`CWF-8`) works for the Develop thread that is open in the window: its new coordinator messages go into
   its running answer as a user turn, or, with "Wake on messages" on, start its next turn. Threads not open in the
   window wait for their next turn (or an MCP tool call), unless a background runner (`CWF-14`) serves them. The open thread reads the local coordinator file every 4 s

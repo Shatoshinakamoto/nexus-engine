@@ -1,0 +1,37 @@
+rustup behaviour with a pinned release, 2026-12-22T13:15:26Z, rustup 1.29.4 (373310ae7 2026-12-15)
+
+### C. The real pin is not installed: the first cargo call in the checkout installs it
+info: toolchain 1.100.1-x86_64-unknown-linux-gnu uninstalled
+installed before: 1.95.0-x86_64-unknown-linux-gnu stable-x86_64-unknown-linux-gnu 
+info: syncing channel updates for 1.100.1-x86_64-unknown-linux-gnu
+info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+info: downloading 5 components
+warn: the missing active toolchain `1.100.1-x86_64-unknown-linux-gnu` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+exit=0 after 10 s
+clippy 0.1.100 (20ddd01716 2026-11-25)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+installed after: 1.100.1-x86_64-unknown-linux-gnu 1.95.0-x86_64-unknown-linux-gnu stable-x86_64-unknown-linux-gnu 
+
+### B. Automatic install switched off (RUSTUP_AUTO_INSTALL=0), release 1.99.0 named by a toolchain file and not installed
+error: toolchain '1.99.0-x86_64-unknown-linux-gnu' is not installed
+help: run `rustup toolchain install` to install it
+cargo exit=1
+error: toolchain '1.99.0-x86_64-unknown-linux-gnu' is not installed
+help: run `rustup toolchain install` to install it
+rustc exit=1
+
+### D. Download server not reachable (RUSTUP_DIST_SERVER points at a closed local port), release 1.99.0 not installed
+info: syncing channel updates for 1.99.0-x86_64-unknown-linux-gnu
+error: could not download file from 'https://127.0.0.1:9/dist/channel-rust-1.99.0.toml.sha256' to '/root/.rustup/tmp/ns07zmexf7tkpkj2_file': error downloading file: error sending request for url (https://127.0.0.1:9/dist/channel-rust-1.99.0.toml.sha256): client error (Connect): tcp connect error: Connection refused (os error 111)
+cargo exit=1
+installed after B and D: 1.100.1-x86_64-unknown-linux-gnu 1.95.0-x86_64-unknown-linux-gnu stable-x86_64-unknown-linux-gnu 
+
+### E. rustup toolchain install with no name, inside the checkout
+info: using existing install for 1.100.1-x86_64-unknown-linux-gnu
+info: the active toolchain `1.100.1-x86_64-unknown-linux-gnu` has been installed
+info: it's active because: overridden by '/home/user/wt-rustpin/rust-toolchain.toml'
+info: checking for self-update (current version: 1.29.4)
+exit=0

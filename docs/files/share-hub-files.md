@@ -28,7 +28,10 @@ ships in them. The format was added 2026-12-22 for CSH-10 and CSH-18.
 - Change the settings through the desktop card or the route, not by hand: the route checks every field and drops a
   saved key when the address changes, so a key is never sent to a different hub.
 - `hub.json` is created readable by your account only. Do not loosen that. To keep the key off the disk, leave the
-  key field empty and set `NEXUS_SHARE_HUB_KEY` in the runtime's environment instead.
+  key field empty and set `NEXUS_SHARE_HUB_KEY` in the environment of a runtime you start yourself. NEXUS Desktop
+  does not pass the variable on to the runtime it starts (feature page, section 4b).
+- A NEXUS Desktop copy started with `--nexus-data-dir=<folder>` has its own four files, in
+  `<folder>/peer-swarm/swarm/share/`, since 2026-12-22. A hub key saved in your usual copy is not known there.
 - Deleting `hub-state.json` only makes the next sync start from the beginning. Deleting `revocations.json` removes
   the held list until the next sync: do that only when the status says `revocations_unreadable`.
 - The owner of the computer decides which hub and which master key to trust.

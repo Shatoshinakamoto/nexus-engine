@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/csh28/runs3/fit-gate.sh /tmp/csh28/real/qwen05-head.gguf 896

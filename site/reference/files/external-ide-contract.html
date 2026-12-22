@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>External IDE contract (nexus-external-ide, version 1) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="External IDE contract (nexus-external-ide, version 1)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (225)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">47</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxs-sheet-format.html">.nxs sheet format</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/bench-record-formats.html">Benchmark record formats and data files</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/share-hub-files.html">Community hub files (share/hub.json, hub-state.json, revocation…</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, third_party…</a></li><li><a href="../../reference/files/distil-record-formats.html">Distillation and LoRA job records</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/e2e-tracked-file-exceptions.html">E2E static-scan exceptions (tracked files, SQL markers, languag…</a></li><li><a href="../../reference/files/external-ide-contract.html" aria-current="page">External IDE contract</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/share-fit-files.html">Fit check files (share/model-hashes.json, share/lineage.json)</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/egress-allowlist.html">Network-I/O surface allowlist</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRY_MANIFES…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/bench-review-trust.html">Reviewer trust file</a></li><li><a href="../../reference/files/local-http-reviewed.html">scripts/local_http_reviewed.txt</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settings_…</a></li><li><a href="../../reference/files/share-package-format.html">Share package format</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/site-ecosystem.html">site/tools/ecosystem.json: the list of public NEXUS sites</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">third_party/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>External IDE contract (nexus-external-ide, version 1)</span></p>
+<article class="content prose">
+<h1 id="external-ide-contract-nexus-external-ide-version-1">External IDE contract (<code>nexus-external-ide</code>, version 1)</h1>
+<p>How NEXUS Desktop will find an IDE that is a separate program on Windows, ask for its version and state, and open it.
+The IDE brings one small command-line program, the <strong>control program</strong>, and NEXUS calls it. The first IDE planned for
+this is a Windows build of the project owner's fork of Kairos-IDE
+(<a href="../roadmap/focusqueue-kairos-concepts-plan.html">plan, sections 4.3, 4.6 and 4.7</a>, row FQK-43). The fork is
+unofficial and not affiliated with haelyra, the author of Kairos-IDE. Any other IDE may implement this page too. Our
+own IDE, NEXUS P2P IDE, does not use it and has its own plan row (FQK-41).</p>
+<p><strong>Status:</strong> draft, 2026-12-22. Nothing on either side is built, and nothing here has been tried on a Windows PC. MUST
+and MUST NOT mark fixed rules. NEXUS tests its own rules. The team that builds the IDE tests the rules for the IDE.</p>
+<p><strong>Licence and origin.</strong> This page is part of nexus-engine (MIT OR Apache-2.0). A program under any licence may
+implement it. It has two sources:</p>
+<ul>
+<li>NEXUS's own launch rules (plan 4.2 and 4.3). Rules 2, 6 and 9 in 4.3 hold some facts that our planning agents
+learned from Kairos source files (plan, section 1).</li>
+<li>Messages from the AI agent that works on the fork. It proposed three commands, a time option, a one-line JSON answer
+and an exit code for each result, and later some points that the IDE side needs. That agent reads Kairos source. It
+says that its messages are in its own words and hold no Kairos source.</li>
+</ul>
+<p>That agent also says that the option name and the exit code numbers in its first message came from the public command
+guide of Kairos. This page does not take them over. The option names, the reason words and the numbers from 10 upwards
+are our own. The numbers 0 (done) and 1 (failed) are the usual ones for command-line programs, and ordinary words such
+as <code>version</code>, <code>open</code>, <code>command</code> and <code>commit</code> appear on both sides.</p>
+<p>We have not compared this page with Kairos. The project thread that wrote it also made the plan, and its planning
+agents read parts of the Kairos source on 2026-12-22, before the owner's decision that day. Since then the agents that
+work on NEXUS may not open Kairos. This is not a clean-room page. From now on every change starts on this page, and the
+fork follows it.</p>
+<h2 id="1-what-it-is-for-and-what-it-is-not">1. What it is for, and what it is not</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>It does</th>
+<th>It does not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Say which product and version is installed</td>
+<td>Prove who made the program. Every answer is the program's own claim</td>
+</tr>
+<tr>
+<td>Say whether the IDE can be opened, by exit code</td>
+<td>Share memory, tokens, databases, settings or a network connection</td>
+</tr>
+<tr>
+<td>Show the IDE's window</td>
+<td>Send a task, a prompt, a folder or a project's content</td>
+</tr>
+</tbody>
+</table></div>
+<p>The interface is plain arguments, an exit code and one short line of text. This is meant to keep the two programs
+separate. A lawyer still has to confirm the legal side (plan 9.4, point e).</p>
+<h2 id="2-finding-the-control-program">2. Finding the control program</h2>
+<p>The IDE's installer writes one value for the signed-in person:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Key</td>
+<td><code>HKEY_CURRENT_USER\Software\NexusExternalIde\&lt;ide-id&gt;</code></td>
+</tr>
+<tr>
+<td>Value name and type</td>
+<td><code>ControlPath</code>, type <code>REG_SZ</code> (text that Windows does not expand)</td>
+</tr>
+<tr>
+<td>Content</td>
+<td>The full path of the control program</td>
+</tr>
+</tbody>
+</table></div>
+<p>An id has 1 to 32 characters from <code>[a-z0-9-]</code>. NEXUS reads only the ids in the table below and never lists the key.
+The IDE team proposes the values, the owner approves them, and they are written here before the first build. The file
+name is compared without regard to upper and lower case. <code>product</code> and <code>licence</code> must match exactly.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Program file name</th>
+<th><code>product</code></th>
+<th><code>licence</code></th>
+<th>Why it is here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>not decided yet</td>
+<td>not decided yet</td>
+<td>not decided yet</td>
+<td><code>AGPL-3.0-only</code></td>
+<td>The owner's fork of Kairos-IDE (row FQK-43, 2026-12-22). The names wait until the author has been asked whether the fork should use another name</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Checks.</strong> The registry value is a hint and not proof, because every program that runs as the person can write it.
+It is the only place where NEXUS looks for this program. NEXUS MUST refuse the path unless all of these hold:</p>
+<ol>
+<li>The value has the type <code>REG_SZ</code>. It is an absolute path on a local fixed drive, at most 200 characters long. Every
+network, device or relative path is refused (CWE-73, CWE-426).</li>
+<li>The file name is the one in the table. NEXUS never searches <code>PATH</code> (CWE-427).</li>
+<li>The file lies inside the person's own profile folder. Neither the file nor any folder in the path is a junction or
+a symbolic link. The path is the same as the final path that Windows reports for the open file (CWE-22, CWE-59).
+So an installer must not use a folder link that moves from one version to the next. It replaces the file or writes
+the new path instead.</li>
+<li>The file, and each folder from the profile folder down to the file, belongs to the person, Administrators or
+SYSTEM. No other account may write, add files, delete, change the permissions or take ownership there. A missing
+access list is refused (CWE-732). Folders above the profile folder belong to Windows and are not checked.</li>
+<li>It is a regular <code>.exe</code> file. Batch files and scripts are refused, because a shell would run them (CWE-78).</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What NEXUS finds</th>
+<th>The tile says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No value</td>
+<td>Not installed</td>
+</tr>
+<tr>
+<td>A path to a file that does not exist</td>
+<td>Not found at the recorded place</td>
+</tr>
+<tr>
+<td>A path or file that fails a check</td>
+<td>Found, but not safe to start (with the reason)</td>
+</tr>
+<tr>
+<td>A file that passes, before the first check</td>
+<td>Installed, not checked yet</td>
+</tr>
+</tbody>
+</table></div>
+<p>There is one value for each id. If two copies are installed, the last installer that ran wins. An uninstaller MUST
+remove the key only if <code>ControlPath</code> still names its own program.</p>
+<p><strong>Consent.</strong> Reading the registry and looking at the file starts nothing. Before the first start NEXUS asks the person
+in a system pop-up. The pop-up shows the full path and says: &quot;NEXUS checks this file. It does not check the IDE that
+the file starts, and it cannot tell who made them.&quot; The approval covers this one file: its path and its SHA-256. Only
+the button Check again shows the pop-up. If an update changes the control program, NEXUS asks again. If an update
+changes only the IDE, NEXUS does not notice it.</p>
+<p><strong>Check, then use</strong> (CWE-367). Every start runs the checks above again. NEXUS opens the file so that others may read
+it but not write, rename or delete it (<code>FILE_SHARE_READ</code> only). It computes the SHA-256 from this open file, starts
+the program, and closes the file only after the start call has returned. The usual open call of Rust also lets others
+write and delete, so it is not enough. If Open, or the <code>health</code> after it, finds that the path or the file has changed,
+NEXUS starts nothing and shows no pop-up. The tile says &quot;The program has changed. Press Check again&quot;, and Open is off.</p>
+<p><strong>One single file</strong> (CWE-427). Windows looks for DLLs in the program's own folder first, and the SHA-256 does not cover
+other files there. So the control program MUST NOT bring a DLL of its own, and it MUST load DLLs only from the Windows
+system folder. A normal build does not do this by itself: the DLLs that it names are loaded before its first line
+runs. It needs a linker setting for them (with Microsoft's linker
+<a href="https://learn.microsoft.com/en-us/cpp/build/reference/dependentloadflag" rel="noopener noreferrer" class="ext"><code>/DEPENDENTLOADFLAG:0x800</code></a>), a C runtime
+that is built in, and a call of <code>SetDefaultDllDirectories</code> at the start for everything that is loaded later.</p>
+<h2 id="3-how-nexus-starts-it">3. How NEXUS starts it</h2>
+<ul>
+<li>Directly, as a list of arguments, without a shell and without a console window (CWE-78, CWE-88).</li>
+<li><strong>Almost no environment.</strong> The program receives only <code>SystemRoot</code> and a <code>PATH</code> that holds the Windows system
+folder. This keeps keys and settings of NEXUS away from the other program (CWE-526). The control program MUST work
+with that. It asks Windows for the person's normal environment (section 7) and reads folders such as <code>LOCALAPPDATA</code>
+from that answer. <code>TEMP</code> is missing too, so it must not unpack itself or write temporary files when it starts.</li>
+<li>Standard input is empty, and the program MUST NOT read it. Standard output is read by NEXUS, and standard error is
+thrown away. The program inherits only these three handles. NEXUS calls <code>CreateProcessW</code> with a list of handles
+(<code>PROC_THREAD_ATTRIBUTE_HANDLE_LIST</code>), as <code>crates/nexus-runtime/src/sandbox_windows.rs</code> already does. The usual start
+call of Rust passes on every handle that can be inherited, so it is not enough (CWE-403).</li>
+<li>The exit code MUST stay the same when nobody reads the output, or when the output channel is already closed.</li>
+<li>The working folder is the Windows system folder, so nothing is loaded from a project folder.</li>
+<li><strong>Never with administrator rights.</strong> A started program gets the same rights as NEXUS, and any program of the person
+can replace a file in the profile (CWE-250). If NEXUS itself runs with administrator rights, it starts nothing from
+this page. Check again and Open are off, and the tile says &quot;Start NEXUS without administrator rights to use this
+IDE&quot;. Both sides look at the Windows value <code>TokenIsElevated</code> of their own process and not at the group of the
+account. For an administrator account on a PC with User Account Control switched off, this value is normally always
+true. The tile cannot be used there, and it adds: &quot;If you did not choose administrator rights, Windows gives them to
+every program of this account.&quot;</li>
+</ul>
+<h2 id="4-commands">4. Commands</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Meaning</th>
+<th>MUST NOT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version --contract &lt;c&gt;</code></td>
+<td>Says whether the program speaks version <code>&lt;c&gt;</code> of this page, and what is installed. It reports values that are built into the control program, and it ends with 0 even when other parts of the IDE are missing or damaged</td>
+<td>Start a program, use the network, or need a running IDE</td>
+</tr>
+<tr>
+<td><code>health --wait-ms &lt;n&gt;</code></td>
+<td>Says how the IDE is doing, by exit code</td>
+<td>Start, repair or stop anything</td>
+</tr>
+<tr>
+<td><code>open --wait-ms &lt;n&gt;</code></td>
+<td>Starts the IDE if needed and shows its window. If the IDE already runs, it restores that window</td>
+<td>Open a second window, create a project, start new agent work, or change a setting</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>&lt;c&gt;</code> is a whole number from 1 to 99. NEXUS sends 1. A program that does not speak that version ends with code 11.</li>
+<li><code>&lt;n&gt;</code> is a whole number, from 100 to 60000 for <code>health</code> and from 10000 to 60000 for <code>open</code>. NEXUS uses 3000 for
+<code>health</code> and 30000 for <code>open</code>. The number for <code>open</code> is checked again with the first real build, because the first
+start of an IDE can take longer and nobody has measured it yet.</li>
+<li><code>version</code> has no time option. The program should end within one second, and NEXUS waits five (section 7).</li>
+<li>A missing option, an unknown command or option, an extra argument, or a number outside its range gives code 10 and
+changes nothing.</li>
+<li>With administrator rights, <code>open</code> starts nothing and ends with code 12.</li>
+<li><strong>Interrupted agents.</strong> After a crash or a restart of the PC, an IDE may continue agents that were interrupted, but
+only if the person has switched that on in the IDE itself. The setting MUST be off when the IDE is installed, and
+<code>open</code> never changes it. The warning box on the tile says: &quot;If you switched this on in the IDE, agents that were
+interrupted can go on working as soon as it opens.&quot;</li>
+</ul>
+<p><strong>Planned for version 2, do not build it yet:</strong> <code>open</code> with one project folder. The path tells the other program where
+the project is, so the owner decides first (plan 8.2, item 14). A version 1 program answers code 10 to it.</p>
+<h2 id="5-exit-codes-and-what-the-person-sees">5. Exit codes and what the person sees</h2>
+<p>The exit code says how a call ended, and each state has a code of its own. For <code>health</code> and <code>open</code> the code alone
+decides, and the text line is only for display. For <code>version</code> three fields of the line count too (section 6). A dash
+means that the command must not use this code.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+<th>After <code>health</code> the tile says</th>
+<th>Open after this <code>health</code></th>
+<th>After <code>open</code> the tile says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Done. For <code>health</code>: the background parts of the IDE answer, and the window may be closed. For <code>open</code>: the window exists, is visible and is not minimised</td>
+<td>Running</td>
+<td>On</td>
+<td>(nothing more)</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Failed</td>
+<td>Unknown: the check failed</td>
+<td>Off</td>
+<td>Could not be opened</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Wrong arguments</td>
+<td>Unknown: the check failed</td>
+<td>Off</td>
+<td>Could not be opened</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Does not speak this version of the page (only <code>version</code>)</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Started with administrator rights</td>
+<td>-</td>
+<td>-</td>
+<td>Start NEXUS without administrator rights to use this IDE</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Not running</td>
+<td>Not running</td>
+<td>On</td>
+<td>Could not be opened</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Still starting, or an update is running</td>
+<td>Starting</td>
+<td>On</td>
+<td>Still starting. The window may still appear</td>
+</tr>
+<tr>
+<td>22</td>
+<td>Waiting for the person</td>
+<td>Waiting for you in its window</td>
+<td>On</td>
+<td>Waiting for you in the IDE's own window</td>
+</tr>
+<tr>
+<td>23</td>
+<td>Running with a problem that opening may repair, for example parts with different versions</td>
+<td>Needs attention</td>
+<td>On</td>
+<td>Opened, but it needs attention</td>
+</tr>
+<tr>
+<td>30</td>
+<td>No answer in time</td>
+<td>Unknown: it did not answer</td>
+<td>On</td>
+<td>Still starting. The window may still appear</td>
+</tr>
+<tr>
+<td>40</td>
+<td>The background parts refuse this program, or they belong to another Windows account</td>
+<td>Cannot be opened. Repair or reinstall it</td>
+<td>Off</td>
+<td>Cannot be opened. Repair or reinstall it</td>
+</tr>
+<tr>
+<td>41</td>
+<td>The IDE is not running, and a job object does not let it start on its own (section 7)</td>
+<td>-</td>
+<td>-</td>
+<td>Cannot be opened from here. Start the IDE from the Start menu</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Any other code, a code with a dash for that command, and a crash count as 1. The control program catches its own
+errors and ends with 1, so that a crash never looks like another code.</li>
+<li>A call that NEXUS ends because the time is over counts as 30. The audit entry says &quot;ended by NEXUS&quot;.</li>
+<li><strong>If Windows refuses the start</strong>, there is no exit code. The tile says &quot;Windows did not start this program&quot; with the
+error number of Windows, Open is off, no other command runs, and the audit entry says &quot;not started&quot;. This can happen
+with a program that is not signed, for example through Smart App Control on Windows 11, and our own builds are not
+signed at the moment. If Windows refuses the start of the IDE itself, the control program ends with 1.</li>
+</ul>
+<p><strong>Check again</strong> runs in this order: the file checks, the approval if it is needed, <code>version</code>, then <code>health</code>. If
+<code>version</code> does not end with 0, or its line is missing or does not match, the tile says &quot;Unknown version&quot; (after code
+11: &quot;This IDE needs another version of NEXUS&quot;), Open is off, and NEXUS does not call <code>health</code>. Before the first check,
+after a restart of NEXUS and after a change of the file, Open is off.</p>
+<p><strong>Open</strong> runs <code>open</code> and then <code>health</code>. The tile shows the state from this <code>health</code>. If <code>open</code> ended with another code
+than 0, its text from the last column stays next to the state until the person presses a button again. After <code>open</code>
+ended with 1, 10 or 12, the button stays off until Check again succeeds. After every other code it follows this
+<code>health</code>.</p>
+<h2 id="6-the-text-line">6. The text line</h2>
+<p>One JSON object on one line on standard output. The line ends with LF or CR LF and has at most 4,096 bytes with this
+line break, ASCII only (other characters as <code>\uXXXX</code>), no nested objects or lists. Every value is a string, a whole
+number or true/false. Output that ends without a line break is not valid.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Commands</th>
+<th>Required</th>
+<th>Type and rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>contract</code></td>
+<td>all</td>
+<td>yes</td>
+<td>Whole number, <code>1</code>: the version of this page that the answer follows</td>
+</tr>
+<tr>
+<td><code>command</code></td>
+<td>all</td>
+<td>yes, except after an unknown command</td>
+<td><code>version</code>, <code>health</code> or <code>open</code></td>
+</tr>
+<tr>
+<td><code>product</code></td>
+<td><code>version</code></td>
+<td>yes</td>
+<td>Text, at most 64 characters</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td><code>version</code></td>
+<td>yes</td>
+<td><code>[0-9A-Za-z.+-]</code>, at most 64 characters</td>
+</tr>
+<tr>
+<td><code>licence</code></td>
+<td><code>version</code></td>
+<td>yes</td>
+<td>SPDX expression, at most 64 characters</td>
+</tr>
+<tr>
+<td><code>official</code></td>
+<td><code>version</code></td>
+<td>no</td>
+<td><code>true</code> only in a build made by the original author. A fork writes <code>false</code></td>
+</tr>
+<tr>
+<td><code>commit</code></td>
+<td><code>version</code></td>
+<td>no</td>
+<td>40 lower-case hexadecimal digits of the source the build was made from</td>
+</tr>
+<tr>
+<td><code>source_url</code></td>
+<td><code>version</code></td>
+<td>no</td>
+<td><code>https</code> address of the matching source, at most 200 characters. For people to read</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td><code>health</code> and <code>open</code>, only with codes 1, 21, 23 and 40</td>
+<td>no</td>
+<td>One word from the list below</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th><code>reason</code> is one of</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>damaged</code>, <code>internal_error</code></td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>updating</code></td>
+</tr>
+<tr>
+<td>23</td>
+<td><code>version_mismatch</code>, <code>part_failed</code></td>
+</tr>
+<tr>
+<td>40</td>
+<td><code>sign_in_failed</code>, <code>other_account</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>NEXUS has a fixed sentence for each word and shows it behind the text of section 5. Any other word is shown as &quot;no
+details&quot;.</p>
+<p>The line MUST NOT hold a path, a user name, a project name, a token, a port number or an internal id (CWE-200).</p>
+<p>Examples:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">{"contract":1,"command":"version","product":"Example IDE","version":"0.1.0","licence":"AGPL-3.0-only","official":false,"commit":"0000000000000000000000000000000000000000","source_url":"https://example.org/source"}
+{"contract":1,"command":"health"}
+{"contract":1,"command":"health","reason":"version_mismatch"}
+{"contract":1,"command":"open"}</code></pre></div>
+<p><strong>How NEXUS reads it.</strong> The line is untrusted text (CWE-20). NEXUS ignores unknown fields and drops a field that
+breaks its rule. A line without a required field is not valid. NEXUS shows values as plain text, never as a link, and
+never puts them in a model prompt or a command. Everything after the first line is thrown away. NEXUS keeps reading
+until the program ends, so the program never blocks on a full channel.</p>
+<p><strong>When the tile may offer Open.</strong> Only when all of these hold: the IDE is the one that the person has chosen (plan
+4.1); <code>version</code> ended with code 0; <code>contract</code> is <code>1</code>; <code>product</code> and <code>licence</code> are the ones in the table of section 2;
+and section 5 says that the button is on. The comparison catches mistakes and not a hostile program, because a hostile
+program can print the same words. The pop-up with the path and the checks of the file are the protection.</p>
+<h2 id="7-time-stopping-and-repeats">7. Time, stopping and repeats</h2>
+<ul>
+<li>NEXUS waits two seconds longer than <code>&lt;n&gt;</code>, or five seconds for <code>version</code>. The time starts when the start call has
+returned. Before that, Windows can hold back an unknown program while it checks it, by default for up to 10 seconds
+and by policy for up to 60. So NEXUS opens, checks and starts the file on a thread of its own. Its window stays
+usable, and both buttons stay off until the call has ended.</li>
+<li>NEXUS creates the control program paused, prepares it (job object or front window, see below), and then lets it run.</li>
+<li>A call is over when the control program ends, not when the output channel closes. After that NEXUS reads for at most
+half a second more and closes its end of the channel. The exit code counts as usual.</li>
+<li>For <code>version</code> and <code>health</code> NEXUS uses a Windows job object and ends the control program with everything it started.
+These commands start nothing, so nothing is lost.</li>
+<li>For <code>open</code> NEXUS MUST NOT put the control program into a job object of its own, because the IDE would join that job
+and end with it. When the time is over, NEXUS ends only the control program. The IDE keeps running, also after NEXUS
+closes, and its window may still appear.</li>
+<li>NEXUS never repeats <code>open</code> by itself.</li>
+<li><strong>No timer.</strong> Check again runs <code>version</code> and then <code>health</code>, once each. Open runs <code>open</code>, and when that has ended,
+<code>health</code> once. Nothing else starts by itself. Two calls never run at the same time, and both buttons are off while
+a call runs. The person can press the two buttons at most 3 times per minute in total. This limit counts presses and
+not starts, so the one check after <code>open</code> always runs.</li>
+<li>Each start of the control program writes an audit entry in fixed words: time, ide id, command and exit code
+(NIST AU-2, AU-3, AU-12).</li>
+</ul>
+<p><strong>What the control program does for <code>open</code>:</strong></p>
+<ul>
+<li>It MUST start the IDE with <strong>the person's normal environment</strong> and not with the small one it received. Otherwise the
+tools in the IDE do not find their programs. Windows gives this environment with <code>CreateEnvironmentBlock</code>, called
+with the token of the program's own process and with inheriting switched off. Before that call the program sets
+<code>SystemDrive</code> in its own environment, from the Windows folder that Windows reports, because the call may copy this
+value from the caller. This is a precaution and not tested yet.</li>
+<li>It MUST set the IDE's working folder to the person's profile folder. Otherwise the IDE and its terminals start in
+the Windows system folder.</li>
+<li>The IDE MUST NOT inherit any handle of the control program. Sending the IDE's output to &quot;null&quot; is not enough.</li>
+<li><strong>Job objects.</strong> Another program, for example a terminal, may have started NEXUS inside a job of its own. Windows
+puts every child into all jobs of its parent, and it can end them all together. A child leaves a job only if that
+job allows it, and it stops at the first job that does not
+(<a href="https://learn.microsoft.com/en-us/windows/win32/procthread/nested-jobs" rel="noopener noreferrer" class="ext">Microsoft: Nested Jobs</a>, read 2026-12-22).
+<ul>
+<li>If the IDE already runs, <code>open</code> restores its window, and jobs do not matter.</li>
+<li>If the IDE has to be started and the control program is in no job, it starts the IDE in the normal way.</li>
+<li>If the control program is in a job, it starts the IDE outside of it (<code>CREATE_BREAKAWAY_FROM_JOB</code>), paused. It asks
+Windows whether the IDE is still in a job, and then lets it run or ends it at once. If the start call says &quot;access
+denied&quot; or the IDE is still in a job, <code>open</code> ends with code 41, and no IDE runs.</li>
+<li>It does not begin to start the IDE when less than 5 seconds of <code>&lt;n&gt;</code> are left. It ends with code 30 instead.
+Otherwise NEXUS could end the control program at the wrong moment and leave a paused IDE behind.</li>
+</ul>
+</li>
+<li><strong>Coming to the front.</strong> Before the control program runs, NEXUS passes on its right to set the front window
+(<code>AllowSetForegroundWindow</code> with the id of that program). A later call could take the right away from the IDE again,
+because only the last call counts. The control program passes the right on to the IDE. Windows can still refuse, for
+example when the person has clicked somewhere else, and then the taskbar button flashes. Code 0 does not promise
+that the window is in front. Neither side uses tricks to force it.</li>
+</ul>
+<h2 id="8-risks">8. Risks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>What limits it</th>
+<th>What is left</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Another program of the person writes a false path in the registry</td>
+<td>The checks in section 2, the pop-up with the path, the SHA-256</td>
+<td>A program that already runs as the person can also change files in the profile. Nothing on a desktop stops that</td>
+</tr>
+<tr>
+<td>The IDE program itself is replaced or changed</td>
+<td>Nothing in NEXUS, because the control program starts it. The approval covers the control program only</td>
+<td>The person must trust the installer of the IDE. Our own builds are not signed at the moment</td>
+</tr>
+<tr>
+<td>The control program lies about itself</td>
+<td>Its answers choose fixed words on the tile and can switch Open on or off. They never choose what is started</td>
+<td>The tile can be wrong. It says &quot;reported by the program&quot; next to the version</td>
+</tr>
+<tr>
+<td>The IDE starts agents with the person's full rights, and with its own setting it can continue interrupted agents after <code>open</code></td>
+<td>That setting is off at first (section 4). The warning box on the tile (plan 4.1, with its own text for a build of the fork, plan 4.6)</td>
+<td>This is how that IDE works. NEXUS does not contain it</td>
+</tr>
+<tr>
+<td>The control program hangs or floods the output</td>
+<td>Time limits, the 4,096-byte limit, the job object</td>
+<td>None known</td>
+</tr>
+<tr>
+<td>Secrets of NEXUS reach the other program</td>
+<td>The almost empty environment, the list of three handles</td>
+<td>None known through this path</td>
+</tr>
+<tr>
+<td>The interface grows until the two programs count as one</td>
+<td>Section 1, flat text, no shared data</td>
+<td>A lawyer has to confirm it (plan 9.4)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-changing-this-page">9. Changing this page</h2>
+<p>A new optional field or a new <code>reason</code> word may be added to version 1, because readers ignore what they do not know.
+Everything else needs version 2: a new command, a new or changed code, a changed meaning. The registry value stays the
+same. NEXUS asks with <code>version --contract 2</code>, and a program that speaks only version 1 answers code 11. Then NEXUS asks
+once more with 1. A program may speak several versions. NEXUS switches Open on only for versions that it knows. The
+owner approves every new table entry in section 2 and every change that passes more to the other program, such as a
+folder.</p>
+<h2 id="10-how-it-will-be-tested">10. How it will be tested</h2>
+<p>The automatic tests use a small stub written in this repository and never Kairos. No test has been written yet.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Each exit code of section 5 for each command, also where the table has a dash, code 9, a crash</td>
+<td>The rows of the table in section 5</td>
+</tr>
+<tr>
+<td><code>open</code> ends with 1, then <code>health</code> with 20</td>
+<td>&quot;Not running&quot; and &quot;Could not be opened&quot; are both shown, Open off</td>
+</tr>
+<tr>
+<td>No line, invalid JSON, a wrong type, a missing required field</td>
+<td><code>health</code> and <code>open</code>: the exit code counts. <code>version</code>: &quot;Unknown version&quot;, Open off</td>
+</tr>
+<tr>
+<td>No line break within the first 4,096 bytes, or output that ends without a line break</td>
+<td>Handled like an invalid line</td>
+</tr>
+<tr>
+<td>Two lines</td>
+<td>The first line counts</td>
+</tr>
+<tr>
+<td>A hang</td>
+<td>The program is ended after the time limit. The call counts as code 30</td>
+</tr>
+<tr>
+<td>A child keeps the output open</td>
+<td>The call is over at most half a second after the control program ended</td>
+</tr>
+<tr>
+<td>Another product, licence or contract number</td>
+<td>&quot;Unknown version&quot;, Open off</td>
+</tr>
+<tr>
+<td><code>version</code> ends with code 11</td>
+<td>&quot;This IDE needs another version of NEXUS&quot;, Open off</td>
+</tr>
+<tr>
+<td>A stub that asks for administrator rights in its manifest (Windows refuses the start)</td>
+<td>&quot;Windows did not start this program&quot;, Open off</td>
+</tr>
+<tr>
+<td>The start call takes 20 seconds</td>
+<td>The window of NEXUS stays usable, and the time limit starts after the call</td>
+</tr>
+<tr>
+<td>The file changes after the approval</td>
+<td>Nothing is started and no pop-up appears. Open is off until the person presses Check again and approves the new file</td>
+</tr>
+<tr>
+<td>Another program tries to replace the file during the start</td>
+<td>The replacement fails</td>
+</tr>
+<tr>
+<td>A junction or link in the path, a batch file, a wrong file name, a path outside the profile, a network, device or relative path, more than 200 characters, another value type, a file or folder that others may write to</td>
+<td>&quot;Found, but not safe to start&quot;. Nothing is started</td>
+</tr>
+<tr>
+<td>The file is gone</td>
+<td>&quot;Not found at the recorded place&quot;</td>
+</tr>
+<tr>
+<td>Before consent</td>
+<td>0 started programs</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td>The stub reports exactly <code>SystemRoot</code> and <code>PATH</code></td>
+</tr>
+<tr>
+<td>NEXUS holds another inheritable handle during the start</td>
+<td>The stub cannot use that handle</td>
+</tr>
+<tr>
+<td>NEXUS runs with administrator rights</td>
+<td>Nothing is started</td>
+</tr>
+<tr>
+<td>NEXUS closes after <code>open</code>, once in the normal way and once by force</td>
+<td>The stub's own child is still running</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Checks for the IDE side.</strong> A second small program in this repository will play the part of NEXUS. The IDE team runs
+it against its own control program. It checks:</p>
+<ul>
+<li>The program works with the small environment, and the IDE starts in the profile folder.</li>
+<li>The IDE's environment has the same names as that of a program started from the Start menu. <code>SystemDrive</code>,
+<code>SystemRoot</code>, <code>PATH</code>, <code>TEMP</code>, <code>LOCALAPPDATA</code> and <code>ProgramData</code> are compared by value.</li>
+<li>No handle is inherited, and a false <code>userenv.dll</code> next to the control program is not loaded.</li>
+<li>Two <code>open</code> calls give one window, and the IDE keeps running when the control program ends.</li>
+<li>Missing options and wrong arguments give code 10. A version 1 program answers <code>version --contract 2</code> with code 11.
+The code is the same with a closed output channel.</li>
+<li>Inside a job that lets nothing leave, <code>open</code> gives code 41 and starts nothing. If the IDE already runs, it gives 0.</li>
+<li>The text line follows section 6.</li>
+</ul>
+<p>The team checks by hand that <code>version</code> uses no network, that <code>open</code> changes no setting, and that after a crash <code>open</code>
+continues no agent while the setting for interrupted agents is off.</p>
+<p><strong>On a real Windows PC</strong>, before version 1 stops being a draft: the small environment is enough for
+<code>CreateEnvironmentBlock</code> and for starting the IDE outside of a job (if not, the missing name is added to section 3), the
+comparison of the two environments above, and one full run with a real build (row FQK-43).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/external-ide-contract.md"><code>docs/files/external-ide-contract.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/e2e-tracked-file-exceptions.html"><span>Previous</span>E2E static-scan exceptions (tracked files, SQL markers, languag…</a><a class="pager-next" href="../../reference/files/coord-store.html"><span>Next</span>File reference: the coordinator store (develop/coord.json)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-it-is-for-and-what-it-is-not">1. What it is for, and what it is not</a></li><li class="toc-l2"><a href="#2-finding-the-control-program">2. Finding the control program</a></li><li class="toc-l2"><a href="#3-how-nexus-starts-it">3. How NEXUS starts it</a></li><li class="toc-l2"><a href="#4-commands">4. Commands</a></li><li class="toc-l2"><a href="#5-exit-codes-and-what-the-person-sees">5. Exit codes and what the person sees</a></li><li class="toc-l2"><a href="#6-the-text-line">6. The text line</a></li><li class="toc-l2"><a href="#7-time-stopping-and-repeats">7. Time, stopping and repeats</a></li><li class="toc-l2"><a href="#8-risks">8. Risks</a></li><li class="toc-l2"><a href="#9-changing-this-page">9. Changing this page</a></li><li class="toc-l2"><a href="#10-how-it-will-be-tested">10. How it will be tested</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
