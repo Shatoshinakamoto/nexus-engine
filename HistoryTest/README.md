@@ -168,6 +168,11 @@ runs.
 | 2026-12-22 13:20:09 | bench | `9a88a96` | pass | [Evidence lines from real result records of Qwen2.5-0.5B, bound to the real model file (NBS-48)](runs/2026-12-22_132009Z_bench_9a88a96/RUN.md) |
 | 2026-12-22 13:20:00 | bench | `9a88a96` | pass | [Gate: nexus-bench evidence and evidence-check with the real binaries (NBS-48)](runs/2026-12-22_132000Z_bench_9a88a96/RUN.md) |
 | 2026-12-22 13:19:43 | bench | `9a88a96` | pass | [nexus-bench crate tests with evidence lines (NBS-48)](runs/2026-12-22_131943Z_bench_9a88a96/RUN.md) |
+| 2026-12-22 13:05:12 | docs | `c6c56bf` | pass | [Docs checks after recording the FQK credit fixes and the open licence decision](runs/2026-12-22_130512Z_docs_c6c56bf/RUN.md) |
+| 2026-12-22 13:04:22 | desktop | `a9c3d75` | partial | [Fit grades and full search in the desktop: browser check in light and dark (CSH-44, CSH-45)](runs/2026-12-22_130422Z_desktop_a9c3d75/RUN.md) |
+| 2026-12-22 12:59:03 | desktop | `a9c3d75` | pass | [Fit grades and full search in the desktop: parity fixtures, type check, build and unit tests (CSH-44, CSH-45)](runs/2026-12-22_125903Z_desktop_a9c3d75/RUN.md) |
+| 2026-12-22 12:58:27 | share | `a9c3d75` | pass | [Fit grades and full search on a real runtime with a real model header (CSH-44, CSH-45)](runs/2026-12-22_125827Z_share_a9c3d75/RUN.md) |
+| 2026-12-22 12:52:02 | share | `a9c3d75` | pass | [Fit grades and full search in the desktop: Rust unit tests, fmt and clippy (CSH-44, CSH-45)](runs/2026-12-22_125202Z_share_a9c3d75/RUN.md) |
 | 2026-12-22 12:45:25 | bench | `d1ccc43` | pass | [Hardware export from real result records of Qwen2.5-0.5B (NBS-55)](runs/2026-12-22_124525Z_bench_d1ccc43/RUN.md) |
 | 2026-12-22 12:45:03 | bench | `d1ccc43` | pass | [Real-binary gate for the hardware export: scripts/real/nbs_hardware_export_check.sh (NBS-55)](runs/2026-12-22_124503Z_bench_d1ccc43/RUN.md) |
 | 2026-12-22 12:44:33 | bench | `d1ccc43` | pass | [nexus-bench crate tests with the hardware export (NBS-55)](runs/2026-12-22_124433Z_bench_d1ccc43/RUN.md) |

@@ -16,6 +16,9 @@ client (CSH-20/21) is built too: off unless `NEXUS_SHARE_IPFS=on`, it finds trus
 Routing V1, fetches CARs and verifies them locally, and pins on the person's own pinning service or local Kubo
 (runtime routes `/v1/nexus/swarm/share/ipfs/*`, section 4a). The desktop Community card (CSH-10) was added
 2026-12-22. The nexus-share crate itself has no network code (its `ipfs` module only builds URLs and parses answers).
+Also 2026-12-22 (plan part 2): fit grades in the desktop (CSH-44: "Check against my models" on every adapter
+listing, runtime route `/v1/nexus/swarm/share/fit`) and the full search filters in the desktop (CSH-45: licence,
+size, score, sort, post-quantum only, older versions and "only adapters that fit my models"); see section 4c.
 
 ## 1. Overview
 
@@ -144,6 +147,11 @@ Format: [share-package-format.md section 7a](../files/share-package-format.md).
 | Hostile search text or listing id from the app (T, I) | search words and filters length-capped and allow-listed before the index binds them; the listing CID parsed by its own parser and the install folder named by its canonical text; route errors are fixed codes | CWE-20, CWE-22, CWE-89, CWE-209 |
 | Fetching something unexpected from the desktop (E) | the card shows the signed manifest's kind, licence, size, signature and the scripts/mature labels before the button; seed, fetch and list need the shell's native confirmation; the runtime verifies again | CWE-345, NIST AC-3, AU-2 |
 | Publisher key theft (I) | PKCS#8 key file owner-only (0600 / owner-only DACL), checked private on load | CWE-732, NIST SC-12 |
+| Reading any file through the fit routes (I, E) | a model is named by a plain file name that must be one of the files the runtime itself listed in its models folder; no path is built from the request; links are not listed and the file is opened without following a link; unknown body fields are refused | CWE-22, CWE-59, CWE-20, NIST SI-10 |
+| Wrong "Made for this model" (T) | the adapter's facts come from the signed manifest, verified again on every call; a remembered model hash counts only for the same size and change time; the open file must be the listed one before and after reading; the grade never applies anything | CWE-345, CWE-367, NIST SI-7 |
+| Tying up the disk or the hashing lock (D) | hashing only on request, one file at a time (409 `busy`), streamed off the async threads; the lock is held by the job itself, so a client that disconnects cannot leave it taken; at most 200 models graded, 512 hashes remembered | CWE-400, CWE-667, CWE-770 |
+| Learning which models are installed (I) | the fit routes and `fits=mine` need the management token; the POST refuses other origins; `model-hashes.json` is owner-only | CWE-200, CWE-306, CWE-352, CWE-732, NIST AC-3 |
+| "Fits my models" answering everything (T) | with no installed model, or none with a readable family or hash, the answer is an empty list (an empty filter would mean no filter to the index) | CWE-636 (fail closed) |
 
 ## 4. How to use it
 
@@ -206,7 +214,9 @@ curl -s -H "Authorization: Bearer $NEXUS_TOKEN" http://127.0.0.1:11435/v1/nexus/
 | `GET /v1/nexus/swarm/share/status` | none | `running`, `store_bytes`, `store_cap`, `packages`, `installed`, `last` (fetch state and result) |
 | `POST /v1/nexus/swarm/share/seed` | `{"package": "<plain folder name>"}` | `root_cid`, `blocks`; 422 with the refusal code (`not_found`, `is_link`, `no_manifest`, `root_mismatch`, signature codes) |
 | `POST /v1/nexus/swarm/share/fetch` | `{"manifest": "<signed manifest text>"}` (at most 256 KiB) | 202 `manifest_cid`; 409 when community sharing is off, 429 while another fetch runs, 422 for a bad manifest |
-| `GET /v1/nexus/swarm/share/search` | query `q` (≤ 200 chars), `kind`, `category`, `tag` (`[A-Za-z0-9/._-]`, ≤ 80), `mature` (`true` shows mature listings), `limit` 1..100 (default 50), `offset` | `running`, `listings` (newest version per publisher and name) from `swarm/share/index.sqlite`; 422 for a bad value |
+| `GET /v1/nexus/swarm/share/search` | query `q` (≤ 200 chars), `kind`, `category`, `tag` (`[A-Za-z0-9/._-]`, ≤ 80), `mature` (`true` shows mature listings), `limit` 1..100 (default 50), `offset`, and the CSH-45 filters of section 4c | `running`, `listings` (newest version per publisher and name) from `swarm/share/index.sqlite`; 422 for a bad value |
+| `GET /v1/nexus/swarm/share/fit` | query `cid` (a listed `lora` package) | `adapter` (format, rank, changed layers, stated base) and `models`: one row per installed model with its grade and reason, best first (section 4c) |
+| `POST /v1/nexus/swarm/share/fit` | `{"cid": "<listed lora package>", "model": "<file name from the GET answer>"}` | `model`: that row again after the file was read once for its SHA-256; 409 `busy` while another file is read |
 | `GET /v1/nexus/swarm/share/manifest` | query `cid` | `manifest` (signed text, for the fetch button) and `preview` (`markdown`, `generated`, `truncated`: the installed package's README, else a page made from the signed fields); 404 when not listed |
 | `POST /v1/nexus/swarm/share/list` | `{"manifest": "<signed manifest text>"}` | `added` (`new`, `duplicate` or `conflict`); 422 for a bad manifest |
 
@@ -335,6 +345,67 @@ curl -s -H "$H" -H 'Content-Type: application/json' -d '{}' "$B/sync"
 curl -s -H "$H" "$B/status"
 ```
 
+### 4c. Fit grades and the full search in the desktop (CSH-44, CSH-45)
+
+**Which of my models is this adapter for?** Every search result of kind `lora` has a button "Check against my
+models". It asks the runtime to grade the adapter against each model file in the models folder with the same rules
+as `nexus-share fit` (section 2) and lists the models best grade first, each with its badge and plain reason, for
+example "Compatible variant: every changed layer exists with the same sizes" or "Does not fit this model: layer
+blk.0.attn_q is 1536x1536 in the model but 896x896 in the adapter".
+
+- Only the models' headers are read for this (layer names and sizes, family). No weight file is read whole.
+- An adapter that names its base file by SHA-256 (`.nxu` adapters do) can only be told "Made for this model" once
+  the model's own SHA-256 is known. Such rows get the button "Check for an exact match (reads the whole file
+  once)". The runtime then reads that one file, remembers the result in `swarm/share/model-hashes.json` (valid
+  while the file's size and change time stay the same) and answers the new grade. One file is read at a time.
+- A model whose layers this reader cannot see (`.nexus`, `.nxm`, `.dbrt`) is listed as "Cannot tell". After its file
+  was read, a matching base file gives "Others report it works" with the reason, never one click: the adapter
+  library's own verifier decides when the adapter is applied.
+- A grade is advice for choosing. Nothing is installed or applied by looking at it.
+
+```mermaid
+flowchart LR
+  C[Community card: Check against my models] -->|shareFit / shareFitHash| R[nexus-runtime share_fit]
+  R -->|signed manifest, verified again| I[(share/index.sqlite)]
+  R -->|headers only| M[models folder]
+  R -->|one file, on request| H[(share/model-hashes.json)]
+  R -->|grades + reasons| C
+```
+
+**More filters.** "More filters" on the Community card opens the rest of the search that was command line only:
+
+| Control | Query key | Allowed | What it does |
+|---|---|---|---|
+| Only adapters that fit my models | `fits=mine` | `mine` | only `lora` listings whose stated base family, or stated base file, is among the models installed here; with no models the answer is empty, never everything |
+| Sort | `sort` | `newest` (default), `score`, `type`, `value`, `smallest` | `smallest` orders by the signed package size (CSH-32); `type` needs `score_type` |
+| Largest size | `max_bytes` | a byte count | hides larger packages (the signed total of the files) |
+| Licence | `licence` | an SPDX expression, `[A-Za-z0-9.+() -]`, at most 64 characters | exact match |
+| Smallest score | `min_score` | 0 to 1000 | only listings with a loaded NEXUS Universal Score at least this high (NBS-26) |
+| Post-quantum signed only | `pq=true` | true/false | only listings that also carry an ML-DSA-65 signature |
+| Also show older versions | `latest=false` | true/false | every version, not only the newest per publisher and name |
+| (API only) | `publisher` | 64 lowercase hex | one publisher key |
+| (API only) | `score_type`, `min_type_score`, `bench_verified` | a type signature such as `t2t`; 0 to 1000; true/false | the per-type benchmark filters of `nexus-share search` |
+
+The closed button says how many filters are set ("More filters (2 set)"), so a narrowed list is not mistaken for
+everything.
+
+```bash
+H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11434/v1/nexus/swarm/share
+# Basic: adapters for the models I have, smallest first.
+curl -s -H "$H" "$B/search?fits=mine&sort=smallest"
+# Common: MIT adapters under 64 MiB.
+curl -s -H "$H" "$B/search?kind=lora&licence=MIT&max_bytes=67108864"
+# Grades of one listed adapter for my models, then an exact check of one model file.
+curl -s -H "$H" "$B/fit?cid=$CID"
+curl -s -H "$H" -H 'Content-Type: application/json' -d "{\"cid\":\"$CID\",\"model\":\"qwen2.5-0.5b-q4.gguf\"}" "$B/fit"
+```
+
+Answer of the fit routes: `adapter` = `format`, `rank`, `targets` (count of changed layers), `base` (`name`,
+`family`, `architecture`, `sha256`, each may be null); each model row = `name`, `file`, `bytes`, `format`, `family`,
+`grade` (`exact`, `same_weights`, `compatible_variant`, `reported_working`, `same_family_untested`, `unknown`,
+`incompatible`), `label`, `reason`, `one_click`, `hashed`, `hash_helps`; `more` is true when more than 200 models
+exist (the 200 smallest are graded). The desktop shows "one click" only when its own grade table agrees.
+
 ## 5. Dependencies
 
 The hub client adds no dependency (reqwest, axum and ring were already used here). No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
@@ -375,6 +446,14 @@ workspace OSV check of 2026-12-21 applies.
   best-effort reading of each licence, not legal advice: a publisher can still mislabel a licence (reports and
   revocations, CSH-19, handle that). Size limits come from the signed sizes; installing from fetched blocks still
   assembles the CAR before unpacking, so very large models need that much free disk twice.
+- "Only adapters that fit my models" (CSH-44) works from what a listing states: its base family or its base file's
+  SHA-256. A PEFT adapter that states neither is not found by this filter even when its layer sizes fit one of your
+  models. Open such a listing and press "Check against my models": that check reads the layer sizes and is the
+  accurate one. The filter also counts a base file only for models you already checked for an exact match.
+- Fit grades compare layer names and sizes, family and file hashes. They do not run the adapter. "Compatible
+  variant" means it will load; whether it helps on a different fine-tune of the same base is not known.
+- Reading a large model for an exact match takes about as long as copying it once (a 40 GB file can take minutes).
+  The result is remembered until the file changes.
 - PEFT adapters usually state only a base *name*, not a hash, so they grade at most "Compatible variant" until the
   lineage graph (CSH-6) is fed from Discover metadata and NEXUS's own conversions; the graph code exists, the
   feeding is the desktop/runtime wiring row.
@@ -402,6 +481,17 @@ workspace OSV check of 2026-12-21 applies.
 - `revoked`: the item or its publisher is on the master's revocation list. `revocations_unreadable`: the stored list
   no longer verifies; run "Get new listings" to fetch a fresh one.
 - `hub_refused:404` on "Get from the hub": the hub does not hold a copy of the files; use peers or IPFS.
+
+- `not_an_adapter` (422) from the fit routes: the listing's kind is not `lora`. `not_listed` (404): the CID is not in
+  this computer's index (search again, or add the listing). `bad_cid`, `bad_model`, `bad_compat` (422): the value is
+  out of shape; a model is named by its file name only, as the GET answer gives it in `file`.
+- `no_such_model` (404): that file is not in the models folder (any more). `changed_while_reading` (409): the model
+  file changed while it was read, or is no longer the listed file; try again when nothing writes to it.
+- `busy` (409): another model file is being read for an exact match; wait for it to finish.
+- `bad_fits`, `bad_licence`, `bad_sort`, `bad_score`, `bad_publisher`, `score_type_required` (422) from search: a
+  filter is out of shape. `fits` only takes `mine` and only with kind `lora` (or no kind).
+- "Fits my models" shows nothing: no model in the models folder has a family the reader knows, or the adapters you
+  expect state no base (see section 6). Use "Check against my models" on the listing instead.
 
 - The preview says "The README is inside the package": the files are not on this computer yet. Get the package, or
   seed it if it is yours; then the real README shows.
@@ -442,6 +532,18 @@ workspace OSV check of 2026-12-21 applies.
 | merge report `conflict > 0` | a publisher signed two different packages with the same version | treat that publisher with care; the first one is kept |
 
 ## 8. Test evidence
+
+- CSH-44/45 fit grades and the full search in the desktop (commit `a9c3d75`, 2026-12-22):
+  - Rust unit tests, format check and clippy with the compiler version the GitHub checks use:
+    [2026-12-22_125202Z_share_a9c3d75](../../HistoryTest/runs/2026-12-22_125202Z_share_a9c3d75/RUN.md) (pass; 781 passed, 0 failed).
+  - A real runtime with a real Qwen2.5-0.5B model header, including an app that leaves in the middle of a hashing job:
+    [2026-12-22_125827Z_share_a9c3d75](../../HistoryTest/runs/2026-12-22_125827Z_share_a9c3d75/RUN.md) (pass; 50 checks).
+  - Desktop parity fixtures, type check, build and unit tests:
+    [2026-12-22_125903Z_desktop_a9c3d75](../../HistoryTest/runs/2026-12-22_125903Z_desktop_a9c3d75/RUN.md) (pass; 662 passed, 0 failed).
+  - Browser check in light and dark:
+    [2026-12-22_130422Z_desktop_a9c3d75](../../HistoryTest/runs/2026-12-22_130422Z_desktop_a9c3d75/RUN.md)
+    (partial; 299 passed, 2 failed. The 2 are one older step of the Develop page that fails on main too; every
+    step of this change passes in both themes).
 
 - CSH-12b two-node lab over real swarm sessions (fetch, re-seed after the publisher leaves, switch off, bad seeder
   struck out): [2026-12-21_092018Z_share_129f267](../../HistoryTest/runs/2026-12-21_092018Z_share_129f267/RUN.md) (pass).

@@ -148,6 +148,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Benchmark records between peers without a gateway (NBS-34)](../features/benchmark-record-swarm.md)
 - [`nbs_bench_swarm_routes.sh`: benchmark record routes in the real runtime](../commands/nbs-bench-swarm-routes.md)
 - [`nbs_local_pick_check.sh`: smallest installed model that meets a minimum score](../commands/nbs-local-pick-check.md)
+- [`csh_fit_check.sh`: adapter fit grades and search filters on a real runtime](../commands/csh-fit-check.md)
+- [`csh_hub_check.sh`: the community hub client against a real hub](../commands/csh-hub-check.md)
 - [`nbs_tally_check.sh`: verdicts and standing from public benchmark records](../commands/nbs-tally-check.md)
 - [`nbs_hardware_export_check.sh`: scores per model and hardware class from signed records](../commands/nbs-hardware-export-check.md)
 - [`nbs_evidence_check.sh`: evidence lines from signed benchmark results](../commands/nbs-evidence-check.md)
@@ -522,6 +524,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Fit cards (`nexus-fit-card-v1`)](../files/fit-cards.md)
 - [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
 - [Community hub files](../files/share-hub-files.md)
+- [Fit check files](../files/share-fit-files.md)
 - [Distillation and LoRA job records](../files/distil-record-formats.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7c711c566ec4ff99c4acdd7256173bd3d64a7a357cc733033b2db0742ab9872d",
+   "size": 1981
+  },
+  "artifacts/desktop-checks.sh": {
+   "sha256": "3324c2705e06759d89e1bfd01e12a7bb0f865c156a93f5d20b19b0335ac0110f",
+   "size": 496
+  },
+  "command.txt": {
+   "sha256": "d2a02307a99e06e2daf34ddb2fbc939f1c0567b84f24bce3ba1082bb492aa698",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "b3ff2dda2525b33f6b526922fb2beebd756ba0e1c6c2e0eff60ad4d1714446ba",
+   "size": 218
+  },
+  "logs/output.log": {
+   "sha256": "e31e47fb8463800d2777b900ccdc2651d62fa31a9c6c65f896da971b44878b7f",
+   "size": 146447
+  },
+  "results/summary.txt": {
+   "sha256": "b23bd74e7a8faf3d73493958158b9f7beb4aa55c3aa45606fa10bb87088fa2cb",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7593dd6c9f87dc649320affce2ff010dd6fadb8651582c0553af63e484ea5264",
+  "run_id": "2026-12-22_125827Z_share_a9c3d75"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "a9c3d75ed7085b9f7b56a22e3db9a68a03bbe932",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T12:59:03Z",
+  "dirty": false,
+  "duration_s": 22.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_125903Z_desktop_a9c3d75",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 662,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Fit grades and full search in the desktop: parity fixtures, type check, build and unit tests (CSH-44, CSH-45)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
