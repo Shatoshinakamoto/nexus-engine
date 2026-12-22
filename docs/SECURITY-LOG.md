@@ -57,7 +57,7 @@
 - **What changed:** the shell finishes a held call of your own run. It reads the gateway's record of the call, counts the yes of the first dialog only when tool and arguments are the same, asks again otherwise, and asks for every held workflow step with its whole arguments. `approvalTools` entries match whatever their case, and entries without an allowed tool are named. An imported `.nxmcp.json` keeps its marks. Every place that runs a command of a check or a connector says whether a sandbox confined it.
 - **Why it is secure now:** the yes comes only from the native dialog and covers one call with exactly the arguments shown (NIST AC-3, CWE-862, CWE-367); the proxy gets the id of the call, never the approver token (NIST AC-5); nothing that did not run is shown as done, and no missing sandbox is passed over in silence (CWE-451, CWE-636).
 - **Residual risk:** a proxy that keeps running while "Ask me first" is switched on can repeat a read-only answer that the session already had, until it restarts or its cache time ends. The sandbox leaves program folders on the PATH readable, and on a computer without one the command runs with your rights, which the texts now say.
-- **Verification:** `HistoryTest/runs/@RUN@`.
+- **Verification:** `HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627`.
 
 ## 2026-12-22 — Community items are used, stopped and removed by the runtime, each time after a full check (CSH-46, CSH-48, CSH-60)
 - **Type:** hardening (a new feature with its controls) and patch (one fault in the hub client, found by the new gate)

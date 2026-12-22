@@ -115,7 +115,7 @@ Run: [`2026-12-22_182840Z_runtime-bml_e58dae0`](../HistoryTest/runs/2026-12-22_1
 - The proxy names a held call in the new field `approval_id` of a tool result and takes `approval_id` on a workflow step
   ([nexus-proxy](features/nexus-proxy.md)).
 - `scripts/research/nti86_held_runs_check.mjs`: the desktop's own code against the real gateway and proxy.
-- Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md).
+- Run: [`2026-12-22_190101Z_approval-desktop_1f3e627`](../HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md).
 
 ## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
 

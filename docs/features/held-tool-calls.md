@@ -170,7 +170,7 @@ No new dependency. The desktop side uses the crates and npm packages already pin
 
 ## 8. Test evidence
 
-- [`@RUN@`](../../HistoryTest/runs/@RUN@/RUN.md): runs you start yourself: one yes for one tool, a dialog for each held
+- [`2026-12-22_190101Z_approval-desktop_1f3e627`](../../HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md): runs you start yourself: one yes for one tool, a dialog for each held
   workflow step, and the same with the real gateway and the real proxy.
 - [`2026-12-22_154031Z_mcp-gateway_75575ae`](../../HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae/RUN.md): Ask me first on a
   Read only tool, with the real gateway and the real proxy: one yes allows one read, a declined read never runs.
