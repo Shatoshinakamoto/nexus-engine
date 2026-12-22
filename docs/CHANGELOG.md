@@ -1,3 +1,20 @@
+## 2026-12-22 - Public site: 13 diagrams drawn again, reference pages rebuilt, undrawn diagrams fail the check
+
+### Fixed
+- 13 Mermaid diagrams in `docs/features/` did not parse, so the public site (and GitHub) showed their source text
+  instead of a picture: `a2a-client`, `browser-agent`, `cli-workers`, `community-sharing-hub`,
+  `coordinator-workflows`, `fourth-mode-xiv-engine-qualities`, `native-ocr`, `neural-firing-view`, `quality-hub`,
+  `settings-export-and-share`, `sleep-cycle-dreaming`, `suffix-drafter`, `telemetry-stream`. Causes: a `;` inside a
+  sequence-diagram message, and brackets, slashes or `|` in flowchart text without quotes. Only the diagram syntax
+  changed; no statement in those pages changed. All 294 diagrams of the site are drawn now.
+- The committed site pages were behind `main`: pages made from repository documents are rebuilt (7 new pages, the
+  rest changed lists and counts).
+
+### Added
+- `site/tools/check.mjs` check 7 (kind `diagram`): the site check fails when the build left a diagram undrawn.
+  The mark file now also holds the first lines of the block. Tests: `site/tools/check-diagrams.test.mjs` (3).
+  Docs: [commands/site-tools.md](commands/site-tools.md).
+
 ## 2026-12-22 - Speed up card: the right Rust toolchain on Windows by itself (NTI-147)
 
 ### Added

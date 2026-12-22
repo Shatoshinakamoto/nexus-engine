@@ -81,7 +81,7 @@ sequenceDiagram
   participant D as Native dialog
   participant B as nexus-browse --approval-pipe
   W->>C: browse.start {task, hosts, startUrl, private, model, maxSteps}
-  C->>C: check fields; runtime up; program and Chromium found; Offline Mode read
+  C->>C: check fields, runtime up, program and Chromium found, Offline Mode read
   C->>D: "Let the browser agent work on these sites?" (task, every site, model, steps)
   D-->>C: Start
   C->>B: fixed argument list, cleared environment
