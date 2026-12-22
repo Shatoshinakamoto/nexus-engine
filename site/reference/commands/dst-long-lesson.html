@@ -207,12 +207,14 @@ python3 -I scripts/real/dst_long_lesson.py --runtime target/release/nexus-runtim
   --student models/qwen2.5-0.5b-instruct-q4_k_m.gguf --teacher models/qwen2.5-1.5b-instruct-q4_k_m.gguf \
   --rows rows --items gsm8k/items.jsonl --out trial --steps 300 --check-answers 0 --need kept
 
-<span class="hljs-comment"># The long lesson with the number of questions fixed beforehand and both model files pinned.</span>
+<span class="hljs-comment"># The long lesson (PC check DST-PC-1) with everything fixed beforehand and both model files pinned. Its rows come from</span>
+<span class="hljs-comment"># dst_rows_gsm8k.py --heldout 1100 --train 3000 (heldout.jsonl sha256 b8090aeff860e039d608afcd6ff37d2eebd3b27cb3242148f6c54b62354201b7,</span>
+<span class="hljs-comment"># train.jsonl sha256 025a62039505cc35df409d5dad89a77f122fdbd134b5ec5e3ca8cd8ee5b4f419).</span>
 python3 -I scripts/real/dst_long_lesson.py --runtime target/release/nexus-runtime \
   --student models/qwen2.5-0.5b-instruct-q4_k_m.gguf --teacher models/qwen2.5-1.5b-instruct-q4_k_m.gguf \
   --student-sha256 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db \
   --teacher-sha256 6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e \
-  --rows rows --items gsm8k/items.jsonl --out lesson --steps 3000 --check-answers 1000</code></pre></div>
+  --rows rows --items gsm8k/items.jsonl --out lesson --steps 1000 --lr 0.00005 --check-answers 1000</code></pre></div>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <div class="table-wrap"><table>
 <thead>

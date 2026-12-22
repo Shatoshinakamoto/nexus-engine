@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad0338ea6608b84705171eb1c00f5827e770d8a99bacd85aa2339c1e09adcacc",
+   "size": 2103
+  },
+  "command.txt": {
+   "sha256": "104291cdcb1a4bb54216d30f3ceaf42691509fc104a7c69e79c652feefbf1d46",
+   "size": 188
+  },
+  "environment.md": {
+   "sha256": "28764acae731473a263a8fc9be65fd15f55df13521442a9f77f58ed18b2758bf",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "8ffe2c136fef637f865bcd64577a0a30159892f8ba7ad76f2ce458b32afc364f",
+   "size": 2101
+  },
+  "projects/input/line-end-proof.sh": {
+   "sha256": "57dd22fbb5ec9e882cb1c89897e3b900ead252eb40f6abfba0229f23d7f0edbe",
+   "size": 2721
+  },
+  "results/summary.txt": {
+   "sha256": "6cfec41f7fc186e5cabeb8d5347a614070dfee8455fcdb1d9a2be180aaae2395",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8032f91feb2da357eba2498264494756c059d5bddc2669b8d12777881237f870",
+  "run_id": "2026-12-22_142427Z_bench_87f2796"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "87f27965e23042d68b8033306024a608f086f090",
+  "count_unit": "",
+  "date_utc": "2026-12-22T14:24:31Z",
+  "dirty": true,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_142431Z_bench_87f2796",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized network benchmark scoring and universal score",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Line-end fault: the new tests find it in the old scripts, and the real GSM8K set gets one digest",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

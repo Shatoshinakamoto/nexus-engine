@@ -349,13 +349,29 @@ configurations; they are comparable between NEXUS runs.</p>
 <p><strong>Environment variables.</strong> Only the one named by <code>--api-key-env</code>. <strong>Exit codes:</strong> 0 ok, 1 error (<code>error: &lt;code&gt;</code> on
 stderr: <code>sha256_mismatch</code>, <code>pack_refused</code>, <code>pack_is_for_another_benchmark</code>, <code>adapter_not_runnable</code>, ...), 2 usage.
 <strong>Output:</strong> JSON summary on stdout; progress on stderr.</p>
+<h2 id="the-files-have-the-same-bytes-on-every-system">The files have the same bytes on every system</h2>
+<p>A question set is named by the SHA-256 of <code>items.jsonl</code>, so that file must not depend on the computer that wrote
+it. All text files of this script (<code>items.jsonl</code>, <code>spec.json</code>, <code>samples.jsonl</code>, <code>result.unsigned.json</code>,
+<code>summary.json</code>) are UTF-8 with LF line ends on Windows, Linux and macOS.</p>
+<ul>
+<li>Before 2026-12-22 <code>items</code> wrote CRLF line ends on Windows. The GSM8K file then had the SHA-256 <code>eb03d298...</code>
+instead of <code>65ec5cf4...</code>. Run <code>items</code> again on that computer to get the right file; nothing has to be downloaded
+again.</li>
+<li>Signed scores never had the fault. <code>nexus-bench pack build</code> puts every line into one normal form before it takes
+the digest a record names, so both files give the same pack.</li>
+<li><code>tests/test_bench_line_endings.py</code> keeps it that way. It runs the scripts with Python's Windows defaults switched
+on, so it finds the fault on Linux too, and it refuses a benchmark script that writes a text file without naming
+the line end: <code>python3 -I -m unittest discover -s tests -p &quot;test_bench_line_endings.py&quot;</code>.</li>
+</ul>
 <h2 id="judge-driver-scriptsbenchnbs_judge_runpy-nbs-13">Judge driver (<code>scripts/bench/nbs_judge_run.py</code>, NBS-13)</h2>
 <p><code>python3 -I scripts/bench/nbs_judge_run.py --bench PATH --items GSM8K_ITEMS --n N --endpoint URL --model ID --judge-cid CID --judge-family F --key-dir DIR --out DIR [--timeout S]</code> builds an answer-correctness calibration set
 (even items carry the reference answer, odd items a wrong number), asks the judge through <code>/v1/chat/completions</code>
 (greedy, 160 tokens), and writes <code>&lt;item&gt;.commit.json</code>, <code>&lt;item&gt;.reveal.json</code> (calibration), <code>&lt;item&gt;.secret.json</code>
 (owner-only), <code>gold.jsonl</code>, <code>replies/</code> and <code>summary.json</code>. A reply without a <code>Score: N</code> line is counted as <code>no_grade</code>,
 never guessed. <code>--n</code> is even, 2-200 (default 20); <code>--endpoint</code> must be https or loopback http (CWE-918); <code>--out</code>
-must not exist. Needs a non-root account only. Exit 0 ok, 2 bad arguments, 1 on any failure.</p>
+must not exist. Needs a non-root account only. Exit 0 ok, 2 bad arguments, 1 on any failure. The texts under
+<code>replies/</code> are written byte for byte, because the signed commit holds the SHA-256 of the graded answer: judges on
+Windows and on Linux grade the same prompt and name the same answer (since 2026-12-22).</p>
 <h2 id="security-notes">Security notes</h2>
 <ul>
 <li>Source files are accepted only with their pinned SHA-256; a changed upstream file stops <code>fetch</code> and <code>items</code>.</li>
@@ -385,7 +401,7 @@ NBS_ENDPOINT=http://127.0.0.1:11520 NBS_MODEL=qwen2.5-0.5b-instruct-q4_k_m NBS_M
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nbs-adapters.md"><code>docs/commands/nbs-adapters.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/bench-archive.html"><span>Previous</span>scripts/bench_archive.py: the benchmark archive</a><a class="pager-next" href="../../reference/commands/build-all.html"><span>Next</span>scripts/build-all.py - build every binary and the desktop insta…</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#adapters">Adapters</a></li><li class="toc-l2"><a href="#measured-results-2026-12-21">Measured results (2026-12-21)</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#judge-driver-scriptsbenchnbs_judge_runpy-nbs-13">Judge driver (scripts/bench/nbs_judge_run.py, NBS-13)</a></li><li class="toc-l2"><a href="#security-notes">Security notes</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#adapters">Adapters</a></li><li class="toc-l2"><a href="#measured-results-2026-12-21">Measured results (2026-12-21)</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#the-files-have-the-same-bytes-on-every-system">The files have the same bytes on every system</a></li><li class="toc-l2"><a href="#judge-driver-scriptsbenchnbs_judge_runpy-nbs-13">Judge driver (scripts/bench/nbs_judge_run.py, NBS-13)</a></li><li class="toc-l2"><a href="#security-notes">Security notes</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

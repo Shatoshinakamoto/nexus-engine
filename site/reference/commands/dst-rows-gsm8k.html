@@ -109,8 +109,11 @@ that is not the pinned one (<code>bad_heldout</code>, <code>bad_train</code>, <c
 <div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># The rows of the first real run (60 held-out, 600 training rows).</span>
 python3 -I scripts/real/dst_rows_gsm8k.py --out rows --heldout 60 --train 600
 
-<span class="hljs-comment"># The long lesson: 1,000 held-out questions, 3,000 training rows, from a copy that is already on the disk.</span>
-python3 -I scripts/real/dst_rows_gsm8k.py --out rows --heldout 1000 --train 3000 --<span class="hljs-built_in">source</span> gsm8k-train.jsonl</code></pre></div>
+<span class="hljs-comment"># The long lesson: 1,100 held-out questions (1,000 are answered, 100 are spare for rows that are too long for the</span>
+<span class="hljs-comment"># trainer) and 3,000 training rows, from a copy that is already on the disk.</span>
+python3 -I scripts/real/dst_rows_gsm8k.py --out rows --heldout 1100 --train 3000 --<span class="hljs-built_in">source</span> gsm8k-train.jsonl
+<span class="hljs-comment"># -&gt; heldout.jsonl sha256 b8090aeff860e039d608afcd6ff37d2eebd3b27cb3242148f6c54b62354201b7</span>
+<span class="hljs-comment">#    train.jsonl   sha256 025a62039505cc35df409d5dad89a77f122fdbd134b5ec5e3ca8cd8ee5b4f419</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead>
 <tr>
