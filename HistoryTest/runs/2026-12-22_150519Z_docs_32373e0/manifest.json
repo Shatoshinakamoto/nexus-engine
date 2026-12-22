@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0b3d43299b485e78ce9b32d897d915ed1b0450e7872e20440a146fe2595d5720",
+   "size": 1741
+  },
+  "command.txt": {
+   "sha256": "be6263f198d5a21029caa440c62c4af79dfd1ab0b4a0bdbd8a6b9232301eee77",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "75201de2b335aef3929c58e08c6d0b1105492cdc936a9624567c324cebaac852",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "1851f8b657cc422b80832d24366a16be1c40d071e01c927a778022e37f83b605",
+   "size": 509
+  },
+  "results/summary.txt": {
+   "sha256": "8142be54c025a1e6ada4b76a1b20afb1223352b3b332dd28fcda2d065a2f3b38",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d31c1b6ba44dee9a5306bcde96448121fa2d957ef4208d52200ae2095902ef17",
+  "run_id": "2026-12-22_145440Z_docs_c6c20ec"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "32373e0e44e60cc54d3cf80326fecfb1781d7eb3",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:05:19Z",
+  "dirty": false,
+  "duration_s": 44.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_150519Z_docs_32373e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "FocusQueue and Kairos concepts thread (cloud)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs and site checks after two changes to the external IDE contract draft (FQK-43)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
