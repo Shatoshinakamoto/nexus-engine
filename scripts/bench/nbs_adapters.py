@@ -34,7 +34,8 @@ Inputs (trust boundaries)
 
 Outputs
     JSON/JSONL files inside the chosen --out-dir (paths built from fixed names, CWE-22). Archive runs with
-    scripts/history_test.py.
+    scripts/history_test.py. Lines end with LF on every system, so one question set has one SHA-256 on Windows,
+    Linux and macOS (checked by tests/test_bench_line_endings.py).
 
 Security controls
     CWE-494 (pinned digests), CWE-400 (download, line and completion caps; per-request timeout), CWE-1333 (no
@@ -308,7 +309,9 @@ def cmd_items(a) -> int:
     items = build_items(a.adapter, read_checked(Path(a.src), a.adapter))
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    with open(fixed_child(out, "items.jsonl"), "w", encoding="utf-8") as f:
+    # SECURITY: newline="\n" keeps the bytes, and so the SHA-256 that names this question set, the same on Windows,
+    # where Python would otherwise write "\r\n" (NIST SI-7: an integrity value must not depend on the computer).
+    with open(fixed_child(out, "items.jsonl"), "w", encoding="utf-8", newline="\n") as f:
         for it in items:
             f.write(json.dumps(it, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n")
     spec = {"benchmark": src["benchmark"], "benchmark_version": "1", "title": src["title"],
@@ -316,7 +319,7 @@ def cmd_items(a) -> int:
                         "sha256": dataset_digest(src["files"]), "licence": src["licence"],
                         "licence_url": src["licence_url"]},
             "harness": LM_EVAL, "scorer": src["scorer"]}
-    fixed_child(out, "spec.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8")
+    fixed_child(out, "spec.json").write_text(json.dumps(spec, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"adapter": a.adapter, "items": len(items)}))
     return 0
 
@@ -636,7 +639,7 @@ def cmd_run(a) -> int:
                 r["score"], r["extracted"] = score_item(a.adapter, by_id[r["id"]], r["completion"])
             done[r["id"]] = r
     max_tokens = a.max_tokens or src["max_tokens"]
-    with open(samples_path, "a", encoding="utf-8") as f:
+    with open(samples_path, "a", encoding="utf-8", newline="\n") as f:  # same bytes on every system
         for n, it in enumerate(chosen, 1):
             if it["id"] in done:
                 continue
@@ -650,7 +653,8 @@ def cmd_run(a) -> int:
             print(f"[{n}/{len(chosen)}] {it['id']} score={s}", file=sys.stderr)
     # Rewrite the samples file so stored scores and extracted answers match this adapter version.
     tmp = fixed_child(out, "samples.jsonl.tmp")
-    tmp.write_text("".join(json.dumps(done[it["id"]], ensure_ascii=False) + "\n" for it in chosen), encoding="utf-8")
+    tmp.write_text("".join(json.dumps(done[it["id"]], ensure_ascii=False) + "\n" for it in chosen), encoding="utf-8",
+                   newline="\n")
     os.replace(tmp, samples_path)
     scores = [done[it["id"]]["score"] for it in chosen]
     k, n = sum(scores), len(scores)
@@ -675,7 +679,7 @@ def cmd_run(a) -> int:
         "prompt_tokens": sum(int(u.get("prompt_tokens", 0) or 0) for u in usage_of),
         "completion_tokens": sum(int(u.get("completion_tokens", 0) or 0) for u in usage_of),
     }
-    fixed_child(out, "result.unsigned.json").write_text(json.dumps(result) + "\n", encoding="utf-8")
+    fixed_child(out, "result.unsigned.json").write_text(json.dumps(result) + "\n", encoding="utf-8", newline="\n")
     per_task = {}
     if a.adapter == "bbh":
         for it in chosen:
@@ -689,7 +693,7 @@ def cmd_run(a) -> int:
                "no_answer": sum(1 for it in chosen if done[it["id"]]["extracted"] is None),
                "seconds": round(secs, 1), "completion_tokens": toks,
                "per_task": {t: f"{c}/{m}" for t, (c, m) in sorted(per_task.items())}}
-    fixed_child(out, "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+    fixed_child(out, "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(summary))
     return 0
 
