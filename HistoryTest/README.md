@@ -171,6 +171,7 @@ runs.
 | 2026-12-22 10:44:58 | distil | `f327219` | pass | [training tests 200 times side by side, release build, after the ledger lock fix (f327219d)](runs/2026-12-22_104458Z_distil_f327219/RUN.md) |
 | 2026-12-22 10:43:18 | distil | `f327219` | pass | [fmt and clippy of the distillation code with the ledger lock wait (f327219d)](runs/2026-12-22_104318Z_distil_f327219/RUN.md) |
 | 2026-12-22 10:43:14 | distil | `f327219` | pass | [nexus-distil unit and CLI tests with the ledger lock wait (f327219d)](runs/2026-12-22_104314Z_distil_f327219/RUN.md) |
+| 2026-12-22 10:37:01 | runtime-bml | `afa8463` | partial | [Compressed latent KV cache for MLA models (BML-6)](runs/2026-12-22_103701Z_runtime-bml_afa8463/RUN.md) |
 | 2026-12-22 10:31:03 | bench | `c570d5e` | pass | [NBS-47 local model pick: real binary gate](runs/2026-12-22_103103Z_bench_c570d5e/RUN.md) |
 | 2026-12-22 10:30:57 | bench | `c570d5e` | pass | [NBS-47 local model pick: nexus-bench crate tests](runs/2026-12-22_103057Z_bench_c570d5e/RUN.md) |
 | 2026-12-22 10:27:00 | distil | `b815739` | pass | [nexus-runtime unit tests of the distillation modules after merging main (b8157397)](runs/2026-12-22_102700Z_distil_b815739/RUN.md) |
@@ -195,6 +196,7 @@ runs.
 | 2026-12-22 09:13:57 | runtime-nxdb49-distil-real | `186a3aa` | pass | [NXDB-49-2 distil savings: teacher tokens saved by distilled store pages](runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md) |
 | 2026-12-22 09:09:06 | share | `feb0ec3` | pass | [Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)](runs/2026-12-22_090906Z_share_feb0ec3/RUN.md) |
 | 2026-12-22 09:06:39 | bench | `50ddcab` | pass | [Minimum-score rule: shared test cases](runs/2026-12-22_090639Z_bench_50ddcab/RUN.md) |
+| 2026-12-22 08:59:16 | runtime-bml | `e2838af` | pass | [BML-1b exact-bits AVX2 kernels for Q2_K, Q3_K, IQ4_XS, IQ1: before/after speed and tests](runs/2026-12-22_085916Z_runtime-bml_e2838af/RUN.md) |
 | 2026-12-22 08:47:31 | front-matter-nti145 | `b699c15` | fail | [NTI-145 front-matter gate on NEW held-out set 4 (48 docs, Qwen2.5-7B)](runs/2026-12-22_084731Z_front-matter-nti145_b699c15/RUN.md) |
 | 2026-12-22 08:45:35 | lcb-nxdb49-quick-model | `186a3aa` | partial | [NXDB-49-1 cloud smoke: store merge of Qwen2.5 0.5B base + Instruct vs Instruct, LCB v6 easy 40](runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) |
 | 2026-12-22 08:35:48 | runtime-nxdb49-heal-real | `186a3aa` | pass | [NXDB-49-3 quick model + Heal vs best source vs from scratch](runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md) |

@@ -39,6 +39,33 @@
   [nbs-runtime-pick-routes](commands/nbs-runtime-pick-routes.md); two rows in
   [environment variables](configuration/environment-variables.md).
 
+## 2026-12-22 - Compressed latent KV cache for DeepSeek-style models (BML-6)
+
+### Added
+- `NEXUS_KV_DTYPE=f16|int8c` now also covers multi-head latent attention (MLA: DeepSeek-V2/V3, GLM). `int8c` keeps one
+  byte per latent value plus one scale per token and 64 values: 612 bytes per token and layer instead of 2,304 for
+  `f32`. On DeepSeek-Coder-V2-Lite `int8c`
+  held 27% of the `f32` bytes, kept the same top token on 97.7-99.2% of steps (mean KL 0.002-0.004) and ran at the
+  same speed within noise. Opt-in; `k8v5` uses `f16` on these models. See [kv-store.md](features/kv-store.md).
+- `examples/bsl16_kv_fidelity.rs` also prints the largest relative logit difference, prefill time and time per step.
+
+### Changed
+- MLA caches store each latent row once instead of as a key copy and a value copy. The default `f32` cache of these
+  models halves; results are unchanged.
+## 2026-12-22 - BML-1b fast in-place kernels for Q2_K, Q3_K, IQ4_XS and IQ1 (opt-in path)
+
+### Added
+- `crates/nexus-runtime/src/lowbit_avx2.rs`: AVX2 kernels for all ten in-place low-bit kinds, bit-identical to
+  decode-then-dot; two rows side by side for one input, weights rebuilt once for up to 8 inputs. One thread: Q2_K, Q3_K,
+  IQ4_XS and IQ1 are 5-8x faster; real Q2_K decode about 6x faster (0.78-0.91x of Q8_0 on a quiet cloud box, was
+  0.12-0.21x). Used only with `NEXUS_LOWBIT_NATIVE=1`.
+- `iq_dequant::iq1_groups`: IQ1 blocks as groups of 8; the IQ1 decoders are now built on it.
+- Test `raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs`: fully random block bytes, odd row counts, 1 to 8
+  inputs. The lab test also prints the 8-input speed.
+
+### Changed
+- `iq_dequant::decode_f16_bits` builds the bits directly instead of calling `powi` (same result for all 65,536 inputs,
+  tested). `quant::IQ4_NL_VALUES` is public.
 ## 2026-12-22 - Smallest installed model that meets a minimum score (NBS-47, first part)
 
 ### Added

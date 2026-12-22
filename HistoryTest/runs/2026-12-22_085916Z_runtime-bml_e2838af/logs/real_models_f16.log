@@ -1,0 +1,31 @@
+== native Q2_K new with F16 reference | load 6.38 5.63 5.19 | rustc running: 0
+
+running 1 test
+test real_lowbit_model_runs_in_place ... in-place low-bit: load 0.2 s, tensor data 639 MiB, prefill 13 tok 2.12 s, decode 5.99 tok/s, dtypes {"F32": 141, "Q2_K": 112, "Q3_K": 56, "Q4_K": 28, "Q6_K": 1}
+Q8_0 transcode (default): load 18.8 s, tensor data 1565 MiB, prefill 13 tok 2.16 s, decode 5.57 tok/s, dtypes {"F32": 141, "Q8_0": 197}
+in-place low-bit vs Q8_0 transcode (default): worst max|diff|/range 5.83e-3, argmax 13/13, greedy tokens equal: true
+F16 transcode (reference): load 28.7 s, tensor data 2945 MiB, prefill 13 tok 3.26 s, decode 3.97 tok/s, dtypes {"F16": 197, "F32": 141}
+in-place low-bit vs F16 transcode (reference): worst max|diff|/range 2.83e-4, argmax 13/13, greedy tokens equal: true
+Q8_0 transcode (default) vs F16 transcode (reference): worst max|diff|/range 5.92e-3, argmax 13/13, greedy tokens equal: true
+closeness to the F16 reference: in-place 2.83e-4 vs Q8_0 5.92e-3
+speed: in-place decode 5.99 tok/s vs Q8_0 5.57 tok/s (1.07x); load 0.2 s vs 18.8 s; prefill 2.12 s vs 2.16 s; tensor data 639 vs 1565 MiB (2.45x smaller)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 91.22s
+
+== native IQ3_XS new with F16 reference | load 6.16 5.73 5.26 | rustc running: 0
+
+running 1 test
+test real_lowbit_model_runs_in_place ... in-place low-bit: load 0.1 s, tensor data 692 MiB, prefill 13 tok 4.05 s, decode 3.42 tok/s, dtypes {"F32": 141, "IQ3_S": 70, "IQ3_XXS": 98, "Q4_K": 28, "Q6_K": 1}
+Q8_0 transcode (default): load 21.3 s, tensor data 1565 MiB, prefill 13 tok 2.47 s, decode 4.97 tok/s, dtypes {"F32": 141, "Q8_0": 197}
+in-place low-bit vs Q8_0 transcode (default): worst max|diff|/range 1.59e-2, argmax 12/13, greedy tokens equal: true
+F16 transcode (reference): load 28.4 s, tensor data 2945 MiB, prefill 13 tok 3.64 s, decode 3.43 tok/s, dtypes {"F16": 197, "F32": 141}
+in-place low-bit vs F16 transcode (reference): worst max|diff|/range 1.24e-3, argmax 13/13, greedy tokens equal: true
+Q8_0 transcode (default) vs F16 transcode (reference): worst max|diff|/range 1.64e-2, argmax 12/13, greedy tokens equal: true
+closeness to the F16 reference: in-place 1.24e-3 vs Q8_0 1.64e-2
+speed: in-place decode 3.42 tok/s vs Q8_0 4.97 tok/s (0.69x); load 0.1 s vs 21.3 s; prefill 4.05 s vs 2.47 s; tensor data 692 vs 1565 MiB (2.26x smaller)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 108.45s
+
+== end | load 6.09 5.77 5.32 | rustc running: 0

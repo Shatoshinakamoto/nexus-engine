@@ -1,0 +1,48 @@
+== native Q2_K base 1 | load 3.10 5.57 5.40 | rustc running: 0
+
+running 1 test
+test real_lowbit_model_runs_in_place ... in-place low-bit: load 0.2 s, tensor data 639 MiB, prefill 13 tok 8.11 s, decode 1.58 tok/s, dtypes {"F32": 141, "Q2_K": 112, "Q3_K": 56, "Q4_K": 28, "Q6_K": 1}
+Q8_0 transcode (default): load 17.5 s, tensor data 1565 MiB, prefill 13 tok 1.06 s, decode 11.17 tok/s, dtypes {"F32": 141, "Q8_0": 197}
+in-place low-bit vs Q8_0 transcode (default): worst max|diff|/range 5.83e-3, argmax 13/13, greedy tokens equal: true
+speed: in-place decode 1.58 tok/s vs Q8_0 11.17 tok/s (0.14x); load 0.2 s vs 17.5 s; prefill 8.11 s vs 1.06 s; tensor data 639 vs 1565 MiB (2.45x smaller)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.91s
+
+== native Q2_K new 1 | load 2.69 4.91 5.18 | rustc running: 0
+
+running 1 test
+test real_lowbit_model_runs_in_place ... in-place low-bit: load 0.1 s, tensor data 639 MiB, prefill 13 tok 1.48 s, decode 10.19 tok/s, dtypes {"F32": 141, "Q2_K": 112, "Q3_K": 56, "Q4_K": 28, "Q6_K": 1}
+Q8_0 transcode (default): load 15.5 s, tensor data 1565 MiB, prefill 13 tok 1.24 s, decode 11.14 tok/s, dtypes {"F32": 141, "Q8_0": 197}
+in-place low-bit vs Q8_0 transcode (default): worst max|diff|/range 5.83e-3, argmax 13/13, greedy tokens equal: true
+speed: in-place decode 10.19 tok/s vs Q8_0 11.14 tok/s (0.91x); load 0.1 s vs 15.5 s; prefill 1.48 s vs 1.24 s; tensor data 639 vs 1565 MiB (2.45x smaller)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 42.70s
+
+== native Q2_K base 2 | load 2.21 4.46 5.01 | rustc running: 0
+
+running 1 test
+test real_lowbit_model_runs_in_place ... in-place low-bit: load 0.2 s, tensor data 639 MiB, prefill 13 tok 7.14 s, decode 1.82 tok/s, dtypes {"F32": 141, "Q2_K": 112, "Q3_K": 56, "Q4_K": 28, "Q6_K": 1}
+Q8_0 transcode (default): load 15.2 s, tensor data 1565 MiB, prefill 13 tok 0.93 s, decode 14.59 tok/s, dtypes {"F32": 141, "Q8_0": 197}
+in-place low-bit vs Q8_0 transcode (default): worst max|diff|/range 5.83e-3, argmax 13/13, greedy tokens equal: true
+speed: in-place decode 1.82 tok/s vs Q8_0 14.59 tok/s (0.12x); load 0.2 s vs 15.2 s; prefill 7.14 s vs 0.93 s; tensor data 639 vs 1565 MiB (2.45x smaller)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.04s
+
+== native Q2_K new 2 | load 2.42 4.07 4.84 | rustc running: 0
+
+running 1 test
+test real_lowbit_model_runs_in_place ... in-place low-bit: load 0.1 s, tensor data 639 MiB, prefill 13 tok 1.25 s, decode 11.30 tok/s, dtypes {"F32": 141, "Q2_K": 112, "Q3_K": 56, "Q4_K": 28, "Q6_K": 1}
+Q8_0 transcode (default): load 14.2 s, tensor data 1565 MiB, prefill 13 tok 0.99 s, decode 14.53 tok/s, dtypes {"F32": 141, "Q8_0": 197}
+in-place low-bit vs Q8_0 transcode (default): worst max|diff|/range 5.83e-3, argmax 13/13, greedy tokens equal: true
+speed: in-place decode 11.30 tok/s vs Q8_0 14.53 tok/s (0.78x); load 0.1 s vs 14.2 s; prefill 1.25 s vs 0.99 s; tensor data 639 vs 1565 MiB (2.45x smaller)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.18s
+
+== native Q2_K base 3 | load 1.98 3.78 4.71 | rustc running: 0
+
+running 1 test
+test real_lowbit_model_runs_in_place ... in-place low-bit: load 0.1 s, tensor data 639 MiB, prefill 13 tok 7.30 s, decode 2.11 tok/s, dtypes {"F32": 141, "Q2_K": 112, "Q3_K": 56, "Q4_K": 28, "Q6_K": 1}

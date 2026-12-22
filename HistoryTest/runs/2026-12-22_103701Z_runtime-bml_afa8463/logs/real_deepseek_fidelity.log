@@ -1,0 +1,15 @@
+== code 2048 128  09:26:23 up  4:44,  0 user,  load average: 2.67, 2.47, 2.56
+[nexus-runtime] loaded 'dsv2lite-q4km.gguf' directly (gguf-direct): 4395 of 5291 tensors used in place, 2618 MiB transcoded into RAM
+format  kv_bytes   vs_f32  mean_kl     p99_kl      top1   max_rel   prefill_s  ms_step
+f32     135364608  1.000   0           0           1.000  0         526.60     316.97
+f16     67682304   0.500   0.000511    0.005617    1.000  0.05470   519.99     354.77
+int8c   36687168   0.271   0.002194    0.044394    0.992  0.06413   536.26     317.32
+k8v5    67682304   0.500   0.000511    0.005617    1.000  0.05470   486.58     319.40
+== prose 1024 128  10:14:07 up  5:32,  0 user,  load average: 4.00, 4.00, 3.97
+[nexus-runtime] loaded 'dsv2lite-q4km.gguf' directly (gguf-direct): 4395 of 5291 tensors used in place, 2618 MiB transcoded into RAM
+format  kv_bytes   vs_f32  mean_kl     p99_kl      top1   max_rel   prefill_s  ms_step
+f32     71663616   1.000   0           0           1.000  0         235.96     295.43
+f16     35831808   0.500   0.000322    0.002374    0.984  0.02661   239.11     266.90
+int8c   19766592   0.276   0.003921    0.063943    0.977  0.05568   230.59     267.25
+k8v5    35831808   0.500   0.000322    0.002374    0.984  0.02661   221.63     231.88
+ALLDONE 10:36:46 up 5:55, 0 user, load average: 3.96, 3.98, 3.99

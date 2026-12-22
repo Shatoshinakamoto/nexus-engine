@@ -17,6 +17,22 @@
 - **Accepted risk:** a file changed without a new size or change time keeps its remembered id until the runtime restarts; the pick is advice to the caller and the model loader still checks what it loads. Whoever can write to the results folder and holds the signing key decides the pick: keep both owner-only.
 - **Verification:** `cargo test --locked -p nexus-runtime --lib bench_` (2 passed, `HistoryTest/runs/2026-12-22_104837Z_bench_13c75d5`); `scripts/real/nbs_runtime_pick_routes.sh` with a real model (`HistoryTest/runs/2026-12-22_105147Z_bench_13c75d5`, pass).
 
+## 2026-12-22 — Compressed latent KV cache for MLA models (BML-6)
+- **Type:** hardening (extends an opt-in feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-125 / CWE-787 (row length checked before a page is written; page, group, centre, head and output sizes checked before the kernel reads), CWE-754 (a NaN or infinite latent is refused instead of becoming int8 zeros; non-finite scores still fail closed), CWE-20 (`NEXUS_KV_DTYPE` keeps its exact allow-list), NIST SI-7 (a disk prefix whose two copies of a latent row differ is refused).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/{engine,kv_store}.rs`.
+- **What changed:** MLA models honour `NEXUS_KV_DTYPE=f16|int8c`; the latent row is stored once per token in every format. No `unsafe` and no new dependency.
+- **Why it is secure now:** the default stays exact `f32`, so stored values change only by explicit opt-in (NIST CM-6); mismatched shapes return an error instead of reading; pages stay copy-on-write between sessions (CWE-200).
+- **Verification:** `HistoryTest/runs/2026-12-22_103701Z_runtime-bml_afa8463` (hostile-shape, exactness, prefix-disk and suite tests pass; real DeepSeek-Coder-V2-Lite compared with `f32`).
+## 2026-12-22 — AVX2 kernels for all in-place low-bit GGUF kinds (BML-1b)
+- **Type:** hardening (faster kernels on an opt-in path; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-125 / CWE-787 (tensor sizes checked with overflow-checked arithmetic first; each block then becomes a fixed-size array, or an error, before any SIMD load; stores go to fixed-size arrays), CWE-129 (IQ grid indexes masked; permutes and shuffles only select inside a register), CWE-758 (`unsafe` AVX2 code called only after a runtime CPU check), CWE-400 (at most 8 inputs per call), NIST SI-7 (results bit-identical to the shared block decoder).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/{lowbit_avx2 (new),lowbit,lib}.rs`, `crates/nexus-ollama/src/{iq_dequant,quant}.rs`. No new dependencies.
+- **What changed:** Q2_K, Q3_K, IQ4_XS and IQ1 blocks are multiplied from registers instead of being decoded to a float buffer first; the IQ2/IQ3 kernels moved into the same module.
+- **Why it is secure now:** hostile block bytes cannot steer a memory access, and any size mismatch fails closed. The path stays off unless `NEXUS_LOWBIT_NATIVE=1`. Formal compliance needs an assessment.
+- **Verification:** `HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af` (random-byte exactness test, hostile shapes, ggml oracle test, real-model tests).
 ## 2026-12-22 — Local model pick believes only this computer's own results (NBS-47)
 - **Type:** hardening (new feature, fail-closed rules)
 - **CVE / CWE / advisory:** none. CWE-345 (results of other keys, names without content), CWE-636 (no pick when nothing passes), CWE-59 and CWE-400 (models folder), CWE-20 (candidates file, numbers).

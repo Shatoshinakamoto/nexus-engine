@@ -333,7 +333,8 @@ fn e8m0_half(e: u8) -> f32 {
     f32::from_bits(bits)
 }
 
-const IQ4_NL_VALUES: [i8; 16] = [
+/// IQ4_NL / IQ4_XS codebook (ggml `kvalues_iq4nl`). Public so the in-place IQ4_XS kernel shuffles the same table.
+pub const IQ4_NL_VALUES: [i8; 16] = [
     -127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113,
 ];
 
