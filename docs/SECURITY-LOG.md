@@ -1,3 +1,43 @@
+## 2026-12-22 — Browser agent: write gate, approval questions and password masking
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-532 (sensitive information in a log), CWE-598, CWE-862, CWE-451, CWE-362, CWE-400
+- **Severity:** no CVSS score assigned. The browser reaches allowed sites only, in a fresh profile; the pages of an allowed site would have to use it.
+- **Affected:** `nexus-browse` and the Browser agent card of NEXUS Desktop: `crates/nexus-proxy/src/mcp_nx/browser.rs`, `browser_agent.rs`, `src/bin/nexus-browse.rs`.
+- **What changed:** a service worker gets the write gate from the browser, not from its tab, so it keeps it when the tab opens another site. A refused write leads to a question only when the repeated action itself caused it, and that question can now be reached on every page. After an approved action new WebSocket connections are refused at once, and open ones are cut within five seconds. A typed password is compared byte by byte with every form an address can give it, before texts are shortened, and is hidden in approval questions. A browser that ends stops the run at once with its report.
+- **Why it is secure now:** no write leaves the browser without a yes for the action that caused it (NIST AC-3, AC-6, OWASP LLM06); the question names what that action sends (CWE-451); reports and questions hold no typed password (CWE-532, CWE-598); waiting is bounded (CWE-400).
+- **Residual risk:** GET requests are not gated, so a page can put data into an address of an allowed site. A password shorter than three characters is hidden only in the step that typed it. A write in the first milliseconds of a new page can still be counted for the click before, which asks once too often.
+- **Verification:** `HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1`.
+
+## 2026-12-22 — Broad child-safety screen: whole ordinary words are exempt from the stem match (NTI-154)
+- **Type:** patch (false refusals)
+- **CVE / CWE / advisory:** none; CWE-176, CWE-180, CWE-400, NIST SC-24, AC-3
+- **Severity:** no CVSS score assigned. Harmless text was refused; nothing was let through.
+- **Affected:** `crates/nexus-runtime/src/media_minor_detector.rs` (`names_sexual`), rule `ms-child-safety-broad-screen` only
+- **What changed:** a reviewed list of whole words that begin like a sexual word but have no sexual reading is no longer counted. The stems themselves are unchanged.
+- **Why it is secure now:** anything not on the list is judged as before, so an unknown compound or form still counts. A listed word is exempt only when the person wrote it plainly; letters joined by the folding (spaced letters, zero-width or soft hyphen characters, leet digits) still count, so the list cannot hide a word. The locked core `ms-child-safety-block` was not changed.
+- **Accepted risk:** the exempt words themselves can no longer trigger the broad screen. Words with any sexual reading in a supported language were left out of the list, so some false flags remain.
+- **Verification:** the 101 media tests that passed before the change (`HistoryTest/runs/2026-12-22_175220Z_child-safety-nti154-before_bddc814`) pass after it, with 4 new ones (`HistoryTest/runs/2026-12-22_175913Z_child-safety-nti154_bddc814`). The census of 2026-12-13 was not re-run because its texts are not on this machine; the change can only remove broad hits, never add any.
+
+## 2026-12-22 — Front matter: the model's list of organisations can only choose names the document has (NTI-152)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`
+- **What changed:** at most one extra request per document asks the loopback model for the organisations and their roles.
+- **Why it is secure now:** at most 20 entries are read, each is length-checked, and a name is used only when the document contains it and passes grounding again. A failed request leaves the first answer. The request uses the shared local-only client (NIST SC-7). No dependency was added.
+- **Known problem, not changed here:** the switchable broad child-safety screen refuses the harmless pair "menores de 18 años" and "Sexta" (sixth). It fails closed: the conversion stops and nothing is written. The locked core is a different rule and did not cause it. Plan row `NTI-154`.
+- **Verification:** 0 ungrounded values in 48 unseen documents, 4 of 4 non-loopback endpoints refused; the accuracy target was missed by one document (`HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568`); unit and privacy tests (`HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e`).
+
+## 2026-12-22 — Settings import: the saved change is the allowed change
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-451 (misrepresentation of critical information), CWE-345, CWE-367, CWE-20, CWE-532
+- **Severity:** no CVSS score assigned. Local only, and every import still needs the person's yes. Using it needs a settings file from someone else, for the key list also its passphrase.
+- **Affected:** NEXUS Desktop and `nexus-settings`: `claude-rust/core/src/settings_bundle.rs`, `settings_plan.rs`, `settings_bridge.rs`, `bridge.rs` (saving desktop settings), `secrets.rs`, `bin/nexus-settings.rs`; `crates/nexus-redact` (new `redact_keys`).
+- **What changed:** the plain list of key names must equal the names in the encrypted part, and each key is checked before anything is written. Project names are trimmed and unique in a file. Placeholders of a redacted file never replace the receiver's project texts, folders, notes, connections or connectors. All questions, also the one about desktop settings, come before the first write; then the plan is made again and compared with the allowed one. The question masks keys only and says when it does.
+- **Why it is secure now:** the yes covers the change that is saved (NIST AC-3, CM-5): one list, computed from the stores, checked again after the answer (CWE-367), and any difference stops the import (fail closed, CWE-636). Readable addresses let the person see where a connection goes (CWE-451), and keys stay off the screen (CWE-532).
+- **Residual risk:** between the last check and the save there is a moment without a lock over all stores. A disk or key store that fails while saving leaves a part of the import; the message names it. `nexus-settings import --apply` asks no question.
+- **Verification:** `HistoryTest/runs/2026-12-22_173320Z_claude-rust_1b2d705`.
+
 ## 2026-12-22 — Escalation in `decide`: an unconfirmed answer never reads as confirmed, and only a signed local score chooses the second model (NBS-48, NXDB-74)
 - **Type:** hardening (new opt-in options of a local command; one shared input check)
 - **CVE / CWE / advisory:** none; CWE-636, CWE-345, CWE-367, CWE-835, CWE-400, CWE-20, CWE-863, CWE-117, CWE-73; NIST SI-7, SI-10, SI-17, AC-3

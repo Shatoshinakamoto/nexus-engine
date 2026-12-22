@@ -1,0 +1,134 @@
+
+=== A real server with a small test model: streamed and unstreamed turns with tools
++ cargo test --locked -p nexus-runtime --test ollama_tools_stream_http --test api_ollama_durations_http
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.93s
+     Running tests/api_ollama_durations_http.rs (target/debug/build/nexus-runtime/3c2d1a3014760916/out/api_ollama_durations_http-3c2d1a3014760916)
+
+running 1 test
+test api_chat_and_generate_report_prompt_and_eval_durations ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/ollama_tools_stream_http.rs (target/debug/build/nexus-runtime/5f6ced105e6bf811/out/ollama_tools_stream_http-5f6ced105e6bf811)
+
+running 1 test
+test a_streamed_chat_with_tools_is_answered_when_the_turn_is_complete ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+
+=== A real server with a small test model: streamed and unstreamed turns with tools: ok, 3 s
+
+=== Units: reading a complete turn, and the tool-call parser
++ cargo test --locked -p nexus-runtime --lib -- ollama_tool_call_tests tool_calls
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `test` profile [unoptimized] target(s) in 0.30s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/4df052a52d74e679/out/nexus_runtime-4df052a52d74e679)
+
+running 21 tests
+test server::ollama_tool_call_tests::chat_request_without_tools_is_unchanged ... ok
+test server::ollama_tool_call_tests::chat_request_now_parses_tools_instead_of_dropping_them ... ok
+test server::ollama_tool_call_tests::ollama_shape_handles_multiple_calls ... ok
+test server::ollama_tool_call_tests::ollama_shape_has_object_arguments_and_no_openai_keys ... ok
+test server::ollama_tool_call_tests::ollama_shape_keeps_raw_string_when_arguments_do_not_parse ... ok
+test tool_calls::tests::arguments_are_checked_against_the_tool_schema ... ok
+test server::ollama_tool_call_tests::a_complete_turn_becomes_text_or_calls ... ok
+test server::ollama_tool_call_tests::history_tool_calls_are_kept ... ok
+test embed_rerank::tests::assistant_tool_calls_with_null_content_are_rendered ... ok
+test tool_calls::tests::extracts_tagged_and_raw_json_tool_calls_and_rejects_undeclared_tools ... ok
+test tool_calls::tests::attribute_form_does_not_borrow_from_the_next_tag ... ok
+test tool_calls::tests::extracts_attribute_form_tool_call_tag ... ok
+test tool_calls::tests::harmony_turns_show_only_the_final_text ... ok
+test tool_calls::tests::hostile_template_text_is_contained_by_the_tool_scanner ... ok
+test tool_calls::tests::native_family_call_syntaxes_are_parsed ... ok
+test tool_calls::tests::history_tool_calls_render_and_round_trip ... ok
+test tool_calls::tests::native_family_calls_are_refused_when_not_allowed ... ok
+test tool_calls::tests::hermes_block_matches_qwen_template_text ... ok
+test tool_calls::tests::tools_tag_wrapped_call_is_parsed_and_checked ... ok
+test tool_calls::tests::quoted_scalars_are_unquoted_to_the_declared_type ... ok
+test tool_calls::tests::harmony_types_are_bounded_and_inert ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 1623 filtered out; finished in 0.04s
+
+=== Units: reading a complete turn, and the tool-call parser: ok, 0 s
+
+=== Format
++ cargo fmt -- --check
+=== Format: ok, 25 s
+
+=== clippy
++ cargo clippy --locked -p nexus-runtime --all-targets -- -D warnings
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `dev` profile [unoptimized] target(s) in 0.69s
+=== clippy: ok, 1 s
+
+all steps ok

@@ -395,6 +395,17 @@ impl Drop for Inflight<'_> {
     }
 }
 
+/// Desktop settings that were checked and, where needed, allowed by the person, but not written yet. It holds the
+/// settings turn, so nothing else can save desktop settings between the answer and the write (CWE-367).
+struct ReadyConfig<'a> {
+    _turn: tokio::sync::MutexGuard<'a, ()>,
+    next: DesktopConfig,
+    changes: Vec<crate::config_diff::ConfigChange>,
+    asked: bool,
+    digest: String,
+    action: String,
+}
+
 /// The bridge: dispatcher plus handlers.
 pub struct Bridge {
     deps: BridgeDeps,
@@ -1910,26 +1921,44 @@ impl Bridge {
 
     /// Saves checked settings after the right confirmation; shared by set, reset and import.
     async fn save_config(&self, next: DesktopConfig, action: &str) -> Result<Value, BridgeError> {
-        let _turn = self.config_turn.lock().await;
+        match self.ready_config(next, action).await? {
+            Ok(ready) => self.store_config(ready).await,
+            Err(answer) => Ok(answer),
+        }
+    }
+
+    /// Why a new engine state file cannot be used; None when it can, or when it is not new.
+    ///
+    /// Security: checked on disk before any dialog, so the person is never asked about a file the proxy start would
+    /// refuse (owner, permissions, SQLite header; CWE-73, CWE-732).
+    async fn new_engine_state_problem(&self, next: &DesktopConfig) -> Result<Option<String>, BridgeError> {
+        let mine = self.deps.config.get().engine_state_path;
+        let Some(path) = next.engine_state_path.clone().filter(|p| mine.as_deref() != Some(p.as_str())) else {
+            return Ok(None);
+        };
+        let host = Arc::clone(&self.deps.setup);
+        let problem = blocking(move || Ok(host.engine_state_problem(&path))).await?;
+        Ok(problem.map(|p| format!("That engine state file cannot be used. {p}")))
+    }
+
+    /// The first half of [`Bridge::save_config`]: checks, and the person's answer. Nothing is written yet, so an import
+    /// can ask everything before it changes anything.
+    /// @returns the settings to store, or the answer for the window when there is nothing to change ("ok") or when
+    /// they are refused or declined.
+    async fn ready_config(
+        &self,
+        next: DesktopConfig,
+        action: &str,
+    ) -> Result<Result<ReadyConfig<'_>, Value>, BridgeError> {
+        let turn = self.config_turn.lock().await;
         let prev = self.deps.config.get();
         let changes = config_changes(&prev, &next);
         // Nothing to change: no dialog and no write (an import of the current settings, a reset of defaults).
         if changes.is_empty() {
-            return Ok(json!({ "ok": true, "config": prev.to_value() }));
+            return Ok(Err(json!({ "ok": true, "config": prev.to_value() })));
         }
-        // SECURITY: a new engine state file is checked on disk before the dialog, so the person is never asked about
-        // a file the proxy start would refuse (owner, permissions, SQLite header; CWE-73, CWE-732).
-        if let Some(path) = next
-            .engine_state_path
-            .clone()
-            .filter(|p| prev.engine_state_path.as_deref() != Some(p.as_str()))
-        {
-            let host = Arc::clone(&self.deps.setup);
-            if let Some(problem) = blocking(move || Ok(host.engine_state_problem(&path))).await? {
-                return Ok(
-                    json!({ "ok": false, "error": format!("That engine state file cannot be used. {problem}"), "code": "E_BAD_REQUEST" }),
-                );
-            }
+        if let Some(problem) = self.new_engine_state_problem(&next).await? {
+            return Ok(Err(json!({ "ok": false, "error": problem, "code": "E_BAD_REQUEST" })));
         }
         let sensitive = changes.iter().any(|c| c.sensitive);
         let approval: Option<ApprovalRequest> = if action == "config.reset" {
@@ -1946,9 +1975,16 @@ impl Bridge {
             let answer = self.deps.approvals.request(req).await?;
             digest = answer.digest;
             if answer.decision != Decision::Allowed {
-                return Ok(declined(answer.decision, "Your settings were not changed."));
+                return Ok(Err(declined(answer.decision, "Your settings were not changed.")));
             }
         }
+        Ok(Ok(ReadyConfig { _turn: turn, next, changes, asked: approval.is_some(), digest, action: action.into() }))
+    }
+
+    /// The second half of [`Bridge::save_config`]: writes the settings and the audit entry.
+    async fn store_config(&self, ready: ReadyConfig<'_>) -> Result<Value, BridgeError> {
+        let ReadyConfig { _turn, next, changes, asked, digest, action } = ready;
+        let action = action.as_str();
         let store = Arc::clone(&self.deps.config);
         let next_value = next.to_value();
         let to_save = next_value.clone();
@@ -1959,7 +1995,7 @@ impl Bridge {
                     saved.hf_mirror.as_deref(),
                     saved.hf_mirror_trust_hashes,
                 );
-                if approval.is_none() {
+                if !asked {
                     // Non-sensitive saves are recorded too (NIST CM-3), with labels only, never key values.
                     let labels = changes
                         .iter()
@@ -1986,7 +2022,7 @@ impl Bridge {
                 Ok(json!({ "ok": true, "config": saved.to_value() }))
             }
             Err(e) => {
-                if approval.is_some() {
+                if asked {
                     let detail =
                         utf16_prefix(&format!("Allowed, but saving failed: {}", e.message), 300);
                     self.audit(NewAuditEntry {
@@ -4045,6 +4081,51 @@ mod tests {
         assert_eq!(s.asked(), before);
         let names = s.ok("develop.get", json!({})).await.to_string();
         assert!(names.contains("Bulk 59") && !names.contains("\"Half\""));
+        // The file changes something that another program changes too while the question is open: nothing is written
+        // (CWE-367). The same file, previewed again, works.
+        let one = json!({"desktopConfig": {"appearance": {"theme": "light"}}, "projects": [{"name": "Bulk 1", "description": "From the file."}]});
+        let pv = s.ok("settings.bundlePreview", import(one.clone())).await;
+        let dev = s.dir.join("develop");
+        *s.dialog.meanwhile.lock().unwrap() = Some(Box::new(move || {
+            crate::develop::DevelopStore::new(dev)
+                .update(|b, now| {
+                    let id = b.projects.iter().find(|p| p.name == "Bulk 1").unwrap().id.clone();
+                    crate::develop::apply(b, crate::develop::Actor::Person, "projectUpdate", &json!({"id": id, "description": "From the file."}), now)
+                })
+                .unwrap();
+        }));
+        let theme = || serde_json::from_str::<Value>(&s.config.export_json()).unwrap()["appearance"]["theme"].clone();
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert!(r["error"].as_str().unwrap().contains("while the question was open"), "{r}");
+        assert_eq!(theme(), "system");
+        let pv = s.ok("settings.bundlePreview", import(one)).await;
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert_eq!((r["ok"].clone(), theme()), (json!(true), json!("light")), "{r}");
+        // An engine state file that cannot be used is refused before the question, and a no to the second question,
+        // the one about sensitive desktop settings, keeps the other parts out as well.
+        let made = || async { s.ok("develop.get", json!({})).await.to_string().contains("\"Late\"") };
+        let late = json!([{"name": "Late"}]);
+        let gone = s.dir.join("no-such.db").to_string_lossy().into_owned();
+        let pv = s.ok("settings.bundlePreview", import(json!({"desktopConfig": {"engineStatePath": gone}, "projects": late}))).await;
+        let before = s.asked();
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert!(r["error"].as_str().unwrap().starts_with("Nothing was imported. That engine state file cannot be used."), "{r}");
+        assert_eq!((s.asked(), made().await), (before, false));
+        let pv = s.ok("settings.bundlePreview", import(json!({"desktopConfig": {"mockUpstream": true}, "projects": late}))).await;
+        s.dialog.queue.lock().unwrap().extend([true, false]);
+        let r = s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        assert!(r["declined"] == true && r["error"].as_str().unwrap().starts_with("Nothing was imported."), "{r}");
+        assert_eq!((s.asked(), made().await), (before + 2, false));
+        // The person can read which computer an address belongs to; only a key is masked, and the line says so.
+        let key = format!("ghp_{}", "a1B2".repeat(9));
+        let pv = s
+            .ok("settings.bundlePreview", import(json!({"projects": [{"name": "Hosts", "description": "http://192.168.1.20:11434", "instructions": format!("Use {key}")}]})))
+            .await;
+        s.answers(Some(false));
+        s.ok("settings.bundleApply", json!({"handle": pv["handle"]})).await;
+        let shown = s.dialog.asked.lock().unwrap().last().unwrap().detail.clone();
+        assert!(shown.contains("http://192.168.1.20:11434"), "{shown}");
+        assert!(!shown.contains(&key) && shown.contains("(hidden: it looks like a key; the preview shows it)"), "{shown}");
         // Revoke needs the right token.
         let bad = s.ok("settings.shareRevoke", json!({"code": share_code, "revokeToken": "0".repeat(32)})).await;
         assert_eq!(bad["ok"], false);

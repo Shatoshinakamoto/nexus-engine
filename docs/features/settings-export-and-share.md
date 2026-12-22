@@ -116,7 +116,10 @@ v2 adds the P2P-AI test-archive rules and common project-memory words in front o
 | Decompression bomb / huge input | 8 MiB plain cap, 4 MiB bundle/envelope cap, code length cap, 64-pass cap | CWE-409, CWE-400 |
 | Hostile import changes behaviour | Plan shown first; import is the person's act; checks arrive unapproved; connections switch stays off; local connectors not started; steering text quoted in the plan | AC-3, AC-6, CWE-862, OWASP LLM01 |
 | An import does more than its plan says | The plan compares the stores before and after a trial run and names every change; nothing is cut without saying how long it is; a plan that does not fit is asked in parts or refused; every line is cleaned of control and bidirectional characters | CWE-451, CWE-636, CWE-150, CM-5 |
-| A redacted file replaces a path or address with a placeholder | Values that the redaction took away are left out of the import and named in the plan; yours stay | CWE-20, SI-10 |
+| A redacted file replaces something of yours with a placeholder | Desktop settings, project texts and folders, memory notes, connections and local connectors that were hidden are left out of the import and named in the plan; yours stay | CWE-20, SI-10 |
+| The list of keys in a file names other keys than the encrypted part holds | Both lists must be the same, or nothing is imported | CWE-451, CWE-345 |
+| A file names one project twice, or hides a second one behind spaces | Names are trimmed and must be unique, or the file is refused | CWE-20, CWE-451 |
+| Settings change while the question is open | The plan is made again after the last yes; when it is not the list you allowed, nothing is written | CWE-367 |
 | Path tricks in memory / documenter folders | Memory paths must match the layout; documenter folders must be simple relative names | CWE-22 |
 | Relay SSRF / downgrade | https only (http only to loopback), no redirects, 20 s timeout, no credentials in URL; relay key sent only to that relay as bearer | CWE-918, CWE-319, CWE-522 |
 | Secrets on the command line | Passphrase and relay key only from environment or stdin | CWE-214 |
@@ -139,6 +142,15 @@ connection, local connector and saved key. A part of the file that changes nothi
 long texts in full; the confirmation shows their first 200 characters and the full length. A confirmation that does not
 fit one dialog is asked in up to four parts ("part 1 of 2"), and nothing changes until you allow every part. A longer
 import is refused; import fewer sections or use the terminal, where the whole plan is printed.
+
+The confirmation shows addresses, host names and folders as they are in the file, because you decide about them. A key
+or password that somebody typed into an ordinary field is masked, and the line says so. Sensitive desktop settings have
+a second question. All questions come before the first change: a no to any of them, a store that cannot be read, a wrong
+passphrase or an engine state file that cannot be used leaves everything as it was. If a disk or the key store fails
+while the import is being saved, the message names what is already saved.
+
+Two projects of yours can have the same name. The export gives the second one a number (`Demo (2)`) and says so in the
+file's notes; an import changes the first project of a name.
 
 The desktop does not read or write the files of `docs/project-memory/`, so it has no switch for them. Use
 `nexus-settings export` and `nexus-settings import` with `--memory-dir` in a terminal. The coordinator's memory notes of a
@@ -188,8 +200,8 @@ saved P2P-AI connection as a relay when Connections are on.
   then. Real multicast between two computers has not been tested yet (the cloud test used loopback).
 - Anyone on the same network can ask whether a lookup id exists (an id is useless without the code).
 - Each fetch of a share code counts one use (preview + apply in the terminal = 2; use `-o FILE`).
-- The plan is made when you press Preview and again when you press Import. A setting that another window changes between
-  your last yes and the save is not in the list.
+- The plan is made when you press Preview, when you press Import and after your last yes. Only a change in the moment
+  between that last check and the save is not noticed.
 - Large projects (long instructions, many memory files) do not fit 1,024 characters; use the file or a share code.
 - The context-mixing codec is slow on big inputs (it is only tried up to 1 MiB).
 - The N-layer wrapper (`code --layers N`, `layers`) is experimental and only shows that extra layers grow.
@@ -201,6 +213,10 @@ saved P2P-AI connection as a relay when Connections are on.
 |---|---|
 | `no share with that code …` | Expired, used up, revoked, or stored on a relay/folder you did not give (`--relay`, `--store`). |
 | `This share also needs its passphrase.` | Ask the sender for the passphrase; set `NEXUS_SETTINGS_PASSPHRASE` or use `--passphrase-stdin`. |
+| `The list of keys in this file does not match the keys inside it …` | The file was changed after it was made. Ask the sender for a new one. |
+| `This file names the project "…" twice.` | Rename one of the two projects where the file was made and export again. |
+| `Something this file changes was changed on this computer while the question was open …` | Press **Preview** again and read the new plan. |
+| `With this file you would have more than 256 saved keys.` | Delete keys you no longer need, or export without keys. |
 | `The relay needs a key (keys mode).` | Set `NEXUS_SHARE_RELAY_KEY` or save the gateway as a P2P-AI connection with its key. |
 | `A relay must use https …` | Use the gateway's https address (plain http works only on this computer). |
 | `no share with that code` with `--lan` | Is `serve --lan` (or the desktop switch) running on the other computer, on the same network? Try `--lan-target ADDRESS:47731`. |
@@ -220,4 +236,5 @@ saved P2P-AI connection as a relay when Connections are on.
 - Dictionary v2 bench: [`2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`](../../HistoryTest/runs/2026-12-07_074626Z_settings-dict-v2-bench_0a06c74/RUN.md)
 - Home network lookup over loopback, 6/6: [`2026-12-07_075534Z_settings-lan_c03aaf6`](../../HistoryTest/runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md)
 - End to end with gateway restart persistence, 24/24: [`2026-12-07_075539Z_settings-share-e2e_c03aaf6`](../../HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md)
+- Keys, project names, hidden values and changes during the question: [`2026-12-22_173320Z_claude-rust_1b2d705`](../../HistoryTest/runs/2026-12-22_173320Z_claude-rust_1b2d705/RUN.md)
 - The plan names every change, long plans in parts, redacted values kept: [`2026-12-22_170404Z_claude-rust_56b7b4d`](../../HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d/RUN.md)
