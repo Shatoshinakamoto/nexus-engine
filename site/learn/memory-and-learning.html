@@ -47,7 +47,7 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Agents and tools</span><span class="sep">/</span><span>What NEXUS can remember and learn</span></p>
 <article class="content prose">
 <h1 id="what-nexus-can-remember-and-learn">What NEXUS can remember and learn</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Teaching, forgetting, lessons and site learning have passed real runs on Windows, but code learning has only automated tests, learned code does not reach a chat, the desktop Chat view does not use the category database, and that database misses many exact look-ups.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/catdb-and-site-learning.html">See it move: Category DB &amp; Background Site Learning</a><a class="pill pill-lab" href="../lab/experience-memory.html">See it move: Experience Memory &amp; Swarm Lessons</a><a class="pill" href="../reference/features/catdb-context.html">Full reference: Category database (catdb) for .dbrt and NEXUS models</a><a class="pill" href="../reference/features/experience-memory.html">Full reference: Experience memory: the database learns from failures</a><a class="pill" href="../reference/features/site-learning.html">Full reference: Site learning</a><a class="pill" href="../reference/features/code-learning.html">Full reference: Code intelligence</a><a class="pill" href="../reference/features/agent-memory.html">Full reference: Agent memory contract (remember / recall / rollback / search)</a><a class="pill" href="../reference/features/nxdb-chat-context.html">Full reference: NXDB store chat context (nexus_nxdb, NXDB-39)</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Teaching, forgetting, lessons and site learning have passed real runs on Windows, but code learning has only automated tests, learned code does not reach a chat, the category database in the desktop's Chat view was tested on Linux only, and that database misses many exact look-ups.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/catdb-and-site-learning.html">See it move: Category DB &amp; Background Site Learning</a><a class="pill pill-lab" href="../lab/experience-memory.html">See it move: Experience Memory &amp; Swarm Lessons</a><a class="pill" href="../reference/features/catdb-context.html">Full reference: Category database (catdb) for .dbrt and NEXUS models</a><a class="pill" href="../reference/features/experience-memory.html">Full reference: Experience memory: the database learns from failures</a><a class="pill" href="../reference/features/site-learning.html">Full reference: Site learning</a><a class="pill" href="../reference/features/code-learning.html">Full reference: Code intelligence</a><a class="pill" href="../reference/features/agent-memory.html">Full reference: Agent memory contract (remember / recall / rollback / search)</a><a class="pill" href="../reference/features/nxdb-chat-context.html">Full reference: NXDB store chat context (nexus_nxdb, NXDB-39)</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>NEXUS can keep notes in database files on your own computer and show the fitting ones to a model when you ask
@@ -83,7 +83,7 @@ searchable with their licence.</li>
 <tr>
 <td>Context without asking for it</td>
 <td>Off</td>
-<td><strong>Use with bound models automatically</strong>, after you tie a database to a model. For programs that call <code>/v1/chat/completions</code> only</td>
+<td><strong>Use with bound models automatically</strong>, after you tie a database to a model. Reaches the desktop's Chat view since 22 December 2026 (tested on Linux, not yet on Windows)</td>
 </tr>
 <tr>
 <td>NXDB stores (a second kind of store)</td>
@@ -136,8 +136,10 @@ every category above it.</li>
 their own, labelled as reference data with their source.</li>
 <li><strong>The model answers</strong> with that text at hand.</li>
 </ol>
-<p>A program asks for this on <code>/v1/chat/completions</code> with the field <code>nexus_catdb</code> or <code>nexus_nxdb</code> and a database name. In
-the desktop's Chat view you can pick an NXDB store, but not a category database.</p>
+<p>A program asks for this on <code>/v1/chat/completions</code> or <code>/api/chat</code> with the field <code>nexus_catdb</code> or <code>nexus_nxdb</code> and a
+database name. In the desktop's Chat view you can pick an NXDB store. A category database cannot be picked there, but
+one that you tied to the model is used when <strong>Use with bound models automatically</strong> is on. If such a database cannot be
+read, the chat goes on without it and the runtime's log says why.</p>
 <p><strong>Lessons</strong>: an error message is stripped of numbers, paths and other changing parts, so the same kind of error usually
 lands in the same lesson. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified
 and the raw error texts are deleted. When a new session repeats the failing call and is blocked, the known fix is shown
@@ -251,6 +253,11 @@ the copy is deleted afterwards.</li>
 <td>15 pages, store empty afterwards. The desktop part was not tried. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-20_080347Z_sitelearn-nxdb_5413904/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
 </tr>
 <tr>
+<td>Category database in both chat routes: automatic, switched off, named, unknown name, damaged settings file</td>
+<td>Cloud, small test model</td>
+<td>Each case did what this page says. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
+</tr>
+<tr>
 <td>Ask about that site, then something unrelated</td>
 <td>Windows PC</td>
 <td>Correct answer with its source, no source for the unrelated question. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96/RUN.md" rel="noopener noreferrer" class="src-link">Run</a></td>
@@ -259,7 +266,8 @@ the copy is deleted afterwards.</li>
 </table></div>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li><strong>The desktop Chat view ignores the category database</strong>, even with <strong>Use with bound models automatically</strong> on.</li>
+<li><strong>The Chat view does not show which passages it used</strong> from a category database. The button <strong>Try a prompt</strong> in the
+Model Workshop shows them.</li>
 <li><strong>The category database misses things.</strong> It compares words, not meaning. In the large test it found the exact item
 about half the time, was slower to search, and three times larger than the NXDB store.</li>
 <li><strong>It does not notice a damaged passage.</strong> One changed byte in a stored text was served as if nothing had happened. The

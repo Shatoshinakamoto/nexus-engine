@@ -13,7 +13,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,15 @@ function standIn() {
   const root = mkdtempSync(join(tmpdir(), 'engine-site-check-'));
   mkdirSync(join(root, 'tools'));
   mkdirSync(join(root, 'diagrams'));
-  for (const f of ['check.mjs', 'ecosystem.mjs', 'ecosystem.json']) copyFileSync(join(TOOLS, f), join(root, 'tools', f));
+  mkdirSync(join(root, 'assets', 'lab', 'specs'), { recursive: true });
+  mkdirSync(join(root, 'content', 'lab'), { recursive: true });
+  for (const f of ['check.mjs', 'ecosystem.mjs', 'ecosystem.json', 'labs.mjs', 'lab-pages.mjs']) copyFileSync(join(TOOLS, f), join(root, 'tools', f));
+  // The page helpers the checker loads need the builder's installed packages; a link is enough, nothing is written there.
+  cpSync(join(TOOLS, 'lib'), join(root, 'tools', 'lib'), { recursive: true });
+  symlinkSync(join(TOOLS, 'node_modules'), join(root, 'tools', 'node_modules'), 'junction');
+  copyFileSync(join(TOOLS, '..', 'assets', 'lab', 'studio-model.js'), join(root, 'assets', 'lab', 'studio-model.js'));
+  // Node must read the lab model as a module, as it does in the real folder.
+  writeFileSync(join(root, 'package.json'), '{"type":"module"}\n');
   copyFileSync(join(TOOLS, '..', 'vercel.json'), join(root, 'vercel.json'));
   // The checker takes this file as the sign that the site was built.
   writeFileSync(join(root, '.generated.json'), '[]\n');
