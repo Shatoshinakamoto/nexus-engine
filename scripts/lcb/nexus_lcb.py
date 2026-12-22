@@ -64,6 +64,8 @@ RELEASE_FILES = {f"test{'' if i == 1 else i}.jsonl" for i in range(1, 7)}
 MAX_DOWNLOAD = 2 * 1024**3
 MAX_TESTCASE_BYTES = 256 * 1024**2
 MAX_COMPLETION_CHARS = 2 * 1024**2
+# Largest thinking cap (BML-11): the runtime's own MAX_MIN_THINK_TOKENS, so a wrong value fails here and not per call.
+MAX_THINK_CAP = 16384
 
 # LiveCodeBench generic prompt (lcb_runner/prompts/code_generation.py, MIT), reproduced verbatim.
 SYSTEM_MESSAGE = (
@@ -221,10 +223,30 @@ def cmd_select(a) -> int:
 
 
 # ----------------------------------------------------------------------------------------------- gen
+def think_counters(resp: dict) -> dict:
+    """The native runtime's `nexus_think` counters of one reply, or {} when the reply has none.
+
+    resp: the decoded reply of the endpoint. Returns up to three whole numbers: `tokens` (length of the thinking
+    block), `cues` ("think longer" cues) and `capped` (blocks closed by the thinking cap).
+
+    Security: the reply is untrusted. Only these three keys are kept, and only as whole numbers from 0 to 1e9, so
+    nothing else a server sends reaches the sample file (CWE-20, CWE-117).
+    """
+    raw = resp.get("nexus_think")
+    if not isinstance(raw, dict):
+        return {}
+    # `type(...) is int` also refuses true and false, which Python counts as whole numbers.
+    return {k: raw[k] for k in ("tokens", "cues", "capped") if type(raw.get(k)) is int and 0 <= raw[k] <= 10**9}
+
+
 def call_endpoint(a, messages: list, seed: int) -> dict:
     """One chat completion. API key from env var named by --api-key-env (never logged)."""
     body = {"model": a.model, "messages": messages, "max_tokens": a.max_tokens, "temperature": a.temperature,
             "top_p": a.top_p, "seed": seed, "stream": False}
+    # BML-11: a thinking cap for reasoning models on the native runtime. The field is sent only when it was asked for,
+    # so requests to every other endpoint stay as they were (accuracy_modes.py calls this without the option).
+    if getattr(a, "max_think_tokens", 0):
+        body["nexus_max_think_tokens"] = a.max_think_tokens
     headers = {"Content-Type": "application/json"}
     if a.api_key_env:
         key = os.environ.get(a.api_key_env)
@@ -240,7 +262,7 @@ def call_endpoint(a, messages: list, seed: int) -> dict:
     text = choice["message"].get("content") or ""
     reasoning = choice["message"].get("reasoning_content") or ""
     return {"text": text[:MAX_COMPLETION_CHARS], "reasoning_chars": len(reasoning), "finish": choice.get("finish_reason"),
-            "usage": resp.get("usage", {}), "seconds": round(time.time() - t0, 3)}
+            "usage": resp.get("usage", {}), "seconds": round(time.time() - t0, 3), "think": think_counters(resp)}
 
 
 MAX_EXTRA_INSTRUCTION = 500
@@ -279,9 +301,12 @@ def cmd_gen(a) -> int:
                     err = None
                 except Exception as e:  # noqa: BLE001 - record and continue; one failed call is one failed sample
                     r, err = {"text": "", "finish": None, "usage": {}, "seconds": None, "reasoning_chars": 0}, type(e).__name__
-                f.write(json.dumps({"question_id": p["question_id"], "sample": s, "code": extract_code(r["text"]),
-                                    "completion": r["text"], "finish": r["finish"], "usage": r["usage"],
-                                    "seconds": r["seconds"], "reasoning_chars": r["reasoning_chars"], "error": err}) + "\n")
+                row = {"question_id": p["question_id"], "sample": s, "code": extract_code(r["text"]),
+                       "completion": r["text"], "finish": r["finish"], "usage": r["usage"],
+                       "seconds": r["seconds"], "reasoning_chars": r["reasoning_chars"], "error": err}
+                if r.get("think"):  # only replies with a thinking budget or cap carry it; other rows keep their shape
+                    row["think"] = r["think"]
+                f.write(json.dumps(row) + "\n")
                 f.flush()
                 print(f"{p['question_id']} s{s} finish={r['finish']} t={r['seconds']} err={err}", file=sys.stderr)
     return 0
@@ -481,6 +506,8 @@ def main(argv=None) -> int:
     g.add_argument("--request-timeout", type=int, default=7200)
     g.add_argument("--extra-instruction", default=None,
                    help="text appended to the system message (prompt-style studies such as NTI-7); off by default")
+    g.add_argument("--max-think-tokens", type=int, default=0,
+                   help="most tokens in the model's <think> block (native runtime, BML-11); 0 = no cap, the default")
     e = sp.add_parser("eval")
     e.add_argument("--problems", required=True); e.add_argument("--samples", required=True); e.add_argument("--out", required=True)
     e.add_argument("--timeout", type=int, default=6)
@@ -493,6 +520,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if getattr(a, "n", 1) < 1 or getattr(a, "max_tokens", 1) < 1:
         raise SystemExit("--n and --max-tokens must be >= 1")
+    if not 0 <= getattr(a, "max_think_tokens", 0) <= MAX_THINK_CAP:
+        raise SystemExit(f"--max-think-tokens must be 0 to {MAX_THINK_CAP}")
     return {"fetch": cmd_fetch, "select": cmd_select, "gen": cmd_gen, "eval": cmd_eval, "score": cmd_score,
             "compare": cmd_compare, "speed": cmd_speed}[a.cmd](a)
 

@@ -16,7 +16,7 @@ python3 -I scripts/lcb/nexus_lcb.py select  --release FILE [FILE...] --out probl
                                             [--count N] [--seed S]
 python3 -I scripts/lcb/nexus_lcb.py gen     --problems problems.jsonl --out samples.jsonl --endpoint URL --model NAME
                                             [--api-key-env VAR] [--n N] [--temperature T] [--top-p P] [--max-tokens M]
-                                            [--seed S] [--request-timeout SEC]
+                                            [--seed S] [--request-timeout SEC] [--max-think-tokens N]
 python3 -I scripts/lcb/nexus_lcb.py eval    --problems problems.jsonl --samples samples.jsonl --out results.jsonl [--timeout SEC]
 python3 -I scripts/lcb/nexus_lcb.py score   --results results.jsonl [--k 1 5 ...] [--out summary.json]
 python3 -I scripts/lcb/nexus_lcb.py compare --a results_a.jsonl --b results_b.jsonl [--bootstrap N] [--seed S]
@@ -44,6 +44,7 @@ python3 -I scripts/lcb/nexus_lcb.py speed   --a samples_a.jsonl --b samples_b.js
 | gen | `--max-tokens` | int | 2000 | >= 1 | Output budget; reasoning models need ~32k |
 | gen | `--seed` | int | 0 | | Sample `s` uses seed + s |
 | gen | `--request-timeout` | seconds | 7200 | | Per request |
+| gen | `--max-think-tokens` | int | 0 (no cap) | 0 to 16384 | Thinking cap for reasoning models (`BML-11`, 2026-12-22): sends `nexus_max_think_tokens`, so the native runtime closes the `<think>` block after that many tokens and the model has to answer. The sample row then has `think` (`tokens`, `cues`, `capped`). Only for the native runtime and models with a thinking block; the runtime answers 400 otherwise, which is recorded as a failed sample. At 0 the field is not sent |
 | eval | `--timeout` | seconds | 6 | | Per test case (LiveCodeBench default) |
 | score | `--k` | ints | 1 | <= n | pass@k values (unbiased estimator), Wilson 95% interval |
 | compare | `--bootstrap` | int | 2000 | | Paired bootstrap resamples for the pass@1 delta interval |
