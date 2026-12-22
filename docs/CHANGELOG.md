@@ -49,6 +49,53 @@
   `nbs_quality_real.sh`: reuse an earlier real download of the published scores, as `nbs_alias_real.sh` does. The sites
   answer 429 when several checks fetch the same files in a row.
 
+## 2026-12-22 - Requests to servers on this computer ignore proxies and redirects
+
+### Security
+- Chats, embeddings, tool calls and tokens for a local model, runtime, gateway or hub no longer go to a proxy, and a
+  redirect from a local server is not followed. **The published v0.1.0-alpha.4 has this fault**: details and a
+  workaround are in [SECURITY-LOG](SECURITY-LOG.md).
+
+### Added
+- [Local-only HTTP](features/local-only-http.md): one shared client for each HTTP library (`nexus_tls::LocalClient`,
+  `RoutedClient`, `nexus_catdb::local_http`, `claude_rust_core::local_http`, Node `localFetch`).
+- [`scripts/check_local_http.py`](commands/check-local-http.md) with a [reviewed list](files/local-http-reviewed.md):
+  CI fails when shipped code uses a general HTTP client that nobody reviewed.
+
+### Changed
+- A local server that is only reachable through a proxy, or that answers with a redirect, no longer works; give NEXUS its
+  final address. Requests to the internet are unchanged.
+- The network-I/O audit also matches the `nexus_tls` helpers.
+
+## 2026-12-22 - Sana measured against SD-Turbo, and what it says about our own speed (LTX-E31 step 0)
+
+### Added
+- `scripts/research/ltx_e31_sana_step0.py` and its manual: the same prompts and seed through the authors' reference
+  code of Sana-Sprint 0.6B, Sana 0.6B and SD-Turbo on a processor, with time and memory per part. Test tooling only.
+- `scripts/real/fetch_models.py`: entries `sana-sprint-0.6b` and `sana-600m-512` at pinned commits, both only with
+  `--allow-large`, the first also only with `--accept-licence`. New rule `licence_stricter`: when a part of a repository
+  is under stricter terms than its model card, the stricter licence decides. Three new tests.
+- `docs/roadmap/LTX-CONCEPTS-PLAN.md` section 4.5.2 with the result. At 1,024 pixels Sana-Sprint needs 28 s and
+  SD-Turbo 46 s, and SD-Turbo paints copies there; at 512 pixels both need 8.4 s. New row LTX-E32: the same SD-Turbo
+  runs 3 to 5 times faster in PyTorch than in our engine, so it gets the convolution kernel SDXL already has.
+
+### Changed
+- `scripts/real/clip_score.py` also works with transformers 5.x.
+- `docs/commands/mend-conflicts.md` and the plan: the conflict mender passed on Windows (LTX-PC-1).
+
+Runs: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f` (pictures, times, scores) and
+`HistoryTest/runs/2026-12-22_153041Z_tools-mender_e31bc61` (mender on Windows).
+
+## 2026-12-22 - Public site: diagrams keep their < and > signs
+
+### Fixed
+- 51 flowcharts said something else than their document. Mermaid drops a `>` in a label and takes `<id>` for a tag, so
+  "rank >= R" was shown as "rank = R". The build now hands both signs over as text, and it refuses a drawing that lost
+  one ([site tools](commands/site-tools.md)).
+- A long formula inside a sentence, a long address, or a long file name in a heading no longer makes a page wider than a phone.
+
+Run: [`2026-12-22_154009Z_site_6e6f1a6`](../HistoryTest/runs/2026-12-22_154009Z_site_6e6f1a6/RUN.md) (22 site tests passed, 0 failed)
+
 ## 2026-12-22 - "Ask me first" works for Read only tools too
 
 ### Fixed

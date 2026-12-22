@@ -122,13 +122,10 @@ fn check_endpoint(base: &str) -> Result<(reqwest::Url, bool), String> {
 /// Reads `/api/tags`: (name, bytes) per model and whether the server is nexus-runtime.
 /// Security: the answer is bounded (4 MiB, 2,000 models, 200-character names) and parsed as JSON only.
 pub fn list_models(base: &str, key: Option<&str>) -> Result<(Vec<(String, u64)>, bool), String> {
-    let (url, loopback) = check_endpoint(base)?;
+    let (url, _) = check_endpoint(base)?;
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
-    let mut b = reqwest::Client::builder().timeout(Duration::from_secs(20));
-    if loopback {
-        b = b.no_proxy();
-    }
-    let client = b.build().map_err(|e| e.to_string())?;
+    // SECURITY: a server on this computer: no proxy and no redirects (CWE-200, CWE-601).
+    let client = crate::local_http::client_for(&url, |b| b.timeout(Duration::from_secs(20))).map_err(|e| e.to_string())?;
     let mut req = client.get(format!("{}/api/tags", url.as_str().trim_end_matches('/')));
     if let Some(k) = key {
         req = req.bearer_auth(k);

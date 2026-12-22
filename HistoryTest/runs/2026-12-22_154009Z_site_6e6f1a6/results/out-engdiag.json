@@ -1,0 +1,1065 @@
+[
+ {
+  "p": "examples/chat-stream.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/model-detection-and-tagging.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/cycle-modes.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/model-growth-fusion-dp.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/packer-memory-and-safeguards.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/paged-kv-speculative-serving.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/sandbox-os-airlock.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/full-stack-architecture.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/rubiks-flow-topologies.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/generative-cortex.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/ternary-absmean-kernels.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/model-detection-and-unx.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/sandbox-and-mcp-security.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/mathematical-foundations.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/serving-engine-kv-batching-speculative.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/agent-guardrail.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/cli-workers.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/code-learning.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/cpu-kernel-modes.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/fit-predictor.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/evidence-gate.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/iq-quant-dequant.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/kv-store.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-deepseek.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/mcp-nx.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-gemma3n.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-multistep-diffusion.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-ocr.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-prequant-safetensors.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-rerank.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-sdxl.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-video-generation.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/nexus-agent-cli.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/nexus-airlock.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/route-tail-skip.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/nexus-store.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/serving-runtime.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/sla-contract-envelope.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/sleep-cycle-dreaming.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/suffix-drafter.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/telemetry-stream.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/weightpack.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/roadmap/alternative-runtimes-plan.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/project/project-definition.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/roadmap/dbrt-architecture-plan.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/roadmap/universal-nxm/09-unx-con-13.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "tutorials/direct-native-formats.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "tutorials/mcp-airlock-and-sandbox.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/track2/fourth-mode-and-nextgen-format-brainstorm.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "tutorials/rubiks-and-sliced-runtime.html",
+  "vp": "desktop",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "examples/chat-stream.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/model-detection-and-tagging.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/cycle-modes.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/model-growth-fusion-dp.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/packer-memory-and-safeguards.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/paged-kv-speculative-serving.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/rubiks-flow-topologies.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/full-stack-architecture.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/sandbox-os-airlock.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/generative-cortex.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "lab/ternary-absmean-kernels.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/model-detection-and-unx.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/sandbox-and-mcp-security.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/mathematical-foundations.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "learn/serving-engine-kv-batching-speculative.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/agent-guardrail.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/cli-workers.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/code-learning.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/evidence-gate.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/fit-predictor.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/cpu-kernel-modes.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/iq-quant-dequant.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/kv-store.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/mcp-nx.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-deepseek.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-gemma3n.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-multistep-diffusion.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-prequant-safetensors.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-ocr.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-rerank.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-sdxl.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/native-video-generation.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/nexus-agent-cli.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/nexus-airlock.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/nexus-store.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/route-tail-skip.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/serving-runtime.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/sla-contract-envelope.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/sleep-cycle-dreaming.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/suffix-drafter.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/telemetry-stream.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/features/weightpack.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/project/project-definition.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/roadmap/alternative-runtimes-plan.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/roadmap/universal-nxm/09-unx-con-13.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/roadmap/dbrt-architecture-plan.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "tutorials/direct-native-formats.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "tutorials/mcp-airlock-and-sandbox.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "reference/track2/fourth-mode-and-nextgen-format-brainstorm.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 0,
+  "wide": [],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ },
+ {
+  "p": "tutorials/rubiks-and-sliced-runtime.html",
+  "vp": "phone",
+  "errs": [],
+  "over": 87,
+  "wide": [
+   "LABEL.step-done 476 done",
+   "INPUT. 435 "
+  ],
+  "img": [],
+  "raw": [],
+  "h1": 1
+ }
+]

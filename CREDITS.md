@@ -148,6 +148,12 @@ their engineering habits (thin routes, generated API types, measured-cell report
 [Kintsugi](https://github.com/Lightricks/Kintsugi) by Lightricks (MIT) gave the idea behind
 `scripts/mend_conflicts.py` (understand what each side changed, go back to the common version, apply both changes
 again); it resolves Xcode project files, ours resolves the project logs, and no Kintsugi code is used.
+
+For the comparison in row `LTX-E31` the reference pictures were made with [Sana and Sana-Sprint](https://github.com/NVlabs/Sana)
+by NVIDIA, MIT and co-authors (weights Apache-2.0 by their model cards; the Gemma-2 text encoder in the same download by
+Google under the Gemma Terms of Use), SD-Turbo by Stability AI (Stability AI Community Licence) and
+[diffusers](https://github.com/huggingface/diffusers) by Hugging Face (Apache-2.0). Test use only: no weights and no
+code of theirs are in this repository.
 The LTX model weights are under Lightricks' own community licences, are never bundled or fetched by NEXUS, and stay
 a person's own install; the plan lists each licence.
 

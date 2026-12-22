@@ -608,7 +608,7 @@ mod approval_tests {
             cache: Arc::new(ToolCache::new()),
             failure_memory: Arc::new(FailureMemory::new()),
             verifier: Arc::new(Verifier::new()),
-            http_client: nexus_tls::http_client(),
+            http_client: nexus_tls::RoutedClient::new(|b| b).unwrap(),
             mcp_gateway: Some(crate::server::McpGatewayConfig {
                 base_url: url,
                 token: "t".repeat(32),

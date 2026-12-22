@@ -1,0 +1,26 @@
+# File: scripts/local_http_reviewed.txt
+# Purpose: the reviewed uses of a general HTTP client in shipped code. scripts/check_local_http.py reads it and fails on
+#          any other use, because a general client obeys proxy settings and follows redirects, so text meant for a server
+#          on this computer could leave it (CWE-200, CWE-601, NIST SC-7).
+# Format:  path | number of uses | kind | reason
+#          kind: internet = the server is on the internet or another machine
+#                mixed    = either, and the reason says how a local address is protected
+#                shared   = the shared local-only client itself
+# Changing it: see docs/files/local-http-reviewed.md. Never add code here that talks only to this computer.
+# All entries: added 2026-12-22 by the wider privacy check of the HTTP clients.
+
+crates/nexus-tls/src/lib.rs | 5 | shared | Defines the general client helpers that the other entries use, and tests them.
+crates/nexus-tls/src/local.rs | 5 | shared | The shared async local-only client: takes the general builder and adds the four protections.
+claude-rust/core/src/local_http.rs | 2 | shared | Gives the base builder to the same shared source in the desktop workspace.
+crates/nexus-catdb/src/local_http.rs | 2 | shared | The shared blocking local-only client (ureq).
+packages/mcp-gateway/src/host/local-fetch.js | 2 | shared | The shared Node local-only fetch; other hosts get Node's own fetch.
+claude-rust/core/src/a2a_client.rs | 1 | internet | Remote A2A agents: https only, no redirects. Agents on this computer use the shared client.
+claude-rust/core/src/catalog_search.rs | 3 | mixed | Model catalogues (https only) and servers on this computer or the home network: that client has no proxy and no redirects.
+claude-rust/core/src/hub_downloads.rs | 1 | internet | Model downloads from public hubs: https only, each redirect checked before it is followed.
+crates/nexus-p2p-core/src/account.rs | 1 | mixed | The person's P2P-AI home server; no proxy and no redirects for every address; needs its own TLS setup.
+crates/nexus-p2p-core/src/admin.rs | 1 | mixed | The gateway at the fixed address 127.0.0.1 over TLS with only its own CA; no proxy, no redirects.
+crates/nexus-p2p-core/src/master_list.rs | 1 | internet | Reads the public STUN list; sends nothing private; a local registry is for tests only.
+crates/nexus-runtime/src/fourth_mode_iii_v_closure.rs | 3 | internet | Model pulls from an allow-list of public hubs; sends no private text; local addresses are for tests only.
+crates/nexus-runtime/src/fourth_mode_sweep_finish.rs | 1 | internet | Reads pages of a public model file from object storage; every page is checked against signed hashes.
+crates/nexus-runtime/src/hub_lookup.rs | 1 | internet | Looks up model pages on allow-listed public hubs: https only, no redirects.
+crates/nexus-sitelearn/src/fetch.rs | 1 | internet | Crawls the public site that the person names; pinned to a checked public address on every hop.

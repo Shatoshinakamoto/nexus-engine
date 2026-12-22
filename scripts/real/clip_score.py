@@ -26,6 +26,12 @@ from PIL import Image  # noqa: E402
 from transformers import CLIPModel, CLIPProcessor  # noqa: E402
 
 
+def features(r):
+    """The projected feature tensor of a get_*_features call: transformers 4.x returns the tensor itself, 5.x an
+    output object whose `pooler_output` is that tensor."""
+    return getattr(r, "pooler_output", r)
+
+
 def main():
     """Scores every picture against every prompt and prints the summary JSON."""
     ap = argparse.ArgumentParser()
@@ -41,10 +47,10 @@ def main():
     proc = CLIPProcessor.from_pretrained(a.clip_dir, local_files_only=True)
     prompts = [p["prompt"] for p in pairs]
     with torch.no_grad():
-        t = model.get_text_features(**proc(text=prompts, return_tensors="pt", padding=True))
+        t = features(model.get_text_features(**proc(text=prompts, return_tensors="pt", padding=True)))
         t = t / t.norm(dim=-1, keepdim=True)
         imgs = [Image.open(p["png"]).convert("RGB") for p in pairs]
-        v = model.get_image_features(**proc(images=imgs, return_tensors="pt"))
+        v = features(model.get_image_features(**proc(images=imgs, return_tensors="pt")))
         v = v / v.norm(dim=-1, keepdim=True)
     sim = (v @ t.T).tolist()
     rows = []

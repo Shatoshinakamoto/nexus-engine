@@ -93,7 +93,10 @@ difference, SSIM and (with a CLIP folder) the CLIP direction of the edit.
 Synopsis: `python -I scripts/real/clip_score.py --clip-dir DIR --pairs PAIRS.json [--out NEW.json]`.
 `PAIRS.json` is `[{"png": path, "prompt": text}, ...]` (1..=64). Scores each picture against its own prompt and
 every other prompt (decoys) with transformers CLIP, offline: mean CLIP score, mean margin over the best decoy, and
-retrieval (share whose own prompt scores highest). Exit 0 on success.
+retrieval (share whose own prompt scores highest). Exit 0 on success. Works with transformers 4.57 and 5.27 (the newer
+release returns an output object instead of the feature tensor). `DIR` needs the CLIP weights, `config.json`,
+`preprocessor_config.json` and `tokenizer.json` in one folder: with the pinned downloads, copy the files of
+`clip-vit-base-patch32/0_CLIPModel` and `clip-vit-base-patch32-tokenizer/tokenizer.json` together.
 
 ## `nxllm_n5_studies.py`
 
