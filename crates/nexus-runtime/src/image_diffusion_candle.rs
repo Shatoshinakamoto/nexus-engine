@@ -39,6 +39,11 @@
 //     not a second copy. The picture differs from the default path only by
 //     float rounding (tolerance and evidence in
 //     docs/features/media-job-planner.md).
+//   - Speed (LTX-E32): `NEXUS_SD_KERNELS=fast` ([`Kernels::Fast`], opt-in, read
+//     once at load) runs the U-Net and the decoders on NEXUS's own convolution
+//     and attention kernels, about four times as fast, over the same weight
+//     tensors and in no more memory. The picture differs from the default path
+//     only by float rounding (same page). The default path keeps every byte.
 // Licence note: SD-Turbo is under the Stability AI Community Licence (free for
 //   research and for organisations under its revenue threshold), so it is
 //   installed by the person (`fetch_models.py fetch sd-turbo --accept-licence
@@ -52,8 +57,12 @@ use std::path::{Path, PathBuf};
 
 use candle_core::{DType, Device, Module, Tensor};
 use candle_nn::VarBuilder;
-use candle_transformers::models::stable_diffusion::{clip, unet_2d, vae};
+use candle_transformers::models::stable_diffusion::{clip, unet_2d, vae as candle_vae};
 use tokenizers::Tokenizer;
+
+// LTX-E32: candle's autoencoder on NEXUS's vendored blocks (the same maths, and candle's own kernels unless it is
+// built inside one of the builders of `fast`), so the full decoder can use the fast 3x3 convolution.
+use crate::sd_blocks::{fast, vae};
 
 /// Smallest and largest side the backend accepts (multiples of 64).
 pub const MIN_SIDE: u32 = 64;
@@ -104,12 +113,11 @@ pub struct SdTurbo {
     eos: u32,
     pad: u32,
     text_model: clip::ClipTextTransformer,
-    unet: unet_2d::UNet2DConditionModel,
-    /// LTX-E29: the same U-Net weights (shared tensors, no copy) behind
-    /// NEXUS's attention kernel, for [`Attention::Sliced`]. `None` when the
-    /// weights came from the buffered loader, where a second model would
-    /// copy every tensor.
-    unet_sliced: Option<crate::unet_deepcache::DeepCacheUNet>,
+    /// The U-Net, behind the kernels chosen at load (LTX-E29, LTX-E32).
+    unet: Denoiser,
+    /// The CPU kernels of the U-Net and of every decoder this engine loads
+    /// (`NEXUS_SD_KERNELS`, read once at load; LTX-E32).
+    kernels: Kernels,
     /// The attention kernel used when a job does not choose one
     /// (`NEXUS_SD_ATTENTION`, read once at load).
     default_attention: Attention,
@@ -137,6 +145,56 @@ pub struct SdTurbo {
     /// `sqrt((1 - a) / a)` for each training timestep.
     sigmas: Vec<f64>,
     pub model_sha256: String,
+}
+
+/// The U-Net of a loaded engine (LTX-E29 / LTX-E32).
+enum Denoiser {
+    /// [`Kernels::Candle`], the default: candle's model with its
+    /// element-wise layers on every core (LTX-E32, the same bits) for
+    /// [`Attention::Whole`], and for [`Attention::Sliced`] the same weights
+    /// (shared tensors, no copy) behind NEXUS's attention kernel. `sliced` is
+    /// `None` when the weights came from the buffered loader, where a second
+    /// model would copy every tensor.
+    Candle {
+        whole: Box<crate::unet_deepcache::DeepCacheUNet>,
+        sliced: Option<Box<crate::unet_deepcache::DeepCacheUNet>>,
+    },
+    /// [`Kernels::Fast`]: one model with NEXUS's convolution and attention
+    /// kernels. Its attention never builds the score matrix, so it serves
+    /// both [`Attention`] choices: a job that asks for `Whole` gets the same
+    /// maths in less memory, never in more.
+    Fast(Box<crate::unet_deepcache::DeepCacheUNet>),
+}
+
+impl Denoiser {
+    /// True when a job may ask for [`Attention::Sliced`].
+    fn offers_sliced(&self) -> bool {
+        match self {
+            Denoiser::Candle { sliced, .. } => sliced.is_some(),
+            Denoiser::Fast(_) => true,
+        }
+    }
+
+    /// One pass. SECURITY: fail closed - a job that asks for sliced attention
+    /// never runs the whole kernel instead (it was planned with the sliced
+    /// kernel's much smaller memory).
+    fn forward(
+        &self,
+        attention: Attention,
+        x: &Tensor,
+        t: f64,
+        text: &Tensor,
+    ) -> Result<Tensor, String> {
+        match (self, attention) {
+            (Denoiser::Candle { whole, .. }, Attention::Whole) => whole.forward(x, t, text),
+            (Denoiser::Candle { sliced, .. }, Attention::Sliced) => sliced
+                .as_ref()
+                .ok_or_else(|| "sliced-attention-unavailable".to_string())?
+                .forward(x, t, text),
+            (Denoiser::Fast(unet), _) => unet.forward(x, t, text),
+        }
+        .map_err(e2s)
+    }
 }
 
 pub(crate) fn read_capped(path: &Path, cap: u64) -> Result<Vec<u8>, String> {
@@ -288,8 +346,10 @@ pub(crate) fn unet_config() -> unet_2d::UNet2DConditionModelConfig {
     }
 }
 
-pub(crate) fn vae_config() -> vae::AutoEncoderKLConfig {
-    vae::AutoEncoderKLConfig {
+/// The autoencoder configuration in candle's own type (the SD and
+/// instruct-edit engines build candle's autoencoder from it).
+pub(crate) fn vae_config() -> candle_vae::AutoEncoderKLConfig {
+    candle_vae::AutoEncoderKLConfig {
         block_out_channels: vec![128, 256, 512, 512],
         layers_per_block: 2,
         latent_channels: 4,
@@ -369,7 +429,16 @@ impl SdTurbo {
     /// `not-an-sd-turbo-folder`, a weight file that is missing, too large or
     /// invalid, or a missing tiny decoder when `NEXUS_SD_DECODE=tiny`.
     pub fn load_with(dir: &Path, how: UnetLoad) -> Result<Self, String> {
-        Self::load_inner(dir, how, true)
+        Self::load_inner(dir, how, Kernels::from_env(), true)
+    }
+
+    /// LTX-E32: [`SdTurbo::load`] with the CPU kernels named by the caller
+    /// instead of `NEXUS_SD_KERNELS` (tests and measurements compare them).
+    ///
+    /// # Errors
+    /// As [`SdTurbo::load_with`].
+    pub fn load_with_kernels(dir: &Path, kernels: Kernels) -> Result<Self, String> {
+        Self::load_inner(dir, UnetLoad::Streamed, kernels, true)
     }
 
     /// LTX-E30: [`SdTurbo::load`] without a decoder. Each decoder is then
@@ -381,13 +450,18 @@ impl SdTurbo {
     /// # Errors
     /// As [`SdTurbo::load_with`], without the tiny-decoder case.
     pub fn load_without_decoder(dir: &Path) -> Result<Self, String> {
-        Self::load_inner(dir, UnetLoad::from_env(), false)
+        Self::load_inner(dir, UnetLoad::from_env(), Kernels::from_env(), false)
     }
 
     /// The loader behind [`SdTurbo::load_with`] and
     /// [`SdTurbo::load_without_decoder`]; `eager_decoder` loads the default
     /// decoder now.
-    fn load_inner(dir: &Path, how: UnetLoad, eager_decoder: bool) -> Result<Self, String> {
+    fn load_inner(
+        dir: &Path,
+        how: UnetLoad,
+        kernels: Kernels,
+        eager_decoder: bool,
+    ) -> Result<Self, String> {
         if !is_sd_turbo_folder(dir) {
             return Err("not-an-sd-turbo-folder".into());
         }
@@ -413,6 +487,12 @@ impl SdTurbo {
             UnetLoad::Streamed => read_unet_streamed(&unet_path, &device)?,
             UnetLoad::Buffered => None,
         };
+        let unet_error = |e: candle_core::Error| {
+            format!(
+                "unet-load-failed:{}",
+                e.to_string().chars().take(60).collect::<String>()
+            )
+        };
         let (vb, model_sha256, unet_load) = match streamed {
             Some((tensors, sha256)) => (
                 VarBuilder::from_tensors(tensors, DType::F32, &device),
@@ -427,31 +507,30 @@ impl SdTurbo {
                 (vb, sha256, UnetLoad::Buffered)
             }
         };
-        let unet_error = |e: candle_core::Error| {
-            format!(
-                "unet-load-failed:{}",
-                e.to_string().chars().take(60).collect::<String>()
-            )
+        let build = |vb| {
+            crate::unet_deepcache::DeepCacheUNet::new(vb, 4, 4, unet_config())
+                .map(Box::new)
+                .map_err(unet_error)
         };
-        let unet = unet_2d::UNet2DConditionModel::new(vb.clone(), 4, 4, false, unet_config())
-            .map_err(unet_error)?;
-        // LTX-E29: a second model over the SAME tensors (the streamed
-        // loader hands out shared tensors, so this copies nothing): candle's
-        // convolutions, NEXUS's attention kernel. After the buffered loader
-        // every tensor would be copied out of the file again, so there the
-        // sliced path is simply not offered.
-        let unet_sliced = match unet_load {
-            UnetLoad::Streamed => Some(
-                crate::sd_blocks::fast::build_fast_attention(|| {
-                    crate::unet_deepcache::DeepCacheUNet::new(vb, 4, 4, unet_config())
-                })
-                .map_err(unet_error)?,
-            ),
-            UnetLoad::Buffered => {
-                // The builder owns the whole file: let it go before the decoder loads, as before LTX-E28.
-                drop(vb);
-                None
-            }
+        let unet = match kernels {
+            Kernels::Fast => Denoiser::Fast(fast::build_fast_shared(|| build(vb))?),
+            Kernels::Candle => Denoiser::Candle {
+                whole: fast::build_parallel(|| build(vb.clone()))?,
+                // LTX-E29: a second model over the SAME tensors (the streamed
+                // loader hands out shared tensors, so this copies nothing):
+                // candle's convolutions, NEXUS's attention kernel. After the
+                // buffered loader every tensor would be copied out of the
+                // file again, so there the sliced path is simply not offered.
+                sliced: match unet_load {
+                    UnetLoad::Streamed => Some(fast::build_fast_attention(|| build(vb))?),
+                    UnetLoad::Buffered => {
+                        // The builder owns the whole file: let it go before
+                        // the decoder loads, as before LTX-E28.
+                        drop(vb);
+                        None
+                    }
+                },
+            },
         };
         let vae_dir = dir.join("vae");
         let vae = std::sync::OnceLock::new();
@@ -461,18 +540,16 @@ impl SdTurbo {
         match default_decode {
             _ if !eager_decoder => {}
             VaeDecode::Banded => {
-                let _ = banded.set(crate::ogec_vae::VaeDecoder::load(&vae_dir)?);
+                let _ = banded.set(load_banded(&vae_dir, kernels)?);
             }
             VaeDecode::Full => {
-                let _ = vae.set(load_full_vae(&vae_dir, &device)?);
+                let _ = vae.set(load_full_vae(&vae_dir, &device, kernels)?);
             }
             VaeDecode::Tiny => {
                 // SECURITY: the path comes from the models folder layout, not
                 // from a request (CWE-22); the loader caps the size and reads
                 // safetensors only (CWE-400, CWE-502).
-                let _ = tiny.set(crate::ogec_decode::TinyDecoder::load(&find_tiny_decoder(
-                    dir,
-                )?)?);
+                let _ = tiny.set(load_tiny(dir, kernels)?);
             }
         }
         Ok(Self {
@@ -482,7 +559,7 @@ impl SdTurbo {
             pad,
             text_model,
             unet,
-            unet_sliced,
+            kernels,
             default_attention: Attention::from_env(),
             unet_load,
             vae,
@@ -503,7 +580,7 @@ impl SdTurbo {
         if let Some(v) = self.vae.get() {
             return Ok(v);
         }
-        let v = load_full_vae(&self.vae_dir, &self.device)?;
+        let v = load_full_vae(&self.vae_dir, &self.device, self.kernels)?;
         // A racing caller cannot exist (the engine mutex), but `get_or_init`
         // keeps it correct either way.
         Ok(self.vae.get_or_init(|| v))
@@ -520,7 +597,7 @@ impl SdTurbo {
         if let Some(t) = self.tiny.get() {
             return Ok(t);
         }
-        let t = crate::ogec_decode::TinyDecoder::load(&find_tiny_decoder(&self.sd_dir)?)?;
+        let t = load_tiny(&self.sd_dir, self.kernels)?;
         Ok(self.tiny.get_or_init(|| t))
     }
 
@@ -534,7 +611,7 @@ impl SdTurbo {
         if let Some(d) = self.banded.get() {
             return Ok(d);
         }
-        let d = crate::ogec_vae::VaeDecoder::load(&self.vae_dir)?;
+        let d = load_banded(&self.vae_dir, self.kernels)?;
         Ok(self.banded.get_or_init(|| d))
     }
 
@@ -579,7 +656,12 @@ impl SdTurbo {
     /// LTX-E29: true when a job may choose [`Attention::Sliced`] (the U-Net
     /// weights were read by the streaming loader).
     pub fn sliced_available(&self) -> bool {
-        self.unet_sliced.is_some()
+        self.unet.offers_sliced()
+    }
+
+    /// Which CPU kernels this engine runs (LTX-E32).
+    pub fn kernels(&self) -> Kernels {
+        self.kernels
     }
 
     /// How the U-Net weights were read (LTX-E28).
@@ -865,17 +947,12 @@ impl SdTurbo {
         if steps == 0 || steps > MAX_STEPS {
             return Err("steps-out-of-range".into());
         }
-        // LTX-E29: the denoiser for this job. SECURITY: fail closed - a job
-        // that asks for sliced attention never runs the other kernel instead
-        // (it was planned with the sliced kernel's much smaller memory).
-        let sliced = match choice.attention.unwrap_or(self.default_attention) {
-            Attention::Whole => None,
-            Attention::Sliced => Some(
-                self.unet_sliced
-                    .as_ref()
-                    .ok_or_else(|| "sliced-attention-unavailable".to_string())?,
-            ),
-        };
+        // LTX-E29: the attention kernel for this job. SECURITY: fail closed -
+        // refused here, before the prompt is encoded, when it is not offered.
+        let attention = choice.attention.unwrap_or(self.default_attention);
+        if attention == Attention::Sliced && !self.unet.offers_sliced() {
+            return Err("sliced-attention-unavailable".into());
+        }
         // LTX-E30: the decoder for this job; a preview is always the tiny one.
         let decode = if preview {
             VaeDecode::Tiny
@@ -947,11 +1024,7 @@ impl SdTurbo {
                 text = self.text_model.forward(&t).map_err(e2s)?;
             }
             let scaled = (&x / (s * s + 1.0).sqrt()).map_err(e2s)?;
-            let eps = match sliced {
-                Some(unet) => unet.forward(&scaled, t as f64, &text),
-                None => self.unet.forward(&scaled, t as f64, &text),
-            }
-            .map_err(e2s)?;
+            let eps = self.unet.forward(attention, &scaled, t as f64, &text)?;
             // OGEC-2 hook: may replace the noise prediction for this step.
             let eps = match step_hook.as_mut() {
                 Some(h) => match h(i, &x, &eps)? {
@@ -1078,6 +1151,45 @@ impl Attention {
     }
 }
 
+/// Which CPU kernels SD-Turbo's U-Net and decoders run on (LTX-E32).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Kernels {
+    /// The tensor library's convolution (and its attention, unless a job
+    /// asks for [`Attention::Sliced`]). The default.
+    #[default]
+    Candle,
+    /// NEXUS's kernels (`sd_blocks/fast.rs` and `conv.rs`) over the same
+    /// weight tensors: the same maths, several times faster. The picture differs from
+    /// `Candle` only by float rounding (tolerance and evidence in
+    /// docs/features/media-job-planner.md).
+    Fast,
+}
+
+impl Kernels {
+    /// `NEXUS_SD_KERNELS=fast` selects `Fast`; anything else (or unset) is
+    /// `Candle`. Read once when the engine loads.
+    pub fn from_env() -> Self {
+        Self::from_value(std::env::var("NEXUS_SD_KERNELS").ok().as_deref())
+    }
+
+    /// The rule behind [`Kernels::from_env`], on a plain value.
+    /// SECURITY: CWE-20 - one fixed word; anything else is the default.
+    pub fn from_value(value: Option<&str>) -> Self {
+        match value.map(str::trim) {
+            Some("fast") => Kernels::Fast,
+            _ => Kernels::Candle,
+        }
+    }
+
+    /// Lower-case name for reports.
+    pub fn name(self) -> &'static str {
+        match self {
+            Kernels::Candle => "candle",
+            Kernels::Fast => "fast",
+        }
+    }
+}
+
 /// How SD-Turbo's U-Net weight file is read (LTX-E28).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum UnetLoad {
@@ -1141,16 +1253,49 @@ fn find_tiny_decoder(sd_dir: &Path) -> Result<PathBuf, String> {
         .ok_or_else(|| "tiny-decoder-missing".to_string())
 }
 
+/// Runs a decoder's constructor with the engine's kernels (LTX-E32).
+fn with_kernels<T>(kernels: Kernels, build: impl FnOnce() -> T) -> T {
+    match kernels {
+        Kernels::Fast => fast::build_fast_shared(build),
+        Kernels::Candle => fast::build_parallel(build),
+    }
+}
+
+/// The tiny decoder that belongs to the SD-Turbo folder `sd_dir`.
+fn load_tiny(sd_dir: &Path, kernels: Kernels) -> Result<crate::ogec_decode::TinyDecoder, String> {
+    // SECURITY: the path comes from the models folder layout, not from a request.
+    let path = find_tiny_decoder(sd_dir)?;
+    with_kernels(kernels, || crate::ogec_decode::TinyDecoder::load(&path))
+}
+
+/// NEXUS's banded decoder.
+fn load_banded(vae_dir: &Path, kernels: Kernels) -> Result<crate::ogec_vae::VaeDecoder, String> {
+    with_kernels(kernels, || crate::ogec_vae::VaeDecoder::load(vae_dir))
+}
+
 /// Reads `<vae_dir>/diffusion_pytorch_model.safetensors` (size-capped) into
-/// candle's autoencoder.
-fn load_full_vae(vae_dir: &Path, device: &Device) -> Result<vae::AutoEncoderKL, String> {
+/// candle's autoencoder, with the engine's kernels (LTX-E32).
+fn load_full_vae(
+    vae_dir: &Path,
+    device: &Device,
+    kernels: Kernels,
+) -> Result<vae::AutoEncoderKL, String> {
     let vae_bytes = read_capped(
         &vae_dir.join("diffusion_pytorch_model.safetensors"),
         MAX_VAE_BYTES,
     )?;
     let vb = VarBuilder::from_buffered_safetensors(vae_bytes, DType::F32, device)
         .map_err(|_| "vae-weights-invalid".to_string())?;
-    vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(|e| {
+    let c = vae_config();
+    let config = vae::AutoEncoderKLConfig {
+        block_out_channels: c.block_out_channels,
+        layers_per_block: c.layers_per_block,
+        latent_channels: c.latent_channels,
+        norm_num_groups: c.norm_num_groups,
+        use_quant_conv: c.use_quant_conv,
+        use_post_quant_conv: c.use_post_quant_conv,
+    };
+    with_kernels(kernels, || vae::AutoEncoderKL::new(vb, 3, 3, config)).map_err(|e| {
         format!(
             "vae-load-failed:{}",
             e.to_string().chars().take(60).collect::<String>()
@@ -1426,19 +1571,23 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    /// LTX-E28 / LTX-E29: the two switches accept one fixed word each; anything else is the default.
+    /// LTX-E28 / LTX-E29 / LTX-E32: the switches accept one fixed word each; anything else is the default.
     #[test]
     fn the_load_and_attention_switches_accept_one_word_each() {
         assert_eq!(UnetLoad::from_value(None), UnetLoad::Streamed);
         assert_eq!(UnetLoad::from_value(Some(" buffered ")), UnetLoad::Buffered);
         assert_eq!(Attention::from_value(None), Attention::Whole);
         assert_eq!(Attention::from_value(Some("sliced")), Attention::Sliced);
+        assert_eq!(Kernels::from_value(None), Kernels::Candle);
+        assert_eq!(Kernels::from_value(Some("fast\n")), Kernels::Fast);
         for other in [
             "",
             "1",
             "on",
             "Buffered",
             "SLICED",
+            "Fast",
+            "fastest",
             "sliced;x",
             "../buffered",
         ] {
@@ -1452,6 +1601,11 @@ mod tests {
                 Attention::Whole,
                 "{other:?}"
             );
+            assert_eq!(
+                Kernels::from_value(Some(other)),
+                Kernels::Candle,
+                "{other:?}"
+            );
         }
         assert_eq!(
             (UnetLoad::Streamed.name(), UnetLoad::Buffered.name()),
@@ -1460,6 +1614,10 @@ mod tests {
         assert_eq!(
             (Attention::Whole.name(), Attention::Sliced.name()),
             ("whole", "sliced")
+        );
+        assert_eq!(
+            (Kernels::Candle.name(), Kernels::Fast.name()),
+            ("candle", "fast")
         );
         // A job that chooses nothing changes nothing.
         assert_eq!(

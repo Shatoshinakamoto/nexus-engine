@@ -17,7 +17,8 @@
 // Inputs:  width, height, steps and the preview flag of a request that already passed the route's own limits
 //          (still UNTRUSTED here and checked again by `media_plan::validate`); the free memory reported by the
 //          operating system; this machine's own state file.
-// Outputs: the picture's pixels or a fixed error code; `<models>/media_plan/state.json` (mode 0600) is updated.
+// Outputs: the picture's pixels or a fixed error code; `<models>/media_plan/state.json` (mode 0600; `state-fast.json`
+//          with `NEXUS_SD_KERNELS=fast`) is updated.
 // Trust boundary: nothing in this file comes from the request except numbers and one boolean. The prompt is
 //          passed through to the engine untouched and is never logged or stored here.
 // Security controls:

@@ -1,0 +1,18 @@
+tree under test: 66a80cc870e94b0c5e85d94564a9519fb017b91a
+fmt: no differences
+PASS
+Ran 16 tests in 0.045s
+
+OK
+Ran 28 tests in 3.832s
+
+OK
+mend: 0 tracked file(s) with conflict markers
+OK   38 features, 561 routes (68 proxy + 493 runtime), 13 CLI commands covered.
+PASS: master-roadmap-check: 747/747 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+FAIL test_t2_f20_04_docs_relative_links_and_index_completeness :: AssertionError Broken relative link '../../HistoryTest/runs/@@E32@@/RUN.md' in /home/user/nexus-engine/docs/features/media-job-planner.md -> /home/user/nexus-engine/HistoryTest/runs/@@E32@@/RUN.md
+exit 1

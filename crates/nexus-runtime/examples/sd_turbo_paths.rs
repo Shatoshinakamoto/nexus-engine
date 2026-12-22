@@ -9,13 +9,15 @@
 //            loader     the streamed U-Net load (the default) against the buffered one (LTX-E28); also says
 //                       whether both loads give the same model hash and whether the buffered engine refuses
 //                       sliced attention, as it must;
+//            kernels    the tensor library's kernels (the default) against NEXUS's fast kernels
+//                       (`NEXUS_SD_KERNELS=fast`), each with the banded and the full decoder (LTX-E32);
 //            hook       the default path against the opt-in planner hook (`media_plan_hook::run_turbo`,
 //                       Cautious, from a cold start), with what the planner chose and learned (LTX-E30).
 //          The planner may only swap one path for the other because these numbers stay inside the tolerance
 //          written in the feature page.
-// Synopsis: sd_turbo_paths <attention|decoder|loader|hook> <sd-turbo-dir> <width,height,steps,seed>...
+// Synopsis: sd_turbo_paths <attention|decoder|loader|kernels|hook> <sd-turbo-dir> <width,height,steps,seed>...
 //          Up to 16 cells. Every picture runs on the CPU. `attention` and `decoder` load the engine once;
-//          `loader` loads it twice, one after the other; `hook` loads it once for the default pictures and
+//          `loader` and `kernels` load it twice, one after the other; `hook` loads it once for the default pictures and
 //          lets the hook load it again for its own.
 // Inputs:  the SD-Turbo folder installed by the person under its licence opt-in; four fixed benign prompts
 //          (the seed picks one).
@@ -23,7 +25,7 @@
 //          difference on the 0..255 scale, the PSNR, and the SHA-256 of each picture). No picture is written.
 //          `hook` keeps its planner state in a fresh folder under the system's temporary folder and removes it.
 // Security controls (development tool, never shipped; CPU only, no GPU is touched):
-//   - CWE-20 / CWE-400: the mode is one of four words; every cell is parsed into numbers and range-checked here
+//   - CWE-20 / CWE-400: the mode is one of five words; every cell is parsed into numbers and range-checked here
 //     and again by the engine before any tensor is built; at most 16 cells.
 //   - CWE-377 / CWE-22: the `hook` mode's state folder is created new (it must not exist) under the system's
 //     temporary folder with a name built from the process id and the clock, never from an argument.
@@ -35,7 +37,7 @@
 use std::path::Path;
 
 use nexus_runtime::image_diffusion_candle::{
-    Attention, JobChoice, SdTurbo, UnetLoad, VaeDecode, MAX_SIDE, MAX_STEPS, MIN_SIDE,
+    Attention, JobChoice, Kernels, SdTurbo, UnetLoad, VaeDecode, MAX_SIDE, MAX_STEPS, MIN_SIDE,
 };
 use nexus_runtime::media_plan::{self, Mode};
 use nexus_runtime::media_plan_hook::{self, Switch};
@@ -229,6 +231,42 @@ fn compare_loaders(dir: &Path, cells: &[Cell]) {
     }
 }
 
+/// `kernels`: every cell with the default kernels, then with NEXUS's fast ones, each decoded by the banded and by
+/// the full decoder (LTX-E32). The first engine is dropped before the second is loaded.
+fn compare_kernels(dir: &Path, cells: &[Cell]) {
+    let decoders = [
+        ("kernels-banded", VaeDecode::Banded),
+        ("kernels-full", VaeDecode::Full),
+    ];
+    let run = |kernels: Kernels| -> (String, Vec<Vec<u8>>) {
+        let model = SdTurbo::load_with_kernels(dir, kernels).unwrap_or_else(|e| die(&e));
+        if model.kernels() != kernels {
+            die("the engine did not take the kernels that were asked for");
+        }
+        let pictures = cells
+            .iter()
+            .flat_map(|&c| decoders.map(|(_, d)| (c, d)))
+            .map(|(c, d)| {
+                let choice = JobChoice {
+                    decode: Some(d),
+                    attention: None,
+                };
+                picture(&model, c, choice)
+            })
+            .collect();
+        (model.model_sha256.clone(), pictures)
+    };
+    let (sha_a, first) = run(Kernels::Candle);
+    let (sha_b, second) = run(Kernels::Fast);
+    let extra = format!(",\"same_model_sha256\":{}", sha_a == sha_b);
+    let named = cells
+        .iter()
+        .flat_map(|&c| decoders.map(|(name, _)| (name, c)));
+    for ((name, c), (pa, pb)) in named.zip(first.iter().zip(&second)) {
+        report(name, c, pa, pb, &extra);
+    }
+}
+
 /// `hook`: the default path's picture against the planner hook's picture for the same request (LTX-E30).
 /// The hook starts cold (empty engine slot, empty state) for the first cell and warm after it.
 fn compare_hook(dir: &Path, cells: &[Cell]) {
@@ -325,7 +363,7 @@ fn compare_hook(dir: &Path, cells: &[Cell]) {
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 4 || a.len() > 3 + MAX_CELLS {
-        die("usage: sd_turbo_paths <attention|decoder|loader|hook> <sd-turbo-dir> <width,height,steps,seed>... (1 to 16 cells)");
+        die("usage: sd_turbo_paths <attention|decoder|loader|kernels|hook> <sd-turbo-dir> <width,height,steps,seed>... (1 to 16 cells)");
     }
     let cells: Vec<Cell> = a[3..]
         .iter()
@@ -336,7 +374,7 @@ fn main() {
         })
         .collect();
     let dir = Path::new(&a[2]);
-    // SECURITY: CWE-20 - the mode is one of four fixed words.
+    // SECURITY: CWE-20 - the mode is one of five fixed words.
     let (compare, first, second): (&str, JobChoice, JobChoice) = match a[1].as_str() {
         "attention" => (
             "attention",
@@ -358,8 +396,9 @@ fn main() {
             },
         ),
         "loader" => return compare_loaders(dir, &cells),
+        "kernels" => return compare_kernels(dir, &cells),
         "hook" => return compare_hook(dir, &cells),
-        _ => die("the first argument is `attention`, `decoder`, `loader` or `hook`"),
+        _ => die("the first argument is `attention`, `decoder`, `loader`, `kernels` or `hook`"),
     };
 
     let model = SdTurbo::load(dir).unwrap_or_else(|e| die(&e));

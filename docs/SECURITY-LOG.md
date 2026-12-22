@@ -1,3 +1,44 @@
+## 2026-12-22 — Training data leaves a machine only sealed, to a provider the signed job names (LTS-2)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-311 / CWE-319 (encryption at rest and on the way), CWE-862 / CWE-200 (who may have the data), CWE-345 / CWE-347 / CWE-353 (signed header, tags, final digest), CWE-323 (one key per package), CWE-400 / CWE-789 (sizes checked first), CWE-732 / CWE-59 (owner-only new files, no links), CWE-459 (nothing left after a refusal), CWE-316 (wiped buffers); NIST AC-3, AC-4, SC-8, SC-12, SC-13, SC-28, SI-7
+- **Severity:** not scored; no existing weakness is fixed. Before this there was no way to send training data for a LoRA job.
+- **Affected:** `crates/nexus-distil/src/handover.rs`, `crates/nexus-distil/src/bin/nexus-distil.rs`
+- **What changed:** a provider's data key (X25519 and ML-KEM-768, signed statement, at most 366 days) and packages sealed to it with AES-256-GCM. All primitives come from `aws-lc-rs` 1.20.0. `data-seal` needs the person's `--release-yes` for each package.
+- **Why it is secure now:** `private` data and local jobs never produce a package; requester and provider both run the signed job's rule; job, both parties, data key and size are bound into the key; the opened file gets its name only with the SHA-256 the job signed.
+- **Accepted risks:** the provider that trains can read the data; deletion there cannot be proven; the package format has had no outside review; X25519 and the library build used are not a FIPS 140-3 validated configuration; no forward secrecy beyond replacing the data key.
+- **Dependencies:** OSV.dev asked 2026-12-22 for `aws-lc-rs` 1.20.0, `aws-lc-sys` 0.48.0 and `zeroize` 1.9.2: no advisory.
+- **Verification:** `cargo test -p nexus-distil` 67 unit and 7 program tests passed, clippy without warnings: `HistoryTest/runs/2026-12-22_184809Z_distil_117a282`; gate with the GSM8K training rows and six attacks on the package: `HistoryTest/runs/2026-12-22_184755Z_distil_117a282`. Windows is not checked yet (LTS-PC-1).
+
+## 2026-12-22 — P2P-AI profile: the owner's databases stay private and the reply limit holds in the runtime
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-200, CWE-770, CWE-862; NIST AC-3, SC-5
+- **Severity:** no CVSS score assigned. It needs the profile, its bearer token, and for the first point a database that the owner turned on in the same models folder.
+- **Affected:** `nexus-runtime` and `nexus-proxy` with `--profile p2p-ai`: `crates/nexus-p2p-profile/src/lib.rs`, `crates/nexus-runtime/src/server.rs`.
+- **What changed:** the shared gate now checks every body: a reply limit above `--p2p-max-tokens` or not a whole number is refused (the runtime did not check it, and `-1` passed in the proxy). In chats it refuses `nexus_catdb` and `nexus_nxdb` and sets `nexus_auto_context` to `false`, which the runtime obeys, also behind a proxy.
+- **Why it is secure now:** remote callers cannot reach the owner's own texts through a chat (CWE-200, NIST AC-3); the refusal is the same whether a database exists or not; the caller's own value of the field is replaced. One request cannot ask for more tokens than the owner allows (CWE-770).
+- **Residual risk:** a request without a reply limit gets the model server's default. A program with direct access to a runtime without the profile can still use the databases, as before.
+- **Verification:** the new test failed before the change (a private text reached the prompt; 300 tokens with a limit of 64) and passes after it: `HistoryTest/runs/2026-12-22_184833Z_runtime_9126202`.
+
+## 2026-12-22 — Autonomous distillation: the daily minutes hold on every way out
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-636, CWE-362, CWE-59
+- **Severity:** no CVSS score assigned. Local only and off by default.
+- **Affected:** `nexus-runtime distil-auto`: `crates/nexus-runtime/src/distil_auto.rs`.
+- **What changed:** a thread of its own writes the time every 15 seconds during the whole step, also while models are hashed and loaded. The file keeps the last eight days, so a wrong clock does not erase a day. It is on the disk before it replaces the old one. A damaged file counts as a day that is used up, and the next day starts normally.
+- **Why it is secure now:** the limit fails closed for the day it cannot know (CWE-636) without ending the feature for good; when the time cannot be written, the lesson stops (NIST SC-5). Links and large files in its place are still refused and not replaced (CWE-59, CWE-400).
+- **Residual risk:** a killed program loses at most the 15 seconds since the last write. Someone who can write to the ledger folder can change the file.
+- **Verification:** `HistoryTest/runs/2026-12-22_184833Z_runtime_9126202`.
+
+## 2026-12-22 — New picture kernels: no raw memory access of their own, and proofs that do not cross kernel sets (LTX-E32)
+- **Type:** hardening (new opt-in code path; no vulnerability was reported or found)
+- **CVE / CWE / advisory:** none. CWE-119 / CWE-125 / CWE-787 (index errors in hand-written kernels), CWE-190 (size products), CWE-400 (memory), CWE-20.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/sd_blocks/{conv,par,fast,attention,resnet,vae,unet_2d_blocks}.rs`, `unet_deepcache.rs`, `ogec_vae.rs`, `ogec_decode.rs`, `image_diffusion_candle.rs`, `media_plan_route.rs`. No new dependency.
+- **What changed:** `NEXUS_SD_KERNELS=fast` selects NEXUS's own kernels for SD-Turbo. The convolution file holds no `unsafe`: tasks write slices that the borrow checker split, and every matrix product goes through the one function in `fast.rs` that checks its index ranges before its raw call. `par.rs` has one `unsafe` call, the tensor library's own sum over one live slice.
+- **Why it is secure now:** ranks, channel counts and weight sizes are checked before a buffer is made, size products are checked, and a wrong shape is an error, not a panic or a read past the end (NIST SI-10). Scratch memory is bounded by constants and channel counts, not by the picture (NIST SC-5). The planner keeps proofs per kernel set, so a job proven with one is never admitted for the other on that ground. An unknown value of the switch keeps the default.
+- **Residual risk:** pictures made with the switch differ in last bits, so a picture's SHA-256 depends on the switch and on the processor type. Do not use such a hash as proof across machines; 0 of 25 were equal between the cloud and the owner's PC.
+- **Verification:** unit tests of the kernels against the tensor library (both layouts, wrong shapes and types, bands against one product), five real pictures with two decoders each, the runtime's test suite and clippy with warnings as errors: `HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc`. Not run on Windows yet (LTX-PC-4).
+
 ## 2026-12-22 — A copy that does not fit in memory is not made (BML-12)
 - **Type:** hardening (availability; no vulnerability was reported or found)
 - **CVE / CWE / advisory:** none. CWE-400 (a large model file could fill the memory of the computer at load), CWE-190 (sizes are added and multiplied with saturating arithmetic, so an absurd header gives a large copy and never a small one), CWE-20 (the two switches keep their fixed list of values), CWE-704 (conversions do not follow the rule, so no older reader meets a type it does not know), CWE-532 (the log line holds two sizes and no path or name); NIST SP 800-53 SC-5, SI-10.

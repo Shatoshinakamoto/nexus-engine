@@ -22,7 +22,7 @@ fn free_port() -> u16 {
         .port()
 }
 
-/// Starts `serve` and waits for /health; the test stops it with SIGTERM.
+/// Starts `serve`, with its messages in `dir`/runtime.log, and waits for /health; the test stops it with SIGTERM.
 #[allow(clippy::zombie_processes)]
 async fn start(extra: &[&str], dir: &std::path::Path, port: u16) -> Child {
     let mut child = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
@@ -40,7 +40,7 @@ async fn start(extra: &[&str], dir: &std::path::Path, port: u16) -> Child {
         // A swarm settings file that does not exist: the swarm is off and the user's own settings are never read.
         .env("NEXUS_SWARM_SETTINGS", dir.join("swarm.json"))
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(std::fs::File::create(dir.join("runtime.log")).unwrap())
         .spawn()
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(30);
@@ -310,4 +310,172 @@ fn stop(child: &mut Child) {
         .args(["-TERM", &child.id().to_string()])
         .status();
     let _ = child.wait();
+}
+
+/// Remote callers get nothing from the category databases and NXDB stores of this computer, and the reply limit holds
+/// on every generating route (CWE-200, CWE-770, NIST AC-3).
+#[tokio::test]
+async fn p2p_callers_get_no_database_text_and_no_long_replies() {
+    let dir = std::env::temp_dir().join(format!("nexus-runtime-p2p-own-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let models = dir.join("models");
+    std::fs::create_dir_all(&models).unwrap();
+    nexus_ollama::build_synthetic_transformer_gguf(&dir.join("src.gguf")).unwrap();
+    nexus_ollama::compile_gguf(
+        &dir.join("src.gguf"),
+        &models.join("tiny.nexus"),
+        &nexus_ollama::CompileOptions {
+            policy: nexus_ollama::QuantPolicy::Q8_0,
+            group_size: 32,
+            verify_digest: false,
+        },
+    )
+    .unwrap();
+    let token = "d".repeat(48);
+    let token_file = dir.join("token");
+    std::fs::write(&token_file, &token).unwrap();
+    let c = nexus_tls::http_client();
+    let post = |port: u16, path: &'static str, body: Value| {
+        let r = c
+            .post(format!("http://127.0.0.1:{port}{path}"))
+            .bearer_auth(&token)
+            .json(&body);
+        async move {
+            let r = r.send().await.unwrap();
+            let status = r.status().as_u16();
+            (status, r.json::<Value>().await.unwrap_or(Value::Null))
+        }
+    };
+    let chat = |extra: Value| {
+        let mut b = serde_json::json!({"model": "tiny", "stream": false, "options": {"num_predict": 1},
+            "messages": [{"role": "user", "content": "when is the rocket orbit timing"}]});
+        b.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        b
+    };
+    let v1 = |extra: Value| {
+        let mut b = chat(extra);
+        b["max_tokens"] = 1.into();
+        b.as_object_mut().unwrap().remove("options");
+        b
+    };
+    let none = || serde_json::json!({});
+
+    // The owner's own runtime: a private database bound to the model, used automatically.
+    let port = free_port();
+    let mut own = start(&[], &dir, port).await;
+    let op = "/v1/nexus/catdb/op";
+    let plain = post(port, "/api/chat", chat(none())).await.1["prompt_eval_count"].clone();
+    for (path, body) in [
+        (
+            "/v1/nexus/catdb/config",
+            serde_json::json!({"enabled": true, "auto_bound": true}),
+        ),
+        (
+            op,
+            serde_json::json!({"op": "create", "db": "private", "model": "tiny"}),
+        ),
+        (
+            op,
+            serde_json::json!({"op": "teach", "db": "private", "category": "science/space", "source": "diary",
+                "text": "The rocket orbit timing is a secret of the owner of this computer."}),
+        ),
+    ] {
+        let (status, v) = post(port, path, body).await;
+        assert_eq!(status, 200, "{v}");
+    }
+    let with = post(port, "/api/chat", chat(none())).await.1["prompt_eval_count"].clone();
+    assert!(with.as_u64() > plain.as_u64(), "{plain} -> {with}");
+    // A program can ask for a chat without the automatic text.
+    for (path, body, count) in [
+        ("/api/chat", chat(none()), "/prompt_eval_count"),
+        ("/v1/chat/completions", v1(none()), "/usage/prompt_tokens"),
+    ] {
+        let mut body = body;
+        assert_eq!(
+            post(port, path, body.clone()).await.1.pointer(count),
+            Some(&with)
+        );
+        body["nexus_auto_context"] = false.into();
+        assert_eq!(post(port, path, body).await.1.pointer(count), Some(&plain));
+    }
+    // A damaged database is not the end of the chat, and the person can see it in the runtime's messages.
+    let folder = models.join(".nexus-catdb");
+    std::fs::write(folder.join("broken.catdb"), [7u8; 4096]).unwrap();
+    let v = post(port, "/api/chat", chat(none())).await.1;
+    assert_eq!(v["prompt_eval_count"], with);
+    let settings = std::fs::read(folder.join("catdb.json")).unwrap();
+    std::fs::write(folder.join("catdb.json"), b"{broken").unwrap();
+    let v = post(port, "/api/chat", chat(none())).await.1;
+    assert_eq!(v["prompt_eval_count"], plain);
+    std::fs::write(folder.join("catdb.json"), settings).unwrap();
+    let log = std::fs::read_to_string(dir.join("runtime.log")).unwrap();
+    for line in [
+        "catdb context: database broken cannot be read (",
+        "catdb context: automatic database skipped (",
+    ] {
+        assert!(log.contains(line), "{log}");
+    }
+    stop(&mut own);
+
+    // The same folder behind the profile.
+    let port = free_port();
+    let mut shared = start(
+        &[
+            "--profile",
+            "p2p-ai",
+            "--p2p-token-file",
+            token_file.to_str().unwrap(),
+            "--p2p-max-tokens",
+            "64",
+        ],
+        &dir,
+        port,
+    )
+    .await;
+    for (path, body, count) in [
+        ("/api/chat", chat(none()), "/prompt_eval_count"),
+        ("/v1/chat/completions", v1(none()), "/usage/prompt_tokens"),
+    ] {
+        for wish in [Value::Null, true.into()] {
+            let mut body = body.clone();
+            body["nexus_auto_context"] = wish;
+            let (status, v) = post(port, path, body).await;
+            assert_eq!(status, 200, "{path}: {v}");
+            assert_eq!(v.pointer(count), Some(&plain), "{path}");
+        }
+        for field in ["nexus_catdb", "nexus_nxdb"] {
+            let mut body = body.clone();
+            body[field] = "private".into();
+            let (status, v) = post(port, path, body).await;
+            assert_eq!(status, 400, "{path} {field}: {v}");
+            // The same answer whether the database exists or not.
+            assert!(v.to_string().contains("p2p-ai profile"), "{v}");
+        }
+    }
+    for (path, body) in [
+        (
+            "/api/chat",
+            chat(serde_json::json!({"options": {"num_predict": 65}})),
+        ),
+        (
+            "/api/generate",
+            serde_json::json!({"model": "tiny", "prompt": "a", "stream": false, "options": {"num_predict": 65}}),
+        ),
+        (
+            "/v1/chat/completions",
+            v1(serde_json::json!({"max_completion_tokens": 65})),
+        ),
+        (
+            "/v1/completions",
+            serde_json::json!({"model": "tiny", "prompt": "a", "max_tokens": 65}),
+        ),
+    ] {
+        let (status, v) = post(port, path, body).await;
+        assert_eq!(status, 400, "{path}: {v}");
+        assert!(v.to_string().contains("this node's limit"), "{path}: {v}");
+    }
+    stop(&mut shared);
+    std::fs::remove_dir_all(&dir).unwrap();
 }

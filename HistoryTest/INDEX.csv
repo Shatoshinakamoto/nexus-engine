@@ -2766,6 +2766,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_155948Z_bench_c8d56c6,2026-12-22T15:59:48Z,bench,c8d56c6,,cloud container,pass,234,0,0,"nexus-bench and nexus-share: tests, format, clippy and the F-20 static scans on the merged tree"
 2026-12-22_160033Z_site_4fa9230,2026-12-22T16:00:33Z,site,4fa9230,,cloud container,pass,22,0,0,Engine site: guides after the sandbox and Ask me first fixes
 2026-12-22_160350Z_browser-agent_e504d1d,2026-12-22T16:03:50Z,browser-agent,e504d1d,,cloud container,pass,220,0,10,"Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets"
+2026-12-22_160500Z_runtime-media-plan_e31bc61,2026-12-22T16:05:00Z,runtime-media-plan,e31bc61,,user PC (Windows),pass,31,0,0,LTX-PC-2: the media planner's cloud law against 25 real SD-Turbo pictures on the owner's Windows PC
 2026-12-22_161156Z_bench_9d09f01,2026-12-22T16:11:56Z,bench,9d09f01,,cloud container,fail,,,,"Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing"
 2026-12-22_161330Z_bench_9d09f01,2026-12-22T16:13:30Z,bench,9d09f01,,cloud container,fail,,,,"Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing"
 2026-12-22_161604Z_site_bd93670,2026-12-22T16:16:04Z,site,bd93670,,cloud container,pass,22,0,0,Public site after the browser guide update
@@ -2804,4 +2805,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_181029Z_desktop_de5ce38,2026-12-22T18:10:29Z,desktop,de5ce38,main,cloud container,pass,723,0,19,"Desktop core after joining main again: community items beside the new settings import (CSH-46, CSH-48)"
 2026-12-22_181029Z_runtime_de5ce38,2026-12-22T18:10:29Z,runtime,de5ce38,main,cloud container,pass,1788,0,14,"Runtime after joining main again: library, community items, adapters, desktop routes, streamed tool calls (CSH-46, CSH-4"
 2026-12-22_181206Z_site_69c13e9,2026-12-22T18:12:06Z,site,69c13e9,,cloud container,pass,53,0,0,Public site and compose file after the build instructions were corrected
+2026-12-22_182555Z_runtime-media-plan_66a80cc,2026-12-22T18:25:55Z,runtime-media-plan,66a80cc,,cloud container,partial,3525,5,120,"LTX-E32: fast SD-Turbo kernels against the default, pictures, times and memory"
 2026-12-22_182840Z_runtime-bml_e58dae0,2026-12-22T18:28:40Z,runtime-bml,e58dae0,main,cloud container,pass,2745,0,17,"Big models whose memory copy does not fit run from the file (BML-12); IQ4_XS, Q3_K_M and IQ2_M measured"
+2026-12-22_184630Z_docs_58681df,2026-12-22T18:46:30Z,docs,58681df,,cloud container,pass,,,,Docs and site checks after the letter and plan update for the fork's Windows test build (FQK)
+2026-12-22_184755Z_distil_117a282,2026-12-22T18:47:55Z,distil,117a282,,cloud container,pass,,,,LTS-2: gate of the data hand-over with the real program and the GSM8K training rows
+2026-12-22_184809Z_distil_117a282,2026-12-22T18:48:09Z,distil,117a282,,cloud container,pass,5,0,0,"LTS-2: lock, format, tests and lint of nexus-distil, roadmap checks"
+2026-12-22_184833Z_runtime_9126202,2026-12-22T18:48:33Z,runtime,9126202,,cloud container,pass,2066,0,13,P2P-AI profile keeps the owner's databases and its reply limit; daily minutes hold while a model loads

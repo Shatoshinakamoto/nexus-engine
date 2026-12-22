@@ -1,9 +1,11 @@
 //! File: crates/nexus-distil/tests/cli.rs
 //! Purpose: runs the real `nexus-distil` program through the life of one pair on two machines (choose, plan, train
-//! report, result, second measurement, exchange of records) and through hostile input.
+//! report, result, second measurement, exchange of records), through the encrypted hand-over of a LoRA job's training
+//! data to one provider (LTS-2), and through hostile input.
 //! Inputs: synthetic signed benchmark results in a private temp folder. Outputs: none kept.
 //! Security: checks CWE-347 (changed records refused), CWE-345 (numbers that fail the gate cannot be signed as kept),
-//! CWE-59 (links), CWE-209 (errors never quote file contents). NIST SI-10, AU-10.
+//! CWE-59 (links), CWE-209 (errors never quote file contents), CWE-200 / CWE-311 (training data leaves only sealed, to
+//! a named provider, on the person's yes). NIST SI-10, AU-10, AC-4, SC-8.
 //! Dependencies: ring (test signer), nexus-bench (record format), the program under test.
 
 use std::path::{Path, PathBuf};
@@ -429,4 +431,161 @@ fn the_rows_for_a_gain_are_named_before_the_lesson() {
     refused(&["answer-rows", "--gain-percent", "4294967295"], "bad_gain");
     assert_eq!(cli(&["answer-rows"]).0, 2);
     assert_eq!(cli(&["answer-rows", "--gain-percent", "five"]).0, 2);
+}
+
+#[test]
+fn training_data_reaches_one_named_provider_sealed_and_is_wiped_after() {
+    use sha2::{Digest, Sha256};
+    let d = Dir::new("handover");
+    let (req, prov, other) = (d.path("requester"), d.path("provider"), d.path("other"));
+    let ledger = d.path("ledger");
+    // The provider and a second machine each make a data key and show the statement to hand out.
+    let key = ok(&["data-key", "--key-dir", &prov]);
+    assert_eq!(
+        (&key["created"], &key["valid_now"]),
+        (&json!(true), &json!(true))
+    );
+    let statement = key["statement"].as_str().unwrap().to_string();
+    assert_eq!(
+        ok(&["data-key", "--key-dir", &prov])["data_key"],
+        key["data_key"]
+    );
+    let stranger = ok(&["data-key", "--key-dir", &other, "--days", "7"]);
+    assert_eq!(
+        cli(&["data-key", "--key-dir", &other, "--new", "--days", "0"]).0,
+        2
+    );
+    assert_eq!(
+        cli(&["data-key", "--key-dir", &other, "--new", "--days", "367"]).0,
+        2
+    );
+    // SECURITY: nothing secret in what the command prints.
+    let private = std::fs::read(Path::new(&prov).join("distil-data-key.bin")).unwrap();
+    assert!(!key.to_string().contains(&hex::encode(&private[7..39])));
+
+    // The requester signs a job for data that only the provider may read.
+    let rows = "{\"prompt\":\"2+2\",\"answer\":\"4, said the SECRET-ROW\"}\n".repeat(3000);
+    let data = d.path("train.jsonl");
+    std::fs::write(&data, &rows).unwrap();
+    let spec = |providers: Value, class: &str, placement: &str| {
+        json!({
+            "base_cid": cid("base"),
+            "data": {"sha256": hex::encode(Sha256::digest(rows.as_bytes())), "bytes": rows.len(), "rows": 3000,
+                     "class": class},
+            "placement": placement,
+            "providers": providers,
+            "settings": {"steps": 100, "batch": 4, "rank": 8, "alpha_milli": 16000, "lr_nano": 100000,
+                         "max_seq": 512, "seed": 1, "top_k": 0},
+            "needs": {"ram_mb": 8192, "vram_mb": 0, "disk_mb": 4096, "max_hours": 2},
+            "price_cap": 0,
+            "expires_at": "2099-01-01T00:00:00Z",
+        })
+    };
+    let sign = |name: &str, v: &Value| {
+        let f = d.write(name, v);
+        let c = ok(&["job", &f, "--ledger", &ledger, "--key-dir", &req])["job_cid"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        Path::new(&ledger)
+            .join(format!("{c}.json"))
+            .display()
+            .to_string()
+    };
+    let job = sign(
+        "job.json",
+        &spec(json!([key["signer"]]), "trusted", "trusted"),
+    );
+    let package = d.path("train.nxl");
+    let seal = |job: &str, to: &str, out: &str, yes: bool| {
+        let mut a = vec![
+            "data-seal",
+            job,
+            "--data",
+            &data,
+            "--to",
+            to,
+            "--out",
+            out,
+            "--key-dir",
+            &req,
+        ];
+        if yes {
+            a.push("--release-yes");
+        }
+        cli(&a)
+    };
+    // SECURITY: no release without the person's yes; no release to a machine the job does not name; private data
+    // and local jobs never leave.
+    let (code, _, err) = seal(&job, &statement, &package, false);
+    assert_eq!((code, err.trim()), (1, "error: release_needs_yes"));
+    let (code, _, err) = seal(
+        &job,
+        stranger["statement"].as_str().unwrap(),
+        &package,
+        true,
+    );
+    assert_eq!((code, err.trim()), (1, "error: not_named"));
+    let private_job = sign("private.json", &spec(json!([]), "private", "local"));
+    let (code, _, err) = seal(&private_job, &statement, &package, true);
+    assert_eq!((code, err.trim()), (1, "error: data_may_not_leave"));
+    assert!(!Path::new(&package).exists());
+    let (code, sealed, err) = seal(&job, &statement, &package, true);
+    assert_eq!(code, 0, "{err}");
+    assert_eq!(sealed["to"], key["signer"]);
+    assert!(sealed["warning"]
+        .as_str()
+        .unwrap()
+        .contains("can read the data"));
+    let bytes = std::fs::read(&package).unwrap();
+    assert!(!bytes.windows(10).any(|w| w == b"SECRET-ROW"));
+
+    // The provider opens it; the other machine and a machine without a data key cannot.
+    let plain = d.path("plain.jsonl");
+    let open = |key_dir: &str, pkg: &str, extra: &[&str]| {
+        let mut a = vec![
+            "data-open",
+            &job,
+            "--package",
+            pkg,
+            "--out",
+            &plain,
+            "--key-dir",
+            key_dir,
+        ];
+        a.extend_from_slice(extra);
+        cli(&a)
+    };
+    for (dir, code) in [(&other, "not_for_this_key"), (&req, "no_data_key")] {
+        let (exit, _, err) = open(dir, &package, &[]);
+        assert_eq!((exit, err.trim()), (1, format!("error: {code}").as_str()));
+    }
+    assert_eq!(open(&prov, &package, &["--max-mb", "0"]).0, 2);
+    assert_eq!(open(&prov, &package, &["--max-mb", "many"]).0, 2);
+    // A changed package is refused and leaves no plain file.
+    let mut bad = bytes.clone();
+    let last = bad.len() - 20;
+    bad[last] ^= 1;
+    let bad_package = d.path("bad.nxl");
+    std::fs::write(&bad_package, &bad).unwrap();
+    let (exit, _, err) = open(&prov, &bad_package, &[]);
+    assert_eq!((exit, err.trim()), (1, "error: bad_package"));
+    assert!(!err.contains("SECRET-ROW") && !Path::new(&plain).exists());
+    assert!(!Path::new(&format!("{plain}.part")).exists());
+    let (exit, opened, err) = open(&prov, &package, &[]);
+    assert_eq!(exit, 0, "{err}");
+    assert_eq!(opened["sha256"], sealed["sha256"]);
+    assert_eq!(std::fs::read_to_string(&plain).unwrap(), rows);
+
+    // After the job the provider removes its copy; a file that is not this job's data is left alone.
+    let keep = d.path("keep.txt");
+    std::fs::write(&keep, "not the data").unwrap();
+    refused(&["data-wipe", &job, "--file", &keep], "not_this_jobs_data");
+    assert!(Path::new(&keep).exists());
+    assert_eq!(
+        ok(&["data-wipe", &job, "--file", &plain])["removed_bytes"],
+        json!(rows.len())
+    );
+    assert!(!Path::new(&plain).exists());
+    assert_eq!(cli(&["data-wipe", &job]).0, 2);
 }
