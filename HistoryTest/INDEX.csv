@@ -2614,3 +2614,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_071139Z_share_e393c4f,2026-12-22T07:11:39Z,share,e393c4f,,cloud container,pass,78,0,0,CSH-20/21 optional public IPFS
 2026-12-22_071703Z_share_6e5a198,2026-12-22T07:17:03Z,share,6e5a198,,cloud container,pass,78,0,0,CSH-13 recruit action and publisher-away mode
 2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a,2026-12-22T07:34:32Z,runtime-nxdb47-lineage-real,7aa884a,,cloud container,pass,2,0,0,NXDB-47 store-built grown/merged models: real logits
+2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa,2026-12-22T08:35:48Z,runtime-nxdb49-heal-real,186a3aa,,cloud container,pass,1,0,0,NXDB-49-3 quick model + Heal vs best source vs from scratch
+2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa,2026-12-22T08:45:35Z,lcb-nxdb49-quick-model,186a3aa,,cloud container,partial,1,79,,"NXDB-49-1 cloud smoke: store merge of Qwen2.5 0.5B base + Instruct vs Instruct, LCB v6 easy 40"
