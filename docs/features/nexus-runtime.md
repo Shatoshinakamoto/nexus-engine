@@ -708,6 +708,11 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/swarm/share/manifest` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/list` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/pack` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/hub/status` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/hub/settings` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/hub/sync` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/hub/fetch` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/hub/publish` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/swarm/share/ipfs/status` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/ipfs/fetch` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/ipfs/pin` | Mounted in `crates/nexus-runtime/src/server.rs` |

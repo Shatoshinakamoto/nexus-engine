@@ -29,3 +29,4 @@ crates/nexus-p2p-core/** text eol=lf
 # (found by the Windows installer build, 2026-12-13). -text = stored and checked out byte for byte.
 third_party/fast-anything/** -text
 third_party/agency-agents/** -text
+crates/nexus-share/tests/data/hub-authority-vector.json text eol=lf

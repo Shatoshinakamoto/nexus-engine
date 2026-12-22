@@ -494,6 +494,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Settings dictionaries v1 and v2 (`claude-rust/core/src/settings_dict/`)](../files/settings-dictionary.md)
 - [Fit cards (`nexus-fit-card-v1`)](../files/fit-cards.md)
 - [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
+- [Community hub files](../files/share-hub-files.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 
 ## Release & signing

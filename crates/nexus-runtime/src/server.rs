@@ -1546,6 +1546,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/manifest",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
+    // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
+    "/v1/nexus/swarm/share/hub/status",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -3750,6 +3752,27 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             post(crate::share_routes::handle_pack),
         )
         // CSH-20/21: optional public IPFS (off unless NEXUS_SHARE_IPFS=on; refused under Offline Mode).
+        // CSH-10 / CSH-18: community hub client (share_hub.rs).
+        .route(
+            "/v1/nexus/swarm/share/hub/status",
+            get(crate::share_hub::handle_status),
+        )
+        .route(
+            "/v1/nexus/swarm/share/hub/settings",
+            post(crate::share_hub::handle_settings),
+        )
+        .route(
+            "/v1/nexus/swarm/share/hub/sync",
+            post(crate::share_hub::handle_sync),
+        )
+        .route(
+            "/v1/nexus/swarm/share/hub/fetch",
+            post(crate::share_hub::handle_fetch),
+        )
+        .route(
+            "/v1/nexus/swarm/share/hub/publish",
+            post(crate::share_hub::handle_publish),
+        )
         .route(
             "/v1/nexus/swarm/share/ipfs/status",
             get(crate::share_ipfs::handle_status),
@@ -14287,6 +14310,10 @@ mod tests {
             "/v1/nexus/swarm/share/pack",
             "/v1/nexus/swarm/share/ipfs/fetch",
             "/v1/nexus/swarm/share/ipfs/pin",
+            "/v1/nexus/swarm/share/hub/settings",
+            "/v1/nexus/swarm/share/hub/sync",
+            "/v1/nexus/swarm/share/hub/fetch",
+            "/v1/nexus/swarm/share/hub/publish",
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }

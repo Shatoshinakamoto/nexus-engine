@@ -119,3 +119,36 @@ describe("community search and listing detail", () => {
     assert.deepEqual(l.body, { manifest: "{}" });
   });
 });
+
+// CSH-PC-3 (2026-12-22): a `<Button label=...>` without an icon or children drew an empty, invisible button.
+describe("buttons always show something", () => {
+  it("a label without an icon is the visible text; with an icon it is the name", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { Button } = await import("../src/components/ui");
+    const plain = renderToStaticMarkup(createElement(Button, { label: "Show README" }));
+    assert.match(plain, />Show README<\/button>$/);
+    assert.ok(!plain.includes("aria-label"));
+    const busy = renderToStaticMarkup(createElement(Button, { label: "Check health", busy: true }));
+    assert.match(busy, /Check health<\/button>$/);
+    const icon = renderToStaticMarkup(createElement(Button, { label: "Close", icon: "x" }));
+    assert.match(icon, /aria-label="Close"/);
+    assert.ok(!icon.includes(">Close<"));
+  });
+});
+
+describe("listing text built by the runtime", () => {
+  it("shows escaped punctuation as plain text and never as a link", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { Markdown } = await import("../src/lib/markdown");
+    const html = renderToStaticMarkup(createElement(Markdown, { text: "- Licence: Apache\\-2.0\n\n# Click \\[here\\]\\(https://evil.example\\) \\*x\\*" }));
+    assert.ok(html.includes("Licence: Apache-2.0"), html);
+    assert.ok(html.includes("Click [here](https://evil.example) *x*"), html);
+    assert.ok(!html.includes("<a ") && !html.includes("<em>"), html);
+  });
+  it("carries the pending flag of a README that is not here yet", () => {
+    assert.equal(parseDetail({ manifest: "{}", preview: { markdown: "# T", generated: true, pending: true } })?.readme?.pending, true);
+    assert.equal(parseDetail({ manifest: "{}", preview: { markdown: "# T", generated: true } })?.readme?.pending, false);
+  });
+});

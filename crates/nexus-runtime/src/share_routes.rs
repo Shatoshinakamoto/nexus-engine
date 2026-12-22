@@ -27,8 +27,10 @@
 //! token), package folders (local), manifests and blocks from peers (untrusted until verified).
 //!
 //! Security controls:
-//! - Access (NIST AC-3, CWE-306): the routes are in the management families (token + no cross-origin); they work
-//!   only while the swarm runs with `share_community` on.
+//! - Access (NIST AC-3, CWE-306): the routes are in the management families (token + no cross-origin); seeding and
+//!   fetching from peers work only while the swarm runs with `share_community` on. Searching the local index, listing
+//!   and packing use local files only and work without it.
+//! - Revocations (CSH-18): revoked items are not fetched, seeded or listed (share_hub).
 //! - Input validation (CWE-20, CWE-22): a package is named by a plain folder name (letters, digits, `.`, `_`, `-`,
 //!   at most 100, no leading dot) inside the fixed packages folder; symbolic links are refused (CWE-59); manifests
 //!   are capped at 256 KiB and verified (signature, canonical form) before anything else; the install folder is
@@ -62,6 +64,13 @@ const MAX_MANIFEST: usize = nexus_share::manifest::MAX_MANIFEST;
 /// The community folder in a swarm state folder: `packages/` (ready to seed) and `installed/` (fetched).
 pub fn share_root(swarm_dir: &Path) -> PathBuf {
     swarm_dir.join("share")
+}
+
+/// The swarm folder that holds the share folders, whether or not the swarm runs.
+fn share_dir() -> Option<PathBuf> {
+    crate::swarm_node::community()
+        .map(|(_, _, d)| d)
+        .or_else(crate::share_ipfs::swarm_dir)
 }
 
 fn record(cause: &str) {
@@ -116,7 +125,9 @@ fn list_dirs(dir: &Path) -> Vec<String> {
 /// `GET /v1/nexus/swarm/share/status` (management token).
 pub async fn handle_status() -> Response {
     let last = last().lock().unwrap_or_else(|p| p.into_inner()).clone();
-    let Some((_, store, swarm_dir)) = crate::swarm_node::community() else {
+    let node = crate::swarm_node::community();
+    // The folders are shown with the swarm off too: packing, hub and IPFS downloads work without it.
+    let Some(swarm_dir) = share_dir() else {
         return Json(json!({"ok": true, "running": false, "last": last})).into_response();
     };
     let root = share_root(&swarm_dir);
@@ -130,8 +141,8 @@ pub async fn handle_status() -> Response {
     .unwrap_or_default();
     Json(json!({
         "ok": true,
-        "running": true,
-        "store_bytes": store.used_bytes(),
+        "running": node.is_some(),
+        "store_bytes": node.as_ref().map_or(0, |(_, store, _)| store.used_bytes()),
         "store_cap": share_node::DEFAULT_STORE_BYTES,
         "packages": packages,
         "installed": installed,
@@ -175,6 +186,13 @@ pub fn seed_checked(
     Ok((root, n))
 }
 
+/// Refuses a package folder whose signed manifest or publisher was revoked.
+fn revoked_folder(swarm_dir: &Path, dir: &Path) -> Result<(), String> {
+    let mb = std::fs::read(dir.join("manifest.json")).map_err(|_| "no_manifest")?;
+    let v = nexus_share::manifest::verify_bytes(&mb, nexus_pq_sign::hybrid::Policy::from_env())?;
+    crate::share_hub::check_revoked(swarm_dir, &v.manifest_cid.to_string(), &v.publisher_key)
+}
+
 /// `POST /v1/nexus/swarm/share/seed` (management token).
 pub async fn handle_seed(Json(req): Json<SeedRequest>) -> Response {
     if !plain_name(&req.package) {
@@ -188,7 +206,8 @@ pub async fn handle_seed(Json(req): Json<SeedRequest>) -> Response {
     };
     let dir = share_root(&swarm_dir).join("packages").join(&req.package);
     let r = tokio::task::spawn_blocking(move || {
-        let r = seed_checked(store.as_ref(), &dir);
+        // SECURITY: a revoked package is not offered to others (CSH-18).
+        let r = revoked_folder(&swarm_dir, &dir).and_then(|()| seed_checked(store.as_ref(), &dir));
         if r.is_ok() {
             // CSH-10: list what this node seeds so it shows in the desktop's search (best effort).
             if let Ok(mb) = std::fs::read(dir.join("manifest.json")) {
@@ -222,7 +241,12 @@ pub struct FetchRequest {
 static BUSY: AtomicBool = AtomicBool::new(false);
 
 /// `POST /v1/nexus/swarm/share/fetch` (management token): answers 202 and fetches in the background.
-pub async fn handle_fetch(Json(req): Json<FetchRequest>) -> Response {
+pub async fn handle_fetch(
+    axum::extract::State(state): axum::extract::State<
+        std::sync::Arc<crate::server::RuntimeAppState>,
+    >,
+    Json(req): Json<FetchRequest>,
+) -> Response {
     if req.manifest.len() > MAX_MANIFEST {
         return err(StatusCode::PAYLOAD_TOO_LARGE, "manifest too large");
     }
@@ -236,6 +260,18 @@ pub async fn handle_fetch(Json(req): Json<FetchRequest>) -> Response {
     let Some((net, store, swarm_dir)) = crate::swarm_node::community() else {
         return err(StatusCode::CONFLICT, "community sharing is not running");
     };
+    // SECURITY: items the hub authority revoked are refused (CSH-18).
+    let offline = crate::remote_records::offline_mode(&state).await;
+    if let Err(e) = crate::share_hub::check_revoked_fresh(
+        &swarm_dir,
+        &v.manifest_cid.to_string(),
+        &v.publisher_key,
+        offline,
+    )
+    .await
+    {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, &e);
+    }
     // SECURITY: one fetch at a time (CWE-770).
     if BUSY.swap(true, Ordering::SeqCst) {
         return err(StatusCode::TOO_MANY_REQUESTS, "a fetch is already running");
@@ -294,6 +330,10 @@ pub fn index_path(swarm_dir: &Path) -> PathBuf {
 /// # Security
 /// `Index::add` verifies the signature and canonical form again before storing (CWE-345).
 pub fn index_add(swarm_dir: &Path, bytes: &[u8]) -> Result<Value, String> {
+    let v = nexus_share::manifest::verify_bytes(bytes, nexus_pq_sign::hybrid::Policy::from_env())?;
+    // SECURITY: a revoked item is not listed again (CSH-18).
+    crate::share_hub::check_revoked(swarm_dir, &v.manifest_cid.to_string(), &v.publisher_key)?;
+    std::fs::create_dir_all(share_root(swarm_dir)).map_err(|_| "write_failed")?;
     let mut ix = nexus_share::index::Index::open(&index_path(swarm_dir))?;
     let r = ix.add(
         bytes,
@@ -373,7 +413,8 @@ pub async fn handle_search(
         Ok(q) => q,
         Err(e) => return err(StatusCode::UNPROCESSABLE_ENTITY, e),
     };
-    let Some((_, _, swarm_dir)) = crate::swarm_node::community() else {
+    let running = crate::swarm_node::community().is_some();
+    let Some(swarm_dir) = share_dir() else {
         return Json(json!({"ok": true, "running": false, "listings": []})).into_response();
     };
     let r = tokio::task::spawn_blocking(move || {
@@ -386,7 +427,7 @@ pub async fn handle_search(
     .await
     .unwrap_or_else(|_| Err("join_failed".into()));
     match r {
-        Ok(l) => Json(json!({"ok": true, "running": true, "listings": l})).into_response(),
+        Ok(l) => Json(json!({"ok": true, "running": running, "listings": l})).into_response(),
         Err(_) => err(StatusCode::INTERNAL_SERVER_ERROR, "index_unavailable"),
     }
 }
@@ -423,11 +464,20 @@ pub fn listing_detail(
     let preview = if dir.is_dir() {
         nexus_share::preview::preview(&v.manifest, &dir)?
     } else {
-        nexus_share::preview::Preview {
-            markdown: nexus_share::preview::generated(&v.manifest),
-            generated: true,
-            truncated: false,
-        }
+        // CSH-PC-3: a package this computer seeds (or has the blocks of) shows its real README before install.
+        // The store is only opened when its folder exists: looking at a listing never creates it.
+        let blocks = crate::share_node::store_dir(swarm_dir);
+        let store = if blocks.is_dir() {
+            crate::share_node::open_store(swarm_dir, crate::share_node::DEFAULT_STORE_BYTES).ok()
+        } else {
+            None
+        };
+        nexus_share::preview::from_blocks(
+            &v.manifest,
+            store
+                .as_deref()
+                .map(|s| s as &dyn nexus_share::blocks::Blocks),
+        )
     };
     let text = String::from_utf8(b).map_err(|_| "not_utf8")?;
     Ok(Some((text, preview)))
@@ -442,8 +492,8 @@ pub async fn handle_manifest(
     if p.cid.len() > 120 || nexus_share::cid::Cid::parse(&p.cid).is_err() {
         return err(StatusCode::UNPROCESSABLE_ENTITY, "bad cid");
     }
-    let Some((_, _, swarm_dir)) = crate::swarm_node::community() else {
-        return err(StatusCode::CONFLICT, "community sharing is not running");
+    let Some(swarm_dir) = share_dir() else {
+        return err(StatusCode::CONFLICT, "no settings folder");
     };
     let r = tokio::task::spawn_blocking(move || listing_detail(&swarm_dir, &p.cid))
         .await
@@ -464,8 +514,8 @@ pub async fn handle_list(Json(req): Json<FetchRequest>) -> Response {
     if req.manifest.len() > MAX_MANIFEST {
         return err(StatusCode::PAYLOAD_TOO_LARGE, "manifest too large");
     }
-    let Some((_, _, swarm_dir)) = crate::swarm_node::community() else {
-        return err(StatusCode::CONFLICT, "community sharing is not running");
+    let Some(swarm_dir) = share_dir() else {
+        return err(StatusCode::CONFLICT, "no settings folder");
     };
     let r = tokio::task::spawn_blocking(move || index_add(&swarm_dir, req.manifest.as_bytes()))
         .await

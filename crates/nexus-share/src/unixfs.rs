@@ -431,6 +431,53 @@ fn write_file(
     Ok(got)
 }
 
+/// Reads one UnixFS file (a raw leaf, or a file node over leaves) from `src` into memory.
+///
+/// Used for small files only, such as a README shown before a package is installed (CSH-PC-3).
+///
+/// # Errors
+/// `missing_block`, `bad_node`, `bad_unixfs`, `too_deep`, `too_big`, `size_mismatch`.
+///
+/// Security: `max` bounds the bytes held (CWE-400, CWE-409); depth is bounded like `unpack`.
+pub fn read_file(src: &dyn BlockSource, cid: &Cid, max: u64) -> Result<Vec<u8>, String> {
+    fn walk(
+        src: &dyn BlockSource,
+        cid: &Cid,
+        out: &mut Vec<u8>,
+        max: u64,
+        depth: usize,
+    ) -> Result<u64, String> {
+        if depth > 6 {
+            return Err("too_deep".into());
+        }
+        let block = src.get(cid).ok_or("missing_block")?;
+        if cid.codec == CODEC_RAW {
+            // SECURITY: the cap is checked before the copy (CWE-409).
+            if out.len() as u64 + block.len() as u64 > max {
+                return Err("too_big".into());
+            }
+            out.extend_from_slice(block);
+            return Ok(block.len() as u64);
+        }
+        let node = decode_node(block)?;
+        let (ty, size) = unixfs_type(&node.data)?;
+        if ty != 2 {
+            return Err("bad_unixfs".into());
+        }
+        let mut got = 0u64;
+        for (c, _, _) in &node.links {
+            got += walk(src, c, out, max, depth + 1)?;
+        }
+        if got != size {
+            return Err("size_mismatch".into());
+        }
+        Ok(got)
+    }
+    let mut out = Vec::new();
+    walk(src, cid, &mut out, max, 0)?;
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
