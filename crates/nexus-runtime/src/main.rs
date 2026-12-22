@@ -607,7 +607,7 @@ enum Commands {
         action: ElasticAction,
     },
 
-    /// Stored adapter generations of `.nexus` models (roadmap NT-05): add a
+    /// Stored adapter generations of the models `serve` can load, in any format (roadmap NT-05, CSH-60): add a
     /// verified `.nxu`, enable one (`serve` applies it whenever the model
     /// loads), disable, delete, trace the provenance chain. The model file is
     /// never written. See docs/commands/generations.md.
@@ -2570,7 +2570,7 @@ fn run_network_training(
     Ok(())
 }
 
-/// `nexus-runtime generations`: the stored adapter generations of `.nexus` models (NT-05).
+/// `nexus-runtime generations`: the stored adapter generations of the models `serve` can load (NT-05, CSH-60).
 ///
 /// Security: model names go through the server's name check and its folder containment (CWE-22); an update is
 /// fully verified against the exact model file before it is stored (CWE-345); the growth limits apply (CWE-400).

@@ -1378,7 +1378,7 @@ mod tests {
         let g = hub(&new, CID).unwrap();
         let idx = s.load("tiny").unwrap().unwrap();
         assert_eq!(idx.base_sha256, new.sha256());
-        assert_eq!(idx.generations, [g.clone()]);
+        assert_eq!(idx.generations, std::slice::from_ref(&g));
         assert_eq!(
             g.hub.unwrap().previous,
             None,

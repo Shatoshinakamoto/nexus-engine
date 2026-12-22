@@ -13,8 +13,10 @@ network training generations.
     gen-<first 16 hex of the update id>.nxu   (one per generation)
 ```
 
-Read by `serve` when it loads a `.nexus` model, by `GET/POST /v1/nexus/adapters/generations` and by
-`nexus-runtime generations`. Nothing else reads it. Product code never writes the model file.
+Read by `serve` when it loads a model (any format since 2026-12-22, CSH-60), by `GET/POST
+/v1/nexus/adapters/generations`, by `nexus-runtime generations`, and by the community items routes
+(`/v1/nexus/swarm/share/installed`, `use`, `stop` and `remove`), which add and remove the generations marked `hub`. Nothing
+else reads it. Product code never writes the model file.
 
 ## `index.json`
 
@@ -24,7 +26,7 @@ JSON, written whole through a temporary file and a rename. At most 1 MiB. Unknow
 |---|---|---|---|
 | `v` | int | `1` | Format version |
 | `model` | string | a valid server model name | Must hash to the folder it is in |
-| `base_sha256` | string | 64 lowercase hex | Model file hash every generation was verified against |
+| `base_sha256` | string | 64 lowercase hex | Hash of the model every generation was verified against: the SHA-256 of its file, or one digest over all files of a model that has several |
 | `active` | string or null | an `update_id` in the list | The enabled generation |
 | `generations` | array | at most 64 | See below |
 
@@ -41,6 +43,19 @@ Each generation:
 | `issued_at`, `expires_at`, `added_at` | int | Unix seconds; loads re-verify at `added_at` |
 | `bytes` | int | File size (counts toward the growth storage cap) |
 | `source` | `file`, `job`, `passive`, `network` | Shown only; never used for trust |
+| `hub` | object, absent for every generation that is not from the community | See below (added 2026-12-22, CSH-48) |
+
+`hub`:
+
+| Key | Type | Description |
+|---|---|---|
+| `manifest` | 59 characters, `bafkrei...` | Address of the community item. Compared and shown, never used as a path |
+| `max_rel_norm_milli` | int, 1 to 500 | The strength limit it was checked with, in thousandths of a layer's own size; used again at every load. A larger number makes the whole index refused (CWE-15) |
+| `strongest_milli` | int, at most `max_rel_norm_milli` | The strongest change to one layer that the check measured. Shown |
+| `previous` | 64 hex, or absent | The generation that was enabled before; enabled again when the person stops using the item |
+
+Security: the limit for every generation without `hub` is 50 thousandths (5 percent). Builds before 2026-12-22 do not
+know `hub` and refuse the index of that model, so they serve the plain model.
 
 Example (placeholders):
 

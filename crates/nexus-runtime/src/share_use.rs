@@ -106,8 +106,15 @@ static LAST: Mutex<Option<Value>> = Mutex::new(None);
 struct Turn;
 
 impl Turn {
+    /// Takes the turn, or `None` while a job has it.
     fn take() -> Option<Self> {
-        (!BUSY.swap(true, Ordering::SeqCst)).then_some(Self)
+        // SECURITY: a guard is made only when the turn was free. `then_some(Self)` would make one in any case, and
+        // dropping it again would end the turn of the job that runs (CWE-362, CWE-667).
+        if BUSY.swap(true, Ordering::SeqCst) {
+            None
+        } else {
+            Some(Self)
+        }
     }
 }
 
@@ -929,12 +936,25 @@ fn quorum_sha(q: &CustomQuorumDefinition) -> Option<String> {
     Some(hex::encode(Sha256::digest(text)))
 }
 
+/// `s` as it may be shown: without control characters and without the characters that turn the direction of a text.
+/// `lines` keeps line breaks and tabs.
+///
+/// SECURITY: what a person reads is what the text says (CWE-451, CWE-150). With a direction character an author name
+/// could show the key behind it backwards, and a seat could show other instructions than the model gets.
+fn shown_text(s: &str, lines: bool) -> String {
+    let turns = |c| matches!(c, '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    s.chars()
+        .filter(|c| (lines && matches!(c, '\n' | '\t')) || !(c.is_control() || turns(*c)))
+        .collect()
+}
+
 /// The quorum of the installed item, as it is saved here.
 ///
 /// # Security
 /// The file is a stranger's: it cannot pose as a built-in, choose its id, or name a safeguard profile, and the key that
-/// signed it is part of the author line, so a claimed author name is not taken for proof (CWE-290, CWE-345). Texts that
-/// are shown in lists lose their control characters (CWE-150), and the runtime's own rules have the last word (CWE-20).
+/// signed it is part of the author line, so a claimed author name is not taken for proof (CWE-290, CWE-345). All its
+/// texts lose their control and direction characters ([`shown_text`]), and the runtime's own rules have the last word
+/// (CWE-20).
 fn quorum_of(share: &Path, v: &Verified) -> Result<CustomQuorumDefinition, String> {
     let mut hits = v
         .manifest
@@ -949,8 +969,14 @@ fn quorum_of(share: &Path, v: &Verified) -> Result<CustomQuorumDefinition, Strin
     }
     let b = read_checked(&installed_dir(share, &v.manifest_cid.to_string()), f)?;
     let mut q: CustomQuorumDefinition = serde_json::from_slice(&b).map_err(|_| "bad_quorum")?;
-    let line = |s: &str| s.chars().filter(|c| !c.is_control()).collect::<String>();
+    let line = |s: &str| shown_text(s, false);
     q.name = line(&q.name);
+    q.description = shown_text(&q.description, true);
+    for m in &mut q.members {
+        m.id = line(&m.id);
+        m.role_name = line(&m.role_name);
+        m.instructions = shown_text(&m.instructions, true);
+    }
     q.tags = q
         .tags
         .iter()
@@ -1721,6 +1747,9 @@ mod tests {
         let d = Scratch::new("use-quorum");
         let mut q = quorum_json();
         q["name"] = "Release\u{202e} council\u{7}".into();
+        q["description"] = "Two seats.\r\n\u{2066}Read \u{1b}[31mthis.".into();
+        q["members"][0]["role_name"] = "Build\u{200f}er\n".into();
+        q["members"][0]["instructions"] = "Check\u{202d} that\n\tit builds.".into();
         q["safeguard_profile_hint"] = "off".into();
         q["tags"] = (0..40)
             .map(|i| {
@@ -1746,7 +1775,11 @@ mod tests {
         assert_eq!(got.version, "2.3.4", "the version of the signed package");
         assert!(got.is_community && !got.is_builtin);
         assert_eq!(got.safeguard_profile_hint, None);
-        assert!(!got.name.contains('\u{7}'));
+        // SECURITY: no text can turn the direction of the line it is shown in, or carry a terminal command.
+        assert_eq!(got.name, "Release council");
+        assert_eq!(got.description, "Two seats.\nRead [31mthis.");
+        assert_eq!(got.members[0].role_name, "Builder");
+        assert_eq!(got.members[0].instructions, "Check that\n\tit builds.");
         assert_eq!(got.tags.len(), 16);
         assert!(got.tags.iter().all(|t| !t.contains('\n') && t.len() <= 64));
         // The id is made here, names the key and fits the rules of the quorum list.
@@ -2191,8 +2224,14 @@ mod tests {
     fn a_job_that_ends_without_an_answer_is_shown_as_failed() {
         // Only this test takes the turn in this binary, so it cannot race with another test.
         let turn = Turn::take().expect("free at the start");
-        assert!(Turn::take().is_none(), "one job at a time");
         set_last(json!({"state": "running", "cid": "x", "error": null}));
+        // A refused request changes nothing for the job that runs: it keeps its turn and its state (the gate with real
+        // models found on 2026-12-22 that the second request ended it).
+        for _ in 0..3 {
+            assert!(Turn::take().is_none(), "one job at a time");
+            let last = LAST.lock().unwrap_or_else(|p| p.into_inner()).clone();
+            assert_eq!(last.unwrap()["state"], "running");
+        }
         let r = std::thread::spawn(move || {
             let _turn = turn;
             panic!("the job stopped half way");

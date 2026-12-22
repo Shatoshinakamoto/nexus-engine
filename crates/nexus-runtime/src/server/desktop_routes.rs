@@ -616,9 +616,7 @@ pub(super) async fn handle_generations_post(
             match added {
                 Ok(g) => {
                     if req.enable {
-                        state
-                            .apply_enabled_generation(&name, served, &engine)
-                            .await;
+                        state.apply_enabled_generation(&name, served, &engine).await;
                     }
                     Json(serde_json::json!({ "ok": true, "model": name, "generation": g, "status": generation_status(&state, &name) }))
                         .into_response()
@@ -639,9 +637,7 @@ pub(super) async fn handle_generations_post(
                 Ok(e) => e,
                 Err(_) => return refuse("the model could not be loaded".into()),
             };
-            state
-                .apply_enabled_generation(&name, served, &engine)
-                .await;
+            state.apply_enabled_generation(&name, served, &engine).await;
             Json(serde_json::json!({ "ok": true, "model": name, "status": generation_status(&state, &name) })).into_response()
         }
         ("disable", _) => {

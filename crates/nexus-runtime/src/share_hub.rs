@@ -71,8 +71,16 @@ static SEQ: AtomicU64 = AtomicU64::new(0);
 /// Clears [`BUSY`] when a job ends, also when it panics.
 struct Busy;
 impl Busy {
+    /// Takes the lock, or `None` while a job holds it.
     fn take() -> Option<Busy> {
-        (!BUSY.swap(true, Ordering::SeqCst)).then_some(Busy)
+        // SECURITY: a guard is made only when the lock was free. `then_some(Busy)` made one in any case, and dropping
+        // it again freed the lock of the job that was running, so a third request could start beside it (CWE-362,
+        // CWE-667; fixed 2026-12-22).
+        if BUSY.swap(true, Ordering::SeqCst) {
+            None
+        } else {
+            Some(Busy)
+        }
     }
 }
 impl Drop for Busy {
@@ -1055,6 +1063,17 @@ pub async fn handle_publish(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One hub job at a time, also after a request was turned away.
+    #[test]
+    fn a_refused_request_does_not_free_the_lock() {
+        let busy = Busy::take().expect("no other test takes the lock");
+        for _ in 0..3 {
+            assert!(Busy::take().is_none(), "the running job keeps the lock");
+        }
+        drop(busy);
+        assert!(Busy::take().is_some(), "free again when the job has ended");
+    }
 
     /// PC finding CSH-PC-3b (3): the status names the key that is really used. An empty variable counted as "from the
     /// environment" although the saved key was used.

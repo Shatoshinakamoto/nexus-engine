@@ -38,7 +38,8 @@ const MAX_ANSWER: usize = 1 << 20;
 const DEFAULT_RUNTIME: &str = "http://127.0.0.1:11435";
 /// Longest `--model` text (a model file name or a served model name).
 const MAX_MODEL: usize = 255;
-/// How often `use` asks whether the runtime has finished.
+/// How often `use` asks whether the runtime has finished. The first questions come sooner (a quarter of a second, then
+/// twice as long each time), because everything but an adapter is ready at once.
 const POLL: Duration = Duration::from_secs(2);
 /// How long `use` waits before it gives up. The runtime goes on.
 const MAX_WAIT: Duration = Duration::from_secs(30 * 60);
@@ -68,7 +69,7 @@ pub fn usage() -> &'static str {
      \x20 remove CID                     stop using an item and delete its installed copy\n\
      \n\
      For every command above:\n\
-     \x20   --runtime URL                runtime address (default http://127.0.0.1:11435; loopback http or https)\n\
+     \x20   --runtime URL                runtime address on this computer (default http://127.0.0.1:11435)\n\
      \x20   environment: NEXUS_API_KEY   the runtime's management key (never stored or printed)\n\
      \n\
      Local (handed to the nexus-share tool): pack, verify, install, inspect-lora, profile, fit, cid, index-add,\n\
@@ -173,26 +174,20 @@ pub fn plain_name(n: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
-/// Checks the runtime URL: loopback `http` or any `https`, no user info.
+/// Checks the runtime URL: `http` or `https` on this computer, no user info.
 ///
 /// # Security
-/// The management key goes only where it cannot be read on the wire by others (CWE-319, CWE-522).
+/// The same rule as the client that sends the request ([`crate::local_http::is_local`]), checked before anything else,
+/// so the management key never leaves this computer (CWE-319, CWE-522, CWE-918).
 pub fn runtime_url(s: &str) -> Result<url::Url, String> {
     let u = url::Url::parse(s).map_err(|_| "--runtime is not a URL".to_string())?;
     if !u.username().is_empty() || u.password().is_some() {
         return Err("--runtime must not carry a user name or password".into());
     }
-    let loopback = match u.host() {
-        Some(url::Host::Ipv4(a)) => a.is_loopback(),
-        Some(url::Host::Ipv6(a)) => a.is_loopback(),
-        Some(url::Host::Domain(d)) => d.eq_ignore_ascii_case("localhost"),
-        None => false,
-    };
-    match u.scheme() {
-        "https" => Ok(u),
-        "http" if loopback => Ok(u),
-        _ => Err("--runtime must be a loopback http address or an https address".into()),
+    if !crate::local_http::is_local(&u) {
+        return Err("--runtime must be an http or https address on this computer".into());
     }
+    Ok(u)
 }
 
 /// Reads a manifest file, refusing more than 256 KiB.
@@ -523,8 +518,10 @@ async fn use_item(
     eprintln!("nexus share: working; an adapter for a large model can take some minutes");
     let begun = std::time::Instant::now();
     let mut misses = 0;
+    let mut wait = poll / 8;
     loop {
-        tokio::time::sleep(poll).await;
+        tokio::time::sleep(wait).await;
+        wait = (wait * 2).min(poll);
         match runtime
             .call("GET", &format!("{routes}/installed"), None)
             .await
@@ -587,7 +584,10 @@ mod tests {
         assert!(runtime_url("http://127.0.0.1:11435").is_ok());
         assert!(runtime_url("http://localhost:11435").is_ok());
         assert!(runtime_url("http://[::1]:11435").is_ok());
-        assert!(runtime_url("https://node.example:443").is_ok());
+        assert!(runtime_url("https://127.0.0.1:11435").is_ok());
+        // SECURITY: the key stays on this computer, whatever the scheme (CWE-522, CWE-918).
+        assert!(runtime_url("https://node.example:443").is_err());
+        assert!(runtime_url("http://localhost.node.example:11435").is_err());
         assert!(runtime_url("http://192.168.1.5:11435").is_err());
         assert!(runtime_url("http://user:pw@127.0.0.1:1").is_err());
         assert!(runtime_url("ftp://127.0.0.1").is_err());
