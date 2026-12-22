@@ -6,6 +6,24 @@
 - **What changed:** IQ1-IQ3 tensors, previously refused, now load through the oracle-checked decoders; with `NEXUS_LOWBIT_NATIVE=1` they and Q2_K/Q3_K/IQ4_XS stay memory-mapped and run on block kernels. `NEXUS_BATCHED_VERIFY=1` changes only the read order of short chains.
 - **Why it is secure now:** a hostile GGUF cannot make a kernel read outside its tensor (hostile-shape tests fail closed); both switches are off by default, so default behaviour is unchanged.
 - **Verification:** `HistoryTest/runs/2026-12-22_070034Z_runtime-bml_ac93958` (hostile-shape, exactness and suite tests pass); `HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958` (LiveCodeBench smoke unchanged, accuracy vs F16).
+## 2026-12-22 — Recruit picks and away requests cannot make nodes host others' items (CSH-13)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none. CWE-345 / CWE-347 (away requests canonical and signed, counted only for listings signed by the same key; CLI refuses to sign for other publishers' listings), CWE-400 / CWE-770 (picks within free bytes, per-item size and item count; requests capped at 16 KiB, 500 items, 30 days, no post-dating), CWE-613 (bounded lifetimes), licence rules (CSH-22) for seedability.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/recruit.rs` (new), `lib.rs`, `bin/nexus-share.rs`; `claude-rust/core/src/share_cli.rs` (pass-through list). No new dependencies.
+- **What changed:** the recruit flag became an action (which items to seed) and publishers can sign away requests.
+- **Why it is secure now:** recruiting is a hosting hint only; content is still verified on fetch, and a stranger's request has no effect. Formal compliance needs an assessment.
+- **Verification:** nexus-share recruit tests, claude-rust share_cli tests, CLI check; [2026-12-22_071703Z_share_6e5a198](../HistoryTest/runs/2026-12-22_071703Z_share_6e5a198/RUN.md).
+
+## 2026-12-22 — Optional public IPFS client is off by default, SSRF-limited and trustless (CSH-20/21)
+- **Type:** hardening (new outbound feature, default off)
+- **CVE / CWE / advisory:** none. CWE-918 (settings only https DNS names or loopback http; routing-found gateways DNS-on-443-TLS only, IP literals dropped; no redirects; CIDs re-parsed), CWE-345 (every gateway CAR installed through the full verifier; tampered CAR refused in the lab test), CWE-400 / CWE-409 (CAR capped by the signed sizes, routing answers 1 MiB, idle timeouts, one fetch at a time), CWE-522 / CWE-532 (pinning token from the environment per request, Bearer only to the configured service, never logged or returned), CWE-636 / NIST SC-7 (off by default, refused under Offline Mode), NIST AU-2 (fixed-text events).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/ipfs.rs` (new), `crates/nexus-runtime/src/share_ipfs.rs` (new), `server.rs` (routes, management GET list), `lib.rs` files. No new dependencies (reqwest, axum, tokio already pinned).
+- **What changed:** IPFS gateways and pinning are usable as extra providers when the person turns them on.
+- **Why it is secure now:** gateways are never trusted for content and cannot redirect the node; the token cannot leak into logs or status. Peers and gateways still see which CIDs are requested (documented). Formal compliance needs an assessment.
+- **Verification:** nexus-share ipfs unit tests, runtime lab test (mocks) + live routing/gateway test, management route tests; [2026-12-22_071139Z_share_e393c4f](../HistoryTest/runs/2026-12-22_071139Z_share_e393c4f/RUN.md).
+
 ## 2026-12-22 — Dataset share packages: off by default, personal-data screen, licence rules (CSH-26)
 - **Type:** hardening (a refused kind is now accepted only behind a switch and checks)
 - **CVE / CWE / advisory:** none. CWE-359 / CWE-200 / NIST PT-2, SI-12 (personal-data screen refuses the package, no override), CWE-20 / CWE-434 (only JSONL objects, CSV, TSV, docs; datasheet required), CWE-400 (lines at most 1 MiB, streamed), CWE-1333 (linear-time regex), CWE-636 (kind off unless `NEXUS_SHARE_DATASETS=on`, on install too).

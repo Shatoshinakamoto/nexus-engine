@@ -9,6 +9,24 @@
 ### Changed
 - Plan row NBS-19 partial: master queue-log replica and score snapshot witness built in nexus-p2p-private (fcb3c30)
   with the gateway route `GET /v1/bench/log` in nexus-p2p-network (8aa0c37f); sealed item vault open. Docs only here.
+## 2026-12-22 - CSH-13 recruit action and publisher-away mode
+
+### Added
+- `crates/nexus-share/src/recruit.rs`: `nexus-share-away-v1` signed requests ("keep my listings up for N days",
+  own listings only, 1-500 items, at most 30 days) and `pick`, which chooses followed or away-covered items below
+  the provider target within a byte/item budget, fewest providers first. CLI `nexus-share away` and
+  `nexus-share recruit`; `nexus share` passes both through.
+
+## 2026-12-22 - CSH-20/21 optional public IPFS (off by default)
+
+### Added
+- `crates/nexus-share/src/ipfs.rs`: IPFS settings from `NEXUS_SHARE_IPFS*` / `NEXUS_SHARE_PINNING_*` (validated
+  URLs), Delegated Routing V1 answer parser (keeps HTTP trustless gateways on DNS names with TLS), CAR, pin and
+  Kubo request builders. No network code.
+- `crates/nexus-runtime/src/share_ipfs.rs`: routes `GET /v1/nexus/swarm/share/ipfs/status`,
+  `POST /v1/nexus/swarm/share/ipfs/fetch` (routing + gateway CAR fetch, installed with full verification) and
+  `POST /v1/nexus/swarm/share/ipfs/pin` (Pinning Service API, local Kubo import + provide). Refused while off or
+  under Offline Mode. Lab test `tests/share_ipfs_lab.rs` (mocks) and an ignored live test.
 
 ## 2026-12-22 - CSH-26 dataset kind (off by default)
 

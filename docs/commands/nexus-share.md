@@ -30,6 +30,9 @@ nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HE
 nexus-share availability --manifest FILE LEASE_FILE...
 nexus-share vote --manifest FILE --key-dir DIR --out FILE (--works | --broken) [--with LABEL] [--note TEXT] [--pq]
 nexus-share votes --manifest FILE VOTE_FILE...
+nexus-share away --manifest FILE... --key-dir DIR --out FILE [--days N] [--pq]
+nexus-share recruit --manifest FILE... [--lease FILE]... [--away FILE]... [--seeding CID]...
+                    [--free-bytes N] [--max-item-bytes N] [--max-items N]
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
          [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
@@ -97,6 +100,12 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--with` | label, 1..160 of `A-Za-z0-9._-:/@+` | none (the item itself) | What it was tried with (model, quant, runtime) | allow-listed (`bad_with`) |
 | `--note` | text, at most 280 characters | none | Short plain-text note | control characters refused (`bad_note`) |
 | `votes` | vote files | - | Verifies votes for this exact item version and prints `tally` (per `with`: works, broken, Wilson `score`) and `rejected` | publisher's own votes and wrong-item votes never count |
+| `away` | `--manifest` files (repeatable) | - | Publisher-away mode (CSH-13): signs a `nexus-share-away-v1` request asking seeders to keep these listings up | only your own listings (`not_your_listing`); 1-500 items |
+| `--days` (away) | integer | 30 | Length of the away request, clamped to 1..30 | bounded lifetime |
+| `recruit` | `--manifest` files (the items you follow) | - | Recruit action (CSH-13): prints `picks`, the items this node should seed now (below 3 providers or ending within 2 days; seedable licence; not yet seeded), fewest providers first | licence rules apply; picks fit the budget |
+| `--lease` / `--away` | files, repeatable | none | Leases and away requests to count; unverifiable ones are skipped; an away request counts only for its signer's listings | cannot make you host other people's items |
+| `--seeding` | manifest CID, repeatable | none | Items this node already seeds (skipped) | |
+| `--free-bytes` / `--max-item-bytes` / `--max-items` | integers | 20000000000 / 4 GiB / 3 (max 100) | Budget for the picks | disk exhaustion guard |
 
 Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). `NEXUS_SHARE_DATASETS`
 (`on/1/true` enables the `dataset` kind for pack, verify, install and fetch; anything else keeps it off, CSH-26). Output: pretty JSON on

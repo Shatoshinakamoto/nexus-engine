@@ -524,6 +524,7 @@ pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
+pub mod share_ipfs;
 pub mod share_node;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;

@@ -171,6 +171,13 @@ characters, no control characters), `at` (unix seconds, at most 10 minutes in th
 vote per voter key and `with` (newest `at` wins; a tie counts as `broken`), leave out the publisher's own key, and
 rank by the Wilson lower bound (95 %, z = 1.96), rounded to 3 decimals.
 
+## 7b. Publisher-away requests (`nexus-share-away-v1`, CSH-13)
+
+Canonical JSON, at most 16 KiB, signed with domain `nexus-share-away-v1`: `format`, `items` (1-500 manifest CIDs,
+canonical text, sorted, no duplicates), `from` and `until` (unix seconds; at most 30 days; `from` at most 10 minutes in
+the future), `sig`. A reader counts an item only when that listing's manifest is signed by the same key; such items are
+treated as followed by willing seeders until `until` (recruit picks).
+
 ## 8. Safe changes
 
 Changing any rule above changes which packages verify: add a new `format` id instead, keep the old reader, and add

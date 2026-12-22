@@ -1,0 +1,9 @@
+test recruit::tests::away_round_trip_and_checks ... ok
+test recruit::tests::picks_follow_rules_and_budget ... ok
+test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 648 filtered out; finished in 0.00s
+ok away signed (2 items)
+ok away refused for another publisher's listing
+ok recruit picks least-available first: followed
+ok recruit respects free bytes
+PASS
