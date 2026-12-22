@@ -1,0 +1,27 @@
+[1/26] 128x128 steps 2 banded: 9.5 s
+[2/26] 256x256 steps 2 banded: 15.6 s
+[3/26] 384x384 steps 2 banded: 28.7 s
+[4/26] 512x512 steps 2 banded: 54.7 s
+[5/26] 640x640 steps 2 banded: 85.6 s
+[6/26] 768x768 steps 2 banded: 126.1 s
+[7/26] 256x256 steps 1 full: 11.2 s
+[8/26] 384x384 steps 1 full: 19.4 s
+[9/26] 512x512 steps 1 full: 40.0 s
+[10/26] 640x640 steps 1 full: 59.7 s
+[11/26] 768x768 steps 1 full: 94.6 s
+[12/26] 256x256 steps 1 tiny: 5.3 s
+[13/26] 384x384 steps 1 tiny: 8.1 s
+[14/26] 512x512 steps 1 tiny: 10.9 s
+[15/26] 640x640 steps 1 tiny: 15.5 s
+[16/26] 768x768 steps 1 tiny: 28.5 s
+[17/26] 512x768 steps 2 banded: 76.3 s
+[18/26] 768x512 steps 2 banded: 76.4 s
+[19/26] 256x768 steps 2 banded: 40.0 s
+[20/26] 640x384 steps 2 banded: 38.3 s
+[21/26] 384x384 steps 4 banded: 38.2 s
+[22/26] 512x512 steps 4 banded: 62.6 s
+[23/26] 512x512 steps 1 banded: 45.8 s
+[24/26] 448x448 steps 2 banded: 36.3 s
+[25/26] 576x704 steps 1 full: 59.0 s
+[26/26] 704x576 steps 1 tiny: 16.2 s
+GRID EXIT 0

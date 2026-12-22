@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 12:31:53 | site | `d3b16b6` | pass | [Public site: site-live publishing rule, workflow script tests and site checks](runs/2026-12-22_123153Z_site_d3b16b6/RUN.md) |
+| 2026-12-22 12:28:05 | runtime-media-plan | `46ef1b5` | pass | [After the lint fix, the mender fix and the merge of main: planner and route tests, lint, script tests, docs checks, end-](runs/2026-12-22_122805Z_runtime-media-plan_46ef1b5/RUN.md) |
+| 2026-12-22 12:27:35 | ci-clippy | `bbbf458` | pass | [Clippy fix on main for Rust 1.100: constant-size chunks in the IQ1 block writer, checked with the CI runner's toolchain](runs/2026-12-22_122735Z_ci-clippy_bbbf458/RUN.md) |
 | 2026-12-22 12:25:33 | runtime | `819f0d6` | pass | [FocusQueue licence correction: registry tests, lint, site and roadmap checks](runs/2026-12-22_122533Z_runtime_819f0d6/RUN.md) |
 | 2026-12-22 12:16:15 | runtime-fmt | `c457acb` | pass | [cargo fmt check after fixing the module order in nexus-runtime lib.rs](runs/2026-12-22_121615Z_runtime-fmt_c457acb/RUN.md) |
 | 2026-12-22 12:15:24 | front-matter-nti149-unit | `da57770` | pass | [NTI-149 front-matter unit tests (roles, addressed people, labelled line, tidy-up)](runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770/RUN.md) |
@@ -185,6 +187,8 @@ runs.
 | 2026-12-22 11:42:13 | desktop | `0e140fd` | pass | [Desktop Score on this computer card: helpers, bridge path, Rust parity (NBS-47)](runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md) |
 | 2026-12-22 11:42:10 | site | `2399a3a` | pass | [Site and docs checks after generating the proxy route list on the home page](runs/2026-12-22_114210Z_site_2399a3a/RUN.md) |
 | 2026-12-22 11:37:22 | embodb-enw29 | `ec0ad64` | pass | [ENW-29 intent tag per skill in nexus-embodb](runs/2026-12-22_113722Z_embodb-enw29_ec0ad64/RUN.md) |
+| 2026-12-22 11:37:07 | runtime-media-plan | `b080736` | pass | [Media job planner: unit tests, live route test, fit script tests](runs/2026-12-22_113707Z_runtime-media-plan_b080736/RUN.md) |
+| 2026-12-22 11:36:01 | tools-mender | `b080736` | pass | [Conflict mender: unit tests, a real two-sided merge of this repository's logs, marker check](runs/2026-12-22_113601Z_tools-mender_b080736/RUN.md) |
 | 2026-12-22 11:35:22 | docs | `0d877d7` | partial | [Docs tests after the Sheprd plan sync (wave 4): 5 of 6 pass](runs/2026-12-22_113522Z_docs_0d877d7/RUN.md) |
 | 2026-12-22 11:32:42 | front-matter-nti149 | `da57770` | pass | [NTI-149 front-matter gate on NEW held-out set 5 (48 docs, Qwen2.5-7B, prompt v4 people with roles)](runs/2026-12-22_113242Z_front-matter-nti149_da57770/RUN.md) |
 | 2026-12-22 11:12:09 | site | `1031fcc` | pass | [Site checks after linking the NEXUS sites from one list](runs/2026-12-22_111209Z_site_1031fcc/RUN.md) |
@@ -194,6 +198,7 @@ runs.
 | 2026-12-22 10:49:29 | child-safety-nti150 | `e038add` | pass | [Broad child-safety screen: German Kind only with German context](runs/2026-12-22_104929Z_child-safety-nti150_e038add/RUN.md) |
 | 2026-12-22 10:49:02 | share | `218ef76` | pass | [Pack listings show the hub commons' replay votes (ENW-21)](runs/2026-12-22_104902Z_share_218ef76/RUN.md) |
 | 2026-12-22 10:48:37 | bench | `13c75d5` | pass | [NBS-47 runtime pick route: nexus-runtime library tests for bench_pick and bench_swarm](runs/2026-12-22_104837Z_bench_13c75d5/RUN.md) |
+| 2026-12-22 10:46:00 | runtime-media-plan | `b080736` | pass | [Media job planner: 26 real SD-Turbo pictures measured on the CPU, law fitted and checked on held-out sizes](runs/2026-12-22_104600Z_runtime-media-plan_b080736/RUN.md) |
 | 2026-12-22 10:44:58 | distil | `f327219` | pass | [training tests 200 times side by side, release build, after the ledger lock fix (f327219d)](runs/2026-12-22_104458Z_distil_f327219/RUN.md) |
 | 2026-12-22 10:43:18 | distil | `f327219` | pass | [fmt and clippy of the distillation code with the ledger lock wait (f327219d)](runs/2026-12-22_104318Z_distil_f327219/RUN.md) |
 | 2026-12-22 10:43:14 | distil | `f327219` | pass | [nexus-distil unit and CLI tests with the ledger lock wait (f327219d)](runs/2026-12-22_104314Z_distil_f327219/RUN.md) |

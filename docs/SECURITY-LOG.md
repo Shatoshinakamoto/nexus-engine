@@ -8,6 +8,23 @@
 - **Correction:** the entry of the same day ("fewer deployments") listed as an accepted risk that it was not documented whether a skipped deployment counts toward the limit. It is documented by Vercel and it counts. That is why the first rule was not enough.
 - **Accepted risk:** the workflow token can write repository contents for the length of one short job. The Vercel project's Production Branch is a dashboard setting outside the repository; until it is `site-live`, new deployments are previews.
 - **Verification:** `node --test site/tools/site-live.test.mjs` (8 pass, 0 fail), `node site/tools/check.mjs` (no problems), `node site/tools/check-ecosystem.mjs --site engine` (0 problems), `python3 scripts/coverage-audit.py --check` (OK), `python3 -I scripts/master-roadmap-check.py` (PASS). Recorded in `HistoryTest/runs/2026-12-22_123153Z_site_d3b16b6` (pass). The workflow itself first runs when this change reaches `main`.
+## 2026-12-22 — Media job planner refuses jobs that cannot fit; opt-in read-only route (LTX-E1..E4)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (a job larger than the machine), CWE-20 / CWE-190 (hostile sizes), CWE-209 (request text in errors), CWE-352 (cross-origin call), CWE-732 / CWE-367 / CWE-502 (state file).
+- **Severity:** not scored. Before this change nothing checked a picture request against the memory that is free; a request at the engine's largest size on a small machine ends in a kill by the operating system.
+- **Affected:** new `crates/nexus-runtime/src/{media_plan,media_plan_route}.rs`, `crates/nexus-runtime/tests/media_plan_route.rs`; one route line in `server.rs`, two module lines in `lib.rs`. No new dependencies.
+- **What changed:** `POST /v1/nexus/media/plan` predicts a job's peak memory from a law fitted to measured runs and answers `fits`, `fits_with_change`, `over_budget`, `wont_fit` or `unmeasured` with the numbers. It runs nothing and writes nothing.
+- **Why it is secure now:** the route is off unless `NEXUS_MEDIA_PLAN_ROUTE=1` (404, NIST CM-7) and sits under the management guard (foreign `Origin` 403, token required when configured, NIST AC-3). Every field is checked against the engine's own limits before any arithmetic and unknown fields are refused (NIST SI-10, OWASP ASVS V5.1). Errors are fixed texts that never repeat the request. Cautious is the default; Brave needs `confirmed: true` in the same request and never passes the 92 % wall or a recorded failure; a decoder that changes the picture is used only with `allow_preview: true` (fail closed). The state file is capped at 256 KiB, parsed strictly, ignored when damaged, written with mode 0600 through a new temporary file. **Accepted limit:** the planner is not yet called by the image path, so today it protects only callers that ask it (plan section 6.2).
+- **Verification:** [2026-12-22_113707Z_runtime-media-plan_b080736](../HistoryTest/runs/2026-12-22_113707Z_runtime-media-plan_b080736/RUN.md): 15 unit tests (limits, verdicts, ladder, Brave gate, proofs and failures, killed attempts, state file) and the live route test (off by default, cross-origin 403, 10 hostile or malformed bodies refused with fixed texts, nothing written, no path in the answer) pass. Law: [2026-12-22_104600Z_runtime-media-plan_b080736](../HistoryTest/runs/2026-12-22_104600Z_runtime-media-plan_b080736/RUN.md), 26 real pictures, held-out peak memory within 0.4 %.
+
+## 2026-12-22 — Conflict markers can no longer reach main unnoticed; log merges are mended, not hand-edited (LTX-X1)
+- **Type:** hardening (repository tooling)
+- **CVE / CWE / advisory:** none. CWE-78 / CWE-88 (commands built from file names), CWE-22 / CWE-59 (paths and links from the index), CWE-367 (file swapped during the write), CWE-400 (oversized input), CWE-150 (control characters in output).
+- **Severity:** not scored. In December 2026 conflict markers were committed and pushed in the changelogs of two sibling repositories (fixed there); a marker inside `docs/SECURITY-LOG.md` would corrupt the security record.
+- **Affected:** new `scripts/mend_conflicts.py`, `tests/test_mend_conflicts.py`, `docs/commands/mend-conflicts.md`; `.github/workflows/ci.yml` (job `e2e-validate`).
+- **What changed:** a tool merges the append-only logs entry by entry from Git's own base, ours and theirs versions and rebuilds the HistoryTest index; CI fails when any tracked text file holds conflict markers.
+- **Why it is secure now:** the tool touches only three fixed log names and the HistoryTest index; Git is called with argument lists, never through a shell; paths from the index are checked to stay inside the repository and symlinks are refused; files are size-capped and written through a new temporary file in the same folder; it refuses (and changes nothing) when both sides changed the same entry or anything else is unclear, so an entry is never dropped or invented (NIST CM-3, SI-10). The check is a second, independent gate in CI.
+- **Verification:** [2026-12-22_113601Z_tools-mender_b080736](../HistoryTest/runs/2026-12-22_113601Z_tools-mender_b080736/RUN.md): 25 unit tests pass; a real two-sided merge of this repository's logs (4 conflicted files) mended in 1.14 s with both sides' entries present once; `--check` finds 0 markers in 26,851 tracked files.
 
 ## 2026-12-22 — FocusQueue was credited with a licence it does not have (FQK-1)
 - **Type:** patch
@@ -36,6 +53,7 @@
 - **What changed:** signed records carry keys in lower-case hex, but a key typed in upper case was accepted and then compared as typed. `--exclude KEY` in upper case excluded nobody, so the submitter or the primary's own key could still be named winner of a verify claim; an admitted key in upper case counted for nothing (that side failed closed). The list is now lowered before use.
 - **Why it is secure now:** the list means the same keys whatever their letter case, so an exclusion cannot be lost through capital letters (CWE-178); wrong lengths and non-hex text are still refused with `bad_key_list` (CWE-20).
 - **Verification:** `scripts/real/nbs_queue_decentral_check.sh` (an upper-case `--exclude` gives the same winner as the lower-case one): `HistoryTest/runs/2026-12-22_121224Z_bench_a5d0512`; `scripts/real/nbs_tally_check.sh` (an upper-case `--admitted` list gives the same findings): `HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512`.
+
 ## 2026-12-22 — Verdicts and strikes computed by every peer from public records (NBS-33)
 - **Type:** hardening (new pure module and one read-only command)
 - **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-20; NIST SI-7
@@ -45,6 +63,7 @@
 - **Why it is secure now:** no single node or key decides a verdict or a strike (CWE-345); a free key plus one admitted helper cannot get an honest checker struck; re-runs that merely differ from everything (a benchmark that does not reproduce) lead to `disputed`, not to a strike; a claim changed after signing, a claim signed by another key and a draw made for another result are refused (CWE-347, NIST SI-7); record counts, votes per result (32 verify and 32 tiebreak) and claim times are bounded, so a flood costs bounded work (CWE-400); the function is pure and ordered, so peers with the same records and settings agree.
 - **Residual risk:** two admitted keys that collude can confirm a wrong result of one of them and get an honest objector struck, so the admitted list is the trust anchor; without `--admitted` every key votes (test use only). An honest re-run on hardware or a runtime build that answers differently beyond the tolerance looks like a disagreement. Jobs with more than one shard get no verdicts. Times are the signers' own clocks. Nothing blocks or pays a key because of a strike yet.
 - **Verification:** `cargo test --locked -p nexus-bench` (107 passed, 7 of them in `tally.rs`): `HistoryTest/runs/2026-12-22_121218Z_bench_a5d0512`; `scripts/real/nbs_tally_check.sh` with the real binary: `HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512` (pass); `cargo clippy -p nexus-bench --all-targets -- -D warnings` clean. Formal compliance needs an assessment.
+
 ## 2026-12-22 — "I'm here" switch for remote hands cannot be cleared quietly or aimed at another file (ENW-33)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-73, CWE-59, CWE-732, CWE-20, CWE-636
@@ -64,6 +83,7 @@
 - **Accepted risk:** the three shared files are copies in four repositories and can drift; the command page gives the checksum comparison. Whether a deployment skipped by `ignoreCommand` counts toward Vercel's daily limit is not documented; the branch rule does not depend on it.
 - **Verification:** `node site/tools/build.mjs` (745 pages), `node site/tools/check.mjs` (no problems), `node site/tools/check-ecosystem.mjs --site engine` (0 problems); the check was seen to fail on the private-repository link in `CREDITS.md` before that link was removed; labs opened in headless Chromium at 1366 and 390 pixels wide.
 - **Follow-up, same day:** the built home page carried a block added by hand with an inline `style` attribute (the proxy route list). The site's policy is `style-src 'self'`, so a browser ignored that style (CWE-693: a page that depends on something its own policy forbids). The block is gone; the route list is generated without inline style (`gen route-index`). Checked with `python3 scripts/coverage-audit.py --check` (OK, 68 proxy routes named) and `node site/tools/check.mjs` (no inline style on any page).
+
 ## 2026-12-22 — Desktop "Score on this computer" card: read-only, checked inputs and cleaned answers (NBS-47)
 - **Type:** hardening (new desktop card and one read-only bridge action)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-79, CWE-150, CWE-400, CWE-636
@@ -73,6 +93,7 @@
 - **Why it is secure now:** the action only reads and is therefore not in the confirmation list; it cannot carry other query keys such as a key or a hardware label (CWE-74); hostile text in a model name or reason code cannot reorder or script the page (CWE-79, CWE-150); when the runtime's opt-in settings are missing, the card shows only how to turn it on (CWE-636). The runtime still validates every value and needs the management token, which the shell adds.
 - **Residual risk:** the card shows results signed by the key the runtime's owner configured; it does not judge whether that key deserves trust. Not clicked through in the packaged app on Windows.
 - **Verification:** `npm test` in `claude-ui` (650 tests, 0 failed, 3 skipped), `tsc --noEmit`, `generate-fixtures.ts --check`, `cargo test` in `claude-rust/core` (647 passed): `HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd`; real runtime and model: `HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd`. Looked at in a browser with the demo bridge (pick, no pick, bad input). Formal compliance needs an assessment.
+
 ## 2026-12-22 — Skill intent tags in nexus-embodb are allow-listed and signed (ENW-29)
 - **Type:** hardening (new optional field)
 - **CVE / CWE / advisory:** none. CWE-20 (14-word menu without pay, send, publish, delete or credential words; checked

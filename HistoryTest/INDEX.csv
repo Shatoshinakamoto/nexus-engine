@@ -2657,6 +2657,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_104314Z_distil_f327219,2026-12-22T10:43:14Z,distil,f327219,PR-526,cloud container,pass,53,0,0,nexus-distil unit and CLI tests with the ledger lock wait (f327219d)
 2026-12-22_104318Z_distil_f327219,2026-12-22T10:43:18Z,distil,f327219,PR-526,cloud container,pass,,,,fmt and clippy of the distillation code with the ledger lock wait (f327219d)
 2026-12-22_104458Z_distil_f327219,2026-12-22T10:44:58Z,distil,f327219,PR-526,cloud container,pass,5,0,0,"training tests 200 times side by side, release build, after the ledger lock fix (f327219d)"
+2026-12-22_104600Z_runtime-media-plan_b080736,2026-12-22T10:46:00Z,runtime-media-plan,b080736,,cloud container,pass,26,0,,"Media job planner: 26 real SD-Turbo pictures measured on the CPU, law fitted and checked on held-out sizes"
 2026-12-22_104837Z_bench_13c75d5,2026-12-22T10:48:37Z,bench,13c75d5,,cloud container,pass,2,0,1,NBS-47 runtime pick route: nexus-runtime library tests for bench_pick and bench_swarm
 2026-12-22_104902Z_share_218ef76,2026-12-22T10:49:02Z,share,218ef76,,cloud container,pass,644,0,2,Pack listings show the hub commons' replay votes (ENW-21)
 2026-12-22_104929Z_child-safety-nti150_e038add,2026-12-22T10:49:29Z,child-safety-nti150,e038add,,cloud container,pass,75,0,1,Broad child-safety screen: German Kind only with German context
@@ -2666,6 +2667,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_111209Z_site_1031fcc,2026-12-22T11:12:09Z,site,1031fcc,claude/project-thread-y2fgpw,cloud container,pass,2,0,0,Site checks after linking the NEXUS sites from one list
 2026-12-22_113242Z_front-matter-nti149_da57770,2026-12-22T11:32:42Z,front-matter-nti149,da57770,,cloud container,pass,,,,"NTI-149 front-matter gate on NEW held-out set 5 (48 docs, Qwen2.5-7B, prompt v4 people with roles)"
 2026-12-22_113522Z_docs_0d877d7,2026-12-22T11:35:22Z,docs,0d877d7,,cloud container,partial,0,1,0,Docs tests after the Sheprd plan sync (wave 4): 5 of 6 pass
+2026-12-22_113601Z_tools-mender_b080736,2026-12-22T11:36:01Z,tools-mender,b080736,,cloud container,pass,25,0,0,"Conflict mender: unit tests, a real two-sided merge of this repository's logs, marker check"
+2026-12-22_113707Z_runtime-media-plan_b080736,2026-12-22T11:37:07Z,runtime-media-plan,b080736,,cloud container,pass,29,0,0,"Media job planner: unit tests, live route test, fit script tests"
 2026-12-22_113722Z_embodb-enw29_ec0ad64,2026-12-22T11:37:22Z,embodb-enw29,ec0ad64,,cloud container,pass,82,0,0,ENW-29 intent tag per skill in nexus-embodb
 2026-12-22_114210Z_site_2399a3a,2026-12-22T11:42:10Z,site,2399a3a,PR-528,cloud container,pass,173,0,6,Site and docs checks after generating the proxy route list on the home page
 2026-12-22_114213Z_desktop_0e140fd,2026-12-22T11:42:13Z,desktop,0e140fd,,cloud container,pass,647,0,3,"Desktop Score on this computer card: helpers, bridge path, Rust parity (NBS-47)"
@@ -2685,4 +2688,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_121524Z_front-matter-nti149-unit_da57770,2026-12-22T12:15:24Z,front-matter-nti149-unit,da57770,,cloud container,pass,16,0,0,"NTI-149 front-matter unit tests (roles, addressed people, labelled line, tidy-up)"
 2026-12-22_121615Z_runtime-fmt_c457acb,2026-12-22T12:16:15Z,runtime-fmt,c457acb,,cloud container,pass,1,0,,cargo fmt check after fixing the module order in nexus-runtime lib.rs
 2026-12-22_122533Z_runtime_819f0d6,2026-12-22T12:25:33Z,runtime,819f0d6,claude/project-thread-y2fgpw,cloud container,pass,2,0,0,"FocusQueue licence correction: registry tests, lint, site and roadmap checks"
+2026-12-22_122735Z_ci-clippy_bbbf458,2026-12-22T12:27:35Z,ci-clippy,bbbf458,main,cloud container,pass,286,0,3,"Clippy fix on main for Rust 1.100: constant-size chunks in the IQ1 block writer, checked with the CI runner's toolchain"
+2026-12-22_122805Z_runtime-media-plan_46ef1b5,2026-12-22T12:28:05Z,runtime-media-plan,46ef1b5,,cloud container,pass,257,0,0,"After the lint fix, the mender fix and the merge of main: planner and route tests, lint, script tests, docs checks, end-"
 2026-12-22_123153Z_site_d3b16b6,2026-12-22T12:31:53Z,site,d3b16b6,claude/project-thread-y2fgpw,cloud container,pass,8,0,0,"Public site: site-live publishing rule, workflow script tests and site checks"

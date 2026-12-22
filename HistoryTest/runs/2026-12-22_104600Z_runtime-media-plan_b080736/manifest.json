@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "abcd3ed9d4296cf05caa6d4242f3e7658e6f7c64ca86419a9ab9ff6bdda4b2fb",
+   "size": 4297
+  },
+  "artifacts/cells-final.jsonl": {
+   "sha256": "00a2feb56631d020ab2b97c61c8e512683f9bb97f7be867d3df6d51c80b414ca",
+   "size": 8372
+  },
+  "command.txt": {
+   "sha256": "397e1c754c8b4f78f7bdecaee1fda8745316fe265de3fe796e3f66632c8a79a5",
+   "size": 544
+  },
+  "environment.md": {
+   "sha256": "70b19a52811b3a50eadec5986167b349d1b1e76ad286bafb3412f3526f2d1b95",
+   "size": 389
+  },
+  "logs/cells-first-pass.jsonl": {
+   "sha256": "d1c939d984a98427b699ce273a24070d9688d8e8c9f0d8b56bc4d5226f611fb2",
+   "size": 8374
+  },
+  "logs/cells-measured-again.jsonl": {
+   "sha256": "ecf82db928830e4d5f236dd57870f3c15e401bc5784b30655fc095108b92586a",
+   "size": 971
+  },
+  "logs/grid.log": {
+   "sha256": "5814ccea1fd207f56d3a93a2895e1c0e0aa5789b5f3b8613a5084116965004b1",
+   "size": 991
+  },
+  "results/fit-report.txt": {
+   "sha256": "beccebaa109abf66c11f76cbaea2675133b7f905802bbfb97844e31f2c2e4996",
+   "size": 9804
+  },
+  "results/summary.txt": {
+   "sha256": "091c29ee847b0a82ed9a9d451ed9166f8b611ef47ccffa71e38a1d8237e50a58",
+   "size": 369
+  }
+ },
+ "previous": {
+  "manifest_sha256": "97fa263e504b2a8dfd1a36e9bbf85d97485b0d53710d353b4b582a146396e3d7",
+  "run_id": "2026-12-22_113707Z_runtime-media-plan_b080736"
+ },
+ "run": {
+  "area": "runtime-media-plan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T11:37:56Z",
+  "commit": "b0807366d4705fc5da5252213025413c64daada6",
+  "count_unit": "",
+  "date_utc": "2026-12-22T10:46:00Z",
+  "dirty": true,
+  "duration_s": 1560.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_104600Z_runtime-media-plan_b080736",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 26,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Bring LTX Desktop ideas into NEXUS (LTX-E1..E5)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Media job planner: 26 real SD-Turbo pictures measured on the CPU, law fitted and checked on held-out sizes",
+  "verdict": "pass",
+  "verdict_reason": "All 26 pictures finished, and the law predicts the 10 pictures it was not fitted to within 0.4 percent in memory."
+ },
+ "schema": 1
+}

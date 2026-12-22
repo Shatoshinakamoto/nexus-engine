@@ -1,0 +1,462 @@
+{
+  "cells": [
+    {
+      "decode": "banded",
+      "height": 128,
+      "law_gib": 4.852,
+      "law_seconds": 9.9,
+      "mem_err_pct": 0.1,
+      "peak_gib": 4.848,
+      "role": "fit",
+      "seconds": 9.5,
+      "steps": 2,
+      "time_err_pct": 4.6,
+      "width": 128
+    },
+    {
+      "decode": "banded",
+      "height": 256,
+      "law_gib": 4.956,
+      "law_seconds": 16.7,
+      "mem_err_pct": -0.2,
+      "peak_gib": 4.967,
+      "role": "fit",
+      "seconds": 15.6,
+      "steps": 2,
+      "time_err_pct": 7.1,
+      "width": 256
+    },
+    {
+      "decode": "banded",
+      "height": 384,
+      "law_gib": 5.131,
+      "law_seconds": 29.3,
+      "mem_err_pct": 0.0,
+      "peak_gib": 5.129,
+      "role": "fit",
+      "seconds": 31.1,
+      "steps": 2,
+      "time_err_pct": -5.8,
+      "width": 384
+    },
+    {
+      "decode": "banded",
+      "height": 512,
+      "law_gib": 5.536,
+      "law_seconds": 49.5,
+      "mem_err_pct": -0.3,
+      "peak_gib": 5.551,
+      "role": "fit",
+      "seconds": 52.0,
+      "steps": 2,
+      "time_err_pct": -4.8,
+      "width": 512
+    },
+    {
+      "decode": "banded",
+      "height": 640,
+      "law_gib": 6.489,
+      "law_seconds": 80.1,
+      "mem_err_pct": 0.0,
+      "peak_gib": 6.488,
+      "role": "fit",
+      "seconds": 76.2,
+      "steps": 2,
+      "time_err_pct": 5.1,
+      "width": 640
+    },
+    {
+      "decode": "banded",
+      "height": 768,
+      "law_gib": 8.199,
+      "law_seconds": 124.4,
+      "mem_err_pct": -0.0,
+      "peak_gib": 8.203,
+      "role": "fit",
+      "seconds": 126.1,
+      "steps": 2,
+      "time_err_pct": -1.3,
+      "width": 768
+    },
+    {
+      "decode": "full",
+      "height": 256,
+      "law_gib": 5.293,
+      "law_seconds": 11.1,
+      "mem_err_pct": -0.2,
+      "peak_gib": 5.302,
+      "role": "fit",
+      "seconds": 11.2,
+      "steps": 1,
+      "time_err_pct": -1.1,
+      "width": 256
+    },
+    {
+      "decode": "full",
+      "height": 384,
+      "law_gib": 5.713,
+      "law_seconds": 21.3,
+      "mem_err_pct": 0.3,
+      "peak_gib": 5.697,
+      "role": "fit",
+      "seconds": 19.4,
+      "steps": 1,
+      "time_err_pct": 10.2,
+      "width": 384
+    },
+    {
+      "decode": "full",
+      "height": 512,
+      "law_gib": 6.308,
+      "law_seconds": 37.5,
+      "mem_err_pct": -0.1,
+      "peak_gib": 6.311,
+      "role": "fit",
+      "seconds": 40.0,
+      "steps": 1,
+      "time_err_pct": -6.1,
+      "width": 512
+    },
+    {
+      "decode": "full",
+      "height": 640,
+      "law_gib": 7.084,
+      "law_seconds": 61.7,
+      "mem_err_pct": -0.1,
+      "peak_gib": 7.09,
+      "role": "fit",
+      "seconds": 59.7,
+      "steps": 1,
+      "time_err_pct": 3.4,
+      "width": 640
+    },
+    {
+      "decode": "full",
+      "height": 768,
+      "law_gib": 8.326,
+      "law_seconds": 96.3,
+      "mem_err_pct": 0.1,
+      "peak_gib": 8.318,
+      "role": "fit",
+      "seconds": 94.6,
+      "steps": 1,
+      "time_err_pct": 1.8,
+      "width": 768
+    },
+    {
+      "decode": "tiny",
+      "height": 256,
+      "law_gib": 4.705,
+      "law_seconds": 4.7,
+      "mem_err_pct": 0.5,
+      "peak_gib": 4.681,
+      "role": "fit",
+      "seconds": 5.4,
+      "steps": 1,
+      "time_err_pct": -11.9,
+      "width": 256
+    },
+    {
+      "decode": "tiny",
+      "height": 384,
+      "law_gib": 4.889,
+      "law_seconds": 6.6,
+      "mem_err_pct": -0.0,
+      "peak_gib": 4.891,
+      "role": "fit",
+      "seconds": 8.1,
+      "steps": 1,
+      "time_err_pct": -18.7,
+      "width": 384
+    },
+    {
+      "decode": "tiny",
+      "height": 512,
+      "law_gib": 5.354,
+      "law_seconds": 10.4,
+      "mem_err_pct": -0.1,
+      "peak_gib": 5.359,
+      "role": "fit",
+      "seconds": 10.9,
+      "steps": 1,
+      "time_err_pct": -4.7,
+      "width": 512
+    },
+    {
+      "decode": "tiny",
+      "height": 640,
+      "law_gib": 6.308,
+      "law_seconds": 17.5,
+      "mem_err_pct": 0.0,
+      "peak_gib": 6.308,
+      "role": "fit",
+      "seconds": 15.5,
+      "steps": 1,
+      "time_err_pct": 12.9,
+      "width": 640
+    },
+    {
+      "decode": "tiny",
+      "height": 768,
+      "law_gib": 8.018,
+      "law_seconds": 29.4,
+      "mem_err_pct": -0.1,
+      "peak_gib": 8.024,
+      "role": "fit",
+      "seconds": 28.5,
+      "steps": 1,
+      "time_err_pct": 3.3,
+      "width": 768
+    },
+    {
+      "decode": "banded",
+      "height": 768,
+      "law_gib": 6.364,
+      "law_seconds": 76.4,
+      "mem_err_pct": 0.2,
+      "peak_gib": 6.351,
+      "role": "check",
+      "seconds": 76.3,
+      "steps": 2,
+      "time_err_pct": 0.2,
+      "width": 512
+    },
+    {
+      "decode": "banded",
+      "height": 512,
+      "law_gib": 6.364,
+      "law_seconds": 76.4,
+      "mem_err_pct": -0.0,
+      "peak_gib": 6.364,
+      "role": "check",
+      "seconds": 76.4,
+      "steps": 2,
+      "time_err_pct": 0.0,
+      "width": 768
+    },
+    {
+      "decode": "banded",
+      "height": 768,
+      "law_gib": 5.24,
+      "law_seconds": 37.6,
+      "mem_err_pct": -0.2,
+      "peak_gib": 5.252,
+      "role": "check",
+      "seconds": 40.0,
+      "steps": 2,
+      "time_err_pct": -6.0,
+      "width": 256
+    },
+    {
+      "decode": "banded",
+      "height": 384,
+      "law_gib": 5.454,
+      "law_seconds": 46.4,
+      "mem_err_pct": -0.4,
+      "peak_gib": 5.478,
+      "role": "check",
+      "seconds": 38.3,
+      "steps": 2,
+      "time_err_pct": 21.3,
+      "width": 640
+    },
+    {
+      "decode": "banded",
+      "height": 384,
+      "law_gib": 5.131,
+      "law_seconds": 39.4,
+      "mem_err_pct": 0.0,
+      "peak_gib": 5.129,
+      "role": "check",
+      "seconds": 38.2,
+      "steps": 4,
+      "time_err_pct": 3.1,
+      "width": 384
+    },
+    {
+      "decode": "banded",
+      "height": 512,
+      "law_gib": 5.536,
+      "law_seconds": 64.8,
+      "mem_err_pct": -0.1,
+      "peak_gib": 5.54,
+      "role": "check",
+      "seconds": 62.6,
+      "steps": 4,
+      "time_err_pct": 3.5,
+      "width": 512
+    },
+    {
+      "decode": "banded",
+      "height": 512,
+      "law_gib": 5.536,
+      "law_seconds": 41.9,
+      "mem_err_pct": 0.0,
+      "peak_gib": 5.533,
+      "role": "check",
+      "seconds": 45.8,
+      "steps": 1,
+      "time_err_pct": -8.7,
+      "width": 512
+    },
+    {
+      "decode": "banded",
+      "height": 448,
+      "law_gib": 5.256,
+      "law_seconds": 38.3,
+      "mem_err_pct": 0.1,
+      "peak_gib": 5.249,
+      "role": "check",
+      "seconds": 36.3,
+      "steps": 2,
+      "time_err_pct": 5.3,
+      "width": 448
+    },
+    {
+      "decode": "full",
+      "height": 704,
+      "law_gib": 7.063,
+      "law_seconds": 61.0,
+      "mem_err_pct": -0.1,
+      "peak_gib": 7.068,
+      "role": "check",
+      "seconds": 59.0,
+      "steps": 1,
+      "time_err_pct": 3.3,
+      "width": 576
+    },
+    {
+      "decode": "tiny",
+      "height": 576,
+      "law_gib": 6.276,
+      "law_seconds": 17.2,
+      "mem_err_pct": 0.2,
+      "peak_gib": 6.267,
+      "role": "check",
+      "seconds": 16.2,
+      "steps": 1,
+      "time_err_pct": 6.6,
+      "width": 704
+    }
+  ],
+  "check_cells": 10,
+  "failed_cells": [],
+  "fit_cells": 16,
+  "law": {
+    "decode_extra": {
+      "banded": [
+        126643460.33898282,
+        2285.5360402309566,
+        0.0
+      ],
+      "full": [
+        142628491.292103,
+        5445.404369586596,
+        0.00030794290906303927
+      ],
+      "tiny": [
+        64707688.39018679,
+        1399.5808076667668,
+        0.0001751676226327321
+      ]
+    },
+    "decode_s": {
+      "banded": [
+        0.9211881413910797,
+        0.00011117702199351508,
+        4.9663699054053535e-11
+      ],
+      "full": [
+        0.0,
+        9.765729676325357e-05,
+        5.167738012017573e-11
+      ],
+      "tiny": [
+        0.0,
+        1.882241725154324e-06,
+        2.1914374489901947e-11
+      ]
+    },
+    "denoise_extra": [
+      138374927.63749266,
+      19739.78718075644,
+      40.47291599683041
+    ],
+    "encode_s": 0.7209999999999999,
+    "load_peak_bytes": 8311828480,
+    "load_s": 7.5085,
+    "margin": 0.05,
+    "resident_bytes": {
+      "banded": 5045518336,
+      "full": 5181960192,
+      "tiny": 4850950144
+    },
+    "step_s": [
+      3.0618460661345366,
+      0.0005549768623785918,
+      1.386583440908653e-07
+    ]
+  },
+  "mem_mean_abs_err_pct": {
+    "check": 0.1,
+    "fit": 0.1
+  },
+  "time_mean_abs_err_pct": {
+    "check": 5.8,
+    "fit": 6.4
+  },
+  "worst_under_prediction_pct": 0.4
+}
+pub const SD_TURBO_LAW: Law = Law {
+    resident_bytes: [5181960192, 5045518336, 4850950144],
+    load_peak_bytes: 8311828480,
+    denoise_extra: Poly2 {
+        c0: 138374927.63749266,
+        c1: 19739.78718075644,
+        c2: 40.47291599683041,
+    },
+    decode_extra: [
+        Poly2 {
+            c0: 142628491.292103,
+            c1: 5445.404369586596,
+            c2: 0.00030794290906303927,
+        },
+        Poly2 {
+            c0: 126643460.33898282,
+            c1: 2285.5360402309566,
+            c2: 0.0,
+        },
+        Poly2 {
+            c0: 64707688.39018679,
+            c1: 1399.5808076667668,
+            c2: 0.0001751676226327321,
+        },
+    ],
+    margin: 0.05,
+    load_s: 7.508,
+    encode_s: 0.721,
+    step_s: Poly2 {
+        c0: 3.0618460661345366,
+        c1: 0.0005549768623785918,
+        c2: 1.386583440908653e-07,
+    },
+    decode_s: [
+        Poly2 {
+            c0: 0.0,
+            c1: 9.765729676325357e-05,
+            c2: 5.167738012017573e-11,
+        },
+        Poly2 {
+            c0: 0.9211881413910797,
+            c1: 0.00011117702199351508,
+            c2: 4.9663699054053535e-11,
+        },
+        Poly2 {
+            c0: 0.0,
+            c1: 1.882241725154324e-06,
+            c2: 2.1914374489901947e-11,
+        },
+    ],
+    source: "measured 2026-12-22, cloud container (4 cores, 15 GiB), 26 real SD-Turbo pictures",
+};
+

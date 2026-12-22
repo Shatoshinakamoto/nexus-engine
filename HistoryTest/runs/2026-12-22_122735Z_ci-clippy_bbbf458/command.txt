@@ -1,0 +1,8 @@
+cargo metadata --format-version 1 --locked > /dev/null
+cargo fmt -- --check
+cargo clippy -p nexus-ollama --all-targets -- -D warnings
+cargo clippy --workspace --all-targets --keep-going -- -D warnings
+cargo test -p nexus-ollama --no-fail-fast
+CARGO_TARGET_DIR=<scratch dir> cargo +1.95.0 check -p nexus-ollama --all-targets --locked
+python3 -I tests/e2e/run_e2e.py --tier 1 --feature F-20
+python3 -I tests/e2e/run_e2e.py --tier 2 --feature F-20
