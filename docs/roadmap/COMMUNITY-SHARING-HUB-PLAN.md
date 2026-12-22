@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-21). CSH-0..9, CSH-11 and CSH-12 built; CSH-13 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-22). CSH-0..9, CSH-11, CSH-12 and CSH-15..17 built; CSH-10, CSH-13 and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -280,10 +280,10 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-11 | engine | **Done 2026-12-21:** `nexus-share` covers pack/verify/install/search/snapshot/preview; runtime routes `/v1/nexus/swarm/share/{status,seed,fetch}` (`share_routes.rs`); `nexus share` in the main CLI (`claude-rust/core/src/share_cli.rs`, [command page](../commands/nexus-share-cli.md)). CLI `nexus share …` | 4, 8 |
 | CSH-12 | engine | **Done 2026-12-21:** block stores, protocol, multi-peer fetch with bans and resume, `share.community` switch and swarm routing (`nexus-swarm/src/community.rs`), CLI seed/fetch; CSH-12b runtime wiring (`nexus-runtime/src/share_node.rs`: seeding store as the manager's community hook, well-known community swarm id in adverts, `fetch_package` over live sessions, strikes for bad seeders; lab test `tests/share_community_lab.rs`). HTTP route and desktop button are CSH-10/11. Peer fetch/seed over `nexus-swarm` (block requests, parallel, resume, ban on bad block), caps | 2 |
 | CSH-13 | engine | **Partial 2026-12-21:** signed leases + availability/recruit flag (`lease.rs`, CLI); lease exchange via hubs is CSH-14/15, the recruit action is open. Lease records, availability score, auto-recruit, publisher-away mode | 12 |
-| CSH-14 | P2P-AI | Gateway hub routes `/v1/hub/*` (listings, snapshots, leases, votes, reports, mirror), off by default | 1, 8 |
-| CSH-15 | P2P-AI | Federation exchange of index snapshots + leases (hello feature `hub_v1`) | 14 |
-| CSH-16 | P2P-AI | Go node seeding/lease client | 12, 14 |
-| CSH-17 | P2P-AI | Verified publisher badge from MFA contributor accounts | 14 |
+| CSH-14 | P2P-AI | **Partial 2026-12-22** (P2P-AI `community_hub.go`): listings, search, signed manifests, node sync, leases, delete, NBS-16 bench hook; Go reader `sharepkg`. Open: votes/reports (CSH-25), mirrors. Gateway hub routes `/v1/hub/*` (listings, snapshots, leases, votes, reports, mirror), off by default | 1, 8 |
+| CSH-15 | P2P-AI | **Done 2026-12-22** (`hub_federation.go`): listings and leases between trusted members, verified twice, never re-shared. Federation exchange of index snapshots + leases (hello feature `hub_v1`) | 14 |
+| CSH-16 | P2P-AI | **Done 2026-12-22** (`sharestore`, `cmd/p2pshare`): same store layout and key file as `nexus-share`, cross-checked. Go node seeding/lease client | 12, 14 |
+| CSH-17 | P2P-AI | **Done 2026-12-22** (`hub_publishers.go`, `p2pshare publisher-proof`, `?verified=true`). Verified publisher badge from MFA contributor accounts | 14 |
 | CSH-18 | Private | Master index, revocation authority, receipt-log witness for publish/revoke | 14 |
 | CSH-19 | Private | Moderation queue + mirror policy on the master | 18 |
 | CSH-20 | engine | Optional IPFS: delegated routing client, trustless gateway CAR fetch with local verification | 2, 12 |
