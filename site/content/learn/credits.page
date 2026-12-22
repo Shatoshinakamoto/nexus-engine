@@ -31,7 +31,8 @@ Much of the code was written with AI assistants. The project owner directed and 
 
 ## Work whose ideas we followed
 
-From these projects NEXUS took ideas or published methods, and no source code.
+From these projects NEXUS took ideas or published methods, and no source code. Some of the ideas are plans that are not
+built yet.
 
 | Work | Licence | What it inspired |
 |---|---|---|
@@ -41,14 +42,16 @@ From these projects NEXUS took ideas or published methods, and no source code.
 | Claude desktop and Claude Code | proprietary | The layout of the Develop tab and the permission modes of the terminal agent |
 | [Hermes Agent](https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban) by Nous Research | MIT | The task board that a model can use |
 | [FocusQueue](https://github.com/haelyra/FocusQueue) by haelyra | none published | The "Today's focus" list and one ordered queue in the Develop tab |
+| [Kairos-IDE](https://github.com/haelyra/Kairos-IDE) by haelyra | AGPL-3.0-only | Plans only, nothing of it is built yet: a short start text for an agent with a fixed size, and an honest display of what an agent is doing |
 | [Repomix](https://github.com/yamadashy/repomix) by Kazuki Yamada and contributors | MIT | `nexus pack`: one file that holds a whole repository for a model |
 | [Omasheet](https://github.com/librasteve/omasheet) by Stephen Roe | MIT | Sheets with units and exact numbers |
 | [Sheprd](https://github.com/sheprd-labs/sheprd) by Fabien Penso and contributors | Apache-2.0 | Plans for several agents that work side by side |
 | [LTX Desktop](https://github.com/Lightricks/LTX-Desktop) by Lightricks | Apache-2.0 | The planner that estimates if a picture or video fits into memory |
 
-:::note No licence means no copying
-FocusQueue publishes no licence, so all rights stay with its author. Only the ideas in the table were used. No code was
-copied, linked or included.
+:::note Ideas only
+FocusQueue publishes no licence, so all rights stay with its author. Kairos-IDE is under the AGPL, which has other rules than
+the licences of NEXUS. From both we took ideas only. We read their public documents and some source files; no code was
+copied, linked or included. We are not connected with their author.
 :::
 
 ## Work we wrote again in our own code

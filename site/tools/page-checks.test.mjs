@@ -93,6 +93,7 @@ test('wording, private names, addresses and secrets are refused', () => {
   has('Seamlessly routed.', 'promises too much');
   has('It is FIPS compliant.', 'compliance claim');
   has('Row NRT-12 is done.', 'a plan row id');
+  clean('Kairos-IDE is under AGPL-3.0-only.');
   has('See nexus-p2p-private.', 'private repository');
   has('Use 10.1.2.3.', 'network address 10.1.2.3');
   has('```sh\ncurl -H "Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123456789ABCD"\n```', 'real token or key');
