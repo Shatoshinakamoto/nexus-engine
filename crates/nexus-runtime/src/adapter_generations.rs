@@ -38,6 +38,8 @@
 //   - A generation from a community item is marked for good, so it is never
 //     sent out as this installation's own training (CWE-345), and its larger
 //     strength limit applies to it alone and is itself bounded.
+//   - Read, change and write of an index are one step inside this process
+//     (CWE-362), so two requests at the same time cannot lose a change.
 // Dependencies: crate modules only (`nxu`, `growth_limits`); serde.
 // =============================================================================
 
@@ -47,6 +49,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 
 /// Store folder name inside the models folder.
 pub const STORE_DIR: &str = ".nexus-generations";
@@ -71,6 +74,17 @@ pub const MAX_HUB_REL_NORM_MILLI: u32 = 500;
 pub const MAX_HUB_UPDATE_BYTES: u64 = 512 * 1024 * 1024;
 /// Largest rank of a community adapter; other updates keep [`nxu::MAX_RANK`] (64).
 pub const MAX_HUB_RANK: u64 = 128;
+
+/// Held while an index is read, changed and written.
+static WRITING: Mutex<()> = Mutex::new(());
+
+/// Waits for the turn to change an index.
+///
+/// SECURITY: two requests at the same time (the Training page and the community items card, for example) cannot lose
+/// one of the two changes (CWE-362). A panic while it was held changed no file by halves, so the lock stays usable.
+fn my_turn() -> MutexGuard<'static, ()> {
+    WRITING.lock().unwrap_or_else(|p| p.into_inner())
+}
 
 /// Where a generation came from. Shown to the user; never used for trust.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,10 +114,17 @@ pub struct HubOrigin {
     pub manifest: String,
     /// The strength limit this generation was checked with, in thousandths (1 to [`MAX_HUB_REL_NORM_MILLI`]).
     pub max_rel_norm_milli: u32,
+    /// The strongest change to one layer that the check measured, in thousandths of that layer's own size. Shown.
+    pub strongest_milli: u32,
+    /// The generation that was enabled before this one took its place: it is enabled again when the person stops using
+    /// the item. Absent when the model answered without an adapter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub previous: Option<String>,
 }
 
 impl HubOrigin {
-    /// A mark for the item `manifest`, with the current limit [`MAX_HUB_REL_NORM_MILLI`].
+    /// A mark for the item `manifest`, with the current limit [`MAX_HUB_REL_NORM_MILLI`]. The store fills in the
+    /// measured strength and the earlier generation.
     ///
     /// # Errors
     /// `bad_cid` when `manifest` is not the CID of a manifest.
@@ -111,6 +132,8 @@ impl HubOrigin {
         let h = Self {
             manifest: manifest.to_string(),
             max_rel_norm_milli: MAX_HUB_REL_NORM_MILLI,
+            strongest_milli: 0,
+            previous: None,
         };
         if h.is_valid() {
             Ok(h)
@@ -132,6 +155,8 @@ impl HubOrigin {
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || (b'2'..=b'7').contains(&b))
             && (1..=MAX_HUB_REL_NORM_MILLI).contains(&self.max_rel_norm_milli)
+            && self.strongest_milli <= self.max_rel_norm_milli
+            && self.previous.as_deref().is_none_or(|p| is_hex(p, 64))
     }
 
     /// The limit as the verifier wants it (a share of the layer's own size).
@@ -185,6 +210,60 @@ impl Index {
     /// Finds a generation by its full update id.
     pub fn get(&self, id: &str) -> Option<&Generation> {
         self.generations.iter().find(|g| g.update_id == id)
+    }
+
+    /// The generation made from the community item `manifest`: the enabled one when there are several, else the newest.
+    ///
+    /// There is only one, unless an older one had to stay because an update was trained from it.
+    pub fn hub(&self, manifest: &str) -> Option<&Generation> {
+        let of_item = |g: &&Generation| g.hub.as_ref().is_some_and(|h| h.manifest == manifest);
+        self.generations
+            .iter()
+            .filter(of_item)
+            .find(|g| self.active.as_ref() == Some(&g.update_id))
+            .or_else(|| self.generations.iter().rev().find(of_item))
+    }
+
+    /// Takes the community item `manifest` out of use here: what was enabled before it is enabled again, and its
+    /// generations leave the list. Returns the file names that are not needed any more.
+    ///
+    /// A generation that another one was trained from stays in the list, switched off, so that the provenance chain
+    /// keeps its link (the rule of [`Store::delete`]).
+    fn drop_hub(&mut self, manifest: &str) -> Vec<String> {
+        let mut files = Vec::new();
+        let ids: Vec<String> = self
+            .generations
+            .iter()
+            .filter(|g| g.hub.as_ref().is_some_and(|h| h.manifest == manifest))
+            .map(|g| g.update_id.clone())
+            .collect();
+        for id in ids {
+            // SECURITY: an edited index could name the generation itself or one that is gone; both count as none, so
+            // the model then answers without an adapter (CWE-20).
+            let before = self
+                .get(&id)
+                .and_then(|g| g.hub.as_ref()?.previous.clone())
+                .filter(|p| *p != id && self.get(p).is_some());
+            if self.active.as_ref() == Some(&id) {
+                self.active.clone_from(&before);
+            }
+            // Items used on top of this one now go back to what was there before it.
+            for h in self.generations.iter_mut().filter_map(|g| g.hub.as_mut()) {
+                if h.previous.as_ref() == Some(&id) {
+                    h.previous.clone_from(&before);
+                }
+            }
+            if self
+                .generations
+                .iter()
+                .any(|g| g.parent.as_ref() == Some(&id))
+            {
+                continue;
+            }
+            files.push(file_name(&id));
+            self.generations.retain(|g| g.update_id != id);
+        }
+        files
     }
 
     /// Checks every invariant of a loaded index (fail closed on local edits).
@@ -248,6 +327,63 @@ fn is_hex(s: &str, len: usize) -> bool {
 
 fn file_name(update_id: &str) -> String {
     format!("gen-{}.nxu", &update_id[..16])
+}
+
+/// Why an update was not stored. The text is what the generations route and command have always answered;
+/// [`AddError::code`] is the short form that a community item gets.
+#[derive(Debug, Clone, PartialEq)]
+enum AddError {
+    /// The verifier's reason.
+    Refused(nxu::Refusal),
+    /// A community adapter above its limit: the strongest change to one layer, as a share of that layer's own size.
+    TooStrong(f64),
+    /// The model has generations that were made for an older file.
+    OtherFile,
+    Known,
+    TooMany,
+    StorageCap,
+    /// Too little free disk space, or an unreadable free space (the text of the growth limits).
+    NoSpace(String),
+    /// The store's own files could not be read or written.
+    Store(String),
+}
+
+impl std::fmt::Display for AddError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Refused(r) => write!(f, "the update was refused: {}", r.code()),
+            Self::TooStrong(_) => write!(f, "the update was refused: norm_too_large"),
+            Self::OtherFile => f.write_str("the model file changed since its first generation was added; delete its generations or restore the original file"),
+            Self::Known => f.write_str("that update is already one of this model's generations"),
+            Self::TooMany => write!(f, "a model keeps at most {MAX_GENERATIONS} generations; delete old ones first"),
+            Self::StorageCap => f.write_str("growth refused: the generations would pass the growth storage cap"),
+            Self::NoSpace(t) | Self::Store(t) => f.write_str(t),
+        }
+    }
+}
+
+impl AddError {
+    /// A code of the community items routes (`share_use.rs`), with a one-word detail where it helps.
+    fn code(&self) -> String {
+        match self {
+            Self::Refused(r) => format!("update_refused:{}", r.code()),
+            // Whole percent, rounded up and never a number inside the limit. Thousandths first: weights are 32-bit
+            // numbers, so an adapter of 60 percent measures 60.000002.
+            Self::TooStrong(share) => {
+                let percent = ((share * 1000.0).round() / 10.0).ceil();
+                let above = (f64::from(MAX_HUB_REL_NORM_MILLI) / 10.0).floor() + 1.0;
+                format!("too_strong:{:.0}", percent.max(above).min(999_999.0))
+            }
+            Self::OtherFile => "stale_adapters".into(),
+            Self::TooMany | Self::StorageCap | Self::NoSpace(_) => "no_room".into(),
+            Self::Known | Self::Store(_) => "use_failed".into(),
+        }
+    }
+}
+
+/// The strongest change to one layer in a verified update, as a share of that layer's own size.
+fn strongest(v: &nxu::VerifiedUpdate) -> f64 {
+    v.rel_norms.values().copied().fold(0.0, f64::max)
 }
 
 /// The verify policy at `now`: the usual one, with the item's own strength limit and the wider size and rank limits
@@ -401,47 +537,74 @@ impl Store {
         now: i64,
     ) -> Result<Generation, String> {
         self.add_checked(model, base, bytes, source, None, enable, limits, now)
-            .map(|r| r.0)
+            .map_err(|e| e.to_string())
     }
 
-    /// Like [`Self::add`], for an update this installation made from the community item `hub` (CSH-48).
+    /// Like [`Self::add`], for an update that this installation made from the community item with the manifest CID
+    /// `manifest` (CSH-48). The new generation is the enabled one.
     ///
-    /// Returns the generation and its strongest change to one layer, as a share of that layer's own size (0.05 is 5
-    /// percent), so the person can be told how strongly the adapter changes the model.
+    /// An item is on a model once: a generation made from it earlier is replaced, and what was enabled before the item
+    /// is remembered for [`Self::remove_hub`]. When the model file was replaced since, community generations for the old
+    /// file are dropped (they can be made again from their items); the person's own ones are never dropped.
     ///
     /// Security: the same checks as [`Self::add`], except that one layer may change by up to the item's own limit
     /// instead of 5 percent; the limit is stored with the generation and is used again at every load. The caller
     /// must have the person's own choice of this item for this model.
     ///
     /// # Errors
-    /// As [`Self::add`], and `bad_cid` for a mark that is not valid.
-    #[allow(clippy::too_many_arguments)]
+    /// Codes: `bad_cid`, `update_refused:<reason>`, `too_strong:<percent>`, `stale_adapters` (the person's own
+    /// generations belong to an older file), `no_room`, `use_failed`.
     pub fn add_hub<B: BaseView>(
         &self,
         model: &str,
         base: &B,
         bytes: &[u8],
-        hub: HubOrigin,
-        enable: bool,
+        manifest: &str,
         limits: &GrowthLimits,
         now: i64,
-    ) -> Result<(Generation, f64), String> {
-        if !hub.is_valid() {
-            return Err("bad_cid".into());
-        }
-        self.add_checked(
-            model,
-            base,
-            bytes,
-            Source::File,
-            Some(hub),
-            enable,
-            limits,
-            now,
-        )
+    ) -> Result<Generation, String> {
+        let hub = Some(HubOrigin::new(manifest)?);
+        self.add_checked(model, base, bytes, Source::File, hub, true, limits, now)
+            .map_err(|e| e.code())
     }
 
-    /// The shared part of [`Self::add`] and [`Self::add_hub`]; also returns the strongest relative change.
+    /// Stops the community item `manifest` on `model`: the generation that was enabled before it is enabled again, or
+    /// none, and the item's own generation is deleted.
+    ///
+    /// Returns the id the item had there, or `None` when the model does not use it.
+    ///
+    /// # Errors
+    /// An unreadable index, or one that could not be written (nothing changed then).
+    pub fn remove_hub(&self, model: &str, manifest: &str) -> Result<Option<String>, String> {
+        let _turn = my_turn();
+        let Some(mut idx) = self.load(model)? else {
+            return Ok(None);
+        };
+        let Some(id) = idx.hub(manifest).map(|g| g.update_id.clone()) else {
+            return Ok(None);
+        };
+        let files = idx.drop_hub(manifest);
+        // The index is saved first, so it never lists a file that is gone.
+        self.save(&idx)?;
+        self.forget(model, &files);
+        Ok(Some(id))
+    }
+
+    /// Deletes generation files that the index does not name any more. A file that cannot be deleted now is only
+    /// left-over disk space: nothing reads it.
+    fn forget(&self, model: &str, files: &[String]) {
+        let Ok(dir) = self.model_dir(model) else {
+            return;
+        };
+        for f in files {
+            let p = dir.join(f);
+            if Self::no_link(&p).is_ok() {
+                let _ = fs::remove_file(p);
+            }
+        }
+    }
+
+    /// The shared part of [`Self::add`] and [`Self::add_hub`].
     #[allow(clippy::too_many_arguments)]
     fn add_checked<B: BaseView>(
         &self,
@@ -453,11 +616,27 @@ impl Store {
         enable: bool,
         limits: &GrowthLimits,
         now: i64,
-    ) -> Result<(Generation, f64), String> {
-        let v = nxu::verify(bytes, base, &policy_for(hub.as_ref(), now))
-            .map_err(|r| format!("the update was refused: {}", r.code()))?;
-        let strongest = v.rel_norms.values().copied().fold(0.0, f64::max);
-        let mut idx = match self.load(model)? {
+    ) -> Result<Generation, AddError> {
+        let policy = policy_for(hub.as_ref(), now);
+        let v = match nxu::verify(bytes, base, &policy) {
+            Ok(v) => v,
+            // The person chose this adapter, so they are told how strong it is. The second check has no strength limit
+            // and only measures; its result is never stored.
+            Err(r @ nxu::Refusal::NormTooLarge) if hub.is_some() => {
+                let measure = VerifyPolicy {
+                    max_rel_norm: f64::MAX,
+                    ..policy
+                };
+                return Err(match nxu::verify(bytes, base, &measure) {
+                    Ok(v) => AddError::TooStrong(strongest(&v)),
+                    Err(_) => AddError::Refused(r),
+                });
+            }
+            Err(r) => return Err(AddError::Refused(r)),
+        };
+        // From here on the index is read and changed; the long check above needs no turn.
+        let _turn = my_turn();
+        let mut idx = match self.load(model).map_err(AddError::Store)? {
             Some(i) => i,
             None => Index {
                 v: INDEX_V,
@@ -467,39 +646,53 @@ impl Store {
                 generations: Vec::new(),
             },
         };
+        let mut unneeded: Vec<String> = Vec::new();
         if idx.base_sha256 != base.sha256() {
-            return Err("the model file changed since its first generation was added; delete its generations or restore the original file".into());
+            // An empty list belongs to no file any more. Community generations for a file that is gone can never be
+            // applied again, and their items are still installed. Own training is the person's work: it stays.
+            let only_items = idx.generations.iter().all(|g| g.hub.is_some());
+            if !idx.generations.is_empty() && !(hub.is_some() && only_items) {
+                return Err(AddError::OtherFile);
+            }
+            unneeded.extend(idx.generations.drain(..).map(|g| g.file));
+            idx.active = None;
+            idx.base_sha256 = base.sha256().to_string();
         }
         if idx.get(&v.update_id).is_some() {
-            return Err("that update is already one of this model's generations".into());
+            return Err(AddError::Known);
         }
+        let hub = hub.map(|mut h| {
+            unneeded.extend(idx.drop_hub(&h.manifest));
+            h.previous.clone_from(&idx.active);
+            // At most the limit: the check above refused anything stronger.
+            h.strongest_milli = ((strongest(&v) * 1000.0).round() as u32).min(h.max_rel_norm_milli);
+            h
+        });
         if idx.generations.len() >= MAX_GENERATIONS {
-            return Err(format!(
-                "a model keeps at most {MAX_GENERATIONS} generations; delete old ones first"
-            ));
+            return Err(AddError::TooMany);
         }
         // Growth limits: the generations count toward the model's storage.
         let used: u64 = idx.generations.iter().map(|g| g.bytes).sum();
         let need = bytes.len() as u64;
         if let Some(max) = limits.max_storage_bytes {
             if used.saturating_add(need) > max {
-                return Err(
-                    "growth refused: the generations would pass the growth storage cap".into(),
-                );
+                return Err(AddError::StorageCap);
             }
         }
-        let dir = self.model_dir(model)?;
-        Self::no_link(&self.root)?;
+        let dir = self.model_dir(model).map_err(AddError::Store)?;
+        Self::no_link(&self.root).map_err(AddError::Store)?;
         fs::create_dir_all(&dir)
-            .map_err(|_| "the generations folder could not be created".to_string())?;
-        Self::no_link(&dir)?;
-        limits.check_free(need, free_disk_bytes(&dir))?;
+            .map_err(|_| AddError::Store("the generations folder could not be created".into()))?;
+        Self::no_link(&dir).map_err(AddError::Store)?;
+        limits
+            .check_free(need, free_disk_bytes(&dir))
+            .map_err(AddError::NoSpace)?;
         let file = file_name(&v.update_id);
         let path = dir.join(&file);
-        Self::no_link(&path)?;
+        Self::no_link(&path).map_err(AddError::Store)?;
         // A stale copy with the same name (from an earlier failed add) is replaced only if it is not indexed.
         let _ = fs::remove_file(&path);
-        nxu::write_update_file(&path, bytes)?;
+        nxu::write_update_file(&path, bytes).map_err(AddError::Store)?;
         let g = Generation {
             update_id: v.update_id.clone(),
             file,
@@ -521,14 +714,17 @@ impl Store {
         }
         if let Err(e) = self.save(&idx) {
             let _ = fs::remove_file(&path);
-            return Err(e);
+            return Err(AddError::Store(e));
         }
-        Ok((g, strongest))
+        unneeded.retain(|f| *f != g.file);
+        self.forget(model, &unneeded);
+        Ok(g)
     }
 
     /// Enables one generation (`Some(id)`, full id or a unique prefix of at
     /// least 8 hex) or none (`None`). Returns the enabled full id.
     pub fn set_active(&self, model: &str, id: Option<&str>) -> Result<Option<String>, String> {
+        let _turn = my_turn();
         let mut idx = self.load(model)?.ok_or("this model has no generations")?;
         idx.active = match id {
             Some(raw) => Some(resolve_id(&idx, raw)?),
@@ -544,6 +740,7 @@ impl Store {
     /// another stored generation names as its parent (delete the child first),
     /// so the provenance chain never silently loses a link.
     pub fn delete(&self, model: &str, id: &str) -> Result<String, String> {
+        let _turn = my_turn();
         let mut idx = self.load(model)?.ok_or("this model has no generations")?;
         let full = resolve_id(&idx, id)?;
         if idx.active.as_deref() == Some(full.as_str()) {
@@ -558,13 +755,10 @@ impl Store {
                 "another generation was trained from this one; delete that one first".into(),
             );
         }
-        let file = idx.get(&full).map(|g| g.file.clone()).unwrap_or_default();
         idx.generations.retain(|g| g.update_id != full);
         // The index is saved first, so it never lists a file that is gone.
         self.save(&idx)?;
-        let p = self.model_dir(model)?.join(file);
-        Self::no_link(&p)?;
-        let _ = fs::remove_file(p);
+        self.forget(model, &[file_name(&full)]);
         Ok(full)
     }
 
@@ -1000,19 +1194,14 @@ mod tests {
             .add("tiny", &b, &strong, Source::File, true, &no_caps(), NOW)
             .unwrap_err()
             .contains("norm_too_large"));
-        let (g, strongest) = s
-            .add_hub(
-                "tiny",
-                &b,
-                &strong,
-                HubOrigin::new(CID).unwrap(),
-                true,
-                &no_caps(),
-                NOW,
-            )
+        let g = s
+            .add_hub("tiny", &b, &strong, CID, &no_caps(), NOW)
             .unwrap();
-        assert!((strongest - 0.3).abs() < 1e-5, "{strongest}");
-        assert_eq!(g.hub.as_ref().unwrap().manifest, CID);
+        let mark = g.hub.clone().unwrap();
+        assert_eq!(
+            (mark.manifest.as_str(), mark.strongest_milli, mark.previous),
+            (CID, 300, None)
+        );
         assert_eq!(g.source, Source::File);
 
         // It is checked with its own limit again at every load, and only that one is wider.
@@ -1037,19 +1226,28 @@ mod tests {
             nxu::DEFAULT_MAX_REL_NORM
         );
 
-        // More than half of a layer is refused for an item as well.
-        let e = s
-            .add_hub(
-                "tiny",
-                &b,
-                &strong_update(&k, &b, 0.6),
-                HubOrigin::new(CID).unwrap(),
-                false,
-                &no_caps(),
-                NOW,
-            )
-            .unwrap_err();
-        assert!(e.contains("norm_too_large"), "{e}");
+        // More than half of a layer is refused for an item as well, and the person is told how strong it is. The one
+        // that is in use stays.
+        let before = s.load("tiny").unwrap();
+        for (value, code) in [(0.6, "too_strong:60"), (0.501, "too_strong:51")] {
+            let u = strong_update(&k, &b, value);
+            let e = s.add_hub("tiny", &b, &u, CID, &no_caps(), NOW);
+            assert_eq!(e.unwrap_err(), code);
+        }
+        let mut damaged = strong.clone();
+        let n = damaged.len();
+        damaged[n - 1] ^= 1;
+        assert_eq!(
+            s.add_hub("tiny", &b, &damaged, CID, &no_caps(), NOW),
+            Err("update_refused:body_hash_mismatch".into())
+        );
+        for bad in ["", "bafkrei", "../x"] {
+            assert_eq!(
+                s.add_hub("tiny", &b, &strong, bad, &no_caps(), NOW),
+                Err("bad_cid".into())
+            );
+        }
+        assert_eq!(s.load("tiny").unwrap(), before);
 
         // The index of a model without community items looks as it always did (older builds keep reading it).
         s.set_active("tiny", None).unwrap();
@@ -1060,6 +1258,11 @@ mod tests {
         for (from, to) in [
             ("\"max_rel_norm_milli\": 500", "\"max_rel_norm_milli\": 501"),
             ("\"max_rel_norm_milli\": 500", "\"max_rel_norm_milli\": 0"),
+            ("\"strongest_milli\": 300", "\"strongest_milli\": 501"),
+            (
+                "\"strongest_milli\": 300",
+                "\"strongest_milli\": 300, \"previous\": \"../x\"",
+            ),
             (CID, "bafkrei"),
             (
                 CID,
@@ -1076,6 +1279,158 @@ mod tests {
         fs::write(&ip, &with).unwrap();
         s.delete("tiny", &g.update_id).unwrap();
         assert!(!fs::read_to_string(&ip).unwrap().contains("hub"));
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// The same address with another last letter: a second item.
+    const CID2: &str = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52za";
+
+    /// Stopping an item brings back what the model used before it, also when several were used one after the other.
+    #[test]
+    fn stopping_an_item_brings_back_what_was_enabled_before() {
+        let d = tmp("hubstop");
+        let (_, b) = base(&d, 1.0);
+        let k = SigningKey::load_or_create_at(&d.join("k.pk8")).unwrap();
+        let s = Store::at(d.join("store"));
+        let active = || s.load("tiny").unwrap().unwrap().active;
+        let files = || {
+            let mut v: Vec<_> = fs::read_dir(s.model_dir("tiny").unwrap())
+                .unwrap()
+                .flatten()
+                .filter_map(|e| e.file_name().into_string().ok())
+                .filter(|n| n.starts_with("gen-"))
+                .collect();
+            v.sort();
+            v
+        };
+        let hub = |cid: &str, value: f32| {
+            let u = strong_update(&k, &b, value);
+            s.add_hub("tiny", &b, &u, cid, &no_caps(), NOW).unwrap()
+        };
+        assert_eq!(s.remove_hub("tiny", CID), Ok(None), "nothing is stored yet");
+        let own = update(&k, &b, 1, None);
+        let own = s
+            .add("tiny", &b, &own, Source::Job, true, &no_caps(), NOW)
+            .unwrap()
+            .update_id;
+        let one = hub(CID, 0.1);
+        let two = hub(CID2, 0.2);
+        assert_eq!(active(), Some(two.update_id.clone()));
+        assert_eq!(two.hub.unwrap().previous, Some(one.update_id.clone()));
+        // The item under the enabled one goes: the enabled one stays, and would now go back to the own training.
+        assert_eq!(s.remove_hub("tiny", CID), Ok(Some(one.update_id)));
+        assert_eq!(active(), Some(two.update_id.clone()));
+        assert_eq!(s.remove_hub("tiny", CID2), Ok(Some(two.update_id)));
+        assert_eq!(active(), Some(own.clone()));
+        assert_eq!(files(), [file_name(&own)]);
+        assert_eq!(s.remove_hub("tiny", CID2), Ok(None));
+
+        // Using an item again replaces what was made from it, and still knows what was there before it.
+        let first = hub(CID, 0.1).update_id;
+        let again = hub(CID, 0.11);
+        assert_ne!(first, again.update_id);
+        assert_eq!(again.hub.unwrap().previous, Some(own.clone()));
+        assert_eq!(files().len(), 2);
+        // Switched off in between: the item does not come back on its own.
+        s.set_active("tiny", None).unwrap();
+        assert_eq!(s.remove_hub("tiny", CID), Ok(Some(again.update_id)));
+        assert_eq!(active(), None);
+
+        // An update was trained from the item's generation: it stays in the list, switched off, for the chain.
+        let base_of = hub(CID, 0.1).update_id;
+        let child = update(&k, &b, 7, Some(base_of.clone()));
+        s.add("tiny", &b, &child, Source::Job, false, &no_caps(), NOW)
+            .unwrap();
+        assert_eq!(s.remove_hub("tiny", CID), Ok(Some(base_of.clone())));
+        let idx = s.load("tiny").unwrap().unwrap();
+        assert_eq!(idx.active, None);
+        assert_eq!(idx.hub(CID).unwrap().update_id, base_of);
+        // Used again: the enabled one is the item's generation, not the one that stayed for the chain.
+        let new = hub(CID, 0.12).update_id;
+        let idx = s.load("tiny").unwrap().unwrap();
+        assert_eq!(idx.hub(CID).unwrap().update_id, new);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// A model file that was replaced: items are fitted to the new file, own training is never thrown away, and an empty
+    /// list belongs to no file.
+    #[test]
+    fn a_replaced_model_file_takes_items_again_but_keeps_own_training_safe() {
+        let d = tmp("hubfile");
+        let (_, old) = base(&d, 1.0);
+        let (_, new) = base(&d, 2.0);
+        let k = SigningKey::load_or_create_at(&d.join("k.pk8")).unwrap();
+        let s = Store::at(d.join("store"));
+        let hub = |b: &SafetensorsBase, cid: &str| {
+            // Another strength for the other item, because two equal updates are one update.
+            let value = if cid == CID { 0.1 } else { 0.2 };
+            s.add_hub(
+                "tiny",
+                b,
+                &strong_update(&k, b, value),
+                cid,
+                &no_caps(),
+                NOW,
+            )
+        };
+        hub(&old, CID).unwrap();
+        hub(&old, CID2).unwrap();
+        let g = hub(&new, CID).unwrap();
+        let idx = s.load("tiny").unwrap().unwrap();
+        assert_eq!(idx.base_sha256, new.sha256());
+        assert_eq!(idx.generations, [g.clone()]);
+        assert_eq!(
+            g.hub.unwrap().previous,
+            None,
+            "nothing for the old file is kept"
+        );
+
+        // Own training for the new file: a community adapter for another file must not remove it.
+        let own = update(&k, &new, 1, None);
+        let own = s
+            .add("tiny", &new, &own, Source::Job, false, &no_caps(), NOW)
+            .unwrap();
+        assert_eq!(hub(&old, CID).unwrap_err(), "stale_adapters");
+        // An ordinary update for another file is refused as before, also when only items are stored.
+        s.delete("tiny", &own.update_id).unwrap();
+        let other = update(&k, &old, 2, None);
+        let add = || s.add("tiny", &old, &other, Source::File, false, &no_caps(), NOW);
+        assert!(add().unwrap_err().contains("model file changed"));
+        // Once nothing is left, the list belongs to no file (it used to stay bound to the old one for good).
+        s.remove_hub("tiny", CID).unwrap();
+        assert!(s.load("tiny").unwrap().unwrap().generations.is_empty());
+        add().unwrap();
+        assert_eq!(
+            s.load("tiny").unwrap().unwrap().base_sha256,
+            old.sha256().to_string()
+        );
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_full_store_or_disk_is_said_in_one_code() {
+        let d = tmp("hubroom");
+        let (_, b) = base(&d, 1.0);
+        let k = SigningKey::load_or_create_at(&d.join("k.pk8")).unwrap();
+        let s = Store::at(d.join("store"));
+        let u = strong_update(&k, &b, 0.1);
+        let mut small = no_caps();
+        small.max_storage_bytes = Some(u.len() as u64 - 1);
+        let mut full = no_caps();
+        full.min_free_disk_bytes = u64::MAX;
+        for limits in [&small, &full] {
+            let r = s.add_hub("tiny", &b, &u, CID, limits, NOW);
+            assert_eq!(r, Err("no_room".into()));
+        }
+        // The room of the generation that is replaced counts as free.
+        small.max_storage_bytes = Some(u.len() as u64 + 8);
+        s.add_hub("tiny", &b, &u, CID, &small, NOW).unwrap();
+        let again = strong_update(&k, &b, 0.12);
+        s.add_hub("tiny", &b, &again, CID, &small, NOW).unwrap();
+        assert_eq!(
+            s.add_hub("tiny", &b, &u, CID2, &small, NOW),
+            Err("no_room".into())
+        );
         let _ = fs::remove_dir_all(&d);
     }
 
@@ -1123,10 +1478,7 @@ mod tests {
             .add("tiny", &b, &f, Source::File, true, &no_caps(), NOW)
             .unwrap_err()
             .contains("manifest_invalid"));
-        let hub = HubOrigin::new(CID).unwrap();
-        let (g, _) = s
-            .add_hub("tiny", &b, &f, hub, true, &no_caps(), NOW)
-            .unwrap();
+        let g = s.add_hub("tiny", &b, &f, CID, &no_caps(), NOW).unwrap();
         assert_eq!(g.rank, 65);
         let (g, bytes) = s.active_bytes("tiny", b.sha256()).unwrap().unwrap();
         nxu::verify(&bytes, &b, &Store::load_policy(&g)).unwrap();
