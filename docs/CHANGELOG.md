@@ -1,3 +1,13 @@
+## 2026-12-22 - NXDB-47: load store-built (grown / merged) models
+
+### Added
+- `direct_load::open_nxdb_composed(dest, sources, opts)` (`crates/nexus-runtime/src/direct_load.rs`): opens a model
+  that nexus-database built from other models by reference (depth grow, linear merge), root-checked against its
+  lineage record and rebuilt to a SHA-256-verified temp GGUF.
+- `crates/nexus-runtime/tests/nxdb47_lineage_real.rs` (PC-NXDB-47-1 / 47-2): store depth grow vs the engine's own
+  `run_grow`, and store linear merge vs an independent reference blend; both bit-identical in the cloud
+  (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d.
+
 ## 2026-12-22 - NBS-18 marked done
 
 ### Changed

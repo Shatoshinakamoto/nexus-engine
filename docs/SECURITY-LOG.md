@@ -1,3 +1,15 @@
+## 2026-12-22 - Store-built models load only when every source and partition is the recorded one (NXDB-47)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-345, CWE-22, CWE-377, CWE-459 considered)
+- **Severity:** none known; a new load path, closed by default
+- **Affected:** crates/nexus-runtime/src/direct_load.rs (`open_nxdb_composed`)
+- **What changed:** a grown or merged NXDB model is opened only through `lineage::open_composed`, which refuses a
+  source folder or shared partition whose root differs from the lineage record; the rebuilt GGUF must equal the
+  recorded SHA-256 and size before it is loaded; the temp file is process-private and removed after loading.
+- **Why it is secure now:** a swapped source model or partition cannot be loaded under a composed model's name
+  (NIST SI-7); the caller names the folders, the record holds no paths (CWE-22).
+- **Verification:** `tests/nxdb47_lineage_real.rs` 2/2 pass with real models (HistoryTest run linked in the changelog).
+
 ## 2026-12-21 - Auto-plan speed-path thread cap (PRC-51)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400 considered)

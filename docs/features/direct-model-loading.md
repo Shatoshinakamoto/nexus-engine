@@ -213,6 +213,24 @@ The same test also opens a real `.nexus` v1 (compiled by nexus-ollama, policy `q
 read-only `NexusView`: every tensor's bytes equal the engine's `NexusFile` bytes, one layer kind per layer, the
 payload hash verifies and a flipped payload byte fails it (Qwen2.5 291 tensors, Granite 4.0-H hybrid 402 tensors).
 
+### 2d. NXDB-47 models the store built from other models (2026-12-22)
+
+nexus-database can build a model from other models by reference (`nexus_nxdb::lineage::grow_depth` stacks layer
+ranges, `merge_linear` blends same-shape F32/F16/BF16 models); unchanged partitions stay in the source folders and a
+`lineage.nxdbp` records the sources' roots. `direct_load::open_nxdb_composed(dest, sources, opts)` opens such a model:
+
+1. `lineage::open_composed` checks that every named source folder has the recorded model root and every shared
+   partition the recorded Merkle root (NIST SI-7, CWE-345); the lineage record holds no paths (CWE-22).
+2. The model is rebuilt into one GGUF in a process-private temp file; the rebuild must equal the SHA-256 and size the
+   build recorded, or it is refused.
+3. The GGUF loads through the engine's normal path; the temp file is removed (CWE-377, CWE-459).
+
+Measured (release, cloud, `tests/nxdb47_lineage_real.rs`): a depth grow of Qwen2.5-0.5B-Instruct Q8_0 (layers
+[0,24) + [12,24) = 36 layers) wrote 4.35 MB (0 tensor bytes) instead of an 866 MB copy and gives bit-identical
+logits to the engine's own `grow_native::run_grow` of the same plan (46/46 positions); a 0.6 / 0.4 linear merge of
+SmolLM2-135M-Instruct F16 with a seeded +-2 % sibling equals an independent reference blend tensor for tensor
+(272/272) and in logits (53/53 positions), and differs from both sources.
+
 ## 5. Dependencies
 
 No new crates. `memmap2` (already used by every reader in `nexus-ollama`), `serde`, `serde_json`. Live check: see
