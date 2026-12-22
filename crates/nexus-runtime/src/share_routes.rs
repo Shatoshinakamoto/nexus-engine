@@ -385,6 +385,8 @@ pub struct SearchParams {
     pub sort: Option<String>,
     /// `mine`: only adapters whose base family or base file is among the models installed here (CSH-44).
     pub fits: Option<String>,
+    /// Only listings that carry signed proof records (CSH-28).
+    pub with_proof: Option<bool>,
 }
 
 /// Checks the search parameters and builds an index query.
@@ -483,6 +485,7 @@ pub fn search_query(p: &SearchParams) -> Result<nexus_share::index::Query, &'sta
         score_type,
         min_type_score,
         bench_verified: p.bench_verified.unwrap_or(false),
+        with_proof: p.with_proof.unwrap_or(false),
         sort,
         limit: p.limit.unwrap_or(50).clamp(1, 100),
         offset: p.offset.unwrap_or(0).min(100_000),
@@ -755,7 +758,8 @@ pub fn source_ok(
 /// Reviews or packs `req` into `<swarm_dir>/share/packages/<name>-<version>` with the publisher key in `key_dir`.
 ///
 /// # Errors
-/// `bad_kind`, `bad_package_name`, `package_exists`, [`source_ok`] and nexus-share publish codes.
+/// `bad_kind`, `bad_package_name`, `package_exists`, [`source_ok`], `share_proof::check_source` and nexus-share publish
+/// codes.
 pub fn pack_checked(
     swarm_dir: &Path,
     key_dir: &Path,
@@ -792,6 +796,8 @@ pub fn pack_checked(
     if out.exists() {
         return Err("package_exists".into());
     }
+    // CSH-28: a proof record that a reader will refuse is not published; its publisher hears it now, also in the review.
+    crate::share_proof::check_source(o.kind, &src)?;
     if req.dry_run {
         return Ok(json!({"review": nexus_share::publish::review(&src, &o)?, "package": folder}));
     }
@@ -1100,6 +1106,7 @@ mod tests {
             score_type: Some("t2t".into()),
             min_type_score: Some(650),
             bench_verified: Some(true),
+            with_proof: Some(true),
             sort: Some("smallest".into()),
             fits: Some("mine".into()),
             ..Default::default()
@@ -1107,7 +1114,7 @@ mod tests {
         .unwrap();
         assert_eq!(full.licence.as_deref(), Some("MIT OR Apache-2.0"));
         assert_eq!(full.max_bytes, Some(1 << 30));
-        assert!(!full.latest_only && full.pq_only && full.bench_verified);
+        assert!(!full.latest_only && full.pq_only && full.bench_verified && full.with_proof);
         assert_eq!(full.publishers, vec!["ab".repeat(32)]);
         assert_eq!(
             (full.min_universal, full.min_type_score),

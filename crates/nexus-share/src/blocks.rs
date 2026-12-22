@@ -14,7 +14,7 @@
 //     owner-only (0700 on Unix) and must not be a symlink (CWE-59).
 //   - CWE-400 / CWE-770: per-block cap (`MAX_BLOCK`) and a total byte cap set by the caller (the seeding cap of
 //     plan decision CSH-D3, 20 GB by default in the app).
-// Dependencies: crate::cid, crate::car (MemStore), crate::unixfs (BlockSource).
+// Dependencies: crate::cid, crate::car (MemStore), crate::unixfs (BlockSource), sha2, hex.
 // =============================================================================
 
 //! Verified block stores (memory and disk) for fetch, resume and seeding.
@@ -324,6 +324,29 @@ pub fn load_dag(
         }
     }
     Ok(m)
+}
+
+/// The bytes of one file of a signed file list, read from the blocks held here; `None` when a block is missing, the
+/// file is larger than `max`, or the bytes are not the signed ones.
+///
+/// # Security
+/// The file is found by the CID in the signed manifest, every block is hashed again by the store, the size is checked
+/// before anything is read (CWE-400), and the SHA-256 in the manifest must match (CWE-345).
+pub fn read_listed(
+    store: &dyn Blocks,
+    f: &crate::manifest::FileEntry,
+    max: u64,
+) -> Option<Vec<u8>> {
+    use sha2::Digest;
+    if f.bytes > max {
+        return None;
+    }
+    let cid = Cid::parse(&f.cid).ok()?;
+    // Room for leaves of 128 KiB (packages are built with 256 KiB) and for the tree nodes above them.
+    let nodes = usize::try_from(f.bytes >> 17).ok()?.saturating_add(64);
+    let dag = load_dag(store, &cid, f.bytes + (64 << 10), nodes).ok()?;
+    let buf = crate::unixfs::read_file(&dag, &cid, f.bytes).ok()?;
+    (hex::encode(sha2::Sha256::digest(&buf)) == f.sha256).then_some(buf)
 }
 
 #[cfg(test)]

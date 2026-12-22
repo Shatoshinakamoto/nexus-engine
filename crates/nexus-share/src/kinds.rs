@@ -13,9 +13,11 @@
 //   - CWE-20 / CWE-400: per-kind file allow-lists, sizes and JSON depth caps; quorum rules mirror the runtime's
 //     own `validate_custom_quorum` so a package that passes here is one the runtime accepts.
 //   - CWE-200 / CWE-798: settings packages must be the redacted profile with `secrets: null`.
+//   - CWE-345 / CWE-347: a file in `evidence/` of a `lora` or `model` package must be a signed proof record (proof.rs,
+//     CSH-28); nothing else may lie in that folder.
 //   - Fail closed: the dataset kind is refused with `kind_not_enabled` unless NEXUS_SHARE_DATASETS=on (CSH-26) rather
 //     than accepted unchecked. embodied-pack and nxdb-pack go through the existing pack verifiers (packs.rs, CSH-24).
-// Dependencies: serde/serde_json, crate::lora, crate::tensors.
+// Dependencies: serde/serde_json, crate::lora, crate::tensors, crate::proof.
 // =============================================================================
 
 //! Item kinds and their content checks.
@@ -95,6 +97,9 @@ pub struct KindReport {
     pub contains_scripts: bool,
     /// The `compat` block derived from the content (LoRA, model), when the kind has one.
     pub compat: Option<Value>,
+    /// The signed proof records of the folder (CSH-28). Whether they are about this package is checked against the
+    /// file list of the manifest (`proof::check_links`), which knows the content id of every file.
+    pub proofs: Vec<crate::proof::Record>,
 }
 
 /// Checks the manifest `compat` block for a kind.
@@ -256,8 +261,8 @@ pub(crate) fn is_doc(rel: &str) -> bool {
 /// Checks a content folder for `kind`.
 ///
 /// # Errors
-/// `kind_not_enabled`, `empty_package`, `file_not_allowed:<path>`, `executable_refused`, `pickle_refused`, and
-/// kind-specific codes (`bad_quorum`, `settings_not_redacted`, `bad_skill`, ...).
+/// `kind_not_enabled`, `empty_package`, `file_not_allowed:<path>`, `executable_refused`, `pickle_refused`, the codes of
+/// [`crate::proof::read_folder`], and kind-specific codes (`bad_quorum`, `settings_not_redacted`, `bad_skill`, ...).
 pub fn check_content(kind: Kind, dir: &Path) -> Result<KindReport, String> {
     check_content_with(kind, dir, crate::dataset::enabled())
 }
@@ -288,6 +293,11 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
             }
             rep.contains_scripts = true;
         }
+    }
+    if crate::proof::allowed(kind) {
+        // SECURITY: `evidence/` holds signed records and nothing else, so nobody can pass off a text of their own as a
+        // measurement (CWE-345).
+        rep.proofs = crate::proof::read_folder(&files)?;
     }
     let not_allowed = |rel: &str| Err(format!("file_not_allowed:{}", crate::unixfs::sanitize(rel)));
     match kind {
@@ -376,8 +386,10 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
                 return Err("bad_lora_package".into());
             }
             for (rel, _) in &files {
-                let ok =
-                    is_doc(rel) || rel.ends_with("adapter_config.json") || rel == &adapters[0].0;
+                let ok = is_doc(rel)
+                    || rel.ends_with("adapter_config.json")
+                    || rel == &adapters[0].0
+                    || crate::proof::in_folder(rel);
                 if !ok {
                     return not_allowed(rel);
                 }

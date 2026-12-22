@@ -1572,6 +1572,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/fit",
     // SECURITY: CSH-46 the installed items, where their files are and which models use them (CWE-200).
     "/v1/nexus/swarm/share/installed",
+    // SECURITY: CSH-28 the proof records of an item show what is listed and installed here (CWE-200).
+    "/v1/nexus/swarm/share/proof",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
     // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
@@ -3809,6 +3811,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/fit",
             get(crate::share_fit::handle_fit_get).post(crate::share_fit::handle_fit_post),
+        )
+        // CSH-28: what the signed proof records inside a package say (read only).
+        .route(
+            "/v1/nexus/swarm/share/proof",
+            get(crate::share_proof::handle_proof),
         )
         // CSH-46, CSH-48: the installed items; put one to use, stop using it, remove it from this computer.
         .route(
@@ -14850,9 +14857,11 @@ mod tests {
             "/v1/nexus/datasets/ledger",
             // Consent records name real people (2026-12-13).
             "/v1/nexus/media/consent",
-            // The fit grades and the installed items show what is on this computer (CSH-44, CSH-46).
+            // The fit grades, the installed items and their proof records show what is on this computer (CSH-44,
+            // CSH-46, CSH-28).
             "/v1/nexus/swarm/share/fit",
             "/v1/nexus/swarm/share/installed",
+            "/v1/nexus/swarm/share/proof",
         ] {
             assert!(is_management_request(&get, path), "{path} is management");
         }

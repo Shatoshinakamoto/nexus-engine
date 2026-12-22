@@ -101,6 +101,8 @@ CREATE TABLE IF NOT EXISTS scores_meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS item_single_file(cid TEXT PRIMARY KEY REFERENCES items(cid) ON DELETE CASCADE,
   file_cid TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS item_single_file_cid ON item_single_file(file_cid);
+CREATE TABLE IF NOT EXISTS item_proofs(cid TEXT PRIMARY KEY REFERENCES items(cid) ON DELETE CASCADE,
+  n INTEGER NOT NULL);
 ";
 
 /// Benchmark score export format the index reads (written by `nexus-bench export`, plan row NBS-26).
@@ -113,20 +115,21 @@ const SCORE_KEY: &str = "COALESCE((SELECT x.model FROM item_scores x WHERE x.mod
      items.root_cid)";
 
 /// Schema version kept in `PRAGMA user_version`; 1 = `item_single_file` filled for every one-file listing, 2 = also
-/// for a listing whose other files are only documents.
-const SCHEMA_VERSION: i64 = 2;
+/// for a listing whose other files are only documents, 3 = or proof records, and `item_proofs` is filled (CSH-28).
+const SCHEMA_VERSION: i64 = 3;
 
-/// The content id of the one file that a package is about: its only file, or its only file that is not a document. A
-/// full copy of an Apache-2.0 or MIT model must carry its licence text (CSH-22), so a one-model package normally has
-/// two files.
+/// The content id of the one file that a package is about: its only file, or its only file that is neither a document
+/// nor a proof record. A full copy of an Apache-2.0 or MIT model must carry its licence text (CSH-22), so a one-model
+/// package normally has two files.
 ///
 /// Security: a second weights file, a config or a tokenizer in the package gives `None`, because a score of one file
 /// would then not be about everything the listing holds (CWE-345).
 fn scored_file(m: &Manifest) -> Option<&str> {
+    let proof = |p: &str| crate::proof::allowed(m.kind) && crate::proof::path_ok(p);
     let mut content = m
         .files
         .iter()
-        .filter(|f| m.files.len() == 1 || !is_doc(&f.path));
+        .filter(|f| m.files.len() == 1 || !(is_doc(&f.path) || proof(&f.path)));
     match (content.next(), content.next()) {
         (Some(f), None) => Some(&f.cid),
         _ => None,
@@ -275,6 +278,8 @@ pub struct Query {
     pub min_type_score: Option<u32>,
     /// Only models with a Universal Score from network-verified results alone (not the publisher MFA badge).
     pub bench_verified: bool,
+    /// Only listings that carry signed proof records (CSH-28).
+    pub with_proof: bool,
     pub sort: SortBy,
     pub limit: u32,
     pub offset: u32,
@@ -302,6 +307,8 @@ pub struct Listing {
     pub created_at: String,
     pub categories: Vec<String>,
     pub tags: Vec<String>,
+    /// Signed proof records in the package (CSH-28): how many the signed file list names, not what they say.
+    pub proofs: u32,
     /// Benchmark scores, when a scores file covering this listing was loaded (NBS-26).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scores: Option<ListingScores>,
@@ -383,6 +390,28 @@ fn hex64(s: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+/// Stores what is worked out from a listing's file list: its one content file and the number of its proof records.
+fn add_derived(tx: &rusqlite::Transaction<'_>, cid: &str, m: &Manifest) -> Result<(), String> {
+    if let Some(fc) = scored_file(m) {
+        // Scores keyed by that file's CID are this listing's scores (NBS-26).
+        tx.execute(
+            "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
+            params![cid, fc],
+        )
+        .map_err(sql_err)?;
+    }
+    let n = crate::proof::count(m.kind, &m.files);
+    if n > 0 {
+        // SECURITY: parameterized (CWE-89); a count, never text from a record.
+        tx.execute(
+            "INSERT OR REPLACE INTO item_proofs(cid,n) VALUES(?1,?2)",
+            params![cid, i64::try_from(n).unwrap_or(i64::MAX)],
+        )
+        .map_err(sql_err)?;
+    }
+    Ok(())
+}
+
 impl Index {
     /// Opens (or creates) the index file.
     ///
@@ -406,8 +435,8 @@ impl Index {
         Ok(ix)
     }
 
-    /// Brings an index written by an older build up to `SCHEMA_VERSION`: fills `item_single_file` from the stored
-    /// (already verified) manifests. Runs once per file.
+    /// Brings an index written by an older build up to `SCHEMA_VERSION`: fills `item_single_file` and `item_proofs` from
+    /// the stored (already verified) manifests. Runs once per file.
     fn upgrade(&mut self) -> Result<(), String> {
         let v: i64 = self
             .db
@@ -431,13 +460,7 @@ impl Index {
                 let Ok(m) = serde_json::from_slice::<Manifest>(&bytes) else {
                     continue;
                 };
-                if let Some(fc) = scored_file(&m) {
-                    tx.execute(
-                        "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
-                        params![cid, fc],
-                    )
-                    .map_err(sql_err)?;
-                }
+                add_derived(&tx, &cid, &m)?;
             }
         }
         // SECURITY: fixed constant, not input; PRAGMA cannot take a bound parameter (CWE-89).
@@ -546,14 +569,7 @@ impl Index {
             ],
         )
         .map_err(sql_err)?;
-        if let Some(fc) = scored_file(m) {
-            // Scores keyed by that file's CID are this listing's scores (NBS-26).
-            tx.execute(
-                "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
-                params![cid, fc],
-            )
-            .map_err(sql_err)?;
-        }
+        add_derived(&tx, &cid, m)?;
         for c in &m.categories {
             tx.execute(
                 "INSERT OR IGNORE INTO item_cats(cid,cat) VALUES(?1,?2)",
@@ -837,6 +853,7 @@ impl Index {
                     created_at: r.get(16)?,
                     categories: Vec::new(),
                     tags: Vec::new(),
+                    proofs: u32::try_from(r.get::<_, i64>(23)?).unwrap_or(0),
                     scores: match r.get::<_, Option<i64>>(21)? {
                         None => None,
                         Some(imported) => Some(ListingScores {
@@ -884,7 +901,8 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
         "SELECT items.cid,items.publisher,items.pq,items.name,items.version,items.kind,items.title,items.summary,\
          items.licence,items.bytes,items.family,items.base_sha256,items.mature,items.scripts,items.pointer_only,\
          items.root_cid,items.created_at,s.universal,s.universal_network,s.best_type,s.best_type_score,\
-         s.imported,s.score_per_gib FROM items"
+         s.imported,s.score_per_gib,\
+         COALESCE((SELECT p.n FROM item_proofs p WHERE p.cid = items.cid), 0) FROM items"
     });
     let mut args: Vec<SqlValue> = Vec::new();
     let fts = q.text.as_deref().and_then(fts_query);
@@ -1001,6 +1019,9 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
     }
     if q.bench_verified {
         sql.push_str(" AND s.universal_network IS NOT NULL");
+    }
+    if q.with_proof {
+        sql.push_str(" AND EXISTS (SELECT 1 FROM item_proofs p WHERE p.cid = items.cid)");
     }
     if let Some(t) = &q.score_type {
         if !slug_ok(t, 16) {
@@ -1453,7 +1474,7 @@ mod tests {
         let cid = |n: u8| crate::cid::Cid::of(crate::cid::CODEC_RAW, &[n]).to_string();
         let mut list = |name: &str, files: &[(&str, u8)]| {
             let mut m = sample();
-            (m.name, m.readme) = (name.into(), None);
+            (m.kind, m.name, m.readme) = (Kind::Model, name.into(), None);
             m.files = files
                 .iter()
                 .map(|(path, n)| crate::manifest::FileEntry {
@@ -1478,6 +1499,13 @@ mod tests {
             &[("LICENSE", 1), ("config.json", 4), ("m.gguf", 9)],
         );
         list("texts-only", &[("LICENSE", 1), ("README.md", 2)]);
+        // Proof records are about the model, so they don't hide its score (CSH-28); in another folder a JSON file is a
+        // part of the model.
+        list(
+            "with-proof",
+            &[("LICENSE", 1), ("evidence/run.json", 5), ("m.gguf", 9)],
+        );
+        list("with-data", &[("data/run.json", 5), ("m.gguf", 9)]);
         let scores = serde_json::json!({"format": SCORES_FORMAT, "scoring_version": "x",
             "created_at": "2026-12-22T00:00:00Z", "models": [{"model": cid(9), "names": [], "universal": 400,
             "quality_milli": 400, "breadth_milli": 400, "imported_milli": 0, "benchmarks": 1, "types": []}]});
@@ -1493,7 +1521,68 @@ mod tests {
             .map(|l| l.name)
             .collect();
         found.sort();
-        assert_eq!(found, ["alone", "with-licence"]);
+        assert_eq!(found, ["alone", "with-licence", "with-proof"]);
+    }
+
+    #[test]
+    fn listings_with_proof_records_are_counted_and_found() {
+        let k = key();
+        let mut ix = Index::in_memory().unwrap();
+        let mut list = |name: &str, kind: Kind, extra: &[&str]| {
+            let mut m: Manifest =
+                serde_json::from_slice(&lora(&k, name, "1.0.0", "qwen2.5")).unwrap();
+            m.readme = None;
+            m.kind = kind;
+            if kind != Kind::Lora {
+                m.compat = None;
+            }
+            let one = m.files[0].clone();
+            m.files = extra
+                .iter()
+                .chain(&["weights.gguf"])
+                .map(|p| crate::manifest::FileEntry {
+                    path: (*p).into(),
+                    ..one.clone()
+                })
+                .collect();
+            ix.add(&m.sign(&k, None).unwrap(), Policy::default(), T)
+                .unwrap();
+        };
+        list("none", Kind::Lora, &[]);
+        list("two", Kind::Lora, &["evidence/a.json", "evidence/b.json"]);
+        list("one", Kind::Model, &["evidence/a.json"]);
+        // Not a record's place or name, and a kind that has no records.
+        list("elsewhere", Kind::Model, &["config/evidence/a.json"]);
+        list("skill", Kind::Prompt, &["evidence/a.json"]);
+        let counts = |ix: &Index, with_proof: bool| {
+            let mut v: Vec<(String, u32)> = ix
+                .search(&Query {
+                    with_proof,
+                    ..Query::default()
+                })
+                .unwrap()
+                .into_iter()
+                .map(|l| (l.name, l.proofs))
+                .collect();
+            v.sort();
+            v
+        };
+        let only: Vec<(String, u32)> = vec![("one".into(), 1), ("two".into(), 2)];
+        assert_eq!(counts(&ix, true), only);
+        assert_eq!(counts(&ix, false).len(), 5);
+        assert_eq!(counts(&ix, false).iter().map(|c| c.1).sum::<u32>(), 3);
+        // The count goes away with its listing.
+        let cid = ix
+            .search(&Query {
+                with_proof: true,
+                text: Some("two".into()),
+                ..Query::default()
+            })
+            .unwrap()[0]
+            .cid
+            .clone();
+        ix.remove(&cid).unwrap();
+        assert_eq!(counts(&ix, true), only[..1]);
     }
 
     #[test]
@@ -1690,24 +1779,37 @@ mod tests {
         let p = dir.join("index.sqlite");
         {
             let mut ix = Index::open(&p).unwrap();
-            ix.add(&lora(&key(), "sql-a", "1.0.0", "q"), Policy::default(), T)
+            let mut m: Manifest =
+                serde_json::from_slice(&lora(&key(), "sql-a", "1.0.0", "q")).unwrap();
+            m.readme = None;
+            let record = crate::manifest::FileEntry {
+                path: "evidence/a.json".into(),
+                ..m.files[0].clone()
+            };
+            m.files.truncate(1);
+            m.files[0].path = "weights.gguf".into();
+            m.files.insert(0, record);
+            ix.add(&m.sign(&key(), None).unwrap(), Policy::default(), T)
                 .unwrap();
         }
         assert_eq!(Index::open(&p).unwrap().len().unwrap(), 1);
-        // An index from a build before NBS-26 (no one-file rows, user_version 0), or from before the licence text of a
-        // model was left out of the count (1), is upgraded once on open.
-        for before in [0, 1] {
+        // An index from a build before NBS-26 (no one-file rows, user_version 0), from before the licence text of a
+        // model was left out of the count (1), or from before proof records (2) is upgraded once on open.
+        for before in [0, 1, 2] {
             {
                 let db = Connection::open(&p).unwrap();
-                db.execute_batch("DELETE FROM item_single_file;").unwrap();
+                db.execute_batch("DELETE FROM item_single_file; DROP TABLE item_proofs;")
+                    .unwrap();
                 db.pragma_update(None, "user_version", before).unwrap();
             }
             let ix = Index::open(&p).unwrap();
-            let n: i64 = ix
-                .db
-                .query_row("SELECT count(*) FROM item_single_file", [], |r| r.get(0))
-                .unwrap();
-            assert_eq!(n, 1);
+            for table in ["item_single_file", "item_proofs"] {
+                let n: i64 = ix
+                    .db
+                    .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+                    .unwrap();
+                assert_eq!(n, 1, "{table} after version {before}");
+            }
         }
         #[cfg(unix)]
         {

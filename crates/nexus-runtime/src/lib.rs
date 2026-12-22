@@ -561,6 +561,8 @@ pub mod share_installed;
 pub mod share_ipfs;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
+/// What the signed proof records inside a community package say: benchmark results, training runs, checks (CSH-28).
+pub mod share_proof;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
 /// Uses, stops and removes installed community items: adapters, quorums, skills and models (CSH-46, CSH-48).

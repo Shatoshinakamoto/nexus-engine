@@ -28,6 +28,7 @@ pub mod lora;
 pub mod manifest;
 pub mod packs;
 pub mod preview;
+pub mod proof;
 pub mod publish;
 pub mod recruit;
 pub mod snapshot;

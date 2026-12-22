@@ -485,6 +485,8 @@ fn list(swarm_dir: &Path, models_dir: &Path, live: &Live) -> Value {
                 "withdrawn": withdrawn.as_ref().is_some_and(|r| r.revoked(cid, &signed.v.publisher_key)),
                 "contains_scripts": m.labels.contains_scripts,
                 "mature": m.labels.mature,
+                // Signed proof records in the package (CSH-28); `share/proof` says what they say.
+                "proofs": nexus_share::proof::count(m.kind, &m.files),
                 "use": way(m.kind),
                 "uses": uses,
                 "folder": dir.to_string_lossy(),
@@ -941,7 +943,7 @@ fn quorum_sha(q: &CustomQuorumDefinition) -> Option<String> {
 ///
 /// SECURITY: what a person reads is what the text says (CWE-451, CWE-150). With a direction character an author name
 /// could show the key behind it backwards, and a seat could show other instructions than the model gets.
-fn shown_text(s: &str, lines: bool) -> String {
+pub(crate) fn shown_text(s: &str, lines: bool) -> String {
     let turns = |c| matches!(c, '\u{200e}' | '\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
     s.chars()
         .filter(|c| (lines && matches!(c, '\n' | '\t')) || !(c.is_control() || turns(*c)))
