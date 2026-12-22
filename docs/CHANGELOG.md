@@ -11,6 +11,13 @@
 - `Cargo.lock` regenerated for nexus-database main's new `zstd 0.14.5` / `zstd-safe 8.4.0` (OSV: no advisories,
   2026-12-22); engine CI's lock check was failing without it.
 
+## 2026-12-22 - BML study: big-model lessons from the free-TPU video
+
+### Added
+- `docs/research/tpu-big-model-lessons.md`: analysis of the "321B on a free TPU" video and the kaggle-tpu-lab
+  GLM-5.3-Flash engine (3-bit experts kept packed with fused dequant, distinct-expert verify, DFlash speculation,
+  tensor parallel, int8 latent KV, session parking); gap table against main and ranked rows `BML-1..11`. Docs only.
+
 ## 2026-12-22 - NBS-28 benchmark quality review
 
 ### Added
