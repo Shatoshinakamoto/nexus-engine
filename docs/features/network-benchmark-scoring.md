@@ -173,8 +173,12 @@ the value figures. `nexus-share index-scores FILE` loads it into the listing ind
 `item_type_scores`; a full snapshot each time) and `nexus-share search` gains the filters of plan section 10:
 `--min-score`, `--type SIG [--min-type-score N]`, `--bench-verified` (network-only Universal Score present; named so
 it is not confused with the publisher MFA badge) and `--sort score|type|value`; each listing in the results carries
-a `scores` object. A listing matches its scores by listing CID (what the hub queues jobs under), else by its one
-file's CID (a model benchmarked as a bare GGUF), else by its content root CID. Signed manifests are unchanged.
+a `scores` object. A listing matches its scores by listing CID (what the hub queues jobs under), else by the CID of
+its one content file (a model benchmarked as a bare GGUF), else by its content root CID. Documents (`.md`, `.txt`,
+`LICENSE`, `NOTICE`) don't count as content, because a full copy of an Apache-2.0 or MIT model must carry its licence
+text (CSH-22). A config, a tokenizer or a second weights file does: the score of one file would not be about all of the
+package (CWE-345). Until 2026-12-22 only a listing with exactly one file matched, so a model posted with its licence
+text showed no score; an existing index is corrected when it is next opened. Signed manifests are unchanged.
 Real check of the index side: the real Qwen2.5-0.5B Q4_K_M GGUF packed as a signed model listing picks up its
 network scores (T→T 92) next to 834 import-only models, filters and sorts behave, hostile filter values and a
 malformed scores file are refused ([`HistoryTest/runs/2026-12-22_053637Z_bench_9529b52`](../../HistoryTest/runs/2026-12-22_053637Z_bench_9529b52/RUN.md), gate
@@ -236,7 +240,7 @@ judge needs a larger model (PC or GPU provider).
 Master admins approve or reject imported records in the master's review queue (nexus-p2p-private
 `docs/features/bench-import-reviews.md`), and the master serves a signed list of decisions. `src/review.rs` verifies
 that list against a pinned master key (Ed25519 over `"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list`, canonical list,
-allow-listed reasons, one decision per digest) and every command that reads records takes `--reviews FILE
+allow-listed reasons, one decision per digest) and every command that reads import records takes `--reviews FILE
 --reviews-key HEX`: a rejected import is refused (`rejected_in_review:<reason>`); `--reviewed-only` also refuses
 imports nobody approved (`not_reviewed`). A digest is SHA-256 of the import record's canonical bytes, the same on
 both sides; a cross-language vector signed by the master's TypeScript code is in the unit tests.
@@ -455,7 +459,7 @@ candidates yet. The card has not been clicked through in the packaged desktop ap
 | A score bound to the wrong model file | The model's SHA-256 is printed only when the file's content id equals the signed `model_cid`; any other file stops the call (`model_mismatch`); both ids come from one pass over the bytes and a file that changed size while read is refused; links are not followed | CWE-345, CWE-367, CWE-59 |
 | Numbers set side by side that were measured differently | A result on another benchmark version than the registry's is refused; every line carries `settings_sha256` (items and run settings) and the direction of the metric | CWE-345 |
 | A hostile or broken evidence line reaching a store | Unsigned by design, so taken only from the store's own `nexus-bench` run; the reference reader caps a line at 4 KiB before parsing, refuses another format or kind, fractions, wrong types, hashes that are not 64 lower-case hex digits, a record id that does not carry the stated hash and a known field given twice; the writer runs the same checks before it prints | CWE-20, CWE-400, CWE-436, NIST SI-10 |
-| A mistyped option silently weakening a check | `evidence` and `evidence-check` stop on an option they do not take (a mistyped `--require-pq` would otherwise drop the post-quantum requirement); error text shows file names escaped | CWE-636, CWE-117 |
+| A mistyped option silently weakening a check | `cli.rs`: each command has a list of the options it takes and the number of its arguments; anything else, an option without its value or with two values stops the tool with exit 2 before a file is read or a key made (a mistyped `--require-pq` would otherwise drop the post-quantum requirement); unit tests try every option on every command; error text shows the caller's words escaped | CWE-636, CWE-20, CWE-117, NIST SI-10 |
 | A flood of made-up hardware classes | A model keeps its 64 classes with the most hosts; 1,000,000 results and cards per build; class texts follow the record rule `[a-z0-9-]{1,48}` | CWE-400 |
 | A flood of claims or re-runs slowing a peer down | 100,000 records of each kind, 32 verify and 32 tiebreak re-runs per result, bounded claim times | CWE-400 |
 | Key theft | Key file created owner-only (0600 / owner-only DACL) and checked private on every load | CWE-732, NIST SC-12 |
@@ -592,8 +596,7 @@ the workspace applies.
   must make its lines with its own `nexus-bench`, or keep the signed records and check again; `evidence-check` only
   says a line is well formed. Without `--model-file` a line names the model by content id alone, so a store that
   knows files by SHA-256 can't bind it. Only result records get a line: published (imported) numbers and judge
-  grades do not. Hashing the model reads the whole file once (about 20 s for 491 MB in a debug build). The older
-  `nexus-bench` commands still skip options they do not know (plan row NBS-56).
+  grades do not. Hashing the model reads the whole file once (about 20 s for 491 MB in a debug build).
 
 ## 7. Troubleshooting
 
@@ -613,11 +616,26 @@ the workspace applies.
 | `evidence` prints nothing and says `model_mismatch` | One record in the call is about another model than `--model-file`. The call is all or nothing: name only that model's records, or leave the option out to get lines without `model_sha256`. |
 | `evidence` says `other_version`, `unknown_benchmark` or `bad_json` | The result was run on another version of the benchmark than this registry scores, the registry does not know the benchmark, or the file is not a result record (a host card, an import or a queue record). Leave that file out. |
 | `evidence-check` says `bad_evidence_line`, `bad_evidence_entry`, `bad_evidence_format`, `unknown_evidence_kind` or `evidence_line_too_long` with a line number | That line was edited, cut or written by another tool or a newer format. Make it again from the signed record with `nexus-bench evidence`. |
-| `error: unknown or repeated option` (exit 2) | `evidence` takes only `--model-file` (once) and `--require-pq`; `evidence-check` takes none. Check the spelling: nothing was read. |
+| `error: unknown option`, `needs a value`, `given more than once`, `an argument is missing`, `unexpected argument` (exit 2) | The command line does not fit the command; the help lines below the error show what it takes. Nothing was read or written. Since NBS-56 this holds for every command: a script that passed an option which did nothing now stops, so remove that option ([rules](../commands/nexus-bench.md)). |
+| `missing_confirmed` | `host check` got `--admitted` or `--tolerance` without `--confirmed`, where they would do nothing. Add `--confirmed N`, or leave them out. |
 | `bad_registry_text` | A registry title or unit is too long or holds control characters, so no export is written; fix the registry entry. |
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
+
+- Strict options (NBS-56): 4 unit tests in `cli.rs` (every option tried on every command, help text and table equal)
+  and 3 tests with the real program in `tests/cli_options.rs` (nothing read, written or signed after a refusal; the
+  synopsis on the docs page equals the help text), in
+  [`2026-12-22_151130Z_bench_125f885`](../../HistoryTest/runs/2026-12-22_151130Z_bench_125f885/RUN.md) (234 tests of nexus-bench and nexus-share passed). The 29 check
+  scripts that call the tool, five of them in nexus-p2p-network, all pass with the new program:
+  [`2026-12-22_151158Z_bench_125f885`](../../HistoryTest/runs/2026-12-22_151158Z_bench_125f885/RUN.md) (21 of 22; `nbs_pack_real.sh` broke its own pipe),
+  [`2026-12-22_151529Z_bench_da3b86c`](../../HistoryTest/runs/2026-12-22_151529Z_bench_da3b86c/RUN.md) (6 of 9, `nbs_pack_real.sh` among them),
+  [`2026-12-22_153000Z_bench_da3b86c`](../../HistoryTest/runs/2026-12-22_153000Z_bench_da3b86c/RUN.md) (2 of the 3 left) and
+  [`2026-12-22_153554Z_bench_da3b86c`](../../HistoryTest/runs/2026-12-22_153554Z_bench_da3b86c/RUN.md) (the last one, after p2pbench learned to wait when
+  Hugging Face answers "too many requests"). The notes of the runs say why the others failed at first.
+- Score of a model posted with its licence text (NBS-26 fix): `a_model_with_its_licence_text_shows_its_score` in the
+  crate tests above and `scripts/real/nbs_index_scores_real.sh` with the real model and 833 real scored models in
+  [`2026-12-22_151158Z_bench_125f885`](../../HistoryTest/runs/2026-12-22_151158Z_bench_125f885/RUN.md).
 
 - Evidence lines (NBS-48, first half): 9 unit tests in `evidence.rs` and 2 tests that pin the shared vector file to
   the writer and the reader, in [`2026-12-22_131943Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_131943Z_bench_9a88a96/RUN.md) (130 crate tests passed); the gate

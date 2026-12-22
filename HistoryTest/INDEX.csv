@@ -2742,3 +2742,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_145222Z_front-matter-stays-local_2a98adb,2026-12-22T14:52:22Z,front-matter-stays-local,2a98adb,,cloud container,pass,3,0,0,Front matter: document text never reaches a proxy or a redirect target
 2026-12-22_145440Z_docs_c6c20ec,2026-12-22T14:54:40Z,docs,c6c20ec,,cloud container,pass,,,,Docs and site checks for the external IDE contract draft (FQK-43)
 2026-12-22_150519Z_docs_32373e0,2026-12-22T15:05:19Z,docs,32373e0,,cloud container,pass,,,,Docs and site checks after two changes to the external IDE contract draft (FQK-43)
+2026-12-22_151130Z_bench_125f885,2026-12-22T15:11:30Z,bench,125f885,,cloud container,pass,234,0,0,"nexus-bench refuses options it does not take; a model with its licence text shows its score (NBS-56, NBS-26)"
+2026-12-22_151158Z_bench_125f885,2026-12-22T15:11:58Z,bench,125f885,,cloud container,fail,8,0,0,"All 22 checks that call nexus-bench and need no model server, on the strict command line (NBS-56, NBS-26)"
+2026-12-22_151529Z_bench_da3b86c,2026-12-22T15:15:29Z,bench,da3b86c,,cloud container,fail,21,0,0,"Checks with a real model and the five checks of nexus-p2p-network, on the strict nexus-bench command line (NBS-56)"
+2026-12-22_153000Z_bench_da3b86c,2026-12-22T15:30:00Z,bench,da3b86c,,cloud container,fail,0,1,0,"Own-model scoring, swarm-work and the Hugging Face job again, after the three failures of 2026-12-22_151529Z_bench_da3b8"
+2026-12-22_153554Z_bench_da3b86c,2026-12-22T15:35:54Z,bench,da3b86c,,cloud container,pass,,,,"Hugging Face job of nexus-p2p-network with the strict nexus-bench, provider waits when Hugging Face says too many reques"
