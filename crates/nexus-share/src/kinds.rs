@@ -249,7 +249,7 @@ fn utf8_text(path: &Path, max: u64) -> Result<String, String> {
 }
 
 /// True for the docs every kind may carry.
-fn is_doc(rel: &str) -> bool {
+pub(crate) fn is_doc(rel: &str) -> bool {
     matches!(ext(rel).as_str(), "md" | "txt") || rel == "LICENSE" || rel == "NOTICE"
 }
 
