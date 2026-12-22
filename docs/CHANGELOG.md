@@ -16,6 +16,30 @@
 - A package whose title, summary, tags or file names hold a secret is refused instead of signed.
 - `nexus-share verify` unpacks in a private, randomly named temporary folder.
 
+## 2026-12-22 - Shared test cases for the minimum-score rule (NBS-45)
+
+### Added
+- `crates/nexus-bench/tests/host_vectors.rs` with `tests/data/host-vectors.json`: 28 cases that the Rust rule and its Go
+  twin in nexus-p2p-network must both answer the same way. `NBS_WRITE_HOST_VECTORS=1` rewrites the file after an
+  intended change; copy it to nexus-p2p-network then. Run:
+  [2026-12-22_090639Z_bench_50ddcab](../HistoryTest/runs/2026-12-22_090639Z_bench_50ddcab/RUN.md).
+
+## 2026-12-22 - Sheprd concepts plan: agent locks and fleet signer
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses and build log synced (IDE agent claims locks, automatic
+  checkpoints, `p2pnode --fleet-op`, gateway relay allow-list). Counts stay 40/2/6/32.
+
+## 2026-12-22 - Benchmark adapters run one part of a split job (NBS-4, NBS-16)
+
+### Added
+- `scripts/bench/nbs_adapters.py run --shard N --shards M`: runs one of M parts that never overlap.
+  Docs: [nbs-adapters](commands/nbs-adapters.md). Run:
+  [2026-12-22_082402Z_bench_a3bc8f1](../HistoryTest/runs/2026-12-22_082402Z_bench_a3bc8f1/RUN.md).
+
+### Fixed
+- Jobs split over several shards ran the same items in every shard, because the adapters could not take a part. The
+  provider scripts in nexus-p2p-network now pass the new options.
+
 ## 2026-12-22 - Benchmark scores per hardware and minimum-score peer filter (NBS-43, NBS-44)
 
 ### Added

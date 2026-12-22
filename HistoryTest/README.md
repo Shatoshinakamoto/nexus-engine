@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 09:09:06 | share | `feb0ec3` | pass | [Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)](runs/2026-12-22_090906Z_share_feb0ec3/RUN.md) |
+| 2026-12-22 09:06:39 | bench | `50ddcab` | pass | [Minimum-score rule: shared test cases](runs/2026-12-22_090639Z_bench_50ddcab/RUN.md) |
+| 2026-12-22 08:24:02 | bench | `a3bc8f1` | pass | [Adapters: item shards](runs/2026-12-22_082402Z_bench_a3bc8f1/RUN.md) |
 | 2026-12-22 08:05:16 | bench | `ded80c0` | pass | [Host card and peer filter gate (NBS-43/44)](runs/2026-12-22_080516Z_bench_ded80c0/RUN.md) |
 | 2026-12-22 08:05:07 | bench | `ded80c0` | pass | [Host cards and minimum-score peer filter (NBS-43/44): crate tests](runs/2026-12-22_080507Z_bench_ded80c0/RUN.md) |
 | 2026-12-22 07:52:44 | bench | `2cec4b4` | pass | [NBS-37 clippy: nexus-bench, warnings as errors](runs/2026-12-22_075244Z_bench_2cec4b4/RUN.md) |
