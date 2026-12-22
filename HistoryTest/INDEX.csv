@@ -2637,3 +2637,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_093844Z_docs_63fde0a,2026-12-22T09:38:44Z,docs,63fde0a,,cloud container,pass,,,,Docs tests and roadmap census check after the Sheprd plan sync (wave 3)
 2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9,2026-12-22T09:40:48Z,front-matter-nti145-unit,e88f5e9,,cloud container,pass,14,0,0,NTI-145 front matter unit tests and lint (nexus-runtime lib)
 2026-12-22_101611Z_runtime-ogec_34d7818,2026-12-22T10:16:11Z,runtime-ogec,34d7818,,cloud container,pass,3,0,0,"Trail score with the corrected object mask: old loop, plate and per-frame rescored"
+2026-12-22_101837Z_runtime-ogec-pc_8a2dac6,2026-12-22T10:18:37Z,runtime-ogec-pc,8a2dac6,,user PC (Windows),pass,1,0,0,PRC-29 on the PC: moving-object trail with the look-ahead plate

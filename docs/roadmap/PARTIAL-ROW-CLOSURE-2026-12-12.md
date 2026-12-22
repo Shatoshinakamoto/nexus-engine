@@ -246,13 +246,13 @@ Delivered: barge-in end to end measured over 20 trials (section 9.9); the realti
 
 Delivered: video loop built and measured (clips 7.7x, pan 2.3x, steadier than per-frame). Source: `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:185`.
 
-- [ ] PRC-28 (PC) video loop run on A:
+- [x] PRC-28 (PC) video loop run on A:. Passed 2026-12-22 (PC pass, main 3a67b478b, records in pc-pass-runs-2026-12-22c): loop 7.9x faster than per-frame on a still clip, 1.7x on a pan, 2.5x with a moving object
 
 ## OGEC-9b
 
 Delivered: occlusion-aware loop built; refine boxes cut the trail (14.8 -> 17.6 dB). Source: `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:186`.
 
-- [ ] PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone. Failed on the PC 2026-12-22 (13.1 dB, blurred box and smear); fixed in the cloud the same day by the look-ahead plate (`OGEC-9c`, plan 9.23: 15.3 -> 25.1 dB on a like clip); PC recheck 20.39 dB vs 13.10 dB without, bar 21 dB; the score's mask was corrected (`--mask alpha`), PC rescore open
+- [x] PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone. Passed 2026-12-22: first run failed (13.1 dB, blurred box and smear), fixed by the look-ahead plate (`OGEC-9c`, plan 9.23); recheck with the corrected score mask 26.19 dB against a 21 dB bar (off 13.35, per-frame 28.09), no box or smear; about 41% slower on this clip. Record `HistoryTest/runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6`
 
 ## OGEC-14
 
