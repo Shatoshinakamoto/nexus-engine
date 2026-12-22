@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e21360034eedb013209185a3416af1f3c4794304c2dc17fba5baebd85d888d3c",
+   "size": 1612
+  },
+  "command.txt": {
+   "sha256": "a61cf044f26c5b38d2add18cf9168a084e0702db7bbef3e761dcaecf50d579a6",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "a251f8b374ea4335ffde7d10901765fcdb666a4d4bee22d6549d841cb7122670",
+   "size": 477
+  },
+  "logs/output.log": {
+   "sha256": "a32708f9ed7fca608054aed18d948a905049e04b7a632f1a2a3b2d543d959743",
+   "size": 1034
+  },
+  "results/summary.txt": {
+   "sha256": "6f1e40a031a6d7b6b6d4c7058a566934d0499d33372547d28502ed185d2375b3",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd6a39ee9ddbdaedb2030daba4fa42471c2599775d5c55be805a4dcb109d49a9",
+  "run_id": "2026-12-22_040658Z_runtime-nxdb45-bundle-real_593baa5"
+ },
+ "run": {
+  "area": "runtime-nxdb45-bundle-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "593baa5a84850549c2adf92d77b245f88fc6d751",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T04:18:32Z",
+  "dirty": false,
+  "duration_s": 24.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

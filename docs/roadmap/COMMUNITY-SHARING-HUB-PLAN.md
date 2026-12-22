@@ -276,7 +276,7 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-7 | engine | **Done 2026-12-21.** Fit grades against local models; "adapters that fit my models"; runtime load re-check | 5, 6 |
 | CSH-8 | engine | **Done 2026-12-21.** Local index (FTS5) + search filters + signed index snapshots | 1 |
 | CSH-9 | engine | **Done 2026-12-21** (preview text + desktop card; the tab is CSH-10). Safe Markdown renderer (desktop) + preview card | 1 |
-| CSH-10 | engine | Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
+| CSH-10 | engine | **Partial 2026-12-22:** desktop Community card on the Swarm page (`CommunityShare.tsx`): status, seed, local search with kind filter and README preview, manifest summary, fetch and install, add a listing; runtime routes `share/search`, `share/manifest`, `share/list` over `swarm/share/index.sqlite`. Open: publish wizard (use `nexus-share pack`), network-wide browse (needs CSH-14..17), PC click-through CSH-PC-3. Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
 | CSH-11 | engine | **Done 2026-12-21:** `nexus-share` covers pack/verify/install/search/snapshot/preview; runtime routes `/v1/nexus/swarm/share/{status,seed,fetch}` (`share_routes.rs`); `nexus share` in the main CLI (`claude-rust/core/src/share_cli.rs`, [command page](../commands/nexus-share-cli.md)). CLI `nexus share …` | 4, 8 |
 | CSH-12 | engine | **Done 2026-12-21:** block stores, protocol, multi-peer fetch with bans and resume, `share.community` switch and swarm routing (`nexus-swarm/src/community.rs`), CLI seed/fetch; CSH-12b runtime wiring (`nexus-runtime/src/share_node.rs`: seeding store as the manager's community hook, well-known community swarm id in adverts, `fetch_package` over live sessions, strikes for bad seeders; lab test `tests/share_community_lab.rs`). HTTP route and desktop button are CSH-10/11. Peer fetch/seed over `nexus-swarm` (block requests, parallel, resume, ban on bad block), caps | 2 |
 | CSH-13 | engine | **Partial 2026-12-21:** signed leases + availability/recruit flag (`lease.rs`, CLI); lease exchange via hubs is CSH-14/15, the recruit action is open. Lease records, availability score, auto-recruit, publisher-away mode | 12 |
@@ -342,6 +342,11 @@ and the LM Studio library on A:, expecting no `no_weights` for GGUF blobs.
 `no_weights`; the old "no layer" group now reads as fused q/k/v, fewer layers or hybrid blocks; two non-GGUF store
 files over 20 MB correctly gave `no_weights`; `csh_real_lora_fit.sh` passed 7/7 on Windows with no Python shim.
 Open: the LM Studio library (no LM Studio folder found in the top two levels of A:) and the Kubo cross-check on the PC.
+
+**CSH-PC-3 (to run, 2026-12-22):** desktop click-through of the Community card on Windows: turn on the peer swarm and
+`share_community`, pack a small LoRA into `swarm/share/packages/`, Seed it (native confirmation shows), Search finds it,
+"Show README" renders, "Get this" fills the fetch box with the summary and labels; on a second node, Fetch and install
+lands in `swarm/share/installed/<CID>` and the last-fetch badge reads `done`.
 
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.

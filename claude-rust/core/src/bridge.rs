@@ -660,6 +660,11 @@ impl Bridge {
             "docs.act" => self.docs_act(&p).await,
             // Agents library (NTI-56): the imported roster, read-only data.
             "roster.get" => self.roster_get(&p).await,
+            // A2A desktop entries (Develop › Agents & swarm › Outside agents): opt-in, the window acts as the person.
+            "a2a.list" => self.a2a_list(&p).await,
+            "a2a.agent" => self.a2a_agent(&p).await,
+            "a2a.directory" => self.a2a_directory(&p).await,
+            "a2a.task" => self.a2a_task(&p).await,
             // NTI-88: usage panel (read-only). NTI-89: chat Run button (native dialog first, sandbox only).
             "usage.summary" => self.usage_summary(&p).await,
             "code.run" => self.code_run(&p).await,
@@ -2003,6 +2008,9 @@ mod coord_bridge;
 // NTI-56: Agents library (roster.get), read-only.
 #[path = "roster_bridge.rs"]
 mod roster_bridge;
+// A2A desktop entries (a2a.list/agent/directory/task); remove with its four match arms to drop it.
+#[path = "a2a_bridge.rs"]
+mod a2a_bridge;
 // NTI-88 / NTI-89: usage.summary and code.run.
 #[path = "usage_run_bridge.rs"]
 mod usage_run_bridge;
@@ -4580,6 +4588,134 @@ mod tests {
         assert!(one["profile"]["wrapped"].as_str().unwrap().contains("cannot grant tools"), "{one}");
         assert_eq!(one["profile"]["command"], "nexus --agent engineering-x");
         assert_eq!(code(&s.ok("roster.get", json!({"slug": "../etc"})).await), "E_BAD_REQUEST");
+    }
+
+    /// A2A desktop entries: a tiny signed A2A agent + NEXUS runtime on 127.0.0.1 for the a2a.* bridge test. It
+    /// answers /v1/nexus/offline, its card, a signed directory listing itself, and SendMessage/GetTask.
+    fn a2a_mock(seed: u8) -> (String, String) {
+        use crate::a2a_client::canonical_json;
+        use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+        use base64::Engine;
+        use std::io::{Read, Write};
+        let kp = aws_lc_rs::signature::Ed25519KeyPair::from_seed_unchecked(&[seed; 32]).unwrap();
+        let key: String = {
+            use aws_lc_rs::signature::KeyPair;
+            kp.public_key().as_ref().iter().map(|b| format!("{b:02x}")).collect()
+        };
+        let sign = |v: &Value| {
+            let hdr = URL_SAFE_NO_PAD.encode(canonical_json(&json!({"alg": "EdDSA", "kid": "k1"})).unwrap());
+            let payload = URL_SAFE_NO_PAD.encode(canonical_json(v).unwrap());
+            let mut c = v.clone();
+            c["signatures"] = json!([{"protected": hdr, "signature": URL_SAFE_NO_PAD.encode(kp.sign(format!("{hdr}.{payload}").as_bytes()).as_ref())}]);
+            c
+        };
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
+        let card = sign(&json!({"name": "Mock\u{1b}[31m", "version": "1.0.0", "description": "t",
+            "supportedInterfaces": [{"url": format!("{base}/a2a/v1"), "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}],
+            "capabilities": {}, "skills": []}));
+        let now = crate::a2a_client::now_unix_for_tests();
+        let dir = sign(&json!({"version": 1, "issuedAt": now, "expiresAt": now + 600, "agents": [
+            {"id": "self-1", "name": "Self", "cardUrl": format!("{base}/.well-known/agent-card.json"), "key": key}]}));
+        std::thread::spawn(move || {
+            for st in l.incoming() {
+                let Ok(mut st) = st else { continue };
+                let mut buf = vec![];
+                let mut tmp = [0u8; 8192];
+                let (head, body) = loop {
+                    let n = st.read(&mut tmp).unwrap_or(0);
+                    if n == 0 {
+                        break (String::new(), vec![]);
+                    }
+                    buf.extend_from_slice(&tmp[..n]);
+                    if let Some(p) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                        let head = String::from_utf8_lossy(&buf[..p]).to_string();
+                        let len = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0))).unwrap_or(0);
+                        while buf.len() < p + 4 + len {
+                            let n = st.read(&mut tmp).unwrap_or(0);
+                            if n == 0 {
+                                break;
+                            }
+                            buf.extend_from_slice(&tmp[..n]);
+                        }
+                        break (head, buf[p + 4..].to_vec());
+                    }
+                };
+                let line = head.lines().next().unwrap_or("").to_string();
+                let reply = if line.starts_with("GET /v1/nexus/offline") {
+                    json!({"offline_mode": false})
+                } else if line.starts_with("GET /.well-known/agent-card.json") {
+                    card.clone()
+                } else if line.starts_with("GET /a2a/directory") {
+                    dir.clone()
+                } else {
+                    let req: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+                    let done = req.pointer("/params/message/taskId").is_some() || req["method"] == "GetTask";
+                    let status = if done {
+                        json!({"state": "TASK_STATE_COMPLETED"})
+                    } else {
+                        json!({"state": "TASK_STATE_INPUT_REQUIRED", "message": {"role": "ROLE_AGENT", "parts": [{"text": "<b>approve</b>"},
+                            {"data": {"approvalId": "ap_1", "tool": "write_file", "access": "write", "arguments": {"path": "a.txt"},
+                                "argumentsSha256": "ab".repeat(32), "expiresAt": "2026-12-22T05:00:00.000Z"}}]}})
+                    };
+                    json!({"jsonrpc": "2.0", "id": req["id"], "result": {"task": {"id": "run_1", "contextId": "run_1", "status": status}}})
+                };
+                let b = serde_json::to_vec(&reply).unwrap();
+                let _ = write!(st, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", b.len());
+                let _ = st.write_all(&b);
+            }
+        });
+        (base, key)
+    }
+
+    #[tokio::test]
+    async fn a2a_desktop_entries_gate_validate_and_round_trip() {
+        // A2A desktop entries: list works with A2A off; network actions refuse while off; bad input is refused
+        // before any work; with the switch on, add (pinned key), directory, adopt, send, approve and remove work
+        // against a local signed agent. Env vars are process-wide: only this test sets NEXUS_A2A_*.
+        let s = setup("bridge-a2a", vec![]);
+        std::env::remove_var("NEXUS_A2A_CLIENT");
+        let l = s.ok("a2a.list", json!({})).await;
+        assert_eq!(l["ok"], true, "{l}");
+        assert_eq!(l["enabled"], false);
+        assert_eq!(l["agents"], json!([]));
+        let (base, key) = a2a_mock(31);
+        let card = format!("{base}/.well-known/agent-card.json");
+        let add = json!({"action": "add", "name": "gw", "cardUrl": card, "key": key});
+        assert_eq!(code(&s.ok("a2a.agent", add.clone()).await), "E_NOT_ALLOWED", "off by default");
+        assert_eq!(code(&s.ok("a2a.agent", json!({"action": "add", "name": "../x", "cardUrl": card, "key": key})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("a2a.agent", json!({"action": "add", "name": "gw", "cardUrl": "http://example.test/c", "key": key})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("a2a.agent", json!({"action": "add", "name": "gw", "cardUrl": card, "key": key, "tokenEnv": "AWS_SECRET_ACCESS_KEY"})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("a2a.task", json!({"action": "approve", "agent": "gw", "taskId": "run_1", "approvalId": "ap_1", "argumentsSha256": "zz"})).await), "E_BAD_REQUEST");
+        assert_eq!(code(&s.ok("a2a.task", json!({"action": "rm -rf", "agent": "gw"})).await), "E_BAD_REQUEST");
+
+        std::env::set_var("NEXUS_A2A_CLIENT", "1");
+        std::env::set_var("NEXUS_A2A_RUNTIME", &base);
+        // A wrong pinned key is refused and nothing is saved.
+        let wrong = json!({"action": "add", "name": "gw", "cardUrl": card, "key": "00".repeat(32)});
+        assert_ne!(s.ok("a2a.agent", wrong).await["ok"], true);
+        let a = s.ok("a2a.agent", add).await;
+        assert_eq!(a["ok"], true, "{a}");
+        assert_eq!(a["cardName"], "Mock[31m", "control characters removed");
+        assert_eq!(a["agents"][0]["keyStart"].as_str().unwrap().len(), 16);
+        let d = s.ok("a2a.directory", json!({"hub": "gw"})).await;
+        assert_eq!(d["members"][0]["id"], "self-1", "{d}");
+        let ad = s.ok("a2a.agent", json!({"action": "adopt", "hub": "gw", "memberId": "self-1", "name": "member"})).await;
+        assert_eq!(ad["ok"], true, "{ad}");
+        assert_eq!(code(&s.ok("a2a.agent", json!({"action": "adopt", "hub": "gw", "memberId": "nobody", "name": "m2"})).await), "E_UPSTREAM");
+        let t = s.ok("a2a.task", json!({"action": "send", "agent": "gw", "text": "write a.txt"})).await;
+        assert_eq!(t["task"]["state"], "TASK_STATE_INPUT_REQUIRED", "{t}");
+        assert_eq!(t["task"]["question"]["approvalId"], "ap_1");
+        assert_eq!(t["task"]["untrusted"], true);
+        assert!(!t["task"]["text"].as_str().unwrap().contains("answer with"), "no terminal hint in the window");
+        let ok = s.ok("a2a.task", json!({"action": "approve", "agent": "gw", "taskId": "run_1", "approvalId": "ap_1", "argumentsSha256": "ab".repeat(32)})).await;
+        assert_eq!(ok["task"]["state"], "TASK_STATE_COMPLETED", "{ok}");
+        let r = s.ok("a2a.agent", json!({"action": "remove", "name": "member"})).await;
+        assert_eq!(r["agents"].as_array().unwrap().len(), 1);
+        std::env::remove_var("NEXUS_A2A_CLIENT");
+        std::env::remove_var("NEXUS_A2A_RUNTIME");
+        // Remove still works with A2A off.
+        assert_eq!(s.ok("a2a.agent", json!({"action": "remove", "name": "gw"})).await["ok"], true);
     }
 
     #[tokio::test]

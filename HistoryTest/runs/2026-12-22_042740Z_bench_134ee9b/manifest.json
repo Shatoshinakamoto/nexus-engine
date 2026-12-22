@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ea22da7fa8181a3eb571a609db582603856126d81a8b009e6c1a21477d229a7",
+   "size": 1766
+  },
+  "command.txt": {
+   "sha256": "ecc723c075a8c34cc76a805fdc2304002139ea8e2922881081dea805cb67c396",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "4228b894b52cef2a0f48d1d6eb95fadbe2abb6367feaa1429918846e93069241",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "e424dbb3ff8373d431ad9555ceb75967654fecfa4cf43dac11f77d0d0b1e6805",
+   "size": 937
+  },
+  "results/summary.txt": {
+   "sha256": "662f4f8a83da434fcf33f765c1a2dc94819f5253cf6816c95ef901a0bc8ebaec",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0ea3c8bab02823f956d1fa258674b8bfc62919c9919ee246d0dcb3addc87ede0",
+  "run_id": "2026-12-22_040422Z_docs_3a67b47"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "134ee9b9a1b37643ed0bafdd3d7cac292a8ac77e",
+  "count_unit": "",
+  "date_utc": "2026-12-22T04:27:40Z",
+  "dirty": false,
+  "duration_s": 11.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_042740Z_bench_134ee9b",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-14 IRT real-data check (LiveBench coding, 100 train / 54 held-out models, 32 of 128 items)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

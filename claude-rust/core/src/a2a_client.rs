@@ -498,6 +498,36 @@ pub fn describe_task(task: &Value, agent: &str) -> String {
     out
 }
 
+/// A task as structured data for the desktop window (Develop › Agents & swarm › Outside agents): id, state, the
+/// cleaned text lines (without the terminal answer hint) and the write question, if any. Every remote string is
+/// cleaned and capped; `untrusted` tells the view to render it as text only.
+/// Security: CWE-74, CWE-79, CWE-150 (remote text cleaned, never markup); OWASP LLM01.
+pub fn task_view(task: &Value) -> Value {
+    let t = task.get("task").unwrap_or(task);
+    let c = |v: Option<&Value>, n: usize| clean_remote(v.and_then(Value::as_str).unwrap_or(""), n);
+    let mut question = Value::Null;
+    if let Some(parts) = t.pointer("/status/message/parts").and_then(Value::as_array) {
+        if let Some(d) = parts.iter().take(8).find_map(|p| p.get("data").filter(|d| d.get("approvalId").is_some())) {
+            let args = serde_json::to_string(d.get("arguments").unwrap_or(&Value::Null)).unwrap_or_default();
+            question = json!({"approvalId": c(d.get("approvalId"), 128), "tool": c(d.get("tool"), 64),
+                "access": c(d.get("access"), 32), "arguments": clean_remote(&args, 4000),
+                "argumentsSha256": c(d.get("argumentsSha256"), 64), "expiresAt": c(d.get("expiresAt"), 64)});
+        }
+    }
+    let text: String = describe_task(task, "").lines().filter(|l| !l.starts_with("  answer with:")).map(|l| format!("{l}\n")).collect();
+    json!({"id": c(t.get("id"), 128), "state": c(t.pointer("/status/state"), 64), "text": text, "question": question, "untrusted": true})
+}
+
+/// A pinned key as 64 lowercase hex digits (for the person to compare with the agent's owner).
+pub fn key_hex(key: &[u8; 32]) -> String {
+    to_hex(key)
+}
+
+/// A fresh random message id for callers outside this module (empty if the random source failed).
+pub fn new_message_id() -> String {
+    message_id()
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Network
 // ---------------------------------------------------------------------------------------------------------------
@@ -559,6 +589,12 @@ pub fn verify_directory(raw: &[u8], hub_key: &[u8; 32], now_unix: i64) -> Result
         out.push(DirEntry { id: id.to_string(), name: clean_remote(s("name"), 80), card_url: s("cardUrl").to_string(), key: parse_key(s("key"))? });
     }
     Ok(out)
+}
+
+/// The clock `verify_directory` uses, for tests that sign a current directory.
+#[doc(hidden)]
+pub fn now_unix_for_tests() -> i64 {
+    now_unix()
 }
 
 fn now_unix() -> i64 {
@@ -694,7 +730,8 @@ fn with_token(req: reqwest::RequestBuilder, agent: &Agent) -> Result<reqwest::Re
 // Command line
 // ---------------------------------------------------------------------------------------------------------------
 
-fn gate_on() -> bool {
+/// Whether `NEXUS_A2A_CLIENT` switches A2A on in this process (no network).
+pub fn gate_on() -> bool {
     matches!(std::env::var(ENV_GATE).as_deref().map(str::trim), Ok("1" | "on" | "true"))
 }
 

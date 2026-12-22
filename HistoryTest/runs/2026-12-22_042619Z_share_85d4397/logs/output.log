@@ -1,0 +1,130 @@
+TAP version 13
+# Subtest: community share helpers
+    # Subtest: allows plain folder names only
+    ok 1 - allows plain folder names only
+      ---
+      duration_ms: 1.022094
+      type: 'test'
+      ...
+    # Subtest: checks the status answer and drops bad entries
+    ok 2 - checks the status answer and drops bad entries
+      ---
+      duration_ms: 1.132872
+      type: 'test'
+      ...
+    # Subtest: summarises a manifest without trusting it
+    ok 3 - summarises a manifest without trusting it
+      ---
+      duration_ms: 0.650941
+      type: 'test'
+      ...
+    1..3
+ok 1 - community share helpers
+  ---
+  duration_ms: 4.02149
+  type: 'suite'
+  ...
+# Subtest: community search and listing detail
+    # Subtest: keeps only listings that pass the listing checks
+    ok 1 - keeps only listings that pass the listing checks
+      ---
+      duration_ms: 0.700819
+      type: 'test'
+      ...
+    # Subtest: reads a listing's manifest and README preview, capped
+    ok 2 - reads a listing's manifest and README preview, capped
+      ---
+      duration_ms: 0.330507
+      type: 'test'
+      ...
+    # Subtest: builds only allow-listed, encoded search and manifest paths
+    ok 3 - builds only allow-listed, encoded search and manifest paths
+      ---
+      duration_ms: 0.504683
+      type: 'test'
+      ...
+    1..3
+ok 2 - community search and listing detail
+  ---
+  duration_ms: 1.757225
+  type: 'suite'
+  ...
+# Subtest: a CLI listing is accepted and mapped
+ok 3 - a CLI listing is accepted and mapped
+  ---
+  duration_ms: 1.878502
+  type: 'test'
+  ...
+# Subtest: out-of-shape listings are refused
+ok 4 - out-of-shape listings are refused
+  ---
+  duration_ms: 0.445159
+  type: 'test'
+  ...
+# Subtest: control and bidi characters are stripped from titles
+ok 5 - control and bidi characters are stripped from titles
+  ---
+  duration_ms: 0.318624
+  type: 'test'
+  ...
+# Subtest: README images become links and text is capped
+ok 6 - README images become links and text is capped
+  ---
+  duration_ms: 1.223213
+  type: 'test'
+  ...
+# Subtest: every grade has a label and only the top three are one click
+ok 7 - every grade has a label and only the top three are one click
+  ---
+  duration_ms: 0.281052
+  type: 'test'
+  ...
+1..7
+# tests 11
+# suites 2
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 216.187622
+    Finished `test` profile [unoptimized] target(s) in 0.41s
+     Running tests/share_community_lab.rs (target/debug/deps/share_community_lab-61bd79e05dcad9f7)
+
+running 3 tests
+test a_seeder_with_the_switch_off_is_never_offered ... ok
+test a_bad_seeder_is_banned_and_struck_out ... ok
+test packages_travel_over_swarm_sessions_and_stay_available ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+    Finished `test` profile [unoptimized] target(s) in 0.39s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-538ee486fecb899b)
+
+running 3 tests
+test share_routes::tests::plain_names_only ... ok
+test share_routes::tests::search_params_are_checked ... ok
+test share_routes::tests::seed_refuses_missing_and_unsigned ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1532 filtered out; finished in 0.00s
+
+    Finished `test` profile [unoptimized] target(s) in 0.24s
+     Running tests/parity.rs (target/debug/deps/parity-ec6eabaa595e15da)
+
+running 13 tests
+test activity_log_chain ... ok
+test javascript_numbers_and_json ... ok
+test first_run_wizard_rules ... ok
+test lists_and_limits ... ok
+test p2p_join_documents ... ok
+test service_environment ... ok
+test launch_plans ... ok
+test streams_receipts_and_catalog ... ok
+test settings_validation_and_changes ... ok
+test approval_wording_and_digests ... ok
+test studio_and_other_variant_imports ... ok
+test text_cleaning ... ok
+test endpoints_resolve_the_same ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+

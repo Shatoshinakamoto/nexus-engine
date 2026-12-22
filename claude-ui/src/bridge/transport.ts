@@ -220,6 +220,12 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     roster: {
       get: ((slug?: string) => c("roster.get", slug ? { slug } : {})) as Bridge["roster"]["get"],
     },
+    a2a: {
+      list: () => c("a2a.list", {}),
+      agent: (a) => c("a2a.agent", a),
+      directory: (hub) => c("a2a.directory", { hub }),
+      task: (a) => c("a2a.task", a),
+    },
     usage: {
       summary: (days) => c("usage.summary", days === undefined ? {} : { days }),
     },

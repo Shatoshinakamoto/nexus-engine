@@ -69,6 +69,7 @@ Qwen's own report gives 49.6 % for GSM8K, inside our interval. Evidence:
 | run | `--out-dir` | folder | required | Gets `samples.jsonl` (resumable; stored completions are re-scored with the current adapter version), `summary.json`, `result.unsigned.json` |
 | run | `--limit` | int | 0 = all | Seeded subset size (SHA-256(seed:id) order); the record's `n_items` says how many ran |
 | run | `--seed` | int | 0 | Subset seed and the request seed |
+| run | `--selection` | file | none | NBS-14 Quick tier: run exactly the items an `nexus-bench irt select` file names (positions in its base item set, rebuilt with the same seeded selection); the record's `config.seed` becomes the selection's seed. Not with `--limit`/`--seed`; the file is size-capped and type-checked |
 | run | `--hardware` | id | `cpu-generic` | Hardware class written into the record (`[a-z0-9-]`, ≤ 48) |
 | run | `--max-tokens` | int | per adapter (512, or 1024 for MATH-500, IFEval and MMLU-Pro) | Completion cap |
 | run | `--request-timeout` | seconds | 1800 | Per request |

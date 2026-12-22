@@ -1,0 +1,23 @@
+OK   38 features, 542 routes (68 proxy + 474 runtime), 13 CLI commands covered.
+Starting NEXUS Engine E2E Test Run (5 test(s), run_id=run_1797912269462_15637)...
+[PASS] T1-F20-01 (7.3ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (68.7ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (1.2ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[PASS] T1-F20-04 (47.7ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks
+[FAIL] T1-F20-05 (0.1ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1444, in test_t1_f20_05_lockfiles_and_sha256_cryptography
+    proxy = ctx.start_proxy(airlock_threshold=250)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/nexus-engine/target/release/nexus-proxy', '/home/user/nexus-engine/target/debug/nexus-proxy']
+
+------------------------------------------------------------------------------
+E2E Run Complete: total=5, passed=4, failed=1, duration=130.7ms
