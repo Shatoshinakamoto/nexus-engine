@@ -81,6 +81,8 @@ pub mod video_zero;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
 pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
+/// Fits a shared LoRA adapter (three formats) to one model file (CSH-48).
+pub mod adapter_bind;
 pub mod adapter_generations;
 pub mod aggregate;
 /// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
@@ -478,6 +480,8 @@ pub mod sampler;
 pub mod sandbox_windows;
 pub mod sandboxed_converter;
 pub mod security_events;
+/// Which file a server model name stands for, its identity and how to open it (CSH-60).
+pub mod served_model;
 pub mod server;
 pub mod serving;
 mod shard_buffer;
@@ -551,12 +555,16 @@ pub mod nxdb_routes;
 pub mod share_fit;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
 pub mod share_hub;
+/// The files behind the community items installed here: signed manifests, checked copies, the record of uses (CSH-46).
+pub mod share_installed;
 /// Optional public IPFS for community packages (CSH-20/21).
 pub mod share_ipfs;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
+/// Uses, stops and removes installed community items: adapters, quorums, skills and models (CSH-46, CSH-48).
+pub mod share_use;
 /// Opt-in site learning routes (`/v1/nexus/catdb/sites*`) and background updater (crate nexus-sitelearn).
 pub mod sitelearn_routes;
 pub mod sitelearn_share;

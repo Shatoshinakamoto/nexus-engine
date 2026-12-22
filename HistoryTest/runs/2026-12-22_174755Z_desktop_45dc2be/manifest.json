@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "38754657bcc823aa63c5560ce1d12ac4b3bb10c107961f0b433bad15b3c24d92",
+   "size": 2018
+  },
+  "artifacts/desktop-checks.sh": {
+   "sha256": "3a332c5b3c7bc84ae0c4d2216dd7c1de8c94db4447fa8f5fc2f8e744e41e2ab9",
+   "size": 622
+  },
+  "command.txt": {
+   "sha256": "1e48f1deaa037f97140f0e4b899d90ef541ade11778b57e46590f612fa5618df",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "6de777f8edaaadb5a4f59e836b35cd7cfffce1c94419ac3241143860eec6d65a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "60b36df15eace6539e7adc31075690c39881dd404b6285e64321dc949682364c",
+   "size": 154491
+  },
+  "results/summary.txt": {
+   "sha256": "17979f6095565e0898c00704eb3b88f3e2863628ea1a7b30d1d58d16559f3ff5",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4575c0eec4e84167c5d41236c881954f2ba5159e876b8743ad7a8ec328db9f63",
+  "run_id": "2026-12-22_174522Z_desktop_45dc2be"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "45dc2be56301bb512fa76e70b63453c99fa37cfb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T17:47:55Z",
+  "dirty": false,
+  "duration_s": 37.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_174755Z_desktop_45dc2be",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 694,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop page with My community items: types, build, texts, unit tests (CSH-46, CSH-48)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

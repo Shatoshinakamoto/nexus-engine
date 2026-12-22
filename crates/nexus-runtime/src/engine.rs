@@ -1960,6 +1960,42 @@ pub struct ImageSpan {
     pub deepstack: Vec<Vec<Vec<f32>>>,
 }
 
+/// Opens the text model inside a compiled container (`.nexus`, `.nxm` or `.dbrt`). Answers the model and whether its
+/// weights were already checked tensor by tensor (a `.dbrt` file carries no digest over the whole payload).
+///
+/// `check` = `true` reads and checks every weight of a `.dbrt` file before it is handed out. A caller that only looks
+/// at names and shapes passes `false`.
+///
+/// # Errors
+/// A malformed container, one without weights for text generation, or a weight that does not match its digest.
+///
+/// # Security
+/// SHA-256 of every weight extent before first use (CWE-345, NIST SI-7); the engine loader passes `false` only when
+/// the operator turned weight verification off (`NEXUS_VERIFY_WEIGHTS=0`, trusted files).
+pub(crate) fn open_container(path: &Path, check: bool) -> Result<(NexusFile, bool)> {
+    match nexus_ollama::UniversalContainer::open(path)? {
+        nexus_ollama::UniversalContainer::NexusV1 { file, .. } => Ok((file, false)),
+        // DBRT-NX-1: a `.dbrt` file is verified per tensor (it carries no `.nexus` payload digest).
+        nexus_ollama::UniversalContainer::Dbrt(m) => {
+            if check {
+                m.verify_tensors()?;
+            }
+            Ok((m.into_file(), true))
+        }
+        nexus_ollama::UniversalContainer::NxmV2(nxm) => match nxm.embedded_nexus {
+            Some(file) => Ok((file, false)),
+            None => Err(RuntimeError::InvalidInput(format!(
+                "Model '{}' uses .nxm v2 Micro-Cell metadata without compiled text-generation weights (inspect via /nexus/models/inspect or compile with `nexus-ollama compile --format nxm-v2`)",
+                path.display()
+            ))),
+        },
+        nexus_ollama::UniversalContainer::SafetensorsNx { .. } => Err(RuntimeError::InvalidInput(format!(
+            "Model '{}' is a raw SafeTensors-NX tensor shard without a compiled runtime manifest; compile with `nexus-ollama compile` first",
+            path.display()
+        ))),
+    }
+}
+
 /// Weight verification at load is ON unless `NEXUS_VERIFY_WEIGHTS` is `0`, `off` or `false`.
 fn verify_weights_enabled() -> bool {
     !matches!(
@@ -2018,35 +2054,7 @@ impl NexusEngine {
         if let Some(file) = crate::direct_load::open_if_direct(path_ref)? {
             return Self::from_nexus_file(file, ram_budget_mb);
         }
-        // DBRT-NX-1: a `.dbrt` file is verified per tensor (it carries no `.nexus` payload digest).
-        let mut verified_per_tensor = false;
-        let file = match nexus_ollama::UniversalContainer::open(path_ref)? {
-            nexus_ollama::UniversalContainer::NexusV1 { file, .. } => file,
-            nexus_ollama::UniversalContainer::Dbrt(m) => {
-                // SECURITY: SHA-256 of every weight extent before first use (CWE-345, NIST SI-7); skipped only
-                // when the operator turned weight verification off (NEXUS_VERIFY_WEIGHTS=0, trusted files).
-                if verify_weights_enabled() {
-                    m.verify_tensors()?;
-                }
-                verified_per_tensor = true;
-                m.into_file()
-            }
-            nexus_ollama::UniversalContainer::NxmV2(nxm) => match nxm.embedded_nexus {
-                Some(file) => file,
-                None => {
-                    return Err(RuntimeError::InvalidInput(format!(
-                        "Model '{}' uses .nxm v2 Micro-Cell metadata without compiled text-generation weights (inspect via /nexus/models/inspect or compile with `nexus-ollama compile --format nxm-v2`)",
-                        path_ref.display()
-                    )));
-                }
-            },
-            nexus_ollama::UniversalContainer::SafetensorsNx { .. } => {
-                return Err(RuntimeError::InvalidInput(format!(
-                    "Model '{}' is a raw SafeTensors-NX tensor shard without a compiled runtime manifest; compile with `nexus-ollama compile` first",
-                    path_ref.display()
-                )));
-            }
-        };
+        let (file, verified_per_tensor) = open_container(path_ref, verify_weights_enabled())?;
         // SECURITY: weights are verified against the payload SHA-256 recorded by the compiler before first use, so a
         // flipped byte fails closed instead of silently producing wrong output (CWE-345, NIST SI-7). Files from older
         // compilers carry no digest: they still load, with a warning. Setting NEXUS_VERIFY_WEIGHTS=0 skips the check

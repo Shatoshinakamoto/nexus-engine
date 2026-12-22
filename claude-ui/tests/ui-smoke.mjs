@@ -5,7 +5,8 @@
  *          view in light and dark themes, drives the main flows (chat, runtime tabs, audit check, help links,
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
  *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
- *          "Explain the changes" card (NTI-108), and fails on console errors, page errors,
+ *          "Explain the changes" card (NTI-108), the installed community items (CSH-46/48: use, stop, remove, attach a
+ *          skill in Develop), and fails on console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
@@ -295,7 +296,7 @@ async function run(theme) {
   );
   await page.getByRole("switch", { name: "Only adapters that fit my models" }).click();
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  check(`[${theme}] community: "fits my models" leaves only the adapter and counts as one set filter`, (await hides(page.getByText("Invoice app screen atlas"))) && (await shows(page.getByText("SQL adapter").first())));
+  check(`[${theme}] community: "fits my models" leaves only the adapter and counts as one set filter`, (await hides(page.getByText("Invoice app screen atlas"))) && (await shows(page.getByRole("heading", { name: "SQL adapter", exact: true }))));
   await page.getByRole("button", { name: "Fewer filters", exact: true }).click();
   check(`[${theme}] community: the closed filter button says how many filters are set`, await shows(page.getByRole("button", { name: "More filters (1 set)", exact: true })));
   await page.getByRole("button", { name: "Check against my models" }).click();
@@ -625,6 +626,75 @@ async function developPalette(browser, theme) {
   await page.context().close();
 }
 
+/**
+ * "My community items" on the Swarm page (CSH-46, CSH-48): what is installed and what uses it; an adapter is stopped
+ * and used again with the one model that fits, a quorum shows up in Runtime › Quorums, a skill is copied and attached
+ * in Develop on its own, and a withdrawn item can only be stopped and removed.
+ */
+async function communityItems(browser, theme) {
+  const page = await newPage(browser, theme);
+  await page.goto(URL_BASE);
+  await page.getByText("Demo data").first().waitFor();
+  await openView(page, "Runtime");
+  await page.getByRole("button", { name: "Start runtime" }).click();
+  await page.getByRole("tab", { name: "Quorums", exact: true }).waitFor({ timeout: 8000 });
+  await openView(page, "Swarm & Graph");
+  const card = page.locator("section.card").filter({ has: page.getByRole("heading", { name: "My community items" }) });
+  const item = (title) => card.getByRole("listitem").filter({ has: page.getByText(title, { exact: true }) });
+  const button = (name) => card.getByRole("button", { name });
+  check(`[${theme}] items: an adapter in use says so, with its strongest change`, (await shows(item("SQL adapter").getByText("In use", { exact: true }), 8000)) && (await shows(item("SQL adapter").getByText("Strongest change to one layer: 6.7 percent.", { exact: false }))));
+  const old = item("Page scraper");
+  check(
+    `[${theme}] items: a withdrawn item shows its warnings and can only be stopped and removed`,
+    (await shows(old.getByText("Withdrawn", { exact: true }))) && (await shows(old.getByText("Contains scripts", { exact: true }))) &&
+      JSON.stringify(await old.getByRole("button").allInnerTexts()) === JSON.stringify(["Stop using", "Remove from this computer"]),
+  );
+  check(`[${theme}] items: a kind without a use shows its folder`, await shows(item("Careful reviewer").getByText("/home/you/.nexus/swarm/share/installed/", { exact: false })));
+  await axe(page, `[${theme}] Swarm › My community items`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items.png`) });
+
+  // An adapter: stop it, then use it again with the only model that was shown to fit.
+  await button("Stop using SQL adapter (demo-small-0.5b-q4.gguf)").click();
+  check(`[${theme}] items: a stopped adapter is not in use any more`, await hides(item("SQL adapter").getByText("In use", { exact: true })));
+  await button("Use with a model: SQL adapter").click();
+  const useIt = card.getByRole("button", { name: /^Use with this model/ });
+  check(`[${theme}] items: only a model with a proven fit can be chosen`, (await shows(useIt)) && (await useIt.count()) === 1 && (await useIt.getAttribute("aria-label")) === "Use with this model: demo-small-0.5b-q4.gguf");
+  await axe(page, `[${theme}] Swarm › My community items, models of an adapter`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-models.png`) });
+  await useIt.click();
+  const working = item("SQL adapter").getByText("Fitting the adapter to demo-small-0.5b-q4.gguf.", { exact: false });
+  check(`[${theme}] items: while it works, the card says what is done and nothing else can be started`, (await shows(working)) && (await button("Add to my quorums: Release review quorum").isDisabled()) && (await button("Remove from this computer: SQL adapter").isDisabled()));
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-working.png`) });
+  check(`[${theme}] items: the adapter is in use again and the page says so once`, (await shows(item("SQL adapter").getByText("In use", { exact: true }), 8000)) && (await shows(page.getByText("demo-small-0.5b-q4 now uses the adapter"))) && (await hides(working)));
+
+  // A quorum and a skill: one click each.
+  await button("Add to my quorums: Release review quorum").click();
+  check(`[${theme}] items: a quorum is added`, await shows(item("Release review quorum").getByText("In your quorums", { exact: true }), 8000));
+  await button("Add to my skills: SQL helper").click();
+  check(`[${theme}] items: a skill is copied and its folder shown`, (await shows(item("SQL helper").getByText("In your skills", { exact: true }), 8000)) && (await shows(item("SQL helper").getByText("/home/you/.nexus/skills/sql-helper", { exact: true }))));
+  await button("Attach in Develop: SQL helper").click();
+  check(`[${theme}] items: the skill's folder is attached`, await shows(page.getByText("Attached sql-helper")));
+  await button("Remove from this computer: Page scraper").click();
+  check(`[${theme}] items: a removed item is gone`, await hides(old));
+  await axe(page, `[${theme}] Swarm › My community items, in use`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-used.png`) });
+
+  await openView(page, "Runtime");
+  await page.getByRole("tab", { name: "Quorums", exact: true }).click();
+  check(`[${theme}] items: the quorum is in Runtime › Quorums`, await shows(page.getByText("Release review quorum").first()));
+  await openView(page, "Develop");
+  await page.getByText("NEXUS Engine").first().click();
+  await page.getByText("Plan the Develop tab").first().click();
+  const msg = page.getByRole("textbox", { name: "Message", exact: true });
+  await msg.waitFor({ timeout: 5000 });
+  await msg.fill("use @sql");
+  check(`[${theme}] items: the Develop @ palette offers the attached skill`, await shows(page.getByRole("list", { name: "Skills and files" }).getByRole("button", { name: /sql-helper/ }).first()));
+  await msg.press("Tab");
+  check(`[${theme}] items: Tab attaches it as a skill block`, await shows(page.getByLabel("Attachments").getByText("skill sql-helper")));
+  await collectCsp(page, theme);
+  await page.context().close();
+}
+
 async function setupFlows(theme) {
   const browser = await chromium.launch();
   try {
@@ -633,6 +703,7 @@ async function setupFlows(theme) {
     await setupAgain(browser, theme);
     await inboxAndLeftRunning(browser, theme);
     await developPalette(browser, theme);
+    await communityItems(browser, theme);
   } finally {
     await browser.close();
   }

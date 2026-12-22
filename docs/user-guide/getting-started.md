@@ -8,17 +8,18 @@ This guide walks a new user (or developer) from zero to a working NEXUS proxy in
 
 | Requirement | Notes |
 |-------------|-------|
-| **Rust** 1.75+ | Install via [rustup.rs](https://rustup.rs) |
+| **Rust** 1.95+ | Install [rustup](https://rustup.rs). It installs the release that `rust-toolchain.toml` pins on the first `cargo` call |
 | **Node.js** 22.5+ | Required for the TypeScript MCP Gateway and CLI (native `node:sqlite`) |
 | **Ollama** (optional) | Real models. You can also use mock mode for testing |
-| **Git** | To clone the repository |
+| **Git** | To clone two repositories: this one and [nexus-database](https://github.com/Shatoshinakamoto/nexus-database), which two crates use by path |
 
 ---
 
 ## 2. Install & Build
 
 ```bash
-# Clone
+# Clone both, side by side
+git clone https://github.com/Shatoshinakamoto/nexus-database.git
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
 cd nexus-engine
 
@@ -137,6 +138,8 @@ Useful commands:
 
 | Problem | Likely Cause | Fix |
 |---------|--------------|-----|
+| `cargo` stops with "failed to load manifest for dependency `nxdb`" | The folder `nexus-database` is not beside `nexus-engine` | Clone it there (section 2) |
+| A crate stops with "signal: 9, SIGKILL" | Not enough memory: `nexus-runtime` alone needs about 7 GB in a release build | Build with `cargo build --release -j 1`, or close other programs |
 | `cargo build` fails | Missing system libraries | Install build-essential / Visual Studio Build Tools |
 | Proxy won’t start | Port 11435 already in use | Change with `--port` or kill the other process |
 | Client gets connection refused | Proxy not running or wrong host | Confirm `curl http://127.0.0.1:11435/health` |

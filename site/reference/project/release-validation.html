@@ -72,8 +72,8 @@ the release checklist.</p>
 <tbody>
 <tr>
 <td>Rust</td>
-<td>1.89 (stable; raised from 1.75 on 2026-11-24 for rusqlite 0.43)</td>
-<td><code>cargo</code>, <code>rustfmt</code>, <code>clippy</code></td>
+<td>1.95 (<code>rust-version</code> in <code>Cargo.toml</code>)</td>
+<td>Install <a href="https://rustup.rs" rel="noopener noreferrer" class="ext">rustup</a>; it installs the release pinned in <code>rust-toolchain.toml</code> with <code>rustfmt</code> and <code>clippy</code></td>
 </tr>
 <tr>
 <td>Node.js</td>
@@ -93,7 +93,9 @@ the release checklist.</p>
 </tbody>
 </table></div>
 <p>Bootstrap everything:</p>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># nexus-database must lie beside nexus-engine: two crates use it by path</span>
+git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-database.git
+git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
 <span class="hljs-built_in">cd</span> nexus-engine
 bash scripts/setup-dev.sh</code></pre></div>
 <p><code>setup-dev.sh</code> verifies versions, installs npm workspaces, builds TypeScript,

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "29c067d78577eff451d6c605bc4048265582049699e2a78bf44d23e1fd5002b7",
+   "size": 2432
+  },
+  "artifacts/merge.py": {
+   "sha256": "8fc9e2abcbc450576112a55c75a7a7608678981f01b51e6f9a39e8d167431163",
+   "size": 2223
+  },
+  "artifacts/merge_gguf.py": {
+   "sha256": "1b35f19b08e3ed9509edeff27fe126d933114258dd05ac56d0ab4477f7771c49",
+   "size": 3406
+  },
+  "artifacts/real-adapters.sh": {
+   "sha256": "232405d777212a653a415895f2d66171537aab43246914b7fe843293c274cd3e",
+   "size": 2246
+  },
+  "command.txt": {
+   "sha256": "05ef1e3344b45014756e253e1a1fb4f080e7d1534a12a5481b71951eebca06fc",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "7bb770dc0332f50e3c45e11e9eeb82bfe908924a54cd54ed511602241a6f2c86",
+   "size": 285
+  },
+  "logs/output.log": {
+   "sha256": "37b2af7bbf6188dff334051a26b205177ff63245a4cc9dce30f4d42a798484df",
+   "size": 9049
+  },
+  "results/summary.txt": {
+   "sha256": "d590a5c614a8cca64316d2d6fb9856ffa4b5768e4703ade4bbceac03d9850cf5",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "178e552fdbeff533e8836175a56b29bf70df1f7204a87b713779329c54f09c92",
+  "run_id": "2026-12-22_175732Z_runtime_45dc2be"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "45dc2be56301bb512fa76e70b63453c99fa37cfb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T18:02:21Z",
+  "dirty": false,
+  "duration_s": 164.7,
+  "exit_code": 1,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_180221Z_runtime_45dc2be",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real public adapters equal their merged models: 12 for Qwen2.5 0.5B, 3 for SmolLM2 135M (CSH-60)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
