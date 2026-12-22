@@ -15,7 +15,7 @@ Model building is organized into two lanes — **Build** (weight repack/composit
 | **Build** | **Grow** | Depth up-scaling, FFN widening, or MoE up-cycling (`nexus grow`) | `POST /v1/nexus/jobs/grow` | `grow` (`merge`) |
 | **Build** | **Bundle .nxm** | Pack multi-modal components + tokenizer + adapters into `.nxm` v2.1 with Merkle roots | `POST /v1/nexus/composite/build` (`composite-*` CLI) | `bundled` (`merge`) |
 | **Train** | **Train** | Train a LoRA or adapter from your examples (`Train LoRA` / `.nxu`) | `POST /v1/nexus/jobs/lora` (`heal_distil::run_heal_job` for post-build **Heal**) | `adapter` (`adapter`) |
-| **Train** | **Distil** | Distil teacher answers into a student adapter (`CAP-535` / `heal_distil::run_distil_job`) | `heal_distil::run_distil_job` | `distilled` (`adapter`) |
+| **Train** | **Distil** | Distil teacher answers into a student adapter ([`nexus-runtime distil`](../commands/distil.md)). `heal_distil::run_distil_job` (`CAP-535`) is an earlier library function that only its own tests call | `nexus-runtime distil` (`distil_job.rs`) | `distilled` (`adapter`) |
 | **Train** | **Self-train** | Fourth-mode consolidation, mitosis, apoptosis, unlearn, and growth limits | `POST /v1/nexus/self-train/*` (`/v1/nexus/growth/*` aliases kept) | `self-trained` (`finetune`) |
 | **Train** | **Combine updates** | Merge signed `.nxu` adapter updates into a new generation | `POST /v1/nexus/adapters/merge` | `merge` (`merge`) |
 | **Train** | **Passive** | Background rehearsal and consolidation within `growth_limits` | `POST /v1/nexus/training/passive` | `self-trained` (`finetune`) |

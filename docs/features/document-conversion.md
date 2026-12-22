@@ -466,7 +466,7 @@ dropped: [authors]
 
 | Threat | Control | Reference |
 |---|---|---|
-| Document text sent off the machine | `--fm-endpoint` must be `http(s)` to a loopback host without user info; anything else exits 64; the client is `nexus_tls::http_client` with a 300 s timeout | NIST SC-7, CWE-918 |
+| Document text sent off the machine | `--fm-endpoint` must be `http(s)` to a loopback host without user info; anything else exits 64. Since 2026-12-22 the client uses no proxy (whatever `HTTP_PROXY` or `ALL_PROXY` say), follows no redirect, checks the address again and pins `localhost` to 127.0.0.1 and ::1; 300 s timeout. Before that date a proxy setting or a redirect received the text (`docs/SECURITY-LOG.md`) | NIST SC-7, CWE-918, CWE-200, CWE-441, CWE-601 |
 | The model invents a value | every kept name, title, organisation and date must be found in the document; others are dropped and named | OWASP LLM09 |
 | A hostile or wrong role makes someone an author | roles only choose CANDIDATES; each must still be a personal name found in the document, and at most 40 people and 10 authors are read | CWE-20, CWE-400, OWASP LLM09 |
 | The title question lets the model rewrite a name | its answer may only remove whole words from a name that is already grounded; two words must remain; at most 3 questions per document, 64 tokens each; the name enters the question as a JSON string | OWASP LLM09, CWE-20, CWE-400, CWE-116 |
@@ -496,7 +496,8 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
   a second signer missed, and the French title "Me". Follow-up: plan row `NTI-152`.
 - The issuing organisation was wrong or missing in 12 of 48 documents of set 6 (75.0%).
 - A title that is also a usual given name ("Bishop Carter Lane", "Earl Thomas Reed") stays in front of the name.
-- Only the first 3,000 characters are read: a date or author on the last page of a long document is missed.
+- The model reads only the first 3,000 characters. The document rules also read the last 1,500 characters, so they can
+  find a signer at the end; anything between those two parts is missed.
 - Grounding checks that a value is IN the document, not that it is the RIGHT value (a recipient's name is grounded
   but wrong); type and language are not grounded.
 - About 59 s per document on 4 CPU cores with a 7B model (set 6: p50 60 s, p95 79 s; 225 CPU-seconds per document;
@@ -517,6 +518,8 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 
 ### 11.8 Test evidence
 
+- Privacy test `crates/nexus-runtime/tests/front_matter_stays_local.rs` (proxy variables set, redirects offered,
+  addresses that are not local): `HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb` (3 passed).
 - Unit tests in `crates/nexus-runtime/src/front_matter.rs` (parsing, shapes, grounding, YAML escaping, loopback check,
   headline fallback).
 - Gate script `scripts/research/nti105_front_matter_gate.py` with two sets: set 1 (development: 30 self-made +

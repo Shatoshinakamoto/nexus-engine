@@ -35,7 +35,7 @@ nexus-docconv --docconv-helper-v1 LABEL          (helper mode, started by NEXUS)
 | `--docconv-helper-v1 LABEL` | label | - | one label | helper protocol mode (feature page section 2); exactly two arguments, anything else exits 64 |
 
 Security notes on the options: none disables a control. `--front-matter` sends the converted text to a model on
-THIS machine only (`--fm-endpoint` must be loopback, NIST SC-7); the model's values are data, checked and grounded
+THIS machine only (`--fm-endpoint` must be loopback, proxy variables are ignored and redirects are not followed, NIST SC-7); the model's values are data, checked and grounded
 before they are written (OWASP LLM05/LLM09). `--format` only chooses among allow-listed parsers;
 `--timeout` cannot go past the sandbox's 600 s CPU limit; `-o` uses create-new semantics (CWE-59, CWE-73).
 

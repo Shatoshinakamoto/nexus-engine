@@ -3,8 +3,10 @@
 // Purpose: read-only `POST /v1/nexus/media/plan` (LTX-E1..E4): asks the media job planner (`media_plan.rs`)
 //          whether a picture or video request would run on this machine right now and how long it would take.
 //          Nothing is generated, loaded or written. Manual: docs/features/media-job-planner.md.
-// Request: JSON `{ "job": { "engine", "width", "height", "steps", "frames"?, "decode"? },
-//          "mode"?: "cautious"|"brave", "confirmed"?: bool, "allow_preview"?: bool, "resident"?: bool }`.
+// Request: JSON `{ "job": { "engine", "width", "height", "steps", "frames"?, "decode"?, "attention"? },
+//          "mode"?: "cautious"|"brave", "confirmed"?: bool, "allow_preview"?: bool, "resident"?: bool,
+//          "allow_sliced"?: bool, "decoders_loaded"?: [bool, bool, bool] }` (LTX-E29 / LTX-E30: the last two
+//          and `attention`; `decoders_loaded` is full, banded, tiny).
 // Response: the `media_plan::Plan` as JSON (verdict, basis, admit, numbers, reasons, time estimate).
 // Opt-in:  off unless `NEXUS_MEDIA_PLAN_ROUTE=1` (or `true` / `on`); when off the route answers 404.
 // Trust boundary: the body comes from a client and is untrusted; the state file is this machine's own.
@@ -88,6 +90,13 @@ pub struct PlanRequest {
     /// The engine is already loaded.
     #[serde(default)]
     pub resident: bool,
+    /// LTX-E29: sliced attention (the same picture up to float rounding) may be offered.
+    #[serde(default)]
+    pub allow_sliced: bool,
+    /// LTX-E30: which decoders the loaded engine holds (full, banded, tiny); absent = the job's decoder is
+    /// loaded. Exactly three booleans or the body is refused.
+    #[serde(default)]
+    pub decoders_loaded: Option<[bool; 3]>,
 }
 
 fn err(code: StatusCode, msg: &str) -> Response {
@@ -121,6 +130,8 @@ pub async fn handle_media_plan_post(
             confirmed: req.confirmed,
             allow_preview: req.allow_preview,
             resident: req.resident,
+            allow_sliced: req.allow_sliced,
+            decoders_loaded: req.decoders_loaded,
         };
         media_plan::plan(&req.job, opts, available_now(), &st)
     })

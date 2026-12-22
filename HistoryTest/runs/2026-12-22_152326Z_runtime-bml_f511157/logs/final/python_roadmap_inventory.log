@@ -1,0 +1,5 @@
+tree: f5111579c2aaa037006c0ec4eb8b77eb60fa37b6
+Python 3.13.18
+$ python3 -I scripts/master-roadmap-inventory.py --check
+PASS: 739 reachable Markdown documents, 140765 source entries
+exit 0

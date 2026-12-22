@@ -17,7 +17,7 @@ built. P2P-AI's side is `P2P-AI/docs/features/licence-routing.md`; its design is
 
 | Piece | What it does | Where |
 |---|---|---|
-| Format-wide detection (LIC-1) | One licence id from `registry/unx-license-flags.json` (17 ids) or `unknown`, from every evidence NEXUS can read | `crates/nexus-detect/src/licence_detect.rs` |
+| Format-wide detection (LIC-1) | One licence id from `registry/unx-license-flags.json` (25 licences) or `unknown`, from every evidence NEXUS can read | `crates/nexus-detect/src/licence_detect.rs` |
 | Project detection (LIC-2) | The licence of a user's software project (LICENSE, package.json, Cargo.toml, pyproject.toml) | same module, `detect_project_licence` |
 | Grow inheritance (LIC-3) | A grown `.nxm` component carries the licences of **every** source model | `crates/nexus-runtime/src/grow_nxm.rs` |
 | Merge / train inheritance (LIC-5) | Produced-model records fill missing parent licences by detection | `crates/nexus-runtime/src/native_work.rs` |
@@ -55,8 +55,8 @@ SPDX id maps directly; `other`, empty, an unknown id, an unparsable or over-long
 several licences (`MIT OR Apache-2.0`) gives `unknown` here — the whole expression is kept as evidence and the
 P2P-AI resolver evaluates it part by part.
 
-Licence texts are identified by stable phrases (`identify_licence_text`, 16 fingerprints, one per registry
-licence). AGPL/LGPL are checked before GPL, the NC/SA Creative Commons variants before plain CC-BY. GPL v2 and any
+Licence texts are identified by stable phrases (`identify_licence_text`; every registry licence has a
+fingerprint, and a unit test fails when one is missing). AGPL/LGPL are checked before GPL, the NC/SA Creative Commons variants before plain CC-BY. GPL v2 and any
 licence outside the registry are not guessed. A file with two unrelated licence texts is `unknown`.
 
 ### 2.2 The resolution rule (`resolve_evidence`)
@@ -214,8 +214,9 @@ standing `cargo audit` results apply (see [`../SECURITY-LOG.md`](../SECURITY-LOG
 
 ## 6. Limitations and known risks
 
-- Only the 17 registry licences resolve. Stability AI, Qwen research, Llama 3/3.1/3.3, DeepSeek, Mistral research
-  and other model-specific terms read as `unknown` until a registry entry (and fingerprint) is added.
+- Only the 25 registry licences resolve. They include the Llama 3.1, 3.2, 3.3 and 4, Gemma, Qwen, Qwen research,
+  DeepSeek, Stability AI community and Mistral research terms. Any other model-specific text reads as `unknown` until a
+  registry entry (and fingerprint) is added.
 - A dual-licence expression (`MIT OR Apache-2.0`) is not one id at this layer; the pool rule needs **every** id
   in it accepted, which is stricter than choosing a branch.
 - DDUF archives are not opened for a README/LICENSE inside; their licence comes from the folder around them.

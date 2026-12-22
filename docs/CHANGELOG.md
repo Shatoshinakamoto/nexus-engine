@@ -1,3 +1,127 @@
+## 2026-12-22 - Thinking cap for reasoning models, keep-alives on the Claude-style and Codex-style streams (BML-11), and a needle check for long contexts
+
+### Added
+- `nexus_max_think_tokens` on `/v1/chat/completions`, `/api/chat` and `/api/generate`, and through the proxy for
+  models that the native runtime serves: once a `<think>` block holds that many tokens, the model's own `</think>` is
+  forced and the answer starts. 1 to 16384, not below `nexus_min_think_tokens`; off unless the field is sent. Up to
+  the cap a greedy answer is the same as without it. Library: `GenSession::set_max_think_tokens`,
+  `Injector::set_max_think_tokens`, `Injector::think_caps`.
+- `/v1/messages` uses the client's own `thinking.budget_tokens` as the cap when the model has a thinking block. A model
+  without one answers as before.
+- The runtime's own field is refused with a plain 400, before any token, when it could not work: a model without a
+  thinking block, a JSON-constrained answer (`response_format`, `format`), audio input, an Ollama-served model, a wrong
+  type or a value out of range.
+- `nexus_think` in the reply has a third counter, `capped` (thinking blocks closed by the cap).
+- `scripts/real/needle_check.py` ([page](commands/needle-check.md)): hides one fact in a long document, asks for it at
+  several lengths and depths, and compares two settings. `prompt --out` writes the document with the same bytes on every
+  system. 29 tests.
+- `scripts/lcb/nexus_lcb.py gen --max-think-tokens N` ([page](commands/nexus-lcb.md)): measures the cap with
+  LiveCodeBench.
+- [`docs/research/tpu-big-model-lessons.md`](research/tpu-big-model-lessons.md#bml-pc-3-steps): the exact steps of
+  PC check `BML-PC-3` (does a smaller KV store lose facts or code quality on an MLA model?).
+
+### Fixed
+- `/v1/messages` and `/v1/responses` streams never sent a keep-alive while the model read a long prompt or wrote a tool
+  call, although the code for it was there: the inner stream's own keep-alives restarted the timer each time. They now
+  send one after 15 seconds without anything for the client. Measured on Qwen3-0.6B with a prompt that took 119 seconds
+  to read: nothing for 119 seconds before the fix, seven keep-alives after it.
+
+### Changed
+- `nexus_think` is now in replies without streaming and in tool turns too. Before, only the last frame of a plain
+  stream had it.
+- [`docs/features/mid-prompt-extensions.md`](features/mid-prompt-extensions.md) has a table of the keep-alives of every
+  chat stream. The Ollama-shaped streams cannot have one.
+
+### Known limits
+- The router (`nexus-router9`) does not pass a client's thinking budget or `nexus_max_think_tokens` on to the native
+  runtime yet; the cap works on the runtime's own routes and through `nexus-proxy`'s `/v1/chat/completions`.
+- A check through a real Cloudflare tunnel is still open.
+
+Test records: the test list of [features/mid-prompt-extensions.md](features/mid-prompt-extensions.md).
+
+## 2026-12-22 - Documentation: about 40 statements corrected against the code
+
+While the guide pages of the public site were written, each statement they took from `docs/` was checked against the code
+and the archived runs. Where the two differed, the documents now say what the code does. No program behaviour changes.
+
+### Added
+- [`nexus-codeingest`](commands/nexus-codeingest.md): the first page about this command, with both of its subcommands tried
+  on a real repository.
+- A dated note in `HistoryTest/runs/2026-12-22_095821Z_share_253c1e4`: its totals count only the UI tests, while the
+  browser check in the same log ended with 2 failures.
+
+### Changed
+- Tools and approvals: [held tool calls](features/held-tool-calls.md), [MCP-NX](features/mcp-nx.md),
+  [native tool calls](features/native-tool-calls.md), [`nexus`](commands/nexus.md) (`--sandbox`),
+  [browser agent](features/browser-agent.md) and [`nexus-browse`](commands/nexus-browse.md) (how to get the program, safer use).
+- Develop tab: [coordinator workflows](features/coordinator-workflows.md), [Develop tab](features/develop-tab.md),
+  [CLI workers](features/cli-workers.md), [quality hub](features/quality-hub.md), [documenter](features/documenter.md),
+  [Fast Anything](features/fast-anything.md) and [code learning](features/code-learning.md). Several pages still called
+  Windows checks open that passed on 2026-12-07.
+- Knowledge and documents: [notebook](features/notebook.md) (6 passages of 1,000 characters, all four gate runs),
+  [category database context](features/catdb-context.md), [document conversion](features/document-conversion.md).
+- Distillation and sharing: [`nexus-distil`](commands/nexus-distil.md), [autonomous distillation](features/autonomous-distillation.md),
+  [building from existing models](features/building-from-existing-models.md), [tool share](features/tool-share-connector.md),
+  [community hub](features/community-sharing-hub.md), [settings export](features/settings-export-and-share.md) (the real button names).
+- Models: [big-model slicing](features/big-model-slicing.md), [IQ decoder](features/iq-quant-dequant.md),
+  [K-quant kernels](features/native-kquant-kernels.md) and [low-bit kernels](features/native-lowbit-kernels.md) agree on which
+  switch keeps which type in place.
+- [Licence detection](features/licence-detection-and-pools.md) (25 licences, not 17), [9router](features/router9.md) and
+  [environment variables](configuration/environment-variables.md).
+- Public site: the big-model, documents, sandbox, security, browser agent and Develop pages say the same, without claims
+  that the code does not keep.
+
+## 2026-12-22 - SD-Turbo loads in less memory, sliced attention, and the planner around real pictures (LTX-E28..E30)
+
+### Added
+- Sliced attention for SD-Turbo (LTX-E29), opt-in with `NEXUS_SD_ATTENTION=sliced`: a second kernel over the same
+  weights that never builds the full score matrix. Working memory at 768 pixels falls from 3.50 to 0.50 GiB and a
+  step gets about 10 to 25 % faster. In 7 real pictures no colour value is more than 1 of 255 away from the default picture.
+- `crates/nexus-runtime/src/media_plan_hook.rs` (LTX-E30), opt-in with `NEXUS_MEDIA_PLAN_HOOK=1`: the media job
+  planner now runs around real SD-Turbo text-to-image jobs. It uses the full decoder when it fits and the banded one
+  when not (same pixels), refuses a job that cannot fit with a 503 before anything is loaded, and learns proofs and
+  stage times from finished jobs. `NEXUS_MEDIA_PLAN_ALLOW_SLICED=1` lets it use sliced attention. Off by default; the
+  default path runs no planner code, and pictures through the hook are bit-identical to it.
+- `POST /v1/nexus/media/plan`: new optional fields `job.attention`, `allow_sliced` and `decoders_loaded`; the answer has
+  `closeness` (`identical`, `rounding`, `preview`).
+- `crates/nexus-runtime/examples/sd_turbo_paths.rs`: makes the same picture two ways (attention kernels, decoders,
+  loaders, hook) and counts the differing colour values.
+
+### Changed
+- SD-Turbo reads its U-Net one tensor at a time (LTX-E28). Peak memory while loading falls from 7.74 to 5.01 GiB and
+  loading from 7.5 to 6.4 s; weights, model hash and pixels are the same. `NEXUS_SD_LOAD=buffered` selects the old
+  loader.
+- The planner's SD-Turbo law is fitted again to 25 pictures of the changed engine (held-out pictures: peak memory
+  0.1 % off on average, total time 7.9 %). A decoder that still has to be loaded is now part of the need.
+- `docs/roadmap/LTX-CONCEPTS-PLAN.md`: LTX-E28, E29 and E30 done, build log in section 6.3.
+
+Runs: `HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b` (memory, times, pictures) and `HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c` (tests).
+
+## 2026-12-22 - Front matter: document text no longer goes to a proxy or a redirect target
+
+### Security
+- `nexus-docconv --front-matter` ignores proxy settings and follows no redirect. Before this fix a set `HTTP_PROXY` or
+  a redirect from the model's address received the text. An endpoint that answers with a redirect now makes
+  the conversion fail (exit 2). Test: `crates/nexus-runtime/tests/front_matter_stays_local.rs`, run
+  [here](../HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb/RUN.md). Details: `docs/SECURITY-LOG.md`.
+
+## 2026-12-22 - Draft contract for opening a separate IDE on Windows, and an updated letter (FQK-43)
+
+### Added
+- [External IDE contract](files/external-ide-contract.md) (`nexus-external-ide`, version 1, draft): how NEXUS Desktop
+  will find an IDE that is a separate program, ask for its version and state, and open it. The first use is a Windows
+  build of the owner's unofficial Kairos-IDE fork. The IDE brings a small control program with three commands. Each
+  state has its own exit code. The option names, reason words and numbers from 10 upwards are our own. Opening the
+  IDE starts no new agent work; interrupted agents may go on only if the person switched that on in the IDE. Nothing
+  is built.
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): section 4.7, row FQK-43, two new owner decisions (8.2 items 13
+  and 14) and PC check FQK-PC-9.
+
+### Changed
+- The letter to the author (plan 9.3, ready and not sent; only the owner sends it) now says that the fork's Windows
+  plan is public as a draft, where the contract page came from, which rule the agents follow, and what happens without
+  an answer.
+
 ## 2026-12-22 - Community hub: a separate data folder is its own peer, confirmations in plain words, split models and picture encoders named right (SWM-20, CSH-59, CSH-PC-3b)
 
 The rest of what the PC check of the hub on Windows 11 found (engine `5e7e037e5`), and one wider fault that turned up

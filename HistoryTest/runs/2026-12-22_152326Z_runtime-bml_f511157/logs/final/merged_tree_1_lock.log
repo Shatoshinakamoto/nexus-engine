@@ -1,0 +1,4 @@
+tree: df9981458ab7eeca445fd3db2e0385f3067ca6ec
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ bash -c cargo metadata --locked --format-version 1 > /dev/null
+exit 0 after 0 s

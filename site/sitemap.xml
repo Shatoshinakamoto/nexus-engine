@@ -427,6 +427,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-catalog</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-catdb</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-cli</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-codeingest</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-develop</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-distil</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-docconv</loc></url>
@@ -505,6 +506,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/docs-settings-store</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/e2e-tracked-file-exceptions</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/egress-allowlist</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/external-ide-contract</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/fit-cards</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/gitattributes</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/gitleaks-ignore</loc></url>
