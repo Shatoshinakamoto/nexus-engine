@@ -213,8 +213,12 @@ the value figures. <code>nexus-share index-scores FILE</code> loads it into the 
 <code>item_type_scores</code>; a full snapshot each time) and <code>nexus-share search</code> gains the filters of plan section 10:
 <code>--min-score</code>, <code>--type SIG [--min-type-score N]</code>, <code>--bench-verified</code> (network-only Universal Score present; named so
 it is not confused with the publisher MFA badge) and <code>--sort score|type|value</code>; each listing in the results carries
-a <code>scores</code> object. A listing matches its scores by listing CID (what the hub queues jobs under), else by its one
-file's CID (a model benchmarked as a bare GGUF), else by its content root CID. Signed manifests are unchanged.
+a <code>scores</code> object. A listing matches its scores by listing CID (what the hub queues jobs under), else by the CID of
+its one content file (a model benchmarked as a bare GGUF), else by its content root CID. Documents (<code>.md</code>, <code>.txt</code>,
+<code>LICENSE</code>, <code>NOTICE</code>) don't count as content, because a full copy of an Apache-2.0 or MIT model must carry its licence
+text (CSH-22). A config, a tokenizer or a second weights file does: the score of one file would not be about all of the
+package (CWE-345). Until 2026-12-22 only a listing with exactly one file matched, so a model posted with its licence
+text showed no score; an existing index is corrected when it is next opened. Signed manifests are unchanged.
 Real check of the index side: the real Qwen2.5-0.5B Q4_K_M GGUF packed as a signed model listing picks up its
 network scores (T→T 92) next to 834 import-only models, filters and sorts behave, hostile filter values and a
 malformed scores file are refused (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_053637Z_bench_9529b52/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_053637Z_bench_9529b52</code></a>, gate
@@ -270,7 +274,7 @@ judge needs a larger model (PC or GPU provider).</p>
 <p>Master admins approve or reject imported records in the master's review queue (master-service
 <code>docs/features/bench-import-reviews.md</code>), and the master serves a signed list of decisions. <code>src/review.rs</code> verifies
 that list against a pinned master key (Ed25519 over <code>&quot;NEXUS-BENCH-IMPORT-REVIEWS-V1\n&quot; + list</code>, canonical list,
-allow-listed reasons, one decision per digest) and every command that reads records takes <code>--reviews FILE --reviews-key HEX</code>: a rejected import is refused (<code>rejected_in_review:&lt;reason&gt;</code>); <code>--reviewed-only</code> also refuses
+allow-listed reasons, one decision per digest) and every command that reads import records takes <code>--reviews FILE --reviews-key HEX</code>: a rejected import is refused (<code>rejected_in_review:&lt;reason&gt;</code>); <code>--reviewed-only</code> also refuses
 imports nobody approved (<code>not_reviewed</code>). A digest is SHA-256 of the import record's canonical bytes, the same on
 both sides; a cross-language vector signed by the master's TypeScript code is in the unit tests.</p>
 <h3 id="reviewer-trust-lists-nbs-37-client-side">Reviewer trust lists (NBS-37, client side)</h3>
@@ -562,8 +566,8 @@ candidates yet. The card has not been clicked through in the packaged desktop ap
 </tr>
 <tr>
 <td>A mistyped option silently weakening a check</td>
-<td><code>evidence</code> and <code>evidence-check</code> stop on an option they do not take (a mistyped <code>--require-pq</code> would otherwise drop the post-quantum requirement); error text shows file names escaped</td>
-<td>CWE-636, CWE-117</td>
+<td><code>cli.rs</code>: each command has a list of the options it takes and the number of its arguments; anything else, an option without its value or with two values stops the tool with exit 2 before a file is read or a key made (a mistyped <code>--require-pq</code> would otherwise drop the post-quantum requirement); unit tests try every option on every command; error text shows the caller's words escaped</td>
+<td>CWE-636, CWE-20, CWE-117, NIST SI-10</td>
 </tr>
 <tr>
 <td>A flood of made-up hardware classes</td>
@@ -779,8 +783,7 @@ another node confirmed the value, that the signer is one you admit, or that the 
 must make its lines with its own <code>nexus-bench</code>, or keep the signed records and check again; <code>evidence-check</code> only
 says a line is well formed. Without <code>--model-file</code> a line names the model by content id alone, so a store that
 knows files by SHA-256 can't bind it. Only result records get a line: published (imported) numbers and judge
-grades do not. Hashing the model reads the whole file once (about 20 s for 491 MB in a debug build). The older
-<code>nexus-bench</code> commands still skip options they do not know (plan row NBS-56).</p>
+grades do not. Hashing the model reads the whole file once (about 20 s for 491 MB in a debug build).</p>
 </li>
 </ul>
 <h2 id="7-troubleshooting">7. Troubleshooting</h2>
@@ -849,8 +852,12 @@ grades do not. Hashing the model reads the whole file once (about 20 s for 491 M
 <td>That line was edited, cut or written by another tool or a newer format. Make it again from the signed record with <code>nexus-bench evidence</code>.</td>
 </tr>
 <tr>
-<td><code>error: unknown or repeated option</code> (exit 2)</td>
-<td><code>evidence</code> takes only <code>--model-file</code> (once) and <code>--require-pq</code>; <code>evidence-check</code> takes none. Check the spelling: nothing was read.</td>
+<td><code>error: unknown option</code>, <code>needs a value</code>, <code>given more than once</code>, <code>an argument is missing</code>, <code>unexpected argument</code> (exit 2)</td>
+<td>The command line does not fit the command; the help lines below the error show what it takes. Nothing was read or written. Since NBS-56 this holds for every command: a script that passed an option which did nothing now stops, so remove that option (<a href="../commands/nexus-bench.html">rules</a>).</td>
+</tr>
+<tr>
+<td><code>missing_confirmed</code></td>
+<td><code>host check</code> got <code>--admitted</code> or <code>--tolerance</code> without <code>--confirmed</code>, where they would do nothing. Add <code>--confirmed N</code>, or leave them out.</td>
 </tr>
 <tr>
 <td><code>bad_registry_text</code></td>
@@ -864,6 +871,25 @@ grades do not. Hashing the model reads the whole file once (about 20 s for 491 M
 </table></div>
 <h2 id="8-test-evidence">8. Test evidence</h2>
 <ul>
+<li>
+<p>Strict options (NBS-56): 4 unit tests in <code>cli.rs</code> (every option tried on every command, help text and table equal)
+and 3 tests with the real program in <code>tests/cli_options.rs</code> (nothing read, written or signed after a refusal; the
+synopsis on the docs page equals the help text), in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_151130Z_bench_125f885/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_151130Z_bench_125f885</code></a> (234 tests of nexus-bench and nexus-share passed). The 29 check
+scripts that call the tool, five of them in nexus-p2p-network, all pass with the new program:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_151158Z_bench_125f885/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_151158Z_bench_125f885</code></a> (21 of 22; <code>nbs_pack_real.sh</code> broke its own pipe),
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_151529Z_bench_da3b86c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_151529Z_bench_da3b86c</code></a> (6 of 9, <code>nbs_pack_real.sh</code> among them),
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_153000Z_bench_da3b86c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_153000Z_bench_da3b86c</code></a> (2 of the 3 left) and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_153554Z_bench_da3b86c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_153554Z_bench_da3b86c</code></a> (the last one, after p2pbench learned to wait when
+Hugging Face answers &quot;too many requests&quot;). The notes of the runs say why the others failed at first.</p>
+</li>
+<li>
+<p>Score of a model posted with its licence text (NBS-26 fix): <code>a_model_with_its_licence_text_shows_its_score</code> in the
+crate tests above and <code>scripts/real/nbs_index_scores_real.sh</code> with the real model and 833 real scored models in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_151158Z_bench_125f885/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_151158Z_bench_125f885</code></a>; the 38 runtime tests that read the index in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_155527Z_runtime_012e10d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_155527Z_runtime_012e10d</code></a>. Both crates again on the merged tree:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_155948Z_bench_c8d56c6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_155948Z_bench_c8d56c6</code></a>.</p>
+</li>
 <li>
 <p>Evidence lines (NBS-48, first half): 9 unit tests in <code>evidence.rs</code> and 2 tests that pin the shared vector file to
 the writer and the reader, in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_131943Z_bench_9a88a96/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_131943Z_bench_9a88a96</code></a> (130 crate tests passed); the gate

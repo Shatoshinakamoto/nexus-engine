@@ -139,7 +139,7 @@ by hand. It runs as a normal user and needs no privileges. As root (a throw-away
 <ul>
 <li><code>final_url</code>: the address after scripts ran (a script may have navigated). <code>html</code>: <code>outerHTML</code> of the root element,
 read in an isolated world. Both are untrusted page content.</li>
-<li><code>writes_refused</code>: requests other than GET/HEAD/OPTIONS the page tried (all refused). <code>hosts_refused</code>: connections
+<li><code>writes_refused</code>: requests other than GET/HEAD/OPTIONS and WebSocket connections the page tried (all refused). <code>hosts_refused</code>: connections
 the egress proxy refused (host not allowed, or not a public address).</li>
 <li>Refusal codes: <code>render-bad-request</code>, <code>render-no-browser</code> (no browser at that path, or it did not start),
 <code>render-no-sandbox-refused</code>, <code>render-refused</code> (the broker refused the address or the navigation), <code>render-timeout</code>,

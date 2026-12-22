@@ -21,6 +21,34 @@ Page: [distil auto](commands/distil-auto.md#limits). Run: `HistoryTest/runs/2026
 
 Page: [category database](features/catdb-context.md). Run: `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
 
+## 2026-12-22 - Helper sandboxes: one list of system calls for all of them, and only the needed calls for the two file parsers
+
+Every helper sandbox had its own list of refused system calls, and each list missed ways around its own rule. For
+example, the document parser could not use `open` and `openat`, but `openat2`, `creat` and io_uring opened the same
+file. Details and evidence: [SECURITY-LOG.md](SECURITY-LOG.md), entry of the same day.
+
+### Added
+- `crates/nexus-runtime/src/syscall_policy.rs`: every call that Linux 6.10 knows, in exactly one group, and the rules of
+  the six sandboxes. Manual: [files/helper-sandbox-calls.md](files/helper-sandbox-calls.md).
+- `crates/nexus-runtime/tests/sandbox_refusals.rs`: a real process in every sandbox tries 81 calls, with a control run
+  outside of any sandbox.
+- `GET /v1/nexus/isolation`: `allowed_syscalls`, `first_unreviewed_syscall` and the layers `no-file-changes`,
+  `no-other-processes` and `no-kernel-controls`. `denied_syscalls` of `cpu-parser` now holds every call that is not
+  allowed.
+
+### Changed
+- The document parser, the dream verifier and the PyTorch converter may make only the calls that they need once they
+  have started. Before, everything was allowed that was not on a list.
+- A program that is started with the `cpu-parser` profile has a filter from its start: it reads files, changes none and
+  has no network. **A supervised service of your own with `isolation: "cpu-parser"` that writes files stops working**
+  (the write answers "not permitted"). The profile always promised this, but nothing enforced it.
+- No helper can use io_uring, reach into other programs, use namespaces, mounts, kernel keys, bpf or performance
+  events, or type into the terminal that the runtime was started from.
+
+### Fixed
+- `GET /v1/nexus/isolation` said that a speech helper on Linux can write only to its scratch folder. Nothing enforces
+  that, so it says now which layer would.
+
 ## 2026-12-22 - `nexus-bench` stops at an option it does not take (NBS-56)
 
 ### Changed
@@ -50,6 +78,15 @@ Page: [category database](features/catdb-context.md). Run: `HistoryTest/runs/202
 ### Fixed
 - `docs/commands/nexus-bench.md`: the synopsis is the tool's own help text, kept equal by a test; two rows of the
   options table had a cell too many; `sign-result` prints the public key as `key`, not `public_key`.
+
+## 2026-12-22 - Public site: the browser guide follows the closed gaps of the write gate
+
+### Changed
+- [Browser guide](../site/content/learn/browser-agent.page): it now says what is on main since pull request 546. Live
+  connections, background workers, nested frames and pop-ups can no longer send around the question, WebRTC stays inside
+  the list of allowed sites, and the report leaves out the task and hides a typed password everywhere. The limits stay on
+  the page: requests that only read are not held, pages that need a live connection show no live data, and the command
+  line holds the task while it runs.
 
 ## 2026-12-22 - Fix: a model posted with its licence text shows its benchmark score in the catalog (NBS-26)
 

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo +stable test --config profile.dev.package.nexus-runtime.debug=0 -p nexus-runtime --lib -- syscall_policy isolation sandboxed_converter torch_convert doc_ocr doc_convert dreaming speech_tts voice_clone nxdb_routes embodb_nxdb supervis unx_routes
