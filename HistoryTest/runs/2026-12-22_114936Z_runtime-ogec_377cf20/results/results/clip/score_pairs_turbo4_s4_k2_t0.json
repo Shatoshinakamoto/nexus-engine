@@ -1,0 +1,33 @@
+{
+ "pictures": [
+  {
+   "png": "turbo4_p0_s4_k2_t0.png",
+   "prompt": "a red apple on a wooden table",
+   "clip_score": 0.3215,
+   "best_decoy": 0.2098,
+   "own_is_best": true
+  },
+  {
+   "png": "turbo4_p1_s4_k2_t0.png",
+   "prompt": "a lighthouse on a cliff at sunset",
+   "clip_score": 0.2965,
+   "best_decoy": 0.1341,
+   "own_is_best": true
+  },
+  {
+   "png": "turbo4_p2_s4_k2_t0.png",
+   "prompt": "a bowl of fruit, oil painting",
+   "clip_score": 0.3487,
+   "best_decoy": 0.2319,
+   "own_is_best": true
+  }
+ ],
+ "mean_clip_score": 0.3222,
+ "mean_margin": 0.1303,
+ "retrieval": 1.0,
+ "engine": {
+  "torch": "2.16.0+cpu",
+  "transformers": "4.57.1",
+  "clip": "clipdir"
+ }
+}

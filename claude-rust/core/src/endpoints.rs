@@ -664,6 +664,22 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             enc(&param(o.get("cid"), ""))?
         )),
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
+        // NBS-47: smallest installed model meeting a minimum score here; same keys, caps and encoding as the
+        // TypeScript table (CWE-74). The runtime validates every value.
+        "benchPick" => {
+            let mut pairs: Vec<(String, String)> = vec![
+                ("benchmark".into(), units_lossy(&param(o.get("benchmark"), ""))),
+                ("min".into(), units_lossy(&param(o.get("min"), ""))),
+            ];
+            if o.contains_key("min_items") {
+                pairs.push(("min_items".into(), int_param(o.get("min_items"), 100, 10_000_000).to_string()));
+            }
+            if o.get("confident") == Some(&Value::Bool(true)) {
+                pairs.push(("confident".into(), "true".into()));
+            }
+            let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+            EndpointCall::get(format!("/v1/nexus/bench/pick?{}", url_search_params(&refs)))
+        }
         // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
         "sharePack" => EndpointCall::post(
             "/v1/nexus/swarm/share/pack",
@@ -854,6 +870,11 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             }
             EndpointCall::post("/v1/nexus/embodb/config", Value::Object(m))
         }
+        // Remote hands "I'm here" switch (docs/features/remote-hands-presence.md, ENW-33). SECURITY: same rules as
+        // endpoints.ts: the caller's body is ignored and one fixed boolean is sent (CWE-20, CWE-73).
+        "handsPresenceGet" => EndpointCall::get("/v1/nexus/hands/presence"),
+        "handsPresenceHere" => EndpointCall::post("/v1/nexus/hands/presence", serde_json::json!({"here": true})),
+        "handsPresenceAway" => EndpointCall::post("/v1/nexus/hands/presence", serde_json::json!({"here": false})),
         // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b). SECURITY: documented keys only
         // (CWE-915); the config change is a patch and sensitive (native confirmation + audit); the preview names a
         // registered store, never a path (CWE-22); the runtime validates everything again.

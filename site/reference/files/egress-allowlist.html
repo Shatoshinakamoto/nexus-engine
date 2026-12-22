@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network-I/O surface allowlist (zero-telemetry audit) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Network-I/O surface allowlist (zero-telemetry audit)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">44</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxs-sheet-format.html">.nxs sheet format</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/bench-record-formats.html">Benchmark record formats and data files</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/share-hub-files.html">Community hub files (share/hub.json, hub-state.json, revocation…</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/distil-record-formats.html">Distillation and LoRA job records</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/e2e-tracked-file-exceptions.html">E2E static-scan exceptions (tracked files, SQL markers, languag…</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/egress-allowlist.html" aria-current="page">Network-I/O surface allowlist</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/bench-review-trust.html">Reviewer trust file</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/share-package-format.html">Share package format</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/site-ecosystem.html">site/tools/ecosystem.json: the list of public NEXUS sites</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">thirdparty/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Network-I/O surface allowlist (zero-telemetry audit)</span></p>
+<article class="content prose">
+<h1 id="network-io-surface-allowlist-zero-telemetry-audit">Network-I/O surface allowlist (zero-telemetry audit)</h1>
+<p>Roadmap <strong>D12 &quot;Zero-Telemetry Network-Socket Audit&quot;</strong> (audit item #22, first half).</p>
+<h2 id="what-this-is-and-what-reads-it">What this is and what reads it</h2>
+<p>NEXUS is local-first: by default it opens <strong>no outbound network socket</strong>, and network I/O is
+confined to a small, named set of opt-in modules. The test
+<code>crates/nexus-runtime/tests/egress_surface_audit.rs</code> enforces that: it scans every
+<code>crates/*/src/**.rs</code> file and <strong>fails CI</strong> if a file that is not on the allowlist names a
+network-I/O constructor. The authoritative allowlist is the <code>ALLOWED_NET_IO_FILES</code> array in that
+test; this page is its human-readable companion — the <em>why</em> for each entry.</p>
+<p>The audit runs under <code>cargo test</code> (the nexus-engine CI gate), so a new <code>reqwest</code> / <code>TcpStream</code> /
+<code>UdpSocket</code> / QUIC call cannot reach a shipping build without a reviewer adding the file here and
+to the test. That is the enforcement point that makes &quot;zero telemetry by default&quot; auditable.</p>
+<p>Security standards: NIST SP 800-53 <strong>SC-7</strong> (boundary protection), <strong>CM-3</strong> (change control),
+<strong>AU-6</strong>; CISA Secure-by-Design; guards against <strong>CWE-200</strong> (information exposure), <strong>CWE-359</strong>
+(privacy) and shrinks the <strong>CWE-918</strong> (SSRF) review surface.</p>
+<h2 id="format-and-how-the-audit-matches">Format and how the audit matches</h2>
+<ul>
+<li><strong>Granularity:</strong> whole files, workspace-relative, forward slashes (e.g.
+<code>crates/nexus-proxy/src/upstream.rs</code>).</li>
+<li><strong>Markers (substring, conservative):</strong> <code>reqwest::</code>, <code>TcpStream::connect</code>, <code>TcpListener::bind</code>,
+<code>UdpSocket::</code>, <code>hyper::Client</code>, <code>hyper_util::</code>, <code>ureq::</code>, <code>tokio::net::Tcp</code>, <code>tokio::net::Udp</code>,
+<code>quinn::</code>. A file that names any of these — even in a comment — is &quot;on the surface&quot;. This can
+only <strong>over</strong>-report (a mention in a comment forces a one-line review), never under-report.</li>
+<li><strong>Scope:</strong> <code>src/</code> only. <code>tests/</code>, <code>examples/</code> and <code>benches/</code> are development code that may open
+sockets freely; they are not in a shipping build.</li>
+<li>The audit fails in <strong>both</strong> directions: an un-allowlisted file with network I/O (a new,
+un-reviewed egress site — the thing the gate exists to catch), <strong>and</strong> an allowlisted file that
+no longer has network I/O (a stale entry to prune, so the list keeps reflecting reality).</li>
+</ul>
+<h2 id="how-to-change-it-safely">How to change it safely</h2>
+<ol>
+<li>Confirm the new file's network use is <strong>intentional and opt-in / local-only</strong> — not telemetry.
+Check it resolves/validates destinations (loopback or private where applicable, CWE-918) and
+logs no secrets or PII (CWE-200/532).</li>
+<li>Add the file to <code>ALLOWED_NET_IO_FILES</code> (keep it <strong>sorted</strong>) and add a row below with the reason
+and date.</li>
+<li>A reviewer approves the addition the way a firewall-rule change is reviewed. An over-broad entry
+(e.g. a core inference module) would defeat the audit — do not add one to silence the test.</li>
+</ol>
+<h2 id="allowlist-entries">Allowlist entries</h2>
+<p>Every entry below is network I/O that is either explicitly opt-in (the operator turns the feature
+on) or confined to loopback / the local LAN. All added <strong>2026-12-20</strong> to seed the audit (roadmap
+D12 / audit item #22a); the &quot;who/what requested&quot; is the pre-existing networking feature each file
+already implements.</p>
+<h3 id="proxy--the-openaiollama-compatible-gateway-and-its-upstreams-opt-in-server">Proxy — the OpenAI/Ollama-compatible gateway and its upstreams (opt-in server)</h3>
+<p>These run only when the operator starts the proxy server; they forward chat/embed/tool calls to
+configured upstreams (local or operator-chosen), not to any NEXUS-controlled endpoint.</p>
+<ul>
+<li><code>crates/nexus-proxy/src/server.rs</code> — the gateway HTTP listener.</li>
+<li><code>crates/nexus-proxy/src/upstream.rs</code> — upstream request forwarding.</li>
+<li><code>crates/nexus-proxy/src/routes/chat.rs</code>, <code>routes/embed.rs</code>, <code>routes/tags.rs</code>,
+<code>routes/tools.rs</code>, <code>routes/inject.rs</code>, <code>routes/swarm.rs</code> — per-endpoint forwarding.</li>
+<li><code>crates/nexus-proxy/src/offline.rs</code> — offline-mode gating of the above.</li>
+<li><code>crates/nexus-proxy/src/artex.rs</code>, <code>routes/artex.rs</code> — the opt-in ARTEX console (AGPL, gated).</li>
+<li><code>crates/nexus-proxy/src/decepticon.rs</code> — opt-in Decepticon client; endpoint validated to
+loopback/private only (CWE-918, hardened in PR #503).</li>
+<li><code>crates/nexus-proxy/src/mcp_nx/browser.rs</code>, <code>mcp_nx/browser_agent.rs</code> — opt-in native browser
+agent (CAP-306 broker), behind an approval/write gate.</li>
+</ul>
+<h3 id="router9--the-9router-port-opt-in-routing-gateway">router9 — the 9Router port (opt-in routing gateway)</h3>
+<ul>
+<li><code>crates/nexus-router9/src/server.rs</code>, <code>upstream.rs</code>, <code>ollama.rs</code>, <code>orchestra.rs</code>,
+<code>bin/nexus-router9.rs</code> — the local routing gateway and its provider upstreams; runs only when
+the operator starts it.</li>
+</ul>
+<h3 id="swarm--p2p-transport-opt-in-peering-lan-discovery-is-multicast-not-internet">swarm / P2P transport (opt-in peering; LAN discovery is multicast, not internet)</h3>
+<ul>
+<li><code>crates/nexus-swarm/src/transport.rs</code>, <code>client.rs</code>, <code>relay.rs</code>, <code>responder.rs</code>, <code>manager.rs</code>,
+<code>bin/nexus-stuns.rs</code> — the NEXUS-owned QUIC transport, STUN and relay for slice swarms.</li>
+<li><code>crates/nexus-swarm/src/discovery.rs</code> — LAN discovery over UDP multicast (local segment only).</li>
+<li><code>crates/nexus-swarm/src/mdns_discovery.rs</code> — mDNS/DNS-SD announce + browse on the hardened LAN
+multicast socket (224.0.0.251:5353, TTL 1). Added 2026-12-20 (P02 wiring). Non-public-source
+receive only, consent + kill-switch gated announce, per-source rate limiting; no telemetry and no
+attacker-controlled destinations, so no SSRF surface (CWE-200/918). Reviewed and approved for this
+allowlist by this change.</li>
+<li><code>crates/nexus-mesh/src/gossip.rs</code> — mesh gossip among opted-in peers.</li>
+</ul>
+<h3 id="p2p-core-the-contributornode-control-plane-opt-in">P2P core (the contributor/node control plane; opt-in)</h3>
+<ul>
+<li><code>crates/nexus-p2p-core/src/account.rs</code>, <code>admin.rs</code>, <code>master_list.rs</code>, <code>tls.rs</code> — node account,
+admin control, master-list fetch and the node's TLS.</li>
+</ul>
+<h3 id="site-learning--hub-lookup-explicit-user-initiated-fetches">Site learning &amp; hub lookup (explicit, user-initiated fetches)</h3>
+<ul>
+<li><code>crates/nexus-sitelearn/src/fetch.rs</code> — &quot;learn this site&quot; crawler; SSRF-guarded, user-initiated.</li>
+<li><code>crates/nexus-runtime/src/hub_lookup.rs</code> — model-hub metadata lookup for an explicit pull.</li>
+<li><code>crates/nexus-catdb/src/model_summary.rs</code>, <code>notebook.rs</code> — fetch model cards / notebooks on
+explicit request.</li>
+</ul>
+<h3 id="runtime-server--opt-in-runtime-features">Runtime server &amp; opt-in runtime features</h3>
+<ul>
+<li><code>crates/nexus-runtime/src/server.rs</code> — the runtime's own HTTP listener (bind).</li>
+<li><code>crates/nexus-runtime/src/catdb_routes.rs</code>, <code>catdb_snapshot_routes.rs</code> — catdb HTTP routes.</li>
+<li><code>crates/nexus-runtime/src/p2pg_stage.rs</code>, <code>p2pg_tls.rs</code> — P2P stage gateway + its TLS.</li>
+<li><code>crates/nexus-runtime/src/tool_share_connector.rs</code> — opt-in tool-share connector (gateway URLs
+validated to https-or-loopback).</li>
+<li><code>crates/nexus-runtime/src/share_ipfs.rs</code> — optional public IPFS for community packages (CSH-20/21) and the one
+HTTP client the share code uses. Added 2026-12-22 (requested by the community sharing hub work; reviewed in that
+change). Off by default (<code>NEXUS_SHARE_IPFS</code> / <code>share_ipfs</code>), every transfer refused in Offline Mode. Talks only
+to the owner's configured routers, gateways, pinning service (https DNS names or loopback http) and Kubo RPC
+(loopback only); never follows redirects; no telemetry (fixed user agent, no ids). Gateways that only a routing
+answer named must be DNS names on 443 and, since this review, must resolve to public addresses only and are
+pinned to them (private, loopback and link-local refused; CWE-918, CWE-350). Everything downloaded is verified
+against the signed manifest before install.</li>
+<li><code>crates/nexus-runtime/src/share_hub.rs</code> — optional community hub client (CSH-10/18, ENW-21). Added 2026-12-22
+(same request and review). No hub is set by default; transfers refused in Offline Mode. Talks only to the hub
+and master addresses the owner saved (https DNS name or loopback http, no redirects); the access key goes only
+to the hub it was entered for; no telemetry. Answers are capped and verified (signed listings, signed
+revocation list); the commons score is display only. Accepted: an owner may point it at a hub on their own
+network, since the address is theirs to choose.</li>
+<li><code>crates/nexus-runtime/src/front_matter.rs</code> — <code>check_loopback</code> endpoint validation helper.</li>
+<li><code>crates/nexus-runtime/src/media_produce.rs</code> — opt-in remote media backends.</li>
+<li><code>crates/nexus-runtime/src/telemetry_tail.rs</code> — local UI telemetry tail (SSE to the local
+dashboard; named only because it mentions the markers — no outbound beacon).</li>
+<li><code>crates/nexus-runtime/src/fourth_mode_sweep_finish.rs</code> (<code>validate_remote_url</code>),
+<code>fourth_mode_swe_audit.rs</code>, <code>fourth_mode_iii_v_closure.rs</code>, <code>fourth_mode_pcie.rs</code>,
+<code>xiv_layer.rs</code> — opt-in Fourth-Mode features with their own remote-URL validation.</li>
+</ul>
+<h3 id="tls-provider">TLS provider</h3>
+<ul>
+<li><code>crates/nexus-tls/src/lib.rs</code> — the one place the workspace selects its TLS crypto provider
+(rustls + aws-lc-rs, hybrid PQ); every HTTPS client takes the provider from here.</li>
+</ul>
+<h2 id="limitations--known-risks">Limitations &amp; known risks</h2>
+<ul>
+<li><strong>Substring, file-granularity:</strong> the audit proves <em>which files may touch the network</em>, not that
+each call is safe. Per-call SSRF / telemetry review is still the author's and reviewer's job
+(this page's reasons record that review). A file could, in principle, add a <em>second</em> unrelated
+network call without re-tripping the gate — mitigation: the reason column is reviewed on any
+change to an allowlisted file.</li>
+<li><strong>Not a runtime block:</strong> this is a build/CI gate, not a sandbox. It cannot stop a dependency from
+opening a socket. Pair it with <code>cargo audit</code> (dependency CVEs) and, for hard runtime egress
+control, OS/network policy.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/egress-allowlist.md"><code>docs/files/egress-allowlist.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/model-shelf.html"><span>Previous</span>Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a><a class="pager-next" href="../../reference/files/claude-desktop-allowlists.html"><span>Next</span>NEXUS Desktop (redesign): allow-lists and deny-lists</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-this-is-and-what-reads-it">What this is and what reads it</a></li><li class="toc-l2"><a href="#format-and-how-the-audit-matches">Format and how the audit matches</a></li><li class="toc-l2"><a href="#how-to-change-it-safely">How to change it safely</a></li><li class="toc-l2"><a href="#allowlist-entries">Allowlist entries</a></li><li class="toc-l3"><a href="#proxy--the-openaiollama-compatible-gateway-and-its-upstreams-opt-in-server">Proxy — the OpenAI/Ollama-compatible gateway and its upstreams (opt-in server)</a></li><li class="toc-l3"><a href="#router9--the-9router-port-opt-in-routing-gateway">router9 — the 9Router port (opt-in routing gateway)</a></li><li class="toc-l3"><a href="#swarm--p2p-transport-opt-in-peering-lan-discovery-is-multicast-not-internet">swarm / P2P transport (opt-in peering; LAN discovery is multicast, not internet)</a></li><li class="toc-l3"><a href="#p2p-core-the-contributornode-control-plane-opt-in">P2P core (the contributor/node control plane; opt-in)</a></li><li class="toc-l3"><a href="#site-learning--hub-lookup-explicit-user-initiated-fetches">Site learning &amp; hub lookup (explicit, user-initiated fetches)</a></li><li class="toc-l3"><a href="#runtime-server--opt-in-runtime-features">Runtime server &amp; opt-in runtime features</a></li><li class="toc-l3"><a href="#tls-provider">TLS provider</a></li><li class="toc-l2"><a href="#limitations--known-risks">Limitations &amp; known risks</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

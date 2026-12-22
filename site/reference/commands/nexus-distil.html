@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-distil · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-distil">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<details class="side-group" open><summary>Commands <span class="count">119</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/agency-agents-sync.html">agencyagentssync.py</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/fast-anything-sync.html">fastanythingsync.py</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nbs-bench-swarm-routes.html">nbsbenchswarmroutes.sh</a></li><li><a href="../../reference/commands/nbs-local-pick-check.html">nbslocalpickcheck.sh</a></li><li><a href="../../reference/commands/nbs-queue-decentral-check.html">nbsqueuedecentralcheck.sh</a></li><li><a href="../../reference/commands/nbs-runtime-pick-routes.html">nbsruntimepickroutes.sh</a></li><li><a href="../../reference/commands/nbs-tally-check.html">nbstallycheck.sh</a></li><li><a href="../../reference/commands/nexus-a2a.html">nexus a2a — hand tasks to other agents over A2A 1.0 (A2A-2, opt…</a></li><li><a href="../../reference/commands/nexus-get.html">nexus get — search and download a model into the NEXUS library</a></li><li><a href="../../reference/commands/nexus-share-cli.html">nexus share — community packages from the main NEXUS CLI</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-bench.html">nexus-bench</a></li><li><a href="../../reference/commands/nexus-browse.html">nexus-browse</a></li><li><a href="../../reference/commands/nexus-catalog.html">nexus-catalog</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-distil.html" aria-current="page">nexus-distil</a></li><li><a href="../../reference/commands/nexus-docconv.html">nexus-docconv - convert office files, PDFs, e-books, web pages …</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-render.html">nexus-render - render one web page with JavaScript for site lea…</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/decide.html">nexus-runtime decide</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/distil.html">nexus-runtime distil</a></li><li><a href="../../reference/commands/distil-auto.html">nexus-runtime distil-auto</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nexus-runtime-guard.html">nexus-runtime guard</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-share.html">nexus-share</a></li><li><a href="../../reference/commands/nexus-sheet.html">nexus-sheet</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/nti128-import-gate.html">nti128importgate.py — import-and-load gate for NTI-128</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/nbs-adapters.html">scripts/bench/nbsadapters.py - network benchmark adapters</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/nexus-lcb.html">scripts/lcb/nexuslcb.py - LiveCodeBench harness (NEXUS main tes…</a></li><li><a href="../../reference/commands/mend-conflicts.html">scripts/mendconflicts.py - mend merge conflicts in the project …</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/media-plan-cells.html">scripts/real/mediaplancells.py and mediaplanprobe - measure rea…</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/bsl10-profile.html">scripts/research/bsl10profile.py - build an expert profile from…</a></li><li><a href="../../reference/commands/bsl19-serve-identity.html">scripts/research/bsl19serveidentity.py - served-answer identity…</a></li><li><a href="../../reference/commands/nti124-localai-collection.html">scripts/research/nti124localaicollection.py</a></li><li><a href="../../reference/commands/nti33-shelf-build.html">scripts/research/nti33shelfbuild.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/artex-upstream.html">scripts/upstream/artexupstream.py - track the ARTEX upstream (i…</a></li><li><a href="../../reference/commands/basalt-upstream.html">scripts/upstream/basaltupstream.py - track the Basalt upstream …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/site-check-ecosystem.html">site/tools/check-ecosystem.mjs</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/nxdb-chat-eval.html">tests/real/runtime/nxdbchateval.py</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-distil</span></p>
+<article class="content prose">
+<h1 id="nexus-distil"><code>nexus-distil</code></h1>
+<blockquote>
+<p>Feature: <a href="../features/autonomous-distillation.html">autonomous-distillation</a>. Records:
+<a href="../files/distil-record-formats.html">distil-record-formats</a>. Training: <a href="distil.html"><code>nexus-runtime distil</code></a>. Security: CWE-347
+(signatures), CWE-345 (chains, gate), CWE-400 (caps), CWE-732 (owner-only key), NIST AU-10.</p>
+</blockquote>
+<p>Lists which model should teach which, signs the plan, records what training did, and keeps a ledger that any machine can
+merge and check. Runs as an ordinary user and makes no network connections.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-distil pairs RESULT... --models FILE [--signature t2t] [--network] [--share-yes] [--demand AXIS=SHARE,...]
+                   [--ledger DIR] [--believe HEX,...] [--require-pq]
+nexus-distil plan RESULT... --models FILE --ledger DIR --key-dir DIR [--student CID] [--teacher CID] [--axis AXIS]
+                   [--mode logits|answers] [options of pairs] [--pq]
+nexus-distil pilot RUN...
+nexus-distil result --plan CID --run FILE --ledger DIR --key-dir DIR [--pq]
+nexus-distil check --result CID --run FILE --ledger DIR --key-dir DIR [--pq]
+nexus-distil audit RESULT... --plan CID --ledger DIR [--share-yes] [--require-pq]
+nexus-distil job SPEC --ledger DIR --key-dir DIR [--pq]
+nexus-distil show --ledger DIR [--admitted HEX,...] [--require-pq]
+nexus-distil lineage CID --ledger DIR [--require-pq]
+nexus-distil import RECORD... --ledger DIR [--require-pq]
+nexus-distil export --ledger DIR --out-dir DIR [--require-pq]
+nexus-distil overlap --items FILE --prompts FILE</code></pre></div>
+<p><code>RESULT</code> is a signed <code>nexus-bench</code> result file or a folder of them. <code>RUN</code> is the <code>--report</code> of <code>nexus-runtime distil</code>.</p>
+<h2 id="commands">Commands</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pairs</code></td>
+<td>All proven pairs in the order they are worth training, the teachers to try in a pilot, and every undecided pair with the benchmark runs that are missing</td>
+</tr>
+<tr>
+<td><code>plan</code></td>
+<td>Signs a plan for the first pair that passes the filters</td>
+</tr>
+<tr>
+<td><code>pilot</code></td>
+<td>Compares the reports of short trial runs and names the teacher that helped most</td>
+</tr>
+<tr>
+<td><code>result</code></td>
+<td>Signs the report of a finished run for a plan, kept or dropped</td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td>Signs your own measurement of somebody else's result; the job must be the same in every setting</td>
+</tr>
+<tr>
+<td><code>audit</code></td>
+<td>Recomputes a plan from the benchmark records it cites</td>
+</tr>
+<tr>
+<td><code>job</code></td>
+<td>Signs a LoRA training request (<a href="../files/distil-record-formats.html#nexus-lora-job-v1-a-request-for-lora-training">fields</a>)</td>
+</tr>
+<tr>
+<td><code>show</code></td>
+<td>Signers, their chains, and all counted records with their confirmation</td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td>Who taught this model, back to the first teacher, with the licence duties</td>
+</tr>
+<tr>
+<td><code>import</code>, <code>export</code></td>
+<td>Exchange records with other machines as files; the order does not matter</td>
+</tr>
+<tr>
+<td><code>overlap</code></td>
+<td>Finds training prompts that repeat benchmark items (exit 1, line numbers)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--models FILE</code></td>
+<td>required</td>
+<td>The models you own (below)</td>
+</tr>
+<tr>
+<td><code>--signature</code></td>
+<td><code>t2t</code></td>
+<td>Model type to compare</td>
+</tr>
+<tr>
+<td><code>--network</code></td>
+<td>off</td>
+<td>Rule for plans other peers rely on: 300 shared items and two agreeing producers, instead of 100 and one</td>
+</tr>
+<tr>
+<td><code>--share-yes</code></td>
+<td>off</td>
+<td>Your yes to sharing a student that carries its teacher's terms (for example &quot;Built with Llama&quot;)</td>
+</tr>
+<tr>
+<td><code>--demand</code></td>
+<td>every skill 1</td>
+<td>Share of your requests per skill, 0..1, for example <code>math=0.6,coding=0.3</code>; raises the skills you use</td>
+</tr>
+<tr>
+<td><code>--ledger DIR</code></td>
+<td>none (<code>pairs</code>), else required</td>
+<td>The ledger folder. <code>pairs</code> uses it to skip pairs that were tried</td>
+</tr>
+<tr>
+<td><code>--believe</code></td>
+<td>own key only</td>
+<td>Signers whose finished runs count as tried</td>
+</tr>
+<tr>
+<td><code>--admitted</code></td>
+<td>none</td>
+<td>Keys whose checks can confirm a result. Without it nothing is confirmed</td>
+</tr>
+<tr>
+<td><code>--student</code>, <code>--teacher</code>, <code>--axis</code>, <code>--mode</code></td>
+<td>none</td>
+<td>Narrow or change what <code>plan</code> signs</td>
+</tr>
+<tr>
+<td><code>--key-dir DIR</code></td>
+<td>required for signing</td>
+<td>Holds <code>distil-ed25519.pk8</code>, created owner-only on first use. Do not use one key on two machines: that makes a fork</td>
+</tr>
+<tr>
+<td><code>--pq</code></td>
+<td>off</td>
+<td>Adds an ML-DSA-65 signature</td>
+</tr>
+<tr>
+<td><code>--require-pq</code></td>
+<td>off, or <code>NEXUS_REQUIRE_PQ</code></td>
+<td>Refuses records without one</td>
+</tr>
+</tbody>
+</table></div>
+<p>An unknown option is an error, so a mistyped safety switch never passes silently.</p>
+<h2 id="model-list">Model list</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">[</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;cid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;bafy...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Qwen2.5-Coder-1.5B&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;licence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;apache-2.0&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;rung&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;vocabulary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;cid&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;bafy...&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Qwen2.5-0.5B&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;licence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;apache-2.0&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;rung&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;vocabulary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5&quot;</span><span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">]</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cid</code></td>
+<td>yes</td>
+<td>The model id used in the benchmark records</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>yes</td>
+<td>Shown; also checked against naming duties</td>
+</tr>
+<tr>
+<td><code>licence</code></td>
+<td>yes</td>
+<td>Licence id. Unknown licences never teach</td>
+</tr>
+<tr>
+<td><code>hosted_api</code></td>
+<td>no (<code>false</code>)</td>
+<td>A model behind a company's API. Never teaches</td>
+</tr>
+<tr>
+<td><code>rung</code></td>
+<td>no (<code>0</code>)</td>
+<td>Place on the tier ladder, 0 = smallest; used for the training order</td>
+</tr>
+<tr>
+<td><code>vocabulary</code></td>
+<td>no</td>
+<td>Any id; equal ids allow <code>logits</code> mode</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="output-and-exit-codes">Output and exit codes</h2>
+<p>JSON on stdout, one fixed code on stderr. 0 done, 1 refused or failed, 2 wrong usage.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nobody_is_proven_better</code></td>
+<td>No pair passes the rule; <code>pairs</code> lists what is missing</td>
+</tr>
+<tr>
+<td><code>licence_refused</code>, <code>licence_local_only</code></td>
+<td>The teacher's terms do not allow it, or not for sharing</td>
+</tr>
+<tr>
+<td><code>already_tried</code></td>
+<td>A believed signer finished this pair</td>
+</tr>
+<tr>
+<td><code>too_many_generations</code></td>
+<td>The chain of distilled teachers is too long</td>
+</tr>
+<tr>
+<td><code>gate_not_passed</code></td>
+<td>The report says <code>kept</code> but its numbers do not</td>
+</tr>
+<tr>
+<td><code>overlap_not_checked</code></td>
+<td>A network result needs a run with <code>--benchmark</code></td>
+</tr>
+<tr>
+<td><code>different_job</code></td>
+<td>Your check used other files, models or settings</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="example">Example</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-distil pairs scores/ --models models.json
+nexus-distil plan  scores/ --models models.json --ledger ledger --key-dir keys     <span class="hljs-comment"># prints plan_cid</span>
+nexus-runtime distil --student small.gguf --teacher big.gguf --train rows.jsonl --heldout held.jsonl \
+  --benchmark items.jsonl --out small.nxu --report run.json
+nexus-distil result --plan bafk... --run run.json --ledger ledger --key-dir keys
+nexus-distil show --ledger ledger</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-distil.md"><code>docs/commands/nexus-distil.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-catdb.html"><span>Previous</span>nexus-catdb</a><a class="pager-next" href="../../reference/commands/nexus-docconv.html"><span>Next</span>nexus-docconv - convert office files, PDFs, e-books, web pages …</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#commands">Commands</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#model-list">Model list</a></li><li class="toc-l2"><a href="#output-and-exit-codes">Output and exit codes</a></li><li class="toc-l2"><a href="#example">Example</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

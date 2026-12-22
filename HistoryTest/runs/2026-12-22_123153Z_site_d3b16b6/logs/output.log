@@ -1,0 +1,63 @@
+TAP version 13
+# Subtest: the workflow grants write access in one job only and uses no action
+ok 1 - the workflow grants write access in one job only and uses no action
+  ---
+  duration_ms: 4.367105
+  type: 'test'
+  ...
+# Subtest: a missing branch is created at the pushed commit
+ok 2 - a missing branch is created at the pushed commit
+  ---
+  duration_ms: 29.23755
+  type: 'test'
+  ...
+# Subtest: a branch that is behind the pushed commit moves forward without force
+ok 3 - a branch that is behind the pushed commit moves forward without force
+  ---
+  duration_ms: 18.166001
+  type: 'test'
+  ...
+# Subtest: nothing is written when the branch already holds the commit
+ok 4 - nothing is written when the branch already holds the commit
+  ---
+  duration_ms: 26.023191
+  type: 'test'
+  ...
+# Subtest: a diverged branch is refused and nothing is written
+ok 5 - a diverged branch is refused and nothing is written
+  ---
+  duration_ms: 39.402797
+  type: 'test'
+  ...
+# Subtest: a failure other than "not found" never creates the branch
+ok 6 - a failure other than "not found" never creates the branch
+  ---
+  duration_ms: 12.806332
+  type: 'test'
+  ...
+# Subtest: an unexpected answer for the branch is refused
+ok 7 - an unexpected answer for the branch is refused
+  ---
+  duration_ms: 10.672225
+  type: 'test'
+  ...
+# Subtest: a commit id or repository name of the wrong shape is refused before any call
+ok 8 - a commit id or repository name of the wrong shape is refused before any call
+  ---
+  duration_ms: 20.514819
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 239.940456
+checked 1459 files, 758 pages, 133024 internal links: no problems
+check-ecosystem: site "engine", 758 pages, 6779 links to other NEXUS sites (15 different pages), 0 problems
+OK   38 features, 559 routes (68 proxy + 491 runtime), 13 CLI commands covered.
+PASS: master-roadmap-check: 719/719 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+PASS: 723 reachable Markdown documents, 140763 source entries

@@ -1,0 +1,11 @@
+id: 2026-12-22_121326Z_distil_b4b6af2
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 21.0
+commit: b4b6af29346bd2845e371adc1d9012b25de3d2a2
+machine: cloud

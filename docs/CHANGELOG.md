@@ -9,6 +9,288 @@
 ### Measured
 - The local 7B passed 0 of 10 (gate needs 8): it never followed the two-level menu path. Row NTI-134 stays open.
   Run: [2026-12-22_124242Z_browser-agent-nti134_403a716](../HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716/RUN.md)
+## 2026-12-22 - Distillation: answers compared row by row, and a long lesson with its rule fixed beforehand (DST-14)
+
+### Changed
+- `nexus-runtime distil` and `distil-auto`: the answer check asks the same held-out questions without and with the adapter
+  and counts only answers that changed. A lesson is dropped when the lost answers are clearly more than the gained ones
+  (Wilson 95 % bound, in whole numbers), no longer for any lower total: in the first real run one answer of 20 had dropped a
+  lesson. The report names `answers_verdict` (`better`, `worse`, `no_clear_difference`) and `largest_change`. The loss check
+  and the size check now come before the answer rounds. Docs: [distil](commands/distil.md),
+  [distil-auto](commands/distil-auto.md), [feature page](features/autonomous-distillation.md).
+- Result and check records may hold `wins` and `losses`. Records without them keep their bytes and the older strict rule.
+  Docs: [record formats](files/distil-record-formats.md#answers-row-by-row).
+
+### Added
+- `nexus-distil answer-rows`: how many held-out questions show a gain of a given size
+  ([nexus-distil](commands/nexus-distil.md#how-many-answers-to-check)).
+- `scripts/real/dst_rows_gsm8k.py` ([page](commands/dst-rows-gsm8k.md)): rows for real runs from one pinned file.
+- `scripts/real/dst_long_lesson.py` ([page](commands/dst-long-lesson.md)): one long lesson, judged by a pass rule and a
+  number of questions that are fixed before it starts. Works on Windows.
+
+### Fixed
+- Both answer rounds use the same held-out rows. Before, the first round ran before over-long rows were left out, so the
+  two rounds could cover different rows.
+- The distillation pages are linked from the master roadmap; `scripts/master-roadmap-check.py` failed on main without them.
+
+Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests, 6 runner tests, roadmap checks](../HistoryTest/runs/2026-12-22_121103Z_distil_ddfbf45/RUN.md),
+[second real run with Qwen2.5 0.5B and 1.5B](../HistoryTest/runs/2026-12-22_112026Z_distil_13f62b8/RUN.md).
+## 2026-12-22 - Public site: only real site changes are deployed
+
+### Added
+- `.github/workflows/site-live.yml`: when a push to `main` changed a file under `site/`, the branch `site-live` is
+  moved forward to that commit. Docs: [configuration/site-live-workflow.md](configuration/site-live-workflow.md).
+- `site/tools/site-live.test.mjs`: 8 tests that run the workflow's script against a stand-in for the GitHub command.
+
+### Changed
+- `site/vercel.json`: Vercel deploys `site-live` and `site-preview/...` branches, and no longer `main`. The Vercel
+  project's Production Branch has to be set to `site-live` in the dashboard.
+
+### Removed
+- `ignoreCommand` in `site/vercel.json`. A deployment it skips still counts toward Vercel's limit of 100 a day.
+
+### Fixed
+- [configuration/site-vercel.md](configuration/site-vercel.md) said it was not documented whether a skipped
+  deployment counts. Vercel documents it: it counts. On 2026-12-22 the allowance ran out and new deployments were
+  refused; of 134 first-parent commits on the four `main` branches in 24 hours, 3 changed a site.
+## 2026-12-22 - Conflict mender: an old entry that only gained a blank line is reported as edited
+
+### Fixed
+- `scripts/mend_conflicts.py`: on a real merge the other side had added an entry and one blank line after an
+  old entry. The merged file was right, but the report said "1 removed". Entries in a replaced run are now
+  paired by their heading line, so that case reads "1 edited, 0 removed". Replaying the real merge with the
+  fixed tool gives the same file as before. A whitespace edit against a real edit of the same entry is now
+  refused as "both sides changed the entry" (before: "one side removed"). Three new tests (28 in all).
+- Run: [checks after the fixes and the merge of main](../HistoryTest/runs/2026-12-22_122805Z_runtime-media-plan_46ef1b5/RUN.md):
+  28 mender tests, 15 planner unit tests, the live route test and 13 fit-script tests pass; clippy and the format
+  check are clean on the planner's targets; end-to-end tiers 1 and 2 pass 100 of 100 each. The replay of the real
+  merge is archived in nexus-p2p-ide (`2026-12-22_121201Z_tools-mender_3f9d90a`).
+
+## 2026-12-22 - LTX concepts plan, conflict mender and media job planner (LTX-X1, LTX-E1..E5)
+
+### Added
+- `docs/roadmap/LTX-CONCEPTS-PLAN.md`: what LTX Desktop, the Lightricks repositories and ltx.io do that NEXUS,
+  P2P-AI-IDE and TandemForge can learn from (ideas only), with a licence table, a gap analysis and 57 rows.
+  Credits in `CREDITS.md`.
+- `scripts/mend_conflicts.py` (LTX-X1), `tests/test_mend_conflicts.py` (25 tests) and
+  `docs/commands/mend-conflicts.md`: after a merge, keeps both sides' entries of `docs/CHANGELOG.md` and
+  `docs/SECURITY-LOG.md` from Git's base, ours and theirs versions, rebuilds the HistoryTest index, and refuses
+  everything it is not sure about. `--check` fails when a tracked text file still holds conflict markers. A real
+  two-sided merge of this repository's logs was mended in 1.14 s.
+- `crates/nexus-runtime/src/media_plan.rs` and `media_plan_route.rs` (LTX-E1..E4, experimental, opt-in): a media job
+  planner. `POST /v1/nexus/media/plan` (404 unless `NEXUS_MEDIA_PLAN_ROUTE=1`) says whether a picture or video
+  request fits in the memory that is free now, which cheaper way would work, and how long it will take stage by
+  stage. Cautious by default; Brave needs `confirmed: true`. It keeps this machine's proofs and failures in
+  `<models>/media_plan/state.json`. The SD-Turbo law is fitted to 26 real pictures: on 10 held-out pictures peak
+  memory is within 0.4 % and total time within 5.8 % on average. It runs nothing and is not yet called by the
+  image path. Manual: `docs/features/media-job-planner.md`.
+- `crates/nexus-runtime/examples/media_plan_probe.rs`, `scripts/real/media_plan_cells.py` (LTX-E5, first version),
+  `tests/test_media_plan_cells.py` (13 tests) and `docs/commands/media-plan-cells.md`: measure real pictures (peak
+  memory and seconds per stage, one process each) and fit the planner's law with held-out cells.
+- Plan rows LTX-E28..E30 from the measurement: SD-Turbo peaks at 7.74 GiB while loading against 4.70 GiB kept; the
+  denoiser's working memory (3.50 GiB at 768 pixels) sets the peak from 704 pixels up; the banded decoder is slower
+  than the full one at every size.
+- Plan row LTX-E31 with section 4.5.1 (asked by the coordinator; `OGEC-8` waits on it): a native diffusion
+  transformer engine with flow-matching samplers. Plan only, nothing built. Licences and sizes of nine candidate
+  models were read at source; Sana 0.6B and Sana-Sprint 0.6B (Apache-2.0 model card, Gemma terms for the text
+  encoder, 8.2 GiB) are the only ones that fit the 15 GB cloud machine. The tensor library already ships Z-Image,
+  FLUX.1 and SD3 model code, but none of those weights fit. Verdict: measure the reference pipeline first, build
+  only with a measured gain.
+
+### Changed
+- `.github/workflows/ci.yml`, job `e2e-validate`: new last step "No merge conflict markers in tracked files"
+  (`python3 -I scripts/mend_conflicts.py --check`). `docs/configuration/ci-workflow.md` lists it.
+- `crates/nexus-runtime/src/lib.rs` and `server.rs`: two module lines and one route line for the planner.
+
+## 2026-12-22 - FocusQueue credit corrected: no licence published, ideas only (FQK-1)
+
+### Fixed
+- FocusQueue was credited as MIT, and as a port, in three places. Its repository publishes no licence and nothing
+  of it was copied; only the idea of an ordered focus queue was used. Corrected:
+  - `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs`: the registry entry is `spdx: "NONE"` with the new
+    mode `InteropMode::IdeasOnly` (was `MIT`, `NativePort`). A new test keeps "no licence" and "ideas only" together
+    for every entry.
+  - `site/content/learn/credits.page`: FocusQueue has its own row, "No licence published", ideas only. The row it
+    shared with models.dev, 9router and bubblewrap keeps "MIT / LGPL-2.0" for those three.
+  - `docs/roadmap/universal-500k-wave2/E01.tsv`: the 2,500 FocusQueue rows (`UEG2-500K-037501`..`UEG2-500K-040000`)
+    carry the status `ideas_only_no_licence` instead of `verified_contract`, with a note on the index page
+    [`roadmap/UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md`](roadmap/UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md).
+  - `CREDITS.md`: the "still to correct" sentence now says what was corrected.
+- `scripts/master-roadmap-check.py` failed on three docs pages added the same day
+  (`commands/site-check-ecosystem.md`, `configuration/site-vercel.md`, `files/site-ecosystem.md`). They are linked
+  from `roadmap/MASTER-UNIFIED-ROADMAP.md` and the roadmap checklist is regenerated.
+
+## 2026-12-22 - Fix: `cargo clippy` failed on main under Rust 1.100 (IQ1 block writer)
+
+### Fixed
+- `crates/nexus-ollama/src/iq_dequant.rs` `write_iq1`: `out.chunks_exact_mut(8)` is now `out.as_chunks_mut::<8>().0`.
+  The CI runner follows the newest stable Rust (rustc 1.100.1), whose clippy has the lint
+  `chunks_exact_to_as_chunks`: it rejects a constant chunk size, so the "cargo clippy" step failed on main and on every
+  open pull request. The line came in with the BML-1b kernels on a cloud box whose Rust (1.97) does not know the lint.
+  The split is the same (the caller checks that the output holds exactly 256 values, so there are 32 groups of 8 and
+  nothing left over), and decoded IQ1_S / IQ1_M weights still match the ggml oracle. `as_chunks_mut` is stable since
+  Rust 1.88; the workspace minimum is 1.95.
+- Checked with the runner's toolchain over the whole workspace (33 crates, no other new lint) and on Rust 1.95.0. Run
+  [`2026-12-22_122735Z_ci-clippy_bbbf458`](../HistoryTest/runs/2026-12-22_122735Z_ci-clippy_bbbf458/RUN.md).
+
+## 2026-12-22 - Front matter: the model names each person's role, author gate met on set 5 (NTI-149)
+
+### Changed
+- `nexus-docconv --front-matter` (prompt v4, `crates/nexus-runtime/src/front_matter.rs`): the model lists every
+  person in the text with a role, and NEXUS keeps writers, signers and contacts. The hand-written signer rules
+  (`front_matter_signers.rs`) are now only the fallback when the model names no usable author.
+- New tidy-up and checks, all on document text: the organisation glued to a signer is cut, an initial becomes the
+  full name the document writes, "i. A." style prefixes are cut, a result that is not a personal name is dropped,
+  people named only after "To:" or "Cc:" are dropped, a contact is dropped when the document has a writer or
+  signer, and the last "Label: Personal Name" line is a last resort.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 5` (now the default).
+
+### Measured
+- Unseen set 4: more phrases (old approach) 77.1% authors, model roles 85.4%, model roles with rules as fallback 89.6%.
+- Gate on new set 5 (48 documents, run once): overall 93.1%, authors 85.4% (41 of 48, target 85%), nothing
+  ungrounded: **met**, by one document. 50.6 s per document on 4 CPU cores (about 6 s more than before), 13.1 GiB
+  peak. Runs: [gate](../HistoryTest/runs/2026-12-22_113242Z_front-matter-nti149_da57770/RUN.md), [unit tests](../HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770/RUN.md).
+- Follow-up `NTI-151`: titles before a name that the tidy-up does not know.
+
+## 2026-12-22 - Verdicts and standing from public benchmark records (NBS-33)
+
+### Added
+- `crates/nexus-bench/src/tally.rs` and `nexus-bench queue tally FILE|DIR... [--admitted KEYS] [--tolerance PERMILLE]
+  [--require-pq]`: every peer works out its own verdict for each benchmark result (`unchecked`, `confirmed`,
+  `rejected`, `disputed`) and a standing for each key (`checks`, `strikes`) from signed jobs, claims and results. No
+  gateway decides. The rule is the gateway's NBS-18 rule for any number of re-runs: a rejection needs two re-runs
+  that agree with each other, a strike needs two matching runs against a run, and a producer key the peer does not
+  admit is no voice for its own result. A rejected result names the re-run that stands instead (`replaced_by`).
+- `scripts/real/nbs_tally_check.sh`: gate with the real binary, real keys and real verification draws
+  ([page](commands/nbs-tally-check.md)).
+- Docs: [nexus-bench](commands/nexus-bench.md) (`queue tally`), [feature page](features/network-benchmark-scoring.md)
+  (rule, threats, limits, troubleshooting), plan row NBS-33 done; plan row NBS-29 is built by the community hub
+  thread as CSH-33.
+- Runs: [crate tests](../HistoryTest/runs/2026-12-22_121218Z_bench_a5d0512/RUN.md) (107 passed),
+  [gate](../HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512/RUN.md) (pass),
+  [queue gate](../HistoryTest/runs/2026-12-22_121224Z_bench_a5d0512/RUN.md) (pass). Two runs of a first draft of the
+  rule (`2026-12-22_115234Z_bench_a5d0512`, `2026-12-22_115238Z_bench_a5d0512`) are kept and marked invalid; two
+  runs made just before the key-list fix (`2026-12-22_120756Z_bench_a5d0512`, `2026-12-22_120830Z_bench_a5d0512`)
+  are valid for the same `tally.rs`.
+
+### Fixed
+- `nexus-bench` key lists (`queue winner --exclude` / `--admitted`, `queue tally --admitted`, `host check
+  --admitted`): a key typed in upper case matched no record, so an excluded key could still win a claim and an
+  admitted key counted for nothing. Keys are now lowered before use. New command page
+  [nbs-queue-decentral-check](commands/nbs-queue-decentral-check.md) for the gate that checks it.
+- Plan row NBS-36: `p2pbench swarm-work` is back on nexus-p2p-network main after an accidental removal (restored as
+  `9797caee6`) and passed its unit tests and real end-to-end check again there.
+
+## 2026-12-22 - Desktop: "I'm here" switch for remote hands (ENW-33)
+
+### Added
+- Tools › Toolkits › **Remote hands** card (`claude-ui/src/components/RemoteHands.tsx`) with one switch, "I'm here".
+  The runtime keeps it as a marker file through `GET` / `POST /v1/nexus/hands/presence`
+  (`crates/nexus-runtime/src/hands_presence_routes.rs`); a `p2phands serve --presence-file` provider refuses and
+  stops remote tasks while it exists. Off until used. "I'm here" is instant; "I'm away" asks for confirmation.
+  Page: `docs/features/remote-hands-presence.md`.
+
+### Fixed
+- `crates/nexus-runtime/src/lib.rs`: the `hands_presence_routes` module line stood before `fourth_mode_xiv_api`, which
+  failed the blocking `cargo fmt -- --check` step on main. The two lines are in the formatter's order again; no code
+  changed. Run: [fmt check](../HistoryTest/runs/2026-12-22_121615Z_runtime-fmt_c457acb/RUN.md), pass.
+
+## 2026-12-22 - Plan: concepts from FocusQueue and Kairos-IDE, and a two-IDE choice (FQK)
+
+### Added
+- [`docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md`](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): 42 plan rows
+  (`FQK-1`..`FQK-42`) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge, the "Choose your IDE" design
+  (P2P-AI-IDE stays the default; Kairos is an optional separate program that the person installs), an open hand-off
+  folder, and a draft letter to the author. Docs only: no product code, `NOTICE` or `third_party/` change.
+- `CREDITS.md` and `docs/files/credits-and-citations.md`: a FocusQueue and Kairos-IDE entry. FocusQueue publishes no
+  licence and Kairos-IDE is AGPL-3.0-only, so both are credited for ideas only; no code was copied and nothing is
+  bundled.
+- Recorded, not yet corrected: an engine registry entry and the public site credits page list FocusQueue as MIT,
+  which is wrong (it has no licence). The correction is the first fix under plan row FQK-1.
+- Run: [docs tests](../HistoryTest/runs/2026-12-22_115610Z_docs_60ef7da/RUN.md), 5 of 6 pass. The one failure is
+  the roadmap index check on five distillation pages that are not linked from the roadmap yet; it fails the same way
+  without this change.
+- Run after merging main: [docs tests](../HistoryTest/runs/2026-12-22_120409Z_docs_462680e/RUN.md), 5 of 6 pass.
+  The roadmap index check now fails on three site pages that main added and has not linked from the roadmap yet
+  (the five distillation pages are fixed on main); it fails the same way on main without this change.
+
+## 2026-12-22 - Public site: the NEXUS sites reference each other from one checked list
+
+### Added
+- One list of the public NEXUS sites, `site/tools/ecosystem.json`, read by `site/tools/ecosystem.mjs`. The same
+  files are kept in the four repositories that publish a site. The builder writes from it: a project bar under the
+  page header, the "NEXUS projects" row of the footer, the project cards and table on the home page and the
+  repository table on the credits page. Docs: [files/site-ecosystem.md](files/site-ecosystem.md).
+- `site/tools/check-ecosystem.mjs` and the same rules inside `site/tools/check.mjs`: this site keeps the pages it
+  promises to the other sites, links only to pages they promise, and links to no repository outside a public
+  allow-list. `--live` asks the other sites over HTTPS. Docs:
+  [commands/site-check-ecosystem.md](commands/site-check-ecosystem.md).
+- [configuration/site-vercel.md](configuration/site-vercel.md): every key of `site/vercel.json`.
+- Visual Lab index: cards for the labs on the other NEXUS sites (`gen ecosystem-labs`).
+
+### Changed
+- `site/vercel.json`: Vercel deploys only `main` and branches named `site-preview/...`, and skips a deployment
+  when nothing under `site/` changed. On 2026-12-22 the four site projects had made 76 deployments in 24 hours,
+  against an account limit of 100 a day.
+- Visual Lab (`site/assets/lab/core.js`, `site/assets/site.css`): labels are placed each frame so they do not cover
+  each other or leave the stage (a label first drops its second line, then moves a little, and is hidden only when
+  no place is free); a narrow stage fits the scene by its shape instead of its width; smaller label type on phones.
+- Site rebuilt from the current documents.
+- `site/README.md` rewritten: it still described an earlier site and said automatic deployments were off.
+
+### Fixed
+- The site said this repository was private (reference page footer, reference index). It is public.
+- Six sections of the Visual Lab index had a heading and no lab. They are removed, and an empty lab group now
+  fails the build.
+- Ten lab pages showed an empty "related labs" list because the group name was written without quotes.
+- `CREDITS.md` linked to a private repository. The credit stays; the link is gone.
+- The home page's list of proxy routes was a block typed by hand into the built `site/index.html`, with an inline
+  style that the site's own Content-Security-Policy blocks. A rebuild removed it, and the CI step "Scope coverage
+  audit" (`scripts/coverage-audit.py --check`) then reported 66 gaps. The list is now written by the builder
+  (`gen route-index service=proxy` in `site/content/index.page`, code in `site/tools/lib/gen.mjs`) from the same
+  parse of the Rust source as the API pages, so it lists all 68 current routes and links each to the API reference.
+- `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated: the three new pages
+  under `docs/` made them stale.
+- Phone layout: the buttons under the home page title overlapped; code blocks no longer widen the page.
+
+### Removed
+- The hand-written project lists on the home page, the credits page and in the footer.
+
+## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
+
+### Added
+- `docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md` section 11a: the gaps found on main (install stops at a folder, fit
+  grades and most search filters are CLI only, proof records cannot travel inside a package), 16 rows that connect
+  the hub to benchmark scores, distillation and LoRA jobs, embodied packs, native low-bit kernels and the IDE
+  (CSH-28..43), 15 rows for the hub itself (CSH-44..58), each with a "worth it" verdict, one owner and a build order.
+  Planning only; no code changed.
+
+## 2026-12-22 - Desktop card "Score on this computer" (NBS-47)
+
+### Added
+- NEXUS Desktop, Swarm page: card "Score on this computer" (`claude-ui/src/components/BenchPick.tsx`,
+  `src/lib/benchPick.ts`). It asks the runtime for the smallest installed model whose own signed result from this
+  computer meets a minimum score on a benchmark, and shows the score, question count, hardware, size and why other
+  models were not picked. Read-only bridge action `benchPick` in the TypeScript and Rust tables (181 runtime actions),
+  demo answer in the mock bridge.
+- `scripts/real/nbs_runtime_pick_routes.sh`: with `NBS_REAL_DIR` and installed `claude-ui` packages, the card's own
+  code builds the request and reads the real runtime's reply.
+- Runs: [unit and parity](../HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md),
+  [real runtime and model](../HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md).
+
+## 2026-12-22 - ENW-29: optional intent tag per skill in nexus-embodb packs
+
+### Added
+- `nexus-embodb` `skills::SKILL_INTENTS` / `check_intent`, `Skill.intent`, `SkillLibrary::compile_tagged`, table
+  `skill_intents`; exports and imports carry the tag inside the skill digest only when present, so untagged packs are
+  unchanged. Test `tests/pack.rs` `enw29_intent_tagged_pack_from_nxdb` reads the nexus-database vector
+  (`crates/nexus-embodb/tests/data/enw29-intent-pack-vectors.json`). Docs: features/embodied-databases.md. Run
+  [`2026-12-22_113722Z_embodb-enw29_ec0ad64`](../HistoryTest/runs/2026-12-22_113722Z_embodb-enw29_ec0ad64/RUN.md).
+
+## 2026-12-22 - Sheprd concepts plan: repository memory, rewind and fork, port forward, dispatch ranking
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-5, SHP-9,
+  second round of Windows fixes) and nexus-p2p-network (SHP-N6, SHP-N15); MASTER-UNIFIED row now 40/3/13/24.
 
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
@@ -244,6 +526,18 @@
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
   SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - OGEC-8a: many-step patch profile and few-step vs many-step check
+
+### Added
+- `crates/nexus-runtime/examples/ogec_sd21_profile.rs`: the OGEC-2 patch profile on the native SD 2.1-base many-step
+  sampler (development harness, CPU only).
+
+### Changed
+- Plan row `OGEC-8` now names what it waits on (a diffusion-transformer flow-matching engine, which `NRT-7` does not
+  include). Plan 9.24: SD-Turbo at 1-4 steps matches SD 2.1 at 20 steps on CLIP score (0.32-0.33 vs 0.335) at 4-7x
+  less time; freezing patches for good in a 20-step run breaks pictures (17-21 dB), so it is not built. Run
+  [114936Z](../HistoryTest/runs/2026-12-22_114936Z_runtime-ogec_377cf20/RUN.md).
 
 ## 2026-12-22 - PRC-28 and PRC-29 passed on the PC
 

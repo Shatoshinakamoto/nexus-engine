@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.nxs sheet format · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".nxs sheet format">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">44</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxs-sheet-format.html" aria-current="page">.nxs sheet format</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/bench-record-formats.html">Benchmark record formats and data files</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/share-hub-files.html">Community hub files (share/hub.json, hub-state.json, revocation…</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/distil-record-formats.html">Distillation and LoRA job records</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/e2e-tracked-file-exceptions.html">E2E static-scan exceptions (tracked files, SQL markers, languag…</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/egress-allowlist.html">Network-I/O surface allowlist</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/bench-review-trust.html">Reviewer trust file</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/share-package-format.html">Share package format</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/site-ecosystem.html">site/tools/ecosystem.json: the list of public NEXUS sites</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">thirdparty/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>.nxs sheet format</span></p>
+<article class="content prose">
+<h1 id="nxs-sheet-format"><code>.nxs</code> sheet format</h1>
+<p>Plain-text sheets for measured numbers: named sheets, typed columns with units, one formula per column, exact
+arithmetic and uncertainty. Read by <code>crates/nexus-sheet</code> (<code>nexus-sheet lint | print | eval</code>). Row OMS-E1 / OMS-X1 of
+<a href="../roadmap/omasheet-concepts-plan.html">the omasheet concepts plan</a>. This is the one spec other repos link to.</p>
+<p>Ideas studied from <a href="https://github.com/librasteve/omasheet" rel="noopener noreferrer" class="ext">omasheet</a> (MIT); the syntax and code here are our own.</p>
+<h2 id="a-whole-file">A whole file</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">// Decode speed, five runs.
+const Target = 20tok/s
+
+sheet Runs
+
+Seconds : Number s
+Tokens  : Number tok
+Rate    : Number tok/s
+
+| Machine | Tokens | Seconds | Rate | Beats | Total |
+| ------- | ------ | ------- | ---- | ----- | ----- |
+| laptop  | 256    | 13.9    | *    | *     | *     |
+| desktop | 256    | 9.8     | *    | *     | *     |
+
+Rate  := Tokens / Seconds
+Beats := Rate &gt;= Target
+Total := prev(Total, 0s) + Seconds
+
+sheet Summary
+
+| Label     | Value                  |
+| --------- | ---------------------- |
+| Mean rate | = Runs.Rate.estimate() |</code></pre></div>
+<h2 id="lines">Lines</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Line</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>// text</code> or <code># text</code></td>
+<td>Comment</td>
+</tr>
+<tr>
+<td><code>const Name = formula</code></td>
+<td>A constant; may use other constants</td>
+</tr>
+<tr>
+<td><code>sheet Name</code></td>
+<td>Starts a sheet (letters, digits, <code>_</code>; at most 64 sheets)</td>
+</tr>
+<tr>
+<td><code>Col : Number [unit]</code>, <code>Col : Text</code>, <code>Col : Bool</code></td>
+<td>Declares a column's type and, for numbers, its unit. A bare number in a cell takes the unit; a calculated value is checked against it and shown in it</td>
+</tr>
+<tr>
+<td><code>| A | B |</code> then <code>| - | - |</code> then rows</td>
+<td>The table. Header cells are column names. At most 256 columns, 100,000 rows</td>
+</tr>
+<tr>
+<td><code>Col := formula</code></td>
+<td>Column formula, applied on every row. Its cells must be <code>*</code> (or empty)</td>
+</tr>
+<tr>
+<td>a cell <code>= formula</code></td>
+<td>A formula for that one cell</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cells: empty, <code>true</code> / <code>false</code>, a number with an optional unit (<code>57</code>, <code>57 ms</code>, <code>1.5GB</code>, <code>10.5(3)</code>), or text.
+<code>\|</code> writes a pipe inside a cell.</p>
+<h2 id="numbers">Numbers</h2>
+<ul>
+<li>Every number is an <strong>exact fraction</strong>: <code>0.1 + 0.2 == 0.3</code> is true and <code>1/3 + 1/6</code> is exactly <code>1/2</code>
+(<code>--exact</code> prints fractions). Numerators and denominators over 4,096 bits are refused rather than grown.</li>
+<li><strong>Units</strong> are written straight after the number: <code>250ms</code>, <code>4.1GB</code>, <code>20tok/s</code>, <code>5%</code>. Known atoms:
+<code>ns us µs ms s min h d</code>, <code>bit B kB KB MB GB TB KiB MiB GiB TiB</code>, <code>tok ktok Mtok</code>, <code>%</code>; combine with <code>/</code>, <code>*</code>
+and <code>^n</code> (<code>GB/s</code>, <code>B*s^-1</code>). Adding, subtracting or comparing different dimensions is an error that names both.
+Values are stored in base units; the unit is only how they are shown (&quot;value is not format&quot;).</li>
+<li><strong>Uncertainty</strong>: <code>a ± b</code> (or <code>a +/- b</code>) or concise <code>10.5(3)</code> (= 10.5 ± 0.3). It propagates to first order for
+independent operands (quadrature for <code>+ -</code>, relative quadrature for <code>* /</code>, <code>|n|·u/|x|</code> for powers) and prints as
+<code>21.3 ± 1.8 tok/s</code>, rounded to the uncertainty's second significant digit. <code>±</code> binds tighter than every other
+operator.</li>
+</ul>
+<h2 id="formulas">Formulas</h2>
+<p>Operators, lowest first: <code>or</code>, <code>and</code>, <code>not</code>, comparisons (<code>== != &lt; &lt;= &gt; &gt;=</code>), <code>+ -</code>, <code>* /</code>, unary <code>-</code>, <code>^</code>
+(whole exponents -16..16), <code>±</code>. Names: a column of the current sheet means its value on the current row; otherwise
+a constant. <code>Sheet.Col</code> is a whole column of any sheet.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Col.sum()</code>, <code>.mean()</code>, <code>.min()</code>, <code>.max()</code>, <code>.count()</code>, <code>.trues()</code></td>
+<td>Aggregates over a column (empty cells skipped)</td>
+</tr>
+<tr>
+<td><code>Col.estimate()</code></td>
+<td>Mean with its standard error as the uncertainty</td>
+</tr>
+<tr>
+<td><code>Col.stdev()</code>, <code>Col.stderr()</code></td>
+<td>Spread (needs two or more values)</td>
+</tr>
+<tr>
+<td><code>Col[i]</code>, <code>Col[-1]</code></td>
+<td>One row (negative counts from the end)</td>
+</tr>
+<tr>
+<td><code>prev(Col, default)</code></td>
+<td><code>Col</code> on the row above; <code>default</code> on the first row. The only way a column may read itself</td>
+</tr>
+<tr>
+<td><code>if(cond, a, b)</code>, <code>abs(x)</code>, <code>round(x, places)</code>, <code>min(a, b, ...)</code>, <code>max(a, b, ...)</code></td>
+<td>As named; <code>round</code> works in the display unit</td>
+</tr>
+<tr>
+<td><code>x.to('unit')</code> or <code>to(x, 'unit')</code></td>
+<td>Show <code>x</code> in another unit of the same dimension</td>
+</tr>
+</tbody>
+</table></div>
+<p>A loop between columns or constants is reported with its path, <code>circular reference: S.A -&gt; S.B -&gt; S.A</code>.</p>
+<h2 id="diagnostics">Diagnostics</h2>
+<p>Every problem in a file is reported in one pass as <code>file:line:col: error: message</code>, often with a <code>help:</code> line that
+says what to write instead. A failed cell prints <code>#ERROR</code>; its reason is in the diagnostics. Errors copied from a
+cell that a formula reads are reported once, at the source.</p>
+<h2 id="limits-security">Limits (security)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>File size</td>
+<td>4 MiB</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Sheets / columns / rows</td>
+<td>64 / 256 / 100,000</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Formula length / nesting</td>
+<td>4,096 bytes / 64</td>
+<td>CWE-400, CWE-674</td>
+</tr>
+<tr>
+<td>Reference chain</td>
+<td>256</td>
+<td>CWE-674</td>
+</tr>
+<tr>
+<td>Big numbers</td>
+<td>4,096 bits; exponents -16..16; literal exponents -300..300; 400 digits</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Unit text / unit exponent</td>
+<td>64 bytes / ±4</td>
+<td>CWE-400, CWE-1284</td>
+</tr>
+</tbody>
+</table></div>
+<p>Formulas are parsed into data by our own parser and never executed as code (CWE-94/95). Text written into printed
+Markdown tables has <code>|</code>, <code>\</code> and newlines escaped (CWE-116).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/nxs-sheet-format.md"><code>docs/files/nxs-sheet-format.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/nxn-format.html"><span>Previous</span>.nxn file format (v1)</a><a class="pager-next" href="../../reference/files/nxu-format.html"><span>Next</span>.nxu file format (v1 and v2)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#a-whole-file">A whole file</a></li><li class="toc-l2"><a href="#lines">Lines</a></li><li class="toc-l2"><a href="#numbers">Numbers</a></li><li class="toc-l2"><a href="#formulas">Formulas</a></li><li class="toc-l2"><a href="#diagnostics">Diagnostics</a></li><li class="toc-l2"><a href="#limits-security">Limits (security)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

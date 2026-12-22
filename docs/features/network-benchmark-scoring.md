@@ -251,11 +251,11 @@ outnumber rejections; otherwise it stays unreviewed. An unknown or changed list,
 reach, stops the run. Format, reasons for the rule and edge cases:
 [bench-review-trust](../files/bench-review-trust.md). `--reviews-key` works as before.
 
-### Decentralized queue records and rules (NBS-32, NBS-33 part)
+### Decentralized queue records and rules (NBS-32, NBS-33)
 
 Owner rule: no part of benchmarking may depend on one gateway (plan 8.7). `crates/nexus-bench/src/decentral.rs` holds
-three signed records and the rules every peer computes for itself. Nothing here sends anything over the network yet;
-the transport is NBS-34.
+three signed records and the rules every peer computes for itself; `tally.rs` works out verdicts and each key's
+standing from them. These modules send nothing over the network; the transport is NBS-34.
 
 - `nexus-bench-job-v1`: a submitter asks for a benchmark. The job id is the CID of the signed bytes.
 - `nexus-bench-witness-v1`: a peer states when it first saw a job.
@@ -271,6 +271,31 @@ Rules:
   the shard when SHA-256 of that signature falls under the job's `verify_permille`. The signature travels in the
   claim, so anyone can check it. The provider cannot work out an honest verifier's draw in advance.
 - **Agreement:** two runs agree when enough item outcomes match (permille tolerance).
+
+**Verdicts and standing (`tally.rs`, `nexus-bench queue tally`).** No gateway hands out verdicts or strikes. Each peer
+works them out from the records it holds, its own list of admitted keys and its own tolerance (default 950 of 1000
+items equal), so two peers with the same records and settings reach the same answer.
+
+A *vote* on a result is a re-run by another key: a `verify` or `tiebreak` claim that names the result, signed by the
+re-runner's own key, for a known one-shard job with the result's model and benchmark, plus that key's own result for
+the same benchmark version, item set and number of items, made inside the claim's time. A `verify` claim must carry
+a winning draw. The result's producer and the job's submitter never vote, a key votes once per result, only admitted
+keys vote, and tiebreak votes count only when a verify re-run disagreed. At most 32 verify and 32 tiebreak re-runs
+count per result (the earliest claims).
+
+| Verdict | When |
+|---|---|
+| `unchecked` | No verify re-run counted |
+| `confirmed` | No re-run disagrees, or the result's side is larger than all disagreeing re-runs together. Its side is the re-runs that agree with it, plus the result itself when its producer is an admitted key |
+| `rejected` | At least two disagreeing re-runs agree with each other, and that group is larger than the result's side. One of them (`replaced_by`) stands instead |
+| `disputed` | Anything else, for example one objector alone, or re-runs that disagree with the result and with each other. Another tiebreak re-run is needed |
+
+This is the gateway's rule of NBS-18 (primary, verify, tiebreak) for any number of re-runs. After `confirmed` or
+`rejected` one group stands. A run outside it is *struck* when at least two runs of that group disagree with it and
+more of them disagree than agree. So nobody is struck, and nothing is rejected, by one key alone, and a re-run inside
+the tolerance of most of the standing group is left alone. A key's standing counts its own results per verdict, its
+`checks` (re-runs that ended in the standing group) and its `strikes`. Nothing acts on strikes yet: the tally only
+reports them.
 
 ### Records between peers (NBS-34)
 
@@ -326,8 +351,24 @@ hashed when the key has no result for the benchmark; one pick runs at a time, of
 files directly in the models folder count (`.gguf`, `.safetensors`, `.nexus`, `.nxm`, `.dbrt`); links and folders do
 not. The results folder is read again on every call, so a new run counts at once.
 
-Not built yet: the desktop's "your score on this computer" line, and a model name that makes the runtime pick inside
-a chat request by itself. Models stored as folders (multi-file safetensors, NXDB) are not candidates yet.
+**Desktop card.** The Swarm page of NEXUS Desktop has a card "Score on this computer"
+(`claude-ui/src/components/BenchPick.tsx`, helpers `src/lib/benchPick.ts`, bridge action `benchPick`). The person
+picks a benchmark, a minimum score in percent, the fewest questions a result must have and whether the lower end of
+the 95 % range must reach the minimum. The card then shows the smallest installed model that meets it here, with its
+score, question count, the hardware named in the result, its size and content id, and for every other model why it
+was not picked. It only reads: one `GET /v1/nexus/bench/pick` per click, nothing is changed or sent to other
+computers, so the shell does not ask for confirmation. When the runtime's two settings are missing, the card says
+which ones to set and shows nothing else.
+
+Security of the card: the form follows the runtime's limits before a call (benchmark id pattern, 0 to 100 %, 1 to
+10,000,000 questions; the minimum is sent as fixed-point text, CWE-20); the bridge builds only the four listed query
+keys, length-capped and encoded, the same in TypeScript and Rust (CWE-74); the answer is shape-checked, strings lose
+control and direction-override characters and are length-capped, lists stop at 1,000 entries (CWE-150, CWE-400);
+everything is shown as React text (CWE-79).
+
+Not built yet: the same card's comparison with the network's score for that model, and a model name that makes the
+runtime pick inside a chat request by itself. Models stored as folders (multi-file safetensors, NXDB) are not
+candidates yet. The card has not been clicked through in the packaged desktop app on Windows (PC check).
 
 ## 3. How it is secure
 
@@ -342,6 +383,8 @@ a chat request by itself. Models stored as folders (multi-file safetensors, NXDB
 | NaN / division by zero | Non-finite values give 0; every denominator checked; registry refuses floor = ceiling | CWE-369, CWE-20 |
 | Terminal / log injection via record text | No control characters, trimmed, length-capped text fields | CWE-117 |
 | One hub or reviewer deciding which imports count | Client-pinned reviewer keys, two quorums, one vote per key (newest list), rejection first, unknown or changed lists and unreachable quorums stop the run | CWE-345, CWE-347, CWE-636, NIST SC-24 |
+| One node deciding who cheated, or one key getting a provider struck | Verdicts and strikes are computed by every peer from public signed records (`tally.rs`): votes only from admitted keys, never from the producer or submitter, one per key; a verify vote needs its own winning signed draw; a rejection needs two re-runs that agree with each other; a strike needs two matching runs against it; an unadmitted producer is no voice for itself | CWE-345, CWE-347, NIST SI-7 |
+| A flood of claims or re-runs slowing a peer down | 100,000 records of each kind, 32 verify and 32 tiebreak re-runs per result, bounded claim times | CWE-400 |
 | Key theft | Key file created owner-only (0600 / owner-only DACL) and checked private on every load | CWE-732, NIST SC-12 |
 | Unreproducible scores | Pure functions + seeded bootstrap; anyone can recompute | NIST AU-10 |
 | SSRF | No network code in the crate; source URLs are only checked (`https`) and printed; the fetcher uses fixed URLs | CWE-918 |
@@ -367,6 +410,7 @@ $B cite signed/vendor.json
 $B pack build spec.json --items items.jsonl --out-dir packs/ifeval --key-dir ~/.config/nexus/bench --sealed-permille 100 --pq
 $B pack verify packs/ifeval --require-pq
 $B block signed/ --model name:mymodel --readme README.md --out README.new.md   # results section
+$B queue tally records/ --admitted KEY1,KEY2,KEY3   # this peer's verdict per result and standing per key
 # Published scores (network access needed only for the download step)
 python3 -I scripts/research/nbs_fetch_sources.py --out /tmp/nbs-src
 $B import epoch /tmp/nbs-src/epoch --key-dir ~/.config/nexus/bench --out-dir records/ --pq
@@ -444,11 +488,18 @@ the workspace applies.
   master writes them).
 - Host cards (NBS-43/44): a confirmed score proves the claim, not that the peer later serves the same model. A dishonest
   admitted peer could copy published item scores instead of running them.
-- Decentralized queue records (NBS-32/33): there is no swarm transport yet (NBS-34), no Go reader or shared vectors
-  (NBS-35), and no local verdict and reputation tally. Order and winner are only as good as the key lists a peer
-  uses: without `--admitted` anyone can generate keys until one ranks low, and unknown witness keys can shift the
-  order. A submitter can still vary its own job until a key it knows ranks low. A verifier that wins a draw can
-  stay silent or collude; the draw only stops the provider from predicting who will check it.
+- Decentralized queue records (NBS-32/33): order and winner are only as good as the key lists a peer uses: without
+  `--admitted` anyone can generate keys until one ranks low, and unknown witness keys can shift the order. A
+  submitter can still vary its own job until a key it knows ranks low. A verifier that wins a draw can stay silent
+  or collude; the draw only stops the provider from predicting who will check it.
+- Verdicts and standing (NBS-33): a verdict is only as good as the admitted list. Two admitted keys that collude can
+  confirm a wrong result of one of them and get an honest objector struck; admit keys with care and never run
+  without `--admitted` on an open network. An honest re-run on hardware or a runtime build that answers differently
+  in more items than the tolerance allows looks like a disagreement, so a strike is evidence and not proof. Jobs
+  with more than one shard get no verdicts (a result does not say which shard it holds), and a result without item
+  scores can't be checked. Claim and result times are the signers' own clocks. The tally exists only in the
+  engine (`nexus-bench`); the Go node and the runtime don't call it yet, and nothing blocks or pays a key because
+  of it.
 
 ## 7. Troubleshooting
 
@@ -461,6 +512,8 @@ the workspace applies.
 | `reviews_not_trusted_or_changed:N` | The N-th list file is not signed by a key in your trust file, or was changed. Fetch it again, add the key if you trust it, or leave the file out. |
 | `reviews_quorum_unreachable` | Fewer trusted reviewers have a list here than a quorum needs; get more lists or lower the quorum. |
 | `out_exists_or_unwritable` | `sign-*` never overwrites; pick a new `--out`. |
+| `queue tally` says `unchecked` although a re-run exists | The re-run gave no vote (see `unused_claims`): its key is not in `--admitted`, the claim is not signed by the re-runner, a verify claim has no winning draw for this result, the job is unknown or has more than one shard, or the re-run is outside the claim's time or has another number of items. |
+| `queue tally` says `disputed` | One objector alone, or re-runs that disagree with each other. Another admitted peer must re-run it as a tiebreak. |
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
@@ -468,6 +521,10 @@ the workspace applies.
 - Runtime pick route (NBS-47): module tests [`2026-12-22_104837Z_bench_13c75d5`](../../HistoryTest/runs/2026-12-22_104837Z_bench_13c75d5/RUN.md) (2 passed) and the built runtime with a real
   model [`2026-12-22_105147Z_bench_13c75d5`](../../HistoryTest/runs/2026-12-22_105147Z_bench_13c75d5/RUN.md) (pass; the picked Qwen2.5-0.5B answered a chat request).
 
+- Desktop card (NBS-47): claude-ui tests, type check, parity fixtures and the claude-rust core tests
+  [`2026-12-22_114213Z_desktop_0e140fd`](../../HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md) (650 UI tests, 0 failed, 3
+  skipped; 647 Rust tests passed); the card's own request and answer code against the real runtime and model
+  [`2026-12-22_114316Z_bench_0e140fd`](../../HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md) (pass; 51.0 % on 100 questions shown).
 - Local pick (NBS-47): crate tests [`2026-12-22_103057Z_bench_c570d5e`](../../HistoryTest/runs/2026-12-22_103057Z_bench_c570d5e/RUN.md) (100 passed, 2 of them new; the 28 shared host cases unchanged) and the
   real-binary gate [`2026-12-22_103103Z_bench_c570d5e`](../../HistoryTest/runs/2026-12-22_103103Z_bench_c570d5e/RUN.md) (pass; real Qwen2.5-0.5B file picked at its real GSM8K 51 %, refused at 52 %).
 
@@ -475,6 +532,11 @@ the workspace applies.
 - Reviewer trust lists (NBS-37): crate tests [`2026-12-22_075031Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md) (79 passed, 7 of them new),
   gate `scripts/real/nbs_review_trust_check.sh` [`2026-12-22_075039Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md) (pass), and the NBS-23 gate
   against the real master again for the old flags [`2026-12-22_075041Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md) (pass).
+- Verdicts and standing (NBS-33): 7 unit tests in `tally.rs` (the gateway's three-run cases for any number of
+  re-runs, votes that must not count, an unadmitted producer, sharded jobs, missing item scores, the vote cap,
+  record order) in [`2026-12-22_121218Z_bench_a5d0512`](../../HistoryTest/runs/2026-12-22_121218Z_bench_a5d0512/RUN.md) (107 crate tests passed) and the gate
+  `scripts/real/nbs_tally_check.sh` with the real binary in [`2026-12-22_121223Z_bench_a5d0512`](../../HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512/RUN.md) (pass).
+  Two earlier runs of a first draft of the rule are kept and marked invalid.
 - Decentralized queue records and rules (NBS-32/33): `HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/` (72 crate tests passed) and
   `HistoryTest/runs/2026-12-22_074224Z_bench_ef0c79f/` (real binary, five keys, rules recomputed in Python: pass).
 - Import review list (NBS-23): 2 unit tests in `review.rs` (decisions, other key, tampered and non-canonical lists,

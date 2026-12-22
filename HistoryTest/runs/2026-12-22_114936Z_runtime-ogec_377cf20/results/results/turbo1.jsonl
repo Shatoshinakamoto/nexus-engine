@@ -1,0 +1,6 @@
+{"frozen_share":0.0,"ms":51988.9,"patch":2,"per_step":[],"prompt_index":0,"psnr_vs_unfrozen_db":null,"seed":1000,"side":512,"steps":1,"tau":0.0}
+{"frozen_share":0.0,"ms":52952.3,"patch":2,"per_step":[],"prompt_index":0,"psnr_vs_unfrozen_db":999.0,"seed":1000,"side":512,"steps":1,"tau":0.0}
+{"frozen_share":0.0,"ms":52645.8,"patch":2,"per_step":[],"prompt_index":1,"psnr_vs_unfrozen_db":null,"seed":1001,"side":512,"steps":1,"tau":0.0}
+{"frozen_share":0.0,"ms":53364.0,"patch":2,"per_step":[],"prompt_index":1,"psnr_vs_unfrozen_db":999.0,"seed":1001,"side":512,"steps":1,"tau":0.0}
+{"frozen_share":0.0,"ms":52293.2,"patch":2,"per_step":[],"prompt_index":2,"psnr_vs_unfrozen_db":null,"seed":1002,"side":512,"steps":1,"tau":0.0}
+{"frozen_share":0.0,"ms":51313.2,"patch":2,"per_step":[],"prompt_index":2,"psnr_vs_unfrozen_db":999.0,"seed":1002,"side":512,"steps":1,"tau":0.0}

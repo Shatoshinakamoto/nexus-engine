@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f45158ebe650793149a86f4103b736f2e36b8c8f5dd07561c7f3284b475e95a",
+   "size": 2423
+  },
+  "command.txt": {
+   "sha256": "d025c1fec88f945a35641087eba855c2bbc79bca8d2ec5afde820f33ca073ed6",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "9a090a4e09f4d804b48ad7464659f11d9534a38e5887195832e07399fc19776d",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "88537e3f50985580c32871732c33f3a0a5194e4576e086aa00a40c3a59be1ad9",
+   "size": 1584
+  },
+  "logs/planner.sh": {
+   "sha256": "ac811b66f2c22b82651220d404f77583804ac168035341723e46a910fc54a8bf",
+   "size": 678
+  },
+  "results/summary.txt": {
+   "sha256": "49e799aa794c3292bc6626932d23d791060226335a39859ddf3bc2fe771dedb2",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad83ec750c0e3207e52803ed680886c390168dc65d729456ab6093bdd9698e9e",
+  "run_id": "2026-12-22_113601Z_tools-mender_b080736"
+ },
+ "run": {
+  "area": "runtime-media-plan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b0807366d4705fc5da5252213025413c64daada6",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:37:07Z",
+  "dirty": true,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_113707Z_runtime-media-plan_b080736",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 29,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Bring LTX Desktop ideas into NEXUS (LTX-E1..E5)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Media job planner: unit tests, live route test, fit script tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
