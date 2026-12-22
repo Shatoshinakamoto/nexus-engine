@@ -65,8 +65,8 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--require-pq` | - | from `NEXUS_REQUIRE_PQ` | Refuse Ed25519-only signatures | |
 | `--max-bytes` | integer | signed size + 2 % + 64 MiB (max 4 TiB) | Install size cap; the default comes from the verified manifest's file sizes (CSH-22) | zip-bomb guard |
 | `inspect-lora` | adapter | - | Prints the LoRA compat block (`.nxu`, PEFT folder or `adapter_model.safetensors`, GGUF LoRA) | header-only read |
-| `profile` + `--hash` | model | no hash | Prints format, architecture, family, layer count and the model compat block; `--hash` adds the weights SHA-256 (slow) | header-only unless `--hash` |
-| `fit` | - | - | Grades an adapter (file or verified LoRA manifest) against a model | `--manifest` verifies the signature first |
+| `profile` + `--hash` | model | no hash | Prints format, architecture, family, layer count and the model compat block; `--hash` adds the weights SHA-256 (slow). Since 2026-12-22 also `role` (`whole`, `projector` for the picture or sound encoder that goes with a model, `adapter` for a LoRA file, `{"part": {"number": N, "of": M}}` for one file of a split model whose other files are not beside it) and `split_files` (how many files the model is split into, else `null`). Name any file of a split GGUF model: when all its files are in the same folder they are read as one model | header-only unless `--hash`; links are not followed; at most 4,096 files |
+| `fit` | - | - | Grades an adapter (file or verified LoRA manifest) against a model. A projector and an adapter file are never a fit, and one file of an incomplete split model is graded `unknown` with that reason | `--manifest` verifies the signature first |
 | `--lineage` | JSON file | empty | Lineage graph (`Lineage` JSON) for "same weights" | publisher-asserted edges are ignored here |
 | `--reports-ok` / `--reports-fail` | integers | none | Signed "works with" counts for this model | needs ≥ 3 and Wilson ≥ 0.5 |
 | `index-add` | manifest files | - | Verifies each manifest and stores it; prints `new`, `duplicate`, `conflict` or `rejected` per file | only verified manifests are stored |
@@ -119,6 +119,11 @@ Line endings: `pack` never changes a file. A skill's `SKILL.md` may have Unix (L
 and may start with a byte order mark (accepted since 2026-12-22; before that a CRLF skill was refused as
 `bad_skill`). The bytes are signed as they are, so the same skill with other line endings is another package with
 another address. JSON kinds accept CRLF; a byte order mark in a JSON file is refused (`bad_json`).
+
+Model folders: `pack --kind model`, `verify` and `install` take one GGUF model per folder. Since 2026-12-22 that model
+may be split into several files and its picture or sound encoder may lie beside it. Two different models in one folder
+are refused as `several_gguf`, and a split model with a missing file as `split_incomplete`.
+
 The tool reads no key folder variable: the key folder is always `--key-dir`. (`NEXUS_SHARE_KEY_DIR` is read by
 `nexus-runtime` only, see [environment variables](../configuration/environment-variables.md).)
 

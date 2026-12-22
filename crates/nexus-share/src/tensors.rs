@@ -305,10 +305,26 @@ pub(crate) mod testgguf {
         kv_f32: &[(&str, f32)],
         tensors: &[(&str, Vec<u64>)],
     ) -> Vec<u8> {
+        gguf_u16(kv_str, kv_f32, &[], tensors)
+    }
+
+    /// The same with u16 keys, the type of `split.no` and `split.count` in real files.
+    pub fn gguf_u16(
+        kv_str: &[(&str, &str)],
+        kv_f32: &[(&str, f32)],
+        kv_u16: &[(&str, u16)],
+        tensors: &[(&str, Vec<u64>)],
+    ) -> Vec<u8> {
         let mut o = b"GGUF".to_vec();
         o.extend_from_slice(&3u32.to_le_bytes());
         o.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
-        o.extend_from_slice(&((kv_str.len() + kv_f32.len() + 1) as u64).to_le_bytes());
+        let keys = kv_str.len() + kv_f32.len() + kv_u16.len() + 1;
+        o.extend_from_slice(&(keys as u64).to_le_bytes());
+        for (k, v) in kv_u16 {
+            s(&mut o, k);
+            o.extend_from_slice(&2u32.to_le_bytes());
+            o.extend_from_slice(&v.to_le_bytes());
+        }
         for (k, v) in kv_str {
             s(&mut o, k);
             o.extend_from_slice(&8u32.to_le_bytes());
