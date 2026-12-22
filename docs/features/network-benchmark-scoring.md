@@ -338,6 +338,41 @@ hosts that serve the model now measured). The file carries no key, record id or 
 The community hub reads it for its hardware view (its row CSH-31) with its own strict reader; the example file
 `crates/nexus-bench/tests/data/hardware-export-v1.json` keeps the two readers in step.
 
+### Evidence lines for records kept elsewhere (NBS-48, first part)
+
+Other stores keep their own records about models and want to say "this model scored X on benchmark Y" with a
+proof: nexus-database keeps a lineage record for a model that was merged, grown or converted (its row NXDB-73).
+Such a store must not copy the signature check, and it knows its files by plain SHA-256, not by content id.
+`evidence::EvidenceLine::from_signed` (`nexus-bench evidence`) is the bridge: it verifies a signed result with the
+one verifier of this crate and gives one short JSON line (`nexus-bench-evidence-v1`, at most 4 KiB) with the
+record's SHA-256 and id, the signer, the model's content id, the benchmark, the value in whole millionths, which
+direction is better, the number of items, the hardware text and the time.
+
+```mermaid
+flowchart LR
+  R[signed result bytes] --> V{HostResult::verify}
+  V -->|refused| X[no line at all: exit 1]
+  V -->|verified| G{registry knows the benchmark and its version?}
+  G -->|no| X
+  M[model file, optional] -->|one pass: content id + SHA-256| C{content id = record's model_cid?}
+  C -->|no| X
+  G -->|yes| L[evidence line]
+  C -->|yes: adds model_sha256| L
+  L --> S[store beside its own record, e.g. an NXDB lineage]
+  S -->|read back| P[EvidenceLine::parse: strict values, unknown fields ignored]
+```
+
+Three choices matter. The constructor takes the record's **bytes**, not a parsed record, so no caller can pair one
+record's values with another file's hash. With a model file the call is strict: every record must name that file,
+and one that does not stops the whole call (`model_mismatch`); nothing is printed until every input passed, so a
+store never keeps half a list. And the line carries `settings_sha256`, a hash over the benchmark, its version, the
+item data hash and the run settings: two lines are a fair comparison (before and after a merge, for example) only
+when it is equal. The reader ignores fields it does not know and refuses everything else that is off, including a
+known field given twice; the shared vector file keeps a reader written elsewhere in step with this one.
+
+The second half of the row, escalation that picks the next model by a minimum score, is built in
+`nexus-runtime decide` (nexus-database row NXDB-74).
+
 ### Smallest installed model that is good enough (NBS-47, first part)
 
 `host::local_score` gives a model's score on this computer: the newest result that this computer's own key signed for
@@ -416,6 +451,11 @@ candidates yet. The card has not been clicked through in the packaged desktop ap
 | Old numbers of a changed machine staying on a page | A newest result older than the age limit (30 days by default) or dated in the future counts for nobody; expired cards are ignored; a row can't be newer than its file | CWE-613 |
 | A tiny run putting "100 %" on a page | A newest result with fewer than `--min-items` items (100 by default) counts for nobody; the file records the limit and each row its smallest run | CWE-345 |
 | A hostile or broken hardware export reaching a page | Unsigned by design, so taken only from a trusted local producer; the reference reader refuses unknown fields, unsorted or doubled entries, counts above their parent's, values outside their own range and files over 64 MiB; the writer runs the reader's checks before it writes | CWE-20, CWE-400, NIST SI-10 |
+| A store citing a score that no signed record backs | `evidence.rs`: a line is made only from bytes that passed `HostResult::verify`, and names them by SHA-256 and id; a changed, unsigned, non-canonical or other kind of record gives no line, and one refused input stops the whole call with nothing printed | CWE-345, CWE-347, CWE-636, NIST SI-7, AU-10 |
+| A score bound to the wrong model file | The model's SHA-256 is printed only when the file's content id equals the signed `model_cid`; any other file stops the call (`model_mismatch`); both ids come from one pass over the bytes and a file that changed size while read is refused; links are not followed | CWE-345, CWE-367, CWE-59 |
+| Numbers set side by side that were measured differently | A result on another benchmark version than the registry's is refused; every line carries `settings_sha256` (items and run settings) and the direction of the metric | CWE-345 |
+| A hostile or broken evidence line reaching a store | Unsigned by design, so taken only from the store's own `nexus-bench` run; the reference reader caps a line at 4 KiB before parsing, refuses another format or kind, fractions, wrong types, hashes that are not 64 lower-case hex digits, a record id that does not carry the stated hash and a known field given twice; the writer runs the same checks before it prints | CWE-20, CWE-400, CWE-436, NIST SI-10 |
+| A mistyped option silently weakening a check | `evidence` and `evidence-check` stop on an option they do not take (a mistyped `--require-pq` would otherwise drop the post-quantum requirement); error text shows file names escaped | CWE-636, CWE-117 |
 | A flood of made-up hardware classes | A model keeps its 64 classes with the most hosts; 1,000,000 results and cards per build; class texts follow the record rule `[a-z0-9-]{1,48}` | CWE-400 |
 | A flood of claims or re-runs slowing a peer down | 100,000 records of each kind, 32 verify and 32 tiebreak re-runs per result, bounded claim times | CWE-400 |
 | Key theft | Key file created owner-only (0600 / owner-only DACL) and checked private on every load | CWE-732, NIST SC-12 |
@@ -446,6 +486,8 @@ $B block signed/ --model name:mymodel --readme README.md --out README.new.md   #
 $B queue tally records/ --admitted KEY1,KEY2,KEY3   # this peer's verdict per result and standing per key
 $B host export records/ --out hardware.json --admitted KEY1,KEY2,KEY3   # scores per model and hardware class
 $B host export-check hardware.json                                      # what a reader must check
+$B evidence records/ --model-file model.gguf > evidence.jsonl            # one line per verified result, bound to the file
+$B evidence-check evidence.jsonl                                         # what a store must check when it reads them
 # Published scores (network access needed only for the download step)
 python3 -I scripts/research/nbs_fetch_sources.py --out /tmp/nbs-src
 $B import epoch /tmp/nbs-src/epoch --key-dir ~/.config/nexus/bench --out-dir records/ --pq
@@ -545,6 +587,14 @@ the workspace applies.
   does not have. The file is unsigned: a page must get it from its own trusted producer. Nothing writes the file on
   a schedule or passes it between peers yet, and the desktop does not show it; the community hub reads it.
 
+- Evidence lines (NBS-48): a line is a derived, unsigned summary. It says what one signed record states, not that
+  another node confirmed the value, that the signer is one you admit, or that the hardware text is true. A store
+  must make its lines with its own `nexus-bench`, or keep the signed records and check again; `evidence-check` only
+  says a line is well formed. Without `--model-file` a line names the model by content id alone, so a store that
+  knows files by SHA-256 can't bind it. Only result records get a line: published (imported) numbers and judge
+  grades do not. Hashing the model reads the whole file once (about 20 s for 491 MB in a debug build). The older
+  `nexus-bench` commands still skip options they do not know (plan row NBS-56).
+
 ## 7. Troubleshooting
 
 | Error | Meaning / fix |
@@ -560,6 +610,10 @@ the workspace applies.
 | `queue tally` says `disputed` | One objector alone, or re-runs that disagree with each other. Another admitted peer must re-run it as a tiebreak. |
 | `host export` writes no row for a host | Look at `left_out` in its output: `stale` (the host's newest run is older than `--max-age-days`, or its clock is ahead), `too_few_items` (its newest run has fewer than `--min-items` items, for example a quick test run after the full one), `other_version` (run on another version of the benchmark), `not_admitted`, `not_on_card` (with `--cards-only` the host's live card must list its newest run: sign a new card), `superseded` is only an older run of the same host. `skipped_files` counts files that are not a valid card or result. |
 | `bad_hardware_file`, `bad_hardware_format`, `bad_hardware_entry` | A `nexus-bench-hardware-v1` file has an unknown field or another shape, another format or a bad header, or an entry that breaks a rule (order, doubles, counts, ranges). It was edited or written by another version: run `host export` again. |
+| `evidence` prints nothing and says `model_mismatch` | One record in the call is about another model than `--model-file`. The call is all or nothing: name only that model's records, or leave the option out to get lines without `model_sha256`. |
+| `evidence` says `other_version`, `unknown_benchmark` or `bad_json` | The result was run on another version of the benchmark than this registry scores, the registry does not know the benchmark, or the file is not a result record (a host card, an import or a queue record). Leave that file out. |
+| `evidence-check` says `bad_evidence_line`, `bad_evidence_entry`, `bad_evidence_format`, `unknown_evidence_kind` or `evidence_line_too_long` with a line number | That line was edited, cut or written by another tool or a newer format. Make it again from the signed record with `nexus-bench evidence`. |
+| `error: unknown or repeated option` (exit 2) | `evidence` takes only `--model-file` (once) and `--require-pq`; `evidence-check` takes none. Check the spelling: nothing was read. |
 | `bad_registry_text` | A registry title or unit is too long or holds control characters, so no export is written; fix the registry entry. |
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 

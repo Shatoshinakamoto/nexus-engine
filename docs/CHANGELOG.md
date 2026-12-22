@@ -1,3 +1,35 @@
+## 2026-12-22 - Evidence lines from signed benchmark results, for records kept elsewhere (NBS-48, first half)
+
+### Added
+- `crates/nexus-bench/src/evidence.rs` and `nexus-bench evidence PATH... [--model-file FILE] [--require-pq]`:
+  verifies every signed result under the paths and prints one `nexus-bench-evidence-v1` line each (at most 4 KiB):
+  the record's SHA-256 and id, the signer, the model's content id, the benchmark, the value in whole millionths,
+  which direction is better, the item count, the hardware text, the time in milliseconds, the benchmark version and
+  a hash over the run settings. With `--model-file` it also prints the file's plain SHA-256, only when the file is
+  the model the signed record names. All or nothing: one refused input and nothing is printed. Asked by the
+  nexus-database thread for benchmark evidence beside a model's lineage record (its row NXDB-73), so that store
+  never copies the signature check.
+- `nexus-bench evidence-check FILE`: the reference reader of the lines (length, format, kind, whole numbers, hashes,
+  a record id that carries the stated hash, a known field given twice; unknown fields are ignored).
+- Shared vector file `crates/nexus-bench/tests/data/evidence-vectors.json`: five good cases with their signed
+  records, sixteen refused lines with their codes and one line with an unknown field, for readers written
+  elsewhere. A crate test (`tests/evidence_vectors.rs`) and the gate compare it byte for byte.
+- `scripts/real/nbs_evidence_check.sh`: gate with the real binaries and throwaway keys
+  ([page](commands/nbs-evidence-check.md)).
+- Plan row NBS-56: the older `nexus-bench` commands still skip options they do not know.
+
+### Changed
+- The two new commands stop with exit code 2 on an option they do not take or on `--model-file` given twice. A
+  mistyped `--require-pq` is no longer possible there; the older commands of the tool are unchanged.
+- Plan row NBS-48 is split with the nexus-database thread: the engine gives the evidence lines (built) and the
+  escalation step in `nexus-runtime decide` (open); nexus-database stores and shows the lines (its row NXDB-73).
+
+### Docs
+- [nexus-bench](commands/nexus-bench.md) ("Evidence lines for records kept elsewhere"),
+  [bench-record-formats](files/bench-record-formats.md) (every field of a line, the settings hash, the vector
+  file), [feature page](features/network-benchmark-scoring.md) (how it works, threats, limits, troubleshooting),
+  plan section 8.9.
+
 ## 2026-12-22 - Scores per model and hardware class as their own export (NBS-55)
 
 ### Added
