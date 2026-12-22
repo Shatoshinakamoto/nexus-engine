@@ -121,6 +121,22 @@ items the full-score error is **0.031** (worst 0.092) vs **0.049** for 32 random
 of the 32 chosen items. IRT axis scores are not yet used inside the Universal Score (that switch is a scoring-version
 change, NBS-28 / NBS-30).
 
+### Benchmark quality review (NBS-28)
+
+`nexus-bench quality` (module `quality.rs`) is the review behind each new scoring version (decision NBS-D7:
+quarterly). Per benchmark it reports saturation (the lowest g among the top 10 % of scored models; saturated at
+≥ 0.95 with at least 10 models, which halves `q_b` and marks the benchmark `legacy_next_version`), how well results
+separate models (spread of g, and the IRT mean item discrimination when a fit is given; low → `q_b` × 0.75), and two
+contamination signals per model: **sealed gap** (better on a pack's public items than on its sealed share: records
+of the sealed share carry the sealed digest as `data_sha256`) and **dated gap** (better on items dated on or before
+the model's release or cut-off date than on later items; the item positions a run used are rebuilt exactly as the
+adapters pick them). A gap is flagged when it is ≥ 0.05 and ≥ 2.576 standard errors; flags on at least a fifth of
+three or more checks lower `q_b` × 0.75. Proposals only ever lower `q_b` (never below 0.25) and change nothing by
+themselves.
+
+Real Epoch AI data (2026-12-22, 1,537 records): no benchmark is saturated yet by the 0.95 rule; the closest are
+GPQA Diamond (top-decile lowest g 0.908, 362 models), ARC-AGI-2 (0.904, 300) and FrontierMath (0.888, 145).
+
 ### Speed and usage beside every score (NBS-12)
 
 A result record may carry a signed `usage` object: wall time, prompt and completion tokens, and when measured the
@@ -199,8 +215,12 @@ the workspace applies.
 
 - Scores use `f64` (`powf`, `ln`); different platforms' maths libraries can differ in the last bits, which could
   move a rounded score by 1 in rare cases. Published reports are integers in thousandths.
-- Family weights are equal; the demand-weighted switch, using IRT abilities as v2 axis scores, dated windows (6.7)
-  and saturation updates of `q_b` are later rows (NBS-28). The IRT fitter itself is built (NBS-14).
+- Family weights are equal; the demand-weighted switch and using IRT abilities as v2 axis scores are later
+  scoring-version steps. The IRT fitter (NBS-14) and the quality review (NBS-28) are built; their proposals reach
+  scores only through a reviewed registry change.
+- The quality review's dated windows need packs whose items carry a `date`; none of the five built adapters'
+  benchmarks are dated (they are static sets), so dated checks start with fresh-item packs such as LiveCodeBench.
+  Sealed checks need runs of the sealed share, which come with the sealed vault (NBS-19).
 - IRT needs records that ran the same items: runs with another `--limit`/`--seed` form another item set. Run full
   sets with seed 0 so they line up. Imported numbers have no items and stay in the version-1 scorer. The fit holds
   everything in memory (20,000 models × 500 sets × 20,000 items are the caps; real use is far smaller).
@@ -257,6 +277,10 @@ the workspace applies.
   hostile files) and an adapter test for `--selection`: [`HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b/RUN.md). Real-data gate
   `scripts/real/nbs_irt_real.sh` (LiveBench pinned commit + SHA-256; deterministic fit; selection binding; IRT
   beats random items): [`HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b/RUN.md) (pass).
+- NBS-28: 5 quality unit tests (seeded item order identical to the Python adapter, sealed and dated gaps flagged
+  only when large and clear, saturation, hostile dates) [`HistoryTest/runs/2026-12-22_043611Z_bench_f31c69b`](../../HistoryTest/runs/2026-12-22_043611Z_bench_f31c69b/RUN.md);
+  gate `scripts/real/nbs_quality_real.sh` (real Epoch AI review, deterministic, plus the CLI path on a signed TEST
+  pack with dates and a sealed share) [`HistoryTest/runs/2026-12-22_043550Z_bench_f31c69b`](../../HistoryTest/runs/2026-12-22_043550Z_bench_f31c69b/RUN.md) (pass).
 - Gate `scripts/real/nbs_pack_real.sh` (real IFEval download pinned by revision + SHA-256, pack with sealed share, verify with `--require-pq`, tampering and licence-gate refusals).
 - Gate `scripts/real/nbs_import_real.sh` (live Epoch AI + LMArena download, import, verify with `--require-pq`, score).
 - Adapters real gate (with usage facts): `HistoryTest/runs/2026-12-21_113039Z_bench_f6e33f8/` (pass, 3 items per

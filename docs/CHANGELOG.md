@@ -1,3 +1,14 @@
+## 2026-12-22 - NBS-28 benchmark quality review
+
+### Added
+- `crates/nexus-bench/src/quality.rs` and `nexus-bench quality`: saturation, spread and IRT discrimination per
+  benchmark, sealed and dated contamination gaps per model, proposed `q_b` with reasons; format
+  `nexus-bench-model-dates-v1`; optional `date` on pack items.
+- Gate `scripts/real/nbs_quality_real.sh` (real Epoch AI data + CLI pack path).
+
+### Changed
+- Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-28 done, master row 10 / 6 / 16.
+
 ## 2026-12-22 - NBS-14 IRT fitter and Quick tier
 
 ### Added

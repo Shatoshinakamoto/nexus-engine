@@ -1,3 +1,12 @@
+## 2026-12-22 — Benchmark quality review reads packs and dates fail-closed (NBS-28)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-345 (only verified records and verified pack manifests count; pack items are checked against the manifest digest before any field is read), CWE-20 / CWE-400 (line, item, pack and model-date caps; strict date format; only `id` and `date` are read from items), CWE-369 (guarded divisions; minimum samples per test), NIST CM-3 (proposed `q_b` changes are printed for review and never applied automatically; proposals can only lower `q_b`).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/quality.rs`, `src/bin/nexus-bench.rs`, `scripts/real/nbs_quality_real.sh`.
+- **What changed:** new `nexus-bench quality` review command.
+- **Why it is secure now:** a hostile pack or date file cannot inflate work or inject values; contamination flags name their evidence (means, item counts, z) so a reviewer can check them; scores change only through a reviewed scoring version.
+- **Verification:** `HistoryTest/runs/2026-12-22_043611Z_bench_f31c69b` (fmt, clippy, 50 crate tests); `HistoryTest/runs/2026-12-22_043550Z_bench_f31c69b` (gate pass: real Epoch AI review deterministic, TEST pack flags exactly the two planted cases).
+
 ## 2026-12-22 — IRT fitter and Quick-tier selection read untrusted files safely (NBS-14)
 - **Type:** hardening (new feature designed fail-closed; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 / CWE-400 (IRT and selection files size-capped, strict fields, every value range-checked; caps on sets, items, models, iterations), CWE-369 / CWE-682 (guarded divisions, clamped exponent and Newton steps keep degenerate data finite), CWE-345 (a Quick estimate needs a verified record whose benchmark, data digest, item count and seed match the selection; the seed is derived from the selection and the IRT file's digest), CWE-502 (the real-data gate reads parquet with pyarrow only, never pickle; the tinyBenchmarks pickle data was not used for that reason), CWE-494 (the gate's download is checked against a pinned SHA-256 before use). NIST SI-10, AU-10 (`input_sha256` and byte-identical refits).

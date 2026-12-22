@@ -24,6 +24,7 @@ nexus-bench pack verify DIR [--require-pq]
 nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
 nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
 nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
+nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
 ```
 
 ## Options
@@ -53,6 +54,10 @@ nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
 | `--benchmark` | registry id | required | `irt select` | Benchmark to choose Quick items for |
 | `--data`, `--n`, `--seed` | SHA-256, int, int | the benchmark's item set that most models ran | `irt select` | Name the fitted item set exactly (all three or none) |
 | `--k` | 1..items in the set | required | `irt select` | How many Quick items to choose (the plan's Quick tier: about 100) |
+| `--packs` | folder | none | `quality` | One sub-folder per pack (`pack.json`, and `items.jsonl` when included); manifests are verified and items checked against their digest before their `id` / `date` fields are read |
+| `--model-dates` | file | none | `quality` | `nexus-bench-model-dates-v1`: model key -> release or training cut-off date (`YYYY-MM-DD`) for dated windows |
+| `--min-models` | 1..100000 | 10 | `quality` | Fewest scored models before saturation and spread are judged |
+| `--irt` | file | none | `quality` | Adds the mean item discrimination per benchmark |
 | `--selection` | file | required | `irt estimate` | A selection from `irt select`; its seed must match the record's `config.seed` |
 
 `sign-*` reads an unsigned record (any JSON layout); an empty `created_at` is set to the current UTC time.
@@ -79,6 +84,14 @@ selection and the IRT file's digest) a Quick run must carry (`scripts/bench/nbs_
 `full_score` (estimated mean item score over the whole set), `quick_mean` and the anchored value. IRT errors:
 `nothing_to_fit`, `too_many_sets`, `too_many_models`, `bad_anchors`, `bad_irt`, `unknown_item_set`, `bad_k`,
 `bad_selection`, `selection_from_another_fit`, `record_is_not_this_selection`, `not_a_result`.
+`quality` (NBS-28) prints `{"review": {...}, "refused": [...]}`: per benchmark the scored models, the lowest g
+among the top 10 %, `saturated` (that value ≥ 0.95 with at least `--min-models` models), the spread of g, the IRT
+mean discrimination, contamination checks and flags, the current and proposed `quality_milli` with reasons, and
+`status` (`legacy_next_version` when saturated); and `gaps`, one line per model and check (`sealed_gap`: public
+minus sealed items; `dated_gap`: items dated on or before the model's date minus items after it), flagged when the
+gap is at least 0.05 and 2.576 standard errors. It changes nothing: a new `quality_milli` goes into the registry
+only through a reviewed scoring-version change. Errors: `bad_model_dates`, `too_many_packs`, `items_digest_mismatch`,
+pack and IRT errors as above.
 Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each at most 512 KiB; links are refused.
 
 ## Environment
@@ -125,5 +138,7 @@ nexus-bench irt fit records/ --out irt.json --anchor math=bafkrei...low,bafkrei.
 nexus-bench irt select --irt irt.json --benchmark gsm8k --k 100 --out gsm8k-quick.json
 python3 -I scripts/bench/nbs_adapters.py run --adapter gsm8k --pack packs/gsm8k --selection gsm8k-quick.json ...
 nexus-bench irt estimate runs/gsm8k-quick/result.json --irt irt.json --selection gsm8k-quick.json
+# Quality review for the next scoring version (NBS-28)
+nexus-bench quality records/ --packs packs/ --model-dates model-dates.json --irt irt.json
 nexus-bench pack verify packs/ifeval --require-pq
 ```

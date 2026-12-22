@@ -132,6 +132,18 @@ theta in -8..8, anchored in 0..1, lists as long as `n_items`, at most 500 item s
 `seed` = the first 6 bytes (big-endian, at least 1) of SHA-256 over the canonical JSON of `format`, `base`,
 `indices` and `irt_sha256`; a Quick run's record carries it in `config.seed`, which binds the record to these items.
 
+## `nexus-bench-model-dates-v1` (model dates for the quality review; NBS-28)
+
+`{"format":"nexus-bench-model-dates-v1","models":{"<model key>":"YYYY-MM-DD"}}`: the release date or stated
+training cut-off of each model (from the catalog or the model card). At most 100,000 models; keys 1..512 characters;
+dates checked (years 1990..2999). Pack items may carry an optional `date` (`YYYY-MM-DD`, e.g. a contest date);
+other values are ignored.
+
+## `nexus-bench-quality-v1` (quality review output; NBS-28)
+
+Printed by `nexus-bench quality`; not signed and not a scoring input. See [nexus-bench](../commands/nexus-bench.md)
+for the fields.
+
 ## `crates/nexus-bench/data/pack-licences-v1.json` (licence gate, compiled in)
 
 `{"format":"nexus-bench-pack-licences-v1","licences":[{"spdx","dataset","harness"}]}`. `dataset` is `redistribute`

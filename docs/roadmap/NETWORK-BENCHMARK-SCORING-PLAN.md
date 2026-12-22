@@ -493,7 +493,7 @@ providers, then media types.
 | NBS-25 | engine | **Partial 2026-12-21**: `nexus-bench block` + `markdown.rs` (escaped results block, badges, cited sources, nearest-model comparison, README marker fill; gate `scripts/real/nbs_score_check.sh`); catalog preview, Community tab, versus-base tables and HF `.eval_results` export open. Benchmark results block in the catalog preview and Community tab; comparison to nearest models; versus-base tables; README marker fill; HF `.eval_results` export | 3, 20, CSH-10 |
 | NBS-26 | engine | Score fields and filters in the catalog index and search | 3, CSH-8 |
 | NBS-27 | P2P-AI | Federation of queues and score snapshots between gateways | 16, CSH-15 |
-| NBS-28 | engine | Freshness: dated item windows per model, contamination flags, saturation and `q_b` updates per scoring version | 3 |
+| NBS-28 | engine | **Done 2026-12-22** (`crates/nexus-bench/src/quality.rs`, `nexus-bench quality`: saturation, spread and IRT discrimination, sealed and dated contamination gaps per model, proposed `q_b` with reasons, `legacy_next_version`; gate `scripts/real/nbs_quality_real.sh` on real Epoch AI data: none saturated yet, closest GPQA Diamond 0.908). Applying proposals = a reviewed registry change per scoring version. Freshness: dated item windows per model, contamination flags, saturation and `q_b` updates per scoring version | 3 |
 | NBS-29 | IDE | Benchmark block in the IDE community panel | 25 |
 | NBS-30 | engine | Phase 3 types: 3D (GPTEval3D, Hi3DEval), classic vision, time series (GIFT-Eval), robotics (LIBERO, SimplerEnv) | 2 |
 | NBS-31 | all | Docs: feature pages, file formats, commands, security log, HistoryTest runs | each row |
