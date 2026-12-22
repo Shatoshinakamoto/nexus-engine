@@ -538,6 +538,13 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // CSH-44: how a listed adapter fits the models installed here (read-only), and hashing one chosen model once.
   shareFit: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/fit?cid=${enc(param(obj(b).cid, ""))}` }),
   shareFitHash: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/fit", body: pick(obj(b), ["cid", "model"]) }),
+  // CSH-46/48: what is installed from the community and what uses it; use an item, stop using it, remove its copy.
+  // SECURITY: only the listed keys pass (CWE-915); the runtime checks every value again. shareUse and shareRemove are
+  // SENSITIVE_RUNTIME_ACTIONS. `model` is the file id of a fit row in shareUse, a served model name in shareStopUse.
+  shareInstalled: () => ({ method: "GET", path: "/v1/nexus/swarm/share/installed" }),
+  shareUse: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/use", body: pick(obj(b), ["manifest", "model"]) }),
+  shareStopUse: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/stop", body: pick(obj(b), ["cid", "model"]) }),
+  shareRemove: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/remove", body: pick(obj(b), ["cid"]) }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
   // NBS-47: the smallest installed model that meets a minimum score on this computer (read-only; management token).
   // SECURITY: only these query keys are built, each length-capped and encoded (CWE-74); the runtime validates values.

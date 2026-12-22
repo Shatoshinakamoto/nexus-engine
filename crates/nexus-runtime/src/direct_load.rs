@@ -293,6 +293,10 @@ pub fn list_direct_models(models_dir: &Path) -> Vec<DirectModel> {
         fresh.retain(|m| !out.iter().any(|o| o.name == m.name));
         out.extend(fresh);
     }
+    // CSH-46: models from the community that the person put to use, served from where they are installed.
+    for (name, dir) in crate::share_use::used_model_folders() {
+        out.extend(community_models(&name, &dir));
+    }
     if s.ollama {
         if let Some(dir) = nexus_ollama::discover_models_dir(None) {
             for m in nexus_ollama::list_ollama_models(&dir).unwrap_or_default() {
@@ -638,6 +642,37 @@ fn scan_library(lib: &Path, out: &mut Vec<DirectModel>) {
     }
 }
 
+/// The models of one community package that can be loaded directly (`share_use`, hub plan row CSH-46). `dir` is the
+/// folder it was installed in. A package with one model is served as `name` (`hub--<package>`), otherwise each model
+/// is `<name>--<file name>`.
+///
+/// Security: `name` is a checked name and `dir` is named by a parsed CID; every listed entry must resolve inside `dir`
+/// (CWE-22, CWE-59). The names start with `hub--` and the models folder is listed first, so an item cannot take the
+/// name of a model of the person.
+pub(crate) fn community_models(name: &str, dir: &Path) -> Vec<DirectModel> {
+    let mut out = Vec::new();
+    // A package of safetensors files is itself the model folder.
+    if nexus_ollama::sniff_direct_source(dir) == Some(nexus_ollama::DirectSourceKind::Safetensors) {
+        out.push(DirectModel {
+            name: name.to_string(),
+            source: DirectSource::Safetensors,
+            label: String::new(),
+            size_bytes: dir_size(dir),
+            path: dir.to_path_buf(),
+            licence_text: None,
+        });
+    }
+    scan_root(dir, dir, Some(name), &mut out);
+    if let [only] = out.as_mut_slice() {
+        only.name = name.to_string();
+    }
+    for m in &mut out {
+        // The folder is called after the item's address, which tells a person nothing.
+        m.label.clone_from(&m.name);
+    }
+    out
+}
+
 /// The Hugging Face hub cache (`HF_HUB_CACHE`, else `HF_HOME/hub`, else `~/.cache/huggingface/hub`) when
 /// `NEXUS_DIRECT_HF_CACHE=1`. Security: opt-in; nothing outside this root is ever followed.
 pub fn hf_cache_root() -> Option<PathBuf> {
@@ -797,13 +832,19 @@ pub fn resolve_direct_name(models_dir: &Path, name: &str) -> Option<DirectModel>
         DirectSource::Gguf | DirectSource::Safetensors | DirectSource::Nxdb
     ) {
         let p = std::fs::canonicalize(&found.path).ok()?;
-        // NFL-5: the entry must sit inside the models folder, an opted-in extra folder, the opted-in HF cache or
-        // (NTI-128) the NEXUS library.
+        // NFL-5: the entry must sit inside the models folder, an opted-in extra folder, the opted-in HF cache,
+        // (NTI-128) the NEXUS library or (CSH-46) the folder of a community model in use.
         let mut roots = vec![models_dir.to_path_buf()];
         roots.extend(extra_roots());
         roots.extend(hf_cache_root());
         // NTI-128: or the NEXUS library the desktop downloads and imports into.
         roots.extend(library_roots());
+        // CSH-46: or the folder of a community model that is in use.
+        roots.extend(
+            crate::share_use::used_model_folders()
+                .into_iter()
+                .map(|(_, dir)| dir),
+        );
         if !roots
             .iter()
             .filter_map(|r| std::fs::canonicalize(r).ok())
@@ -1355,6 +1396,58 @@ fn report(file: &NexusFile, label: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// CSH-46: the names of the models of a community package, whatever way its files are laid out.
+    #[test]
+    fn models_of_a_community_package_have_names_that_start_with_the_package() {
+        let d = std::env::temp_dir().join(format!("nexus-hub-models-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let gguf = b"GGUF\x03\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
+        let package = |files: &[&str]| {
+            let p = d.join("bafkreitest");
+            let _ = std::fs::remove_dir_all(&p);
+            for f in files {
+                let to = p.join(f);
+                std::fs::create_dir_all(to.parent().unwrap()).unwrap();
+                let text = f.ends_with(".md");
+                std::fs::write(to, if text { b"# About".as_slice() } else { gguf }).unwrap();
+            }
+            p
+        };
+        let names = |p: &Path| -> Vec<String> {
+            let mut n: Vec<String> = community_models("hub--pack", p)
+                .into_iter()
+                .inspect(|m| assert_eq!(m.label, m.name, "no address is shown as a name"))
+                .map(|m| m.name)
+                .collect();
+            n.sort();
+            n
+        };
+        assert_eq!(names(&package(&["q4.gguf", "README.md"])), ["hub--pack"]);
+        assert_eq!(names(&package(&["deep/er/q4.gguf"])), ["hub--pack"]);
+        assert_eq!(
+            names(&package(&["q4.gguf", "more/q8.gguf", "mmproj-f16.gguf"])),
+            ["hub--pack--more__q8", "hub--pack--q4"]
+        );
+        // A safetensors package is itself the model folder.
+        let p = package(&[]);
+        std::fs::create_dir_all(&p).unwrap();
+        std::fs::write(p.join("config.json"), "{\"model_type\":\"llama\"}").unwrap();
+        std::fs::write(p.join("model.safetensors"), b"\x02\0\0\0\0\0\0\0{}").unwrap();
+        let m = community_models("hub--pack", &p);
+        assert_eq!(m.len(), 1);
+        assert_eq!((m[0].name.as_str(), &m[0].path), ("hub--pack", &p));
+        assert!(matches!(m[0].source, DirectSource::Safetensors));
+        #[cfg(unix)]
+        {
+            // SECURITY: a link that leads out of the package is not a model of it (CWE-59).
+            std::fs::write(d.join("private.gguf"), gguf).unwrap();
+            let p = package(&["q4.gguf"]);
+            std::os::unix::fs::symlink(d.join("private.gguf"), p.join("other.gguf")).unwrap();
+            assert_eq!(names(&p), ["hub--pack"]);
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     /// NXDB-51 (PC 2026-12-22): the listed size of an NXDB model folder counts `layers/` and the projector, and a
     /// linked `layers` folder is not followed (CWE-59).

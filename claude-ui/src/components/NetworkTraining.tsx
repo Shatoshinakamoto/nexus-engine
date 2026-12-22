@@ -221,7 +221,7 @@ export function AdapterGenerations() {
   return (
     <Card
       title="Adapter generations"
-      subtitle="Signed updates stored for each .nexus model: from training jobs, passive training, files and network rounds. The enabled one is applied every time the model loads; the model file is never changed."
+      subtitle="Signed updates stored for each model: from training jobs, passive training, files, network rounds and community adapters. The enabled one is applied every time the model loads; the model file is never changed."
       actions={
         <Button size="sm" icon="refresh" onClick={() => view.refresh()}>
           Refresh
@@ -231,7 +231,7 @@ export function AdapterGenerations() {
       <div className="stack">
         {view.loading && !v ? <Skeleton lines={3} /> : null}
         {!view.loading && !v ? <Callout tone="warn">Start the NEXUS runtime to see stored generations.</Callout> : null}
-        {v && v.models.length === 0 ? <span className="small muted">No generations stored yet. Training jobs, passive training and network rounds add them.</span> : null}
+        {v && v.models.length === 0 ? <span className="small muted">No generations stored yet. Training jobs, passive training, network rounds and community adapters add them.</span> : null}
         {(v?.models ?? []).map((mdl) => (
           <div key={mdl.model} className="stack" style={{ gap: 6 }} aria-label={`Generations of ${mdl.model}`}>
             <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -257,7 +257,8 @@ export function AdapterGenerations() {
                   <div key={id} className="stack" style={{ gap: 4, borderTop: "1px solid var(--border)", paddingTop: 6 }}>
                     <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                       <code title={id}>{shortId(id)}</code>
-                      <Badge tone={g.source === "network" ? "info" : "neutral"}>{sourceLabel(g.source)}</Badge>
+                      {/* CSH-48: the file is signed on this computer, so its true origin is said here (CWE-345). */}
+                      <Badge tone={g.hub || g.source === "network" ? "info" : "neutral"}>{g.hub ? "Community adapter" : sourceLabel(g.source)}</Badge>
                       {row.enabled ? <Badge tone="ok">Enabled</Badge> : null}
                       <span className="small muted">{`rank ${g.rank} · ${g.targets} tensors · ${fmtBytes(g.bytes)} · ${dpLabel(g.dp_epsilon_milli)} · added ${fmtWhen(g.added_at)} · valid until ${fmtWhen(g.expires_at)}`}</span>
                     </div>

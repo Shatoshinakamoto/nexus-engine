@@ -1,3 +1,52 @@
+## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
+
+### Added
+- Card **"My community items"** on the Swarm page: everything that was installed from the community, what uses it, one
+  button to use it, "Stop using" and "Remove from this computer". Until now a fetched item ended as a folder, and you had
+  to know where its files belong.
+  - A **LoRA adapter** is fitted to a model that you choose in the fit list. PEFT, GGUF and `.nxu` adapters work. The
+    model file is never written, and stopping the adapter brings back what the model used before.
+  - A **quorum** goes to Runtime › Quorums, a **skill** to your skills folder, a **model** to My Models as `hub--<name>`.
+  - Anything you changed yourself since is kept when you stop or remove an item, and the answer says so.
+- `nexus share installed`, `use`, `stop` and `remove` do the same from the terminal
+  ([command page](commands/nexus-share-cli.md)).
+- Routes `GET /v1/nexus/swarm/share/installed` and `POST .../share/use`, `.../share/stop`, `.../share/remove`.
+- **Adapters on every model you can load** (CSH-60): GGUF files, safetensors folders, Ollama and LM Studio models that
+  NEXUS loads straight from their own file can use an adapter now, not only `.nexus` and `.nxm` files. This also holds
+  for the adapters from your own training.
+- **Attach in Develop**: a community skill can be attached to a chat on its own. The `@` palette lists a folder with a
+  `SKILL.md` at its top as one skill with the folder's name.
+- Gate `scripts/real/csh_use_check.sh` ([page](commands/csh-use-check.md)): a real model with a real public adapter in use
+  has to answer word for word like the same model with that adapter merged by another program.
+
+### Changed
+- The fit check recognises the fused layers of Phi-3, Phi-4 and GLM-4 under every name they are saved with, so adapters
+  for these models no longer say "does not fit" without reason.
+- A shared quorum is checked by exactly the rules that the runtime uses for its own quorums, when it is packed and when
+  it is installed. Some quorums that were packed before and never worked are now refused with `bad_quorum`.
+- The name, author, tags and instructions of a shared quorum lose control and text-direction characters before they are
+  saved, so they read the same in every list.
+- Model Workshop › Passive training marks an adapter that came from the community.
+- `nexus share --runtime` refuses an address that is not on this computer before anything else. Such an address had
+  stopped working already when the terminal programs moved to the local-only client.
+
+### Fixed
+- When the file of a model was replaced, an adapter that belonged to the old file is not used any more and says why.
+- **Community hub: a request that was turned away as `busy` also freed the lock of the one that was running** (get new
+  listings, get from the hub, list on the hub), so a third one could start beside it. The running one keeps its lock now.
+  Found by the new gate, in the same few lines of the new code.
+- Generations of a model that was removed since can be listed, turned off and deleted.
+- [Command page of `nexus share`](commands/nexus-share-cli.md): the community folder is in `~/.config/nexus/swarm`, not
+  in `~/.nexus/swarm`.
+
+### Known limits
+- A build older than this one refuses the whole adapter list of a model that has a community adapter, and answers with
+  the plain model.
+- Router setups, settings, MCP toolkits, prompts and packs still have no button: the card shows their folder.
+
+Feature page: [community sharing hub, section 4g](features/community-sharing-hub.md). Security log:
+[2026-12-22](SECURITY-LOG.md).
+
 ## 2026-12-22 - Build instructions that can be followed, and a clearer credits page
 
 ### Fixed

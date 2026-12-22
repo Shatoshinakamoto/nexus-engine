@@ -959,21 +959,14 @@ impl RuntimeAppState {
         clean: String,
     ) -> Result<Arc<NexusEngine>> {
         let budget = self.ram_budget_mb;
-        // NT-05: the `.nexus` file a model loaded from, for applying its enabled adapter generation.
-        let mut generation_base: Option<PathBuf> = None;
+        // NT-05, CSH-60: what the model was loaded from, for applying its enabled adapter generation.
+        let generation_base: crate::served_model::ServedModel;
         // NXDB-32: the file the model came from, to pick its persistent prefix folder.
         let source_path: Option<PathBuf>;
         let engine = match resolve_model_path(&self.models_dir, model_name) {
             Ok(path) => {
                 source_path = Some(path.clone());
-                if path
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .map(|e| e.eq_ignore_ascii_case("nexus"))
-                    == Some(true)
-                {
-                    generation_base = Some(path.clone());
-                }
+                generation_base = crate::served_model::ServedModel::Container(path.clone());
                 // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
                 // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
                 let _ = container_kind(&path)?;
@@ -1005,6 +998,7 @@ impl RuntimeAppState {
                 .ok_or(RuntimeError::ModelNotFound(msg))?;
                 let estimate = std::fs::metadata(&m.path).map(|md| md.len()).unwrap_or(1);
                 source_path = Some(m.path.clone());
+                generation_base = crate::served_model::ServedModel::Direct(m.clone());
                 self.arbiter_precheck(&clean, estimate).await?;
                 tokio::task::spawn_blocking(move || -> Result<NexusEngine> {
                     // LIC-6 (opt-in): same licence gate for direct models; Ollama models by their licence layer.
@@ -1111,9 +1105,8 @@ impl RuntimeAppState {
         guard.insert(clean.clone(), Arc::clone(&arc));
         drop(guard);
         self.residency.touch(&clean);
-        if let Some(p) = generation_base {
-            self.apply_enabled_generation(&clean, p, &arc).await;
-        }
+        self.apply_enabled_generation(&clean, generation_base, &arc)
+            .await;
         Ok(arc)
     }
 
@@ -1129,20 +1122,23 @@ impl RuntimeAppState {
     pub(crate) async fn apply_enabled_generation(
         &self,
         model: &str,
-        base_path: PathBuf,
+        base: crate::served_model::ServedModel,
         engine: &Arc<NexusEngine>,
     ) {
         let store = crate::adapter_generations::Store::for_models_dir(&self.models_dir);
+        let models_dir = self.models_dir.clone();
         let name = model.to_string();
         let eng = Arc::clone(engine);
         let outcome =
             tokio::task::spawn_blocking(move || -> std::result::Result<Option<String>, String> {
-                use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+                use crate::lora_overlay::{LoraOverlay, NexusBase};
                 match store.load(&name)? {
                     Some(i) if i.active.is_some() => {}
                     _ => return Ok(None),
                 }
-                let sha = file_sha256(&base_path).map_err(|_| "base_unreadable".to_string())?;
+                let sha = base
+                    .identity(&models_dir)
+                    .map_err(|_| "base_unreadable".to_string())?;
                 let Some((g, bytes)) = store.active_bytes(&name, &sha)? else {
                     return Ok(None);
                 };
@@ -1172,6 +1168,32 @@ impl RuntimeAppState {
             }
         };
         self.set_generation_status(model, Some(status));
+    }
+
+    /// Brings a model in line with its store after the enabled generation changed from `was`: a loaded engine loses
+    /// that adapter and gets the one that is enabled now, if any. A model that is not loaded needs nothing, because
+    /// loading it applies the enabled generation.
+    ///
+    /// Answers whether the model is loaded.
+    ///
+    /// Security: only the adapter that `was` put on is taken off, never one a person installed with
+    /// `POST /v1/nexus/adapters`; the new one goes through the full check again (CWE-345).
+    pub(crate) async fn sync_generation(
+        &self,
+        model: &str,
+        base: crate::served_model::ServedModel,
+        was: Option<&str>,
+    ) -> bool {
+        let engine = self.engines.read().await.get(model).cloned();
+        let Some(engine) = engine else {
+            self.set_generation_status(model, None);
+            return false;
+        };
+        if was.is_some() && engine.adapter_id().as_deref() == was {
+            engine.set_adapter(None);
+        }
+        self.apply_enabled_generation(model, base, &engine).await;
+        true
     }
 
     fn set_generation_status(&self, model: &str, status: Option<String>) {
@@ -1548,6 +1570,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/manifest",
     // SECURITY: CSH-44 fit grades name the models installed here (CWE-200).
     "/v1/nexus/swarm/share/fit",
+    // SECURITY: CSH-46 the installed items, where their files are and which models use them (CWE-200).
+    "/v1/nexus/swarm/share/installed",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
     // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
@@ -3785,6 +3809,23 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/fit",
             get(crate::share_fit::handle_fit_get).post(crate::share_fit::handle_fit_post),
+        )
+        // CSH-46, CSH-48: the installed items; put one to use, stop using it, remove it from this computer.
+        .route(
+            "/v1/nexus/swarm/share/installed",
+            get(crate::share_use::handle_installed),
+        )
+        .route(
+            "/v1/nexus/swarm/share/use",
+            post(crate::share_use::handle_use),
+        )
+        .route(
+            "/v1/nexus/swarm/share/stop",
+            post(crate::share_use::handle_stop),
+        )
+        .route(
+            "/v1/nexus/swarm/share/remove",
+            post(crate::share_use::handle_remove),
         )
         .route(
             "/v1/nexus/swarm/share/list",
@@ -14801,6 +14842,9 @@ mod tests {
             "/v1/nexus/swarm/share/list",
             "/v1/nexus/swarm/share/pack",
             "/v1/nexus/swarm/share/fit",
+            "/v1/nexus/swarm/share/use",
+            "/v1/nexus/swarm/share/stop",
+            "/v1/nexus/swarm/share/remove",
             "/v1/nexus/swarm/share/ipfs/fetch",
             "/v1/nexus/swarm/share/ipfs/pin",
             "/v1/nexus/swarm/share/hub/settings",
@@ -14833,6 +14877,9 @@ mod tests {
             "/v1/nexus/datasets/ledger",
             // Consent records name real people (2026-12-13).
             "/v1/nexus/media/consent",
+            // The fit grades and the installed items show what is on this computer (CSH-44, CSH-46).
+            "/v1/nexus/swarm/share/fit",
+            "/v1/nexus/swarm/share/installed",
         ] {
             assert!(is_management_request(&get, path), "{path} is management");
         }
