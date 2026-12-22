@@ -171,7 +171,8 @@ def cmd_all(a) -> int:
     if split.hostname not in ("127.0.0.1", "localhost", "::1"):
         sys.exit("endpoint must be loopback")
     work = Path(a.work)
-    work.mkdir()
+    # --resume finishes a run that was stopped: a document that already has an answer keeps it and is not asked again.
+    work.mkdir(exist_ok=a.resume)
     profile = Path(tempfile.mkdtemp(prefix="lo-profile-"))
     if a.set == "7":
         # NTI-152 gate set: written without access to the rules or earlier sets, committed before any NTI-152 change.
@@ -211,13 +212,23 @@ def cmd_all(a) -> int:
     ungrounded: list = []
     misses: list = []
     for name, fmt, md, truth in items:
-        doc = render(name, fmt, md, work, profile)
-        t0 = time.monotonic()
-        r = run([a.docconv, str(doc), "--front-matter", a.model, "--fm-endpoint", a.endpoint], 900)
-        took = round(time.monotonic() - t0, 2)
-        out = r.stdout.decode("utf-8", errors="replace")
-        (work / f"{name}.out.md").write_text(out, encoding="utf-8")
-        row = {"doc": name, "format": fmt, "exit": r.returncode, "seconds": took}
+        saved = work / f"{name}.out.md"
+        kept = a.resume and saved.is_file()
+        if kept:
+            # The converter prints nothing on failure, so an empty answer is a failure and counts as misses. The time
+            # is the one between writing the document and writing the answer.
+            out = saved.read_text(encoding="utf-8")
+            source = work / "pdf" / f"{name}-pdfsrc.pdf" if fmt == "pdf" else work / f"{name}.{fmt}"
+            took = round(saved.stat().st_mtime - source.stat().st_mtime, 2) if source.is_file() else 0.0
+            r = subprocess.CompletedProcess([], 0 if out else 2, b"", b"no answer in the stopped run")
+        else:
+            doc = render(name, fmt, md, work, profile)
+            t0 = time.monotonic()
+            r = run([a.docconv, str(doc), "--front-matter", a.model, "--fm-endpoint", a.endpoint], 900)
+            took = round(time.monotonic() - t0, 2)
+            out = r.stdout.decode("utf-8", errors="replace")
+            saved.write_text(out, encoding="utf-8")
+        row = {"doc": name, "format": fmt, "exit": r.returncode, "seconds": took, "kept": kept}
         if r.returncode != 0:
             row["error"] = r.stderr.decode(errors="replace")[:200]
             rows.append(row)
@@ -287,6 +298,8 @@ def main() -> int:
                    help="7 = NTI-152 held-out set; 6 = NTI-151 held-out set (spent); 5 = NTI-149 held-out set (spent); 4 = NTI-145 held-out set (spent); 3 = NTI-113 held-out set (spent); 2 = NTI-105 held-out set (spent); 1 = development set")
     p.add_argument("--runtime-pid", type=int, help="record this runtime process's CPU time and peak memory")
     p.add_argument("--work", required=True)
+    p.add_argument("--resume", action="store_true",
+        help="finish a stopped run in the same --work folder; saved answers are kept, never asked again")
     p.add_argument("--out", required=True)
     return cmd_all(p.parse_args())
 
