@@ -109,6 +109,22 @@ local producer you trust (or re-run export from signed records). Strict reader `
 | `types[]` | ≤ 32 of `{signature, score, coverage_milli, provisional}` | Type scores |
 | `score_per_gib`, `tokens_per_second` | number ≥ 0, optional | Value view figures (NBS-12) |
 
+## Hugging Face `.eval_results/*.yaml` export (`nexus-bench hf-eval-results`; NBS-25)
+
+Written for a publisher's own Hugging Face pull request (format: https://huggingface.co/docs/hub/eval-results).
+A YAML list; every string is a JSON-quoted scalar (no anchors, tags or extra keys can be injected).
+
+| Key | Value |
+|---|---|
+| `dataset.id`, `dataset.task_id` | From the reviewed `huggingface` entries of `source-map-v1.json` (`dataset#task_id`); never from a record |
+| `value` | The run's value as a fraction (registry unit `fraction` only), up to six decimals |
+| `date` | Run date `YYYY-MM-DD` |
+| `source.url`, `source.name` | The person's `--source-url`; `"NEXUS network signed run"` |
+| `notes` | Model CID, items scored, shots, chain of thought, tools, thinking, temperature, harness, hardware, item-data SHA-256, provider key |
+
+Not written: `verifyToken`, `dataset.revision`. Our own Hugging Face importer reads the file back as tier I2 (a repo
+owner's claim), which is how Hugging Face shows it too.
+
 ## `crates/nexus-bench/data/model-aliases-v1.json` (`nexus-bench-model-aliases-v1`, compiled in; NBS-24)
 
 Read by `score::model_key_import` (via `aliases.rs`) to join imported models that have no CID.

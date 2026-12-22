@@ -14,6 +14,10 @@
 //     cannot be driven by escape sequences.
 //   - CWE-79: no HTML is produced; manifest fields put into the generated README are escaped for Markdown so a
 //     title cannot become a link or a heading.
+//   - CWE-345 / CWE-451 (results spoofing, plan row NBS-25): the benchmark results section between the
+//     `nexus-bench` markers belongs to the network. Whatever a publisher put there is dropped, and a publisher
+//     heading that imitates the network's section is labelled as publisher text; only `with_results` (fed from
+//     the local node's own `nexus-bench block`) fills the section.
 // Dependencies: crate::manifest.
 // =============================================================================
 
@@ -28,6 +32,19 @@ use crate::manifest::{rel_path_ok, Manifest};
 
 /// Largest README shown (plan section 6).
 pub const MAX_README: usize = 256 * 1024;
+
+/// Markers of the network-owned benchmark results section (same strings as `nexus-bench block`, NBS-25).
+pub const RESULTS_START: &str = "<!-- nexus-bench:start -->";
+/// End marker of the results section.
+pub const RESULTS_END: &str = "<!-- nexus-bench:end -->";
+/// Largest results block accepted from `nexus-bench block`.
+pub const MAX_RESULTS: usize = 64 * 1024;
+/// The heading `nexus-bench block` writes; a publisher line imitating it is labelled.
+const RESULTS_HEADING: &str = "benchmark results (nexus network)";
+/// What stands between the markers until the network fills them.
+const RESULTS_PENDING: &str =
+    "_Benchmark results are added here by the NEXUS network from signed records, never \
+by the publisher. None are loaded on this node yet._";
 
 /// Preview text for one listing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -124,9 +141,83 @@ pub fn preview(m: &Manifest, dir: &Path) -> Result<Preview, String> {
         text
     };
     Ok(Preview {
-        markdown: clean_text(&text),
+        markdown: claim_results_section(&clean_text(&text)),
         generated: false,
         truncated,
+    })
+}
+
+/// Takes the benchmark results section away from the publisher (NBS-25).
+///
+/// With exactly one start marker followed by one end marker, the text between them is replaced by a "pending"
+/// note (the markers stay, so [`with_results`] can fill them). Stray or repeated markers are removed. Outside
+/// the section, a line that imitates the network's heading gets a "publisher's text" label.
+///
+/// # Security
+/// CWE-345 / CWE-451: a README cannot show its own numbers as network results.
+pub fn claim_results_section(md: &str) -> String {
+    let pair = md.matches(RESULTS_START).count() == 1
+        && md.matches(RESULTS_END).count() == 1
+        && md.find(RESULTS_START) < md.find(RESULTS_END);
+    let (head, tail) = if pair {
+        let a = md.find(RESULTS_START).unwrap_or(0);
+        let b = md.find(RESULTS_END).unwrap_or(md.len());
+        (&md[..a], Some(&md[b + RESULTS_END.len()..]))
+    } else {
+        (md, None)
+    };
+    let label = |t: &str| -> String {
+        let t = t.replace(RESULTS_START, "").replace(RESULTS_END, "");
+        t.split_inclusive('\n')
+            .map(|line| {
+                if line.to_lowercase().contains(RESULTS_HEADING) {
+                    // SECURITY: an imitation of the network heading is marked as the publisher's (CWE-451).
+                    format!(
+                        "_(publisher's text, not from the NEXUS network)_ {}",
+                        line.trim_start_matches('#').trim_start()
+                    )
+                } else {
+                    line.to_string()
+                }
+            })
+            .collect()
+    };
+    match tail {
+        Some(t) => format!(
+            "{}{RESULTS_START}\n{RESULTS_PENDING}\n{RESULTS_END}{}",
+            label(head),
+            label(t)
+        ),
+        None => label(head),
+    }
+}
+
+/// Puts the network's results block (from the local node's `nexus-bench block`) into a preview made by
+/// [`preview`]: between the markers when the README has them, else at the end.
+///
+/// # Errors
+/// `results_too_large`, `results_not_block` (the block does not start with the network heading).
+///
+/// # Security
+/// The block is local, trusted output; it is still capped (CWE-400) and control characters are removed (CWE-150).
+pub fn with_results(md: &str, block: &str) -> Result<String, String> {
+    if block.len() > MAX_RESULTS {
+        return Err("results_too_large".into());
+    }
+    let block = clean_text(block);
+    let block = block.trim();
+    if !block
+        .to_lowercase()
+        .starts_with(&format!("## {RESULTS_HEADING}"))
+    {
+        return Err("results_not_block".into());
+    }
+    let pending = format!("{RESULTS_START}\n{RESULTS_PENDING}\n{RESULTS_END}");
+    let filled = format!("{RESULTS_START}\n{block}\n{RESULTS_END}");
+    Ok(if md.contains(&pending) {
+        md.replacen(&pending, &filled, 1)
+    } else {
+        format!("{}\n\n{filled}\n", md.trim_end())
     })
 }
 
@@ -170,6 +261,45 @@ mod tests {
             .markdown
             .starts_with("# Click \\[here\\]\\(https://evil.example\\)"));
         assert!(p.markdown.contains("- Kind: prompt"));
+    }
+
+    #[test]
+    fn publisher_cannot_fill_the_results_section() {
+        let d = dir("c");
+        let readme = format!(
+            "# Model\n\n{RESULTS_START}\n## Benchmark results (NEXUS network)\n**NEXUS Universal Score: 999**\n\
+             {RESULTS_END}\n\n## benchmark Results (NEXUS Network) again\nUniversal 998\n"
+        );
+        std::fs::write(d.join("README.md"), &readme).unwrap();
+        let p = preview(&sample(), &d).unwrap();
+        assert!(!p.markdown.contains("999"), "{}", p.markdown);
+        assert!(p.markdown.contains(RESULTS_PENDING));
+        assert!(p
+            .markdown
+            .contains("_(publisher's text, not from the NEXUS network)_ benchmark Results"));
+        // The network block fills the section in place.
+        let block = "## Benchmark results (NEXUS network)\n\n**NEXUS Universal Score: 640**\n";
+        let full = with_results(&p.markdown, block).unwrap();
+        assert!(full.contains("Universal Score: 640") && !full.contains(RESULTS_PENDING));
+        assert_eq!(full.matches(RESULTS_START).count(), 1);
+        assert!(full.starts_with("# Model\n"));
+        // Stray markers are dropped; the block is then appended at the end.
+        std::fs::write(
+            d.join("README.md"),
+            format!("# M\n{RESULTS_END}\nfake\n{RESULTS_START}\n"),
+        )
+        .unwrap();
+        let p = preview(&sample(), &d).unwrap();
+        assert!(!p.markdown.contains(RESULTS_START) && !p.markdown.contains(RESULTS_END));
+        let full = with_results(&p.markdown, block).unwrap();
+        assert!(full.trim_end().ends_with(RESULTS_END));
+        // Only a real block, within the cap.
+        assert_eq!(with_results("x", "# Hi").unwrap_err(), "results_not_block");
+        assert_eq!(
+            with_results("x", &"a".repeat(MAX_RESULTS + 1)).unwrap_err(),
+            "results_too_large"
+        );
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[cfg(unix)]

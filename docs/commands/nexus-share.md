@@ -23,7 +23,7 @@ nexus-share search [TEXT] --index FILE [FILTERS]
 nexus-share index-scores SCORES_JSON --index FILE
 nexus-share show CID --index FILE
 nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
-nexus-share preview --manifest FILE --content DIR
+nexus-share preview --manifest FILE --content DIR [--results BLOCK_MD]
 nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
 nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
 nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
@@ -81,7 +81,8 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--limit` / `--offset` | integers | 50 / 0 | Paging; limit capped at 200 | |
 | `show` | manifest CID | - | Prints the stored manifest | |
 | `snapshot` | - | - | Writes signed pages `page-0001.json`... of the matching listings to a new folder | signs with your key |
-| `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package | 256 KiB cap, symlinks refused |
+| `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package. Whatever the publisher put between `<!-- nexus-bench:start -->` and `<!-- nexus-bench:end -->` is replaced by a "pending" note, and a publisher line imitating the network heading is labelled as publisher text (NBS-25) | 256 KiB cap, symlinks refused; publisher cannot fake network results |
+| `--results` | Markdown file ≤ 64 KiB | none | The network's block from this node's `nexus-bench block`; fills the section (or is appended) | must start with the network heading |
 | `seed` | package folder | - | Reads `content.car`, checks every block, stores the blocks in `--store` | blocks re-hashed |
 | `--store` | folder | required | Block store (created 0700; must not be a link) | holds what you seed or fetched |
 | `--store-max-bytes` | integer | 20000000000 | Store cap (plan decision CSH-D3) | disk exhaustion guard |

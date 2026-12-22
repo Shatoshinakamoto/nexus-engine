@@ -54,12 +54,13 @@ const USAGE: &str = "usage:
   nexus-bench verify FILE... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
   nexus-bench cite FILE [--require-pq]
-  nexus-bench block PATH... --model KEY [--compare N] [--view all|network] [--rounds N]
+  nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                     [--readme FILE --out FILE] [--require-pq]
   nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
   nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
   nexus-bench vendor tables PAGE
   nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
+  nexus-bench hf-eval-results PATH... --model CID --source-url URL --out FILE [--require-pq]
   nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
   nexus-bench pack verify DIR [--require-pq]
   nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
@@ -400,7 +401,14 @@ fn main() {
                 .map(|v| v.parse::<usize>().unwrap_or_else(|_| usage()))
                 .unwrap_or(3);
             let near = markdown::nearest(me, &reports, k);
-            let md = markdown::block(&Registry::builtin(), me, &near);
+            let mut md = markdown::block(&Registry::builtin(), me, &near);
+            // NBS-25: optional "versus base" table (the caller names the base from the catalog lineage).
+            if let Some(b) = a.one("--base") {
+                let Some(base) = reports.iter().find(|r| r.model == b) else {
+                    fail("base_not_found")
+                };
+                md.push_str(&markdown::versus_base(&Registry::builtin(), me, base));
+            }
             match (a.one("--readme"), a.one("--out")) {
                 (Some(readme), Some(out)) => {
                     let text = read_capped(Path::new(&readme)).unwrap_or_else(|e| fail(e));
@@ -487,6 +495,40 @@ fn main() {
             print_json(&report);
         }
         "quality" => quality_review(&a),
+        "hf-eval-results" => {
+            // NBS-25: Hugging Face `.eval_results` YAML of this model's network results (opt-in, NBS-D8).
+            if a.pos.is_empty() {
+                usage();
+            }
+            let out = a.req("--out");
+            let url = a.req("--source-url");
+            let p = policy(&a);
+            let mut results = Vec::new();
+            let mut refused = 0usize;
+            for f in expand(&a.pos) {
+                match load_record(&f, p) {
+                    Ok(Loaded::Result(v)) => results.push(v),
+                    // SECURITY: imported numbers are never re-exported as if the network measured them (CWE-345).
+                    Ok(Loaded::Import(_)) => {}
+                    Err(_) => refused += 1,
+                }
+            }
+            let x = nexus_bench::hfexport::build(
+                &Registry::builtin(),
+                &SourceMap::builtin(),
+                &results,
+                &a.req("--model"),
+                &url,
+            )
+            .unwrap_or_else(|e| fail(&e));
+            write_new(
+                Path::new(&out),
+                nexus_bench::hfexport::to_yaml(&x, &url).as_bytes(),
+            );
+            print_json(&serde_json::json!({
+                "written": out, "entries": x.entries.len(), "skipped": x.skipped, "refused": refused
+            }));
+        }
         "export" => {
             // NBS-26: per-model score summary (both views) for the community hub index.
             if a.pos.is_empty() {

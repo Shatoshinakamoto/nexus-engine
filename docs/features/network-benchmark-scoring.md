@@ -190,8 +190,25 @@ table (score, interval, coverage, status), a benchmark table with an evidence ba
 `Network`, `Imported, independent`, `Imported, self-reported`), a comparison table with the nearest models on the
 model's strongest type, and a numbered source list for every imported number. With `--readme` it replaces only the
 text between `<!-- nexus-bench:start -->` and `<!-- nexus-bench:end -->`, so re-running after new results updates
-the section in place. The catalog preview, Community tab and Hugging Face `.eval_results` export are the rest of
-NBS-25 (they need the community hub's preview code, CSH-10/11).
+the section in place. Built 2026-12-22 (rest of NBS-25):
+
+- **Versus base**: `block --base KEY` adds a table of type scores and shared benchmarks against the base model,
+  with the difference; only benchmarks measured for both are compared.
+- **Catalog preview**: `nexus-share preview --results BLOCK` puts the block into the README preview. The section
+  between the markers belongs to the network: whatever a publisher wrote there is replaced by a "pending" note, and
+  a publisher line imitating the network heading is labelled as publisher text (CWE-345 / CWE-451).
+- **Community tab**: search results carry their `scores`; the desktop card shows plain badges ("NEXUS score 640",
+  "Best type T2T 92", "Benchmarked by the network", "25 % imported from cited sources").
+- **Hugging Face export** (opt-in, NBS-D8): `nexus-bench hf-eval-results` writes `.eval_results` YAML of the
+  network results for one model, mapped through the reviewed source map, with the run setup and the source URL; no
+  `verifyToken`, never imported numbers. Real check: the 2026-12-21 Qwen2.5-0.5B run exports MMLU-Pro 0.116667
+  (7/60) and our own importer reads it back unchanged as I2; a README that faked "Universal Score 999" shows the
+  network block instead ([`HistoryTest/runs/2026-12-22_054625Z_bench_b1af6f6`](../../HistoryTest/runs/2026-12-22_054625Z_bench_b1af6f6/RUN.md), gate
+  `scripts/real/nbs_hf_eval_export_real.sh`, pass; unit tests [`HistoryTest/runs/2026-12-22_054629Z_bench_b1af6f6`](../../HistoryTest/runs/2026-12-22_054629Z_bench_b1af6f6/RUN.md); claude-ui
+  [`HistoryTest/runs/2026-12-22_054638Z_bench_b1af6f6`](../../HistoryTest/runs/2026-12-22_054638Z_bench_b1af6f6/RUN.md), 623 pass).
+
+Still open in NBS-25: the publish wizard filling the README markers automatically and a history line across scoring
+versions (needs more than one scoring version).
 
 ## 3. How it is secure
 

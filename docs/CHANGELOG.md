@@ -1,3 +1,16 @@
+## 2026-12-22 - NBS-25 Hugging Face export, versus base, preview results
+
+### Added
+- `crates/nexus-bench/src/hfexport.rs` and `nexus-bench hf-eval-results`: Hugging Face `.eval_results` YAML of a
+  model's network results (opt-in).
+- `nexus-bench block --base KEY`: "Versus base model" table (`markdown::versus_base`).
+- `nexus-share preview --results BLOCK`; `preview::claim_results_section` / `with_results`.
+- claude-ui Community search results show benchmark score badges (`parseScores`, `scoreBadges`).
+- Gate `scripts/real/nbs_hf_eval_export_real.sh`.
+
+### Changed
+- README previews: the `nexus-bench` marker section is network-owned; publisher text there is replaced.
+
 ## 2026-12-22 - NBS-26 benchmark scores in catalog search
 
 ### Added

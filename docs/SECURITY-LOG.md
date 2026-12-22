@@ -1,3 +1,12 @@
+## 2026-12-22 — Publishers cannot fake network benchmark results; safe Hugging Face export (NBS-25)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-345 / CWE-451 (README text between the `nexus-bench` markers is replaced in previews; imitation headings are labelled; only exported network results, never imports, go to Hugging Face), CWE-116 / CWE-94 (every exported YAML string is JSON-quoted; read back with `yaml.safe_load`), CWE-601 / CWE-918 (`--source-url` must pass `https_url_ok`), CWE-20 (desktop score badges range-check every field and drop malformed scores), CWE-400 (64 KiB results block cap, 500 export entries).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/preview.rs`, `crates/nexus-share/src/bin/nexus-share.rs`, `crates/nexus-bench/src/{hfexport,markdown}.rs`, `crates/nexus-bench/src/bin/nexus-bench.rs`, `claude-ui/src/lib/sharePreview.ts`, `claude-ui/src/components/SharePreview.tsx`.
+- **What changed:** network-owned results section in previews; HF export; versus-base table; score badges.
+- **Why it is secure now:** a publisher's "Universal Score 999" inside the markers never reaches the preview (gate and unit test); hostile names cannot add YAML keys (unit test).
+- **Verification:** `HistoryTest/runs/2026-12-22_054625Z_bench_b1af6f6` (gate pass), `HistoryTest/runs/2026-12-22_054629Z_bench_b1af6f6` (60 + 58 + 1 pass), `HistoryTest/runs/2026-12-22_054638Z_bench_b1af6f6` (623 pass).
+
 ## 2026-12-22 — Catalog score filters are bound and range-checked (NBS-26)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-89 (every score filter is a bound parameter; the only run-time SQL text is fixed fragments, including the score key expression), CWE-20 (scores 0..1000, type signatures on the slug allow-list, `--min-type-score`/`--sort type` without `--type` refused), CWE-20 / CWE-400 (strict scores reader: unknown fields refused, finite non-negative value figures, caps on models, names and types; 256 MiB file cap in the CLI), CWE-345 (scores are unsigned derived data: load only your own `nexus-bench export`; manifests and their signatures are untouched).

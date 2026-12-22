@@ -16,12 +16,13 @@ nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
 nexus-bench verify FILE|DIR... [--require-pq]
 nexus-bench score FILE|DIR... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
 nexus-bench cite FILE [--require-pq]
-nexus-bench block FILE|DIR... --model KEY [--compare N] [--view all|network] [--rounds N]
+nexus-bench block FILE|DIR... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                   [--readme FILE --out FILE] [--require-pq]
 nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
 nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
 nexus-bench vendor tables PAGE
 nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
+nexus-bench hf-eval-results FILE|DIR... --model CID --source-url URL --out FILE [--require-pq]
 nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
 nexus-bench pack verify DIR [--require-pq]
 nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
@@ -43,6 +44,8 @@ nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] 
 | `--model` | model key | all (`score`), required (`block`) | `score`, `block` | Score only this model / render its block (artefact CID, `name:<name key>` or `id:<vendor id>`; `score` prints the keys) |
 | `--compare` | 0..N | 3 | `block` | How many other models with the closest score on the model's strongest type go in the comparison table |
 | `--readme` | file | none | `block` | A Markdown description holding exactly one `<!-- nexus-bench:start -->` ... `<!-- nexus-bench:end -->` pair; the block replaces the text between them, everything else is kept byte for byte |
+| `--base` | model key | none | `block` | Adds a "Versus base model" table (type scores and shared benchmarks, with the difference); the caller picks the base from the catalog lineage | lineage is never taken from a publisher claim here |
+| `--source-url` | https URL ≤ 400 | required | `hf-eval-results` | Where the signed run can be checked (e.g. its HistoryTest folder or the hub listing); written as `source.url` | must pass the shared https check (no credentials, private hosts or ports) |
 | `--view` | `all` \| `network` | `all` | `score`, `block` | `network` counts only network runs (N1/N2) |
 | `--out-dir` | folder | required | `import`, `pack build` | Where signed import records go, one file per record, named `<source>--<benchmark>--<content hash>.json`; existing files are kept |
 | `--map` | file | required | `import vendor` | A reviewed `nexus-bench-vendor-map-v1` mapping (see [bench-record-formats](../files/bench-record-formats.md)); checked against the registry before the page is read |
@@ -124,7 +127,11 @@ Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each a
 ## Output and exit codes
 
 JSON on stdout (`score` prints `reports`, `notes` and `refused`; `cite` prints one line; `block` prints Markdown, or
-`{"written": FILE}` with `--readme`). `block` errors: `model_not_found`, `no_markers`, `bad_markers` (more than one
+`{"written": FILE}` with `--readme`; `hf-eval-results` prints `written`, `entries`, `skipped`, `refused`).
+`hf-eval-results` (NBS-25, opt-in NBS-D8) writes Hugging Face `.eval_results` YAML for one model CID: per benchmark
+that the reviewed source map links to a Hugging Face benchmark dataset, the newest verified network result, as a
+fraction, with the run setup, item-data digest and provider key in `notes`. Imported numbers are never exported and
+no `verifyToken` is written (that badge is Hugging Face's own). Errors: `bad_source_url`, `no_results`. `block` errors: `model_not_found`, `no_markers`, `bad_markers` (more than one
 pair, or end before start), `out_exists_or_unwritable`. Errors are fixed codes on
 stderr (`error: bad_signature`). Exit 0 = ok, 1 = refused or failed (including any bad file in `verify`), 2 = usage.
 
@@ -153,6 +160,8 @@ NEXUS_REQUIRE_PQ=1 nexus-bench score records/ --model bafkrei... --view network 
 # Markdown block for a model page (NBS-25), printed or filled into a README copy
 nexus-bench block records/ --model name:claude35sonnet20241022 --compare 3
 nexus-bench block records/ --model name:claude35sonnet20241022 --readme README.md --out README.new.md
+# Opt-in: the network's results for a Hugging Face pull request on your own repo.
+nexus-bench hf-eval-results records/ --model bafy... --source-url https://example.org/nexus/runs/1 --out nexus.yaml
 # Benchmark pack with a 10 % sealed share, then verify it
 nexus-bench pack build ifeval-spec.json --items ifeval.jsonl --out-dir packs/ifeval --key-dir ~/.config/nexus/bench --sealed-permille 100 --pq
 # IRT (NBS-14): fit, choose 100 Quick GSM8K items, run them, estimate the full score

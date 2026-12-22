@@ -19,7 +19,7 @@
 // Dependencies: nexus-share, ring (Ed25519 PKCS#8), nexus-pq-sign (key files, ML-DSA-65).
 // =============================================================================
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use ring::rand::SystemRandom;
@@ -62,7 +62,7 @@ const USAGE: &str = "usage:
   nexus-share index-scores SCORES_JSON --index FILE
   nexus-share show CID --index FILE
   nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
-  nexus-share preview --manifest FILE --content DIR
+  nexus-share preview --manifest FILE --content DIR [--results BLOCK_MD]
   nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
   nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
   nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
@@ -531,7 +531,20 @@ fn main() {
             let b = std::fs::read(a.req("--manifest")).unwrap_or_else(|_| fail("read_failed"));
             let v = verify_bytes(&b, policy(&a)).unwrap_or_else(|e| fail(&e));
             let m: &Manifest = &v.manifest;
-            let p = preview(m, Path::new(&a.req("--content"))).unwrap_or_else(|e| fail(&e));
+            let mut p = preview(m, Path::new(&a.req("--content"))).unwrap_or_else(|e| fail(&e));
+            // NBS-25: the network's results block (from this node's `nexus-bench block`), when given.
+            if let Some(f) = a.one("--results") {
+                let mut b = Vec::new();
+                std::fs::File::open(&f)
+                    .unwrap_or_else(|_| fail("read_failed"))
+                    // SECURITY: read at most one byte past the cap so oversize is detected (CWE-400).
+                    .take(nexus_share::preview::MAX_RESULTS as u64 + 1)
+                    .read_to_end(&mut b)
+                    .unwrap_or_else(|_| fail("read_failed"));
+                let block = String::from_utf8(b).unwrap_or_else(|_| fail("not_utf8"));
+                p.markdown = nexus_share::preview::with_results(&p.markdown, &block)
+                    .unwrap_or_else(|e| fail(&e));
+            }
             print_json(&serde_json::to_value(p).unwrap_or_default());
         }
         "seed" => {

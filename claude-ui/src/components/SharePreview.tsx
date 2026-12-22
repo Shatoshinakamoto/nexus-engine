@@ -19,7 +19,7 @@
 import { useState } from "react";
 import { Badge, Button, Card, KeyValues } from "./ui";
 import { Markdown } from "../lib/markdown";
-import { formatBytes, gradeLabel, type Listing } from "../lib/sharePreview";
+import { formatBytes, gradeLabel, scoreBadges, type Listing } from "../lib/sharePreview";
 
 export interface SharePreviewProps {
   listing: Listing;
@@ -49,6 +49,10 @@ export function SharePreview({ listing, grade, reason, readme, onShowReadme, onL
       <p>{listing.summary}</p>
       <div className="row wrap gap-sm">
         {g ? <Badge tone={g.tone}>{g.label}</Badge> : null}
+        {/* NBS-26: benchmark scores loaded on this node; plain text badges. */}
+        {scoreBadges(listing.scores).map((b) => (
+          <Badge key={b.text} tone={b.tone}>{b.text}</Badge>
+        ))}
         {listing.pq ? <Badge tone="info">Post-quantum signed</Badge> : null}
         {listing.containsScripts ? <Badge tone="warn">Contains scripts (never run on install)</Badge> : null}
         {listing.mature ? <Badge tone="warn">Mature (18+)</Badge> : null}
