@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "264c9e9bf8f8b08be461f0e02058ab010ec8b5bbc747503faa8625dee545247e",
+   "size": 4411
+  },
+  "command.txt": {
+   "sha256": "03470ae68e2618047f21d28fb083aad4a14126a71eb0accf7ad562f446030aa3",
+   "size": 554
+  },
+  "environment.md": {
+   "sha256": "427bcfb951e9e6f14c4f02ca565a79fcece079386f29f868ba694dc1a401539b",
+   "size": 254
+  },
+  "logs/rustpin-logs3/after_merge2.log": {
+   "sha256": "2b5b4edd1afd11667d7781a3edd6f5995615da2892caf7a904643516bc8ba049",
+   "size": 1589
+  },
+  "logs/rustpin-logs3/clippy_after_merge2.log": {
+   "sha256": "a5697439e9a39258bc4aa11fb6e194fb7e03e8ad99aaf625fc1150282fb78b2f",
+   "size": 2386
+  },
+  "logs/rustpin-logs3/github_desktop_job_excerpt.log": {
+   "sha256": "2dd262d88b0d976428dbba384d63c950a69d7c7dacf85e4c42203d93a183a84d",
+   "size": 4563
+  },
+  "logs/rustpin-logs3/lock_fmt_clippy.log": {
+   "sha256": "9ade2df47b63c3b7e016a6e96f78bb5b02627f44f19d38c18ca5092d23225bcd",
+   "size": 2165
+  },
+  "logs/rustpin-logs3/python_docs.log": {
+   "sha256": "255e3dacb1c10438f12c20f9bc9a5bdd40d708c9b4e4d7bccbb71d8ffa6454b6",
+   "size": 1187
+  },
+  "results/summary.txt": {
+   "sha256": "d4960fcb9a216680cb765e4fe899e87aa594c11637ba198c122da16f9e80d3e8",
+   "size": 360
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7e93a54d5b142f39136853468eb6710d75dfc66c876dce17f598fc59f71ae95b",
+  "run_id": "2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f"
+ },
+ "run": {
+  "area": "ci-rust-toolchain",
+  "branch_or_pr": "claude/project-thread-37a4f5 / PR 533",
+  "collected_utc": "2026-12-22T14:03:26Z",
+  "commit": "c0a1c1c975053a14f026841657fe5438fecc3d36",
+  "count_unit": "",
+  "date_utc": "2026-12-22T14:03:26Z",
+  "dirty": false,
+  "duration_s": 433.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 942,
+  "record": "imported",
+  "redactions": {
+   "logs/rustpin-logs3/github_desktop_job_excerpt.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "thread Learn big-model speed tricks from TPU video (coordinator request: pin the CI Rust version)",
+  "shortened_logs": [],
+  "skipped": 25,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust pin 1.100.1: a GitHub runner installs it by itself, and the checks again after merging main 2c61ee32",
+  "verdict": "pass",
+  "verdict_reason": "The pin works on a GitHub runner without a workflow change, and every check that was run on the merged tree passed."
+ },
+ "schema": 1
+}

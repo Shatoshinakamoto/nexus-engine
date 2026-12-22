@@ -1,0 +1,19 @@
+Commit under test: a9593179602c3b4769ff5ab32712b48f63035df1 on top of main c6c56bff
+$ git diff --stat HEAD~1 HEAD
+ .github/workflows/README.md               |  10 +
+ README.md                                 |   5 +-
+ docs/README.md                            |   2 +
+ docs/commands/rust-toolchain.md           | 189 +++++++++
+ docs/configuration/ci-workflow.md         |  34 +-
+ docs/configuration/rust-toolchain.md      | 209 ++++++++++
+ docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt |   4 +-
+ docs/roadmap/MASTER-ROADMAP-TOTALS.txt    |   2 +-
+ docs/roadmap/MASTER-UNIFIED-ROADMAP.md    |   2 +
+ rust-toolchain.toml                       |  30 +-
+ scripts/rust_toolchain.py                 | 657 ++++++++++++++++++++++++++++++
+ scripts/setup-dev.sh                      |   4 +-
+ tests/test_rust_toolchain.py              | 415 +++++++++++++++++++
+ 13 files changed, 1550 insertions(+), 13 deletions(-)
+
+$ git diff --name-only HEAD~1 HEAD -- '*.rs' '*.toml' Cargo.lock   (build inputs that changed)
+rust-toolchain.toml

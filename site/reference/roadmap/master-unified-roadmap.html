@@ -33,8 +33,8 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (224)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (125)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (126)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (44)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -257,7 +257,7 @@ its author's claim. The status words of <a href="../qa/real-run/readme.html">rea
 <td>0</td>
 <td>1</td>
 <td>41</td>
-<td>2026-12-22: plan only. Ideas from FocusQueue (no licence published) and Kairos-IDE (AGPL-3.0-only); the &quot;Choose your IDE&quot; design keeps P2P-AI-IDE as the default and offers Kairos as an optional separate program; FQK-1 partial (credit rows and the plan in three repositories); nothing else built</td>
+<td>2026-12-22: plan only. Ideas from FocusQueue (no licence published) and Kairos-IDE (AGPL-3.0-only); the &quot;Choose your IDE&quot; design keeps P2P-AI-IDE as the default and offers Kairos as an optional separate program; owner decision 2026-12-22: licences stay, Kairos-derived code only in a separate AGPL-3.0 fork; FQK-1 partial (credit rows, corrected records and the plan in three repositories); nothing else built</td>
 </tr>
 <tr>
 <td><a href="network-training-roadmap.html">Network training</a> (<code>NT-00</code>..<code>NT-15</code>)</td>
@@ -730,6 +730,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../commands/gen-container-token.html"><code>scripts/gen-container-token.sh</code> — generate the container bearer token secret</a></li>
 <li><a href="../commands/history-test.html"><code>scripts/history_test.py</code> - record and check test runs in <code>HistoryTest/</code></a></li>
 <li><a href="../commands/mend-conflicts.html"><code>scripts/mend_conflicts.py</code> - mend the append-only logs after a merge and check for conflict markers (LTX-X1)</a></li>
+<li><a href="../commands/rust-toolchain.html"><code>scripts/rust_toolchain.py</code> - check the pinned Rust release: exact, in use, and not behind the newest stable release (2026-12-22)</a></li>
 <li><a href="../commands/media-plan-cells.html"><code>scripts/real/media_plan_cells.py</code> and <code>media_plan_probe</code> - measure real pictures and fit the planner's law (LTX-E5)</a></li>
 <li><a href="../commands/site-check-ecosystem.html"><code>site/tools/check-ecosystem.mjs</code> - checks the links between the public NEXUS sites, offline or live</a></li>
 <li><a href="../commands/nexus-cli.html">Command Reference: <code>nexus-cli</code></a></li>
@@ -777,6 +778,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../configuration/cargo-config.html"><code>.cargo/config.toml</code>: workspace build settings (rustc stack for Windows release builds, 2026-12-12)</a></li>
 <li><a href="../configuration/growth-limits.html">growth-limits.json (2026-11-30)</a></li>
 <li><a href="../configuration/ci-workflow.html"><code>.github/workflows/ci.yml</code> - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps</a></li>
+<li><a href="../configuration/rust-toolchain.html"><code>rust-toolchain.toml</code>: the one exact Rust release for CI and local builds, and how and how often to raise it (2026-12-22)</a></li>
 <li><a href="../configuration/site-vercel.html"><code>site/vercel.json</code> - which branches Vercel deploys, redirects and every security header of the public site</a></li>
 <li><a href="../configuration/site-live-workflow.html"><code>.github/workflows/site-live.yml</code> - publishes the public site only when <code>site/</code> changed on <code>main</code></a></li>
 <li><a href="../configuration/claude-desktop-json.html"><code>claude-desktop.json</code>: NEXUS Desktop (redesign) settings</a></li>
