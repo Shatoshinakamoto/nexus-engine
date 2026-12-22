@@ -228,3 +228,5 @@ python3 -I -m unittest discover -s tests -p "test_rust_toolchain.py"
 - [`HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/`](../../HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md): the unit tests (30 pass), the script on the
   real pin (8 cases, among them an override that must fail and three refused options), and the release lookup of
   2026-12-22.
+- [`HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/`](../../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md): `check` and
+  `freshness` with container files that are behind and with the new ones, and the 41 unit tests on Python 3.11 and 3.13.

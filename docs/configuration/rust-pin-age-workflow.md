@@ -220,3 +220,5 @@ python3 -m unittest tests.test_rust_pin_age_workflow
   inside the whole Python test run on Python 3.11 and 3.13, 19 forbidden changes to the workflow that the tests refuse,
   the check against the real release list, a scan with zizmor 1.33.1 (no findings with its normal rules) and the
   documentation checks.
+- [`HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/`](../../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md): the same check with the container files:
+  the download list checked out from a commit, 15 tests of the workflow, and 34 forbidden changes that the tests refuse.

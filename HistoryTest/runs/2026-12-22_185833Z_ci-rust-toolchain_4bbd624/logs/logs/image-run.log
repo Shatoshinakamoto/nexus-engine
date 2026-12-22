@@ -1,0 +1,29 @@
+$ docker image inspect nexus-stuns:test
+user=10001 entrypoint=[/usr/local/bin/nexus-stuns] cmd=[serve --listen 0.0.0.0:3478] ports=map[3478/udp:{}] size=42784094 bytes
+
+$ docker run nexus-stuns:test --version / --help
+nexus-stuns: usage:
+  nexus-stuns serve [--listen ADDR]... [--rate N] [--burst N] [--global-rate N] [--global-burst N]
+                    [--stats-every SECS] [--rendezvous-listen ADDR --key FILE]
+                    [--relay-listen ADDR --key FILE [--relay-kbps N] [--relay-max-mb N] [--relay-per-node N]
+                     [--relay-max N]] [--lab]
+  nexus-stuns identity --key FILE
+  nexus-stuns list sign --key FILE --seq N --days N [--stun HOST:PORT]... [--rendezvous ID@HOST:PORT]...
+  nexus-stuns list verify --signer HEX FILE
+exit 1
+
+$ a shell in the image (there must be none)
+uid=10001 gid=0(root) groups=0(root)
+
+$ default command, as documented: read-only root, no capabilities, no new privileges
+$ lab mode, which also answers private addresses
+default mode, asked from a private address: no answer within 3 s
+lab mode: answer type 0x0101 (0x0101 = binding success), 32 bytes, same transaction: True
+Error response from daemon: Couldn't find PID field in ps output
+stopped in 201 ms, exit code 0
+logs, default:
+{"event":"listening","lab":false,"relay":null,"rendezvous":null,"stun":["0.0.0.0:3478"]}
+{"answered":0,"dropped_malformed":0,"dropped_not_request":0,"dropped_oversize":0,"dropped_rate_limited":0,"dropped_reserved_source":1,"dropped_table_full":0,"event":"stopped","relay":null}
+logs, lab:
+{"event":"listening","lab":true,"relay":null,"rendezvous":null,"stun":["0.0.0.0:3478"]}
+{"answered":1,"dropped_malformed":0,"dropped_not_request":0,"dropped_oversize":0,"dropped_rate_limited":0,"dropped_reserved_source":0,"dropped_table_full":0,"event":"stopped","relay":null}

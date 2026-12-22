@@ -1,0 +1,29 @@
+$ documented command 2: IPv4 and IPv6, stricter limits
+nexus-stuns: cannot bind a --listen address
+running=false exit=1
+
+$ documented command 3: rendezvous directory, key on a named volume
+{"event":"listening","lab":false,"relay":null,"rendezvous":{"pin":"776ea44d...@0.0.0.0:3479"},"stun":["0.0.0.0:3478"]}
+running=true exit=0
+key file inside the container:
+total 4
+-rw------- 1 10001 0 83 Dec 22 18:42 identity.pk8
+700 10001:0 /var/lib/nexus-stuns
+writing anywhere else (must fail):
+touch: cannot touch '/usr/local/bin/x': Read-only file system
+touch: cannot touch '/tmp/x': Read-only file system
+effective capabilities and no-new-privileges of the server:
+Uid:	10001	10001	10001	10001
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+same key after a restart:
+yes
+stopped in 244 ms, exit code 0
+
+$ after the listen fix (image of commit acbf4b282)
+answer type 0x0101 (0x0101 = binding success), 32 bytes, same transaction: True
+exit code 0
+$ both families on this machine, whose kernel has no IPv6
+nexus-stuns: cannot bind --listen [::]:3478
+exit 1

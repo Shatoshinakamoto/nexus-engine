@@ -1,0 +1,18 @@
+$ the files that the weekly job downloads (its own sparse-checkout list), from commit 6bcbb8236
+./Dockerfile
+./deploy/nexus-stuns/Containerfile
+./rust-toolchain.toml
+./scripts/rust_toolchain.py
+
+$ python3 -I scripts/rust_toolchain.py freshness
+pinned         Rust 1.100.1 (rust-toolchain.toml)
+newest stable  Rust 1.100.1, published 2026-11-27, 25 day(s) ago (static.rust-lang.org)
+containers     Dockerfile, deploy/nexus-stuns/Containerfile build with the pinned release
+PASS  the pin is the newest stable release
+exit 0
+
+$ the same without deploy/nexus-stuns/Containerfile (a list that somebody forgot to extend)
+pinned         Rust 1.100.1 (rust-toolchain.toml)
+newest stable  Rust 1.100.1, published 2026-11-27, 25 day(s) ago (static.rust-lang.org)
+ERROR deploy/nexus-stuns/Containerfile is missing in CHECKOUT; it is on the list CONTAINER_FILES of this script
+exit 2

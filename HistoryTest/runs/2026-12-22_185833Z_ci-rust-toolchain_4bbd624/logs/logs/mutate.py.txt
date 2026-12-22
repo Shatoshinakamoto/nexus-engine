@@ -1,0 +1,68 @@
+"""Throwaway: change the container files, the pin, the check's list or the weekly workflow in ways that must never pass,
+one at a time in a copy, and show that the tests of this change refuse each of them. Usage: mutate.py CHECKOUT"""
+import concurrent.futures, pathlib, shutil, subprocess, sys, tempfile
+ROOT = pathlib.Path(sys.argv[1])
+WF, ENGINE, STUNS, PIN, SCRIPT = (".github/workflows/rust-pin-age.yml", "Dockerfile", "deploy/nexus-stuns/Containerfile",
+                                  "rust-toolchain.toml", "scripts/rust_toolchain.py")
+FILES = [WF, ENGINE, STUNS, PIN, SCRIPT, "Cargo.toml", "tests/test_rust_pin_age_workflow.py", "tests/test_rust_toolchain.py",
+         "tests/test_image_build_commands.py", "Makefile", "RELEASE_CHECKLIST.md", "docs/RELEASE-VALIDATION.md",
+         "docs/commands/nexus-stuns.md", "scripts/release-check.sh", "docker-compose.yml", ".github/workflows/ci.yml"]
+DIGEST = "@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d"
+IMAGE = "docker.io/library/rust:1.100.1-bookworm" + DIGEST
+CASES = [("unchanged", None, None, None)]
+for f in (ENGINE, STUNS):
+    CASES += [
+        (f + ": back to Rust 1.90", f, "rust:1.100.1-bookworm@", "rust:1.90.0-bookworm@"),
+        (f + ": moving tag, no digest", f, IMAGE, "docker.io/library/rust:1-bookworm"),
+        (f + ": tag without digest", f, DIGEST, ""),
+        (f + ": another registry", f, "docker.io/library/rust:", "registry.example/library/rust:"),
+        (f + ": image from a variable", f, "FROM " + IMAGE, "ARG BASE=" + IMAGE + "\nFROM ${BASE}"),
+        (f + ": compiler not compared", f, "RUN tr -d", "# RUN tr -d"),
+        (f + ": comparison without effect", f, "-f 2)\\\"\"", "-f 2)\\\"\" || true"),
+    ]
+CASES += [
+    ("pin raised alone", PIN, 'channel = "1.100.1"', 'channel = "1.101.0"'),
+    ("new container file with Rust, not on the list", "deploy/new/Dockerfile", None, "FROM rust:1\n"),
+    ("check forgets a file", SCRIPT, '"Dockerfile", "deploy/nexus-stuns/Containerfile"', '"Dockerfile",'),
+    ("weekly job does not download Dockerfile", WF, "            /Dockerfile\n", ""),
+    ("weekly job does not download the Containerfile", WF, "            /deploy/nexus-stuns/Containerfile\n", ""),
+    ("weekly job downloads more", WF, "            /Dockerfile\n", "            /Dockerfile\n            /scripts/\n"),
+    ("a pull request that changes Dockerfile is not checked", WF, '      - "Dockerfile"\n', ""),
+    ("job may write", WF, "      contents: read", "      contents: write"),
+    ("extra permission", WF, "      contents: read", "      contents: read\n      issues: write"),
+    ("top level grants", WF, "permissions: {}", "permissions: read-all"),
+    ("pull_request_target", WF, "  pull_request:\n", "  pull_request_target:\n"),
+    ("push trigger", WF, "  workflow_dispatch:\n", "  workflow_dispatch:\n  push:\n"),
+    ("hourly schedule", WF, '"17 6 * * 5"', '"17 * * * *"'),
+    ("action by tag", WF, "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7"),
+    ("token left on disk", WF, "persist-credentials: false", "persist-credentials: true"),
+    ("looser limit", WF, "rust_toolchain.py freshness ||", "rust_toolchain.py freshness --max-age-days 365 ||"),
+    ("always green", WF, '          exit "$code"', "          exit 0"),
+    ("event text in the shell", WF, "          code=0\n", '          code=0\n          echo "${{ github.head_ref }}"\n'),
+    ("Makefile builds without the second folder", "Makefile", "--build-context nexus-database=../nexus-database ", ""),
+    ("Compose names an image instead of a folder", "docker-compose.yml", "nexus-database: ../nexus-database", "nexus-database: docker-image://nexus-database"),
+]
+def one(case):
+    name, target, old, new = case
+    with tempfile.TemporaryDirectory() as folder:
+        repo = pathlib.Path(folder)
+        for f in FILES:
+            (repo / f).parent.mkdir(parents=True, exist_ok=True); shutil.copy(ROOT / f, repo / f)
+        if target and old is None:
+            (repo / target).parent.mkdir(parents=True); (repo / target).write_text(new, encoding="utf-8")
+        elif target:
+            text = (repo / target).read_text(encoding="utf-8")
+            assert old in text, name
+            (repo / target).write_text(text.replace(old, new, 1), encoding="utf-8")
+        done = subprocess.run([sys.executable, "-m", "unittest", "tests.test_rust_pin_age_workflow", "tests.test_rust_toolchain",
+                               "tests.test_image_build_commands"], cwd=repo, text=True, capture_output=True, timeout=120)
+        failed = sorted({line.split(" ")[1] for line in done.stderr.splitlines() if line.startswith(("FAIL:", "ERROR:"))})
+        return name, target is None, done.returncode == 0, failed
+bad = 0
+with concurrent.futures.ThreadPoolExecutor(4) as pool:
+    for name, want, passed, failed in pool.map(one, CASES):
+        good = passed == want
+        bad += not good
+        print(f"{'ok  ' if good else 'BAD '} {name}: {'passes' if passed else 'refused by ' + ', '.join(failed)}")
+print("forbidden changes:", len(CASES) - 1, "not refused:", bad)
+sys.exit(1 if bad else 0)

@@ -113,6 +113,9 @@ an image called `nexus-database` on a public registry, where a stranger could ta
 folder is compiled into `nexus-stuns`. The other flags are described in the
 [podman build manual](https://docs.podman.io/en/latest/markdown/podman-build.1.html).
 
+The image was built and these three commands were run on 2026-12-22, with Docker
+([test run](../../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md)). A run with rootless Podman has not been done yet.
+
 On OpenShift the image fits `restricted-v2`: it uses a non-root numeric UID, needs no capabilities and works with a
 read-only root filesystem. Use a UDP `Service`.
 

@@ -1,0 +1,16 @@
+SeaBIOS (version 1.16.3-debian-1.16.3-2)
+Booting from ROM...
+=== Linux 6.8.0-163-generic, bindv6only=0,     inet6 ::1/128 scope host 
+=== program from the image, before the fix: serve --listen 0.0.0.0:3478 --listen [::]:3478 --rate 5 --burst 10
+nexus-stuns: cannot bind a --listen address
+exit 1
+=== program from the image, after the fix, same command
+{"event":"listening","lab":false,"relay":null,"rendezvous":null,"stun":["0.0.0.0:3478","[::]:3478"]}
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       
+udp        0      0 0.0.0.0:3478            0.0.0.0:*                           
+udp        0      0 :::3478                 :::*                                
+{"answered":0,"dropped_malformed":0,"dropped_not_request":0,"dropped_oversize":0,"dropped_rate_limited":0,"dropped_reserved_source":0,"dropped_table_full":0,"event":"stopped","relay":null}
+{"answered":0,"dropped_malformed":0,"dropped_not_request":0,"dropped_oversize":0,"dropped_rate_limited":0,"dropped_reserved_source":0,"dropped_table_full":0,"event":"stopped","relay":null}
+exit 0
+[    5.520531] reboot: Power down

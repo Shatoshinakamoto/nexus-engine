@@ -248,3 +248,6 @@ python3 -I -m unittest discover -s tests -p "test_rust_toolchain.py"
 - [`HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/`](../../HistoryTest/runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md): a GitHub-hosted
   runner with no Rust install step takes the release from this file by itself (10 seconds, then 683 desktop tests
   pass), and the lock, format, clippy, Python and docs checks pass on the tree merged with `main`.
+- [`HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/`](../../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md): both container
+  files on the pinned release. The builds stop for another release, a moving channel and a missing pin file (10 of 10
+  cases), and the STUN server image builds and runs as its page says.

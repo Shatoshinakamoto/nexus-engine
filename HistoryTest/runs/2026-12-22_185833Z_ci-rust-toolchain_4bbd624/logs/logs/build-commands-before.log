@@ -1,0 +1,16 @@
+FAIL: test_both_container_files_really_need_it  (file='deploy/nexus-stuns/Containerfile')
+AssertionError: 'COPY --from=nexus-database ' not found in '# =============================================================================\n# File: deploy/nexus-stuns/Containerfile\n# Purpose: Container image for `nexus-stuns`, N
+FAIL: test_every_build_command_passes_the_folder_of_the_second_repository  (file='Makefile')
+AssertionError: '--build-context nexus-database=../nexus-database' not found in 'docker build -t nexus-engine:local .'
+FAIL: test_every_build_command_passes_the_folder_of_the_second_repository  (file='RELEASE_CHECKLIST.md')
+AssertionError: '--build-context nexus-database=../nexus-database' not found in 'docker build -t nexus-engine:local .'
+FAIL: test_every_build_command_passes_the_folder_of_the_second_repository  (file='deploy/nexus-stuns/Containerfile')
+AssertionError: '--build-context nexus-database=../nexus-database' not found in '# Build:   podman build -f deploy/nexus-stuns/Containerfile -t nexus-stuns:dev .   (from the repository root)'
+FAIL: test_every_build_command_passes_the_folder_of_the_second_repository  (file='docs/RELEASE-VALIDATION.md')
+AssertionError: '--build-context nexus-database=../nexus-database' not found in 'docker build -t nexus-engine:local .'
+FAIL: test_every_build_command_passes_the_folder_of_the_second_repository  (file='docs/commands/nexus-stuns.md')
+AssertionError: '--build-context nexus-database=../nexus-database' not found in 'podman build -f deploy/nexus-stuns/Containerfile -t nexus-stuns:dev .'
+FAIL: test_every_build_command_passes_the_folder_of_the_second_repository  (file='scripts/release-check.sh')
+AssertionError: '--build-context nexus-database=../nexus-database' not found in 'run_gate "Gate D1: docker build" "${REPORT_DIR}/gate-d1-docker-build.log" docker build -t nexus-engine:release-check . || GATE_D=1'
+Ran 4 tests in 0.003s
+FAILED (failures=7)
