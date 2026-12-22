@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d2d4b839aeb18ed7c4c5bb836da2e3b2c9ef09a20dd07a56a41cde02442aef68",
+   "size": 1376
+  },
+  "command.txt": {
+   "sha256": "37371cace06e9e22299a81dfb79a017affdb8bdfbb4a2ccb2f8b48f721ded86c",
+   "size": 376
+  },
+  "environment.md": {
+   "sha256": "baac606cee1f0702f73f807df52780fff09fabf989c02659f9c75fff679f73c5",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "8e7825c72e27d9f9f707994985b11f4547974ff6ddf7da2c430da729ddae3e06",
+   "size": 360
+  },
+  "results/summary.txt": {
+   "sha256": "cb84c0c10e7a9bb6b44755926f187e272548ce2b735d5074d7d72ab44742b5c8",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "00768a07b894846755bfda5ea31a3243b764afb683a0d3e12b7226c4303887f3",
+  "run_id": "2026-12-22_104314Z_distil_f327219"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "PR-526",
+  "collected_utc": "",
+  "commit": "f327219de1961a83074e565a38d755ba9207a226",
+  "count_unit": "",
+  "date_utc": "2026-12-22T10:43:18Z",
+  "dirty": false,
+  "duration_s": 99.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_104318Z_distil_f327219",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "fmt and clippy of the distillation code with the ledger lock wait (f327219d)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

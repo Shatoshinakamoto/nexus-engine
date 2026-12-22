@@ -59,9 +59,11 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Mid-prompt extensions](MID-PROMPT-EXTENSIONS-PLAN.md) (`MPX-0`..`MPX-13`) | 14 | 3 | 2 | 9 | Context updates that keep the answer going, follow-ups queued until the answer ends, budget extension; builds on `mid_prompt.rs` and `serving.rs` |
 | [Peer swarms](PEER-SWARM-PLAN.md) (`SWM-0`..`SWM-19`) | 20 | 10 | 1 | 9 | `crates/nexus-swarm`: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates |
 | [Community sharing hub](COMMUNITY-SHARING-HUB-PLAN.md) (`CSH-0`..`CSH-27`) | 28 | 10 | 3 | 15 | `crates/nexus-share`: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades, lineage, FTS5 listing index + signed snapshots, README previews, block fetch/seed with bans, signed leases; `nexus-swarm` `share.community`; desktop `SharePreview` card |
-| [Network benchmark scoring and universal score](NETWORK-BENCHMARK-SCORING-PLAN.md) (`NBS-0`..`NBS-54`; [benchmark catalog](../research/benchmark-catalog-2026-12.md)) | 55 | 24 | 9 | 22 | NBS-0/1/2/3/12/13/14/15/16/17/18/19/20/22/23/24/26/28/32/34/43/44/45/46 done; NBS-33/37/39/40/41 partial; NBS-47..54 for scores per hardware and choosing peers by score (plan 8.9, NBS-D13); NBS-32..38 added 2026-12-22 for the owner rule that benchmarking is decentralized like CSH (plan 8.7, NBS-D11); NBS-39..42 for the Hugging Face developer API and optional desktop provider bundle (plan 8.8, NBS-D12) (NBS-19 queue-log replica, snapshot witness and sealed item vault on the master; NBS-23 import review queue + `--reviews` reader), NBS-4/21/25/27 partial (federation of result records between trusted gateways; gateway benchmark queue, scheduler, second-provider verification and `p2pbench` provider in nexus-p2p-network; benchmark adapters GSM8K, MATH-500, BBH, MMLU-Pro, IFEval; signed speed and usage facts; Epoch AI + LMArena + HF importers, name keys, `nexus-bench block` Markdown results section) 2026-12-21: crate `crates/nexus-bench` (registry, signed result/import records, scorer, [feature](../features/network-benchmark-scoring.md), [formats](../files/bench-record-formats.md), [command](../commands/nexus-bench.md), [adapters](../commands/nbs-adapters.md)); survey script `scripts/research/nbs_hf_card_survey.py`; reuses `scripts/lcb`, `crates/nexus-share` catalog, P2P-AI reputation/canaries/compute receipts |
-| [Sheprd concepts](SHEPRD-CONCEPTS-PLAN.md) (`SHP-1`..`SHP-25`, `SHP-N1`..`SHP-N15`) | 40 | 3 | 9 | 28 | 2026-12-22: SHP-1/2/3/4/6/8/14 built with UI in nexus-p2p-ide (path locks, checkpoints, agent worktrees, overlap reports, review notes, test rail, budgets); SHP-N2 relay dial allow-list, SHP-N4 signed relay list and SHP-N5 machine leases built in nexus-p2p-network, gateway part of the SHP-N1 fleet log; NEXUS/TandemForge rows plan only |
+| [Network benchmark scoring and universal score](NETWORK-BENCHMARK-SCORING-PLAN.md) (`NBS-0`..`NBS-54`; [benchmark catalog](../research/benchmark-catalog-2026-12.md)) | 55 | 24 | 13 | 18 | NBS-0/1/2/3/12/13/14/15/16/17/18/19/20/22/23/24/26/28/32/34/43/44/45/46 done; NBS-33/35/36/37/39/40/41/47/49 partial; NBS-48, 50..54 for scores per hardware and choosing peers by score (plan 8.9, NBS-D13); NBS-32..38 added 2026-12-22 for the owner rule that benchmarking is decentralized like CSH (plan 8.7, NBS-D11); NBS-39..42 for the Hugging Face developer API and optional desktop provider bundle (plan 8.8, NBS-D12) (NBS-19 queue-log replica, snapshot witness and sealed item vault on the master; NBS-23 import review queue + `--reviews` reader), NBS-4/21/25/27 partial (federation of result records between trusted gateways; gateway benchmark queue, scheduler, second-provider verification and `p2pbench` provider in nexus-p2p-network; benchmark adapters GSM8K, MATH-500, BBH, MMLU-Pro, IFEval; signed speed and usage facts; Epoch AI + LMArena + HF importers, name keys, `nexus-bench block` Markdown results section) 2026-12-21: crate `crates/nexus-bench` (registry, signed result/import records, scorer, [feature](../features/network-benchmark-scoring.md), [formats](../files/bench-record-formats.md), [command](../commands/nexus-bench.md), [adapters](../commands/nbs-adapters.md)); survey script `scripts/research/nbs_hf_card_survey.py`; reuses `scripts/lcb`, `crates/nexus-share` catalog, P2P-AI reputation/canaries/compute receipts |
+| [Autonomous distillation and LoRA service](AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) (`DST-0`..`DST-14`, `LTS-1`..`LTS-9`) | 24 | 8 | 2 | 14 | 2026-12-22: `crates/nexus-distil` (proof per skill, licence gate, signed ledger, LoRA job record), `nexus-runtime distil` and `distil-auto`; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, adapter dropped by the answer check, no accuracy gain shown yet); Go record reader on nexus-p2p-network main |
+| [Sheprd concepts](SHEPRD-CONCEPTS-PLAN.md) (`SHP-1`..`SHP-25`, `SHP-N1`..`SHP-N15`) | 40 | 3 | 13 | 24 | 2026-12-22: nexus-p2p-ide has SHP-1/2/3/4/5/6/8/9/14 built with UI (path locks, checkpoints, agent worktrees, overlap reports, repository memory, review notes, test rail, rewind and fork, budgets; engine halves not built); nexus-p2p-network has SHP-N2, SHP-N4, SHP-N5 built and SHP-N1 fleet log, SHP-N6 dispatch ranking, SHP-N15 port forward partly built; NEXUS/TandemForge rows plan only |
 | [Omasheet concepts](OMASHEET-CONCEPTS-PLAN.md) (`OMS-E1`..`E10`, `D1`..`D6`, `N1`..`N4`, `I1`..`I4`, `T1`..`T4`, `X1`..`X2`) | 30 | 2 | 1 | 27 | 2026-12-21: OMS-E1 + OMS-X1 `crates/nexus-sheet` (`.nxs` plain-text sheets: units, exact arithmetic, uncertainty; [feature](../features/nxs-sheets.md), [format](../files/nxs-sheet-format.md), [command](../commands/nexus-sheet.md)); OMS-X2 credited here only; other repos' rows copied into their roadmaps |
+| [FocusQueue and Kairos-IDE concepts](FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md) (`FQK-1`..`FQK-42`) | 42 | 0 | 1 | 41 | 2026-12-22: plan only. Ideas from FocusQueue (no licence published) and Kairos-IDE (AGPL-3.0-only); the "Choose your IDE" design keeps P2P-AI-IDE as the default and offers Kairos as an optional separate program; FQK-1 partial (credit rows and the plan in three repositories); nothing else built |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
 | [Multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md) (`MDC-0`..`MDC-19`) | 20 | 1 | 0 | 19 | One experimental Q8 tensor on one `wgpu` adapter (`gpu_inference.rs`), the GPU safety layer (`gpu_safety.rs`), the 8-thread matvec default (`matvec_threads`); everything else is planned |
@@ -76,7 +78,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Quality hub](QUALITY-HUB-PLAN.md) (`QAH-0`..`QAH-17`; 2026-12-07) | 18 | 18 | 0 | 0 | Security, optimization and latency auditor for any project (`claude-rust/core/src/audit_kit.rs`): stack detection, fixed tool catalog as Develop checks, references, AI review chats; Develop › Quality with live Now/Next; universal sub-panel hubs and app-wide hub strips ([quality hub](../features/quality-hub.md)) |
 | [ARTEX integration and agent safety](ARTEX-INTEGRATION-PLAN.md) (`ARX-*`; 2026-12-08) | - | - | - | - | Artex security hardening, agent guardrails ([agent guardrail](../features/agent-guardrail.md)), `nexus-artex` ([command](../commands/nexus-artex.md)), isolated AGPL-3.0 dependency ([feature](../features/artex-isolated-agpl.md), [upstream checker](../commands/artex-upstream.md)) |
 | [Experience memory and self-learning DB](DB-SELF-LEARNING-PLAN.md) (`LRN-0`..`LRN-11`, `LRN-9b`; 2026-12-09) | 12 | 11 | 0 | 1 | Failure signature deduplication, verified fix recall, signed swarm `share.lessons` bundles ([experience memory](../features/experience-memory.md), [studies](../research/lrn-studies.md)) |
-| [Embodied intelligence databases](EMBODIED-INTELLIGENCE-DB-PLAN.md) (`EMB-0`..`EMB-47`; 2026-12-09) | - | - | - | - | Screen atlas, task ledger, code graph, fact vault, Part 2 embodied faculties & MCP ([embodied databases](../features/embodied-databases.md), [Part 2 studies](../research/emb-part2-studies.md)) |
+| [Embodied intelligence databases](EMBODIED-INTELLIGENCE-DB-PLAN.md) (`EMB-0`..`EMB-47`; 2026-12-09) | - | - | - | - | Screen atlas, task ledger, code graph, fact vault, Part 2 embodied faculties & MCP ([embodied databases](../features/embodied-databases.md), [remote hands "I'm here" switch](../features/remote-hands-presence.md), [Part 2 studies](../research/emb-part2-studies.md)) |
 | [Native tools and integrations](NATIVE-TOOLS-INTEGRATION-PLAN.md) (`NTI-0`..`NTI-79`; 2026-12-12) | - | - | - | - | Build/study/support/skip decisions for MarkItDown, Repomix, LLMLingua, Caveman, TokenSave, TokenEconomizer, browser-use, agency-agents, REA, LM Studio/Bionic, Inkling 2 Mini and the video tool list |
 
 On 2026-12-02 two plans joined the census: [multi-GPU, CPUs, RAM and GPU backends](MULTI-DEVICE-COMPUTE-PLAN.md)
@@ -143,6 +145,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Feature Specification: Comparative Benchmark Runner (`benchmarks/baseline-runner`)](../features/baseline-runner.md)
 - [Benchmark records between peers without a gateway (NBS-34)](../features/benchmark-record-swarm.md)
 - [`nbs_bench_swarm_routes.sh`: benchmark record routes in the real runtime](../commands/nbs-bench-swarm-routes.md)
+- [`nbs_local_pick_check.sh`: smallest installed model that meets a minimum score](../commands/nbs-local-pick-check.md)
+- [`nbs_runtime_pick_routes.sh`: the runtime's model pick by minimum score](../commands/nbs-runtime-pick-routes.md)
 - [Benchmark archive (`HistoryTest/benchmarks/`): full reports, metrics and zipped raw data per benchmark](../features/benchmark-archive.md)
 - [Drive safeguards for sliced and larger-than-RAM models: the drive slowdown issue and the `storage_*` switches](../features/drive-safeguards.md)
 - [NEXUS Desktop: peer swarm, big models, GPU offload, `.nxu` signing and Studio (tools that were command-line only)](../features/desktop-command-line-tools.md)
@@ -280,6 +284,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Fourth mode Domain XIV developer API: CAP-530, 549, 551](../features/fourth-mode-domain-xiv-api.md)
 - [Fourth mode shared deep-grid harness](../features/fourth-mode-deep-grid-harness.md)
 - [C2PA test fixtures](../../crates/nexus-runtime/tests/fixtures/c2pa/README.md)
+- [Golden tool prompts for the models' own tool-call formats](../../crates/nexus-runtime/tests/golden/tool_prompts/README.md)
 - [Structured output: response_format and Ollama format (UNX-RUN-05)](../features/structured-output.md)
 - [Multi-tenant namespace and key isolation (fourth mode shared quality)](../features/tenant-isolation.md)
 - [Fourth mode Domain XI profile rows](../features/fourth-mode-domain-xi-profiles.md)
@@ -319,12 +324,14 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [IQ quant dequant](../features/iq-quant-dequant.md)
 - [mDNS DNS-SD](../features/mdns-dns-sd.md)
 - [Community sharing hub: share packages, LoRA fit grades (CSH)](../features/community-sharing-hub.md)
+- [Autonomous distillation and LoRA jobs (DST, LTS)](../features/autonomous-distillation.md)
 - [A2A client (`nexus a2a`)](../features/a2a-client.md)
 - [A2A protocol support](../features/a2a-protocol-support.md)
 - [LAN discovery wiring](../features/lan-discovery-wiring.md)
 - [Quantization drift bounds](../features/quantization-drift-bounds.md)
 - [Egress allow-list](../files/egress-allowlist.md)
 - [LAN TOFU pinning](../features/lan-tofu-pinning.md)
+- [Tool prompt golden files](../../crates/nexus-runtime/tests/golden/tool_prompts/README.md)
 - [Accuracy modes: best-of-N candidates in the work loop and LCB accuracy modes (ACC-1..4)](../features/accuracy-modes.md) and [the retest of dropped items](../research/accuracy-retest-dropped-items.md)
 - [NXDB store chat context (NXDB-39)](../features/nxdb-chat-context.md), [its chat eval](../commands/nxdb-chat-eval.md) and [`nxdb.json`](../configuration/nxdb-json.md)
 - [Tool, MCP-server and app catalog with licences (NTI-22/61)](../features/tool-catalog.md)
@@ -441,6 +448,9 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`nexus-browse`: run the native browser agent from the terminal (NTI-10)](../commands/nexus-browse.md)
 - [`nexus-share`: pack, verify, install share packages and grade LoRA fit (CSH)](../commands/nexus-share.md)
 - [`nexus share`: community packages from the main CLI (CSH-11)](../commands/nexus-share-cli.md)
+- [`nexus-distil`: plans, ledger and LoRA job records (DST)](../commands/nexus-distil.md)
+- [`nexus-runtime distil`: one distillation run (DST)](../commands/distil.md)
+- [`nexus-runtime distil-auto`: choose the pair by proof and run (DST)](../commands/distil-auto.md)
 - [`nexus a2a`: A2A 1.0 client](../commands/nexus-a2a.md)
 - [`nexus-runtime decide`](../commands/decide.md)
 - [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
@@ -496,6 +506,8 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Settings dictionaries v1 and v2 (`claude-rust/core/src/settings_dict/`)](../files/settings-dictionary.md)
 - [Fit cards (`nexus-fit-card-v1`)](../files/fit-cards.md)
 - [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
+- [Community hub files](../files/share-hub-files.md)
+- [Distillation and LoRA job records](../files/distil-record-formats.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 
 ## Release & signing

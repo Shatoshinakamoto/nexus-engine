@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1e97e2911a3565f39999bdc295081c3f0ca151a4961e86eccbecc307f59cadcd",
+   "size": 1523
+  },
+  "command.txt": {
+   "sha256": "e67e51a7e051c034b13a72b2f2bcf3ce98f85a3d91d67aab82907c0f8bcfd4bb",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "cd4155e41425782b923d5a784d4d6ce23e543f2904f96b48f2812bb8f05ed910",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "fbb6cebbcd9ba853549655f70e647bd3d609413baccb52853fb49ab70a1c3194",
+   "size": 919
+  },
+  "results/summary.txt": {
+   "sha256": "ed3a55ed7be87f3bab4177dfe22faacb9da525c22b5d833643e8d5aa6104c3c8",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2cde6a385ea1c760f76aeb34d7a25aa6b2b17a749abfeb43e301fc7868950f0b",
+  "run_id": "2026-12-22_104902Z_share_218ef76"
+ },
+ "run": {
+  "area": "share-egress",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0394d384c32dff42cab7990d413dc4457e4a8c5d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T11:04:56Z",
+  "dirty": false,
+  "duration_s": 5.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_110456Z_share-egress_0394d38",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 28,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (cloud session)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Egress review of the share clients; learned IPFS gateways must be public",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

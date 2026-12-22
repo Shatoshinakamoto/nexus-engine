@@ -798,7 +798,8 @@ mod tests {
         let g = ContentGate::new().with_text_classifier(stub(None));
         let mut r = reg();
         // The reported false flag: refused while the broad screen is on (the safe default) ...
-        let reported = "Use explicit types. Welches kind of value is this?";
+        // (NTI-150 removed the first reported one, English "kind"; "student" is still a broad-only word.)
+        let reported = "Use explicit types for the student record.";
         // A refusal by the broad screen alone carries the broad screen's name and is not marked locked.
         let d = g.check_text(&r, MediaKind::Voice, reported, Stage::Prompt);
         assert!(

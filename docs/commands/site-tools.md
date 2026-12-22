@@ -3,13 +3,14 @@
 *Added 2026-12-01. Code: `site/tools/`. Feature page: [`features/public-website.md`](../features/public-website.md).
 Publication rules: [`files/site-publication-rules.md`](../files/site-publication-rules.md).*
 
-The public NEXUS website is a static site built from this repository by five Node scripts. None of them needs root,
+The public NEXUS website is a static site built from this repository by six Node scripts. None of them needs root,
 none listens beyond loopback, and only `vendor.mjs` touches a dependency at run time (the pinned three.js copy).
 
 | Script | Purpose | Network | Writes |
 |---|---|---|---|
 | `build.mjs` | Builds every page into `site/` | none (a local headless browser renders new Mermaid diagrams) | `site/**.html`, `site/diagrams/`, `site/assets/search-index.json`, `site/sitemap.xml`, `site/.generated.json` |
-| `check.mjs` | Checks links, CSP policy, privacy patterns, page structure and headers | none | nothing |
+| `check.mjs` | Checks links, CSP policy, privacy patterns, page structure, headers and the links to the other NEXUS sites | none | nothing |
+| `check-ecosystem.mjs` | The sister-site link check alone, and with `--live` over HTTPS ([its own page](site-check-ecosystem.md)) | none; with `--live` HTTPS to the other NEXUS sites only | nothing |
 | `serve.mjs` | Serves `site/` on loopback with the production headers | listens on `127.0.0.1` / `localhost` only | nothing |
 | `vendor.mjs` | Copies the pinned three.js build into `site/vendor/three/` with SHA-256 sums | none | `site/vendor/three/` |
 | `capture.mjs` | Records real transcripts from a loopback NEXUS runtime / proxy | loopback HTTP to `:11436` and `:11435` only | `site/content/transcripts/*.json` |
@@ -45,6 +46,11 @@ node site/tools/check.mjs [--links-only] [--json]
 
 Exit codes: `0` no problem; `1` at least one problem (printed with its file); `2` the site has not been built.
 Findings print the pattern name and a masked sample, never a whole secret (CWE-532).
+
+Since 2026-12-22 `check.mjs` also runs the three offline rules of `check-ecosystem.mjs` (kind `ecosystem`): the pages
+this site promises in `site/tools/ecosystem.json` exist, links to another NEXUS site go only to pages that site
+promises, and no link goes to a repository of the project account outside the public allow-list
+([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
 
 ## `serve.mjs`
 

@@ -23,6 +23,7 @@
  */
 
 import { esc, escAttr } from './md.mjs';
+import { ecoBar, ecoFooter } from '../ecosystem.mjs';
 
 /** Relative prefix from a page URL (for example "learn/slicing.html") back to the site root. */
 export function rootOf(url) {
@@ -71,12 +72,17 @@ function toc(entries) {
  * Render one page.
  * @param {object} page    { url, title, description, layout: 'doc'|'wide'|'app', html, toc, section,
  *                           prev, next, source, scripts: string[], badge, crumbs }
- * @param {object} site    { name, description, nav: [{title,url,match}], repo }
+ * @param {object} site    { name, description, nav: [{title,url,match}], repo, eco, ecoId }
+ *                         (eco: validated tools/ecosystem.json, ecoId: this site's id in it)
  * @param {Array}  groups  sidebar groups for the page's section (may be empty)
  * @returns {string} HTML document
  */
 export function renderPage(page, site, groups) {
   const root = rootOf(page.url);
+  // The project bar and the ecosystem footer column come from the shared manifest (tools/ecosystem.json), so all
+  // four NEXUS sites list each other the same way. SECURITY: the manifest is validated in ecosystem.mjs (CWE-601).
+  const ecoTop = ecoBar(site.eco, site.ecoId, root);
+  const ecoFoot = ecoFooter(site.eco, site.ecoId);
   const nav = site.nav.map((n) => {
     const here = page.section === n.match;
     return `<a href="${escAttr(root + n.url)}"${here ? ' aria-current="true"' : ''}>${esc(n.title)}</a>`;
@@ -94,7 +100,7 @@ export function renderPage(page, site, groups) {
   // Rendered repository documents name their source file. The commit is NOT printed here: it would change every
   // generated page on every rebuild. The build stamp lives on the roadmap page (roadmap/index.html#build).
   const source = page.source
-    ? `<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="${escAttr(site.repo + '/blob/main/' + page.source)}"><code>${esc(page.source)}</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>`
+    ? `<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="${escAttr(site.repo + '/blob/main/' + page.source)}"><code>${esc(page.source)}</code></a> in the public repository.</p>`
     : '';
   const title = page.url === 'index.html' ? `${site.name}: ${page.title}` : `${page.title} · ${site.name}`;
 
@@ -129,6 +135,7 @@ export function renderPage(page, site, groups) {
     </div>
   </div>
 </header>
+${ecoTop}
 <div class="shell">
 ${side}
 <main id="main" class="main">
@@ -150,7 +157,7 @@ ${tocHtml}
     <div class="foot-col"><p class="foot-h">Learn</p><a href="${root}learn/index.html">Guides</a><a href="${root}tutorials/index.html">Tutorials</a><a href="${root}examples/index.html">Example apps</a><a href="${root}lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="${root}api/index.html">HTTP API</a><a href="${root}reference/index.html">Documentation</a><a href="${root}reference/configuration/environment-variables.html">Environment variables</a><a href="${root}learn/glossary.html">Glossary</a></div>
     <div class="foot-col"><p class="foot-h">Project</p><a href="${root}benchmarks/index.html">Benchmarks</a><a href="${root}test-history/index.html">TestHistory archive</a><a href="${root}roadmap/index.html">Roadmap and status</a><a href="${root}gallery/index.html">Screenshots</a><a href="${root}learn/credits.html">Credits &amp; licences</a></div>
-    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+    ${ecoFoot}
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

@@ -52,7 +52,7 @@ fn sq(_: rusqlite::Error) -> CatDbError {
 pub trait Summarizer {
     /// Model label stored with each summary (`[A-Za-z0-9_.:/-]{1,128}`).
     fn model(&self) -> String;
-    /// Returns the model's answer. Errors: `model_unreachable`, `model_error`.
+    /// Returns the model's answer. Errors: `model_unreachable`, `model_error`, `safety_blocked` (the runtime's safety screen refused the text).
     fn complete(&self, prompt: &str) -> Result<String, CatDbError>;
 }
 
@@ -364,7 +364,21 @@ impl Summarizer for LoopbackChat {
             .send(body)
             .map_err(|_| CatDbError("model_unreachable"))?;
         if !res.status().is_success() {
-            return Err(CatDbError("model_error"));
+            // NTI-148: the runtime's safety screens answer 400 with type "security_error". Say so, instead of the
+            // generic model error, so a person knows the text was refused and not that the model broke.
+            // SECURITY: only the fixed code leaves here, never the refused text or the rule's detail (CWE-209).
+            let blocked = res.status().as_u16() == 400
+                && res
+                    .body_mut()
+                    .with_config()
+                    .limit(4096)
+                    .read_to_string()
+                    .is_ok_and(|b| b.contains("\"security_error\""));
+            return Err(CatDbError(if blocked {
+                "safety_blocked"
+            } else {
+                "model_error"
+            }));
         }
         let text = res
             .body_mut()

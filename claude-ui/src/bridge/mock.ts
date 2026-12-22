@@ -194,6 +194,8 @@ export function demoLineDiff(oldText: string, newText: string): { added: number;
   return { added: added.length, removed: removed.length, diff: `${out.join("\n")}\n` };
 }
 
+const DEMO_SHARE_CID = "bafkreifcf7j3ayrohui6g62ge63t2yoj4jvjoiofsjeqr7f5c27pmauxmq";
+
 export function createMockBridge(): Bridge {
   let tuningState: Record<string, unknown> = { ...TUNING_DEFAULTS };
   const listeners = new Set<(e: BridgeEvent) => void>();
@@ -216,6 +218,7 @@ export function createMockBridge(): Bridge {
    * so the Connections page can show that the block is real.
    */
   let offlineMode = true;
+  let demoHub: { url: string; key: boolean; last: unknown } | null = null;
   let blockedOutboundAttempts = 0;
   // Growth limits (owner 2026-11-30); same defaults as the runtime: no caps, keep 10 GiB free.
   let growthLimits: { max_parameters: number | null; max_storage_bytes: number | null; min_free_disk_bytes: number } = {
@@ -853,6 +856,11 @@ export function createMockBridge(): Bridge {
       case "privacyBrokerDraft":
       case "staffBotAction":
         return { ok: false, error: "Ecosystem actions run in the NEXUS runtime; start the desktop app with the runtime to use them.", status: 503, code: "E_UPSTREAM" };
+      case "handsPresenceGet":
+      case "handsPresenceHere":
+      case "handsPresenceAway":
+        // Honest preview: no runtime, so there is no switch file to read or write.
+        return { ok: false, error: "The \"I'm here\" switch is kept by the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "embodbConfigSet":
         return { ok: false, error: "Embodied memory runs in the NEXUS runtime; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "sitesList":
@@ -944,6 +952,19 @@ export function createMockBridge(): Bridge {
         return { ok: false, error: "P2P control runs in the NEXUS runtime; start it with --enable-p2p-control.", status: 404, code: "E_UPSTREAM" };
       case "swarmPeers":
         return ok({ ok: true, running: false, peers: [] });
+      case "benchPick": {
+        // NBS-47 demo answer (made up), so the card can be looked at without a runtime: one small model that
+        // scored 51 % here, and one larger model without a result from this computer.
+        const min = Number((body as { min?: unknown } | null)?.min);
+        const refused = [{ name: "demo-large-7b", reason: "no_result" }];
+        if (!(min <= 0.51)) refused.unshift({ name: "demo-small-0.5b", reason: "below_minimum" });
+        return ok({
+          ok: true, benchmark: "gsm8k", models: 2, hashed: 0, skipped_files: 0, refused,
+          pick: min <= 0.51
+            ? { name: "demo-small-0.5b", model_cid: DEMO_SHARE_CID, bytes: 491400032, met: { result_cid: DEMO_SHARE_CID, value_micro: 510000, n_items: 100, hardware: "cpu-demo", confirmed_by: 0 } }
+            : null,
+        });
+      }
       case "shareStatus":
         return ok({ ok: true, running: false, last: null });
       case "sharePack": {
@@ -969,8 +990,41 @@ export function createMockBridge(): Bridge {
         if (!p.apply_redaction) return { ok: false, error: "secrets_found:2:notes.txt", status: 422, code: "E_UPSTREAM" };
         return ok({ ok: true, package: pkg, packed: { manifest_cid: "bafkreifcf7j3ayrohui6g62ge63t2yoj4jvjoiofsjeqr7f5c27pmauxmq", redacted: 2 } });
       }
+      // Demo hub: remembers the address (never a key) and answers a sync with made-up counts.
+      case "shareHubStatus":
+        return ok({ ok: true, set: demoHub !== null, url: demoHub?.url, access_key: demoHub?.key ? "saved" : "none", mature: false, offline_mode: false, last: demoHub?.last ?? null, busy: false });
+      case "shareHubSettings": {
+        const p = (body ?? {}) as { url?: string; access_key?: string };
+        demoHub = p.url ? { url: String(p.url).slice(0, 512), key: Boolean(p.access_key) || (demoHub?.url === p.url && demoHub.key), last: null } : null;
+        return ok({ ok: true, set: demoHub !== null });
+      }
+      case "shareHubSync":
+        if (!demoHub) return { ok: false, error: "no hub is set", status: 409, code: "E_UPSTREAM" };
+        demoHub.last = { job: "sync", state: "done", result: { added: 2, known: 0, refused: 0, revoked: 0, more: false } };
+        return ok({ ok: true, started: true });
+      // Demo listing (made up), so the preview card and its buttons can be looked at without a runtime.
       case "shareSearch":
-        return ok({ ok: true, running: false, listings: [] });
+        return ok({
+          ok: true,
+          running: false,
+          listings: [
+            {
+              cid: DEMO_SHARE_CID, publisher: "ab".repeat(32), pq: true, name: "sql-helper", version: "1.2.0", kind: "skill",
+              title: "SQL helper", summary: "Writes careful SQL and explains each query.", licence: "MIT", bytes: 20480,
+              family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-20T10:00:00Z",
+              categories: ["skills"], tags: ["sql", "databases"],
+            },
+            {
+              cid: "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku", publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
+              title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", licence: "MIT", bytes: 512000,
+              family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-21T09:00:00Z",
+              categories: ["packs"], tags: ["embodied"],
+              commons: { score: 596, ok_votes: 9, fail_votes: 1, warning: false },
+            },
+          ],
+        });
+      case "shareManifest":
+        return ok({ ok: true, manifest: "{}", preview: { markdown: "# SQL helper\n\nAsk for a query in plain words.", generated: false, truncated: false } });
       case "swarmSettingsGet":
         return ok({
           ok: true,
@@ -1005,11 +1059,12 @@ export function createMockBridge(): Bridge {
       case "swarmGenerate":
       case "shareSeed":
       case "shareFetch":
-      case "shareManifest":
       case "shareList":
       case "shareIpfsStatus":
       case "shareIpfsFetch":
       case "shareIpfsPin":
+      case "shareHubFetch":
+      case "shareHubPublish":
       case "slicesPlan":
       case "sliceRunStart":
       case "sliceFuseStart":

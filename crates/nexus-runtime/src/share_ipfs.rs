@@ -106,6 +106,73 @@ pub fn client() -> Result<reqwest::Client, String> {
         .map_err(|_| "client_failed".to_string())
 }
 
+/// True when this process sends its HTTPS through a proxy (then the proxy, not this computer, connects out).
+fn through_proxy() -> bool {
+    ["HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"]
+        .iter()
+        .any(|k| std::env::var_os(k).is_some_and(|v| !v.is_empty()))
+}
+
+/// Judges the addresses a learned gateway name resolves to: all of them must be public internet addresses.
+///
+/// # Errors
+/// `gateway_unresolved`, `gateway_private_address`.
+///
+/// Security: a routing answer is untrusted, and a DNS name in it may point at this computer or its private
+/// network. One private, loopback or link-local address refuses the whole name (CWE-918, NIST SC-7).
+pub fn public_addrs_only(addrs: &[std::net::SocketAddr]) -> Result<(), String> {
+    if addrs.is_empty() {
+        return Err("gateway_unresolved".into());
+    }
+    if addrs
+        .iter()
+        .all(|a| nexus_swarm::addr::is_public_ip(a.ip()))
+    {
+        Ok(())
+    } else {
+        Err("gateway_private_address".into())
+    }
+}
+
+/// The client for a gateway that a routing answer named (not one the owner configured): the name is resolved
+/// once, refused unless every address is public, and the client is pinned to those addresses so a second DNS
+/// answer cannot move the connection elsewhere (DNS rebinding, CWE-350, CWE-918).
+///
+/// Behind an HTTPS proxy the proxy resolves and connects, so this computer's own network is not reachable
+/// through the name; the ordinary client is used then.
+///
+/// # Errors
+/// `gateway_unresolved`, `gateway_private_address`, `client_failed`.
+async fn learned_gateway_client(gateway: &str) -> Result<reqwest::Client, String> {
+    if through_proxy() {
+        return client();
+    }
+    let host = gateway
+        .strip_prefix("https://")
+        .map(|h| h.split(['/', ':']).next().unwrap_or(""))
+        .filter(|h| !h.is_empty())
+        .ok_or("gateway_unresolved")?
+        .to_string();
+    let addrs: Vec<std::net::SocketAddr> = tokio::time::timeout(
+        Duration::from_secs(10),
+        tokio::net::lookup_host((host.as_str(), 443)),
+    )
+    .await
+    .map_err(|_| "gateway_unresolved")?
+    .map_err(|_| "gateway_unresolved")?
+    .collect();
+    public_addrs_only(&addrs)?;
+    nexus_tls::install_default_provider();
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(Duration::from_secs(10))
+        .user_agent("nexus-share")
+        // SECURITY: pinned to the addresses that were just checked.
+        .resolve_to_addrs(&host, &addrs)
+        .build()
+        .map_err(|_| "client_failed".to_string())
+}
+
 /// GETs `url` and returns at most `cap` bytes of a 200 answer.
 ///
 /// # Errors
@@ -150,7 +217,24 @@ pub async fn download_car(
     cap: u64,
     dst: &Path,
 ) -> Result<u64, String> {
-    let resp = tokio::time::timeout(IDLE, c.get(url).header("Accept", ipfs::CAR_ACCEPT).send())
+    download_car_request(c.get(url), cap, dst).await
+}
+
+/// Most bytes a CAR of a package with these limits may have: block bytes plus a varint and CID per block and the
+/// header.
+pub(crate) fn car_cap(lim: &nexus_share::publish::InstallLimits) -> u64 {
+    lim.max_total_bytes
+        .saturating_add((lim.max_blocks as u64).saturating_mul(128))
+        .saturating_add(1 << 20)
+}
+
+/// [`download_car`] for a prepared request (the community hub adds its access key, share_hub.rs).
+pub(crate) async fn download_car_request(
+    req: reqwest::RequestBuilder,
+    cap: u64,
+    dst: &Path,
+) -> Result<u64, String> {
+    let resp = tokio::time::timeout(IDLE, req.header("Accept", ipfs::CAR_ACCEPT).send())
         .await
         .map_err(|_| "timeout")?
         .map_err(|_| "http_failed")?;
@@ -232,11 +316,7 @@ pub async fn fetch_package(
     }
     let root = ipfs::cid_text(&v.manifest.root_cid)?;
     let lim = nexus_share::licence::limits_for(&v.manifest);
-    // CAR framing: a varint + CID per block and the header, on top of the block bytes.
-    let cap = lim
-        .max_total_bytes
-        .saturating_add((lim.max_blocks as u64).saturating_mul(128))
-        .saturating_add(1 << 20);
+    let cap = car_cap(&lim);
     let c = client()?;
     let found = routed_gateways(&c, cfg, &root).await;
     let gateways = ipfs::gateways_to_try(cfg, &found);
@@ -253,7 +333,16 @@ pub async fn fetch_package(
             std::process::id(),
             TMP_SEQ.fetch_add(1, Ordering::SeqCst)
         ));
-        let got = download_car(&c, &url, cap, &tmp).await;
+        // SECURITY: a gateway the owner configured is used as is; one that only a routing answer named must
+        // resolve to public addresses and is pinned to them (CWE-918).
+        let got = if cfg.gateways.contains(g) {
+            download_car(&c, &url, cap, &tmp).await
+        } else {
+            match learned_gateway_client(g).await {
+                Ok(pinned) => download_car(&pinned, &url, cap, &tmp).await,
+                Err(e) => Err(e),
+            }
+        };
         let r = match got {
             Ok(bytes) => {
                 let (m, t, dst) = (manifest.clone(), tmp.clone(), to.clone());
@@ -440,6 +529,17 @@ pub async fn handle_fetch(
     let Some(sd) = swarm_dir() else {
         return err(StatusCode::CONFLICT, "no settings folder");
     };
+    // SECURITY: items the hub authority revoked are refused on every path (CSH-18).
+    if let Err(e) = crate::share_hub::check_revoked_fresh(
+        &sd,
+        &v.manifest_cid.to_string(),
+        &v.publisher_key,
+        false,
+    )
+    .await
+    {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, &e);
+    }
     // SECURITY: one IPFS fetch at a time (CWE-770).
     if BUSY.swap(true, Ordering::SeqCst) {
         return err(
@@ -530,6 +630,29 @@ pub async fn handle_pin(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A gateway name from a routing answer is refused when any of its addresses is not on the public internet.
+    #[test]
+    fn learned_gateways_must_resolve_to_public_addresses_only() {
+        let a = |s: &str| -> std::net::SocketAddr { s.parse().unwrap() };
+        assert_eq!(
+            public_addrs_only(&[a("1.1.1.1:443"), a("[2606:4700:4700::1111]:443")]),
+            Ok(())
+        );
+        for bad in [
+            "127.0.0.1:443",
+            "10.0.0.5:443",
+            "192.168.1.10:443",
+            "169.254.169.254:443",
+            "[::1]:443",
+            "[fd00::1]:443",
+            "[::ffff:10.0.0.5]:443",
+        ] {
+            let r = public_addrs_only(&[a("1.1.1.1:443"), a(bad)]);
+            assert_eq!(r, Err("gateway_private_address".into()), "{bad}");
+        }
+        assert_eq!(public_addrs_only(&[]), Err("gateway_unresolved".into()));
+    }
 
     #[test]
     fn the_environment_wins_over_the_saved_switch() {

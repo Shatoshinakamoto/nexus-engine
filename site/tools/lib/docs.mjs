@@ -12,7 +12,7 @@
  *          is public, so this file is an ALLOW-LIST: a document is published only
  *          when a rule below names its folder or file. Everything else stays
  *          private and links to it become links to the repository on GitHub
- *          (which needs access while the repository is private).
+ *          (the repository is public, so the link works for every reader).
  *
  * Security controls:
  *   - CWE-200 / CWE-532 (exposure of sensitive information): allow-list of

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "efb626e5f4deaf183525a78ff8794e9de5031e0e3a0a33e34cc1e35137d86807",
+   "size": 2004
+  },
+  "command.txt": {
+   "sha256": "1b9b2459714ce342b377cf59b01baf49ce5d3dbf167fab087cc7773b307ee241",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "4a6921674adfe7170c34aa1a1a6a4f6780e567e8cd630903bc990e195f46649d",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "fd559acc6560957ab2a279eb7d07f5811f98365ff504965b19207ee8d9b745bc",
+   "size": 2633
+  },
+  "results/summary.txt": {
+   "sha256": "5562670c2c0b4bd07d6e7be916ce54aa125887243ad5c7f236b5fc2c1d616266",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9d35d702714ea76f5e6678ad4ffc36887f11c99d310b693676eba4c9b1fb4cbc",
+  "run_id": "2026-12-22_090906Z_share_feb0ec3"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "253c1e40907660f83f0252322923f09b27f94e38",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T09:58:21Z",
+  "dirty": false,
+  "duration_s": 217.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_095821Z_share_253c1e4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 643,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (cloud session)",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Community hub in the desktop and PC fixes (CSH-10, CSH-18, CSH-PC-3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

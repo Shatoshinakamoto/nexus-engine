@@ -1,0 +1,61 @@
+== mv (new) | load 7.34 6.18 4.95 | rustc running: 1
+
+running 9 tests
+test decode_row_matches_whole_tensor_dequantization ... ok
+test every_kind_matches_the_dequantize_reference ... ok
+test hostile_shapes_and_lengths_fail_closed ... ok
+test iq_groups_rebuild_the_decoder_weights ... ok
+test kinds_report_the_ggml_block_geometry ... ok
+test lab_kernel_speed ... ignored
+test kernels_give_the_bits_of_decode_then_lanes ... ok
+test multi_input_gives_the_one_input_bits ... ok
+test raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+== dl (new) | load 7.39 6.21 4.97 | rustc running: 1
+
+running 17 tests
+test engine_load_takes_a_gguf_path_directly ... ok
+test gguf_direct_transcoded_equals_compiled_file_exactly ... ok
+test gguf_direct_zero_copy_uses_source_bytes_and_matches_compiled ... ok
+test incomplete_or_mixed_split_sets_are_refused ... ok
+test non_model_files_are_not_direct_sources ... ok
+test links_leading_outside_the_models_folder_are_not_listed ... ok
+test nti102_incomplete_split_set_is_refused_without_a_path ... ok
+test nti102_split_set_fit_facts_equal_the_single_file ... ok
+test nti102_shard_linked_from_another_folder_is_refused ... ok
+test ollama_store_model_loads_directly_with_its_template ... ok
+test ram_cap_refuses_before_allocating ... ok
+test packed_moe_experts_are_borrowed_per_expert ... ok
+test safetensors_folder_loads_directly_and_matches_compiled ... ok
+test server_lists_and_loads_a_gguf_by_name_and_refuses_paths ... ok
+test split_gguf_set_loads_zero_copy_across_shards_and_matches_the_single_file ... ok
+test split_sets_are_listed_once_and_a_linked_shard_hides_the_set ... ok
+test truncated_gguf_is_refused ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+== kq (new) | load 7.39 6.21 4.97 | rustc running: 1
+
+running 2 tests
+test real_kquant_model_runs_in_place ... ok
+test block_decoders_equal_the_load_time_dequantiser ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== mv portable | load 7.39 6.21 4.97 | rustc running: 1
+
+running 9 tests
+test hostile_shapes_and_lengths_fail_closed ... ok
+test iq_groups_rebuild_the_decoder_weights ... ok
+test decode_row_matches_whole_tensor_dequantization ... ok
+test lab_kernel_speed ... ignored
+test kinds_report_the_ggml_block_geometry ... ok
+test every_kind_matches_the_dequantize_reference ... ok
+test kernels_give_the_bits_of_decode_then_lanes ... ok
+test multi_input_gives_the_one_input_bits ... ok
+test raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs ... ok
+
+test result: ok. 8 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

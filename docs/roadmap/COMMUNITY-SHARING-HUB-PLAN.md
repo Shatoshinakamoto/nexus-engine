@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-22). CSH-0..9, CSH-11..13 and CSH-15..26 built; CSH-10 and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-22). CSH-0..9, CSH-11..13 and CSH-15..26 built; CSH-10 built (PC recheck open) and CSH-14 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. **Part 2** (2026-12-22, section 11a): rows CSH-28..58 connect the hub to the newer capabilities (benchmarks, distillation, embodied packs, low-bit kernels) and list what the hub itself still lacks, each with a verdict and one owner. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -276,7 +276,7 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-7 | engine | **Done 2026-12-21.** Fit grades against local models; "adapters that fit my models"; runtime load re-check | 5, 6 |
 | CSH-8 | engine | **Done 2026-12-21.** Local index (FTS5) + search filters + signed index snapshots | 1 |
 | CSH-9 | engine | **Done 2026-12-21** (preview text + desktop card; the tab is CSH-10). Safe Markdown renderer (desktop) + preview card | 1 |
-| CSH-10 | engine | **Partial 2026-12-22:** desktop Community card on the Swarm page (`CommunityShare.tsx`): status, seed, local search with kind filter and README preview, manifest summary, fetch and install, add a listing; runtime routes `share/search`, `share/manifest`, `share/list` over `swarm/share/index.sqlite`. Publish wizard with secret review (`CommunityPublish.tsx`, route `share/pack`) and the community and IPFS switches added 2026-12-22. Open: network-wide browse, PC click-through CSH-PC-3. Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
+| CSH-10 | engine | **Done in the cloud 2026-12-22 (PC recheck open):** desktop Community card on the Swarm page (`CommunityShare.tsx`): status, seed, local search with kind filter and README preview, manifest summary, fetch and install, add a listing; runtime routes `share/search`, `share/manifest`, `share/list` over `swarm/share/index.sqlite`. Publish wizard with secret review (`CommunityPublish.tsx`, route `share/pack`) and the community and IPFS switches added 2026-12-22. Hub client added 2026-12-22 (`share_hub.rs`, `CommunityHub.tsx`): listings of a hub, download of its copy, publish with optional upload, the master's revocation list obeyed. CSH-PC-3 ran on the PC 2026-12-22 (seed, search, fetch box, kill switch work; the invisible "Show README" button it found is fixed). Pack listings show the hub commons' replay votes (ENW-21, 2026-12-22). Open: PC recheck of that button and click-through of the wizard and hub card (CSH-PC-3b). Desktop Community tab: browse, search, preview, install, publish wizard | 4, 7, 8, 9 |
 | CSH-11 | engine | **Done 2026-12-21:** `nexus-share` covers pack/verify/install/search/snapshot/preview; runtime routes `/v1/nexus/swarm/share/{status,seed,fetch}` (`share_routes.rs`); `nexus share` in the main CLI (`claude-rust/core/src/share_cli.rs`, [command page](../commands/nexus-share-cli.md)). CLI `nexus share …` | 4, 8 |
 | CSH-12 | engine | **Done 2026-12-21:** block stores, protocol, multi-peer fetch with bans and resume, `share.community` switch and swarm routing (`nexus-swarm/src/community.rs`), CLI seed/fetch; CSH-12b runtime wiring (`nexus-runtime/src/share_node.rs`: seeding store as the manager's community hook, well-known community swarm id in adverts, `fetch_package` over live sessions, strikes for bad seeders; lab test `tests/share_community_lab.rs`). HTTP route and desktop button are CSH-10/11. Peer fetch/seed over `nexus-swarm` (block requests, parallel, resume, ban on bad block), caps | 2 |
 | CSH-13 | engine | **Done 2026-12-22** (engine side): signed leases + availability (`lease.rs`), recruit picks and signed publisher-away requests (`recruit.rs`, CLI `recruit` / `away`); lease exchange through hubs is CSH-14/15; running the picks automatically from the desktop belongs to the Community card (CSH-10). Lease records, availability score, auto-recruit, publisher-away mode | 12 |
@@ -284,7 +284,7 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-15 | P2P-AI | **Done 2026-12-22** (`hub_federation.go`): listings and leases between trusted members, verified twice, never re-shared. Federation exchange of index snapshots + leases (hello feature `hub_v1`) | 14 |
 | CSH-16 | P2P-AI | **Done 2026-12-22** (`sharestore`, `cmd/p2pshare`): same store layout and key file as `nexus-share`, cross-checked. Go node seeding/lease client | 12, 14 |
 | CSH-17 | P2P-AI | **Done 2026-12-22** (`hub_publishers.go`, `p2pshare publisher-proof`, `?verified=true`). Verified publisher badge from MFA contributor accounts | 14 |
-| CSH-18 | Private | **Done 2026-12-22** (Private `hub_authority.ts`: signed revocation list, federation index, receipt-log witness; P2P-AI gateway reader `hub_revocations.go` polls and enforces it). Master index, revocation authority, receipt-log witness for publish/revoke | 14 |
+| CSH-18 | Private | **Done 2026-12-22** (Private `hub_authority.ts`: signed revocation list, federation index, receipt-log witness; P2P-AI gateway reader `hub_revocations.go` polls and enforces it). Desktop runtime reads and obeys the list too (engine `share_hub.rs`, 2026-12-22). Master index, revocation authority, receipt-log witness for publish/revoke | 14 |
 | CSH-19 | Private | **Done 2026-12-22** (Private `hub_moderation.ts`: public reports, admin decide with TOTP step-up, revoke rewrites the list; `npm run hub-mirror` mirror plan). Moderation queue + mirror policy on the master | 18 |
 | CSH-20 | engine | **Done 2026-12-22** (nexus-share `ipfs.rs` settings + parsers; runtime `share_ipfs.rs` routing lookup, gateway CAR fetch, full install verification; live check found gateways and verified a CAR). Optional IPFS: delegated routing client, trustless gateway CAR fetch with local verification | 2, 12 |
 | CSH-21 | engine | **Done 2026-12-22** (runtime `POST /v1/nexus/swarm/share/ipfs/pin`: Pinning Service API with the person's own token, local Kubo `dag/import` + `routing/provide`; lab-tested against mocks). Optional IPFS: Pinning Service API client (user's own service + token), local Kubo RPC provide/pin | 20 |
@@ -294,6 +294,81 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-25 | engine | **Done 2026-12-22** (`vote.rs`, `nexus-share vote` and `votes`; format in share-package-format.md 7a). Gateway vote routes are CSH-14. Votes and "works with" reports (signed, one per key/item/version, Wilson score) | 8, 14 |
 | CSH-26 | engine | **Done 2026-12-22** (`dataset.rs`: `NEXUS_SHARE_DATASETS` switch, JSONL/CSV/TSV + README datasheet, PII screen, licence rules shared with models). Dataset kind (PII scan + licence), off by default | 4 |
 | CSH-27 | all | Docs: feature pages, file formats, commands, security log, HistoryTest runs | each row |
+
+## 11a. Part 2 (2026-12-22): what the newer capabilities make possible here, and what the hub still lacks
+
+Owner ask (2026-12-22 11:44Z, this thread): brainstorm how the capabilities the other threads are adding connect to
+the hub and whether each is worth it, brainstorm what else the hub needs, write it down and start building.
+
+"Worth it" follows the owner's triangle (speed, accuracy, usage) plus safety. A row that depends on a measurement is
+measured before it is built. Every row has **one owner**: a row that needs another thread's files names that thread
+and is agreed with it first. Compared with P2P-AI `docs/roadmap/EMBODIED-NETWORK-PLAN.md` section 5a (ENW-20..34),
+[the benchmark plan](NETWORK-BENCHMARK-SCORING-PLAN.md) (NBS) and
+[the distillation and LoRA service plan](AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) (DST, LTS), so that no
+idea is listed twice.
+
+### 11a.1 Gaps found on main before brainstorming (checked 2026-12-22)
+
+- **Install stops at a folder.** The desktop fetches a package into `swarm/share/installed/<cid>/` and nothing more.
+  No step hands a quorum to the quorum list, an adapter to the adapter library or a skill to the skill importer.
+- **Fit grades are CLI only.** `nexus-share fit` and `search --fits-model` exist. The desktop card accepts a grade
+  but nothing computes one, so the owner's first ask ("which model is this adapter for, what else does it fit") is
+  not answered in the app.
+- **Desktop search is thin.** Words, kind, category and tag. Licence, size, publisher, post-quantum only, newest
+  version only, score floors and sort are CLI only.
+- **Proof cannot travel with an item.** A `lora` package may hold one adapter file, `adapter_config.json` and docs.
+  Signed benchmark or training records are refused as "file not allowed".
+- **Votes, leases and recruiting are CLI only.**
+- **The commons score on pack listings (ENW-21) was tested against a mock hub only.**
+
+### 11a.2 Connections to the newer capabilities
+
+| Id | Idea | Builds on | Worth it | Owner | Status |
+|---|---|---|---|---|---|
+| CSH-28 | **Proof records inside a package.** A package may carry an `evidence/` folder of signed records: benchmark results (`nexus-bench-result-v1`) and distillation records (`nexus-distil-plan-v1`, `-result-v1`, `-check-v1`). The reader checks every record with its own verifier and checks that the record names exactly this adapter or model file. The card then shows what was measured ("held-out loss 0.84 to 0.72, confirmed by 1 other signer"), never the publisher's own words | NBS records, DST records, the manifest's signed file hashes | **Yes.** Accuracy: people choose by proof they can re-check. Usage: a few small JSON files, checked locally, no network. Safety: a record about another file never counts | CSH (format rule, check, display). Record formats stay with NBS and DST | Planned, build 3rd |
+| CSH-29 | **Share a trained or distilled adapter in one step** (the hub half of LTS-5). After a kept distillation or LoRA job the person can say yes to "Share to the community": the `.nxu` is packed with its fit block, its lineage (base, teacher, parent adapter) and its proof records (CSH-28). Publishing stays a separate yes. An adapter trained on `private` data is not offered the step without an extra warning, because an adapter can reveal parts of its training data | LTS-5, DST-8, CSH-28, the publish route `share/pack` | **Yes.** It closes train, prove, share. The hub half is small once CSH-28 exists | DST thread owns the button and the call (LTS-5). CSH owns the pack interface it calls | Interface offered to the DST thread; waits on CSH-28 |
+| CSH-30 | **Distillation ledger records over the block exchange** (DST-9). A signer's records are content-addressed blocks, so seeders keep them available when the signer is offline; no new transport | DST-9, the CSH-12 exchange | **Later.** Worth it once two or more machines run distillation. Until then local ledgers are enough | DST thread (it tells this thread before it starts); CSH gives block fetch by content id | Waiting |
+| CSH-31 | **Scores for hardware like mine.** A model listing shows the measured score and speed on this computer's hardware class, from host cards (NBS-43), and search can ask for "meets score X on hardware like mine" | NBS-43..45, the scores file `nexus-bench-scores-v1` | **Yes for showing.** Usage: nobody downloads 40 GB to learn it crawls here. Only measured numbers are shown | NBS thread owns the rule and the export; CSH stores and shows the rows | Planned; needs host-card rows in the export (asked) |
+| CSH-32 | **The smallest listed model that is good enough.** Search sort "smallest first" among listings that meet a score floor: the hub-wide twin of NBS-47's pick among installed models | NBS-26 scores in the index, NBS-47 | **Yes, small.** Usage: less disk and memory for the same floor. Limit said on the card: listing scores are the network's, not this computer's | CSH | Planned with CSH-45 |
+| CSH-33 | **Scores in the IDE community panel.** The benchmark block (NBS-29) and the commons score of packs (ENW-21 leftover) on the IDE's item view | NBS-25 block, ENW-21 | **Yes, small.** Same facts in both apps | CSH builds it in its own panel file (IDE `CommunityPanel.tsx`), with the NBS thread's block text | Planned; NBS thread asked to hand NBS-29 over |
+| CSH-34 | **Quant facts on model listings.** The quant kinds inside a GGUF (Q4_K_M, IQ2_XS, ...) are read at pack time into the signed compat block, so they show and filter without a download. The desktop marks "runs natively here" from the runtime's own list of native low-bit kernels (BML-1), never from the publisher | BML-1 native low-bit kernels, `tensors.rs` header reader | **Label: yes, cheap** (usage: pick a quant this computer runs). **Badge: after the BML PC result.** A new compat field needs the Rust, Go and IDE readers changed together | CSH; the big-model thread owns the list of native kinds | Planned |
+| CSH-35 | **Tool-call format on model listings** (PRC-19): which tool-call format the model's chat template speaks, read at pack time | PRC-19 formats | **Maybe.** Helps people who need tool calls. Build only if the format can be read from the header without loading the model; otherwise skip | CSH with the native-tools thread's detector | Check first |
+| CSH-36 | **Pack intents in search.** A pack listing names the intents of its skills ("export a PDF") from the allow-listed intent tags (ENW-29), and search can ask for an intent. Gap bounties can then point at a hub listing | ENW-29 intent tag in packs, `packs.rs` | **Yes when gap bounties are built.** Cheap: one bounded list in the compat block | CSH (field and search); the NXDB thread owns the tags | Planned |
+| CSH-37 | **One score for packs.** The hub refuses its own "works" votes for the two pack kinds and shows only the commons replay score | ENW-21, P2P-AI `hub_votes.go` | **Yes, tiny.** Two scores for one pack would disagree; the replay score is the measured one | CSH | Planned |
+| CSH-38 | **My other machines seed what I publish.** A person's always-on machine keeps their packages available with no pledge to arrange | Sheprd SHP-N1 signed fleet membership | **Yes, later.** The best availability gain for one publisher. Waits for SHP-N1 | CSH once SHP-N1 is built | Waiting |
+| CSH-39 | **The `nexus` agent can search the hub.** An MCP tool finds a skill or adapter when the agent lacks one; installing is always held for the person's yes | MCP gateway, held tool calls (NTI-86) | **Maybe, measure first.** Listing text is untrusted and would enter the model's context (OWASP LLM01 prompt injection). Build only with summaries passed as marked untrusted data and a test set of hostile listings | CSH with the native-tools thread | Study |
+| CSH-40 | **Sheets in packages.** `.nxs` sheets (plain text) are allowed as doc files, so a result sheet can sit beside the proof records | OMS-E1, OMS-E2 | **Small yes, after OMS-E2.** No new kind | CSH | Waiting |
+| CSH-41 | **Media job plans as `workflow` listings**: one category `workflows/media` | the media job planner | **Yes, tiny,** once the plan file format is stable | CSH | Waiting |
+| CSH-42 | **Shared repository memory or agent lessons** (Sheprd SHP-5, LRN) | SHP-5 | **No for now.** Memory holds private context, and redaction is not measured on this kind of text. If asked for later: `dataset` kind with the person's review | none | Not planned |
+| CSH-43 | **Real-gateway test of the commons score.** `csh_hub_check.sh` starts the gateway with the embodied commons on, uploads a real pack and checks the score on the desktop route | ENW-21, `scripts/real/csh_hub_check.sh` | **Yes.** Test debt | CSH | Planned |
+
+### 11a.3 Further features for the hub itself
+
+| Id | Idea | Builds on | Worth it | Owner | Status |
+|---|---|---|---|---|---|
+| CSH-44 | **Fit grades in the desktop.** A listed adapter is graded against every model installed here (Exact, Same weights, Compatible variant, ...) with the plain reason, and search gets "only what fits my models" | `fit.rs`, `lineage.rs`, the runtime's models folder | **Yes, first.** It is the owner's first ask, and the logic exists | CSH | Planned, build 1st |
+| CSH-45 | **Full search in the desktop**: licence, largest size, newest version only, post-quantum only, score floor, sort (newest, score, smallest) | `index.rs` filters | **Yes, cheap.** The index already does it | CSH | Planned, build 1st with CSH-44 |
+| CSH-46 | **Use an installed item.** One step hands a verified package to the importer of its kind: quorum to the quorum list, adapter to the adapter library (one click only for the three shape-proven grades), skill to the skill importer with its own approval steps. Other kinds show where the files are | existing importers (`/v1/nexus/quorums`, `/v1/nexus/adapters/library`, `/v1/nexus/skills/import`) | **Yes.** Usage: today a fetched item sits in a folder. Safety: nothing runs; the importers' own checks still apply | CSH (calls the importers, does not change them) | Planned, build 2nd |
+| CSH-47 | **Update notices.** An installed item shows "a newer version is listed" (same publisher key and name). For text kinds the change is shown before updating. Never automatic | the index's version order, the `parent` field | **Yes, cheap.** Safety: a person sees what a skill update changes | CSH | Planned, build 4th |
+| CSH-48 | **Installed list with remove**: what is installed, where it went, remove it | `share/status` | **Yes, small** | CSH | Planned |
+| CSH-49 | **"Works with" both ways.** For a model I have: the listed adapters that fit it. For an adapter: the other listed variants of its base (quants, conversions) from the lineage graph | CSH-44, `lineage.rs` | **Yes.** The second half of the owner's first ask | CSH | Planned after CSH-44 |
+| CSH-50 | **Votes from the desktop.** "It worked" or "it did not", offered only after the item was used here | `vote.rs`, hub vote routes | **Yes.** It fills the "Reported working" grade with real reports | CSH | Planned |
+| CSH-51 | **Keep-available button.** "Keep this available for 14 days" signs a lease; recruit picks run by themselves when a publisher is away | `lease.rs`, `recruit.rs` | **Yes.** Availability is the owner's ask; today it needs the CLI | CSH | Planned |
+| CSH-52 | **Seeding storage budget.** One cap for the seeding store; when full, the least recently requested unpledged items go first. Pledged items stay until their lease ends | `blocks.rs` (a cap exists, removal does not) | **Yes.** A seeder's disk must not fill | CSH | Planned |
+| CSH-53 | **Collections.** A signed list of items ("starter kit for an 8 GB laptop") as a new kind, installed with one review | manifest format | **Yes, medium.** Discovery. A new kind changes the Rust, Go and IDE readers together | CSH | Planned |
+| CSH-54 | **Trusted publishers.** A list of keys the person trusts: a search filter and a notice when they publish | `index.rs` publisher filter, CSH-17 badge | **Yes, cheap** after CSH-45 | CSH | Planned |
+| CSH-55 | **Report a listing** from the desktop to the master's moderation queue (CSH-19) | Private `hub_moderation.ts` | **Yes, small.** Safety | CSH | Planned |
+| CSH-56 | **The hub mirrors popular items by itself** (CSH-14 leftover) within its storage cap | P2P-AI `hub_mirror.go` | **Later.** The rule needs real traffic numbers. Build when a public hub runs | CSH | Waiting |
+| CSH-57 | **Publisher page**: every item of one key, the verified badge, first seen, conflicts | `index.rs` | **Small yes** | CSH | Planned |
+| CSH-58 | **Search on the hub's side for very large hubs** | hub search route | **Not now.** Local search does not tell the hub what a person looks for; that privacy is worth more until listings pass roughly 50,000 | none | Not planned |
+
+### 11a.4 Build order
+
+1. CSH-44 with CSH-45 (fit grades and full search in the desktop).
+2. CSH-46 (use an installed item).
+3. CSH-28 (proof records), then tell the DST thread that CSH-29 is ready for LTS-5.
+4. CSH-47 (update notices), CSH-43 (real-gateway test), CSH-37 (one score for packs).
+5. The rest in table order. Rows marked Waiting start when the row they wait on lands.
 
 ## 12. Owner decisions (auto-decided with the recommended option; easy to change later)
 
@@ -347,6 +422,14 @@ Open: the LM Studio library (no LM Studio folder found in the top two levels of 
 `share_community`, pack a small LoRA into `swarm/share/packages/`, Seed it (native confirmation shows), Search finds it,
 "Show README" renders, "Get this" fills the fetch box with the summary and labels; on a second node, Fetch and install
 lands in `swarm/share/installed/<CID>` and the last-fetch badge reads `done`.
+
+**CSH-PC-3 result (2026-12-22):** seeding, search, the fetch box and the swarm kill switch work. One bug: "Show
+README" was invisible (a button with a label but no text). Fixed the same day.
+
+**CSH-PC-3b (to run):** on Windows, both themes: (1) "Show README" is visible and opens the README; (2) publish
+wizard: check a folder with a planted fake token, the review names file, line and kind, sign after accepting;
+(3) hub card: save a hub address, the key field is a password field and comes back empty, "Get new listings" shows
+a count, "Get from the hub" installs, "List on the hub" publishes; (4) the IDE Publish tab.
 
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.

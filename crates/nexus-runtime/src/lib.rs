@@ -99,6 +99,8 @@ pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
+pub mod distil_auto;
+pub mod distil_job;
 pub mod dp;
 pub mod dp_ledger;
 pub mod guard_model;
@@ -318,6 +320,9 @@ pub mod lora_train;
 pub mod lora_tune;
 /// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS), opt-in `NEXUS_LOWBIT_NATIVE=1`.
 pub mod lowbit;
+// BML-1b: AVX2 kernels behind `lowbit` (called only after a runtime CPU check).
+#[cfg(target_arch = "x86_64")]
+mod lowbit_avx2;
 pub mod media_content_gate;
 pub mod media_inject;
 pub mod media_minor_detector;
@@ -503,6 +508,10 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+/// NBS-47: the smallest installed model that meets a minimum benchmark score on this computer (opt-in route).
+pub mod bench_pick;
+/// Benchmark records between peers over community sessions (network benchmark scoring, NBS-34).
+pub mod bench_swarm;
 /// Opt-in category database routes (`/v1/nexus/catdb/*`) and the chat context hook (crate nexus-catdb).
 pub mod catdb_routes;
 /// DBA-11: opt-in read-only public snapshot endpoints (`/v1/nexus/public/catdb/*`).
@@ -516,6 +525,8 @@ pub mod embodb_nxdb;
 /// EMB-13: opt-in routes over the embodied intelligence databases (docs/features/embodied-databases.md).
 pub mod embodb_routes;
 pub mod embodb_share;
+/// ENW-33 (nexus-p2p-network plan): the desktop's "I'm here" switch for remote hands (docs/features/remote-hands-presence.md).
+pub mod hands_presence_routes;
 pub mod fourth_mode_xiv_api;
 /// MBT-7 & MBT-8: post-Grow/Merge Heal job and teacher-to-student Distil job.
 pub mod heal_distil;
@@ -524,10 +535,11 @@ pub mod lessons_share;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
-/// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
+/// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
+pub mod share_hub;
+/// Optional public IPFS for community packages (CSH-20/21).
 pub mod share_ipfs;
-/// Benchmark records between peers over community sessions (network benchmark scoring, NBS-34).
-pub mod bench_swarm;
+/// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;

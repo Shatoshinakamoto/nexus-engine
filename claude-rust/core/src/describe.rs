@@ -134,6 +134,11 @@ fn s(text: &str) -> Value {
     Value::String(text.to_string())
 }
 
+/// A string field of a request, trimmed; empty when missing or not a string.
+fn param_text(v: Option<&Value>) -> String {
+    v.and_then(Value::as_str).unwrap_or("").trim().to_string()
+}
+
 fn req(
     action: String,
     body: Value,
@@ -449,6 +454,9 @@ pub fn describe_proxy(
     }
 }
 
+/// The switch id of the runtime's local diagnostics log (claude-ui/src/lib/diagnostics.ts `DIAGNOSTICS_SWITCH`).
+const DIAGNOSTICS_LOG_SWITCH: &str = "diagnostics_local_log";
+
 /// The confirmation for a sensitive runtime action.
 pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
     let b = o(call.body.as_ref());
@@ -467,11 +475,19 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 } else {
                     id.clone()
                 },
-                format!("Turn {} the safeguard {id}?", if on { "on" } else { "off" }),
-                vec![if on {
-                    "The runtime adds this check to its answers again."
+                if b.get("id").and_then(Value::as_str) == Some(DIAGNOSTICS_LOG_SWITCH) {
+                    format!("Turn {} the local diagnostics log?", if on { "on" } else { "off" })
                 } else {
-                    "The runtime stops making this check on its answers."
+                    format!("Turn {} the safeguard {id}?", if on { "on" } else { "off" })
+                },
+                // PC finding 2026-12-22 (PRC-62): the diagnostics log is switched through this same route, but it
+                // is a local record, not a check on answers, so it gets its own sentence. The id is compared with
+                // one fixed name; every other id keeps the safeguard wording.
+                vec![match (b.get("id").and_then(Value::as_str) == Some(DIAGNOSTICS_LOG_SWITCH), on) {
+                    (true, true) => "The runtime starts recording timings and counts for each request on this computer. Prompts and answers are not recorded.",
+                    (true, false) => "The runtime stops recording. Records already saved stay until you delete them.",
+                    (false, true) => "The runtime adds this check to its answers again.",
+                    (false, false) => "The runtime stops making this check on its answers.",
                 }
                 .into()],
                 if on { "Turn on" } else { "Turn off" },
@@ -947,6 +963,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if on { "Turn on" } else { "Turn off" },
             )
         }
+        "handsPresenceAway" => req(
+            act,
+            body,
+            "away".into(),
+            "Let remote hands use this computer again?".into(),
+            vec![
+                "This removes the \"I'm here\" mark. A remote-hands provider you started on this computer with this presence file may then accept tasks from the requesters you allowed, inside the apps you offered.".into(),
+                "Nothing starts by itself: without a running provider this changes nothing.".into(),
+            ],
+            "I'm away",
+        ),
         "nxdbConfigSet" => {
             // A patch (runtime nxdb_routes::ConfigPatch): a key left out keeps its saved value.
             let on = b.get("enabled").and_then(Value::as_bool);
@@ -1112,6 +1139,71 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if review { "Check folder" } else { "Sign package" },
             )
         }
+        "shareHubSettings" => {
+            // SECURITY: the access key is never shown; the dialog says only whether one is saved (CWE-532). The
+            // address decides who receives it, so it is shown in full (CWE-451).
+            let url = param_text(b.get("url"));
+            let key = match b.get("access_key") {
+                Some(Value::String(k)) if !k.is_empty() => "A new access key is saved on this computer, readable only by you, and sent only to this hub.",
+                Some(_) => "The saved access key is removed.",
+                None => "The access key is not changed (a new address starts without one).",
+            };
+            if url.is_empty() {
+                req(
+                    act,
+                    body,
+                    "hub".into(),
+                    "Remove the community hub?".into(),
+                    vec!["NEXUS forgets the hub's address, its access key and its revocation list. Listings you already have stay.".into()],
+                    "Remove hub",
+                )
+            } else {
+                let mut detail = vec![format!("Hub: {}", quote_value(Some(&s(&url)), FULL)), key.to_string()];
+                let master = param_text(b.get("revocations_url"));
+                if !master.is_empty() {
+                    detail.push(format!("Revocation list from: {}", quote_value(Some(&s(&master)), FULL)));
+                    detail.push(format!("Checked with the key: {}", quote_value(b.get("revocations_key"), FULL)));
+                }
+                if b.get("mature") == Some(&Value::Bool(true)) {
+                    detail.push("Listings marked mature (18+) are read too.".into());
+                }
+                req(act, body, quote_value(Some(&s(&url)), 80), "Use this community hub?".into(), detail, "Use hub")
+            }
+        }
+        "shareHubSync" => req(
+            act,
+            body,
+            "hub".into(),
+            "Get new listings from your community hub?".into(),
+            vec!["NEXUS asks the hub for signed listings and checks every signature. The hub sees your address and your access key. No package is downloaded.".into()],
+            "Get listings",
+        ),
+        "shareHubFetch" => req(
+            act,
+            body,
+            "hub".into(),
+            "Download this package from your community hub?".into(),
+            vec![
+                "NEXUS downloads the hub's copy and installs it only if the signature and every file match. The hub sees which package you ask for.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Download",
+        ),
+        "shareHubPublish" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("package"), Some(&s("package"))), 80),
+            "List this package on your community hub?".into(),
+            vec![
+                if b.get("files") == Some(&Value::Bool(true)) {
+                    "The signed listing and the package files are sent to the hub. Everyone who uses the hub can then download them, and copies cannot be taken back.".into()
+                } else {
+                    "The signed listing (title, summary, licence, file list) is sent to the hub and shown to everyone who uses it. The files are not sent.".into()
+                },
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "List on hub",
+        ),
         "shareIpfsPin" => req(
             act,
             body,
@@ -1435,6 +1527,25 @@ mod tests {
     use crate::config::default_config;
     use crate::endpoints::{resolve_endpoint, Table};
 
+    /// CSH-10: the hub's access key is a secret; the dialog names the address and never shows the key (CWE-532).
+    #[test]
+    fn hub_settings_dialog_never_shows_the_access_key() {
+        let ask = |body: Value| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!("shareHubSettings")), Some(&body)).unwrap();
+            describe_runtime("shareHubSettings", &call)
+        };
+        let r = ask(json!({"url": "https://hub.example.org", "access_key": "sk-very-secret-123", "revocations_url": "https://m.example.org", "revocations_key": "ab".repeat(32)}));
+        let shown = format!("{} {} {}", r.title, r.target, r.detail.join(" "));
+        assert!(!shown.contains("sk-very-secret-123"), "{shown}");
+        assert!(shown.contains("https://hub.example.org") && shown.contains("https://m.example.org"));
+        assert!(shown.contains(&"ab".repeat(32)) && shown.contains("A new access key is saved"));
+        assert!(ask(json!({"url": "https://hub.example.org"})).detail.join(" ").contains("not changed"));
+        assert_eq!(ask(json!({"url": " "})).title, "Remove the community hub?");
+        // The other hub actions say what leaves this computer.
+        let call = resolve_endpoint(Table::Runtime, Some(&json!("shareHubPublish")), Some(&json!({"package": "demo-1.0.0", "files": true}))).unwrap();
+        assert!(describe_runtime("shareHubPublish", &call).detail[0].contains("package files are sent"));
+    }
+
     #[test]
     fn quotes_strip_spoofing_characters() {
         assert_eq!(
@@ -1443,6 +1554,27 @@ mod tests {
         );
         assert_eq!(quote_value(Some(&json!({"a": 1})), 120), "{\"a\":1}");
         assert_eq!(quote(&"x".repeat(10), 5), "xxxx…");
+    }
+
+    /// PRC-62 (PC 2026-12-22): the diagnostics log switch is described as a log, every other id as a safeguard.
+    #[test]
+    fn diagnostics_log_switch_is_not_described_as_an_answer_check() {
+        let ask = |id: &str, enabled: bool| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!("safeguardsToggle")), Some(&json!({"id": id, "enabled": enabled}))).unwrap();
+            describe_runtime("safeguardsToggle", &call)
+        };
+        let on = ask("diagnostics_local_log", true);
+        assert_eq!(on.title, "Turn on the local diagnostics log?");
+        assert!(on.detail[0].contains("Prompts and answers are not recorded") && !on.detail[0].contains("check"));
+        let off = ask("diagnostics_local_log", false);
+        assert_eq!(off.title, "Turn off the local diagnostics log?");
+        assert!(off.detail[0].contains("stops recording"));
+        // Any other id, including a look-alike, keeps the safeguard wording.
+        for id in ["prompt_injection_screen", "diagnostics_local_log2", "Diagnostics_Local_Log"] {
+            let r = ask(id, true);
+            assert!(r.title.starts_with("Turn on the safeguard "), "{id}");
+            assert_eq!(r.detail[0], "The runtime adds this check to its answers again.");
+        }
     }
 
     /// The media rule switch names the rule; switching the broad screen off says the locked core stays on.

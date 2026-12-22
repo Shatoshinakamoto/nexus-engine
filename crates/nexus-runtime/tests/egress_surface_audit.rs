@@ -93,6 +93,8 @@ const ALLOWED_NET_IO_FILES: &[&str] = &[
     "crates/nexus-runtime/src/p2pg_stage.rs",
     "crates/nexus-runtime/src/p2pg_tls.rs",
     "crates/nexus-runtime/src/server.rs",
+    "crates/nexus-runtime/src/share_hub.rs",
+    "crates/nexus-runtime/src/share_ipfs.rs",
     "crates/nexus-runtime/src/telemetry_tail.rs",
     "crates/nexus-runtime/src/tool_share_connector.rs",
     "crates/nexus-runtime/src/xiv_layer.rs",

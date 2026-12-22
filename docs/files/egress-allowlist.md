@@ -96,6 +96,20 @@ configured upstreams (local or operator-chosen), not to any NEXUS-controlled end
 - `crates/nexus-runtime/src/p2pg_stage.rs`, `p2pg_tls.rs` — P2P stage gateway + its TLS.
 - `crates/nexus-runtime/src/tool_share_connector.rs` — opt-in tool-share connector (gateway URLs
   validated to https-or-loopback).
+- `crates/nexus-runtime/src/share_ipfs.rs` — optional public IPFS for community packages (CSH-20/21) and the one
+  HTTP client the share code uses. Added 2026-12-22 (requested by the community sharing hub work; reviewed in that
+  change). Off by default (`NEXUS_SHARE_IPFS` / `share_ipfs`), every transfer refused in Offline Mode. Talks only
+  to the owner's configured routers, gateways, pinning service (https DNS names or loopback http) and Kubo RPC
+  (loopback only); never follows redirects; no telemetry (fixed user agent, no ids). Gateways that only a routing
+  answer named must be DNS names on 443 and, since this review, must resolve to public addresses only and are
+  pinned to them (private, loopback and link-local refused; CWE-918, CWE-350). Everything downloaded is verified
+  against the signed manifest before install.
+- `crates/nexus-runtime/src/share_hub.rs` — optional community hub client (CSH-10/18, ENW-21). Added 2026-12-22
+  (same request and review). No hub is set by default; transfers refused in Offline Mode. Talks only to the hub
+  and master addresses the owner saved (https DNS name or loopback http, no redirects); the access key goes only
+  to the hub it was entered for; no telemetry. Answers are capped and verified (signed listings, signed
+  revocation list); the commons score is display only. Accepted: an owner may point it at a hub on their own
+  network, since the address is theirs to choose.
 - `crates/nexus-runtime/src/front_matter.rs` — `check_loopback` endpoint validation helper.
 - `crates/nexus-runtime/src/media_produce.rs` — opt-in remote media backends.
 - `crates/nexus-runtime/src/telemetry_tail.rs` — local UI telemetry tail (SSE to the local

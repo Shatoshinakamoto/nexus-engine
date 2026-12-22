@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cdec19381136a24bb5fab6b9e6ad46a2cfcecb9dbc5413c21ac75c48f315bf97",
+   "size": 1716
+  },
+  "command.txt": {
+   "sha256": "f792d0984ae9e8e7aff86b475a72405d49646183c85910fd949fff96f192ad0f",
+   "size": 311
+  },
+  "environment.md": {
+   "sha256": "60cc46f2281498bd6d6fb86ee6bb5c826b1fca5546f13cd37b58bd61f5fd5998",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "527c4d140094e7ea58a699de8585908088639e963efbcebefe55f8a775d345fd",
+   "size": 2712
+  },
+  "results/summary.txt": {
+   "sha256": "d372de71fc133361eb5c3be063851b9205b55aaeb1c66951beb179e24540f856",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c33ea2fe86f53de53365df1a81e853a89a22bcf1113e7556298056004147c427",
+  "run_id": "2026-12-22_110456Z_share-egress_0394d38"
+ },
+ "run": {
+  "area": "remote-hands-presence",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5117c3be511f8e2858a197388343010aa786db33",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T11:51:21Z",
+  "dirty": false,
+  "duration_s": 439.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_115121Z_remote-hands-presence_5117c3b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 648,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Remote hands \"I'm here\" switch (ENW-33)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

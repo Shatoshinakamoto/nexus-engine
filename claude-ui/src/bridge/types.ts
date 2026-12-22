@@ -260,10 +260,16 @@ export const RUNTIME_ACTIONS = [
   "shareSearch",
   "shareManifest",
   "shareList",
+  "benchPick",
   "sharePack",
   "shareIpfsStatus",
   "shareIpfsFetch",
   "shareIpfsPin",
+  "shareHubStatus",
+  "shareHubSettings",
+  "shareHubSync",
+  "shareHubFetch",
+  "shareHubPublish",
   // P2P porting plan Phase A/D: owner-local P2P-AI control (options list, setup arguments, join-file check).
   "p2pControlStatus",
   "p2pControlOptions",
@@ -330,6 +336,10 @@ export const RUNTIME_ACTIONS = [
   "embodbStatus",
   "embodbTools",
   "embodbConfigSet",
+  // Remote hands "I'm here" switch (docs/features/remote-hands-presence.md, ENW-33): read, say here, say away.
+  "handsPresenceGet",
+  "handsPresenceHere",
+  "handsPresenceAway",
   // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b): settings, store list, preview.
   "nxdbConfig",
   "nxdbConfigSet",
@@ -445,6 +455,11 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "sharePack",
   "shareIpfsFetch",
   "shareIpfsPin",
+  // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
+  "shareHubSettings",
+  "shareHubSync",
+  "shareHubFetch",
+  "shareHubPublish",
   "sliceRunStart",
   "sliceFuseStart",
   // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.
@@ -463,6 +478,9 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "sitesSettingsSet",
   // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
   "embodbConfigSet",
+  // Remote hands: saying "away" lets a remote-hands provider on this computer accept tasks again. Saying "here"
+  // only stops remote work, so it is deliberately NOT sensitive: the person must never wait to take the machine back.
+  "handsPresenceAway",
   // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
   "nxdbConfigSet",
   // Ecosystem sensitive actions: UACL Master Gateway opt-in changes, CCPA/GDPR broker opt-out drafts, and spawning/delegating bot workstations.

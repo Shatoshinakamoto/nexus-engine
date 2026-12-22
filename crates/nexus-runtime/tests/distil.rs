@@ -1,0 +1,367 @@
+//! File: crates/nexus-runtime/tests/distil.rs
+//! Purpose: DST-5 and DST-7 on small synthetic models: a distillation run through the public job, then a whole autonomous
+//! step (signed scores, plan, trial of two teachers, training, signed result) and the reasons it refuses to train.
+//! Inputs: synthetic GGUF models and rows in private temp folders. Outputs: none kept.
+//! Security: checks CWE-345 (swapped model file, benchmark overlap), CWE-636 (unknown power, caps), CWE-59 (no
+//! overwrite), NIST SI-7 (the written adapter verifies against its base). NIST AU-10 (dropped runs are recorded).
+//! Dependencies: nexus-ollama's synthetic models, nexus-bench (record format), ring (test signer).
+
+use std::path::{Path, PathBuf};
+
+use nexus_bench::record::{ResultRecord, RunConfig, RESULT_FORMAT};
+use nexus_distil::ledger::Store;
+use nexus_distil::record::{Body, Mode, Text};
+use nexus_ollama::synth::{build_synthetic_transformer_gguf, build_synthetic_variant_gguf};
+use nexus_runtime::distil_auto::{load_config, tick, AutoConfig, Level, Tick};
+use nexus_runtime::distil_job::{distil_job, DistilJob, DistilReport, DistilSettings};
+use nexus_runtime::growth_limits::GrowthLimits;
+use nexus_runtime::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+use nexus_runtime::lora_train::chat_example;
+use nexus_runtime::{nxu, BatchToken, NexusEngine};
+use nexus_share::unixfs::{add_file, NullSink};
+use serde_json::json;
+
+struct Dir(PathBuf);
+
+impl Dir {
+    /// A private folder with a student, two teachers and row files.
+    fn new(tag: &str) -> Self {
+        let d = std::env::temp_dir().join(format!("nexus-distil-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        build_synthetic_transformer_gguf(&d.join("student.gguf")).unwrap();
+        build_synthetic_variant_gguf(&d.join("teacher.gguf"), "granite").unwrap();
+        build_synthetic_variant_gguf(&d.join("other.gguf"), "gemma2").unwrap();
+        let rows = |from: usize, n: usize| -> String {
+            (from..from + n)
+                .map(|i| json!({"prompt": format!("Add {i} and {}", i + 1), "answer": format!("It is {}", 2 * i + 1)}).to_string() + "\n")
+                .collect()
+        };
+        std::fs::write(d.join("train.jsonl"), rows(0, 12)).unwrap();
+        std::fs::write(d.join("heldout.jsonl"), rows(500, 4)).unwrap();
+        std::fs::write(
+            d.join("items.jsonl"),
+            json!({"id": "1", "question": "Add 3 and 4"}).to_string(),
+        )
+        .unwrap();
+        Dir(d)
+    }
+    fn at(&self, name: &str) -> PathBuf {
+        self.0.join(name)
+    }
+}
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn settings() -> DistilSettings {
+    DistilSettings {
+        text: Text::Reference,
+        steps: 30,
+        // A faster rate learns too, but these tiny weights then change more than the adapter check allows.
+        lr: 5e-4,
+        top_k: 16,
+        check_answers: 2,
+        max_new: 8,
+        ..DistilSettings::default()
+    }
+}
+
+fn run(
+    d: &Dir,
+    out: &Path,
+    s: &DistilSettings,
+    stop: &dyn Fn() -> Option<&'static str>,
+) -> Result<DistilReport, String> {
+    distil_job(
+        &DistilJob {
+            student: &d.at("student.gguf"),
+            teacher: &d.at("teacher.gguf"),
+            train: &d.at("train.jsonl"),
+            heldout: &d.at("heldout.jsonl"),
+            benchmark: Some(&d.at("items.jsonl")),
+            out,
+            key: &d.at("adapter.pk8"),
+        },
+        s,
+        None,
+        stop,
+        &|_, _, _| {},
+    )
+}
+
+/// Rewrites the answers of a row file with the letters the teacher finds likeliest. The synthetic models have random
+/// weights, so only the teacher's own words can be "right"; with them it knows something the student does not.
+/// Letter by letter, because the synthetic tokenizer reads its whole-word tokens back as single letters.
+fn teacher_knows(d: &Dir, file: &str) {
+    let teacher = NexusEngine::load(d.at("teacher.gguf"), None).unwrap();
+    let rows: String = std::fs::read_to_string(d.at(file))
+        .unwrap()
+        .lines()
+        .map(|l| {
+            let mut v: serde_json::Value = serde_json::from_str(l).unwrap();
+            let mut text = String::new();
+            for _ in 0..8 {
+                // The stand-in letter is dropped again: only the position before it is read.
+                let ex = chat_example(&teacher, v["prompt"].as_str().unwrap(), &format!("{text}a"))
+                    .unwrap();
+                let at = ex.target.iter().take_while(|t| !**t).count() - 1 + text.len();
+                let items: Vec<BatchToken> = (0..=at)
+                    .map(|pos| BatchToken {
+                        state: 0,
+                        token: ex.ids[pos],
+                        pos,
+                        want_logits: pos == at,
+                    })
+                    .collect();
+                let mut state = teacher.new_state().unwrap();
+                let out = teacher.forward_batch(&mut [&mut state], &items).unwrap();
+                let logits = out[at].as_ref().unwrap();
+                let best = (b'a'..=b'z')
+                    .max_by(|a, b| logits[*a as usize].total_cmp(&logits[*b as usize]))
+                    .unwrap();
+                text.push(best as char);
+            }
+            v["answer"] = text.into();
+            v.to_string() + "\n"
+        })
+        .collect();
+    std::fs::write(d.at(file), rows).unwrap();
+}
+
+#[test]
+fn a_teacher_improves_a_student_and_the_adapter_verifies() {
+    let d = Dir::new("job");
+    teacher_knows(&d, "train.jsonl");
+    teacher_knows(&d, "heldout.jsonl");
+    let out = d.at("a.nxu");
+    let r = run(&d, &out, &settings(), &|| None).unwrap();
+    eprintln!("{}", serde_json::to_string(&r).unwrap());
+    r.run.check().unwrap();
+    // Same tokens in both files, so the teacher's probabilities are used; the benchmark question was left out.
+    assert_eq!(
+        (r.run.mode, r.run.rows_removed, r.run.train_rows),
+        (Mode::Logits, 1, 11)
+    );
+    assert!(r.last_loss < r.first_loss);
+    assert!(r.run.kept, "{}", r.run.reason);
+
+    let student = NexusEngine::load(d.at("student.gguf"), None).unwrap();
+    let base = NexusBase::new(student.file(), file_sha256(&d.at("student.gguf")).unwrap());
+    let bytes = std::fs::read(&out).unwrap();
+    let policy = nxu::VerifyPolicy::at(nxu::unix_now());
+    assert!(!LoraOverlay::from_nxu(&bytes, &base, &policy)
+        .unwrap()
+        .is_empty());
+
+    // The same job gives the same numbers, which is what a second peer signs in a check.
+    let again = run(&d, &d.at("b.nxu"), &settings(), &|| None).unwrap();
+    assert!(again.run.same_job(&r.run));
+    assert_eq!(again.run.loss_after_micro, r.run.loss_after_micro);
+
+    // Nothing is overwritten, and a stop leaves no adapter.
+    assert!(run(&d, &out, &settings(), &|| None)
+        .unwrap_err()
+        .contains("already exists"));
+    let c = d.at("c.nxu");
+    assert_eq!(
+        run(&d, &c, &settings(), &|| Some("stopped")).unwrap_err(),
+        "stopped"
+    );
+    assert!(!c.exists());
+}
+
+#[test]
+fn a_run_without_a_gain_writes_no_adapter() {
+    let d = Dir::new("nogain");
+    let out = d.at("a.nxu");
+    let s = DistilSettings {
+        steps: 1,
+        lr: 1e-9,
+        ..settings()
+    };
+    let r = run(&d, &out, &s, &|| None).unwrap();
+    assert_eq!(r.run.reason, "loss_gain_too_small");
+    assert!(!r.run.kept && !out.exists() && r.update_id.is_none());
+}
+
+#[test]
+fn a_model_does_not_teach_itself_and_reference_text_needs_probabilities() {
+    let d = Dir::new("same");
+    std::fs::copy(d.at("student.gguf"), d.at("teacher.gguf")).unwrap();
+    let e = run(&d, &d.at("a.nxu"), &settings(), &|| None).unwrap_err();
+    assert!(e.contains("same model"), "{e}");
+    let s = DistilSettings {
+        mode: Some(Mode::Answers),
+        ..settings()
+    };
+    assert!(run(&d, &d.at("a.nxu"), &s, &|| None).is_err());
+}
+
+fn cid(p: &Path) -> String {
+    add_file(std::fs::File::open(p).unwrap(), &mut NullSink)
+        .unwrap()
+        .cid
+        .to_string()
+}
+
+/// A signed 100-item GSM8K result for the model file `name`.
+fn score(d: &Dir, name: &str, right: usize) {
+    let mut r = ResultRecord {
+        format: RESULT_FORMAT.into(),
+        model_cid: cid(&d.at(name)),
+        model_name: name.into(),
+        benchmark: "gsm8k".into(),
+        benchmark_version: "1".into(),
+        data_sha256: "ab".repeat(32),
+        config: RunConfig {
+            shots: 0,
+            chain_of_thought: true,
+            tools: false,
+            thinking: "off".into(),
+            temperature_milli: 0,
+            seed: 1,
+            harness: "test".into(),
+            harness_version: "1".into(),
+        },
+        value_micro: right as i64 * 10_000,
+        ci_low_micro: None,
+        ci_high_micro: None,
+        n_items: 100,
+        item_scores_micro: (0..100).map(|i| i64::from(i < right) * 1_000_000).collect(),
+        hardware: "cpu".into(),
+        created_at: "2026-12-22T08:00:00Z".into(),
+        usage: None,
+        sig: None,
+    };
+    let key = ring::signature::Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+    std::fs::create_dir_all(d.at("scores")).unwrap();
+    std::fs::write(
+        d.at("scores").join(format!("{name}.json")),
+        r.sign(&key, None).unwrap(),
+    )
+    .unwrap();
+}
+
+fn auto_config(d: &Dir) -> AutoConfig {
+    let p = |n: &str| d.at(n).display().to_string();
+    let model = |n: &str, rung: usize| json!({"path": p(n), "cid": cid(&d.at(n)), "name": n, "licence": "apache-2.0", "rung": rung, "vocabulary": "synthetic"});
+    let v = json!({
+        "level": "local", "results": [p("scores")], "ledger": p("ledger"), "keys": p("keys"),
+        "adapters": p("adapters"), "adapter_key": p("adapter.pk8"), "pilot_steps": 10,
+        "models": [model("student.gguf", 0), model("teacher.gguf", 1), model("other.gguf", 1)],
+        "data": {"math": {"train": p("train.jsonl"), "heldout": p("heldout.jsonl"), "benchmark": p("items.jsonl")}},
+        "settings": {"text": "reference", "steps": 30, "lr": 0.0005, "top_k": 16},
+    });
+    std::fs::write(d.at("auto.json"), v.to_string()).unwrap();
+    load_config(&d.at("auto.json")).unwrap()
+}
+
+const NOW: &str = "2026-12-22T09:00:00Z";
+
+fn free() -> GrowthLimits {
+    GrowthLimits {
+        min_free_disk_bytes: 0,
+        ..GrowthLimits::default()
+    }
+}
+
+fn step(c: &AutoConfig) -> Result<Tick, String> {
+    tick(c, &free(), Some(true), &|| NOW.into(), &|_, _, _| {})
+}
+
+#[test]
+fn one_step_goes_from_signed_scores_to_a_signed_result_alone() {
+    let d = Dir::new("auto");
+    teacher_knows(&d, "train.jsonl");
+    teacher_knows(&d, "heldout.jsonl");
+    score(&d, "student.gguf", 40);
+    score(&d, "teacher.gguf", 80);
+    // One question apart from the first teacher: too close for those two to teach each other.
+    score(&d, "other.gguf", 79);
+    let mut c = auto_config(&d);
+
+    c.level = Level::Suggest;
+    let t = step(&c).unwrap();
+    assert_eq!(t.state, "suggested");
+    assert_eq!(t.plan.unwrap().student.name, "student.gguf");
+    assert!(!d.at("adapters").exists());
+
+    c.level = Level::Local;
+    let t = step(&c).unwrap();
+    eprintln!("{}", serde_json::to_string(&t).unwrap());
+    // The scores alone cannot tell the two teachers apart; the short trial finds the one that helps.
+    assert_eq!(t.plan.unwrap().teacher.name, "teacher.gguf");
+    assert_eq!(t.state, "kept");
+    assert!(t.adapter.unwrap().exists());
+    assert!(!d.at("adapters").join(".pilot.nxu").exists());
+
+    // Both teachers have a plan and a result, and each plan was signed before its result.
+    {
+        let s = Store::open(&c.ledger, Default::default()).unwrap();
+        let mut kinds: Vec<(u64, &str)> = s
+            .ledger
+            .counted()
+            .map(|e| {
+                (
+                    e.chain.seq,
+                    if matches!(e.body, Body::Plan(_)) {
+                        "plan"
+                    } else {
+                        "result"
+                    },
+                )
+            })
+            .collect();
+        kinds.sort_unstable();
+        let kinds: Vec<&str> = kinds.into_iter().map(|k| k.1).collect();
+        assert_eq!(kinds, ["plan", "plan", "result", "result"]);
+    }
+    // The same scores never start the same lesson again.
+    assert_eq!(step(&c).unwrap().state, "nothing_to_do");
+}
+
+#[test]
+fn nothing_trains_when_a_limit_or_a_check_says_no() {
+    let d = Dir::new("limits");
+    score(&d, "student.gguf", 40);
+    score(&d, "teacher.gguf", 80);
+    let mut c = auto_config(&d);
+    let with = |c: &AutoConfig, l: &GrowthLimits, ac| tick(c, l, ac, &|| NOW.into(), &|_, _, _| {});
+    assert_eq!(with(&c, &free(), Some(false)).unwrap().state, "on_battery");
+    assert_eq!(with(&c, &free(), None).unwrap().state, "power_unknown");
+    for l in [
+        GrowthLimits {
+            max_parameters: Some(10),
+            ..free()
+        },
+        GrowthLimits {
+            max_storage_bytes: Some(10),
+            ..free()
+        },
+        GrowthLimits {
+            min_free_disk_bytes: 1 << 59,
+            ..free()
+        },
+    ] {
+        assert!(with(&c, &l, Some(true))
+            .unwrap_err()
+            .contains("growth refused"));
+    }
+    // Another file under the benchmarked name.
+    std::fs::copy(d.at("other.gguf"), d.at("student.gguf")).unwrap();
+    assert!(step(&c)
+        .unwrap_err()
+        .contains("not the one that was benchmarked"));
+    // A teacher whose terms are unknown.
+    c.models[1].licence = "unheard-of".into();
+    assert_eq!(step(&c).unwrap().state, "nothing_to_do");
+    let s = Store::open(&c.ledger, Default::default()).unwrap();
+    assert!(s
+        .ledger
+        .counted()
+        .all(|e| !matches!(e.body, Body::Result(_))));
+}

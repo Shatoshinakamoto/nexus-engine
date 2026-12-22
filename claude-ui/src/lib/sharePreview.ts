@@ -61,6 +61,40 @@ export interface Listing {
   tags: string[];
   /** Benchmark scores from the node's last loaded `nexus-bench export` (plan row NBS-26), or null. */
   scores: ListingScores | null;
+  /** Replay votes from the hub's embodied commons, for embodied and NXDB packs only (ENW-21), or null. */
+  commons: CommonsScore | null;
+}
+
+/** What the hub's embodied commons says about a pack: people who replayed it and whether it worked. */
+export interface CommonsScore {
+  /** Lower bound of the share of replays that worked, in thousandths. */
+  score: number;
+  okVotes: number;
+  failVotes: number;
+  warning: boolean;
+}
+
+/** Reads the optional `commons` object; anything out of shape gives null (shown as no score). */
+export function parseCommons(v: unknown, kind: unknown): CommonsScore | null {
+  // SECURITY: only the two pack kinds carry this score, whatever the answer says (CWE-345); numbers are
+  // range-checked (CWE-20) and shown as text.
+  if (kind !== "embodied-pack" && kind !== "nxdb-pack") return null;
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const int = (x: unknown, max: number): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= max;
+  if (!int(o.score, 1000) || !int(o.ok_votes, 10_000_000) || !int(o.fail_votes, 10_000_000)) return null;
+  return { score: o.score, okVotes: o.ok_votes, failVotes: o.fail_votes, warning: o.warning === true };
+}
+
+/** The badges of a pack with a commons score. The wording says whose statement it is: the hub's. */
+export function commonsBadges(c: CommonsScore | null): { text: string; tone: "ok" | "info" | "neutral" | "warn" }[] {
+  if (!c) return [];
+  const total = c.okVotes + c.failVotes;
+  const out: { text: string; tone: "ok" | "info" | "neutral" | "warn" }[] = [];
+  if (total === 0) out.push({ text: "Hub commons: no replays reported yet", tone: "neutral" });
+  else out.push({ text: `Hub commons: ${c.okVotes} of ${total} replays worked`, tone: c.okVotes * 2 >= total ? "ok" : "neutral" });
+  if (c.warning) out.push({ text: "Hub commons warning: reported as drifted", tone: "warn" });
+  return out;
 }
 
 /** Benchmark scores of one listing (all 0..1000 except imported share in thousandths). */
@@ -169,6 +203,7 @@ export function parseListing(v: unknown): Listing | null {
     categories,
     tags,
     scores: parseScores(o.scores),
+    commons: parseCommons(o.commons, o.kind),
   };
 }
 
@@ -216,10 +251,11 @@ export function prepareReadme(md: unknown): { text: string; truncated: boolean }
 }
 
 /** Checks a `nexus-share preview` answer. */
-export function parsePreview(v: unknown): { text: string; generated: boolean; truncated: boolean } | null {
+export function parsePreview(v: unknown): { text: string; generated: boolean; truncated: boolean; pending?: boolean } | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   const r = prepareReadme(o.markdown);
   if (!r) return null;
-  return { text: r.text, generated: o.generated === true, truncated: r.truncated || o.truncated === true };
+  // `pending`: the package has a README, but its files are not on this computer yet.
+  return { text: r.text, generated: o.generated === true, truncated: r.truncated || o.truncated === true, pending: o.pending === true };
 }

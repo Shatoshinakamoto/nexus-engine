@@ -224,7 +224,7 @@ pub const PROXY_ACTIONS: [&str; 54] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 175] = [
+pub const RUNTIME_ACTIONS: [&str; 184] = [
     "health",
     "models",
     "safeguardsGet",
@@ -338,10 +338,17 @@ pub const RUNTIME_ACTIONS: [&str; 175] = [
     "shareSearch",
     "shareManifest",
     "shareList",
+    // NBS-47: read-only pick of the smallest installed model that meets a minimum score here.
+    "benchPick",
     "sharePack",
     "shareIpfsStatus",
     "shareIpfsFetch",
     "shareIpfsPin",
+    "shareHubStatus",
+    "shareHubSettings",
+    "shareHubSync",
+    "shareHubFetch",
+    "shareHubPublish",
     // P2P porting plan Phase A/D: owner-local P2P-AI control routes (reads and checks only, nothing is written).
     "p2pControlStatus",
     "p2pControlOptions",
@@ -410,6 +417,10 @@ pub const RUNTIME_ACTIONS: [&str; 175] = [
     "embodbStatus",
     "embodbTools",
     "embodbConfigSet",
+    // Remote hands "I'm here" switch (docs/features/remote-hands-presence.md, ENW-33): read, say here, say away.
+    "handsPresenceGet",
+    "handsPresenceHere",
+    "handsPresenceAway",
     // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b): settings, store list, preview.
     "nxdbConfig",
     "nxdbConfigSet",
@@ -448,7 +459,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 68] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 73] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -512,6 +523,11 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 68] = [
     "sharePack",
     "shareIpfsFetch",
     "shareIpfsPin",
+    // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
+    "shareHubSettings",
+    "shareHubSync",
+    "shareHubFetch",
+    "shareHubPublish",
     // Long, heavy local work: a slice run fills RAM, a fuse writes a new model, a GPU benchmark loads a model twice,
     // signing uses this computer's key.
     "sliceRunStart",
@@ -531,6 +547,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 68] = [
     "sitesSettingsSet",
     // Embodied memory: turning it on or allowing writes lets agents keep records of screens, tasks and skills.
     "embodbConfigSet",
+    // Remote hands: "away" lets a provider on this computer accept remote tasks again; "here" only stops them.
+    "handsPresenceAway",
     // NXDB: turning it on, binding stores to models or changing the store list changes what chats are given as context.
     "nxdbConfigSet",
     // Ecosystem sensitive actions: UACL Master Gateway opt-in, CCPA/GDPR broker opt-out drafts, and spawning/delegating bot workstations.

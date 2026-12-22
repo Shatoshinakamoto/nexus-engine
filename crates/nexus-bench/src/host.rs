@@ -215,21 +215,52 @@ pub fn check_host(
     now: i64,
 ) -> Result<Met, &'static str> {
     let c = &card.record;
-    let lower_is_better =
-        reg.get(req.benchmark).ok_or("unknown_benchmark")?.metric == MetricKind::Error;
+    reg.get(req.benchmark).ok_or("unknown_benchmark")?;
     match (unix_secs(&c.issued_at), unix_secs(&c.expires_at)) {
         (Some(a), Some(x)) if a <= now.saturating_add(SKEW_SECS) && now < x => {}
         _ => return Err("card_not_live"),
     }
+    judge(
+        reg,
+        results,
+        &Who {
+            key: &c.node_key,
+            model_cid: &c.model_cid,
+            hardware: Some(&c.hardware),
+            listed: Some(&c.results),
+        },
+        req,
+        now,
+    )
+}
+
+/// Whose result is judged: a signer, a model, and optionally one hardware text and the list a card names.
+struct Who<'a> {
+    key: &'a str,
+    model_cid: &'a str,
+    hardware: Option<&'a str>,
+    listed: Option<&'a [String]>,
+}
+
+/// The shared rule of [`check_host`] and [`local_score`]: the signer's newest result decides.
+fn judge(
+    reg: &Registry,
+    results: &[HostResult],
+    who: &Who<'_>,
+    req: &MinScore<'_>,
+    now: i64,
+) -> Result<Met, &'static str> {
+    let lower_is_better =
+        reg.get(req.benchmark).ok_or("unknown_benchmark")?.metric == MetricKind::Error;
     // Larger = better for every metric.
     let good = |v: i64| if lower_is_better { -v } else { v };
     let (mine, at) = results
         .iter()
         .filter(|r| {
             let x = &r.result.record;
-            r.result.producer_key == c.node_key
-                && x.model_cid == c.model_cid
-                && x.hardware == c.hardware
+            r.result.producer_key == who.key
+                && x.model_cid == who.model_cid
+                && who.hardware.is_none_or(|h| x.hardware == h)
                 && x.benchmark == req.benchmark
         })
         .filter_map(|r| Some((r, unix_secs(&r.result.record.created_at)?)))
@@ -241,7 +272,7 @@ pub fn check_host(
         })
         .ok_or("no_result")?;
     let x = &mine.result.record;
-    if !c.results.contains(&mine.cid) {
+    if who.listed.is_some_and(|l| !l.contains(&mine.cid)) {
         return Err("newest_result_not_listed");
     }
     // SECURITY: a result dated in the future would never age (CWE-613).
@@ -271,7 +302,7 @@ pub fn check_host(
         for r in results {
             let y = &r.result.record;
             // SECURITY: only admitted keys other than the node itself, and only the very same test (CWE-345).
-            if r.result.producer_key == c.node_key
+            if r.result.producer_key == who.key
                 || !k.admitted.contains(&r.result.producer_key)
                 || y.model_cid != x.model_cid
                 || y.benchmark != x.benchmark
@@ -304,6 +335,106 @@ pub fn check_host(
         hardware: x.hardware.clone(),
         confirmed_by,
     })
+}
+
+/// The score of a model on THIS computer (NBS-47): the newest result that `own_key` signed for `model_cid`, judged
+/// by the same rule as [`check_host`], without a card (a computer needs no card to believe its own records).
+///
+/// Parameters: `own_key` = this computer's result-signing key (64 hex); `hardware` = `Some(text)` to count only
+/// results measured on that hardware text, `None` for any.
+///
+/// # Errors
+/// As [`check_host`] without the card codes.
+///
+/// Security: only records signed by `own_key` count, so a record copied from another computer says nothing here
+/// (CWE-345). The caller must pass verified results.
+pub fn local_score(
+    reg: &Registry,
+    results: &[HostResult],
+    own_key: &str,
+    model_cid: &str,
+    hardware: Option<&str>,
+    req: &MinScore<'_>,
+    now: i64,
+) -> Result<Met, &'static str> {
+    judge(
+        reg,
+        results,
+        &Who {
+            key: own_key,
+            model_cid,
+            hardware,
+            listed: None,
+        },
+        req,
+        now,
+    )
+}
+
+/// An installed model that could serve a task.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Candidate {
+    /// The name the runtime serves it under.
+    pub name: String,
+    pub model_cid: String,
+    /// Size of the weights on disk.
+    pub bytes: u64,
+}
+
+/// The chosen model and why it passed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Pick {
+    pub name: String,
+    pub model_cid: String,
+    pub bytes: u64,
+    pub met: Met,
+}
+
+/// Most candidates one call looks at.
+pub const MAX_CANDIDATES: usize = 10_000;
+
+/// Picks the SMALLEST installed model whose own score on this computer meets `req` (NBS-47), so a task gets the
+/// cheapest model that is good enough instead of a fixed name. Ties in size go to the name that sorts first.
+///
+/// Returns the pick (or `None`) and, for every candidate that did not pass, its name and the reason.
+///
+/// # Errors
+/// `too_many_candidates`, `unknown_benchmark`.
+///
+/// Security: fails closed: a model with no own result, an old one, too few items or a score below the floor is
+/// never picked (CWE-636); the answer does not depend on the order of the inputs.
+pub fn pick_smallest(
+    reg: &Registry,
+    candidates: &[Candidate],
+    results: &[HostResult],
+    own_key: &str,
+    hardware: Option<&str>,
+    req: &MinScore<'_>,
+    now: i64,
+) -> Result<(Option<Pick>, Vec<(String, &'static str)>), &'static str> {
+    if candidates.len() > MAX_CANDIDATES {
+        return Err("too_many_candidates");
+    }
+    reg.get(req.benchmark).ok_or("unknown_benchmark")?;
+    let mut order: Vec<&Candidate> = candidates.iter().collect();
+    order.sort_by(|a, b| (a.bytes, &a.name, &a.model_cid).cmp(&(b.bytes, &b.name, &b.model_cid)));
+    let (mut pick, mut refused) = (None, Vec::new());
+    for c in order {
+        match local_score(reg, results, own_key, &c.model_cid, hardware, req, now) {
+            Ok(met) if pick.is_none() => {
+                pick = Some(Pick {
+                    name: c.name.clone(),
+                    model_cid: c.model_cid.clone(),
+                    bytes: c.bytes,
+                    met,
+                });
+            }
+            Ok(_) => {} // larger models that also pass are not listed as refused
+            Err(why) => refused.push((c.name.clone(), why)),
+        }
+    }
+    Ok((pick, refused))
 }
 
 #[cfg(test)]
@@ -635,5 +766,147 @@ mod tests {
         let b = c.sign(&key(1), None).unwrap();
         let t = String::from_utf8(b).unwrap().replace("gpu-24g", "gpu-48g");
         assert!(verify_host(t.as_bytes(), Policy::default()).is_err());
+    }
+
+    const CID_B: &str = "bafkreig447kwxkavdfeoeoxzk6p5qqokhn4iuckhydiqonaukb3j2jk5ry";
+    const CID_C: &str = "bafkreicfoullkru5a7yyapm7ngejzcwwtn26vp2aan4qqlwy2f634cz3e4";
+
+    fn cand(name: &str, cid: &str, bytes: u64) -> Candidate {
+        Candidate {
+            name: name.into(),
+            model_cid: cid.into(),
+            bytes,
+        }
+    }
+
+    #[test]
+    fn own_score_needs_no_card_and_ignores_other_signers() {
+        let reg = Registry::builtin();
+        let mine = result(1, 60, AT, &|_| {});
+        let theirs = result(2, 90, AT, &|_| {});
+        let rs = [mine.clone(), theirs];
+        let m = local_score(&reg, &rs, &hexkey(1), CID_A, None, &req(600_000), now()).unwrap();
+        assert_eq!(
+            (m.value_micro, m.result_cid.as_str()),
+            (600_000, mine.cid.as_str())
+        );
+        // SECURITY: the better record of another computer never counts as this computer's score (CWE-345).
+        assert_eq!(
+            local_score(&reg, &rs, &hexkey(1), CID_A, None, &req(700_000), now()),
+            Err("below_minimum")
+        );
+        assert_eq!(
+            local_score(&reg, &rs, &hexkey(3), CID_A, None, &req(1), now()),
+            Err("no_result")
+        );
+        // the hardware text narrows, the other rules stay
+        assert!(local_score(
+            &reg,
+            &rs,
+            &hexkey(1),
+            CID_A,
+            Some("gpu-24g"),
+            &req(1),
+            now()
+        )
+        .is_ok());
+        assert_eq!(
+            local_score(&reg, &rs, &hexkey(1), CID_A, Some("cpu"), &req(1), now()),
+            Err("no_result")
+        );
+        let old = [result(1, 99, "2026-12-01T00:00:00Z", &|_| {})];
+        assert_eq!(
+            local_score(&reg, &old, &hexkey(1), CID_A, None, &req(1), now()),
+            Err("result_too_old")
+        );
+        let mut unknown = req(1);
+        unknown.benchmark = "no-such-benchmark";
+        assert_eq!(
+            local_score(&reg, &rs, &hexkey(1), CID_A, None, &unknown, now()),
+            Err("unknown_benchmark")
+        );
+    }
+
+    #[test]
+    fn the_smallest_model_that_meets_the_floor_is_picked() {
+        let reg = Registry::builtin();
+        let on = |cid: &'static str, ok: usize, at: &'static str| {
+            result(1, ok, at, &move |r| r.model_cid = cid.into())
+        };
+        let rs = [
+            on(CID_A, 40, AT), // small, weak
+            on(CID_B, 70, AT), // middle
+            on(CID_C, 90, AT), // large, strong
+        ];
+        let cands = [
+            cand("large", CID_C, 9_000),
+            cand("small", CID_A, 1_000),
+            cand("middle", CID_B, 4_000),
+            cand(
+                "unscored",
+                "bafkreihwsnuregceqh263vgdathcprnbvatyat6h6mu7ipjhhodcdbyhoy",
+                500,
+            ),
+        ];
+        let pick = |limit: i64| {
+            pick_smallest(&reg, &cands, &rs, &hexkey(1), None, &req(limit), now()).unwrap()
+        };
+        let (p, refused) = pick(300_000);
+        assert_eq!(p.unwrap().name, "small");
+        assert_eq!(refused, vec![("unscored".to_string(), "no_result")]);
+        let (p, refused) = pick(650_000);
+        let p = p.unwrap();
+        assert_eq!(
+            (p.name.as_str(), p.bytes, p.met.value_micro),
+            ("middle", 4_000, 700_000)
+        );
+        assert_eq!(
+            refused,
+            vec![
+                ("unscored".to_string(), "no_result"),
+                ("small".to_string(), "below_minimum")
+            ]
+        );
+        assert_eq!(pick(900_000).0.unwrap().name, "large"); // inclusive
+        let (p, refused) = pick(950_000);
+        assert!(p.is_none() && refused.len() == 4);
+        // the order of the inputs does not matter
+        let mut back = cands.to_vec();
+        back.reverse();
+        let mut rs_back = rs.to_vec();
+        rs_back.reverse();
+        let (p, _) = pick_smallest(
+            &reg,
+            &back,
+            &rs_back,
+            &hexkey(1),
+            None,
+            &req(650_000),
+            now(),
+        )
+        .unwrap();
+        assert_eq!(p.unwrap().name, "middle");
+        // same size: the name that sorts first
+        let twins = [cand("b", CID_B, 5), cand("a", CID_C, 5)];
+        let (p, _) = pick_smallest(&reg, &twins, &rs, &hexkey(1), None, &req(1), now()).unwrap();
+        assert_eq!(p.unwrap().name, "a");
+        // a newer worse run of the small model is the one that counts
+        let mut rs2 = rs.to_vec();
+        rs2.push(on(CID_B, 20, "2026-12-21T06:00:00Z"));
+        let (p, _) =
+            pick_smallest(&reg, &cands, &rs2, &hexkey(1), None, &req(650_000), now()).unwrap();
+        assert_eq!(p.unwrap().name, "large");
+        // bounds and unknown benchmark fail closed
+        let many = vec![cand("x", CID_A, 1); MAX_CANDIDATES + 1];
+        assert_eq!(
+            pick_smallest(&reg, &many, &rs, &hexkey(1), None, &req(1), now()).err(),
+            Some("too_many_candidates")
+        );
+        let mut unknown = req(1);
+        unknown.benchmark = "no-such-benchmark";
+        assert_eq!(
+            pick_smallest(&reg, &cands, &rs, &hexkey(1), None, &unknown, now()).err(),
+            Some("unknown_benchmark")
+        );
     }
 }

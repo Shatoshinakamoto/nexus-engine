@@ -1,3 +1,302 @@
+## 2026-12-22 - Desktop: "I'm here" switch for remote hands (ENW-33)
+
+### Added
+- Tools › Toolkits › **Remote hands** card (`claude-ui/src/components/RemoteHands.tsx`) with one switch, "I'm here".
+  The runtime keeps it as a marker file through `GET` / `POST /v1/nexus/hands/presence`
+  (`crates/nexus-runtime/src/hands_presence_routes.rs`); a `p2phands serve --presence-file` provider refuses and
+  stops remote tasks while it exists. Off until used. "I'm here" is instant; "I'm away" asks for confirmation.
+  Page: `docs/features/remote-hands-presence.md`.
+
+## 2026-12-22 - Plan: concepts from FocusQueue and Kairos-IDE, and a two-IDE choice (FQK)
+
+### Added
+- [`docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md`](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): 42 plan rows
+  (`FQK-1`..`FQK-42`) for NEXUS Desktop/Develop/CLI, P2P-AI-IDE and TandemForge, the "Choose your IDE" design
+  (P2P-AI-IDE stays the default; Kairos is an optional separate program that the person installs), an open hand-off
+  folder, and a draft letter to the author. Docs only: no product code, `NOTICE` or `third_party/` change.
+- `CREDITS.md` and `docs/files/credits-and-citations.md`: a FocusQueue and Kairos-IDE entry. FocusQueue publishes no
+  licence and Kairos-IDE is AGPL-3.0-only, so both are credited for ideas only; no code was copied and nothing is
+  bundled.
+- Recorded, not yet corrected: an engine registry entry and the public site credits page list FocusQueue as MIT,
+  which is wrong (it has no licence). The correction is the first fix under plan row FQK-1.
+- Run: [docs tests](../HistoryTest/runs/2026-12-22_115610Z_docs_60ef7da/RUN.md), 5 of 6 pass. The one failure is
+  the roadmap index check on five distillation pages that are not linked from the roadmap yet; it fails the same way
+  without this change.
+- Run after merging main: [docs tests](../HistoryTest/runs/2026-12-22_120409Z_docs_462680e/RUN.md), 5 of 6 pass.
+  The roadmap index check now fails on three site pages that main added and has not linked from the roadmap yet
+  (the five distillation pages are fixed on main); it fails the same way on main without this change.
+
+## 2026-12-22 - Public site: the NEXUS sites reference each other from one checked list
+
+### Added
+- One list of the public NEXUS sites, `site/tools/ecosystem.json`, read by `site/tools/ecosystem.mjs`. The same
+  files are kept in the four repositories that publish a site. The builder writes from it: a project bar under the
+  page header, the "NEXUS projects" row of the footer, the project cards and table on the home page and the
+  repository table on the credits page. Docs: [files/site-ecosystem.md](files/site-ecosystem.md).
+- `site/tools/check-ecosystem.mjs` and the same rules inside `site/tools/check.mjs`: this site keeps the pages it
+  promises to the other sites, links only to pages they promise, and links to no repository outside a public
+  allow-list. `--live` asks the other sites over HTTPS. Docs:
+  [commands/site-check-ecosystem.md](commands/site-check-ecosystem.md).
+- [configuration/site-vercel.md](configuration/site-vercel.md): every key of `site/vercel.json`.
+- Visual Lab index: cards for the labs on the other NEXUS sites (`gen ecosystem-labs`).
+
+### Changed
+- `site/vercel.json`: Vercel deploys only `main` and branches named `site-preview/...`, and skips a deployment
+  when nothing under `site/` changed. On 2026-12-22 the four site projects had made 76 deployments in 24 hours,
+  against an account limit of 100 a day.
+- Visual Lab (`site/assets/lab/core.js`, `site/assets/site.css`): labels are placed each frame so they do not cover
+  each other or leave the stage (a label first drops its second line, then moves a little, and is hidden only when
+  no place is free); a narrow stage fits the scene by its shape instead of its width; smaller label type on phones.
+- Site rebuilt from the current documents.
+- `site/README.md` rewritten: it still described an earlier site and said automatic deployments were off.
+
+### Fixed
+- The site said this repository was private (reference page footer, reference index). It is public.
+- Six sections of the Visual Lab index had a heading and no lab. They are removed, and an empty lab group now
+  fails the build.
+- Ten lab pages showed an empty "related labs" list because the group name was written without quotes.
+- `CREDITS.md` linked to a private repository. The credit stays; the link is gone.
+- The home page's list of proxy routes was a block typed by hand into the built `site/index.html`, with an inline
+  style that the site's own Content-Security-Policy blocks. A rebuild removed it, and the CI step "Scope coverage
+  audit" (`scripts/coverage-audit.py --check`) then reported 66 gaps. The list is now written by the builder
+  (`gen route-index service=proxy` in `site/content/index.page`, code in `site/tools/lib/gen.mjs`) from the same
+  parse of the Rust source as the API pages, so it lists all 68 current routes and links each to the API reference.
+- `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated: the three new pages
+  under `docs/` made them stale.
+- Phone layout: the buttons under the home page title overlapped; code blocks no longer widen the page.
+
+### Removed
+- The hand-written project lists on the home page, the credits page and in the footer.
+## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
+
+### Added
+- `docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md` section 11a: the gaps found on main (install stops at a folder, fit
+  grades and most search filters are CLI only, proof records cannot travel inside a package), 16 rows that connect
+  the hub to benchmark scores, distillation and LoRA jobs, embodied packs, native low-bit kernels and the IDE
+  (CSH-28..43), 15 rows for the hub itself (CSH-44..58), each with a "worth it" verdict, one owner and a build order.
+  Planning only; no code changed.
+
+## 2026-12-22 - Desktop card "Score on this computer" (NBS-47)
+
+### Added
+- NEXUS Desktop, Swarm page: card "Score on this computer" (`claude-ui/src/components/BenchPick.tsx`,
+  `src/lib/benchPick.ts`). It asks the runtime for the smallest installed model whose own signed result from this
+  computer meets a minimum score on a benchmark, and shows the score, question count, hardware, size and why other
+  models were not picked. Read-only bridge action `benchPick` in the TypeScript and Rust tables (181 runtime actions),
+  demo answer in the mock bridge.
+- `scripts/real/nbs_runtime_pick_routes.sh`: with `NBS_REAL_DIR` and installed `claude-ui` packages, the card's own
+  code builds the request and reads the real runtime's reply.
+- Runs: [unit and parity](../HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md),
+  [real runtime and model](../HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md).
+## 2026-12-22 - ENW-29: optional intent tag per skill in nexus-embodb packs
+
+### Added
+- `nexus-embodb` `skills::SKILL_INTENTS` / `check_intent`, `Skill.intent`, `SkillLibrary::compile_tagged`, table
+  `skill_intents`; exports and imports carry the tag inside the skill digest only when present, so untagged packs are
+  unchanged. Test `tests/pack.rs` `enw29_intent_tagged_pack_from_nxdb` reads the nexus-database vector
+  (`crates/nexus-embodb/tests/data/enw29-intent-pack-vectors.json`). Docs: features/embodied-databases.md. Run
+  [`2026-12-22_113722Z_embodb-enw29_ec0ad64`](../HistoryTest/runs/2026-12-22_113722Z_embodb-enw29_ec0ad64/RUN.md).
+
+## 2026-12-22 - Sheprd concepts plan: repository memory, rewind and fork, port forward, dispatch ranking
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-5, SHP-9,
+  second round of Windows fixes) and nexus-p2p-network (SHP-N6, SHP-N15); MASTER-UNIFIED row now 40/3/13/24.
+
+## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
+
+### Changed
+- Plan row NBS-49 marked partial: 9router-nexus now filters and orders a chat combo by a NEXUS type score read from
+  the `nexus-bench-scores-v1` export (its pull request 6). Docs only in this repository.
+
+## 2026-12-22 - Egress review of the share clients (CSH-20/21, CSH-10)
+
+### Fixed
+- The network audit test `network_io_surface_matches_reviewed_allowlist` was red on main: `share_ipfs.rs` and
+  `share_hub.rs` are now reviewed and listed in the test and in `docs/files/egress-allowlist.md`.
+
+### Security
+- IPFS gateways that only a routing answer named must resolve to public addresses and are pinned to them. Run: [2026-12-22_110456Z_share-egress_0394d38](../HistoryTest/runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md).
+
+## 2026-12-22 - Packs show the hub commons' replay votes (ENW-21, CSH-10)
+
+### Added
+- Embodied and NXDB pack listings on the desktop Community card show the replay votes of the hub's embodied commons
+  ("Hub commons: 9 of 10 replays worked", and its warning). The runtime reads the gateway's `GET /v1/embodied/hub`
+  at each hub sync (`nexus_share::hub::parse_commons`, `share/hub-commons.json`) and adds `commons` to search rows of
+  those two kinds. No second vote is collected for them. Run: [2026-12-22_104902Z_share_218ef76](../HistoryTest/runs/2026-12-22_104902Z_share_218ef76/RUN.md).
+## 2026-12-22 - Autonomous distillation with a decentralized ledger, and LoRA job records (DST-1..7, LTS-1)
+
+### Added
+- `crates/nexus-distil` and the command `nexus-distil`: signed benchmark results decide which model teaches which, item by
+  item and per skill; a licence rule for the pair; signed plan, result, check and LoRA job records in one hash chain per
+  signer, merged between peers without a server. Docs: [nexus-distil](commands/nexus-distil.md),
+  [record formats](files/distil-record-formats.md).
+- `nexus-runtime distil`: trains a student language model from a teacher (word probabilities or written answers), keeps the
+  adapter only when the held-out loss falls by at least 1 %. Docs: [distil](commands/distil.md).
+- `nexus-runtime distil-auto`: the autonomous step, `off` by default, then `suggest` or `local`. Docs:
+  [distil-auto](commands/distil-auto.md), [feature page](features/autonomous-distillation.md).
+- Plan [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) with the rows
+  for nexus-p2p-network, and gate `scripts/real/dst_distil_real.sh`.
+  Runs:
+  [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md),
+  [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md),
+  [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md),
+  [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md).
+- First run with real models: from signed GSM8K scores (Qwen2.5-1.5B 72 of 100, Qwen2.5-0.5B 51) the step chose the 1.5B as
+  teacher, trained for 20 minutes and dropped the adapter itself, because the student's answers did not improve (11 of 20
+  right after, 12 before) although the held-out loss fell 15 %. Every check of the gate held:
+  [run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md),
+  [scores and records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md).
+
+### Fixed
+- Ledger: opening it failed now and then with `ledger_in_use` although no second program was writing. When another
+  thread of the same program started a helper program (the runtime asks `df` for free disk space), the new process held
+  a copy of the lock for an instant. `Store::open` now waits up to half a second for the lock and still refuses a second
+  writer after that. Found by the training tests after merging main: 9 failed runs of 150 before, 0 of 200 after
+  ([failed run with the cause](../HistoryTest/runs/2026-12-22_102111Z_distil_b815739/RUN.md),
+  [200 runs after the fix](../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md)).
+## 2026-12-22 - The runtime names the smallest installed model that meets a minimum score (NBS-47)
+
+### Added
+- `GET /v1/nexus/bench/pick` in `nexus-runtime serve` (management token): the smallest weight file in the models
+  folder whose own newest result on this computer meets a minimum score on a named benchmark. Off until
+  `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS` are both set. (`crates/nexus-runtime/src/bench_pick.rs`)
+- Gate `scripts/real/nbs_runtime_pick_routes.sh` and its page
+  [nbs-runtime-pick-routes](commands/nbs-runtime-pick-routes.md); two rows in
+  [environment variables](configuration/environment-variables.md).
+
+## 2026-12-22 - Compressed latent KV cache for DeepSeek-style models (BML-6)
+
+### Added
+- `NEXUS_KV_DTYPE=f16|int8c` now also covers multi-head latent attention (MLA: DeepSeek-V2/V3, GLM). `int8c` keeps one
+  byte per latent value plus one scale per token and 64 values: 612 bytes per token and layer instead of 2,304 for
+  `f32`. On DeepSeek-Coder-V2-Lite `int8c`
+  held 27% of the `f32` bytes, kept the same top token on 97.7-99.2% of steps (mean KL 0.002-0.004) and ran at the
+  same speed within noise. Opt-in; `k8v5` uses `f16` on these models. See [kv-store.md](features/kv-store.md).
+- `examples/bsl16_kv_fidelity.rs` also prints the largest relative logit difference, prefill time and time per step.
+
+### Changed
+- MLA caches store each latent row once instead of as a key copy and a value copy. The default `f32` cache of these
+  models halves; results are unchanged.
+## 2026-12-22 - BML-1b fast in-place kernels for Q2_K, Q3_K, IQ4_XS and IQ1 (opt-in path)
+
+### Added
+- `crates/nexus-runtime/src/lowbit_avx2.rs`: AVX2 kernels for all ten in-place low-bit kinds, bit-identical to
+  decode-then-dot; two rows side by side for one input, weights rebuilt once for up to 8 inputs. One thread: Q2_K, Q3_K,
+  IQ4_XS and IQ1 are 5-8x faster; real Q2_K decode about 6x faster (0.78-0.91x of Q8_0 on a quiet cloud box, was
+  0.12-0.21x). Used only with `NEXUS_LOWBIT_NATIVE=1`.
+- `iq_dequant::iq1_groups`: IQ1 blocks as groups of 8; the IQ1 decoders are now built on it.
+- Test `raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs`: fully random block bytes, odd row counts, 1 to 8
+  inputs. The lab test also prints the 8-input speed.
+
+### Changed
+- `iq_dequant::decode_f16_bits` builds the bits directly instead of calling `powi` (same result for all 65,536 inputs,
+  tested). `quant::IQ4_NL_VALUES` is public.
+## 2026-12-22 - Smallest installed model that meets a minimum score (NBS-47, first part)
+
+### Added
+- `nexus-bench host pick`: names the smallest installed model whose own newest result on this computer meets a
+  minimum score on a named benchmark. Candidates come from `--models-dir` (weight files are hashed to their content
+  ids) or `--candidates` (a JSON list). (`crates/nexus-bench/src/host.rs` `local_score`, `pick_smallest`, `Candidate`,
+  `Pick`; `src/bin/nexus-bench.rs`)
+- Gate `scripts/real/nbs_local_pick_check.sh` and its page [nbs-local-pick-check](commands/nbs-local-pick-check.md).
+
+### Changed
+- `host::check_host` and the new `local_score` share one private rule function. The behaviour of `check_host` is the
+  same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
+
+
+## 2026-12-22 (NTI-150 broad screen and the word "kind")
+### Changed
+- The switchable broad child-safety screen counts "kind" as the German word for child only with German context
+  (`german_kind` in `media_minor_detector.rs`). English technical text with "explicitly" and "kind" is no longer refused.
+  The locked core is unchanged. Run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`.
+
+## 2026-12-22 - Community hub in the desktop (CSH-10, CSH-18)
+
+### Added
+- "Community hub" on the desktop Community card (`CommunityHub.tsx`): set a hub, get new listings, "Get from the
+  hub", "List on the hub" with optional file upload. Works with the peer swarm off.
+- Runtime routes `/v1/nexus/swarm/share/hub/{status,settings,sync,fetch,publish}` (`share_hub.rs`) and
+  `nexus_share::hub`. The master's signed revocation list is obeyed for listing, fetching (peers, IPFS, hub) and
+  seeding. Access key from `NEXUS_SHARE_HUB_KEY` or the owner-only `share/hub.json`.
+- Gate `scripts/real/csh_hub_check.sh` (two real runtimes, a real P2P-AI gateway). Run: [2026-12-22_095821Z_share_253c1e4](../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md).
+- Docs: [files/share-hub-files.md](files/share-hub-files.md).
+
+### Changed
+- Community search, manifest view and listing work while the peer swarm is off.
+
+### Fixed
+- The "Show README" button on a community listing had no visible text (found by PC check CSH-PC-3). The browser
+  check now fails on any empty or low-contrast button on the Community card, in both themes.
+- A button given only a label (also "Check health" and "Create engagement" on the ARTEX page) now shows the label
+  as its text (`Button` in `claude-ui/src/components/ui.tsx`).
+- A listing whose package this computer seeds shows its real README before install (read from the block store by
+  the signed file id and hash). A listing whose files are not here says the README comes with the package instead
+  of "the publisher did not include a README".
+- The page built from a signed listing showed "Apache\-2.0": the desktop Markdown view now shows escaped
+  punctuation as plain text (it still never becomes a link).
+## 2026-12-22 - NEXUS Desktop fixes from the PC click-throughs (PRC-27, NXDB-51, PRC-62)
+
+### Fixed
+- **Signed speed profile (PRC-27):** a runtime started by NEXUS Desktop is now given `NEXUS_NNS_NXN=auto`, so a
+  model's signed `.nxn` profile next to it is loaded and shown on Runtime > Speed. The app drops inherited `NEXUS_*`
+  variables, so it could never be loaded before. (`claude-rust/core/src/launch.rs`, `claude-ui/src/shared/launch.ts`)
+- **"Use the model's signed profile" without a profile (PRC-27):** `POST /v1/nexus/neuro/set` refuses `profile` for a
+  model with no profile installed and changes nothing; the page says so before asking. It was accepted and shown as
+  applied. (`crates/nexus-runtime/src/server.rs`, `claude-ui/src/lib/neuro.ts`)
+- **Externally started runtime (PRC-27):** every page that needs the runtime treats `external` like `running`, as Home
+  already did. Runtime, Model Workshop, Models and other pages said it was not running. (22 checks in `claude-ui/src`)
+- **NXDB folder size (NXDB-51):** the runtime's model listing counts `layers/` and the projector folder. A 469 MB
+  folder showed as 231 MB on My Models. (`direct_load.rs` `nxdb_dir_size`)
+- **Conversion page (NXDB-51):** an NXDB model folder is no longer named after a quantisation (`-q8_0.nxdbm`) and
+  the quantisation picker is off for that output, since the GGUF's tensors are stored as they are. The text now says
+  that converting an NXDB folder back re-packs the tensors NEXUS cannot run as stored (q8_0 by default).
+- **Models in the app's own folder (NXDB-51):** the desktop scan also looks in `<data folder>/models`, where the
+  runtime it starts keeps models when no folder is chosen. (`claude-rust/core/src/bridge.rs`)
+- **Diagnostics (PRC-62):** the record table refreshes every 5 seconds, and the switch's confirmation describes a
+  local log instead of an answer check. (`RuntimeDiagnostics.tsx`, `claude-rust/core/src/describe.rs`)
+- Lint only, from main: `ogec_video.rs`, `tests/nxdb49_distil_savings_real.rs`, `tests/nxdb49_heal_vs_scratch_real.rs`.
+
+## 2026-12-22 (NTI-148 notebook ranking)
+### Changed
+- `nexus-catdb` notebook ranking also matches the parts of hyphen and underscore words ("section" finds "per-section",
+  "records" finds `MAX_RECORDS`). New test `nti148_hyphen_and_underscore_words_match_their_parts`.
+- A notebook or summary call that the runtime's safety screen refuses now returns `safety_blocked`, not `model_error`.
+- 7B gate on new set 148: 23/24 (95.8%), citations 14/14, 4/4 refused; one question was refused by the switchable broad
+  child-safety screen (false flag on "explicitly" + "kind"), so the verdict is partial. Run
+  `HistoryTest/runs/2026-12-22_102440Z_notebook-nti148_aab54f9`. Follow-up row NTI-150.
+
+## 2026-12-22 - Tool calls in the models' own format: gpt-oss, Mistral 7B v0.3 / Nemo, Llama 3.1+ (PRC-19)
+
+### Added
+- gpt-oss gets its tools as a Harmony `namespace functions` developer section, with calls and results on the
+  `commentary` channel; Llama 3.1, 3.2 and 3.3 get their template's JSON form. (`tool_calls.rs`, `tokenizer.rs`)
+- Golden prompts rendered from the models' own templates: `crates/nexus-runtime/tests/golden/tool_prompts/`.
+
+### Fixed
+- Mistral 7B v0.3, Nemo and 8x22B v0.3 chats use the `[INST]` control tokens. They fell back to plain `User:` lines, with or
+  without tools.
+- `<|eom_id|>` ends a Llama 3.1+ reply; a gpt-oss reasoning message no longer ends a reply that offers tools.
+- Quoted numbers and booleans in call arguments are unquoted when the schema asks for that type.
+- `/api/chat` keeps the `tool_calls` of earlier assistant messages, and refuses internal `nexus.` roles.
+
+### Documentation
+- PC results recorded: PRC-17, PRC-19, PRC-22b, PRC-46e, PRC-51b and SL-PC-6 closed; PRC-19b and PRC-22c opened.
+
+## 2026-12-22 - Tool-call attribute form parsed; layer profile from `bench` (PRC-19)
+
+### Fixed
+- `extract_tool_calls` now parses the attribute spelling `<tool_call name="fn" arguments={..}>` (and
+  `arguments="{..}"` with the arguments object as a quoted JSON string) that some Mistral-family builds emit
+  instead of JSON inside `<tool_call>..</tool_call>`. The PC PRC-19 pass (engine 3a67b478b) saw Mistral 7B score
+  4/5 only because one call came out in this attribute form and went unparsed as content. New
+  `extract_attr_tag_calls` helper; every parsed call still goes through `parse_tool_value` (declared-name,
+  `tool_choice` and schema checks). New unit test `extracts_attribute_form_tool_call_tag`.
+  (`crates/nexus-runtime/src/tool_calls.rs`, docs `features/native-tool-calls.md`.)
+- `nexus-runtime bench` now prints the `NEXUS_LAYER_PROFILE=1` NRT-4 per-part layer timings to stderr, as `run`
+  already did; previously the profile was only emitted from `run`. Counters only (no weights or text), so it does
+  not corrupt the JSON written to stdout. (`crates/nexus-runtime/src/main.rs`.)
 ## 2026-12-22 - Benchmark records travel between computers without a gateway (NBS-34)
 
 ### Added
@@ -37,6 +336,33 @@
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
   SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - OGEC-8a: many-step patch profile and few-step vs many-step check
+
+### Added
+- `crates/nexus-runtime/examples/ogec_sd21_profile.rs`: the OGEC-2 patch profile on the native SD 2.1-base many-step
+  sampler (development harness, CPU only).
+
+### Changed
+- Plan row `OGEC-8` now names what it waits on (a diffusion-transformer flow-matching engine, which `NRT-7` does not
+  include). Plan 9.24: SD-Turbo at 1-4 steps matches SD 2.1 at 20 steps on CLIP score (0.32-0.33 vs 0.335) at 4-7x
+  less time; freezing patches for good in a 20-step run breaks pictures (17-21 dB), so it is not built. Run
+  [114936Z](../HistoryTest/runs/2026-12-22_114936Z_runtime-ogec_377cf20/RUN.md).
+
+## 2026-12-22 - PRC-28 and PRC-29 passed on the PC
+
+### Changed
+- Plan 9.23 and the closure page: PRC-29 passed (plate 26.19 dB against a 21 dB bar, old loop 13.35 dB, per-frame
+  28.09 dB; about 41% slower on the moving-object clip, pan faster), record
+  [101837Z](../HistoryTest/runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6/RUN.md). PRC-28 ticked (loop 7.9x / 1.7x / 2.5x faster than per-frame).
+
+## 2026-12-22 - Trail score no longer counts pixels the object still covers (PRC-29 recheck)
+
+### Fixed
+- `tests/real/runtime/ogec_video_trail.py`: new `--mask alpha|diff`, default `alpha` (the object's own alpha at its
+  known position; `_ogec_clips.object_masks`). The earlier colour-difference rule (`diff`) scored object pixels that
+  look like the background behind them as a trail. Cloud rescore of the ball clip: old loop 15.2 dB, plate 26.9 dB,
+  per-frame 27.4 dB. Plan 9.23, run [101611Z](../HistoryTest/runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md).
 
 ## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
 

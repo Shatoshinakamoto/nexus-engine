@@ -274,9 +274,70 @@ most 8), downloads `?format=car` into a temporary file capped by the signed size
 checks; a tampered CAR is refused and the next gateway is tried. Pinning applies the licence rules (pointer-only
 and no-redistribute packages are never pinned).
 
+### 4b. Optional community hub (CSH-10, CSH-18)
+
+A hub is a P2P-AI gateway run with `GATEWAY_HUB=on`. It keeps signed listings so that people who are not online at
+the same time can still find each other's items, and it can hold a copy of the files. A hub is never required:
+peers, IPFS and pasted manifests work without one. No hub is set by default.
+
+In the desktop: Swarm page, Community card, "Community hub". Enter the hub's https address and, when the hub asks
+for one, your access key. "Get new listings" pulls what is new into the local search. On a search result, "Get from
+the hub" downloads the hub's copy and installs it with the full checks. On a package you signed, "List on the hub"
+publishes its listing; "Also upload the files" sends the bytes too (the hub allows that for admin keys only).
+This works with the peer swarm turned off.
+
+```mermaid
+flowchart LR
+  D[Desktop card] -->|management routes| R[nexus-runtime]
+  R -->|GET /v1/hub/manifests, POST /v1/hub/listings, CAR| H[Hub: P2P-AI gateway]
+  R -->|GET /v1/hub/revocations| M[Federation master]
+  R --> I[(share/index.sqlite)]
+```
+
+Routes (management token; every POST needs a native confirmation in the desktop):
+
+| Method | Path | Body | Answer |
+|---|---|---|---|
+| `GET` | `/v1/nexus/swarm/share/hub/status` | none | settings without the key, `key` = `none` / `saved` / `environment` / `invalid`, last sync, fetch and publish results, revocation list age and counts, installed items that are now revoked |
+| `POST` | `/v1/nexus/swarm/share/hub/settings` | `url`, `access_key`?, `mature`?, `revocations_url`?, `revocations_key`? | 200; an empty `url` removes the hub |
+| `POST` | `/v1/nexus/swarm/share/hub/sync` | `{}` | 202; result under `last` in the status |
+| `POST` | `/v1/nexus/swarm/share/hub/fetch` | `{"manifest": "<signed manifest text>"}` | 202 |
+| `POST` | `/v1/nexus/swarm/share/hub/publish` | `{"package": "<folder name>", "files": false}` | 202 |
+
+| Setting | Type | Default | Allowed | Security note |
+|---|---|---|---|---|
+| `url` | text | none | an https DNS name, or loopback http for a hub on this computer | no other address is ever asked; redirects are not followed (CWE-918) |
+| `access_key` | text | none | 8 to 512 printable characters | a secret: sent only to this hub; a changed address drops the saved key; never returned or logged (CWE-522) |
+| `mature` | true/false | false | | off = mature listings are not asked for and are skipped if sent |
+| `revocations_url` | text | none | same rule as `url` | the federation master's address |
+| `revocations_key` | text | none | 64 hex characters | the master's Ed25519 public key; both revocation fields are set together |
+
+`NEXUS_SHARE_HUB_KEY` in the runtime's environment gives the access key without saving it to disk and wins over a
+saved one. Keep it in your secrets store. The files are described in
+[files/share-hub-files.md](../files/share-hub-files.md).
+
+Revocations: with both revocation fields set, the runtime fetches the master's signed list at each sync and again
+when the held list is older than 5 minutes before a fetch. Items and publishers on the list are not listed, not
+downloaded (from peers, IPFS or the hub) and not seeded. A list signed by another key, or older than the one held,
+is ignored. If the master cannot be reached the last good list stays in force. Items already installed are not
+deleted: the hub card names them so you can decide.
+
+Embodied and NXDB packs (ENW-21): a hub that also runs the embodied commons says how many people replayed a pack
+and whether it worked. Each sync asks the hub's `GET /v1/embodied/hub` and keeps the answer in
+`share/hub-commons.json`; search results of kind `embodied-pack` or `nxdb-pack` then carry `commons`
+(`score` in thousandths, `ok_votes`, `fail_votes`, `warning`), and the card shows "Hub commons: 9 of 10 replays
+worked". The desktop collects no second vote for these kinds. A hub without a commons is not an error.
+
+```bash
+H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11434/v1/nexus/swarm/share/hub
+curl -s -H "$H" -H 'Content-Type: application/json' -d '{"url":"https://hub.example.org"}' "$B/settings"
+curl -s -H "$H" -H 'Content-Type: application/json' -d '{}' "$B/sync"
+curl -s -H "$H" "$B/status"
+```
+
 ## 5. Dependencies
 
-No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
+The hub client adds no dependency (reqwest, axum and ring were already used here). No new third-party crate: serde/serde_json, sha2, hex, ring =0.17.14, regex, rusqlite 0.43.0 (bundled SQLite with
 FTS5; added to this crate for CSH-8, already pinned for nexus-catdb), and the workspace crates
 nexus-pq-sign and nexus-redact (all already pinned in Cargo.lock). Kubo 0.39.0 is used only as a test oracle
 (release tarball, SHA-512 checked) and is not a dependency. CVE status: no change to the dependency set; the
@@ -284,6 +345,15 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 6. Limitations and known risks
 
+- A hub sees which listings you ask for and your address, like any website. It can hide listings from you; it cannot
+  forge one, because every listing is checked against its publisher's signature here. Use a hub you trust, or none.
+- The revocation list is only as fresh as your last contact with the master (asked again after 5 minutes). Without the
+  two revocation settings no list is used at all, and the hub's own filtering is all there is.
+- The commons replay score on a pack is the hub's own statement, not a signed record. It is shown only, labelled
+  "Hub commons", only on a listing whose signed kind is a pack kind, and it never decides a download or install. A
+  dishonest hub could show a wrong number; the pack itself is still verified when installed.
+- Uploading files to a hub needs an admin key of that hub. With a user key only the listing is published; others
+  then get the files from peers or IPFS.
 - Secret cleaning is pattern matching (rule set `nxred2`). It finds known token shapes, keys, e-mail addresses, home
   paths and private addresses; it can miss a password in plain words. Pictures, weights and other binary files are
   not scanned: the review lists them. Read the review before you sign.
@@ -324,6 +394,19 @@ workspace OSV check of 2026-12-21 applies.
 - `recruit` prints no picks: every followed item is healthy (3+ providers, not ending within 2 days), already
   seeded, not seedable (licence or pointer-only), or larger than the budget (`--free-bytes`, `--max-item-bytes`).
 
+- `bad_hub_url`, `bad_access_key`, `bad_revocations_url`, `bad_revocations_key` (422): the hub settings are out of
+  shape (https DNS name or loopback http; key 8 to 512 characters; master key 64 hex characters).
+- `hub_refused:401` or `:403`: the hub wants an access key, or the key is wrong. `hub_refused:403` on "Also upload
+  the files" means the key is not an admin key: the listing is still published.
+- `hub_unreachable` / `hub_timeout`: check the address and that Offline Mode is off.
+- `revoked`: the item or its publisher is on the master's revocation list. `revocations_unreadable`: the stored list
+  no longer verifies; run "Get new listings" to fetch a fresh one.
+- `hub_refused:404` on "Get from the hub": the hub does not hold a copy of the files; use peers or IPFS.
+
+- The preview says "The README is inside the package": the files are not on this computer yet. Get the package, or
+  seed it if it is yours; then the real README shows.
+- `ipfs_fetch_failed:gateway_private_address` / `gateway_unresolved`: a gateway that routing named does not resolve
+  to a public address and was skipped. Add a gateway you trust to `NEXUS_SHARE_IPFS_GATEWAYS`.
 - `ipfs is off` (409): set `NEXUS_SHARE_IPFS=on` and restart the runtime; `offline mode is on`: turn Offline Mode off.
 - `bad_ipfs_url:<variable>` (422): that setting is not an https DNS name or a loopback http address.
 - `ipfs_fetch_failed:<last error>`: no gateway returned a CAR that verifies (`not_a_car`, `http_status:<n>`,
@@ -365,6 +448,7 @@ workspace OSV check of 2026-12-21 applies.
 
 - CSH-12/13 unit + swarm tests and CLI fetch/lease run: [2026-12-21_065051Z_share_4ca6586](../../HistoryTest/runs/2026-12-21_065051Z_share_4ca6586/RUN.md) (pass).
 
+- CSH-10/18 hub in the desktop and the "Show README" fix: [2026-12-22_095821Z_share_253c1e4](../../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md) (pass; two real runtimes and a real P2P-AI gateway, 36 checks).
 - CSH-10 publish wizard, IPFS switch, secret cleaning `nxred2`: [2026-12-22_090906Z_share_feb0ec3](../../HistoryTest/runs/2026-12-22_090906Z_share_feb0ec3/RUN.md) (pass; two older browser-check failures, also on main, are noted there).
 - CSH-10 desktop Community card and local search routes: [2026-12-22_042619Z_share_85d4397](../../HistoryTest/runs/2026-12-22_042619Z_share_85d4397/RUN.md) (pass).
 - CSH-8/9/11 unit, CLI and desktop tests: [2026-12-21_063624Z_share_47b3e19](../../HistoryTest/runs/2026-12-21_063624Z_share_47b3e19/RUN.md) (pass).

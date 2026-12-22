@@ -529,6 +529,17 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   },
   shareManifest: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/manifest?cid=${enc(param(obj(b).cid, ""))}` }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
+  // NBS-47: the smallest installed model that meets a minimum score on this computer (read-only; management token).
+  // SECURITY: only these query keys are built, each length-capped and encoded (CWE-74); the runtime validates values.
+  benchPick: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    q.set("benchmark", param(o.benchmark, ""));
+    q.set("min", param(o.min, ""));
+    if (o.min_items !== undefined) q.set("min_items", String(intParam(o.min_items, 100, 10000000)));
+    if (o.confident === true) q.set("confident", "true");
+    return { method: "GET", path: `/v1/nexus/bench/pick?${q.toString()}` };
+  },
   // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
   sharePack: (b) => ({
     method: "POST",
@@ -542,6 +553,16 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareIpfsStatus: () => ({ method: "GET", path: "/v1/nexus/swarm/share/ipfs/status" }),
   shareIpfsFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/ipfs/fetch", body: pick(obj(b), ["manifest"]) }),
   shareIpfsPin: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/ipfs/pin", body: pick(obj(b), ["package"]) }),
+  // CSH-10 / CSH-18: community hub client. Only the listed keys pass (CWE-915).
+  shareHubStatus: () => ({ method: "GET", path: "/v1/nexus/swarm/share/hub/status" }),
+  shareHubSettings: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/swarm/share/hub/settings",
+    body: pick(obj(b), ["url", "access_key", "mature", "revocations_url", "revocations_key"]),
+  }),
+  shareHubSync: () => ({ method: "POST", path: "/v1/nexus/swarm/share/hub/sync", body: {} }),
+  shareHubFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/hub/fetch", body: pick(obj(b), ["manifest"]) }),
+  shareHubPublish: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/hub/publish", body: pick(obj(b), ["package", "files"]) }),
   // P2P porting plan (Phase A step 3, Phase D): owner-local routes backed by P2P-AI's own desktop core
   // (nexus-p2p-core). Off unless the runtime runs with --enable-p2p-control; reads and checks only.
   p2pControlStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control" }),
@@ -689,6 +710,12 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     };
     return { method: "POST", path: "/v1/nexus/embodb/config", body: { enabled: flag("enabled"), allow_write: flag("allow_write") } };
   },
+  // Remote hands "I'm here" switch (docs/features/remote-hands-presence.md, ENW-33). SECURITY: the caller's body
+  // is ignored: each action sends one fixed boolean, so the window cannot name a path or add a field (CWE-20,
+  // CWE-73). "Away" is sensitive (native confirmation + audit); "here" is not, because it only stops remote work.
+  handsPresenceGet: () => ({ method: "GET", path: "/v1/nexus/hands/presence" }),
+  handsPresenceHere: () => ({ method: "POST", path: "/v1/nexus/hands/presence", body: { here: true } }),
+  handsPresenceAway: () => ({ method: "POST", path: "/v1/nexus/hands/presence", body: { here: false } }),
   // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b). SECURITY: documented keys only
   // (CWE-915); the config change is a patch (keys left out keep their saved values) and sensitive (native
   // confirmation + audit); the preview names a registered store, never a path (CWE-22); the runtime runs `nxdb` in

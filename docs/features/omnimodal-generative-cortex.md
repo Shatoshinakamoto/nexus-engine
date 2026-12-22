@@ -215,7 +215,7 @@ python3 -I tests/real/runtime/_ogec_clips.py bg still.png 512 /tmp/bg.rgb   # th
 # OGEC-9b: loop faults without a model, then the trail score of SD-Turbo outputs
 target/release/examples/ogec_video_loop proxy - clip.rgb 512 512 16 1 0.5 /tmp/out.rgb -- x
 python3 -I tests/real/runtime/ogec_video_trail.py --bg still.jpg --obj object.png --ref bg_paint.rgb --frames 8 \
-  --video loop=/tmp/ogec9/action_loop.mp4
+  --video loop=/tmp/ogec9/action_loop.mp4   # --mask alpha (default) or diff (the rule before 2026-12-22)
 
 # OGEC-5: 20 barge-in trials (step = shipped cancel, chunk = old behaviour for comparison)
 target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42
@@ -255,7 +255,7 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   SD-Turbo each refine box is painted on its own. Refining boxes at strength 0.2 cut that trail (swept area 14.8 ->
   17.6 dB) and steadied pans, but on the owner's PC a large object still left a blurred box and a smear (13.1 dB).
   `OGEC-9c` removes that by painting uncovered background from one whole frame per 8 (24-25 dB in the cloud, about
-  the per-frame level; plan 9.23, PC recheck open). It needs up to 8 frames of look-ahead and one whole-frame paint per
+  the per-frame level; 26.2 dB on the owner's PC; plan 9.23). It needs up to 8 frames of look-ahead and one whole-frame paint per
   window (moving objects 27-30% slower than without it, pans a third faster). The object itself is still painted
   lightly, and background uncovered only on a clip's very last frame still comes from a box.
   Per-frame refinement has no trail but flickers and costs about 2x more.
@@ -320,6 +320,7 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 
 - `OGEC-9` video loop: [`143229Z`](../../HistoryTest/runs/2026-12-05_143229Z_runtime-ogec_70d2fcb/RUN.md) (per-frame baseline and first loop), [`151035Z`](../../HistoryTest/runs/2026-12-05_151035Z_runtime-ogec_d4b3729/RUN.md), [`152645Z`](../../HistoryTest/runs/2026-12-05_152645Z_runtime-ogec_b4050fc/RUN.md) (shipped loop: still 7.7x,
   pan 2.3x and steadier, moving object 2.6x with a trail). Plan 9.12.
+- `OGEC-8a` many-step patch profile and few-step vs many-step CLIP check: [`114936Z`](../../HistoryTest/runs/2026-12-22_114936Z_runtime-ogec_377cf20/RUN.md) (SD-Turbo 1-4 steps 0.32-0.33 vs SD 2.1 20 steps 0.335; permanent patch freezing negative). Plan 9.24.
 - `OGEC-9c` look-ahead plate: [`092752Z`](../../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md) (swept area 15.3 -> 25.1 dB and 17.3 -> 24.2 dB, pan 1.5x faster). Plan 9.23.
 - `OGEC-9b` trail: proxy matrix [`225241Z`](../../HistoryTest/runs/2026-12-06_225241Z_runtime-ogec_6c0d66c/RUN.md) (moving object 37.6 -> 52.6 dB, still and pan
   unchanged), trail scores [`225301Z`](../../HistoryTest/runs/2026-12-06_225301Z_runtime-ogec_6c0d66c/RUN.md) (SD-Turbo 13.8 -> 14.8 dB; per-frame 24.2 dB) and the SD-Turbo runs

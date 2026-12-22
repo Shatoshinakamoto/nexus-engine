@@ -1,0 +1,11 @@
+id: 2026-12-22_104902Z_share_218ef76
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 644
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 453.3
+commit: 218ef76a42a4c724f15c95b71fd2cdede7958e65
+machine: cloud

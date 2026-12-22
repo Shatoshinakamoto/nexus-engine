@@ -19,7 +19,7 @@
 import { useState } from "react";
 import { Badge, Button, Card, KeyValues } from "./ui";
 import { Markdown } from "../lib/markdown";
-import { formatBytes, gradeLabel, scoreBadges, type Listing } from "../lib/sharePreview";
+import { commonsBadges, formatBytes, gradeLabel, scoreBadges, type Listing } from "../lib/sharePreview";
 
 export interface SharePreviewProps {
   listing: Listing;
@@ -28,7 +28,7 @@ export interface SharePreviewProps {
   /** Plain reason for the grade (from `nexus-share fit`). */
   reason?: string;
   /** README text from prepareReadme / parsePreview; loaded lazily by the caller. */
-  readme?: { text: string; generated: boolean; truncated: boolean } | null;
+  readme?: { text: string; generated: boolean; truncated: boolean; pending?: boolean } | null;
   onShowReadme?: () => void;
   onLink?: (url: string) => void;
 }
@@ -44,13 +44,21 @@ export function SharePreview({ listing, grade, reason, readme, onShowReadme, onL
     <Card
       title={listing.title}
       subtitle={`${listing.kind} · v${listing.version} · ${listing.licence}`}
-      actions={<Button size="sm" variant="ghost" label={open ? "Hide README" : "Show README"} onClick={toggle} />}
+      actions={
+        <Button size="sm" variant="ghost" aria-expanded={open} onClick={toggle}>
+          {open ? "Hide README" : "Show README"}
+        </Button>
+      }
     >
       <p>{listing.summary}</p>
       <div className="row wrap gap-sm">
         {g ? <Badge tone={g.tone}>{g.label}</Badge> : null}
         {/* NBS-26: benchmark scores loaded on this node; plain text badges. */}
         {scoreBadges(listing.scores).map((b) => (
+          <Badge key={b.text} tone={b.tone}>{b.text}</Badge>
+        ))}
+        {/* ENW-21: packs show the replay votes of the hub's embodied commons instead of a second vote here. */}
+        {commonsBadges(listing.commons).map((b) => (
           <Badge key={b.text} tone={b.tone}>{b.text}</Badge>
         ))}
         {listing.pq ? <Badge tone="info">Post-quantum signed</Badge> : null}
@@ -77,7 +85,7 @@ export function SharePreview({ listing, grade, reason, readme, onShowReadme, onL
             <p className="muted small">Loading the README…</p>
           ) : (
             <>
-              {readme.generated ? <p className="muted small">The publisher did not include a README. This page was made from the signed listing.</p> : null}
+              {/* A page the runtime built from the signed listing says so itself, in its last line. */}
               {/* SECURITY: safe renderer, no onRunCode: shared code blocks are display only (CWE-79, CWE-94). */}
               <Markdown text={readme.text} onLink={onLink} headings="doc" />
               {readme.truncated ? <p className="muted small">The README was longer than 256 KiB and was cut.</p> : null}

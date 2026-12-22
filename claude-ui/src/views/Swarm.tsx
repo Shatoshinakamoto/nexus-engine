@@ -6,6 +6,7 @@
  *          sharing switches, kill switch and downloads from peers (SWM-5 / SWM-9, previously command-line only),
  *          and since 2026-12-02 the Network training card (components/NetworkTraining.tsx, NT-09).
  *          Since 2026-12-22 the Community card (components/CommunityShare.tsx, CSH-10): seed and fetch community packages.
+ *          Since 2026-12-22 the "Score on this computer" card (components/BenchPick.tsx, NBS-47): read-only.
  *          Since 2026-12-08 (NXLLM N4) router / cluster / peer nodes drive the swarm directly: "Run graph" compiles
  *          the graph (lib/swarmGraph.ts compileSwarmRun) into a split run and sends it to `swarmGenerate`.
  * Security: peers/labels render as text only; imports are shape-checked and size-limited.
@@ -16,6 +17,7 @@ import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Select, St
 import { NetworkTrainingCard } from "../components/NetworkTraining";
 import { PeerSwarm } from "../components/PeerSwarm";
 import { CommunityShare } from "../components/CommunityShare";
+import { BenchPick } from "../components/BenchPick";
 import { ShareCompute } from "../components/ShareCompute";
 import { addNode, compileSwarmRun, connect, disconnect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph, type SwarmNodeKind } from "../lib/swarmGraph";
 import { swarmGenerateBody, swarmGenerateProblem, swarmGenerateResult, type SwarmGenerateResult } from "../lib/desktopTasks";
@@ -139,6 +141,7 @@ export function SwarmView() {
     <Page title="Swarm & Graph" description="Turn the peer swarm on or off, design the sliced-swarm topology, review peers and plan a distributed sweep.">
       <PeerSwarm />
       <CommunityShare />
+      <BenchPick />
       <ShareCompute />
       <NetworkTrainingCard />
       <Card

@@ -75,7 +75,7 @@ test("README images become links and text is capped", () => {
   assert.ok(big && big.truncated && big.text.length === MAX_README_CHARS);
   assert.equal(prepareReadme(42), null);
   const p = parsePreview({ markdown: "<script>x</script>", generated: true, truncated: false });
-  assert.deepEqual(p, { text: "<script>x</script>", generated: true, truncated: false });
+  assert.deepEqual(p, { text: "<script>x</script>", generated: true, truncated: false, pending: false });
 });
 
 test("every grade has a label and only the top three are one click", () => {
