@@ -2747,3 +2747,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_151821Z_site_d8f6790,2026-12-22T15:18:21Z,site,d8f6790,,cloud container,pass,,,,Site and documentation checks after the documentation corrections
 2026-12-22_152139Z_site_c3fc33f,2026-12-22T15:21:39Z,site,c3fc33f,,cloud container,pass,,,,Site and documentation checks after the documentation corrections
 2026-12-22_153811Z_site_8f6de58,2026-12-22T15:38:11Z,site,8f6de58,,cloud container,pass,22,0,0,Site diagrams keep their < and > signs
+2026-12-22_154009Z_site_6e6f1a6,2026-12-22T15:40:09Z,site,6e6f1a6,,cloud container,pass,22,0,0,"Site diagrams keep their signs, long formulas fit a phone"

@@ -6,7 +6,7 @@
   one ([site tools](commands/site-tools.md)).
 - A long formula inside a sentence, or a long address, no longer makes a page wider than a phone.
 
-Run: @@RUN@@
+Run: [`2026-12-22_154009Z_site_6e6f1a6`](../HistoryTest/runs/2026-12-22_154009Z_site_6e6f1a6/RUN.md) (22 site tests passed, 0 failed)
 
 ## 2026-12-22 - Documentation: about 40 statements corrected against the code
 
