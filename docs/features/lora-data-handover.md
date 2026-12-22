@@ -140,7 +140,7 @@ original.
 | zeroize | =1.9.2 (already in the lock through aws-lc-rs; newest stable) | Wipes buffers that held keys or plain data | OSV.dev query 2026-12-22: no advisory |
 | sha2, hex, serde, serde_json, ring | workspace pins, unchanged | SHA-256 of the data, hex, records, Ed25519 | unchanged by this feature |
 
-No new crate enters the build. A scanner was not run in this session; verify with `cargo audit` and
+No new crate enters the build. Only OSV.dev was asked; no scanner was run over the whole lock file. Verify with `cargo audit` and
 `osv-scanner --lockfile Cargo.lock`.
 
 ## 6. Limitations and known risks
@@ -151,6 +151,7 @@ No new crate enters the build. A scanner was not run in this session; verify wit
 | Deleting the copy is a promise. On flash storage, snapshots, backups and compressed or copy-on-write file systems an overwrite may not reach old blocks | Providers: keep the work folder on an encrypted volume and out of backups |
 | No outside review of the file format yet | Do not rely on it alone for data whose leak would be serious (open follow-up) |
 | Not a FIPS 140-3 validated configuration (X25519, non-FIPS build) | P-256 suite and FIPS build are an open follow-up |
+| A `data-open` that is killed half-way (power cut, task manager) leaves `<out>.part` with plain data in it, readable by your account only | The next call for the same `--out` stops with `part_exists`; look at the file and remove it |
 | The header shows who works with whom: job id and both signing keys are readable | Send the package over a private channel if that matters |
 | No forward secrecy beyond replacing the data key: whoever later steals the private data key can open recorded packages sealed to it | Replace the key often (`--new`); keep `--days` short |
 | A provider that replaced its key cannot open packages sealed to the old one | Seal again to the new statement |
@@ -175,6 +176,7 @@ No new crate enters the build. A scanner was not run in this session; verify wit
 | `data_too_big` | The data is larger than `--max-mb` | Raise `--max-mb` if you want to accept it |
 | `data_key_mismatch` | Key file and statement in the key folder do not belong together, or were signed by another machine | `data-key --new` |
 | `key-file-not-private` | Other accounts can read the private key | Treat the key as leaked: `data-key --new`, and fix the folder's permissions |
-| `out_exists` | The output file exists | Choose another name; nothing is ever overwritten |
+| `out_exists` | The output file exists | Choose another name; an existing file is not overwritten |
+| `part_exists` | `<out>.part` is left from a run that was killed | Remove it (it may hold plain data), then try again |
 | `not_this_jobs_data` | `data-wipe` on a file that is not this job's data | Point it at the file `data-open` wrote |
 | `pq_required` | The policy wants ML-DSA signatures and a file has none | Sign with `--pq`, or drop `--require-pq` |

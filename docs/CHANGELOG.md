@@ -1,3 +1,23 @@
+## 2026-12-22 - LoRA training service: training data sealed for one provider (LTS-2)
+
+### Added
+- `nexus-distil data-key`, `data-seal`, `data-open` and `data-wipe` ([commands](commands/nexus-distil.md#data-hand-over),
+  [feature page](features/lora-data-handover.md)): the requester of a signed LoRA job encrypts the job's training data for
+  one provider's data key; the provider opens it into a file only its account can read, and removes that copy after the
+  job. Nothing is sealed without `--release-yes`, `private` data and local jobs are never sealed, and both sides check
+  that the signed job allows this provider. **The provider that trains can read the data**; encryption protects the way
+  there and the package file. Deletion on the provider's machine is a promise.
+- Formats `nexus-lora-datakey-v1` (a provider's signed data key) and `nexus-lora-data-v1` (the package), described in
+  [distil-record-formats](files/distil-record-formats.md). ML-KEM-768 and X25519 together, HKDF-SHA256, AES-256-GCM in
+  64 KiB chunks, all from `aws-lc-rs`. The exact file format has had no outside review yet.
+- Gate [`scripts/real/lts_handover_real.sh`](commands/lts-handover-real.md): the real program on a real training file,
+  with attacks on the package.
+
+### Changed
+- `crates/nexus-distil` depends on `aws-lc-rs` (workspace pin 1.20.0) and `zeroize` 1.9.2. Both were already in
+  `Cargo.lock`; no new package enters the build.
+- Plan row LTS-2 is done; the master roadmap row counts 25 rows: 10 done, 2 partial, 13 open.
+
 ## 2026-12-22 - SD-Turbo makes a 512-pixel picture in about 10 seconds instead of 40 (LTX-E32, opt-in), and the planner checked on the owner's PC
 
 ### Added

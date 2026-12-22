@@ -836,10 +836,12 @@ fn zero_fill(f: &mut File) -> std::io::Result<()> {
 /// Creates `out` as a NEW owner-only file through `<out>.part`, so `out` appears whole or not at all.
 ///
 /// When `fill` fails, the part file is overwritten with zeros and removed: a refused package leaves no plain data
-/// behind (CWE-459). The file is written without a buffer of its own, so no copy of the data stays in memory here.
+/// behind (CWE-459). A program that is killed half-way cannot do that: its `<out>.part` stays (owner-only) and the next
+/// call for the same `out` stops with `part_exists`, so the leftover is noticed and removed by the person. The file is written without a buffer of its own, so no copy of the data stays in memory here.
 ///
 /// # Errors
-/// `out_exists`, `write_failed`, the permission codes of `nexus_pq_sign::key_file`, and what `fill` returns.
+/// `out_exists`, `part_exists`, `write_failed`, the permission codes of `nexus_pq_sign::key_file`, and what `fill`
+/// returns.
 fn write_new<T>(
     out: &Path,
     fill: impl FnOnce(&mut File) -> Result<T, String>,
@@ -847,6 +849,7 @@ fn write_new<T>(
     // SECURITY: never overwrites and never follows a link at the target (CWE-59).
     ensure(fs::symlink_metadata(out).is_err(), "out_exists")?;
     let part = suffixed(out, ".part");
+    ensure(fs::symlink_metadata(&part).is_err(), "part_exists")?;
     // SECURITY: owner-only before the first byte (CWE-732). `create_new` fails if the part file exists.
     let mut f = key_file::create_private(&part).map_err(|c| match c.as_str() {
         "key-write-failed" => "write_failed".to_string(),
@@ -1069,7 +1072,7 @@ pub fn open_file(
 /// - The file is only touched when its content is exactly the data of `job_record`, so the command cannot be
 ///   pointed at another file by mistake. Hash and overwrite use ONE open handle, so what is overwritten is what
 ///   was hashed (CWE-367); a link at `path` is refused (CWE-59).
-/// - Best effort only (NIST SP 800-88 Rev. 1): on SSDs, copy-on-write or compressed file systems, snapshots and
+/// - Best effort only (NIST SP 800-88 calls for more on such media): on SSDs, copy-on-write or compressed file systems, snapshots and
 ///   backups, old blocks can survive an overwrite. And nobody else can check that a provider ran this at all:
 ///   deletion on someone else's machine is a promise (plan section 6.2).
 pub fn wipe_file(job_record: &[u8], path: &Path, policy: Policy) -> Result<u64, String> {
@@ -1249,6 +1252,14 @@ mod tests {
             }
             // An existing output is never overwritten.
             assert_eq!(open(&c, &c.package, "out.jsonl").unwrap_err(), "out_exists");
+            // What a killed program left behind is reported and left for the person to look at.
+            let left = c.dir.join("later.jsonl.part");
+            fs::write(&left, b"leftover").unwrap();
+            assert_eq!(
+                open(&c, &c.package, "later.jsonl").unwrap_err(),
+                "part_exists"
+            );
+            assert_eq!(fs::read(&left).unwrap(), b"leftover");
             fs::remove_dir_all(&c.dir).unwrap();
         }
     }
