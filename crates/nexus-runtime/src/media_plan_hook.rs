@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/media_plan_hook.rs
+// @security NIST SP 800-53 SC-5 / SC-6 / SI-10, CWE-20 / CWE-209 / CWE-400 / CWE-770 (detail below)
 // Purpose: LTX-E30 (docs/roadmap/LTX-CONCEPTS-PLAN.md): the OPT-IN hook that puts the media job planner
 //          (`media_plan.rs`) around a real SD-Turbo text-to-image job. Before the job it asks the planner
 //          whether the job fits in the memory that is free right now and lets it pick the decoder (full when

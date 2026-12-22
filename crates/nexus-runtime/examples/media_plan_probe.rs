@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/examples/media_plan_probe.rs
+// @security NIST SP 800-53 SI-10, CWE-20 / CWE-200 / CWE-400 (detail below)
 // Purpose: LTX-E1..E4 measurement probe (docs/roadmap/LTX-CONCEPTS-PLAN.md, docs/features/media-job-planner.md).
 //          Runs ONE real SD-Turbo picture on the CPU and prints one JSON line with the time of each stage (load,
 //          text encode, one denoise step, decode) and the peak memory of each stage. The media job planner's memory

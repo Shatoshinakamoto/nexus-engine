@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/examples/sd_turbo_paths.rs
+// @security NIST SP 800-53 SI-10, CWE-20 / CWE-200 / CWE-377 / CWE-400 (detail below)
 // Purpose: LTX-E28 / LTX-E29 / LTX-E30 evidence tool (docs/roadmap/LTX-CONCEPTS-PLAN.md,
 //          docs/features/media-job-planner.md). Makes the SAME real SD-Turbo picture twice, down two paths of
 //          the engine, and prints how far the two pictures are apart:

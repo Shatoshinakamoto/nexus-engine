@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/src/media_plan.rs
+// @security NIST SP 800-53 SI-10 / SC-5, CWE-20 / CWE-190 / CWE-400 / CWE-732 (detail below)
 // Purpose: LTX-E1..E4 media job planner ("will this picture run on this machine, and how long will it take?").
 //          Pure logic, no engine is touched and nothing is run. It prices a picture or video request in latent
 //          cells, predicts its peak memory from a law fitted to measured real runs, compares that with the memory
