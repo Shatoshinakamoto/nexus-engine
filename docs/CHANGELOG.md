@@ -22,7 +22,8 @@
   two rounds could cover different rows.
 - The distillation pages are linked from the master roadmap; `scripts/master-roadmap-check.py` failed on main without them.
 
-Runs: RUNS_TODO
+Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests, 6 runner tests, roadmap checks](../HistoryTest/runs/2026-12-22_121103Z_distil_ddfbf45/RUN.md),
+[second real run with Qwen2.5 0.5B and 1.5B](../HistoryTest/runs/2026-12-22_112026Z_distil_13f62b8/RUN.md).
 
 ## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
 

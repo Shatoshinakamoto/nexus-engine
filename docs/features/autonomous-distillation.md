@@ -187,6 +187,9 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | [2026-12-22_101330Z_distil_6387e08](../../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md) | The signed scores, the teacher's benchmark answers and the two ledger records of that run |
 | [2026-12-22_102111Z_distil_b815739](../../HistoryTest/runs/2026-12-22_102111Z_distil_b815739/RUN.md) | **Failed** after merging main: 1 of the 5 training tests got `ledger_in_use`. Cause and fix are in the run's note |
 | [2026-12-22_104314Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104314Z_distil_f327219/RUN.md) | 53 tests after the lock fix (one new: a lock held for an instant) |
+| [2026-12-22_112026Z_distil_13f62b8](../../HistoryTest/runs/2026-12-22_112026Z_distil_13f62b8/RUN.md) | Gate `dst_distil_real.sh` again with the row-by-row answer check: all checks held, adapter kept, answers `no_clear_difference` |
+| [2026-12-22_121103Z_distil_ddfbf45](../../HistoryTest/runs/2026-12-22_121103Z_distil_ddfbf45/RUN.md) | DST-14 on merged main: lock, format, lint, 54 + 6 crate tests (with the simulation of the rule), 5 training tests, 9 runtime unit tests, 6 tests of the runner scripts, roadmap checks |
+| [2026-12-22_120023Z_distil_990db3c](../../HistoryTest/runs/2026-12-22_120023Z_distil_990db3c/RUN.md) | The same steps without stop-on-error; see its note |
 | [2026-12-22_104318Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104318Z_distil_f327219/RUN.md) | Format and lint after the lock fix |
 | [2026-12-22_104458Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md) | The 5 training tests 200 times side by side after the lock fix: no failure |
 | [2026-12-22_102700Z_distil_b815739](../../HistoryTest/runs/2026-12-22_102700Z_distil_b815739/RUN.md) | 9 unit tests in the runtime on the merge of main |
