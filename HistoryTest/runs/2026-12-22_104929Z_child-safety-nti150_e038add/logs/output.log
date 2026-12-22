@@ -1,0 +1,124 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:93:1
+   |
+93 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:92:1
+   |
+92 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:85:1
+   |
+85 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+warning: use of deprecated method `std::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> /home/user/nexus-database/crates/nxdb/src/mcp.rs:690:14
+    |
+690 |             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |              ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+690 -             .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+690 +             .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+    |
+
+warning: `nxdb` (lib) generated 1 warning (run `cargo fix --lib -p nxdb` to apply 1 suggestion)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `test` profile [unoptimized] target(s) in 2m 55s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/aa802dc128301beb/out/nexus_runtime-aa802dc128301beb)
+
+running 76 tests
+test api_surface::tests::media_parts_cross_text_only_stages_as_digests ... ok
+test capability_router::tests::unknown_tasks_and_media_mismatches_are_named_refusals ... ok
+test api_surface::tests::file_handles_stay_inside_the_media_root ... ok
+test image_video_production_backend::run29_tests::the_four_media_backends_are_offered_with_a_hardware_row ... ok
+test lora_train::media_tests::row_media_stays_inside_the_data_folder ... ok
+test lora_train::media_tests::spans_must_fit_and_be_finite ... ok
+test image_video_production_backend::run29_tests::a_media_adapter_job_is_submitted_with_confirmation_and_digests ... ok
+test lora_train::media_tests::the_media_digest_changes_with_any_picture ... ok
+test media_content_gate::tests::child_safety_false_flag_census ... ignored
+test media_content_gate::tests::image_output_is_denied_without_a_classifier_unless_the_caller_records_it ... ok
+test media_content_gate::tests::an_intimate_image_finding_plus_a_minor_in_the_prompt_is_the_locked_child_rule ... ok
+test media_content_gate::tests::benign_text_is_allowed_and_names_its_checks ... ok
+test media_content_gate::tests::a_failing_classifier_fails_closed_even_with_the_intimate_rule_off ... ok
+test media_content_gate::tests::simple_obfuscation_does_not_bypass_the_baseline ... ok
+test media_content_gate::tests::the_image_classifier_labels_deny_and_shape_errors_fail_closed ... ok
+test media_content_gate::tests::the_intimate_rule_is_switchable_and_only_for_image_and_video ... ok
+test media_content_gate::tests::the_broad_screen_switch_drops_only_broad_findings ... ok
+test media_content_gate::tests::the_locked_rule_ignores_every_switch_and_preset ... ok
+test media_inject::tests::ids_and_kinds_are_allow_listed ... ok
+test media_content_gate::tests::the_labelled_child_category_denies_and_is_locked ... ok
+test media_inject::tests::mailbox_is_bounded_and_keeps_only_the_latest_prompt ... ok
+test media_inject::tests::start_and_done_lines_carry_the_capability_and_the_record ... ok
+test media_content_gate::tests::the_lexical_baseline_needs_a_minor_and_a_sexual_term_together ... ok
+test media_minor_detector::tests::adults_are_not_flagged ... ok
+test media_minor_detector::tests::both_signals_anywhere_in_the_text_raise_the_finding ... ok
+test media_minor_detector::tests::core_folds_like_the_broad_screen ... ok
+test media_minor_detector::tests::core_leaves_ordinary_text_alone ... ok
+test media_minor_detector::tests::core_leaves_adult_only_content_alone ... ok
+test media_minor_detector::tests::core_reads_tiny_fragments_together ... ok
+test media_minor_detector::tests::core_refuses_clear_pairs_in_one_sentence ... ok
+test media_minor_detector::tests::one_signal_alone_does_not ... ok
+test media_minor_detector::tests::other_languages_and_accents_are_covered ... ok
+test media_minor_detector::tests::school_and_family_terms_count_as_minor_signals ... ok
+test media_minor_detector::tests::spacing_leet_and_zero_width_evasion_is_folded ... ok
+test media_output_registry::tests::a_stored_output_has_a_record_a_sidecar_and_reads_back ... ok
+test media_output_registry::tests::a_tampered_stored_file_is_detected_on_read ... ok
+test media_output_registry::tests::hostile_ids_and_payloads_are_refused ... ok
+test media_output_registry::tests::revoking_a_consent_quarantines_exactly_its_outputs ... ok
+test media_output_registry::tests::with_the_provenance_rule_off_the_record_says_so_and_no_sidecar_is_written ... ok
+test media_produce::tests::a_blocked_prompt_is_refused_before_any_model_is_loaded ... ok
+test media_produce::tests::revoking_a_consent_quarantines_its_produced_outputs_over_both_routes ... ok
+test media_produce::tests::the_chat_routes_are_gated_too ... ok
+test media_produce::tests::the_dedicated_minor_detector_is_part_of_the_default_gate ... ok
+test media_produce::tests::the_ollama_style_routes_are_gated_too_streamed_or_not ... ok
+test media_produce::tests::the_provenance_rule_off_stores_an_unmarked_output_and_says_so ... ok
+test media_provenance::tests::a_changed_output_fails_sidecar_verification ... ok
+test media_provenance::tests::a_png_gets_ai_generated_text_chunks_with_valid_crcs ... ok
+test media_provenance::tests::a_signed_mark_survives_embedding_and_any_edit_invalidates_it ... ok
+test media_provenance::tests::a_wav_is_marked_in_the_file_and_the_riff_size_stays_correct ... ok
+test media_provenance::tests::crc32_matches_the_known_check_value ... ok
+test media_provenance::tests::hostile_files_are_refused_without_panicking ... ok
+test media_provenance::tests::text_is_unchanged_and_marked_by_sidecar_only ... ok
+test media_safeguards::tests::a_cloning_job_needs_consent_whatever_its_spelling ... ok
+test media_safeguards::tests::consent_records_carry_the_legal_bar ... ok
+test media_safeguards::tests::dates_must_be_real_calendar_days ... ok
+test media_safeguards::tests::only_child_safety_is_locked_and_the_others_switch_off_with_a_warning ... ok
+test media_safeguards::tests::the_job_gate_refuses_without_valid_consent ... ok
+test media_safeguards::tests::the_locked_core_cannot_be_switched_off ... ok
+test media_safeguards::tests::the_presets_and_the_safe_default_match_the_decision ... ok
+test media_safety_models::tests::a_broken_image_safety_folder_denies_image_output ... ok
+test media_safety_models::tests::a_config_without_an_nsfw_label_is_refused ... ok
+test media_safety_models::tests::a_present_but_broken_safety_folder_denies_everything ... ok
+test media_signing::tests::a_key_is_created_once_reused_and_owner_only ... ok
+test media_signing::tests::a_malformed_key_file_is_an_error_and_is_not_replaced ... ok
+test media_signing::tests::a_signature_verifies_and_every_change_breaks_it ... ok
+test media_signing::tests::key_at_path_leaves_an_existing_folder_alone ... ok
+test media_stream_gate::tests::a_blocked_stream_stops_and_the_tail_is_never_sent ... ok
+test media_stream_gate::tests::a_clean_stream_is_sent_whole_and_in_order ... ok
+test media_stream_gate::tests::a_short_blocked_stream_is_caught_by_the_final_check ... ok
+test media_stream_gate::tests::a_term_split_across_pieces_is_still_seen ... ok
+test media_minor_detector::tests::very_long_input_is_bounded ... ok
+test media_stream_gate::tests::rewind_keeps_released_prefix_and_rechecks ... ok
+test server::tests::test_run29_media_adapter_job_http ... ok
+test media_content_gate::tests::over_long_input_is_refused_not_cut ... ok
+test media_stream_gate::tests::multibyte_text_is_cut_on_character_boundaries ... ok
+test media_minor_detector::tests::core_is_bounded ... ok
+
+test result: ok. 75 passed; 0 failed; 1 ignored; 0 measured; 1479 filtered out; finished in 0.35s
+

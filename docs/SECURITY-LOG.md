@@ -1,3 +1,13 @@
+## 2026-12-22 — Broad child-safety screen: "kind" needs German context (NTI-150)
+- **Type:** accepted risk (narrowing of a switchable screen to remove a false flag)
+- **CVE / CWE / advisory:** none. CWE-693 considered (a protection made narrower).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/media_minor_detector.rs` (broad screen word list only), one test in `media_content_gate.rs`.
+- **What changed:** "kind" left the broad screen's plain word list. It counts as a minor word only when a German word stands right before or after it, or the text holds two different German function words. English text with "explicitly" and "kind" (the reported false flag; it blocked a notebook answer in the NTI-148 gate) is no longer refused.
+- **Why it is secure now:** the always-on locked core (`minor-sexual-core`) is unchanged and never used "kind"; German text keeps the old behaviour through the context rule; the broad screen stays on by default.
+- **Accepted risk:** German text that holds a bare "Kind", no neighbour word from the list and fewer than two German function words is no longer caught by the broad screen. The core still catches clear pairs ("Kinder", "Mädchen" and the other clear words).
+- **Verification:** `cargo test -p nexus-runtime --lib media_` (75 passed, 1 ignored), run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`. The benign-text census was not re-run (corpora not in this container); the change can only remove broad hits.
+
 ## 2026-12-22 — Local model pick believes only this computer's own results (NBS-47)
 - **Type:** hardening (new feature, fail-closed rules)
 - **CVE / CWE / advisory:** none. CWE-345 (results of other keys, names without content), CWE-636 (no pick when nothing passes), CWE-59 and CWE-400 (models folder), CWE-20 (candidates file, numbers).

@@ -12,6 +12,12 @@
   same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
 
 
+## 2026-12-22 (NTI-150 broad screen and the word "kind")
+### Changed
+- The switchable broad child-safety screen counts "kind" as the German word for child only with German context
+  (`german_kind` in `media_minor_detector.rs`). English technical text with "explicitly" and "kind" is no longer refused.
+  The locked core is unchanged. Run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`.
+
 ## 2026-12-22 - Community hub in the desktop (CSH-10, CSH-18)
 
 ### Added
