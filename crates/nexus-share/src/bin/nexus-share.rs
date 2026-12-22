@@ -41,7 +41,7 @@ use nexus_share::manifest::verify_bytes;
 use nexus_share::manifest::Manifest;
 use nexus_share::preview::preview;
 use nexus_share::publish::now_utc;
-use nexus_share::publish::{export_car, install, stage, InstallLimits, PackOptions};
+use nexus_share::publish::{export_car, install, stage, PackOptions};
 use nexus_share::snapshot;
 use nexus_share::unixfs::{add_dir, add_file, NullSink};
 use nexus_share::vote::{tally, Vote};
@@ -371,7 +371,9 @@ fn main() {
                 std::fs::read(dir.join("manifest.json")).unwrap_or_else(|_| fail("read_failed"));
             let car = std::fs::File::open(dir.join("content.car"))
                 .unwrap_or_else(|_| fail("read_failed"));
-            let mut lim = InstallLimits::default();
+            // CSH-22: limits sized from the signed file sizes (large models fetch without guessing).
+            let pre = verify_bytes(&mbytes, policy(&a)).unwrap_or_else(|e| fail(&e));
+            let mut lim = nexus_share::licence::limits_for(&pre.manifest);
             if let Some(m) = a.one("--max-bytes") {
                 lim.max_total_bytes = m.parse().unwrap_or_else(|_| usage());
                 lim.max_blocks =
@@ -555,6 +557,11 @@ fn main() {
         }
         "seed" => {
             let dir = PathBuf::from(a.pos.first().unwrap_or_else(|| usage()));
+            // SECURITY / licence (CSH-22): only verified packages whose licence allows full copies are served.
+            let mbytes =
+                std::fs::read(dir.join("manifest.json")).unwrap_or_else(|_| fail("read_failed"));
+            let v = verify_bytes(&mbytes, policy(&a)).unwrap_or_else(|e| fail(&e));
+            nexus_share::licence::may_seed(&v.manifest).unwrap_or_else(|e| fail(&e));
             let store = open_store(&a.req("--store"), &a);
             let car = std::fs::File::open(dir.join("content.car"))
                 .unwrap_or_else(|_| fail("read_failed"));
@@ -592,7 +599,8 @@ fn main() {
                 usage();
             }
             let refs: Vec<&dyn BlockPeer> = peers.iter().map(|p| p as &dyn BlockPeer).collect();
-            let mut lim = InstallLimits::default();
+            // CSH-22: limits sized from the signed file sizes (large models fetch without guessing).
+            let mut lim = nexus_share::licence::limits_for(&v.manifest);
             if let Some(m) = a.one("--max-bytes") {
                 lim.max_total_bytes = m.parse().unwrap_or_else(|_| usage());
                 lim.max_blocks =

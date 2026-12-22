@@ -44,7 +44,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `pack` | source folder | - | Copies to `DIR/content` (staging), redacts, checks the kind, signs `DIR/manifest.json`, writes `DIR/content.car` and `DIR/redaction-report.json`, then removes the staging copy. The package is only `manifest.json` + `content.car` | source folder never changed |
 | `--keep-staged` | - | off | Keep `DIR/content`, the unsigned staged copy, to review what was redacted. `verify`/`install` never read it | **unsigned working data, not the package** |
 | `--out` | new folder | required | Output folder; must not exist | no overwrite |
-| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow` (`embodied-pack nxdb-pack dataset` are refused for now) | per-kind file allow-list |
+| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack dataset` (`dataset` only with `NEXUS_SHARE_DATASETS=on`) | per-kind file allow-list |
 | `--name` / `--version` / `--title` / `--summary` / `--licence` | text | required | Manifest fields ([format](../files/share-package-format.md)) | validated |
 | `--key-dir` | folder | required | Holds `share-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` | keep private; refused if readable by others |
 | `--pq` | - | off | Also sign with ML-DSA-65 (hybrid, both required) | post-quantum ready |
@@ -57,7 +57,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `verify` | package folder | - | Checks signature, CAR blocks, root, every file, kind and compat; unpacks to a temp folder and removes it | fails closed |
 | `install` + `--to` | new folder | required | Same checks, keeps the files | folder removed on any failure |
 | `--require-pq` | - | from `NEXUS_REQUIRE_PQ` | Refuse Ed25519-only signatures | |
-| `--max-bytes` | integer | 1 GiB | Install size cap (raise for models) | zip-bomb guard |
+| `--max-bytes` | integer | signed size + 2 % + 64 MiB (max 4 TiB) | Install size cap; the default comes from the verified manifest's file sizes (CSH-22) | zip-bomb guard |
 | `inspect-lora` | adapter | - | Prints the LoRA compat block (`.nxu`, PEFT folder or `adapter_model.safetensors`, GGUF LoRA) | header-only read |
 | `profile` + `--hash` | model | no hash | Prints format, architecture, family, layer count and the model compat block; `--hash` adds the weights SHA-256 (slow) | header-only unless `--hash` |
 | `fit` | - | - | Grades an adapter (file or verified LoRA manifest) against a model | `--manifest` verifies the signature first |
@@ -85,7 +85,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `snapshot` | - | - | Writes signed pages `page-0001.json`... of the matching listings to a new folder | signs with your key |
 | `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package. Whatever the publisher put between `<!-- nexus-bench:start -->` and `<!-- nexus-bench:end -->` is replaced by a "pending" note, and a publisher line imitating the network heading is labelled as publisher text (NBS-25) | 256 KiB cap, symlinks refused; publisher cannot fake network results |
 | `--results` | Markdown file ≤ 64 KiB | none | The network's block from this node's `nexus-bench block`; fills the section (or is appended) | must start with the network heading |
-| `seed` | package folder | - | Reads `content.car`, checks every block, stores the blocks in `--store` | blocks re-hashed |
+| `seed` | package folder | - | Verifies `manifest.json` and its licence rules first (pointer-only and no-redistribute models are refused: `pointer_only`, `licence_pointer_only:*`), then reads `content.car`, checks every block, stores the blocks in `--store` | blocks re-hashed; licence gate (CSH-22) |
 | `--store` | folder | required | Block store (created 0700; must not be a link) | holds what you seed or fetched |
 | `--store-max-bytes` | integer | 20000000000 | Store cap (plan decision CSH-D3) | disk exhaustion guard |
 | `fetch` | - | - | Fetches the manifest's content from `--peer-store` folders in parallel (protocol bytes as over the swarm), bans a peer on a wrong block, resumes from `--store`, then installs into `--to` with every install check | fails closed; `--to` removed on failure |
@@ -98,7 +98,8 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--note` | text, at most 280 characters | none | Short plain-text note | control characters refused (`bad_note`) |
 | `votes` | vote files | - | Verifies votes for this exact item version and prints `tally` (per `with`: works, broken, Wilson `score`) and `rejected` | publisher's own votes and wrong-item votes never count |
 
-Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). Output: pretty JSON on
+Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). `NEXUS_SHARE_DATASETS`
+(`on/1/true` enables the `dataset` kind for pack, verify, install and fetch; anything else keeps it off, CSH-26). Output: pretty JSON on
 stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error: secrets_found:2:persona.md`),
 2 usage.
 

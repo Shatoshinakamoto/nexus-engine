@@ -93,6 +93,12 @@ pub fn hook(store: Arc<DiskBlocks>) -> CommunityHook {
 /// # Errors
 /// CAR reader codes, `read_failed`, and the store's `write` codes (`store_full` at the cap).
 pub fn seed_package(store: &dyn Blocks, package_dir: &Path) -> Result<(String, usize), String> {
+    // SECURITY / licence (CSH-22): only a verified package whose licence allows full copies is served to peers;
+    // pointer-only items (gated or no-redistribute models) are never seeded.
+    let mbytes = std::fs::read(package_dir.join("manifest.json")).map_err(|_| "read_failed")?;
+    let v =
+        nexus_share::manifest::verify_bytes(&mbytes, nexus_pq_sign::hybrid::Policy::from_env())?;
+    nexus_share::licence::may_seed(&v.manifest)?;
     let f = std::fs::File::open(package_dir.join("content.car")).map_err(|_| "read_failed")?;
     let (root, n) = nexus_share::blocks::seed_car(
         store,

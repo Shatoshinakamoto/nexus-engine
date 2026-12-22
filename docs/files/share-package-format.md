@@ -29,7 +29,7 @@ Peers will depend on these exact bytes: a change needs a new `format` id.
 | `publisher` | object | no | `display_name` (1-64 plain text), `account` (slug); display only, the key counts |
 | `files` | array | yes | 1-1,000 `{path, bytes, sha256, cid}`, sorted by path bytes, unique; path = `/`-joined segments `[A-Za-z0-9._-]`, no leading `.`, at most 8 deep |
 | `root_cid` | string | yes | CIDv1 of the content folder |
-| `compat` | object | `lora`, `model` only | `lora`: [LoRA block](#4-lora-compat-block); `model`: `{format, architecture?, family?, layer_fingerprint, layer_count}` |
+| `compat` | object | `lora`, `model`, `embodied-pack`, `nxdb-pack` only | `lora`: [LoRA block](#4-lora-compat-block); `model`: `{format, architecture?, family?, layer_fingerprint, layer_count}`; pack kinds: [pack block](#4a-pack-compat-block-embodied-pack-nxdb-pack) |
 | `redaction` | object | set by publish | `{rules: ["nxred1"], removed, report_sha256}` |
 | `labels` | object | no | `{contains_scripts, mature}` booleans |
 | `parent` | string | no | manifest CID this version updates or forks |
@@ -82,6 +82,58 @@ ipfs dag export ROOT > pkg.car                        # CAR vector (SHA-256 c0df
 | `tested_on` | at most 64 `{sha256, result: ok|fail, bench?, score_delta_milli?}` publisher claims |
 
 Install re-derives the block from the adapter file and requires it to equal the signed one (except `tested_on`).
+
+## 4a. Pack compat block (`embodied-pack`, `nxdb-pack`)
+
+The content is exactly one signed embodied pack file (`*.nxemb` or `*.json`, format `nexus-embodb-pack-v1` / `-v2`)
+plus docs. `embodied-pack` is checked with nexus-embodb's verifier, `nxdb-pack` with the NXDB body's
+`body_pack::verify`: signatures, Merkle root, every segment present and v2 items, against the pack's own key.
+
+| Field | Rule |
+|---|---|
+| `pack_format` | `nexus-embodb-pack-v1` or `nexus-embodb-pack-v2` |
+| `pack_key` | the pack's Ed25519 signing key, 64 lowercase hex (importers still need to trust it) |
+| `pack_post_quantum` | true for the hybrid envelope v2 |
+| `apps` | 1-64 app ids, each 1-128 characters without control characters |
+| `segments` | segments present, from `atlas`, `recipes`, `skills`, `sounds`, `vocal` |
+| `merkle_root` | 64 lowercase hex |
+| `recipes`, `sounds`, `vocal` | v2 item counts, at most 1,000,000 |
+
+Install verifies the pack again and requires the re-derived block to equal the signed one.
+
+## 4b. Model and dataset licence rules (`model`, `dataset`, CSH-22 / CSH-26)
+
+These rules apply to `model` and `dataset` packages. The `licence` field is looked up in the licence registry `registry/unx-license-flags.json` (the same file the
+desktop Discover filters use, built into the binary).
+
+| Licence | Full copy (`content.car` with the weights) | Pointer-only listing (`--pointer-only --source-url`) | Seeding |
+|---|---|---|---|
+| Listed, without `unknown`, `no-host` or `attribution` | allowed | allowed | allowed |
+| Flag `attribution` (MIT, Apache-2.0, BSD, CC-BY ...) | allowed only with a licence or notice file at the package root (`LICENSE`, `LICENSE.md`, `LICENSE.txt`, `LICENCE`, `COPYING`, `NOTICE`, `NOTICE.md`, `NOTICE.txt`); else `licence_file_missing` | allowed | allowed |
+| Flag `no-host` | refused: `licence_pointer_only:licence_no_host` | allowed | refused |
+| `NOASSERTION`, flag `unknown` or not in the registry | refused: `licence_pointer_only:licence_unknown` | allowed | refused |
+
+Pointer-only packages are never seeded (`pointer_only`): `nexus-share seed` and the runtime's seed route verify the
+manifest and apply these rules before any block is stored or offered. Install, verify and fetch size their limits
+from the signed file sizes (total + 2 % + 64 MiB, at most 4 TiB) unless `--max-bytes` is given, so large models fetch
+without guessing a cap while a package still cannot unpack to more than it signed for.
+
+## 4c. Dataset compat block (`dataset`, CSH-26)
+
+The kind is **off by default**: packing, verifying and installing a dataset fail with `kind_not_enabled` unless
+`NEXUS_SHARE_DATASETS=on` (`1`, `true`) is set on that machine. Content: a `README.md` datasheet (required), data
+files `*.jsonl` (one JSON object per non-empty line), `*.csv` or `*.tsv` (strict UTF-8, lines at most 1 MiB), and
+docs. Parquet and other binary formats are refused for now. Every line is screened for personal data the shared
+redaction does not remove: phone numbers (10 to 15 digits with `+` or North American layout), US social security
+numbers (valid ranges), payment card numbers (Luhn valid) and e-mail addresses; any hit refuses the package with
+`dataset_pii:<file>:<line>:<what>` (no override). Install runs the same screen.
+
+| Field | Rule |
+|---|---|
+| `format` | `jsonl`, `csv`, `tsv`, or `mixed` |
+| `files` | number of data files, 1 to 100,000 |
+| `rows` | non-empty data lines (CSV/TSV header included) |
+| `pii_scan` | `nexus-share-pii-v1` (the screen's rule-set id) |
 
 ## 5. Index snapshot pages (`nexus-share-index-v1`)
 

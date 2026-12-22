@@ -4,6 +4,41 @@
 - Plan row NBS-19 partial: master queue-log replica and score snapshot witness built in nexus-p2p-private (fcb3c30)
   with the gateway route `GET /v1/bench/log` in nexus-p2p-network (8aa0c37f); sealed item vault open. Docs only here.
 
+## 2026-12-22 - CSH-26 dataset kind (off by default)
+
+### Added
+- `crates/nexus-share/src/dataset.rs`: the `dataset` kind packs, verifies and installs only with
+  `NEXUS_SHARE_DATASETS=on`: JSONL (objects), CSV or TSV plus a required `README.md` datasheet; every line goes
+  through a personal-data screen (phone, US SSN, Luhn-valid card, e-mail) that refuses the package
+  (`dataset_pii:<file>:<line>:<what>`); strict compat block (format, files, rows, `nexus-share-pii-v1`).
+
+### Changed
+- Datasets follow the model licence rules (registry lookup, notice file, pointer-only for unknown/no-host).
+- `kinds::check_content_with(kind, dir, datasets)` takes the switch explicitly; `check_content` reads the env.
+
+## 2026-12-22 - CSH-22 model kind licence rules and size limits
+
+### Added
+- `crates/nexus-share/src/licence.rs`: model packages look their licence up in `registry/unx-license-flags.json`;
+  unknown, `NOASSERTION` and no-host licences can only be listed pointer-only (`licence_pointer_only:*`), attribution
+  licences need a `LICENSE`/`NOTICE` file at the package root (`licence_file_missing`). `pack` applies it.
+
+### Changed
+- `nexus-share seed` and the runtime seed path (`share_node::seed_package`) verify the manifest first and refuse
+  pointer-only and no-redistribute packages (`pointer_only`).
+- `nexus-share verify|install|fetch` and the runtime fetch route size their limits from the signed file sizes
+  (total + 2 % + 64 MiB, at most 4 TiB) instead of a fixed 1 GiB, unless `--max-bytes` is given.
+
+## 2026-12-22 - CSH-24 embodied-pack and nxdb-pack kinds
+
+### Added
+- `crates/nexus-share/src/packs.rs`: the `embodied-pack` kind checks its one pack file with nexus-embodb's verifier
+  (`pack::verify_head_with`, `verify_segment`, `pack_v2::check_segments`), `nxdb-pack` with nxdb's
+  `body_pack::verify`; manifests carry a strict pack compat block (format, pack key, apps, segments, Merkle root,
+  v2 counts). `nexus-share pack|verify|install --kind embodied-pack|nxdb-pack` now work.
+
+### Changed
+- nexus-share depends on nexus-embodb and nxdb (first-party, path dependencies; no new third-party crates).
 ## 2026-12-22 - NBS-23 import review list reader
 
 ### Added
