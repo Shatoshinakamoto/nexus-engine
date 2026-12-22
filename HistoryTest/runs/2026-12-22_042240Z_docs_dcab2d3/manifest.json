@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "83bdd02246323ec1fbd26c44554b86b25b1b956882dd5bce91c2e6008dc997c0",
+   "size": 1538
+  },
+  "command.txt": {
+   "sha256": "61ca875fef0af80198d5fd49c62ed221fff59c64e67bbfdf62e73cb9f137d925",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "ca1c417149912eaed9f9fe4b2f6ed4d21b7db7cb922b4ec3726b383f08c390b1",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "b9fd640420b5080826f670efb7a4438c84786c80b80060a4b58128526047c51f",
+   "size": 1890
+  },
+  "results/summary.txt": {
+   "sha256": "d5f70023d0fafab0543d3bee3eb02f3ea4d950ebb0dd9ebbada35a2712a12488",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f5ca09a1dedd8d6f98976c16f80657afcc068796a8027f4b6fb831b07e0ccf15",
+  "run_id": "2026-12-22_042001Z_desktop_dcab2d3"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "dcab2d3db3acb1786a014b8d1c635a284da6c84e",
+  "count_unit": "",
+  "date_utc": "2026-12-22T04:22:40Z",
+  "dirty": true,
+  "duration_s": 6.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_042240Z_docs_dcab2d3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for the A2A desktop entries",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

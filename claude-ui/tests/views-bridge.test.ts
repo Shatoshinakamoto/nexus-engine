@@ -380,6 +380,11 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.coord.act("personSay", { projectId: "pj_0123456789abcdef", text: "x" }),
     bridge.coord.exportMemory("pj_0123456789abcdef", "private"),
     bridge.roster.get(),
+    // A2A desktop entries.
+    bridge.a2a.list(),
+    bridge.a2a.agent({ action: "remove", name: "gw" }),
+    bridge.a2a.directory("gw"),
+    bridge.a2a.task({ action: "get", agent: "gw", taskId: "run_1" }),
     bridge.usage.summary(7),
     bridge.code.run("python", "print(1)"),
     // NTI-78 browser agent.

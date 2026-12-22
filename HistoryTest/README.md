@@ -167,6 +167,10 @@ runs.
 |---|---|---|---|---|
 | 2026-12-22 04:28:00 | bench | `134ee9b` | pass | [NBS-14 nexus-bench unit tests, fmt, clippy, adapter tests](runs/2026-12-22_042800Z_bench_134ee9b/RUN.md) |
 | 2026-12-22 04:27:40 | bench | `134ee9b` | pass | [NBS-14 IRT real-data check (LiveBench coding, 100 train / 54 held-out models, 32 of 128 items)](runs/2026-12-22_042740Z_bench_134ee9b/RUN.md) |
+| 2026-12-22 04:22:40 | docs | `dcab2d3` | partial | [Docs checks for the A2A desktop entries](runs/2026-12-22_042240Z_docs_dcab2d3/RUN.md) |
+| 2026-12-22 04:20:01 | desktop | `dcab2d3` | pass | [Desktop job replay for the A2A desktop entries](runs/2026-12-22_042001Z_desktop_dcab2d3/RUN.md) |
+| 2026-12-22 04:18:32 | runtime-nxdb45-bundle-real | `593baa5` | pass | [NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores](runs/2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5/RUN.md) |
+| 2026-12-22 04:06:58 | runtime-nxdb45-bundle-real | `593baa5` | fail | [NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores](runs/2026-12-22_040658Z_runtime-nxdb45-bundle-real_593baa5/RUN.md) |
 | 2026-12-22 04:04:22 | docs | `3a67b47` | partial | [Docs checks for the A2A-4b/4c status row](runs/2026-12-22_040422Z_docs_3a67b47/RUN.md) |
 | 2026-12-21 20:00:57 | runtime-mirage | `212d255` | pass | [Official Mirage engine offline by default, strict web route check](runs/2026-12-21_200057Z_runtime-mirage_212d255/RUN.md) |
 | 2026-12-21 20:00:47 | runtime-mirage | `212d255` | pass | [PC-MRG-7: official Mirage object count against its options](runs/2026-12-21_200047Z_runtime-mirage_212d255/RUN.md) |

@@ -104,6 +104,11 @@ export const BRIDGE_METHODS = [
   "docs.get",
   "docs.act",
   "roster.get",
+  // A2A desktop entries (Develop › Agents & swarm › Outside agents), opt-in, 2026-12-22.
+  "a2a.list",
+  "a2a.agent",
+  "a2a.directory",
+  "a2a.task",
   // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog first, sandbox only).
   "usage.summary",
   "code.run",

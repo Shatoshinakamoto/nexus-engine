@@ -2575,5 +2575,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-21_200047Z_runtime-mirage_212d255,2026-12-21T20:00:47Z,runtime-mirage,212d255,,user PC (Windows),pass,2,0,0,PC-MRG-7: official Mirage object count against its options
 2026-12-21_200057Z_runtime-mirage_212d255,2026-12-21T20:00:57Z,runtime-mirage,212d255,,user PC (Windows),pass,11,0,0,"Official Mirage engine offline by default, strict web route check"
 2026-12-22_040422Z_docs_3a67b47,2026-12-22T04:04:22Z,docs,3a67b47,,cloud container,partial,,,,Docs checks for the A2A-4b/4c status row
+2026-12-22_040658Z_runtime-nxdb45-bundle-real_593baa5,2026-12-22T04:06:58Z,runtime-nxdb45-bundle-real,593baa5,,cloud container,fail,0,1,0,"NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores"
+2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5,2026-12-22T04:18:32Z,runtime-nxdb45-bundle-real,593baa5,,cloud container,pass,1,0,0,"NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores"
+2026-12-22_042001Z_desktop_dcab2d3,2026-12-22T04:20:01Z,desktop,dcab2d3,,cloud container,pass,42,0,0,Desktop job replay for the A2A desktop entries
+2026-12-22_042240Z_docs_dcab2d3,2026-12-22T04:22:40Z,docs,dcab2d3,,cloud container,partial,,,,Docs checks for the A2A desktop entries
 2026-12-22_042740Z_bench_134ee9b,2026-12-22T04:27:40Z,bench,134ee9b,,cloud container,pass,,,,"NBS-14 IRT real-data check (LiveBench coding, 100 train / 54 held-out models, 32 of 128 items)"
 2026-12-22_042800Z_bench_134ee9b,2026-12-22T04:28:00Z,bench,134ee9b,,cloud container,pass,45,0,0,"NBS-14 nexus-bench unit tests, fmt, clippy, adapter tests"

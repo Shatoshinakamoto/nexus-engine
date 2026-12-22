@@ -7,6 +7,15 @@
 - **Why it is secure now:** only verified records feed the fit; every file read back is checked before use; a Quick record cannot be passed off as a full run or as a run of other items.
 - **Verification:** `HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b` (fmt, clippy -D warnings, 45 crate tests, adapter tests OK); `HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b` (real-data gate pass). pyarrow 27.0.0 is used only by the gate, in a temporary virtual environment (OSV check in the run notes).
 
+## 2026-12-22 — A2A desktop entries (opt-in)
+- **Type:** hardening (new opt-in feature with its own controls)
+- **CVE / CWE / advisory:** none (first-party). CWE-20 (names, ids, actions, digests allow-listed), CWE-345/CWE-347 (pinned card keys; adopt reads address and key from the hub's signed list in the core), CWE-79/OWASP LLM01 (remote text rendered as text, labelled untrusted), CWE-522 (token variable names only), NIST CM-7/SC-7 (off by default and in Offline Mode).
+- **Severity:** no CVSS (new feature, no known vulnerability).
+- **Affected:** `claude-rust/core/src/a2a_bridge.rs`, `a2a_client.rs` (task_view, key_hex), `bridge.rs`, `methods.rs`, `claude-ui/src/components/develop/OutsideAgents.tsx`, `claude-ui/src/bridge/*`.
+- **What changed:** see `docs/features/a2a-client.md` section 3.
+- **Why it is secure now:** the window can only act as the person through explicit clicks, with the same gates and signature checks as the terminal client. Formal compliance needs an assessment.
+- **Verification:** desktop job replay, all green (claude-ui 616 + 42, core lib 645 incl. the new bridge test). `HistoryTest/runs/2026-12-22_042001Z_desktop_dcab2d3/`.
+
 ## 2026-12-21 - Auto-plan speed-path thread cap (PRC-51)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-20, CWE-400 considered)
