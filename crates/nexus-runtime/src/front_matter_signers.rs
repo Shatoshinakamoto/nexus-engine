@@ -137,6 +137,7 @@ const CUES: &[&str] = &[
     "enquiries",
     "inquiries",
     "information:",
+    "information from",
     "prepared by",
     "written by",
     "compiled by",
@@ -194,6 +195,7 @@ const CUES: &[&str] = &[
     // Italian
     "contatto",
     "contatti",
+    "referente",
     "redatto da",
     "preparato da",
     "approvato da",
@@ -635,6 +637,14 @@ mod tests {
     #[test]
     fn signers_from_contact_lines_in_several_languages() {
         for (md, want) in [
+            (
+                "Further information from Mr Dev Patel, Merrow",
+                vec!["Dev Patel"],
+            ),
+            (
+                "Referente stampa: dott. Marco Bellini, Caseificio",
+                vec!["Marco Bellini"],
+            ),
             (
                 "Contact presse : Mme Lucie Perrin, Les Ateliers",
                 vec!["Lucie Perrin"],
