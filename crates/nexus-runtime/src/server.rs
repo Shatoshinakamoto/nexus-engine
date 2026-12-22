@@ -2695,6 +2695,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         // Read-only fit prediction for one listed model; 404 unless NEXUS_FIT_ROUTE=1 (fit_route_http.rs).
         .route("/v1/nexus/fit", get(crate::fit_route_http::handle_fit_get))
+        // Read-only media job plan (will it run, how long); 404 unless NEXUS_MEDIA_PLAN_ROUTE=1 (media_plan_route.rs).
+        .route(
+            "/v1/nexus/media/plan",
+            post(crate::media_plan_route::handle_media_plan_post),
+        )
         .route(
             "/v1/nexus/offline",
             get(crate::unx_routes::handle_v1_nexus_offline_get)
