@@ -1767,7 +1767,7 @@ database-model change is called an improvement; blind votes are a second, separa
 <td>NTI-134</td>
 <td>Browser-agent page finding (found by the <code>NTI-132</code> second held-out set, 0/10 with and without the guards): when no link on the page matches the task's topic, open menus and &quot;More&quot;-style links first and show where each top-level link leads (a site map built from links already seen), so the model picks Company &gt; Stores instead of mapping &quot;store&quot; to Warehouse; re-gate on a NEW held-out set</td>
 <td>Native</td>
-<td>built 2026-12-16 (<code>RunPages::start_list</code> highlights top-level <code>More</code>/<code>menu</code>/<code>company</code>/<code>about</code> links in <code>browser_agent.rs</code>; 7B held-out gate pending)</td>
+<td>built 2026-12-16 (<code>RunPages::start_list</code> highlights top-level <code>More</code>/<code>menu</code>/<code>company</code>/<code>about</code> links in <code>browser_agent.rs</code>; third held-out set written 2026-12-22: 10 tasks on new pages behind More &gt; Community, <code>gate_held_out_three_ten_tasks_with_a_local_model</code>, no-model check <code>held_out_three_pages_hold_the_asked_facts</code>; 7B gate run once 2026-12-22 in the cloud: <strong>0 of 10, gate not met</strong> (needs 8): the model never followed More &gt; Community, it opened pages with close names instead; run <code>HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716</code>; the set is spent)</td>
 <td>a third held-out set of 10 tasks at least 8/10 with the 7B, and the 20-task gate still at least 18/20</td>
 </tr>
 <tr>
@@ -1865,7 +1865,7 @@ database-model change is called an improvement; blind votes are a second, separa
 <td>NTI-147</td>
 <td>Speed-up card on Windows with a windows-gnu Rust default (found by <code>NTI-PC-4</code>): Node ports fail to build because napi-build needs libnode.dll; make the card pick or require the msvc toolchain (RUSTUP_TOOLCHAIN) and say so in plain words, without editing the vendored fast-anything</td>
 <td>Native</td>
-<td>partly built 2026-12-22: <code>RUSTUP_TOOLCHAIN</code> now reaches the card's fast-anything run (CHECK_ENV_ALLOW), so setting it to the msvc toolchain works; automatic pick and a plain-words hint are not built</td>
+<td>partly built 2026-12-22: <code>RUSTUP_TOOLCHAIN</code> now reaches the card's fast-anything run (CHECK_ENV_ALLOW), so setting it to the msvc toolchain works; second half built 2026-12-22: when rustup's default is a Windows gnu toolchain and the person set none, the card's run uses an installed msvc toolchain by itself (<code>fast_kit::msvc_toolchain_in</code>), and a failure that names <code>libnode.dll</code> gets a plain-words hint with the install command; unit tests pass (<code>HistoryTest/runs/2026-12-22_125126Z_fast-card-nti147_abcb77f</code>); the Windows run is PC check <code>NTI-PC-147</code></td>
 <td>a Node port builds and verifies on the PC with the card, no manual toolchain steps</td>
 </tr>
 <tr>

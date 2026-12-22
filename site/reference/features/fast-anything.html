@@ -276,6 +276,10 @@ loop gives it the build errors on the next attempt instead.</li>
 <td>Only the Verify result counts; the model's text is its own claim. Press Verify or port again.</td>
 </tr>
 <tr>
+<td>Speed up card on Windows: a Node port fails with <code>libnode.dll not found</code></td>
+<td>The default Rust toolchain is the gnu one. Run <code>rustup toolchain install stable-x86_64-pc-windows-msvc</code> once; the card then uses it by itself (<code>NTI-147</code>). Your own <code>RUSTUP_TOOLCHAIN</code> is never replaced.</td>
+</tr>
+<tr>
 <td>Speed up card: &quot;Verify this port first&quot;</td>
 <td>Switch on is offered only for a port that passed every recorded call; press Verify, or port again.</td>
 </tr>
@@ -435,6 +439,15 @@ bridge reads <code>.fast/ports/&lt;port&gt;/agent.log</code> (capped at 8 MiB, r
 and the card shows the one command to run once with network:
 <code>cargo fetch --manifest-path &quot;&lt;project&gt;/.fast/ports/&lt;port&gt;/Cargo.toml&quot;</code>. NEXUS never runs it itself (the sandbox
 stays offline, NIST SC-7); the card shows it only for an answer that starts with <code>cargo fetch </code>.</li>
+<li><strong>Windows with a gnu Rust default (<code>NTI-147</code>).</strong> napi-build cannot build a Node port with the windows-gnu
+toolchain (it needs <code>libnode.dll</code>). When the person set no <code>RUSTUP_TOOLCHAIN</code> and rustup's <code>settings.toml</code> names a
+<code>...-pc-windows-gnu</code> default, the bridge sets <code>RUSTUP_TOOLCHAIN</code> for the card's fast-anything run to an installed
+msvc toolchain of the same processor (same channel first, then <code>stable</code>, then the first name in sorted order).
+The name comes from a folder name, so it must pass an allow-list (letters, digits, <code>.</code>, <code>_</code>, <code>-</code>, at most 80
+bytes: CWE-20); the settings file is read only as a regular file of at most 64 KiB and at most 256 folder names
+are looked at (CWE-59, CWE-400). Nothing is installed or downloaded. When no msvc toolchain is installed and the
+run's output names <code>libnode.dll</code>, the card's error ends with the one <code>rustup toolchain install</code> command to run.
+Unit tests: <code>HistoryTest/runs/2026-12-22_125126Z_fast-card-nti147_abcb77f</code>; the Windows run is PC check <code>NTI-PC-147</code>.</li>
 <li><strong>The model's summary is not proof.</strong> The agent's closing summary is the model's own text: on the PC a 7B wrote that
 it had verified the port although its verify call had been refused. The bridge now returns it apart as
 <code>modelSummary</code>, the card shows it under &quot;The model said (its own words, not a check)&quot;, and the toast, badges and

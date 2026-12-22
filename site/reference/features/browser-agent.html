@@ -568,10 +568,11 @@ real desktop is still to do.</li>
 | <code>HistoryTest/runs/2026-12-13_091710Z_browser-agent_75f6a44</code> | the same after the guards-off A/B switch | pass, 4/4 + 18/18 |
 | <code>HistoryTest/runs/2026-12-13_075824Z_browser-agent-gate_75f6a44</code> | <code>NTI-132</code> 7B quality gate (20 tasks) | <strong>pass, 18/20</strong> (needs 18; was 16): price-page2 and page3-first fail |
 | <code>HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44</code> | <code>NTI-132</code> second held-out set (10 new tasks behind More &gt; Company), guards on | <strong>fail, 0/10</strong> (needs 8), 80 model calls |
+| <code>HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716</code> | <code>NTI-134</code> third held-out set (10 new tasks behind More &gt; Community), guards and page-finding notes on, 7B in the cloud | <strong>fail, 0/10</strong> (needs 8), 73 model calls; the two-level menu path was never followed |
 | <code>HistoryTest/runs/2026-12-13_095518Z_browser-agent-gate_75f6a44</code> | the same set with <code>NEXUS_BROWSER_AGENT_NO_GUARDS=1</code> (A/B) | <strong>partial, 0/8</strong> (stopped by a session time limit): the guards are not the cause |
 | <code>HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4</code> | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | <code>HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4</code> | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |</p>
-<p>The 20-task gate is met since <code>NTI-132</code> (18/20, 2026-12-13); the second held-out set is not (0/10, row <code>NTI-134</code>).
+<p>The 20-task gate is met since <code>NTI-132</code> (18/20, 2026-12-13); the second held-out set is not (0/10, row <code>NTI-134</code>), and the third held-out set written for <code>NTI-134</code> is not either (0/10 on 2026-12-22, <code>gate_held_out_three_ten_tasks_with_a_local_model</code>).
 Earlier: 16/20 and held-out 6/10 after <code>NTI-87</code>. <code>NTI-87</code> adds the fixes (relative links resolved against the current page and checked against the
 same allow-list, a &quot;nothing changed&quot; note after a repeated action, a fresh look after a navigation before <code>done</code>) and
 measures them on these 20 tasks (now in-sample) <strong>and</strong> 10 new held-out tasks (<code>gate_held_out_ten_tasks_with_a_local_model</code>,

@@ -5,7 +5,9 @@
 //! argument vectors for the pinned fast-anything program (`third_party/fast-anything`, MIT OR Apache-2.0 by
 //! EL4CTEO), builds the `--agent` string that makes the local NEXUS model the porting agent (`nexus ... -`, NTI-40),
 //! shrinks fast-anything's JSON answers to what the card shows, and computes the SHA-256 of a port's sources so an
-//! enable approval is bound to exactly the code the person was shown. No I/O except reading a port's own files.
+//! enable approval is bound to exactly the code the person was shown. No I/O except reading a port's own files
+//! and, for NTI-147, rustup's own `settings.toml` and the names in its `toolchains` folder (to pick the Visual
+//! Studio (msvc) Rust toolchain on Windows when the default is the gnu one, which cannot build Node ports).
 //! Inputs: window payloads (untrusted); fast-anything's `--json` output (local program, still checked);
 //! the files under `<project>/.fast/ports/<id>/`.
 //! Outputs: argument vectors, small JSON values for the window, hex digests.
@@ -18,6 +20,10 @@
 //! - Port digests read only regular files inside the port folder, never through links, with size and count caps
 //!   (CWE-22, CWE-59, CWE-400); the digest is checked again just before enable (CWE-367).
 //! - Answers for the window are capped in size and count (CWE-400); text keeps no control characters (CWE-150).
+//! - A toolchain name read from disk reaches the child's environment only after an allow-list check (letters,
+//!   digits, `.`, `_`, `-`, at most 80 bytes; CWE-20), the settings file is read with a size cap and never through
+//!   a link, and at most 256 folder names are looked at (CWE-59, CWE-400). A toolchain the person set is never
+//!   replaced.
 //!
 //! Dependencies: serde_json, sha2 (already in the workspace).
 
@@ -444,6 +450,131 @@ pub fn error_tail(err: &[u8]) -> String {
     clean_text(&tail, 1500)
 }
 
+/// NTI-147: what the card adds to an error when a Node port could not build with the gnu Rust toolchain.
+pub const MSVC_HINT: &str = "This looks like the Windows gnu Rust toolchain, which cannot build Node ports (it has no libnode.dll). Install the Visual Studio one with: rustup toolchain install stable-x86_64-pc-windows-msvc. NEXUS then uses it for this card by itself.";
+/// Largest rustup `settings.toml` read (the real file is a few hundred bytes).
+pub const MAX_RUSTUP_SETTINGS_BYTES: u64 = 64 * 1024;
+/// Most toolchain folder names looked at.
+pub const MAX_TOOLCHAINS: usize = 256;
+
+/// True for a rustup toolchain name such as `stable-x86_64-pc-windows-msvc` or `1.97.0-aarch64-pc-windows-msvc`.
+///
+/// Security: the name goes into the child's `RUSTUP_TOOLCHAIN`, so only letters, digits, `.`, `_` and `-` pass,
+/// it must start with a letter or digit, and it is at most 80 bytes (CWE-20). No path part can pass.
+pub fn is_toolchain_name(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 80
+        && s.as_bytes()[0].is_ascii_alphanumeric()
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+/// The `default_toolchain` value of rustup's `settings.toml`, when it is a plain quoted name.
+///
+/// `settings`: the file's text (local file, still checked). Returns `None` when the key is missing or the value
+/// is not a toolchain name (`is_toolchain_name`). Only the top-level `key = "value"` line form is read: rustup
+/// writes exactly that, and a full TOML parser is not needed for one key.
+pub fn rustup_default_toolchain(settings: &str) -> Option<String> {
+    for line in settings.lines() {
+        let line = line.trim();
+        // A table header ends the top-level keys.
+        if line.starts_with('[') {
+            break;
+        }
+        let Some(rest) = line.strip_prefix("default_toolchain") else {
+            continue;
+        };
+        let Some(value) = rest.trim_start().strip_prefix('=') else {
+            continue;
+        };
+        let name = value.trim().trim_matches('"');
+        return is_toolchain_name(name).then(|| name.to_string());
+    }
+    None
+}
+
+/// NTI-147: the msvc toolchain the card should use, or `None` to leave the environment alone.
+///
+/// - `person_set`: true when the person already set `RUSTUP_TOOLCHAIN`; their choice is never replaced.
+/// - `default`: rustup's default toolchain name, if known.
+/// - `installed`: the folder names under rustup's `toolchains`.
+///
+/// A pick is made only when the default is a Windows gnu toolchain (`...-pc-windows-gnu`). The pick has the
+/// same processor part; the same channel is preferred (`stable-x86_64-pc-windows-gnu` picks
+/// `stable-x86_64-pc-windows-msvc`), then `stable`, then the first name in sorted order.
+/// Security: every returned name passed `is_toolchain_name` (CWE-20).
+pub fn pick_msvc_toolchain(person_set: bool, default: Option<&str>, installed: &[String]) -> Option<String> {
+    if person_set {
+        return None;
+    }
+    let default = default?;
+    let stem = default.strip_suffix("-pc-windows-gnu")?;
+    // `stem` is `<channel>-<processor>`; the processor is the last part.
+    let (channel, arch) = stem.rsplit_once('-')?;
+    let suffix = format!("-{arch}-pc-windows-msvc");
+    let mut fits: Vec<&String> = installed
+        .iter()
+        .filter(|n| is_toolchain_name(n) && n.ends_with(&suffix))
+        .collect();
+    fits.sort();
+    let same = format!("{channel}{suffix}");
+    let stable = format!("stable{suffix}");
+    fits.iter()
+        .find(|n| ***n == same)
+        .or_else(|| fits.iter().find(|n| ***n == stable))
+        .or_else(|| fits.first())
+        .map(|n| (*n).clone())
+}
+
+/// NTI-147: reads rustup's folder `home` (`RUSTUP_HOME`, else `<user folder>/.rustup`) and returns the msvc
+/// toolchain to use, or `None` (no rustup, default is not gnu, or no msvc toolchain installed).
+///
+/// Security: `settings.toml` must be a regular file, not a link, and at most `MAX_RUSTUP_SETTINGS_BYTES`
+/// (CWE-59, CWE-400); at most `MAX_TOOLCHAINS` folder names are read; names are checked by
+/// `pick_msvc_toolchain`. Errors are answered with `None`: the card then runs as before (fail safe).
+pub fn msvc_toolchain_in(home: &Path, person_set: bool) -> Option<String> {
+    if person_set {
+        return None;
+    }
+    let settings = home.join("settings.toml");
+    let meta = std::fs::symlink_metadata(&settings).ok()?;
+    if !meta.is_file() || meta.len() > MAX_RUSTUP_SETTINGS_BYTES {
+        return None;
+    }
+    let default = rustup_default_toolchain(&std::fs::read_to_string(&settings).ok()?)?;
+    let mut installed = Vec::new();
+    for entry in std::fs::read_dir(home.join("toolchains"))
+        .ok()?
+        .take(MAX_TOOLCHAINS)
+        .flatten()
+    {
+        if let Some(name) = entry.file_name().to_str() {
+            installed.push(name.to_string());
+        }
+    }
+    pick_msvc_toolchain(false, Some(&default), &installed)
+}
+
+/// NTI-147: `MSVC_HINT` when a run's output shows the gnu toolchain failure (napi-build names `libnode.dll`).
+pub fn toolchain_hint(output: &[u8]) -> Option<&'static str> {
+    const NEEDLE: &[u8] = b"libnode.dll";
+    output
+        .windows(NEEDLE.len())
+        .any(|w| w.eq_ignore_ascii_case(NEEDLE))
+        .then_some(MSVC_HINT)
+}
+
+/// The error text for the person from a failed run: `error_tail` of standard error, plus `MSVC_HINT` on its own
+/// line when standard error or standard output shows the gnu toolchain failure (NTI-147).
+pub fn error_text(err: &[u8], out: &[u8]) -> String {
+    let tail = error_tail(err);
+    match toolchain_hint(err).or_else(|| toolchain_hint(out)) {
+        Some(h) if tail.is_empty() => h.to_string(),
+        Some(h) => format!("{tail}\n{h}"),
+        None => tail,
+    }
+}
+
 /// Builds a JSON object from pairs (helper for the bridge's answers).
 pub fn obj(pairs: &[(&str, Value)]) -> Value {
     let mut m = Map::new();
@@ -530,6 +661,111 @@ mod tests {
             );
         }
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn nti147_msvc_toolchain_is_picked_only_for_a_gnu_default() {
+        let have = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let gnu = Some("stable-x86_64-pc-windows-gnu");
+        let both = have(&[
+            "stable-x86_64-pc-windows-gnu",
+            "stable-x86_64-pc-windows-msvc",
+            "nightly-x86_64-pc-windows-msvc",
+        ]);
+        assert_eq!(
+            pick_msvc_toolchain(false, gnu, &both).as_deref(),
+            Some("stable-x86_64-pc-windows-msvc")
+        );
+        // The person's own choice is never replaced; an msvc or non-Windows default is left alone.
+        assert_eq!(pick_msvc_toolchain(true, gnu, &both), None);
+        assert_eq!(
+            pick_msvc_toolchain(false, Some("stable-x86_64-pc-windows-msvc"), &both),
+            None
+        );
+        assert_eq!(
+            pick_msvc_toolchain(false, Some("stable-x86_64-unknown-linux-gnu"), &both),
+            None
+        );
+        assert_eq!(pick_msvc_toolchain(false, None, &both), None);
+        // Same channel first, then stable, then the first in sorted order; the processor must match.
+        let n = Some("nightly-x86_64-pc-windows-gnu");
+        assert_eq!(
+            pick_msvc_toolchain(false, n, &both).as_deref(),
+            Some("nightly-x86_64-pc-windows-msvc")
+        );
+        let odd = have(&[
+            "1.97.0-x86_64-pc-windows-msvc",
+            "1.90.0-x86_64-pc-windows-msvc",
+            "stable-aarch64-pc-windows-msvc",
+        ]);
+        assert_eq!(
+            pick_msvc_toolchain(false, gnu, &odd).as_deref(),
+            Some("1.90.0-x86_64-pc-windows-msvc")
+        );
+        assert_eq!(
+            pick_msvc_toolchain(false, gnu, &have(&["stable-aarch64-pc-windows-msvc"])),
+            None
+        );
+        // SECURITY: hostile folder names never reach the environment (CWE-20).
+        let bad = have(&[
+            "..\\evil-x86_64-pc-windows-msvc",
+            "a b-x86_64-pc-windows-msvc",
+            "-x-x86_64-pc-windows-msvc",
+        ]);
+        assert_eq!(pick_msvc_toolchain(false, gnu, &bad), None);
+        assert!(!is_toolchain_name("") && !is_toolchain_name(&"a".repeat(81)) && !is_toolchain_name("a/b"));
+    }
+
+    #[test]
+    fn nti147_rustup_settings_and_folder_are_read_with_care() {
+        assert_eq!(
+            rustup_default_toolchain("version = \"12\"\ndefault_toolchain = \"stable-x86_64-pc-windows-gnu\"\n")
+                .as_deref(),
+            Some("stable-x86_64-pc-windows-gnu")
+        );
+        assert_eq!(rustup_default_toolchain("default_toolchain = \"a b\"\n"), None);
+        assert_eq!(
+            rustup_default_toolchain("[overrides]\ndefault_toolchain = \"x\"\n"),
+            None
+        );
+        assert_eq!(rustup_default_toolchain("default_toolchain_x = \"x\"\n"), None);
+        let home = std::env::temp_dir().join(format!("nti147-rustup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(home.join("toolchains").join("stable-x86_64-pc-windows-gnu")).unwrap();
+        std::fs::write(
+            home.join("settings.toml"),
+            "default_toolchain = \"stable-x86_64-pc-windows-gnu\"\n",
+        )
+        .unwrap();
+        // No msvc toolchain installed: nothing is picked.
+        assert_eq!(msvc_toolchain_in(&home, false), None);
+        std::fs::create_dir_all(home.join("toolchains").join("stable-x86_64-pc-windows-msvc")).unwrap();
+        assert_eq!(
+            msvc_toolchain_in(&home, false).as_deref(),
+            Some("stable-x86_64-pc-windows-msvc")
+        );
+        assert_eq!(msvc_toolchain_in(&home, true), None);
+        // An oversized settings file is not read (CWE-400); a missing folder answers None.
+        std::fs::write(
+            home.join("settings.toml"),
+            vec![b'#'; MAX_RUSTUP_SETTINGS_BYTES as usize + 1],
+        )
+        .unwrap();
+        assert_eq!(msvc_toolchain_in(&home, false), None);
+        assert_eq!(msvc_toolchain_in(&home.join("missing"), false), None);
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn nti147_the_gnu_failure_gets_a_plain_words_hint() {
+        let err =
+            b"thread 'main' panicked at napi-build-2.7.0\\src\\windows.rs:\nlibnode.dll not found in any search path\n";
+        assert_eq!(toolchain_hint(err), Some(MSVC_HINT));
+        assert_eq!(toolchain_hint(b"error: linking failed"), None);
+        let text = error_text(err, b"");
+        assert!(text.contains("libnode.dll not found") && text.ends_with(MSVC_HINT));
+        assert_eq!(error_text(b"", b"{\"log\":\"LibNode.DLL missing\"}"), MSVC_HINT);
+        assert_eq!(error_text(b"plain failure\n", b"{}"), "plain failure");
     }
 
     #[test]
