@@ -1,7 +1,8 @@
 /**
  * File: site/tools/check-diagrams.test.mjs
- * Purpose: Tests that the site checker (check.mjs) fails when a diagram could not be drawn at build time. Such a
- *          diagram is shown to readers as raw source text, which is a fault on a public page.
+ * Purpose: Tests that the site checker (check.mjs) fails when a diagram could not be drawn at build time (such a
+ *          diagram is shown to readers as raw source text), and that `<` and `>` in flowchart labels are kept (a
+ *          lost sign turns "rank >= R" into "rank = R").
  * Run:     node --test site/tools/check-diagrams.test.mjs
  * Inputs:  a throw-away copy of the checker and a tiny stand-in site under the system temp folder (mkdtemp,
  *          removed afterwards). The real site folder is not touched.
@@ -16,6 +17,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { keepAngleSigns, lostAngleSigns } from './lib/mermaid.mjs';
 
 const TOOLS = dirname(fileURLToPath(import.meta.url));
 
@@ -71,4 +73,41 @@ test('a drawn diagram (no mark) is not reported, and --links-only skips the diag
 test('no diagram of the real site is left undrawn', () => {
   const r = spawnSync(process.execPath, [join(TOOLS, 'check.mjs'), '--json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   assert.deepEqual(JSON.parse(r.stdout).problems.filter((p) => p.kind === 'diagram'), []);
+});
+
+test('the signs < and > of flowchart labels become entities, and nothing else changes', () => {
+  const src = [
+    '%% a comment with > stays',
+    'flowchart LR',
+    '  A["TLS >= 1.2<br/>next line"] -->|"a > b"| B{p -> q}',
+    '  B -->|n > 2| C(ask <id> once) --> D["two',
+    'lines <x>"]',
+    '  C -->|"x"| E -->|y| F',
+    '  classDef big fill:#fff',
+  ].join('\n');
+  assert.equal(keepAngleSigns(src), [
+    '%% a comment with > stays',
+    'flowchart LR',
+    '  A["TLS #gt;= 1.2<br/>next line"] -->|"a #gt; b"| B{p -#gt; q}',
+    '  B -->|n #gt; 2| C(ask #lt;id#gt; once) --> D["two',
+    'lines #lt;x#gt;"]',
+    '  C -->|"x"| E -->|y| F',
+    '  classDef big fill:#fff',
+  ].join('\n'));
+  // Sequence diagrams already draw both signs, and their arrows contain them.
+  const seq = 'sequenceDiagram\n  A->>B: size > 3, id <n>';
+  assert.equal(keepAngleSigns(seq), seq);
+});
+
+test('markup in a label can only become text, never new markup', () => {
+  const out = keepAngleSigns('flowchart LR\n  A["<script>alert(1)</script><img src=x>"]');
+  assert.ok(!/<(?!br)/.test(out), out);
+});
+
+test('a drawing that lost a sign is refused', () => {
+  const prepared = keepAngleSigns('flowchart LR\n  A["a >= 1"] --> B["x <id> y"]');
+  assert.equal(lostAngleSigns(prepared, '<svg><style>a > b {}</style><text>a &gt;= 1</text><text>x &lt;id&gt; y</text></svg>'), null);
+  assert.equal(lostAngleSigns(prepared, '<svg><text>a >= 1</text><text>x &lt;id> y</text></svg>'), null);
+  assert.match(lostAngleSigns(prepared, '<svg><text>a = 1</text><text>x &lt;id&gt; y</text></svg>'), /1 ">" sign/);
+  assert.match(lostAngleSigns(prepared, '<svg><text>a &gt;= 1</text><text>x y &gt;</text></svg>'), /1 "<" sign/);
 });
