@@ -2698,3 +2698,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_122805Z_runtime-media-plan_46ef1b5,2026-12-22T12:28:05Z,runtime-media-plan,46ef1b5,,cloud container,pass,257,0,0,"After the lint fix, the mender fix and the merge of main: planner and route tests, lint, script tests, docs checks, end-"
 2026-12-22_123153Z_site_d3b16b6,2026-12-22T12:31:53Z,site,d3b16b6,claude/project-thread-y2fgpw,cloud container,pass,8,0,0,"Public site: site-live publishing rule, workflow script tests and site checks"
 2026-12-22_123608Z_distil_a1eccd0,2026-12-22T12:36:08Z,distil,a1eccd0,,cloud container,pass,11,0,0,"DST-14 after the fourth merge of main, short list, stop on first error: lock, format, crate tests, runtime distil tests,"
+2026-12-22_124102Z_distil_2753f1d,2026-12-22T12:41:02Z,distil,2753f1d,,cloud container,pass,11,0,0,"DST-14 after the fifth merge of main (sites change only), short list, stop on first error"

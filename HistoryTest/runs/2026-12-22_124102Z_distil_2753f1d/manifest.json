@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ed8511f5dfd9542b4afc0d8447f510fde273e37bed7ec7c5648ff97867106f5d",
+   "size": 1381
+  },
+  "command.txt": {
+   "sha256": "3721f51e8f355bec916cc92108aaadf4dd0e90b1b1c093ba97f9f3e74c3fd837",
+   "size": 1105
+  },
+  "environment.md": {
+   "sha256": "0945f9cbfd95f2daff2e129a42a1fb269fed83ad280905a1bf2204b6bfdf419d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "d8d4825aa6ee57c87e3c5c3cb778b7d93c1acad16fdf77b049a9fe73f5fac2df",
+   "size": 6275
+  },
+  "results/summary.txt": {
+   "sha256": "437749cf1c08b70824089892f9ee5f1686e0e091634cf7f9626f840430a8f97d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "678ef6e6c7588fb7da0617a32a012a8f9c77dcc66492ccb2d21f375e1936df23",
+  "run_id": "2026-12-22_123608Z_distil_a1eccd0"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2753f1dbdd8cf0ceec715c88828a0fa3d09dad78",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T12:41:02Z",
+  "dirty": false,
+  "duration_s": 33.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_124102Z_distil_2753f1d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DST-14 after the fifth merge of main (sites change only), short list, stop on first error",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
