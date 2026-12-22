@@ -127,6 +127,14 @@ Example: `NEXUS_DIRECT_LOAD=1 NEXUS_DIRECT_HF_CACHE=1 NEXUS_DIRECT_DIRS=/data/mo
 `docker`, `ollama`, `civitai`) is listed as `<area>--<owner>--<name>` (one GGUF in the folder) or
 `<area>--<owner>--<name>--<stem>` (several). Owner and name folders that are links are skipped and every entry must
 resolve inside the library (CWE-59, CWE-22). `NEXUS_DIRECT_LIBRARY=0` turns it off.
+**Community models in use (`CSH-46`, 2026-12-22).** A model package from the community that a person put to use is served
+from the folder it was installed in, as `hub--<package>` (one model in the package) or `hub--<package>--<file>` (several).
+Installed packages that nobody uses are not listed. Every entry must resolve inside the folder of its package (CWE-59,
+CWE-22), and the fixed start of the name means that a package cannot take the name of another model. See
+[community-sharing-hub.md](./community-sharing-hub.md), section 4g.
+**Adapters (`CSH-60`, 2026-12-22).** LoRA adapters work on directly loaded models as on `.nexus` files: training outputs,
+[adapter generations](./adapter-generations.md), the adapter library and adapters from the community. An adapter is bound
+to the SHA-256 of the model's files; a changed file refuses it. Only NXDB model folders take none.
 **llamafile (PRC-12b, 2026-12-12).** A `*.llamafile` is a program with a ZIP archive appended; its weights are a
 stored `.gguf` member. `nexus_ollama::llamafile::find_gguf_member` reads only the ZIP end records, the central
 directory and one local header (absolute or archive-relative offsets, ZIP64 for files over 4 GiB), and the GGUF is

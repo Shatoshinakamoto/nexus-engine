@@ -34,8 +34,8 @@
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (226)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (134)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (48)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -703,12 +703,16 @@
 <td>Remembered model hashes and the optional lineage graph behind the desktop's adapter fit grades (CSH-44).</td>
 </tr>
 <tr>
+<td><a href="../files/share-use-files.html"><code>docs/files/share-use-files.md</code></a></td>
+<td>What community items in use leave on disk: the record <code>used.json</code>, kept listings, skill copies and the adapter generations (CSH-46, CSH-48).</td>
+</tr>
+<tr>
 <td><a href="../files/share-package-format.html"><code>docs/files/share-package-format.md</code></a></td>
 <td>The <code>nexus-share-v1</code> manifest, canonical JSON, signature domain, CID and CAR layout.</td>
 </tr>
 <tr>
 <td><a href="../commands/nexus-share-cli.html"><code>docs/commands/nexus-share-cli.md</code></a></td>
-<td><code>nexus share</code> (CSH-11): community status/seed/fetch through the runtime, other share commands through the nexus-share tool.</td>
+<td><code>nexus share</code> (CSH-11, CSH-46, CSH-48): community status, seed and fetch, and use, stop and remove of installed items through the runtime; other share commands through the nexus-share tool.</td>
 </tr>
 <tr>
 <td><a href="../commands/nexus-share.html"><code>docs/commands/nexus-share.md</code></a></td>
@@ -785,6 +789,10 @@
 <tr>
 <td><a href="../commands/csh-fit-check.html"><code>docs/commands/csh-fit-check.md</code></a></td>
 <td><code>scripts/real/csh_fit_check.sh</code>: real-runtime check of the adapter fit grades, split models and picture encoders, and the wider community search filters (CSH-44, CSH-45, CSH-59).</td>
+</tr>
+<tr>
+<td><a href="../commands/csh-use-check.html"><code>docs/commands/csh-use-check.md</code></a></td>
+<td><code>scripts/real/csh_use_check.sh</code>: a real model with a shared adapter in use must answer like the same model with that adapter merged by another program; also use, stop and remove of quorums, skills and models (CSH-46, CSH-48, CSH-60).</td>
 </tr>
 <tr>
 <td><a href="../commands/csh-keys-check.html"><code>docs/commands/csh-keys-check.md</code></a></td>

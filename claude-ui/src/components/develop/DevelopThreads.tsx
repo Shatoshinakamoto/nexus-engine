@@ -1446,7 +1446,7 @@ export default function DevelopThreads({ board, projectId, act, selectedThread, 
                   </figure>
                 )
               ) : null}
-              <p className="muted small">Tab in the message box picks the first one. Skills come from skills/NAME/SKILL.md in the attached folders; attach another app's skills folder (such as ~/.claude/skills) in Chat › Workspace to list its skills too.</p>
+              <p className="muted small">Tab in the message box picks the first one. Skills come from skills/NAME/SKILL.md in the attached folders; attach another app's skills folder (such as ~/.claude/skills), or the folder of one skill, in Chat › Workspace to list its skills too.</p>
             </div>
           ) : null}
           <TextArea

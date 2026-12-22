@@ -40,7 +40,7 @@ const MAX_WORDS = { 'learn/mathematical-foundations.page': 3000, 'learn/configur
 export const PENDING = new Set(Object.entries({
   examples: `capture-tool chat-stream dbrt-and-composite-inspector fullstack-console hello inject-shell mid-prompt-inject
     router-and-tuner runtime-inspector semantic-search stream-chat-python sweep`,
-  learn: `big-models configuration-master-guide credits desktop-cogentic-and-safeguards direct-loading engine
+  learn: `big-models configuration-master-guide desktop-cogentic-and-safeguards direct-loading engine
     file-formats full-stack-architecture generative-cortex mathematical-foundations mid-prompt-injection
     model-detection-and-unx model-production-growth-and-dp native-backends-and-backports network-training
     neuro-synaptic peer-swarm rubiks-cube-runtime sandbox-and-mcp-security serving-engine-kv-batching-speculative
