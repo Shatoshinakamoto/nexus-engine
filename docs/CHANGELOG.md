@@ -1,3 +1,12 @@
+## 2026-12-22 - Conflict mender: an old entry that only gained a blank line is reported as edited
+
+### Fixed
+- `scripts/mend_conflicts.py`: on a real merge the other side had added an entry and one blank line after an
+  old entry. The merged file was right, but the report said "1 removed". Entries in a replaced run are now
+  paired by their heading line, so that case reads "1 edited, 0 removed". Replaying the real merge with the
+  fixed tool gives the same file as before. A whitespace edit against a real edit of the same entry is now
+  refused as "both sides changed the entry" (before: "one side removed"). Three new tests (28 in all).
+
 ## 2026-12-22 - LTX concepts plan, conflict mender and media job planner (LTX-X1, LTX-E1..E5)
 
 ### Added

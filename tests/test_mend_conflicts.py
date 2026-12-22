@@ -283,6 +283,36 @@ class MendUnitTests(unittest.TestCase):
         with self.assertRaises(mend.Refused):
             mend.mend_log(base, base.replace("- 1", "- 2"), base.replace("- 1", "- 3"), mend.ENTRY_H2)
 
+    def test_blank_line_added_to_an_old_entry_beside_a_new_one_is_an_edit_not_a_removal(self):
+        # Found on a real merge (2026-12-22): the other side added an entry and one blank line after an old entry.
+        # The result was right, but the report said "1 removed". The old entry must count as edited.
+        old_a = "## 2026-12-21 - old a\n\n### Fixed\n- a\n"  # no blank line before the next entry
+        old_b = entry("old b", "b")
+        head = "# Changelog\n\n"
+        base = head + old_a + old_b
+        ours = head + entry("ours new", "o") + old_a + old_b
+        theirs = head + entry("theirs new", "t") + old_a + "\n" + old_b
+        text, stats = mend.mend_log(base, ours, theirs, mend.ENTRY_H2)
+        self.assertEqual(text, head + entry("ours new", "o") + entry("theirs new", "t") + old_a + "\n" + old_b)
+        self.assertEqual((stats["ours_added"], stats["theirs_added"], stats["edited"], stats["removed"]), (1, 1, 1, 0))
+
+    def test_entries_replaced_by_a_different_number_are_still_counted_as_removed(self):
+        head = "# Changelog\n\n"
+        base = head + entry("old two", "2") + entry("old one", "1") + entry("oldest", "0")
+        theirs = head + entry("rewritten", "r") + entry("oldest", "0")
+        text, stats = mend.mend_log(base, base, theirs, mend.ENTRY_H2)
+        self.assertEqual(text, theirs)
+        self.assertEqual((stats["theirs_added"], stats["edited"], stats["removed"]), (1, 0, 2))
+
+    def test_whitespace_edit_on_one_side_and_a_real_edit_on_the_other_is_refused_as_an_edit(self):
+        old_a = "## 2026-12-21 - old a\n\n### Fixed\n- a\n"
+        base = "# Changelog\n\n" + old_a + entry("old b", "b")
+        ours = base.replace("- a\n", "- a, corrected\n")
+        theirs = "# Changelog\n\n" + entry("theirs new", "t") + old_a + "\n" + entry("old b", "b")
+        with self.assertRaises(mend.Refused) as caught:
+            mend.mend_log(base, ours, theirs, mend.ENTRY_H2)
+        self.assertIn("both sides changed", str(caught.exception))
+
     def test_text_that_is_not_a_log_is_refused(self):
         with self.assertRaises(mend.Refused):
             mend.mend_log("plain\n", "plain a\n", "plain b\n", mend.ENTRY_H2)

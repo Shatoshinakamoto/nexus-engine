@@ -206,6 +206,8 @@ class SideChange:
 
     kept[i] is the side's text for base entry i (the same text, or a changed one) or None when the side removed it.
     inserted[i] lists the new entries the side put before base entry i; inserted[len(base)] is the end of the file.
+    Where a run of base entries was replaced by a different number of entries, entries are paired by their heading
+    line, so an old entry that only gained a blank line is counted as edited, not as removed and added again.
     """
 
     def __init__(self, base: List[str], side: List[str]):
@@ -223,8 +225,21 @@ class SideChange:
                 for k in range(i2 - i1):
                     self.kept[i1 + k] = side[j1 + k]
             elif tag == "replace":
-                # Different counts: the base entries are gone and the side's entries stand in their place.
-                self.inserted.setdefault(i1, []).extend(side[j1:j2])
+                # Different counts. Pair the entries that kept their heading line: those were edited in place (for
+                # example a blank line added at the end of an old entry beside a new one). What is left over on
+                # the side is new and goes in before the next paired entry; what is left over in the base is gone.
+                # SECURITY: pairing never drops text. An unpaired side entry is still inserted, and mend_log()
+                # verifies afterwards that every entry of both sides is present (NIST SI-10).
+                b_titles = [entry_title(e) for e in base[i1:i2]]
+                s_titles = [entry_title(e) for e in side[j1:j2]]
+                pairs = difflib.SequenceMatcher(None, b_titles, s_titles, autojunk=False).get_opcodes()
+                for sub, a1, a2, c1, c2 in pairs:
+                    if sub == "equal":
+                        for k in range(a2 - a1):
+                            self.kept[i1 + a1 + k] = side[j1 + c1 + k]
+                    elif sub in ("insert", "replace"):
+                        self.inserted.setdefault(i1 + a1, []).extend(side[j1 + c1 : j1 + c2])
+                    # "delete", and the base half of "replace": kept stays None.
             # "delete": kept stays None.
 
 

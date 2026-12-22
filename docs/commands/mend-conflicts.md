@@ -121,6 +121,7 @@ Limits and known risks:
 
 | Message | Cause and fix |
 |---|---|
+| The report says `1 edited` for an entry nobody rewrote | One side added or removed a blank line at the end of an old entry (often beside a new entry). The entry is kept with that side's spacing. Before the fix of 2026-12-22 the report called this "1 removed" although nothing was lost. Nothing to do. |
 | `REFUSED ...: both sides changed the entry "..."` | Two threads edited the same old entry. Open the file, keep the right text between the markers, remove the markers, `git add` it. |
 | `REFUSED ...: no stage 1 (base) version` | Both sides created the file. Merge it by hand once. |
 | `REFUSED ...: already contains conflict markers` | An earlier merge was committed with markers. Fix that file on `main` first (`--check` shows where). |
@@ -130,7 +131,7 @@ Limits and known risks:
 
 ## Tests
 
-`tests/test_mend_conflicts.py` (25 tests, real Git merges in throw-away repositories): both sides add entries; entries that share lines are not woven together; an identical entry is kept once; edit on one side plus add on the other; both sides edit one entry (refused, file untouched); remove against edit (refused); other files left; file created by both sides (refused); `--dry-run`; `--no-add`; Windows line endings kept; no final newline; markers already inside a version (refused); unsafe names; link refusal; `--check`; the HistoryTest index rebuilt and its hand-written part merged.
+`tests/test_mend_conflicts.py` (28 tests, real Git merges in throw-away repositories): both sides add entries; entries that share lines are not woven together; an identical entry is kept once; edit on one side plus add on the other; both sides edit one entry (refused, file untouched); remove against edit (refused); other files left; file created by both sides (refused); `--dry-run`; `--no-add`; Windows line endings kept; no final newline; markers already inside a version (refused); unsafe names; link refusal; `--check`; the HistoryTest index rebuilt and its hand-written part merged. Since 2026-12-22 also: a blank line added to an old entry beside a new entry counts as an edit, not as a removal; a run of entries replaced by a different number is still counted as removed; a whitespace edit against a real edit of the same entry is refused as an edit.
 
 ```bash
 python3 -m unittest discover -s tests -p "test_mend_conflicts.py"
