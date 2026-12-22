@@ -5,7 +5,7 @@
 - **Affected:** `crates/nexus-share/src/dataset.rs` (new), `kinds.rs`, `licence.rs`, `lib.rs`. No new dependencies.
 - **What changed:** `dataset` no longer always fails with `kind_not_enabled`; with the switch on it packs and installs after the content, PII and licence checks.
 - **Why it is secure now:** personal data the shared redaction misses (phone, SSN, payment card) stops publishing and installing; the screen is best effort (names and addresses are not detected) and is documented as such. Formal compliance needs an assessment.
-- **Verification:** HistoryTest run for this change (area `share`).
+- **Verification:** nexus-share lib tests (69, incl. `dataset::tests::pii_screen`, `dataset_files`), clippy, fmt, CLI check; [2026-12-22_065229Z_share_8dc9a0d](../HistoryTest/runs/2026-12-22_065229Z_share_8dc9a0d/RUN.md).
 
 ## 2026-12-22 — Model share packages follow licence rules; seeding refuses pointer-only items (CSH-22)
 - **Type:** hardening
