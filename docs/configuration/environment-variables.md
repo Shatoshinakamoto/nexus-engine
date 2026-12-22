@@ -49,7 +49,7 @@ variables in this version.
 | `NEXUS_P2P_TOKEN_FILE` | same | unset | path to the profile's bearer-token file | the file, not the token, goes in the environment |
 | `NEXUS_P2P_MAX_BODY_BYTES`, `NEXUS_P2P_MAX_TOKENS`, `NEXUS_P2P_MAX_CONCURRENT` | same | 4194304, 4096, 8 | the profile's limits | CWE-400 |
 | `NEXUS_FS_ALLOWED_PARENTS` | nexus-proxy | unset (feature off) | OS path list of folders under which a per-session folder may be set | keep it narrow; never `/` or a whole home folder without need |
-| `NEXUS_MCP_APPROVAL_TOOLS` | MCP gateway | unset | write/destructive tools that wait for the owner's approval | |
+| `NEXUS_MCP_APPROVAL_TOOLS` | MCP gateway | unset | allowed tools (any risk level) that wait for the owner's approval | |
 | `NEXUS_MCP_APPROVER_TOKEN` | MCP gateway | unset | the owner's app's secret for deciding approvals (at least 32 bytes, differs from the gateway token) | from a secret store; never in logs |
 
 ## Added 2026-11-28 (master roadmap review)
