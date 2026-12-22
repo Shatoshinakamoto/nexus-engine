@@ -585,6 +585,9 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     let tidy = |raw: &str| -> Option<String> {
         // NTI-145: a job title glued to the name by the converter's joined lines is not part of the name.
         let clean = signers::cut_role(&strip_honorific(raw));
+        // NTI-151: an abbreviation with a dot ("Geom.", "Dña.") or an article ("The Reverend ...") in front of a
+        // name is never part of it; no word list is needed for these.
+        let clean = signers::cut_title_marks(&clean);
         // NTI-149 (set 4): the organisation glued to the signer by a joined line is not part of the name, and an
         // initial ("K. Alderton") becomes the full name when the document writes it.
         let clean = signers::cut_org_tail(&clean, org_ref.as_deref());
@@ -739,9 +742,79 @@ pub async fn ask_local_model(
     let url = base
         .join("v1/chat/completions")
         .map_err(|_| "front-matter-bad-endpoint".to_string())?;
+    let text = chat(url.clone(), model, prompt(markdown), 384).await?;
+    let mut fm = finish(ground(parse_answer(&text), markdown), markdown);
+    // NTI-151: a title that no list knows may still stand in front of a name ("Captain Morag Sutherland"). The model
+    // is asked about such names one by one; its answer can only REMOVE words (see `signers::trimmed_to`).
+    let mut asked = 0;
+    let mut authors: Vec<String> = Vec::new();
+    for name in std::mem::take(&mut fm.authors) {
+        let mut kept = name.clone();
+        // SECURITY: at most MAX_TITLE_QUESTIONS extra requests per document (CWE-400).
+        if name.split_whitespace().count() >= 3 && asked < MAX_TITLE_QUESTIONS {
+            asked += 1;
+            // Fail-safe: when the question fails or the answer is not usable, the grounded name stays as it was.
+            if let Ok(answer) = chat(url.clone(), model, title_prompt(&name), 64).await {
+                if let Some(shorter) = name_from_title_answer(&answer, &name) {
+                    kept = shorter;
+                }
+            }
+        }
+        if !authors.contains(&kept) {
+            authors.push(kept);
+        }
+    }
+    fm.authors = authors;
+    Ok(fm)
+}
+
+/// The most names per document that are sent to the model for the title question (CWE-400).
+pub const MAX_TITLE_QUESTIONS: usize = 3;
+
+/// The NTI-151 question about one name: which words are a title, rank, office or degree, and which are the name.
+///
+/// `name` is document text (untrusted). It is placed in the prompt as a JSON string, and the answer is used only by
+/// [`name_from_title_answer`], which can do nothing but shorten the name.
+pub fn title_prompt(name: &str) -> String {
+    format!(
+        "A document names a person like this: {}\n\
+         Split it. Reply with one JSON object and nothing else: {{\"title\": \"...\", \"name\": \"...\"}}.\n\
+         - \"title\": any honorific, rank, office, job, religious or noble title, or degree written before or after \
+         the name, in any language. Empty when there is none.\n\
+         - \"name\": the given name or names and the family name only. Keep every given name and every part of \
+         the family name.",
+        serde_json::Value::String(name.chars().take(MAX_VALUE).collect())
+    )
+}
+
+/// Reads the answer to [`title_prompt`]: the shorter name, or None when the name stays as it is.
+///
+/// # Security
+/// The answer is untrusted model output. It is parsed with serde_json and accepted only when it is a run of whole
+/// words of the ORIGINAL name, at least two of them, that still looks like a personal name
+/// ([`signers::trimmed_to`]). So the model can remove words and cannot add or change any (OWASP LLM09, CWE-20).
+pub fn name_from_title_answer(answer: &str, original: &str) -> Option<String> {
+    let start = answer.find('{')?;
+    let end = answer.rfind('}')?;
+    let v: serde_json::Value = serde_json::from_str(answer.get(start..=end)?).ok()?;
+    let proposed = clean_value(v.get("name")?)?;
+    signers::trimmed_to(original, &proposed)
+}
+
+/// One chat request to the loopback model; returns the text of the answer.
+///
+/// # Security
+/// The caller has checked `url` with [`check_loopback`]. Workspace TLS client; 300 s timeout; the body is read in
+/// chunks and capped at [`MAX_ANSWER`] x 16 (CWE-400); the answer is data.
+async fn chat(
+    url: reqwest::Url,
+    model: &str,
+    content: String,
+    max_tokens: u32,
+) -> Result<String, String> {
     let body = serde_json::json!({
-        "model": model, "temperature": 0, "max_tokens": 384,
-        "messages": [{"role": "user", "content": prompt(markdown)}],
+        "model": model, "temperature": 0, "max_tokens": max_tokens,
+        "messages": [{"role": "user", "content": content}],
     });
     let mut resp = nexus_tls::http_client()
         .post(url)
@@ -770,10 +843,10 @@ pub async fn ask_local_model(
     }
     let v: serde_json::Value =
         serde_json::from_slice(&raw).map_err(|_| "front-matter-bad-answer".to_string())?;
-    let text = v["choices"][0]["message"]["content"]
+    Ok(v["choices"][0]["message"]["content"]
         .as_str()
-        .ok_or("front-matter-bad-answer")?;
-    Ok(finish(ground(parse_answer(text), markdown), markdown))
+        .ok_or("front-matter-bad-answer")?
+        .to_string())
 }
 
 #[cfg(test)]
@@ -858,6 +931,29 @@ mod tests {
                 .as_deref(),
             Some("other")
         );
+    }
+
+    #[test]
+    fn nti151_the_title_answer_can_only_shorten_a_name() {
+        let n = "Captain Morag Sutherland";
+        let ok = "{\"title\": \"Captain\", \"name\": \"Morag Sutherland\"}";
+        assert_eq!(
+            name_from_title_answer(ok, n).as_deref(),
+            Some("Morag Sutherland")
+        );
+        // Unchanged, invented, one word left, or not JSON: the name stays.
+        for bad in [
+            "{\"title\": \"\", \"name\": \"Captain Morag Sutherland\"}",
+            "{\"title\": \"Captain\", \"name\": \"Morag Sutherland-Smith\"}",
+            "{\"title\": \"Captain\", \"name\": \"Evil Person\"}",
+            "{\"title\": \"Captain Morag\", \"name\": \"Sutherland\"}",
+            "{\"name\": [\"Morag\"]}",
+            "Morag Sutherland",
+        ] {
+            assert_eq!(name_from_title_answer(bad, n), None, "{bad}");
+        }
+        // The name goes into the question as a JSON string, so quotes in it cannot break out.
+        assert!(title_prompt("A \"B\" C").contains("\"A \\\"B\\\" C\""));
     }
 
     #[test]
