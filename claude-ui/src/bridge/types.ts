@@ -259,6 +259,8 @@ export const RUNTIME_ACTIONS = [
   "shareFetch",
   "shareSearch",
   "shareManifest",
+  "shareFit",
+  "shareFitHash",
   "shareList",
   "benchPick",
   "sharePack",

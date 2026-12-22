@@ -525,9 +525,19 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     for (const k of ["q", "kind", "category", "tag"]) if (o[k] !== undefined) q.set(k, param(o[k], ""));
     if (o.mature === true) q.set("mature", "true");
     q.set("limit", String(intParam(o.limit, 50, 100)));
+    // CSH-44/45: the other index filters. SECURITY: fixed key list, capped and encoded values (CWE-74); the runtime
+    // checks every value again.
+    for (const k of ["licence", "publisher", "score_type", "sort", "fits"]) if (o[k] !== undefined) q.set(k, param(o[k], ""));
+    if (o.max_bytes !== undefined) q.set("max_bytes", String(intParam(o.max_bytes, 1, 1_000_000_000_000_000)));
+    for (const k of ["min_score", "min_type_score"]) if (o[k] !== undefined) q.set(k, String(intParam(o[k], 1, 1000)));
+    for (const k of ["pq", "bench_verified"]) if (o[k] === true) q.set(k, "true");
+    if (o.latest === false) q.set("latest", "false");
     return { method: "GET", path: `/v1/nexus/swarm/share/search?${q.toString()}` };
   },
   shareManifest: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/manifest?cid=${enc(param(obj(b).cid, ""))}` }),
+  // CSH-44: how a listed adapter fits the models installed here (read-only), and hashing one chosen model once.
+  shareFit: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/fit?cid=${enc(param(obj(b).cid, ""))}` }),
+  shareFitHash: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/fit", body: pick(obj(b), ["cid", "model"]) }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
   // NBS-47: the smallest installed model that meets a minimum score on this computer (read-only; management token).
   // SECURITY: only these query keys are built, each length-capped and encoded (CWE-74); the runtime validates values.

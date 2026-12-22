@@ -67,7 +67,7 @@ pub fn share_root(swarm_dir: &Path) -> PathBuf {
 }
 
 /// The swarm folder that holds the share folders, whether or not the swarm runs.
-fn share_dir() -> Option<PathBuf> {
+pub(crate) fn share_dir() -> Option<PathBuf> {
     crate::swarm_node::community()
         .map(|(_, _, d)| d)
         .or_else(crate::share_ipfs::swarm_dir)
@@ -359,6 +359,28 @@ pub struct SearchParams {
     /// 1 to 100 (default 50).
     pub limit: Option<u32>,
     pub offset: Option<u32>,
+    /// An SPDX licence expression, matched exactly (CSH-45).
+    pub licence: Option<String>,
+    /// Largest package size in bytes.
+    pub max_bytes: Option<u64>,
+    /// Only the newest version per publisher and name (default true).
+    pub latest: Option<bool>,
+    /// Only listings that also carry a post-quantum signature.
+    pub pq: Option<bool>,
+    /// Only listings of this publisher key (64 lowercase hex).
+    pub publisher: Option<String>,
+    /// Smallest NEXUS Universal Score, 0 to 1000 (NBS-26).
+    pub min_score: Option<u32>,
+    /// A model type signature (`t2t`, `t2i`, ...): only models with a score for it.
+    pub score_type: Option<String>,
+    /// With `score_type`: smallest type score, 0 to 1000.
+    pub min_type_score: Option<u32>,
+    /// Only models whose score comes from network-verified results.
+    pub bench_verified: Option<bool>,
+    /// `newest` (default), `score`, `type`, `value` or `smallest` (CSH-32).
+    pub sort: Option<String>,
+    /// `mine`: only adapters whose base family or base file is among the models installed here (CSH-44).
+    pub fits: Option<String>,
 }
 
 /// Checks the search parameters and builds an index query.
@@ -388,17 +410,76 @@ pub fn search_query(p: &SearchParams) -> Result<nexus_share::index::Query, &'sta
         }
         Ok(v)
     };
-    let kind = match short(&p.kind, 32)? {
+    let mut kind = match short(&p.kind, 32)? {
         None => None,
         Some(k) => Some(nexus_share::kinds::Kind::parse(&k).ok_or("bad_kind")?),
     };
+    // CSH-44: "fits my models" is about adapters. The handler adds the families and file hashes of the installed
+    // models; here only the word and the kind are checked.
+    match short(&p.fits, 16)?.as_deref() {
+        None => {}
+        Some("mine") => match kind {
+            None => kind = Some(nexus_share::kinds::Kind::Lora),
+            Some(nexus_share::kinds::Kind::Lora) => {}
+            Some(_) => return Err("bad_fits"),
+        },
+        Some(_) => return Err("bad_fits"),
+    }
+    // SECURITY: SPDX expression characters only (CWE-20); the index binds the value (CWE-89).
+    let licence = short(&p.licence, 64)?;
+    if licence.as_deref().is_some_and(|l| {
+        !l.bytes().all(|b| {
+            b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'+' | b'(' | b')' | b' ')
+        })
+    }) {
+        return Err("bad_licence");
+    }
+    let publishers = match short(&p.publisher, 64)? {
+        None => Vec::new(),
+        Some(k)
+            if k.len() == 64
+                && k.bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) =>
+        {
+            vec![k]
+        }
+        Some(_) => return Err("bad_publisher"),
+    };
+    let score = |v: Option<u32>| match v {
+        Some(n) if n > 1000 => Err("bad_score"),
+        other => Ok(other),
+    };
+    let score_type = word(&p.score_type)?;
+    let min_type_score = score(p.min_type_score)?;
+    use nexus_share::index::SortBy;
+    let sort = match short(&p.sort, 16)?.as_deref() {
+        None | Some("newest") => SortBy::Newest,
+        Some("score") => SortBy::Universal,
+        Some("type") => SortBy::TypeScore,
+        Some("value") => SortBy::Value,
+        Some("smallest") => SortBy::Smallest,
+        Some(_) => return Err("bad_sort"),
+    };
+    // The index refuses these too; checking here gives the desktop one fixed code before the index is opened.
+    if score_type.is_none() && (min_type_score.is_some() || sort == SortBy::TypeScore) {
+        return Err("score_type_required");
+    }
     Ok(nexus_share::index::Query {
         text: short(&p.q, 200)?,
         kind,
         category: word(&p.category)?,
         tag: word(&p.tag)?,
+        licence,
+        max_bytes: p.max_bytes,
+        publishers,
+        pq_only: p.pq.unwrap_or(false),
         include_mature: p.mature.unwrap_or(false),
-        latest_only: true,
+        latest_only: p.latest.unwrap_or(true),
+        min_universal: score(p.min_score)?,
+        score_type,
+        min_type_score,
+        bench_verified: p.bench_verified.unwrap_or(false),
+        sort,
         limit: p.limit.unwrap_or(50).clamp(1, 100),
         offset: p.offset.unwrap_or(0).min(100_000),
         ..Default::default()
@@ -407,17 +488,34 @@ pub fn search_query(p: &SearchParams) -> Result<nexus_share::index::Query, &'sta
 
 /// `GET /v1/nexus/swarm/share/search` (management token): listings in the local index.
 pub async fn handle_search(
+    axum::extract::State(state): axum::extract::State<
+        std::sync::Arc<crate::server::RuntimeAppState>,
+    >,
     axum::extract::Query(p): axum::extract::Query<SearchParams>,
 ) -> Response {
-    let q = match search_query(&p) {
+    let mut q = match search_query(&p) {
         Ok(q) => q,
         Err(e) => return err(StatusCode::UNPROCESSABLE_ENTITY, e),
     };
+    let mine = p.fits.as_deref().map(str::trim) == Some("mine");
     let running = crate::swarm_node::community().is_some();
     let Some(swarm_dir) = share_dir() else {
         return Json(json!({"ok": true, "running": false, "listings": []})).into_response();
     };
+    let models_dir = state.models_dir.clone();
     let r = tokio::task::spawn_blocking(move || {
+        if mine {
+            // CSH-44: the families and remembered file hashes of the models installed here.
+            let (models, _) = crate::share_fit::my_models(&models_dir, &share_root(&swarm_dir));
+            let (families, hashes) = crate::share_fit::my_filter(&models);
+            // SECURITY: an empty filter would mean "no filter" to the index, so no models means no results
+            // (fail closed), never every listing.
+            if families.is_empty() && hashes.is_empty() {
+                return Ok(json!([]));
+            }
+            q.families = families;
+            q.base_sha256 = hashes;
+        }
         let path = index_path(&swarm_dir);
         if !path.exists() {
             return Ok(json!([]));
@@ -879,6 +977,112 @@ mod tests {
             }),
             "bad_text"
         );
+        // CSH-45: every index filter the desktop can set is checked here first.
+        let full = search_query(&SearchParams {
+            licence: Some("MIT OR Apache-2.0".into()),
+            max_bytes: Some(1 << 30),
+            latest: Some(false),
+            pq: Some(true),
+            publisher: Some("ab".repeat(32)),
+            min_score: Some(700),
+            score_type: Some("t2t".into()),
+            min_type_score: Some(650),
+            bench_verified: Some(true),
+            sort: Some("smallest".into()),
+            fits: Some("mine".into()),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(full.licence.as_deref(), Some("MIT OR Apache-2.0"));
+        assert_eq!(full.max_bytes, Some(1 << 30));
+        assert!(!full.latest_only && full.pq_only && full.bench_verified);
+        assert_eq!(full.publishers, vec!["ab".repeat(32)]);
+        assert_eq!(
+            (full.min_universal, full.min_type_score),
+            (Some(700), Some(650))
+        );
+        assert_eq!(full.sort, nexus_share::index::SortBy::Smallest);
+        // "Fits my models" is about adapters: the kind is set when it was left out.
+        assert_eq!(full.kind, Some(nexus_share::kinds::Kind::Lora));
+        // The defaults stay what they were: newest version only, no filters.
+        let plain = search_query(&SearchParams::default()).unwrap();
+        assert!(plain.latest_only && !plain.pq_only && plain.publishers.is_empty());
+        assert_eq!(plain.sort, nexus_share::index::SortBy::Newest);
+        for (p, code) in [
+            (
+                SearchParams {
+                    licence: Some("MIT; DROP TABLE items".into()),
+                    ..Default::default()
+                },
+                "bad_licence",
+            ),
+            (
+                SearchParams {
+                    licence: Some("x".repeat(65)),
+                    ..Default::default()
+                },
+                "bad_text",
+            ),
+            (
+                SearchParams {
+                    publisher: Some("AB".repeat(32)),
+                    ..Default::default()
+                },
+                "bad_publisher",
+            ),
+            (
+                SearchParams {
+                    publisher: Some("abc".into()),
+                    ..Default::default()
+                },
+                "bad_publisher",
+            ),
+            (
+                SearchParams {
+                    min_score: Some(1001),
+                    ..Default::default()
+                },
+                "bad_score",
+            ),
+            (
+                SearchParams {
+                    min_type_score: Some(5),
+                    ..Default::default()
+                },
+                "score_type_required",
+            ),
+            (
+                SearchParams {
+                    sort: Some("type".into()),
+                    ..Default::default()
+                },
+                "score_type_required",
+            ),
+            (
+                SearchParams {
+                    sort: Some("random()".into()),
+                    ..Default::default()
+                },
+                "bad_sort",
+            ),
+            (
+                SearchParams {
+                    fits: Some("all".into()),
+                    ..Default::default()
+                },
+                "bad_fits",
+            ),
+            (
+                SearchParams {
+                    fits: Some("mine".into()),
+                    kind: Some("model".into()),
+                    ..Default::default()
+                },
+                "bad_fits",
+            ),
+        ] {
+            assert_eq!(bad(p), code);
+        }
     }
 
     #[test]

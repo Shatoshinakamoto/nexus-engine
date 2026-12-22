@@ -20,8 +20,8 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-09 | Built-In Virtual Tool: `memory.recall` (`crates/nexus-store` & `crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 21 |
 | F-10 | Built-In Virtual Tool: `task.update` & Working Memory Scrubber (`crates/nexus-packer`) | M1 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f01_f10.py` | 32 |
 | F-11 | TypeScript MCP Host Pool & Tool Card Compiler (`packages/mcp-gateway`) | M4 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 30 |
-| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs/features/documenter.md` | `tests/e2e/tier1_f11_f20.py` | 31 |
-| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 30 |
+| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs/features/documenter.md` | `tests/e2e/tier1_f11_f20.py` | 32 |
+| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 31 |
 | F-14 | Task State Graph Edges, Verifier & Provenance Enforcement (`crates/nexus-proxy` & `crates/nexus-packer`) | M2 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 31 |
 | F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 30 |
 | F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 46 |
@@ -48,7 +48,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
 | F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/project-memory/memory/w8-roadmap-verification.md` | `planned; no test yet` | 12 |
 
-**Features tracked:** 38 · **HTTP routes:** 559 (`68` proxy + `491` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 561 (`68` proxy + `493` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -553,6 +553,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/bench/pick` | yes |
 | `GET /v1/nexus/swarm/share/search` | yes |
 | `GET /v1/nexus/swarm/share/manifest` | yes |
+| `GET /v1/nexus/swarm/share/fit` | yes |
 | `POST /v1/nexus/swarm/share/list` | yes |
 | `POST /v1/nexus/swarm/share/pack` | yes |
 | `GET /v1/nexus/swarm/share/hub/status` | yes |
@@ -640,4 +641,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 559 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 561 routes and 13 CLI commands documented.
