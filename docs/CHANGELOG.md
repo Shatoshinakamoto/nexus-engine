@@ -1,3 +1,13 @@
+## 2026-12-21 - Site learning: a site at its page cap can refresh again (SL-PC-6)
+
+### Fixed
+- `nexus-sitelearn` refresh was wedged for any site that reached its `max_pages` cap on its first crawl: the per-tick
+  page-cap check in `src/learner.rs` compared the cumulative lifetime `pages_learned` (across all generations)
+  against `max_pages`, so a full site dropped its entire re-queued frontier as `page_cap` on the first refresh tick
+  and never revalidated a page. The cap now counts pages of the current generation via the new
+  `Ledger::pages_in_generation(site, generation)`. Regression tests added: a ledger unit test
+  (`pages_in_generation_is_per_generation_not_cumulative`) and an e2e test
+  (`a_site_at_its_page_cap_still_refreshes`). Found on the 2026-12-21 PC pass (`pc-pass-runs-2026-12-21x.zip`).
 ## 2026-12-22 - Decentralized benchmark queue records and rules (NBS-32, NBS-33 part)
 
 ### Added

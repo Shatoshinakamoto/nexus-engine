@@ -309,7 +309,7 @@ fn linear_merge_from_store_matches_reference_blend() {
         }
         let b = g.tensor_bytes(t).unwrap();
         let mut out = Vec::with_capacity(b.len());
-        for (j, c) in b.chunks_exact(2).enumerate() {
+        for (j, c) in b.as_chunks::<2>().0.iter().enumerate() {
             let x = half::f16::from_bits(u16::from_le_bytes([c[0], c[1]])).to_f32();
             let y = half::f16::from_f32(x * (1.0 + 0.02 * sign(i, j)));
             out.extend_from_slice(&y.to_bits().to_le_bytes());
