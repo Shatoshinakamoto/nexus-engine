@@ -181,6 +181,10 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
   Safari, real phones and a screen-reader session with a person have not been tried.
 - **The look-alike-host check is a prefix test.** It is safe because every allow-listed prefix ends in `/` or is
   a full repository path; keep new entries that way.
+- **The sister-site links are a hand-kept list of three** (docs, P2P network, IDE). The live site now writes
+  its links from one shared list, `site/tools/ecosystem.json` (added to `main` on 2026-12-22), which has four
+  sites: NEXUS Database is not linked from the prototype. If the prototype is taken further it should read that
+  list instead of keeping its own ([`files/site-ecosystem.md`](../files/site-ecosystem.md)).
 
 ## 7. Troubleshooting
 

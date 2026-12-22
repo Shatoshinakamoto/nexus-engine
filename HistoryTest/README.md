@@ -167,20 +167,26 @@ runs.
 |---|---|---|---|---|
 | 2026-12-22 12:09:26 | sites2-secret-scan | `74d2846` | pass | [sites2 prototype: gitleaks over the site folder, its docs pages and the four new run folders](runs/2026-12-22_120926Z_sites2-secret-scan_74d2846/RUN.md) |
 | 2026-12-22 12:08:46 | sites2-docs | `74d2846` | pass | [sites2 prototype: repository docs, roadmap inventory and suite checks after the second merge of main](runs/2026-12-22_120846Z_sites2-docs_74d2846/RUN.md) |
+| 2026-12-22 12:04:09 | docs | `462680e` | partial | [Docs tests after merging main into the FocusQueue and Kairos-IDE plan branch (FQK)](runs/2026-12-22_120409Z_docs_462680e/RUN.md) |
 | 2026-12-22 12:03:07 | sites2-checker | `74d2846` | pass | [sites2 prototype: the static checker refuses 44 broken copies, two of them with automatic deployment switched on or remo](runs/2026-12-22_120307Z_sites2-checker_74d2846/RUN.md) |
 | 2026-12-22 12:03:04 | sites2-static | `74d2846` | pass | [sites2 prototype: static checks again with automatic Git deployments switched off in the host settings](runs/2026-12-22_120304Z_sites2-static_74d2846/RUN.md) |
 | 2026-12-22 12:01:47 | sites2-browser | `74d2846` | pass | [sites2 prototype in headless Chromium again, with automatic Git deployments switched off in the host settings](runs/2026-12-22_120147Z_sites2-browser_74d2846/RUN.md) |
+| 2026-12-22 11:57:29 | site | `64030f7` | pass | [Site checks after merging main: build check, cross-site links, route coverage, roadmap inventory, E2E suite validation](runs/2026-12-22_115729Z_site_64030f7/RUN.md) |
+| 2026-12-22 11:56:10 | docs | `60ef7da` | partial | [Docs tests after adding the FocusQueue and Kairos-IDE concepts plan (FQK): 5 of 6 pass](runs/2026-12-22_115610Z_docs_60ef7da/RUN.md) |
+| 2026-12-22 11:51:21 | remote-hands-presence | `5117c3b` | pass | [Remote hands "I'm here" switch (ENW-33)](runs/2026-12-22_115121Z_remote-hands-presence_5117c3b/RUN.md) |
 | 2026-12-22 11:49:36 | runtime-ogec | `377cf20` | pass | [OGEC-8a: many-step patch profile (SD 2.1-base, 20 DDIM steps) and few-step vs many-step CLIP scores](runs/2026-12-22_114936Z_runtime-ogec_377cf20/RUN.md) |
 | 2026-12-22 11:46:41 | sites2-secret-scan | `ec0ad64` | pass | [sites2 prototype: gitleaks over the new site folder, its docs pages and its five test-run folders](runs/2026-12-22_114641Z_sites2-secret-scan_ec0ad64/RUN.md) |
 | 2026-12-22 11:45:12 | sites2-docs | `ec0ad64` | partial | [sites2 prototype: repository docs, roadmap inventory and suite checks with the new pages](runs/2026-12-22_114512Z_sites2-docs_ec0ad64/RUN.md) |
 | 2026-12-22 11:43:16 | bench | `0e140fd` | pass | [Runtime pick route and the desktop card's own code against the real model (NBS-47)](runs/2026-12-22_114316Z_bench_0e140fd/RUN.md) |
 | 2026-12-22 11:42:13 | desktop | `0e140fd` | pass | [Desktop Score on this computer card: helpers, bridge path, Rust parity (NBS-47)](runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md) |
+| 2026-12-22 11:42:10 | site | `2399a3a` | pass | [Site and docs checks after generating the proxy route list on the home page](runs/2026-12-22_114210Z_site_2399a3a/RUN.md) |
 | 2026-12-22 11:41:02 | sites2-deps | `ec0ad64` | partial | [sites2 tool dependencies: OSV and npm audit (Pillow 13.0.0 has one open advisory, accepted)](runs/2026-12-22_114102Z_sites2-deps_ec0ad64/RUN.md) |
 | 2026-12-22 11:37:22 | embodb-enw29 | `ec0ad64` | pass | [ENW-29 intent tag per skill in nexus-embodb](runs/2026-12-22_113722Z_embodb-enw29_ec0ad64/RUN.md) |
 | 2026-12-22 11:35:22 | docs | `0d877d7` | partial | [Docs tests after the Sheprd plan sync (wave 4): 5 of 6 pass](runs/2026-12-22_113522Z_docs_0d877d7/RUN.md) |
 | 2026-12-22 11:33:32 | sites2-browser | `ec0ad64` | pass | [sites2 prototype in headless Chromium: phone to ultrawide, keyboard, both themes, no script, reduced motion](runs/2026-12-22_113332Z_sites2-browser_ec0ad64/RUN.md) |
 | 2026-12-22 11:33:19 | sites2-checker | `ec0ad64` | pass | [sites2 prototype: the static checker refuses 42 broken copies of the site](runs/2026-12-22_113319Z_sites2-checker_ec0ad64/RUN.md) |
 | 2026-12-22 11:32:59 | sites2-static | `ec0ad64` | pass | [sites2 prototype: media, build and static checks (policy, links, provenance, contrast, headers)](runs/2026-12-22_113259Z_sites2-static_ec0ad64/RUN.md) |
+| 2026-12-22 11:12:09 | site | `1031fcc` | pass | [Site checks after linking the NEXUS sites from one list](runs/2026-12-22_111209Z_site_1031fcc/RUN.md) |
 | 2026-12-22 11:04:56 | share-egress | `0394d38` | pass | [Egress review of the share clients; learned IPFS gateways must be public](runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md) |
 | 2026-12-22 10:51:47 | bench | `13c75d5` | pass | [NBS-47 runtime pick route in the built runtime, with a real model](runs/2026-12-22_105147Z_bench_13c75d5/RUN.md) |
 | 2026-12-22 10:50:02 | distil | `0b7ec8f` | pass | [distillation checks on the second merge of main (0b7ec8f5): lock file, format, lint, 53 tests, training tests in a relea](runs/2026-12-22_105002Z_distil_0b7ec8f/RUN.md) |

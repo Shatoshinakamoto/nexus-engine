@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "926a87a5ec7e40b3201ba39793173fe544996a96f0e36f0a914b171e0830f54d",
+   "size": 1771
+  },
+  "command.txt": {
+   "sha256": "9328766bd08a925115ffcc27e15ab966ee96adfcec2c8ecd7ee3a694c6bbadf0",
+   "size": 313
+  },
+  "environment.md": {
+   "sha256": "48d15ca96dc7cfae9c67829d3b3db8b2d8026523b827f0ff5dec4b2a106fdcb8",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "ba87d0e947960e32a80c76d00b5c3f21a6257f4b888bd3b8da9de354f870f8ba",
+   "size": 2305
+  },
+  "results/summary.txt": {
+   "sha256": "ee869202e1b34d8d3568ec29888ebc36079be0f18f49576a0b5c1a2a9e342ae0",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "05671f6f52fe462fc365e4c50b8b8354a52ca728f23ddc915f685162d06d0c0d",
+  "run_id": "2026-12-22_114936Z_runtime-ogec_377cf20"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "PR #528",
+  "collected_utc": "",
+  "commit": "64030f76427ab4d0fc4f9de2cb182f720df46a60",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:57:29Z",
+  "dirty": false,
+  "duration_s": 22.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_115729Z_site_64030f7",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site checks after merging main: build check, cross-site links, route coverage, roadmap inventory, E2E suite validation",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

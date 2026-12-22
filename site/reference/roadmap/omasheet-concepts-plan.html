@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omasheet concepts for NEXUS (OMS plan) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Omasheet concepts for NEXUS (OMS plan)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">54</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and the LoRA training service (DST and …</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/community-sharing-hub-plan.html">Community sharing hub</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/network-benchmark-scoring-plan.html">Network benchmark scoring and the NEXUS Universal Score (NBS plan)</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omasheet-concepts-plan.html" aria-current="page">Omasheet concepts for NEXUS (OMS plan)</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/rustyfiles-loop-crypto-network-plan.html">RustyFiles MCP, Loop Engineering, Crypto Network &amp; P2P Sync Plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sheprd-concepts-plan.html">Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Omasheet concepts for NEXUS (OMS plan)</span></p>
+<article class="content prose">
+<h1 id="omasheet-concepts-for-nexus-oms-plan">Omasheet concepts for NEXUS (OMS plan)</h1>
+<p>Status: <strong>In progress</strong> (2026-12-21). Built: OMS-E1 (first cut, see the table). Everything else planned.
+Row ids <code>OMS-*</code> (<code>E</code> nexus-engine, <code>D</code> nexus-database, <code>N</code> nexus-p2p-network, <code>I</code> nexus-p2p-ide, <code>T</code> TandemForge,
+<code>X</code> cross-repo). Owner decisions <code>OMS-D*</code>.</p>
+<p>Owner ask (2026-12-21, thread &quot;Brainstorm omasheet ideas across repos&quot;): go over
+<a href="https://github.com/librasteve/omasheet" rel="noopener noreferrer" class="ext">librasteve/omasheet</a> and <a href="https://omasheet.org/" rel="noopener noreferrer" class="ext">omasheet.org</a>, study its
+source code for design concepts and features, and grow on top of them in nexus-engine, nexus-p2p-ide, TandemForge,
+nexus-database and nexus-p2p-network. <strong>Concepts, not code</strong>: nothing is copied; every OMS row is a clean-room
+design of our own.</p>
+<p>Licence check (2026-12-21): omasheet is MIT (<code>Copyright (c) 2026 Stephen Roe</code>), v0.1.15, Rust 2024 workspace.
+MIT would allow reuse with the notice, but the plan still takes ideas only, so no notice obligation arises; the
+inspiration is credited in <code>CREDITS.md</code> anyway.</p>
+<hr>
+<h2 id="1-what-omasheet-is-studied-at-commit-main-on-2026-12-21">1. What omasheet is (studied at commit <code>main</code> on 2026-12-21)</h2>
+<p>&quot;What Markdown is to words, Omasheet is to numbers&quot;: a plain-text spreadsheet (<code>.omx</code>) with SI units, exact
+arithmetic and typed columns, in files you can diff, review and hand to an AI. Workspace crates:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Lines (approx.)</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>omasheet-omx</code></td>
+<td>22.4k</td>
+<td>lexer, parser, type checker, units, exact rationals/decimals, dependency analysis, diagnostics</td>
+</tr>
+<tr>
+<td><code>omasheet-engine</code></td>
+<td>43.8k</td>
+<td>evaluation, Polars lowering, quantities, number/date formats, exchange rates, plots, tiles</td>
+</tr>
+<tr>
+<td><code>omasheet-interop</code></td>
+<td>9.4k</td>
+<td>XLSX / CSV / JSON / Parquet import and export, keeping types and units where possible</td>
+</tr>
+<tr>
+<td><code>omasheet-md</code></td>
+<td>1.4k</td>
+<td>Markdown documents with <code>{{ expr }}</code> values and fenced <code>omx</code> blocks rendered to Markdown/HTML</td>
+</tr>
+<tr>
+<td><code>omasheet-plot</code></td>
+<td>3.6k</td>
+<td>SVG plots (no font or bitmap backend), contours, street maps</td>
+</tr>
+<tr>
+<td><code>omasheet-cli</code> / <code>-ui</code></td>
+<td>1.5k / 5.9k</td>
+<td><code>print</code>, <code>lint</code>, <code>eval</code>, <code>render</code>, <code>import</code>, <code>export</code>, <code>rates</code>; Qt desktop app</td>
+</tr>
+</tbody>
+</table></div>
+<p>Process: every feature is an <strong>OpenSpec change</strong> (<code>openspec/changes/&lt;name&gt;/{proposal,tasks}.md</code> + spec deltas),
+built, verified and archived with a note saying &quot;built&quot; or &quot;superseded by ...&quot;. Design decisions are numbered
+(<code>D26</code>, <code>D153</code>, <code>D228</code>) and cited in code comments and <code>Cargo.toml</code>.</p>
+<h2 id="2-concepts-worth-taking-c-ids">2. Concepts worth taking (C-ids)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Concept</th>
+<th>Where it shows in omasheet</th>
+<th>Why it matters to us</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td><strong>Sheets, not grids</strong>: named, typed columns; one formula per column applied down every row; no <code>A1</code> except at the XLSX boundary</td>
+<td><code>.omx</code> format</td>
+<td>Plain text an LLM can write correctly and a reviewer can diff</td>
+</tr>
+<tr>
+<td>C2</td>
+<td><strong>Dimension-typed quantities</strong>: <code>5kg + 3m</code> is an error naming both dimensions; every SI prefix on every unit</td>
+<td><code>units.rs</code>, vendored <code>siquant</code></td>
+<td>We mix ms/s, MiB/GB, tok/s; unit slips are silent accuracy bugs</td>
+</tr>
+<tr>
+<td>C3</td>
+<td><strong>Exact numeric ladder</strong>: Integer -&gt; Decimal/Fraction -&gt; Float, each &quot;more infectious&quot; than the one before; float only on request</td>
+<td><code>rational.rs</code>, <code>decimal.rs</code>, <code>types.rs</code></td>
+<td>Money (credits, x402 quotes) and signed records must never round through f64</td>
+</tr>
+<tr>
+<td>C4</td>
+<td><strong>Uncertainty carried through arithmetic</strong> (<code>10 ± 0.1</code>, concise <code>10.5(3)</code>), first-order propagation</td>
+<td><code>examples/uncertainty.omx</code></td>
+<td>Bench numbers are means of noisy runs; showing <code>21.3(4)</code> instead of <code>21.3</code> stops over-reading small gains</td>
+</tr>
+<tr>
+<td>C5</td>
+<td><strong>Value is not format</strong>: display unit/decimals never change the stored value</td>
+<td><code>numfmt.rs</code>, <code>colfmt.rs</code></td>
+<td>Reports can round for humans while checks use the full value</td>
+</tr>
+<tr>
+<td>C6</td>
+<td><strong>Check before run, every error at once</strong>, <code>file:line:col: error:</code> plus a <code>help:</code> line saying what to write instead</td>
+<td><code>check.rs</code>, <code>diag.rs</code></td>
+<td>The <code>help:</code> line is written for agents; one pass fixes everything</td>
+</tr>
+<tr>
+<td>C7</td>
+<td><strong>Agent skill + lint -&gt; print -&gt; eval loop</strong>; &quot;the tool is the authority, not this page&quot;; never report working until print runs clean</td>
+<td><code>skill/omasheet/SKILL.md</code>, <code>docs/ai-agents.md</code></td>
+<td>Same rule as our &quot;evidence over confidence&quot;, made mechanical per file type</td>
+</tr>
+<tr>
+<td>C8</td>
+<td><strong>Markdown reports with live values</strong> (<code>{{ Sheet.Col[0] }}</code>), deterministic flags <code>--now</code>, <code>--seed</code>, <code>--zone</code>; a mistake fails the build and writes nothing</td>
+<td><code>omasheet-md</code>, <code>docs/reports-in-builds.md</code></td>
+<td>Our docs hand-copy measured numbers; they go stale silently</td>
+</tr>
+<tr>
+<td>C9</td>
+<td><strong>Views over big files</strong>: text file holds schema + formulas only, rows stay in Parquet/CSV, scanned lazily; schema drift reported both ways; CSV types inferred from 10k rows into a cached Parquet copy</td>
+<td><code>docs/big-files.md</code></td>
+<td>Fits NXDB external tables and HistoryTest result sets</td>
+</tr>
+<tr>
+<td>C10</td>
+<td><strong>Dependency order by strongly connected groups with a row-direction kind</strong>: a running balance reading its own previous row is fine; a real cycle is reported as its node path</td>
+<td><code>deps.rs</code> (Tarjan)</td>
+<td>Derived values in NXDB pages and sheet formulas</td>
+</tr>
+<tr>
+<td>C11</td>
+<td><strong>Golden <code>.expected</code> files</strong> beside every example, regenerated by the tool and reviewed as a diff, never hand-edited</td>
+<td><code>examples/*.expected</code></td>
+<td>Cheap regression net for CLI renderers</td>
+</tr>
+<tr>
+<td>C12</td>
+<td><strong>Spec-driven changes with numbered decisions</strong> cited from code</td>
+<td><code>openspec/</code></td>
+<td>Our plans already have row ids; decision ids in code comments close the loop</td>
+</tr>
+<tr>
+<td>C13</td>
+<td><strong>Offline-first dated external data</strong>: compiled snapshot baseline, cached newer copy, explicit <code>update</code>; evaluation never fetches; &quot;as of&quot; date always shown</td>
+<td><code>rates.rs</code></td>
+<td>Model catalogs, price quotes, imported leaderboard scores</td>
+</tr>
+<tr>
+<td>C14</td>
+<td><strong>Interchange that keeps meaning</strong> (types, units) across XLSX/CSV/JSON/Parquet</td>
+<td><code>omasheet-interop</code></td>
+<td>Bench/NXDB exports</td>
+</tr>
+<tr>
+<td>C15</td>
+<td><strong>Named cyclic sequences</strong> fill down (<code>Monday ...</code>, <code>Jan-2026</code>)</td>
+<td><code>cycle.rs</code></td>
+<td>Small, nice for schedules (PC queue, release calendars)</td>
+</tr>
+<tr>
+<td>C16</td>
+<td><strong>Deterministic SVG plots</strong> with no system fonts</td>
+<td><code>omasheet-plot</code></td>
+<td>Charts in committed reports that diff cleanly</td>
+</tr>
+<tr>
+<td>C17</td>
+<td><strong>Small-disk build hygiene</strong>: dependencies built without debug info, the project's crates keep theirs</td>
+<td><code>Cargo.toml</code> profile</td>
+<td>Our cloud containers run out of disk on big cargo builds</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not taken: the Qt app, <code>curl | bash</code> installers (against our CLAUDE.md script rules), Polars as a hard dependency
+(heavy; only for NXDB after a benchmark shows a gain), and live currency fetches (opt-in only, see OMS-N1).</p>
+<h2 id="3-rows">3. Rows</h2>
+<p>Owner rule (2026-12-06, amended 2026-12-13): an idea list is built only where a measurement shows a gain on the
+<strong>speed / accuracy / usage</strong> triangle; anything kept that is slower is switchable. Rows below say what would be
+measured.</p>
+<h3 id="31-nexus-engine-oms-e">3.1 nexus-engine (OMS-E)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What</th>
+<th>Measure / done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OMS-E1</td>
+<td><code>nexus-sheet</code> crate + CLI: our own plain-text sheet format <code>.nxs</code> (Markdown pipe table, typed columns with units, <code>Col := expr</code> column formulas, <code>const</code>), exact decimal arithmetic (i128 fixed point, 18 places), dimension-checked units (time, data, rate, count, ratio), uncertainty <code>a ± b</code> / <code>a(b)</code>, <code>lint</code> / <code>print</code> / <code>eval</code>, all errors at once with <code>help:</code> lines. Safe by design: own tokenizer and parser, no <code>eval</code>, size and depth caps (CWE-20, CWE-400, CWE-674)</td>
+<td>Unit tests: unit errors, exact <code>1/3</code> style cases, overflow refused, cycle path, golden example</td>
+<td><strong>Built (first cut)</strong> 2026-12-21, bf767807; <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_100618Z_sheet_bf76780/RUN.md" rel="noopener noreferrer" class="src-link">evidence</a></td>
+</tr>
+<tr>
+<td>OMS-E2</td>
+<td>Bench and HistoryTest result sheets: <code>nexus-bench</code> and <code>scripts/history_test.py</code> write a <code>results/*.nxs</code> beside the summary; repeated runs become <code>mean(se)</code>; target columns (<code>Beats := Cold &lt;= Target</code>)</td>
+<td>A RUN.md table can be recomputed with <code>nexus-sheet print</code></td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-E3</td>
+<td>Report rendering: <code>nexus-sheet render doc.md</code> fills <code>{{ expr }}</code> from sheets; <code>--now</code> / <code>--seed</code> for byte-identical output; a stale or broken value fails the local CI replay</td>
+<td>Feature pages' &quot;measured&quot; tables rendered, not hand-copied</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-E4</td>
+<td>Unit-checked config values: growth caps, disk free floors, GPU submission budgets (&quot;2s&quot; TDR rule) parsed as quantities via one shared module (merge with CAP-318 <code>mcp_nx/units.rs</code>); wrong dimension refused at load</td>
+<td>Config tests with wrong units refused</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-E5</td>
+<td><code>nexus-fit</code> predictor published as a sheet (bandwidth, params, bits -&gt; tok/s with uncertainty) so the formula is reviewable and users can diff their own hardware row</td>
+<td>Prediction error vs measured runs stays within its stated uncertainty</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-E6</td>
+<td>Checker loop for agents: every structured NEXUS file the <code>nexus</code> CLI agent / Develop tab edits (<code>.nxs</code>, <code>.nxm</code> manifests, sweep configs, licence pools) has a registered <code>lint</code> command; the agent may not say &quot;done&quot; until it runs clean</td>
+<td>Fewer broken-file turns on the LiveCodeBench-style agent set</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-E7</td>
+<td>Golden <code>.expected</code> outputs for CLI renderers (<code>nexus-bench block</code>, <code>nexus explain</code>, <code>nexus-sheet print</code>) with a regenerate-and-diff script</td>
+<td>Golden tests in CI-local replay</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-E8</td>
+<td>Develop tab &quot;Sheets&quot; panel: grid over <code>.nxs</code> (edit inputs; formula columns read-only with their formula shown), precedents view (C10)</td>
+<td>Desktop click-through</td>
+<td>Planned (PC check)</td>
+</tr>
+<tr>
+<td>OMS-E9</td>
+<td>Dated offline data pattern (C13) for imported benchmark scores and model catalog snapshots: compiled baseline, cache, explicit <code>update</code>, &quot;as of&quot; on every page</td>
+<td>Every imported number shows its as-of date</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-E10</td>
+<td>Build hygiene (C17): <code>[profile.dev.package.&quot;*&quot;] debug = false</code> in the workspace</td>
+<td>Disk use of a clean debug build before/after</td>
+<td>Planned (measure first)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-nexus-database-oms-d">3.2 nexus-database (OMS-D)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What</th>
+<th>Measure</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OMS-D1</td>
+<td>Derived columns in NXDB pages: column formulas evaluated in strongly-connected order with row-direction (running totals OK, true cycles refused with the path)</td>
+<td>Unit tests; derived page build time vs recomputing in the caller</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-D2</td>
+<td>External views: NXDB store whose text manifest holds schema + formulas while rows stay in Parquet/CSV; schema drift reported both ways; CSV types inferred from a 10k-row sample into a cached columnar copy</td>
+<td>Open time for a 1M-row CSV, first and second open</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-D3</td>
+<td>Exact <code>Decimal</code> and unit metadata per column (&quot;value is not format&quot;)</td>
+<td>Round-trip tests</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-D4</td>
+<td><code>nxdb export --nxs</code> / <code>import --nxs</code>: a table as a diffable sheet for review and agent editing</td>
+<td>Round-trip byte-identical</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-D5</td>
+<td>Compose/chat context keeps units and uncertainty on numbers (<code>21.3(4) ms</code>, not <code>21.3</code>)</td>
+<td>Accuracy on a numeric QA set vs today's context (accuracy side of the triangle)</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-D6</td>
+<td><code>nxdb explain</code> shows the precedents of a derived value (which rows/columns fed it)</td>
+<td>Manual check</td>
+<td>Planned</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="33-nexus-p2p-network-oms-n">3.3 nexus-p2p-network (OMS-N)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What</th>
+<th>Measure</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OMS-N1</td>
+<td>Exact money: credits ledger and x402 price quotes on a decimal type (no float anywhere in the path); conversions only through a dated rates snapshot, and each quote carries &quot;rates as of&quot;</td>
+<td>Property tests: sum of splits == total, no rounding drift over 1M transfers</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-N2</td>
+<td>Quantity-typed node adverts (bandwidth, VRAM, latency) with units; gateway refuses a wrong dimension or unknown unit (CWE-1284)</td>
+<td>Gateway tests</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-N3</td>
+<td>Benchmark scores shown with uncertainty from repeated runs (<code>value(se)</code>), feeding NBS</td>
+<td>Score pages show <code>(se)</code></td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-N4</td>
+<td>Network status report rendered from sheets per release (C8)</td>
+<td>Reproducible bytes with fixed <code>--now</code></td>
+<td>Planned</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="34-nexus-p2p-ide-oms-i">3.4 nexus-p2p-ide (OMS-I)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What</th>
+<th>Measure</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OMS-I1</td>
+<td><code>.nxs</code> language support: highlighting, lint diagnostics as squiggles with the <code>help:</code> text as a quick-fix hint, inline computed values</td>
+<td>Editor test</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-I2</td>
+<td>Sheet grid panel + Markdown preview that renders <code>{{ }}</code> live</td>
+<td>Click-through</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-I3</td>
+<td>ADE checker registry (OMS-E6 shared): a mission step that edits a structured file runs its checker; the board card cannot close until clean</td>
+<td>Mission tests</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-I4</td>
+<td>Spec-change cards: proposal / tasks / spec delta / numbered decisions as an ADE board item type, archived as built or superseded</td>
+<td>Board export round-trip</td>
+<td>Planned</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="35-tandemforge-oms-t">3.5 TandemForge (OMS-T)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What</th>
+<th>Measure</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OMS-T1</td>
+<td>Evidence sheets: each Auto Pilot mission writes its acceptance checks as a typed sheet (command, exit code, duration with unit, pass/fail, target check) so the mission report diffs and recomputes</td>
+<td>Mission report regenerates identically</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-T2</td>
+<td>Checker registry (shared with OMS-E6/I3) behind &quot;evidence over confidence&quot;</td>
+<td>Missions refuse &quot;done&quot; on a failing checker</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-T3</td>
+<td>Spec-driven missions: proposal / tasks / decisions with ids, cited from code comments</td>
+<td>Docs + one mission run</td>
+<td>Planned</td>
+</tr>
+<tr>
+<td>OMS-T4</td>
+<td>Built-in &quot;regenerate golden files&quot; mission action: regenerate, show diff, ask approval</td>
+<td>Approval flow test</td>
+<td>Planned</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="36-cross-repo-oms-x">3.6 Cross-repo (OMS-X)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OMS-X1</td>
+<td>One <code>.nxs</code> format spec, owned by nexus-engine <code>docs/files/nxs-sheet-format.md</code>; other repos link it</td>
+<td>Built with OMS-E1</td>
+</tr>
+<tr>
+<td>OMS-X2</td>
+<td>Credit omasheet as an idea source in each repo's <code>CREDITS.md</code></td>
+<td>nexus-engine done with OMS-E1; others when their first row lands</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-order">4. Order</h2>
+<ol>
+<li>OMS-E1 (foundation; nothing else needs a new dependency).</li>
+<li>OMS-E2 + OMS-E3 (results and reports are where stale/unitless numbers hurt most today).</li>
+<li>OMS-N1 and OMS-D3 (exactness where money and stored values are involved).</li>
+<li>OMS-E6 / I3 / T2 (one shared checker registry).</li>
+<li>The rest as their owners pick them up.</li>
+</ol>
+<h2 id="5-overlap">5. Overlap</h2>
+<p>The parallel thread &quot;Brainstorm Sheprd ideas for NEXUS and IDE&quot; covers Sheprd. If its rows touch agent checker
+loops (OMS-E6/I3/T2) the two threads agree on one registry before either builds it.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/OMASHEET-CONCEPTS-PLAN.md"><code>docs/roadmap/OMASHEET-CONCEPTS-PLAN.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/universal-source-traceability.html"><span>Previous</span>nexus-engine — Universal Roadmap Source-Code Traceability</a><a class="pager-next" href="../../reference/roadmap/omnimodal-generative-cortex-plan.html"><span>Next</span>Omnimodal Generative Efferent Cortex (OGEC)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-omasheet-is-studied-at-commit-main-on-2026-12-21">1. What omasheet is (studied at commit main on 2026-12-21)</a></li><li class="toc-l2"><a href="#2-concepts-worth-taking-c-ids">2. Concepts worth taking (C-ids)</a></li><li class="toc-l2"><a href="#3-rows">3. Rows</a></li><li class="toc-l3"><a href="#31-nexus-engine-oms-e">3.1 nexus-engine (OMS-E)</a></li><li class="toc-l3"><a href="#32-nexus-database-oms-d">3.2 nexus-database (OMS-D)</a></li><li class="toc-l3"><a href="#33-nexus-p2p-network-oms-n">3.3 nexus-p2p-network (OMS-N)</a></li><li class="toc-l3"><a href="#34-nexus-p2p-ide-oms-i">3.4 nexus-p2p-ide (OMS-I)</a></li><li class="toc-l3"><a href="#35-tandemforge-oms-t">3.5 TandemForge (OMS-T)</a></li><li class="toc-l3"><a href="#36-cross-repo-oms-x">3.6 Cross-repo (OMS-X)</a></li><li class="toc-l2"><a href="#4-order">4. Order</a></li><li class="toc-l2"><a href="#5-overlap">5. Overlap</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

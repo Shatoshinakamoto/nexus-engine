@@ -39,9 +39,5 @@ NEXUS Engine builds on mature open-source libraries including **Rust** (`tokio`,
 
 ## 4. NEXUS Ecosystem Repositories & Credits
 
-| Repository | Role | Live Site | Credits & Source |
-|---|---|---|---|
-| **NEXUS Engine** | Local-first AI runtime, proxy, `.nxm`/`.dbrt` formats, desktop app | [nexus-engine-docs-sigma.vercel.app](https://nexus-engine-docs-sigma.vercel.app/) | [CREDITS.md on GitHub](https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CREDITS.md) |
-| **NEXUS P2P Network** | Federated gateways, Go/Python/Rust/C++20 nodes, distributed inference | [p2p-ai-docs.vercel.app](https://p2p-ai-docs.vercel.app/) | [Credits on P2P Docs](https://p2p-ai-docs.vercel.app/learn/credits.html) · [GitHub](https://github.com/Shatoshinakamoto/nexus-p2p-network) |
-| **NEXUS P2P IDE** | Rust + Tauri + Monaco agentic IDE with diff review & Open VSX | [nexus-p2p-ide-docs.vercel.app](https://nexus-p2p-ide-docs.vercel.app/) | [Credits on IDE Docs](https://nexus-p2p-ide-docs.vercel.app/credits/) · [GitHub](https://github.com/Shatoshinakamoto/nexus-p2p-ide) |
-| **NEXUS P2P Private** | Private infrastructure & release tooling | Private | [GitHub](https://github.com/Shatoshinakamoto/nexus-p2p-private) |
+```gen ecosystem-credits
+```

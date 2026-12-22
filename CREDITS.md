@@ -26,7 +26,7 @@ reviewed by the project owner.
 |---|---|---|---|
 | **Claude** (Claude Code; Claude Opus and Claude Sonnet models) | Anthropic | The main coding assistant across the repository: most commits carry a `Co-Authored-By: Claude …` trailer. Code, tests, documentation and the `HistoryTest/` evidence were written with it. | <https://www.anthropic.com/claude>, <https://claude.com/claude-code> |
 | **Google Antigravity** | Google | Agentic development platform used for earlier development and end-to-end test runs (see `scripts/fix-e2e-paths.py`, which replaced paths from Antigravity workspaces). | <https://antigravity.google/> |
-| **Arena** (arena.ai, formerly LMArena / Chatbot Arena) | Arena | Used to compare models and to review and diagnose validation runs (the evidence ZIP made by `scripts/validate-all.py` is meant to be attached to an Arena conversation). Its research workspace [`arena-nexus-engine`](https://github.com/Shatoshinakamoto/arena-nexus-engine) proposed the model-load singleflight (`AR-01`), the late prefix-cache lookup (`AR-02`) and the field-split + rANS exact weight codec that `crates/nexus-weightpack` implements natively (`AR-C2`); audit in `docs/research/arena-suggestions-audit.md`. | <https://arena.ai/> |
+| **Arena** (arena.ai, formerly LMArena / Chatbot Arena) | Arena | Used to compare models and to review and diagnose validation runs (the evidence ZIP made by `scripts/validate-all.py` is meant to be attached to an Arena conversation). Its research workspace `arena-nexus-engine` (a private repository, so it is named here without a link) proposed the model-load singleflight (`AR-01`), the late prefix-cache lookup (`AR-02`) and the field-split + rANS exact weight codec that `crates/nexus-weightpack` implements natively (`AR-C2`); audit in `docs/research/arena-suggestions-audit.md`. | <https://arena.ai/> |
 
 Output of these tools is part of this project and is licensed under this
 project's licence (MIT OR Apache-2.0). No source code of the tools themselves is
@@ -135,6 +135,29 @@ the SHP plan ([`docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`](docs/roadmap/SHEPRD-CONCE
 deadlock refusal, turn checkpoints as hidden Git refs, review notes, durable turns, task budgets, machine leases with
 the person first, and the personal-fleet rows for nexus-p2p-network. Ideas only, written clean-room; no Sheprd code is
 copied.
+
+### FocusQueue and Kairos-IDE (ideas for the FQK plan, 2026-12-22)
+
+[FocusQueue](https://github.com/haelyra/FocusQueue) and [Kairos-IDE](https://github.com/haelyra/Kairos-IDE) are both
+published by the GitHub account haelyra. FocusQueue is a macOS task queue for coding agents. **It publishes no
+licence**: there is no licence file and no licence line in its README at commit `721cbe3` (read 2026-12-22), so all
+rights stay with its author and we take ideas only. Kairos-IDE is an agent workbench under **AGPL-3.0-only** (read
+2026-12-22 at commit `70c2dd9`). Both informed the FQK plan
+([`docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md`](docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md)).
+
+From FocusQueue (beyond "Today's focus", credited above): one focus list across projects with a separate order file,
+task search with field words, one plan per task kept outside the repository, a review receipt bound to one commit,
+an archive-first finish, and its author's written UX lessons. From Kairos-IDE: a start block that fits a token
+budget with a reserved part per scope and an honest "N more not shown" line, origin stamps and a quote check on
+saved facts, one receipt per save attempt, honest agent status, and a benchmark with counters that must be zero.
+
+Ideas only. We read their public documents and some source files. No code, prompts, word lists, schemas or test data
+were copied, and nothing is bundled, linked or shipped. Two short section names in Develop ("Today's focus" and
+"Rest of queue") and the focus size of five match FocusQueue and are credited above. Kairos-IDE may be offered
+later as an optional second IDE, only as a separate program that the person installs and NEXUS finds and opens
+(plan section 4). Not affiliated with or endorsed by the author. Known mistakes still to correct (plan row FQK-1):
+the registry entry in `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` and the site page
+`site/content/learn/credits.page` wrongly list FocusQueue as MIT.
 
 ## 3. Algorithms reimplemented from other code
 

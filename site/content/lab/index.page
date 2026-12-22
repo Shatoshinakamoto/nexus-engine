@@ -1,6 +1,6 @@
 ---
 title: Visual Lab
-description: Interactive 3D Three.js simulations stepping through all {{lab.scenes}} NEXUS runtime algorithms, kernel architectures, fourth-mode capabilities, and database bridges — with live Claude & Gemini 3D visualizer switcher.
+description: "{{lab.scenes}} interactive 3D scenes that step through how the NEXUS runtime works: running big models in slices, the execution methods, routing and tools, the model formats, networks and training, and the database bridges. Each scene has a Claude and a Gemini visualizer."
 layout: wide
 ---
 # Visual Lab
@@ -62,46 +62,14 @@ Low-level serving and compute kernels: 2-bit ternary Absmean zero-skipping SIMD/
 ```gen lab-list group="Database architectures"
 ```
 
-## NXDB & Storage Physics
+## Labs on the other NEXUS sites
 
-Storage-physics bridges, Merkle-verified `.nxdbp` segments, wear budgets, locked child-safety guards, and focal context composition. Explore the dedicated 56-scene database portal at [NEXUS Database Docs](https://nexus-database-docs.vercel.app/lab/).
+The database, the peer network and the IDE each have their own visual lab on their own site. The storage side of the
+engine (hash-checked partitions, write-wear budgets, safety guards, the embodied-memory faculties) is shown in the
+NEXUS Database lab; gateways, nodes and federation in the NEXUS P2P Network lab; the editor's review and sandbox
+flows in the NEXUS P2P IDE visuals.
 
-```gen lab-list group="NXDB & Storage Physics"
-```
-
-## Kernel & Multi-Device Compute
-
-CPU/NUMA topology probes, memory-bandwidth knees, WGPU 1.5s TDR safety rings, CubeCL co-execution parity, transposed AVX2 Q8_0 kernels, shared-prefix KV attention, and cross-model tensor deduplication.
-
-```gen lab-list group="Kernel & Multi-Device Compute"
-```
-
-## Fourth Mode & Epistemic Safety
-
-Selective AES-256-GCM segment encryption, Neural-RAID parity recovery, OCC blackboards, deadlock-free lease brokers, stagnation escape, DPAPI/TPM hardware key sealing, `.nxrepro` deterministic capsules, and ECE temperature calibration.
-
-```gen lab-list group="Fourth Mode & Epistemic Safety"
-```
-
-## Model Growth, Fusion & Conversion
-
-Lossless GGUF/Ollama/SafeTensors-NX conversion, Net2Net depth & FFN width expansion, dense-to-MoE up-cycling, TIES/DARE/SLERP fusion, dual-cap self-training, Ed25519 `.nxu` deltas, and routed category LoRA adapters.
-
-```gen lab-list group="Model Growth, Fusion & Conversion"
-```
-
-## Audio, Vision & Embodied Agents
-
-Content-addressed CLIP vision caches, Wan2.1/DiT latent caches, Candle MusicGen streaming, full-duplex Voxtral turn-taking, VAD barge-in cancellation, 64-bit dHash screen atlases, done-criteria task ledgers, and blind secret vaults.
-
-```gen lab-list group="Audio, Vision & Embodied Agents"
-```
-
-## Swarm, Proxy & Alternative Engines
-
-Engine Protocol v1 (`ALR-1`), zero-pickle Python reference engine, external C ABI kernel plugins (`include/nexus_kernels.h`), cross-engine conformance harness, signed fit-card routing, and loopback N-engine proxy routing.
-
-```gen lab-list group="Swarm, Proxy & Alternative Engines"
+```gen ecosystem-labs
 ```
 
 :::honest What the scenes are

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff8edab9114314e30f481a28b1370672999bfea281beb0ce71c90bb5ded9095e",
+   "size": 1935
+  },
+  "command.txt": {
+   "sha256": "1fd714cb579b1af97355126d9bbc5bcadb6dba74a828a4387436eda1473ee8ac",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "a8bb77b36c408ef9d54a00a97efec1f2da07c07c4cbdb3a5fd17086ab668156b",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "c425deba842e2c1f796f597eea650a3d662019786511cb2cd677e25d9fbc4385",
+   "size": 744
+  },
+  "results/summary.txt": {
+   "sha256": "453e657e7c052ea3831028b8c967be8be23bd0ff6bac88c3af1469916eafa6ec",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "05671f6f52fe462fc365e4c50b8b8354a52ca728f23ddc915f685162d06d0c0d",
+  "run_id": "2026-12-22_114936Z_runtime-ogec_377cf20"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "60ef7dad82cf94131531d65375189e1961a19597",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:56:10Z",
+  "dirty": false,
+  "duration_s": 6.6,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_115610Z_docs_60ef7da",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "project thread: Bring FocusQueue and Kairos IDE ideas in",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs tests after adding the FocusQueue and Kairos-IDE concepts plan (FQK): 5 of 6 pass",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

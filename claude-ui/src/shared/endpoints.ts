@@ -710,6 +710,12 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     };
     return { method: "POST", path: "/v1/nexus/embodb/config", body: { enabled: flag("enabled"), allow_write: flag("allow_write") } };
   },
+  // Remote hands "I'm here" switch (docs/features/remote-hands-presence.md, ENW-33). SECURITY: the caller's body
+  // is ignored: each action sends one fixed boolean, so the window cannot name a path or add a field (CWE-20,
+  // CWE-73). "Away" is sensitive (native confirmation + audit); "here" is not, because it only stops remote work.
+  handsPresenceGet: () => ({ method: "GET", path: "/v1/nexus/hands/presence" }),
+  handsPresenceHere: () => ({ method: "POST", path: "/v1/nexus/hands/presence", body: { here: true } }),
+  handsPresenceAway: () => ({ method: "POST", path: "/v1/nexus/hands/presence", body: { here: false } }),
   // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b). SECURITY: documented keys only
   // (CWE-915); the config change is a patch (keys left out keep their saved values) and sensitive (native
   // confirmation + audit); the preview names a registered store, never a path (CWE-22); the runtime runs `nxdb` in
