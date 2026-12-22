@@ -57,11 +57,11 @@
 <li><code>scripts/real/media_plan_cells.py run</code> starts the probe once per cell of a grid (picture size, steps, decoder, attention kernel), each in its own process so every peak is clean. <code>fit</code> turns the cells into the planner's law, tests the law on cells it was not fitted to, and prints the Rust constant for <code>media_plan.rs</code>.</li>
 <li><code>sd_turbo_paths</code> (a Rust example) makes the <strong>same</strong> picture down two paths of the engine and says how far the two pictures are apart. The planner may swap one path for the other only because these numbers stay inside the tolerance written in the feature page.</li>
 </ul>
-<p>Plan rows LTX-E1 to LTX-E5 and LTX-E28 to LTX-E30 in <a href="../roadmap/ltx-concepts-plan.html"><code>docs/roadmap/LTX-CONCEPTS-PLAN.md</code></a>. All three are repository tooling: not shipped, read by no crate.</p>
+<p>Plan rows LTX-E1 to LTX-E5, LTX-E28 to LTX-E30 and LTX-E32 in <a href="../roadmap/ltx-concepts-plan.html"><code>docs/roadmap/LTX-CONCEPTS-PLAN.md</code></a>. All three are repository tooling: not shipped, read by no crate.</p>
 <p><strong>Synopsis.</strong></p>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-runtime --example media_plan_probe --example sd_turbo_paths
 target/release/examples/media_plan_probe SD_TURBO_DIR WIDTH HEIGHT STEPS
-target/release/examples/sd_turbo_paths attention|decoder|loader|hook SD_TURBO_DIR W,H,STEPS,SEED...
+target/release/examples/sd_turbo_paths attention|decoder|loader|hook|kernels SD_TURBO_DIR W,H,STEPS,SEED...
 
 python3 scripts/real/media_plan_cells.py run --probe FILE --sd-dir DIR --out FILE [--grid default|quick|sliced] [--cell W,H,STEPS,DECODER,ROLE[,ATTENTION]]... [--timeout SECONDS]
 python3 scripts/real/media_plan_cells.py fit --cells FILE [--source TEXT] [--rust]</code></pre></div>
@@ -98,8 +98,8 @@ python3 scripts/real/media_plan_cells.py fit --cells FILE [--source TEXT] [--rus
 </tr>
 </tbody>
 </table></div>
-<p>Environment, read exactly as the engine reads it: <code>NEXUS_SD_DECODE=full</code> or <code>tiny</code> picks the decoder (unset: banded); <code>NEXUS_SD_ATTENTION=sliced</code> picks the sliced attention kernel (unset: whole); <code>NEXUS_SD_LOAD=buffered</code> picks the old whole-file loader (unset: streamed). Exit code 0 with one JSON line, 2 for bad arguments or a bad model folder. A kill by the operating system (out of memory) shows as the usual signal exit; the script records that as a failed cell.</p>
-<p>Output fields: <code>engine</code>, <code>width</code>, <code>height</code>, <code>steps</code>, <code>decode</code>, <code>load_s</code>, <code>first_s</code> (text encode plus the first step), <code>step_s</code>, <code>decode_s</code>, <code>total_s</code> (without load), <code>avail_before</code> (free memory in bytes before the load), <code>resident</code> (bytes held after the load), <code>peak_load</code>, <code>peak_denoise</code>, <code>peak_decode</code> (peak bytes of each stage), <code>decoder_bytes</code> (what the decoder's own weights hold), <code>decoder_load_extra</code> (how far memory rose above the loaded engine while the decoder loaded), <code>unet_load</code>, <code>attention</code>, <code>peak_scope</code>, and <code>px_sha256</code> (SHA-256 of the picture's pixels, so two runs or two machines can be compared without keeping a picture). The prompt is fixed and benign; no picture is written.</p>
+<p>Environment, read exactly as the engine reads it: <code>NEXUS_SD_DECODE=full</code> or <code>tiny</code> picks the decoder (unset: banded); <code>NEXUS_SD_ATTENTION=sliced</code> picks the sliced attention kernel (unset: whole); <code>NEXUS_SD_LOAD=buffered</code> picks the old whole-file loader (unset: streamed); <code>NEXUS_SD_KERNELS=fast</code> picks the fast kernels (unset: candle's). Exit code 0 with one JSON line, 2 for bad arguments or a bad model folder. A kill by the operating system (out of memory) shows as the usual signal exit; the script records that as a failed cell.</p>
+<p>Output fields: <code>engine</code>, <code>width</code>, <code>height</code>, <code>steps</code>, <code>decode</code>, <code>load_s</code>, <code>first_s</code> (text encode plus the first step), <code>step_s</code>, <code>decode_s</code>, <code>total_s</code> (without load), <code>avail_before</code> (free memory in bytes before the load), <code>resident</code> (bytes held after the load), <code>peak_load</code>, <code>peak_denoise</code>, <code>peak_decode</code> (peak bytes of each stage), <code>decoder_bytes</code> (what the decoder's own weights hold), <code>decoder_load_extra</code> (how far memory rose above the loaded engine while the decoder loaded), <code>unet_load</code>, <code>attention</code>, <code>kernels</code> (<code>candle</code> or <code>fast</code>), <code>peak_scope</code>, and <code>px_sha256</code> (SHA-256 of the picture's pixels, so two runs or two machines can be compared without keeping a picture). The prompt is fixed and benign; no picture is written.</p>
 <p><code>peak_scope</code> says what a peak means. On Linux it is <code>stage</code>: the peak counter is reset between stages through <code>/proc/self/clear_refs</code>, so each peak belongs to its stage. On Windows it is <code>so_far</code>: the peak of the process's private memory cannot be reset, so each value is the largest seen since the start. <code>peak_load</code> is then exact, and a later peak is only informative when it is larger than the ones before it. <code>fit</code> therefore never uses <code>decoder_load_extra</code> from such a cell.</p>
 <h2 id="the-comparison-tool">The comparison tool</h2>
 <div class="table-wrap"><table>
@@ -115,8 +115,8 @@ python3 scripts/real/media_plan_cells.py fit --cells FILE [--source TEXT] [--rus
 <tr>
 <td>mode</td>
 <td>word</td>
-<td><code>attention</code>, <code>decoder</code>, <code>loader</code>, <code>hook</code></td>
-<td><code>attention</code>: whole against sliced attention. <code>decoder</code>: the banded against the full decoder. <code>loader</code>: the streamed against the buffered U-Net load; also reports whether both give the same model hash and whether the buffered engine refuses sliced attention. <code>hook</code>: the default path against the opt-in planner hook from a cold start, with what the planner chose and learned.</td>
+<td><code>attention</code>, <code>decoder</code>, <code>loader</code>, <code>hook</code>, <code>kernels</code></td>
+<td><code>attention</code>: whole against sliced attention. <code>decoder</code>: the banded against the full decoder. <code>loader</code>: the streamed against the buffered U-Net load; also reports whether both give the same model hash and whether the buffered engine refuses sliced attention. <code>hook</code>: the default path against the opt-in planner hook from a cold start, with what the planner chose and learned. <code>kernels</code>: the default against the fast kernels (<code>NEXUS_SD_KERNELS=fast</code>), once with the banded and once with the full decoder, so two lines per cell. It holds two engines in memory: 13 GiB free for 768 x 768.</td>
 </tr>
 <tr>
 <td><code>SD_TURBO_DIR</code></td>
@@ -220,7 +220,7 @@ python3 scripts/real/media_plan_cells.py fit --cells FILE [--source TEXT] [--rus
 </tr>
 </tbody>
 </table></div>
-<p>No environment variable is read by the script; it removes an inherited <code>NEXUS_SD_DECODE</code> and <code>NEXUS_SD_ATTENTION</code> and sets them itself per cell. A cell whose picture was made with another decoder or kernel than the cell names is recorded as failed (<code>decoder-mismatch</code>, <code>attention-mismatch</code>). <code>NEXUS_SD_LOAD</code> is passed through, so a whole grid can be measured with the old loader.</p>
+<p>No environment variable is read by the script; it removes an inherited <code>NEXUS_SD_DECODE</code> and <code>NEXUS_SD_ATTENTION</code> and sets them itself per cell. <code>NEXUS_SD_KERNELS</code> is passed through, so a whole grid can be measured with the fast kernels; the law in <code>media_plan.rs</code> is fitted to the default kernels only. A cell whose picture was made with another decoder or kernel than the cell names is recorded as failed (<code>decoder-mismatch</code>, <code>attention-mismatch</code>). <code>NEXUS_SD_LOAD</code> is passed through, so a whole grid can be measured with the old loader.</p>
 <p>Exit codes: 0 done; 1 the probe refused its arguments or the model folder (not a measurement); 2 bad arguments or a bad cells file.</p>
 <p><strong>What <code>fit</code> does.</strong> From the cells marked <code>fit</code>: the resident size is the median after load, kept per decoder (the three decoders keep different amounts); the load peak is the largest seen; memory above resident is fitted by latent cells for the denoise stage and by pixels for each decoder; seconds per step are fitted by latent cells, decode seconds by pixels. A curve has no negative term, so a larger job never gets a smaller prediction and no size gets a negative one: a quadratic when that fits, else a line, else the same two through the origin, and a constant at the largest value when the data fall with size. Cells run with sliced attention shape only the two curves that kernel changes (denoise working memory and seconds per step) and never the main ones; with fewer than two sliced sizes the law carries no sliced part. The decoder's kept bytes and its load rise are medians over the cells that report them. Then every cell, including the held-out <code>check</code> cells, is predicted and compared. The safety margin is the worst under-prediction that was seen plus 3 points, never below 5 %. Cells that failed are listed, not fitted.</p>
 <h2 id="examples">Examples</h2>
@@ -246,6 +246,10 @@ python3 scripts/real/media_plan_cells.py run --probe target/release/examples/med
 <span class="hljs-comment"># How far apart are the pictures of the two attention kernels, and does the planner hook give the default picture?</span>
 target/release/examples/sd_turbo_paths attention ~/models/sd-turbo 512,512,1,4 512,768,2,6
 target/release/examples/sd_turbo_paths hook ~/models/sd-turbo 256,256,2,1 512,512,1,4
+
+<span class="hljs-comment"># The fast kernels: one timed picture, then how far its pictures are from the default ones.</span>
+NEXUS_SD_KERNELS=fast NEXUS_SD_DECODE=full target/release/examples/media_plan_probe ~/models/sd-turbo 512 512 2
+target/release/examples/sd_turbo_paths kernels ~/models/sd-turbo 512,512,1,7 512,512,2,4
 
 <span class="hljs-comment"># Advanced: print the Rust constant and archive the run.</span>
 python3 scripts/real/media_plan_cells.py fit --cells /tmp/cells.jsonl --<span class="hljs-built_in">source</span> <span class="hljs-string">&quot;run 2026-12-22_...&quot;</span> --rust
