@@ -5,7 +5,7 @@
 - **Affected:** `crates/nexus-share/src/ipfs.rs` (new), `crates/nexus-runtime/src/share_ipfs.rs` (new), `server.rs` (routes, management GET list), `lib.rs` files. No new dependencies (reqwest, axum, tokio already pinned).
 - **What changed:** IPFS gateways and pinning are usable as extra providers when the person turns them on.
 - **Why it is secure now:** gateways are never trusted for content and cannot redirect the node; the token cannot leak into logs or status. Peers and gateways still see which CIDs are requested (documented). Formal compliance needs an assessment.
-- **Verification:** HistoryTest run for this change (area `share`).
+- **Verification:** nexus-share ipfs unit tests, runtime lab test (mocks) + live routing/gateway test, management route tests; [2026-12-22_071139Z_share_e393c4f](../HistoryTest/runs/2026-12-22_071139Z_share_e393c4f/RUN.md).
 
 ## 2026-12-22 — Dataset share packages: off by default, personal-data screen, licence rules (CSH-26)
 - **Type:** hardening (a refused kind is now accepted only behind a switch and checks)
