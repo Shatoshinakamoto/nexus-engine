@@ -2619,3 +2619,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_075031Z_bench_f7b3700,2026-12-22T07:50:31Z,bench,f7b3700,,cloud container,pass,79,0,0,NBS-37 reviewer trust lists: nexus-bench crate tests
 2026-12-22_075039Z_bench_f7b3700,2026-12-22T07:50:39Z,bench,f7b3700,,cloud container,pass,,,,NBS-37 gate: reviewer trust lists with the real binary
 2026-12-22_075041Z_bench_f7b3700,2026-12-22T07:50:41Z,bench,f7b3700,,cloud container,pass,,,,NBS-23 gate re-run after NBS-37: single-key flags against the real master queue
+2026-12-22_075214Z_bench_2cec4b4,2026-12-22T07:52:14Z,bench,2cec4b4,,cloud container,partial,4,1,,"NBS-37 docs and source checks: E2E tier 1, F-20"
+2026-12-22_075215Z_bench_2cec4b4,2026-12-22T07:52:15Z,bench,2cec4b4,,cloud container,partial,4,1,,"NBS-37 docs and source checks: E2E tier 2, F-20"
+2026-12-22_075244Z_bench_2cec4b4,2026-12-22T07:52:44Z,bench,2cec4b4,,cloud container,pass,,,,"NBS-37 clippy: nexus-bench, warnings as errors"
