@@ -9,6 +9,8 @@
 //          as a paraphrase: the store's router answers when its top match is a distilled page, otherwise the teacher
 //          is asked. Measured: teacher tokens and seconds in each round, store hits, and WRONG hits (top match is the
 //          page of another question), which would give a wrong answer.
+// Standards: OWASP LLM01 / LLM06 (guards stay on), CWE-20 (answers are checked before they are stored), CWE-400
+//          (fixed question set, capped generation). Test only; no network.
 // Inputs:  NEXUS_REAL_TRAIN_MODEL (teacher GGUF / folder, e.g. Qwen2.5-0.5B-Instruct Q8_0), NEXUS_REAL_GUARD_MODEL
 //          (Qwen3Guard-Gen 0.6B); skipped unless both are set. Optional NEXUS_NXDB49_OUT (scratch folder).
 // Security: questions are harmless general-knowledge facts; guards are never switched off (a missing score fails
