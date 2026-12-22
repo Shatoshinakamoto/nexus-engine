@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/nxdb49_heal_vs_scratch_real.rs
+// Standards: NIST SI-7 (verified loaders), CWE-20 (checked results), CWE-400 (bounded work). Test only.
 // Purpose: NXDB-49 / PC-NXDB-49-3 on a REAL model: "quick model plus one Heal round vs the same compute training from
 //          scratch" (nexus-database plan row NXDB-49). The quick model is a depth Grow BUILT BY THE STORE
 //          (`nexus_nxdb::lineage::grow_depth`, layers [0,n) + [3n/4,n), kept by reference) and loaded through
