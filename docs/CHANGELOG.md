@@ -16,6 +16,37 @@
   ([how the gate works](features/browser-agent.md), [exit codes](commands/nexus-browse.md)).
 - Run: [`2026-12-22_180141Z_browser-agent_32df4c1`](../HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1/RUN.md).
 
+## 2026-12-22 - Agent steps work on a P2P-AI node with a NEXUS runtime (NBS-57)
+
+### Fixed
+- `POST /api/chat` with tools and `"stream": true` is answered: one line with the complete message, then the last line
+  with the counts. It was refused before, and P2P-AI nodes always stream, so every agent step on a node with
+  `nexus-runtime` ended as an error ([how it works](features/native-tool-calls.md)). Requests without tools and
+  requests that are not streamed answer as before.
+
+### Tests
+- `crates/nexus-runtime/tests/ollama_tools_stream_http.rs` and one unit test; the real check is
+  `scripts/min_score_e2e.sh` in nexus-p2p-ide.
+  Run: `HistoryTest/runs/2026-12-22_175010Z_runtime_7aae4f0`.
+
+## 2026-12-22 - Front matter finds the issuing organisation; the authors gate on set 7 is missed by one document (NTI-152)
+
+### Changed
+- `nexus-docconv --front-matter` asks the local model one more question when the organisation is missing or could be the
+  customer. Companies, quoted people and chairs are kept out of the authors more often.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 7`, an organisation target of 85 percent, and `--resume`, which
+  finishes a stopped run without asking any document twice.
+
+### Measured
+- Gate on new set 7 (48 documents, written by a helper that saw neither the rules nor the earlier sets): authors 89.6%
+  (43 of 48, target 90%): **not met**. Organisation 91.7% (75.0% on set 6; the documents differ), overall 90.6%,
+  nothing ungrounded. [Run](../HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568/RUN.md), with a note about the
+  one-hour limit that stopped its first part. About 93 s per document (59 s on set 6).
+
+### Known problems
+- The broad child-safety word screen refused a harmless Spanish notice, because "Sexta" (sixth) begins with "sex".
+- Follow-ups `NTI-153` and `NTI-154`.
+
 ## 2026-12-22 - Settings import: what you allow is what is saved
 
 ### Fixed

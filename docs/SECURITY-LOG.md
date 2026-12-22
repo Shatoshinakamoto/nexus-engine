@@ -8,6 +8,16 @@
 - **Residual risk:** GET requests are not gated, so a page can put data into an address of an allowed site. A password shorter than three characters is hidden only in the step that typed it. A write in the first milliseconds of a new page can still be counted for the click before, which asks once too often.
 - **Verification:** `HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1`.
 
+## 2026-12-22 — Front matter: the model's list of organisations can only choose names the document has (NTI-152)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`
+- **What changed:** at most one extra request per document asks the loopback model for the organisations and their roles.
+- **Why it is secure now:** at most 20 entries are read, each is length-checked, and a name is used only when the document contains it and passes grounding again. A failed request leaves the first answer. The request uses the shared local-only client (NIST SC-7). No dependency was added.
+- **Known problem, not changed here:** the switchable broad child-safety screen refuses the harmless pair "menores de 18 años" and "Sexta" (sixth). It fails closed: the conversion stops and nothing is written. The locked core is a different rule and did not cause it. Plan row `NTI-154`.
+- **Verification:** 0 ungrounded values in 48 unseen documents, 4 of 4 non-loopback endpoints refused; the accuracy target was missed by one document (`HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568`); unit and privacy tests (`HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e`).
+
 ## 2026-12-22 — Settings import: the saved change is the allowed change
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-451 (misrepresentation of critical information), CWE-345, CWE-367, CWE-20, CWE-532
