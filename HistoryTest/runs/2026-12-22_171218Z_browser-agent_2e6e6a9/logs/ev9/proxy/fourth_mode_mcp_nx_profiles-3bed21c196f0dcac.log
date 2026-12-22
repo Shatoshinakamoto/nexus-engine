@@ -1,0 +1,42 @@
+
+running 37 tests
+test prof_viii_canary_cards ... ok
+test prof_viii_canary_pipe ... ok
+test prof_viii_canary_router ... ok
+test prof_viii_canary_pins ... ok
+test prof_viii_canary_transport ... ok
+test prof_viii_canary_wasi ... ok
+test prof_viii_canary_synth ... ok
+test prof_viii_divergence_pins ... ok
+test prof_viii_divergence_router ... ok
+test prof_viii_divergence_pipe ... ok
+test prof_viii_divergence_transport ... ok
+test prof_viii_canary_validator ... ok
+test prof_viii_power_pins ... ok
+test prof_viii_power_pipe ... ok
+test prof_viii_power_cards ... ok
+test prof_viii_power_transport ... ok
+test prof_viii_power_router ... ok
+test prof_viii_power_wasi ... ok
+test prof_viii_power_synth ... ok
+test prof_viii_power_validator ... ok
+test prof_viii_divergence_validator ... ok
+test prof_viii_telemetry_cards ... ok
+test prof_viii_telemetry_pipe ... ok
+test prof_viii_telemetry_pins ... ok
+test prof_viii_telemetry_router ... ok
+test prof_viii_telemetry_synth ... ok
+test prof_viii_tenant_cards ... ok
+test prof_viii_telemetry_transport ... ok
+test prof_viii_tenant_pins ... ok
+test prof_viii_tenant_pipe ... ok
+test prof_viii_tenant_router ... ok
+test prof_viii_tenant_transport ... ok
+test prof_viii_tenant_synth ... ok
+test prof_viii_tenant_validator ... ok
+test prof_viii_tenant_wasi ... ok
+test prof_viii_telemetry_validator ... ok
+test prof_viii_telemetry_wasi ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+

@@ -16,7 +16,7 @@
 - **What changed:** the desktop takes `nexus-browse`, `fast-anything` and the other shipped programs from the installed app's `bin/` folder before any `PATH` folder. The bundled programs are one fixed list per system, and the signing step uses the same list. `nexus-browse` is new in the Linux and macOS installers; it is not in the Windows one, where it cannot run.
 - **Why it is secure now:** a program of the same name in a `PATH` folder no longer comes before the shipped one (NIST CM-7, SI-7), and only absolute folders are searched. A service program cannot be in a signed installer without a signature. The new messages are fixed texts without the browser's output.
 - **What to know:** the installers carry one more program that opens web pages. It starts only after **Start** in the native dialog, with a cleared environment, and it needs a Chromium that the person installed.
-- **Verification:** `HistoryTest/runs/@RUN@`.
+- **Verification:** `HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9`.
 
 ## 2026-12-22 — Autonomous distillation: the daily time limit holds for lessons that never finish
 - **Type:** patch

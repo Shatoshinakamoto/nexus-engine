@@ -2773,3 +2773,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_164448Z_runtime_2b99292,2026-12-22T16:44:48Z,runtime,2b99292,,cloud container,pass,4083,0,140,"Category database on /api/chat, daily minutes of autonomous lessons"
 2026-12-22_164636Z_runtime-bml_b1e524c,2026-12-22T16:46:36Z,runtime-bml,b1e524c,main,cloud container,pass,2974,0,26,"Q2_K files in place by default (BML-1), and a client's thinking budget through the 9router gateway (BML-11)"
 2026-12-22_170404Z_claude-rust_56b7b4d,2026-12-22T17:04:04Z,claude-rust,56b7b4d,,cloud container,pass,1419,0,22,Settings import plan and 9router save question: every change is named
+2026-12-22_171218Z_browser-agent_2e6e6a9,2026-12-22T17:12:18Z,browser-agent,2e6e6a9,,cloud container,pass,2027,0,37,"Browser agent in the installers, and why a browser does not start"

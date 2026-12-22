@@ -35,7 +35,7 @@ Pages: [settings export and share](features/settings-export-and-share.md), [`nex
 - `package.mjs --sign` signs every service program in the installer. Before, it left out `nexus-s2-converter`.
 
 Pages: [browser agent](features/browser-agent.md), [`nexus-browse`](commands/nexus-browse.md),
-[packaging](commands/claude-rust-package.md). Run: `HistoryTest/runs/@RUN@`.
+[packaging](commands/claude-rust-package.md). Run: `HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9`.
 
 ## 2026-12-22 - An unfinished autonomous lesson uses up its daily minutes
 
