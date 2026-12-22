@@ -15,6 +15,10 @@
   (one-off ~2× faster) but decodes ~18 % slower on dense models; stays opt-in. Recorded on the roadmap page.
 - PRC-51 drafting (`nexus-fit --auto`): PARTIAL — worth it for copy-heavy work, 2–5 % cost on ordinary text; kept
   switchable.
+## 2026-12-22 (NTI-147 partly)
+### Changed
+- `develop::CHECK_ENV_ALLOW` passes `RUSTUP_TOOLCHAIN` (a name, not a secret) so the Speed up card can build Node ports with the msvc toolchain on Windows. Automatic choice and a plain-words hint remain open in NTI-147.
+
 ## 2026-12-21 - Residency estimate adds a per-model private working-set allowance (PRC-46d)
 
 ### Fixed
