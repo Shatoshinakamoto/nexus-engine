@@ -17,6 +17,9 @@
 - `scripts/real/nbs_evidence_check.sh`: gate with the real binaries and throwaway keys
   ([page](commands/nbs-evidence-check.md)).
 - Plan row NBS-56: the older `nexus-bench` commands still skip options they do not know.
+- Runs: [crate tests](../HistoryTest/runs/2026-12-22_131943Z_bench_9a88a96/RUN.md) (130 passed),
+  [gate](../HistoryTest/runs/2026-12-22_132000Z_bench_9a88a96/RUN.md) (pass),
+  [real Qwen2.5-0.5B records with the real model file](../HistoryTest/runs/2026-12-22_132009Z_bench_9a88a96/RUN.md) (pass).
 
 ### Changed
 - The two new commands stop with exit code 2 on an option they do not take or on `--model-file` given twice. A

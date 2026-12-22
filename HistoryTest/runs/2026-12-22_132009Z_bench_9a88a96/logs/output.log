@@ -1,0 +1,62 @@
+--- this script ---
+#!/usr/bin/env bash
+# Scratch check (not part of the repository): `nexus-bench evidence` on real signed result records.
+# Arguments: built nexus-bench, folder of signed result records, the model file the records are about.
+# Every value is compared with one worked out without nexus-bench (sha256sum, the record's own JSON).
+set -euo pipefail
+B="$1"; REC="$2"; MODEL="$3"
+echo "--- this script ---"; cat "$0"; echo "--- run ---"
+W="$(mktemp -d)"; trap 'rm -rf -- "$W"' EXIT
+"$B" evidence "$REC" --model-file "$MODEL" > "$W/lines.jsonl"
+cat "$W/lines.jsonl"
+"$B" evidence-check "$W/lines.jsonl"
+want_model="$(sha256sum "$MODEL" | cut -d' ' -f1)"
+python3 -I - "$W/lines.jsonl" "$REC" "$want_model" <<'PY'
+import hashlib, json, os, sys
+lines = [json.loads(l) for l in open(sys.argv[1])]
+files = sorted(f for f in os.listdir(sys.argv[2]) if f.endswith(".json"))
+assert len(lines) == len(files) == 5, (len(lines), len(files))
+for l, f in zip(lines, files):
+    data = open(os.path.join(sys.argv[2], f), "rb").read()
+    rec = json.loads(data)
+    assert l["record_sha256"] == hashlib.sha256(data).hexdigest()
+    assert l["model_sha256"] == sys.argv[3]
+    assert l["model_cid"] == rec["model_cid"] and l["benchmark"] == rec["benchmark"]
+    assert l["value_micro"] == rec["value_micro"] and l["items"] == rec["n_items"]
+    assert l["hardware_class"] == rec["hardware"] and l["benchmark_version"] == rec["benchmark_version"]
+    print("ok", f, l["benchmark"], l["value_micro"], l["items"], l["direction"])
+assert len({l["signer"] for l in lines}) == 1 and len({l["settings_sha256"] for l in lines}) == 5
+print("model_sha256 equals sha256sum of the model file:", sys.argv[3])
+PY
+# A file that is not the model is refused, and nothing is printed.
+head -c 1000000 "$MODEL" > "$W/not-the-model.gguf"
+if "$B" evidence "$REC" --model-file "$W/not-the-model.gguf" > "$W/out.txt" 2> "$W/err.txt"; then
+  echo "FAIL: another file was accepted"; exit 1
+fi
+test ! -s "$W/out.txt"
+grep -q '^error: model_mismatch' "$W/err.txt"
+echo "another file as the model: $(cut -d: -f1-2 "$W/err.txt"), nothing printed"
+# Without the model file the lines carry no model_sha256.
+"$B" evidence "$REC" | python3 -I -c 'import json,sys; ls=[json.loads(l) for l in sys.stdin]; assert len(ls)==5 and all("model_sha256" not in l for l in ls); print("5 lines without model_sha256")'
+echo "PASS: evidence on real records"
+--- run ---
+{"format":"nexus-bench-evidence-v1","kind":"result","record_sha256":"9636681220d72a7dd7ac14e670a0fe8bf7c3a4d5f06f43102f6aa3c971d858e7","record_id":"bafkreiewgzubeigxfj65plau4zykb7ul67b2jvpqn5bral3kupexdwcy44","signer":"02b1a0c9cc00fa30cdaf0a146f1cbae56363cd4259f17dc1919c485daaa2c41f","model_cid":"bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa","benchmark":"bbh","value_micro":214815,"direction":"higher","items":135,"hardware_class":"cpu-cloud","time_ms":1797851727000,"benchmark_version":"1","settings_sha256":"79c258a3badfb3fbc841b9beeed51fe834c5a57a96d44f0cf8c1378cee24f137","model_sha256":"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"}
+{"format":"nexus-bench-evidence-v1","kind":"result","record_sha256":"d337d3661723fb5d80056133d9d3a57675cfcd9c7fee982278dcb1db4cd90858","record_id":"bafkreigtg7jwmfzd7noyablbgpm5hjlwoxh43hd752mce6g4whnuzwiila","signer":"02b1a0c9cc00fa30cdaf0a146f1cbae56363cd4259f17dc1919c485daaa2c41f","model_cid":"bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa","benchmark":"gsm8k","value_micro":510000,"direction":"higher","items":100,"hardware_class":"cpu-cloud","time_ms":1797851727000,"benchmark_version":"1","settings_sha256":"d2bb1e99d69fd80a9db03b2e24df22266d4f96088193c784af9acabbbd2691a0","model_sha256":"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"}
+{"format":"nexus-bench-evidence-v1","kind":"result","record_sha256":"1bab54fa2f85cf3350ce87742c263ed946fb52460760c56c76fbaa2efd17553e","record_id":"bafkreia3vnkpul4fz4zvbtuhoqwcmpwzi35verqhmdcwy5x3vixp2f2vhy","signer":"02b1a0c9cc00fa30cdaf0a146f1cbae56363cd4259f17dc1919c485daaa2c41f","model_cid":"bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa","benchmark":"ifeval","value_micro":366667,"direction":"higher","items":60,"hardware_class":"cpu-cloud","time_ms":1797851727000,"benchmark_version":"1","settings_sha256":"230605878a6d76425af952c98264016d920869308af5715a773a6c9a0176ef10","model_sha256":"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"}
+{"format":"nexus-bench-evidence-v1","kind":"result","record_sha256":"cdf739400122dce45f1913c603503dae8345fae444ca9d44ddedd2e42b16aa39","record_id":"bafkreign644uaajc3tsf6gityybvapnoqnc7vzcezkoujxpn2lscwfvkhe","signer":"02b1a0c9cc00fa30cdaf0a146f1cbae56363cd4259f17dc1919c485daaa2c41f","model_cid":"bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa","benchmark":"math-500","value_micro":283333,"direction":"higher","items":60,"hardware_class":"cpu-cloud","time_ms":1797851727000,"benchmark_version":"1","settings_sha256":"cdc4160a395799bb071831238c0f830e9c33c848a3897ba5572539438cab2291","model_sha256":"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"}
+{"format":"nexus-bench-evidence-v1","kind":"result","record_sha256":"a3a6542c3440e3c1be15c74396dfb65f9faed6d87e70b50976259f576cd4b56c","record_id":"bafkreifduzkcynca4pa34fohioln7ns7t6xnnwd6oc2qs5rft5lwzvfvnq","signer":"02b1a0c9cc00fa30cdaf0a146f1cbae56363cd4259f17dc1919c485daaa2c41f","model_cid":"bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa","benchmark":"mmlu-pro","value_micro":116667,"direction":"higher","items":60,"hardware_class":"cpu-cloud","time_ms":1797852620000,"benchmark_version":"1","settings_sha256":"97863f7855d0e174947e47af4f1077fd82ed7fb9cbd5975eb61d2989880dcdf5","model_sha256":"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"}
+{
+  "format": "nexus-bench-evidence-v1",
+  "lines": 5,
+  "ok": true,
+  "with_model_sha256": 5
+}
+ok bbh.json bbh 214815 135 higher
+ok gsm8k.json gsm8k 510000 100 higher
+ok ifeval.json ifeval 366667 60 higher
+ok math-500.json math-500 283333 60 higher
+ok mmlu-pro.json mmlu-pro 116667 60 higher
+model_sha256 equals sha256sum of the model file: 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
+another file as the model: error: model_mismatch, nothing printed
+5 lines without model_sha256
+PASS: evidence on real records

@@ -619,6 +619,12 @@ the workspace applies.
 
 ## 8. Test evidence
 
+- Evidence lines (NBS-48, first half): 9 unit tests in `evidence.rs` and 2 tests that pin the shared vector file to
+  the writer and the reader, in [`2026-12-22_131943Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_131943Z_bench_9a88a96/RUN.md) (130 crate tests passed); the gate
+  `scripts/real/nbs_evidence_check.sh` with the real binaries in [`2026-12-22_132000Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_132000Z_bench_9a88a96/RUN.md)
+  (pass); the five real result records of Qwen2.5-0.5B with the real 491 MB model file in
+  [`2026-12-22_132009Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_132009Z_bench_9a88a96/RUN.md) (pass; each line's record hash and the model's SHA-256 equal `sha256sum`).
+
 - Scores per hardware class (NBS-55): 10 unit tests in `hardware.rs` and 2 tests that pin the example file to the
   reader, in [`2026-12-22_124433Z_bench_d1ccc43`](../../HistoryTest/runs/2026-12-22_124433Z_bench_d1ccc43/RUN.md) (119 crate tests passed); the gate
   `scripts/real/nbs_hardware_export_check.sh` with the real binary in [`2026-12-22_124503Z_bench_d1ccc43`](../../HistoryTest/runs/2026-12-22_124503Z_bench_d1ccc43/RUN.md)

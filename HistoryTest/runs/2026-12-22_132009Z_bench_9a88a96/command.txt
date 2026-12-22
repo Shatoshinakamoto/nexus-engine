@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/own/ev_real_run.sh target/debug/nexus-bench /tmp/nbs4/rec /tmp/nbs4/models/qwen2.5-0.5b-instruct-q4_k_m.gguf

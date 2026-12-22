@@ -54,3 +54,5 @@ CWE-345), that one refused input leaves nothing on standard output (CWE-636), th
 only for the file the signed record names (CWE-345) and never through a link (CWE-59), that the reader's limits
 hold (CWE-400, CWE-20, CWE-436), that a mistyped option can't weaken a check (CWE-636), and that error text can't
 carry terminal escapes (CWE-117, CWE-150).
+
+Test evidence: [`2026-12-22_132000Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_132000Z_bench_9a88a96/RUN.md) (pass).
