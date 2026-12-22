@@ -6,7 +6,7 @@
 - Runtime routes `/v1/nexus/swarm/share/hub/{status,settings,sync,fetch,publish}` (`share_hub.rs`) and
   `nexus_share::hub`. The master's signed revocation list is obeyed for listing, fetching (peers, IPFS, hub) and
   seeding. Access key from `NEXUS_SHARE_HUB_KEY` or the owner-only `share/hub.json`.
-- Gate `scripts/real/csh_hub_check.sh` (two real runtimes, a real P2P-AI gateway). Run: RUNLINK.
+- Gate `scripts/real/csh_hub_check.sh` (two real runtimes, a real P2P-AI gateway). Run: [2026-12-22_095821Z_share_253c1e4](../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md).
 - Docs: [files/share-hub-files.md](files/share-hub-files.md).
 
 ### Changed

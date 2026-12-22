@@ -5,7 +5,7 @@
 - **Affected:** `crates/nexus-share/src/hub.rs`, `crates/nexus-runtime/src/{share_hub,share_routes,share_ipfs,server}.rs`, `claude-rust/core/src/{methods,endpoints,describe}.rs`, `claude-ui/src/{components/CommunityHub.tsx,lib/communityHub.ts}`. No new dependencies.
 - **What changed:** the runtime can use one owner-chosen hub (https DNS name or loopback, no redirects). The access key goes only to the hub it was entered for, is dropped when the address changes, is never returned, logged or shown in the approval dialog, and is stored owner-only or taken from `NEXUS_SHARE_HUB_KEY`. Every listing and download is verified here. Revoked items and publishers are refused for listing, fetching and seeding, from a list signed by the pinned master key, newer lists only.
 - **Why it is secure now:** a hub can hide items but not forge them (NIST SI-7); transfers stop in Offline Mode (NIST SC-7); routes need the management key (NIST AC-3). Accepted risk: without the two revocation settings no list is used, and a list is at most as fresh as the last contact with the master. Formal compliance needs an assessment.
-- **Verification:** unit, lab and real-gateway checks: RUNLINK.
+- **Verification:** unit, lab and real-gateway checks: [2026-12-22_095821Z_share_253c1e4](../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md).
 
 ## 2026-12-22 — Secrets could stay in published community packages (CSH-4)
 - **Type:** patch and hardening
