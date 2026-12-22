@@ -67,7 +67,22 @@ current action was approved. This catches what element checks cannot: a page scr
 button that calls `fetch(..., {method: "POST"})`. When a click's write was blocked, repeating that click asks the
 person (`page_write`) and, if approved, the write goes through once.
 
-**Pop-ups and tabs.** New windows a page opens are attached paused and closed before they run a line; after each
+Since 2026-12-22 the gate also covers what the browser does not pause like a request:
+
+- **WebSocket.** The browser sends WebSocket connections to a port of their own at the egress proxy
+  (`--proxy-server=...;socks=http://127.0.0.1:PORT`), and that port refuses them unless the current action was
+  approved. An approved action may open one; it is cut when the action ends, because a WebSocket goes on sending for as
+  long as it lives. Refused and approved ones appear in the report as `WebSocket host:port`.
+- **Service workers and nested frames.** A page's service worker, and cross-site frames inside a cross-site frame, are
+  paused at their start and get the same gate.
+- **Shared workers** belong to no tab, so the gate cannot see them; they are switched off
+  (`--disable-blink-features=SharedWorker`). Chrome on Android has none either.
+- **WebRTC** could send UDP to any address, past the proxy and the allow-list. It may now only use the proxy, where the
+  allow-list applies (`--force-webrtc-ip-handling-policy` and `--webrtc-ip-handling-policy`, both
+  `disable_non_proxied_udp`: the headless shell reads the first, full Chrome the second).
+
+**Pop-ups and tabs.** Pop-ups are switched off (`--block-new-web-contents`; full Chrome also refuses them because the
+agent's clicks are no user gesture). After each
 action any page in the session's browser context that the agent did not open is closed. Links with
 `target=_blank` are shown as "(opens a new tab)", and the model opens them with `open_tab`, which goes through the
 same allow-list and write gate.
@@ -168,10 +183,12 @@ direction-changing characters, and try to reach private addresses. The model's r
 | Prompt injection in page text | Page content is labelled as website content; it cannot widen the allow-list or approve anything; tested with an injected "SYSTEM NOTICE" page | OWASP LLM01 |
 | Element swapped between reading and acting | Re-probe right before each action; tag and caption must match | CWE-367 (TOCTOU) |
 | Page monkeypatches DOM functions the agent uses | Agent code runs in its own isolated world; only compile-time constant functions, arguments passed as JSON | CWE-94 |
-| Pop-ups running outside the gate | Closed while paused; stray pages closed after each action | CWE-1021 |
+| A page script sends data past the gate by WebSocket, service or shared worker, or a frame inside a frame | WebSocket connections go to a gated proxy port and are cut when an approved action ends; service workers and nested frames get the gate while paused; shared workers are switched off | OWASP LLM06, NIST AC-3, AC-4, CWE-362 |
+| WebRTC sends UDP to an address that is not on the allow-list | No UDP that the proxy does not carry; TURN over TCP goes through the proxy and its allow-list | CWE-918, NIST SC-7 |
+| Pop-ups running outside the gate | Switched off at launch; stray pages closed after each action | CWE-1021 |
 | Download path tricks and big files | Downloads denied unless approved and a 0700 folder is set; file named by the browser's random id; 64 MiB cap | CWE-22, CWE-400 |
 | Approval question that reads differently from the action | Page text in questions loses control, zero-width, bidi and tag characters | CWE-451, CWE-150 |
-| Secrets in logs | Passwords typed into a password field replaced by `***` in the report's steps and the prompt history. Never write a password into the task itself; card key from the OS CSPRNG, never stored | CWE-532, NIST SC-13 |
+| Secrets in logs | Passwords typed into a password field replaced by `***` in the report's steps and the prompt history. The report leaves out the task text and has `***` for a typed password in every field, addresses included (since 2026-12-22). Still never write a password into the task: the command line and the model see it; card key from the OS CSPRNG, never stored | CWE-532, NIST SC-13 |
 | Runaway loops and huge pages | Step, time and consecutive-failure budgets; caps on elements (150), state text (2,000), extract (8,000), model reply (16 KiB), task (4,000) | CWE-400, CWE-834 |
 | A model loop spends the budget or undoes its own step (`NTI-132`) | Loop guards refuse a no-op repeat, a toggle undo, a third identical step and a fourth arrival on one page before anything runs; refusals count toward the consecutive-failure budget; the guards can only refuse, so every step that runs still passes all checks above | CWE-834, CWE-400, OWASP LLM06 |
 | A model probes unlinked paths on a site (forced browsing, `NTI-132`) | A `navigate` to a same-site address that no page in the run showed (and the task did not name) is refused before the browser asks for it; other sites still go to the broker allow-list, which stays the real boundary | CWE-425, CWE-918, NIST AC-3 |
@@ -261,8 +278,11 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   blocked and repeating it asks), not by the word list.
 - The write gate lowers the risk of an unwanted change, it does not remove it. Keep `--allow` narrow and use an account
   that may see and do little.
-- GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped.
-  Keep `--allow` narrow.
+- GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped, and
+  a page script can put data into the address of a GET to an allowed site. Keep `--allow` narrow.
+- A page that works only over a WebSocket (a live chat, a live price list) shows no live data, because its connection is
+  refused. Repeating the click asks you, and the connection then lives for that one action.
+- The report masks a password only after the agent typed it into a password field, and only from three characters on.
 - Route memory (`NTI-77`) saves model calls only on steps that need no typing and no approval; a site whose pages
   change layout between visits (live prices, rotating banners with links) gets new states and replays less. A wrong
   answer is remembered like a right one until `--forget-route`. No screenshots are kept (privacy rule of the atlas).
@@ -326,6 +346,7 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44` | `NTI-132` second held-out set (10 new tasks behind More > Company), guards on | **fail, 0/10** (needs 8), 80 model calls |
 | `HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716` | `NTI-134` third held-out set (10 new tasks behind More > Community), guards and page-finding notes on, 7B in the cloud | **fail, 0/10** (needs 8), 73 model calls; the two-level menu path was never followed |
 | `HistoryTest/runs/2026-12-13_095518Z_browser-agent-gate_75f6a44` | the same set with `NEXUS_BROWSER_AGENT_NO_GUARDS=1` (A/B) | **partial, 0/8** (stopped by a session time limit): the guards are not the cause |
+| `HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d` | `no_page_script_sends_around_the_write_gate`, `a_websocket_waits_for_the_persons_yes_like_any_other_write`, the report without the task, and the other browser tests, in the headless shell and in full Chrome 159; whole `nexus-proxy` suite | pass (5 model gates ignored) |
 | `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
 

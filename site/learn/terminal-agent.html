@@ -95,11 +95,11 @@ check passes.</p>
 <tr>
 <td>Sandbox for commands</td>
 <td>On where one is found (<code>--sandbox auto</code>)</td>
-<td>Linux: install bubblewrap. <code>--sandbox on</code> refuses commands when none is found, but not on Windows</td>
+<td>Linux: install bubblewrap. <code>--sandbox on</code> refuses every command where there is none, so on Windows it refuses them all</td>
 </tr>
 <tr>
 <td>Network for sandboxed commands</td>
-<td>Off</td>
+<td>Off. Without a sandbox nothing can switch it off</td>
 <td><code>--allow-net</code></td>
 </tr>
 <tr>
@@ -164,6 +164,8 @@ push, asks every time with a warning. A catastrophic one, such as wiping your ho
 main branch, is refused without a question (<code>NIST AC-6</code>). The levels come from known patterns, not from understanding.</li>
 <li><strong>No terminal means no.</strong> If nobody can answer, every question counts as no.</li>
 <li><strong>Sandbox.</strong> On Linux with bubblewrap, commands see a read-only system, an almost empty home folder and no network.</li>
+<li><strong>The question tells you what protects you.</strong> It says, for example, <code>Sandbox: bubblewrap, no network</code>. Where there is
+no sandbox it says that the command can read and change your files and use the network (CWE-451).</li>
 </ul>
 </div></aside>
 <h2 id="ask-what-a-change-did-nexus-explain">Ask what a change did: nexus explain</h2>
@@ -244,10 +246,11 @@ processor without a GPU. Even 7B failed most rewrites, and large projects have n
 <li><strong>Do not trust the closing words.</strong> On Windows the model claimed a check that had not happened. Only your own check counts.</li>
 <li><strong>Windows does not isolate files or network.</strong> The first <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md" rel="noopener noreferrer" class="src-link">Windows test of <code>run-code</code></a>
 failed 4 of 9 checks: a code block could read and write outside its folder and open a connection. Since then
-<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link"><code>run-code</code> refuses there</a>. Agent commands still run
-after your yes, without that protection.</li>
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md" rel="noopener noreferrer" class="src-link"><code>run-code</code> refuses there</a>. Agent commands
+still run after your yes, and the question says that nothing limits them. <code>--sandbox on</code> refuses them instead.
+Both rest on automated tests; nobody has tried them on a real Windows PC yet.</li>
 <li><strong>The Mac sandbox</strong> has not been tried on a real Mac. It does not make <code>.git</code> read-only.</li>
-<li><strong>Without bubblewrap</strong> on Linux, <code>--sandbox auto</code> runs commands with no isolation. Each result says so.</li>
+<li><strong>Without bubblewrap</strong> on Linux, <code>--sandbox auto</code> runs commands with no isolation. The question and each result say so.</li>
 <li><strong>Saved sessions</strong> hold file contents. Remove one with <code>nexus sessions rm ID</code>.</li>
 <li><strong>Usually you build it yourself.</strong> The desktop installers of the project's build service do not contain <code>nexus</code>. An
 installer packed with it <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md" rel="noopener noreferrer" class="src-link">worked on one Windows PC</a>.</li>

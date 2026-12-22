@@ -44,6 +44,77 @@ Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md). Security log: [2026-12-22](SEC
 
 Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
 
+## 2026-12-22 - `nexus-bench` stops at an option it does not take (NBS-56)
+
+### Changed
+- Every `nexus-bench` command now has a list of the options and the number of files it takes. Anything else stops the
+  tool with exit code 2 before a file is read, a key is made or a record is signed; the error names the mistake and
+  shows the help lines of that command ([commands/nexus-bench.md](commands/nexus-bench.md)). Before, the older
+  commands skipped an unknown option together with the word after it.
+- Also refused now: an option without its value (`--out --pq` wrote a file named `--pq`, without the post-quantum
+  signature), an option given twice (one value was dropped), a word with a single dash (`cite FILE -require-pq`), a
+  second file where a command reads one, a second list with `--reviews-key`, `judge reveal --calibration` with a named
+  candidate, two `irt fit --anchor` for the same axis, and `host check --admitted` or `--tolerance` without
+  `--confirmed` (`missing_confirmed`).
+- A script that passed an option which did nothing now fails; remove that option. None of the 29 check scripts that call
+  the tool (24 here, 5 in nexus-p2p-network) did; only `nbs_evidence_check.sh` changed, because it compares the text of
+  the message.
+- `evidence` and `evidence-check` no longer accept the review list options: they never read import records.
+
+### Added
+- `crates/nexus-bench/src/cli.rs` (table and check, 4 unit tests that try every option on every command) and
+  `crates/nexus-bench/tests/cli_options.rs` (3 tests with the real program).
+  Runs: `HistoryTest/runs/2026-12-22_151130Z_bench_125f885` (234 tests of nexus-bench and nexus-share),
+  `2026-12-22_151158Z_bench_125f885` (22 check scripts, 21 passed), `2026-12-22_151529Z_bench_da3b86c`,
+  `2026-12-22_153000Z_bench_da3b86c` and `2026-12-22_153554Z_bench_da3b86c` (the other ones). Each of the 29 scripts
+  passed; what failed at first, and why, stands in the notes of the runs.
+- `host sign` lists `--now` and `--require-pq` in its help text; both worked before.
+
+### Fixed
+- `docs/commands/nexus-bench.md`: the synopsis is the tool's own help text, kept equal by a test; two rows of the
+  options table had a cell too many; `sign-result` prints the public key as `key`, not `public_key`.
+
+## 2026-12-22 - Public site: the browser guide follows the closed gaps of the write gate
+
+### Changed
+- [Browser guide](../site/content/learn/browser-agent.page): it now says what is on main since pull request 546. Live
+  connections, background workers, nested frames and pop-ups can no longer send around the question, WebRTC stays inside
+  the list of allowed sites, and the report leaves out the task and hides a typed password everywhere. The limits stay on
+  the page: requests that only read are not held, pages that need a live connection show no live data, and the command
+  line holds the task while it runs.
+
+## 2026-12-22 - Fix: a model posted with its licence text shows its benchmark score in the catalog (NBS-26)
+
+### Fixed
+- `nexus-share index-scores` and the score filters of `nexus-share search` found a score measured for a model file only
+  when the package held exactly that one file. Since CSH-22 a full copy of an Apache-2.0 or MIT model must carry its
+  licence text, so such a model showed no score. Documents (`.md`, `.txt`, `LICENSE`, `NOTICE`) are no longer counted.
+  A package with a config, a tokenizer or a second weights file still doesn't show the score of one of its files. An
+  existing index is corrected when it is next opened; manifests and the scores file are unchanged
+  ([commands/nexus-share.md](commands/nexus-share.md)).
+  Runs: `HistoryTest/runs/2026-12-22_151130Z_bench_125f885` (unit test `a_model_with_its_licence_text_shows_its_score`)
+  and `2026-12-22_151158Z_bench_125f885` (`nbs_index_scores_real.sh`: the real model with its licence, 833 real models);
+  on the merged tree `2026-12-22_155527Z_runtime_012e10d` (38 runtime tests) and `2026-12-22_155948Z_bench_c8d56c6`.
+- `scripts/real/nbs_index_scores_real.sh` packs the real model with its licence text, as the catalog requires.
+- `scripts/real/nbs_import_real.sh`, `nbs_pack_real.sh`, `nbs_adapters_real.sh` and `nbs_score_check.sh` could fail by
+  chance with "Broken pipe": `grep -q` closes a pipe at the first match, while the tool still writes.
+
+### Added
+- `NBS_SRC_DIR` in `nbs_export_real.sh`, `nbs_import_real.sh`, `nbs_index_scores_real.sh`, `nbs_model_index_real.sh` and
+  `nbs_quality_real.sh`: reuse an earlier real download of the published scores, as `nbs_alias_real.sh` does. The sites
+  answer 429 when several checks fetch the same files in a row.
+
+## 2026-12-22 - Public site: guides follow the new sandbox questions and "Ask me first" for Read only tools
+
+### Changed
+- Five guide pages describe what is on main since pull requests 542 and 543: the terminal agent and the worker dialog
+  name the protection that the computer really has, `nexus --sandbox on` refuses commands on Windows, and "Ask me first"
+  works for tools of every risk level. The pages say that the new Windows behaviour rests on automated tests only.
+
+### Fixed
+- The site check no longer reports addresses under the reserved name `.example` (RFC 2606) as e-mail addresses. The page
+  about local-only requests shows one on purpose, and the check of main failed on it.
+
 ## 2026-12-22 - Requests to servers on this computer ignore proxies and redirects
 
 ### Security
@@ -61,6 +132,7 @@ Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md). Security log: [2026-12-22](SEC
 - A local server that is only reachable through a proxy, or that answers with a redirect, no longer works; give NEXUS its
   final address. Requests to the internet are unchanged.
 - The network-I/O audit also matches the `nexus_tls` helpers.
+
 ## 2026-12-22 - Sana measured against SD-Turbo, and what it says about our own speed (LTX-E31 step 0)
 
 ### Added
@@ -89,6 +161,27 @@ Runs: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f` (pictures, 
 - A long formula inside a sentence, a long address, or a long file name in a heading no longer makes a page wider than a phone.
 
 Run: [`2026-12-22_154009Z_site_6e6f1a6`](../HistoryTest/runs/2026-12-22_154009Z_site_6e6f1a6/RUN.md) (22 site tests passed, 0 failed)
+
+## 2026-12-22 - Browser agent: page scripts can no longer send around the write gate, and the report leaves out the task
+
+### Fixed
+- **Write gate.** `nexus-browse` holds back every request that changes something until you say yes, but it looked at
+  normal requests only. A page script could still send data over a WebSocket, from a service worker or a shared worker,
+  from a frame inside a cross-site frame, or from a pop-up (headless shell only). All of these are now stopped, or wait
+  for your yes like any other write. A WebSocket that you allowed is cut when that action ends.
+- **WebRTC** could send network packets straight to any address, past the list of allowed sites. It now has to use the
+  same proxy as everything else.
+- **Run report.** It repeated the task text, with a password if you had written one there. The field `task` is gone from
+  the report, and a password that the agent typed is `***` everywhere in it, also in the answer and in addresses.
+- `nexus-render` (site learning of JavaScript pages) uses the same browser broker and has the same fixes; it counts a
+  refused WebSocket in `writes_refused`.
+
+### Changed
+- Pages that need a live WebSocket or a shared worker show no live data in the browser agent.
+
+Pages: [browser agent](features/browser-agent.md), [nexus-browse](commands/nexus-browse.md),
+[nexus-render](commands/nexus-render.md). Security log: [2026-12-22](SECURITY-LOG.md). Run:
+`HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d`.
 
 ## 2026-12-22 - "Ask me first" works for Read only tools too
 

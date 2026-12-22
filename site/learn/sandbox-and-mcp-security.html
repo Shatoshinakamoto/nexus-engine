@@ -138,7 +138,7 @@
 <td><strong><code>readonly</code></strong></td>
 <td>Observational (<code>read_file</code>, <code>git_status</code>). Eligible local calls may use bounded exact/semantic cache (<code>&lt;= 1,024</code> entries, <code>&lt;= 60 s</code> TTL); live Gateway calls bypass cache.</td>
 <td>Allowed once on <code>NEXUS_MCP_ALLOWED_TOOLS</code></td>
-<td>Cannot be placed in approval list (rejected at start)</td>
+<td>Can require one-time human approval (<code>HTTP 202</code>), for example for a tool that reads private files; one yes allows one read</td>
 </tr>
 <tr>
 <td><strong><code>write</code></strong></td>

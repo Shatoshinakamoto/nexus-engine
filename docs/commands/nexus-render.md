@@ -43,7 +43,7 @@ One JSON object, at most 64 KiB. Unknown fields are refused.
 
 - `final_url`: the address after scripts ran (a script may have navigated). `html`: `outerHTML` of the root element,
   read in an isolated world. Both are untrusted page content.
-- `writes_refused`: requests other than GET/HEAD/OPTIONS the page tried (all refused). `hosts_refused`: connections
+- `writes_refused`: requests other than GET/HEAD/OPTIONS and WebSocket connections the page tried (all refused). `hosts_refused`: connections
   the egress proxy refused (host not allowed, or not a public address).
 - Refusal codes: `render-bad-request`, `render-no-browser` (no browser at that path, or it did not start),
   `render-no-sandbox-refused`, `render-refused` (the broker refused the address or the navigation), `render-timeout`,

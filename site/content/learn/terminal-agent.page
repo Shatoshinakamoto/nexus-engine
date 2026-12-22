@@ -32,8 +32,8 @@ check passes.
 | Mode `auto-edit` | Off | `--mode auto-edit`: changes are applied, commands still ask |
 | Mode `plan` | Off | `--mode plan`: read-only. Plan items reach the Develop board with `--project ID` |
 | Your own check | Off until you give one | `--check '["python3","test_stats.py"]'` |
-| Sandbox for commands | On where one is found (`--sandbox auto`) | Linux: install bubblewrap. `--sandbox on` refuses commands when none is found, but not on Windows |
-| Network for sandboxed commands | Off | `--allow-net` |
+| Sandbox for commands | On where one is found (`--sandbox auto`) | Linux: install bubblewrap. `--sandbox on` refuses every command where there is none, so on Windows it refuses them all |
+| Network for sandboxed commands | Off. Without a sandbox nothing can switch it off | `--allow-net` |
 | Saved sessions | On | `--no-save` turns saving off, `--resume ID` continues one |
 | MCP tools | Off | `--tools URL` of a NEXUS proxy. Every call asks you |
 | `nexus explain` | On, uses no model | `--summarize --model NAME` adds sentences from a model |
@@ -81,6 +81,8 @@ sandbox hides the main repository and keeps `.git` read-only. `nexus explain` re
   main branch, is refused without a question (`NIST AC-6`). The levels come from known patterns, not from understanding.
 - **No terminal means no.** If nobody can answer, every question counts as no.
 - **Sandbox.** On Linux with bubblewrap, commands see a read-only system, an almost empty home folder and no network.
+- **The question tells you what protects you.** It says, for example, `Sandbox: bubblewrap, no network`. Where there is
+  no sandbox it says that the command can read and change your files and use the network (CWE-451).
 :::
 
 ## Ask what a change did: nexus explain
@@ -118,10 +120,11 @@ All but the last line ran on Linux cloud computers.
 - **Do not trust the closing words.** On Windows the model claimed a check that had not happened. Only your own check counts.
 - **Windows does not isolate files or network.** The first [Windows test of `run-code`](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md)
   failed 4 of 9 checks: a code block could read and write outside its folder and open a connection. Since then
-  [`run-code` refuses there](repo:HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md). Agent commands still run
-  after your yes, without that protection.
+  [`run-code` refuses there](repo:HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md). Agent commands
+  still run after your yes, and the question says that nothing limits them. `--sandbox on` refuses them instead.
+  Both rest on automated tests; nobody has tried them on a real Windows PC yet.
 - **The Mac sandbox** has not been tried on a real Mac. It does not make `.git` read-only.
-- **Without bubblewrap** on Linux, `--sandbox auto` runs commands with no isolation. Each result says so.
+- **Without bubblewrap** on Linux, `--sandbox auto` runs commands with no isolation. The question and each result say so.
 - **Saved sessions** hold file contents. Remove one with `nexus sessions rm ID`.
 - **Usually you build it yourself.** The desktop installers of the project's build service do not contain `nexus`. An
   installer packed with it [worked on one Windows PC](repo:HistoryTest/runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md).

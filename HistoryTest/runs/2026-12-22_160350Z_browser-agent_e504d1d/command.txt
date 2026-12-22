@@ -1,0 +1,1 @@
+cargo test -p nexus-proxy (27 test binaries); nti10_browser_agent with the headless shell and with full Chrome 159; python3 tests/e2e/run_e2e.py --tier 1 and --tier 2

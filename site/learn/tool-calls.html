@@ -100,7 +100,7 @@ can hold a call until you say yes.</p>
 <tr>
 <td><strong>Ask me first</strong></td>
 <td>Off, except for tools the toolkit list marks as needing approval</td>
-<td>The switch per tool in <strong>Tools › Gateway</strong>, only for tools set to <strong>Writes</strong> or <strong>Destructive</strong>. Then restart gateway and proxy. By hand: <code>NEXUS_MCP_APPROVAL_TOOLS</code> and <code>NEXUS_MCP_APPROVER_TOKEN</code></td>
+<td>The switch per tool in <strong>Tools › Gateway</strong>, for tools of every risk level. Then restart gateway and proxy. By hand: <code>NEXUS_MCP_APPROVAL_TOOLS</code> and <code>NEXUS_MCP_APPROVER_TOKEN</code></td>
 </tr>
 <tr>
 <td>Extra checks in the proxy</td>
@@ -142,6 +142,8 @@ servers you configured and lets through only tools you listed by their exact <co
 <li>The agent sends the same call again with that number, and it runs once. Different values are refused, and that try
 uses up the approval.</li>
 </ol>
+<p>This works for <strong>Read only</strong> tools too, for example one that reads private files. Nothing is read before you say yes,
+and one yes allows one read: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_154031Z_mcp-gateway_75575ae/RUN.md" rel="noopener noreferrer" class="src-link">the run</a>.</p>
 <p>A held call expires after 5 minutes (<code>APPROVAL_TTL_MS</code>), and at most 16 wait at a time (<code>MAX_PENDING</code>). In the desktop,
 a tool marked <strong>Destructive</strong> can run only this way.</p>
 <aside class="callout secure"><p class="callout-title">What is checked</p><div class="callout-body">
@@ -203,7 +205,6 @@ call next to a good one is dropped. Your program should check the values again.<
 <li>MCP servers you add run with your own user rights. The gateway filters calls but does not lock the server program in.</li>
 <li>A tool set to <strong>Writes</strong> without <strong>Ask me first</strong> runs without a question when an agent calls it. Most write tools in
 the toolkit list arrive that way, for example <code>filesystem:write_file</code>.</li>
-<li><strong>Ask me first</strong> on a tool set to <strong>Read only</strong> stops the gateway from starting, and the desktop does not warn you.</li>
 <li>Held calls are kept in memory. If the gateway restarts, they are gone.</li>
 <li>The repository holds searchable lists of 1,363 self-hosted apps and 5,066 MCP servers. They are lists only: nothing
 is installed, and there is no desktop screen for them.</li>

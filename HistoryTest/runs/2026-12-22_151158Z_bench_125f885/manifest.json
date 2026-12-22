@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "90dd1a656650aa1fc42ef0e1507f81225eeb00ae75d326e9a3568c33e7495a54",
+   "size": 2060
+  },
+  "command.txt": {
+   "sha256": "dcffaf675e311d9bcc2a7c229ed412f8a9821395d15d86a904fd63bae0037279",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "f5770cff58648af1d804e9673f09da0a44858d8d44bd6b8dc153188bd1fa7c1d",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "e1de5cf34eae1464505d97ef0bbaab2950b867d772983914709da5a72bafbe8c",
+   "size": 13063
+  },
+  "results/summary.txt": {
+   "sha256": "c8f88b3e1c8a15a8b28ac2d43a783d760fa1f40e7d7f65871ba76002279e10f5",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dafcdb55c5ccc2aed11d002e22835c8a7c4675da934fd0eabf7061b16a0d43e5",
+  "run_id": "2026-12-22_151130Z_bench_125f885"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "125f8850686b8088c6c8b8a57dd259fe4a6e8315",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T15:11:58Z",
+  "dirty": true,
+  "duration_s": 52.9,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_151158Z_bench_125f885",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "All 22 checks that call nexus-bench and need no model server, on the strict command line (NBS-56, NBS-26)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
