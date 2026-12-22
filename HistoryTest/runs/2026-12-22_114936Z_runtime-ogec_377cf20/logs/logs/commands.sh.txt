@@ -1,0 +1,6 @@
+set -euo pipefail
+D=/home/user/ogecdata/ogec8a; M=/home/user/ogecmodels
+P1="a red apple on a wooden table"; P2="a lighthouse on a cliff at sunset"; P3="a bowl of fruit, oil painting"
+$D/ogec_sd21_profile $M/sd21-base $D/sd21 20 2 512 ddim 0.05,0.1 -- "$P1" "$P2" "$P3" > $D/sd21.jsonl 2> $D/sd21.err
+for s in 1 2 4; do $D/ogec_patch_profile $M/sd-turbo $D/turbo$s $s 2 512 0 -- "$P1" "$P2" "$P3" > $D/turbo$s.jsonl 2> $D/turbo$s.err; done
+echo ALLDONE > $D/done

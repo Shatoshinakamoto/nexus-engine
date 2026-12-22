@@ -17,6 +17,26 @@
 - **Why the risk is accepted:** the flaw is in `ImageMath` evaluation. `media.py` never imports `ImageMath`; it opens PNG and JPEG files that are already in this repository (allow-listed formats, size-capped), and writes WebP or PNG copies. An attacker would need to change both the tool and a tracked file, which review would see. The worst outcome listed is a crash of a build tool (availability only).
 - **Verification:** live OSV.dev queries and `npm audit` on 2026-12-22, run `HistoryTest/runs/2026-12-22_114102Z_sites2-deps_ec0ad64` (verdict partial because of this advisory). Re-check with section 7 of `docs/commands/sites2-tools.md`; `grep -n ImageMath sites2/tools/media.py` shows one comment line and no import.
 
+## 2026-12-22 — Desktop "Score on this computer" card: read-only, checked inputs and cleaned answers (NBS-47)
+- **Type:** hardening (new desktop card and one read-only bridge action)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-79, CWE-150, CWE-400, CWE-636
+- **Severity:** not scored. No new packages (`package.json`, lockfiles and `Cargo.lock` unchanged), so no CVE lookup of new dependencies was needed.
+- **Affected:** `claude-ui/src/components/BenchPick.tsx`, `claude-ui/src/lib/benchPick.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-ui/src/bridge/types.ts`, `claude-ui/src/bridge/mock.ts`, `claude-rust/core/src/endpoints.rs`, `claude-rust/core/src/methods.rs`
+- **What changed:** the bridge gained the action `benchPick` (GET `/v1/nexus/bench/pick`). Only four query keys can be built (`benchmark`, `min`, `min_items`, `confident`), each length-capped and encoded, identically in TypeScript and Rust. The card checks the form with the runtime's limits before a call and sends the minimum as fixed-point text. The answer is shape-checked; strings lose control and direction-override characters and are capped; lists stop at 1,000 entries; all of it renders as text.
+- **Why it is secure now:** the action only reads and is therefore not in the confirmation list; it cannot carry other query keys such as a key or a hardware label (CWE-74); hostile text in a model name or reason code cannot reorder or script the page (CWE-79, CWE-150); when the runtime's opt-in settings are missing, the card shows only how to turn it on (CWE-636). The runtime still validates every value and needs the management token, which the shell adds.
+- **Residual risk:** the card shows results signed by the key the runtime's owner configured; it does not judge whether that key deserves trust. Not clicked through in the packaged app on Windows.
+- **Verification:** `npm test` in `claude-ui` (650 tests, 0 failed, 3 skipped), `tsc --noEmit`, `generate-fixtures.ts --check`, `cargo test` in `claude-rust/core` (647 passed): `HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd`; real runtime and model: `HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd`. Looked at in a browser with the demo bridge (pick, no pick, bad input). Formal compliance needs an assessment.
+## 2026-12-22 — Skill intent tags in nexus-embodb are allow-listed and signed (ENW-29)
+- **Type:** hardening (new optional field)
+- **CVE / CWE / advisory:** none. CWE-20 (14-word menu without pay, send, publish, delete or credential words; checked
+  on compile, import and every read), CWE-345 (tag inside the export digest), CWE-89 (bound SQL values).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-embodb/src/skills.rs`.
+- **What changed:** optional intent per skill in its own table; exports and packs carry it only when present.
+- **Why it is secure now:** a peer cannot relabel a skill without `digest_mismatch`; a damaged file with an off-menu
+  word reads as `store`, never exported.
+- **Verification:** `cargo test -p nexus-embodb` all suites pass (HistoryTest run linked in the changelog).
+
 ## 2026-12-22 — Broad child-safety screen: "kind" needs German context (NTI-150)
 - **Type:** accepted risk (narrowing of a switchable screen to remove a false flag)
 - **CVE / CWE / advisory:** none. CWE-693 considered (a protection made narrower).

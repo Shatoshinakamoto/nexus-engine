@@ -1,0 +1,1 @@
+bash run.sh (logs/commands.sh.txt); python -I scripts/real/clip_score.py --clip-dir <clip> --pairs <pairs.json>

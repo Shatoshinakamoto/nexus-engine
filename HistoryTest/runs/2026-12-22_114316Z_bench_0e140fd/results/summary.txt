@@ -1,0 +1,11 @@
+id: 2026-12-22_114316Z_bench_0e140fd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 76.6
+commit: 0e140fdbc59329cf2555aab01ebe914b5637475b
+machine: cloud

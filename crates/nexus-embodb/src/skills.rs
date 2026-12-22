@@ -43,6 +43,32 @@ pub const MAX_PARAMS: usize = 16;
 pub const MAX_SKILLS: i64 = 10_000;
 /// Most runs open at once.
 pub const MAX_RUNS: usize = 256;
+/// ENW-29: what a whole skill does, one word of the P2P-AI remote-hands intent menu (`embodiedscope.Intents`; the same
+/// list as nexus-database `body_skills::SKILL_INTENTS`). No pay, send, publish, delete or credential intent (ENW-12).
+pub const SKILL_INTENTS: &[&str] = &[
+    "navigate",
+    "read",
+    "click",
+    "type_handle",
+    "select",
+    "scroll",
+    "edit_document",
+    "create_file",
+    "move_file",
+    "rename_file",
+    "print",
+    "capture",
+    "move_robot",
+    "wait",
+];
+
+/// Checks an optional skill intent against [`SKILL_INTENTS`] (CWE-20 allow-list). Errors: `bad_intent`.
+pub fn check_intent(i: Option<&str>) -> Result<(), EmbError> {
+    match i {
+        Some(x) if !SKILL_INTENTS.contains(&x) => Err(EmbError("bad_intent")),
+        _ => Ok(()),
+    }
+}
 
 const SCHEMA: &str = "
 CREATE TABLE skills(name TEXT PRIMARY KEY, app TEXT NOT NULL, start_state TEXT NOT NULL, goal_state TEXT NOT NULL,
@@ -75,6 +101,9 @@ pub struct Skill {
     pub fail: i64,
     /// Laplace reliability (ok+1)/(ok+fail+2) of whole runs.
     pub reliability: f64,
+    /// ENW-29 intent tag, if any (absent in older libraries and exports).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intent: Option<String>,
 }
 
 /// What the agent must do next in a run.
@@ -143,7 +172,11 @@ impl SkillLibrary {
     /// Adds the EMB-15 `peer_skills` table (skills imported from a peer pack) to new and older files alike.
     fn with_peer_table(l: SkillLibrary) -> Result<Self, EmbError> {
         l.con
-            .execute_batch("CREATE TABLE IF NOT EXISTS peer_skills(name TEXT PRIMARY KEY);")
+            // ENW-29: intent tags live in their own table, so older files open unchanged (no column migration).
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS peer_skills(name TEXT PRIMARY KEY);
+                 CREATE TABLE IF NOT EXISTS skill_intents(name TEXT PRIMARY KEY, intent TEXT NOT NULL);",
+            )
             .map_err(sq)?;
         Ok(l)
     }
@@ -198,7 +231,23 @@ impl SkillLibrary {
         goal: &str,
         min_successes: i64,
     ) -> Result<Skill, EmbError> {
+        self.compile_tagged(atlas, name, from, goal, min_successes, None)
+    }
+
+    /// [`SkillLibrary::compile`] with an ENW-29 intent tag (one of [`SKILL_INTENTS`]) saying what the skill does;
+    /// exports carry it inside the digested content. Errors: as `compile`, and `bad_intent`.
+    pub fn compile_tagged(
+        &self,
+        atlas: &Atlas,
+        name: &str,
+        from: &str,
+        goal: &str,
+        min_successes: i64,
+        intent: Option<&str>,
+    ) -> Result<Skill, EmbError> {
         check_name(name)?;
+        // SECURITY: allow-listed intent words only (CWE-20).
+        check_intent(intent)?;
         if !(1..=1000).contains(&min_successes) {
             return Err(EmbError("bad_min"));
         }
@@ -255,6 +304,7 @@ impl SkillLibrary {
             ok: 0,
             fail: 0,
             reliability: 0.5,
+            intent: intent.map(str::to_string),
         };
         self.insert(&skill)?;
         Ok(skill)
@@ -279,6 +329,15 @@ impl SkillLibrary {
                 ],
             )
             .map_err(sq)?;
+        if let Some(i) = &s.intent {
+            // SECURITY: bound value (CWE-89); the word was allow-listed by compile / import.
+            self.con
+                .execute(
+                    "INSERT OR REPLACE INTO skill_intents(name, intent) VALUES(?1, ?2)",
+                    params![s.name, i],
+                )
+                .map_err(sq)?;
+        }
         Ok(())
     }
 
@@ -296,6 +355,17 @@ impl SkillLibrary {
         let Some((app, start, goal, steps, ps, ok, fail)) = row else {
             return Ok(None);
         };
+        let intent: Option<String> = self
+            .con
+            .query_row(
+                "SELECT intent FROM skill_intents WHERE name=?1",
+                [name],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(sq)?;
+        // A damaged or hand-edited file cannot smuggle an off-menu word out through exports.
+        check_intent(intent.as_deref()).map_err(|_| EmbError("store"))?;
         Ok(Some(Skill {
             name: name.to_string(),
             app,
@@ -306,6 +376,7 @@ impl SkillLibrary {
             ok,
             fail,
             reliability: (ok as f64 + 1.0) / ((ok + fail) as f64 + 2.0),
+            intent,
         }))
     }
 
@@ -344,6 +415,9 @@ impl SkillLibrary {
         }
         self.con
             .execute("DELETE FROM peer_skills WHERE name=?1", [name])
+            .map_err(sq)?;
+        self.con
+            .execute("DELETE FROM skill_intents WHERE name=?1", [name])
             .map_err(sq)?;
         Ok(())
     }
@@ -488,8 +562,12 @@ impl SkillLibrary {
     /// Exports a skill as JSON with a SHA-256 digest over its canonical content (counts excluded).
     pub fn export(&self, name: &str) -> Result<serde_json::Value, EmbError> {
         let s = self.get(name)?.ok_or(EmbError("unknown_skill"))?;
-        let body = serde_json::json!({"kind": EXPORT_KIND, "name": s.name, "app": s.app, "start_state": s.start_state,
+        let mut body = serde_json::json!({"kind": EXPORT_KIND, "name": s.name, "app": s.app, "start_state": s.start_state,
             "goal_state": s.goal_state, "steps": s.steps, "params": s.params});
+        // ENW-29: the intent is digested only when present, so untagged exports keep their bytes and digest.
+        if let Some(i) = &s.intent {
+            body["intent"] = serde_json::Value::from(i.as_str());
+        }
         let digest = sha256_hex(body.to_string().as_bytes());
         Ok(serde_json::json!({"skill": body, "sha256": digest}))
     }
@@ -515,10 +593,16 @@ impl SkillLibrary {
             goal_state: String,
             steps: Vec<SkillStep>,
             params: Vec<String>,
+            #[serde(default)]
+            intent: Option<String>,
         }
         let b: Body = serde_json::from_value(body.clone()).map_err(|_| EmbError("bad_export"))?;
-        let canon = serde_json::json!({"kind": b.kind, "name": b.name, "app": b.app, "start_state": b.start_state,
+        let mut canon = serde_json::json!({"kind": b.kind, "name": b.name, "app": b.app, "start_state": b.start_state,
             "goal_state": b.goal_state, "steps": b.steps, "params": b.params});
+        // SECURITY: the tag is covered by the digest when present (CWE-345).
+        if let Some(i) = &b.intent {
+            canon["intent"] = serde_json::Value::from(i.as_str());
+        }
         if sha256_hex(canon.to_string().as_bytes()) != want {
             return Err(EmbError("digest_mismatch"));
         }
@@ -526,6 +610,7 @@ impl SkillLibrary {
             return Err(EmbError("bad_export"));
         }
         check_name(&b.name)?;
+        check_intent(b.intent.as_deref())?;
         if b.steps.len() > MAX_STEPS || b.params.len() > MAX_PARAMS {
             return Err(EmbError("too_long"));
         }
@@ -561,6 +646,7 @@ impl SkillLibrary {
             ok: 0,
             fail: 0,
             reliability: 0.5,
+            intent: b.intent,
         };
         self.insert(&skill)?;
         Ok(b.name)
