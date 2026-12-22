@@ -11,16 +11,18 @@
 //! Security (CWE and NIST references):
 //!  - NIST AC-3 / CWE-636: the default level is `off`; unknown power state, licence or free space means no training.
 //!  - CWE-400 / NIST SC-5: daily minutes, parameter cap, storage cap and free-space floor; one step at a time, because the
-//!    ledger folder is locked while a step runs.
+//!    ledger folder is locked while a step runs. The minutes are written to a file while a lesson runs ([`DayLog`]), so
+//!    a lesson that is stopped, fails or is killed counts too.
 //!  - CWE-345: a model file whose content id differs from the benchmarked one never trains; training rows are always
 //!    compared with the benchmark.
 //!  - NIST AU-10: a signed plan exists before training starts, and dropped runs are recorded too.
 //!
 //! Dependencies: `distil_job`, `growth_limits`, `passive_train` (power state), `nexus-distil` (choice, ledger).
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use ring::signature::KeyPair;
 use serde::{Deserialize, Serialize};
@@ -42,6 +44,10 @@ use crate::growth_limits::{free_disk_bytes, GrowthLimits};
 const MAX_CONFIG: u64 = 1 << 20;
 /// Teachers tried before the full run (plan DST-D3).
 const PILOTS: usize = 3;
+/// File in the ledger folder with the minutes of the day. It is not a record, so its name does not end in `.json`.
+const MINUTES_FILE: &str = ".minutes";
+/// Longest time between two writes of that file while a lesson runs.
+const NOTE_EVERY: Duration = Duration::from_secs(15);
 
 /// How far the machine may go alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -171,9 +177,125 @@ pub struct Tick {
     pub refused_records: usize,
 }
 
-/// Minutes this key's runs took on the day of `now`, from its own signed records.
+/// What [`MINUTES_FILE`] holds.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Spent {
+    /// UTC day, `YYYY-MM-DD`.
+    day: String,
+    ms: u64,
+}
+
+/// The time that steps took on one day, kept in a file. A signed result exists only for a finished lesson, so the
+/// ledger alone would give a lesson that was stopped, failed or killed its minutes back, and the next start could spend
+/// the whole daily budget again.
+///
+/// The file is written when training starts, at most every [`NOTE_EVERY`] while it runs (asked at each training step)
+/// and when the value is dropped, so every way out of a step is counted and a killed program loses only the time since
+/// the last write. The ledger lock, held for the whole step, keeps a second program away from it (CWE-362).
+struct DayLog<'a> {
+    path: PathBuf,
+    now: &'a dyn Fn() -> String,
+    spent: Spent,
+    /// Start of the time that is not in `spent` yet; `None` before training starts.
+    since: Option<Instant>,
+}
+
+impl<'a> DayLog<'a> {
+    /// Reads the file of the ledger folder `dir`; no file means no time spent.
+    ///
+    /// # Errors
+    /// A fixed text when the file is a link, too large or damaged.
+    ///
+    /// # Security
+    /// An unreadable file means no training, not a fresh budget (fail closed, CWE-636).
+    fn open(dir: &Path, now: &'a dyn Fn() -> String) -> Result<Self, String> {
+        let path = dir.join(MINUTES_FILE);
+        let bad = "the file .minutes in the ledger folder cannot be read; delete it to start the day's count again";
+        let spent = match std::fs::symlink_metadata(&path) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Spent::default(),
+            // SECURITY: a planted link or a large file is not followed or read (CWE-59, CWE-400).
+            Ok(m) if m.is_file() && m.len() <= 256 => std::fs::read(&path)
+                .ok()
+                .and_then(|b| serde_json::from_slice(&b).ok())
+                .ok_or(bad)?,
+            _ => return Err(bad.into()),
+        };
+        Ok(DayLog {
+            path,
+            now,
+            spent,
+            since: None,
+        })
+    }
+
+    /// Minutes on the day of `now`, rounded up.
+    fn minutes(&self, now: &str) -> u64 {
+        if self.spent.day == day(now) {
+            self.spent.ms.div_ceil(60_000)
+        } else {
+            0
+        }
+    }
+
+    /// Adds the time since the last call to the current day and writes the file. The first call starts the clock.
+    ///
+    /// # Errors
+    /// A fixed text; the caller then stops, because uncounted training must not go on (CWE-400).
+    fn note(&mut self) -> Result<(), String> {
+        let at = Instant::now();
+        let ms = self.since.map_or(0, |t| (at - t).as_millis() as u64);
+        let (now, today) = ((self.now)(), &mut self.spent);
+        // Time over midnight goes to the new day.
+        if today.day != day(&now) {
+            *today = Spent {
+                day: day(&now).into(),
+                ms: 0,
+            };
+        }
+        today.ms = today.ms.saturating_add(ms);
+        self.since = Some(at);
+        let tmp = self.path.with_extension("tmp");
+        let put = || -> std::io::Result<()> {
+            // The rename makes the file appear whole or not at all. A link left at the temporary name is removed, not
+            // followed (CWE-59).
+            let _ = std::fs::remove_file(&tmp);
+            let mut f = std::fs::File::options()
+                .write(true)
+                .create_new(true)
+                .open(&tmp)?;
+            std::io::Write::write_all(&mut f, &serde_json::to_vec(&self.spent)?)?;
+            std::fs::rename(&tmp, &self.path)
+        };
+        put().map_err(|_| "the minutes of today cannot be saved".into())
+    }
+
+    /// [`Self::note`] when [`NOTE_EVERY`] has passed.
+    fn note_sometimes(&mut self) -> Result<(), String> {
+        match self.since {
+            Some(t) if t.elapsed() < NOTE_EVERY => Ok(()),
+            _ => self.note(),
+        }
+    }
+}
+
+impl Drop for DayLog<'_> {
+    fn drop(&mut self) {
+        // Counts the rest of a step on every way out of it, errors included. Nothing to add if training never started.
+        if self.since.is_some() {
+            let _ = self.note();
+        }
+    }
+}
+
+/// The day of a record time (`YYYY-MM-DD`).
+fn day(now: &str) -> &str {
+    now.get(..10).unwrap_or(now)
+}
+
+/// Minutes this key's finished lessons took on the day of `now`, from its own signed records.
 fn minutes_today(store: &Store, key: &str, now: &str) -> u64 {
-    let day = now.get(..10).unwrap_or(now);
+    let day = day(now);
     let ms: u64 = store
         .ledger
         .counted()
@@ -306,7 +428,12 @@ pub fn tick(
             "on_battery"
         });
     }
-    let left = u64::from(c.max_minutes_per_day).saturating_sub(minutes_today(&store, &own, &now()));
+    // SECURITY: the larger of both counts, so neither a deleted file nor an unfinished lesson gives minutes back
+    // (CWE-400). The file covers finished lessons too; the ledger also covers those from before the file existed.
+    let log = DayLog::open(&c.ledger, now)?;
+    let today = now();
+    let spent = log.minutes(&today).max(minutes_today(&store, &own, &today));
+    let left = u64::from(c.max_minutes_per_day).saturating_sub(spent);
     if left == 0 {
         return state("daily_budget_spent");
     }
@@ -321,6 +448,10 @@ pub fn tick(
             .ok_or("model_not_listed")
     };
     let student = model(&first.plan.student.cid)?;
+    // From here on the time counts, also when the step fails or is killed.
+    let started = Instant::now();
+    let log = RefCell::new(log);
+    log.borrow_mut().note()?;
     same_file(student)?;
     std::fs::create_dir_all(&c.adapters).map_err(|_| "the adapter folder cannot be created")?;
     // SECURITY: both growth caps and the free-space floor hold before anything is trained (CWE-400).
@@ -332,9 +463,12 @@ pub fn tick(
         folder_bytes(&c.adapters)?,
         free_disk_bytes(&c.adapters),
     )?;
-    let started = Instant::now();
-    let stop =
-        || (started.elapsed().as_secs() >= left * 60).then_some("the daily time budget is spent");
+    let stop = || {
+        if log.borrow_mut().note_sometimes().is_err() {
+            return Some("the minutes of today cannot be saved");
+        }
+        (started.elapsed().as_secs() >= left * 60).then_some("the daily time budget is spent")
+    };
     let data = &c.data[&first.plan.axis];
     let train = |plan: &Plan, out: &Path, steps: usize| {
         let teacher = model(&plan.teacher.cid)?;
@@ -450,6 +584,56 @@ mod tests {
         let c = load_config(&d);
         std::fs::remove_file(&d).unwrap();
         c
+    }
+
+    /// The day's file adds up over steps, survives a killed program, starts at zero on a new day and refuses damage.
+    #[test]
+    fn the_minutes_of_a_day_are_kept_in_a_file() {
+        let d = std::env::temp_dir().join(format!("distil-minutes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let day_one = || "2026-12-22T23:59:00Z".to_string();
+        let day_two = || "2026-12-23T00:01:00Z".to_string();
+        let ago = |s: u64| Instant::now().checked_sub(Duration::from_secs(s));
+
+        // No file yet; looking alone writes nothing.
+        assert_eq!(DayLog::open(&d, &day_one).unwrap().minutes(&day_one()), 0);
+        assert!(!d.join(MINUTES_FILE).exists());
+
+        // 90 seconds, noted while the lesson runs; then the program is killed (no `Drop`).
+        let mut l = DayLog::open(&d, &day_one).unwrap();
+        l.since = ago(90);
+        l.note_sometimes().unwrap();
+        std::mem::forget(l);
+        let mut l = DayLog::open(&d, &day_one).unwrap();
+        assert_eq!(l.minutes(&day_one()), 2);
+
+        // A step that ends with an error adds its time when the value is dropped.
+        l.since = ago(60);
+        drop(l);
+        let l = DayLog::open(&d, &day_one).unwrap();
+        assert_eq!(l.minutes(&day_one()), 3);
+        assert_eq!(l.minutes(&day_two()), 0);
+
+        // Time noted after midnight belongs to the new day.
+        let mut l = DayLog::open(&d, &day_two).unwrap();
+        l.since = ago(30);
+        l.note().unwrap();
+        assert_eq!((l.minutes(&day_two()), l.minutes(&day_one())), (1, 0));
+        drop(l);
+
+        // SECURITY: a damaged or planted file means no training, not a new budget (CWE-636, CWE-59).
+        std::fs::write(d.join(MINUTES_FILE), b"{\"day\":\"2026").unwrap();
+        assert!(DayLog::open(&d, &day_one).is_err());
+        std::fs::write(d.join(MINUTES_FILE), vec![b' '; 300]).unwrap();
+        assert!(DayLog::open(&d, &day_one).is_err());
+        #[cfg(unix)]
+        {
+            std::fs::remove_file(d.join(MINUTES_FILE)).unwrap();
+            std::os::unix::fs::symlink(d.join("elsewhere"), d.join(MINUTES_FILE)).unwrap();
+            assert!(DayLog::open(&d, &day_one).is_err());
+        }
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     #[test]

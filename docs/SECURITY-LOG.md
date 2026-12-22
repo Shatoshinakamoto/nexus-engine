@@ -1,3 +1,13 @@
+## 2026-12-22 — Autonomous distillation: the daily time limit holds for lessons that never finish
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400 (uncontrolled resource consumption), CWE-636 (not failing securely)
+- **Severity:** no CVSS score assigned. Local only, and autonomous training is off by default. A lesson that crashed or was stopped again and again could keep the computer busy all day in spite of the limit.
+- **Affected:** `crates/nexus-runtime/src/distil_auto.rs` (`nexus-runtime distil auto`).
+- **What changed:** the time counts from the start of the training and is written to `.minutes` in the ledger folder at the start, about every 15 seconds and on every way out of the step. The step uses the larger of this file and the signed results of the day.
+- **Why it is secure now:** a killed program loses at most the time since the last write. A file that is a link, too large or damaged stops the step, and so does a write that fails (fail closed, NIST SC-5). The ledger lock covers the file for the whole step (CWE-362).
+- **Residual risk:** the file is not signed. A person or program that can write to the ledger folder can delete it; then only the finished lessons of the day count.
+- **Verification:** `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 — Category database context on `/api/chat`: one gate for both chat routes, the field checked at the proxy
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-754 (a setting or field ignored without a word), CWE-20

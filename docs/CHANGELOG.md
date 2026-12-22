@@ -1,3 +1,13 @@
+## 2026-12-22 - An unfinished autonomous lesson uses up its daily minutes
+
+### Fixed
+- `nexus-runtime distil auto`: **`max_minutes_per_day`** counted only lessons that got a signed result. A lesson that was
+  stopped, failed or killed gave its minutes back, so every new start on the same day could train for the whole limit
+  again. The minutes are now written to the file `.minutes` in the ledger folder while a lesson runs, and the step uses
+  the larger of this file and the signed results of the day. A damaged file means no training.
+
+Page: [distil auto](commands/distil-auto.md#limits). Run: `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 - The category database reaches the desktop's own chat
 
 ### Fixed
