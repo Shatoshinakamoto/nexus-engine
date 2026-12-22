@@ -1,3 +1,20 @@
+## 2026-12-22 - CI runs on `main` finish again instead of being cancelled by the next push
+
+### Fixed
+- `.github/workflows/ci.yml`: `concurrency.cancel-in-progress` was `true` for every ref, so each push to `main`
+  cancelled the CI run before it. Pushes arrived about every 6 minutes and a full run takes 75 to 105 minutes: 95 of
+  the 99 newest runs on `main` were cancelled (half of them within 6 minutes) and none finished after 00:49 UTC, so
+  nobody could see whether `main` still built and passed its tests. The value is now
+  `${{ github.ref != 'refs/heads/main' }}`: a run on `main` that has started always finishes, the newest push waits
+  behind it, and older waiting pushes are dropped. Branches and pull requests still cancel their older run.
+- `docs/configuration/ci-workflow.md`: three statements were out of date. `cargo fmt` and `cargo clippy` do fail the
+  `rust` job (since 2026-12-19), that job's time limit is 120 minutes, and the `fuzz` job was missing from the table.
+
+### Added
+- `tests/test_ci_concurrency.py` (9 tests, standard library only): fails if a newer push would cancel a run on
+  `main` again, if a job sets its own cancel rule, or if a job has no time limit (a stuck run on `main` is no longer
+  ended by the next push). Runs in the existing `e2e-validate` job.
+
 ## 2026-12-22 - Sheprd concepts plan: results of the third PC pass
 
 ### Changed

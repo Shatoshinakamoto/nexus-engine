@@ -1,3 +1,13 @@
+## 2026-12-22 — CI results for `main` were lost to cancelled runs; runs on `main` now finish
+- **Type:** patch (one CI setting) and hardening (a test that keeps it)
+- **CVE / CWE / advisory:** none; NIST SP 800-218 PW.8, NIST SP 800-53 SA-11, SI-2, CM-3
+- **Severity:** not scored. No product code changed. The effect was a missing test signal: from 2026-12-21 19:45 UTC to 2026-12-22 13:23 UTC, 95 of 99 CI runs on `main` were cancelled by the next push, 2 passed, 1 failed (55c951531) and 1 was waiting. Tests, the fuzz job and the container smoke test did not report on most commits.
+- **Affected:** `.github/workflows/ci.yml` (`concurrency.cancel-in-progress`), `docs/configuration/ci-workflow.md`
+- **What changed:** `cancel-in-progress` is `${{ github.ref != 'refs/heads/main' }}` instead of `true`. A run on `main` that has started is left to finish; one newer push waits behind it. Other branches and pull requests keep the old behaviour. `tests/test_ci_concurrency.py` fails if the setting is changed back or a job has no time limit.
+- **Why it is secure now:** a fault that reaches `main` is reported by a finished run instead of being hidden by the next push (NIST SA-11, SSDF PW.8). The expression only compares `github.ref`, which GitHub sets, with a fixed text; it never reaches a shell (CWE-78). No permission, secret, trigger, action or job changed (checked by loading both versions: everything except `concurrency` is equal).
+- **Residual risk:** while a run on `main` is going, only the newest push waits, so one finished run covers several commits and does not say which of them broke something. A run on `main` holds its runners to the end, up to each job's `timeout-minutes`.
+- **Verification:** `python3 -m unittest tests.test_ci_concurrency`: 9 passed; against the old workflow file the rule test fails, as it should.
+
 ## 2026-12-22 — Evidence lines: a score is cited only from a verified record and bound only to its own model file (NBS-48)
 - **Type:** hardening (new pure module, one read-only command that prints lines, one read-only check command)
 - **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-636, CWE-367, CWE-59, CWE-20, CWE-400, CWE-436, CWE-117; NIST SI-7, SI-10, AU-10
