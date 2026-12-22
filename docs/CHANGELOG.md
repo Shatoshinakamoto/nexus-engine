@@ -6,6 +6,11 @@
   intended change; copy it to nexus-p2p-network then. Run:
   [2026-12-22_090639Z_bench_50ddcab](../HistoryTest/runs/2026-12-22_090639Z_bench_50ddcab/RUN.md).
 
+## 2026-12-22 - Sheprd concepts plan: agent locks and fleet signer
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses and build log synced (IDE agent claims locks, automatic
+  checkpoints, `p2pnode --fleet-op`, gateway relay allow-list). Counts stay 40/2/6/32.
+
 ## 2026-12-22 - Benchmark adapters run one part of a split job (NBS-4, NBS-16)
 
 ### Added

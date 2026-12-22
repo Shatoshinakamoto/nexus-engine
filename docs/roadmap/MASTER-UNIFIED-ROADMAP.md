@@ -820,6 +820,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Ollama think control](../features/ollama-think-control.md)
 - [Prompt cache telemetry](../features/prompt-cache-telemetry.md)
 - [TPU big-model lessons](../research/tpu-big-model-lessons.md)
+- [Bench review trust file](../files/bench-review-trust.md)
 - [Kali Pentest Bundle Plan](KALI-PENTEST-BUNDLE-PLAN.md)
 - [Implementation & Verification Status — 2026-12-18](../STATUS-2026-12-18.md)
 - [RustyFiles MCP, Loop Engineering, Crypto Network & P2P Sync Plan (`RLC-*`)](RUSTYFILES-LOOP-CRYPTO-NETWORK-PLAN.md)
