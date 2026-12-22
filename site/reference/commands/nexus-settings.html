@@ -88,7 +88,7 @@ the share folder and the relays you give. Never run it as root.</p>
 </tr>
 <tr>
 <td><code>import</code></td>
-<td>Reads a file, an <code>NXS:</code> code or a share code, checks it and prints the plan: one line for every change, long texts in full. Changes nothing unless <code>--apply</code>. A file that a store refuses stops before the first change.</td>
+<td>Reads a file, an <code>NXS:</code> code or a share code, checks it and prints the plan: one line for every change, long texts in full. Changes nothing unless <code>--apply</code>. A file that a store refuses, a store that cannot be read and a wrong passphrase stop before the first change. Desktop settings that cannot be used are left out and named; the rest is imported.</td>
 </tr>
 <tr>
 <td><code>revoke</code></td>

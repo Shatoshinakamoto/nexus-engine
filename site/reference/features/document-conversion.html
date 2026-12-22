@@ -715,6 +715,11 @@ or more words (at most three per document) the model gets one more short questio
 answer is accepted only when it is the same name with whole words removed and at least two words left
 (<code>front_matter_signers::trimmed_to</code>); otherwise, or when the request fails, the name stays as it was. A given
 name that is also a title word (Dean, Earl, Prince, Duke, King, Bishop ...) is never cut.</li>
+<li>The organisation (<code>NTI-152</code>). When the first answer has no organisation that the document contains, or the document
+is a report, an invoice or a letter (they usually name a customer too), the model gets one more question
+(<code>front_matter::organisation_prompt</code>): every organisation in the text with its role. At most 20 are read. The first
+answer stays unless the document does not contain it, or the list calls it a client and names an issuer. A listed
+organisation is taken out of the authors. A failed request leaves the first answer as it was.</li>
 <li>The block ends with <code>generated: &quot;local-model &lt;id&gt;&quot;</code>.</li>
 </ol>
 <div class="code" data-lang="yaml" data-title="yaml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">---</span>
@@ -758,6 +763,11 @@ name that is also a title word (Dean, Earl, Prince, Duke, King, Bishop ...) is n
 <td>OWASP LLM09, CWE-20, CWE-400, CWE-116</td>
 </tr>
 <tr>
+<td>The organisation question brings in a name the document does not have</td>
+<td>the name must be in the document and is grounded again; at most 20 entries, one question per document</td>
+<td>OWASP LLM09, CWE-20, CWE-400</td>
+</tr>
+<tr>
 <td>Hostile model output</td>
 <td>serde_json only, allow-listed shapes and lengths, control characters removed; answer body capped (1 MiB)</td>
 <td>CWE-20, CWE-400, OWASP LLM05</td>
@@ -788,17 +798,25 @@ nexus-docconv report.pdf --front-matter qwen2.5-7b-instruct-q4_k_m --fm-endpoint
 Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 <code>65b8fcd9...1423</code>), weights not committed.</p>
 <h3 id="116-limitations-and-known-risks">11.6 Limitations and known risks</h3>
 <ul>
-<li><strong>Latest gate not met, by one document</strong> (2026-12-22, set 6, <code>NTI-151</code>): authors 89.6% (43 of 48; target 90%),
-overall 92.0%; see 11.8. The earlier gate (set 5, <code>NTI-149</code>, target 85% authors) was met with 85.4%.</li>
-<li>Wrong authors that remain: a company on an invoice, a chair or a quoted president added beside the right person,
-a second signer missed, and the French title &quot;Me&quot;. Follow-up: plan row <code>NTI-152</code>.</li>
-<li>The issuing organisation was wrong or missing in 12 of 48 documents of set 6 (75.0%).</li>
+<li><strong>Latest gate not met, by one document</strong> (2026-12-22, set 7, <code>NTI-152</code>): authors 89.6% (43 of 48; target 90%).
+Organisation 91.7% (target 85%) and overall 90.6% (target 90%) are met; see 11.8.</li>
+<li>Wrong authors that remain: a company named after &quot;Studio Associato&quot;, an illustrator beside the writer, minutes with
+the administrator who only spoke in place of the chair who signed, and the customer on an invoice without a person.
+Follow-up: plan row <code>NTI-153</code>.</li>
+<li>A date is dropped when it is written with an ordinal (&quot;1° luglio 2025&quot;), as day-month-year with hyphens
+(&quot;31-10-2025&quot;), and in one more document of set 7 (<code>NTI-153</code>).</li>
+<li><strong>A harmless document can be refused.</strong> The runtime's broad child-safety word screen, which can be switched off
+(<code>docs/features/child-safety-broad-screen.md</code>), refused a Spanish festival notice that has &quot;menores de 18 años&quot; and
+&quot;Asociación Cultural Sexta Cuerda&quot;: &quot;Sexta&quot; (sixth) begins with &quot;sex&quot;. The conversion then stops with
+<code>front-matter-model-status:400</code>. Follow-up: plan row <code>NTI-154</code>.</li>
 <li>A title that is also a usual given name (&quot;Bishop Carter Lane&quot;, &quot;Earl Thomas Reed&quot;) stays in front of the name.</li>
 <li>The model reads only the first 3,000 characters. The document rules also read the last 1,500 characters, so they can
 find a signer at the end; anything between those two parts is missed.</li>
 <li>Grounding checks that a value is IN the document, not that it is the RIGHT value (a recipient's name is grounded
 but wrong); type and language are not grounded.</li>
-<li>About 59 s per document on 4 CPU cores with a 7B model (set 6: p50 60 s, p95 79 s; 225 CPU-seconds per document;
+<li>Set 7 took 93 s per document (p50 88 s, p95 169 s) with the organisation question. The question itself
+takes about 20 s; why the rest was slower than set 6 was not established.</li>
+<li>Before that question: about 59 s per document on 4 CPU cores with a 7B model (set 6: p50 60 s, p95 79 s; 225 CPU-seconds per document;
 the runtime holds about 8 GiB, 13 GiB at its peak while loading). Set 5 took 51 s before the title question was
 added; the documents differ, so the difference is only a rough cost of that question. The 1.5B model is faster
 but scored 80% on set 1. The document rules add no measurable time.</li>
@@ -828,6 +846,11 @@ but scored 80% on set 1. The document rules add no measurable time.</li>
 <td><code>refused: front-matter-model-status:404</code></td>
 <td>the runtime does not know the model id</td>
 <td>use the id from <code>GET /v1/models</code></td>
+</tr>
+<tr>
+<td><code>refused: front-matter-model-status:400</code></td>
+<td>the runtime refused the text, for example by a safety screen</td>
+<td>see the runtime's log for the rule; 11.6 has a known false flag</td>
 </tr>
 <tr>
 <td><code>refused: front-matter-bad-model</code></td>
@@ -884,6 +907,15 @@ overall <strong>92.0%</strong>, authors <strong>89.6%</strong> (43 of 48, target
 organisation 75.0, language 100; 0 ungrounded values; 4/4 non-loopback endpoints refused. Run once. One title was
 left on a name; no given name was cut. Set 6 (<code>tests/fixtures/nti105/heldout6.py</code>, 48 documents, committed in
 60e4f1a8 before any <code>NTI-151</code> code or run) is now spent.</li>
+<li><strong>Gate</strong> <code>HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568</code> (7B, title and organisation
+questions, set 7, <code>NTI-152</code>): authors <strong>89.6%</strong> (43 of 48, target 90%), <strong>FAIL</strong>; organisation 91.7, overall
+<strong>90.6</strong>, title 85.4, date 91.7, type 87.5, language 97.9; 0 ungrounded values; 4/4 non-loopback endpoints refused.
+Set 7 (<code>tests/fixtures/nti105/heldout7.py</code>, 48 documents) was written by a separate helper that did not see the
+rules or the earlier sets, and committed in d15f186b before any <code>NTI-152</code> rule. The test recorder's one-hour limit
+stopped the first part after 40 documents (<code>HistoryTest/runs/2026-12-22_161835Z_front-matter-nti152_8f76568</code>); their
+saved answers were kept unread and the last 8 were asked with the same program and rules, so each document was asked
+once. Set 7 is now spent.</li>
+<li><code>HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e</code> (unit tests and the privacy test).</li>
 <li>Set 6 was <strong>not fully blind</strong>: the shape rule accepts &quot;º&quot;, &quot;ª&quot; and the article &quot;Le&quot;, which its author knew from
 writing set 6. Checked after the run: the title question alone cuts the title in those three documents (f08, f13,
 f17), so the score does not depend on it. A future set should be written by someone who does not write the rules.</li>

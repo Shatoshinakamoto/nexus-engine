@@ -1,3 +1,22 @@
+## 2026-12-22 — Front matter: the model's list of organisations can only choose names the document has (NTI-152)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`
+- **What changed:** at most one extra request per document asks the loopback model for the organisations and their roles.
+- **Why it is secure now:** at most 20 entries are read, each is length-checked, and a name is used only when the document contains it and passes grounding again. A failed request leaves the first answer. The request uses the shared local-only client (NIST SC-7). No dependency was added.
+- **Known problem, not changed here:** the switchable broad child-safety screen refuses the harmless pair "menores de 18 años" and "Sexta" (sixth). It fails closed: the conversion stops and nothing is written. The locked core is a different rule and did not cause it. Plan row `NTI-154`.
+- **Verification:** 0 ungrounded values in 48 unseen documents, 4 of 4 non-loopback endpoints refused; the accuracy target was missed by one document (`HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568`); unit and privacy tests (`HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e`).
+## 2026-12-22 — Settings import: the saved change is the allowed change
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-451 (misrepresentation of critical information), CWE-345, CWE-367, CWE-20, CWE-532
+- **Severity:** no CVSS score assigned. Local only, and every import still needs the person's yes. Using it needs a settings file from someone else, for the key list also its passphrase.
+- **Affected:** NEXUS Desktop and `nexus-settings`: `claude-rust/core/src/settings_bundle.rs`, `settings_plan.rs`, `settings_bridge.rs`, `bridge.rs` (saving desktop settings), `secrets.rs`, `bin/nexus-settings.rs`; `crates/nexus-redact` (new `redact_keys`).
+- **What changed:** the plain list of key names must equal the names in the encrypted part, and each key is checked before anything is written. Project names are trimmed and unique in a file. Placeholders of a redacted file never replace the receiver's project texts, folders, notes, connections or connectors. All questions, also the one about desktop settings, come before the first write; then the plan is made again and compared with the allowed one. The question masks keys only and says when it does.
+- **Why it is secure now:** the yes covers the change that is saved (NIST AC-3, CM-5): one list, computed from the stores, checked again after the answer (CWE-367), and any difference stops the import (fail closed, CWE-636). Readable addresses let the person see where a connection goes (CWE-451), and keys stay off the screen (CWE-532).
+- **Residual risk:** between the last check and the save there is a moment without a lock over all stores. A disk or key store that fails while saving leaves a part of the import; the message names it. `nexus-settings import --apply` asks no question.
+- **Verification:** `HistoryTest/runs/2026-12-22_173320Z_claude-rust_1b2d705`.
+
 ## 2026-12-22 — Escalation in `decide`: an unconfirmed answer never reads as confirmed, and only a signed local score chooses the second model (NBS-48, NXDB-74)
 - **Type:** hardening (new opt-in options of a local command; one shared input check)
 - **CVE / CWE / advisory:** none; CWE-636, CWE-345, CWE-367, CWE-835, CWE-400, CWE-20, CWE-863, CWE-117, CWE-73; NIST SI-7, SI-10, SI-17, AC-3

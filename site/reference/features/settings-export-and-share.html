@@ -248,9 +248,24 @@ v2 adds the P2P-AI test-archive rules and common project-memory words in front o
 <td>CWE-451, CWE-636, CWE-150, CM-5</td>
 </tr>
 <tr>
-<td>A redacted file replaces a path or address with a placeholder</td>
-<td>Values that the redaction took away are left out of the import and named in the plan; yours stay</td>
+<td>A redacted file replaces something of yours with a placeholder</td>
+<td>Desktop settings, project texts and folders, memory notes, connections and local connectors that were hidden are left out of the import and named in the plan; yours stay</td>
 <td>CWE-20, SI-10</td>
+</tr>
+<tr>
+<td>The list of keys in a file names other keys than the encrypted part holds</td>
+<td>Both lists must be the same, or nothing is imported</td>
+<td>CWE-451, CWE-345</td>
+</tr>
+<tr>
+<td>A file names one project twice, or hides a second one behind spaces</td>
+<td>Names are trimmed and must be unique, or the file is refused</td>
+<td>CWE-20, CWE-451</td>
+</tr>
+<tr>
+<td>Settings change while the question is open</td>
+<td>The plan is made again after the last yes; when it is not the list you allowed, nothing is written</td>
+<td>CWE-367</td>
 </tr>
 <tr>
 <td>Path tricks in memory / documenter folders</td>
@@ -300,6 +315,13 @@ connection, local connector and saved key. A part of the file that changes nothi
 long texts in full; the confirmation shows their first 200 characters and the full length. A confirmation that does not
 fit one dialog is asked in up to four parts (&quot;part 1 of 2&quot;), and nothing changes until you allow every part. A longer
 import is refused; import fewer sections or use the terminal, where the whole plan is printed.</p>
+<p>The confirmation shows addresses, host names and folders as they are in the file, because you decide about them. A key
+or password that somebody typed into an ordinary field is masked, and the line says so. Sensitive desktop settings have
+a second question. All questions come before the first change: a no to any of them, a store that cannot be read, a wrong
+passphrase or an engine state file that cannot be used leaves everything as it was. If a disk or the key store fails
+while the import is being saved, the message names what is already saved.</p>
+<p>Two projects of yours can have the same name. The export gives the second one a number (<code>Demo (2)</code>) and says so in the
+file's notes; an import changes the first project of a name.</p>
 <p>The desktop does not read or write the files of <code>docs/project-memory/</code>, so it has no switch for them. Use
 <code>nexus-settings export</code> and <code>nexus-settings import</code> with <code>--memory-dir</code> in a terminal. The coordinator's memory notes of a
 project are part of <strong>Projects</strong>.</p>
@@ -379,8 +401,8 @@ and Windows asks once to allow the listener through its firewall. Use <code>--la
 then. Real multicast between two computers has not been tested yet (the cloud test used loopback).</li>
 <li>Anyone on the same network can ask whether a lookup id exists (an id is useless without the code).</li>
 <li>Each fetch of a share code counts one use (preview + apply in the terminal = 2; use <code>-o FILE</code>).</li>
-<li>The plan is made when you press Preview and again when you press Import. A setting that another window changes between
-your last yes and the save is not in the list.</li>
+<li>The plan is made when you press Preview, when you press Import and after your last yes. Only a change in the moment
+between that last check and the save is not noticed.</li>
 <li>Large projects (long instructions, many memory files) do not fit 1,024 characters; use the file or a share code.</li>
 <li>The context-mixing codec is slow on big inputs (it is only tried up to 1 MiB).</li>
 <li>The N-layer wrapper (<code>code --layers N</code>, <code>layers</code>) is experimental and only shows that extra layers grow.</li>
@@ -402,6 +424,22 @@ your last yes and the save is not in the list.</li>
 <tr>
 <td><code>This share also needs its passphrase.</code></td>
 <td>Ask the sender for the passphrase; set <code>NEXUS_SETTINGS_PASSPHRASE</code> or use <code>--passphrase-stdin</code>.</td>
+</tr>
+<tr>
+<td><code>The list of keys in this file does not match the keys inside it …</code></td>
+<td>The file was changed after it was made. Ask the sender for a new one.</td>
+</tr>
+<tr>
+<td><code>This file names the project &quot;…&quot; twice.</code></td>
+<td>Rename one of the two projects where the file was made and export again.</td>
+</tr>
+<tr>
+<td><code>Something this file changes was changed on this computer while the question was open …</code></td>
+<td>Press <strong>Preview</strong> again and read the new plan.</td>
+</tr>
+<tr>
+<td><code>With this file you would have more than 256 saved keys.</code></td>
+<td>Delete keys you no longer need, or export without keys.</td>
 </tr>
 <tr>
 <td><code>The relay needs a key (keys mode).</code></td>
@@ -444,6 +482,7 @@ your last yes and the save is not in the list.</li>
 <li>Dictionary v2 bench: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_074626Z_settings-dict-v2-bench_0a06c74/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_074626Z_settings-dict-v2-bench_0a06c74</code></a></li>
 <li>Home network lookup over loopback, 6/6: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_075534Z_settings-lan_c03aaf6</code></a></li>
 <li>End to end with gateway restart persistence, 24/24: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-07_075539Z_settings-share-e2e_c03aaf6</code></a></li>
+<li>Keys, project names, hidden values and changes during the question: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_173320Z_claude-rust_1b2d705/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_173320Z_claude-rust_1b2d705</code></a></li>
 <li>The plan names every change, long plans in parts, redacted values kept: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-22_170404Z_claude-rust_56b7b4d</code></a></li>
 </ul>
 

@@ -409,6 +409,33 @@ impl Bridge {
         )
     }
 
+    /// Reads every store that the file has something for; an error names the first one that cannot be read.
+    async fn import_stores_readable(&self, bundle: &Value) -> Result<(), BridgeError> {
+        let has = |s: &str| bundle["sections"].get(s).is_some();
+        let (board, conns, local) = (
+            has("projects") || has("routing"),
+            has("connections"),
+            has("localConnectors"),
+        );
+        let dev = self.deps.develop_dir.clone();
+        let vault = Arc::clone(&self.deps.vault);
+        blocking(move || {
+            let unread = |what: &str| BridgeError::bad_request(format!("{what} on this computer cannot be read, so nothing was imported."));
+            if board {
+                DevelopStore::new(dev.clone()).load().map_err(|_| unread("The Develop board"))?;
+                CoordStore::new(dev).load().map_err(|_| unread("The coordinator's file"))?;
+            }
+            if conns {
+                vault.read_shell("connections").map_err(|_| unread("The list of connections"))?;
+            }
+            if local {
+                vault.read_shell("local-connectors").map_err(|_| unread("The list of local connectors"))?;
+            }
+            Ok(())
+        })
+        .await
+    }
+
     /// `settings.bundleApply`.
     pub(super) async fn settings_bundle_apply(&self, p: &Value) -> Result<Value, BridgeError> {
         let Some(handle) = s_of(p, "handle") else {
@@ -434,16 +461,32 @@ impl Bridge {
                 Err(e) => return Ok(bad(e)),
             }
         };
+        // A store that cannot be read would look empty in the plan, and its part of the import would fail half way.
+        if let Err(e) = self.import_stores_readable(&bundle).await {
+            return Ok(bad(e.message));
+        }
         let current = self.settings_sources(false).await?;
         // A file that a store's own check refuses is refused before the person is asked and before anything is
         // written, so an import is never left half done.
         if let Err(e) = settings_plan::dry_run(&bundle, &current) {
             return Ok(bad(e));
         }
+        // Desktop settings that cannot be used are named in the plan and left out; the rest is imported.
+        let config = bundle["sections"].get("desktopConfig").and_then(|_| {
+            let mine = current.desktop_config.clone().unwrap_or(json!({}));
+            crate::config::validate_config(&sb::next_config(&mine, &bundle).0).ok()
+        });
+        if let Some(problem) = match &config {
+            Some(next) => self.new_engine_state_problem(next).await?,
+            None => None,
+        } {
+            return Ok(bad(format!("Nothing was imported. {problem}")));
+        }
+        // What the person agrees to, in full; compared again after the last answer.
+        let agreed = settings_plan::plan(&bundle, &current, Texts::Whole);
         let plan: Vec<String> = settings_plan::plan(&bundle, &current, Texts::Start)
             .iter()
-            // SECURITY: a key somebody typed into an ordinary field is masked on screen (CWE-532); never shortened.
-            .map(|l| crate::errors::clean_text(l, usize::MAX))
+            .map(|l| settings_plan::question_line(l))
             .collect();
         // SECURITY: every line is shown. A plan that does not fit one dialog is asked in parts, and all of them must
         // be allowed before the first change (CWE-451, CWE-862, NIST AC-3).
@@ -481,25 +524,65 @@ impl Bridge {
                 return Ok(json!({ "ok": false, "declined": true, "error": "Nothing was changed." }));
             }
         }
+        // The desktop settings have their own question for sensitive changes. It is asked now, before the first write.
+        let config = match config {
+            Some(next) => match self.ready_config(next, "config.importJson").await? {
+                Ok(ready) => Some(ready),
+                // Nothing to save, or refused: only a refusal ends the import.
+                Err(r) if r["ok"] == true => None,
+                Err(mut r) => {
+                    r["error"] = json!(format!("Nothing was imported. {}", r["error"].as_str().unwrap_or("")));
+                    return Ok(r);
+                }
+            },
+            None => None,
+        };
+        // SECURITY: the questions can stay open for minutes, and threads may write notes or settings meanwhile. The
+        // person agreed to one list of changes; if it is not the list any more, nothing is written (CWE-367).
+        let now = self.settings_sources(false).await?;
+        if settings_plan::plan(&bundle, &now, Texts::Whole) != agreed {
+            return Ok(bad(
+                "Something this file changes was changed on this computer while the question was open, so nothing was imported. Preview the file again.",
+            ));
+        }
         PENDING
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .remove(&handle);
 
         let mut done: Vec<String> = Vec::new();
+        if let Some(ready) = config {
+            let r = self.store_config(ready).await?;
+            if r["ok"] != true {
+                return Ok(bad(format!("Nothing was imported. {}", r["error"].as_str().unwrap_or(""))));
+            }
+            done.push("merged desktop settings".into());
+        }
+        if let Err(e) = self.write_import(&bundle, secrets, &mut done).await {
+            // Every check passed a moment ago, so this is a disk or key store that failed. Say what is already saved
+            // instead of leaving the person to guess.
+            let saved = if done.is_empty() { "nothing".to_string() } else { done.join("; ") };
+            return Ok(bad(format!("The import stopped half way: {} Already saved: {saved}.", e.message)));
+        }
+        Ok(json!({ "ok": true, "done": done }))
+    }
+
+    /// Writes the board, coordinator, documenter, connection and key parts of an allowed import.
+    /// @param done gets one line per change as soon as it is saved, also when a later store fails.
+    async fn write_import(
+        &self,
+        bundle: &Value,
+        secrets: BTreeMap<String, String>,
+        done: &mut Vec<String>,
+    ) -> Result<(), BridgeError> {
         let dev = self.deps.develop_dir.clone();
         let b2 = bundle.clone();
-        let (lines, ids) = blocking(move || {
+        let lines = blocking(move || {
             let store = DevelopStore::new(dev.clone());
             let ((lines, ids), _) = store
                 .update(|board, now| {
                     let l = sb::apply_board(board, &b2, now)?;
-                    let ids: BTreeMap<String, String> = board
-                        .projects
-                        .iter()
-                        .map(|p| (p.name.clone(), p.id.clone()))
-                        .collect();
-                    Ok((l, ids))
+                    Ok((l, sb::project_ids(board)))
                 })
                 .map_err(BridgeError::bad_request)?;
             let mut lines = lines;
@@ -513,26 +596,10 @@ impl Bridge {
                 lines.extend(l2);
             }
             lines.extend(sb::apply_documenter(&dev, &b2, &ids).map_err(BridgeError::bad_request)?);
-            Ok((lines, ids))
+            Ok(lines)
         })
         .await?;
-        let _ = ids;
         done.extend(lines);
-        if bundle["sections"].get("desktopConfig").is_some() {
-            let cur: Value =
-                serde_json::from_str(&self.deps.config.export_json()).unwrap_or(json!({}));
-            match crate::config::validate_config(&sb::next_config(&cur, &bundle).0) {
-                Ok(next) => {
-                    let r = self.save_config(next, "config.importJson").await?;
-                    done.push(if r["ok"] == true {
-                        "merged desktop settings".into()
-                    } else {
-                        "desktop settings not changed".into()
-                    });
-                }
-                Err(e) => done.push(format!("desktop settings skipped: {e}")),
-            }
-        }
         let vault = Arc::clone(&self.deps.vault);
         let b3 = bundle.clone();
         let lines = blocking(move || {
@@ -565,14 +632,14 @@ impl Bridge {
             .await?;
             done.push(format!("saved {n} key(s)"));
         }
-        let mem = sb::memory_files(&bundle);
+        let mem = sb::memory_files(bundle);
         if !mem.is_empty() {
             done.push(format!(
                 "{} project memory file(s) not written by the app; use nexus-settings import --memory-dir",
                 mem.len()
             ));
         }
-        Ok(json!({ "ok": true, "done": done }))
+        Ok(())
     }
 
     /// `settings.shareRevoke`.
