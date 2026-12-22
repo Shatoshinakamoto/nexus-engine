@@ -1,18 +1,16 @@
 ---
 title: Examples
-description: Real web pages and scripts that call a running NEXUS engine. Full source, how to run them, and what they returned when we ran them.
+description: Small web pages and scripts that use a running NEXUS, with their whole source, how to start them and what they answered when they were tried.
 ---
 # Examples
 
-Every example here is a real program that talks to a real NEXUS runtime over HTTP. There is no mock engine and no
-"demo mode": if no engine is running, the page says so. Each page shows the complete source (read from the
-repository when this site was built), how to run it on your computer, and what it returned when we ran it against
-the runtime serving Qwen2.5 0.5B Instruct on a 4-core cloud machine.
+Small web pages and scripts that use a running NEXUS. You see the whole source, how to start it, and what it answered when
+it was tried with a small model (Qwen2.5, 0.5 billion parameters) on a cloud computer with four processor cores. Nothing
+is faked: when no NEXUS is running, the page says so.
 
 :::plain In plain English
-These are small web pages you can copy. Each one is a single `index.html` with one JavaScript file. Start the NEXUS
-runtime, serve the folder from your own computer, open the page, and it works. Read the code: it is short, every
-step is commented, and it uses nothing but the browser.
+Take one, copy it, change it. A web page here is one `index.html`, one JavaScript file and one style file, without any
+library. Start NEXUS, open the page from your own computer, and it works.
 :::
 
 ## Web pages that call the engine

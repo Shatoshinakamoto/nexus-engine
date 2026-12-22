@@ -1,0 +1,11 @@
+id: 2026-12-22_161724Z_front-matter-nti152_8f76568
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 0.2
+commit: 8f7656850bc36faa30a30cd23cc62368e692004d
+machine: cloud

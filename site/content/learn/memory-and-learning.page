@@ -4,7 +4,7 @@ description: The category database that adds your own notes to a chat, lessons k
 group: Agents and tools
 order: 60
 status: partial
-status_note: Teaching, forgetting, lessons and site learning have passed real runs on Windows, but code learning has only automated tests, learned code does not reach a chat, the desktop Chat view does not use the category database, and that database misses many exact look-ups.
+status_note: Teaching, forgetting, lessons and site learning have passed real runs on Windows, but code learning has only automated tests, learned code does not reach a chat, the category database in the desktop's Chat view was tested on Linux only, and that database misses many exact look-ups.
 ref: docs/features/catdb-context.md, docs/features/experience-memory.md, docs/features/site-learning.md, docs/features/code-learning.md, docs/features/agent-memory.md, docs/features/nxdb-chat-context.md
 lab: catdb-and-site-learning, experience-memory
 ---
@@ -32,7 +32,7 @@ run a command, and each kind of memory can be forgotten.
 | Part | State | How to switch it on |
 |---|---|---|
 | Category database | Off. Used on Windows | Model Workshop, **Category database**, switch **Category database on** |
-| Context without asking for it | Off | **Use with bound models automatically**, after you tie a database to a model. For programs that call `/v1/chat/completions` only |
+| Context without asking for it | Off | **Use with bound models automatically**, after you tie a database to a model. Reaches the desktop's Chat view since 22 December 2026 (tested on Linux, not yet on Windows) |
 | NXDB stores (a second kind of store) | Off. Needs the separate `nxdb` helper program. Used on Windows | Model Workshop, **NXDB stores**, switch **NXDB stores on** |
 | Lessons from failed tool calls | Off. Checked on Windows | Set `NEXUS_PROXY_LESSONS_DB` to a `.catdb` file before starting `nexus-proxy` |
 | Site learning | Off. Checked on Windows | **Site learning on**, with the category database on and Offline Mode off |
@@ -51,8 +51,10 @@ run a command, and each kind of memory can be forgotten.
    their own, labelled as reference data with their source.
 4. **The model answers** with that text at hand.
 
-A program asks for this on `/v1/chat/completions` with the field `nexus_catdb` or `nexus_nxdb` and a database name. In
-the desktop's Chat view you can pick an NXDB store, but not a category database.
+A program asks for this on `/v1/chat/completions` or `/api/chat` with the field `nexus_catdb` or `nexus_nxdb` and a
+database name. In the desktop's Chat view you can pick an NXDB store. A category database cannot be picked there, but
+one that you tied to the model is used when **Use with bound models automatically** is on. If such a database cannot be
+read, the chat goes on without it and the runtime's log says why.
 
 **Lessons**: an error message is stripped of numbers, paths and other changing parts, so the same kind of error usually
 lands in the same lesson. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified
@@ -103,10 +105,12 @@ category and a fingerprint (SHA-256) of the text. Your backups are not touched.
 | The same 300 errors after a repair | Windows PC | All 12 hints were right, but 93.5 % of the possible matches were missed. Such hints are off by default. [Run](repo:HistoryTest/runs/2026-12-12_134342Z_catdb_7f2411c/RUN.md) |
 | Learn a public repository's pages | Windows PC | 16 pages. A second request fetched nothing, private addresses were refused. [Run](repo:HistoryTest/runs/2026-12-12_134352Z_sitelearn_6ef782c/RUN.md) |
 | Learn a site into an NXDB store, then forget it | Windows PC | 15 pages, store empty afterwards. The desktop part was not tried. [Run](repo:HistoryTest/runs/2026-12-20_080347Z_sitelearn-nxdb_5413904/RUN.md) |
+| Category database in both chat routes: automatic, switched off, named, unknown name, damaged settings file | Cloud, small test model | Each case did what this page says. [Run](repo:HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) |
 | Ask about that site, then something unrelated | Windows PC | Correct answer with its source, no source for the unrelated question. [Run](repo:HistoryTest/runs/2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96/RUN.md) |
 
 :::honest What does not work yet
-- **The desktop Chat view ignores the category database**, even with **Use with bound models automatically** on.
+- **The Chat view does not show which passages it used** from a category database. The button **Try a prompt** in the
+  Model Workshop shows them.
 - **The category database misses things.** It compares words, not meaning. In the large test it found the exact item
   about half the time, was slower to search, and three times larger than the NXDB store.
 - **It does not notice a damaged passage.** One changed byte in a stored text was served as if nothing had happened. The

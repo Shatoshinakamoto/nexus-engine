@@ -647,6 +647,25 @@ pub fn keep_signers(names: Vec<String>, markdown: &str) -> Vec<String> {
 /// Articles that can stand in front of a title ("The Reverend", "Le Colonel", "Il Maresciallo").
 const ARTICLES: &[&str] = &["the", "le", "la", "il", "el"];
 
+/// Definite articles cut from the front of an organisation's name, in the languages the front matter reads.
+const ORG_ARTICLES: &[&str] = &[
+    "the", "der", "die", "das", "le", "la", "les", "il", "lo", "gli", "el", "los", "las", "de",
+    "het", "o", "a", "os", "as",
+];
+
+/// NTI-152: an organisation's name without its leading article ("La Cantina Valdoro" -> "Cantina Valdoro"), while at
+/// least two words remain, so "La Poste" stays whole. The result is still a span of the document.
+pub fn cut_article(org: &str) -> String {
+    match org.split_once(' ') {
+        Some((a, rest))
+            if ORG_ARTICLES.contains(&lower(a).as_str()) && rest.trim().contains(' ') =>
+        {
+            rest.trim().to_string()
+        }
+        _ => org.to_string(),
+    }
+}
+
 /// NTI-151: cuts leading words that are marks of a title by their SHAPE, while at least two words remain:
 /// an article, and an abbreviation (a word of two or more letters that ends with a dot or an ordinal sign, such as
 /// "Geom.", "Dña." or "Eng.º"). A single letter with a dot ("J.") is an initial and stays.
@@ -678,6 +697,50 @@ const GIVEN_NAME_TITLES: &[&str] = &[
     "dean", "earl", "prince", "princess", "duke", "king", "queen", "bishop", "baron", "deacon",
     "marshall", "don", "sultan", "regina", "rex",
 ];
+
+/// NTI-152: cuts words in lower case in front of a name ("dijkgraaf Annelies Verbrugge"), while at least two words
+/// remain. A particle ("van der Meer", "de Boer") is part of the name and stops the cut.
+pub fn cut_lower_case_front(name: &str) -> String {
+    let words: Vec<&str> = name.split_whitespace().collect();
+    let office = |w: &str| {
+        w.chars().next().is_some_and(char::is_lowercase) && !PARTICLES.contains(&lower(w).as_str())
+    };
+    let cut = words.iter().take_while(|w| office(w)).count();
+    if cut > 0 && words.len() >= cut + 2 {
+        words[cut..].join(" ")
+    } else {
+        name.to_string()
+    }
+}
+
+/// `true` when a line holds quoted speech: two quotation marks with at least three words between them.
+fn has_speech(line: &str) -> bool {
+    let marks = ['"', '“', '”', '„', '«', '»'];
+    // Only the first two marks are read: one pass, no backtracking (CWE-1333).
+    let mut parts = line.splitn(3, marks);
+    let (_, inside, after) = (parts.next(), parts.next(), parts.next());
+    after.is_some() && inside.is_some_and(|q| q.split_whitespace().count() >= 3)
+}
+
+/// NTI-152: drops people who are named only on lines that hold quoted speech ("... », se réjouit la présidente
+/// ..."), while another name remains. It needs no list of verbs, so it works in every language.
+pub fn drop_beside_quotes(names: Vec<String>, markdown: &str) -> Vec<String> {
+    let parts = window(markdown);
+    let only_quoted = |name: &str| {
+        let mut lines = parts
+            .iter()
+            .flat_map(|p| p.lines())
+            .filter(|l| l.contains(name))
+            .peekable();
+        lines.peek().is_some() && lines.all(has_speech)
+    };
+    let kept: Vec<String> = names.iter().filter(|n| !only_quoted(n)).cloned().collect();
+    if kept.is_empty() {
+        names
+    } else {
+        kept
+    }
+}
 
 /// NTI-151: `proposed` when it is `original` with whole words removed from the front or the end, at least two words
 /// remain and it still looks like a personal name; otherwise None.
@@ -1019,6 +1082,43 @@ mod tests {
             None
         );
         assert_eq!(labelled_person("# Notes: Ann Lee"), None);
+    }
+
+    #[test]
+    fn nti152_quoted_people_and_lower_case_offices() {
+        let names = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let md = "« Nous triplons la surface », se réjouit la présidente Ana Roy.\n\nContact presse : Yann Cariou";
+        assert_eq!(
+            drop_beside_quotes(names(&["Ana Roy", "Yann Cariou"]), md),
+            names(&["Yann Cariou"])
+        );
+        // The only name stays, and so does a person who is also named outside the quote.
+        assert_eq!(
+            drop_beside_quotes(names(&["Ana Roy"]), md),
+            names(&["Ana Roy"])
+        );
+        let both = format!("{md}\n\nAna Roy");
+        assert_eq!(
+            drop_beside_quotes(names(&["Ana Roy", "Yann Cariou"]), &both).len(),
+            2
+        );
+        // A short quoted term is not speech.
+        assert!(!has_speech("The \"Blue Room\" was checked by Ann Lee"));
+        assert!(!has_speech("one mark \" only, and then some words"));
+        assert_eq!(
+            cut_lower_case_front("dijkgraaf Annelies Verbrugge"),
+            "Annelies Verbrugge"
+        );
+        assert_eq!(cut_lower_case_front("van der Meer"), "van der Meer");
+        assert_eq!(cut_lower_case_front("notary Smith"), "notary Smith");
+    }
+
+    #[test]
+    fn nti152_organisation_article() {
+        assert_eq!(cut_article("La Cantina Valdoro"), "Cantina Valdoro");
+        assert_eq!(cut_article("The Mill Trust"), "Mill Trust");
+        assert_eq!(cut_article("La Poste"), "La Poste");
+        assert_eq!(cut_article("Lamont Dairy Ltd"), "Lamont Dairy Ltd");
     }
 
     #[test]

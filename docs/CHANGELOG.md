@@ -1,3 +1,65 @@
+## 2026-12-22 - Front matter finds the issuing organisation; the authors gate on set 7 is missed by one document (NTI-152)
+
+### Changed
+- `nexus-docconv --front-matter` asks the local model one more question when the organisation is missing or could be the
+  customer. Companies, quoted people and chairs are kept out of the authors more often.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 7`, an organisation target of 85 percent, and `--resume`, which
+  finishes a stopped run without asking any document twice.
+
+### Measured
+- Gate on new set 7 (48 documents, written by a helper that saw neither the rules nor the earlier sets): authors 89.6%
+  (43 of 48, target 90%): **not met**. Organisation 91.7% (75.0% on set 6; the documents differ), overall 90.6%,
+  nothing ungrounded. [Run](../HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568/RUN.md), with a note about the
+  one-hour limit that stopped its first part. About 93 s per document (59 s on set 6).
+
+### Known problems
+- The broad child-safety word screen refused a harmless Spanish notice, because "Sexta" (sixth) begins with "sex".
+- Follow-ups `NTI-153` and `NTI-154`.
+## 2026-12-22 - Settings import: what you allow is what is saved
+
+### Fixed
+- The question named the keys from a plain list in the file, while the saved keys came from the encrypted part. Both must
+  now hold the same names, or nothing is imported.
+- A file with ` Demo` (a space in front) made a second project "Demo" next to the one in the plan. Names are trimmed, and
+  a file that names a project twice is refused. With two projects of one name, all parts now go to the first one.
+- A redacted file could put a placeholder over your project texts, memory notes, connections and local connectors. Yours
+  stay, and the plan names what was left out.
+- Desktop settings had their own question after the other parts were saved. All questions now come first, and a no to any
+  of them changes nothing. The same holds for a wrong passphrase in `nexus-settings import --apply`, a store that cannot
+  be read and an engine state file that cannot be used.
+- When something the file changes was changed on this computer while the question was open, nothing is saved, and the
+  message asks for a new preview.
+- The question masked addresses in your own network, so two computers looked the same. Only keys are masked now, and the
+  line says so ([how an import works](features/settings-export-and-share.md)).
+
+### Changed
+- An export of two projects with one name numbers the second one, `Demo (2)`, and says so in the file's notes.
+- `nexus-settings import --apply` leaves out desktop settings that cannot be used and imports the rest, as its plan says.
+  Before, it stopped after the projects were saved.
+- Run: [`2026-12-22_173320Z_claude-rust_1b2d705`](../HistoryTest/runs/2026-12-22_173320Z_claude-rust_1b2d705/RUN.md).
+
+## 2026-12-22 - Public site: clearer start pages, and labs that follow the code
+
+### Added
+- A checked format for the Visual Lab ([page](features/site-visual-lab.md), [format](files/site-lab-specs.md),
+  [checker](commands/site-check-labs.md)): one small file per lab holds its words, its sliders and a model that follows
+  named functions and constants of this repository. The checker refuses a lab whose cited file or name does not exist,
+  whose hand-worked examples are wrong, or whose slider changes nothing. The same tools run on the database and P2P sites.
+- The first lab in that format, "Reusing the start of a prompt", from the prefix cache of the runtime.
+
+### Changed
+- Home page and the start pages of Learn, Tutorials, Examples and Visual Lab are written again in plain words. They say
+  which parts are on, which need a switch and which are experiments, and where the public pre-release can be downloaded.
+- Guides that follow today's changes: memory, documents, distillation, settings export, and which installers carry the
+  browser program.
+- README: building from source needs the `nexus-database` repository beside this one. Without it Cargo stops at the
+  missing `nxdb` dependency.
+
+### Fixed
+- On a phone the links to the previous and next page no longer run out of the screen, and long names in the side panel of
+  a lab break into lines.
+- Run: [`2026-12-22_172703Z_site_312f5a5`](../HistoryTest/runs/2026-12-22_172703Z_site_312f5a5/RUN.md).
+
 ## 2026-12-22 - A second model for the unsure answers, named or chosen by its signed score (NBS-48, second half; NXDB-74)
 
 ### Added
