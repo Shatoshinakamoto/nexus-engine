@@ -18,7 +18,100 @@
 - The media job planner keeps the proofs of the two kernel sets apart (`state.json`, `state-fast.json`).
 
 Page: [media job planner](features/media-job-planner.md) sections 2f, 2g and 2k. Plan: LTX-E2, E3, E4, E32 and LTX-PC-2 done. Runs:
-`HistoryTest/runs/@@E32@@` and `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
+`HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc` and `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
+
+## 2026-12-22 - A big model whose memory copy does not fit runs from its file instead of failing (BML-12)
+
+### Added
+- **Memory rule.** Most K-quant, `IQ` and BF16 files are copied to Q8_0 when they are loaded. When that copy is larger than the
+  computer can hold (the installed memory less one eighth less 2 GiB: 82 GiB on a 96 GiB PC, 12 GiB on a 16 GiB one), or
+  larger than `max_transcoded_mb`, the model now runs on its stored weights, read from the file. Before, such a load was
+  refused at the cap or ran out of memory, unless two switches were known. A log line names both sizes.
+  `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0` make the copy anyway
+  ([native low-bit kernels](features/native-lowbit-kernels.md#1-overview)).
+- Checked with a real model of that kind: DeepSeek-Coder-V2-Lite `Q4_K_M` (15.7 billion weights, copy 13.3 GiB) on a cloud
+  machine with 15.7 GiB. With the copy the server was killed for lack of memory. Now it loads in 25 s, holds 2.8 GiB of
+  private memory and writes 5.6 tokens per second. 2.6 GiB of the file are still copied: `Q5_0`, a type without a kernel.
+- Three more formats measured in the cloud with Qwen2.5-Coder-1.5B, all against the Q8_0 copy: from the file `IQ4_XS` writes
+  1.27x to 1.35x as fast and `Q3_K_M` 1.41x to 1.54x, both with about 40 % of the memory and answers closer to the
+  file's exact weights; `IQ2_M` is no faster. The default does not change for them before the PC check `BML-PC-4`
+  ([numbers](features/native-lowbit-kernels.md#three-more-formats)).
+
+### Changed
+- `nexus-fit` and `/v1/nexus/fit` follow the memory rule too, because they ask the loader's own code.
+- When the GPU offload refuses a tensor that is not Q8_0, the message names the switch that applies to its type.
+
+### Fixed
+- Three public pages gave the wrong default for direct loading. It is on; `NEXUS_DIRECT_LOAD=0` turns it off.
+
+Run: [`2026-12-22_182840Z_runtime-bml_e58dae0`](../HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+
+## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
+
+### Added
+- Card **"My community items"** on the Swarm page: everything that was installed from the community, what uses it, one
+  button to use it, "Stop using" and "Remove from this computer". Until now a fetched item ended as a folder, and you had
+  to know where its files belong.
+  - A **LoRA adapter** is fitted to a model that you choose in the fit list. PEFT, GGUF and `.nxu` adapters work. The
+    model file is never written, and stopping the adapter brings back what the model used before.
+  - A **quorum** goes to Runtime › Quorums, a **skill** to your skills folder, a **model** to My Models as `hub--<name>`.
+  - Anything you changed yourself since is kept when you stop or remove an item, and the answer says so.
+- `nexus share installed`, `use`, `stop` and `remove` do the same from the terminal
+  ([command page](commands/nexus-share-cli.md)).
+- Routes `GET /v1/nexus/swarm/share/installed` and `POST .../share/use`, `.../share/stop`, `.../share/remove`.
+- **Adapters on every model you can load** (CSH-60): GGUF files, safetensors folders, Ollama and LM Studio models that
+  NEXUS loads straight from their own file can use an adapter now, not only `.nexus` and `.nxm` files. This also holds
+  for the adapters from your own training.
+- **Attach in Develop**: a community skill can be attached to a chat on its own. The `@` palette lists a folder with a
+  `SKILL.md` at its top as one skill with the folder's name.
+- Gate `scripts/real/csh_use_check.sh` ([page](commands/csh-use-check.md)): a real model with a real public adapter in use
+  has to answer word for word like the same model with that adapter merged by another program.
+
+### Changed
+- The fit check recognises the fused layers of Phi-3, Phi-4 and GLM-4 under every name they are saved with, so adapters
+  for these models no longer say "does not fit" without reason.
+- A shared quorum is checked by exactly the rules that the runtime uses for its own quorums, when it is packed and when
+  it is installed. Some quorums that were packed before and never worked are now refused with `bad_quorum`.
+- The name, author, tags and instructions of a shared quorum lose control and text-direction characters before they are
+  saved, so they read the same in every list.
+- Model Workshop › Passive training marks an adapter that came from the community.
+- `nexus share --runtime` refuses an address that is not on this computer before anything else. Such an address had
+  stopped working already when the terminal programs moved to the local-only client.
+
+### Fixed
+- When the file of a model was replaced, an adapter that belonged to the old file is not used any more and says why.
+- **Community hub: a request that was turned away as `busy` also freed the lock of the one that was running** (get new
+  listings, get from the hub, list on the hub), so a third one could start beside it. The running one keeps its lock now.
+  Found by the new gate, in the same few lines of the new code.
+- Generations of a model that was removed since can be listed, turned off and deleted.
+- [Command page of `nexus share`](commands/nexus-share-cli.md): the community folder is in `~/.config/nexus/swarm`, not
+  in `~/.nexus/swarm`.
+
+### Known limits
+- A build older than this one refuses the whole adapter list of a model that has a community adapter, and answers with
+  the plain model.
+- Router setups, settings, MCP toolkits, prompts and packs still have no button: the card shows their folder.
+
+Feature page: [community sharing hub, section 4g](features/community-sharing-hub.md). Security log:
+[2026-12-22](SECURITY-LOG.md).
+
+## 2026-12-22 - Build instructions that can be followed, and a clearer credits page
+
+### Fixed
+- [Getting started](user-guide/getting-started.md), the site tutorial "Start the NEXUS runtime",
+  [RELEASE-VALIDATION.md](RELEASE-VALIDATION.md), [CONTRIBUTING.md](../CONTRIBUTING.md) and the site guide about the
+  architecture named Rust 1.75 or 1.89 and cloned only this repository. They now say that the workspace needs Rust 1.95 or
+  newer (`rust-version` in `Cargo.toml`), that rustup installs the pinned release, and that `nexus-database` must lie beside
+  `nexus-engine`. Two lines for the usual errors are new: a missing `nxdb` and a build that runs out of memory.
+- `docker-compose.yml` hands the `nexus-database` folder to the build. The Dockerfile copies the crate `nxdb` from it, so
+  `docker compose up --build` had nothing to copy it from. `docker compose config` shows the folder now; the image was not
+  built for this change. The [deployment guide](user-guide/deployment-and-security.md) names the folder and sends the
+  token with the request that lists the models.
+- Run: [`2026-12-22_181206Z_site_69c13e9`](../HistoryTest/runs/2026-12-22_181206Z_site_69c13e9/RUN.md).
+
+### Changed
+- The credits page of the site says in plain words which projects gave ideas, which were written again in our own code and
+  whose code is inside, and leads to [CREDITS.md](../CREDITS.md) for the details.
 
 ## 2026-12-22 - Public site: a page may only name commands, options, routes and settings that exist
 

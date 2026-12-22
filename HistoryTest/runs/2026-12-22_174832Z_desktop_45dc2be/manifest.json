@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "57188ed14f5d08e0c75c578f19d3d98b746492af76f83d50d5cef2651fd2e30d",
+   "size": 1775
+  },
+  "artifacts/browser-check.sh": {
+   "sha256": "4f3db53bf0a9dd170e4ba42f5f2e20639b3fca57ae08ca91f8427358cbae5be6",
+   "size": 1364
+  },
+  "command.txt": {
+   "sha256": "72a8c1cdeedec308bd209fabc3de4ca283210129b4dc5aa4e2f0d8d1d301f22d",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "b0e5d83480c0cad141105fd07ea69192c20e78a9990a1cbf5f5e287cb576c570",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "51eb4d52d52e3642e4097e2ca9c84e392bd6576e15b6c8a97dfb83701a2adad3",
+   "size": 17229
+  },
+  "results/summary.txt": {
+   "sha256": "f60fc77d0fcc3da3806499e29c5fc9eb6e679f97a6b3030b63103eb694f23dc9",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d3198190b3205bf2dd6b0a5ac6704a0c5c7a484f452dcc5d3a561853e90a28ae",
+  "run_id": "2026-12-22_174755Z_desktop_45dc2be"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "45dc2be56301bb512fa76e70b63453c99fa37cfb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T17:48:32Z",
+  "dirty": false,
+  "duration_s": 172.3,
+  "exit_code": 1,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_174832Z_desktop_45dc2be",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 333,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop page in a real browser, with My community items (CSH-46, CSH-48)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

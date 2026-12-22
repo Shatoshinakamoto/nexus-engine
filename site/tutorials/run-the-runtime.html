@@ -49,13 +49,17 @@ with no conversion step.</p>
 over HTTP, the same way websites talk to servers. It only listens on your own computer unless you change that.</p>
 </div></aside>
 <section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Get the runtime<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
-<p>Build it from the repository (Rust 1.89 or newer, the workspace <code>rust-version</code>):</p>
-<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
+<p>Build it from the source code. Install <a href="https://rustup.rs" rel="noopener noreferrer" class="ext">rustup</a> first: it fetches the right version of the Rust
+compiler by itself (the project needs 1.95 or newer). The build also needs the folder <code>nexus-database</code> beside
+<code>nexus-engine</code>, so fetch both:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-database.git
+git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
 <span class="hljs-built_in">cd</span> nexus-engine
 cargo build --release -p nexus-runtime --bin nexus-runtime
 ./target/release/nexus-runtime --<span class="hljs-built_in">help</span></code></pre></div>
-<p>On a 4-core cloud machine the release build took about 6 minutes from a cold cache. The result is one binary
-(about 57 MB) at <code>target/release/nexus-runtime</code>.</p>
+<p>The first build takes a while, on a small computer half an hour, and one step needs about 7 GB of memory. If it stops
+with <code>signal: 9, SIGKILL</code>, the memory was not enough: add <code>-j 1</code> and try again. The result is one program,
+<code>target/release/nexus-runtime</code>.</p>
 </div></section>
 <section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Put a model in a folder<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
 <p>Any GGUF chat model works. This tutorial uses Qwen2.5 0.5B Instruct (about 400 MB at q4_k_m), small enough for any
@@ -102,7 +106,7 @@ safetensors folders load directly when <strong>direct loading</strong> is on (ne
 </tr>
 <tr>
 <td><code>NEXUS_DIRECT_LOAD=1</code></td>
-<td>off</td>
+<td>on</td>
 <td>Lets the runtime serve GGUF / safetensors files in the folder without converting them.</td>
 </tr>
 </tbody>

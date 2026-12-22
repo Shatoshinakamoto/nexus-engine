@@ -510,7 +510,7 @@ or changed.
 * [`2026-12-22_135100Z_runtime-media-plan_061f08b`](../../HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b/RUN.md): the changed engine (`LTX-E28` to `LTX-E30`): 25 measured pictures and the fit report behind the law on this page, old loader against new loader, banded against full decoder, whole against sliced attention (7 pictures) and the hook against the plain path. Pass.
 * [`2026-12-22_151053Z_runtime-media-plan_27b659c`](../../HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c/RUN.md): every test of `nexus-runtime` on the changed engine (3,472 passed; 5 more need chat models that were not on the machine), clippy with warnings as errors, one real SD-Turbo request through the hook in the optimised build, and end-to-end tiers 1 and 2 (100 of 100 each). Pass.
 
-* [`@@E32@@`](../../HistoryTest/runs/@@E32@@/RUN.md): the fast kernels (`LTX-E32`): 19 measured pictures with and without the switch, the picture comparisons of section 2k and the tests. Pass.
+* [`2026-12-22_182555Z_runtime-media-plan_66a80cc`](../../HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc/RUN.md): the fast kernels (`LTX-E32`): 19 measured pictures with and without the switch, the picture comparisons of section 2k and the tests. Pass.
 * [`2026-12-22_160500Z_runtime-media-plan_e31bc61`](../../HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61/RUN.md): the owner's Windows PC (`LTX-PC-2`): 25 pictures against the cloud's law, the time factors of section 2f, the two loaders, and the attention and hook comparisons. Pass.
 
 Not run: the fast kernels on Windows (`LTX-PC-4` in the plan), and the test suites of crates this work did not touch.

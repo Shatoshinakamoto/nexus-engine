@@ -151,7 +151,8 @@ status: no new dependency to check.
 
 ## 6. Limitations and known risks
 
-- `.nexus` models only, like adapter generations.
+- `.nexus` models only. (Adapter generations work on every model the runtime serves since CSH-60; the training loop does
+  not yet.)
 - Combining a round needs the dense or factored deltas in memory. Very large models are bounded by the aggregator's
   element caps (NT-14).
 - The serve loop is tested end to end by `tests/real/runtime/test_network_serve_real.py` (five `serve` processes on

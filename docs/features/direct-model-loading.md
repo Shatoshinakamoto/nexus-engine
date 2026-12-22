@@ -42,6 +42,9 @@ sequenceDiagram
 - **Transcode the rest once.** K-quants (Q4_K_M and friends), IQ4, BF16, MXFP4, and split or fused tensors are
   decoded and re-encoded into RAM when the model loads (Q8_0 by default, or Q4_0 / F16 by setting). Stage `NFL-2`
   adds native kernels so the common ones stay zero-copy.
+- **No copy that does not fit** (`BML-12`, 2026-12-22). When the copies of one GGUF would take more than the computer can
+  hold (the installed memory less one eighth less 2 GiB) or more than `max_transcoded_mb`, every K-quant, low-bit and
+  BF16 tensor stays zero-copy instead ([both rules](native-lowbit-kernels.md#1-overview)).
 - **Region-backed `NexusFile`.** `NexusFile::from_direct_parts` builds the file over a virtual payload made of the
   mapped source files and the RAM buffers. `tensor_bytes` keeps its signature, so the engine, sweeps, batching, the
   LoRA trainer and GPU offload work unchanged.
@@ -62,7 +65,7 @@ sequenceDiagram
 |---|---|---|
 | Hostile file makes the reader read out of bounds | Bounds-checked GGUF / safetensors readers; every borrowed range is checked when recorded, again when the `NexusFile` is built, and on every read | CWE-125, CWE-190 |
 | HTTP model name used to open an arbitrary file | Names are matched against the listing only and never joined into a path; models-folder entries must canonicalise inside the folder (links that point outside are neither listed nor loaded) | CWE-22, CWE-59, CWE-73 |
-| A model that needs more RAM than the machine has | Optional cap on transcoded bytes, checked before each allocation; the load is refused with a message | CWE-400 |
+| A model that needs more RAM than the machine has | A GGUF whose copies would not fit runs on its stored blocks; an optional cap on transcoded bytes is checked before each allocation, and what still has to be copied over it is refused with a message | CWE-400 |
 | File changes between parse and map | The mapped length must equal the parsed length (every shard of a split set) | CWE-367 |
 | Split set incomplete or mixed with another set | Every shard must exist, carry `split.no` = its position and the same `split.count`; no tensor name twice; tensor total equal to `split.tensors.count`; at most 4096 shards; a shard linked from outside the models folder hides the set | CWE-754, CWE-345, CWE-59, CWE-400 |
 | A llamafile's program runs, or its ZIP records point outside the file | Only the ZIP records and the stored `.gguf` member are read; offsets checked with checked arithmetic against the file length; directory capped at 16 MiB / 65,536 entries; compressed, encrypted or size-mismatched members refused; member must start with `GGUF`; listing is opt-in | CWE-125, CWE-190, CWE-400, CWE-20 |
@@ -124,6 +127,14 @@ Example: `NEXUS_DIRECT_LOAD=1 NEXUS_DIRECT_HF_CACHE=1 NEXUS_DIRECT_DIRS=/data/mo
 `docker`, `ollama`, `civitai`) is listed as `<area>--<owner>--<name>` (one GGUF in the folder) or
 `<area>--<owner>--<name>--<stem>` (several). Owner and name folders that are links are skipped and every entry must
 resolve inside the library (CWE-59, CWE-22). `NEXUS_DIRECT_LIBRARY=0` turns it off.
+**Community models in use (`CSH-46`, 2026-12-22).** A model package from the community that a person put to use is served
+from the folder it was installed in, as `hub--<package>` (one model in the package) or `hub--<package>--<file>` (several).
+Installed packages that nobody uses are not listed. Every entry must resolve inside the folder of its package (CWE-59,
+CWE-22), and the fixed start of the name means that a package cannot take the name of another model. See
+[community-sharing-hub.md](./community-sharing-hub.md), section 4g.
+**Adapters (`CSH-60`, 2026-12-22).** LoRA adapters work on directly loaded models as on `.nexus` files: training outputs,
+[adapter generations](./adapter-generations.md), the adapter library and adapters from the community. An adapter is bound
+to the SHA-256 of the model's files; a changed file refuses it. Only NXDB model folders take none.
 **llamafile (PRC-12b, 2026-12-12).** A `*.llamafile` is a program with a ZIP archive appended; its weights are a
 stored `.gguf` member. `nexus_ollama::llamafile::find_gguf_member` reads only the ZIP end records, the central
 directory and one local header (absolute or archive-relative offsets, ZIP64 for files over 4 GiB), and the GGUF is
@@ -276,8 +287,9 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 ## 6. Limitations and known risks
 
 - **RAM for transcoded types.** A Q4_K_M model is held in RAM at Q8_0 (about 1.06 bytes per weight): a 7B model
-  needs about 7.5 GB. Use `transcode: q4_0` to halve it, set a cap, or convert to `.nxm` for big models. Since
-  2026-12-07 `NEXUS_KQUANT_NATIVE=1` keeps Q4_K / Q6_K / BF16 in place instead (opt-in,
+  needs about 7.5 GB. Use `transcode: q4_0` to halve it. A model whose copy does not fit runs on its stored blocks
+  since 2026-12-22 (`BML-12`); that needs a kernel for the type, so an MXFP4 or Q5_0 file is still copied whatever its
+  size. Since 2026-12-07 `NEXUS_KQUANT_NATIVE=1` keeps Q4_K / Q6_K / BF16 in place also in smaller files (opt-in,
   [native K-quant kernels](native-kquant-kernels.md)); `NFL-3` (slice-wise transcode) is still open. A `Q2_K` file needs
   no such copy since 2026-12-22: on a CPU with AVX2 it runs on its stored blocks by default, in about a third of the memory
   ([native low-bit kernels](native-lowbit-kernels.md)).
@@ -303,7 +315,8 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 |---|---|
 | `this is a GGUF / safetensors model and direct loading is turned off` | Turn it on (desktop switch, `POST /v1/nexus/direct-load`, or `NEXUS_DIRECT_LOAD=1`), or convert the model. |
 | `... is a vision projector (mmproj), not a language model` | Load the model file; its projector is picked up from the Ollama manifest or a single `mmproj*.gguf` next to it. |
-| `loading this model directly needs more than N MiB of RAM ...` | The cap was reached: raise `max_transcoded_mb`, choose `q4_0`, or convert. |
+| `loading this model directly needs more than N MiB of RAM ...` | The cap was reached by tensors that have to be copied (a type without a kernel, or a switch set to `0`): raise `max_transcoded_mb`, choose `q4_0`, or convert. |
+| `note: a q8_0 copy of this model needs ... GiB of memory and the limit here is ... GiB, so every tensor that can run as it is stored stays in the file` | Not an error: the copy would not fit (`BML-12`). To make it anyway, set `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0`; if `max_transcoded_mb` is the limit, raise it. |
 | `architecture '...' is not supported ...` | Same refusal as the converter; see the native runtime plan for when it is added. |
 | A model in the models folder is not listed | It is a link to a file outside the folder (refused on purpose), a name with characters other than letters, digits, `.`, `_`, `-`, or a `mmproj*` file. |
 | `shard missing: ...` or `shard ... declares split.no=...` | A split set is incomplete or its files were renamed: all `-0000i-of-0000N` files must sit side by side with their original names. |

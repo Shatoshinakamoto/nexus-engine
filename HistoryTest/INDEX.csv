@@ -2786,9 +2786,24 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_172609Z_site_312f5a5,2026-12-22T17:26:09Z,site,312f5a5,,cloud container,fail,42,2,0,"Engine site: start pages, five guides and the checked lab format"
 2026-12-22_172703Z_site_312f5a5,2026-12-22T17:27:03Z,site,312f5a5,,cloud container,pass,44,0,0,"Engine site: start pages, five guides and the checked lab format (after the test fix)"
 2026-12-22_173320Z_claude-rust_1b2d705,2026-12-22T17:33:20Z,claude-rust,1b2d705,,cloud container,pass,721,0,19,Settings import: what you allow is what is saved
+2026-12-22_174522Z_desktop_45dc2be,2026-12-22T17:45:22Z,desktop,45dc2be,main,cloud container,pass,720,0,19,"Desktop core with community items: bridge, questions, command line (CSH-46, CSH-48)"
+2026-12-22_174522Z_share_45dc2be,2026-12-22T17:45:22Z,share,45dc2be,main,cloud container,pass,198,0,0,"Community items in use on a real runtime, with three real public adapters (CSH-46, CSH-48, CSH-60)"
+2026-12-22_174755Z_desktop_45dc2be,2026-12-22T17:47:55Z,desktop,45dc2be,main,cloud container,pass,694,0,2,"Desktop page with My community items: types, build, texts, unit tests (CSH-46, CSH-48)"
+2026-12-22_174832Z_desktop_45dc2be,2026-12-22T17:48:32Z,desktop,45dc2be,main,cloud container,fail,333,2,0,"Desktop page in a real browser, with My community items (CSH-46, CSH-48)"
 2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e,2026-12-22T17:49:35Z,front-matter-nti152-unit,7ba3a3e,,cloud container,pass,50,0,0,front-matter-nti152-unit
 2026-12-22_175010Z_runtime_7aae4f0,2026-12-22T17:50:10Z,runtime,7aae4f0,,cloud container,pass,23,0,0,Streamed /api/chat with tools answers with tool calls (NBS-57)
 2026-12-22_175220Z_child-safety-nti154-before_bddc814,2026-12-22T17:52:20Z,child-safety-nti154-before,bddc814,,cloud container,pass,101,0,1,child-safety-nti154-before
+2026-12-22_175351Z_runtime_45dc2be,2026-12-22T17:53:51Z,runtime,45dc2be,main,cloud container,fail,1848,8,15,"Runtime with community items in use: the whole library and 29 server and program tests (CSH-46, CSH-48, CSH-60)"
+2026-12-22_175355Z_share_45dc2be,2026-12-22T17:53:55Z,share,45dc2be,main,cloud container,pass,738,0,1,"Community sharing crates on the joined tree: share, redact, swarm, bench, distil, ollama (CSH-46, CSH-48, CSH-60)"
 2026-12-22_175701Z_site_ff01dab,2026-12-22T17:57:01Z,site,ff01dab,,cloud container,pass,53,0,0,"Public site: checker for commands, options, routes and variables on pages"
+2026-12-22_175732Z_runtime_45dc2be,2026-12-22T17:57:32Z,runtime,45dc2be,main,cloud container,pass,97,0,3,"The five runtime test programs that stopped for lack of free disk space, again (CSH-46, CSH-48, CSH-60)"
 2026-12-22_175913Z_child-safety-nti154_bddc814,2026-12-22T17:59:13Z,child-safety-nti154,bddc814,,cloud container,pass,105,0,1,child-safety-nti154
 2026-12-22_180141Z_browser-agent_32df4c1,2026-12-22T18:01:41Z,browser-agent,32df4c1,,cloud container,pass,653,0,25,"Browser agent: repeats reach the person, and the write gate holds in more places"
+2026-12-22_180221Z_runtime_45dc2be,2026-12-22T18:02:21Z,runtime,45dc2be,main,cloud container,fail,16,4,0,"Real public adapters equal their merged models: 12 for Qwen2.5 0.5B, 3 for SmolLM2 135M (CSH-60)"
+2026-12-22_180608Z_runtime_45dc2be,2026-12-22T18:06:08Z,runtime,45dc2be,main,cloud container,pass,4,0,0,"The real GGUF adapter equals its merged model: SmolLM2 135M, 32 and 16 bit file, on both forms of the base (CSH-60)"
+2026-12-22_180917Z_share_de5ce38,2026-12-22T18:09:17Z,share,de5ce38,main,cloud container,pass,105,0,0,"Share and redaction crates, format check and documentation checks after joining main again (CSH-46, CSH-48, CSH-60)"
+2026-12-22_181029Z_desktop_de5ce38,2026-12-22T18:10:29Z,desktop,de5ce38,main,cloud container,pass,723,0,19,"Desktop core after joining main again: community items beside the new settings import (CSH-46, CSH-48)"
+2026-12-22_181029Z_runtime_de5ce38,2026-12-22T18:10:29Z,runtime,de5ce38,main,cloud container,pass,1788,0,14,"Runtime after joining main again: library, community items, adapters, desktop routes, streamed tool calls (CSH-46, CSH-4"
+2026-12-22_181206Z_site_69c13e9,2026-12-22T18:12:06Z,site,69c13e9,,cloud container,pass,53,0,0,Public site and compose file after the build instructions were corrected
+2026-12-22_182555Z_runtime-media-plan_66a80cc,2026-12-22T18:25:55Z,runtime-media-plan,66a80cc,,cloud container,partial,3525,5,120,"LTX-E32: fast SD-Turbo kernels against the default, pictures, times and memory"
+2026-12-22_182840Z_runtime-bml_e58dae0,2026-12-22T18:28:40Z,runtime-bml,e58dae0,main,cloud container,pass,2745,0,17,"Big models whose memory copy does not fit run from the file (BML-12); IQ4_XS, Q3_K_M and IQ2_M measured"
