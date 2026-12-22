@@ -20,7 +20,7 @@
   low-bit formats are faster in place on the PC.
 - The public pages on low-bit files, big models and direct loading say which files are read in place.
 
-Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+Run: [`2026-12-22_164636Z_runtime-bml_b1e524c`](../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
 
 ## 2026-12-22 - 9Router hands a client's thinking limit on to the NEXUS runtime (BML-11)
 
@@ -42,7 +42,7 @@ Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md). Security log: [2026-12-22](SEC
 - `nexus-proxy` does not pass the header on, because it sends a runtime the request body only. Set the gateway up with the
   runtime itself as the provider, as the one-click setup does.
 
-Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+Run: [`2026-12-22_164636Z_runtime-bml_b1e524c`](../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
 
 ## 2026-12-22 - `nexus-bench` stops at an option it does not take (NBS-56)
 

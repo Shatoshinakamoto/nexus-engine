@@ -250,3 +250,5 @@ stay copied until each has been measured with a real file (`BML-PC-4` in the
   [`2026-12-22_070047Z_runtime-bml_ac93958`](../../HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958/RUN.md).
 - BML-1b kernels: exactness tests, before/after kernel and real-model speed, F16 comparison:
   [`2026-12-22_085916Z_runtime-bml_e2838af`](../../HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af/RUN.md).
+- The default for `Q2_K` files: tests of the rule and both switches, both real files, long prompts:
+  [`2026-12-22_164636Z_runtime-bml_b1e524c`](../../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md).
