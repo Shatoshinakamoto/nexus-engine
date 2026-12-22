@@ -1,0 +1,968 @@
+{
+ "model": "qwen2.5-7b-instruct-q4_k_m",
+ "set": "4",
+ "docs": 48,
+ "formats": {
+  "docx": 12,
+  "odt": 12,
+  "pdf": 12,
+  "html": 12
+ },
+ "field_accuracy": {
+  "title": 0.979,
+  "authors": 0.771,
+  "date": 1.0,
+  "doc_type": 0.896,
+  "organization": 0.875,
+  "language": 1.0
+ },
+ "overall": 0.9201,
+ "ungrounded_values": 1,
+ "ungrounded": [
+  [
+   "d37",
+   "date",
+   "2025-03-17"
+  ]
+ ],
+ "dropped_total": 4,
+ "errors": [],
+ "mean_seconds": 44.77,
+ "loopback_refusals": [
+  {
+   "endpoint": "http://example.com:80",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://[REDACTED:private-ip]:11436",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "http://user@127.0.0.1:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  },
+  {
+   "endpoint": "https://[::2]:1",
+   "exit": 64,
+   "stderr": "nexus-docconv: --fm-endpoint must be a loopback http(s) URL\nusage: nexus-docconv FILE|- [-o OUT.md] [--format LABEL] [--timeout SECS]\n                     [--fr"
+  }
+ ],
+ "gate": {
+  "a_accuracy_ge_90": true,
+  "b_zero_ungrounded": false,
+  "d_authors_ge_85": false,
+  "c_loopback_only": true
+ },
+ "authors_accuracy": 0.771,
+ "misses": [
+  [
+   "d01",
+   "authors",
+   [
+    "Callum Reid Silverbeck Railways"
+   ],
+   [
+    "Callum Reid"
+   ]
+  ],
+  [
+   "d04",
+   "doc_type",
+   "memo",
+   "letter"
+  ],
+  [
+   "d10",
+   "organization",
+   "La Cantina Valdoro",
+   "Cantina Valdoro"
+  ],
+  [
+   "d11",
+   "organization",
+   "Westmere District Council",
+   "Tarn Ecology"
+  ],
+  [
+   "d13",
+   "title",
+   "Rückruf Ihres Fahrzeugs",
+   "Betreff: Rückruf Ihres Fahrzeugs"
+  ],
+  [
+   "d13",
+   "authors",
+   [
+    "i. A. Thorsten Vogel"
+   ],
+   [
+    "Thorsten Vogel"
+   ]
+  ],
+  [
+   "d14",
+   "authors",
+   [],
+   [
+    "Naomi Brandt",
+    "Declan Hurst"
+   ]
+  ],
+  [
+   "d15",
+   "doc_type",
+   "memo",
+   "other"
+  ],
+  [
+   "d15",
+   "organization",
+   null,
+   "Redcliffe Water"
+  ],
+  [
+   "d17",
+   "doc_type",
+   "report",
+   "paper"
+  ],
+  [
+   "d17",
+   "organization",
+   "School of Materials, Avonmouth University",
+   "Avonmouth University"
+  ],
+  [
+   "d26",
+   "authors",
+   [
+    "Sabrina Voigt",
+    "Emre Aydin",
+    "Claudia Roth-Meyer"
+   ],
+   [
+    "Emre Aydin"
+   ]
+  ],
+  [
+   "d29",
+   "authors",
+   [],
+   [
+    "Joaquín Belmonte"
+   ]
+  ],
+  [
+   "d34",
+   "authors",
+   [
+    "Jana Kowalski Radwerk Isar"
+   ],
+   [
+    "Jana Kowalski"
+   ]
+  ],
+  [
+   "d35",
+   "doc_type",
+   "paper",
+   "other"
+  ],
+  [
+   "d41",
+   "organization",
+   null,
+   "Halberd Distribution Centre"
+  ],
+  [
+   "d42",
+   "authors",
+   [],
+   [
+    "Manuel Cid"
+   ]
+  ],
+  [
+   "d43",
+   "authors",
+   [
+    "Alastair Broome",
+    "Jennifer Hale"
+   ],
+   [
+    "Alastair Broome"
+   ]
+  ],
+  [
+   "d44",
+   "authors",
+   [],
+   [
+    "Chiara Bonetti"
+   ]
+  ],
+  [
+   "d45",
+   "doc_type",
+   "memo",
+   "other"
+  ],
+  [
+   "d46",
+   "authors",
+   [],
+   [
+    "Lionel Asante"
+   ]
+  ],
+  [
+   "d47",
+   "authors",
+   [
+    "K. Alderton"
+   ],
+   [
+    "Kenji Alderton"
+   ]
+  ],
+  [
+   "d48",
+   "organization",
+   null,
+   "Malerbetrieb Seidel"
+  ]
+ ],
+ "rows": [
+  {
+   "doc": "d01",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 87.04,
+   "title": "Silverbeck Railways restores the Sunday service",
+   "authors": [
+    "Callum Reid Silverbeck Railways"
+   ],
+   "date": "2025-02-04",
+   "doc_type": "press_release",
+   "organization": "Silverbeck Railways",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d02",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 36.12,
+   "title": "New pallet labels",
+   "authors": [
+    "Beatrice Lang"
+   ],
+   "date": "2025-03-11",
+   "doc_type": "memo",
+   "organization": "Copperfield Foods",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d03",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 35.21,
+   "title": "Museum Altwasser zeigt Fotografien aus dem Hafen",
+   "authors": [
+    "Friederike Lohmann"
+   ],
+   "date": "2025-04-07",
+   "doc_type": "press_release",
+   "organization": "Museum Altwasser",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "d04",
+   "format": "html",
+   "exit": 0,
+   "seconds": 35.46,
+   "title": "Re: Transfer of 8 Orchard Rise",
+   "authors": [
+    "Imogen Clarke"
+   ],
+   "date": "2025-05-15",
+   "doc_type": "memo",
+   "organization": "Hollowell Solicitors",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d05",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 44.24,
+   "title": "La Coopérative du Vercors lance un fromage affiné neuf mois",
+   "authors": [
+    "Étienne Garnier"
+   ],
+   "date": "2025-01-14",
+   "doc_type": "press_release",
+   "organization": "La Coopérative du Vercors",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "d06",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 39.18,
+   "title": "Minutes: safety committee",
+   "authors": [
+    "Meera Nair"
+   ],
+   "date": "2025-06-09",
+   "doc_type": "minutes",
+   "organization": "Tanfield Quarries",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d07",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 44.83,
+   "title": "Informe trimestral: consumo de agua",
+   "authors": [
+    "Lucía Barreiro"
+   ],
+   "date": "2025-04-22",
+   "doc_type": "report",
+   "organization": "Comunidad de Regantes del Alto Sil",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "d08",
+   "format": "html",
+   "exit": 0,
+   "seconds": 44.18,
+   "title": "Bramley Theatre cuts ticket prices for under-25s",
+   "authors": [],
+   "date": "2025-09-03",
+   "doc_type": "press_release",
+   "organization": "Bramley Theatre",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d09",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 39.99,
+   "title": "Memo: parking permits",
+   "authors": [
+    "Patrick Oyelaran"
+   ],
+   "date": "2025-08-20",
+   "doc_type": "memo",
+   "organization": "Stonebridge College",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d10",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 48.54,
+   "title": "La Cantina Valdoro apre le porte ai visitatori",
+   "authors": [
+    "Paolo Serafini"
+   ],
+   "date": "2025-09-12",
+   "doc_type": "press_release",
+   "organization": "La Cantina Valdoro",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "d11",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 43.16,
+   "title": "Report: Bat survey, Hangman’s Wood",
+   "authors": [
+    "Fergus Mackay"
+   ],
+   "date": "2025-07-18",
+   "doc_type": "report",
+   "organization": "Westmere District Council",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d12",
+   "format": "html",
+   "exit": 0,
+   "seconds": 38.11,
+   "title": "Policy: lone working",
+   "authors": [
+    "Danielle Foster"
+   ],
+   "date": "2025-04-01",
+   "doc_type": "policy",
+   "organization": "Oakhurst Care Homes",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d13",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 50.79,
+   "title": "Rückruf Ihres Fahrzeugs",
+   "authors": [
+    "i. A. Thorsten Vogel"
+   ],
+   "date": "2025-02-26",
+   "doc_type": "letter",
+   "organization": "Autohaus Rieger GmbH",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "d14",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 42.27,
+   "title": "Larkspur Energy finishes its hundredth solar roof",
+   "authors": [],
+   "date": "2025-05-28",
+   "doc_type": "press_release",
+   "organization": "Larkspur Energy",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d15",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 38.44,
+   "title": "Shift handover notes",
+   "authors": [
+    "Viktor Halloran"
+   ],
+   "date": "2025-10-02",
+   "doc_type": "memo",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d16",
+   "format": "html",
+   "exit": 0,
+   "seconds": 51.29,
+   "title": "Bibliotheek De Linde opent een leescafé",
+   "authors": [
+    "Anouk de Wit"
+   ],
+   "date": "2025-05-08",
+   "doc_type": "press_release",
+   "organization": "Bibliotheek De Linde",
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "d17",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 49.16,
+   "title": "Low-temperature curing of flax composites",
+   "authors": [
+    "Marguerite Olsen",
+    "Hideo Tanabe",
+    "Ruth Calder"
+   ],
+   "date": "2025-11-14",
+   "doc_type": "report",
+   "organization": "School of Materials, Avonmouth University",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d18",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 44.34,
+   "title": "Memo: canteen closure",
+   "authors": [
+    "Leopold Strand"
+   ],
+   "date": "2025-01-16",
+   "doc_type": "memo",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d19",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 43.56,
+   "title": "Kingsmere Zoo welcomes a pair of red pandas",
+   "authors": [
+    "Bridget Akande"
+   ],
+   "date": "2025-07-21",
+   "doc_type": "press_release",
+   "organization": "Kingsmere Zoo",
+   "language": "en",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "d20",
+   "format": "html",
+   "exit": 0,
+   "seconds": 40.82,
+   "title": "Invoice 7731",
+   "authors": [],
+   "date": "2025-08-05",
+   "doc_type": "invoice",
+   "organization": "Tern Bay Boatyard",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d21",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 49.05,
+   "title": "A Livraria Atlântica inaugura uma sala de leitura",
+   "authors": [
+    "Inês Falcão"
+   ],
+   "date": "2025-03-03",
+   "doc_type": "press_release",
+   "organization": "Livraria Atlântica",
+   "language": "pt",
+   "dropped": []
+  },
+  {
+   "doc": "d22",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 42.02,
+   "title": "Autumn at the Fernhill Community Garden",
+   "authors": [
+    "Sylvia Rourke"
+   ],
+   "date": "2025-09-19",
+   "doc_type": "other",
+   "organization": "Fernhill Community Garden",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d23",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 47.53,
+   "title": "Nouveaux horaires d’ouverture",
+   "authors": [
+    "Solange Petit"
+   ],
+   "date": "2025-06-06",
+   "doc_type": "memo",
+   "organization": "Clinique des Tilleuls",
+   "language": "fr",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "d24",
+   "format": "html",
+   "exit": 0,
+   "seconds": 43.12,
+   "title": "Annual report: volunteer drivers",
+   "authors": [
+    "Winston Achebe",
+    "Laura Finch"
+   ],
+   "date": "2025-03-31",
+   "doc_type": "report",
+   "organization": "Rowanberry Trust",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d25",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 48.3,
+   "title": "Pellworth Council approves a new cycle route",
+   "authors": [
+    "Trevor Mbatha"
+   ],
+   "date": "2025-10-10",
+   "doc_type": "press_release",
+   "organization": "Pellworth Council",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d26",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 56.95,
+   "title": "Protokoll: Elternbeirat",
+   "authors": [
+    "Sabrina Voigt",
+    "Emre Aydin",
+    "Claudia Roth-Meyer"
+   ],
+   "date": "2025-11-13",
+   "doc_type": "minutes",
+   "organization": "Grundschule am Weiher",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "d27",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 43.89,
+   "title": "User manual: Model K2 dehumidifier",
+   "authors": [],
+   "date": "2025-01-24",
+   "doc_type": "manual",
+   "organization": "Drystone Appliances",
+   "language": "en",
+   "dropped": [
+    "authors"
+   ]
+  },
+  {
+   "doc": "d28",
+   "format": "html",
+   "exit": 0,
+   "seconds": 41.78,
+   "title": "Laptop returns",
+   "authors": [
+    "Harriet Quill"
+   ],
+   "date": "2025-06-27",
+   "doc_type": "memo",
+   "organization": "Mossgate Pharmaceuticals",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d29",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 45.22,
+   "title": "El Teatro Lumbre estrena una comedia sobre el mar",
+   "authors": [],
+   "date": "2025-10-30",
+   "doc_type": "press_release",
+   "organization": "Teatro Lumbre",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "d30",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 44.83,
+   "title": "Re: Quotation for the chapel roof",
+   "authors": [
+    "Graham Tolliver"
+   ],
+   "date": "2025-12-02",
+   "doc_type": "letter",
+   "organization": "Pinnacle Roofing Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d31",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 42.3,
+   "title": "Elmcroft Brewery bottles its first alcohol-free stout",
+   "authors": [
+    "Philippa Dunne"
+   ],
+   "date": "2025-02-17",
+   "doc_type": "press_release",
+   "organization": "Elmcroft Brewery",
+   "language": "en",
+   "dropped": [
+    "title"
+   ]
+  },
+  {
+   "doc": "d32",
+   "format": "html",
+   "exit": 0,
+   "seconds": 45.33,
+   "title": "Relazione: stato del ponte pedonale",
+   "authors": [
+    "Stefano Marchetti"
+   ],
+   "date": "2025-04-09",
+   "doc_type": "report",
+   "organization": "Comune di Valchiara",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "d33",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 39.68,
+   "title": "Meeting notes: website redesign",
+   "authors": [
+    "Bashir Noor"
+   ],
+   "date": "2025-08-12",
+   "doc_type": "minutes",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d34",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 45.57,
+   "title": "Radwerk Isar stellt das leichteste Lastenrad vor",
+   "authors": [
+    "Jana Kowalski Radwerk Isar"
+   ],
+   "date": "2025-03-21",
+   "doc_type": "press_release",
+   "organization": "Radwerk Isar AG",
+   "language": "de",
+   "dropped": []
+  },
+  {
+   "doc": "d35",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 40.37,
+   "title": "Notice: water supply interruption",
+   "authors": [],
+   "date": "2025-11-25",
+   "doc_type": "paper",
+   "organization": "Glenmoor Water",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d36",
+   "format": "html",
+   "exit": 0,
+   "seconds": 43.93,
+   "title": "Memo: summer rota",
+   "authors": [
+    "Roisin Kell"
+   ],
+   "date": "2025-05-01",
+   "doc_type": "memo",
+   "organization": "St Brannoc’s Hospital",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d37",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 43.5,
+   "title": "Beleid: gebruik van sociale media",
+   "authors": [
+    "Pieter van Loon"
+   ],
+   "date": "2025-03-17",
+   "doc_type": "policy",
+   "organization": "Stichting Zonnehof",
+   "language": "nl",
+   "dropped": []
+  },
+  {
+   "doc": "d38",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 49.98,
+   "title": "Research note: Counting swifts from rooftops",
+   "authors": [
+    "Annika Solberg",
+    "Miles Okonjo"
+   ],
+   "date": "2025-07-04",
+   "doc_type": "paper",
+   "organization": "Institute of Urban Ecology",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d39",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 51.79,
+   "title": "Objet : Devis pour la bibliothèque sur mesure",
+   "authors": [
+    "Bastien Leroux"
+   ],
+   "date": "2025-11-19",
+   "doc_type": "letter",
+   "organization": "Atelier Boisclair",
+   "language": "fr",
+   "dropped": []
+  },
+  {
+   "doc": "d40",
+   "format": "html",
+   "exit": 0,
+   "seconds": 43.47,
+   "title": "Whinfell Outdoor recalls its trail stove",
+   "authors": [
+    "Sian Prosser"
+   ],
+   "date": "2025-03-06",
+   "doc_type": "press_release",
+   "organization": "Whinfell Outdoor Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d41",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 40.84,
+   "title": "Incident report: forklift collision",
+   "authors": [
+    "Dominic Farrugia"
+   ],
+   "date": "2025-09-23",
+   "doc_type": "report",
+   "organization": null,
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d42",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 44.36,
+   "title": "Acta de la reunión: junta de vecinos",
+   "authors": [],
+   "date": "2025-02-05",
+   "doc_type": "minutes",
+   "organization": "Comunidad Calle Olmo 7",
+   "language": "es",
+   "dropped": []
+  },
+  {
+   "doc": "d43",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 42.51,
+   "title": "Christmas opening hours",
+   "authors": [
+    "Alastair Broome",
+    "Jennifer Hale"
+   ],
+   "date": "2025-10-29",
+   "doc_type": "memo",
+   "organization": "Broome & Hale Booksellers",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d44",
+   "format": "html",
+   "exit": 0,
+   "seconds": 44.14,
+   "title": "Il Festival delle Lanterne torna sul lago",
+   "authors": [],
+   "date": "2025-07-02",
+   "doc_type": "press_release",
+   "organization": "Associazione Lago Vivo",
+   "language": "it",
+   "dropped": []
+  },
+  {
+   "doc": "d45",
+   "format": "docx",
+   "exit": 0,
+   "seconds": 40.02,
+   "title": "Staff bulletin 9",
+   "authors": [
+    "Eilidh Munro"
+   ],
+   "date": "2025-12-22",
+   "doc_type": "memo",
+   "organization": "Dunmarrow Shipyard",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d46",
+   "format": "odt",
+   "exit": 0,
+   "seconds": 43.47,
+   "title": "Thornbury Museum returns a borrowed bell",
+   "authors": [],
+   "date": "2025-06-13",
+   "doc_type": "press_release",
+   "organization": "Thornbury Museum",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d47",
+   "format": "pdf",
+   "exit": 0,
+   "seconds": 41.89,
+   "title": "Inspection report: playground equipment",
+   "authors": [
+    "K. Alderton"
+   ],
+   "date": "2025-05-08",
+   "doc_type": "report",
+   "organization": "Safeplay Inspections Ltd",
+   "language": "en",
+   "dropped": []
+  },
+  {
+   "doc": "d48",
+   "format": "html",
+   "exit": 0,
+   "seconds": 46.61,
+   "title": "Rechnung 2025-118",
+   "authors": [
+    "Uwe Seidel"
+   ],
+   "date": "2025-06-30",
+   "doc_type": "invoice",
+   "organization": null,
+   "language": "de",
+   "dropped": []
+  }
+ ],
+ "seconds": {
+  "p50": 43.89,
+  "p95": 51.79,
+  "max": 87.04
+ },
+ "runtime_usage": {
+  "cpu_seconds_per_doc": 171.5,
+  "peak_rss_mib": 13225,
+  "rss_mib_after": 8022
+ },
+ "verdict": "fail"
+}

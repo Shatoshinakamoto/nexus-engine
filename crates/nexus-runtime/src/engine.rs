@@ -275,6 +275,41 @@ pub fn batched_forward_enabled() -> bool {
     })
 }
 
+/// BML-3: longest chain [`NexusEngine::forward_chain`] treats as a short verify window (the multi-input kernels
+/// serve up to 8 items per weight read).
+pub const BML3_SHORT_CHAIN_MAX: usize = 8;
+
+/// BML-3: `NEXUS_BATCHED_VERIFY=1` lets short chains of models larger than RAM/2 use the batched pass, so a
+/// speculative verify reads each distinct routed expert once instead of once per token. Off by default until the
+/// PC pass measures it on a model larger than RAM (only the read order changes; outputs are identical).
+///
+/// # Security
+/// A fixed switch value (exactly `1`), read once (CWE-20).
+pub fn batched_verify_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("NEXUS_BATCHED_VERIFY").is_ok_and(|v| v == "1"))
+}
+
+/// BML-3: whether [`NexusEngine::forward_chain`] runs a chain of `len` tokens through the batched pass.
+///
+/// * `forward_on` - `NEXUS_BATCHED_FORWARD` is not off.
+/// * `supported` - the model's architecture has a batched pass.
+/// * `fits_ram` - the weights fit in half the RAM (or `NEXUS_BATCHED_FORWARD=1` forces it).
+/// * `verify_on` - `NEXUS_BATCHED_VERIFY=1`: chains of 2..=[`BML3_SHORT_CHAIN_MAX`] tokens also batch when the model
+///   does not fit, so a verify window reads each distinct expert once.
+///
+/// Pure function so the rule is unit-tested without a model larger than RAM. Outputs do not depend on the answer.
+pub fn chain_takes_batched_pass(
+    len: usize,
+    forward_on: bool,
+    supported: bool,
+    fits_ram: bool,
+    verify_on: bool,
+) -> bool {
+    let short_chain = verify_on && (2..=BML3_SHORT_CHAIN_MAX).contains(&len);
+    forward_on && supported && (fits_ram || short_chain)
+}
+
 /// One cached prompt prefix: whole pages of KV for `tokens`, shared (not copied) with sessions that reuse it.
 struct PrefixEntry {
     tokens: Vec<u32>,
@@ -3987,9 +4022,18 @@ impl NexusEngine {
         want_last: bool,
     ) -> Result<Vec<Vec<f32>>> {
         let mut out: Vec<Vec<f32>> = Vec::with_capacity(if all_logits { tokens.len() } else { 1 });
-        let batched = batched_forward_enabled()
-            && self.batched_forward_supported()
-            && self.batched_prefill_fits_ram();
+        // BML-3 (opt-in `NEXUS_BATCHED_VERIFY=1`): a SHORT chain (speculative verify windows, tiny prompts) of a model
+        // larger than RAM/2 also takes the batched pass. Long prefills of such models stay token by token (measured
+        // slower batched, see `batched_prefill_fits_ram`), but a verify of k tokens run token by token reads every
+        // routed expert k times, while the batched pass groups items by expert (`batch_moe_block`) and reads each
+        // DISTINCT expert once. Results are identical either way; this only changes the read order and count.
+        let batched = chain_takes_batched_pass(
+            tokens.len(),
+            batched_forward_enabled(),
+            self.batched_forward_supported(),
+            self.batched_prefill_fits_ram(),
+            batched_verify_enabled(),
+        );
         let mut done = 0usize;
         while done < tokens.len() {
             let end = if batched {
@@ -11489,7 +11533,13 @@ impl<'e> GenSession<'e> {
     }
 
     fn emit<F: FnMut(u32, &str) -> bool>(&mut self, tok: u32, on_token: &mut F) -> bool {
-        if self.engine.tokenizer.is_stop_token(tok) {
+        // PRC-19: a gpt-oss reasoning message ends with `<|end|>` and the call or answer follows in the same turn.
+        if self.engine.tokenizer.is_stop_token(tok)
+            && !self
+                .engine
+                .tokenizer
+                .harmony_turn_continues(tok, &self.history)
+        {
             self.finish_reason = "stop".to_string();
             self.done = true;
             // MPX-1: the stop token is not written to the KV cache or the history, so this end can be continued.
@@ -12917,6 +12967,11 @@ fn kquant_row_encoding(dtype: NexusTensorDtype) -> Option<crate::sharding::RowEn
             block_elems: 8,
             block_bytes: 16,
         }),
+        // BML-1 (opt-in): in-place low-bit blocks.
+        NexusTensorDtype::LowBit(k) => Some(RowEncoding::Blocks {
+            block_elems: k.block_elems(),
+            block_bytes: k.block_bytes(),
+        }),
         _ => None,
     }
 }
@@ -12951,6 +13006,8 @@ fn kquant_matvec(
         NexusTensorDtype::Q5_K => matvec_q5_k(rows, cols, data, x, out)?,
         NexusTensorDtype::Q6_K => matvec_q6_k(rows, cols, data, x, out)?,
         NexusTensorDtype::BF16 => matvec_bf16(rows, cols, data, x, out)?,
+        // BML-1 (opt-in): in-place low-bit kernels.
+        NexusTensorDtype::LowBit(k) => crate::lowbit::matvec_lowbit(k, rows, cols, data, x, out)?,
         other => {
             return Err(RuntimeError::Format(format!(
                 "{} has no K-quant kernel",
@@ -13015,7 +13072,8 @@ fn matvec_serial_rows(
         NexusTensorDtype::Q4_K
         | NexusTensorDtype::Q5_K
         | NexusTensorDtype::Q6_K
-        | NexusTensorDtype::BF16 => {
+        | NexusTensorDtype::BF16
+        | NexusTensorDtype::LowBit(_) => {
             kquant_matvec(entry.dtype, rows, cols, nf.tensor_bytes(entry)?, x, out)?;
         }
     }
@@ -13104,7 +13162,8 @@ fn run_shard_item(item: ShardItem<'_>, x: &[f32]) -> Result<()> {
         NexusTensorDtype::Q4_K
         | NexusTensorDtype::Q5_K
         | NexusTensorDtype::Q6_K
-        | NexusTensorDtype::BF16 => kquant_matvec(dtype, rows, cols, data, x, out)?,
+        | NexusTensorDtype::BF16
+        | NexusTensorDtype::LowBit(_) => kquant_matvec(dtype, rows, cols, data, x, out)?,
     }
     Ok(())
 }
@@ -13146,7 +13205,8 @@ fn shard_items<'a>(
         NexusTensorDtype::Q4_K
         | NexusTensorDtype::Q5_K
         | NexusTensorDtype::Q6_K
-        | NexusTensorDtype::BF16 => {
+        | NexusTensorDtype::BF16
+        | NexusTensorDtype::LowBit(_) => {
             let enc = kquant_row_encoding(entry.dtype).ok_or_else(|| {
                 RuntimeError::Format("K-quant dtype without a row encoding".into())
             })?;
@@ -13352,7 +13412,8 @@ pub fn matvec_tensor_batch(
         NexusTensorDtype::Q4_K
         | NexusTensorDtype::Q5_K
         | NexusTensorDtype::Q6_K
-        | NexusTensorDtype::BF16 => match kquant_row_encoding(dtype) {
+        | NexusTensorDtype::BF16
+        | NexusTensorDtype::LowBit(_) => match kquant_row_encoding(dtype) {
             Some(crate::sharding::RowEncoding::Blocks {
                 block_elems,
                 block_bytes,
@@ -13448,6 +13509,24 @@ pub fn matvec_tensor_batch(
                     continue;
                 }
             }
+            // BML-1 / BML-3: in-place low-bit rows are decoded ONCE for up to 8 items (batched decode, speculative
+            // verify, prefill chunks); every item gets the bits of the one-item kernel.
+            if let NexusTensorDtype::LowBit(k) = dtype {
+                if xs.len() > 1 && k_multi_enabled() {
+                    for (xg, og) in xs
+                        .chunks(crate::lowbit::MULTI_MAX)
+                        .zip(outs_t.chunks_mut(crate::lowbit::MULTI_MAX))
+                    {
+                        let mut dsts: Vec<&mut [f32]> = og
+                            .iter_mut()
+                            .map(|o| &mut o[r - row0..r - row0 + n])
+                            .collect();
+                        crate::lowbit::matvec_lowbit_multi(k, n, cols, d, xg, &mut dsts)?;
+                    }
+                    r += n;
+                    continue;
+                }
+            }
             // BSL-7 (Basalt plan): native Q4_K / Q5_K / Q6_K rows (`NEXUS_KQUANT_NATIVE=1`) are decoded once for up to 8
             // items; every item gets the bits of the one-item kernel. `None` = no AVX2: per-item loop below.
             if matches!(
@@ -13501,7 +13580,8 @@ pub fn matvec_tensor_batch(
                     NexusTensorDtype::Q4_K
                     | NexusTensorDtype::Q5_K
                     | NexusTensorDtype::Q6_K
-                    | NexusTensorDtype::BF16 => kquant_matvec(dtype, n, cols, d, x, dst)?,
+                    | NexusTensorDtype::BF16
+                    | NexusTensorDtype::LowBit(_) => kquant_matvec(dtype, n, cols, d, x, dst)?,
                 }
             }
             r += n;
@@ -13648,7 +13728,8 @@ pub fn embed_lookup_named(
         NexusTensorDtype::Q4_K
         | NexusTensorDtype::Q5_K
         | NexusTensorDtype::Q6_K
-        | NexusTensorDtype::BF16 => {
+        | NexusTensorDtype::BF16
+        | NexusTensorDtype::LowBit(_) => {
             use nexus_ternary_kernels::kquant as kq;
             let Some(crate::sharding::RowEncoding::Blocks {
                 block_elems,
@@ -13675,6 +13756,20 @@ pub fn embed_lookup_named(
                 .get(start..start + row_bytes)
                 .ok_or_else(|| RuntimeError::Format("embedding row out of bounds".into()))?;
             match entry.dtype {
+                // BML-1: one row of an in-place low-bit table, decoded with the kernels' own block decoder.
+                NexusTensorDtype::LowBit(k) => {
+                    let mut buf = [0.0f32; crate::lowbit::LOWBIT_BLOCK];
+                    for (blk, dst) in slice
+                        .chunks_exact(block_bytes)
+                        .zip(out.as_chunks_mut::<{ crate::lowbit::LOWBIT_BLOCK }>().0)
+                    {
+                        nexus_ollama::quant::dequantize_block_into(k.ggml_type(), blk, &mut buf)
+                            .map_err(|e| {
+                                RuntimeError::Format(format!("{} block: {e}", k.as_str()))
+                            })?;
+                        dst.copy_from_slice(&buf);
+                    }
+                }
                 NexusTensorDtype::BF16 => {
                     for (dst, c) in out.iter_mut().zip(slice.as_chunks::<2>().0) {
                         *dst = kq::bf16_to_f32(u16::from_le_bytes([c[0], c[1]]));

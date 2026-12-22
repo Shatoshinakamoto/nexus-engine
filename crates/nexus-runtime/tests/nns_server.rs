@@ -118,6 +118,9 @@ async fn neuro_settings_read_change_and_refuse_bad_values() {
     for bad in [
         r#"{"model":"moe","gate":"keep=7"}"#,
         r#"{"model":"moe","gate":"calibrate=0.1"}"#,
+        // PRC-27 (PC 2026-12-22): `profile` needs an installed `.nxn` profile; this model has none.
+        r#"{"model":"moe","gate":"profile"}"#,
+        r#"{"model":"moe","gate":"profile","expert_mass":0.6}"#,
         r#"{"model":"moe","gate":"off","expert_mass":0.2}"#,
         r#"{"model":"moe","gate":"off","expert_mass":1.5}"#,
         r#"{"model":"moe","gate":"off","colour":"red"}"#,

@@ -1,0 +1,1 @@
+python3 -I tests/real/runtime/ogec_video_trail.py --backend numpy --mask alpha|diff ... ; python3 -I tests/real/runtime/ogec_video_measure.py --backend numpy --modes perframe --clips action --frames 8 --side 512

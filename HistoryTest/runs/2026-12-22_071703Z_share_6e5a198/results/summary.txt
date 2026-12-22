@@ -1,0 +1,11 @@
+id: 2026-12-22_071703Z_share_6e5a198
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 78
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 6.1
+commit: 6e5a1983acc87c38db53723df95a9831220e14ae
+machine: cloud

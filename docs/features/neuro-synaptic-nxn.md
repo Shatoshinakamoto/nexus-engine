@@ -95,6 +95,10 @@ check: nothing new to check (2026-12-01).
   measured lower than gate-off. Pass `--eval-text` with a longer, representative text for a firmer suggestion.
 - Auto-loading is opt-in through `NEXUS_NNS_NXN` (added 2026-12-01); it installs the per-layer keeps only, and the
   `profile` gate mode (or the suggested level) must still be chosen. Desktop display is `NNS-13`.
+- NEXUS Desktop starts its own runtime with `NEXUS_NNS_NXN=auto` (2026-12-22, PRC-27), so a profile saved next to
+  the model shows on Runtime > Speed. The signature and trust rules are the same; a runtime you start yourself
+  still needs the variable. Choosing `profile` for a model with no installed profile is refused
+  (`POST /v1/nexus/neuro/set` answers 400 and changes nothing).
 - `NEXUS_NNS_NXN_TRUST` widens trust for every model this process loads; list only keys you control or have
   verified out of band. A malformed list trusts nobody.
 - The base digest is the one the compiler recorded. With `NEXUS_VERIFY_WEIGHTS=0` the weights are not checked

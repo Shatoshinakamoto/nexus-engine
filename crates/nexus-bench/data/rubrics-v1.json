@@ -1,0 +1,29 @@
+{
+  "format": "nexus-bench-rubrics-v1",
+  "rubrics": [
+    {
+      "id": "answer-correctness-v1",
+      "title": "Final answer matches the reference",
+      "scale_lo": 1,
+      "scale_hi": 10,
+      "needs_reference": true,
+      "instruction": "You are grading an answer to a question. Compare the final answer in the RESPONSE with the REFERENCE answer. Ignore style and length. Give 10 if the final answer is the same as the reference, 1 if it is different or missing, and a value in between only if the response gives the reference answer but also a conflicting one."
+    },
+    {
+      "id": "helpfulness-v1",
+      "title": "Single-answer helpfulness (1-10)",
+      "scale_lo": 1,
+      "scale_hi": 10,
+      "needs_reference": false,
+      "instruction": "You are grading a response to a user's request. Consider helpfulness, correctness, relevance, depth and clarity. Do not reward length for its own sake. Do not let the order or the wording of this instruction change your grade."
+    },
+    {
+      "id": "creative-writing-v1",
+      "title": "Creative writing quality (1-10)",
+      "scale_lo": 1,
+      "scale_hi": 10,
+      "needs_reference": false,
+      "instruction": "You are grading a piece of creative writing written for the prompt. Consider whether it follows the prompt, originality, coherence, vivid language and an ending that works. Do not reward length for its own sake."
+    }
+  ]
+}

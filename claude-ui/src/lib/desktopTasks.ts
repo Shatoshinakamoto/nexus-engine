@@ -57,6 +57,12 @@ export interface SwarmSettings {
   share_nxu: boolean;
   /** DIAG-6: share a redacted public diagnostics summary (absent on older runtimes). */
   share_diag?: boolean;
+  /** CSH-10: seed and fetch community packages (absent on older runtimes). */
+  share_community?: boolean;
+  /** CSH-20: allow public IPFS for community packages (absent on older runtimes). */
+  share_ipfs?: boolean;
+  /** NBS-34: share benchmark records with peers (absent on older runtimes). */
+  share_bench?: boolean;
   inference: { enabled: boolean; peers: "trusted" | "all" };
   training: { enabled: boolean; peers: "trusted" | "all" };
   stun_servers: string[];
@@ -68,7 +74,7 @@ export interface SwarmSettings {
 }
 
 /** The switches the desktop may change (the runtime refuses any other key). */
-export type SwarmSwitch = "lan_listen" | "seed" | "share_nxn" | "share_nxu" | "share_diag" | "inference_enabled" | "training_enabled";
+export type SwarmSwitch = "lan_listen" | "seed" | "share_nxn" | "share_nxu" | "share_diag" | "share_community" | "share_ipfs" | "share_bench" | "inference_enabled" | "training_enabled";
 export type SwarmScope = "inference_peers" | "training_peers";
 
 /**

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f5e82c36c8a6bc800b3d6920e191d7e74d77b58dcfe684dfd69cd49aa6ab1307",
+   "size": 1456
+  },
+  "command.txt": {
+   "sha256": "b71fb871d672943fe6702a73578990fefa1071cea3135057a1b5c7a3a88a6d2d",
+   "size": 154
+  },
+  "environment.md": {
+   "sha256": "f10f45f4fa2ea774b566ee36c578e2990569b1e35b35b38195fa37948f7339d4",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "a2362a9e41a923de0682fb138b5dff44460df1e47adfb113b2131be2b3ae6376",
+   "size": 8268
+  },
+  "results/summary.txt": {
+   "sha256": "3ac0765197ca25691f14c876857ea49869478dee622c7bc69c98537f5c275d4b",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60a0a3df69b9cd4a4880edb061a1badd33055640b3331c31939bd2d09dc43bd8",
+  "run_id": "2026-12-22_054625Z_bench_b1af6f6"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b1af6f6bc47fd2345e96ad135a225071b964814b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T05:46:29Z",
+  "dirty": true,
+  "duration_s": 9.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_054629Z_bench_b1af6f6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 119,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-bench and nexus-share unit tests after NBS-25",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

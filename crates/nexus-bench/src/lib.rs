@@ -13,13 +13,24 @@
 
 //! NEXUS network benchmark scoring: registry, signed records and the Universal Score.
 
+pub mod aliases;
 pub mod csv;
+pub mod decentral;
+pub mod export;
+pub mod hfexport;
+pub mod host;
 pub mod importers;
 pub mod irt;
+pub mod judge;
 pub mod markdown;
 pub mod normalize;
 pub mod pack;
 pub mod profile;
+pub mod quality;
 pub mod record;
 pub mod registry;
+pub mod review;
+pub mod review_trust;
 pub mod score;
+pub mod swarm;
+pub mod vendor;

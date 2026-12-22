@@ -23,10 +23,12 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use ring::rand::SystemRandom;
-use ring::signature::Ed25519KeyPair;
+use ring::signature::{Ed25519KeyPair, KeyPair};
 
+use nexus_bench::decentral;
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
 use nexus_bench::irt::{self, Anchors, FitOptions, IrtFile, ItemSet, Selection};
 use nexus_bench::markdown;
@@ -35,11 +37,14 @@ use nexus_bench::pack::{
     Licences, PackManifest, PackSpec, Sealed, ITEMS_FILE, MANIFEST_FILE, PACK_FORMAT, SEALED_FILE,
 };
 use nexus_bench::profile::Profiles;
+use nexus_bench::quality::{self, ModelDates, PackItems, ReviewOptions};
 use nexus_bench::record::{
     time_ok, verify_import, verify_result, ImportRecord, ResultRecord, VerifiedImport,
     VerifiedResult, IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
 };
 use nexus_bench::registry::Registry;
+use nexus_bench::review::{Reviews, Verdict, MAX_REVIEWS_FILE};
+use nexus_bench::review_trust::{TrustSet, TrustedReviews, MAX_LISTS, MAX_TRUST_FILE};
 use nexus_bench::score::{collect, score_model, Note, Report, View, DEFAULT_ROUNDS};
 use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
@@ -53,14 +58,43 @@ const USAGE: &str = "usage:
   nexus-bench verify FILE... [--require-pq]
   nexus-bench score PATH... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
   nexus-bench cite FILE [--require-pq]
-  nexus-bench block PATH... --model KEY [--compare N] [--view all|network] [--rounds N]
+  nexus-bench block PATH... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                     [--readme FILE --out FILE] [--require-pq]
   nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
+  nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
+  nexus-bench vendor tables PAGE
+  nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
+  nexus-bench hf-eval-results PATH... --model CID --source-url URL --out FILE [--require-pq]
   nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
   nexus-bench pack verify DIR [--require-pq]
   nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
   nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
-  nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]";
+  nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
+  nexus-bench quality PATH... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
+  nexus-bench judge rubrics
+  nexus-bench judge prompt --rubric ID --question FILE --answer FILE [--reference FILE]
+  nexus-bench judge commit --rubric ID --judge-model CID --judge-family F --item ID --answer FILE --reply FILE
+                    --key-dir DIR --out FILE --secret-out FILE [--pq]
+  nexus-bench judge reveal --commit FILE --secret FILE (--candidate CID --candidate-family F | --calibration)
+                    --key-dir DIR --out FILE [--pq]
+  nexus-bench judge verify COMMIT REVEAL [--require-pq]
+  nexus-bench judge calibrate DIR --gold FILE [--require-pq]
+  nexus-bench reviews FILE --reviews-key HEX
+  nexus-bench reviews FILE... --reviews-trust TRUST
+  nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
+  nexus-bench queue verify FILE... [--require-pq]
+  nexus-bench queue order PATH... [--witnesses K] [--require-pq]
+  nexus-bench queue winner PATH... --job CID --shard N [--role primary|verify|tiebreak] [--now TIME]
+                    [--exclude HEX[,HEX]] [--admitted HEX[,HEX]] [--result-cid CID --permille N] [--require-pq]
+  nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
+  nexus-bench host sign RESULT... --key-dir DIR --out FILE [--days N] [--pq]
+  nexus-bench host verify FILE... [--require-pq]
+  nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N]
+                    [--confident] [--confirmed N --admitted HEX[,HEX] [--tolerance PERMILLE]] [--now TIME] [--require-pq]
+every command that reads records also takes [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23):
+  imports the master's signed review list rejected are refused; --reviewed-only also refuses unreviewed imports.
+or [--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
+  reviewer keys and quorums (docs/files/bench-review-trust.md)";
 
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
@@ -83,7 +117,31 @@ struct Args {
     flags: Vec<(String, Option<String>)>,
 }
 
-const SWITCHES: &[&str] = &["--pq", "--require-pq"];
+const SWITCHES: &[&str] = &[
+    "--pq",
+    "--require-pq",
+    "--calibration",
+    "--reviewed-only",
+    "--confident",
+];
+
+/// Where review decisions come from: one pinned key (NBS-23) or the client's own reviewer set (NBS-37).
+enum ReviewSource {
+    Single(Reviews),
+    Trust(TrustedReviews),
+}
+
+impl ReviewSource {
+    fn verdict(&self, record: &[u8]) -> Verdict {
+        match self {
+            ReviewSource::Single(r) => r.verdict(record),
+            ReviewSource::Trust(t) => t.verdict(record),
+        }
+    }
+}
+
+/// NBS-23/37: the verified review decisions and whether unreviewed imports are refused, set once in `main`.
+static REVIEWS: OnceLock<(ReviewSource, bool)> = OnceLock::new();
 
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
@@ -112,6 +170,14 @@ impl Args {
             .rev()
             .find(|(f, _)| f == k)
             .and_then(|(_, v)| v.clone())
+    }
+    /// Every value of a repeatable flag, in command-line order.
+    fn all(&self, k: &str) -> Vec<String> {
+        self.flags
+            .iter()
+            .filter(|(f, _)| f == k)
+            .filter_map(|(_, v)| v.clone())
+            .collect()
     }
     fn req(&self, k: &str) -> String {
         self.one(k).unwrap_or_else(|| usage())
@@ -205,7 +271,19 @@ fn load_record(path: &Path, p: Policy) -> Result<Loaded, String> {
     let v: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| "bad_json")?;
     match v.get("format").and_then(|f| f.as_str()) {
         Some(RESULT_FORMAT) => verify_result(&bytes, p).map(Loaded::Result),
-        Some(IMPORT_FORMAT) => verify_import(&bytes, p).map(Loaded::Import),
+        Some(IMPORT_FORMAT) => {
+            let v = verify_import(&bytes, p)?;
+            // SECURITY: NBS-23/37 human review: a rejected import never counts; with --reviewed-only an unreviewed one
+            // does not either (CWE-345). The digest is over the verified canonical bytes, as on the master.
+            if let Some((r, only)) = REVIEWS.get() {
+                match r.verdict(&bytes) {
+                    Verdict::Rejected(why) => return Err(format!("rejected_in_review:{why}")),
+                    Verdict::NotReviewed if *only => return Err("not_reviewed".into()),
+                    _ => {}
+                }
+            }
+            Ok(Loaded::Import(v))
+        }
         _ => Err("unknown_format".into()),
     }
 }
@@ -274,6 +352,83 @@ fn score_all_full(a: &Args, only_wanted: bool) -> (Vec<Report>, Vec<Note>, Vec<s
     (reports, notes, refused)
 }
 
+/// Reads a review list or trust file: a regular file of at most `max` bytes, links refused.
+/// Exits with `unreadable`, or with `code` when it is not a plain file or is too big.
+fn read_review_file(file: &str, max: usize, code: &str) -> Vec<u8> {
+    let path = Path::new(file);
+    // SECURITY: regular file, size-capped, links refused (CWE-59, CWE-400).
+    let m = std::fs::symlink_metadata(path).unwrap_or_else(|_| fail("unreadable"));
+    if !m.is_file() || m.len() > max as u64 {
+        fail(code);
+    }
+    std::fs::read(path).unwrap_or_else(|_| fail("unreadable"))
+}
+
+/// Reads the review flags once: `--reviews FILE --reviews-key HEX [--reviewed-only]` (NBS-23), or
+/// `--reviews FILE... --reviews-trust TRUST [--reviewed-only]` (NBS-37); `positional` = the `reviews FILE...` command.
+/// Security: fails closed: a list that does not verify stops the run instead of counting every import (CWE-636).
+fn load_reviews(a: &Args, positional: bool) {
+    if a.has("--reviews-trust") {
+        return load_trusted_reviews(a, positional);
+    }
+    let file = if positional {
+        a.pos.first().cloned()
+    } else {
+        a.one("--reviews")
+    };
+    let Some(file) = file else {
+        if a.has("--reviewed-only") || a.one("--reviews-key").is_some() {
+            usage();
+        }
+        return;
+    };
+    let key = a.req("--reviews-key");
+    let bytes = read_review_file(&file, MAX_REVIEWS_FILE, "reviews_not_a_file_or_too_big");
+    let r = Reviews::verify(&bytes, &key).unwrap_or_else(|e| fail(&format!("reviews_{e}")));
+    let _ = REVIEWS.set((ReviewSource::Single(r), a.has("--reviewed-only")));
+}
+
+/// NBS-37: several signed lists judged by the client's own trust file (rules in `review_trust.rs`).
+fn load_trusted_reviews(a: &Args, positional: bool) {
+    let trust = a.all("--reviews-trust");
+    // SECURITY: one trust file, and never together with the single-key flag: which keys count must not be a guess
+    // about flag order (CWE-20).
+    if trust.len() != 1 || a.has("--reviews-key") || (positional && a.has("--reviews")) {
+        usage();
+    }
+    let files = if positional {
+        a.pos.clone()
+    } else {
+        a.all("--reviews")
+    };
+    if files.is_empty() {
+        usage();
+    }
+    // SECURITY: bound the number of files before any is read (CWE-400).
+    if files.len() > MAX_LISTS {
+        fail("reviews_too_many_lists");
+    }
+    let bytes = read_review_file(&trust[0], MAX_TRUST_FILE, "trust_not_a_file_or_too_big");
+    let set = TrustSet::parse(&bytes).unwrap_or_else(|e| fail(&format!("trust_{e}")));
+    let mut reviews = TrustedReviews::new(set);
+    for (i, f) in files.iter().enumerate() {
+        let b = read_review_file(f, MAX_REVIEWS_FILE, "reviews_not_a_file_or_too_big");
+        // The position (from 1) tells the user which file to remove; no path or content is echoed (CWE-209).
+        if let Err(e) = reviews.add(&b) {
+            fail(&format!("reviews_{e}:{}", i + 1));
+        }
+    }
+    reviews
+        .check_quorums()
+        .unwrap_or_else(|e| fail(&format!("reviews_{e}")));
+    let missing = reviews.missing();
+    if missing > 0 {
+        // SECURITY: a withheld list cannot be proven, but it must not go unnoticed (NIST SI-4).
+        eprintln!("warning: {missing} trusted reviewer(s) have no list here; their decisions are not counted");
+    }
+    let _ = REVIEWS.set((ReviewSource::Trust(reviews), a.has("--reviewed-only")));
+}
+
 fn main() {
     let mut raw: Vec<String> = std::env::args().skip(1).collect();
     if raw.is_empty() {
@@ -281,7 +436,22 @@ fn main() {
     }
     let cmd = raw.remove(0);
     let a = Args::parse(raw);
+    load_reviews(&a, cmd == "reviews");
     match cmd.as_str() {
+        "host" => cmd_host(&a), // NBS-43/44: per-hardware host cards, minimum-score peer filter (host.rs)
+        "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
+        "reviews" => {
+            let (src, _) = REVIEWS.get().unwrap_or_else(|| usage());
+            match src {
+                ReviewSource::Single(r) => {
+                    let (ap, rj) = r.counts();
+                    print_json(
+                        &serde_json::json!({"ok": true, "approved": ap, "rejected": rj, "issued_at": r.issued_at}),
+                    );
+                }
+                ReviewSource::Trust(t) => print_json(&t.summary()),
+            }
+        }
         "registry" => {
             let r = Registry::builtin();
             let axis = a.one("--axis");
@@ -395,7 +565,14 @@ fn main() {
                 .map(|v| v.parse::<usize>().unwrap_or_else(|_| usage()))
                 .unwrap_or(3);
             let near = markdown::nearest(me, &reports, k);
-            let md = markdown::block(&Registry::builtin(), me, &near);
+            let mut md = markdown::block(&Registry::builtin(), me, &near);
+            // NBS-25: optional "versus base" table (the caller names the base from the catalog lineage).
+            if let Some(b) = a.one("--base") {
+                let Some(base) = reports.iter().find(|r| r.model == b) else {
+                    fail("base_not_found")
+                };
+                md.push_str(&markdown::versus_base(&Registry::builtin(), me, base));
+            }
             match (a.one("--readme"), a.one("--out")) {
                 (Some(readme), Some(out)) => {
                     let text = read_capped(Path::new(&readme)).unwrap_or_else(|e| fail(e));
@@ -427,10 +604,25 @@ fn main() {
                 fail("bad_retrieved_at");
             }
             let map = SourceMap::builtin();
+            // Vendor pages (NBS-22) bring their own reviewed mapping and a review queue.
+            let mut queue: Option<Vec<nexus_bench::vendor::ReviewItem>> = None;
+            let mut prefix = which.clone();
             let batch = match which.as_str() {
                 "epoch" => import_epoch(&map, Path::new(dir), &retrieved),
                 "lmarena" => import_lmarena(&map, Path::new(dir), &retrieved),
                 "huggingface" => import_huggingface(&map, Path::new(dir), &retrieved),
+                "vendor" => {
+                    let vmap = nexus_bench::vendor::VendorMap::parse(
+                        &read_capped(Path::new(&a.req("--map"))).unwrap_or_else(|e| fail(e)),
+                    )
+                    .unwrap_or_else(|e| fail(&e));
+                    let page = read_page(Path::new(dir));
+                    prefix = format!("vendor-{}", vmap.id);
+                    nexus_bench::vendor::import_vendor(&vmap, &page, &retrieved).map(|(b, q)| {
+                        queue = Some(q);
+                        b
+                    })
+                }
                 _ => usage(),
             }
             .unwrap_or_else(|e| fail(&e));
@@ -442,7 +634,7 @@ fn main() {
                 let mut unsigned = r.clone();
                 unsigned.sig = None;
                 let id = serde_json::to_vec(&unsigned).unwrap_or_default();
-                let name = format!("{which}--{}--{}.json", r.benchmark, &hex_sha256(&id)[..20]);
+                let name = format!("{prefix}--{}--{}.json", r.benchmark, &hex_sha256(&id)[..20]);
                 let path = out.join(name);
                 if path.exists() {
                     existing += 1;
@@ -452,14 +644,114 @@ fn main() {
                 write_new(&path, &bytes);
                 written += 1;
             }
-            print_json(&serde_json::json!({
+            let mut report = serde_json::json!({
                 "source": which, "written": written, "already_present": existing, "skipped": batch.skipped,
+            });
+            if let Some(q) = queue {
+                if let Some(p) = a.one("--review") {
+                    write_new(
+                        Path::new(&p),
+                        &serde_json::to_vec_pretty(&q).unwrap_or_default(),
+                    );
+                }
+                report["review"] = serde_json::json!(q);
+            }
+            print_json(&report);
+        }
+        "quality" => quality_review(&a),
+        "hf-eval-results" => {
+            // NBS-25: Hugging Face `.eval_results` YAML of this model's network results (opt-in, NBS-D8).
+            if a.pos.is_empty() {
+                usage();
+            }
+            let out = a.req("--out");
+            let url = a.req("--source-url");
+            let p = policy(&a);
+            let mut results = Vec::new();
+            let mut refused = 0usize;
+            for f in expand(&a.pos) {
+                match load_record(&f, p) {
+                    Ok(Loaded::Result(v)) => results.push(v),
+                    // SECURITY: imported numbers are never re-exported as if the network measured them (CWE-345).
+                    Ok(Loaded::Import(_)) => {}
+                    Err(_) => refused += 1,
+                }
+            }
+            let x = nexus_bench::hfexport::build(
+                &Registry::builtin(),
+                &SourceMap::builtin(),
+                &results,
+                &a.req("--model"),
+                &url,
+            )
+            .unwrap_or_else(|e| fail(&e));
+            write_new(
+                Path::new(&out),
+                nexus_bench::hfexport::to_yaml(&x, &url).as_bytes(),
+            );
+            print_json(&serde_json::json!({
+                "written": out, "entries": x.entries.len(), "skipped": x.skipped, "refused": refused
             }));
         }
+        "export" => {
+            // NBS-26: per-model score summary (both views) for the community hub index.
+            if a.pos.is_empty() {
+                usage();
+            }
+            let out = a.req("--out");
+            let p = policy(&a);
+            let rounds = a
+                .one("--rounds")
+                .map(|v| v.parse::<u32>().unwrap_or_else(|_| usage()))
+                .unwrap_or(0);
+            let (mut results, mut imports, mut refused) = (Vec::new(), Vec::new(), 0usize);
+            for f in expand(&a.pos) {
+                match load_record(&f, p) {
+                    Ok(Loaded::Result(v)) => results.push(v),
+                    Ok(Loaded::Import(v)) => imports.push(v),
+                    Err(_) => refused += 1,
+                }
+            }
+            let reg = Registry::builtin();
+            let (by_model, _) = collect(&reg, &results, &imports);
+            let file = nexus_bench::export::ScoresFile::build(
+                &reg,
+                &Profiles::builtin(),
+                &by_model,
+                rounds,
+                &nexus_share::publish::now_utc(),
+            )
+            .unwrap_or_else(|e| fail(&e));
+            write_new(
+                Path::new(&out),
+                &serde_json::to_vec_pretty(&file).unwrap_or_default(),
+            );
+            print_json(
+                &serde_json::json!({"written": out, "models": file.models.len(), "refused": refused}),
+            );
+        }
+        "vendor" => match a.pos.first().map(String::as_str) {
+            // Lists a downloaded page's tables (header + row labels) and its SHA-256, for writing a mapping.
+            Some("tables") => {
+                let f = a.pos.get(1).cloned().unwrap_or_else(|| usage());
+                let page = read_page(Path::new(&f));
+                print_json(&nexus_bench::vendor::describe(&page).unwrap_or_else(|e| fail(&e)));
+            }
+            _ => usage(),
+        },
         "irt" => match a.pos.first().map(String::as_str) {
             Some("fit") => irt_fit(&a),
             Some("select") => irt_select(&a),
             Some("estimate") => irt_estimate(&a),
+            _ => usage(),
+        },
+        "judge" => match a.pos.first().map(String::as_str) {
+            Some("rubrics") => print_json(&nexus_bench::judge::rubrics()),
+            Some("prompt") => judge_prompt(&a),
+            Some("commit") => judge_commit(&a),
+            Some("reveal") => judge_reveal(&a),
+            Some("verify") => judge_verify(&a),
+            Some("calibrate") => judge_calibrate(&a),
             _ => usage(),
         },
         "pack" => match a.pos.first().map(String::as_str) {
@@ -661,6 +953,21 @@ fn read_irt(path: &Path) -> (IrtFile, String) {
 }
 
 /// IRT files hold every item parameter, so they may exceed the record cap; 64 MiB still bounds the read (CWE-400).
+/// Reads a downloaded vendor page: a plain file (no link), at most `vendor::MAX_PAGE` bytes (CWE-59, CWE-400).
+fn read_page(path: &Path) -> Vec<u8> {
+    use std::io::Read;
+    let cap = nexus_bench::vendor::MAX_PAGE as u64;
+    let mut buf = Vec::new();
+    open_plain(path)
+        .take(cap + 1)
+        .read_to_end(&mut buf)
+        .unwrap_or_else(|_| fail("unreadable"));
+    if buf.len() as u64 > cap {
+        fail("page_too_big");
+    }
+    buf
+}
+
 fn read_capped_large(path: &Path) -> Vec<u8> {
     use std::io::Read;
     let mut buf = Vec::new();
@@ -800,4 +1107,622 @@ fn irt_estimate(a: &Args) {
     print_json(&serde_json::json!({
         "model": nexus_bench::score::model_key_result(&v), "estimate": e, "producer_key": v.producer_key,
     }));
+}
+
+/// Reads every pack under `--packs` (one folder per pack, one level deep): manifest verified, items checked against
+/// the manifest digest before their ids and dates are read (CWE-345, CWE-400). Pointer packs give digests only.
+fn read_packs(dir: &Path, p: Policy) -> Vec<PackItems> {
+    let (reg, lic) = (Registry::builtin(), Licences::builtin());
+    let mut subs: Vec<PathBuf> = std::fs::read_dir(dir)
+        .unwrap_or_else(|_| fail("unreadable"))
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|x| std::fs::symlink_metadata(x).is_ok_and(|m| m.is_dir()))
+        .collect();
+    subs.sort();
+    if subs.len() > 1000 {
+        fail("too_many_packs");
+    }
+    let mut out = Vec::new();
+    for d in subs {
+        let Ok(bytes) = read_capped(&d.join(MANIFEST_FILE)) else {
+            continue;
+        };
+        let v = verify_manifest(&bytes, p, &reg, &lic).unwrap_or_else(|e| fail(&e));
+        let items = d.join(ITEMS_FILE);
+        if v.manifest.items.mode == ItemsMode::Included && items.exists() {
+            let s = check_items(std::io::BufReader::new(open_plain(&items)))
+                .unwrap_or_else(|e| fail(&e));
+            if s.sha256 != v.manifest.items.sha256 {
+                fail("items_digest_mismatch");
+            }
+            out.push(
+                quality::read_pack_items(&v, std::io::BufReader::new(open_plain(&items)))
+                    .unwrap_or_else(|e| fail(&e)),
+            );
+        } else {
+            out.push(PackItems {
+                benchmark: v.manifest.benchmark.clone(),
+                public_sha256: v.manifest.items.sha256.clone(),
+                sealed_sha256: v.manifest.sealed.as_ref().map(|x| x.sha256.clone()),
+                ids: vec![],
+                dates: vec![],
+            });
+        }
+    }
+    out
+}
+
+/// `quality`: the benchmark quality review for the next scoring version (NBS-28). Prints JSON; changes nothing.
+fn quality_review(a: &Args) {
+    let p = policy(a);
+    let mut opt = ReviewOptions::default();
+    if let Some(v) = a.one("--min-models") {
+        opt.min_models = v
+            .parse::<usize>()
+            .ok()
+            .filter(|n| (1..=100_000).contains(n))
+            .unwrap_or_else(|| usage());
+    }
+    let packs = a
+        .one("--packs")
+        .map(|d| read_packs(Path::new(&d), p))
+        .unwrap_or_default();
+    let irt = a.one("--irt").map(|f| read_irt(Path::new(&f)).0);
+    let dates = match a.one("--model-dates") {
+        Some(f) => {
+            let raw = read_capped_large(Path::new(&f));
+            let md: ModelDates =
+                serde_json::from_slice(&raw).unwrap_or_else(|_| fail("bad_model_dates"));
+            md.check().unwrap_or_else(|e| fail(&e));
+            md.models
+        }
+        None => Default::default(),
+    };
+    let mut results = Vec::new();
+    for f in expand(&a.pos) {
+        if let Ok(Loaded::Result(v)) = load_record(&f, p) {
+            results.push(v);
+        }
+    }
+    let (reports, _, refused) = score_all_full(a, false);
+    let reg = Registry::builtin();
+    let r = quality::review(&reg, &reports, &results, &packs, &dates, irt.as_ref(), &opt);
+    print_json(&serde_json::json!({"review": r, "refused": refused}));
+}
+
+// ---- NBS-13 judge runner (nexus_bench::judge) ----
+
+/// Reads a UTF-8 text file of at most judge::MAX_TEXT bytes (CWE-400, CWE-20).
+fn judge_text(path: &str) -> String {
+    let b = read_capped(Path::new(path)).unwrap_or_else(|e| fail(e));
+    if b.len() > nexus_bench::judge::MAX_TEXT {
+        fail("text_too_long");
+    }
+    String::from_utf8(b).unwrap_or_else(|_| fail("not_utf8"))
+}
+
+fn judge_rubric(a: &Args) -> nexus_bench::judge::Rubric {
+    nexus_bench::judge::rubric(&a.req("--rubric")).unwrap_or_else(|| fail("unknown_rubric"))
+}
+
+/// `judge prompt`: prints the blinded judge prompt (plain text).
+fn judge_prompt(a: &Args) {
+    let r = judge_rubric(a);
+    let reference = a.one("--reference").map(|f| judge_text(&f));
+    let p = nexus_bench::judge::prompt(
+        &r,
+        &judge_text(&a.req("--question")),
+        &judge_text(&a.req("--answer")),
+        reference.as_deref(),
+    )
+    .unwrap_or_else(|e| fail(&e));
+    println!("{p}");
+}
+
+/// The judge's private half of a commit: kept owner-only until the reveal.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct JudgeSecret {
+    commit_sha256: String,
+    score: i64,
+    salt: String,
+}
+
+/// `judge commit`: parses the grade from the judge's reply and signs a commit that hides it.
+///
+/// SECURITY: the salt is 32 bytes from the OS CSPRNG (ring SystemRandom), so the commitment cannot be opened by
+/// guessing the 1-10 grade (CWE-330); the secret file is created owner-only and never over an existing file (CWE-732).
+fn judge_commit(a: &Args) {
+    use nexus_bench::judge::{
+        commitment, parse_score, rubric_sha256, sha256_hex, JudgeCommit, COMMIT_FORMAT,
+    };
+    let r = judge_rubric(a);
+    let answer = judge_text(&a.req("--answer"));
+    let score = parse_score(&r, &judge_text(&a.req("--reply"))).unwrap_or_else(|e| fail(&e));
+    let mut salt = [0u8; 32];
+    ring::rand::SecureRandom::fill(&SystemRandom::new(), &mut salt)
+        .unwrap_or_else(|_| fail("rng_failed"));
+    let salt = hex::encode(salt);
+    let out_sha = sha256_hex(answer.as_bytes());
+    let rs = rubric_sha256(&r);
+    let item = a.req("--item");
+    let mut c = JudgeCommit {
+        format: COMMIT_FORMAT.into(),
+        rubric: r.id.clone(),
+        rubric_sha256: rs.clone(),
+        judge_model_cid: a.req("--judge-model"),
+        judge_family: a.req("--judge-family"),
+        commitment: commitment(&salt, score, &out_sha, &rs, &item),
+        item,
+        output_sha256: out_sha,
+        created_at: nexus_share::publish::now_utc(),
+        sig: None,
+    };
+    let (ed, pq) = signing_keys(a);
+    let bytes = c.sign(&ed, pq.as_ref()).unwrap_or_else(|e| fail(&e));
+    let secret = JudgeSecret {
+        commit_sha256: sha256_hex(&bytes),
+        score,
+        salt,
+    };
+    let mut f = nexus_pq_sign::key_file::create_private(Path::new(&a.req("--secret-out")))
+        .unwrap_or_else(|e| fail(&e));
+    f.write_all(&serde_json::to_vec(&secret).unwrap_or_default())
+        .unwrap_or_else(|_| fail("write_failed"));
+    write_new(Path::new(&a.req("--out")), &bytes);
+    print_json(&serde_json::json!({"item": c.item, "commit_sha256": secret.commit_sha256}));
+}
+
+/// `judge reveal`: signs the grade and salt once the candidate is named.
+fn judge_reveal(a: &Args) {
+    use nexus_bench::judge::{sha256_hex, JudgeReveal, CALIBRATION, REVEAL_FORMAT};
+    let commit = read_capped(Path::new(&a.req("--commit"))).unwrap_or_else(|e| fail(e));
+    let sp = PathBuf::from(a.req("--secret"));
+    // SECURITY: the secret file must still be private to this account (CWE-732).
+    nexus_pq_sign::key_file::check_private(&sp).unwrap_or_else(|e| fail(&e));
+    let secret: JudgeSecret = serde_json::from_slice(&read_capped(&sp).unwrap_or_else(|e| fail(e)))
+        .unwrap_or_else(|_| fail("bad_secret"));
+    if secret.commit_sha256 != sha256_hex(&commit) {
+        fail("secret_for_another_commit");
+    }
+    let (cand, fam) = if a.has("--calibration") {
+        (None, CALIBRATION.to_string())
+    } else {
+        (Some(a.req("--candidate")), a.req("--candidate-family"))
+    };
+    let mut r = JudgeReveal {
+        format: REVEAL_FORMAT.into(),
+        commit_sha256: secret.commit_sha256,
+        score: secret.score,
+        salt: secret.salt,
+        candidate_model_cid: cand,
+        candidate_family: fam,
+        created_at: nexus_share::publish::now_utc(),
+        sig: None,
+    };
+    let (ed, pq) = signing_keys(a);
+    let bytes = r.sign(&ed, pq.as_ref()).unwrap_or_else(|e| fail(&e));
+    // Check the pair before writing, so a same-family reveal never leaves this machine.
+    nexus_bench::judge::verify_pair(&commit, &bytes, Policy::default())
+        .unwrap_or_else(|e| fail(&e));
+    write_new(Path::new(&a.req("--out")), &bytes);
+    print_json(&serde_json::json!({"commit_sha256": r.commit_sha256, "revealed": true}));
+}
+
+/// `judge verify`: checks one commit-reveal pair and prints the verdict.
+fn judge_verify(a: &Args) {
+    if a.pos.len() != 3 {
+        usage();
+    }
+    let c = read_capped(Path::new(&a.pos[1])).unwrap_or_else(|e| fail(e));
+    let r = read_capped(Path::new(&a.pos[2])).unwrap_or_else(|e| fail(e));
+    print_json(&nexus_bench::judge::verify_pair(&c, &r, policy(a)).unwrap_or_else(|e| fail(&e)));
+}
+
+/// `judge calibrate`: verifies every `<name>.commit.json` / `<name>.reveal.json` pair in DIR and compares the grades
+/// with the gold file (JSON Lines `{"item": ID, "score": N}`).
+fn judge_calibrate(a: &Args) {
+    if a.pos.len() != 2 {
+        usage();
+    }
+    let dir = PathBuf::from(&a.pos[1]);
+    let mut gold = std::collections::BTreeMap::new();
+    for line in String::from_utf8(read_capped_large(Path::new(&a.req("--gold"))))
+        .unwrap_or_else(|_| fail("not_utf8"))
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+    {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Gold {
+            item: String,
+            score: i64,
+        }
+        let g: Gold = serde_json::from_str(line).unwrap_or_else(|_| fail("bad_gold"));
+        if gold.insert(g.item, g.score).is_some() || gold.len() > MAX_FILES {
+            fail("bad_gold");
+        }
+    }
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|_| fail("unreadable"))
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter_map(|n| n.strip_suffix(".commit.json").map(String::from))
+        .collect();
+    names.sort();
+    if names.len() > MAX_FILES {
+        fail("too_many_files");
+    }
+    let p = policy(a);
+    let (mut verdicts, mut refused) = (Vec::new(), Vec::new());
+    for n in names {
+        let c = read_capped(&dir.join(format!("{n}.commit.json")));
+        let r = read_capped(&dir.join(format!("{n}.reveal.json")));
+        match (c, r) {
+            (Ok(c), Ok(r)) => match nexus_bench::judge::verify_pair(&c, &r, p) {
+                Ok(v) => verdicts.push(v),
+                Err(e) => refused.push(serde_json::json!({"name": n, "error": e})),
+            },
+            _ => refused.push(serde_json::json!({"name": n, "error": "missing_pair"})),
+        }
+    }
+    let cal = nexus_bench::judge::calibrate(&verdicts, &gold).unwrap_or_else(|e| fail(&e));
+    print_json(&serde_json::json!({"calibration": cal, "refused": refused}));
+}
+
+/// One decentralized queue record read from a file (NBS-32).
+enum QueueRec {
+    Job(decentral::Verified<decentral::JobRecord>),
+    Witness(decentral::Verified<decentral::WitnessRecord>),
+    Claim(decentral::Verified<decentral::ClaimRecord>),
+}
+
+/// Reads and verifies one queue record by its `format` field. Errors are fixed codes (CWE-209).
+fn load_queue_rec(path: &Path, p: Policy) -> Result<QueueRec, String> {
+    let bytes = read_capped(path).map_err(String::from)?;
+    let fmt = serde_json::from_slice::<serde_json::Value>(&bytes)
+        .ok()
+        .and_then(|v| v.get("format").and_then(|f| f.as_str()).map(String::from))
+        .ok_or("bad_json")?;
+    match fmt.as_str() {
+        decentral::JOB_FORMAT => decentral::verify_job(&bytes, p).map(QueueRec::Job),
+        decentral::WITNESS_FORMAT => decentral::verify_witness(&bytes, p).map(QueueRec::Witness),
+        decentral::CLAIM_FORMAT => decentral::verify_claim(&bytes, p).map(QueueRec::Claim),
+        _ => Err("bad_format".into()),
+    }
+}
+
+/// A comma-separated list of 64-hex keys. SECURITY: a typo must not silently admit or exclude nobody (CWE-20).
+fn key_list(a: &Args, flag: &str) -> Option<Vec<String>> {
+    a.one(flag).map(|v| {
+        let l: Vec<String> = v.split(',').map(String::from).collect();
+        if l.iter().any(|k| k.len() != 64 || hex::decode(k).is_err()) {
+            fail("bad_key_list");
+        }
+        l
+    })
+}
+
+/// A whole-number flag inside `lo..=hi`, or `def` when absent.
+fn int_flag(a: &Args, flag: &str, def: i64, lo: i64, hi: i64) -> i64 {
+    let v = a
+        .one(flag)
+        .map_or(def, |v| v.parse().unwrap_or_else(|_| usage()));
+    if !(lo..=hi).contains(&v) {
+        fail("bad_args");
+    }
+    v
+}
+
+/// `nexus-bench host ...` (plan section 8.9, rows NBS-43/44): sign a card from this node's own results, verify
+/// cards, and list which peers meet a minimum score. Every input file is untrusted and verified first (CWE-347).
+fn cmd_host(a: &Args) {
+    use nexus_bench::host::{self, Confirm, HostCard, HostResult, MinScore};
+    let sub = a.pos.first().cloned().unwrap_or_else(|| usage());
+    let files = expand(&a.pos.iter().skip(1).cloned().collect::<Vec<_>>());
+    if files.is_empty() {
+        usage();
+    }
+    let p = policy(a);
+    let now_text = a.one("--now").unwrap_or_else(nexus_share::publish::now_utc);
+    let now = decentral::unix_secs(&now_text).unwrap_or_else(|| fail("bad_time"));
+    match sub.as_str() {
+        "sign" => {
+            let days = int_flag(a, "--days", 7, 1, 30);
+            let (key, pq) = signing_keys(a);
+            let node_key = hex::encode(key.public_key().as_ref());
+            let mut rs: Vec<HostResult> = files
+                .iter()
+                .map(|f| {
+                    let b = read_capped(f).unwrap_or_else(|e| fail(e));
+                    HostResult::verify(&b, p).unwrap_or_else(|e| fail(&e))
+                })
+                .collect();
+            rs.sort_by(|x, y| x.cid.cmp(&y.cid));
+            rs.dedup_by(|x, y| x.cid == y.cid);
+            let first = &rs[0].result.record;
+            // SECURITY: a card speaks for one node, one model and one hardware class only (CWE-345).
+            if rs.iter().any(|r| r.result.producer_key != node_key) {
+                fail("result_of_another_node");
+            }
+            if rs.iter().any(|r| {
+                r.result.record.model_cid != first.model_cid
+                    || r.result.record.hardware != first.hardware
+            }) {
+                fail("mixed_model_or_hardware");
+            }
+            let mut c = HostCard {
+                format: host::HOST_FORMAT.into(),
+                node_key,
+                model_cid: first.model_cid.clone(),
+                hardware: first.hardware.clone(),
+                results: rs.iter().map(|r| r.cid.clone()).collect(),
+                issued_at: decentral::utc_text(now).unwrap_or_else(|| fail("bad_time")),
+                expires_at: decentral::utc_text(now + days * 86_400)
+                    .unwrap_or_else(|| fail("bad_time")),
+                sig: None,
+            };
+            let out = PathBuf::from(a.req("--out"));
+            let bytes = c.sign(&key, pq.as_ref()).unwrap_or_else(|e| fail(&e));
+            write_new(&out, &bytes);
+            print_json(
+                &serde_json::json!({"written": out.display().to_string(), "node_key": c.node_key,
+                "model_cid": c.model_cid, "hardware": c.hardware, "results": c.results, "expires_at": c.expires_at}),
+            );
+        }
+        "verify" => {
+            let mut bad = false;
+            let rows: Vec<_> = files
+                .iter()
+                .map(|f| {
+                    let r = read_capped(f)
+                        .map_err(String::from)
+                        .and_then(|b| host::verify_host(&b, p));
+                    match r {
+                        Ok(v) => serde_json::json!({"file": f.display().to_string(), "ok": true, "card": v.cid,
+                            "node_key": v.key, "model_cid": v.record.model_cid, "hardware": v.record.hardware,
+                            "expires_at": v.record.expires_at}),
+                        Err(e) => {
+                            bad = true;
+                            serde_json::json!({"file": f.display().to_string(), "ok": false, "error": e})
+                        }
+                    }
+                })
+                .collect();
+            print_json(&rows);
+            if bad {
+                std::process::exit(1);
+            }
+        }
+        "check" => {
+            let (mut cards, mut results, mut skipped) = (vec![], vec![], 0usize);
+            for f in &files {
+                // SECURITY: a file that is neither a valid card nor a valid result is counted, never used (CWE-345).
+                match read_capped(f) {
+                    Ok(b) => match (host::verify_host(&b, p), HostResult::verify(&b, p)) {
+                        (Ok(c), _) => cards.push(c),
+                        (_, Ok(r)) => results.push(r),
+                        _ => skipped += 1,
+                    },
+                    Err(_) => skipped += 1,
+                }
+            }
+            let model = a.req("--model");
+            let benchmark = a.req("--benchmark");
+            let min: f64 = a.req("--min").parse().unwrap_or_else(|_| usage());
+            if !min.is_finite() || min.abs() > 1e9 {
+                fail("bad_args"); // SECURITY: NaN or a huge number must not become an open door (CWE-20)
+            }
+            let admitted = key_list(a, "--admitted");
+            let confirmed = int_flag(a, "--confirmed", 0, 0, 64) as usize;
+            if confirmed > 0 && admitted.is_none() {
+                fail("missing_admitted"); // SECURITY: unknown keys can't confirm anything (CWE-345)
+            }
+            let admitted = admitted.unwrap_or_default();
+            let req = MinScore {
+                benchmark: &benchmark,
+                limit_micro: (min * 1e6).round() as i64,
+                min_items: int_flag(a, "--min-items", 100, 1, 10_000_000) as u32,
+                max_age_secs: int_flag(a, "--max-age-days", 30, 1, 3650) * 86_400,
+                confident: a.has("--confident"),
+                confirm: (confirmed > 0).then_some(Confirm {
+                    peers: confirmed,
+                    admitted: &admitted,
+                    tolerance_permille: int_flag(a, "--tolerance", 950, 1, 1000) as u32,
+                }),
+            };
+            let reg = Registry::builtin();
+            if reg.get(&benchmark).is_none() {
+                fail("unknown_benchmark");
+            }
+            // One card per node and hardware class: the newest.
+            cards.retain(|c| c.record.model_cid == model);
+            cards.sort_by(|x, y| {
+                let k = |c: &decentral::Verified<HostCard>| {
+                    (
+                        c.key.clone(),
+                        c.record.hardware.clone(),
+                        c.record.issued_at.clone(),
+                        c.cid.clone(),
+                    )
+                };
+                k(y).cmp(&k(x))
+            });
+            cards.dedup_by(|x, y| x.key == y.key && x.record.hardware == y.record.hardware);
+            let (mut ok, mut refused) = (vec![], vec![]);
+            for c in &cards {
+                match host::check_host(&reg, c, &results, &req, now) {
+                    Ok(m) => ok.push(serde_json::json!({"node_key": c.key, "met": m})),
+                    Err(why) => refused.push(
+                        serde_json::json!({"node_key": c.key, "hardware": c.record.hardware, "reason": why}),
+                    ),
+                }
+            }
+            print_json(
+                &serde_json::json!({"model_cid": model, "benchmark": benchmark, "peers": ok,
+                "refused": refused, "skipped_files": skipped}),
+            );
+            if ok.is_empty() {
+                std::process::exit(1);
+            }
+        }
+        _ => usage(),
+    }
+}
+
+/// `nexus-bench queue ...` (plan section 8.7, rows NBS-32/33): sign and verify decentralized queue records and
+/// compute the shared rules. Every input file is untrusted and verified before use (CWE-345, CWE-347).
+fn cmd_queue(a: &Args) {
+    let sub = a.pos.first().cloned().unwrap_or_else(|| usage());
+    let files: Vec<String> = a.pos.iter().skip(1).cloned().collect();
+    let p = policy(a);
+    match sub.as_str() {
+        "sign-job" | "sign-witness" | "sign-claim" => {
+            let src = files.first().cloned().unwrap_or_else(|| usage());
+            let out = PathBuf::from(a.req("--out"));
+            let bytes = read_capped(Path::new(&src)).unwrap_or_else(|e| fail(e));
+            let (key, pq) = signing_keys(a);
+            let now = nexus_share::publish::now_utc();
+            let signed = match sub.as_str() {
+                "sign-job" => {
+                    let mut r: decentral::JobRecord =
+                        serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
+                    if r.posted_at.is_empty() {
+                        r.posted_at = now;
+                    }
+                    r.sign(&key, pq.as_ref())
+                }
+                "sign-witness" => {
+                    let mut r: decentral::WitnessRecord =
+                        serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
+                    if r.seen_at.is_empty() {
+                        r.seen_at = now;
+                    }
+                    r.sign(&key, pq.as_ref())
+                }
+                _ => {
+                    let mut r: decentral::ClaimRecord =
+                        serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
+                    r.sign(&key, pq.as_ref())
+                }
+            }
+            .unwrap_or_else(|e| fail(&e));
+            write_new(&out, &signed);
+            let (kind, cid, k) =
+                match load_queue_rec(&out, Policy::default()).unwrap_or_else(|e| fail(&e)) {
+                    QueueRec::Job(v) => ("job", v.cid, v.key),
+                    QueueRec::Witness(v) => ("witness", v.cid, v.key),
+                    QueueRec::Claim(v) => ("claim", v.cid, v.key),
+                };
+            print_json(
+                &serde_json::json!({"written": out.display().to_string(), "kind": kind, "cid": cid, "key": k}),
+            );
+        }
+        "verify" => {
+            if files.is_empty() {
+                usage();
+            }
+            let mut bad = false;
+            let mut rows = Vec::new();
+            for f in expand(&files) {
+                rows.push(match load_queue_rec(&f, p) {
+                    Ok(QueueRec::Job(v)) => serde_json::json!({"file": f.display().to_string(), "ok": true,
+                        "kind": "job", "cid": v.cid, "key": v.key}),
+                    Ok(QueueRec::Witness(v)) => serde_json::json!({"file": f.display().to_string(), "ok": true,
+                        "kind": "witness", "cid": v.cid, "key": v.key, "job": v.record.job_cid}),
+                    Ok(QueueRec::Claim(v)) => serde_json::json!({"file": f.display().to_string(), "ok": true,
+                        "kind": "claim", "cid": v.cid, "key": v.key, "job": v.record.job_cid}),
+                    Err(e) => {
+                        bad = true;
+                        serde_json::json!({"file": f.display().to_string(), "ok": false, "error": e})
+                    }
+                });
+            }
+            print_json(&rows);
+            if bad {
+                std::process::exit(1);
+            }
+        }
+        "order" | "winner" => {
+            let (mut jobs, mut wits, mut claims, mut skipped) = (vec![], vec![], vec![], 0usize);
+            for f in expand(&files) {
+                // SECURITY: a record that does not verify is skipped and counted, never used (CWE-345).
+                match load_queue_rec(&f, p) {
+                    Ok(QueueRec::Job(v)) => jobs.push(v),
+                    Ok(QueueRec::Witness(v)) => wits.push(v),
+                    Ok(QueueRec::Claim(v)) => claims.push(v),
+                    Err(_) => skipped += 1,
+                }
+            }
+            if sub == "order" {
+                let k: usize = a
+                    .one("--witnesses")
+                    .map_or(2, |v| v.parse().unwrap_or_else(|_| usage()));
+                if !(1..=64).contains(&k) {
+                    fail("bad_witnesses");
+                }
+                let q: Vec<_> = decentral::queue_order(&jobs, &wits, k)
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, (cid, t))| serde_json::json!({"position": i + 1, "job": cid, "order_at": t}))
+                    .collect();
+                let waiting = jobs.len() - q.len();
+                print_json(&serde_json::json!({"witnesses_needed": k, "queue": q,
+                    "waiting_for_witnesses": waiting, "skipped_unverified": skipped}));
+            } else {
+                let job = a.req("--job");
+                let shard: u32 = a.req("--shard").parse().unwrap_or_else(|_| usage());
+                let role = a.one("--role").unwrap_or_else(|| "primary".into());
+                let now = match a.one("--now") {
+                    Some(t) => decentral::unix_secs(&t).unwrap_or_else(|| fail("bad_now")),
+                    None => decentral::unix_secs(&nexus_share::publish::now_utc())
+                        .unwrap_or_else(|| fail("bad_clock")),
+                };
+                let exclude = key_list(a, "--exclude").unwrap_or_default();
+                let admitted = key_list(a, "--admitted");
+                let result_cid = a.one("--result-cid");
+                if (role == "primary") == result_cid.is_some() {
+                    fail("bad_result_cid"); // re-run roles need it, primary has none
+                }
+                let permille = match a.one("--permille") {
+                    Some(v) => v.parse().unwrap_or_else(|_| usage()),
+                    None if role == "verify" => fail("missing_permille"),
+                    None => 0,
+                };
+                let w = decentral::claim_winner(
+                    &claims,
+                    &decentral::ClaimQuery {
+                        job_cid: &job,
+                        shard,
+                        role: &role,
+                        now,
+                        exclude: &exclude,
+                        admitted: admitted.as_deref(),
+                        verify_permille: permille,
+                        result_cid: result_cid.as_deref(),
+                    },
+                );
+                print_json(
+                    &serde_json::json!({"job": job, "shard": shard, "role": role,
+                    "winner": w.map(|c| c.record.node_key.clone()),
+                    "rank": w.map(|c| decentral::claim_rank(&job, shard, &role, &c.record.node_key)),
+                    "skipped_unverified": skipped}),
+                );
+            }
+        }
+        "draw" => {
+            let cid = a.req("--result-cid");
+            let permille: u32 = a.req("--permille").parse().unwrap_or_else(|_| usage());
+            if permille > 1000 || nexus_share::cid::Cid::parse(&cid).is_err() {
+                fail("bad_args");
+            }
+            let key = load_key(Path::new(&a.req("--key-dir")));
+            let node_key = hex::encode(key.public_key().as_ref());
+            let ticket = decentral::draw(&key, &cid);
+            print_json(
+                &serde_json::json!({"result_cid": cid, "permille": permille, "node_key": node_key,
+                "wins": decentral::draw_wins(&node_key, &cid, &ticket, permille), "ticket": ticket}),
+            );
+        }
+        _ => usage(),
+    }
 }

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "48cc16f748dd20abf41bf22c501845ab9faa88dde97c88d7b769fca67499094f",
+   "size": 1563
+  },
+  "command.txt": {
+   "sha256": "47be0c61012939c2619ffff5961f5761e9444ba8b38826a8530a218ee0183f60",
+   "size": 160
+  },
+  "environment.md": {
+   "sha256": "a777fff8a369fd7527f1343db8f2f6e6924db1faa8c1b14dd6a4263f1528c639",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "2a618fc76291298943a98dd7fb12b97d23980bb773a45d0dbfb130992b86ced5",
+   "size": 432
+  },
+  "results/summary.txt": {
+   "sha256": "b2415c51019d20138eaf14c92622d3b3fc3a4ad62b34c36031c6996423231ca9",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0276cb38da2d3d39b5ca8fec396e04658426f4e67ea16d5a36612bb36f651774",
+  "run_id": "2026-12-22_074215Z_bench_ef0c79f"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ef0c79f8c85e87f6ffc3827d15238f4f052b5f65",
+  "count_unit": "",
+  "date_utc": "2026-12-22T07:42:24Z",
+  "dirty": true,
+  "duration_s": 2.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_074224Z_bench_ef0c79f",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Decentralized benchmark queue gate (NBS-32/33)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

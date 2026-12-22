@@ -68,18 +68,18 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.1 Parallel agents without collisions
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-1 | A | I, then E, T | **Agent path locks.** Path-scoped advisory leases (a path conflicts with itself and its component-prefix ancestors only: `src/foo` vs `src/foobar` do not conflict), atomic multi-path claim, idle expiry (15 min default), FIFO waiters so a big claim is not starved, **exact wait-for-graph cycle check** that refuses a deadlocking wait at once, turn-scoped locks released at turn end, force-unlock only by the person. Agent tools check the lock before each write | [~] I built 2026-12-21 |
-| SHP-2 | A | I, E | **Turn checkpoints as hidden Git refs** (`refs/nexus/checkpoints/<branch>/<n>`): a temporary index captures tracked + untracked non-ignored files without touching the person's index; newest 50 per branch; diff between two; restore saves the current state first and refuses during merge/rebase | [~] I built 2026-12-21 |
-| SHP-3 | B | I, E | **Agent worktrees.** "New worktree for this agent / mission" (git worktree add under the app's data folder, never inside the repo), one branch per agent, cleanup on finish; Develop threads and IDE missions can each own one | [ ] |
-| SHP-4 | B | I, E | **Overlap reports ("pods").** Each agent announces `plan PATH [SYMBOL]`; the store reports other agents (other worktrees, and via swarm other machines) touching the same path or symbol; `staged` check before commit. Hint only, never permission | [ ] |
+| SHP-1 | A | I, then E, T | **Agent path locks.** Path-scoped advisory leases (a path conflicts with itself and its component-prefix ancestors only: `src/foo` vs `src/foobar` do not conflict), atomic multi-path claim, idle expiry (15 min default), FIFO waiters so a big claim is not starved, **exact wait-for-graph cycle check** that refuses a deadlocking wait at once, turn-scoped locks released at turn end, force-unlock only by the person. Agent tools check the lock before each write | [~] I built incl. UI 2026-12-22 (Path locks panel, person-only force unlock; the chat agent claims before each proposal and on Accept, releases at turn end); E, T open |
+| SHP-2 | A | I, E | **Turn checkpoints as hidden Git refs** (`refs/nexus/checkpoints/<branch>/<n>`): a temporary index captures tracked + untracked non-ignored files without touching the person's index; newest 50 per branch; diff between two; restore saves the current state first and refuses during merge/rebase | [~] I built incl. UI 2026-12-22 (Checkpoints in Source Control; automatic checkpoints around agent turns, opt-in per folder; likely secrets left out, restore never touches an unsaved file); E open |
+| SHP-3 | B | I, E | **Agent worktrees.** "New worktree for this agent / mission" (git worktree add under the app's data folder, never inside the repo), one branch per agent, cleanup on finish; Develop threads and IDE missions can each own one | [~] I built incl. UI 2026-12-22 (Source Control > Agent worktrees; removal only after a report and a second click); Missions wiring and E open |
+| SHP-4 | B | I, E | **Overlap reports ("pods").** Each agent announces `plan PATH [SYMBOL]`; the store reports other agents (other worktrees, and via swarm other machines) touching the same path or symbol; `staged` check before commit. Hint only, never permission | [~] I built incl. UI 2026-12-22 (plans shared by a repository's worktrees, staged check, chat agent announces its proposed paths); other machines over swarm, Missions and E open |
 | SHP-5 | B | E, I | **Repository memory shared across worktrees.** Markdown is the source of truth, SQLite FTS index rebuildable; scoped reads (an unscoped query is refused); `MEMORY.md` injected with its own character budget and per-turn recall with a *separate* budget (Sheprd's notes on Moltis's bug: recall pushed out by a long MEMORY.md). Reuse catdb / NXDB as the index | [ ] |
 
 ### 4.2 Review loop
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I core built 2026-12-22 |
+| SHP-6 | A | I, E, T | **Line-anchored review notes → one prompt.** Notes on diff lines or files, numbered; "Send to agent" builds one prompt (`path:line`, the quoted line, the note); send only new/edited notes; withdraw while the agent is busy; never typed into an agent that is asking the person a question | [~] I built incl. UI 2026-12-22 (notes beside every diff, prompt into the chat box or Copy) |
 | SHP-7 | B | E | **Annotate a page for the agent** in the native browser (NTI-10): pick element / region, selector path + text + short HTML snippet + crop; a local page may queue a result for its agent (one-line summary ≤300 chars, data ≤8 KB), sent only when the person presses Send | [ ] |
-| SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [ ] |
+| SHP-8 | B | I, E | **Test rail.** `nexus rail run -- <cmd>` (and the IDE Run panel) streams per-test pass/fail into a side panel using the existing `testparse.rs` parsers; exit status is the command's | [~] I built 2026-12-22 (Run and test side panel, `docs/features/test-rail.md` in nexus-p2p-ide); E (`nexus rail`) open |
 | SHP-9 | B | E, I | **Rewind and fork.** Rewind a stopped chat to before a prompt (conversation and, optionally, files via SHP-2 checkpoints, with typed confirmation); fork from a response into a new worktree (SHP-3) with a reviewed excerpt, never replaying tool calls | [ ] |
 | SHP-10 | C | E | **Review service over MCP.** Expose the Quality hub (QAH) as a review service an agent or another app can call, and accept external review findings into the Develop rail | [ ] |
 
@@ -93,7 +93,7 @@ Develop, `nexus` CLI), **I** nexus-p2p-ide, **T** TandemForge, **N** nexus-p2p-n
 ### 4.4 Budgets, usage and failover
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [~] I core built 2026-12-22 |
+| SHP-14 | A | E, T, I | **Task budgets with one root ledger.** turns / tokens / seconds; reserve a turn before dispatch, return it if delivery is refused; pause, resume, extend; delegated child agents inherit the root's ledger | [~] I built incl. UI 2026-12-22 (Budget bar in Agent chat; reserve/release/settle in core `agent_turn.rs`, tested against a fake gateway; tokens estimated); Missions, plain chat, E, T open |
 | SHP-15 | B | E | **Proposed provider failover.** When a provider returns a real usage-limit error (typed, not text-matched), offer "switch and share context with X" or "stay"; queued prompts stay held; tool calls never resubmitted. router9 keeps its automatic gateway fallback; this is for agent chats | [ ] |
 | SHP-16 | B | E | **Traces.** Redacted FTS index of agent sessions (NEXUS's own, and opt-in Claude Code / Codex session files) with "which session edited this file", per-day activity and receipts export | [ ] |
 
@@ -126,10 +126,10 @@ What Sheprd adds is a **personal fleet** layer on top: "my machines" as one work
 
 | Id | Rank | Row | Builds on | Status |
 |---|---|---|---|---|
-| SHP-N1 | A | **My fleet: a signed membership log.** Each of a person's machines and phones signs add / remove / label operations with its node key; every machine keeps the log; removals win and travel first (a stolen laptop is cut off even while other parts are down); whoever carries the log (gateway, relay, LAN) can delay it but never forge or reorder it. Device labels (`work`, `personal`) filter every fleet view | node keys, contributor accounts with MFA, node approval | [ ] |
-| SHP-N2 | A | **Dial allow-list on the relay.** A node registers with the relay under the SHA-256 of its key and gives the relay the public keys of the devices allowed to dial it; any other dialer hears "offline", exactly as if the node were not there. Revoking a device ends its sessions at once. No accounts on the relay, memory-only state, per-address / per-route / bandwidth / idle-time caps, metrics with no address or payload | turn relay, reach rendezvous | [ ] |
+| SHP-N1 | A | **My fleet: a signed membership log.** Each of a person's machines and phones signs add / remove / label operations with its node key; every machine keeps the log; removals win and travel first (a stolen laptop is cut off even while other parts are down); whoever carries the log (gateway, relay, LAN) can delay it but never forge or reorder it. Device labels (`work`, `personal`) filter every fleet view | node keys, contributor accounts with MFA, node approval | [~] built 2026-12-22: library `internal/fleet` + gateway carrier `fleet_log.go` (`GATEWAY_FLEET_LOG`, `/v1/fleet/log`, `/v1/fleet/devices`) + node signer `p2pnode --fleet-op` (`internal/fleet` copy, `fleet_sign.go`, shared vector); desktop/phone signers and LAN/relay gossip still open (nexus-p2p-network `docs/features/fleet-membership-log.md`) |
+| SHP-N2 | A | **Dial allow-list on the relay.** A node registers with the relay under the SHA-256 of its key and gives the relay the public keys of the devices allowed to dial it; any other dialer hears "offline", exactly as if the node were not there. Revoking a device ends its sessions at once. No accounts on the relay, memory-only state, per-address / per-route / bandwidth / idle-time caps, metrics with no address or payload | turn relay, reach rendezvous | [x] built 2026-12-22 in the Go relay (`internal/reach/relayallow.go`, opt-in `p2preach relay --dial-allow-list on`); see `docs/features/relay-dial-allow-list.md`. Also in the gateway's volunteer relay (`GATEWAY_REACH_RELAY_DIAL_ALLOWLIST`) and in-process agent (`GATEWAY_REACH_SERVE_DIAL_ALLOW_FILE`), and `p2preach serve --dial-allow-fleet` takes the SHP-N1 log. Device-key dialing in the Go node and p2pegress since SHP-N4. Open: the Python node, direct paths |
 | SHP-N3 | B | **End-to-end tunnel inside relayed streams with a post-quantum hybrid handshake** (X25519 + ML-KEM-768, FIPS 203) so the relay only ever sees ciphertext; TLS to the relay protects metadata only. Use a vetted library (rustls/aws-lc-rs hybrid groups already chosen in NTI-92), never our own Noise implementation | NTI-92 nexus-tls, post-quantum .nxu v2 | [ ] |
-| SHP-N4 | B | **Signed relay directory with pinned certificates.** One signed `relays.json`; a node listens on every relay it knows, a dialer dials the *target's* relays (relays never forward to each other); a relay whose certificate does not match its pin is refused; people can replace the public list with their own relays | decentralized directory, signed gateway adverts | [ ] |
+| SHP-N4 | B | **Signed relay directory with pinned certificates.** One signed `relays.json`; a node listens on every relay it knows, a dialer dials the *target's* relays (relays never forward to each other); a relay whose certificate does not match its pin is refused; people can replace the public list with their own relays | decentralized directory, signed gateway adverts | [x] built 2026-12-22 in `p2preach` (`internal/reach/relaylist.go`, `relaymulti.go`; `relays keygen/pin/sign/show`, `serve`/`dial --relays-file`); see `docs/features/relay-directory.md`. The Go node and p2pegress can dial with a device key. Open: the list in the gateway agent, node.json and p2pegress; fetching it over HTTPS |
 | SHP-N5 | A | **Person-first machine leases.** Extend shared leases with priority classes Human > Agent > Automation, immediate human take-over, emergency disconnect, read-only watchers and a visible wait queue. Applies to remote hands, sandbox sessions, borrowed GPUs and the owner's PC test queue (SHP-17) | `shared_leases.go`, embodied remote-hands scopes, coordinator queues | [x] built 2026-12-22 on coordinator queues (`coord_priority.go`) |
 | SHP-N6 | B | **Smart dispatch across my fleet.** "Where should this run?" ranks my machines by free slots, hardware claims, fit card and network path, then starts the job or agent there | dev-orchestrator slots, node hardware claims, fit-card routing | [ ] |
 | SHP-N7 | B | **Teleport a workspace between my machines.** Move a checkout with unpushed commits and uncommitted changes, secret-scanned, refusing symlinks and submodules, re-checking the source right before retiring it | node workspace sync, sync fabric | [ ] |
@@ -165,8 +165,55 @@ relay blind and stateless; never add a relay path that bypasses the existing nod
 * 2026-12-22: SHP-6 review notes (`core/src/review_notes.rs`) and SHP-14 task budgets (`core/src/budgets.rs`) built in
   nexus-p2p-ide core; SHP-N5 person-first machine leases built in nexus-p2p-network (`coord_priority.go`: classes,
   take-over, emergency disconnect, watchers), which is the network half of SHP-17.
+* 2026-12-22: SHP-1, SHP-6 and SHP-14 wired into the nexus-p2p-ide app: Path locks panel in the Agent workspace with
+  a person-only two-click force unlock; Review notes beside every diff (prompt into the Agent chat box, held while an
+  answer runs, Copy only while an approval waits); Budget bar in Agent chat with reserve before dispatch, release on
+  a refused turn, settle after, Extend/Resume by the person. Still open: IDE agent tools claiming locks and
+  `may_write`, budgets for plain chat and Missions, and the engine/TandemForge ports (rows stay `[~]`). Evidence:
+  nexus-p2p-ide `HistoryTest/runs/2026-12-22_073833Z_ide-app_87f9284/`.
+* 2026-12-22: SHP-N2 relay dial allow-list built in nexus-p2p-network (`P2P-AI-Nodes/Go/internal/reach/relayallow.go`,
+  `p2preach relay --dial-allow-list on`, `serve --dial-allow`, `dial --dialer-key-file --to-key`): route = SHA-256 of
+  the node key, signed dial proofs, identical "offline" for absent and unlisted, revocation closes live sessions,
+  memory-only, caps, address-free counters. Runs `2026-12-22_073928Z_reach_e2915ab`, `2026-12-22_074141Z_gateway_e2915ab`.
+  Open: the Go gateway's volunteer relay and in-process agent, SHP-N1 fleet log as the list source, direct paths.
+* 2026-12-22: SHP-N1 signed fleet membership log built in nexus-p2p-network as a library and gateway carrier
+  (`internal/fleet`, `fleet_log.go`, off by default); node / desktop signers and gossip are the open half. Run
+  `HistoryTest/runs/2026-12-22_074002Z_gateway_e0d2c34` and `2026-12-22_074911Z_gateway_e9812ab`.
+* 2026-12-22: SHP-2 checkpoints wired into nexus-p2p-ide Source Control (take, compare, restore after a second click).
+  Evidence: nexus-p2p-ide `HistoryTest/runs/2026-12-22_041814Z_ide-app_3da371a/`.
+* 2026-12-22: SHP-1, SHP-2 and SHP-14 gaps closed in nexus-p2p-ide: the chat agent claims path locks (before each proposal
+  and on Accept), automatic checkpoints around agent turns behind a per-folder switch (default off), and the budget hook
+  moved to core and tested against an HTTP fake gateway (two counting faults fixed). Rows stay `[~]` for the engine and
+  TandemForge ports and budgets of Missions and plain chat. Evidence: nexus-p2p-ide `HistoryTest/runs/2026-12-22_080837Z_ide-app_f10731d/`.
+* 2026-12-22: SHP-N1 node signer and SHP-N2 gateway wiring built in nexus-p2p-network. `p2pnode --fleet-op` verifies the
+  log locally, shows the exact signed text, signs genesis/add/remove/label and syncs with the gateway; the rules file is
+  byte-identical in both Go modules with a shared vector. The gateway's volunteer relay and in-process agent have the
+  opt-in dial allow-list; `p2preach serve --dial-allow-fleet` takes its list from a verified fleet log, removals close
+  sessions. Open: desktop/phone signers, gossip, node in-process device-key dialing, direct paths. Runs
+  `2026-12-22_081849Z_fleet_fa66789`, `2026-12-22_082516Z_fleet_fa66789`.
+* 2026-12-22: SHP-2 in nexus-p2p-ide leaves untracked likely secrets out of checkpoints (asked by hand, never automatic),
+  records them, and a restore changes only files the safety checkpoint holds. Tests added for the `budget_set` and
+  folder-switch fixes. An engine port should take over the same restore rule. Evidence: nexus-p2p-ide `HistoryTest/runs/2026-12-22_085955Z_ide-app_2d05cb1/`.
+* 2026-12-22: SHP-3 agent worktrees and SHP-4 overlap reports built in nexus-p2p-ide (`core/src/agent_worktrees.rs`,
+  `core/src/overlap.rs`, Source Control). `scm::Repo::open` accepts linked worktrees with a two-way link check and now
+  refuses a `.git` folder that sends git to settings elsewhere through `commondir`. Open: engine ports, Missions owning a
+  worktree and announcing, cross-machine reports. Evidence: nexus-p2p-ide `HistoryTest/runs/2026-12-22_090521Z_ide-app_bdfc937/`.
+* 2026-12-22: SHP-8 test rail built in nexus-p2p-ide: `core/src/test_rail.rs` reads results from the output of the local
+  runners while a run is going and Run and test lists them in a side panel; the exit status stays the verdict. The
+  gateway sandbox gives its output only at the end. Open: the engine's `nexus rail` command. Evidence: nexus-p2p-ide `HistoryTest/runs/2026-12-22_091627Z_ide-app_8badb87/`.
+* 2026-12-22: SHP-N4 signed relay directory built in nexus-p2p-network: one `relays.json` (Ed25519, own signature domain,
+  SPKI pins, rising version with the highest one remembered, expiry), `p2preach relays keygen|pin|sign|show`, `serve` on
+  every relay of the list with independent reconnect, `dial` through the target's relays, dial allow-list and revocation on
+  all of them. Also a device key for the Go node's own dialer and p2pegress (open under SHP-N2), and the first run of
+  `serve --dial-allow-fleet` with the real binaries. Runs `2026-12-22_085331Z_reach_ba5f99f` (58 of 59 packages; the failure
+  was an older race in the gateway, fixed), `2026-12-22_091734Z_reach_dea5875` (59 of 59 on newest main), `2026-12-22_091010Z_gateway_548337d`, `2026-12-22_091515Z_reach_548337d`.
 
 ## 7. PC checks
 
-* SHP-PC-1: IDE checkpoints on a Windows checkout (paths with spaces, CRLF files, long paths).
-* SHP-PC-2: lock files shared by two IDE windows on Windows (file replace semantics).
+* SHP-PC-1: IDE checkpoints on a Windows checkout (paths with spaces, CRLF files, long paths). First PC run
+  2026-12-22 (nexus-p2p-ide 43af463): partial, a restore turned LF into CRLF under `core.autocrlf=true` and a
+  366-character path was left out. Fixed the same day (settings pinned per call); PC recheck pending.
+* SHP-PC-2: lock files shared by two IDE windows on Windows (file replace semantics). First PC run 2026-12-22:
+  fail, two processes wrote the same temporary file and damaged the table. Fixed the same day (unique temporary
+  names, OS file lock around load-change-save, damaged table set aside); PC recheck pending.
+* SHP-PC-3: make, open and finish an agent worktree on Windows (long paths, a file open in another program, CRLF).

@@ -1,0 +1,18 @@
+    Finished `release` profile [optimized] target(s) in 0.33s
+     Running tests/nxdb47_lineage_real.rs (target/release/deps/nxdb47_lineage_real-fa71c3614059b6fd)
+
+running 2 tests
+test depth_grow_from_store_matches_engine_grow ... imported in 1.5 s
+store grow: 36 layers, wrote 4351956 bytes (0 tensor bytes), shared 859999744 bytes in 38 parts, full copy 865955744 bytes, 1.3 s
+engine grow: 36 layers, 865955872 bytes, function_preserving false, 1.4 s
+47-1 depth: 46 positions, 0 differ (max |d| 0e0), next tokens 5/5, store 3.6 s, engine grow file 1.6 s
+47-1 control: grown vs source differ at 46/46 positions
+ok
+test linear_merge_from_store_matches_reference_blend ... store merge: wrote 269100288 tensor bytes of 269100288, shared 0 parts, 8.2 s
+47-2 bytes: 0/272 tensors differ from the reference blend
+47-2 merge: 53 positions, 0 differ (max |d| 0e0), next tokens 5/5, store 1.3 s
+47-2 control: merge vs a differs at 53/53, vs b at 53/53
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.40s
+

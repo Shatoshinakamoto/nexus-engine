@@ -1,0 +1,22 @@
+{
+  "format": "nexus-bench-model-aliases-v1",
+  "publisher_orgs": [
+    {"org": "deepseek-ai", "why": "DeepSeek's own Hugging Face org"},
+    {"org": "google", "why": "Google's own Hugging Face org (Gemma)"},
+    {"org": "meta-llama", "why": "Meta's own Hugging Face org (Llama)"},
+    {"org": "microsoft", "why": "Microsoft's own Hugging Face org (Phi)"},
+    {"org": "mistralai", "why": "Mistral AI's own Hugging Face org"},
+    {"org": "MiniMaxAI", "why": "MiniMax's own Hugging Face org"},
+    {"org": "moonshotai", "why": "Moonshot AI's own Hugging Face org (Kimi)"},
+    {"org": "nvidia", "why": "NVIDIA's own Hugging Face org (Nemotron)"},
+    {"org": "openai", "why": "OpenAI's own Hugging Face org (gpt-oss)"},
+    {"org": "Qwen", "why": "Alibaba Qwen team's own Hugging Face org"},
+    {"org": "thinkingmachines", "why": "Thinking Machines' own Hugging Face org (Inkling)"},
+    {"org": "zai-org", "why": "Z.ai's own Hugging Face org (GLM)"}
+  ],
+  "aliases": [
+    {"name": "Llama 3 8B Instruct", "same_as": "Meta-Llama-3-8B-Instruct", "why": "LMArena drops the 'Meta-' prefix of Meta's official release name"},
+    {"name": "Llama 3 70B Instruct", "same_as": "Meta-Llama-3-70B-Instruct", "why": "LMArena drops the 'Meta-' prefix of Meta's official release name"},
+    {"name": "Llama 3.1 405B Instruct (BF16)", "same_as": "Llama-3.1-405B-Instruct", "why": "Meta's official 405B Instruct weights are BF16; the FP8 variant stays separate"}
+  ]
+}

@@ -1,0 +1,14 @@
+model AquilaChat2 34B records ['epoch--bbh--47d5148df1033cba580a.json', 'epoch--gsm8k--1297d94616f74a43c58e.json', 'epoch--mmlu--018e99823b25f5037dcb.json']
+queue: approved r0, rejected r1, r2 open; master public key 2f50998486000d97899c98e7e02d9a3b3eb211319de2ba2ead45e7e2fe878870
+{
+  "approved": 1,
+  "issued_at": 1797920907040,
+  "ok": true,
+  "rejected": 1
+}
+plain:          0 
+reviews:        1 rejected_in_review:wrong_config
+reviewed-only:  2 not_reviewed,rejected_in_review:wrong_config
+refused as expected: reviews_bad_signature
+refused as expected: reviews_bad_signature
+PASS nbs_reviews_real

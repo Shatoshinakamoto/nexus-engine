@@ -1,0 +1,20 @@
+3704 s0 fail wrong answer
+3723 s0 fail wrong answer
+3736 s0 fail wrong answer
+3747 s0 PASS 
+3753 s0 fail wrong answer
+3788 s0 fail wrong answer
+3799 s0 fail wrong answer
+3832 s0 fail runtime: IndexError
+abc388_a s0 fail wrong answer
+abc390_b s0 PASS 
+abc391_b s0 fail runtime: IndexError
+abc392_b s0 PASS 
+abc393_b s0 fail wrong answer
+abc394_a s0 fail wrong answer
+abc395_a s0 PASS 
+abc395_b s0 fail wrong answer
+abc396_a s0 fail compile: SyntaxError
+abc396_b s0 PASS 
+abc397_a s0 PASS 
+abc400_a s0 fail wrong answer

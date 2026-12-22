@@ -19,6 +19,9 @@
 //!   index `swarm/share/index.sqlite` (CSH-10); seeded and installed packages are listed there automatically.
 //! - `GET  /v1/nexus/swarm/share/manifest?cid=`: the signed manifest text of one listing (preview and fetch).
 //! - `POST /v1/nexus/swarm/share/list` `{"manifest": "..."}`: add a listing the person was handed.
+//! - `POST /v1/nexus/swarm/share/pack` [`PackRequest`]: the publish wizard (CSH-10). With `"dry_run": true` it answers
+//!   what would be published and what would be removed; otherwise it redacts, signs and writes the package to
+//!   `swarm/share/packages/<name>-<version>/`. Nothing is seeded or sent: that is the separate seed step.
 //!
 //! Inputs/outputs and trust boundaries: the request bodies (untrusted, from the owner's app with the management
 //! token), package folders (local), manifests and blocks from peers (untrusted until verified).
@@ -32,7 +35,10 @@
 //!   named by the manifest's own CID, never by a peer.
 //! - Integrity (CWE-345): seeding checks that the CAR's root equals the signed root; fetching verifies every block
 //!   and re-checks the install against the manifest (see share_node).
-//! - Resource limits (CWE-770): one fetch at a time; store cap from share_node.
+//! - Packing (CWE-22, CWE-59, CWE-200): the source must be an absolute, real folder that is not the file system root,
+//!   the home folder or above it, and does not overlap the publisher keys or the share folder; answers carry file names,
+//!   rule names and line numbers, never file text.
+//! - Resource limits (CWE-770): one fetch and one pack at a time; store cap from share_node.
 //! - Audit (NIST AU-2, CWE-117): seed and fetch start/result are recorded as fixed-text security events.
 //!
 //! Dependencies: nexus-share, nexus-swarm (through share_node / swarm_node), axum, serde_json, tokio.
@@ -250,7 +256,8 @@ pub async fn handle_fetch(Json(req): Json<FetchRequest>) -> Response {
             bytes,
             to,
             policy,
-            nexus_share::publish::InstallLimits::default(),
+            // CSH-22: sized from the signed file sizes (large models).
+            nexus_share::licence::limits_for(&v.manifest),
             Duration::from_secs(10),
         )
         .await;
@@ -472,9 +479,267 @@ pub async fn handle_list(Json(req): Json<FetchRequest>) -> Response {
     }
 }
 
+/// Body of `POST /v1/nexus/swarm/share/pack`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PackRequest {
+    /// The folder to publish (absolute path on this computer).
+    pub source: String,
+    /// Package kind (`skill`, `lora`, `quorum`, ...).
+    pub kind: String,
+    /// Package name (lowercase letters, digits, `-`; nexus-share checks it).
+    pub name: String,
+    /// `X.Y.Z`.
+    pub version: String,
+    pub title: String,
+    pub summary: String,
+    /// SPDX licence id.
+    pub licence: String,
+    #[serde(default)]
+    pub categories: Vec<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub mature: bool,
+    /// List the package without its bytes; needs `source_urls`.
+    #[serde(default)]
+    pub pointer_only: bool,
+    #[serde(default)]
+    pub source_urls: Vec<String>,
+    /// Publish the cleaned copy when something was found (otherwise it is refused).
+    #[serde(default)]
+    pub apply_redaction: bool,
+    /// Also sign with ML-DSA-65 (FIPS 204).
+    #[serde(default)]
+    pub hybrid: bool,
+    /// Only report; write and sign nothing.
+    #[serde(default)]
+    pub dry_run: bool,
+}
+
+/// The publisher key folder: `NEXUS_SHARE_KEY_DIR`, otherwise `~/.nexus/share-keys` (the folder the `nexus-share`
+/// examples and the IDE use, so one person has one publisher identity).
+fn publisher_key_dir(home: Option<&Path>) -> Option<PathBuf> {
+    std::env::var_os("NEXUS_SHARE_KEY_DIR")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| home.map(|h| h.join(".nexus").join("share-keys")))
+}
+
+/// Checks the folder to publish and returns its real path.
+///
+/// # Errors
+/// `source_not_absolute`, `source_not_found`, `source_is_link`, `source_too_wide`, `source_not_allowed`.
+///
+/// # Security
+/// The real path (links in parents resolved) must be below, not at or above, the home folder and the file system
+/// root, so a slip cannot publish everything (CWE-200); it must not overlap `private` folders (publisher keys, the
+/// share folder), in either direction (CWE-22, CWE-59).
+pub fn source_ok(
+    source: &str,
+    home: Option<&Path>,
+    private: &[PathBuf],
+) -> Result<PathBuf, String> {
+    let p = Path::new(source);
+    if source.len() > 4096 || source.contains('\0') || !p.is_absolute() {
+        return Err("source_not_absolute".into());
+    }
+    let m = std::fs::symlink_metadata(p).map_err(|_| "source_not_found")?;
+    if m.file_type().is_symlink() {
+        return Err("source_is_link".into());
+    }
+    if !m.is_dir() {
+        return Err("source_not_found".into());
+    }
+    let real = std::fs::canonicalize(p).map_err(|_| "source_not_found")?;
+    if real.parent().is_none() {
+        return Err("source_too_wide".into());
+    }
+    if let Some(h) = home.and_then(|h| std::fs::canonicalize(h).ok()) {
+        if h.starts_with(&real) {
+            return Err("source_too_wide".into());
+        }
+    }
+    for x in private.iter().filter_map(|x| std::fs::canonicalize(x).ok()) {
+        if real.starts_with(&x) || x.starts_with(&real) {
+            return Err("source_not_allowed".into());
+        }
+    }
+    Ok(real)
+}
+
+/// Reviews or packs `req` into `<swarm_dir>/share/packages/<name>-<version>` with the publisher key in `key_dir`.
+///
+/// # Errors
+/// `bad_kind`, `bad_package_name`, `package_exists`, [`source_ok`] and nexus-share publish codes.
+pub fn pack_checked(
+    swarm_dir: &Path,
+    key_dir: &Path,
+    home: Option<&Path>,
+    req: &PackRequest,
+) -> Result<Value, String> {
+    let root = share_root(swarm_dir);
+    let src = source_ok(&req.source, home, &[key_dir.to_path_buf(), root.clone()])?;
+    let o = nexus_share::publish::PackOptions {
+        kind: nexus_share::kinds::Kind::parse(&req.kind).ok_or("bad_kind")?,
+        name: req.name.clone(),
+        version: req.version.clone(),
+        title: req.title.clone(),
+        summary: req.summary.clone(),
+        licence: req.licence.clone(),
+        categories: req.categories.clone(),
+        tags: req.tags.clone(),
+        readme: None,
+        publisher: None,
+        parent: None,
+        pointer_only: req.pointer_only,
+        source_urls: req.source_urls.clone(),
+        mature: req.mature,
+        apply_redaction: req.apply_redaction,
+        created_at: String::new(),
+    };
+    // SECURITY: the folder name is built from checked text only (CWE-22).
+    let folder = format!("{}-{}", req.name, req.version);
+    if !plain_name(&folder) {
+        return Err("bad_package_name".into());
+    }
+    let packages = root.join("packages");
+    let out = packages.join(&folder);
+    if out.exists() {
+        return Err("package_exists".into());
+    }
+    if req.dry_run {
+        return Ok(json!({"review": nexus_share::publish::review(&src, &o)?, "package": folder}));
+    }
+    // Packed under a dot name, which the package list leaves out, then moved into place whole.
+    let tmp = packages.join(format!(".packing-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let r = nexus_share::publish::pack(&src, &tmp, &o, key_dir, req.hybrid, false)?;
+    if std::fs::rename(&tmp, &out).is_err() {
+        let _ = std::fs::remove_dir_all(&tmp);
+        return Err("write_failed".into());
+    }
+    Ok(json!({"packed": r, "package": folder}))
+}
+
+static PACK_BUSY: AtomicBool = AtomicBool::new(false);
+
+/// `POST /v1/nexus/swarm/share/pack` (management token). Works with the swarm off: it only writes local files.
+pub async fn handle_pack(Json(req): Json<PackRequest>) -> Response {
+    let Some(swarm_dir) = crate::share_ipfs::swarm_dir() else {
+        return err(StatusCode::CONFLICT, "no settings location");
+    };
+    let home = std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from);
+    let Some(keys) = publisher_key_dir(home.as_deref()) else {
+        return err(StatusCode::CONFLICT, "no home folder for the publisher key");
+    };
+    // SECURITY: one pack at a time; hashing a large model uses a lot of disk (CWE-770).
+    if PACK_BUSY.swap(true, Ordering::SeqCst) {
+        return err(StatusCode::TOO_MANY_REQUESTS, "a pack is already running");
+    }
+    let dry = req.dry_run;
+    let r = tokio::task::spawn_blocking(move || {
+        let r = pack_checked(&swarm_dir, &keys, home.as_deref(), &req);
+        PACK_BUSY.store(false, Ordering::SeqCst);
+        r
+    })
+    .await
+    .unwrap_or_else(|_| {
+        PACK_BUSY.store(false, Ordering::SeqCst);
+        Err("join_failed".into())
+    });
+    if !dry {
+        record(if r.is_ok() {
+            "share-packed"
+        } else {
+            "share-pack-refused"
+        });
+    }
+    match r {
+        Ok(mut v) => {
+            v["ok"] = json!(true);
+            Json(v).into_response()
+        }
+        Err(e) => err(StatusCode::UNPROCESSABLE_ENTITY, &e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn work(tag: &str) -> PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("nexus-share-routes-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::canonicalize(d).unwrap()
+    }
+
+    #[test]
+    fn publish_wizard_reviews_packs_and_refuses_unsafe_sources() {
+        let w = work("pack");
+        let home = w.join("home");
+        let src = home.join("docs").join("persona");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("prompt.md"), "# Hi\nmail a.b@example.org\n").unwrap();
+        let (swarm, keys) = (home.join("swarm"), home.join("keys"));
+        std::fs::create_dir_all(share_root(&swarm)).unwrap();
+        let req: PackRequest = serde_json::from_value(json!({
+            "source": src.display().to_string(), "kind": "prompt", "name": "persona", "version": "1.0.0",
+            "title": "Persona", "summary": "Says hi.", "licence": "CC0-1.0", "dry_run": true
+        }))
+        .unwrap();
+        let run = |r: &PackRequest| pack_checked(&swarm, &keys, Some(&home), r);
+        // Review: rule and line, no text; no key, no package.
+        let v = run(&req).unwrap();
+        assert_eq!(
+            v["review"]["redaction"]["files"][0]["findings"][0]["line"],
+            2
+        );
+        assert!(!v.to_string().contains("example.org") && !keys.exists());
+        // Publishing needs the person's yes to the cleaned copy.
+        let mut p = req.clone();
+        p.dry_run = false;
+        assert!(run(&p).unwrap_err().starts_with("secrets_found:1"));
+        p.apply_redaction = true;
+        let v = run(&p).unwrap();
+        assert_eq!(v["package"], "persona-1.0.0");
+        let dir = share_root(&swarm).join("packages");
+        assert_eq!(list_dirs(&dir), vec!["persona-1.0.0".to_string()]);
+        // The package seeds through the same check as any other.
+        let store = nexus_share::blocks::DiskBlocks::open(&w.join("blocks"), 1 << 20).unwrap();
+        seed_checked(&store, &dir.join("persona-1.0.0")).unwrap();
+        assert_eq!(run(&p).unwrap_err(), "package_exists");
+        // Unsafe sources and names.
+        let with = |s: &Path| {
+            let mut q = p.clone();
+            q.source = s.display().to_string();
+            q.version = "2.0.0".into();
+            run(&q).unwrap_err()
+        };
+        assert_eq!(with(Path::new("docs/persona")), "source_not_absolute");
+        assert_eq!(with(&home), "source_too_wide");
+        assert_eq!(with(&w), "source_too_wide");
+        assert_eq!(with(&keys), "source_not_allowed");
+        assert_eq!(with(&share_root(&swarm)), "source_not_allowed");
+        assert_eq!(with(&swarm), "source_not_allowed");
+        assert_eq!(with(&home.join("nope")), "source_not_found");
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&src, home.join("link")).unwrap();
+            assert_eq!(with(&home.join("link")), "source_is_link");
+        }
+        for bad in ["../x", "a/b", ""] {
+            let mut q = p.clone();
+            q.name = bad.into();
+            assert!(run(&q).is_err(), "{bad}");
+        }
+        let _ = std::fs::remove_dir_all(&w);
+    }
 
     #[test]
     fn plain_names_only() {

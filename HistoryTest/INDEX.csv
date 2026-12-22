@@ -2582,4 +2582,60 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_042619Z_share_85d4397,2026-12-22T04:26:19Z,share,85d4397,,cloud container,pass,11,0,0,CSH-10 desktop Community card + local search routes
 2026-12-22_042740Z_bench_134ee9b,2026-12-22T04:27:40Z,bench,134ee9b,,cloud container,pass,,,,"NBS-14 IRT real-data check (LiveBench coding, 100 train / 54 held-out models, 32 of 128 items)"
 2026-12-22_042800Z_bench_134ee9b,2026-12-22T04:28:00Z,bench,134ee9b,,cloud container,pass,45,0,0,"NBS-14 nexus-bench unit tests, fmt, clippy, adapter tests"
+2026-12-22_043550Z_bench_f31c69b,2026-12-22T04:35:50Z,bench,f31c69b,,cloud container,pass,,,,NBS-28 quality review gate (real Epoch AI data + CLI pack path)
+2026-12-22_043611Z_bench_f31c69b,2026-12-22T04:36:11Z,bench,f31c69b,,cloud container,pass,50,0,0,"NBS-28 nexus-bench fmt, clippy, unit tests"
+2026-12-22_044515Z_bench_1304f41,2026-12-22T04:45:15Z,bench,1304f41,,cloud container,pass,,,,NBS-22 vendor-page importer gate (real DeepSeek-R1 model card)
+2026-12-22_044518Z_bench_1304f41,2026-12-22T04:45:18Z,bench,1304f41,,cloud container,pass,54,0,0,"NBS-22 nexus-bench fmt, clippy, unit tests + fetcher tests"
+2026-12-22_045301Z_share_75e6aa8,2026-12-22T04:53:01Z,share,75e6aa8,,cloud container,pass,56,0,0,nexus-share hybrid lease cap fix
+2026-12-22_045803Z_bench_5b9de48,2026-12-22T04:58:03Z,bench,5b9de48,,cloud container,pass,,,,"NBS-24 model alias gate (real Epoch AI, LMArena, Hugging Face, DeepSeek card)"
+2026-12-22_050007Z_bench_5b9de48,2026-12-22T05:00:07Z,bench,5b9de48,,cloud container,pass,56,0,0,"NBS-24 nexus-bench fmt, clippy, unit tests"
+2026-12-22_051223Z_bench_59968e0,2026-12-22T05:12:23Z,bench,59968e0,,cloud container,pass,,,,NBS-21 model-card model-index import gate (live Hugging Face cards)
+2026-12-22_051615Z_bench_59968e0,2026-12-22T05:16:15Z,bench,59968e0,,cloud container,pass,57,0,0,"NBS-21 model-index: nexus-bench fmt, clippy, unit tests"
+2026-12-22_051917Z_bench_cd06a1e,2026-12-22T05:19:17Z,bench,cd06a1e,,cloud container,pass,,,,NBS-12 value view gate (real Qwen2.5-0.5B records)
+2026-12-22_051918Z_bench_cd06a1e,2026-12-22T05:19:18Z,bench,cd06a1e,,cloud container,pass,57,0,0,"NBS-12 value view: fmt, clippy, unit tests"
+2026-12-22_052219Z_bench_a929eff,2026-12-22T05:22:19Z,bench,a929eff,,cloud container,pass,,,,"NBS-26 scores export gate (live Epoch AI, DeepSeek card, real Qwen run)"
+2026-12-22_052223Z_bench_a929eff,2026-12-22T05:22:23Z,bench,a929eff,,cloud container,pass,58,0,0,"NBS-26 export: fmt, clippy, unit tests"
+2026-12-22_053637Z_bench_9529b52,2026-12-22T05:36:37Z,bench,9529b52,,cloud container,pass,,,,NBS-26 index scores gate (real model listing)
+2026-12-22_053734Z_bench_9529b52,2026-12-22T05:37:34Z,bench,9529b52,,cloud container,pass,58,0,0,nexus-share unit tests after NBS-26 index scores
+2026-12-22_054625Z_bench_b1af6f6,2026-12-22T05:46:25Z,bench,b1af6f6,,cloud container,pass,,,,NBS-25 HF eval-results export + preview results gate
+2026-12-22_054629Z_bench_b1af6f6,2026-12-22T05:46:29Z,bench,b1af6f6,,cloud container,pass,119,0,0,nexus-bench and nexus-share unit tests after NBS-25
+2026-12-22_054638Z_bench_b1af6f6,2026-12-22T05:46:38Z,bench,b1af6f6,,cloud container,pass,623,0,3,claude-ui tests after NBS-26 score badges
+2026-12-22_060520Z_share_6f7245e,2026-12-22T06:05:20Z,share,6f7245e,,cloud container,pass,66,0,0,"CSH-25 signed votes and works-with reports: unit, clippy, fmt, CLI flow"
+2026-12-22_061512Z_bench_d0f4410,2026-12-22T06:15:12Z,bench,d0f4410,,cloud container,invalid,,,,INVALID (gate script bug: the items digest line was broken by a sed placeholder substitution; nothing was tested): NBS-13 judge runner real gate: Qwen2.5-0.5B judge on a GSM8K calibration set
+2026-12-22_061523Z_bench_d0f4410,2026-12-22T06:15:23Z,bench,d0f4410,,cloud container,pass,,,,NBS-13 judge runner real gate: Qwen2.5-0.5B judge on a GSM8K calibration set
+2026-12-22_061806Z_bench_d0f4410,2026-12-22T06:18:06Z,bench,d0f4410,,cloud container,pass,20,0,0,NBS-13 judge runner unit tests (nexus-bench + driver)
+2026-12-22_062826Z_bench_98ddcc7,2026-12-22T06:28:26Z,bench,98ddcc7,,cloud container,pass,,,,NBS-23 review list gate
+2026-12-22_062827Z_bench_98ddcc7,2026-12-22T06:28:27Z,bench,98ddcc7,,cloud container,pass,65,0,0,nexus-bench unit tests + clippy after NBS-23 reader
+2026-12-22_063423Z_share_2dfc0ee,2026-12-22T06:34:23Z,share,2dfc0ee,,cloud container,pass,65,0,0,"CSH-24 embodied-pack and nxdb-pack kinds: unit (real vectors), clippy, fmt, lock, CLI flow"
+2026-12-22_064448Z_share_8a5871e,2026-12-22T06:44:48Z,share,8a5871e,,cloud container,pass,70,0,0,CSH-22 model licence rules and size limits
+2026-12-22_065229Z_share_8dc9a0d,2026-12-22T06:52:29Z,share,8dc9a0d,,cloud container,pass,69,0,0,CSH-26 dataset kind (off by default)
+2026-12-22_070034Z_runtime-bml_ac93958,2026-12-22T07:00:34Z,runtime-bml,ac93958,,cloud container,pass,,,,BML-1 low-bit kernels + BML-3 short verify: unit/integration tests
+2026-12-22_070047Z_runtime-bml_ac93958,2026-12-22T07:00:47Z,runtime-bml,ac93958,,cloud container,pass,,,,"BML-1 in place vs Q8_0 copy: LiveCodeBench smoke, speed, RAM (Qwen2.5-Coder-1.5B IQ3_XS, Q2_K)"
+2026-12-22_071139Z_share_e393c4f,2026-12-22T07:11:39Z,share,e393c4f,,cloud container,pass,78,0,0,CSH-20/21 optional public IPFS
+2026-12-22_071703Z_share_6e5a198,2026-12-22T07:17:03Z,share,6e5a198,,cloud container,pass,78,0,0,CSH-13 recruit action and publisher-away mode
+2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a,2026-12-22T07:34:32Z,runtime-nxdb47-lineage-real,7aa884a,,cloud container,pass,2,0,0,NXDB-47 store-built grown/merged models: real logits
+2026-12-22_074215Z_bench_ef0c79f,2026-12-22T07:42:15Z,bench,ef0c79f,,cloud container,pass,72,0,0,Decentralized benchmark queue records (NBS-32/33): crate tests
+2026-12-22_074224Z_bench_ef0c79f,2026-12-22T07:42:24Z,bench,ef0c79f,,cloud container,pass,,,,Decentralized benchmark queue gate (NBS-32/33)
+2026-12-22_075031Z_bench_f7b3700,2026-12-22T07:50:31Z,bench,f7b3700,,cloud container,pass,79,0,0,NBS-37 reviewer trust lists: nexus-bench crate tests
+2026-12-22_075039Z_bench_f7b3700,2026-12-22T07:50:39Z,bench,f7b3700,,cloud container,pass,,,,NBS-37 gate: reviewer trust lists with the real binary
+2026-12-22_075041Z_bench_f7b3700,2026-12-22T07:50:41Z,bench,f7b3700,,cloud container,pass,,,,NBS-23 gate re-run after NBS-37: single-key flags against the real master queue
+2026-12-22_075214Z_bench_2cec4b4,2026-12-22T07:52:14Z,bench,2cec4b4,,cloud container,partial,4,1,,"NBS-37 docs and source checks: E2E tier 1, F-20"
+2026-12-22_075215Z_bench_2cec4b4,2026-12-22T07:52:15Z,bench,2cec4b4,,cloud container,partial,4,1,,"NBS-37 docs and source checks: E2E tier 2, F-20"
+2026-12-22_075244Z_bench_2cec4b4,2026-12-22T07:52:44Z,bench,2cec4b4,,cloud container,pass,,,,"NBS-37 clippy: nexus-bench, warnings as errors"
+2026-12-22_080507Z_bench_ded80c0,2026-12-22T08:05:07Z,bench,ded80c0,,cloud container,pass,88,0,0,Host cards and minimum-score peer filter (NBS-43/44): crate tests
+2026-12-22_080516Z_bench_ded80c0,2026-12-22T08:05:16Z,bench,ded80c0,,cloud container,pass,,,,Host card and peer filter gate (NBS-43/44)
+2026-12-22_082402Z_bench_a3bc8f1,2026-12-22T08:24:02Z,bench,a3bc8f1,,cloud container,pass,13,0,0,Adapters: item shards
+2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa,2026-12-22T08:35:48Z,runtime-nxdb49-heal-real,186a3aa,,cloud container,pass,1,0,0,NXDB-49-3 quick model + Heal vs best source vs from scratch
+2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa,2026-12-22T08:45:35Z,lcb-nxdb49-quick-model,186a3aa,,cloud container,partial,1,79,,"NXDB-49-1 cloud smoke: store merge of Qwen2.5 0.5B base + Instruct vs Instruct, LCB v6 easy 40"
+2026-12-22_084731Z_front-matter-nti145_b699c15,2026-12-22T08:47:31Z,front-matter-nti145,b699c15,,cloud container,fail,,,,"NTI-145 front-matter gate on NEW held-out set 4 (48 docs, Qwen2.5-7B)"
+2026-12-22_090639Z_bench_50ddcab,2026-12-22T09:06:39Z,bench,50ddcab,,cloud container,pass,89,0,0,Minimum-score rule: shared test cases
+2026-12-22_090906Z_share_feb0ec3,2026-12-22T09:09:06Z,share,feb0ec3,,cloud container,pass,632,0,2,"Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)"
+2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa,2026-12-22T09:13:57Z,runtime-nxdb49-distil-real,186a3aa,,cloud container,pass,1,0,0,NXDB-49-2 distil savings: teacher tokens saved by distilled store pages
+2026-12-22_092752Z_runtime-ogec_3fd0f0e,2026-12-22T09:27:52Z,runtime-ogec,3fd0f0e,,cloud container,pass,9,0,0,"OGEC-9c look-ahead plate: trail, pan, still and proxy checks at 512 px"
+2026-12-22_093826Z_bench_290f34b,2026-12-22T09:38:26Z,bench,290f34b,,cloud container,pass,,,,Benchmark record routes in the real runtime (NBS-34)
+2026-12-22_093827Z_bench_290f34b,2026-12-22T09:38:27Z,bench,290f34b,,cloud container,pass,265,0,0,Benchmark records between real swarm managers (NBS-34)
+2026-12-22_093844Z_docs_63fde0a,2026-12-22T09:38:44Z,docs,63fde0a,,cloud container,pass,,,,Docs tests and roadmap census check after the Sheprd plan sync (wave 3)
+2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9,2026-12-22T09:40:48Z,front-matter-nti145-unit,e88f5e9,,cloud container,pass,14,0,0,NTI-145 front matter unit tests and lint (nexus-runtime lib)
+2026-12-22_101611Z_runtime-ogec_34d7818,2026-12-22T10:16:11Z,runtime-ogec,34d7818,,cloud container,pass,3,0,0,"Trail score with the corrected object mask: old loop, plate and per-frame rescored"
+2026-12-22_101837Z_runtime-ogec-pc_8a2dac6,2026-12-22T10:18:37Z,runtime-ogec-pc,8a2dac6,,user PC (Windows),pass,1,0,0,PRC-29 on the PC: moving-object trail with the look-ahead plate
 2026-12-22_102440Z_notebook-nti148_aab54f9,2026-12-22T10:24:40Z,notebook-nti148,aab54f9,,cloud container,partial,,,,"Notebook ranking gate on new 28-question set 148, Qwen2.5-7B"

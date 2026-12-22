@@ -1083,7 +1083,8 @@ enum SwarmAction {
     Disable,
     /// Kill switch: off now and saved off.
     Kill,
-    /// Change one switch: lan_listen, seed, share_nxn, share_nxu, share_diag, inference, training (on/off),
+    /// Change one switch: lan_listen, seed, share_nxn, share_nxu, share_diag, share_community, share_ipfs, share_bench,
+    /// inference, training (on/off),
     /// inference_peers, training_peers (trusted/all), advert_work_bits, min_peer_work_bits (0-28, NT-10 proof-of-work).
     Set { key: String, value: String },
     /// Add or remove a trusted peer (64-character node id).
@@ -1265,6 +1266,9 @@ fn run_swarm(settings: Option<PathBuf>, action: SwarmAction) -> Result<(), Strin
                 "share_nxn" => c.share_nxn = Some(on_off(&value)?),
                 "share_nxu" => c.share_nxu = Some(on_off(&value)?),
                 "share_diag" => c.share_diag = Some(on_off(&value)?),
+                "share_community" => c.share_community = Some(on_off(&value)?),
+                "share_ipfs" => c.share_ipfs = Some(on_off(&value)?),
+                "share_bench" => c.share_bench = Some(on_off(&value)?),
                 "inference" => c.inference_enabled = Some(on_off(&value)?),
                 "training" => c.training_enabled = Some(on_off(&value)?),
                 "inference_peers" => c.inference_peers = Some(scope(&value)?),
@@ -4501,6 +4505,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 "joules_per_token": energy_j.filter(|_| res.generated_tokens > 0).map(|j| j / res.generated_tokens as f64),
                 "matvec_threads": nexus_runtime::matvec_threads(),
             });
+
+            // NRT-4 diagnostics (PRC-19): per-part layer times when NEXUS_LAYER_PROFILE=1 (counters only, no
+            // weights or text). Emitted to stderr so it surfaces from `bench` as it does from `run`, in both JSON
+            // and text modes, without corrupting the JSON written to stdout.
+            if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+                eprintln!("[nexus-runtime] {line}");
+            }
 
             if json {
                 println!("{}", serde_json::to_string_pretty(&report)?);

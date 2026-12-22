@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21b13fe2e6e9c8f8549e1db5b0dd569ef86d84cdb33088f903db9dd18a2c035b",
+   "size": 1630
+  },
+  "command.txt": {
+   "sha256": "01e373d247fb64f5baa04f7e868fee7afdb5971dcbf4d491a2342467f342f683",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "370adf153eb91ff9fa0781e91703c533bf3428508abce1dc065943e73d6c6f41",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "28db266d58ff3d6c04db46f66f24000828e15bfaee14b10f2bb62f182564da7f",
+   "size": 286
+  },
+  "results/summary.txt": {
+   "sha256": "26b9018b779d55ba97fd2470ed56e4223cae3a644be9cd98e004c0aadac46328",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4c5c439db37488ca377c93f90581e8ea817605c5fd841211dce4f1e645e53461",
+  "run_id": "2026-12-22_043611Z_bench_f31c69b"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "1304f4164c98c63a2089aa24ce30a7000fe76264",
+  "count_unit": "",
+  "date_utc": "2026-12-22T04:45:15Z",
+  "dirty": true,
+  "duration_s": 2.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_044515Z_bench_1304f41",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-22 vendor-page importer gate (real DeepSeek-R1 model card)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

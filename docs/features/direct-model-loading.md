@@ -182,6 +182,13 @@ projectors inside a llamafile are not used (text only).
   70,000 entries, links never followed) and does not list the partitions inside it. Choosing `.nexus`, `.nxm` or
   `.dbrt` writes it out (`convert_repack::repack_nxdb`): tensors the engine runs as stored are copied unchanged,
   others are transcoded with the chosen policy exactly as a direct GGUF load would.
+- **PC click-through fixes (2026-12-22)**: the runtime's listing (`/api/tags`, My Models) sizes an NXDB folder with
+  `layers/` and the projector folder (`nxdb_dir_size`: sizes only, links not followed or counted, 10,000 entries per
+  folder); it had counted the top level only (231 MB shown for 469 MB). The folder is named `<name>.nxdbm` without a
+  quantisation, and the quantisation picker is off for NXDB output, because nothing is re-packed. Writing a folder
+  back out re-packs the tensors NEXUS cannot run as stored (for example Q4_K_M) with the picked policy, `q8_0` by
+  default, so the file can be larger than the source; the page says this. The desktop scan also reads
+  `<data folder>/models`.
 - **Refusals**: a source that is not GGUF (a `.nexus`, `.nxm`, `.dbrt`, safetensors file) for NXDB output; an
   output folder that already exists (it is never touched: cleanup removes an output folder only if this job created
   it); an NXDB folder into NXDB again. Staging is removed on every path.
@@ -212,6 +219,42 @@ the blob (the packer packs them back to back): not built.
 The same test also opens a real `.nexus` v1 (compiled by nexus-ollama, policy `q8_0`) through nexus-database's
 read-only `NexusView`: every tensor's bytes equal the engine's `NexusFile` bytes, one layer kind per layer, the
 payload hash verifies and a flipped payload byte fails it (Qwen2.5 291 tensors, Granite 4.0-H hybrid 402 tensors).
+
+### 2d. NXDB-47 models the store built from other models (2026-12-22)
+
+nexus-database can build a model from other models by reference (`nexus_nxdb::lineage::grow_depth` stacks layer
+ranges, `merge_linear` blends same-shape F32/F16/BF16 models); unchanged partitions stay in the source folders and a
+`lineage.nxdbp` records the sources' roots. `direct_load::open_nxdb_composed(dest, sources, opts)` opens such a model:
+
+1. `lineage::open_composed` checks that every named source folder has the recorded model root and every shared
+   partition the recorded Merkle root (NIST SI-7, CWE-345); the lineage record holds no paths (CWE-22).
+2. The model is rebuilt into one GGUF in a process-private temp file; the rebuild must equal the SHA-256 and size the
+   build recorded, or it is refused.
+3. The GGUF loads through the engine's normal path; the temp file is removed (CWE-377, CWE-459).
+
+Measured (release, cloud, `tests/nxdb47_lineage_real.rs`): a depth grow of Qwen2.5-0.5B-Instruct Q8_0 (layers
+[0,24) + [12,24) = 36 layers) wrote 4.35 MB (0 tensor bytes) instead of an 866 MB copy and gives bit-identical
+logits to the engine's own `grow_native::run_grow` of the same plan (46/46 positions); a 0.6 / 0.4 linear merge of
+SmolLM2-135M-Instruct F16 with a seeded +-2 % sibling equals an independent reference blend tensor for tensor
+(272/272) and in logits (53/53 positions), and differs from both sources.
+
+#### NXDB-49 checks on store-built models (2026-12-22)
+
+Three real-model tests measure whether building from existing models is worth it. All run with release builds and
+real weights; none is part of CI.
+
+| Test | What it measures | Cloud result (Qwen2.5-0.5B) |
+|---|---|---|
+| `tests/nxdb49_heal_vs_scratch_real.rs` (49-3) | A store depth grow (24 -> 30 layers, 0 tensor bytes written) healed with one LoRA round (rank 8, lr 3e-4, 40 steps x 4 rows x 96 tokens), against the source with the same round and a seeded random model of the same shape with the same round. Metric: mean held-out next-token loss on unseen code files. | grown 4.90 -> 2.65; best source 2.87 -> 2.45; scratch 12.10 -> 11.32. The healed grown model is 0.20 nats/token behind the best source and 8.67 ahead of scratch. |
+| `tests/nxdb49_distil_savings_real.rs` (49-2) | Teacher answers to 12 general-knowledge questions, key-word checked, distilled into a store through `nexus_nxdb::distil::distil_answer` with Qwen3Guard and child-safety scores (missing scores refuse). Round 2 asks exact repeats and paraphrases. | 12/12 pages stored, 0 refused; exact repeats 12/12 answered by the store in 0.35 ms total instead of 284 teacher tokens / 26 s; paraphrases 0/12 found (the router matches word pairs), 0 wrong pages. |
+| `scripts/research/nxdb49_quick_model.py` (49-1) | `nxdb lineage merge` 0.5 / 0.5 of a base model and its Instruct model, scored on LiveCodeBench next to the Instruct model. | 0.5B smoke (v6 easy 40, greedy, 1000 tokens): Instruct 1/40, merge 0/40 (36/40 hit the token limit). The 1.5B pair is the real measurement (PC). |
+
+Environment: 49-3 reads `NEXUS_NXDB49_SOURCE_GGUF` (an F16 GGUF; `NEXUS_NXDB49_STEPS`, 1..=400, default 40), 49-2
+reads `NEXUS_REAL_TRAIN_MODEL` and `NEXUS_REAL_GUARD_MODEL`, both read `NEXUS_NXDB49_OUT` (scratch folder). Qwen
+publishes no base-model GGUF, so `scripts/research/nxdb49_st_to_gguf_f16.py` writes one from safetensors with an
+official F16 GGUF as the template (header caps, bounds checks, exclusive create + rename; payload replaced only for
+known tensor names). 49-3 uses about 10 GB RAM at 0.5B. The engine has no full-parameter LLM trainer, so the
+"scratch" arm is LoRA on a random model: it shows how far a random start is behind, not a true pre-training run.
 
 ## 5. Dependencies
 
@@ -255,6 +298,9 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 | `dequantization of IQ2_XXS is not implemented` | IQ1-IQ3 types: use another quantisation of the model (`NFL-2b`). |
 
 ## 8. Test evidence
+
+- `NXDB-47` store-built models: `tests/nxdb47_lineage_real.rs` 2/2, depth grow and linear merge bit-identical [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md).
+- `NXDB-49` checks: 49-3 heal vs best source vs scratch [`2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa`](../../HistoryTest/runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md) (pass); 49-2 distil savings [`2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa`](../../HistoryTest/runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md) (pass); 49-1 0.5B LiveCodeBench smoke [`2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa`](../../HistoryTest/runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) (partial).
 
 - `PRC-12b` llamafile: unit + synthetic (absolute, relative and ZIP64 offsets, odd member offset, refusals, opt-in listing) [`2026-12-12_133902Z_runtime-llamafile_9bd34dd`](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md); real llamafile `mofosyne/TinyLLama-v0-5M-F16-llamafile` (Apache-2.0) against its own GGUF: 75/75 tensors byte-identical and the same 16 greedy tokens [`2026-12-12_133904Z_runtime-llamafile-real_9bd34dd`](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md).
 

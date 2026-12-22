@@ -1,0 +1,15 @@
+set -euo pipefail
+D=/home/user/ogecdata/trail29; M=/home/user/ogecmodels/sd-turbo; R=/home/user/ogecdata/src
+S=/tmp/claude-0/-home-user/a6487f6b-0539-56f8-b791-d030c87f422b/scratchpad
+until grep -q '^done' $S/build.log; do sleep 2; done
+grep -q Finished $S/build.log
+cp target/release/examples/ogec_video_loop $D/fin_loop
+m() { python3 -I tests/real/runtime/ogec_video_measure.py --backend numpy --bench $D/fin_loop --sd $M --side 512 --min-box 256 "$@"; }
+T="python3 -I tests/real/runtime/ogec_video_trail.py --backend numpy"
+echo "ball plate=8"; m --bg $D/park.png --pan $R/astronaut.jpg --obj $D/obj.png --frames 8 --clips action --modes predict,proxy,loop --plate 8 --out $D/fball_8
+$T --frames 8 --bg $D/park.png --obj $D/obj.png --ref $D/bg_paint.rgb --video off=$D/ball_0/action_loop.rgb --video plate=$D/fball_8/action_loop.rgb --png $D/fball.png
+for pl in 0 8; do echo "pan plate=$pl"; m --bg $D/park.png --pan $R/astronaut.jpg --obj $D/obj.png --frames 8 --clips pan --modes loop --plate $pl --out $D/fpan_$pl; done
+for pl in 8 0; do echo "cat16 plate=$pl"; m --bg $R/bee.jpg --pan $R/astronaut.jpg --obj $R/cat.png --frames 16 --clips action --modes loop --plate $pl --out $D/fcat_$pl; done
+$T --frames 16 --bg $R/bee.jpg --obj $R/cat.png --ref /home/user/ogecdata/np16/bg_paint.rgb --video off=$D/fcat_0/action_loop.rgb --video plate=$D/fcat_8/action_loop.rgb --png $D/fcat.png
+echo "static plate=8"; m --bg $D/park.png --pan $R/astronaut.jpg --obj $D/obj.png --frames 8 --clips static --modes loop --plate 8 --out $D/fstatic_8
+echo ALLDONE

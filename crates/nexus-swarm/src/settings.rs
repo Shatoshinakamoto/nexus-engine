@@ -112,6 +112,16 @@ pub struct SwarmSettings {
     /// Seed community share packages (quorums, LoRA adapters, skills...) the person chose to keep available, and
     /// fetch from other seeders (CSH-12). Off by default (plan decision CSH-D3: ask once).
     pub share_community: bool,
+    /// Use public IPFS gateways (and the person's own pinning service or Kubo) for community packages (CSH-20/21).
+    /// Off by default; `NEXUS_SHARE_IPFS` in the environment wins over this. Independent of `enabled`: it opens no
+    /// swarm connection and Offline Mode still refuses it.
+    pub share_ipfs: bool,
+    /// Pass signed benchmark records (jobs, claims, results, score cards) on to other peers and collect theirs
+    /// (NBS-34). Off by default; works only together with `share_community`.
+    pub share_bench: bool,
+    /// Benchmark signer keys (64 lowercase hex) this person knows. The others together may fill at most half of the
+    /// record store.
+    pub bench_known_keys: Vec<String>,
     /// Distributed inference.
     pub inference: ComputeSharing,
     /// Swarmed training.
@@ -159,6 +169,9 @@ impl Default for SwarmSettings {
             share_skills: false,
             share_lessons: false,
             share_community: false,
+            share_ipfs: false,
+            share_bench: false,
+            bench_known_keys: Vec::new(),
             inference: ComputeSharing::default(),
             training: ComputeSharing::default(),
             stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),
@@ -260,6 +273,13 @@ impl SwarmSettings {
             return Err(
                 "swarm settings: a trusted peer is not a 64-character lowercase hex node id".into(),
             );
+        }
+        if self.bench_known_keys.len() > MAX_TRUSTED
+            || !self.bench_known_keys.iter().all(|k| valid_node_id(k))
+        {
+            return Err(format!(
+                "swarm settings: bench_known_keys takes at most {MAX_TRUSTED} keys of 64 lowercase hex characters"
+            ));
         }
         // SECURITY: few, well-formed pinned issuers (CWE-20, CWE-347); a grant from any other key is refused.
         if self.grants.issuers.len() > crate::grant::MAX_ISSUERS {

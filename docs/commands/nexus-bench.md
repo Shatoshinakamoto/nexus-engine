@@ -16,14 +16,31 @@ nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
 nexus-bench verify FILE|DIR... [--require-pq]
 nexus-bench score FILE|DIR... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
 nexus-bench cite FILE [--require-pq]
-nexus-bench block FILE|DIR... --model KEY [--compare N] [--view all|network] [--rounds N]
+nexus-bench block FILE|DIR... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
                   [--readme FILE --out FILE] [--require-pq]
 nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
+nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
+nexus-bench vendor tables PAGE
+nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
+nexus-bench hf-eval-results FILE|DIR... --model CID --source-url URL --out FILE [--require-pq]
 nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
 nexus-bench pack verify DIR [--require-pq]
 nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
 nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
 nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
+nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
+nexus-bench reviews FILE --reviews-key HEX
+nexus-bench reviews FILE... --reviews-trust TRUST
+nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
+nexus-bench queue verify FILE|DIR... [--require-pq]
+nexus-bench queue order FILE|DIR... [--witnesses K] [--require-pq]
+nexus-bench queue winner FILE|DIR... --job CID --shard N [--role ROLE] [--now TIME] [--exclude KEYS]
+                         [--admitted KEYS] [--result-cid CID --permille N] [--require-pq]
+nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
+nexus-bench host sign RESULT... --key-dir DIR --out FILE [--days N] [--now TIME] [--pq]
+nexus-bench host verify FILE... [--require-pq]
+nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N] [--confident]
+                       [--confirmed N --admitted KEYS [--tolerance PERMILLE]] [--now TIME] [--require-pq]
 ```
 
 ## Options
@@ -39,8 +56,12 @@ nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
 | `--model` | model key | all (`score`), required (`block`) | `score`, `block` | Score only this model / render its block (artefact CID, `name:<name key>` or `id:<vendor id>`; `score` prints the keys) |
 | `--compare` | 0..N | 3 | `block` | How many other models with the closest score on the model's strongest type go in the comparison table |
 | `--readme` | file | none | `block` | A Markdown description holding exactly one `<!-- nexus-bench:start -->` ... `<!-- nexus-bench:end -->` pair; the block replaces the text between them, everything else is kept byte for byte |
+| `--base` | model key | none | `block` | Adds a "Versus base model" table (type scores and shared benchmarks, with the difference); the caller picks the base from the catalog lineage | lineage is never taken from a publisher claim here |
+| `--source-url` | https URL ≤ 400 | required | `hf-eval-results` | Where the signed run can be checked (e.g. its HistoryTest folder or the hub listing); written as `source.url` | must pass the shared https check (no credentials, private hosts or ports) |
 | `--view` | `all` \| `network` | `all` | `score`, `block` | `network` counts only network runs (N1/N2) |
 | `--out-dir` | folder | required | `import`, `pack build` | Where signed import records go, one file per record, named `<source>--<benchmark>--<content hash>.json`; existing files are kept |
+| `--map` | file | required | `import vendor` | A reviewed `nexus-bench-vendor-map-v1` mapping (see [bench-record-formats](../files/bench-record-formats.md)); checked against the registry before the page is read |
+| `--review` | file | none | `import vendor` | Also write the review queue to this new file (it is always in the printed report) |
 | `--retrieved-at` | `YYYY-MM-DDTHH:MM:SSZ` | now (UTC) | `import` | Retrieval time written into every citation |
 | `--items` | file | required | `pack build` | Items JSONL (one object per line with a unique string `id`); a plain file, links refused |
 | `--sealed-permille` | 0..500 | 0 | `pack build` | Hold out about N/1000 of the items as the sealed share (`sealed.jsonl`, owner-only); refused for pointer-only licences |
@@ -53,13 +74,34 @@ nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
 | `--benchmark` | registry id | required | `irt select` | Benchmark to choose Quick items for |
 | `--data`, `--n`, `--seed` | SHA-256, int, int | the benchmark's item set that most models ran | `irt select` | Name the fitted item set exactly (all three or none) |
 | `--k` | 1..items in the set | required | `irt select` | How many Quick items to choose (the plan's Quick tier: about 100) |
+| `--packs` | folder | none | `quality` | One sub-folder per pack (`pack.json`, and `items.jsonl` when included); manifests are verified and items checked against their digest before their `id` / `date` fields are read |
+| `--model-dates` | file | none | `quality` | `nexus-bench-model-dates-v1`: model key -> release or training cut-off date (`YYYY-MM-DD`) for dated windows |
+| `--min-models` | 1..100000 | 10 | `quality` | Fewest scored models before saturation and spread are judged |
+| `--irt` | file | none | `quality` | Adds the mean item discrimination per benchmark |
 | `--selection` | file | required | `irt estimate` | A selection from `irt select`; its seed must match the record's `config.seed` |
 
 `sign-*` reads an unsigned record (any JSON layout); an empty `created_at` is set to the current UTC time.
 `import` reads a folder made by `scripts/research/nbs_fetch_sources.py` (`epoch/` = unzipped Epoch AI data,
 `lmarena/` = `<config>__latest__<offset>.json` pages, `huggingface/` = `<owner>__<name>.json` per repo) and prints `written`, `already_present` and the `skipped`
-reasons (`benchmark_not_mapped`, `duplicate_row`, `no_model`, `no_score`, `value_out_of_range`, ...). It makes no
+reasons (`benchmark_not_mapped`, `duplicate_row`, `no_model`, `no_score`, `value_out_of_range`, `ambiguous_scale`
+(a card `model-index` value at or below 1 for a fraction unit), `card_results_capped` (more than 5,000 card
+metrics), ...). It makes no
 network connections.
+`import vendor` (NBS-22) reads one downloaded vendor page (Markdown or HTML, ≤ 8 MiB, plain file) whose SHA-256 must
+equal the mapping's `page_sha256` (else `error: page_changed`: the page moved on since review), turns each mapped
+table cell into a signed import record (tier from the mapping: I2 for the publisher's own models, I3 for numbers it
+gives for others; records named `vendor-<map id>--<benchmark>--<content hash>.json`), and prints a `review` list:
+`unmapped_benchmark` / `unmapped_model` (a row or column the mapping neither maps nor ignores), `bad_value` (a cell
+that is not one plain number, such as `90.8 (91.0)`), `value_out_of_range`, `row_not_found`, `column_not_found`,
+`table_not_found`. Nothing on the review list is imported. Other errors: `bad_vendor_map*`, `unknown_benchmark:<id>`,
+`bad_scale_for_unit:<id>`, `duplicate_name:<name>`, `page_too_big`, `page_not_utf8`.
+`export` (NBS-26) loads and verifies every record under PATH (refused files are counted, not exported), scores each
+model in both views and writes `--out` (new file only) in the `nexus-bench-scores-v1` format, for the community hub
+index; it prints `written`, `models` and `refused`. `--rounds` defaults to 0 here (no interval needed for search).
+`vendor tables` prints a page's SHA-256 and each table's header and row labels, for writing or re-reviewing a
+mapping. Pages are downloaded by `scripts/research/nbs_fetch_vendor.py --map FILE --out DIR` (URL only from the
+mapping; https with a host name, no IP literal, port, user info or internal name; redirects only to https on the
+same host; ≤ 8 MiB; exit 0 = page matches the review, 3 = page changed, 1 = error).
 `pack build` reads a pack spec (benchmark, version, title, dataset, harness, scorer; see
 [bench-record-formats](../files/bench-record-formats.md)), applies the licence gate before copying anything, writes
 the new folder `--out-dir` (it must not exist; on any error everything written is removed) with `pack.json`,
@@ -79,6 +121,55 @@ selection and the IRT file's digest) a Quick run must carry (`scripts/bench/nbs_
 `full_score` (estimated mean item score over the whole set), `quick_mean` and the anchored value. IRT errors:
 `nothing_to_fit`, `too_many_sets`, `too_many_models`, `bad_anchors`, `bad_irt`, `unknown_item_set`, `bad_k`,
 `bad_selection`, `selection_from_another_fit`, `record_is_not_this_selection`, `not_a_result`.
+`quality` (NBS-28) prints `{"review": {...}, "refused": [...]}`: per benchmark the scored models, the lowest g
+among the top 10 %, `saturated` (that value ≥ 0.95 with at least `--min-models` models), the spread of g, the IRT
+mean discrimination, contamination checks and flags, the current and proposed `quality_milli` with reasons, and
+`status` (`legacy_next_version` when saturated); and `gaps`, one line per model and check (`sealed_gap`: public
+minus sealed items; `dated_gap`: items dated on or before the model's date minus items after it), flagged when the
+gap is at least 0.05 and 2.576 standard errors. It changes nothing: a new `quality_milli` goes into the registry
+only through a reviewed scoring-version change. Errors: `bad_model_dates`, `too_many_packs`, `items_digest_mismatch`,
+pack and IRT errors as above.
+`judge` (NBS-13): `rubrics` prints the compiled-in rubric pack; `prompt` prints the blinded judge prompt for one
+answer (question, answer and reference fenced as data; the candidate's name never appears); `commit` reads the
+judge's reply, takes the grade from its last `Score: N` line, and writes a signed `nexus-bench-judge-commit-v1` that
+holds only a hash of (32-byte CSPRNG salt, grade, answer hash, rubric hash, item) plus an owner-only secret file
+(`--secret-out`, created new, mode 0600) with the grade and salt; `reveal` signs the grade and salt once the candidate
+is named (`--candidate CID --candidate-family F`, or `--calibration` for items with known grades), refusing a
+same-family pair before anything is written; `verify` prints the verdict of one pair; `calibrate DIR --gold FILE`
+verifies every `<name>.commit.json` / `<name>.reveal.json` pair and prints `{"calibration": {n, missing, mae_micro,
+exact_permille, within_one_permille, pass}, "refused": [...]}` (pass = at least 10 items and mean error at most 0.15 of
+the scale). Gold file: JSON Lines `{"item": ID, "score": N}`. Judge errors: `unknown_rubric`, `reference_required`,
+`text_too_long`, `not_utf8`, `no_score`, `score_out_of_range`, `bad_commit`, `bad_reveal`, `judge_mismatch`,
+`wrong_commit`, `commitment_mismatch`, `reveal_before_commit`, `same_family`, `secret_for_another_commit`,
+`bad_secret`, `mixed_judges`, `not_calibration`, `bad_gold`, `no_items`.
+`--reviews FILE --reviews-key HEX [--reviewed-only]` (NBS-23, any command that reads records): `FILE` is the master's
+signed import review list (`GET /v1/bench/import-reviews` of nexus-p2p-private's master registry) and `HEX` the
+master's Ed25519 public key (64 hex, pin it; never take it from the same download). The list is verified first and a
+bad list stops the run (`reviews_bad_key`, `reviews_too_big`, `reviews_bad_json`, `reviews_bad_signature`,
+`reviews_not_canonical`, `reviews_bad_list`). Then an import record the list rejected is refused as
+`rejected_in_review:<reason>`, and with `--reviewed-only` an import the list does not approve is refused as
+`not_reviewed`. Result records are not affected. `nexus-bench reviews FILE --reviews-key HEX` verifies a list and
+prints `{"ok", "approved", "rejected", "issued_at"}`. If `--reviews` is repeated with `--reviews-key`, only the last
+one is used.
+`--reviews FILE [--reviews FILE]... --reviews-trust TRUST [--reviewed-only]` (NBS-37, any command that reads records):
+several signed lists (1 to 64 files, same format and 4 MiB cap), judged by your own trust file `TRUST` with up to 32
+reviewer keys, `approve_quorum` and `reject_quorum` ([format and rule](../files/bench-review-trust.md)). The refusals per
+import are the same as above. `--reviews-trust` given twice, together with `--reviews-key`, or without a list is a usage
+error (exit 2). Everything else that is wrong stops the run (exit 1): `trust_not_a_file_or_too_big`, `trust_bad_json`,
+`trust_bad_format`, `trust_no_reviewers`, `trust_too_many_reviewers`, `trust_bad_key`, `trust_duplicate_key`,
+`trust_bad_name`, `trust_bad_quorum`, `trust_quorum_unreachable`, `reviews_too_many_lists`,
+`reviews_quorum_unreachable` (fewer reviewers with a list than a quorum needs), and with the position of the list file
+after a colon `reviews_not_trusted_or_changed:N` (no trusted key signed exactly this text), `reviews_bad_json:N`,
+`reviews_bad_signature:N`, `reviews_not_canonical:N`, `reviews_bad_list:N`. A trusted reviewer without a list gives a
+warning on stderr. `nexus-bench reviews FILE... --reviews-trust TRUST` prints `{"ok", "approve_quorum",
+"reject_quorum", "approved", "rejected", "undecided", "reviewers": [{"key", "name", "issued_at", "approved",
+"rejected"}]}`; the outer counts are the quorum result, `issued_at` is `null` for a reviewer without a list.
+
+```bash
+nexus-bench reviews alice.json bob.json --reviews-trust trust.json          # check the lists first
+nexus-bench score records/ --reviews alice.json --reviews bob.json --reviews-trust trust.json --reviewed-only
+```
+
 Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each at most 512 KiB; links are refused.
 
 ## Environment
@@ -86,10 +177,76 @@ Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each a
 - `NEXUS_REQUIRE_PQ`: `1`/`true`/`yes`/`on` = require ML-DSA-65; unset/`0`/`false`/`no`/`off` = off; any other value
   counts as on (fail closed).
 
+## Queue commands (NBS-32/33)
+
+They work on local files only. Rules: [feature page](../features/network-benchmark-scoring.md).
+
+| Option | Argument | Default | Used by | What it does and its security effect |
+|---|---|---|---|---|
+| `--key-dir` | folder | required | `sign-*`, `draw` | Node signing key folder; keep it private |
+| `--out` | file | required | `sign-*` | Signed record; never overwrites a file |
+| `--pq` | switch | off | `sign-*` | Adds the ML-DSA-65 signature |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | `verify`, `order`, `winner` | Refuses records without ML-DSA-65 |
+| `--witnesses` | 1..64 | 2 | `order` | Independent witnesses a job needs. 1 lets a single peer place a job |
+| `--job`, `--shard` | CID, number | required | `winner` | Which shard to decide |
+| `--role` | `primary`, `verify`, `tiebreak` | `primary` | `winner` | Which kind of claim competes |
+| `--now` | UTC time | current time | `winner` | Time used for claim expiry |
+| `--exclude` | 64-hex keys, comma separated | none | `winner` | Keys that may not take the role: the submitter and nodes that already ran the shard |
+| `--admitted` | 64-hex keys, comma separated | every key | `winner` | Only these keys compete. **Without it a flood of new keys can win** (CWE-345) |
+| `--result-cid` | CID | required for `verify`, `tiebreak`, `draw` | `winner`, `draw` | The published result being checked |
+| `--permille` | 0..1000 | required for `verify`, `draw` | `winner`, `draw` | The job's `verify_permille` |
+
+`verify` exits 1 when any file is bad. `order` and `winner` skip and count bad records. `draw` prints `node_key`,
+`ticket` and `wins`; the ticket goes into the verify claim. Extra error codes: `bad_key_list`, `bad_result_cid`,
+`bad_ticket`, `missing_permille`, `bad_witnesses`, `bad_args`, `bad_expiry`, `bad_role`, `bad_shard`.
+
+```bash
+nexus-bench queue sign-job job.json --key-dir ~/.config/nexus/bench --out records/job.json
+nexus-bench queue order records/ --witnesses 3
+nexus-bench queue draw --result-cid bafkrei... --permille 200 --key-dir ~/.config/nexus/bench
+```
+
+## Host commands (NBS-43/44)
+
+`host sign` makes this node's card from its own signed results for one model on one hardware class. `host check` reads
+cards and results from files or folders and lists the peers that meet a minimum score.
+
+| Option | Argument | Default | Used by | What it does and its security effect |
+|---|---|---|---|---|
+| `--key-dir` | folder | required | `sign` | Node key folder; results of another key are refused (`result_of_another_node`) |
+| `--out` | file | required | `sign` | The card; never overwrites a file |
+| `--days` | 1..30 | 7 | `sign` | Life of the card; short is safer because hardware and settings change |
+| `--pq` | switch | off | `sign` | Adds the ML-DSA-65 signature |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | all | Refuses records without ML-DSA-65 |
+| `--now` | UTC time | current time | `sign`, `check` | Time used for expiry and age |
+| `--model` | CID | required | `check` | The model to serve |
+| `--benchmark` | registry id | required | `check` | For example `gsm8k` |
+| `--min` | number in the registry unit | required | `check` | Worst accepted value, inclusive (`0.75` = 75 %). For error metrics such as WER it is the largest accepted value |
+| `--min-items` | 1..10000000 | 100 | `check` | Smaller runs are refused as too noisy |
+| `--max-age-days` | 1..3650 | 30 | `check` | Older results are refused |
+| `--confident` | switch | off | `check` | The lower end of the 95 % interval must reach `--min`; needs 0/1 item scores |
+| `--confirmed` | 0..64 | 0 | `check` | How many admitted peers must agree. **0 accepts the peer's own word** (CWE-345) |
+| `--admitted` | 64-hex keys, comma separated | required with `--confirmed` | `check` | Whose results may confirm |
+| `--tolerance` | 1..1000 | 950 | `check` | Share of equal item scores, in permille, that counts as agreement |
+
+`check` prints `peers`, `refused` (each with a reason) and `skipped_files`, and exits 1 when no peer passes. Reasons:
+`card_not_live`, `no_result`, `newest_result_not_listed`, `result_too_old`, `too_few_items`, `no_interval`,
+`below_minimum`, `not_confirmed`. It never judges speed.
+
+```bash
+nexus-bench host sign my-results/*.json --key-dir ~/.config/nexus/bench --out card.json --days 14
+nexus-bench host check records/ --model bafkrei... --benchmark gsm8k --min 0.75
+nexus-bench host check records/ --model bafkrei... --benchmark gsm8k --min 0.75 --confident --confirmed 2 --admitted KEY1,KEY2,KEY3
+```
+
 ## Output and exit codes
 
 JSON on stdout (`score` prints `reports`, `notes` and `refused`; `cite` prints one line; `block` prints Markdown, or
-`{"written": FILE}` with `--readme`). `block` errors: `model_not_found`, `no_markers`, `bad_markers` (more than one
+`{"written": FILE}` with `--readme`; `hf-eval-results` prints `written`, `entries`, `skipped`, `refused`).
+`hf-eval-results` (NBS-25, opt-in NBS-D8) writes Hugging Face `.eval_results` YAML for one model CID: per benchmark
+that the reviewed source map links to a Hugging Face benchmark dataset, the newest verified network result, as a
+fraction, with the run setup, item-data digest and provider key in `notes`. Imported numbers are never exported and
+no `verifyToken` is written (that badge is Hugging Face's own). Errors: `bad_source_url`, `no_results`. `block` errors: `model_not_found`, `no_markers`, `bad_markers` (more than one
 pair, or end before start), `out_exists_or_unwritable`. Errors are fixed codes on
 stderr (`error: bad_signature`). Exit 0 = ok, 1 = refused or failed (including any bad file in `verify`), 2 = usage.
 
@@ -118,6 +275,8 @@ NEXUS_REQUIRE_PQ=1 nexus-bench score records/ --model bafkrei... --view network 
 # Markdown block for a model page (NBS-25), printed or filled into a README copy
 nexus-bench block records/ --model name:claude35sonnet20241022 --compare 3
 nexus-bench block records/ --model name:claude35sonnet20241022 --readme README.md --out README.new.md
+# Opt-in: the network's results for a Hugging Face pull request on your own repo.
+nexus-bench hf-eval-results records/ --model bafy... --source-url https://example.org/nexus/runs/1 --out nexus.yaml
 # Benchmark pack with a 10 % sealed share, then verify it
 nexus-bench pack build ifeval-spec.json --items ifeval.jsonl --out-dir packs/ifeval --key-dir ~/.config/nexus/bench --sealed-permille 100 --pq
 # IRT (NBS-14): fit, choose 100 Quick GSM8K items, run them, estimate the full score
@@ -125,5 +284,18 @@ nexus-bench irt fit records/ --out irt.json --anchor math=bafkrei...low,bafkrei.
 nexus-bench irt select --irt irt.json --benchmark gsm8k --k 100 --out gsm8k-quick.json
 python3 -I scripts/bench/nbs_adapters.py run --adapter gsm8k --pack packs/gsm8k --selection gsm8k-quick.json ...
 nexus-bench irt estimate runs/gsm8k-quick/result.json --irt irt.json --selection gsm8k-quick.json
+# Quality review for the next scoring version (NBS-28)
+nexus-bench quality records/ --packs packs/ --model-dates model-dates.json --irt irt.json
+# A vendor's model card (NBS-22): download, look at its tables, import the reviewed cells
+python3 -I scripts/research/nbs_fetch_vendor.py --map crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json --out /tmp/vendor
+nexus-bench vendor tables /tmp/vendor/deepseek-r1-readme.page
+nexus-bench import vendor /tmp/vendor/deepseek-r1-readme.page --map crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json --key-dir ~/.config/nexus/bench --out-dir records/ --review review.json
 nexus-bench pack verify packs/ifeval --require-pq
+# Judge (NBS-13): blinded prompt, commit before the candidate is named, reveal after, then calibrate
+nexus-bench judge prompt --rubric answer-correctness-v1 --question q.txt --answer a.txt --reference ref.txt > prompt.txt
+nexus-bench judge commit --rubric answer-correctness-v1 --judge-model JUDGE_CID --judge-family qwen2 --item item-1 \
+  --answer a.txt --reply reply.txt --key-dir ~/.config/nexus/bench --out item-1.commit.json --secret-out item-1.secret.json
+nexus-bench judge reveal --commit item-1.commit.json --secret item-1.secret.json --candidate MODEL_CID \
+  --candidate-family llama3 --key-dir ~/.config/nexus/bench --out item-1.reveal.json
+nexus-bench judge calibrate cal/ --gold cal/gold.jsonl
 ```

@@ -1,0 +1,22 @@
+    Finished `test` profile [unoptimized] target(s) in 4m 57s
+     Running unittests src/lib.rs (target/debug/deps/nexus_runtime-876d55e9c68709d9)
+
+running 14 tests
+test front_matter::tests::a_missing_or_generic_title_comes_from_the_headline ... ok
+test front_matter::tests::endpoint_and_model_checks ... ok
+test front_matter::tests::dates_in_many_forms ... ok
+test front_matter::tests::grounding_drops_what_the_document_does_not_say ... ok
+test front_matter::tests::nti113_more_honorifics_and_trailing_roles ... ok
+test front_matter::tests::parse_is_strict_and_never_fails ... ok
+test front_matter::tests::yaml_cannot_be_broken_by_a_value ... ok
+test front_matter::tests::nti113_authors_strip_honorifics_keep_companies_out_and_read_signers ... ok
+test front_matter_signers::tests::headline_skips_a_generic_heading ... ok
+test front_matter_signers::tests::a_name_ends_at_the_line_break ... ok
+test front_matter_signers::tests::roles_and_quoted_people_are_removed ... ok
+test front_matter_signers::tests::mailboxes_departments_and_prose_are_not_signers ... ok
+test front_matter_signers::tests::signers_from_contact_lines_in_several_languages ... ok
+test front_matter_signers::tests::a_contact_line_deep_inside_a_long_document_is_ignored ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 1529 filtered out; finished in 0.08s
+
+test exit 0

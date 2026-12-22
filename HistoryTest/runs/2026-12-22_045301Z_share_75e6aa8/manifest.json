@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "82b7a09c36aa8cc7256c48624ceb3a523836be5f337cdeabb83c5a585afa49a4",
+   "size": 1396
+  },
+  "command.txt": {
+   "sha256": "6dc1758c71b74f10271656851736fbc925d798cc2b447365a72c2faba389754e",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "dbd666c1a1fda38665e5aa3ef704b504d76604f176f8373d0b2b8aeadf96705f",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5f30692271f8c1b5167cde505154894cd81ea4dab38c7902680daa3db6e38d51",
+   "size": 3252
+  },
+  "projects/input/check.sh": {
+   "sha256": "b7739572b34dd0b29fed228b1256707fe20367af68a413760ea7adb144e8a59e",
+   "size": 188
+  },
+  "results/summary.txt": {
+   "sha256": "ca8317c7f12fbd7a959ab682f81cacc9cbd3f673b84cf17c8b9bcab33103f9b8",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e7899d3a1854cf7fe8ea1d25430c07ca1dee607bdd6e281122509837e2d6ffa",
+  "run_id": "2026-12-22_042800Z_bench_134ee9b"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "75e6aa8047e3b3649965a6a45a9f5529002c12be",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T04:53:01Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_045301Z_share_75e6aa8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 56,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-share hybrid lease cap fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

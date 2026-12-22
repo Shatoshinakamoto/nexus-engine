@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c0064254d4cfc832d1a4ffceb5eef79784d97a55ecdc9e316d19e91e3af386ef",
+   "size": 1693
+  },
+  "command.txt": {
+   "sha256": "abc08c4db861e20d16777026d351897fc073ff7f7b3fb6795cfe0ef2f318202c",
+   "size": 211
+  },
+  "environment.md": {
+   "sha256": "9fdcbe8b8f5eee99f20548a2f19d3d6b693331b986b7fb4ae3f7e4fae4c929ef",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "2611d4f7be6e473074f9f13f4f8c08b0e13bcd7e511b5aaf0a9943c144f7d94e",
+   "size": 20137
+  },
+  "results/summary.txt": {
+   "sha256": "5fc3965af0080ebbab10672693be9c6bfd1c5cec0e386fed556e60c8a8a3cb43",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "311cb72dec3a1bd0e1abf33834e1346e39d8dd68ecb7c3339f844952b3febabc",
+  "run_id": "2026-12-22_093826Z_bench_290f34b"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "290f34ba423f70d6314894effc80752c9c3ea2cf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T09:38:27Z",
+  "dirty": true,
+  "duration_s": 24.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_093827Z_bench_290f34b",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 265,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Benchmark records between real swarm managers (NBS-34)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "63cb7d4cfd97229237fa1ca7ed6caeb2f6b77ec837d729c2342e21be651ae847",
+   "size": 1713
+  },
+  "command.txt": {
+   "sha256": "d9f3a591e8a9d43e4f150aaad7a6d0e16c12850519b752df7230a85b9d1ac79d",
+   "size": 129
+  },
+  "environment.md": {
+   "sha256": "1f68ca8d7d8c2801e5003e3eef4e9e4ace9cff811c2740471e313be384222010",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "c9b5a668888b4bf51f4f2261a49ab11f5934c7ecdd0851ee42391669bf92c170",
+   "size": 273
+  },
+  "results/summary.txt": {
+   "sha256": "1234bce9b6743ef941014ad1bba6dd9f652d74fa17ae165238d400f4a8cec0fd",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ef4b7ce6b4d5fb017902cf2613ccc5dfaa4942425bd833bd71e9b4ebdf885e58",
+  "run_id": "2026-12-22_044518Z_bench_1304f41"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "5b9de4802f6b47ea38822e480ae3a05b1a47a6b3",
+  "count_unit": "",
+  "date_utc": "2026-12-22T04:58:03Z",
+  "dirty": false,
+  "duration_s": 123.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_045803Z_bench_5b9de48",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-24 model alias gate (real Epoch AI, LMArena, Hugging Face, DeepSeek card)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

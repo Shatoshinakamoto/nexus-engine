@@ -33,7 +33,7 @@ function ModelCard({ m, onSaved }: { m: NeuroModelSettings; onSaved: () => void 
 
   const save = async () => {
     // Expert mass only applies to MoE models; leave it unchanged on dense models.
-    const r = neuroBody(m.model, kind, value, m.moe ? mass : undefined);
+    const r = neuroBody(m.model, kind, value, m.moe ? mass : undefined, m.profile !== null);
     if ("error" in r) return toast("danger", r.error);
     setSaving(true);
     const done = await act(bridge.runtime.call("neuroSet", r.body), `Settings applied to ${m.model}`);

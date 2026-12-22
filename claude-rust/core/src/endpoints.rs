@@ -618,6 +618,9 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     "share_nxn",
                     "share_nxu",
                     "share_diag",
+                    "share_community",
+                    "share_ipfs",
+                    "share_bench",
                     "inference_enabled",
                     "inference_peers",
                     "training_enabled",
@@ -661,6 +664,21 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             enc(&param(o.get("cid"), ""))?
         )),
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
+        // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
+        "sharePack" => EndpointCall::post(
+            "/v1/nexus/swarm/share/pack",
+            Value::Object(pick_keys(
+                &o,
+                &[
+                    "source", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
+                    "pointer_only", "source_urls", "apply_redaction", "hybrid", "dry_run",
+                ],
+            )),
+        ),
+        // CSH-20/21: optional public IPFS (off by default, refused in Offline Mode).
+        "shareIpfsStatus" => EndpointCall::get("/v1/nexus/swarm/share/ipfs/status"),
+        "shareIpfsFetch" => EndpointCall::post("/v1/nexus/swarm/share/ipfs/fetch", Value::Object(pick_keys(&o, &["manifest"]))),
+        "shareIpfsPin" => EndpointCall::post("/v1/nexus/swarm/share/ipfs/pin", Value::Object(pick_keys(&o, &["package"]))),
         // P2P porting plan (Phase A step 3, Phase D): owner-local P2P-AI control, backed by nexus-p2p-core in the
         // runtime. Only the listed keys pass (CWE-915); the runtime checks every value against the options list.
         "p2pControlStatus" => EndpointCall::get("/v1/nexus/p2p/control"),

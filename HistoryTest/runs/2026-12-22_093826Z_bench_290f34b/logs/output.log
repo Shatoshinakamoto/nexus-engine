@@ -1,0 +1,6 @@
+sharing runs with the three switches on
+all four routes refuse a caller without the management token
+a signed job is kept once, listed, and returned byte for byte (bafkreib22rjojxprrny652b2nnrvn56shaejz2otvgcih5p42xqon55viu)
+an altered record, other bytes, a bad limit and an unknown id are refused
+switch off: nothing served or accepted; switch on again: the record is still there, verified again
+benchmark record routes in the real runtime: PASS

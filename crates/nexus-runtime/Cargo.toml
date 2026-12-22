@@ -49,6 +49,8 @@ nexus-p2p-profile.workspace = true
 nexus-swarm.workspace = true
 # Community sharing hub (CSH-12b): signed packages, block store, block protocol and fetch engine.
 nexus-share.workspace = true
+# Benchmark records between peers (NBS-34): record store, protocol and sync step. Workspace crate, no new third-party code.
+nexus-bench.workspace = true
 # Opt-in fourth mode private knowledge mesh (Domain VI) for the /v1/nexus/mesh and /v1/nexus/skills routes
 # (mesh_routes.rs). Workspace crate; its only new third-party code is the toml parser already in Cargo.lock.
 nexus-mesh.workspace = true

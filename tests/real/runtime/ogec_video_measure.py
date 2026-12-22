@@ -7,7 +7,7 @@ wide photo, a small object moving over a still background), then run examples/og
 image-to-image on every whole frame, the baseline) and `loop` (refine only the changed part). Writes the JSON lines,
 the output clips as MP4 and a first/last-frame strip per clip for visual review.
 Inputs: --bench (example binary), --sd (SD-Turbo folder), --bg / --pan / --obj (photos), --out (new folder),
---frames (2..=64), --clips (comma list of static, pan, action), --modes (comma list of predict, proxy, perframe, loop), --outlier (0..=1, OGEC-9b outlier share), --memory (0/1, OGEC-9b background memory), --painted (0/1, OGEC-9b painted context), --settle (0..=8, OGEC-9b settle radius), --side (256/384/512), --min-box (64..512, smallest refined box), --box-strength (0.05..=1, strength for boxes smaller than the frame; default min(--strength, 0.2)), --steps (1..=4), --strength (0.05..=1).
+--frames (2..=64), --clips (comma list of static, pan, action), --modes (comma list of predict, proxy, perframe, loop), --outlier (0..=1, OGEC-9b outlier share), --memory (0/1, OGEC-9b background memory), --painted (0/1, OGEC-9b painted context), --settle (0..=8, OGEC-9b settle radius), --plate (0..=64, OGEC-9c look-ahead window in frames, 0 = off), --side (256/384/512), --min-box (64..512, smallest refined box), --box-strength (0.05..=1, strength for boxes smaller than the frame; default min(--strength, 0.2)), --steps (1..=4), --strength (0.05..=1).
 --backend (auto | ffmpeg | numpy, 2026-12-07): how the clips are built; `auto` uses ffmpeg when it is on PATH, else
 numpy (`_ogec_clips.py`; PNG photos, or any photo when Pillow is installed). Numbers are compared only between runs
 with the same backend.
@@ -31,6 +31,7 @@ ap.add_argument("--settle", type=int, default=2, choices=range(0, 9))  # OGEC-9b
 ap.add_argument("--painted", type=int, default=0, choices=[0, 1])  # OGEC-9b painted context on/off
 ap.add_argument("--memory", type=int, default=0, choices=[0, 1])  # OGEC-9b background memory on/off
 ap.add_argument("--outlier", type=float, default=0.01)  # OGEC-9b outlier share; 1.0 = OGEC-9 behaviour
+ap.add_argument("--plate", type=int, default=8, choices=range(0, 65))  # OGEC-9c look-ahead window in frames, 0 = off
 ap.add_argument("--steps", type=int, default=2)
 ap.add_argument("--strength", type=float, default=0.5)
 ap.add_argument("--backend", default="auto", choices=["auto", "ffmpeg", "numpy"])
@@ -48,6 +49,7 @@ if a.box_strength is not None:
         sys.exit("box-strength 0.05..=1")
     os.environ["OGEC_VIDEO_BOX_STRENGTH"] = str(a.box_strength)
 os.environ["OGEC_VIDEO_SETTLE"] = str(a.settle)
+os.environ["OGEC_VIDEO_PLATE"] = str(a.plate)
 N = a.frames
 PROMPT = "an oil painting, thick brush strokes, vivid colours"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

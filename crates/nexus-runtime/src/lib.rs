@@ -114,6 +114,7 @@ pub mod doc_convert;
 pub mod doc_ocr;
 // NTI-105: opt-in grounded front matter for converted documents (local model on loopback).
 pub mod front_matter;
+pub mod front_matter_signers;
 // NTI-72: repairs PDF tables that swallowed the following list (runs inside the docconv helper).
 pub mod pdf_table_repair;
 // NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
@@ -315,6 +316,8 @@ pub mod lora_native;
 pub mod lora_overlay;
 pub mod lora_train;
 pub mod lora_tune;
+/// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS), opt-in `NEXUS_LOWBIT_NATIVE=1`.
+pub mod lowbit;
 pub mod media_content_gate;
 pub mod media_inject;
 pub mod media_minor_detector;
@@ -500,6 +503,8 @@ pub mod training_consent_link;
 pub mod unx_routes;
 pub mod video_audio_backend;
 // Fourth mode private knowledge mesh HTTP API (CAP-537/538), opt-in via <models_dir>/.nexus-mesh/nexus-mesh.toml.
+/// Benchmark records between peers over community sessions (network benchmark scoring, NBS-34).
+pub mod bench_swarm;
 /// Opt-in category database routes (`/v1/nexus/catdb/*`) and the chat context hook (crate nexus-catdb).
 pub mod catdb_routes;
 /// DBA-11: opt-in read-only public snapshot endpoints (`/v1/nexus/public/catdb/*`).
@@ -522,6 +527,7 @@ pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
+pub mod share_ipfs;
 pub mod share_node;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).
 pub mod share_routes;
@@ -552,15 +558,15 @@ pub mod voice_clone_worker;
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
 pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats, SliceWork};
 pub use engine::{
-    batched_forward_enabled, compaction_marker, embed_lookup, matvec_tensor, matvec_tensor_batch,
-    matvec_tensor_group_threads, matvec_tensor_threads, server_prefix_cache_default,
-    set_prefix_cache_default, sharded_matvec_count, BatchToken, CompactReport, GenSession,
-    GenerationResult, ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats,
-    SessionCheckpoint, SpecOptions, SpecReport, StepPlan, COMPACT_MARGIN, KV_PAGE_TOKENS,
-    MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_COMPACTIONS, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK,
-    MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS, MAX_MIN_THINK_TOKENS, MAX_PROMPT_BYTES,
-    MAX_THINK_EXTENSIONS, MIN_COMPACT_TAIL, PREFIX_CACHE_DEFAULT_ENTRIES, SWA_RECLAIM_MARGIN,
-    THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
+    batched_forward_enabled, batched_verify_enabled, chain_takes_batched_pass, compaction_marker,
+    embed_lookup, matvec_tensor, matvec_tensor_batch, matvec_tensor_group_threads,
+    matvec_tensor_threads, server_prefix_cache_default, set_prefix_cache_default,
+    sharded_matvec_count, BatchToken, CompactReport, GenSession, GenerationResult, ImageSpan,
+    InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
+    SpecReport, StepPlan, COMPACT_MARGIN, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES,
+    MAX_COMPACTIONS, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS,
+    MAX_MIN_THINK_TOKENS, MAX_PROMPT_BYTES, MAX_THINK_EXTENSIONS, MIN_COMPACT_TAIL,
+    PREFIX_CACHE_DEFAULT_ENTRIES, SWA_RECLAIM_MARGIN, THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
 };
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{

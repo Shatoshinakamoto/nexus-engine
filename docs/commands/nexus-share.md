@@ -7,10 +7,11 @@ Command-line front of the community sharing hub core (plan rows CSH-1..CSH-7; fe
 ## Synopsis
 
 ```text
+nexus-share --version
 nexus-share cid PATH
 nexus-share pack SRC --out DIR --kind KIND --name NAME --version X.Y.Z --title TEXT --summary TEXT
                  --licence SPDX --key-dir DIR [--pq] [--category C]... [--tag T]... [--readme PATH]
-                 [--apply-redaction] [--keep-staged] [--mature] [--parent CID] [--pointer-only --source-url URL]...
+                 [--dry-run] [--apply-redaction] [--keep-staged] [--mature] [--parent CID] [--pointer-only --source-url URL]...
 nexus-share verify DIR [--require-pq]
 nexus-share install DIR --to NEWDIR [--require-pq] [--max-bytes N]
 nexus-share inspect-lora PATH
@@ -20,16 +21,23 @@ nexus-share fit (--adapter PATH | --manifest FILE) --model PATH [--hash] [--line
 nexus-share index-add MANIFEST... --index FILE [--require-pq]
 nexus-share index-merge PAGE... --index FILE [--issuer KEY]... [--require-pq]
 nexus-share search [TEXT] --index FILE [FILTERS]
+nexus-share index-scores SCORES_JSON --index FILE
 nexus-share show CID --index FILE
 nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
-nexus-share preview --manifest FILE --content DIR
+nexus-share preview --manifest FILE --content DIR [--results BLOCK_MD]
 nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
 nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
 nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
 nexus-share availability --manifest FILE LEASE_FILE...
+nexus-share vote --manifest FILE --key-dir DIR --out FILE (--works | --broken) [--with LABEL] [--note TEXT] [--pq]
+nexus-share votes --manifest FILE VOTE_FILE...
+nexus-share away --manifest FILE... --key-dir DIR --out FILE [--days N] [--pq]
+nexus-share recruit --manifest FILE... [--lease FILE]... [--away FILE]... [--seeding CID]...
+                    [--free-bytes N] [--max-item-bytes N] [--max-items N]
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
-         [--limit N] [--offset N]
+         [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
+         [--sort newest|score|type|value] [--limit N] [--offset N]
 ```
 
 ## Commands and flags
@@ -38,9 +46,11 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 |---|---|---|---|---|
 | `cid` | file or folder | - | Prints the IPFS-compatible CID (same as `ipfs add --cid-version=1`) | read only |
 | `pack` | source folder | - | Copies to `DIR/content` (staging), redacts, checks the kind, signs `DIR/manifest.json`, writes `DIR/content.car` and `DIR/redaction-report.json`, then removes the staging copy. The package is only `manifest.json` + `content.car` | source folder never changed |
+| `--version` | - | - | Prints the program version | |
+| `--dry-run` | - | off | With `pack`: checks everything and prints the review (files, findings by line and kind, unscanned files) without writing the package or making a key | **run this first**; the secret itself is never printed |
 | `--keep-staged` | - | off | Keep `DIR/content`, the unsigned staged copy, to review what was redacted. `verify`/`install` never read it | **unsigned working data, not the package** |
 | `--out` | new folder | required | Output folder; must not exist | no overwrite |
-| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow` (`embodied-pack nxdb-pack dataset` are refused for now) | per-kind file allow-list |
+| `--kind` | kind id | required | `quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack dataset` (`dataset` only with `NEXUS_SHARE_DATASETS=on`) | per-kind file allow-list |
 | `--name` / `--version` / `--title` / `--summary` / `--licence` | text | required | Manifest fields ([format](../files/share-package-format.md)) | validated |
 | `--key-dir` | folder | required | Holds `share-ed25519.pk8` (created owner-only on first use) and, with `--pq`, `mldsa65.pk8` | keep private; refused if readable by others |
 | `--pq` | - | off | Also sign with ML-DSA-65 (hybrid, both required) | post-quantum ready |
@@ -53,7 +63,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `verify` | package folder | - | Checks signature, CAR blocks, root, every file, kind and compat; unpacks to a temp folder and removes it | fails closed |
 | `install` + `--to` | new folder | required | Same checks, keeps the files | folder removed on any failure |
 | `--require-pq` | - | from `NEXUS_REQUIRE_PQ` | Refuse Ed25519-only signatures | |
-| `--max-bytes` | integer | 1 GiB | Install size cap (raise for models) | zip-bomb guard |
+| `--max-bytes` | integer | signed size + 2 % + 64 MiB (max 4 TiB) | Install size cap; the default comes from the verified manifest's file sizes (CSH-22) | zip-bomb guard |
 | `inspect-lora` | adapter | - | Prints the LoRA compat block (`.nxu`, PEFT folder or `adapter_model.safetensors`, GGUF LoRA) | header-only read |
 | `profile` + `--hash` | model | no hash | Prints format, architecture, family, layer count and the model compat block; `--hash` adds the weights SHA-256 (slow) | header-only unless `--hash` |
 | `fit` | - | - | Grades an adapter (file or verified LoRA manifest) against a model | `--manifest` verifies the signature first |
@@ -71,19 +81,37 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--pq-only` | - | off | Only hybrid (post-quantum) signed listings | |
 | `--mature` | - | off | Include mature listings (also a `pack` flag that labels a package) | follows the person's switch |
 | `--latest` | - | off | Only the newest version per publisher and name | |
+| `index-scores` | scores file | - | Loads a `nexus-bench-scores-v1` file (from `nexus-bench export`, NBS-26) as the index's benchmark scores; a full snapshot that replaces earlier scores; prints `models`, `listed`, `scoring_version`. A listing matches by its listing CID, else (one-file listings) its file CID, else its content root CID | unsigned derived data: load only your own export; strict reader, 256 MiB cap |
+| `--min-score` | integer 0..1000 | none | Only listings whose Universal Score is at least N | range-checked, bound |
+| `--type` / `--min-type-score` | signature (`t2t`, `t2i`, ...) / integer 0..1000 | none / 0 | Only listings with a score for this model type, at least N; `--min-type-score` needs `--type` | slug allow-list, bound |
+| `--bench-verified` | - | off | Only listings with a Universal Score from network-verified results alone (not the publisher MFA badge) | |
+| `--sort` | `newest`, `score`, `type`, `value` | `newest` (best text match first with search text) | Order by Universal Score, by the `--type` score, or by score per GiB of peak memory; unscored listings last | `type` needs `--type` |
 | `--limit` / `--offset` | integers | 50 / 0 | Paging; limit capped at 200 | |
 | `show` | manifest CID | - | Prints the stored manifest | |
 | `snapshot` | - | - | Writes signed pages `page-0001.json`... of the matching listings to a new folder | signs with your key |
-| `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package | 256 KiB cap, symlinks refused |
-| `seed` | package folder | - | Reads `content.car`, checks every block, stores the blocks in `--store` | blocks re-hashed |
+| `preview` | - | - | Prints the README preview (`markdown`, `generated`, `truncated`) of an installed package. Whatever the publisher put between `<!-- nexus-bench:start -->` and `<!-- nexus-bench:end -->` is replaced by a "pending" note, and a publisher line imitating the network heading is labelled as publisher text (NBS-25) | 256 KiB cap, symlinks refused; publisher cannot fake network results |
+| `--results` | Markdown file ≤ 64 KiB | none | The network's block from this node's `nexus-bench block`; fills the section (or is appended) | must start with the network heading |
+| `seed` | package folder | - | Verifies `manifest.json` and its licence rules first (pointer-only and no-redistribute models are refused: `pointer_only`, `licence_pointer_only:*`), then reads `content.car`, checks every block, stores the blocks in `--store` | blocks re-hashed; licence gate (CSH-22) |
 | `--store` | folder | required | Block store (created 0700; must not be a link) | holds what you seed or fetched |
 | `--store-max-bytes` | integer | 20000000000 | Store cap (plan decision CSH-D3) | disk exhaustion guard |
 | `fetch` | - | - | Fetches the manifest's content from `--peer-store` folders in parallel (protocol bytes as over the swarm), bans a peer on a wrong block, resumes from `--store`, then installs into `--to` with every install check | fails closed; `--to` removed on failure |
 | `--peer-store` | folder, repeatable | required | A block store acting as a peer | read only |
 | `lease` | - | - | Signs a provider lease for the manifest (`--days` default 14, 1..30; `--node` your swarm key hex) and writes it to the new file `--out` | signs with your key |
 | `availability` | lease files | - | Verifies leases for this exact listing and prints providers, state (`healthy`/`fragile`/`unavailable`) and `recruit` | wrong-package leases are counted as rejected |
+| `vote` | - | - | Signs a vote on the verified manifest's item version and writes it to the new file `--out` (CSH-25) | signs with your key; refuses an existing `--out` |
+| `--works` / `--broken` | switch | one required | The verdict | - |
+| `--with` | label, 1..160 of `A-Za-z0-9._-:/@+` | none (the item itself) | What it was tried with (model, quant, runtime) | allow-listed (`bad_with`) |
+| `--note` | text, at most 280 characters | none | Short plain-text note | control characters refused (`bad_note`) |
+| `votes` | vote files | - | Verifies votes for this exact item version and prints `tally` (per `with`: works, broken, Wilson `score`) and `rejected` | publisher's own votes and wrong-item votes never count |
+| `away` | `--manifest` files (repeatable) | - | Publisher-away mode (CSH-13): signs a `nexus-share-away-v1` request asking seeders to keep these listings up | only your own listings (`not_your_listing`); 1-500 items |
+| `--days` (away) | integer | 30 | Length of the away request, clamped to 1..30 | bounded lifetime |
+| `recruit` | `--manifest` files (the items you follow) | - | Recruit action (CSH-13): prints `picks`, the items this node should seed now (below 3 providers or ending within 2 days; seedable licence; not yet seeded), fewest providers first | licence rules apply; picks fit the budget |
+| `--lease` / `--away` | files, repeatable | none | Leases and away requests to count; unverifiable ones are skipped; an away request counts only for its signer's listings | cannot make you host other people's items |
+| `--seeding` | manifest CID, repeatable | none | Items this node already seeds (skipped) | |
+| `--free-bytes` / `--max-item-bytes` / `--max-items` | integers | 20000000000 / 4 GiB / 3 (max 100) | Budget for the picks | disk exhaustion guard |
 
-Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). Output: pretty JSON on
+Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). `NEXUS_SHARE_DATASETS`
+(`on/1/true` enables the `dataset` kind for pack, verify, install and fetch; anything else keeps it off, CSH-26). Output: pretty JSON on
 stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error: secrets_found:2:persona.md`),
 2 usage.
 
@@ -94,6 +122,10 @@ stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error
 nexus-share cid adapter.safetensors
 # Common: does this shared adapter fit my model?
 nexus-share fit --manifest pkg/manifest.json --model ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+# Common: load benchmark scores, then list text models scoring at least 600 on T->T, best first.
+nexus-bench export ./records --out scores.json
+nexus-share index-scores scores.json --index ~/.nexus/share/index.sqlite
+nexus-share search --index ~/.nexus/share/index.sqlite --kind model --type t2t --min-type-score 600 --sort type
 # Advanced: publish a quorum with a hybrid signature, then install it on another machine.
 nexus-share pack ./council --out ./council-pkg --kind quorum --name review-council --version 1.0.0 \
   --title "Review council" --summary "Four seats that review code changes." --licence MIT \

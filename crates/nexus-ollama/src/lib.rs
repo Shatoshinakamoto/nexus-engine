@@ -130,9 +130,9 @@ pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
 pub use lmstudio::{discover_lmstudio_dir, list_lmstudio_models, LmStudioKind, LmStudioModel};
 pub use nexus_format::{
     ConversionReport, DirectRegion, DirectRegionData, HardwareProfileHint, LayerConversionMetrics,
-    NexusFile, NexusHeader, NexusManifest, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry,
-    NexusTokenizer, PayloadVerification, NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION, NEXUS_HEADER_SIZE,
-    NEXUS_MAGIC,
+    LowBitKind, NexusFile, NexusHeader, NexusManifest, NexusSourceInfo, NexusTensorDtype,
+    NexusTensorEntry, NexusTokenizer, PayloadVerification, NEXUS_ALIGNMENT, NEXUS_FORMAT_VERSION,
+    NEXUS_HEADER_SIZE, NEXUS_MAGIC,
 };
 pub use ollama::{
     discover_models_dir, list_ollama_models, list_unavailable_ollama_models, parse_ollama_manifest,

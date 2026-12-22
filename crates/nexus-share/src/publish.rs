@@ -12,7 +12,10 @@
 // Security controls:
 //   - CWE-532 / CWE-200 / CWE-798 / NIST AU-9: every text file goes through nexus-redact (`redact_counted`, the same
 //     rules as logs and `nexus pack`); by default any finding STOPS the publish with the list of files, and the
-//     publisher must choose `apply_redaction` to publish the cleaned copy. The report is hashed into the manifest.
+//     publisher must choose `apply_redaction` to publish the cleaned copy. The report (rule and line per finding,
+//     never the text) is hashed into the manifest. Files with unknown extensions are cleaned too when they hold text;
+//     titles, summaries, tags and file names are never changed silently: a finding there refuses the package.
+//   - CWE-88: file names starting with `-` are refused, so nobody's `tool *` reads one as an option.
 //   - CWE-22 / CWE-59: relative path allow-list, links refused, output folders must not exist.
 //   - CWE-345 / CWE-347: install checks signature, CAR blocks, root CID, each file's SHA-256 + CID + size, that no
 //     extra file is present, the kind check again, and that the derived `compat` equals the signed one.
@@ -37,8 +40,9 @@ use crate::manifest::{
 };
 use crate::unixfs::{add_dir, add_file, unpack, NullSink, UnpackLimits};
 
-/// Redaction rule-set id written into manifests (nexus-redact rules, version 1).
-pub const REDACTION_RULES: &str = "nxred1";
+/// Redaction rule-set id written into manifests. Version 2 (2026-12-22) adds GitLab, Google, npm, Stripe and JWT token
+/// shapes and cleans text files of any extension; packages that say `nxred1` stay valid.
+pub const REDACTION_RULES: &str = "nxred2";
 
 /// Extensions scanned as text.
 const TEXT_EXT: &[&str] = &[
@@ -69,11 +73,23 @@ pub struct PackOptions {
     pub created_at: String,
 }
 
-/// One file's redaction count.
+/// Largest file with an unknown extension that is looked at as text (bigger ones are data, not prose).
+const MAX_SNIFF: u64 = 16 << 20;
+
+/// One finding in a file: line (from 1) and rule name, never the text (CWE-532).
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct LineFinding {
+    pub line: usize,
+    pub rule: &'static str,
+}
+
+/// One file's redaction count and where the findings are.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct FileRedaction {
     pub path: String,
     pub removed: u64,
+    /// At most `nexus_redact::MAX_FINDINGS`.
+    pub findings: Vec<LineFinding>,
 }
 
 /// What the publish step removed (saved beside the manifest, hashed into it).
@@ -83,6 +99,8 @@ pub struct RedactionReport {
     pub rules: Vec<String>,
     pub files: Vec<FileRedaction>,
     pub removed: u64,
+    /// Files copied as they are because they are not text (weights, images); nothing was searched in them.
+    pub not_scanned: Vec<String>,
 }
 
 /// Result of [`stage`].
@@ -132,16 +150,65 @@ fn is_text(rel: &str) -> bool {
         || rel == "NOTICE"
 }
 
+/// The text of `p` when it is one: known text extensions must be UTF-8; any other file up to [`MAX_SNIFF`] counts as
+/// text when it is UTF-8 without NUL bytes (`.rst`, `.sql`, `Dockerfile`), so an unusual name does not skip cleaning.
+///
+/// # Errors
+/// `read_failed`, `not_utf8:<p>`.
+fn text_of(rel: &str, p: &Path) -> Result<Option<String>, String> {
+    let known = is_text(rel);
+    if !known && std::fs::metadata(p).map_err(|_| "read_failed")?.len() > MAX_SNIFF {
+        return Ok(None);
+    }
+    let bytes = std::fs::read(p).map_err(|_| "read_failed")?;
+    match String::from_utf8(bytes) {
+        Ok(t) if known || !t.contains('\0') => Ok(Some(t)),
+        Err(_) if known => Err(format!("not_utf8:{}", crate::unixfs::sanitize(rel))),
+        _ => Ok(None),
+    }
+}
+
+/// Refuses secrets and personal details in the text a listing shows: title, summary, tags.
+///
+/// # Errors
+/// `secrets_in:<field>`. Never repaired silently: the person wrote this text and should see it change.
+fn check_listing_text(o: &PackOptions) -> Result<(), String> {
+    let tags = o.tags.join("\n");
+    for (field, text) in [
+        ("title", &o.title),
+        ("summary", &o.summary),
+        ("tags", &tags),
+    ] {
+        // SECURITY: this text is signed and shown in every index, outside the file redaction (CWE-200).
+        if nexus_redact::redact_counted(text).1 > 0 {
+            return Err(format!("secrets_in:{field}"));
+        }
+    }
+    Ok(())
+}
+
 /// Copies `src` into the new folder `staging`, redacts, checks and describes it.
 ///
 /// # Errors
+/// `secrets_in:<field>` (title, summary, tags), `secrets_in:file_name`,
 /// `staging_exists`, `bad_path:<p>`, `secrets_found:<n>:<files>` (when `apply_redaction` is off), `not_utf8:<p>`,
 /// kind errors, manifest check errors.
 pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, String> {
     if staging.exists() {
         return Err("staging_exists".into());
     }
+    check_listing_text(o)?;
     let files = list_files(src)?;
+    for (rel, _) in &files {
+        // SECURITY: `-rf.md` would be read as an option by commands run over `*` (CWE-88); checked before any write.
+        if rel.split('/').any(|s| s.starts_with('-')) {
+            return Err(format!("bad_path:{}", crate::unixfs::sanitize(rel)));
+        }
+        if nexus_redact::redact_counted(rel).1 > 0 {
+            return Err("secrets_in:file_name".into());
+        }
+    }
+    let mut not_scanned = Vec::new();
     std::fs::create_dir_all(staging).map_err(|_| "write_failed")?;
     let mut red = Vec::new();
     let mut removed = 0u64;
@@ -154,21 +221,26 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         if let Some(parent) = dst.parent() {
             std::fs::create_dir_all(parent).map_err(|_| "write_failed")?;
         }
-        if is_text(rel) {
-            let bytes = std::fs::read(p).map_err(|_| "read_failed")?;
-            let text = String::from_utf8(bytes)
-                .map_err(|_| format!("not_utf8:{}", crate::unixfs::sanitize(rel)))?;
+        if let Some(text) = text_of(rel, p)? {
             // SECURITY: the shared NEXUS redaction rules (keys, tokens, emails, home paths, private IPs) (CWE-532).
             let (clean, n) = nexus_redact::redact_counted(&text);
             if n > 0 {
                 red.push(FileRedaction {
                     path: rel.clone(),
                     removed: n as u64,
+                    findings: nexus_redact::scan(&text)
+                        .into_iter()
+                        .map(|f| LineFinding {
+                            line: f.line,
+                            rule: f.rule,
+                        })
+                        .collect(),
                 });
                 removed += n as u64;
             }
             std::fs::write(&dst, clean.as_bytes()).map_err(|_| "write_failed")?;
         } else {
+            not_scanned.push(rel.clone());
             std::fs::copy(p, &dst).map_err(|_| "write_failed")?;
         }
     }
@@ -177,6 +249,7 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         rules: vec![REDACTION_RULES.into()],
         files: red,
         removed,
+        not_scanned,
     };
     if removed > 0 && !o.apply_redaction {
         // SECURITY: fail closed; the staging copy (already cleaned) is removed so nothing half-done is left.
@@ -190,6 +263,16 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         return Err(format!("secrets_found:{removed}:{}", names.join(",")));
     }
     let kr = check_content(o.kind, staging)?;
+    if !o.pointer_only {
+        // SECURITY / licence (CSH-22): full model copies only when the licence allows redistribution (fail closed).
+        let rels: Vec<String> = list_files(staging)?.into_iter().map(|(r, _)| r).collect();
+        if let Err(e) =
+            crate::licence::check_full_copy(o.kind, &o.licence, rels.iter().map(String::as_str))
+        {
+            let _ = std::fs::remove_dir_all(staging);
+            return Err(e);
+        }
+    }
     let mut entries = Vec::new();
     for (rel, p) in list_files(staging)? {
         let (sha, bytes) = sha256_hex(&p)?;
@@ -260,6 +343,160 @@ pub fn stage(src: &Path, staging: &Path, o: &PackOptions) -> Result<Staged, Stri
         report_json,
         root,
     })
+}
+
+/// Makes a new folder with a random name in the temp folder that only this account can open.
+///
+/// # Errors
+/// `temp_failed`.
+///
+/// # Security
+/// 128 random bits, created (never reused) with mode 0700, so another account cannot prepare or read it (CWE-377,
+/// CWE-379). On Windows the temp folder already belongs to the account.
+pub fn private_temp_dir() -> Result<PathBuf, String> {
+    use ring::rand::SecureRandom;
+    let mut r = [0u8; 16];
+    ring::rand::SystemRandom::new()
+        .fill(&mut r)
+        .map_err(|_| "temp_failed")?;
+    let p = std::env::temp_dir().join(format!("nexus-share-{}", hex::encode(r)));
+    #[allow(unused_mut)]
+    let mut b = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
+    b.create(&p).map_err(|_| "temp_failed")?;
+    Ok(p)
+}
+
+/// What publishing `src` would do, for the person to look at first: files and sizes, what would be removed (rule and
+/// line, never the text), what was not searched, labels. Nothing is signed; the working copy is removed.
+///
+/// # Errors
+/// The [`stage`] codes and `temp_failed`.
+pub fn review(src: &Path, o: &PackOptions) -> Result<serde_json::Value, String> {
+    let tmp = private_temp_dir()?;
+    let r = stage(
+        src,
+        &tmp.join("content"),
+        &PackOptions {
+            apply_redaction: true,
+            ..o.clone()
+        },
+    );
+    let _ = std::fs::remove_dir_all(&tmp);
+    let s = r?;
+    let m = &s.manifest;
+    Ok(serde_json::json!({
+        "dry_run": true,
+        "files": m.files.iter().map(|f| serde_json::json!({"path": f.path, "bytes": f.bytes})).collect::<Vec<_>>(),
+        "bytes": m.files.iter().map(|f| f.bytes).sum::<u64>(),
+        "redaction": s.report,
+        "contains_scripts": m.labels.contains_scripts,
+        "root_cid": m.root_cid,
+    }))
+}
+
+/// Loads the publisher's Ed25519 key from `<dir>/share-ed25519.pk8`, creating it owner-only on first use.
+///
+/// # Errors
+/// `key-folder`, `key-unreadable`, `key-malformed`, `key-generation`, `key-write-failed`, nexus-pq-sign key file codes.
+///
+/// # Security
+/// Owner-only file and folder, checked on every load; links and oversized files refused (CWE-59, CWE-732, NIST
+/// SC-12). Errors are fixed codes without key bytes or paths (CWE-209, CWE-532).
+pub fn load_publisher_key(dir: &Path) -> Result<ring::signature::Ed25519KeyPair, String> {
+    use nexus_pq_sign::key_file;
+    use ring::signature::Ed25519KeyPair;
+    let existed = dir.exists();
+    std::fs::create_dir_all(dir).map_err(|_| "key-folder")?;
+    key_file::lock_new_dir(dir, existed)?;
+    let path = dir.join("share-ed25519.pk8");
+    match std::fs::symlink_metadata(&path) {
+        Ok(m) => {
+            if !m.is_file() || m.len() > 4096 {
+                return Err("key-unreadable".into());
+            }
+            key_file::check_private(&path)?;
+            let b = std::fs::read(&path).map_err(|_| "key-unreadable")?;
+            Ed25519KeyPair::from_pkcs8(&b).map_err(|_| "key-malformed".into())
+        }
+        Err(_) => {
+            let pk = Ed25519KeyPair::generate_pkcs8(&ring::rand::SystemRandom::new())
+                .map_err(|_| "key-generation")?;
+            let mut f = key_file::create_private(&path)?;
+            f.write_all(pk.as_ref()).map_err(|_| "key-write-failed")?;
+            f.sync_all().map_err(|_| "key-write-failed")?;
+            Ed25519KeyPair::from_pkcs8(pk.as_ref()).map_err(|_| "key-malformed".into())
+        }
+    }
+}
+
+/// What [`pack`] made.
+#[derive(Debug, Clone, Serialize)]
+pub struct Packed {
+    pub manifest_cid: String,
+    pub root_cid: String,
+    pub publisher_key: String,
+    pub hybrid: bool,
+    pub files: usize,
+    pub redacted: u64,
+    pub contains_scripts: bool,
+}
+
+/// Stages, redacts, signs and exports `src` as a package in the new folder `out` (`manifest.json`, `content.car`,
+/// `redaction-report.json`; also `content/` with `keep_staged`). `out` is removed when anything fails.
+///
+/// `hybrid` adds an ML-DSA-65 signature (FIPS 204) beside Ed25519.
+///
+/// # Errors
+/// `out_exists`, the [`stage`], [`load_publisher_key`] and [`export_car`] codes, `write_failed`.
+pub fn pack(
+    src: &Path,
+    out: &Path,
+    o: &PackOptions,
+    key_dir: &Path,
+    hybrid: bool,
+    keep_staged: bool,
+) -> Result<Packed, String> {
+    use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
+    if out.exists() {
+        return Err("out_exists".into());
+    }
+    let key = load_publisher_key(key_dir)?;
+    let pq = hybrid
+        .then(|| {
+            PqSigningKey::load_or_create_at(&key_path_beside(&key_dir.join("share-ed25519.pk8")))
+        })
+        .transpose()?;
+    std::fs::create_dir_all(out).map_err(|_| "write_failed")?;
+    let r = (|| {
+        let staging = out.join("content");
+        let mut s = stage(src, &staging, o)?;
+        let bytes = s.manifest.sign(&key, pq.as_ref())?;
+        std::fs::write(out.join("manifest.json"), &bytes).map_err(|_| "write_failed")?;
+        std::fs::write(out.join("redaction-report.json"), &s.report_json)
+            .map_err(|_| "write_failed")?;
+        export_car(&staging, &s.root, &out.join("content.car"))?;
+        // SECURITY: read back through the verifier every receiver uses (CWE-345).
+        let v = verify_bytes(&bytes, nexus_pq_sign::hybrid::Policy::default())?;
+        if !keep_staged {
+            std::fs::remove_dir_all(&staging).map_err(|_| "write_failed")?;
+        }
+        Ok(Packed {
+            manifest_cid: v.manifest_cid.to_string(),
+            root_cid: s.root.to_string(),
+            publisher_key: v.publisher_key,
+            hybrid: v.pq_key_id.is_some(),
+            files: s.manifest.files.len(),
+            redacted: s.report.removed,
+            contains_scripts: s.manifest.labels.contains_scripts,
+        })
+    })();
+    if r.is_err() {
+        // SECURITY: a failed pack leaves no half-made package behind.
+        let _ = std::fs::remove_dir_all(out);
+    }
+    r
 }
 
 /// Writes the staged folder as a CAR file (streamed; blocks in build order).
@@ -449,6 +686,54 @@ mod tests {
     }
 
     #[test]
+    fn model_licence_gate_csh22() {
+        let gguf = crate::tensors::testgguf::gguf(
+            &[("general.architecture", "qwen2")],
+            &[],
+            &[("blk.0.attn_q.weight", vec![64, 64])],
+        );
+        let mk = |tag: &str, licence_file: bool| {
+            let src = tmp(tag);
+            std::fs::write(src.join("model.gguf"), &gguf).unwrap();
+            if licence_file {
+                std::fs::write(src.join("LICENSE"), "MIT licence text").unwrap();
+            }
+            src
+        };
+        let run = |src: &std::path::Path, licence: &str, pointer: bool| {
+            let mut o = opts(Kind::Model);
+            o.licence = licence.into();
+            if pointer {
+                o.pointer_only = true;
+                o.source_urls = vec!["https://huggingface.co/x/y".into()];
+            }
+            let st = tmp("lic-st").join("s");
+            let r = stage(src, &st, &o).map(|_| ());
+            // A refused stage leaves nothing behind.
+            if r.is_err() {
+                assert!(!st.exists());
+            }
+            r
+        };
+        // Attribution licence without a licence file: refused; with one: fine.
+        assert_eq!(
+            run(&mk("lic-a", false), "MIT", false).unwrap_err(),
+            "licence_file_missing"
+        );
+        run(&mk("lic-b", true), "MIT", false).unwrap();
+        // Unknown and no-host licences: full copy refused, pointer-only fine.
+        assert_eq!(
+            run(&mk("lic-c", true), "NOASSERTION", false).unwrap_err(),
+            "licence_pointer_only:licence_unknown"
+        );
+        assert_eq!(
+            run(&mk("lic-d", true), "LicenseRef-MNPL-0.1", false).unwrap_err(),
+            "licence_pointer_only:licence_no_host"
+        );
+        run(&mk("lic-e", true), "NOASSERTION", true).unwrap();
+    }
+
+    #[test]
     fn now_utc_shape() {
         let t = now_utc();
         assert_eq!(t.len(), 20);
@@ -477,6 +762,62 @@ mod tests {
         assert!(std::fs::read_to_string(src.join("persona.md"))
             .unwrap()
             .contains("sk-ant-"));
+    }
+
+    #[test]
+    fn listing_text_file_names_and_unusual_files_are_checked() {
+        let src = tmp("hard");
+        std::fs::write(
+            src.join("SKILL.md"),
+            "---\nname: demo\ndescription: A demo skill.\n---\nBe kind.\n",
+        )
+        .unwrap();
+        let token = format!("glpat-{}", "aB3dE5gH7j".repeat(2));
+        std::fs::write(src.join("notes.rst"), format!("a\nb {token}\n")).unwrap();
+        std::fs::write(src.join("pic.png"), [0u8, 159, 146, 150]).unwrap();
+        let work = tmp("hardw");
+        // The review names file, line and rule, never the token, and signs or keeps nothing.
+        let r = review(&src, &opts(Kind::Skill)).unwrap();
+        assert_eq!(r["redaction"]["files"][0]["path"], "notes.rst");
+        assert_eq!(r["redaction"]["files"][0]["findings"][0]["line"], 2);
+        assert_eq!(r["redaction"]["files"][0]["findings"][0]["rule"], "token");
+        assert_eq!(r["redaction"]["not_scanned"][0], "pic.png");
+        assert!(!r.to_string().contains(&token));
+        let pack_it = |o: &PackOptions, n: &str| {
+            pack(&src, &work.join(n), o, &work.join("keys"), false, false)
+        };
+        // Without consent to clean: refused, and nothing is left.
+        let e = pack_it(&opts(Kind::Skill), "p0").unwrap_err();
+        assert_eq!(e, "secrets_found:1:notes.rst");
+        assert!(!work.join("p0").exists());
+        let mut o = opts(Kind::Skill);
+        o.apply_redaction = true;
+        let p = pack_it(&o, "p1").unwrap();
+        assert_eq!((p.redacted, p.files, p.hybrid), (1, 3, false));
+        assert!(!work.join("p1/content").exists());
+        assert!(
+            !String::from_utf8_lossy(&std::fs::read(work.join("p1/content.car")).unwrap())
+                .contains(&token)
+        );
+        assert_eq!(pack_it(&o, "p1").unwrap_err(), "out_exists");
+        // The listing text is refused, never changed silently.
+        for (f, set) in [
+            (
+                "title",
+                (|o, t| o.title = t) as fn(&mut PackOptions, String),
+            ),
+            ("summary", |o, t| o.summary = t),
+            ("tags", |o, t| o.tags = vec![t]),
+        ] {
+            let mut b = o.clone();
+            set(&mut b, "mail a.b@example.org".into());
+            assert_eq!(pack_it(&b, "p2").unwrap_err(), format!("secrets_in:{f}"));
+        }
+        std::fs::write(src.join("--key.md"), "x").unwrap();
+        assert!(pack_it(&o, "p3").unwrap_err().starts_with("bad_path:"));
+        std::fs::remove_file(src.join("--key.md")).unwrap();
+        std::fs::write(src.join("a.b@example.org.md"), "x").unwrap();
+        assert_eq!(pack_it(&o, "p4").unwrap_err(), "secrets_in:file_name");
     }
 
     #[test]

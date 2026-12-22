@@ -15,7 +15,7 @@
 //   - Sybil limits (OWASP API6 abuse of flows): availability counts distinct provider keys, one lease per key per
 //     package (newest wins); the count is a hint for recruiting seeders, never a trust signal for content, which is
 //     always verified by CID.
-//   - CWE-20 / CWE-400: canonical bytes only, 4 KiB cap, strict struct.
+//   - CWE-20 / CWE-400: canonical bytes only, 16 KiB cap (a hybrid lease is ~11 KB), strict struct.
 // Dependencies: serde/serde_json, ring, nexus-pq-sign, crate::canonical, crate::cid, crate::manifest (SigFields).
 // =============================================================================
 
@@ -42,8 +42,10 @@ pub const SIG_DOMAIN: &str = "nexus-share-lease-v1";
 pub const DEFAULT_DAYS: u64 = 14;
 /// Longest lease.
 pub const MAX_DAYS: u64 = 30;
-/// Largest lease record.
-pub const MAX_BYTES: usize = 4096;
+/// Largest lease record. A hybrid (Ed25519 + ML-DSA-65) lease is about 11 KB because of the post-quantum key and
+/// signature hex, so the cap is 16 KiB (it was 4 KiB, which refused every hybrid lease; found by the Go reader's
+/// cross-language test, 2026-12-22).
+pub const MAX_BYTES: usize = 16 * 1024;
 /// Providers wanted per package before the app stops recruiting.
 pub const TARGET_PROVIDERS: usize = 3;
 
@@ -272,6 +274,19 @@ mod tests {
         assert_eq!(l.sign(&k, None, NOW).unwrap_err(), "bad_node");
         // Not a manifest signature.
         assert!(crate::manifest::verify_bytes(&b, Policy::default()).is_err());
+    }
+
+    #[test]
+    fn hybrid_lease_verifies() {
+        let k = key();
+        let pq = PqSigningKey::generate().unwrap();
+        let m = Cid::of(CODEC_RAW, b"m");
+        let b = Lease::new(&m, &m, None, NOW, 14)
+            .sign(&k, Some(&pq), NOW)
+            .unwrap();
+        assert!(b.len() > 4096 && b.len() <= MAX_BYTES, "{}", b.len());
+        let v = verify(&b, Policy { require_pq: true }, NOW).unwrap();
+        assert_eq!(v.lease.until - v.lease.from, 14 * 86_400);
     }
 
     #[test]

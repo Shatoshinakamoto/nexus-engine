@@ -1,0 +1,2 @@
+[nexus-runtime] listening on http://127.0.0.1:11577 (models_dir=models)
+[nexus-runtime] loaded 'Qwen2.5-Coder-1.5B-Instruct-IQ3_XS.gguf' directly (gguf-direct): 141 of 338 tensors used in place, 1564 MiB transcoded into RAM

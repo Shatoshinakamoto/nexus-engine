@@ -68,6 +68,7 @@ Qwen's own report gives 49.6 % for GSM8K, inside our interval. Evidence:
 | run | `--model-name` | text | `--model` | Display name for the record |
 | run | `--out-dir` | folder | required | Gets `samples.jsonl` (resumable; stored completions are re-scored with the current adapter version), `summary.json`, `result.unsigned.json` |
 | run | `--limit` | int | 0 = all | Seeded subset size (SHA-256(seed:id) order); the record's `n_items` says how many ran |
+| run | `--shard`, `--shards` | int | 0, 1 | Run part `--shard` (from 0) of `--shards` equal parts (1-256) of the chosen items. Parts never overlap and together are the whole choice, so `--limit` is the size of the whole job, not of a part. A part without items is refused (`shard_has_no_items`). Not with `--selection` |
 | run | `--seed` | int | 0 | Subset seed and the request seed |
 | run | `--selection` | file | none | NBS-14 Quick tier: run exactly the items an `nexus-bench irt select` file names (positions in its base item set, rebuilt with the same seeded selection); the record's `config.seed` becomes the selection's seed. Not with `--limit`/`--seed`; the file is size-capped and type-checked |
 | run | `--hardware` | id | `cpu-generic` | Hardware class written into the record (`[a-z0-9-]`, ≤ 48) |
@@ -79,6 +80,16 @@ Qwen's own report gives 49.6 % for GSM8K, inside our interval. Evidence:
 **Environment variables.** Only the one named by `--api-key-env`. **Exit codes:** 0 ok, 1 error (`error: <code>` on
 stderr: `sha256_mismatch`, `pack_refused`, `pack_is_for_another_benchmark`, `adapter_not_runnable`, ...), 2 usage.
 **Output:** JSON summary on stdout; progress on stderr.
+
+## Judge driver (`scripts/bench/nbs_judge_run.py`, NBS-13)
+
+`python3 -I scripts/bench/nbs_judge_run.py --bench PATH --items GSM8K_ITEMS --n N --endpoint URL --model ID
+--judge-cid CID --judge-family F --key-dir DIR --out DIR [--timeout S]` builds an answer-correctness calibration set
+(even items carry the reference answer, odd items a wrong number), asks the judge through `/v1/chat/completions`
+(greedy, 160 tokens), and writes `<item>.commit.json`, `<item>.reveal.json` (calibration), `<item>.secret.json`
+(owner-only), `gold.jsonl`, `replies/` and `summary.json`. A reply without a `Score: N` line is counted as `no_grade`,
+never guessed. `--n` is even, 2-200 (default 20); `--endpoint` must be https or loopback http (CWE-918); `--out`
+must not exist. Needs a non-root account only. Exit 0 ok, 2 bad arguments, 1 on any failure.
 
 ## Security notes
 

@@ -1,0 +1,23 @@
+{"items": 40, "graded": 40, "no_grade": 0}
+{
+  "calibration": {
+    "exact_permille": 475,
+    "judge_key": "[REDACTED:secret]",
+    "judge_model_cid": "bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa",
+    "mae_micro": 525000,
+    "missing": 0,
+    "n": 40,
+    "pass": false,
+    "rubric": "answer-correctness-v1",
+    "within_one_permille": 475
+  },
+  "refused": []
+}
+refused as expected: same_family
+other-family reveal verifies
+refused as expected: wrong_commit
+refused as expected: secret_for_another_commit
+refused as expected: pq_required
+refused as expected: bad_signature
+judge graded 40/40 (no grade 0); calibration n=40 mae=0.525 exact=47.5% within1=47.5% pass=False
+NBS-13 judge gate: PASS

@@ -1,0 +1,11 @@
+id: 2026-12-22_093827Z_bench_290f34b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 265
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 24.7
+commit: 290f34ba423f70d6314894effc80752c9c3ea2cf
+machine: cloud

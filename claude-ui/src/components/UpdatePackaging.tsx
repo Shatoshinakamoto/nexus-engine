@@ -24,7 +24,7 @@ import { Button, Callout, Card, CodeBlock, Field, Input, Segmented } from "./ui"
 /** Sign / pack / unpack card. */
 export function UpdatePackaging() {
   const bridge = useBridge();
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const [sign, setSign] = useState<NxuSignForm>({ adapter: "", base: "", arch: "llama", alpha: "16", rows: "0", steps: "0", days: "30", output: "my-update" });
   const signTask = useRuntimeTask();
   const signProblem = nxuSignProblem(sign);

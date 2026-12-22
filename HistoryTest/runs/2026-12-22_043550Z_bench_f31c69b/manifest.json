@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3718a64c446fafef24c8bde1841a8e0c1483b220f5f85f73682a9b75516f84be",
+   "size": 1608
+  },
+  "command.txt": {
+   "sha256": "bae1b663f275858159bdd25a7e6ccb95f9bc9a4b073a7e6513079927095985b9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "dca78ebe0650ef4aae4b82c4cce2555ac75404af8178482a89a3f67c754f9901",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5bf16d8d6d1e6ed9b7f98959ec5ea2bb90cbe017288162e56a75d09654d6a88c",
+   "size": 818
+  },
+  "results/summary.txt": {
+   "sha256": "acd4950ad91ce3ecc8490cc11a3f8376e93e27791cf81c3ccdb3cd9aa11af44b",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e7899d3a1854cf7fe8ea1d25430c07ca1dee607bdd6e281122509837e2d6ffa",
+  "run_id": "2026-12-22_042800Z_bench_134ee9b"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f31c69bb364f2dd8d8b6689b0992245a1960cf34",
+  "count_unit": "",
+  "date_utc": "2026-12-22T04:35:50Z",
+  "dirty": false,
+  "duration_s": 20.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_043550Z_bench_f31c69b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-28 quality review gate (real Epoch AI data + CLI pack path)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

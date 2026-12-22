@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "19acc59a5d38ffe459497494ced3f2da59a612f09c1bf94425f77ee9bb9fdee7",
+   "size": 1626
+  },
+  "command.txt": {
+   "sha256": "5c1f4a1da8744e9e75102477be91f2401e894c62368836d51c83f2b00b9331b1",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "5cbbdf2537c4965c4cc1b0ff830510f261c1cbd25b91b5c91c92e06a35543e75",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "837917d81bcb288d42787994c0b3938ed621eb7d862a46181ba715d2eaa17915",
+   "size": 655
+  },
+  "results/summary.txt": {
+   "sha256": "8e8f2c0fa019ebe5ee758ac3f2362c0092d8696e52f4b45dd77b36ff801e5dc1",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8c05ff3205726a3349cc8b7c37025b88fc6a7614c96a9ba9e39f1addc036a7ab",
+  "run_id": "2026-12-22_075039Z_bench_f7b3700"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f7b370005cb2ff7522578d6b6d2980493883c99b",
+  "count_unit": "",
+  "date_utc": "2026-12-22T07:50:41Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_075041Z_bench_f7b3700",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NBS-23 gate re-run after NBS-37: single-key flags against the real master queue",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

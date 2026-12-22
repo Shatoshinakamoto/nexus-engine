@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NBS_RECORDS_DIR=/tmp/nbs22/hf NBS_PRIVATE_DIR=/home/user/nexus-p2p-private bash scripts/real/nbs_reviews_real.sh
