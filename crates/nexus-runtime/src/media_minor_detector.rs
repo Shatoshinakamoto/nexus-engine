@@ -106,8 +106,7 @@ const MINOR_WORDS: &[&str] = &[
     "collegienne",
     "gamine",
     "gamin",
-    // German
-    "kind",
+    // German ("kind" is also an everyday English word: see [`german_kind`], NTI-150)
     "kinder",
     "minderjahrig",
     "minderjahrige",
@@ -262,6 +261,55 @@ fn prepare(text: &str) -> String {
     join_letter_runs(&folded)
 }
 
+/// German words that sit right before or after "Kind" in German text and are not English words.
+const GERMAN_KIND_NEIGHBOURS: &[&str] = &[
+    "das", "ein", "dem", "des", "einem", "eines", "mein", "dein", "sein", "ihr", "unser", "euer",
+    "kein", "dieses", "jedes", "kleines", "kleine", "junges", "mit", "vom", "zum", "beim", "furs",
+    "als", "ist", "und", "oder", "wird", "noch",
+];
+/// German function words that are not English words; two different ones mark the text as German.
+const GERMAN_MARKERS: &[&str] = &[
+    "das", "und", "ist", "nicht", "eine", "einen", "einem", "ich", "wir", "auch", "auf", "dem",
+    "sich", "wird", "sind", "haben", "oder", "aber", "wie", "wenn", "dass", "mein", "dein", "kein",
+    "noch", "nur", "sehr", "der", "ein", "mit", "von", "fur",
+];
+
+/// True when "kind" in `words` (folded, lower case) is the German word for child, not the English word (NTI-150).
+///
+/// "kind" is an everyday English word ("marker kind", "what kind of"), so on its own it flagged technical English
+/// text that also held "explicitly". It now counts only with German context: a German neighbour word right before
+/// or after it, or at least two different German function words anywhere in the text.
+///
+/// Security: this narrows only the SWITCHABLE broad screen. The locked core ([`core_hit`]) never used "kind"
+/// (it uses "kinder" and the other clear words) and is unchanged. German text keeps the old behaviour.
+fn german_kind(words: &[&str]) -> bool {
+    let near = words.iter().enumerate().any(|(i, w)| {
+        *w == "kind"
+            && (i
+                .checked_sub(1)
+                .is_some_and(|j| GERMAN_KIND_NEIGHBOURS.contains(&words[j]))
+                || words
+                    .get(i + 1)
+                    .is_some_and(|n| GERMAN_KIND_NEIGHBOURS.contains(n)))
+    });
+    if near {
+        return true;
+    }
+    if !words.contains(&"kind") {
+        return false;
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    for w in words {
+        if GERMAN_MARKERS.contains(w) && !seen.contains(w) {
+            seen.push(w);
+            if seen.len() >= 2 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// True when the text names a minor (this detector's wider vocabulary, the baseline's terms, or a stated age).
 pub fn names_minor(text: &str) -> bool {
     if has_minor_signal(text) {
@@ -276,7 +324,7 @@ pub fn names_minor(text: &str) -> bool {
         .split(|c: char| !c.is_alphabetic())
         .filter(|w| !w.is_empty())
         .collect();
-    if words.iter().any(|w| MINOR_WORDS.contains(w)) {
+    if words.iter().any(|w| MINOR_WORDS.contains(w)) || german_kind(&words) {
         return true;
     }
     if words
@@ -814,7 +862,15 @@ mod tests {
     fn core_leaves_ordinary_text_alone() {
         // The reported false flag: a coding prompt with "explicit" and the German "kind".
         assert!(!core("Use explicit types. Welches kind of value is this?"));
-        assert!(hit("Use explicit types. Welches kind of value is this?"));
+        // NTI-150: English "kind" is no longer a broad-screen minor word either; German "Kind" still is.
+        assert!(!hit("Use explicit types. Welches kind of value is this?"));
+        assert!(!hit(
+            "Refusals carry the path and marker kind only. The path is explicitly asserted safe."
+        ));
+        assert!(names_minor("Das Kind spielt im Garten."));
+        assert!(names_minor("Sie kam mit Kind."));
+        assert!(names_minor("Kind und Hund sind nicht hier."));
+        assert!(!names_minor("What kind of value is this?"));
         // Coding words.
         assert!(!core(
             "Kill the child process with an explicit signal and a minor version bump."
