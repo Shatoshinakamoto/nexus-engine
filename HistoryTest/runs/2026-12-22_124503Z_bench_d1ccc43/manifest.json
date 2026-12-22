@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "72a159052cf1535ee6f4662e6044c1d925e434943ed205be75cdc1f877b6205a",
+   "size": 2506
+  },
+  "command.txt": {
+   "sha256": "c46dbb98a424b64e5c7c00f6c26790dcca8db9617ccd4b7518ec0abaa193b0e9",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "ccf57809169376b25cad443575e26b8b403356d9943f34a18b13de458b08948c",
+   "size": 243
+  },
+  "logs/output.log": {
+   "sha256": "2bdf40a16043f1e4b4921b9a16a90f73758533106365b9d9e5d603922812d48b",
+   "size": 720
+  },
+  "results/summary.txt": {
+   "sha256": "33390d52d005576263e207bc794185299ff93ae4b925c7f8dc8c59e0bcfe2d7f",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "81fd582c4c21fb180b23a195a396ea47bace546b2ac5a8c11a5d872b1e08fc38",
+  "run_id": "2026-12-22_124433Z_bench_d1ccc43"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d1ccc4335c840ff7453aefd9d155da08e72b047f",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:45:03Z",
+  "dirty": false,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_124503Z_bench_d1ccc43",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan decentralized network benchmark scoring and universal score",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real-binary gate for the hardware export: scripts/real/nbs_hardware_export_check.sh (NBS-55)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

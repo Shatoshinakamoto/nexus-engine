@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b7e37e4bba13b7abddb338202eb69829bec81c849980c892335d075ba96aacdc",
+   "size": 2145
+  },
+  "command.txt": {
+   "sha256": "448cac21c77f68ad3610f2600dca3c7cf0ea6ddc2efb3f372c87258b6ed32865",
+   "size": 127
+  },
+  "environment.md": {
+   "sha256": "3d443a2774391f9ba70e8d2f0a5add21e2e33e1e61128ca6ca3ddca60d13e9b8",
+   "size": 268
+  },
+  "logs/output.log": {
+   "sha256": "6cd49e24daf933fda5e6fd1084f1db25003137c9912c719e8efb8684f8b81aae",
+   "size": 2848
+  },
+  "results/summary.txt": {
+   "sha256": "2c5f43bd7ab321dacb3d0b6cccb0bb58a372472d76d025eec7d8ea7e190c0fa9",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "048d98625877a5b575463245b2774f46b41da12293cf9698aa34084a0ad2f706",
+  "run_id": "2026-12-22_124503Z_bench_d1ccc43"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "d1ccc4335c840ff7453aefd9d155da08e72b047f",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:45:25Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_124525Z_bench_d1ccc43",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Plan decentralized network benchmark scoring and universal score",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hardware export from real result records of Qwen2.5-0.5B (NBS-55)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -41,3 +41,5 @@ CARGO_TARGET_DIR=/tmp/nbs-target bash scripts/real/nbs_hardware_export_check.sh
 Security: the check proves on the real binary that one key is one voice and its newest run decides (CWE-345), that
 old and future-dated runs fade out (CWE-613), that the caller's admitted list and the card rule narrow who counts,
 that a changed record or a changed export is refused (CWE-347, CWE-20), and that an existing file is never replaced.
+
+Test evidence: [`2026-12-22_124503Z_bench_d1ccc43`](../../HistoryTest/runs/2026-12-22_124503Z_bench_d1ccc43/RUN.md) (pass).

@@ -565,6 +565,13 @@ the workspace applies.
 
 ## 8. Test evidence
 
+- Scores per hardware class (NBS-55): 10 unit tests in `hardware.rs` and 2 tests that pin the example file to the
+  reader, in [`2026-12-22_124433Z_bench_d1ccc43`](../../HistoryTest/runs/2026-12-22_124433Z_bench_d1ccc43/RUN.md) (119 crate tests passed); the gate
+  `scripts/real/nbs_hardware_export_check.sh` with the real binary in [`2026-12-22_124503Z_bench_d1ccc43`](../../HistoryTest/runs/2026-12-22_124503Z_bench_d1ccc43/RUN.md)
+  (pass); the five real result records of Qwen2.5-0.5B through the export and its reader in
+  [`2026-12-22_124525Z_bench_d1ccc43`](../../HistoryTest/runs/2026-12-22_124525Z_bench_d1ccc43/RUN.md) (pass; two rows at the default 100-item limit, five with
+  `--min-items 60`).
+
 - Runtime pick route (NBS-47): module tests [`2026-12-22_104837Z_bench_13c75d5`](../../HistoryTest/runs/2026-12-22_104837Z_bench_13c75d5/RUN.md) (2 passed) and the built runtime with a real
   model [`2026-12-22_105147Z_bench_13c75d5`](../../HistoryTest/runs/2026-12-22_105147Z_bench_13c75d5/RUN.md) (pass; the picked Qwen2.5-0.5B answered a chat request).
 
