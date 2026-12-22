@@ -555,7 +555,9 @@ No new dependencies. Uses the existing `axum`, `serde`, `serde_json` and `getran
   `NEXUS_REAL_THINK_MODEL` also `thinking_cap_on_a_real_reasoning_model` and
   `thinking_cap_over_http_on_a_real_reasoning_model`), `dialects.rs` `bml11_thinking_budget_is_read_and_checked`,
   `server.rs` `bml11_dialect_think_tests`, `unx_routes.rs` `bml11_dialect_keepalive_tests`, proxy
-  `think_budget_is_checked_and_refused_for_ollama`.
+  `think_budget_is_checked_and_refused_for_ollama`. Runs:
+  [cap on Anthropic requests, keep-alives before and after the fix](../../HistoryTest/runs/2026-12-22_152326Z_runtime-bml_f511157/RUN.md),
+  [two earlier runs with the failures that led to fixes](../../HistoryTest/runs/2026-12-22_152326Z_runtime-bml_d2c5720/RUN.md).
 - Think longer (`MPX-7`): `crates/nexus-runtime/tests/mpx_think.rs` (refusal without a thinking block, caps,
   serial and batched fail closed; real model with `NEXUS_REAL_THINK_MODEL`), proxy
   `think_budget_is_checked_and_refused_for_ollama`. Runs: [Qwen3-0.6B, budgets 0/512/1024](../../HistoryTest/runs/2026-12-05_144101Z_runtime-mpx-think-real_a2d6c5a/RUN.md),

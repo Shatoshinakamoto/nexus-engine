@@ -1,0 +1,25 @@
+=== before the fix, longer prompt
+{"adapter":"anthropic-messages","enabled":true,"enabled_set":["anthropic-messages"],"ok":true}
+
+{"adapter":"responses","enabled":true,"enabled_set":["anthropic-messages","responses"],"ok":true}
+
+/v1/messages: HTTP 200 after 0.2 s
+      0.2 s  'event: message_start\ndata: {"message":{"content":[],"id":"msg_69e4cbbe7543a22d163a3a24","model":"Qwen3-0.6B-Q8_0","role":"assistant","stop_reason":nul'
+    119.3 s  'event: content_block_start\ndata: {"content_block":{"text":"","type":"text"},"index":0,"type":"content_block_start"}\n\nevent: content_block_delta\ndata: '
+  first text after 119.3 s, longest silence 119.1 s, 3 pieces, end after 119.3 s
+=== after the fix, longer prompt
+{"adapter":"anthropic-messages","enabled":true,"enabled_set":["anthropic-messages"],"ok":true}
+
+{"adapter":"responses","enabled":true,"enabled_set":["anthropic-messages","responses"],"ok":true}
+
+/v1/messages: HTTP 200 after 0.2 s
+      0.2 s  'event: message_start\ndata: {"message":{"content":[],"id":"msg_e018adf05457cab0e199a128","model":"Qwen3-0.6B-Q8_0","role":"assistant","stop_reason":nul'
+     15.2 s  ': nexus-router9 reading the prompt\n\nevent: ping\ndata: {"type":"ping"}\n\n'
+     30.2 s  ': nexus-router9 reading the prompt\n\nevent: ping\ndata: {"type":"ping"}\n\n'
+     45.2 s  ': nexus-router9 reading the prompt\n\nevent: ping\ndata: {"type":"ping"}\n\n'
+     60.2 s  ': nexus-router9 reading the prompt\n\nevent: ping\ndata: {"type":"ping"}\n\n'
+     75.2 s  ': nexus-router9 reading the prompt\n\nevent: ping\ndata: {"type":"ping"}\n\n'
+     90.2 s  ': nexus-router9 reading the prompt\n\nevent: ping\ndata: {"type":"ping"}\n\n'
+    105.2 s  ': nexus-router9 reading the prompt\n\nevent: ping\ndata: {"type":"ping"}\n\n'
+    119.2 s  'event: content_block_start\ndata: {"content_block":{"text":"","type":"text"},"index":0,"type":"content_block_start"}\n\nevent: content_block_delta\ndata: '
+  first text after 119.2 s, longest silence 15.0 s, 10 pieces, end after 119.2 s

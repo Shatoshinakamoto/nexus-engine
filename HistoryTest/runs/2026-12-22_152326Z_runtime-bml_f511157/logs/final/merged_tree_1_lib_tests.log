@@ -1,0 +1,55 @@
+tree: df9981458ab7eeca445fd3db2e0385f3067ca6ec
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ cargo test -p nexus-runtime --lib --no-fail-fast -- bml11 nti100 dialect anthropic responses think
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+   (5 lines of build progress left out)
+    Finished `test` profile [unoptimized] target(s) in 2m 33s
+     Running unittests src/lib.rs (target/debug/build/nexus-runtime/4df052a52d74e679/out/nexus_runtime-4df052a52d74e679)
+
+running 19 tests
+test dialects::tests::adapters_are_declared_with_parity_rows_and_off_by_default ... ok
+test dialects::tests::compat_anthropic_messages_translates_and_maps_back ... ok
+test dialects::tests::compat_responses_translates_and_maps_back ... ok
+test dialects::tests::bml11_thinking_budget_is_read_and_checked ... ok
+test dialects::tests::compat_txt2img_translates_and_refuses_unknown_fields ... ok
+test dialects::tests::nti100_anthropic_system_turns_in_messages ... ok
+test dialects::tests::nti100_anthropic_tool_turns_round_trip ... ok
+test lmstudio_api::tests::think_tags_split_even_across_pieces ... ok
+test dialects::tests::nti100_responses_developer_role_and_function_calls ... ok
+test server::bml11_dialect_think_tests::a_request_body_cannot_set_the_dialect_budget ... ok
+test server::nti100_reply_limit_tests::clamp_lowers_only_oversized_asks_and_only_when_on ... ok
+test server::bml11_dialect_think_tests::the_budget_is_the_cap_and_a_lowered_reply_keeps_room_for_an_answer ... ok
+test server::nti100_reply_limit_tests::default_reply_limit_is_usable_and_within_the_cap ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test tokenizer:[REDACTED:secret] ... ok
+test unx_routes::bml11_dialect_keepalive_tests::text_restarts_the_keep_alive_timer ... ok
+test unx_routes::bml11_dialect_keepalive_tests::a_client_gets_keep_alives_while_the_model_is_busy ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 1587 filtered out; finished in 0.91s
+
+exit 0 after 155 s

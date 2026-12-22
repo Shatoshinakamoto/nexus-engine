@@ -1,3 +1,44 @@
+## 2026-12-22 - Thinking cap for reasoning models, keep-alives on the Claude-style and Codex-style streams (BML-11), and a needle check for long contexts
+
+### Added
+- `nexus_max_think_tokens` on `/v1/chat/completions`, `/api/chat` and `/api/generate`, and through the proxy for
+  models that the native runtime serves: once a `<think>` block holds that many tokens, the model's own `</think>` is
+  forced and the answer starts. 1 to 16384, not below `nexus_min_think_tokens`; off unless the field is sent. Up to
+  the cap a greedy answer is the same as without it. Library: `GenSession::set_max_think_tokens`,
+  `Injector::set_max_think_tokens`, `Injector::think_caps`.
+- `/v1/messages` uses the client's own `thinking.budget_tokens` as the cap when the model has a thinking block. A model
+  without one answers as before.
+- The runtime's own field is refused with a plain 400, before any token, when it could not work: a model without a
+  thinking block, a JSON-constrained answer (`response_format`, `format`), audio input, an Ollama-served model, a wrong
+  type or a value out of range.
+- `nexus_think` in the reply has a third counter, `capped` (thinking blocks closed by the cap).
+- `scripts/real/needle_check.py` ([page](commands/needle-check.md)): hides one fact in a long document, asks for it at
+  several lengths and depths, and compares two settings. `prompt --out` writes the document with the same bytes on every
+  system. 29 tests.
+- `scripts/lcb/nexus_lcb.py gen --max-think-tokens N` ([page](commands/nexus-lcb.md)): measures the cap with
+  LiveCodeBench.
+- [`docs/research/tpu-big-model-lessons.md`](research/tpu-big-model-lessons.md#bml-pc-3-steps): the exact steps of
+  PC check `BML-PC-3` (does a smaller KV store lose facts or code quality on an MLA model?).
+
+### Fixed
+- `/v1/messages` and `/v1/responses` streams never sent a keep-alive while the model read a long prompt or wrote a tool
+  call, although the code for it was there: the inner stream's own keep-alives restarted the timer each time. They now
+  send one after 15 seconds without anything for the client. Measured on Qwen3-0.6B with a prompt that took 119 seconds
+  to read: nothing for 119 seconds before the fix, seven keep-alives after it.
+
+### Changed
+- `nexus_think` is now in replies without streaming and in tool turns too. Before, only the last frame of a plain
+  stream had it.
+- [`docs/features/mid-prompt-extensions.md`](features/mid-prompt-extensions.md) has a table of the keep-alives of every
+  chat stream. The Ollama-shaped streams cannot have one.
+
+### Known limits
+- The router (`nexus-router9`) does not pass a client's thinking budget or `nexus_max_think_tokens` on to the native
+  runtime yet; the cap works on the runtime's own routes and through `nexus-proxy`'s `/v1/chat/completions`.
+- A check through a real Cloudflare tunnel is still open.
+
+Test records: the test list of [features/mid-prompt-extensions.md](features/mid-prompt-extensions.md).
+
 ## 2026-12-22 - SD-Turbo loads in less memory, sliced attention, and the planner around real pictures (LTX-E28..E30)
 
 ### Added

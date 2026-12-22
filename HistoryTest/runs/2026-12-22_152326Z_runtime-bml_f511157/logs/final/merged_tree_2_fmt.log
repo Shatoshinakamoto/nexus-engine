@@ -1,0 +1,4 @@
+tree: f5111579c2aaa037006c0ec4eb8b77eb60fa37b6
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ cargo fmt -- --check
+exit 0 after 18 s
