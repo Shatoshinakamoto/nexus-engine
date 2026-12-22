@@ -2804,3 +2804,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_181029Z_desktop_de5ce38,2026-12-22T18:10:29Z,desktop,de5ce38,main,cloud container,pass,723,0,19,"Desktop core after joining main again: community items beside the new settings import (CSH-46, CSH-48)"
 2026-12-22_181029Z_runtime_de5ce38,2026-12-22T18:10:29Z,runtime,de5ce38,main,cloud container,pass,1788,0,14,"Runtime after joining main again: library, community items, adapters, desktop routes, streamed tool calls (CSH-46, CSH-4"
 2026-12-22_181206Z_site_69c13e9,2026-12-22T18:12:06Z,site,69c13e9,,cloud container,pass,53,0,0,Public site and compose file after the build instructions were corrected
+2026-12-22_182840Z_runtime-bml_e58dae0,2026-12-22T18:28:40Z,runtime-bml,e58dae0,main,cloud container,pass,2745,0,17,"Big models whose memory copy does not fit run from the file (BML-12); IQ4_XS, Q3_K_M and IQ2_M measured"

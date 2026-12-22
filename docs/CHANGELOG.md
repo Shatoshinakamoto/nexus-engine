@@ -1,3 +1,29 @@
+## 2026-12-22 - A big model whose memory copy does not fit runs from its file instead of failing (BML-12)
+
+### Added
+- **Memory rule.** Most K-quant, `IQ` and BF16 files are copied to Q8_0 when they are loaded. When that copy is larger than the
+  computer can hold (the installed memory less one eighth less 2 GiB: 82 GiB on a 96 GiB PC, 12 GiB on a 16 GiB one), or
+  larger than `max_transcoded_mb`, the model now runs on its stored weights, read from the file. Before, such a load was
+  refused at the cap or ran out of memory, unless two switches were known. A log line names both sizes.
+  `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0` make the copy anyway
+  ([native low-bit kernels](features/native-lowbit-kernels.md#1-overview)).
+- Checked with a real model of that kind: DeepSeek-Coder-V2-Lite `Q4_K_M` (15.7 billion weights, copy 13.3 GiB) on a cloud
+  machine with 15.7 GiB. With the copy the server was killed for lack of memory. Now it loads in 25 s, holds 2.8 GiB of
+  private memory and writes 5.6 tokens per second. 2.6 GiB of the file are still copied: `Q5_0`, a type without a kernel.
+- Three more formats measured in the cloud with Qwen2.5-Coder-1.5B, all against the Q8_0 copy: from the file `IQ4_XS` writes
+  1.27x to 1.35x as fast and `Q3_K_M` 1.41x to 1.54x, both with about 40 % of the memory and answers closer to the
+  file's exact weights; `IQ2_M` is no faster. The default does not change for them before the PC check `BML-PC-4`
+  ([numbers](features/native-lowbit-kernels.md#three-more-formats)).
+
+### Changed
+- `nexus-fit` and `/v1/nexus/fit` follow the memory rule too, because they ask the loader's own code.
+- When the GPU offload refuses a tensor that is not Q8_0, the message names the switch that applies to its type.
+
+### Fixed
+- Three public pages gave the wrong default for direct loading. It is on; `NEXUS_DIRECT_LOAD=0` turns it off.
+
+Run: [`2026-12-22_182840Z_runtime-bml_e58dae0`](../HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+
 ## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
 
 ### Added

@@ -305,3 +305,5 @@ and become the default if the PC confirms it; `IQ2_*` files gain memory only (`B
   [`2026-12-22_085916Z_runtime-bml_e2838af`](../../HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af/RUN.md).
 - The default for `Q2_K` files: tests of the rule and both switches, both real files, long prompts:
   [`2026-12-22_164636Z_runtime-bml_b1e524c`](../../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md).
+- The memory rule (`BML-12`) with small files and with DeepSeek-Coder-V2-Lite, and `IQ4_XS`, `Q3_K_M` and `IQ2_M`:
+  [`2026-12-22_182840Z_runtime-bml_e58dae0`](../../HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md).

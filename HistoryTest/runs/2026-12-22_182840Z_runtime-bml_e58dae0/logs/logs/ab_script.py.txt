@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Throwaway: load time, first token, reading and writing speed and peak memory of a GGUF, in place against the Q8_0 copy.
+
+One fresh server per run on 127.0.0.1, CPU only. In each run: load, two different short prompts, one long prompt. Every
+prompt starts with its own number, so the prefix cache cannot help. One JSON line per answer.
+Usage: ab.py SERVER_BINARY MODELS_DIR OUT.jsonl ROUNDS MODEL[:SWITCHES] ...   SWITCHES: "default" or "ones"
+"""
+import hashlib, json, os, subprocess, sys, time, urllib.request
+
+binary, models_dir, out_path, rounds = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+PORT = 11533
+URL = f"http://127.0.0.1:{PORT}"
+
+def post(path, body, timeout=600):
+    req = urllib.request.Request(URL + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+def lines(tag, n):
+    head = f"Report {tag}. Summarise the notes below.\n"
+    return head + "".join(f"Note {tag}-{i}: pump {i * 7 % 31} ran for {i * 13 % 97} minutes and room {i % 12} stayed dry.\n" for i in range(n))
+
+def run(model, setting, rnd, out):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("NEXUS_")}
+    if setting == "copy":
+        env["NEXUS_LOWBIT_NATIVE"] = "0"
+    elif setting == "ones":
+        env["NEXUS_LOWBIT_NATIVE"] = env["NEXUS_KQUANT_NATIVE"] = "1"
+    p = subprocess.Popen([binary, "serve", "--models-dir", models_dir, "--host", "127.0.0.1", "--port", str(PORT)],
+                         env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    try:
+        for _ in range(240):
+            try:
+                urllib.request.urlopen(URL + "/api/tags", timeout=5).read()
+                break
+            except OSError:
+                time.sleep(0.25)
+        t = time.monotonic()
+        post("/api/generate", {"model": model, "stream": False})
+        load = time.monotonic() - t
+        base = {"model": model, "setting": setting, "round": rnd, "load_s": round(load, 2)}
+        for kind, n, gen in (("long", 50, 48),):
+            r = post("/api/generate", {"model": model, "stream": False, "raw": True,
+                                       "prompt": lines({"short-1": 11, "short-2": 22, "long": 33}[kind], n),
+                                       "options": {"temperature": 0, "num_predict": gen}})
+            row = dict(base, kind=kind, prompt_tokens=r["prompt_eval_count"], read_s=round(r["prompt_eval_duration"] / 1e9, 3),
+                       tokens=r["eval_count"], write_tok_s=round(r["eval_count"] / (r["eval_duration"] / 1e9), 2),
+                       text=hashlib.sha256(r["response"].encode()).hexdigest()[:12])
+            with open(f"/proc/{p.pid}/status") as f:
+                row["peak_mib"] = next(int(l.split()[1]) // 1024 for l in f if l.startswith("VmHWM"))
+            out.write(json.dumps(row) + "\n"); out.flush()
+            print(row, flush=True)
+    finally:
+        p.terminate()
+        err = p.communicate(timeout=30)[1]
+        print("  " + " | ".join(l.split("] ", 1)[-1][:150] for l in err.splitlines() if "tensors" in l), flush=True)
+
+with open(out_path, "a") as out:
+    for rnd in range(1, rounds + 1):
+        for spec in sys.argv[5:]:
+            model, native = spec.split(":")
+            order = ["copy", native] if rnd % 2 else [native, "copy"]
+            for setting in order:
+                run(model, setting, rnd, out)
