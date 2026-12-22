@@ -1,3 +1,9 @@
+## 2026-12-22 - NBS-19 done (roadmap)
+
+### Changed
+- Plan row NBS-19 done: sealed item vault in nexus-p2p-private (0bf30b4) with `p2pbench vault-open` in
+  nexus-p2p-network (83670985), on top of the queue-log replica and snapshot witness. Docs only here.
+
 ## 2026-12-22 - NBS-19 partial (roadmap)
 
 ### Changed
