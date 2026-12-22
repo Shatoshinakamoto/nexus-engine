@@ -9,7 +9,7 @@
 ### Tests
 - `crates/nexus-runtime/tests/ollama_tools_stream_http.rs` and one unit test; the real check is
   `scripts/min_score_e2e.sh` in nexus-p2p-ide.
-  RUNS_PLACEHOLDER
+  Run: `HistoryTest/runs/2026-12-22_175010Z_runtime_7aae4f0`.
 
 ## 2026-12-22 - A second model for the unsure answers, named or chosen by its signed score (NBS-48, second half; NXDB-74)
 

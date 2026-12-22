@@ -180,4 +180,4 @@ No new dependencies (`serde`, `serde_json`, `sha2`, `hex` as before).
 - NBS-57 streamed `/api/chat` with tools (2026-12-22): `cargo test -p nexus-runtime --test ollama_tools_stream_http`
   over loopback HTTP: the streamed and the plain answer are equal, a call comes whole, a tool nobody declared is no
   call. With a real model behind a real P2P-AI gateway and node:
-  RUNS_PLACEHOLDER
+  Run: `HistoryTest/runs/2026-12-22_175010Z_runtime_7aae4f0`.
