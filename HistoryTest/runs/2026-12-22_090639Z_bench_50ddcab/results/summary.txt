@@ -1,0 +1,11 @@
+id: 2026-12-22_090639Z_bench_50ddcab
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 89
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 7.8
+commit: 50ddcabe4acba743edf75a071cab0637fa1da1d7
+machine: cloud

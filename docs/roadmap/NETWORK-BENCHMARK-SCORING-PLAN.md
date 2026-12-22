@@ -617,8 +617,8 @@ providers, then media types.
 | NBS-42 | P2P-AI, engine | Optional "Benchmark provider" bundle in the nexus-p2p-network desktop app: nexus-engine runtime, `nexus-bench`, pinned adapters and harnesses, packs; off by default; Windows check on the owner's PC | 36, 41 |
 | NBS-43 | engine | **Done 2026-12-22** (`host.rs`, `nexus-bench host sign` / `verify`, gate `scripts/real/nbs_host_check.sh`). Host card `nexus-bench-host-v1`: a node's own results for one model on one hardware class (8.9) | 1, 32 |
 | NBS-44 | engine | **Done 2026-12-22** (`host::check_host`, `nexus-bench host check`). Minimum-score peer filter with item, age, interval and confirmation rules | 43 |
-| NBS-45 | P2P-AI | Gateway: read host cards from nodes, Go filter kept identical by vectors, minimum score per request and per tier, reasons in the routing explanation | 44 |
-| NBS-46 | P2P-AI | `p2pbench` opt-in: score the owner's own models when idle, sign and publish the host card, re-score after changes | 43, 17 |
+| NBS-45 | P2P-AI | **Done 2026-12-22** (nexus-p2p-network `docs/features/minimum-score-routing.md`; shared vectors `crates/nexus-bench/tests/data/host-vectors.json`). Gateway: read host cards from nodes, Go filter kept identical by vectors, minimum score per request and per tier, reasons in the routing explanation | 44 |
+| NBS-46 | P2P-AI | **Done 2026-12-22** (`p2pbench own`; Windows run open). `p2pbench` opt-in: score the owner's own models when idle, sign and publish the host card, re-score after changes | 43, 17 |
 | NBS-47 | engine | Runtime and desktop: smallest installed model that meets a floor; "your score on this computer" against the network's | 44 |
 | NBS-48 | nexus-database | Result CIDs in model lineage; escalation picks the next model by floor | 44 |
 | NBS-49 | 9router-nexus | Combos ordered or filtered by a floor per task, imported scores labelled | 44, 26 |

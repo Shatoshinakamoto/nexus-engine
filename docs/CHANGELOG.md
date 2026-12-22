@@ -1,3 +1,11 @@
+## 2026-12-22 - Shared test cases for the minimum-score rule (NBS-45)
+
+### Added
+- `crates/nexus-bench/tests/host_vectors.rs` with `tests/data/host-vectors.json`: 28 cases that the Rust rule and its Go
+  twin in nexus-p2p-network must both answer the same way. `NBS_WRITE_HOST_VECTORS=1` rewrites the file after an
+  intended change; copy it to nexus-p2p-network then. Run:
+  [2026-12-22_090639Z_bench_50ddcab](../HistoryTest/runs/2026-12-22_090639Z_bench_50ddcab/RUN.md).
+
 ## 2026-12-22 - Benchmark adapters run one part of a split job (NBS-4, NBS-16)
 
 ### Added
