@@ -13,6 +13,38 @@
 - `crates/nexus-swarm`: community sessions also carry request types 50 and 51; a record answer costs 512 KiB of the
   shared upload cap. Types 48 and 49 are unchanged.
 
+## 2026-12-22 - Sheprd concepts plan: worktrees, overlap, test rail, signed relay list
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
+  SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
+
+### Fixed
+- `ogec_video::run_loop`: background that a moving object uncovers was painted in small, light boxes and stayed behind
+  as a blurred box and a smear (13.1 dB on the owner's PC). It now comes from one whole painting of a frame up to
+  `plate_window` (8) frames ahead. Swept area at 512 px in the cloud: 15.3 -> 25.1 dB (large object) and 17.3 -> 24.2 dB
+  (earlier reference clip). Pans are 1.5x faster and steadier (33.4 -> 37.5 dB); moving objects cost 27-30% more time.
+  Plan 9.23, run [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). PC recheck open.
+
+### Added
+- `VideoSpec::plate_window`, `FrameReport::plate_share`, `OGEC_VIDEO_PLATE`, `ogec_video_measure.py --plate`
+  (0 turns the plate off).
+## 2026-12-22 - NXDB-49: is building from existing models worth it (tests and helpers)
+
+### Added
+- `crates/nexus-runtime/tests/nxdb49_heal_vs_scratch_real.rs` (49-3): store-grown model + one LoRA round vs the best
+  source and a random model of the same shape. Cloud 0.5B: held-out loss 2.65 vs 2.45 vs 11.32. Run
+  [`2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa`](../HistoryTest/runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md).
+- `crates/nexus-runtime/tests/nxdb49_distil_savings_real.rs` (49-2): teacher tokens saved by distilled store pages.
+  Exact repeats 12/12 from the store (284 teacher tokens / 26 s -> 0.35 ms), paraphrases 0/12, 0 wrong pages. Run
+  [`2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa`](../HistoryTest/runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md).
+- `scripts/research/nxdb49_quick_model.py` (49-1 build / gen / eval driver for `nxdb lineage merge` on LiveCodeBench)
+  and `scripts/research/nxdb49_st_to_gguf_f16.py` (safetensors -> F16 GGUF on an official template). 0.5B smoke run
+  [`2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa`](../HistoryTest/runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) (partial).
+- `scripts/real/fetch_models.py` + `models.lock.json`: pinned Qwen2.5 0.5B / 1.5B base, Instruct and F16 GGUF entries
+  (Apache-2.0). Docs: features/direct-model-loading.md section 2d.
+
 ## 2026-12-22 - Community publish wizard and stronger secret cleaning (CSH-4, CSH-10)
 
 ### Added

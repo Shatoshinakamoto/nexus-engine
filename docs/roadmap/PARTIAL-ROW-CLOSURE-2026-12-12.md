@@ -245,7 +245,7 @@ Delivered: video loop built and measured (clips 7.7x, pan 2.3x, steadier than pe
 
 Delivered: occlusion-aware loop built; refine boxes cut the trail (14.8 -> 17.6 dB). Source: `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:186`.
 
-- [ ] PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone
+- [ ] PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone. Failed on the PC 2026-12-22 (13.1 dB, blurred box and smear); fixed in the cloud the same day by the look-ahead plate (`OGEC-9c`, plan 9.23: 15.3 -> 25.1 dB on a like clip); PC recheck open
 
 ## OGEC-14
 

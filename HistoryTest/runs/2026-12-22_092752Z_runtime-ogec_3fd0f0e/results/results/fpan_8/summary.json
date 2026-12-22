@@ -1,0 +1,15 @@
+{
+ "pan_loop": {
+  "summary": "loop",
+  "trail_share": 0.04037,
+  "frames": 8,
+  "load_s": 10.2,
+  "total_s": 188.7,
+  "fps": 0.0424,
+  "mean_refined_share": 0.2891,
+  "keyframes": 1,
+  "temporal_psnr_db": 37.45,
+  "psnr_vs_source_db": 18.3
+ },
+ "clip_backend": "numpy"
+}

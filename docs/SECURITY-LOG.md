@@ -15,6 +15,30 @@
   protects the other half. Records are readable by every peer that shares them.
 - **Verification:** [2026-12-22_093827Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093827Z_bench_290f34b/RUN.md), [2026-12-22_093826Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093826Z_bench_290f34b/RUN.md)
 
+
+## 2026-12-22 — Video loop look-ahead plate keeps its work and reads bounded (OGEC-9c)
+- **Type:** hardening (quality fix in a development prototype; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-400 (bounded work), CWE-125 (no read outside a frame), CWE-20 (setting range).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/ogec_video.rs`, `examples/ogec_video_loop.rs`, `tests/real/runtime/ogec_video_measure.py`. No new dependencies. CPU only, no GPU work.
+- **What changed:** uncovered background is taken from one whole-frame painting per look-ahead window instead of small boxes.
+- **Why it is secure now:** `plate_window` is refused above 64 by `VideoSpec::validate`; at most one extra whole-frame refine per window; the plate is indexed only after an explicit inside-the-frame check; the area search visits each pixel once. No pixels or prompts are logged.
+- **Verification:** 5 unit tests of `ogec_video` (one new, including the out-of-range setting) and the measured clips: [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). Dependency scan not re-run: no dependency was added or changed.
+## 2026-12-22 — NXDB-49 test helpers read downloaded model files with checked bounds
+- **Type:** hardening (new research scripts and tests; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-20 / CWE-125 (GGUF header counts, string lengths and tensor offsets capped and
+  bounds-checked before reading; safetensors header size capped), CWE-367 / CWE-59 (outputs created exclusively, then
+  renamed), CWE-78 (driver runs tools with argument lists, never a shell), CWE-400 (step count 1..=400).
+- **Severity:** not scored.
+- **Affected:** `scripts/research/nxdb49_st_to_gguf_f16.py`, `scripts/research/nxdb49_quick_model.py`,
+  `crates/nexus-runtime/tests/nxdb49_*_real.rs`, `scripts/real/models.lock.json` (new pinned revisions).
+- **What changed:** new helpers convert and merge public models for the NXDB-49 measurements; model downloads are
+  pinned by revision in the lock file; the distil test stores a page only with guard scores (missing scores refuse);
+  LiveCodeBench grading stays in the Linux `unshare -rn` sandbox (the eval stage refuses elsewhere).
+- **Why it is secure now:** hostile model files fail closed before any out-of-range read (NIST SI-10); pinned
+  revisions keep the inputs reproducible (SSDF PS.3, NIST SP 800-161).
+- **Verification:** HistoryTest runs 2026-12-22_083548Z (pass), 091357Z (pass), 084535Z (partial); gitleaks clean on
+  all three.
 ## 2026-12-22 — Secrets could stay in published community packages (CSH-4)
 - **Type:** patch and hardening
 - **CVE / CWE / advisory:** none (found in our own review). CWE-200 / CWE-532 (secrets in published data), CWE-377 (predictable temporary folder), CWE-862 (management key and native confirmation on the pack route), CWE-88 (file names starting with `-` refused).
