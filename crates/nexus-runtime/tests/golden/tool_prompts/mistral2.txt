@@ -1,0 +1,3 @@
+<s>[AVAILABLE_TOOLS] [{"type": "function", "function": {"name": "get_weather", "description": "Gets the weather.", "parameters": {"type": "object", "properties": {"city": {"type": "string", "description": "City name"}, "days": {"type": "integer"}, "tags": {"type": "array", "items": {"type": "string"}}, "unit": {"type": "string", "enum": ["celsius", "fahrenheit"]}}, "required": ["city"]}}}, {"type": "function", "function": {"name": "now", "description": "Current time.", "parameters": {"type": "object", "properties": {}}}}][/AVAILABLE_TOOLS][INST] Be brief.
+
+weather in Paris?[/INST]

@@ -384,7 +384,7 @@ fn scan_dir(
         };
         let name = prefixed(prefix, &joined(&fname));
         if crate::server::validate_model_name(&name).is_ok() {
-            let size = dir_size(dir);
+            let size = nxdb_dir_size(dir);
             out.push(DirectModel {
                 name: name.clone(),
                 source: DirectSource::Nxdb,
@@ -416,7 +416,7 @@ fn scan_dir(
             if is_nxdb_model_folder(&path) {
                 let name = prefixed(prefix, &joined(&fname));
                 if crate::server::validate_model_name(&name).is_ok() {
-                    let size = dir_size(&path);
+                    let size = nxdb_dir_size(&path);
                     out.push(DirectModel {
                         name: name.clone(),
                         source: DirectSource::Nxdb,
@@ -742,6 +742,44 @@ fn dir_size(dir: &Path) -> u64 {
                 .sum()
         })
         .unwrap_or(0)
+}
+
+/// Size on disk of an NXDB model folder: the regular files in the folder itself, in `layers/` (one partition per
+/// block) and in the projector folder with its own `layers/` (NXDB-50). PC finding 2026-12-22 (NXDB-51): the
+/// listing used [`dir_size`], which reads one level, so a 469 MB folder showed as 231 MB.
+///
+/// # Security
+/// Only sizes are read and nothing is opened. A linked sub-folder or file is neither followed nor counted
+/// (CWE-59), and at most 10,000 entries per folder are looked at (CWE-400). The sum saturates (CWE-190).
+fn nxdb_dir_size(dir: &Path) -> u64 {
+    // SECURITY: `symlink_metadata` does not follow a link, so a `layers` link to another folder is skipped (CWE-59).
+    let real_dir = |p: PathBuf| {
+        std::fs::symlink_metadata(&p)
+            .is_ok_and(|m| m.is_dir())
+            .then_some(p)
+    };
+    let projector = dir.join(NXDB_PROJECTOR_DIR);
+    [
+        Some(dir.to_path_buf()),
+        real_dir(dir.join("layers")),
+        real_dir(projector.join("layers")),
+        real_dir(projector),
+    ]
+    .into_iter()
+    .flatten()
+    .map(|d| {
+        std::fs::read_dir(&d)
+            .map(|it| {
+                it.flatten()
+                    .take(10_000)
+                    // SECURITY: the entry's own metadata, so a linked file is not counted (CWE-59).
+                    .filter_map(|e| std::fs::symlink_metadata(e.path()).ok())
+                    .filter(|m| m.is_file())
+                    .fold(0u64, |a, m| a.saturating_add(m.len()))
+            })
+            .unwrap_or(0)
+    })
+    .fold(0u64, u64::saturating_add)
 }
 
 /// Finds the directly loadable model called `name` (a server model name), if any. The name is matched against
@@ -1300,6 +1338,48 @@ fn report(file: &NexusFile, label: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// NXDB-51 (PC 2026-12-22): the listed size of an NXDB model folder counts `layers/` and the projector, and a
+    /// linked `layers` folder is not followed (CWE-59).
+    #[test]
+    fn nxdb_folder_size_counts_layers_and_projector() {
+        let d = std::env::temp_dir().join(format!("nxdb-size-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let m = d.join("m.nxdbm");
+        std::fs::create_dir_all(m.join("layers")).unwrap();
+        std::fs::create_dir_all(m.join(NXDB_PROJECTOR_DIR).join("layers")).unwrap();
+        std::fs::write(m.join("model.nxdbp"), vec![0u8; 100]).unwrap();
+        std::fs::write(m.join("globals.nxdbp"), vec![0u8; 200]).unwrap();
+        std::fs::write(m.join("layers").join("l00000.nxdbp"), vec![0u8; 4000]).unwrap();
+        std::fs::write(m.join("layers").join("l00001.nxdbp"), vec![0u8; 5000]).unwrap();
+        std::fs::write(
+            m.join(NXDB_PROJECTOR_DIR).join("model.nxdbp"),
+            vec![0u8; 30],
+        )
+        .unwrap();
+        std::fs::write(
+            m.join(NXDB_PROJECTOR_DIR)
+                .join("layers")
+                .join("l00000.nxdbp"),
+            vec![0u8; 7],
+        )
+        .unwrap();
+        assert_eq!(dir_size(&m), 300, "the old one-level count");
+        assert_eq!(nxdb_dir_size(&m), 9337);
+        #[cfg(unix)]
+        {
+            let big = d.join("big");
+            std::fs::create_dir_all(&big).unwrap();
+            std::fs::write(big.join("x.bin"), vec![0u8; 50_000]).unwrap();
+            let linked = d.join("linked.nxdbm");
+            std::fs::create_dir_all(&linked).unwrap();
+            std::fs::write(linked.join("model.nxdbp"), vec![0u8; 10]).unwrap();
+            std::os::unix::fs::symlink(&big, linked.join("layers")).unwrap();
+            std::os::unix::fs::symlink(big.join("x.bin"), linked.join("link.nxdbp")).unwrap();
+            assert_eq!(nxdb_dir_size(&linked), 10, "links are not counted");
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     /// NXDB-50: a projector folder is found only as a real folder holding a regular `model.nxdbp`; a link is
     /// never followed (CWE-59).

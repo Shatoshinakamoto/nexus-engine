@@ -449,6 +449,9 @@ pub fn describe_proxy(
     }
 }
 
+/// The switch id of the runtime's local diagnostics log (claude-ui/src/lib/diagnostics.ts `DIAGNOSTICS_SWITCH`).
+const DIAGNOSTICS_LOG_SWITCH: &str = "diagnostics_local_log";
+
 /// The confirmation for a sensitive runtime action.
 pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
     let b = o(call.body.as_ref());
@@ -467,11 +470,19 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 } else {
                     id.clone()
                 },
-                format!("Turn {} the safeguard {id}?", if on { "on" } else { "off" }),
-                vec![if on {
-                    "The runtime adds this check to its answers again."
+                if b.get("id").and_then(Value::as_str) == Some(DIAGNOSTICS_LOG_SWITCH) {
+                    format!("Turn {} the local diagnostics log?", if on { "on" } else { "off" })
                 } else {
-                    "The runtime stops making this check on its answers."
+                    format!("Turn {} the safeguard {id}?", if on { "on" } else { "off" })
+                },
+                // PC finding 2026-12-22 (PRC-62): the diagnostics log is switched through this same route, but it
+                // is a local record, not a check on answers, so it gets its own sentence. The id is compared with
+                // one fixed name; every other id keeps the safeguard wording.
+                vec![match (b.get("id").and_then(Value::as_str) == Some(DIAGNOSTICS_LOG_SWITCH), on) {
+                    (true, true) => "The runtime starts recording timings and counts for each request on this computer. Prompts and answers are not recorded.",
+                    (true, false) => "The runtime stops recording. Records already saved stay until you delete them.",
+                    (false, true) => "The runtime adds this check to its answers again.",
+                    (false, false) => "The runtime stops making this check on its answers.",
                 }
                 .into()],
                 if on { "Turn on" } else { "Turn off" },
@@ -1443,6 +1454,27 @@ mod tests {
         );
         assert_eq!(quote_value(Some(&json!({"a": 1})), 120), "{\"a\":1}");
         assert_eq!(quote(&"x".repeat(10), 5), "xxxx…");
+    }
+
+    /// PRC-62 (PC 2026-12-22): the diagnostics log switch is described as a log, every other id as a safeguard.
+    #[test]
+    fn diagnostics_log_switch_is_not_described_as_an_answer_check() {
+        let ask = |id: &str, enabled: bool| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!("safeguardsToggle")), Some(&json!({"id": id, "enabled": enabled}))).unwrap();
+            describe_runtime("safeguardsToggle", &call)
+        };
+        let on = ask("diagnostics_local_log", true);
+        assert_eq!(on.title, "Turn on the local diagnostics log?");
+        assert!(on.detail[0].contains("Prompts and answers are not recorded") && !on.detail[0].contains("check"));
+        let off = ask("diagnostics_local_log", false);
+        assert_eq!(off.title, "Turn off the local diagnostics log?");
+        assert!(off.detail[0].contains("stops recording"));
+        // Any other id, including a look-alike, keeps the safeguard wording.
+        for id in ["prompt_injection_screen", "diagnostics_local_log2", "Diagnostics_Local_Log"] {
+            let r = ask(id, true);
+            assert!(r.title.starts_with("Turn on the safeguard "), "{id}");
+            assert_eq!(r.detail[0], "The runtime adds this check to its answers again.");
+        }
     }
 
     /// The media rule switch names the rule; switching the broad screen off says the locked core stays on.

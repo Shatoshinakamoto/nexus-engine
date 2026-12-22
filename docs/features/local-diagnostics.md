@@ -61,7 +61,9 @@ flowchart LR
 In NEXUS Desktop: **Runtime › Diagnostics** (DIAG-5) shows what is collected, the on/off switch, the latest 50
 records with medians, **Preview export** (the whole bundle, exactly as it would be saved), **Save to file** (the
 browser save dialog; nothing is uploaded) and **Delete all** (asks for confirmation in a native dialog). The tab
-reads the records through `diagnosticsGet` and drops any malformed record before showing it.
+reads the records through `diagnosticsGet` and drops any malformed record before showing it. It reads them again
+every 5 seconds while the window is visible (2026-12-22, PRC-62). The switch's native confirmation says that timings
+and counts are recorded and prompts and answers are not.
 
 From a script or terminal:
 

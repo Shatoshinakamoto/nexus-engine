@@ -268,6 +268,9 @@ its cap and asserts pages reach generation 2).
 Note for the day-two re-check: `semver.org`'s sitemap carries no `<lastmod>`, so `skipped_by_lastmod > 0` can never
 occur there — the `<lastmod>`-skip path (SL-3) needs a small public docs site whose sitemap includes `<lastmod>`.
 
+**Recheck passed on the PC (2026-12-22):** `mkdocs.org` skipped 8 of 8 pages by `<lastmod>` in generation 2, and
+`semver.org`, at its 20-page cap, was revalidated with conditional requests (304) in generation 3. SL-PC-6 is closed.
+
 ## 3. How it is secure
 
 Threat model (STRIDE, short): the link and the requester come from the owner or an agent acting for them; **every

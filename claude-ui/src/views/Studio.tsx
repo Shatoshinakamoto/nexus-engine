@@ -179,7 +179,7 @@ function DoneInfo({ task }: { task: RuntimeTask }) {
 
 /** One generator card (music or speech). */
 function Generator({ kind }: { kind: "music" | "speech" }) {
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const bridge = useBridge();
   const task = useRuntimeTask();
   // OGEC-6c / OGEC-14: the fast built-in voice by default; Parler when the person wants to describe a voice.
@@ -320,7 +320,7 @@ function Generator({ kind }: { kind: "music" | "speech" }) {
 
 /** OGEC-14: the Image card (SD-Turbo) with the quick-preview decoder toggle. */
 function ImageGenerator() {
-  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && (x.state === "running" || x.state === "external")));
   const task = useRuntimeTask();
   const [prompt, setPrompt] = useState("a lighthouse on a cliff at sunset, oil painting");
   const [decode, setDecode] = useState<ImageDecode>("preview");
