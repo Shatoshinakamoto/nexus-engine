@@ -310,6 +310,34 @@ counts, a card can't list another node's results, and a caller can ask for the l
 confirmation by admitted peers. Accuracy can be confirmed on any hardware; speed is never judged from a claim. Nothing
 publishes or reads cards on the network yet (NBS-45, NBS-46). Plan: section 8.9.
 
+### Scores per hardware class for catalog pages (NBS-55)
+
+A model page can show "this model on hardware like mine". `hardware::HardwareFile::build` (`nexus-bench host
+export`) turns verified results and host cards into one `nexus-bench-hardware-v1` file: per model and hardware class
+the number of hosts, and per benchmark the middle host's value, the worst and best value, the same value on a 0 to
+1000 scale, and the hosts' own speed and memory figures. It is a second export beside the scores file of NBS-26,
+which does not change (its readers refuse unknown fields).
+
+```mermaid
+flowchart LR
+  R[signed results] --> V{verify}
+  C[signed host cards] --> V
+  V -->|one voice per key: its newest run| G[group by model and hardware class]
+  A[caller: admitted keys, age limit, cards only] --> G
+  G -->|middle host, of two the worse| F[nexus-bench-hardware-v1 file]
+  F --> P[catalog page]
+```
+
+One signer key is one host. Of a key's results for the same model, class and benchmark only the newest counts, at
+the same second the worse one: the order `host::check_host` uses. If that newest result is too old, dated in the
+future or has fewer items than the caller asks for (100 by default), the key does not count for that benchmark, and
+no older run steps in. The middle host decides each row, and
+of two middle hosts the worse, so from three hosts on a single lucky or broken host is never the number a page shows. The caller can
+count only admitted keys (`--admitted`) and only results a live card of their signer lists (`--cards-only`: what
+hosts that serve the model now measured). The file carries no key, record id or address, only counts and values.
+The community hub reads it for its hardware view (its row CSH-31) with its own strict reader; the example file
+`crates/nexus-bench/tests/data/hardware-export-v1.json` keeps the two readers in step.
+
 ### Smallest installed model that is good enough (NBS-47, first part)
 
 `host::local_score` gives a model's score on this computer: the newest result that this computer's own key signed for
@@ -384,6 +412,11 @@ candidates yet. The card has not been clicked through in the packaged desktop ap
 | Terminal / log injection via record text | No control characters, trimmed, length-capped text fields | CWE-117 |
 | One hub or reviewer deciding which imports count | Client-pinned reviewer keys, two quorums, one vote per key (newest list), rejection first, unknown or changed lists and unreachable quorums stop the run | CWE-345, CWE-347, CWE-636, NIST SC-24 |
 | One node deciding who cheated, or one key getting a provider struck | Verdicts and strikes are computed by every peer from public signed records (`tally.rs`): votes only from admitted keys, never from the producer or submitter, one per key; a verify vote needs its own winning signed draw; a rejection needs two re-runs that agree with each other; a strike needs two matching runs against it; an unadmitted producer is no voice for itself | CWE-345, CWE-347, NIST SI-7 |
+| One provider making a model look good, or bad, on a hardware class | `hardware.rs`: one voice per signer key and its newest run decides (a lucky older run is never picked); the middle host decides a row, of two the worse; `--admitted` counts only the caller's own choice of keys and the file records whether a list was used; `--cards-only` needs a live card that lists the newest run | CWE-345 |
+| Old numbers of a changed machine staying on a page | A newest result older than the age limit (30 days by default) or dated in the future counts for nobody; expired cards are ignored; a row can't be newer than its file | CWE-613 |
+| A tiny run putting "100 %" on a page | A newest result with fewer than `--min-items` items (100 by default) counts for nobody; the file records the limit and each row its smallest run | CWE-345 |
+| A hostile or broken hardware export reaching a page | Unsigned by design, so taken only from a trusted local producer; the reference reader refuses unknown fields, unsorted or doubled entries, counts above their parent's, values outside their own range and files over 64 MiB; the writer runs the reader's checks before it writes | CWE-20, CWE-400, NIST SI-10 |
+| A flood of made-up hardware classes | A model keeps its 64 classes with the most hosts; 1,000,000 results and cards per build; class texts follow the record rule `[a-z0-9-]{1,48}` | CWE-400 |
 | A flood of claims or re-runs slowing a peer down | 100,000 records of each kind, 32 verify and 32 tiebreak re-runs per result, bounded claim times | CWE-400 |
 | Key theft | Key file created owner-only (0600 / owner-only DACL) and checked private on every load | CWE-732, NIST SC-12 |
 | Unreproducible scores | Pure functions + seeded bootstrap; anyone can recompute | NIST AU-10 |
@@ -411,6 +444,8 @@ $B pack build spec.json --items items.jsonl --out-dir packs/ifeval --key-dir ~/.
 $B pack verify packs/ifeval --require-pq
 $B block signed/ --model name:mymodel --readme README.md --out README.new.md   # results section
 $B queue tally records/ --admitted KEY1,KEY2,KEY3   # this peer's verdict per result and standing per key
+$B host export records/ --out hardware.json --admitted KEY1,KEY2,KEY3   # scores per model and hardware class
+$B host export-check hardware.json                                      # what a reader must check
 # Published scores (network access needed only for the download step)
 python3 -I scripts/research/nbs_fetch_sources.py --out /tmp/nbs-src
 $B import epoch /tmp/nbs-src/epoch --key-dir ~/.config/nexus/bench --out-dir records/ --pq
@@ -501,6 +536,15 @@ the workspace applies.
   engine (`nexus-bench`); the Go node and the runtime don't call it yet, and nothing blocks or pays a key because
   of it.
 
+- Scores per hardware class (NBS-55): the file is a summary of what providers say. Without `--admitted` anyone can
+  add hosts and move a middle value with fresh keys, and even with it two of three admitted hosts decide a row, so
+  show rows with fewer than three hosts or with `admitted_only: false` as provisional. Speed and memory can't be
+  re-run by anyone and are display only; tokens per second mean little for benchmarks with one-letter answers.
+  Runs with different settings (shots, temperature, item set) of one benchmark share a row. The class is each
+  provider's own text, so equal texts need not be equal machines, and a provider can state a class it
+  does not have. The file is unsigned: a page must get it from its own trusted producer. Nothing writes the file on
+  a schedule or passes it between peers yet, and the desktop does not show it; the community hub reads it.
+
 ## 7. Troubleshooting
 
 | Error | Meaning / fix |
@@ -514,6 +558,9 @@ the workspace applies.
 | `out_exists_or_unwritable` | `sign-*` never overwrites; pick a new `--out`. |
 | `queue tally` says `unchecked` although a re-run exists | The re-run gave no vote (see `unused_claims`): its key is not in `--admitted`, the claim is not signed by the re-runner, a verify claim has no winning draw for this result, the job is unknown or has more than one shard, or the re-run is outside the claim's time or has another number of items. |
 | `queue tally` says `disputed` | One objector alone, or re-runs that disagree with each other. Another admitted peer must re-run it as a tiebreak. |
+| `host export` writes no row for a host | Look at `left_out` in its output: `stale` (the host's newest run is older than `--max-age-days`, or its clock is ahead), `too_few_items` (its newest run has fewer than `--min-items` items, for example a quick test run after the full one), `other_version` (run on another version of the benchmark), `not_admitted`, `not_on_card` (with `--cards-only` the host's live card must list its newest run: sign a new card), `superseded` is only an older run of the same host. `skipped_files` counts files that are not a valid card or result. |
+| `bad_hardware_file`, `bad_hardware_format`, `bad_hardware_entry` | A `nexus-bench-hardware-v1` file has an unknown field or another shape, another format or a bad header, or an entry that breaks a rule (order, doubles, counts, ranges). It was edited or written by another version: run `host export` again. |
+| `bad_registry_text` | A registry title or unit is too long or holds control characters, so no export is written; fix the registry entry. |
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence

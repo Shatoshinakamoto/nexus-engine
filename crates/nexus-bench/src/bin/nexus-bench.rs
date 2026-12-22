@@ -95,6 +95,9 @@ const USAGE: &str = "usage:
                     [--confident] [--confirmed N --admitted HEX[,HEX] [--tolerance PERMILLE]] [--now TIME] [--require-pq]
   nexus-bench host pick RESULT... (--candidates FILE | --models-dir DIR) --key HEX --benchmark ID --min VALUE [--hardware TEXT]
                     [--min-items N] [--max-age-days N] [--confident] [--now TIME] [--require-pq]
+  nexus-bench host export PATH... --out FILE [--admitted HEX[,HEX]] [--cards-only] [--min-items N] [--max-age-days N]
+                    [--now TIME] [--require-pq]
+  nexus-bench host export-check FILE
 every command that reads records also takes [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23):
   imports the master's signed review list rejected are refused; --reviewed-only also refuses unreviewed imports.
 or [--reviews FILE]... --reviews-trust TRUST [--reviewed-only] (NBS-37): several reviewers' lists, your own trusted
@@ -127,6 +130,7 @@ const SWITCHES: &[&str] = &[
     "--calibration",
     "--reviewed-only",
     "--confident",
+    "--cards-only",
 ];
 
 /// Where review decisions come from: one pinned key (NBS-23) or the client's own reviewer set (NBS-37).
@@ -1677,6 +1681,87 @@ fn cmd_host(a: &Args) {
             if pick.is_none() {
                 std::process::exit(1);
             }
+        }
+        "export" => {
+            // NBS-55: what hosts measured per model and hardware class, as one `nexus-bench-hardware-v1` file
+            // for catalog pages. It is its own file: readers of the scores export refuse unknown fields.
+            use nexus_bench::hardware::{
+                HardwareFile, HardwareRules, DEFAULT_MAX_AGE_DAYS, DEFAULT_MIN_ITEMS,
+            };
+            let (mut cards, mut results, mut skipped) = (vec![], vec![], 0usize);
+            for f in &files {
+                // SECURITY: a file that is neither a valid card nor a valid result is counted, never used (CWE-345).
+                match read_capped(f) {
+                    Ok(b) => match (host::verify_host(&b, p), HostResult::verify(&b, p)) {
+                        (Ok(c), _) => cards.push(c),
+                        (_, Ok(r)) => results.push(r),
+                        _ => skipped += 1,
+                    },
+                    Err(_) => skipped += 1,
+                }
+            }
+            // SECURITY: without --admitted every signer counts, and fresh keys are free; the file records which
+            // of the two was used, so a reader can tell (CWE-345).
+            let admitted = key_list(a, "--admitted");
+            let rules = HardwareRules {
+                admitted: admitted.as_deref(),
+                max_age_days: int_flag(
+                    a,
+                    "--max-age-days",
+                    i64::from(DEFAULT_MAX_AGE_DAYS),
+                    1,
+                    3650,
+                ) as u32,
+                min_items: int_flag(
+                    a,
+                    "--min-items",
+                    i64::from(DEFAULT_MIN_ITEMS),
+                    1,
+                    10_000_000,
+                ) as u32,
+                cards_only: a.has("--cards-only"),
+            };
+            let (file, left) =
+                HardwareFile::build(&Registry::builtin(), &results, &cards, &rules, &now_text)
+                    .unwrap_or_else(|e| fail(&e));
+            let out = PathBuf::from(a.req("--out"));
+            write_new(&out, &serde_json::to_vec_pretty(&file).unwrap_or_default());
+            let classes: usize = file.models.iter().map(|m| m.hardware.len()).sum();
+            let rows: usize = file
+                .models
+                .iter()
+                .flat_map(|m| &m.hardware)
+                .map(|c| c.benchmarks.len())
+                .sum();
+            print_json(
+                &serde_json::json!({"written": out.display().to_string(), "format": file.format,
+                "models": file.models.len(), "classes": classes, "rows": rows, "results": results.len(),
+                "cards": cards.len(), "left_out": left, "skipped_files": skipped}),
+            );
+        }
+        "export-check" => {
+            // The reference reader of `nexus-bench-hardware-v1`: the same checks a consumer must make.
+            // SECURITY: the file is unsigned and derived; passing this check says it is well formed, not that
+            // it is true. A consumer accepts it only from a producer it trusts, or runs the export itself
+            // (CWE-345). Size-capped, links refused (CWE-400, CWE-59).
+            if files.len() != 1 {
+                usage();
+            }
+            let f = nexus_bench::hardware::HardwareFile::parse(&read_capped_large(&files[0]))
+                .unwrap_or_else(|e| fail(&e));
+            let classes: usize = f.models.iter().map(|m| m.hardware.len()).sum();
+            let rows: usize = f
+                .models
+                .iter()
+                .flat_map(|m| &m.hardware)
+                .map(|c| c.benchmarks.len())
+                .sum();
+            print_json(
+                &serde_json::json!({"ok": true, "format": f.format, "scoring_version": f.scoring_version,
+                "created_at": f.created_at, "max_age_days": f.max_age_days, "min_items": f.min_items,
+                "admitted_only": f.admitted_only,
+                "cards_only": f.cards_only, "models": f.models.len(), "classes": classes, "rows": rows}),
+            );
         }
         _ => usage(),
     }

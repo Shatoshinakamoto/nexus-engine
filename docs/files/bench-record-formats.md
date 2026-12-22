@@ -123,6 +123,60 @@ local producer you trust (or re-run export from signed records). Strict reader `
 | `types[]` | ≤ 32 of `{signature, score, coverage_milli, provisional}` | Type scores |
 | `score_per_gib`, `tokens_per_second` | number ≥ 0, optional | Value view figures (NBS-12) |
 
+## `nexus-bench-hardware-v1` (scores per model and hardware class; NBS-55)
+
+Written by `nexus-bench host export`, read by catalog pages that show "this model on hardware like mine" (asked by
+the community hub, its row CSH-31). A second export beside `nexus-bench-scores-v1`, in its own file, because readers
+of the scores file refuse unknown fields. Unsigned, derived data: accept it only from a local producer you trust, or
+run the export again from signed records. Reference reader: `hardware::HardwareFile::parse`
+(`nexus-bench host export-check FILE`). Example, written by the real binary and checked byte for byte by
+`scripts/real/nbs_hardware_export_check.sh`: `crates/nexus-bench/tests/data/hardware-export-v1.json`. No signer key,
+record id, host name or address is in the file.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `format` | `"nexus-bench-hardware-v1"` | |
+| `scoring_version` | text ≤ 32 | Registry scoring version used |
+| `created_at` | `YYYY-MM-DDTHH:MM:SSZ` | The clock that ages and card expiry were measured against |
+| `max_age_days` | 1..3650 | A signer's newest result older than this counted for nobody |
+| `min_items` | 1..10,000,000 | A signer's newest result with fewer items than this counted for nobody |
+| `admitted_only` | bool | `true`: only signers on the producer's admitted list counted. `false`: every signer counted, so host numbers and middle values can be moved with fresh keys |
+| `cards_only` | bool | `true`: only results listed on a live host card of their signer counted |
+| `models[]` | ≤ 200,000, sorted by `model`, each once | |
+| `models[].model` | CID | Model CID as in the results (matches the hub manifest CID) |
+| `models[].hardware[]` | 1..64, most `hosts` first, then by `class`; each class once | The classes with the most hosts are kept |
+| `hardware[].class` | `[a-z0-9-]{1,48}`, no leading `-` | The hardware text of the results (`gpu-24g`). Each provider sets it; match it as text |
+| `hardware[].hosts` | int ≥ 1 | Different signer keys with at least one counted result on this class |
+| `hardware[].hosts_with_card` | 0..`hosts` | Of those, signers with a live host card for this model and class that lists a counted result. Equals `hosts` when `cards_only` |
+| `hardware[].peak_memory_mib` | 1..67108864, optional | Peak memory of the middle host among those that reported one (each host's largest over its counted results); of two the larger. A claim |
+| `hardware[].memory_hosts` | 0..`hosts` | Hosts that reported a peak memory; `peak_memory_mib` is present exactly when this is above 0 |
+| `hardware[].benchmarks[]` | 1..4096, sorted by `benchmark`, each once | |
+| `benchmarks[].benchmark` | registry id | |
+| `benchmarks[].title`, `unit` | text ≤ 200 / ≤ 32, no control characters | From the registry, for display |
+| `benchmarks[].lower_is_better` | bool | `true` for error metrics (WER, FID) |
+| `benchmarks[].hosts` | 1..class `hosts` | Signers whose newest result counts for this benchmark |
+| `benchmarks[].value_micro` | int, millionths of the unit | The middle host's value; with an even number of hosts the worse middle one |
+| `benchmarks[].gap_milli` | 0..1000 | `value_micro` on the registry's scale from floor to ceiling, more is always better (plan 6.2). One bar scale for every kind of metric |
+| `benchmarks[].worst_micro`, `best_micro` | int | Worst and best host value; `value_micro` lies between them |
+| `benchmarks[].min_items` | file `min_items`..10,000,000 | Fewest items any counted result of this row has; treat small runs as noisy |
+| `benchmarks[].newest` | time, not after `created_at` + 5 min | Newest counted result |
+| `benchmarks[].tokens_per_second` | number 0..1e15, three decimals, optional | Generated tokens per wall-clock second of the middle host among those that signed usage facts; of two the slower. A claim |
+| `benchmarks[].speed_hosts` | 0..`hosts` | Hosts that signed usage facts; `tokens_per_second` is present exactly when this is above 0 |
+
+Rules a reader can rely on (the reference reader enforces them): unknown fields are refused at every level; every
+list is sorted and free of doubles as stated; counts never exceed the counts above them. Change = new format name.
+
+How entries get in: one signer is one host. Of a signer's results for the same model, class and benchmark only the
+newest counts (at the same second the worse one, the rule of `host check`); if that one is too old, dated in the
+future, has too few items, or (with `cards_only`) is not on a live card, the signer does not count for that
+benchmark. Results on another
+version of a benchmark than the registry's, and benchmarks the registry does not know, are left out.
+
+Risks of misreading it: `hosts` of 1 or 2, or `admitted_only: false`, is weak evidence, so show such rows as
+provisional; speed and memory are provider claims that nobody can re-run, so never route by them; the class text is
+the provider's own, so `gpu-24g` on two hosts need not be the same card. To change who counts, the producer changes
+its `--admitted` list and runs the export again; the file itself is never edited by hand.
+
 ## Hugging Face `.eval_results/*.yaml` export (`nexus-bench hf-eval-results`; NBS-25)
 
 Written for a publisher's own Hugging Face pull request (format: https://huggingface.co/docs/hub/eval-results).
