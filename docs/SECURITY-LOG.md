@@ -1,3 +1,89 @@
+## 2026-12-22 — Training data leaves a machine only sealed, to a provider the signed job names (LTS-2)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-311 / CWE-319 (encryption at rest and on the way), CWE-862 / CWE-200 (who may have the data), CWE-345 / CWE-347 / CWE-353 (signed header, tags, final digest), CWE-323 (one key per package), CWE-400 / CWE-789 (sizes checked first), CWE-732 / CWE-59 (owner-only new files, no links), CWE-459 (nothing left after a refusal), CWE-316 (wiped buffers); NIST AC-3, AC-4, SC-8, SC-12, SC-13, SC-28, SI-7
+- **Severity:** not scored; no existing weakness is fixed. Before this there was no way to send training data for a LoRA job.
+- **Affected:** `crates/nexus-distil/src/handover.rs`, `crates/nexus-distil/src/bin/nexus-distil.rs`
+- **What changed:** a provider's data key (X25519 and ML-KEM-768, signed statement, at most 366 days) and packages sealed to it with AES-256-GCM. All primitives come from `aws-lc-rs` 1.20.0. `data-seal` needs the person's `--release-yes` for each package.
+- **Why it is secure now:** `private` data and local jobs never produce a package; requester and provider both run the signed job's rule; job, both parties, data key and size are bound into the key; the opened file gets its name only with the SHA-256 the job signed.
+- **Accepted risks:** the provider that trains can read the data; deletion there cannot be proven; the package format has had no outside review; X25519 and the library build used are not a FIPS 140-3 validated configuration; no forward secrecy beyond replacing the data key.
+- **Dependencies:** OSV.dev asked 2026-12-22 for `aws-lc-rs` 1.20.0, `aws-lc-sys` 0.48.0 and `zeroize` 1.9.2: no advisory.
+- **Verification:** `cargo test -p nexus-distil` 67 unit and 7 program tests passed, clippy without warnings: `HistoryTest/runs/2026-12-22_184809Z_distil_117a282`; gate with the GSM8K training rows and six attacks on the package: `HistoryTest/runs/2026-12-22_184755Z_distil_117a282`. Windows is not checked yet (LTS-PC-1).
+
+## 2026-12-22 — P2P-AI profile: the owner's databases stay private and the reply limit holds in the runtime
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-200, CWE-770, CWE-862; NIST AC-3, SC-5
+- **Severity:** no CVSS score assigned. It needs the profile, its bearer token, and for the first point a database that the owner turned on in the same models folder.
+- **Affected:** `nexus-runtime` and `nexus-proxy` with `--profile p2p-ai`: `crates/nexus-p2p-profile/src/lib.rs`, `crates/nexus-runtime/src/server.rs`.
+- **What changed:** the shared gate now checks every body: a reply limit above `--p2p-max-tokens` or not a whole number is refused (the runtime did not check it, and `-1` passed in the proxy). In chats it refuses `nexus_catdb` and `nexus_nxdb` and sets `nexus_auto_context` to `false`, which the runtime obeys, also behind a proxy.
+- **Why it is secure now:** remote callers cannot reach the owner's own texts through a chat (CWE-200, NIST AC-3); the refusal is the same whether a database exists or not; the caller's own value of the field is replaced. One request cannot ask for more tokens than the owner allows (CWE-770).
+- **Residual risk:** a request without a reply limit gets the model server's default. A program with direct access to a runtime without the profile can still use the databases, as before.
+- **Verification:** the new test failed before the change (a private text reached the prompt; 300 tokens with a limit of 64) and passes after it: `HistoryTest/runs/2026-12-22_184833Z_runtime_9126202`.
+
+## 2026-12-22 — Autonomous distillation: the daily minutes hold on every way out
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-636, CWE-362, CWE-59
+- **Severity:** no CVSS score assigned. Local only and off by default.
+- **Affected:** `nexus-runtime distil-auto`: `crates/nexus-runtime/src/distil_auto.rs`.
+- **What changed:** a thread of its own writes the time every 15 seconds during the whole step, also while models are hashed and loaded. The file keeps the last eight days, so a wrong clock does not erase a day. It is on the disk before it replaces the old one. A damaged file counts as a day that is used up, and the next day starts normally.
+- **Why it is secure now:** the limit fails closed for the day it cannot know (CWE-636) without ending the feature for good; when the time cannot be written, the lesson stops (NIST SC-5). Links and large files in its place are still refused and not replaced (CWE-59, CWE-400).
+- **Residual risk:** a killed program loses at most the 15 seconds since the last write. Someone who can write to the ledger folder can change the file.
+- **Verification:** `HistoryTest/runs/2026-12-22_184833Z_runtime_9126202`.
+
+## 2026-12-22 — New picture kernels: no raw memory access of their own, and proofs that do not cross kernel sets (LTX-E32)
+- **Type:** hardening (new opt-in code path; no vulnerability was reported or found)
+- **CVE / CWE / advisory:** none. CWE-119 / CWE-125 / CWE-787 (index errors in hand-written kernels), CWE-190 (size products), CWE-400 (memory), CWE-20.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/sd_blocks/{conv,par,fast,attention,resnet,vae,unet_2d_blocks}.rs`, `unet_deepcache.rs`, `ogec_vae.rs`, `ogec_decode.rs`, `image_diffusion_candle.rs`, `media_plan_route.rs`. No new dependency.
+- **What changed:** `NEXUS_SD_KERNELS=fast` selects NEXUS's own kernels for SD-Turbo. The convolution file holds no `unsafe`: tasks write slices that the borrow checker split, and every matrix product goes through the one function in `fast.rs` that checks its index ranges before its raw call. `par.rs` has one `unsafe` call, the tensor library's own sum over one live slice.
+- **Why it is secure now:** ranks, channel counts and weight sizes are checked before a buffer is made, size products are checked, and a wrong shape is an error, not a panic or a read past the end (NIST SI-10). Scratch memory is bounded by constants and channel counts, not by the picture (NIST SC-5). The planner keeps proofs per kernel set, so a job proven with one is never admitted for the other on that ground. An unknown value of the switch keeps the default.
+- **Residual risk:** pictures made with the switch differ in last bits, so a picture's SHA-256 depends on the switch and on the processor type. Do not use such a hash as proof across machines; 0 of 25 were equal between the cloud and the owner's PC.
+- **Verification:** unit tests of the kernels against the tensor library (both layouts, wrong shapes and types, bands against one product), five real pictures with two decoders each, the runtime's test suite and clippy with warnings as errors: `HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc`. Not run on Windows yet (LTX-PC-4).
+
+## 2026-12-22 — A copy that does not fit in memory is not made (BML-12)
+- **Type:** hardening (availability; no vulnerability was reported or found)
+- **CVE / CWE / advisory:** none. CWE-400 (a large model file could fill the memory of the computer at load), CWE-190 (sizes are added and multiplied with saturating arithmetic, so an absurd header gives a large copy and never a small one), CWE-20 (the two switches keep their fixed list of values), CWE-704 (conversions do not follow the rule, so no older reader meets a type it does not know), CWE-532 (the log line holds two sizes and no path or name); NIST SP 800-53 SC-5, SI-10.
+- **Severity:** not scored. Local only: the person chooses the model file.
+- **Affected:** `crates/nexus-ollama/src/{native_weights,direct,paging_guard,lib}.rs`; `crates/nexus-runtime/src/{fit_facts,gpu_inference}.rs`. No new dependency.
+- **What changed:** before tensors are copied to Q8_0, the size of the whole copy is compared with what the installed memory can hold and with the user's own cap. When it is larger, all tensors with a kernel stay in the file.
+- **Why it is secure now:** the memory of such a load is bounded by the file's page cache, which the operating system can take back at any time, instead of private memory that can be several times the size of the file. The user's cap still refuses what has to be copied. In-place tensors go through the size checks and kernels that were tested with random and hostile bytes under `BML-1b` and `NFL-2`.
+- **What to know:** the limit comes from the memory of the computer. In a container with a smaller memory limit, set `max_transcoded_mb` below that limit.
+- **Verification:** `HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0`.
+
+## 2026-12-22 — Community items are used, stopped and removed by the runtime, each time after a full check (CSH-46, CSH-48, CSH-60)
+- **Type:** hardening (a new feature with its controls) and patch (one fault in the hub client, found by the new gate)
+- **CVE / CWE / advisory:** none. CWE-862 and CWE-829 (nothing from a stranger is used by itself, nothing is run), CWE-345 and CWE-494 (signature, withdrawal list and every file hash checked at each use), CWE-20 and CWE-754 (an adapter is carried over exactly or not at all), CWE-22 and CWE-59 (names from allow-lists, links never followed), CWE-362, CWE-367 and CWE-667 (one request at a time, copy and hash in one pass), CWE-400 and CWE-770 (limits before any reading), CWE-451 (the dialog says what changes), CWE-522 and CWE-918 (the key stays on this computer), CWE-636 (a damaged record stops changes), CWE-732 (owner-only, not executable); OWASP LLM03 and LLM04; NIST SP 800-53 AC-3, AU-2, CM-11, SI-7, SI-10; NIST SP 800-218 PW.4.
+- **Severity:** not scored. The fault in the hub client could only be reached with the management token and changed no
+  check: every download is still verified before it is installed.
+- **Affected:** new `crates/nexus-runtime/src/{share_use,share_installed,adapter_bind,served_model}.rs`; `adapter_generations.rs`, `nxu.rs`, `direct_load.rs`, `engine.rs`, `network_training.rs`, `server.rs`, `server/desktop_routes.rs`, `share_fit.rs`, `share_hub.rs`, `share_routes.rs`; `crates/nexus-share/src/{fit,kinds}.rs`; `claude-rust/core/src/{bridge,describe_share,endpoints,methods,share_cli}.rs`; `claude-ui/src` (card "My community items"). No new dependency.
+- **What changed:** an installed item can be put to use in one step, stopped and removed. An adapter is written again in NEXUS's own update format for the exact model file, signed with this installation's key and marked with the item it came from. In `share_hub.rs` (since CSH-10) a request that was refused as `busy` freed the lock of the request that was running (CWE-362, CWE-667); the guard that frees the lock is now made only by the request that took it.
+- **Why it is secure now:**
+
+  | Threat | Control |
+  |---|---|
+  | A page or a script puts a stranger's adapter into your model without you noticing | the routes need the management token and refuse other origins; the desktop shell asks in a dialog of its own that names the item, its address, the model and what changes; the request carries the signed listing you saw, and only that item is used |
+  | Files that were changed after the download, or an item that was withdrawn since | every use checks the signature, the withdrawal list and the SHA-256 of each file again, on a private copy that nobody else can write |
+  | An adapter that breaks or drowns a model | every layer has to exist in the model with the same size; unknown training options refuse the whole adapter; only attention and MLP projections may change; at most 50 percent change to one layer (measured, not claimed), rank 128, 512 MiB; the same verifier runs again at every load |
+  | Our signature on a stranger's work | the generation keeps the item's address as its origin, is shown as "Community adapter", and network training never offers it as this node's own training |
+  | A name that points somewhere else, or takes the place of something of yours | quorum ids, skill folders and model names are built from allow-listed words with a prefix of their own; only another version of the same package by the same key may replace what was made before (`name_taken`) |
+  | A quorum whose texts look like something else in a list or a dialog | control and text-direction characters are removed from every text before it is saved, and the author text always ends with the first digits of the publisher's key (CWE-150, CWE-451) |
+  | A skill with scripts | the files are copied without the executable bit and nothing starts them; Develop reads the folder only after you attach it |
+  | A request that is refused ends the one that is running, or lets a third one start beside it | the guard that frees the lock is made only when the lock was free; three refused requests in a row leave the running one alone (unit tests for both locks, and the gate with a real adapter) |
+  | Stopping deletes your own work | a quorum or skill folder that changed since is kept, and the answer names it |
+  | The key of the runtime sent to another computer | `nexus share` accepts only addresses on this computer, checked before a request is made and again by the shared local-only client |
+
+- **Residual risk:** the checks say who made an adapter and that it is applied exactly. They do not say what it teaches: an adapter can make a model give bad or harmful answers with a small change. The card names the publisher and the strongest change, and stopping the adapter brings the earlier answers back. A skill's text can contain instructions aimed at an AI model (OWASP LLM01); read it before you attach it. This entry describes controls; it is not a claim of compliance, which needs a formal assessment.
+- **Verification:** the whole flow with three real public adapters (`HistoryTest/runs/2026-12-22_174522Z_share_45dc2be`, 198 checks), sixteen real adapter files against merged models (`HistoryTest/runs/2026-12-22_180221Z_runtime_45dc2be` and `HistoryTest/runs/2026-12-22_180608Z_runtime_45dc2be`), the runtime (`HistoryTest/runs/2026-12-22_175351Z_runtime_45dc2be` and `HistoryTest/runs/2026-12-22_175732Z_runtime_45dc2be`), the smaller crates (`HistoryTest/runs/2026-12-22_175355Z_share_45dc2be`) and the desktop (`HistoryTest/runs/2026-12-22_174522Z_desktop_45dc2be`, `HistoryTest/runs/2026-12-22_174755Z_desktop_45dc2be`, `HistoryTest/runs/2026-12-22_174832Z_desktop_45dc2be`). Section 8 of the [feature page](features/community-sharing-hub.md) says what each run shows and why some of their steps ran twice. The secret scan of these runs reported one public key in a test log; it is listed with its reason in the [ignore list](files/gitleaks-ignore.md).
+
+## 2026-12-22 — Browser agent: write gate, approval questions and password masking
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-532 (sensitive information in a log), CWE-598, CWE-862, CWE-451, CWE-362, CWE-400
+- **Severity:** no CVSS score assigned. The browser reaches allowed sites only, in a fresh profile; the pages of an allowed site would have to use it.
+- **Affected:** `nexus-browse` and the Browser agent card of NEXUS Desktop: `crates/nexus-proxy/src/mcp_nx/browser.rs`, `browser_agent.rs`, `src/bin/nexus-browse.rs`.
+- **What changed:** a service worker gets the write gate from the browser, not from its tab, so it keeps it when the tab opens another site. A refused write leads to a question only when the repeated action itself caused it, and that question can now be reached on every page. After an approved action new WebSocket connections are refused at once, and open ones are cut within five seconds. A typed password is compared byte by byte with every form an address can give it, before texts are shortened, and is hidden in approval questions. A browser that ends stops the run at once with its report.
+- **Why it is secure now:** no write leaves the browser without a yes for the action that caused it (NIST AC-3, AC-6, OWASP LLM06); the question names what that action sends (CWE-451); reports and questions hold no typed password (CWE-532, CWE-598); waiting is bounded (CWE-400).
+- **Residual risk:** GET requests are not gated, so a page can put data into an address of an allowed site. A password shorter than three characters is hidden only in the step that typed it. A write in the first milliseconds of a new page can still be counted for the click before, which asks once too often.
+- **Verification:** `HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1`.
+
 ## 2026-12-22 — Broad child-safety screen: whole ordinary words are exempt from the stem match (NTI-154)
 - **Type:** patch (false refusals)
 - **CVE / CWE / advisory:** none; CWE-176, CWE-180, CWE-400, NIST SC-24, AC-3
@@ -17,6 +103,7 @@
 - **Why it is secure now:** at most 20 entries are read, each is length-checked, and a name is used only when the document contains it and passes grounding again. A failed request leaves the first answer. The request uses the shared local-only client (NIST SC-7). No dependency was added.
 - **Known problem, not changed here:** the switchable broad child-safety screen refuses the harmless pair "menores de 18 años" and "Sexta" (sixth). It fails closed: the conversion stops and nothing is written. The locked core is a different rule and did not cause it. Plan row `NTI-154`.
 - **Verification:** 0 ungrounded values in 48 unseen documents, 4 of 4 non-loopback endpoints refused; the accuracy target was missed by one document (`HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568`); unit and privacy tests (`HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e`).
+
 ## 2026-12-22 — Settings import: the saved change is the allowed change
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-451 (misrepresentation of critical information), CWE-345, CWE-367, CWE-20, CWE-532

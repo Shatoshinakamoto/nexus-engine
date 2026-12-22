@@ -15,17 +15,21 @@ over HTTP, the same way websites talk to servers. It only listens on your own co
 :::
 
 ::::step Get the runtime
-Build it from the repository (Rust 1.89 or newer, the workspace `rust-version`):
+Build it from the source code. Install [rustup](https://rustup.rs) first: it fetches the right version of the Rust
+compiler by itself (the project needs 1.95 or newer). The build also needs the folder `nexus-database` beside
+`nexus-engine`, so fetch both:
 
 ```sh
+git clone https://github.com/Shatoshinakamoto/nexus-database.git
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
 cd nexus-engine
 cargo build --release -p nexus-runtime --bin nexus-runtime
 ./target/release/nexus-runtime --help
 ```
 
-On a 4-core cloud machine the release build took about 6 minutes from a cold cache. The result is one binary
-(about 57 MB) at `target/release/nexus-runtime`.
+The first build takes a while, on a small computer half an hour, and one step needs about 7 GB of memory. If it stops
+with `signal: 9, SIGKILL`, the memory was not enough: add `-j 1` and try again. The result is one program,
+`target/release/nexus-runtime`.
 ::::
 
 ::::step Put a model in a folder
@@ -60,7 +64,7 @@ You should see:
 | `--host` | `127.0.0.1` | Address to listen on. Keep loopback; other addresses are refused unless a profile allows them (NIST SC-7). |
 | `--port` | `11436` | TCP port. |
 | `--ram-budget-mb` | none | RAM budget for layer tiering on big models. |
-| `NEXUS_DIRECT_LOAD=1` | off | Lets the runtime serve GGUF / safetensors files in the folder without converting them. |
+| `NEXUS_DIRECT_LOAD=1` | on | Lets the runtime serve GGUF / safetensors files in the folder without converting them. |
 
 Every subcommand is listed by `nexus-runtime --help`; the [command reference](../reference/index.html) has a page per command.
 ::::

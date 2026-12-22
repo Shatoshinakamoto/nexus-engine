@@ -119,10 +119,10 @@ resource use).
 ### 4.1 Will it run, and how long
 | Id | Rank | Repo | Row | Status |
 |---|---|---|---|---|
-| LTX-E1 | A | E | **Media job planner.** A new opt-in module prices a picture or video request in latent cells (width/8 x height/8 x frames), predicts peak memory from a law fitted to measured runs, reads the memory that is free now, and walks a ladder: the job as asked, the banded decoder (same picture), the tiny decoder (only when the request allows a preview), then refuse and name the largest size that fits. Answer: fits, fits with a named change, over budget (with both numbers), will not fit, or unmeasured. Read-only route `POST /v1/nexus/media/plan`; it runs nothing | [~] built, opt-in, SD-Turbo law measured; not yet wired into the image path (section 6.2) |
-| LTX-E2 | A | E | **Cautious and Brave.** Cautious (our default; LTX defaults to Brave) admits only measured jobs that fit. Brave may try over-budget or unmeasured jobs and needs `confirmed: true`. Schema limits and safety gates are never lifted | [~] built and tested in the planner; takes effect when the image path asks the planner (section 6.2) |
-| LTX-E3 | A | E | **Proof frontier.** Per machine and engine bucket, keep the job shapes that finished cleanly as a Pareto frontier (machine-local file, mode 0600, bounded). A job at or under a proven point is "measured here". An epoch number drops old proofs when an engine changes | [~] built and tested (proofs, failures, recovery of killed attempts); filled on a user's machine once the image path reports its runs (section 6.2) |
-| LTX-E4 | A | E | **Staged time estimate.** Load + steps x (fixed + per cell) + decode per cell, each stage corrected separately from this machine's finished jobs, never by one global factor. One number for the planner and the job record | [~] built; 5.8 % mean error on held-out pictures on the measuring machine; the gain of per-stage factors on a second machine is `LTX-PC-2` (section 6.2) |
+| LTX-E1 | A | E | **Media job planner.** A new opt-in module prices a picture or video request in latent cells (width/8 x height/8 x frames), predicts peak memory from a law fitted to measured runs, reads the memory that is free now, and walks a ladder: the job as asked, the banded decoder (same picture), the tiny decoder (only when the request allows a preview), then refuse and name the largest size that fits. Answer: fits, fits with a named change, over budget (with both numbers), will not fit, or unmeasured. Read-only route `POST /v1/nexus/media/plan`; it runs nothing | [~] built, opt-in, SD-Turbo law measured in the cloud and confirmed on a Windows PC (sections 6.2, 6.5); runs around real pictures since LTX-E30. Video has no law yet |
+| LTX-E2 | A | E | **Cautious and Brave.** Cautious (our default; LTX defaults to Brave) admits only measured jobs that fit. Brave may try over-budget or unmeasured jobs and needs `confirmed: true`. Schema limits and safety gates are never lifted | [x] built and tested (section 6.2); in force around real pictures through the opt-in hook of LTX-E30 (section 6.3) |
+| LTX-E3 | A | E | **Proof frontier.** Per machine and engine bucket, keep the job shapes that finished cleanly as a Pareto frontier (machine-local file, mode 0600, bounded). A job at or under a proven point is "measured here". An epoch number drops old proofs when an engine changes | [x] built and tested: proofs, failures, recovery of killed attempts (section 6.2); filled by real pictures through the hook of LTX-E30 (section 6.3); separate proofs per kernel set since LTX-E32 |
+| LTX-E4 | A | E | **Staged time estimate.** Load + steps x (fixed + per cell) + decode per cell, each stage corrected separately from this machine's finished jobs, never by one global factor. One number for the planner and the job record | [x] built (section 6.2). Its gain is measured on a second machine (section 6.5): 8.3 % mean error with one factor per stage, 20.4 % with one for everything, 64.4 % without |
 | LTX-E5 | B | E | **Measured-cell harness.** A script runs real jobs under a hard memory cap and binary-searches the limit, records peak memory and stage times, and writes `registry/media-cells.json`; the compatibility page is generated from it | [~] first version: `scripts/real/media_plan_cells.py` and the probe measure a grid, hold cells back for checking and fit the law. The memory cap, the search for the limit and the registry file are open (section 6.2) |
 | LTX-E6 | B | E | **Evict and retry once.** On an allocation failure in a media engine, unload idle residents (RTM-9), retry one rung lower on the ladder, never loop | [ ] |
 | LTX-E7 | B | D | Studio shows the plan: sizes and frame counts that do not fit are greyed out with the reason and the numbers; a memory meter; a question before a Brave job | [ ] |
@@ -173,8 +173,8 @@ does not edit those files; the rows were handed to the coordinator for their own
 | LTX-E28 | A | E | **Load SD-Turbo without the 3 GiB bump** (found by the planner's measurement, section 6.2). The engine kept 4.70 GiB but peaked at 7.74 GiB while loading, so a machine with 8 GiB free could not start. The U-Net is now read one tensor at a time | [x] built, on by default: load peak 7.74 to 5.01 GiB, median load time 7.5 to 6.4 s, same weights, model hash and pixels; `NEXUS_SD_LOAD=buffered` is the old loader (section 6.3) |
 | LTX-E29 | B | E | **Sliced attention for large pictures** (same measurement). The denoiser's working memory grew with the square of the cells: 0.85 GiB at 512 pixels, 3.50 GiB at 768. The attention can now be computed 64 rows at a time. Tolerance against the default picture: no colour value more than 1 of 255 away | [x] built, opt-in (`NEXUS_SD_ATTENTION=sliced`, or by the planner when allowed): 3.50 to 0.50 GiB at 768 pixels, steps about 10 to 25 % faster; largest difference in 7 real pictures 1 of 255 (section 6.3) |
 | LTX-E30 | B | E | **Let the planner pick the decoder and guard a real job** (same measurement). The banded decoder is exact and uses less than half the working memory, but it is slower than the full one up to 640 pixels (about equal at 768). With the hook on, the planner uses the full decoder when it fits, falls back to banded, refuses a job that cannot fit before anything is loaded, and learns from every finished job | [x] built, opt-in (`NEXUS_MEDIA_PLAN_HOOK=1`), SD-Turbo text-to-image only; the default path is unchanged; pictures through the hook are bit-identical to the default path (section 6.3) |
-| LTX-E31 | B | E | **Native diffusion transformer engine with flow-matching samplers** (asked by the coordinator 2026-12-22; `OGEC-8` waits on it). The runtime makes pictures with U-Net models only (SD 2.1, SD-Turbo, SDXL). Three steps, each kept only with a measured gain: (0, done) run the reference pipeline of Sana-Sprint 0.6B and Sana 0.6B on the cloud machine against SD-Turbo on the same prompts and record time, peak memory and a CLIP score; (1) build a Sana-class engine: transformer with linear attention, the 32x autoencoder decoder, Gemma-2 2B hidden states as the text encoder, a velocity (flow-matching) sampler and the few-step consistency sampler; (2) wire the Z-Image, FLUX.1 and SD3 model code that the tensor library already ships, for machines with more memory. Size, candidates and verdict: section 4.5.1 | [~] NRT, OGEC. Step 0 done 2026-12-22 (section 4.5.2): Sana-Sprint passes the gate at 1,024 pixels (28 s against 46 s for SD-Turbo, one correct picture instead of copies) and ties at 512. No engine code yet; LTX-E32 comes first |
-| LTX-E32 | A | E | **Give SD-Turbo the convolution kernel SDXL already has** (found by step 0 of LTX-E31). On the same machine and weights PyTorch needs 2.1 s for a step and 6.1 s for the decoder at 512 pixels; our engine needs 7.1 to 9.5 s and 28 to 34 s. `sd_blocks/fast.rs` holds a faster 3x3 convolution that took SDXL's decoder from 35.2 to 10.7 s and its U-Net pass from 18.3 to 9.2 s (2026-12-12), but SD-Turbo still runs on the tensor library's kernel. Same tolerance as LTX-E29 (at most 1 of 255), opt-in first, memory of the re-laid kernels measured. A Sana engine needs this kernel too, because its decoder is almost all convolutions | [ ] |
+| LTX-E31 | B | E | **Native diffusion transformer engine with flow-matching samplers** (asked by the coordinator 2026-12-22; `OGEC-8` waits on it). The runtime makes pictures with U-Net models only (SD 2.1, SD-Turbo, SDXL). Three steps, each kept only with a measured gain: (0, done) run the reference pipeline of Sana-Sprint 0.6B and Sana 0.6B on the cloud machine against SD-Turbo on the same prompts and record time, peak memory and a CLIP score; (1) build a Sana-class engine: transformer with linear attention, the 32x autoencoder decoder, Gemma-2 2B hidden states as the text encoder, a velocity (flow-matching) sampler and the few-step consistency sampler; (2) wire the Z-Image, FLUX.1 and SD3 model code that the tensor library already ships, for machines with more memory. Size, candidates and verdict: section 4.5.1 | [~] NRT, OGEC. Step 0 done 2026-12-22 (section 4.5.2): Sana-Sprint passes the gate at 1,024 pixels (28 s against 46 s for SD-Turbo, one correct picture instead of copies) and ties at 512. No engine code yet; LTX-E32, which had to come first, is done, so step 1 is next |
+| LTX-E32 | A | E | **Give SD-Turbo the convolution kernel SDXL already has** (found by step 0 of LTX-E31). On the same machine and weights PyTorch needs 2.1 s for a step and 6.1 s for the decoder at 512 pixels; our engine needs 7.1 to 9.5 s and 28 to 34 s. `sd_blocks/fast.rs` holds a faster 3x3 convolution that took SDXL's decoder from 35.2 to 10.7 s and its U-Net pass from 18.3 to 9.2 s (2026-12-12), but SD-Turbo still runs on the tensor library's kernel. Same tolerance as LTX-E29 (at most 1 of 255), opt-in first, memory of the re-laid kernels measured. A Sana engine needs this kernel too, because its decoder is almost all convolutions | [x] opt-in `NEXUS_SD_KERNELS=fast` (section 6.4): 512 pixels in 10.5 instead of 40 s, 768 in 24.7 instead of 83.5 s, at most 1 of 255 apart, no extra memory for weights |
 | LTX-N3 | C | N | Research: spread guided tiles or decode bands of one job over peers (their "tiled data-parallel" and "distributed decoder"), blended by the requester | [ ] |
 
 ### 4.5.1 LTX-E31: candidates, size and verdict (written before step 0; its result is in 4.5.2)
@@ -316,7 +316,7 @@ A Sana engine built on the same kernels would inherit that gap: its 22 s of deco
 
 **Verdict.** The gate of 4.5.1 is passed, on speed and on following the prompt, at 1,024 pixels. The order changes:
 
-1. **LTX-E32 first.** Give SD-Turbo the convolution kernel SDXL already uses. It is small, it helps the model people
+1. **LTX-E32 first** (done the same day, section 6.4: a step now takes 2.6 to 2.8 s and the full decoder 3.9 to 4.2 s). Give SD-Turbo the convolution kernel SDXL already uses. It is small, it helps the model people
    have today, and a Sana engine needs it anyway.
 2. **Then step 1**, the Sana-Sprint engine, aimed at 1,024 pixels, with the text encoder released before denoising so
    that its 4.5 GiB never stand beside the rest. Its decoder decides the speed, so that is the part to write first.
@@ -359,7 +359,7 @@ Terms of Use, and a product that downloads it would have to show those terms fir
 | LTX-T5 | C | T | Refusals with numbers in the Model Registry ("needs 15.8 GB, this machine has 12.0 GB") | [ ] |
 | LTX-T6 | C | T | Approvals page reachable from a paired phone | [ ] |
 
-Totals: 58 rows (LTX-E 32, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 5 done, 7 partial, 46 open (2026-12-22).
+Totals: 58 rows (LTX-E 32, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 9 done, 4 partial, 45 open (2026-12-22).
 
 ## 5. Decisions taken (owner standing rule: go with the recommended option)
 
@@ -451,7 +451,7 @@ file of at most 256 KiB; its purpose is to stop jobs that would exhaust the mach
 * On this date the planner was not yet called by the production image path. It is since LTX-E30 (section 6.3), opt-in.
 * One engine and one machine. `video-zero` answers `unmeasured`.
 * LTX Desktop reports that one factor per stage cut their time error from 31 % to 7 % across machines. We could
-  not test that claim with one machine. It is check LTX-PC-2.
+  not test that claim with one machine. LTX-PC-2 tested it: 20.4 % to 8.3 % (section 6.5).
 
 ### 6.3 LTX-E28 to LTX-E30 picture engine (2026-12-22)
 
@@ -493,14 +493,85 @@ real request through the hook, end-to-end tiers 1 and 2).
 
 **Not done, said plainly.**
 
-* The picture engine has not run on Windows yet: LTX-PC-2, exact steps in `pc-pass/ltx-pc-steps.md` of the project files.
+* On this date the picture engine had not run on Windows. It has since: LTX-PC-2 (section 6.5).
 * Image-to-image, SD 2.1 multi-step, SDXL and video are not planned by the hook, and SD 2.1 still loads the old way.
 * The decoder's weight file is still read whole (0.3 GiB for a moment). That is what is left of the bump.
+
+### 6.4 LTX-E32 fast kernels for SD-Turbo (2026-12-22)
+
+**What was built.** `NEXUS_SD_KERNELS=fast`, read once when SD-Turbo loads. `sd_blocks/conv.rs` (new) holds one convolution
+type for 3x3 and 1x1 kernels with three ways to compute it: one product (small planes), the same product in bands that fit
+a core's cache, and Winograd's F(2x2, 3x3) for planes of 2,048 pixels and more. `sd_blocks/par.rs` (new) runs normalisation,
+activations, additions and upsampling on all cores in one pass. The kernels read the model's own tensors: the first version
+kept a re-laid copy of every convolution, as SDXL does, and was changed because the copy was not needed. Manual:
+`docs/features/media-job-planner.md` section 2k.
+
+**Where the time was.** The row expected the convolution alone to close the gap. It did not. Profiling the first version showed four more
+parts, each measured before and after:
+
+| Finding | Before | After |
+|---|---|---|
+| Large planes: the unfolded input, up to 2.4 GB for one decoder layer, went to main memory and back | the cores waited for memory | bands of 2 MiB per core, then Winograd |
+| 1x1 convolutions in the decoder used the tensor library's general path | 430 and 277 ms per picture | 58 and 45 ms |
+| Element-wise layers ran on one core, up to nine passes each | a quarter of a step, a third of the decoder | all cores, one pass |
+| The vectorised exponential ran with narrow instructions, because the closure given to the CPU dispatch was not inlined | normalisation with SiLU 110 ms (62 ms with the plain exponential) | 45 ms, with a macro that compiles the whole function per instruction set |
+
+**Measured** (cloud, 4 cores with AVX-512, 15 GiB; real pictures, 2 steps, no loading, one process each):
+
+| Picture | Default before this row | Default now, same bits | `fast` | PyTorch, same machine |
+|---|---|---|---|---|
+| One step, 512 pixels | 7.1 to 9.5 s | 6.7 to 7.7 s | **2.6 to 2.8 s** | 2.1 s |
+| Full decoder, 512 pixels | 28.4 s | 24.3 s | **3.9 to 4.2 s** | 6.1 s |
+| Whole picture, 512 pixels, full decoder | about 45 s | 40.0 s | **10.5 s** | 10.3 s |
+| Whole picture, 768 pixels, full decoder | about 124 s | 83.5 s | **24.7 s** | not measured |
+| Peak while making 768 pixels, full decoder | 8.3 GiB | 8.35 GiB | **6.60 GiB** | not measured |
+| Kept after loading, full decoder | 4.83 GiB | 4.83 GiB | 4.83 GiB | |
+
+**Same picture?** Default before against default now: bit-identical (the archived SHA-256). Default against `fast`: five pictures from 256 to 768 pixels, each with the banded and the full decoder: at most 1 of 255 per colour value, 0.06 % of the values differ in the worst case, 80 to 87 dB.
+
+**Judged on speed, accuracy and resource use.** Speed: 3.3 to 3.8 times faster with the full decoder. Accuracy: inside the tolerance of LTX-E29.
+Resource use: nothing extra kept, up to 2.7 GiB less at the peak. It stays opt-in, because a default picture never
+changes and this one changes last bits. Making it the default is a decision for the owner, best taken after LTX-PC-4.
+
+**Evidence.** `HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc` (pictures, times, memory, comparisons, tests).
+
+**Not done, said plainly.**
+
+* One processor type. AVX2 and Windows are check LTX-PC-4.
+* SDXL keeps its own kernels. They got the cache-sized bands (same bits, unit-tested); its times were not measured again. Winograd and the 1x1 path would
+  probably help it as well and need their own picture check.
+* F(4x4, 3x3) was tried in isolation: about 25 % off the decoder's convolutions for twenty times the rounding error. Not built.
+* The U-Net's three stride-2 convolutions keep the tensor library's kernel.
+
+### 6.5 LTX-PC-2: the planner on the owner's Windows PC (2026-12-22)
+
+25 pictures on a 12-core Ryzen 9 5900X with 96 GiB and Windows 11, engine at `e31bc6121` (before LTX-E32), against the law
+fitted in the cloud. Nothing was refitted.
+
+| Question | Result |
+|---|---|
+| Does the memory law carry over? | Yes. Without its margin it is 1.7 % below to 2.5 % above the measured peak in 24 pictures, 8.6 % above in one; with the 5 % margin never below. Kept after loading: within 0.02 GiB |
+| Does the time estimate carry over? | Not by itself: 64.4 % mean error on the 7 held-out pictures |
+| One factor for everything | 20.4 % mean, 75.5 % worst |
+| One factor per stage (LTX-E4) | **8.3 % mean, 30.8 % worst** |
+| Streamed load (LTX-E28) | peak 2.73 GiB lower than the old loader (the bar was 2), 4.3 against 4.9 s, same picture |
+| Sliced attention (LTX-E29) | at most 1 of 255 apart in 2 pictures (118 and 306 values); 768 pixels in 76 instead of 88 s, working memory 0.54 instead of 3.35 GiB |
+| The hook (LTX-E30) | 2 pictures bit-identical to the default path |
+| Same pixels as in the cloud? | No: 0 of 25 SHA-256 values are equal. Another processor rounds other last bits; the same was expected between two processor types. Within the PC the comparisons above hold |
+
+The PC's full decoder takes 0.48 of the cloud's time and its step 0.75. No single number describes such a machine, and LTX Desktop's
+own report (31 % to 7 % with one factor per stage) is confirmed in kind.
+
+**Limits.** One run per picture; other programs used about a tenth of the processor just before. LTX-PC-1's run shared the
+PC with two small model servers, which does not matter for a merge tool.
+
+**Evidence.** `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
 
 ## 7. PC checks
 
 | Id | Check on the owner's Windows PC (A: drive) | Status |
 |---|---|---|
 | LTX-PC-1 | Mender on a Windows checkout with CRLF settings: same result as on Linux | **passed 2026-12-22**: 28 tests, and the replay of a real merge leaves the same four blob ids as on Linux; run `2026-12-22_153041Z_tools-mender_e31bc61` |
-| LTX-PC-2 | Planner cells on the 12-core PC: run `scripts/real/media_plan_cells.py run` with the same grid, then compare. Expected: peak memory within a few percent of the cloud law without refitting; time off by one factor per stage. Record how far one factor for everything and one factor per stage each close the gap (this is the measured gain row LTX-E4 still owes) | open |
+| LTX-PC-2 | Planner cells on the 12-core PC: run `scripts/real/media_plan_cells.py run` with the same grid, then compare. Expected: peak memory within a few percent of the cloud law without refitting; time off by one factor per stage. Record how far one factor for everything and one factor per stage each close the gap (this is the measured gain row LTX-E4 still owes) | **passed 2026-12-22**, section 6.5; run `2026-12-22_160500Z_runtime-media-plan_e31bc61` |
 | LTX-PC-3 | LAN Remote pairing from a real phone (after LTX-E16) | open |
+| LTX-PC-4 | Fast SD-Turbo kernels on the PC (a processor without AVX-512): speed against the default, and at most 1 of 255 apart. Exact steps: `pc-pass/ltx-pc-steps.md` of the project files | open |

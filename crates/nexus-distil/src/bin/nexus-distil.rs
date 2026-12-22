@@ -1,14 +1,17 @@
 // =============================================================================
 // File: crates/nexus-distil/src/bin/nexus-distil.rs
-// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, LTS-1): list who
-//          should teach whom, sign the next plan, record results and checks, sign LoRA jobs, and keep, merge and audit
-//          the ledger. The training itself is `nexus-runtime distil`. Docs: docs/commands/nexus-distil.md.
+// Purpose: `nexus-distil`, the command line of autonomous distillation (plan rows DST-1..4, DST-6, LTS-1, LTS-2): list
+//          who should teach whom, sign the next plan, record results and checks, sign LoRA jobs, hand the training
+//          data of a job to one provider in encrypted form, and keep, merge and audit the ledger. The training itself
+//          is `nexus-runtime distil`. Docs: docs/commands/nexus-distil.md.
 // Inputs / trust boundaries: arguments and model list (the local person); benchmark and ledger records from anywhere
 //          (UNTRUSTED until verified).
 // Outputs: JSON on stdout, fixed error codes on stderr; exit 0 ok, 1 refused or failed, 2 usage.
 // Security controls: CWE-400 (size and count caps before reading), CWE-59 (links refused), CWE-209 / CWE-532 (fixed
 //          codes, no file contents, no key bytes), CWE-345 (records that fail verification are listed and never used),
-//          CWE-732 (owner-only keys). No network access (CWE-918). NIST SI-10, AU-10, SC-12.
+//          CWE-732 (owner-only keys). No network access (CWE-918). NIST SI-10, AU-10, SC-12. Data hand-over: the
+//          person's own yes (`--release-yes`) before data is sealed for another machine (NIST AC-4, CWE-200); the
+//          rules and the encryption are in nexus_distil::handover.
 // Dependencies: nexus-distil, nexus-bench (registry), nexus-pq-sign (policy), nexus-share (clock).
 // =============================================================================
 
@@ -23,6 +26,7 @@ use nexus_bench::profile::AXES;
 use nexus_bench::registry::Registry;
 use nexus_distil::answers::rows_needed;
 use nexus_distil::auto::{candidates, pilot_group, Candidate, ModelInfo, Options};
+use nexus_distil::handover;
 use nexus_distil::keys;
 use nexus_distil::ledger::{read_record, Store};
 use nexus_distil::overlap::{overlapping, read_questions, Items};
@@ -49,9 +53,21 @@ const USAGE: &str = "usage:
   nexus-distil export --ledger DIR --out-dir DIR [--require-pq]
   nexus-distil overlap --items FILE --prompts FILE
   nexus-distil answer-rows --gain-percent N [--differ-percent N] [--power 80|90]
+  nexus-distil data-key --key-dir DIR [--days N] [--new] [--pq] [--require-pq]
+  nexus-distil data-seal JOB --data FILE --to STATEMENT --out FILE --key-dir DIR --release-yes [--pq] [--require-pq]
+  nexus-distil data-open JOB --package FILE --out FILE --key-dir DIR [--max-mb N] [--require-pq]
+  nexus-distil data-wipe JOB --file FILE [--require-pq]
+JOB is a signed LoRA job record file (LEDGER/<job cid>.json); STATEMENT is a provider's distil-data-key.json.
 RESULT is a signed nexus-bench result file or a folder of them; RUN is the --report of `nexus-runtime distil`.";
 
-const SWITCHES: &[&str] = &["--network", "--share-yes", "--pq", "--require-pq"];
+const SWITCHES: &[&str] = &[
+    "--network",
+    "--share-yes",
+    "--pq",
+    "--require-pq",
+    "--new",
+    "--release-yes",
+];
 /// Every option with a value; anything else is a usage error, so a mistyped safety flag never passes silently.
 const VALUES: &[&str] = &[
     "--models",
@@ -74,11 +90,20 @@ const VALUES: &[&str] = &[
     "--gain-percent",
     "--differ-percent",
     "--power",
+    "--days",
+    "--data",
+    "--to",
+    "--out",
+    "--package",
+    "--file",
+    "--max-mb",
 ];
 /// Largest JSONL file `overlap` reads.
 const MAX_JSONL: u64 = 512 << 20;
 /// Teachers in one pilot (plan DST-D3).
 const PILOTS: usize = 3;
+/// Largest `--max-mb` of `data-open`: the job record's own limit of 64 GiB.
+const MAX_OPEN_MB: u64 = 64 * 1024;
 
 enum Failed {
     Usage,
@@ -528,6 +553,128 @@ fn answer_rows(a: &Args) -> Out {
     Ok(out)
 }
 
+/// A whole number option inside `range`; anything else is a usage error.
+fn number(
+    a: &Args,
+    k: &str,
+    default: u64,
+    range: std::ops::RangeInclusive<u64>,
+) -> Result<u64, Failed> {
+    let n = match a.get(k) {
+        Some(v) => v.parse::<u64>().map_err(|_| Failed::Usage)?,
+        None => default,
+    };
+    range.contains(&n).then_some(n).ok_or(Failed::Usage)
+}
+
+/// The one positional argument of the data commands: the signed job record file.
+fn job_record(a: &Args) -> Result<Vec<u8>, Failed> {
+    let [job] = &a.pos[..] else {
+        return Err(Failed::Usage);
+    };
+    Ok(read_record(Path::new(job))?)
+}
+
+/// Provider: shows this machine's data key statement, making the key on first use (`--new` replaces it).
+fn data_key(a: &Args) -> Out {
+    let dir = Path::new(a.req("--key-dir")?);
+    let days = number(
+        a,
+        "--days",
+        u64::from(handover::DEFAULT_KEY_DAYS),
+        1..=u64::from(handover::MAX_KEY_DAYS),
+    )?;
+    let (ed, pq) = keys::load(dir, a.has("--pq"))?;
+    let now = now_utc();
+    let k = handover::local_key(
+        dir,
+        &ed,
+        pq.as_ref(),
+        &now,
+        days as u32,
+        a.has("--new"),
+        a.policy(),
+    )?;
+    let valid = nexus_bench::decentral::unix_secs(&now).is_some_and(|t| k.statement.valid_at(t));
+    // SECURITY: only public values are printed: ids, the signing key and a path (CWE-532).
+    Ok(json!({
+        "data_key": k.statement.cid,
+        "signer": k.statement.signer,
+        "statement": dir.join(handover::DATA_KEY_STATEMENT).display().to_string(),
+        "created": k.created,
+        "expires_at": k.statement.body.expires_at,
+        "valid_now": valid,
+    }))
+}
+
+/// Requester: seals the data of a job to one provider's data key.
+fn data_seal(a: &Args) -> Out {
+    let job = job_record(a)?;
+    let (data, to, out) = (a.req("--data")?, a.req("--to")?, a.req("--out")?);
+    let dir = Path::new(a.req("--key-dir")?);
+    // SECURITY: data leaves this machine only on the person's own yes, given for this command (NIST AC-4, CWE-200).
+    // The job record already names who may have it; this switch is the moment of release.
+    if !a.has("--release-yes") {
+        return Err("release_needs_yes".into());
+    }
+    let statement = read_record(Path::new(to))?;
+    let (ed, pq) = keys::load(dir, a.has("--pq"))?;
+    let r = handover::seal_file(
+        &job,
+        &statement,
+        Path::new(data),
+        Path::new(out),
+        &ed,
+        pq.as_ref(),
+        &now_utc(),
+        a.policy(),
+    )?;
+    let mut v = serde_json::to_value(r).map_err(|_| "encode_failed")?;
+    v["package"] = json!(out);
+    v["warning"] = json!(
+        "the provider that opens this package can read the data; deletion there is a promise"
+    );
+    Ok(v)
+}
+
+/// Provider: opens a package into a new owner-only file.
+fn data_open(a: &Args) -> Out {
+    let job = job_record(a)?;
+    let (package, out) = (a.req("--package")?, a.req("--out")?);
+    let dir = Path::new(a.req("--key-dir")?);
+    let max_mb = number(
+        a,
+        "--max-mb",
+        handover::DEFAULT_MAX_BYTES >> 20,
+        1..=MAX_OPEN_MB,
+    )?;
+    let (ed, _) = keys::load(dir, false)?;
+    let local = handover::load_local(dir, &ed, a.policy())?;
+    let r = handover::open_file(
+        &job,
+        Path::new(package),
+        &local,
+        &handover::key_hex(&ed),
+        Path::new(out),
+        max_mb << 20,
+        &now_utc(),
+        a.policy(),
+    )?;
+    let mut v = serde_json::to_value(r).map_err(|_| "encode_failed")?;
+    v["data"] = json!(out);
+    Ok(v)
+}
+
+/// Provider, after the job: overwrites and removes the plain data of a job.
+fn data_wipe(a: &Args) -> Out {
+    let job = job_record(a)?;
+    let n = handover::wipe_file(&job, Path::new(a.req("--file")?), a.policy())?;
+    Ok(json!({
+        "removed_bytes": n,
+        "note": "best effort: copies in snapshots, backups or on flash storage can survive an overwrite",
+    }))
+}
+
 fn main() {
     let mut raw = std::env::args().skip(1);
     let cmd = raw.next().unwrap_or_default();
@@ -545,6 +692,10 @@ fn main() {
         "export" => export(&a),
         "overlap" => overlap(&a),
         "answer-rows" => answer_rows(&a),
+        "data-key" => data_key(&a),
+        "data-seal" => data_seal(&a),
+        "data-open" => data_open(&a),
+        "data-wipe" => data_wipe(&a),
         _ => Err(Failed::Usage),
     });
     match done {

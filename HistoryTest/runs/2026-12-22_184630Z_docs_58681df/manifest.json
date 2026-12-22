@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d8788e2cacf0d83561a0888ed82fb6696c2ade296bfe3e9fb191850a9a1fb5d6",
+   "size": 1768
+  },
+  "command.txt": {
+   "sha256": "be6263f198d5a21029caa440c62c4af79dfd1ab0b4a0bdbd8a6b9232301eee77",
+   "size": 252
+  },
+  "environment.md": {
+   "sha256": "f4ead86c3dd85bb9628eacf6766f3a2143c3a4259a403d3deeddd20f9db8b387",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "088bf2156ce1ec0ff4b765ff1473b9b9da4651f59504e0f9c4ecfdec8621d818",
+   "size": 509
+  },
+  "results/summary.txt": {
+   "sha256": "e4008b7eb4eb9112832c7cc54484ab4f6da8e959a0e8b1a86725e9cd27890043",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ba8b441f7a6acc7371c20e0fb5f125f6ec005e8e20f7f66c4face045f354f46",
+  "run_id": "2026-12-22_182840Z_runtime-bml_e58dae0"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "58681df8c8b88b0f6eb8df6b298dd6039174cdef",
+  "count_unit": "",
+  "date_utc": "2026-12-22T18:46:30Z",
+  "dirty": false,
+  "duration_s": 39.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_184630Z_docs_58681df",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "FocusQueue and Kairos concepts thread (cloud)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs and site checks after the letter and plan update for the fork's Windows test build (FQK)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

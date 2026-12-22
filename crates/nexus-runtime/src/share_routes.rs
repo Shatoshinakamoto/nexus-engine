@@ -17,7 +17,8 @@
 //!   in the status route.
 //! - `GET  /v1/nexus/swarm/share/search?q=&kind=&category=&tag=&mature=&limit=&offset=`: listings in the local
 //!   index `swarm/share/index.sqlite` (CSH-10); seeded and installed packages are listed there automatically.
-//! - `GET  /v1/nexus/swarm/share/manifest?cid=`: the signed manifest text of one listing (preview and fetch).
+//! - `GET  /v1/nexus/swarm/share/manifest?cid=`: the signed manifest text of one listing or installed item (preview,
+//!   fetch and use).
 //! - `POST /v1/nexus/swarm/share/list` `{"manifest": "..."}`: add a listing the person was handed.
 //! - `POST /v1/nexus/swarm/share/pack` [`PackRequest`]: the publish wizard (CSH-10). With `"dry_run": true` it answers
 //!   what would be published and what would be removed; otherwise it redacts, signs and writes the package to
@@ -331,6 +332,9 @@ pub fn index_path(swarm_dir: &Path) -> PathBuf {
 /// `Index::add` verifies the signature and canonical form again before storing (CWE-345).
 pub fn index_add(swarm_dir: &Path, bytes: &[u8]) -> Result<Value, String> {
     let v = nexus_share::manifest::verify_bytes(bytes, nexus_pq_sign::hybrid::Policy::from_env())?;
+    // CSH-46: every way to install an item ends here, so this is where its signed manifest is kept with it. It does
+    // nothing for an item that is only listed. Best effort, like the listing itself.
+    let _ = crate::share_installed::keep_manifest(swarm_dir, bytes);
     // SECURITY: a revoked item is not listed again (CSH-18).
     crate::share_hub::check_revoked(swarm_dir, &v.manifest_cid.to_string(), &v.publisher_key)?;
     std::fs::create_dir_all(share_root(swarm_dir)).map_err(|_| "write_failed")?;
@@ -565,8 +569,8 @@ pub struct ManifestParams {
     pub cid: String,
 }
 
-/// The signed manifest text of one listed CID and its README preview: the installed package's own README when it
-/// is installed here, otherwise a page made from the signed fields. `Ok(None)` when the CID is not listed.
+/// The signed manifest text of one listed or installed CID and its README preview: the installed package's own README
+/// when it is installed here, otherwise a page made from the signed fields. `Ok(None)` when the CID is neither.
 ///
 /// # Security
 /// The manifest is verified again before its fields are used (CWE-345); the install folder is named by the
@@ -576,17 +580,14 @@ pub fn listing_detail(
     swarm_dir: &Path,
     cid: &str,
 ) -> Result<Option<(String, nexus_share::preview::Preview)>, String> {
-    let c = nexus_share::cid::Cid::parse(cid).map_err(|_| "bad_cid")?;
-    let path = index_path(swarm_dir);
-    if !path.exists() {
-        return Ok(None);
-    }
-    let Some(b) = nexus_share::index::Index::open(&path)?.manifest(cid)? else {
+    let Some(crate::share_installed::Signed { v, bytes: b }) =
+        crate::share_installed::signed_manifest(swarm_dir, cid)?
+    else {
         return Ok(None);
     };
-    let v = nexus_share::manifest::verify_bytes(&b, nexus_pq_sign::hybrid::Policy::from_env())?;
-    let dir = share_root(swarm_dir).join("installed").join(c.to_string());
-    let preview = if dir.is_dir() {
+    let dir =
+        crate::share_installed::installed_dir(&share_root(swarm_dir), &v.manifest_cid.to_string());
+    let preview = if crate::share_installed::real_dir(&dir) {
         nexus_share::preview::preview(&v.manifest, &dir)?
     } else {
         // CSH-PC-3: a package this computer seeds (or has the blocks of) shows its real README before install.

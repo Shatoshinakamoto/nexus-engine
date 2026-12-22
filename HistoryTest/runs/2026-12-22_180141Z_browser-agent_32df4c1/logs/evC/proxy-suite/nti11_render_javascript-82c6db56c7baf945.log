@@ -1,0 +1,9 @@
+
+running 4 tests
+test render_requests_need_the_switch_and_the_helper ... ok
+test the_helper_renders_and_refuses_writes_and_other_hosts ... ok
+test without_rendering_only_the_empty_shell_is_seen ... ok
+test a_javascript_only_site_is_learned_when_rendered ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.18s
+

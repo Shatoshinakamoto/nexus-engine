@@ -15,7 +15,7 @@ Feature page: [`features/nxdb-chat-context.md`](../features/nxdb-chat-context.md
 | Key | Type | Default | Allowed | Required | Description |
 |---|---|---|---|---|---|
 | `enabled` | boolean | `false` | `true`, `false` | no | Master switch. Off: chats naming `nexus_nxdb` and `POST /v1/nexus/nxdb/context` answer `nxdb_disabled`, no context is added. `GET /v1/nexus/nxdb/list` still lists the registered stores (nothing is run). |
-| `auto_bound` | boolean | `false` | `true`, `false` | no | With `enabled`: a chat whose model matches a store's `model` gets that store's context without `nexus_nxdb`. |
+| `auto_bound` | boolean | `false` | `true`, `false` | no | With `enabled`: a chat whose model matches a store's `model` gets that store's context without `nexus_nxdb`. Not for a request with `"nexus_auto_context": false`, and never in the [P2P-AI profile](../features/p2p-ai-profile.md). |
 | `budget_tokens` | integer | `1024` | 64..8192 | no | Context budget per chat turn (estimated tokens, characters / 4), passed to `nxdb compose --budget`. |
 | `min_overlap` | number | `0.5` | 0.0..1.0 | no | Relevance floor passed to `nxdb compose --min-overlap` (0 = off, nothing passed). A passage that does not hold the prompt as written is kept only if it holds at least this share of the prompt's content words (and at least one). Added 2026-12-21 after PC check NXDB-PC-20: an auto-bound store put unrelated passages into an off-topic chat. Measured (nexus-database `docs/research/nxdb-relevance-floor.md`): 0.5 keeps every on-topic hit, off-topic context 974 -> 159 estimated tokens; 0.67 loses on-topic hits. Older helpers without the flag ignore it. |
 | `stores` | array | `[]` | at most 64 entries | no | Registered NXDB stores (below). |

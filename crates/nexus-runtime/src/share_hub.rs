@@ -71,8 +71,16 @@ static SEQ: AtomicU64 = AtomicU64::new(0);
 /// Clears [`BUSY`] when a job ends, also when it panics.
 struct Busy;
 impl Busy {
+    /// Takes the lock, or `None` while a job holds it.
     fn take() -> Option<Busy> {
-        (!BUSY.swap(true, Ordering::SeqCst)).then_some(Busy)
+        // SECURITY: a guard is made only when the lock was free. `then_some(Busy)` made one in any case, and dropping
+        // it again freed the lock of the job that was running, so a third request could start beside it (CWE-362,
+        // CWE-667; fixed 2026-12-22).
+        if BUSY.swap(true, Ordering::SeqCst) {
+            None
+        } else {
+            Some(Busy)
+        }
     }
 }
 impl Drop for Busy {
@@ -325,13 +333,24 @@ pub fn held_revocations(sd: &Path, s: &HubSettings) -> Result<Option<Revocations
     }
 }
 
+/// The list that [`check_revoked`] asks, for a caller that looks at many items at once; `None` without a hub, without
+/// a master key, or when no list was received yet.
+///
+/// # Errors
+/// `hub_settings_unreadable`, `revocations_unreadable`.
+pub(crate) fn held_list(sd: &Path) -> Result<Option<Revocations>, String> {
+    match load(sd)? {
+        Some(s) => held_revocations(sd, &s),
+        None => Ok(None),
+    }
+}
+
 /// Refuses a revoked item or publisher, from the settings and the list stored on this computer.
 ///
 /// # Errors
 /// `revoked`, `hub_settings_unreadable`, `revocations_unreadable`.
 pub fn check_revoked(sd: &Path, cid: &str, publisher: &str) -> Result<(), String> {
-    let Some(s) = load(sd)? else { return Ok(()) };
-    match held_revocations(sd, &s)? {
+    match held_list(sd)? {
         Some(r) if r.revoked(cid, publisher) => Err("revoked".into()),
         _ => Ok(()),
     }
@@ -470,6 +489,9 @@ fn apply_revocations(sd: &Path, s: &HubSettings) -> Result<usize, String> {
         {
             st.revoked_installed.push(cid.clone());
         }
+        // CSH-46: an installed item keeps its signed manifest when the listing goes, so that the person still sees
+        // it (marked as withdrawn) and can stop and remove it. Best effort: without it only the display is poorer.
+        let _ = crate::share_installed::keep_manifest(sd, &m);
         // Without its root block a package can no longer be fetched from this computer.
         if let (Some(store), Ok(root)) =
             (&store, nexus_share::cid::Cid::parse(&v.manifest.root_cid))
@@ -1041,6 +1063,17 @@ pub async fn handle_publish(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// One hub job at a time, also after a request was turned away.
+    #[test]
+    fn a_refused_request_does_not_free_the_lock() {
+        let busy = Busy::take().expect("no other test takes the lock");
+        for _ in 0..3 {
+            assert!(Busy::take().is_none(), "the running job keeps the lock");
+        }
+        drop(busy);
+        assert!(Busy::take().is_some(), "free again when the job has ended");
+    }
 
     /// PC finding CSH-PC-3b (3): the status names the key that is really used. An empty variable counted as "from the
     /// environment" although the saved key was used.

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0c5a6f371e42955bc25908373a2a36e71a09928be3906fa5bd9ff65b03bef8d",
+   "size": 2161
+  },
+  "artifacts/merge_gguf.py": {
+   "sha256": "1b35f19b08e3ed9509edeff27fe126d933114258dd05ac56d0ab4477f7771c49",
+   "size": 3406
+  },
+  "artifacts/real-adapters.sh": {
+   "sha256": "fe5578e279cd7286658f600216b8faa97e2a7b475de59727950bf9398cadb142",
+   "size": 2523
+  },
+  "command.txt": {
+   "sha256": "f8701d14e7465dffdb6ade590842dde2a2b911656c745351d1efb4d0533ba6a7",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "c886881ceebb1fed1499df98f1e3b937eb06a260f54bb5baa713f6e009a95faf",
+   "size": 263
+  },
+  "logs/output.log": {
+   "sha256": "e7d1fb020c2a62388203f042eb675b29c65c5faf041f831bb36a02a2cd5fce3b",
+   "size": 1898
+  },
+  "results/summary.txt": {
+   "sha256": "6dd1d79681af884fbf1229be7fe9ca216cce4bb6354dae9491e65a8feee97a7a",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "24403b612c64cb3091c89da5c2c709f651b86d859aff4584dd2b3f13e64db4fd",
+  "run_id": "2026-12-22_180221Z_runtime_45dc2be"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "45dc2be56301bb512fa76e70b63453c99fa37cfb",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T18:06:08Z",
+  "dirty": false,
+  "duration_s": 10.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_180608Z_runtime_45dc2be",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "The real GGUF adapter equals its merged model: SmolLM2 135M, 32 and 16 bit file, on both forms of the base (CSH-60)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

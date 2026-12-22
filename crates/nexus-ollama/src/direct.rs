@@ -30,7 +30,7 @@ use crate::compiler::{
 };
 use crate::error::{fmt_err, Error, Result};
 use crate::gguf::GgufFile;
-use crate::native_weights::NativeWeights;
+use crate::native_weights::{CopyPlan, NativeWeights};
 use crate::nexus_format::{
     DirectRegion, DirectRegionData, NexusFile, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry,
 };
@@ -56,9 +56,10 @@ pub struct DirectLoadOptions {
     pub max_transcoded_bytes: Option<u64>,
     /// Check an Ollama blob against its `sha256` digest before loading it (reads the whole file once).
     pub verify_digest: bool,
-    /// Keep more tensor types in place for files where that was measured to be better than a copy
-    /// ([`NativeWeights::for_file`]). `true` for loads that run the model; `false` (default) for conversions, whose
-    /// output must keep the types older readers know (CWE-704). The two environment switches work either way.
+    /// Keep more tensor types in place for files where that was measured to be better than a copy, and for files whose
+    /// copy would not fit in memory ([`NativeWeights::for_file`]). `true` for loads that run the model; `false`
+    /// (default) for conversions, whose output must keep the types older readers know (CWE-704). The two environment
+    /// switches work either way.
     pub measured_defaults: bool,
 }
 
@@ -89,7 +90,22 @@ impl DirectLoadOptions {
             .tensors
             .iter()
             .map(|t| (t.ggml_type_id, t.num_elements as u64));
-        NativeWeights::for_file(tensors, self.measured_defaults)
+        // Without zero copy every tensor is copied, so there is no choice to make.
+        let run = (self.measured_defaults && self.zero_copy)
+            .then(|| CopyPlan::here(self.transcode, self.max_transcoded_bytes));
+        let native = NativeWeights::for_file(tensors, run);
+        if let (Some(copy), Some(limit)) = (native.oversized_copy, run.and_then(|r| r.limit)) {
+            // Sizes only; no path or model name (CWE-532).
+            let gib = |bytes: u64| bytes as f64 / (1u64 << 30) as f64;
+            eprintln!(
+                "note: a {} copy of this model needs {:.1} GiB of memory and the limit here is {:.1} GiB, so every \
+                 tensor that can run as it is stored stays in the file",
+                self.transcode,
+                gib(copy),
+                gib(limit)
+            );
+        }
+        native
     }
 }
 
