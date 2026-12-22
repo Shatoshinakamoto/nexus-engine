@@ -61,7 +61,7 @@ its author's claim. The status words of [real-run verification](../qa/real-run/R
 | [Community sharing hub](COMMUNITY-SHARING-HUB-PLAN.md) (`CSH-0`..`CSH-27`) | 28 | 10 | 3 | 15 | `crates/nexus-share`: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades, lineage, FTS5 listing index + signed snapshots, README previews, block fetch/seed with bans, signed leases; `nexus-swarm` `share.community`; desktop `SharePreview` card |
 | [Network benchmark scoring and universal score](NETWORK-BENCHMARK-SCORING-PLAN.md) (`NBS-0`..`NBS-54`; [benchmark catalog](../research/benchmark-catalog-2026-12.md)) | 55 | 24 | 13 | 18 | NBS-0/1/2/3/12/13/14/15/16/17/18/19/20/22/23/24/26/28/32/34/43/44/45/46 done; NBS-33/35/36/37/39/40/41/47/49 partial; NBS-48, 50..54 for scores per hardware and choosing peers by score (plan 8.9, NBS-D13); NBS-32..38 added 2026-12-22 for the owner rule that benchmarking is decentralized like CSH (plan 8.7, NBS-D11); NBS-39..42 for the Hugging Face developer API and optional desktop provider bundle (plan 8.8, NBS-D12) (NBS-19 queue-log replica, snapshot witness and sealed item vault on the master; NBS-23 import review queue + `--reviews` reader), NBS-4/21/25/27 partial (federation of result records between trusted gateways; gateway benchmark queue, scheduler, second-provider verification and `p2pbench` provider in nexus-p2p-network; benchmark adapters GSM8K, MATH-500, BBH, MMLU-Pro, IFEval; signed speed and usage facts; Epoch AI + LMArena + HF importers, name keys, `nexus-bench block` Markdown results section) 2026-12-21: crate `crates/nexus-bench` (registry, signed result/import records, scorer, [feature](../features/network-benchmark-scoring.md), [formats](../files/bench-record-formats.md), [command](../commands/nexus-bench.md), [adapters](../commands/nbs-adapters.md)); survey script `scripts/research/nbs_hf_card_survey.py`; reuses `scripts/lcb`, `crates/nexus-share` catalog, P2P-AI reputation/canaries/compute receipts |
 | [Autonomous distillation and LoRA service](AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) (`DST-0`..`DST-14`, `LTS-1`..`LTS-9`) | 24 | 8 | 2 | 14 | 2026-12-22: `crates/nexus-distil` (proof per skill, licence gate, signed ledger, LoRA job record), `nexus-runtime distil` and `distil-auto`; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, adapter dropped by the answer check, no accuracy gain shown yet); Go record reader on nexus-p2p-network main |
-| [Sheprd concepts](SHEPRD-CONCEPTS-PLAN.md) (`SHP-1`..`SHP-25`, `SHP-N1`..`SHP-N15`) | 40 | 3 | 9 | 28 | 2026-12-22: SHP-1/2/3/4/6/8/14 built with UI in nexus-p2p-ide (path locks, checkpoints, agent worktrees, overlap reports, review notes, test rail, budgets); SHP-N2 relay dial allow-list, SHP-N4 signed relay list and SHP-N5 machine leases built in nexus-p2p-network, gateway part of the SHP-N1 fleet log; NEXUS/TandemForge rows plan only |
+| [Sheprd concepts](SHEPRD-CONCEPTS-PLAN.md) (`SHP-1`..`SHP-25`, `SHP-N1`..`SHP-N15`) | 40 | 3 | 13 | 24 | 2026-12-22: nexus-p2p-ide has SHP-1/2/3/4/5/6/8/9/14 built with UI (path locks, checkpoints, agent worktrees, overlap reports, repository memory, review notes, test rail, rewind and fork, budgets; engine halves not built); nexus-p2p-network has SHP-N2, SHP-N4, SHP-N5 built and SHP-N1 fleet log, SHP-N6 dispatch ranking, SHP-N15 port forward partly built; NEXUS/TandemForge rows plan only |
 | [Omasheet concepts](OMASHEET-CONCEPTS-PLAN.md) (`OMS-E1`..`E10`, `D1`..`D6`, `N1`..`N4`, `I1`..`I4`, `T1`..`T4`, `X1`..`X2`) | 30 | 2 | 1 | 27 | 2026-12-21: OMS-E1 + OMS-X1 `crates/nexus-sheet` (`.nxs` plain-text sheets: units, exact arithmetic, uncertainty; [feature](../features/nxs-sheets.md), [format](../files/nxs-sheet-format.md), [command](../commands/nexus-sheet.md)); OMS-X2 credited here only; other repos' rows copied into their roadmaps |
 | [Network training](NETWORK-TRAINING-ROADMAP.md) (`NT-00`..`NT-15`) | 16 | 6 | 2 | 8 | `.nxu` updates, passive training, robust aggregation, `.nxz` transport, automatic training settings |
 | [Sweep modes](SWEEP-MODES-ROADMAP.md) (`SWP-*`) | 45 | 20 | 0 | 25 | Four sweep modes, three-level retrieval settings, the benchmark harness (`sweep_exec.rs`, `retrieval_settings.rs`) |
@@ -323,6 +323,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [IQ quant dequant](../features/iq-quant-dequant.md)
 - [mDNS DNS-SD](../features/mdns-dns-sd.md)
 - [Community sharing hub: share packages, LoRA fit grades (CSH)](../features/community-sharing-hub.md)
+- [Autonomous distillation and LoRA jobs (DST, LTS)](../features/autonomous-distillation.md)
 - [A2A client (`nexus a2a`)](../features/a2a-client.md)
 - [A2A protocol support](../features/a2a-protocol-support.md)
 - [LAN discovery wiring](../features/lan-discovery-wiring.md)
@@ -446,6 +447,9 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`nexus-browse`: run the native browser agent from the terminal (NTI-10)](../commands/nexus-browse.md)
 - [`nexus-share`: pack, verify, install share packages and grade LoRA fit (CSH)](../commands/nexus-share.md)
 - [`nexus share`: community packages from the main CLI (CSH-11)](../commands/nexus-share-cli.md)
+- [`nexus-distil`: plans, ledger and LoRA job records (DST)](../commands/nexus-distil.md)
+- [`nexus-runtime distil`: one distillation run (DST)](../commands/distil.md)
+- [`nexus-runtime distil-auto`: choose the pair by proof and run (DST)](../commands/distil-auto.md)
 - [`nexus a2a`: A2A 1.0 client](../commands/nexus-a2a.md)
 - [`nexus-runtime decide`](../commands/decide.md)
 - [`nexus-runtime stage` (worker, head, print-public-key)](../commands/stage.md)
@@ -502,6 +506,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Fit cards (`nexus-fit-card-v1`)](../files/fit-cards.md)
 - [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
 - [Community hub files](../files/share-hub-files.md)
+- [Distillation and LoRA job records](../files/distil-record-formats.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 
 ## Release & signing

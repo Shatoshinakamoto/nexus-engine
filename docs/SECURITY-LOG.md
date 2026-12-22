@@ -7,6 +7,37 @@
 - **Why it is secure now:** the runtime fixes the path and accepts one boolean (unknown fields refused); the folder is owner-only and the file is made with `create_new`, a symlink at the path is refused; the window's actions send fixed bodies; clearing the mark is a sensitive action (native confirmation and audit, NIST AC-3, AU-2) while setting it is instant; an unreadable state is shown as unknown, never as away. Residual risk: a holder of the management token can clear the mark without the desktop's confirmation.
 - **Verification:** `cargo test -p nexus-runtime --test hands_presence_http`, `npm test` in `claude-ui`, parity test of `claude-rust-core`; HistoryTest run `HistoryTest/runs/2026-12-22_115121Z_remote-hands-presence_5117c3b`.
 
+## 2026-12-22 — Desktop "Score on this computer" card: read-only, checked inputs and cleaned answers (NBS-47)
+- **Type:** hardening (new desktop card and one read-only bridge action)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-79, CWE-150, CWE-400, CWE-636
+- **Severity:** not scored. No new packages (`package.json`, lockfiles and `Cargo.lock` unchanged), so no CVE lookup of new dependencies was needed.
+- **Affected:** `claude-ui/src/components/BenchPick.tsx`, `claude-ui/src/lib/benchPick.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-ui/src/bridge/types.ts`, `claude-ui/src/bridge/mock.ts`, `claude-rust/core/src/endpoints.rs`, `claude-rust/core/src/methods.rs`
+- **What changed:** the bridge gained the action `benchPick` (GET `/v1/nexus/bench/pick`). Only four query keys can be built (`benchmark`, `min`, `min_items`, `confident`), each length-capped and encoded, identically in TypeScript and Rust. The card checks the form with the runtime's limits before a call and sends the minimum as fixed-point text. The answer is shape-checked; strings lose control and direction-override characters and are capped; lists stop at 1,000 entries; all of it renders as text.
+- **Why it is secure now:** the action only reads and is therefore not in the confirmation list; it cannot carry other query keys such as a key or a hardware label (CWE-74); hostile text in a model name or reason code cannot reorder or script the page (CWE-79, CWE-150); when the runtime's opt-in settings are missing, the card shows only how to turn it on (CWE-636). The runtime still validates every value and needs the management token, which the shell adds.
+- **Residual risk:** the card shows results signed by the key the runtime's owner configured; it does not judge whether that key deserves trust. Not clicked through in the packaged app on Windows.
+- **Verification:** `npm test` in `claude-ui` (650 tests, 0 failed, 3 skipped), `tsc --noEmit`, `generate-fixtures.ts --check`, `cargo test` in `claude-rust/core` (647 passed): `HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd`; real runtime and model: `HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd`. Looked at in a browser with the demo bridge (pick, no pick, bad input). Formal compliance needs an assessment.
+## 2026-12-22 — Skill intent tags in nexus-embodb are allow-listed and signed (ENW-29)
+- **Type:** hardening (new optional field)
+- **CVE / CWE / advisory:** none. CWE-20 (14-word menu without pay, send, publish, delete or credential words; checked
+  on compile, import and every read), CWE-345 (tag inside the export digest), CWE-89 (bound SQL values).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-embodb/src/skills.rs`.
+- **What changed:** optional intent per skill in its own table; exports and packs carry it only when present.
+- **Why it is secure now:** a peer cannot relabel a skill without `digest_mismatch`; a damaged file with an off-menu
+  word reads as `store`, never exported.
+- **Verification:** `cargo test -p nexus-embodb` all suites pass (HistoryTest run linked in the changelog).
+
+## 2026-12-22 — Broad child-safety screen: "kind" needs German context (NTI-150)
+- **Type:** accepted risk (narrowing of a switchable screen to remove a false flag)
+- **CVE / CWE / advisory:** none. CWE-693 considered (a protection made narrower).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/media_minor_detector.rs` (broad screen word list only), one test in `media_content_gate.rs`.
+- **What changed:** "kind" left the broad screen's plain word list. It counts as a minor word only when a German word stands right before or after it, or the text holds two different German function words. English text with "explicitly" and "kind" (the reported false flag; it blocked a notebook answer in the NTI-148 gate) is no longer refused.
+- **Why it is secure now:** the always-on locked core (`minor-sexual-core`) is unchanged and never used "kind"; German text keeps the old behaviour through the context rule; the broad screen stays on by default.
+- **Gap closed before release:** a test showed that the locked core does not catch a bare "Kind" beside a sexual word (`core("Kind nackt")` is false), so the broad screen also counts "kind" when a sexual word stands within two words of it (tests `hit("Kind nackt")`, `hit("nacktes Kind")`).
+- **Accepted risk:** German text that holds a bare "Kind", no neighbour word from the list, fewer than two German function words and no sexual word within two words is no longer caught by the broad screen. The core still catches clear pairs ("Kinder", "Mädchen" and the other clear words).
+- **Verification:** `cargo test -p nexus-runtime --lib media_` (75 passed, 1 ignored), run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`. The benign-text census was not re-run (corpora not in this container); the change can only remove broad hits.
+
 ## 2026-12-22 — IPFS gateways learned from routing must be public addresses; egress review of the share clients
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (found in our own egress review). CWE-918 (SSRF), CWE-350 (DNS rebinding).

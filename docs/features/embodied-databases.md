@@ -174,6 +174,14 @@ the machine already knows keep their own counts; the first local try of a peer e
 imported skills start with zero runs and still check every screen; labels travel only with `--include-labels`;
 imported states, edges and skills are never re-shared under the importer's key.
 
+ENW-29 (2026-12-22): a skill may carry an optional intent tag, one word of the P2P-AI remote-hands menu
+(`skills::SKILL_INTENTS`: navigate, read, click, type_handle, select, scroll, edit_document, create_file, move_file,
+rename_file, print, capture, move_robot, wait). `SkillLibrary::compile_tagged` sets it; exports put `intent` inside
+the digested skill content only when present (untagged exports and packs keep their bytes and digests); imports keep
+it and refuse an off-menu word (`bad_intent`) or a changed tag (`digest_mismatch`). Tags are stored in their own
+`skill_intents` table, so older `.nxskill` files open unchanged. Same rule and vector as nexus-database
+(`tests/data/enw29-intent-pack-vectors.json`, test `enw29_intent_tagged_pack_from_nxdb`).
+
 Over the swarm, `share_skills` in `swarm.json` plus `share_apps` in [`embodb.json`](../configuration/embodb-json.md)
 publishes one pack on the `share.skills` topic (refreshed when it changes, withdrawn when the list empties); a node
 with `swarm_import` and the sender in `trusted_pack_keys` imports it. Bad packs from a trusted key are a strike

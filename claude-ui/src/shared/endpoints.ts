@@ -529,6 +529,17 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   },
   shareManifest: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/manifest?cid=${enc(param(obj(b).cid, ""))}` }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
+  // NBS-47: the smallest installed model that meets a minimum score on this computer (read-only; management token).
+  // SECURITY: only these query keys are built, each length-capped and encoded (CWE-74); the runtime validates values.
+  benchPick: (b) => {
+    const o = obj(b);
+    const q = new URLSearchParams();
+    q.set("benchmark", param(o.benchmark, ""));
+    q.set("min", param(o.min, ""));
+    if (o.min_items !== undefined) q.set("min_items", String(intParam(o.min_items, 100, 10000000)));
+    if (o.confident === true) q.set("confident", "true");
+    return { method: "GET", path: `/v1/nexus/bench/pick?${q.toString()}` };
+  },
   // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
   sharePack: (b) => ({
     method: "POST",

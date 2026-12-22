@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b8662c4cab76f8866131b6867fb7439c4292dc247e22653d76be0c0245cf7222",
+   "size": 1743
+  },
+  "command.txt": {
+   "sha256": "86f5136a499750a3e15cfd96b3f764d4ca16fcf1d8da43840bf2b0e67d9ad6be",
+   "size": 262
+  },
+  "environment.md": {
+   "sha256": "00227c10903f33aa13f98d8e8c0cdc5ce29cd0e7a0ef814361fd515d727afb2b",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "376fa26000a0a1f703973a679b73fe4283c8091c8cc5c2ab0890a6163819baba",
+   "size": 449
+  },
+  "results/summary.txt": {
+   "sha256": "114b927fea36ea1baf5a483bd1480361fa329f0e0fa7a5cab9e3492bdc71e262",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "898a566b799c56d6078360b3a1591391d908daa97a5242e649c149dd470e3dcb",
+  "run_id": "2026-12-22_114213Z_desktop_0e140fd"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0e140fdbc59329cf2555aab01ebe914b5637475b",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:43:16Z",
+  "dirty": true,
+  "duration_s": 76.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_114316Z_bench_0e140fd",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime pick route and the desktop card's own code against the real model (NBS-47)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

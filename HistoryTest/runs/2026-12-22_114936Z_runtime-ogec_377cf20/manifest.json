@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50e319ef3b3bd7163530b67f99f4994adf270afa0485a631aead1f0b99cfd34e",
+   "size": 3634
+  },
+  "command.txt": {
+   "sha256": "00e890d1aabfbb2915460e9af86192159326056f28d1ce0d9f48a7bcd2bc6878",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "5bd10602d5d9a65642c7476ed3742ab6a6b15cde18317c80807693f2bd912190",
+   "size": 193
+  },
+  "logs/logs/commands.sh.txt": {
+   "sha256": "c7500e817303dc96bffd37cf82d6074c936907cc3974879e04d3ee06d41d1767",
+   "size": 462
+  },
+  "logs/logs/summary.log": {
+   "sha256": "e7517f40fb38863870b48a059932d054112d55f750286aa2003386f5f0406c77",
+   "size": 2673
+  },
+  "results/results/clip/score_pairs_sd21_s20_k2_t0.05.json": {
+   "sha256": "8154fb7a0cc141809ef056cf01e02bdde36bae640e5cf225cc1315d588d02238",
+   "size": 683
+  },
+  "results/results/clip/score_pairs_sd21_s20_k2_t0.1.json": {
+   "sha256": "5fd3b048564c5c74df31efd3676fb46df7731557d5f89878d04b7dd83f8aff7b",
+   "size": 679
+  },
+  "results/results/clip/score_pairs_sd21_s20_k2_t0.json": {
+   "sha256": "cbdcf75c17646a5debab6aeb8e66b12e88701e901a48bdbef6137f8e9fd0afe2",
+   "size": 670
+  },
+  "results/results/clip/score_pairs_turbo1_s1_k2_t0.json": {
+   "sha256": "bf3356e8948b1e8f5e2317e62123c9f119a424ac18be441e542b6b95f08f3910",
+   "size": 676
+  },
+  "results/results/clip/score_pairs_turbo2_s2_k2_t0.json": {
+   "sha256": "36ec4b142790b0b397e38eba48241afae3d1cb834959496718dc1bbe58bce6df",
+   "size": 677
+  },
+  "results/results/clip/score_pairs_turbo4_s4_k2_t0.json": {
+   "sha256": "4b8a69749853c1b4cf9e5c520ff5af37aa281d325e2eb901b5871c32aea92d56",
+   "size": 677
+  },
+  "results/results/sd21.jsonl": {
+   "sha256": "aac87934f35764e7670d9acaaf5585d167baae0c5a666ed29c8d089bc86ec77d",
+   "size": 55834
+  },
+  "results/results/sheet.png": {
+   "sha256": "f7abc5d67657ab3207b8078cd630d8c424e80aab25de0030c7914cbb90da7e32",
+   "size": 1879831
+  },
+  "results/results/turbo1.jsonl": {
+   "sha256": "b73b35ea8657ad199ecf3db0fc8ea2bf76e94a87a8311ad8c625a5bcd39224d4",
+   "size": 873
+  },
+  "results/results/turbo2.jsonl": {
+   "sha256": "89c5895c8b322050807533049dac4485a3a38e5c19d4c85398968df5b91e1332",
+   "size": 2741
+  },
+  "results/results/turbo4.jsonl": {
+   "sha256": "ed98a7a7f7d3d0998000922c22fdb537fd43703cf97e172f18aac4b5889f0b96",
+   "size": 6543
+  },
+  "results/summary.txt": {
+   "sha256": "d35e9a508f6ce218a4e22db846d59fdbc5936c63ccef3f38921cd055f40a534b",
+   "size": 337
+  }
+ },
+ "previous": {
+  "manifest_sha256": "70fc00f2e2cf094b25872df78214c31e76e11b209aaa8f2afb4c34b4f0de856b",
+  "run_id": "2026-12-22_114316Z_bench_0e140fd"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T11:49:36Z",
+  "commit": "377cf20d90115d2cd1a2dfe16888893b5bee6c7e",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:49:36Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_114936Z_runtime-ogec_377cf20",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "OGEC thread, OGEC-8a",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-8a: many-step patch profile (SD 2.1-base, 20 DDIM steps) and few-step vs many-step CLIP scores",
+  "verdict": "pass",
+  "verdict_reason": "Both measurements finished and are consistent across the 3 prompts; small prompt set, stated."
+ },
+ "schema": 1
+}
