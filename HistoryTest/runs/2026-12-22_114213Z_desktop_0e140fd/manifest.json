@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "644fab68103041d745165849170c3f4b033d718cfb8ccc748ea2005e471ff792",
+   "size": 1795
+  },
+  "command.txt": {
+   "sha256": "36ea9810e6a3e9d5d717048d0877ef16328dd502a83195368917fb10ad1d8881",
+   "size": 441
+  },
+  "environment.md": {
+   "sha256": "b7d4ff3bb8b9080471c5bbf0b434b73dfb3498164b7256a75354d133f2ffd0b9",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "672ee4a53c72dfd34052a9bcc7b5561b58d9e7c9b543e4486e27e407790df563",
+   "size": 553
+  },
+  "results/summary.txt": {
+   "sha256": "a2a0e6668ddd5cafcfc64fb4115ed74ec593ae52a96eb386327598365539099e",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c33ea2fe86f53de53365df1a81e853a89a22bcf1113e7556298056004147c427",
+  "run_id": "2026-12-22_110456Z_share-egress_0394d38"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0e140fdbc59329cf2555aab01ebe914b5637475b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T11:42:13Z",
+  "dirty": true,
+  "duration_s": 62.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_114213Z_desktop_0e140fd",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 647,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop Score on this computer card: helpers, bridge path, Rust parity (NBS-47)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

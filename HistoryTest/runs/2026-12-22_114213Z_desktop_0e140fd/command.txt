@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-ui && npm test 2>&1 | grep -E "^# (tests|pass|fail|skipped)" && npx tsc -p tsconfig.json --noEmit && cd .. && claude-ui/node_modules/.bin/tsx claude-rust/parity/generate-fixtures.ts --check && cd claude-rust/core && env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0 cargo test 2>&1 | grep -E "^test result|FAILED|panicked" | head -5

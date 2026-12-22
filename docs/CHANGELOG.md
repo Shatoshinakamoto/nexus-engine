@@ -1,3 +1,16 @@
+## 2026-12-22 - Desktop card "Score on this computer" (NBS-47)
+
+### Added
+- NEXUS Desktop, Swarm page: card "Score on this computer" (`claude-ui/src/components/BenchPick.tsx`,
+  `src/lib/benchPick.ts`). It asks the runtime for the smallest installed model whose own signed result from this
+  computer meets a minimum score on a benchmark, and shows the score, question count, hardware, size and why other
+  models were not picked. Read-only bridge action `benchPick` in the TypeScript and Rust tables (181 runtime actions),
+  demo answer in the mock bridge.
+- `scripts/real/nbs_runtime_pick_routes.sh`: with `NBS_REAL_DIR` and installed `claude-ui` packages, the card's own
+  code builds the request and reads the real runtime's reply.
+- Runs: [unit and parity](../HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md),
+  [real runtime and model](../HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md).
+
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
 ### Changed

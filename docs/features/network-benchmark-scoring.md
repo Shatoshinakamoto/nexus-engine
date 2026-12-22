@@ -326,8 +326,24 @@ hashed when the key has no result for the benchmark; one pick runs at a time, of
 files directly in the models folder count (`.gguf`, `.safetensors`, `.nexus`, `.nxm`, `.dbrt`); links and folders do
 not. The results folder is read again on every call, so a new run counts at once.
 
-Not built yet: the desktop's "your score on this computer" line, and a model name that makes the runtime pick inside
-a chat request by itself. Models stored as folders (multi-file safetensors, NXDB) are not candidates yet.
+**Desktop card.** The Swarm page of NEXUS Desktop has a card "Score on this computer"
+(`claude-ui/src/components/BenchPick.tsx`, helpers `src/lib/benchPick.ts`, bridge action `benchPick`). The person
+picks a benchmark, a minimum score in percent, the fewest questions a result must have and whether the lower end of
+the 95 % range must reach the minimum. The card then shows the smallest installed model that meets it here, with its
+score, question count, the hardware named in the result, its size and content id, and for every other model why it
+was not picked. It only reads: one `GET /v1/nexus/bench/pick` per click, nothing is changed or sent to other
+computers, so the shell does not ask for confirmation. When the runtime's two settings are missing, the card says
+which ones to set and shows nothing else.
+
+Security of the card: the form follows the runtime's limits before a call (benchmark id pattern, 0 to 100 %, 1 to
+10,000,000 questions; the minimum is sent as fixed-point text, CWE-20); the bridge builds only the four listed query
+keys, length-capped and encoded, the same in TypeScript and Rust (CWE-74); the answer is shape-checked, strings lose
+control and direction-override characters and are length-capped, lists stop at 1,000 entries (CWE-150, CWE-400);
+everything is shown as React text (CWE-79).
+
+Not built yet: the same card's comparison with the network's score for that model, and a model name that makes the
+runtime pick inside a chat request by itself. Models stored as folders (multi-file safetensors, NXDB) are not
+candidates yet. The card has not been clicked through in the packaged desktop app on Windows (PC check).
 
 ## 3. How it is secure
 
@@ -468,6 +484,10 @@ the workspace applies.
 - Runtime pick route (NBS-47): module tests [`2026-12-22_104837Z_bench_13c75d5`](../../HistoryTest/runs/2026-12-22_104837Z_bench_13c75d5/RUN.md) (2 passed) and the built runtime with a real
   model [`2026-12-22_105147Z_bench_13c75d5`](../../HistoryTest/runs/2026-12-22_105147Z_bench_13c75d5/RUN.md) (pass; the picked Qwen2.5-0.5B answered a chat request).
 
+- Desktop card (NBS-47): claude-ui tests, type check, parity fixtures and the claude-rust core tests
+  [`2026-12-22_114213Z_desktop_0e140fd`](../../HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md) (650 UI tests, 0 failed, 3
+  skipped; 647 Rust tests passed); the card's own request and answer code against the real runtime and model
+  [`2026-12-22_114316Z_bench_0e140fd`](../../HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md) (pass; 51.0 % on 100 questions shown).
 - Local pick (NBS-47): crate tests [`2026-12-22_103057Z_bench_c570d5e`](../../HistoryTest/runs/2026-12-22_103057Z_bench_c570d5e/RUN.md) (100 passed, 2 of them new; the 28 shared host cases unchanged) and the
   real-binary gate [`2026-12-22_103103Z_bench_c570d5e`](../../HistoryTest/runs/2026-12-22_103103Z_bench_c570d5e/RUN.md) (pass; real Qwen2.5-0.5B file picked at its real GSM8K 51 %, refused at 52 %).
 

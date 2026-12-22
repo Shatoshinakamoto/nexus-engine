@@ -6,12 +6,13 @@
 #          score; without the two settings it answers 409 and reads nothing.
 #          With NBS_REAL_DIR (rec/ with real signed results incl. gsm8k.json, models/ with the real weight file) the
 #          real model is picked at its real score, refused one point above, and then ANSWERS a chat request under
-#          the picked name.
+#          the picked name; and the desktop card's own code (claude-ui lib/benchPick.ts and the bridge path table)
+#          builds the request and reads the reply, when claude-ui's packages are installed.
 # Inputs: NEXUS_RUNTIME_BIN, NEXUS_BENCH_BIN, NEXUS_SHARE_BIN (built binaries); NBS_REAL_DIR (optional).
 # Security: throw-away token and keys from a CSPRNG in an owner-only temporary folder removed on exit; the token is
 #          never printed (CWE-532); loopback only, no GPU; only the runtimes started here are stopped (by PID).
 # Exit codes: 0 pass; anything else = the check named in the last line failed.
-# Dependencies: bash, curl, python3, openssl.
+# Dependencies: bash, curl, python3, openssl; optional: claude-ui/node_modules (tsx) for the desktop card step.
 # =============================================================================
 set -euo pipefail
 : "${NEXUS_RUNTIME_BIN:?}" "${NEXUS_BENCH_BIN:?}" "${NEXUS_SHARE_BIN:?}"
@@ -130,5 +131,23 @@ import json, sys
 v = json.load(open(sys.argv[1])); assert v["choices"][0]["message"]["content"].strip(), v
 PY
   echo "real model: $NAME picked at its real GSM8K score, refused one point above, and it answered a chat request"
+  # The desktop card (claude-ui BenchPick, NBS-47): its own form check and path builder make the request, and its
+  # own answer check reads the runtime's reply. Skipped (and said so) when claude-ui's packages are not installed.
+  UI="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../claude-ui" && pwd)"
+  if [[ -x "$UI/node_modules/.bin/tsx" ]]; then
+    ui() { (cd "$UI" && ./node_modules/.bin/tsx -e "$1" "${@:2}"); }
+    PCT="$(python3 -I -c 'import sys; print(f"{float(sys.argv[1]) * 100:.4f}")' "$BELOW")"
+    UPATH="$(ui 'import { resolveEndpoint, RUNTIME_ENDPOINTS } from "./src/shared/endpoints"; import { pickRequest } from "./src/lib/benchPick";
+      const r = pickRequest({ benchmark: "gsm8k", percent: process.argv[1], minItems: "100", confident: false });
+      if (!r.ok) throw new Error(r.problem); console.log(resolveEndpoint(RUNTIME_ENDPOINTS, "benchPick", r.request)!.path);' "$PCT")" || fail "desktop path builder"
+    auth "$URL$UPATH" >"$W/ui.json"
+    ui 'import { parsePick } from "./src/lib/benchPick"; import { readFileSync } from "node:fs";
+      const a = parsePick(JSON.parse(readFileSync(process.argv[1], "utf8")));
+      if (!a || !a.pick || a.pick.modelCid !== process.argv[2] || a.pick.items < 100) throw new Error(JSON.stringify(a));
+      console.log(`desktop card: ${a.pick.name} shown with ${a.pick.percent} % on ${a.pick.items} questions (${a.pick.hardware})`);' "$W/ui.json" "$WANT" \
+      || fail "desktop card answer: $(head -c 300 "$W/ui.json")"
+  else
+    echo "desktop card: skipped (claude-ui packages are not installed)"
+  fi
 fi
 echo "PASS: nbs_runtime_pick_routes"
