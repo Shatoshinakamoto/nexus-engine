@@ -21,8 +21,8 @@ this page is a separate switch, "I'm here". It tells a remote-control program to
 | Part | State | How to switch it on |
 |---|---|---|
 | Browser agent in the terminal | Experimental. Runs only when you start it. No archived Mac run | Build the `nexus-browse` command, on Linux or a Mac |
-| Browser agent in NEXUS Desktop | Experimental | Build `nexus-browse`, set `NEXUS_BROWSE_BIN` to its full path, start the runtime, then **Tools › Browser agent** and **Start** |
-| Browser agent on Windows | Refused | Not available. The desktop suggests WSL (Linux inside Windows) |
+| Browser agent in NEXUS Desktop | Experimental | Start the runtime, then **Tools › Browser agent** and **Start**. Installers for Linux and macOS built since 22 December 2026 with the service programs carry `nexus-browse`. With another copy of the app, build it and set `NEXUS_BROWSE_BIN` to its full path |
+| Browser agent on Windows | Does not run | The desktop says so and **Start** is off. Use `nexus-browse` inside WSL (Linux inside Windows), with a Chromium installed there |
 | Forms that send data, sign-ins, purchases, typing a password | Blocked until you say yes to each one | Answer the question |
 | Downloads | Off | `--download-dir FOLDER`, and a yes for each one. Always refused in the desktop |
 | Plain `http://` sites | Off | `--allow-http`, or the switch in the desktop form |
@@ -98,6 +98,7 @@ refused every time. A task took about 2.8 minutes on average in the first run of
 - Pages that work only over a live connection, such as a chat or a price ticker, show no live data.
 - The answer can still repeat a password that stood in the page or in your task and that the agent never typed.
 - The word check that spots a purchase knows English words only.
+- No finished installer with the program inside was built and tried yet. [The parts were tested one by one](repo:HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9/RUN.md) on Linux.
 - The desktop path passed [a test without a window](repo:HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4/RUN.md)
   and with scripted answers. No run with a person clicking through it is archived.
 - The **I'm here** switch has no archived test in the desktop window on Windows.

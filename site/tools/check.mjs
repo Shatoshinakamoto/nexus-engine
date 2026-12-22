@@ -19,7 +19,10 @@
  *                          this site keeps the pages it promises, links only to
  *                          pages the other sites promise, and never links to a
  *                          private repository (see tools/ecosystem.mjs)
- *            7. diagrams   every diagram was drawn at build time; one that failed
+ *            7. labs       every Visual Lab spec is sound, its generated scene and page
+ *                          files are up to date, and every source file and name it
+ *                          cites exists in this repository (see tools/labs.mjs)
+ *            8. diagrams   every diagram was drawn at build time; one that failed
  *                          would be shown to readers as its raw source text
  *
  * Usage:   node check.mjs [--links-only] [--json]
@@ -42,6 +45,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkEcosystem } from './ecosystem.mjs';
+import { checkLabs, loadSpecs } from './labs.mjs';
+import { syncLabPages } from './lab-pages.mjs';
+import { validateSpec } from '../assets/lab/studio-model.js';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
@@ -203,7 +209,26 @@ if (!args.has('--links-only')) {
   for (const p of eco.problems) add(p.kind, p.file, p.msg);
 }
 
-/* ---------------------------------------------------------------- 7. diagrams that were not drawn */
+/* ---------------------------------------------------------------- 7. Visual Lab specs */
+
+// Every Visual Lab that has a spec is checked: its shape, its worked examples, that every slider and
+// case changes the result, its generated scene files, and that every source file and name it cites exists
+// in this repository (see labs.mjs). Its page file must match the spec byte for byte (see lab-pages.mjs).
+// LAB_STRICT also refuses a lab that still uses one of the two old generic engines, whose numbers were
+// not taken from any code. It stays off until every such lab is converted or removed.
+// SECURITY: a lab that cites code which does not exist, or whose model breaks, fails the check (SSDF PW.7).
+if (!args.has('--links-only')) {
+  const LAB_STRICT = false;
+  const labs = await checkLabs({ siteDir: SITE, repoDir: resolve(SITE, '..'), strict: LAB_STRICT });
+  for (const p of labs.problems) add('labs', `assets/lab/specs/${p.lab}.js`, p.message);
+  const entries = await loadSpecs(SITE);
+  let stale = [];
+  // A spec that cannot be written as a page (a line break in its title, say) is a problem, not a crash.
+  try { stale = syncLabPages({ siteDir: SITE, entries, valid: (spec) => validateSpec(spec).length === 0 }).stale; } catch (e) { add('labs', 'content/lab', String(e.message).slice(0, 160)); }
+  for (const id of stale) add('labs', `content/lab/${id}.page`, 'the page file is missing or out of date (run the site build)');
+}
+
+/* ---------------------------------------------------------------- 8. diagrams that were not drawn */
 
 if (!args.has('--links-only')) {
   // The build leaves `diagrams/<hash>.failed` beside a diagram it could not draw, and the page then shows the

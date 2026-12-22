@@ -1,0 +1,11 @@
+id: 2026-12-22_172703Z_site_312f5a5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 44
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 34.2
+commit: 312f5a555ee58c550b7d0a57334e00e42c6ef3ec
+machine: cloud
