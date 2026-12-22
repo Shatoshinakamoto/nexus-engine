@@ -1,0 +1,21 @@
+ok   unchanged: passes
+ok   job may write: refused by test_it_may_only_read_the_repository
+ok   extra permission: refused by test_it_may_only_read_the_repository
+ok   top level grants: refused by test_it_may_only_read_the_repository
+ok   pull_request_target: refused by test_only_a_schedule_a_person_or_a_pull_request_starts_it
+ok   push trigger: refused by test_only_a_schedule_a_person_or_a_pull_request_starts_it
+ok   hourly schedule: refused by test_it_runs_once_a_week_and_not_at_the_full_hour
+ok   full hour: refused by test_it_runs_once_a_week_and_not_at_the_full_hour
+ok   two schedules: refused by test_it_runs_once_a_week_and_not_at_the_full_hour
+ok   action by tag: refused by test_the_only_action_is_the_checkout_pinned_to_a_commit
+ok   second action: refused by test_the_only_action_is_the_checkout_pinned_to_a_commit
+ok   token left on disk: refused by test_it_uses_no_secret_and_no_token
+ok   looser limit: refused by test_it_only_runs_the_check_with_its_normal_limit
+ok   saved manifest: refused by test_it_only_runs_the_check_with_its_normal_limit
+ok   second command: refused by test_a_current_pin_passes_without_an_error_line, test_an_old_pin_fails_and_says_what_to_do, test_every_other_result_fails_too, test_it_only_runs_the_check_with_its_normal_limit, test_not_knowing_is_a_failure_with_its_own_sentence
+ok   always green: refused by test_an_old_pin_fails_and_says_what_to_do, test_every_other_result_fails_too, test_not_knowing_is_a_failure_with_its_own_sentence
+ok   unknown is green: refused by test_not_knowing_is_a_failure_with_its_own_sentence
+ok   secret in the job: refused by test_it_uses_no_secret_and_no_token
+ok   event text in the shell: refused by test_a_current_pin_passes_without_an_error_line, test_an_old_pin_fails_and_says_what_to_do, test_every_other_result_fails_too, test_it_uses_no_secret_and_no_token, test_not_knowing_is_a_failure_with_its_own_sentence
+ok   no time limit: refused by test_the_job_has_a_short_time_limit
+mutations: 19 not caught: 0

@@ -147,8 +147,9 @@ rustup and the pinned Rust release.
 
 Limits and known risks:
 
-- `freshness` is not run on a schedule. It runs when someone runs it. See the
-  [`rust-toolchain.toml` page](../configuration/rust-toolchain.md), Limitations.
+- `freshness` reports and changes nothing. The workflow ["Rust pin age"](../configuration/rust-pin-age-workflow.md)
+  runs it once a week and turns red on exit code 1, 2 or 3; raising the pin is a commit that a person or a thread
+  makes.
 - It knows only the date of the newest release. A point release restarts the day count; the two-release rule
   bounds that to one release cycle.
 - It does not read Rust's security advisories. "Raise at once for an advisory" is a rule for people; the script

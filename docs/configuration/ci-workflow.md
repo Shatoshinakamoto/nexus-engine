@@ -200,10 +200,8 @@ desktop:
 - **Rust version outside the pin.** `cargo fmt` and `cargo clippy` fail the `rust` job since 2026-12-19, and the
   release they come from is pinned since 2026-12-22. Three things still move by themselves: the nightly compiler of
   the `fuzz` job, the builder image `rust:1-bookworm` of the container build, and the pin itself grows old unless
-  someone raises it. Nothing runs `scripts/rust_toolchain.py freshness` on a schedule yet (see the
-  [`rust-toolchain.toml` page](rust-toolchain.md), Limitations).
-  TODO(security): a weekly scheduled run of the freshness check; the pinned release, by digest, for the builder
-  images.
+  someone raises it. The separate workflow ["Rust pin age"](rust-pin-age-workflow.md) checks that once a week.
+  TODO(security): the pinned release, by digest, for the builder images.
 - **Not every commit on `main` gets its own run.** While one run on `main` is running, GitHub keeps one waiting
   run and a newer push takes its place. With pushes every few minutes and runs of 75 to 105 minutes, a finished
   run covers many commits at once, so a red run does not say which commit broke it. Find it with the job log, or

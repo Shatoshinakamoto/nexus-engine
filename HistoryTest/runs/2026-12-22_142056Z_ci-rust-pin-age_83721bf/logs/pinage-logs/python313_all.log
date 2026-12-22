@@ -1,0 +1,14 @@
+tree: 83721bfce4164cd97170e5a6ae993894adbf1eec
+$ python3.13 -m unittest discover -s tests -p 'test_*.py'
+...........................................................................s...................................s........................................................................sOK toolkits=21 quorums=8
+.sFAIL :: quorum 'community_ultralight_edge_duo' sets auto_enable; third-party quorums require operator review
+FAIL :: toolkit 'filesystem' arg '; whoami' contains forbidden shell metacharacters
+FAIL :: mcp-toolkits.json matched prohibited credential/private-key pattern 'gh[pousr]_[A-Za-z0-9_]{20,}'
+FAIL :: duplicate JSON object key 'schema_version'
+FAIL :: community-quorums.json contains forbidden hidden/bidi Unicode U+202E at char offset 555
+...................................................ss...................................
+----------------------------------------------------------------------
+Ran 275 tests in 30.835s
+
+OK (skipped=6)
+exit 0

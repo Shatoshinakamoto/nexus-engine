@@ -226,6 +226,7 @@ runs.
 | 2026-12-22 14:24:31 | bench | `87f2796` | pass | [Line-end fault: the new tests find it in the old scripts, and the real GSM8K set gets one digest](runs/2026-12-22_142431Z_bench_87f2796/RUN.md) |
 | 2026-12-22 14:24:27 | bench | `87f2796` | pass | [Benchmark scripts write the same bytes on Windows and Linux: unit tests](runs/2026-12-22_142427Z_bench_87f2796/RUN.md) |
 | 2026-12-22 14:22:59 | share | `0ad5296` | fail | [Hub PC fixes 3 to 5, split models (CSH-59) and an own swarm folder for a desktop copy (SWM-20): Rust unit tests, Tauri c](runs/2026-12-22_142259Z_share_0ad5296/RUN.md) |
+| 2026-12-22 14:20:56 | ci-rust-pin-age | `83721bf` | pass | [Weekly read-only check of the Rust pin's age: the workflow, its 13 tests, and 19 forbidden changes that the tests refuse](runs/2026-12-22_142056Z_ci-rust-pin-age_83721bf/RUN.md) |
 | 2026-12-22 14:10:26 | distil | `19c040e` | pass | [Docs and records change of the distillation work (pilot, fixed PC settings, doubled roadmap row): lock, format, crate te](runs/2026-12-22_141026Z_distil_19c040e/RUN.md) |
 | 2026-12-22 14:06:01 | site | `fdb81da` | pass | [Site: goal totals removed, private repository name kept off every page (19 tests) plus site checks](runs/2026-12-22_140601Z_site_fdb81da/RUN.md) |
 | 2026-12-22 14:03:26 | ci-rust-toolchain | `c0a1c1c` | pass | [Rust pin 1.100.1: a GitHub runner installs it by itself, and the checks again after merging main 2c61ee32](runs/2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c/RUN.md) |
