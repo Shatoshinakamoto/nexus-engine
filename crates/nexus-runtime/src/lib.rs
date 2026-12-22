@@ -349,6 +349,11 @@ pub mod fit_facts;
 // Read-only GET /v1/nexus/fit, off unless NEXUS_FIT_ROUTE=1 (IDE HX-13, 2026-12-08). Remove with the route line.
 pub mod fit_recommend;
 pub mod fit_route_http;
+// LTX-E1..E4 (2026-12-22): media job planner ("will this picture run here, and how long?"): pure logic, a memory
+// law fitted to measured runs, Cautious / Brave, this machine's proof frontier, staged time estimate.
+pub mod media_plan;
+// Read-only `POST /v1/nexus/media/plan`; 404 unless NEXUS_MEDIA_PLAN_ROUTE=1.
+pub mod media_plan_route;
 // RTM-16 (opt-in, 2026-12-07): Auto settings with reasons. Remove this line and auto_plan.rs to drop it.
 pub mod auto_plan;
 pub mod kv_attention;
@@ -535,6 +540,8 @@ pub mod lessons_share;
 pub mod mesh_routes;
 /// NXDB-39: opt-in NXDB store chat context (`/v1/nexus/nxdb/*`, `nexus_nxdb`), through the `nxdb` binary.
 pub mod nxdb_routes;
+/// Fit grades of a listed adapter against the models installed here, and "fits my models" search (CSH-44).
+pub mod share_fit;
 /// Community hub client: listings, mirrored packages, publishing and revocations (CSH-10, CSH-18).
 pub mod share_hub;
 /// Optional public IPFS for community packages (CSH-20/21).

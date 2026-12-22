@@ -530,6 +530,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/vision/mirage` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/production/outputs/:id/c2pa` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/fit` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/media/plan` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/generators` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/jobs/fuse` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/jobs/lora-train` | Mounted in `crates/nexus-runtime/src/server.rs` |
@@ -708,6 +709,8 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/swarm/share/fetch` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/swarm/share/search` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/swarm/share/manifest` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/share/fit` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/share/fit` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/list` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/pack` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/swarm/share/hub/status` | Mounted in `crates/nexus-runtime/src/server.rs` |

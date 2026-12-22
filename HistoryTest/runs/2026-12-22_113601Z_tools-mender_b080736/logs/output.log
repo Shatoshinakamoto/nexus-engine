@@ -1,0 +1,32 @@
+== 1. unit tests (real Git merges in temporary repositories)
+----------------------------------------------------------------------
+Ran 25 tests in 3.288s
+
+OK
+== 2. real two-sided merge of this repository's logs in a throw-away worktree
+git merge exit code: 1 (1 = stopped with conflicts)
+conflicted files: 4
+  HistoryTest/INDEX.csv
+  HistoryTest/README.md
+  docs/CHANGELOG.md
+  docs/SECURITY-LOG.md
+docs/CHANGELOG.md: 1273595 bytes, 961 entries on our side
+docs/SECURITY-LOG.md: 1358790 bytes, 845 entries on our side
+MENDED   docs/CHANGELOG.md: kept 1 new entries from ours and 1 from theirs (0 edited, 0 removed, 0 identical on both sides)
+MENDED   docs/SECURITY-LOG.md: kept 1 new entries from ours and 1 from theirs (0 edited, 0 removed, 0 identical on both sides)
+REBUILT  HistoryTest/INDEX.csv: from the run folders
+REBUILT  HistoryTest/README.md: from the run folders
+mend: 4 mended, 0 left for you
+mend wall time: 1.14 s
+mend: 0 tracked file(s) with conflict markers
+docs/CHANGELOG.md: side a entry 1, side b entry 1, entries now 962
+docs/SECURITY-LOG.md: side a entry 1, side b entry 1, entries now 846
+merge committed; unmerged files left: 0
+recorder verify (the two new runs):
+FAIL 2026-12-06_085236Z_runtime-latency_66397c0
+ok   2026-12-22_113607Z_mendtest-a_b080736
+ok   2026-12-22_113608Z_mendtest-b_b080736
+2665 run(s) checked, 1 problem group(s)
+== 3. marker check over the whole tree
+mend: 0 tracked file(s) with conflict markers
+check wall time: 1.18 s over 26851 tracked files

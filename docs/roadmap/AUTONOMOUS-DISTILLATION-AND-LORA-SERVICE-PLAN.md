@@ -149,15 +149,47 @@ Chunk-aligned on-policy distillation across tokenizers ([paper](https://arxiv.or
 training on teacher answers in its authors' tests (40.7 against 35.1 on average for Qwen3-8B to Llama3.1-8B). It is a later
 row, DST-12.
 
-**Gate.** The adapter is kept only when the student's held-out loss falls by at least 1 % (the passive trainer's rule) and
-the measured answers do not get worse. The student is then benchmarked again on the axis it was taught and on one other
-axis, so a gain in maths that costs language is seen.
+**Gate.** The adapter is kept only when the student's held-out loss falls by at least 1 % (the passive trainer's rule), the
+adapter passes the node's own verifier (at most 5 % change per weight matrix) and the measured answers do not get clearly
+worse (4.1). The student is then benchmarked again on the axis it was taught and on one other axis, so a gain in maths that
+costs language is seen.
 
 **Whose text.** By default the teacher writes the answers. With the same vocabulary the rows' own answers can be used
 instead, weighted by the teacher's probabilities (`text: reference`): the teacher only reads, which is many times faster.
 
 **Limits.** Same as LoRA jobs: steps, rank, memory budget, update lifetime, growth caps for parameters and storage, idle and
 mains-power gate, stop between steps. CPU by default; GPU only with the person's yes and `gpu_safety`.
+
+### 4.1 Answers, row by row (DST-14)
+
+The first real run dropped a lesson because the student had 11 of 20 answers right after it and 12 before. One answer of 20
+is chance. Comparing two totals drops a lesson that changes answers without helping or hurting in more than 30 of 100 runs
+(20 questions, a fifth of the answers changing; a simulation in the crate's tests); the choice of the teacher (3.2) never
+worked that way, and the gate now follows it.
+
+- The student answers the **same** held-out rows without and with the adapter. Only rows whose result changed count:
+  `wins` (wrong before, right after) and `losses` (right before, wrong after).
+- **Dropped** when the losses are clearly more than the wins: `losses > wins` and
+  `(losses - wins)² × 10000 > 38416 × (losses + wins)`, the Wilson 95 % bound above one half in whole numbers. Four losses
+  against none are clear, three are not. A lesson without effect is dropped in fewer than 5 of 100 runs.
+- **Proven better** by the rule of 3.2 with the local numbers: at least 100 rows, at least 6 changed answers, a gain of at
+  least 2 points, wins clearly more than losses. Everything between is `no_clear_difference`: kept when loss and size
+  allow it, and not counted as an improvement.
+- Both counts are in the signed result, so every reader recomputes the decision. Records without them keep the old strict
+  rule (`after >= before`) and their bytes.
+- The answer rounds come last. A lesson that fails the loss or the size check costs none.
+
+**How many rows.** For a true gain `g` when a share `d` of the answers changes, `N = ((1.96 √d + z √(d - g²)) / g)²` rows
+show it in 80 of 100 runs (`z` = 0.8416) or 90 (`z` = 1.2816). `nexus-distil answer-rows` prints it:
+
+| Gain | 15 % of answers change | 25 % | 35 % |
+|---|---|---|---|
+| 8 points | 182 | 305 | 427 |
+| 5 points | 469 | 783 | 1,097 |
+| 3 points | 1,306 | 2,178 | 3,051 |
+
+The number is fixed **before** a lesson and passed as `check_answers`. A run on fewer rows that ends
+`no_clear_difference` says nothing about gains of that size.
 
 ## 5. The decentralized ledger
 
@@ -334,7 +366,7 @@ Formal compliance with any of the named standards needs an assessment.
 | DST-11 | Private, IDE | Head witness; lineage view | 9 | open |
 | DST-12 | engine | Study: chunk-aligned on-policy distillation across tokenizers; build only with a measured gain | 5 | open |
 | DST-13 | all | Add `output-naming` to Llama 3.3 and 4 in every mirror of the licence table | 2 | open |
-| DST-14 | engine | Answer check that compares the same held-out answers pairwise and drops only on a clear loss, as the choice of the teacher does. Today two counts are compared, and in the first real run one answer of 20 dropped a lesson whose loss fell 15 %. Settle the rule with a long PC run; until then the strict rule stays | 5, 8 | open |
+| DST-14 | engine, P2P | Answer check that compares the same held-out answers row by row and drops only on a clear loss, as the choice of the teacher does (4.1) | 5 | done 2026-12-22: `answers.rs`, `wins` and `losses` in results and checks, verdict `better` / `worse` / `no_clear_difference`, `nexus-distil answer-rows`, the same whole-number rule in the Go reader. The long lesson that shows whether answers improve is a PC check (section 13) |
 | LTS-1 | engine | `nexus-lora-job-v1` record with the data class and placement rule | 4 | done |
 | LTS-2 | engine | Encrypted data hand-over to one provider key, deletion after the job | 1 | open |
 | LTS-3 | engine | Provider mode: switch, caps, claim, train, return `.nxu` and receipt | 1, 2, SWM | open |
@@ -356,16 +388,34 @@ chose Qwen2.5-1.5B as teacher of Qwen2.5-0.5B, trained 20 minutes on 4 CPU cores
 loss fell 15 %, the student's answers did not improve (11 of 20 right after, 12 before). All checks of the gate held. An
 accuracy gain is not shown yet.
 
-PC checks later: a long lesson (hours, not minutes) that shows whether the student's answers improve, with the benchmark
-before and after (DST-8) and the pairwise answer rule (DST-14); 1.5B to 7B teachers on the owner's Windows PC; a
-two-machine LoRA job; GPU runs under the display rule.
+Second real run with the row-by-row answer check (4.1): the same lesson is kept, with the verdict `no_clear_difference`
+(1 of 20 answers changed). Its adapter changes one weight matrix by 2.1 %, 43 % of the 5 % a lesson may have, after 60 steps.
+
+**The long lesson (PC check DST-PC-1).** One question: does a lesson make the student answer more held-out questions right,
+by more than chance explains? Fixed before the run:
+
+| Setting | Value | Why |
+|---|---|---|
+| Models | Qwen2.5-0.5B-Instruct (student) and Qwen2.5-1.5B-Instruct (teacher), both Q4_K_M, pinned by SHA-256 | The pair the signed GSM8K scores proved (72 against 51 of 100) |
+| Rows | `dst_rows_gsm8k.py --heldout 1000 --train 3000` | Same bytes on every machine |
+| Held-out questions answered | 1,000 | Shows a gain of 5 points in four of five runs while no more than 32 % of the answers change (4.1) |
+| Pass rule | Adapter kept **and** answers `better` | The rule that chooses a teacher, applied to the student before and after |
+| Steps and learning rate | Set from a cloud trial so that the adapter stays under the size cap | A lesson that ends `norm_too_large` costs the training time, never the answer rounds |
+
+A run that does not pass is a result too: with 1,000 questions, `no_clear_difference` means that a gain of 5 points or more
+is unlikely for this lesson.
+
+Other PC checks later: the benchmark before and after (DST-8); 1.5B to 7B teachers on the owner's Windows PC; a two-machine
+LoRA job; GPU runs under the display rule.
 
 ## 14. Known limits
 
 - 300 items with two agreeing producers mean most models cannot be paired by the network yet. Benchmarks have to come first.
 - A short lesson on a CPU lowers the loss and leaves the answers where they were. Lessons that change answers take hours on a
   CPU; a 0.5B student with a 1.5B teacher needs about 10 GB of memory.
-- With 20 checked answers, one answer decides whether a lesson is kept (DST-14).
+- Kept is not proven better. With few checked answers nearly every lesson ends as `no_clear_difference`; showing a gain of
+  5 points takes about 500 to 1,100 held-out questions (4.1).
+- A lesson may change no weight matrix by more than 5 %. How much a student can learn under that cap is not measured yet.
 - Small students forget; the second axis check sees some of it, not all.
 - Paired items need the same data version, so a benchmark update resets the evidence.
 - The papers cited in 3.4, 4 and 6.2 are their authors' own results and were not reproduced here.

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6e524ef2b1a97d7303a2b01b09822d4758e9aaa4daf9e17c6678648b65644bee",
+   "size": 2594
+  },
+  "command.txt": {
+   "sha256": "f2f43e70e6536655c83977243eaa3ebe9ea907a2ba4bba9ff1894fc0b5c4912b",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "21fdfc2e028ab6e76924dcde9c65b3ff065d64ae41d32c03ab16d4a49d05a6ef",
+   "size": 208
+  },
+  "logs/engine-final.sh": {
+   "sha256": "32f19d9e8eed3bebb24283f750db0c543f4926527a4e5e2e963eaba238fea4fc",
+   "size": 1829
+  },
+  "logs/output.log": {
+   "sha256": "006e5a290c48807205dd5684734858c4102d6d94dff899ec93377dda002b019e",
+   "size": 2171
+  },
+  "results/summary.txt": {
+   "sha256": "6cf2c230a2ede1e69c657a8593c821ab28c13270ceee5e5f4c6fe91a8aaabd8a",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c2b05947be06fa9c3bbfaa98a97257d18ca03fc84ba79cf9e44402053e3a8e4e",
+  "run_id": "2026-12-22_115729Z_site_64030f7"
+ },
+ "run": {
+  "area": "runtime-media-plan",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "46ef1b55aadffd9024f2e069a9a0a789383ff912",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:28:05Z",
+  "dirty": false,
+  "duration_s": 72.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_122805Z_runtime-media-plan_46ef1b5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 257,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Bring LTX Desktop ideas into NEXUS (LTX-E1..E5, LTX-X1)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "After the lint fix, the mender fix and the merge of main: planner and route tests, lint, script tests, docs checks, end-",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -14,6 +14,7 @@
 
 //! Who should teach whom, whether they may, and a signed record of it.
 
+pub mod answers;
 pub mod auto;
 pub mod keys;
 pub mod ledger;

@@ -1,0 +1,19 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail
+export CARGO_INCREMENTAL=0
+cargo metadata --locked --format-version 1 >/dev/null; echo "lock: ok"
+cargo fmt -- --check; echo "fmt of the whole tree: ok"
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -p nexus-distil
+CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked -p nexus-distil --all-targets -- -D warnings -A unknown-lints
+CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --locked -p nexus-runtime --lib --bins --test distil -- -D warnings -A unknown-lints
+cargo test --locked --release -p nexus-runtime --test distil
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo test --locked -p nexus-runtime --lib distil_
+python3 -I scripts/test_dst_long_lesson.py
+python3 -m unittest discover -s scripts -p "test_master_roadmap*"
+# The link check fails on main itself for three pages of the sites work. This step passes only when those three are the whole list.
+RM="$(mktemp)"; python3 -I scripts/master-roadmap-check.py > "$RM" 2>&1 || true; cat "$RM"
+if grep "^FIND" "$RM" | grep -v -e "docs/commands/site-check-ecosystem.md" -e "docs/configuration/site-vercel.md" -e "docs/files/site-ecosystem.md"; then echo "roadmap link check: a finding that is not one of the three site pages"; exit 1; fi
+echo "roadmap link check: no finding from this change (findings left: $(grep -c '^FIND' "$RM" || true), all three from the sites work on main)"
+python3 -I scripts/master-roadmap-inventory.py --check
+python3 scripts/coverage-audit.py --check
+echo "ALL CHECKS PASSED"

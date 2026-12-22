@@ -32,13 +32,13 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (124)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (44)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (78)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
 <a class="side-link" href="../../reference/research/index.html">Research (67)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
@@ -328,6 +328,39 @@ the SHP plan (<a href="../roadmap/sheprd-concepts-plan.html"><code>docs/roadmap/
 deadlock refusal, turn checkpoints as hidden Git refs, review notes, durable turns, task budgets, machine leases with
 the person first, and the personal-fleet rows for nexus-p2p-network. Ideas only, written clean-room; no Sheprd code is
 copied.</p>
+<h3 id="ltx-desktop-and-lightricks-open-source-ideas-for-the-ltx-plan-2026-12-22">LTX Desktop and Lightricks open source (ideas for the LTX plan, 2026-12-22)</h3>
+<p><a href="https://github.com/Lightricks/LTX-Desktop" rel="noopener noreferrer" class="ext">LTX Desktop</a> and <a href="https://github.com/Lightricks/LTX-2" rel="noopener noreferrer" class="ext">LTX-2</a> by
+Lightricks (code Apache-2.0). Their public documents informed the LTX plan
+(<a href="../roadmap/ltx-concepts-plan.html"><code>docs/roadmap/LTX-CONCEPTS-PLAN.md</code></a>): pricing a media job in latent cells, a
+memory law fitted to measured cells, Cautious and Brave modes, a proof frontier per device, a time estimate corrected
+per stage, one generation queue with a local lane and a provider lane, the phone remote with one-time pairing, and
+their engineering habits (thin routes, generated API types, measured-cell reports). The media job planner
+(<code>crates/nexus-runtime/src/media_plan.rs</code>) is written from those ideas for NEXUS's own engines; no LTX code is copied.
+<a href="https://github.com/Lightricks/Kintsugi" rel="noopener noreferrer" class="ext">Kintsugi</a> by Lightricks (MIT) gave the idea behind
+<code>scripts/mend_conflicts.py</code> (understand what each side changed, go back to the common version, apply both changes
+again); it resolves Xcode project files, ours resolves the project logs, and no Kintsugi code is used.
+The LTX model weights are under Lightricks' own community licences, are never bundled or fetched by NEXUS, and stay
+a person's own install; the plan lists each licence.</p>
+<h3 id="focusqueue-and-kairos-ide-ideas-for-the-fqk-plan-2026-12-22">FocusQueue and Kairos-IDE (ideas for the FQK plan, 2026-12-22)</h3>
+<p><a href="https://github.com/haelyra/FocusQueue" rel="noopener noreferrer" class="ext">FocusQueue</a> and <a href="https://github.com/haelyra/Kairos-IDE" rel="noopener noreferrer" class="ext">Kairos-IDE</a> are both
+published by the GitHub account haelyra. FocusQueue is a macOS task queue for coding agents. <strong>It publishes no
+licence</strong>: there is no licence file and no licence line in its README at commit <code>721cbe3</code> (read 2026-12-22), so all
+rights stay with its author and we take ideas only. Kairos-IDE is an agent workbench under <strong>AGPL-3.0-only</strong> (read
+2026-12-22 at commit <code>70c2dd9</code>). Both informed the FQK plan
+(<a href="../roadmap/focusqueue-kairos-concepts-plan.html"><code>docs/roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md</code></a>).</p>
+<p>From FocusQueue (beyond &quot;Today's focus&quot;, credited above): one focus list across projects with a separate order file,
+task search with field words, one plan per task kept outside the repository, a review receipt bound to one commit,
+an archive-first finish, and its author's written UX lessons. From Kairos-IDE: a start block that fits a token
+budget with a reserved part per scope and an honest &quot;N more not shown&quot; line, origin stamps and a quote check on
+saved facts, one receipt per save attempt, honest agent status, and a benchmark with counters that must be zero.</p>
+<p>Ideas only. We read their public documents and some source files. No code, prompts, word lists, schemas or test data
+were copied, and nothing is bundled, linked or shipped. Two short section names in Develop (&quot;Today's focus&quot; and
+&quot;Rest of queue&quot;) and the focus size of five match FocusQueue and are credited above. Kairos-IDE may be offered
+later as an optional second IDE, only as a separate program that the person installs and NEXUS finds and opens
+(plan section 4). Not affiliated with or endorsed by the author. Corrected on 2026-12-22 (plan row FQK-1): the
+registry entry in <code>crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs</code>, the site page
+<code>site/content/learn/credits.page</code> and the FocusQueue rows of <code>docs/roadmap/universal-500k-wave2/E01.tsv</code> listed
+FocusQueue as MIT or as a port. All three now say that no licence is published and only ideas were used.</p>
 <h2 id="3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -596,7 +629,7 @@ repository; operators download them under Apache-2.0, and every result names the
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CREDITS.md"><code>CREDITS.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/coverage.html"><span>Previous</span>Coverage matrix</a><a class="pager-next" href="../../reference/project/documentation-index.html"><span>Next</span>Documentation index</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ai-development-tools">1. AI development tools</a></li><li class="toc-l2"><a href="#2-research-and-designs-followed">2. Research and designs followed</a></li><li class="toc-l3"><a href="#cogentic-google-research">Cogentic (Google Research)</a></li><li class="toc-l3"><a href="#sandbox-design-openai-codex-and-opencode">Sandbox design: OpenAI Codex and OpenCode</a></li><li class="toc-l3"><a href="#develop-tab-and-nexus-cli-plan-designs-followed-2026-12-05">Develop tab and NEXUS CLI plan (designs followed, 2026-12-05)</a></li><li class="toc-l3"><a href="#omasheet-ideas-for-nxs-sheets-2026-12-21">Omasheet (ideas for .nxs sheets, 2026-12-21)</a></li><li class="toc-l3"><a href="#repomix-idea-for-nexus-pack-2026-12-12">Repomix (idea for nexus pack, 2026-12-12)</a></li><li class="toc-l3"><a href="#basalt-study-and-planned-port-2026-12-12">Basalt (study and planned port, 2026-12-12)</a></li><li class="toc-l3"><a href="#sheprd-ideas-for-the-shp-plan-2026-12-21">Sheprd (ideas for the SHP plan, 2026-12-21)</a></li><li class="toc-l2"><a href="#3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</a></li><li class="toc-l2"><a href="#4-formats-runtimes-and-ecosystems-nexus-works-with">4. Formats, runtimes and ecosystems NEXUS works with</a></li><li class="toc-l2"><a href="#5-software-dependencies">5. Software dependencies</a></li><li class="toc-l3"><a href="#anydoc-and-pdf-inspector-document-conversion-dependency-2026-12-12">anydoc and pdf-inspector (document conversion dependency, 2026-12-12)</a></li><li class="toc-l3"><a href="#fast-anything-vendored-upstream-fork-2026-12-12">fast-anything (vendored upstream fork, 2026-12-12)</a></li><li class="toc-l3"><a href="#agency-agents-pinned-agent-roster-imported-as-data-2026-12-12">agency-agents (pinned agent roster, imported as data, 2026-12-12)</a></li><li class="toc-l3"><a href="#planning-with-files-and-agent-skills-ideas-and-formats-2026-12-12">planning-with-files and Agent Skills (ideas and formats, 2026-12-12)</a></li><li class="toc-l3"><a href="#artex-safety-pattern-inspiration-arms-length-runtime-dependency-2026-12-08">ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)</a></li><li class="toc-l3"><a href="#mirage-vision-model-cactus-compute-native-reimplementation--arms-length-official-engine-2026-12-08">Mirage vision model (Cactus Compute; native reimplementation + arm's-length official engine, 2026-12-08)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ai-development-tools">1. AI development tools</a></li><li class="toc-l2"><a href="#2-research-and-designs-followed">2. Research and designs followed</a></li><li class="toc-l3"><a href="#cogentic-google-research">Cogentic (Google Research)</a></li><li class="toc-l3"><a href="#sandbox-design-openai-codex-and-opencode">Sandbox design: OpenAI Codex and OpenCode</a></li><li class="toc-l3"><a href="#develop-tab-and-nexus-cli-plan-designs-followed-2026-12-05">Develop tab and NEXUS CLI plan (designs followed, 2026-12-05)</a></li><li class="toc-l3"><a href="#omasheet-ideas-for-nxs-sheets-2026-12-21">Omasheet (ideas for .nxs sheets, 2026-12-21)</a></li><li class="toc-l3"><a href="#repomix-idea-for-nexus-pack-2026-12-12">Repomix (idea for nexus pack, 2026-12-12)</a></li><li class="toc-l3"><a href="#basalt-study-and-planned-port-2026-12-12">Basalt (study and planned port, 2026-12-12)</a></li><li class="toc-l3"><a href="#sheprd-ideas-for-the-shp-plan-2026-12-21">Sheprd (ideas for the SHP plan, 2026-12-21)</a></li><li class="toc-l3"><a href="#ltx-desktop-and-lightricks-open-source-ideas-for-the-ltx-plan-2026-12-22">LTX Desktop and Lightricks open source (ideas for the LTX plan, 2026-12-22)</a></li><li class="toc-l3"><a href="#focusqueue-and-kairos-ide-ideas-for-the-fqk-plan-2026-12-22">FocusQueue and Kairos-IDE (ideas for the FQK plan, 2026-12-22)</a></li><li class="toc-l2"><a href="#3-algorithms-reimplemented-from-other-code">3. Algorithms reimplemented from other code</a></li><li class="toc-l2"><a href="#4-formats-runtimes-and-ecosystems-nexus-works-with">4. Formats, runtimes and ecosystems NEXUS works with</a></li><li class="toc-l2"><a href="#5-software-dependencies">5. Software dependencies</a></li><li class="toc-l3"><a href="#anydoc-and-pdf-inspector-document-conversion-dependency-2026-12-12">anydoc and pdf-inspector (document conversion dependency, 2026-12-12)</a></li><li class="toc-l3"><a href="#fast-anything-vendored-upstream-fork-2026-12-12">fast-anything (vendored upstream fork, 2026-12-12)</a></li><li class="toc-l3"><a href="#agency-agents-pinned-agent-roster-imported-as-data-2026-12-12">agency-agents (pinned agent roster, imported as data, 2026-12-12)</a></li><li class="toc-l3"><a href="#planning-with-files-and-agent-skills-ideas-and-formats-2026-12-12">planning-with-files and Agent Skills (ideas and formats, 2026-12-12)</a></li><li class="toc-l3"><a href="#artex-safety-pattern-inspiration-arms-length-runtime-dependency-2026-12-08">ARTEX (safety-pattern inspiration; arm's-length runtime dependency, 2026-12-08)</a></li><li class="toc-l3"><a href="#mirage-vision-model-cactus-compute-native-reimplementation--arms-length-official-engine-2026-12-08">Mirage vision model (Cactus Compute; native reimplementation + arm's-length official engine, 2026-12-08)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

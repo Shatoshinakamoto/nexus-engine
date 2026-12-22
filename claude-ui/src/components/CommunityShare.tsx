@@ -5,6 +5,9 @@
  *          ready to seed and which were installed; seeds a package with one click; fetches a package from the
  *          community by its signed manifest, after a summary of what it is (kind, licence, files, size, labels).
  * Inputs: `shareStatus`, `shareSearch` and `shareManifest` (local listing index and README preview) through the bridge; the person's chosen folder name and pasted manifest text (UNTRUSTED).
+ *         Search filters (CSH-45: licence, size, score floor, sort, post-quantum only, older versions, "only what
+ *         fits my models") are checked by lib/shareFit.ts before the call; adapter listings get the fit list of
+ *         ShareFit.tsx (CSH-44).
  * Outputs: `shareSeed`, `shareFetch` and `shareList` runtime calls (both SENSITIVE_RUNTIME_ACTIONS: the shell asks with a native
  *          confirmation first, NIST AC-3 / AU-2); `shareIpfsFetch` and `shareIpfsPin` when public IPFS is on. The publish
  *          wizard is CommunityPublish.tsx, the hub settings are CommunityHub.tsx; `shareHubFetch` and `shareHubPublish`
@@ -24,8 +27,10 @@ import { manifestSummary, parseDetail, parseSearch, parseShareStatus, seedProble
 import { hubReady, hubRefusal, parseHubStatus } from "../lib/communityHub";
 import { parseIpfs, publishRefusal } from "../lib/communityPublish";
 import { formatBytes, SHARE_KINDS, type Listing } from "../lib/sharePreview";
+import { activeFilterCount, NO_FILTERS, searchArgs, SIZE_CAPS, SORTS, type SearchFilters, type SortChoice } from "../lib/shareFit";
 import { CommunityHub } from "./CommunityHub";
 import { CommunityPublish } from "./CommunityPublish";
+import { ShareFit } from "./ShareFit";
 import { SharePreview } from "./SharePreview";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
@@ -49,12 +54,19 @@ export function CommunityShare() {
   // CSH-10 browse and search over the local listing index (seeded, installed and added listings).
   const [words, setWords] = useState("");
   const [kind, setKind] = useState("");
+  // CSH-45: the other filters of the listing index, behind "More filters" so the card stays short.
+  const [filters, setFilters] = useState<SearchFilters>(NO_FILTERS);
+  const [moreFilters, setMoreFilters] = useState(false);
+  const setFilter = <K extends keyof SearchFilters>(k: K, v: SearchFilters[K]) => setFilters((f) => ({ ...f, [k]: v }));
   const [results, setResults] = useState<Listing[] | null>(null);
   const [readmes, setReadmes] = useState<Record<string, ReturnType<typeof parseDetail>>>({});
 
   const search = async () => {
+    // SECURITY: the form is checked here so the person reads a sentence, and again by the runtime (CWE-20).
+    const built = searchArgs({ ...filters, words, kind });
+    if (!built.ok) return toast("info", built.problem);
     setBusy(true);
-    const r = await bridge.runtime.call<unknown>("shareSearch", { q: words.slice(0, 200), kind: kind || undefined });
+    const r = await bridge.runtime.call<unknown>("shareSearch", built.args);
     setBusy(false);
     if (r.ok) setResults(parseSearch(r.data));
     else toast("danger", "Search failed", r.error);
@@ -194,8 +206,55 @@ export function CommunityShare() {
           />
           <Button onClick={search} busy={busy}>
             Search
+          </Button>{" "}
+          <Button variant="ghost" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}>
+            {moreFilters ? "Fewer filters" : activeFilterCount(filters) > 0 ? `More filters (${activeFilterCount(filters)} set)` : "More filters"}
           </Button>
-          {results && results.length === 0 ? <p className="muted small">Nothing listed matches.</p> : null}
+          {moreFilters ? (
+            // The top margin keeps the first switch (20 px high) clear of the buttons above it: WCAG 2.2 SC 2.5.8 asks
+            // for 24 px of room around a small target, and axe-core checks it in the browser test.
+            <div style={{ marginTop: 12 }}>
+              <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 0" }}>
+                <Switch label="Only adapters that fit my models" checked={filters.fitsMine} onChange={(v) => setFilter("fitsMine", v)} />
+                <span className="small">Only adapters that fit my models</span>
+              </span>
+              <Field label="Sort">
+                <Select
+                  aria-label="Sort"
+                  value={filters.sort}
+                  onChange={(e) => setFilter("sort", e.target.value as SortChoice)}
+                  options={SORTS.map((o) => ({ value: o.value, label: o.label }))}
+                />
+              </Field>
+              <Field label="Largest size">
+                <Select
+                  aria-label="Largest size"
+                  value={String(filters.maxBytes)}
+                  onChange={(e) => setFilter("maxBytes", Number(e.target.value))}
+                  options={SIZE_CAPS.map((o) => ({ value: String(o.value), label: o.label }))}
+                />
+              </Field>
+              <Field label="Licence" hint="An SPDX name such as MIT or Apache-2.0. Empty means any.">
+                <Input aria-label="Licence" value={filters.licence} maxLength={64} onChange={(e) => setFilter("licence", e.target.value)} />
+              </Field>
+              <Field label="Smallest score" hint="NEXUS Universal Score, 1 to 1000. Only listings with a loaded benchmark score match.">
+                <Input aria-label="Smallest score" value={filters.minScore} maxLength={4} inputMode="numeric" onChange={(e) => setFilter("minScore", e.target.value)} />
+              </Field>
+              <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 12px 6px 0" }}>
+                <Switch label="Post-quantum signed only" checked={filters.pqOnly} onChange={(v) => setFilter("pqOnly", v)} />
+                <span className="small">Post-quantum signed only</span>
+              </span>{" "}
+              <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 0" }}>
+                <Switch label="Also show older versions" checked={filters.olderVersions} onChange={(v) => setFilter("olderVersions", v)} />
+                <span className="small">Also show older versions</span>
+              </span>
+            </div>
+          ) : null}
+          {results && results.length === 0 ? (
+            <p className="muted small">
+              {filters.fitsMine ? "No listed adapter names a base that is among the models on this computer." : "Nothing listed matches."}
+            </p>
+          ) : null}
           {results?.map((l) => (
             <div key={l.cid}>
               <SharePreview
@@ -203,6 +262,8 @@ export function CommunityShare() {
                 readme={readmes[l.cid] === undefined ? undefined : (readmes[l.cid]?.readme ?? null)}
                 onShowReadme={() => void detail(l.cid)}
               />
+              {/* CSH-44: which of the person's models an adapter is for. */}
+              {l.kind === "lora" ? <ShareFit cid={l.cid} /> : null}
               <Button size="sm" onClick={() => void pick(l.cid)}>
                 Get this
               </Button>

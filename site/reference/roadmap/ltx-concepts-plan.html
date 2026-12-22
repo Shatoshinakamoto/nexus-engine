@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LTX Desktop and Lightricks concepts for NEXUS, P2P-AI-IDE and TandemForge (LTX ids) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="LTX Desktop and Lightricks concepts for NEXUS, P2P-AI-IDE and TandemForge (LTX ids)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (124)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (44)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">56</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/dbrt-architecture-plan.html">.dbrt as its own architecture and runtime</a></li><li><a href="../../reference/roadmap/alternative-runtimes-plan.html">Alternative language runtimes and engines beside the Rust engine</a></li><li><a href="../../reference/roadmap/artex-integration-plan.html">ARTEX integration + native agent-safety hardening (ARX)</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and the LoRA training service (DST and …</a></li><li><a href="../../reference/roadmap/basalt-optimizations-plan.html">Basalt optimizations plan</a></li><li><a href="../../reference/roadmap/community-sharing-hub-plan.html">Community sharing hub</a></li><li><a href="../../reference/roadmap/coordinator-workflows-plan.html">Coordinator workflows plan</a></li><li><a href="../../reference/roadmap/diagnostics-upload-design.html">Decentralized public diagnostics</a></li><li><a href="../../reference/roadmap/decepticon-integration-plan.html">Decepticon Security Pentesting Integration Plan</a></li><li><a href="../../reference/roadmap/moe-engram-model-conversion-plan.html">Dense-to-MoE &amp; 3-Tier Colibri/Engram Model Conversion Plan (26o…</a></li><li><a href="../../reference/roadmap/develop-tab-and-nexus-cli-plan.html">Develop tab and NEXUS terminal CLI plan</a></li><li><a href="../../reference/roadmap/documenter-and-summaries-plan.html">Documenter, summaries and roadmap view plan</a></li><li><a href="../../reference/roadmap/storage-and-diagnostics-plan.html">Drive health, benchmark archive and opt-in diagnostics</a></li><li><a href="../../reference/roadmap/embodied-intelligence-db-plan.html">Embodied intelligence databases</a></li><li><a href="../../reference/roadmap/focusqueue-kairos-concepts-plan.html">FocusQueue and Kairos-IDE concepts for NEXUS, P2P-AI-IDE and Ta…</a></li><li><a href="../../reference/roadmap/latency-ideas.html">Latency ideas</a></li><li><a href="../../reference/roadmap/latency-plan.html">Latency plan</a></li><li><a href="../../reference/roadmap/ltx-concepts-plan.html" aria-current="page">LTX Desktop and Lightricks concepts for NEXUS, P2P-AI-IDE and T…</a></li><li><a href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html">MDC-17 — Data-centre accelerators and very large RAM (research)</a></li><li><a href="../../reference/roadmap/mdc-18-hardware-gaps.html">MDC-18 — Test hardware gaps (decision card)</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/mid-prompt-extensions-plan.html">Mid-prompt injection, next modes</a></li><li><a href="../../reference/roadmap/multi-device-compute-plan.html">Multi-GPU, GPU farms, multi-socket CPUs, large RAM and GPU back…</a></li><li><a href="../../reference/roadmap/model-building-terms-plan.html">Names for building models from other models</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/native-tools-integration-plan.html">Native tools and integrations</a></li><li><a href="../../reference/roadmap/network-benchmark-scoring-plan.html">Network benchmark scoring and the NEXUS Universal Score (NBS plan)</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/universal-10k-expansion-matrix.html">NEXUS Engine</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/bandwidth-optimization-round2-10wave.html">nexus-engine</a></li><li><a href="../../reference/roadmap/bandwidth-physics-and-10wave-plan.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave2-ecosystem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-500k-wave3-polyglot-tandem-index.html">nexus-engine</a></li><li><a href="../../reference/roadmap/universal-100k-expansion-index.html">nexus-engine — Universal 102,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-500k-expansion-index.html">nexus-engine — Universal 510,000-Goal Expansion Index</a></li><li><a href="../../reference/roadmap/universal-source-traceability.html">nexus-engine — Universal Roadmap Source-Code Traceability</a></li><li><a href="../../reference/roadmap/omasheet-concepts-plan.html">Omasheet concepts for NEXUS (OMS plan)</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/partial-row-closure-2026-12-12.html">Partial-row closure and residual tracker (2026-12-12)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/kali-pentest-bundle-plan.html">Prebundled Kali Linux Pentest Suite, Ecosystem Integration &amp; Go…</a></li><li><a href="../../reference/roadmap/quality-hub-plan.html">Quality hub plan</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/runtime-methods-plan.html">Runtime methods plan</a></li><li><a href="../../reference/roadmap/rustyfiles-loop-crypto-network-plan.html">RustyFiles MCP, Loop Engineering, Crypto Network &amp; P2P Sync Plan</a></li><li><a href="../../reference/roadmap/db-self-learning-plan.html">Self-learning database</a></li><li><a href="../../reference/roadmap/sheprd-concepts-plan.html">Sheprd concepts for NEXUS, P2P-AI-IDE and TandemForge (SHP ids)</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li><li><a href="../../reference/roadmap/universal-ecosystem-and-gui-expansion-plan.html">Universal Cross-Category Roadmap, GUI &amp; Website Expansion Plan</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal 100k <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-100k/d01.html">nexus-engine · D01 · Universal Multi-Format Loading (NFL-1..15)…</a></li><li><a href="../../reference/roadmap/universal-100k/d02.html">nexus-engine · D02 · Native Kernels &amp; Multi-Device Compute (NRT…</a></li><li><a href="../../reference/roadmap/universal-100k/d03.html">nexus-engine · D03 · Rubik's Cube Lattice &amp; Neuro-Synaptic Spar…</a></li><li><a href="../../reference/roadmap/universal-100k/d04.html">nexus-engine · D04 · Omnimodal Generative Cortex &amp; Duplex Strea…</a></li><li><a href="../../reference/roadmap/universal-100k/d05.html">nexus-engine · D05 · Security Airlocks, ARTEX, Decepticon &amp; Saf…</a></li><li><a href="../../reference/roadmap/universal-100k/d06.html">nexus-engine · D06 · Storage Physics, Drive Health &amp; NXDB Integ…</a></li><li><a href="../../reference/roadmap/universal-100k/d07.html">nexus-engine · D07 · Peer Swarms, Network Training &amp; Alternativ…</a></li><li><a href="../../reference/roadmap/universal-100k/d08.html">nexus-engine · D08 · Embodied Intelligence, Coordinator &amp; Quali…</a></li><li><a href="../../reference/roadmap/universal-100k/d09.html">nexus-engine · D09 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d10.html">nexus-engine · D10 · Desktop GUI</a></li><li><a href="../../reference/roadmap/universal-100k/d11.html">nexus-engine · D11 · Vercel Documentation Site &amp; Interactive La…</a></li><li><a href="../../reference/roadmap/universal-100k/d12.html">nexus-engine · D12 · Universal Verification, Governance &amp; Suppl…</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">13</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/07-parity-status.html">07a. Parity map status (generated)</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>LTX Desktop and Lightricks concepts for NEXUS, P2P-AI-IDE and TandemForge (LTX ids)</span></p>
+<article class="content prose">
+<h1 id="ltx-desktop-and-lightricks-concepts-for-nexus-p2p-ai-ide-and-tandemforge-ltx-ids">LTX Desktop and Lightricks concepts for NEXUS, P2P-AI-IDE and TandemForge (LTX ids)</h1>
+<p><strong>Requested by:</strong> the project owner, 2026-12-22 (&quot;go over and brainstorm on how we can improve nexus-engine and our
+nexus-p2p-ide or tandemforge as well utilizing these&quot;: LTX-Desktop, every Lightricks repository, ltx.io).
+<strong>Status:</strong> plan written 2026-12-22; first rows built the same day (section 6).
+<strong>Same file in three repositories:</strong> <code>nexus-engine/docs/roadmap/LTX-CONCEPTS-PLAN.md</code> (master copy),
+<code>nexus-p2p-ide/docs/roadmap/LTX-CONCEPTS-PLAN.md</code> and <code>TandemForge/docs/ltx-concepts-plan.md</code>. Edit the master,
+then copy. The new public website prototype (<code>sites2/</code>) is a separate thread and is not part of this plan.</p>
+<h2 id="1-sources-and-licences">1. Sources and licences</h2>
+<p>Everything below was read at the source on 2026-12-22. Code licences and model-weight licences are different
+things here, and they decide what NEXUS may bundle, fetch on request, or only learn from.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it is</th>
+<th>Licence (file checked)</th>
+<th>What NEXUS may do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Lightricks/LTX-Desktop" rel="noopener noreferrer" class="ext">Lightricks/LTX-Desktop</a> v1.3.4, commit 3755938</td>
+<td>Electron + React front end, Python FastAPI back end, local video generation with LTX models</td>
+<td><strong>Apache-2.0</strong> (<code>LICENSE.txt</code>)</td>
+<td>Copying with notice would be allowed. We take <strong>concepts only</strong>, written clean-room, as in the Sheprd and omasheet plans</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Lightricks/LTX-2" rel="noopener noreferrer" class="ext">Lightricks/LTX-2</a> (<code>ltx-core</code>, <code>ltx-pipelines</code>, <code>ltx-trainer</code>, <code>ltx-kernels</code>)</td>
+<td>Inference, pipelines and LoRA trainer</td>
+<td>Code <strong>Apache-2.0</strong> (<code>LICENSE</code>)</td>
+<td>Could run as a separate helper process that the person installs. Not vendored</td>
+</tr>
+<tr>
+<td>LTX-2.5 weights (Hugging Face, gated)</td>
+<td>22B audio-video transformer, VAEs, upscalers, LoRAs</td>
+<td><strong>LTX-2.x Community License</strong> (<code>LICENSE-2_x</code>, 2026-08-11, amended 2026-11-11)</td>
+<td><strong>Never bundle.</strong> Fetch only after the person accepts the licence. Free for entities under USD 10,000,000 annual revenue; a paid agreement above that. Use restrictions (Attachment A) and an acceptable-use policy must be passed on with every copy. Fine-tunes, LoRAs and models trained on outputs are &quot;Derivatives&quot; and may be shared only under the same agreement</td>
+</tr>
+<tr>
+<td>LTX-2.3 weights</td>
+<td>Previous generation</td>
+<td><strong>LTX-2 Community License</strong> (<code>LICENSE-2</code>, 2026-01-05)</td>
+<td>Same handling</td>
+</tr>
+<tr>
+<td>Gemma text encoder used by LTX</td>
+<td>Gemma 4 12B fine-tuned for LTX (2.5), Gemma 3 (2.3)</td>
+<td>Gemma Terms of Use</td>
+<td>Opt-in fetch, own licence id</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Lightricks/ComfyUI-LTXVideo" rel="noopener noreferrer" class="ext">Lightricks/ComfyUI-LTXVideo</a></td>
+<td>ComfyUI nodes (tiled and looping samplers, IC-LoRA, HDR)</td>
+<td>Repository <code>LICENSE</code> is the <strong>LTX-2 Community License</strong>, not Apache</td>
+<td><strong>Ideas only.</strong> No code</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Lightricks/LTX-Video" rel="noopener noreferrer" class="ext">Lightricks/LTX-Video</a> (legacy), <a href="https://github.com/Lightricks/LTX-Video-Trainer" rel="noopener noreferrer" class="ext">LTX-Video-Trainer</a></td>
+<td>Older model and its community trainer</td>
+<td>Code Apache-2.0; older weights have their own terms</td>
+<td>Ideas only; check weights before any use</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Lightricks/LTX-Video-Q8-Kernels" rel="noopener noreferrer" class="ext">Lightricks/LTX-Video-Q8-Kernels</a></td>
+<td>FP8 CUDA kernels</td>
+<td><strong>No licence file</strong></td>
+<td>All rights reserved: ideas only, no code</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Lightricks/LongAnimateDiff" rel="noopener noreferrer" class="ext">Lightricks/LongAnimateDiff</a></td>
+<td>Motion module for 16 to 64 frame clips on Stable Diffusion 1.5</td>
+<td>Apache-2.0 (<code>LICENSE</code>); the base model keeps its own licence</td>
+<td>Candidate for a measured test (row LTX-E18)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Lightricks/Kintsugi" rel="noopener noreferrer" class="ext">Lightricks/Kintsugi</a></td>
+<td>Resolves Git conflicts in Xcode project files by re-applying the change</td>
+<td>MIT</td>
+<td>Concept only (row LTX-X1)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Lightricks/ltx-cursor-plugin" rel="noopener noreferrer" class="ext">Lightricks/ltx-cursor-plugin</a></td>
+<td>Cursor Directory listing for the hosted LTX MCP server (configuration only)</td>
+<td>MIT</td>
+<td>Concept only (row LTX-X5)</td>
+</tr>
+<tr>
+<td>Other original repositories: <code>freeze</code>, <code>fox</code>, <code>cohort-based-2D-time-series</code>, <code>lottie-ios-binaries</code>, <code>dropbox-ios-sdk</code>, <code>mobile-ffmpeg-ios</code>, <code>.github</code></td>
+<td>Small utilities and mobile build helpers</td>
+<td>mixed</td>
+<td>Nothing to take</td>
+</tr>
+<tr>
+<td>138 forks (Objective-C 50, C++ 17, Swift 15, ...)</td>
+<td>Third-party mobile and C++ libraries the company pins</td>
+<td>upstream</td>
+<td>Nothing to take</td>
+</tr>
+<tr>
+<td>Models LTX Desktop fetches besides LTX: Z-Image-Turbo (Alibaba Tongyi, 6B, 8 steps), DPT-Hybrid MiDaS depth, DWPose, YOLOX</td>
+<td>Image model and control pre-processors</td>
+<td><strong>Apache-2.0</strong> each (LTX <code>NOTICES.md</code>; Z-Image model card)</td>
+<td>Permissive: candidates for native support (rows LTX-E22, LTX-E27)</td>
+</tr>
+<tr>
+<td>VideoSeal and AudioSeal (Meta), used by <code>ltx-pipelines</code> marking</td>
+<td>Invisible marks in pixels and sound</td>
+<td>Code <strong>MIT</strong> (<code>LICENSE</code> in each repository); weight terms to check</td>
+<td>Candidate, opt-in (row LTX-E25)</td>
+</tr>
+<tr>
+<td><a href="https://ltx.io/" rel="noopener noreferrer" class="ext">ltx.io</a></td>
+<td>Product site</td>
+<td>n/a</td>
+<td>Product facts only</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Lightricks organisation has 154 public repositories: 16 original and 138 forks (GitHub API, 2026-12-22).</p>
+<p>Credit: <code>CREDITS.md</code> in each repository, as &quot;ideas only&quot;.</p>
+<h2 id="2-what-lightricks-built-in-one-page">2. What Lightricks built, in one page</h2>
+<p><strong>LTX Desktop</strong> opens on a gallery of ready-made tools. Each tool (text, image or audio to video, Retake, Extend,
+every LoRA style, every in-context LoRA effect) is one entry with its own inputs. All of them feed <strong>one queue</strong>
+and land in <strong>one Assets library</strong>. The ideas worth studying:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Concept</th>
+<th>Where LTX documents it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td><strong>Tool gallery and recipes as data.</strong> Styles and effects are records in shared JSON lists (id, mode, devices, listed), each shown as its own tool with quick search and a deep link (<code>ltxdesktop://fetcher/&lt;tool&gt;</code>)</td>
+<td><code>README.md</code>, <code>shared/lora-recipes.json</code>, <code>shared/ic-lora-recipes.json</code></td>
+</tr>
+<tr>
+<td>C2</td>
+<td><strong>Queue lanes.</strong> A lane is a pool for one resource or provider, never for a feature. The local lane runs one job (it owns the GPU); provider lanes run beside it. The lane is fixed when the job is queued; an unknown lane falls back to local; a kill switch runs everything one at a time</td>
+<td><code>docs/generation-queue-lanes.md</code></td>
+</tr>
+<tr>
+<td>C3</td>
+<td><strong>Provider job id and orphan cancel.</strong> A job sent to a third party stores that party's id. After a crash the next boot cancels what the provider still runs (and bills). A retry never loses an id that was not cancelled</td>
+<td>same</td>
+</tr>
+<tr>
+<td>C4</td>
+<td><strong>Never-wait GPU lease.</strong> A short side step (a prompt rewrite) may borrow the GPU only if nothing runs or waits; otherwise it uses another path. The resident model is evicted first</td>
+<td>same</td>
+</tr>
+<tr>
+<td>C5</td>
+<td><strong>&quot;Will it run on my machine?&quot;</strong> Every job is priced in tokens (32 x 32 pixel patches x time layers). A memory law fitted to real runs predicts the peak. The app picks the cheapest way that fits: all weights resident, weights streamed layer by layer (same pixels, 10 to 25% slower), time windows with carry frames, then frame tiles. Options that cannot run are greyed out <strong>with the reason and the numbers</strong></td>
+<td><code>docs/hardware-compatibility.md</code></td>
+</tr>
+<tr>
+<td>C6</td>
+<td><strong>Cautious and Brave modes.</strong> Cautious runs only what was measured to fit. Brave lets the person try over-budget or unmeasured jobs after a question, with a memory meter. Hard limits are never lifted</td>
+<td>same</td>
+</tr>
+<tr>
+<td>C7</td>
+<td><strong>Proof frontier.</strong> What this device has run cleanly is kept as a Pareto frontier of job shapes; a job at or under a proven point counts as measured. A calibration epoch number invalidates old proofs when the engine changes</td>
+<td><code>backend/runtime_config/device_calibration.py</code></td>
+</tr>
+<tr>
+<td>C8</td>
+<td><strong>Staged time estimate.</strong> Load + steps x (fixed + per token) + decode per token, fitted per platform. Their own report shows what goes wrong: one machine factor swung between 0.25 and 1.2 and missed by 31% on average because an 18 s load constant dominated short clips; refitting the stages gave 7%. The button and the queue showed different clocks</td>
+<td><code>docs/desktop-eta-calibration-report.md</code></td>
+</tr>
+<tr>
+<td>C9</td>
+<td><strong>Measuring is a written procedure.</strong> Find the true limit by deliberately giving the job too little memory; close background users; stay on mains power; block sleep; separate cold from warm runs. The compatibility table is generated, never hand-edited</td>
+<td><code>docs/skills/measuring-hardware-cells.md</code>, <code>docs/local-compat-matrix.md</code></td>
+</tr>
+<tr>
+<td>C10</td>
+<td><strong>LAN Remote.</strong> A phone browser uses the same queue and GPU. A second port is the boundary, with a fail-closed allow-list. Pairing is a one-time grant (5 minutes, single use) in a QR code, exchanged for a device session; no cookies; 8 failed exchanges in 60 s give 429; devices are listed and revocable; media uses short-lived signed URLs scoped to one asset; the phone never sees a file path; keep-awake only on mains power; event streams end themselves after a revoke</td>
+<td><code>docs/remote-lan.md</code></td>
+</tr>
+<tr>
+<td>C11</td>
+<td><strong>Assistant as a queue client.</strong> A chat that only queues jobs through typed tools: job numbers 1..N, stable ids plus an input-equality check so a retry returns the original job, at most 12 jobs per request, dependent edits wait for their source, the model is pinned per queued message, and it says what it cannot do</td>
+<td><code>docs/desktop-assistant.md</code></td>
+</tr>
+<tr>
+<td>C12</td>
+<td><strong>Prompt enhancement with rules.</strong> Auto or manual; the LoRA trigger phrase is kept and checked again after the rewrite; a prompt the person already enhanced is not rewritten twice; a locked seed gives the same rewrite; a failed rewrite falls back to the typed prompt; a table says which rewriter runs when</td>
+<td><code>docs/tools-and-options.md</code></td>
+</tr>
+<tr>
+<td>C13</td>
+<td><strong>Model management.</strong> Gated models need sign-in and licence acceptance; each tool fetches its adapter on first use; a models folder can be moved with guards; own LoRA files go in one folder. Weak point: a LoRA that does not match the model is <strong>skipped silently</strong></td>
+<td><code>docs/models-and-loras.md</code></td>
+</tr>
+<tr>
+<td>C14</td>
+<td><strong>Hardware floor.</strong> Below the floor only the generation tools are replaced by a notice; assets, settings and the editor stay</td>
+<td><code>README.md</code></td>
+</tr>
+<tr>
+<td>C15</td>
+<td><strong>Telemetry discipline.</strong> On by default (we differ), but: fixed-label allow-lists shared as JSON and checked by both processes, one sending process, no third-party kit, no prompts or paths, a way to switch it off before first launch</td>
+<td><code>docs/TELEMETRY.md</code></td>
+</tr>
+<tr>
+<td>C16</td>
+<td><strong>Updates.</strong> Check at start and every 4 hours; never restart while a generation runs</td>
+<td><code>README.md</code></td>
+</tr>
+<tr>
+<td>C17</td>
+<td><strong>Back-end contract.</strong> Thin routes, handlers hold logic and state, services are the only place for heavy side effects and the only thing tests fake; state machines as unions; lock to plan, unlock for heavy work, lock again and re-check; one place logs tracebacks; temporary patches state their removal condition and assert the patched symbol exists</td>
+<td><code>backend/architecture.md</code></td>
+</tr>
+<tr>
+<td>C18</td>
+<td><strong>Generated contracts.</strong> The API schema is exported and turned into front-end types; a check fails when the generated files differ from the committed ones. Shared JSON lists are read by both processes. One set of screens serves desktop and phone through a host adapter, and a lint rule forbids direct host calls</td>
+<td><code>package.json</code> (<code>openapi:check</code>), <code>docs/remote-lan.md</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>LTX-2 and the ComfyUI nodes</strong> add the model-side ideas:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Concept</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C19</td>
+<td><strong>Time windows with three anchors.</strong> Each window gets its slice of the guide video, the carry frames of the window before, and one reference still. Plain text-to-video drifts over many windows; guided jobs barely do. Peak memory plateaus from the third window</td>
+<td><code>docs/hardware-compatibility.md</code>, ComfyUI <code>looping_sampler.md</code></td>
+</tr>
+<tr>
+<td>C20</td>
+<td><strong>Frame tiles inside every denoise step</strong>, blended on overlaps; only works with a guide; tiled decode</td>
+<td>same, ComfyUI <code>tiled_fusion_sampler.md</code></td>
+</tr>
+<tr>
+<td>C21</td>
+<td><strong>One file per component</strong>, so a pipeline downloads only what it needs; FP8 cast on load; streaming with identical output</td>
+<td><code>LTX-2/README.md</code>, <code>optimization.md</code></td>
+</tr>
+<tr>
+<td>C22</td>
+<td><strong>Two stages.</strong> A small first pass, a latent x2 upscaler and a short refine pass; an optional time upscaler doubles the frame rate; &quot;Diffusion Fidelity Rendering&quot; spends compute where the scene is complex</td>
+<td><code>LTX-2/README.md</code></td>
+</tr>
+<tr>
+<td>C23</td>
+<td><strong>Few-step tricks.</strong> 8 fixed steps; negative prompts without classifier-free guidance by steering the text cross-attention output (NAG study); a gradient-estimation loop that cuts 40 steps to 20-30</td>
+<td><code>optimization.md</code>, <code>nag-negative-prompt-phase0-findings.md</code></td>
+</tr>
+<tr>
+<td>C24</td>
+<td><strong>Duration head.</strong> The clip length is predicted from the prompt</td>
+<td><code>LTX-2/README.md</code></td>
+</tr>
+<tr>
+<td>C25</td>
+<td><strong>Invisible marks.</strong> Opt-in VideoSeal on pixels and AudioSeal on sound, with a detect call. Their note: these are not cryptographic signatures</td>
+<td><code>ltx-pipelines/docs/marking.md</code></td>
+</tr>
+<tr>
+<td>C26</td>
+<td><strong>Many GPUs.</strong> Sequence-parallel, tiled data-parallel, distributed decoder, a controller</td>
+<td><code>ltx-pipelines/docs/multigpu/</code></td>
+</tr>
+<tr>
+<td>C27</td>
+<td><strong>Training modes as config files</strong> (text, image, audio, in-context, inpainting, outpainting, extend), a low-memory preset, dataset preparation, agent-assisted training</td>
+<td><code>ltx-trainer/configs</code>, <code>ltx-trainer/docs</code></td>
+</tr>
+<tr>
+<td>C28</td>
+<td><strong>In-context LoRA.</strong> The adapter is conditioned on reference tokens (a source video, a look image), which is what makes effects keep motion and framing</td>
+<td>ComfyUI <code>README.md</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Other repositories:</strong> C29 <strong>Kintsugi</strong>: do not edit the conflict; understand the change each side made, reset the
+file and apply both changes again. C30 <strong>Hosted MCP listing</strong>: the plugin repository holds install configuration
+only; sign-in is discovered from the server; a local image is uploaded with a one-time ticket and larger media
+through a drop-zone link, because the server cannot read the disk.</p>
+<p><strong>ltx.io</strong> adds product facts only: LTX-2.5 claims multi-shot scenes, automatic duration, native 4K and HDR/EXR
+tools, &quot;minimum 16 GB VRAM&quot;, and open weights &quot;free under $10M ARR&quot;; the API is billed per second of video.</p>
+<h2 id="3-what-we-already-have-so-we-grow-on-it-not-beside-it">3. What we already have (so we grow on it, not beside it)</h2>
+<p>Checked on <code>main</code> on 2026-12-22.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>LTX idea</th>
+<th>Closest existing piece</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One queue (C2, C3)</td>
+<td>engine <code>crates/nexus-runtime/src/jobs.rs</code>: records, progress, cooperative cancel, resume after restart as <code>interrupted</code>, one queue per device (<code>acquire</code>, <code>release_and_promote</code>), parent and child jobs</td>
+<td>No lanes for providers, no provider job id, no orphan cancel, no time estimate on a job</td>
+</tr>
+<tr>
+<td>Lanes (C2)</td>
+<td>engine <code>qos.rs</code> (chat preempts background sweeps at layer boundaries)</td>
+<td>Not a queue concept; media and provider work have no lane</td>
+</tr>
+<tr>
+<td>Will it run (C5, C6, C7)</td>
+<td>engine <code>nexus-fit</code> and <code>GET /v1/nexus/fit</code> for language-model files; <code>ram_ceiling.rs</code> (70% of available RAM for slice plans); residency budget RTM-9</td>
+<td><strong>Nothing for picture and video jobs.</strong> They use fixed limits (for video: frames x latent area &lt;= 16,384) on every machine; nothing reads free memory first; no proof of what ran</td>
+</tr>
+<tr>
+<td>Time estimate (C8)</td>
+<td>none on jobs; fit predictor estimates tokens per second</td>
+<td>No estimate for image, video or audio jobs</td>
+</tr>
+<tr>
+<td>Windows and tiles (C19, C20)</td>
+<td>engine banded VAE decode (OGEC-1b), TAESD preview, SDXL one-component-at-a-time mode, OGEC video loop with look-ahead plate</td>
+<td>No carry-frame windows for the Text2Video-Zero clip (2 to 16 frames only)</td>
+</tr>
+<tr>
+<td>Learned motion</td>
+<td>engine native video is Text2Video-Zero on SD 2.1 (camera-like motion, GIF)</td>
+<td>No learned object motion</td>
+</tr>
+<tr>
+<td>Marks (C25)</td>
+<td>engine provenance mark, Ed25519 signed mark, C2PA page</td>
+<td>No mark that survives re-encoding</td>
+</tr>
+<tr>
+<td>Tool gallery (C1)</td>
+<td>Desktop Studio pages (speech, image), model Discover; <code>nexus://add_mcp</code> is the only deep link</td>
+<td>No recipe records, no per-tool entry, no asset library page</td>
+</tr>
+<tr>
+<td>Remote (C10)</td>
+<td>LAN discovery, TOFU pinning, settings share codes with QR (<code>settings_pack::qr_rows</code>), peer swarm</td>
+<td>No phone surface for the desktop or the IDE</td>
+</tr>
+<tr>
+<td>Assistant (C11)</td>
+<td><code>nexus</code> agent, held tool calls (NTI-86), Develop board</td>
+<td>No job numbers or input-equality retries on queued work</td>
+</tr>
+<tr>
+<td>Prompt rewrite (C12)</td>
+<td>none found in <code>docs/features</code></td>
+<td>Missing</td>
+</tr>
+<tr>
+<td>Telemetry (C15)</td>
+<td>public diagnostics, <strong>off by default</strong>; telemetry stream is local</td>
+<td>Keep off by default; adopt the allow-list discipline if ever needed</td>
+</tr>
+<tr>
+<td>Updates (C16)</td>
+<td>Desktop <code>updates.rs</code> (signed feed, manual and on-start check)</td>
+<td>No periodic check, no &quot;not while a job runs&quot; rule (to verify)</td>
+</tr>
+<tr>
+<td>Conflict mending (C29)</td>
+<td>none; threads note the same conflicts in <code>CHANGELOG.md</code>, <code>SECURITY-LOG.md</code> and the HistoryTest index on every merge, and conflict markers were committed twice</td>
+<td>Missing</td>
+</tr>
+<tr>
+<td>IDE lanes, estimates</td>
+<td>IDE <code>long_run.rs</code>, <code>budgets.rs</code>, <code>bandwidth_fit_advisor.rs</code>, <code>dev_orch.rs</code></td>
+<td>No lane per gateway, no cancel of gateway work after a crash, no time estimate before a mission</td>
+</tr>
+<tr>
+<td>TandemForge &quot;smallest capable model&quot;</td>
+<td><code>crates/core/src/missions.rs</code>, Model Registry</td>
+<td>No record of which model finished which step cleanly on this machine</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-rows">4. Rows</h2>
+<p>Status key: <code>[ ]</code> open, <code>[~]</code> partial, <code>[x]</code> done with archived test evidence. Repo: <strong>E</strong> nexus-engine runtime,
+<strong>D</strong> NEXUS Desktop (<code>claude-ui</code>, <code>claude-rust</code>), <strong>I</strong> nexus-p2p-ide, <strong>T</strong> TandemForge, <strong>N</strong> nexus-p2p-network.
+Rank: A = build first (large win, small risk), B = next, C = later, needs a decision or needs a measured gain
+first (owner rule 2026-12-06, amended 2026-12-13: build what the benchmarks show to help speed, accuracy or
+resource use).</p>
+<h3 id="41-will-it-run-and-how-long">4.1 Will it run, and how long</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTX-E1</td>
+<td>A</td>
+<td>E</td>
+<td><strong>Media job planner.</strong> A new opt-in module prices a picture or video request in latent cells (width/8 x height/8 x frames), predicts peak memory from a law fitted to measured runs, reads the memory that is free now, and walks a ladder: the job as asked, the banded decoder (same picture), the tiny decoder (only when the request allows a preview), then refuse and name the largest size that fits. Answer: fits, fits with a named change, over budget (with both numbers), will not fit, or unmeasured. Read-only route <code>POST /v1/nexus/media/plan</code>; it runs nothing</td>
+<td>[~] built, opt-in, SD-Turbo law measured; not yet wired into the image path (section 6.2)</td>
+</tr>
+<tr>
+<td>LTX-E2</td>
+<td>A</td>
+<td>E</td>
+<td><strong>Cautious and Brave.</strong> Cautious (our default; LTX defaults to Brave) admits only measured jobs that fit. Brave may try over-budget or unmeasured jobs and needs <code>confirmed: true</code>. Schema limits and safety gates are never lifted</td>
+<td>[~] built and tested in the planner; takes effect when the image path asks the planner (section 6.2)</td>
+</tr>
+<tr>
+<td>LTX-E3</td>
+<td>A</td>
+<td>E</td>
+<td><strong>Proof frontier.</strong> Per machine and engine bucket, keep the job shapes that finished cleanly as a Pareto frontier (machine-local file, mode 0600, bounded). A job at or under a proven point is &quot;measured here&quot;. An epoch number drops old proofs when an engine changes</td>
+<td>[~] built and tested (proofs, failures, recovery of killed attempts); filled on a user's machine once the image path reports its runs (section 6.2)</td>
+</tr>
+<tr>
+<td>LTX-E4</td>
+<td>A</td>
+<td>E</td>
+<td><strong>Staged time estimate.</strong> Load + steps x (fixed + per cell) + decode per cell, each stage corrected separately from this machine's finished jobs, never by one global factor. One number for the planner and the job record</td>
+<td>[~] built; 5.8 % mean error on held-out pictures on the measuring machine; the gain of per-stage factors on a second machine is <code>LTX-PC-2</code> (section 6.2)</td>
+</tr>
+<tr>
+<td>LTX-E5</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Measured-cell harness.</strong> A script runs real jobs under a hard memory cap and binary-searches the limit, records peak memory and stage times, and writes <code>registry/media-cells.json</code>; the compatibility page is generated from it</td>
+<td>[~] first version: <code>scripts/real/media_plan_cells.py</code> and the probe measure a grid, hold cells back for checking and fit the law. The memory cap, the search for the limit and the registry file are open (section 6.2)</td>
+</tr>
+<tr>
+<td>LTX-E6</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Evict and retry once.</strong> On an allocation failure in a media engine, unload idle residents (RTM-9), retry one rung lower on the ladder, never loop</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E7</td>
+<td>B</td>
+<td>D</td>
+<td>Studio shows the plan: sizes and frame counts that do not fit are greyed out with the reason and the numbers; a memory meter; a question before a Brave job</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E8</td>
+<td>C</td>
+<td>E</td>
+<td>Join the frontier with <code>nexus-fit</code>: proven model loads and context sizes for language models</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-queue-and-lanes">4.2 Queue and lanes</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTX-E9</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Lanes on the job registry.</strong> A lane per resource or provider (local CPU, local GPU, each provider); set once from the stored spec; unknown lane falls back to local; <code>NEXUS_PARALLEL_LANES=0</code> runs one job at a time; the active set is a list</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E10</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Provider job id and orphan cancel</strong> for jobs sent to a gateway, a peer or a 9router provider: store the id when the provider accepts, cancel on the next boot what a crash left running, bounded network time, safe to repeat</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E11</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Never-wait device lease</strong> for short side steps (prompt rewrite, thumbnail, classifier) on top of <code>gpu_safety::lock()</code>; on refusal use a CPU path</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-N1</td>
+<td>B</td>
+<td>N</td>
+<td>The same id and cancel contract on gateway jobs, with the id in the receipt, so a client that crashed does not leave paid work running</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-tools-recipes-and-the-assistant">4.3 Tools, recipes and the assistant</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTX-E12</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Recipes as data.</strong> <code>registry/media-recipes.json</code> with a schema: id, mode, engine, adapter, trigger phrase, strength range, required inputs, devices, licence id. Adapters are fetched on first use behind the licence gate</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-D1</td>
+<td>B</td>
+<td>D</td>
+<td>Studio home becomes a tool gallery: one entry per recipe, quick search, deep link <code>nexus://studio/&lt;tool&gt;</code> (allow-listed like <code>nexus://add_mcp</code>)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E13</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Prompt rewrite with rules.</strong> Off, auto or manual; local model by default; trigger phrase kept and re-checked; no second rewrite; same seed gives the same rewrite; a failure uses the typed prompt. The content gate checks the typed <strong>and</strong> the rewritten prompt</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E14</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Assistant as a queue client.</strong> Job numbers per turn, stable ids with input equality so a retry returns the first job, a cap per turn, dependent jobs wait for their source; tools state what they cannot do</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E15</td>
+<td>C</td>
+<td>E</td>
+<td>An adapter that does not match the model is <strong>reported</strong>, never skipped silently (check <code>image_lora.rs</code> first)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-D2</td>
+<td>C</td>
+<td>D</td>
+<td>Assets page over the output registry: path-free ids, thumbnails, &quot;ask about this&quot;</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="44-remote-from-a-phone">4.4 Remote from a phone</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTX-E16</td>
+<td>B</td>
+<td>E</td>
+<td><strong>LAN Remote core.</strong> One-time grant (5 minutes, single use) exchanged for a device session; revoke list; failed-exchange limit; no cookies; signed media URLs scoped to one asset in 5-minute buckets (expired gives 403, not 401); a separate listener with a fail-closed allow-list; path-free answers; keep-awake only on mains power</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-D3</td>
+<td>B</td>
+<td>D</td>
+<td>Desktop Remote page: QR (reuse <code>settings_pack::qr_rows</code>), device list, revoke</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-N2</td>
+<td>C</td>
+<td>N</td>
+<td>Beyond the LAN (LTX's stated non-goal): carry the Remote surface over the peer swarm's end-to-end channel, so no central relay is needed</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="45-models-and-pipelines">4.5 Models and pipelines</h3>
+<p>Rows here touch files of the &quot;omnimodal generative cortex&quot; (OGEC) and native runtime (NRT) threads. This thread
+does not edit those files; the rows were handed to the coordinator for their owners.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTX-E17</td>
+<td>B</td>
+<td>E</td>
+<td>Windows with carry frames and a reference still for the native clip, to pass 16 frames under the same memory; measure drift with the existing trail score before keeping it</td>
+<td>[ ] OGEC</td>
+</tr>
+<tr>
+<td>LTX-E18</td>
+<td>B</td>
+<td>E</td>
+<td>Learned motion: test a motion module of the AnimateDiff family (LongAnimateDiff, 16 to 64 frames) against Text2Video-Zero on the same prompts; keep only with a measured gain; check weight licences first</td>
+<td>[ ] NRT</td>
+</tr>
+<tr>
+<td>LTX-E19</td>
+<td>B</td>
+<td>E</td>
+<td>Negative prompts for few-step models by steering the cross-attention output (NAG idea): measure prompt adherence against the cost of one more attention pass</td>
+<td>[ ] NRT</td>
+</tr>
+<tr>
+<td>LTX-E20</td>
+<td>C</td>
+<td>E</td>
+<td>Gradient-estimation denoise loop (fewer steps): benchmark on SD 2.1 and SDXL</td>
+<td>[ ] NRT</td>
+</tr>
+<tr>
+<td>LTX-E21</td>
+<td>C</td>
+<td>E</td>
+<td>Two stages: small first pass, latent upscale, short refine: benchmark on SDXL</td>
+<td>[ ] NRT</td>
+</tr>
+<tr>
+<td>LTX-E22</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Permissive fast picture model.</strong> Study Z-Image-Turbo (Apache-2.0, 6B, 8 steps) as the licence-clean partner of SD-Turbo (Stability community licence): size, text encoder, CPU cost, what a native loader needs. Checked 2026-12-22: the weights are 22.9 GiB, so it cannot load on the 15 GB cloud machine (section 4.5.1)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E23</td>
+<td>C</td>
+<td>E</td>
+<td>LTX-2.x through a <strong>separate helper process</strong> (their Apache-2.0 pipelines), for machines with a 16 to 24 GB GPU: text, image and audio to video with sound. Weights only with <code>--accept-licence</code>. It is GPU work, so the GPU safety rule applies in full. A helper is a bridge, not the native runtime</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E24</td>
+<td>C</td>
+<td>E</td>
+<td>Research: what a native LTX-class engine needs (22B transformer, Gemma 4 12B encoder, video and audio VAE). Needs the GPU path, which is parked (MDC)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E25</td>
+<td>C</td>
+<td>E</td>
+<td>Invisible marks (VideoSeal, AudioSeal) beside the signed mark, opt-in, with a detect route; documented as &quot;not a signature&quot;</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E26</td>
+<td>B</td>
+<td>E</td>
+<td>Licence ids <code>ltx-2-community</code> and <code>ltx-2x-community</code> in licence detection and pools (LIC): opt-in, not permissive, revenue notice shown at accept, derivatives inherit the licence, hub items carry the licence text</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E27</td>
+<td>C</td>
+<td>E</td>
+<td>Control pre-processors with permissive weights (depth, pose) and training recipes as data for native LoRA training</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-E28</td>
+<td>A</td>
+<td>E</td>
+<td><strong>Load SD-Turbo without the 3 GiB bump</strong> (found by the planner's measurement, section 6.2). The engine keeps 4.70 GiB but peaks at 7.74 GiB while loading, so a cold start needs 8.1 GiB free for every size up to 704 pixels and a machine with 8 GiB free cannot start. Load tensor by tensor (or map the file) so the peak stays near what is kept; expected entry bar about 5.8 GiB for a 512 pixel picture. Measure with the probe before and after</td>
+<td>[ ] NRT</td>
+</tr>
+<tr>
+<td>LTX-E29</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Sliced attention for large pictures</strong> (same measurement). The denoiser's working memory grows with the square of the cells: 0.85 GiB at 512 pixels, 3.50 GiB at 768. From 704 pixels up it is the peak whatever the decoder. Compute the attention in slices when the planner says the whole pass does not fit; the result must stay bit-identical; measure the time cost</td>
+<td>[ ] NRT</td>
+</tr>
+<tr>
+<td>LTX-E30</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Let the planner pick the decoder</strong> (same measurement). The banded decoder is exact and uses less than half the working memory, but it was slower than the full one at every size (34.6 s against 30.9 s at 512 pixels). When the planner says the full decoder fits, use it; fall back to banded when it does not. Needs the planner wired into the image path</td>
+<td>[ ] OGEC</td>
+</tr>
+<tr>
+<td>LTX-E31</td>
+<td>B</td>
+<td>E</td>
+<td><strong>Native diffusion transformer engine with flow-matching samplers</strong> (asked by the coordinator 2026-12-22; <code>OGEC-8</code> waits on it). The runtime makes pictures with U-Net models only (SD 2.1, SD-Turbo, SDXL). Three steps, each kept only with a measured gain: (0) run the reference pipeline of Sana-Sprint 0.6B and Sana 0.6B on the cloud machine against SD-Turbo on the same prompts and record time, peak memory and a CLIP score; (1) build a Sana-class engine: transformer with linear attention, the 32x autoencoder decoder, Gemma-2 2B hidden states as the text encoder, a velocity (flow-matching) sampler and the few-step consistency sampler; (2) wire the Z-Image, FLUX.1 and SD3 model code that the tensor library already ships, for machines with more memory. Size, candidates and verdict: section 4.5.1. Nothing is built yet</td>
+<td>[ ] NRT, OGEC</td>
+</tr>
+<tr>
+<td>LTX-N3</td>
+<td>C</td>
+<td>N</td>
+<td>Research: spread guided tiles or decode bands of one job over peers (their &quot;tiled data-parallel&quot; and &quot;distributed decoder&quot;), blended by the requester</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="451-ltx-e31-candidates-size-and-verdict-nothing-built">4.5.1 LTX-E31: candidates, size and verdict (nothing built)</h3>
+<p>Checked 2026-12-22 at source: the model cards and file lists on the model hub, and the source of the tensor
+library in the Cargo registry. No weights were fetched and no code was written for this row.</p>
+<p><strong>What is already there.</strong> The tensor library the runtime uses (<code>candle-transformers</code> 0.11.1, MIT or Apache-2.0,
+already in <code>Cargo.lock</code>) ships model code for Z-Image (transformer, 16-channel autoencoder, Qwen3 text encoder,
+flow-matching scheduler; 2,801 lines), for FLUX.1 (also GGUF-quantised) and for the SD3 and SD3.5 transformer.
+The runtime uses none of it: <code>image_diffusion_candle.rs</code> imports only the Stable Diffusion U-Net, CLIP and
+autoencoder. The library has no code for Sana, for its 32x autoencoder (DC-AE), or for Wan and its UMT5 encoder.</p>
+<p><strong>Candidates.</strong> Sizes are the published files; &quot;f32&quot; and &quot;f16&quot; say how the file stores the numbers. On a CPU the
+engine computes in f32, so an f16 file takes twice its size in memory.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Licence on the model card</th>
+<th>Gated</th>
+<th>Published weights</th>
+<th>Fits the 15 GB cloud machine</th>
+<th>Code in the tensor library</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sana 0.6B, 512 pixels (NVIDIA), 20 steps</td>
+<td>Apache-2.0; the Gemma Terms of Use apply to its Gemma-2 2B text encoder</td>
+<td>no</td>
+<td>transformer 2.20 GiB (590M parameters, f32), autoencoder 1.16 GiB, text encoder 4.87 GiB</td>
+<td><strong>yes</strong>: 8.2 GiB with everything loaded</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Sana-Sprint 0.6B, 1,024 pixels, 1 to 4 steps</td>
+<td>same</td>
+<td>no</td>
+<td>transformer 1.11 GiB (f16), same autoencoder and text encoder</td>
+<td><strong>yes</strong></td>
+<td>no</td>
+</tr>
+<tr>
+<td>Z-Image-Turbo, 8 steps</td>
+<td>Apache-2.0</td>
+<td>no</td>
+<td>transformer 22.9 GiB (f32), text encoder 7.5 GiB</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>FLUX.2 klein 4B, 4 steps</td>
+<td>Apache-2.0</td>
+<td>no</td>
+<td>transformer 7.22 GiB (f16, so 14.4 GiB in memory), text encoder 7.5 GiB</td>
+<td>no</td>
+<td>no (FLUX.1 only)</td>
+</tr>
+<tr>
+<td>FLUX.1-schnell, 4 steps</td>
+<td>Apache-2.0</td>
+<td>yes (accept on the hub)</td>
+<td>transformer 22.1 GiB (f16); a third-party GGUF file is 11.8 GiB; T5 text encoder 8.9 GiB</td>
+<td>no in practice: the quantised transformer leaves about 3 GiB for everything else</td>
+<td>yes, also quantised</td>
+</tr>
+<tr>
+<td>Lumina-Image 2.0</td>
+<td>Apache-2.0; Gemma text encoder</td>
+<td>no</td>
+<td>transformer 9.72 GiB (f32), text encoder 9.74 GiB</td>
+<td>one part at a time only, and too slow (2.6B parameters, many steps with guidance)</td>
+<td>no</td>
+</tr>
+<tr>
+<td>SD3 Medium, SD3.5 Medium</td>
+<td>Stability licences (card tags <code>stabilityai-nc-research-community</code>, <code>stabilityai-ai-community</code>)</td>
+<td>yes</td>
+<td>transformer 3.9 and 4.6 GiB (f16)</td>
+<td>yes without the T5 encoder, but gated, so no unattended fetch</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Wan 2.1 T2V 1.3B (video)</td>
+<td>Apache-2.0</td>
+<td>no</td>
+<td>transformer 5.29 GiB (f32), UMT5 text encoder 21.2 GiB (f32), autoencoder 0.47 GiB</td>
+<td>transformer yes, text encoder no</td>
+<td>no</td>
+</tr>
+<tr>
+<td>LTX-Video and LTX-2.x (video)</td>
+<td>Lightricks licences (section 1)</td>
+<td>no</td>
+<td>8.73 GiB and up</td>
+<td>not considered: these weights are never fetched without the owner</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why Sana first.</strong> It is the only candidate that has open terms, is not gated and fits the cloud machine with
+room. Its autoencoder shrinks the picture 32 times a side, not 8, so the transformer sees 256 tokens for a
+512 pixel picture and 1,024 tokens for a 1,024 pixel picture. SD-Turbo's U-Net works on 4,096 cells at 512 pixels.</p>
+<p><strong>Expected cost on the 4-core cloud machine. These are estimates, not measurements.</strong> They scale the measured
+SD-Turbo step (8.0 s at 512 pixels, table in <code>docs/features/media-job-planner.md</code>) by the count of multiply-adds:
+about 3.4 x 10^11 for one pass of the SD U-Net at 512 pixels (the figure usually quoted for it) against 590M
+parameters times the token count for Sana.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Passes</th>
+<th>Estimated denoise time</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SD-Turbo, 512 pixels, 1 step (measured)</td>
+<td>1</td>
+<td>8.0 s</td>
+<td>decoding adds 30.9 s with the full decoder, 2.3 s with the tiny one</td>
+</tr>
+<tr>
+<td>Sana 0.6B, 512 pixels, 20 steps with guidance</td>
+<td>40</td>
+<td>about 140 s</td>
+<td>slower than SD-Turbo at this size</td>
+</tr>
+<tr>
+<td>Sana-Sprint 0.6B, 512 pixels, 2 steps</td>
+<td>2</td>
+<td>about 7 s</td>
+<td>trained for 1,024 pixels; quality at 512 unknown</td>
+</tr>
+<tr>
+<td>Sana-Sprint 0.6B, 1,024 pixels, 2 steps</td>
+<td>2</td>
+<td>about 28 s</td>
+<td>SD-Turbo cannot do this size here: the fitted law puts its working memory near 10.5 GiB at 1,024 pixels (outside the measured range)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Not estimated: the 32x autoencoder's decode time and the text encoder's time for Sana's long prompt template. Step
+0 measures both. For SD-Turbo on this machine the decoder, not the denoiser, is the larger part, so the new
+autoencoder's decode time may decide the result. The claimed gain is therefore: 1,024 pixel pictures on a 15 GB
+machine at all, a text encoder that follows prompts better (the authors' claim, not ours), and weights under
+Apache-2.0. The plain 20-step Sana model does not beat SD-Turbo on speed.</p>
+<p><strong>Honest size.</strong></p>
+<ul>
+<li>Step 0, reference run in Python: half a working session. It needs a yes to fetch the Sana weights with
+<code>--accept-licence</code> (about 8.3 GiB per model; the text encoder falls under the Gemma terms), as was done for
+SD-Turbo.</li>
+<li>Step 1, Sana-class engine on <code>candle-core</code> and <code>candle-nn</code>, no new crate: transformer with linear attention and
+a convolution feed-forward (about 700 lines), autoencoder decoder (about 600), Gemma-2 hidden states and the
+prompt template (about 150), samplers in <code>ogec_sampler.rs</code> (about 250: velocity model with Euler and a
+second-order solver for Sana, the consistency sampler for Sana-Sprint), loader, switch, safeguards, planner law
+and route (about 500), tests and layer-by-layer comparison scripts against the reference (about 600). About
+2,800 lines and three to five working sessions of one thread. The long part is proving every layer equal to the
+reference, not writing the code.</li>
+<li>Step 2, wiring the shipped Z-Image, FLUX.1 and SD3 code: about 800 lines and one to two sessions. Its real
+pictures cannot be made on the cloud machine, because none of those weights fit. Proof would be a tiny
+random-weight model in the cloud plus a run on the owner's PC: Z-Image needs about 32 GB of memory on the CPU,
+and on the GPU it is GPU work under the display-safety rule, which needs the owner's yes.</li>
+</ul>
+<p><strong>Verdict.</strong> Worth doing in this order, with step 0 as the gate.</p>
+<ol>
+<li>Do step 0 first. It is cheap and decides the rest. Keep going only if Sana-Sprint beats SD-Turbo on at least
+one of speed, accuracy (CLIP score, text in the picture) or memory at a size both can make.</li>
+<li>If it does, step 1 is worth its size: it gives the runtime its first transformer picture engine and the
+flow-matching sampler <code>OGEC-8</code> waits on, on a model that fits the cloud machine, so every claim can be measured
+here. <code>OGEC-8</code>'s token-skipping test can then run on Sana. FLUX.1-schnell itself stays out of reach of the
+cloud machine.</li>
+<li>Step 2 is small but cannot be proved in the cloud. Do it after step 1, when a PC slot is free.</li>
+<li>Not worth doing now: FLUX-class models on the CPU (12B parameters is about 25 minutes of denoising for a 512
+pixel picture on 4 cores, by the same estimate), Lumina-Image 2.0 (hours per picture), and SD3 (gated,
+restricted licence).</li>
+<li>This row does not deliver LTX's own video models. They need this engine plus a video autoencoder and a much
+larger text encoder (row LTX-E24). The smallest open video transformer found is Wan 2.1 T2V 1.3B (Apache-2.0);
+its 21.2 GiB text encoder is what keeps it off the cloud machine.</li>
+</ol>
+<h3 id="46-engineering-habits">4.6 Engineering habits</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTX-X1</td>
+<td>A</td>
+<td>E, I, T</td>
+<td><strong>Conflict mender.</strong> For the append-only project logs, keep both sides' entries in order and remove the markers; refuse every other file; a check that fails when any conflict marker is left in a tracked text file</td>
+<td>[x] section 6.1</td>
+</tr>
+<tr>
+<td>LTX-X2</td>
+<td>B</td>
+<td>E, I</td>
+<td>Generated contracts with a drift check: the route list becomes front-end types, and CI fails when the generated file differs from the committed one</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-X3</td>
+<td>C</td>
+<td>E, I, T</td>
+<td>Write the service-boundary rule into the contributor guides: tests fake only at the side-effect boundary; one place logs tracebacks</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-X4</td>
+<td>C</td>
+<td>E</td>
+<td>A &quot;measuring cells&quot; page for PC runs (mains power, sleep block, background users, cold and warm) used by every thread that measures on the owner's PC</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-X5</td>
+<td>C</td>
+<td>E</td>
+<td>Listing pattern for the NEXUS MCP gateway in editor directories: install configuration only, sign-in discovered from the server, one-time upload tickets</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-X6</td>
+<td>C</td>
+<td>D</td>
+<td>Updates: a periodic check and &quot;never restart while a job runs&quot;</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-X7</td>
+<td>C</td>
+<td>D, I</td>
+<td>Hardware floor notice: replace only the tools that cannot run; keep the rest of the app</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="47-nexus-p2p-ide">4.7 nexus-p2p-ide</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTX-I1</td>
+<td>A</td>
+<td>I</td>
+<td>Conflict mender and marker check in the repository (LTX-X1), then a &quot;Mend log conflicts&quot; action in Source Control and in agent-worktree merges (SHP-3)</td>
+<td>[~] script, tests and manual are in the repository; the Source Control action is open (section 6.1)</td>
+</tr>
+<tr>
+<td>LTX-I2</td>
+<td>B</td>
+<td>I</td>
+<td><strong>Lanes for agent work.</strong> One local lane (the local model and sandbox), one lane per gateway; fixed at enqueue; after a crash the next start cancels gateway work that is still running</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-I3</td>
+<td>B</td>
+<td>I</td>
+<td><strong>Before a mission starts:</strong> will it fit and how long, with numbers; joins <code>budgets.rs</code> (SHP-14) and <code>bandwidth_fit_advisor.rs</code></td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-I4</td>
+<td>B</td>
+<td>I</td>
+<td>Recipe gallery for development tasks: each recipe names its inputs, has quick search and a deep link</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-I5</td>
+<td>B</td>
+<td>I</td>
+<td>Phone approvals: pair by QR over the LAN Remote core and allow or decline held runs and writes from the phone; revoke per device</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-I6</td>
+<td>C</td>
+<td>I</td>
+<td>Numbered, idempotent mission steps: a retry returns the first step instead of running it twice</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-I7</td>
+<td>C</td>
+<td>I</td>
+<td>One set of screens for the desktop app and the VS Code extension through a host adapter, with a lint rule that forbids direct host calls in shared screens</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="48-tandemforge">4.8 TandemForge</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rank</th>
+<th>Repo</th>
+<th>Row</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTX-T1</td>
+<td>A</td>
+<td>T</td>
+<td>Conflict mender and marker check (LTX-X1)</td>
+<td>[x] section 6.1</td>
+</tr>
+<tr>
+<td>LTX-T2</td>
+<td>B</td>
+<td>T</td>
+<td><strong>Proof frontier for models.</strong> Record which local model and context size finished which kind of step cleanly on this machine; &quot;smallest capable model&quot; picks from proofs, not guesses</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-T3</td>
+<td>B</td>
+<td>T</td>
+<td>Lanes: one local-model lane (memory), provider lanes beside it, never-wait lease for small steps</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-T4</td>
+<td>B</td>
+<td>T</td>
+<td>Staged time estimate and budget check before a mission, corrected per machine and model</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-T5</td>
+<td>C</td>
+<td>T</td>
+<td>Refusals with numbers in the Model Registry (&quot;needs 15.8 GB, this machine has 12.0 GB&quot;)</td>
+<td>[ ]</td>
+</tr>
+<tr>
+<td>LTX-T6</td>
+<td>C</td>
+<td>T</td>
+<td>Approvals page reachable from a paired phone</td>
+<td>[ ]</td>
+</tr>
+</tbody>
+</table></div>
+<p>Totals: 57 rows (LTX-E 31, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 2 done, 6 partial, 49 open (2026-12-22).</p>
+<h2 id="5-decisions-taken-owner-standing-rule-go-with-the-recommended-option">5. Decisions taken (owner standing rule: go with the recommended option)</h2>
+<ol>
+<li><strong>Concepts, not code.</strong> Nothing is copied from any Lightricks repository, although Apache-2.0 would allow it for
+LTX-Desktop and LTX-2. ComfyUI-LTXVideo and the Q8 kernels could not be copied anyway.</li>
+<li><strong>LTX weights are never bundled</strong> and never fetched without the person's acceptance of the LTX licence. LTX
+stays optional; NEXUS must work without it.</li>
+<li><strong>Cautious is our default</strong> budget mode. NEXUS often shares the machine with other work, and the GPU rule of
+2026-12-01 says the display must never be disturbed. Brave needs <code>confirmed: true</code> on each request.</li>
+<li><strong>Telemetry stays off by default.</strong> We take the allow-list discipline, not the default.</li>
+<li><strong>Video-model rows belong to their threads</strong> (OGEC, native runtime). This thread builds the planner, the queue
+rows and the tooling, and leaves the sampler and engine files alone.</li>
+<li><strong>A helper process is a bridge.</strong> Running LTX through its Python pipelines does not count as native support
+(owner, 2026-11-30).</li>
+</ol>
+<h2 id="6-build-log">6. Build log</h2>
+<h3 id="61-ltx-x1-conflict-mender-2026-12-22">6.1 LTX-X1 conflict mender (2026-12-22)</h3>
+<p><strong>What was built.</strong> <code>scripts/mend_conflicts.py</code> (Python standard library only), the same file in all three
+repositories, with 25 tests and a manual (<code>docs/commands/mend-conflicts.md</code>; in TandemForge
+<code>docs/mend-conflicts.md</code>). After a merge that conflicts in the append-only logs it reads Git's three versions of
+each log (base, ours, theirs), keeps every entry of both sides in order (ours first), removes exact duplicates, and
+rebuilds the HistoryTest index with the recorder. It refuses anything it is not sure about: both sides changed the
+same entry, one side edited what the other deleted, a version is missing, a version already holds markers, a
+symlink, a file that is not UTF-8, a file over the size cap. <code>--check</code> fails when any tracked text file still holds
+conflict markers; the engine's CI runs it in the <code>e2e-validate</code> job.</p>
+<p><strong>Why.</strong> Every merge of main conflicts in <code>docs/CHANGELOG.md</code>, <code>docs/SECURITY-LOG.md</code> and the HistoryTest index,
+because every thread adds an entry at the top. In December conflict markers were committed and pushed in the changelogs of two sibling repositories. The
+idea comes from Lightricks' Kintsugi (resolve what is safe, flag the rest) and from LTX Desktop's rule that the
+repository checks itself.</p>
+<p><strong>Measured.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit tests (real Git merges in temporary repositories)</td>
+<td>25 of 25 pass in 3.3 s</td>
+</tr>
+<tr>
+<td>A real two-sided merge of the engine's logs in a scratch worktree (each side adds one changelog entry, one security entry and one HistoryTest run; logs of 1.2 MiB with 961 entries and 1.3 MiB with 845 entries; 2,665 run folders)</td>
+<td>Git stopped with 4 conflicted files; the mender fixed all 4 and staged them in 1.14 s; both sides' entries are present once; <code>--check</code> then found 0 markers; the recorder's <code>verify</code> accepted both new runs</td>
+</tr>
+<tr>
+<td><code>--check</code> over the whole engine tree (26,851 tracked files)</td>
+<td>1.18 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>By hand the same merge takes several minutes and is the step where markers slipped through.</p>
+<p><strong>Evidence.</strong> HistoryTest run <code>2026-12-22_113601Z_tools-mender_b080736</code> in nexus-engine (unit tests, the real merge and the marker check in one log). The copies in nexus-p2p-ide and TandemForge have their own runs, named in each repository's security log.</p>
+<p><strong>Used for real, and one fix (2026-12-22).</strong> The tool has mended the real merges of main in all three
+repositories since: four files of the IDE in 0.56 s, and the engine's logs against 17 new commits from main in
+1.7 s. No entry was lost. The roadmap table and the two generated census files are not logs; the tool leaves them,
+and they were resolved by hand and regenerated.</p>
+<p>On the IDE's second merge the report said &quot;1 removed&quot; although the merged file was right. The other side had added
+a new entry and one blank line after an old entry, and the tool counted the old entry as removed and added again.
+Entries in a replaced run are now paired by their heading line, so that case reads &quot;1 edited, 0 removed&quot;. A
+whitespace edit against a real edit of the same entry is refused as &quot;both sides changed the entry&quot;. Three new
+tests (28 in all). Replaying the real merge with the fixed tool gives the same file. Evidence: nexus-p2p-ide run
+<code>2026-12-22_121201Z_tools-mender_3f9d90a</code> (tests, marker check and the replay), TandemForge run
+<code>2026-12-22_121233Z_tools-mender_45a68d5</code>; the engine's run is linked from its changelog entry.</p>
+<p><strong>Open.</strong> A &quot;Mend log conflicts&quot; action in the IDE's Source Control (LTX-I1); the Windows check LTX-PC-1.</p>
+<h3 id="62-ltx-e1-to-ltx-e5-media-job-planner-2026-12-22">6.2 LTX-E1 to LTX-E5 media job planner (2026-12-22)</h3>
+<p><strong>What was built.</strong> <code>crates/nexus-runtime/src/media_plan.rs</code> (pure logic: price, memory law, verdicts, ladder,
+proofs and failures, staged time estimate, state file), <code>media_plan_route.rs</code> (<code>POST /v1/nexus/media/plan</code>, off
+unless <code>NEXUS_MEDIA_PLAN_ROUTE=1</code>), the probe <code>examples/media_plan_probe.rs</code> and the script
+<code>scripts/real/media_plan_cells.py</code> that measures real pictures and fits the law. Manual:
+<code>docs/features/media-job-planner.md</code> and <code>docs/commands/media-plan-cells.md</code>.</p>
+<p><strong>Measured</strong> (cloud container, 4 cores, 15 GiB; SD-Turbo on the CPU; 26 real pictures, one process each, none
+failed; 16 used for the fit, 10 held back):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Mean error</th>
+<th>Worst error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Peak memory, held-out pictures</td>
+<td>0.1 %</td>
+<td>0.4 %</td>
+</tr>
+<tr>
+<td>Total time, held-out pictures</td>
+<td>5.8 % (median 4.4 %)</td>
+<td>21.3 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three findings from the measurement became rows LTX-E28 to LTX-E30: loading peaks 3 GiB above what the engine
+keeps (7.74 against 4.70 GiB); from 704 pixels up the denoiser, not the decoder, sets the peak (3.50 GiB at 768);
+the banded decoder is slower than the full one at every size while using less than half the working memory.</p>
+<p><strong>Judged on speed, accuracy and resource use.</strong> Speed: a plan is arithmetic on a few numbers and one small file
+read; it adds no measurable time to a job. Accuracy: the tables above. Resource use: no memory beyond a state
+file of at most 256 KiB; its purpose is to stop jobs that would exhaust the machine.</p>
+<p><strong>Evidence.</strong> HistoryTest runs <code>2026-12-22_104600Z_runtime-media-plan_b080736</code> (the measurement and the fit report) and <code>2026-12-22_113707Z_runtime-media-plan_b080736</code> (15 unit tests, the live route test, 13 script tests; all pass).</p>
+<p><strong>Not done, said plainly.</strong></p>
+<ul>
+<li>The planner is not yet called by the production image path. Those files belong to the OGEC and native-runtime
+threads; the hook is described in <code>docs/features/media-job-planner.md</code> section 6 and was handed to the coordinator for them. Until then it answers questions and starts or stops nothing.</li>
+<li>One engine and one machine. <code>video-zero</code> answers <code>unmeasured</code>.</li>
+<li>LTX Desktop reports that one factor per stage cut their time error from 31 % to 7 % across machines. We could
+not test that claim with one machine. It is check LTX-PC-2.</li>
+</ul>
+<h2 id="7-pc-checks">7. PC checks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Check on the owner's Windows PC (A: drive)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LTX-PC-1</td>
+<td>Mender on a Windows checkout with CRLF settings: same result as on Linux</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTX-PC-2</td>
+<td>Planner cells on the 12-core PC: run <code>scripts/real/media_plan_cells.py run</code> with the same grid, then compare. Expected: peak memory within a few percent of the cloud law without refitting; time off by one factor per stage. Record how far one factor for everything and one factor per stage each close the gap (this is the measured gain row LTX-E4 still owes)</td>
+<td>open</td>
+</tr>
+<tr>
+<td>LTX-PC-3</td>
+<td>LAN Remote pairing from a real phone (after LTX-E16)</td>
+<td>open</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/LTX-CONCEPTS-PLAN.md"><code>docs/roadmap/LTX-CONCEPTS-PLAN.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/latency-plan.html"><span>Previous</span>Latency plan</a><a class="pager-next" href="../../reference/roadmap/mdc-17-datacenter-accelerators-research.html"><span>Next</span>MDC-17 — Data-centre accelerators and very large RAM (research)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-sources-and-licences">1. Sources and licences</a></li><li class="toc-l2"><a href="#2-what-lightricks-built-in-one-page">2. What Lightricks built, in one page</a></li><li class="toc-l2"><a href="#3-what-we-already-have-so-we-grow-on-it-not-beside-it">3. What we already have (so we grow on it, not beside it)</a></li><li class="toc-l2"><a href="#4-rows">4. Rows</a></li><li class="toc-l3"><a href="#41-will-it-run-and-how-long">4.1 Will it run, and how long</a></li><li class="toc-l3"><a href="#42-queue-and-lanes">4.2 Queue and lanes</a></li><li class="toc-l3"><a href="#43-tools-recipes-and-the-assistant">4.3 Tools, recipes and the assistant</a></li><li class="toc-l3"><a href="#44-remote-from-a-phone">4.4 Remote from a phone</a></li><li class="toc-l3"><a href="#45-models-and-pipelines">4.5 Models and pipelines</a></li><li class="toc-l3"><a href="#451-ltx-e31-candidates-size-and-verdict-nothing-built">4.5.1 LTX-E31: candidates, size and verdict (nothing built)</a></li><li class="toc-l3"><a href="#46-engineering-habits">4.6 Engineering habits</a></li><li class="toc-l3"><a href="#47-nexus-p2p-ide">4.7 nexus-p2p-ide</a></li><li class="toc-l3"><a href="#48-tandemforge">4.8 TandemForge</a></li><li class="toc-l2"><a href="#5-decisions-taken-owner-standing-rule-go-with-the-recommended-option">5. Decisions taken (owner standing rule: go with the recommended option)</a></li><li class="toc-l2"><a href="#6-build-log">6. Build log</a></li><li class="toc-l3"><a href="#61-ltx-x1-conflict-mender-2026-12-22">6.1 LTX-X1 conflict mender (2026-12-22)</a></li><li class="toc-l3"><a href="#62-ltx-e1-to-ltx-e5-media-job-planner-2026-12-22">6.2 LTX-E1 to LTX-E5 media job planner (2026-12-22)</a></li><li class="toc-l2"><a href="#7-pc-checks">7. PC checks</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

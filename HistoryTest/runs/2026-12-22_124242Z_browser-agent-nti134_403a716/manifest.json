@@ -1,0 +1,69 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b8407fc38836a8b6a794dcdb7a64b51b02e6fbb649b86c34aa15bbbfd3c8edf9",
+   "size": 3050
+  },
+  "command.txt": {
+   "sha256": "f5662c8f62cd4ff9453655623af7d69c0a9fbb2b8de28293d79224c30f8fbeef",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "c15cec34e4086af587c9bd543058df75762efc1fee90687b31a1239e1f7e5701",
+   "size": 139
+  },
+  "logs/gate.log": {
+   "sha256": "e41d1705f3487b4a69fe690a2ed6539de7fca0be5c49eccbe7ae71d78b75328b",
+   "size": 10635
+  },
+  "results/heldout3.json": {
+   "sha256": "de19a6b5835bd403d512e9c49f6c61b81f460e41e0addbf9687b4a5dca14e408",
+   "size": 11459
+  },
+  "results/summary.txt": {
+   "sha256": "b9b4dc9c54dc0fdf56d825e62d46e76dd778df092d33897a3d8533e75c27dbba",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c33ea2fe86f53de53365df1a81e853a89a22bcf1113e7556298056004147c427",
+  "run_id": "2026-12-22_110456Z_share-egress_0394d38"
+ },
+ "run": {
+  "area": "browser-agent-nti134",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T12:42:42Z",
+  "commit": "403a716df8cc32c669fabde1cfe596a4483fc3fd",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:42:42Z",
+  "dirty": true,
+  "duration_s": 3851.0,
+  "exit_code": null,
+  "failed": 10,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_124242Z_browser-agent-nti134_403a716",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {
+   "logs/gate.log": {
+    "hostname": 2
+   },
+   "results/heldout3.json": {
+    "hostname": 2
+   }
+  },
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-134 third held-out browser task set with the 7B: 0 of 10 (gate needs 8)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

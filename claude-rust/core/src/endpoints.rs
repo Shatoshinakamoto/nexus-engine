@@ -656,6 +656,29 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 pairs.push(("mature".into(), "true".into()));
             }
             pairs.push(("limit".into(), int_param(o.get("limit"), 50, 100).to_string()));
+            // CSH-44/45: the other index filters, same order as the TypeScript table. SECURITY: fixed key list,
+            // capped values (CWE-74); the runtime checks every value again.
+            for k in ["licence", "publisher", "score_type", "sort", "fits"] {
+                if o.contains_key(k) {
+                    pairs.push((k.into(), units_lossy(&param(o.get(k), ""))));
+                }
+            }
+            if o.contains_key("max_bytes") {
+                pairs.push(("max_bytes".into(), int_param(o.get("max_bytes"), 1, 1_000_000_000_000_000).to_string()));
+            }
+            for k in ["min_score", "min_type_score"] {
+                if o.contains_key(k) {
+                    pairs.push((k.into(), int_param(o.get(k), 1, 1000).to_string()));
+                }
+            }
+            for k in ["pq", "bench_verified"] {
+                if o.get(k) == Some(&Value::Bool(true)) {
+                    pairs.push((k.into(), "true".into()));
+                }
+            }
+            if o.get("latest") == Some(&Value::Bool(false)) {
+                pairs.push(("latest".into(), "false".into()));
+            }
             let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
             EndpointCall::get(format!("/v1/nexus/swarm/share/search?{}", url_search_params(&refs)))
         }
@@ -663,6 +686,12 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/swarm/share/manifest?cid={}",
             enc(&param(o.get("cid"), ""))?
         )),
+        // CSH-44: how a listed adapter fits the models installed here (read-only), and hashing one chosen model.
+        "shareFit" => EndpointCall::get(format!(
+            "/v1/nexus/swarm/share/fit?cid={}",
+            enc(&param(o.get("cid"), ""))?
+        )),
+        "shareFitHash" => EndpointCall::post("/v1/nexus/swarm/share/fit", Value::Object(pick_keys(&o, &["cid", "model"]))),
         "shareList" => EndpointCall::post("/v1/nexus/swarm/share/list", Value::Object(pick_keys(&o, &["manifest"]))),
         // NBS-47: smallest installed model meeting a minimum score here; same keys, caps and encoding as the
         // TypeScript table (CWE-74). The runtime validates every value.

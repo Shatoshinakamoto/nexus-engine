@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "436b475d9b873d4794546fe24ea3575fac14c19596ff89706e19174668f76801",
+   "size": 1414
+  },
+  "command.txt": {
+   "sha256": "82ddf128b887c838645dc13fcfd37e77882b5c92551627ff9a464e4f9aa8263d",
+   "size": 968
+  },
+  "environment.md": {
+   "sha256": "31bc0be1fde8d0231f2ba3efbe6523a4c932217e127a002c520f07cc64c24181",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "1ed4e66f945218ccb52f929d1434baa752aabcb211bdd6ff23066b3114f6ec11",
+   "size": 9093
+  },
+  "results/summary.txt": {
+   "sha256": "de73d25b744baf198d01f1d083899d7f3f204843052f7da29317193ac86ec647",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "05671f6f52fe462fc365e4c50b8b8354a52ca728f23ddc915f685162d06d0c0d",
+  "run_id": "2026-12-22_114936Z_runtime-ogec_377cf20"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "990db3c9fba8afb4fd59025c04392867c2e891df",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T12:00:23Z",
+  "dirty": false,
+  "duration_s": 622.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_120023Z_distil_990db3c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DST-14 on merged main: lock, format, lint, crate tests with the simulation, training tests, runner tests, roadmap checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-12-22_124242Z_browser-agent-nti134_403a716
+verdict: fail
+verdict_reason: not recorded
+passed: 0
+failed: 10
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3851.0
+commit: 403a716df8cc32c669fabde1cfe596a4483fc3fd
+machine: cloud

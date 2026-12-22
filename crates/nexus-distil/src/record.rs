@@ -26,6 +26,8 @@ use nexus_bench::profile::AXES;
 use nexus_bench::record::SigFields;
 use nexus_bench::registry::{id_ok, Registry};
 use nexus_pq_sign::hybrid::{self, Policy, Presented};
+
+use crate::answers::clearly_more;
 use nexus_pq_sign::mldsa::PqSigningKey;
 use nexus_share::canonical::canonical;
 use nexus_share::cid::{Cid, CODEC_RAW};
@@ -183,12 +185,49 @@ impl Settings {
 }
 
 /// Checked answers on held-out rows, right out of `n`.
+///
+/// `wins` and `losses` say how the same rows changed: wrong before and right after, right before and wrong after.
+/// Both are present or both are absent. Records made before they existed carry neither, and their bytes stay as
+/// they were.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Answers {
     pub n: u32,
     pub before: u32,
     pub after: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wins: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub losses: Option<u32>,
+}
+
+impl Answers {
+    /// Row-by-row counts of two answer lists of the same rows (`true` = right).
+    pub fn paired(before: &[bool], after: &[bool]) -> Answers {
+        let count = |want_before: bool, want_after: bool| {
+            before
+                .iter()
+                .zip(after)
+                .filter(|(b, a)| **b == want_before && **a == want_after)
+                .count() as u32
+        };
+        Answers {
+            n: before.len().min(after.len()) as u32,
+            before: count(true, true) + count(true, false),
+            after: count(true, true) + count(false, true),
+            wins: Some(count(false, true)),
+            losses: Some(count(true, false)),
+        }
+    }
+
+    /// `worse`, `better` or `no_clear_difference` (see `answers::verdict`); `counts_only` for a record without
+    /// row-by-row counts, which cannot be judged that way.
+    pub fn verdict(&self) -> &'static str {
+        match (self.wins, self.losses) {
+            (Some(w), Some(l)) => crate::answers::verdict(w, l, self.n),
+            _ => "counts_only",
+        }
+    }
 }
 
 /// What one training run measured. `nexus-runtime distil` writes it; a result record carries it.
@@ -287,13 +326,22 @@ pub struct Entry {
 }
 
 /// Keeps an adapter only when the held-out loss fell by at least 1 % and the checked answers did not get worse.
+///
+/// "Worse" depends on what the record holds. With row-by-row counts, the lesson is dropped when the lost answers are
+/// more than chance explains (`answers::clearly_more`): one answer of twenty then decides nothing, and four lost with
+/// none won still drops. With the two totals alone (older records), the total may not fall.
+///
+/// Security: integers only, so the Go reader and any auditor reach the same answer from the signed numbers (CWE-345).
 pub fn gate(before_micro: i64, after_micro: i64, answers: Option<&Answers>) -> bool {
     before_micro > 0
         && after_micro >= 0
         // Integer form of (before - after) / before >= 1 %; i128 cannot overflow here.
         && (i128::from(before_micro) - i128::from(after_micro)) * 1000
             >= i128::from(before_micro) * i128::from(MIN_LOSS_GAIN_PERMILLE)
-        && answers.is_none_or(|a| a.after >= a.before)
+        && answers.is_none_or(|a| match (a.wins, a.losses) {
+            (Some(wins), Some(losses)) => !clearly_more(losses, wins),
+            _ => a.after >= a.before,
+        })
 }
 
 pub(crate) fn cid_ok(c: &str) -> bool {
@@ -321,7 +369,23 @@ fn ensure(ok: bool, code: &str) -> Result<(), String> {
 }
 
 fn answers_ok(a: Option<&Answers>) -> bool {
-    a.is_none_or(|a| a.n > 0 && a.before <= a.n && a.after <= a.n)
+    a.is_none_or(|a| {
+        a.n > 0
+            && a.before <= a.n
+            && a.after <= a.n
+            && match (a.wins, a.losses) {
+                (None, None) => true,
+                // SECURITY: the row-by-row counts must add up to the totals, or a signer could show a small loss
+                // row by row and a large one in total (CWE-345). u64 sums of u32 values cannot overflow.
+                (Some(wins), Some(losses)) => {
+                    losses <= a.before
+                        && wins <= a.n - a.before
+                        && u64::from(a.before) + u64::from(wins)
+                            == u64::from(a.after) + u64::from(losses)
+                }
+                _ => false,
+            }
+    })
 }
 
 fn loss_ok(v: i64) -> bool {
@@ -750,10 +814,13 @@ pub(crate) mod tests {
             },
             loss_before_micro: 2_000_000,
             loss_after_micro: 1_500_000,
+            // Totals only, as records made before the row-by-row counts: the Go reader's first vectors keep their bytes.
             answers: Some(Answers {
                 n: 20,
                 before: 5,
                 after: 9,
+                wins: None,
+                losses: None,
             }),
             kept: true,
             reason: "kept".into(),
@@ -842,7 +909,7 @@ pub(crate) mod tests {
             plan_cid: p.clone(),
             run: run(),
         };
-        let r = put("result", Body::Result(o), link(1, Some(p)), 9, None);
+        let r = put("result", Body::Result(o), link(1, Some(p.clone())), 9, None);
         let c = Check {
             result_cid: r.clone(),
             heldout_sha256: run().heldout_sha256,
@@ -858,6 +925,20 @@ pub(crate) mod tests {
         let local = job(DataClass::Private, Placement::Local);
         put("job-local", Body::Job(local), link(3, Some(j)), 9, None);
         put("plan-hybrid", Body::Plan(plan), link(0, None), 7, Some(&pq));
+        // Row-by-row counts: two answers fewer in total, which chance explains, so the adapter may be kept.
+        let mut paired = run();
+        paired.answers = Some(Answers {
+            n: 300,
+            before: 150,
+            after: 148,
+            wins: Some(20),
+            losses: Some(22),
+        });
+        let o = Outcome {
+            plan_cid: p.clone(),
+            run: paired,
+        };
+        put("result-paired", Body::Result(o), link(0, None), 6, None);
         if let Some(dir) = std::env::var_os("NEXUS_DISTIL_VECTORS") {
             for (name, bytes) in files {
                 std::fs::write(
@@ -867,6 +948,66 @@ pub(crate) mod tests {
                 .unwrap();
             }
         }
+    }
+
+    #[test]
+    fn row_by_row_answers_decide_the_gate() {
+        let with = |n, before, wins, losses| {
+            let mut r = run();
+            r.answers = Some(Answers {
+                n,
+                before,
+                after: before + wins - losses,
+                wins: Some(wins),
+                losses: Some(losses),
+            });
+            r
+        };
+        // One answer fewer of twenty is chance: the first real run would have been kept.
+        let r = with(20, 12, 2, 3);
+        r.check().unwrap();
+        assert_eq!(r.answers.as_ref().unwrap().verdict(), "no_clear_difference");
+        // The same totals without the row-by-row counts keep the old rule.
+        let mut old = r.clone();
+        (
+            old.answers.as_mut().unwrap().wins,
+            old.answers.as_mut().unwrap().losses,
+        ) = (None, None);
+        assert_eq!(old.check().unwrap_err(), "gate_not_passed");
+        assert_eq!(old.answers.as_ref().unwrap().verdict(), "counts_only");
+        // Four lost and none won is more than chance: nobody can sign "kept" over it.
+        assert_eq!(with(20, 12, 0, 4).check().unwrap_err(), "gate_not_passed");
+        assert_eq!(
+            with(300, 150, 22, 38).check().unwrap_err(),
+            "gate_not_passed"
+        );
+        with(300, 150, 23, 37).check().unwrap();
+        assert_eq!(with(300, 150, 38, 22).answers.unwrap().verdict(), "better");
+        // Counts that do not add up, or only one of the two.
+        let bad: [fn(&mut Answers); 5] = [
+            |a| a.after += 1,
+            |a| a.wins = Some(9),
+            |a| a.losses = Some(13),
+            |a| a.wins = None,
+            |a| a.losses = None,
+        ];
+        for edit in bad {
+            let mut r = with(20, 12, 2, 3);
+            edit(r.answers.as_mut().unwrap());
+            assert_eq!(r.check().unwrap_err(), "bad_answers");
+        }
+        // Two answer lists of the same rows give the counts.
+        let a = Answers::paired(
+            &[true, true, false, false, true],
+            &[true, false, true, false, true],
+        );
+        assert_eq!(
+            (a.n, a.before, a.after, a.wins, a.losses),
+            (5, 3, 3, Some(1), Some(1))
+        );
+        // Older records keep their exact bytes: absent counts are not written.
+        let text = serde_json::to_string(&old.answers).unwrap();
+        assert_eq!(text, r#"{"n":20,"before":12,"after":11}"#);
     }
 
     #[test]
