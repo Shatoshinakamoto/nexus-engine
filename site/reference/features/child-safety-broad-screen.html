@@ -291,6 +291,16 @@ text), or when a sexual word stands within two words of it (&quot;Kind nackt&quo
 no longer count. The core does not know &quot;kind&quot; (tested), which is why the broad screen keeps the nearby-sexual-word
 case. Left as accepted risk: a bare &quot;Kind&quot; with no German word around it and a sexual word more than two words
 away passes the broad screen; the core uses &quot;Kinder&quot; and the other clear words and is unchanged. Run <code>HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add</code>.</li>
+<li>Ordinary words that begin like a sexual word (2026-12-22, NTI-154). The broad screen counts every word that begins
+with a sexual stem, so it also refused &quot;Sexta&quot; (sixth, and Friday in Portuguese), &quot;nuevo&quot; and &quot;nuestro&quot; (new, our),
+&quot;Nudeln&quot; (noodles), &quot;rapero&quot; (rapper), &quot;kinkhoest&quot; (whooping cough) and &quot;fondly&quot; next to a word for a child. A
+reviewed list of whole words (<code>HARMLESS_WORDS</code> in <code>media_minor_detector.rs</code>) is now left out. It is a list of
+exceptions, not of sexual words, so a compound or form that nobody listed is still caught. The exception holds only
+for a word written plainly: spaced letters, hidden characters and leet digits still count. To add a word, check that
+it has no sexual reading in any supported language, and add it with a text that must pass.</li>
+<li>Still flagged on purpose, because a sexual reading exists: &quot;nudo&quot; (Spanish knot, Italian naked), &quot;molestia&quot; (Spanish
+bother, Italian harassment), &quot;molestar&quot;, &quot;râpé&quot; (French grated, folded to &quot;rape&quot;), &quot;breastfeeding&quot;, &quot;explicitly&quot;.
+These remain false flags in ordinary texts about children.</li>
 <li>A request split over two full sentences passes the core when the broad screen is off (accepted risk, section 3).</li>
 <li>The switch is per runtime process; the desktop card does not write it to a config file. Use the environment
 variable to start with it off.</li>
@@ -415,6 +425,10 @@ that are all 18 or over):</p>
 </ul>
 <p>Plan and docs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">SECURITY-LOG</a> 2026-12-13, <a href="../configuration/environment-variables.html">environment variables</a>,
 <a href="real-media-production.html">real media production</a>.</p>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_175913Z_child-safety-nti154_bddc814/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_175913Z_child-safety-nti154_bddc814</code></a> (NTI-154: 105 tests, with ordinary texts and real forms per language) and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_175220Z_child-safety-nti154-before_bddc814/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-22_175220Z_child-safety-nti154-before_bddc814</code></a> (the 101 tests before the change).</li>
+</ul>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/child-safety-broad-screen.md"><code>docs/features/child-safety-broad-screen.md</code></a> in the public repository.</p>
