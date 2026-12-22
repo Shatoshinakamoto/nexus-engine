@@ -114,10 +114,12 @@ pub fn redact(text: &str) -> String {
 /// For a question that a person answers: what they decide about must stay readable, and only a key must not stand on
 /// the screen. Logs and reports use [`redact`].
 pub fn redact_keys(text: &str) -> String {
-    // The first three rules: authorization headers, token shapes, name=value pairs whose name says secret.
-    let mut out = MORE_TOKENS
-        .replace_all(text, "[REDACTED_TOKEN]")
+    let out = PRIVATE_KEY.replace_all(text, "[REDACTED_PRIVATE_KEY]");
+    let out = MORE_TOKENS.replace_all(&out, "[REDACTED_TOKEN]");
+    let mut out = ENV_IN_TEXT
+        .replace_all(&redact_secret_lines(&out), "${1}[REDACTED]")
         .into_owned();
+    // The first three rules: authorization headers, token shapes, name=value pairs whose name says secret.
     for (pattern, replacement) in &RULES[..3] {
         out = pattern.replace_all(&out, *replacement).into_owned();
     }
@@ -147,6 +149,13 @@ static CODE_SECRET: LazyLock<[Regex; 2]> = LazyLock::new(|| {
 /// `${{ secrets.X }}`, `<placeholder>`, `%VAR%`) are left alone.
 static ENV_SECRET: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"(?m)^([ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?)[A-Z0-9_]*[ \t]*=[ \t]*)[^\s"'$<{%#][^\s]{5,}"#)
+        .expect("static pattern")
+});
+
+/// The same names as [`ENV_SECRET`] anywhere in a line, for lists such as `variables: MODE=a, DB_PASSWORD=...`.
+/// Only [`redact_keys`] uses it.
+static ENV_IN_TEXT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(\b[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?)[A-Z0-9_]*=["']?)[^\s"',;$<{%#\[][^\s"',;]{3,}"#)
         .expect("static pattern")
 });
 
@@ -308,7 +317,11 @@ mod tests {
         assert!(!redact_keys(&format!("token {key} here")).contains(&key));
         assert!(!redact_keys("Authorization: Bearer abcdef0123456789abcdef")
             .contains("abcdef0123456789"));
-        assert!(!redact_keys("DB_PASSWORD=hunter2hunter2").contains("hunter2"));
+        let vars = redact_keys("variables: MODE=fast, DB_PASSWORD=hunter2hunter2, HOST=10.0.0.5");
+        assert_eq!(
+            vars,
+            "variables: MODE=fast, DB_PASSWORD=[REDACTED], HOST=10.0.0.5"
+        );
     }
 
     #[test]
