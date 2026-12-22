@@ -15,6 +15,24 @@
 - The formula of a lab breaks into lines on a narrow screen.
 - Run: [`2026-12-22_175701Z_site_ff01dab`](../HistoryTest/runs/2026-12-22_175701Z_site_ff01dab/RUN.md).
 
+## 2026-12-22 - Browser agent: repeated clicks reach you, and the gate holds in more places
+
+### Fixed
+- "Repeat the same action to ask the person" did not work on a page that shows nothing when its write is refused: the
+  loop guard refused the repeat. It now asks, also for a choice in a list and a typed text.
+- What the next page tries by itself is no longer offered as if the link had caused it, and after an approved action the
+  agent no longer suggests to repeat it.
+- An approved WebSocket was cut before a slow site had answered. It now has until the site has answered and nothing moved
+  for a second, five seconds at most; new connections are refused as soon as the action has settled.
+- A service worker stays behind the write gate when its tab opens another site.
+- A password typed into a password field is found in an address whatever way the page escaped it, before long texts are
+  shortened, and it is hidden in approval questions too.
+- A browser that ends during a run was reported after 30 seconds as a timeout, and the report was lost. The run now stops
+  at once with `browser_error` and prints the report.
+- On Windows `nexus-browse` gives the reason also when flags are missing
+  ([how the gate works](features/browser-agent.md), [exit codes](commands/nexus-browse.md)).
+- Run: [`2026-12-22_180141Z_browser-agent_32df4c1`](../HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1/RUN.md).
+
 ## 2026-12-22 - Ordinary words such as "Sexta", "nuevo" and "Nudeln" no longer trip the broad child-safety screen (NTI-154)
 
 ### Fixed

@@ -57,8 +57,8 @@ something on a site waits for you to type <code>yes</code>. It prints the run re
 <p><strong>Required privileges:</strong> none. Run it as your normal user. Root is not needed and not recommended: as root,
 Chromium refuses to start unless its sandbox is turned off (<code>--insecure-no-sandbox</code>, dev containers only).</p>
 <p><strong>Platforms:</strong> Linux and macOS. NEXUS controls Chromium over the DevTools pipe (file descriptors 3 and 4), which it has
-on these systems only. On Windows the program says so before it reads any other flag and ends with code 4; run it inside
-WSL, with a Chromium installed there.</p>
+on these systems only. On Windows the program says so and ends with code 4, also when flags are missing or wrong
+(<code>--help</code> and <code>--version</code> work); run it inside WSL, with a Chromium installed there.</p>
 <p><strong>Where it comes from:</strong> installers of NEXUS Desktop for Linux and macOS that were made with <code>--services</code> carry it
 (since 2026-12-22; <a href="claude-rust-package.html">packaging</a>). To build it: <code>cargo build --release -p nexus-proxy --bin nexus-browse</code>.</p>
 <h2 id="synopsis">Synopsis</h2>
@@ -271,10 +271,11 @@ Desktop a question that gets no answer within 120 seconds is refused.</p>
 <p>stdout: the run report as pretty JSON (<code>answer</code>, <code>stop</code>, <code>steps[]</code> with <code>action</code>, <code>outcome</code>, <code>approval</code>,
 <code>url</code>, <code>blocked_writes</code>, then <code>approvals_asked</code>, <code>approvals_granted</code>, <code>writes_passed</code>, <code>popups_closed</code>,
 <code>downloads[]</code> as <code>[state, bytes, sha256]</code>, <code>model_calls</code>, and <code>replayed</code> = steps taken from <code>--memory</code> without a
-model call). An entry of <code>writes_passed</code> and <code>blocked_writes</code> is <code>METHOD url</code>, or <code>WebSocket host:port</code>.
+model call). An entry of <code>writes_passed</code> and <code>blocked_writes</code> is <code>METHOD url</code>, or <code>WebSocket host:port</code>, at most 300
+characters. <code>blocked_writes</code> holds what was refused since the step before, also what the page tried by itself.
 The report does not repeat the task (since 2026-12-22), because a task may hold a password. A text of three or more
 characters that was typed into a password field is <code>***</code> in every field of the report, the answer and the addresses
-included. Still, do not write a password into the task: other programs of your account can read this command line while
+included, and in the approval questions. Still, do not write a password into the task: other programs of your account can read this command line while
 it runs, the model reads the task, and the answer could repeat a password that was never typed.
 With <code>--approval-pipe</code> the report is one line instead, wrapped as <code>{&quot;type&quot;:&quot;report&quot;,&quot;report&quot;:{...}}</code>, after the
 question lines.</p>
@@ -292,7 +293,7 @@ question lines.</p>
 </tr>
 <tr>
 <td>1</td>
-<td>The run could not finish (start URL refused, browser lost, <code>--report</code> path exists).</td>
+<td>The run could not begin (start URL refused, browser lost before the first step), or the <code>--report</code> path exists.</td>
 </tr>
 <tr>
 <td>2</td>
@@ -304,7 +305,7 @@ question lines.</p>
 </tr>
 <tr>
 <td>4</td>
-<td>Model or browser error (<code>model_error</code>, <code>browser_error</code>), Windows, or a browser that did not start.</td>
+<td>Model or browser error (<code>model_error</code>, <code>browser_error</code>; the report is printed), Windows, or a browser that did not start.</td>
 </tr>
 </tbody>
 </table></div>

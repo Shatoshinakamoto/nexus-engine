@@ -1,3 +1,13 @@
+## 2026-12-22 — Browser agent: write gate, approval questions and password masking
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-532 (sensitive information in a log), CWE-598, CWE-862, CWE-451, CWE-362, CWE-400
+- **Severity:** no CVSS score assigned. The browser reaches allowed sites only, in a fresh profile; the pages of an allowed site would have to use it.
+- **Affected:** `nexus-browse` and the Browser agent card of NEXUS Desktop: `crates/nexus-proxy/src/mcp_nx/browser.rs`, `browser_agent.rs`, `src/bin/nexus-browse.rs`.
+- **What changed:** a service worker gets the write gate from the browser, not from its tab, so it keeps it when the tab opens another site. A refused write leads to a question only when the repeated action itself caused it, and that question can now be reached on every page. After an approved action new WebSocket connections are refused at once, and open ones are cut within five seconds. A typed password is compared byte by byte with every form an address can give it, before texts are shortened, and is hidden in approval questions. A browser that ends stops the run at once with its report.
+- **Why it is secure now:** no write leaves the browser without a yes for the action that caused it (NIST AC-3, AC-6, OWASP LLM06); the question names what that action sends (CWE-451); reports and questions hold no typed password (CWE-532, CWE-598); waiting is bounded (CWE-400).
+- **Residual risk:** GET requests are not gated, so a page can put data into an address of an allowed site. A password shorter than three characters is hidden only in the step that typed it. A write in the first milliseconds of a new page can still be counted for the click before, which asks once too often.
+- **Verification:** `HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1`.
+
 ## 2026-12-22 — Broad child-safety screen: whole ordinary words are exempt from the stem match (NTI-154)
 - **Type:** patch (false refusals)
 - **CVE / CWE / advisory:** none; CWE-176, CWE-180, CWE-400, NIST SC-24, AC-3
@@ -17,6 +27,7 @@
 - **Why it is secure now:** at most 20 entries are read, each is length-checked, and a name is used only when the document contains it and passes grounding again. A failed request leaves the first answer. The request uses the shared local-only client (NIST SC-7). No dependency was added.
 - **Known problem, not changed here:** the switchable broad child-safety screen refuses the harmless pair "menores de 18 años" and "Sexta" (sixth). It fails closed: the conversion stops and nothing is written. The locked core is a different rule and did not cause it. Plan row `NTI-154`.
 - **Verification:** 0 ungrounded values in 48 unseen documents, 4 of 4 non-loopback endpoints refused; the accuracy target was missed by one document (`HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568`); unit and privacy tests (`HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e`).
+
 ## 2026-12-22 — Settings import: the saved change is the allowed change
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-451 (misrepresentation of critical information), CWE-345, CWE-367, CWE-20, CWE-532

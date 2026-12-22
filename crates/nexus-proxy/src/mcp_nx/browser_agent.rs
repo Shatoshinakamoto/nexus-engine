@@ -36,7 +36,7 @@
 // =============================================================================
 
 use super::approval::{ApprovalCard, ApprovalGate, Decision};
-use super::browser::{BrowserSession, DownloadInfo};
+use super::browser::{cut_line, BrowserSession, DownloadInfo};
 use super::catalog::{ToolSource, ToolSpec};
 use super::{McpNxError, Result};
 use serde::{Deserialize, Serialize};
@@ -1051,7 +1051,7 @@ pub struct StepLog {
     pub approval: Option<(RiskKind, bool)>,
     /// URL after the step.
     pub url: String,
-    /// Writes refused during the step ("METHOD url", or "WebSocket host:port").
+    /// Writes refused since the step before ("METHOD url", or "WebSocket host:port"), also those a page tried by itself.
     pub blocked_writes: Vec<String>,
 }
 
@@ -1060,7 +1060,7 @@ pub struct StepLog {
 /// # Security
 /// The task text is left out on purpose: people write passwords into it, a report is kept in files and logs, and
 /// whoever started the run has the task (CWE-532). A text typed into a password field is `***` in every other
-/// field too ([`Self::mask`]).
+/// field too, also where an address holds it in an escaped form ([`Self::mask`]).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RunReport {
     /// The model's answer, when it finished with `done`.
@@ -1091,37 +1091,103 @@ pub struct RunReport {
 /// the step that typed it shows `***` in any case.
 const MIN_MASKED: usize = 3;
 
-impl RunReport {
-    /// Replaces `secret` by `***` in the answer and in every step and write line, also in the form it has inside an
-    /// address (a page that sends its form with GET puts the password into the URL) (CWE-532, CWE-598).
-    fn mask(&mut self, secret: &str) {
-        if secret.chars().count() < MIN_MASKED {
-            return;
-        }
-        let encoded = |space: &str| -> String {
-            secret
-                .bytes()
-                .map(|b| match b {
-                    b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'*' => {
-                        char::from(b).to_string()
-                    }
-                    b' ' => space.to_string(),
-                    _ => format!("%{b:02X}"),
-                })
-                .collect()
-        };
-        let forms = [secret.to_string(), encoded("+"), encoded("%20")];
-        let lines = self.steps.iter_mut().flat_map(|s| {
-            [&mut s.action, &mut s.outcome, &mut s.url]
-                .into_iter()
-                .chain(&mut s.blocked_writes)
-        });
-        for text in lines.chain(&mut self.answer).chain(&mut self.writes_passed) {
-            for f in &forms {
-                if text.contains(f.as_str()) {
-                    *text = text.replace(f.as_str(), "***");
+/// Where `secret` ends when it stands in `text` from byte `start` on, as typed or in the form it has inside an address:
+/// any byte may be `%XX` (upper or lower case) and a space may be `+`. Browsers, form encoders and `encodeURIComponent`
+/// each escape other characters, so every byte is compared by itself.
+///
+/// `ends` holds the places reached so far, normally one: a `%` in the secret can also be the start of `%25`.
+fn secret_end(text: &[u8], start: usize, secret: &str) -> Option<usize> {
+    let hex = |i: usize| text.get(i).and_then(|b| char::from(*b).to_digit(16));
+    let mut ends = vec![start];
+    for want in secret.bytes() {
+        let mut next: Vec<usize> = Vec::new();
+        for i in ends {
+            let Some(got) = text.get(i) else { continue };
+            if (*got == want || (want == b' ' && *got == b'+')) && !next.contains(&(i + 1)) {
+                next.push(i + 1);
+            }
+            if let (b'%', Some(a), Some(b)) = (*got, hex(i + 1), hex(i + 2)) {
+                if a * 16 + b == u32::from(want) && !next.contains(&(i + 3)) {
+                    next.push(i + 3);
                 }
             }
+        }
+        if next.is_empty() {
+            return None;
+        }
+        ends = next;
+    }
+    ends.into_iter().max()
+}
+
+/// `text` with every `secret` in it replaced by `***` (see [`secret_end`]) (CWE-532, CWE-598).
+fn blank(text: &str, secret: &str) -> String {
+    if secret.chars().count() < MIN_MASKED {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while let Some(c) = text[i..].chars().next() {
+        match secret_end(text.as_bytes(), i, secret).filter(|e| text.is_char_boundary(*e)) {
+            Some(end) => {
+                out.push_str("***");
+                i = end;
+            }
+            None => {
+                out.push(c);
+                i += c.len_utf8();
+            }
+        }
+    }
+    out
+}
+
+/// Texts typed into password fields in this run, longest first, so that a password which contains another one is blanked
+/// as a whole. They live until the run ends.
+#[derive(Default)]
+struct Secrets(Vec<String>);
+
+impl Secrets {
+    fn add(&mut self, text: &str) {
+        if !self.0.iter().any(|s| s == text) {
+            self.0.push(text.to_string());
+            self.0.sort_by_key(|s| std::cmp::Reverse(s.len()));
+        }
+    }
+
+    /// `text` without any of them.
+    fn clean(&self, text: &str) -> String {
+        self.0
+            .iter()
+            .fold(text.to_string(), |t, secret| blank(&t, secret))
+    }
+
+    /// The action for [`display`], which shortens long texts: half a password would not be recognised afterwards.
+    fn clean_action(&self, a: &Action) -> Action {
+        match a {
+            Action::Type { index, text, enter } => Action::Type {
+                index: *index,
+                text: self.clean(text),
+                enter: *enter,
+            },
+            Action::Navigate(u) => Action::Navigate(self.clean(u)),
+            Action::Done(t) => Action::Done(self.clean(t)),
+            other => other.clone(),
+        }
+    }
+}
+
+impl RunReport {
+    /// Removes the typed passwords from every text of the report, then shortens the write lines.
+    fn mask(&mut self, secrets: &Secrets) {
+        let steps = self.steps.iter_mut();
+        let lines = steps.flat_map(|s| [&mut s.action, &mut s.outcome, &mut s.url]);
+        for text in lines.chain(&mut self.answer) {
+            *text = secrets.clean(text);
+        }
+        let blocked = self.steps.iter_mut().flat_map(|s| &mut s.blocked_writes);
+        for line in blocked.chain(&mut self.writes_passed) {
+            *line = cut_line(&secrets.clean(line));
         }
     }
 }
@@ -1454,6 +1520,9 @@ fn push_extra(extra: &mut Option<String>, block: String) {
 /// * a `navigate` to a same-site address never shown in this run (a page, a link on a page, or the task text);
 /// * a `navigate` or link click to a page already opened [`CYCLE_VISITS`] times.
 ///
+/// `asks_person`: the previous step's outcome told the model to repeat this action so that the person is asked about a
+/// refused write. The two rules about repeated actions leave that one repeat alone.
+///
 /// # Security
 /// Only ever refuses (fails closed toward running less); every action that does run still passes the element
 /// re-check, risk classes, the person's approval, the write gate and the broker allow-list (OWASP LLM06,
@@ -1468,8 +1537,9 @@ fn loop_refusal(
     same_in_row: usize,
     (last_moved, same_moved): (bool, bool),
     pages: &RunPages,
+    asks_person: bool,
 ) -> Option<(String, ListShown)> {
-    let repeat = last_shown == Some(shown);
+    let repeat = last_shown == Some(shown) && !asks_person;
     if let (true, Action::Click(i)) = (repeat, action) {
         if let Some(e) = state.element(*i).filter(|e| is_toggle(e)) {
             if !last_moved {
@@ -1574,8 +1644,37 @@ struct Run<'a> {
     approver: &'a mut dyn Approver,
     cfg: &'a AgentConfig,
     report: RunReport,
-    /// (page URL, element index) whose last click was refused by the write gate: repeating it asks first.
-    pending_write: Option<(String, u32, String)>,
+    /// The action whose write the gate refused last: repeating it asks the person first.
+    pending_write: Option<PendingWrite>,
+    /// Texts typed into password fields.
+    secrets: Secrets,
+    /// The question asked for the running action and its answer.
+    approval: Option<(RiskKind, bool)>,
+}
+
+/// A write that an action caused and the gate refused.
+struct PendingWrite {
+    /// Page and action. The approval covers only a repeat of exactly this action on this page.
+    url: String,
+    action: Action,
+    /// What the page tried to send, for the approval question.
+    detail: String,
+    /// The person has been asked.
+    asked: bool,
+}
+
+/// Most refused writes named in one approval question.
+const MAX_WRITES_NAMED: usize = 5;
+
+/// True when `action` can be repeated to ask the person about the write it caused. Not a checkbox: a second click would
+/// undo the first. Not a password field: the yes for typing a password is not a yes for sending it.
+fn repeatable(action: &Action, state: &PageState) -> bool {
+    match action {
+        Action::Click(i) => state.element(*i).is_some_and(|e| !is_toggle(e)),
+        Action::Type { index, .. } => state.element(*index).is_some_and(|e| !e.password),
+        Action::Select { .. } => true,
+        _ => false,
+    }
 }
 
 impl Run<'_> {
@@ -1589,11 +1688,15 @@ impl Run<'_> {
         if self.cfg.auto_allow.contains(&kind) {
             return true;
         }
+        // SECURITY: the question goes to a terminal or a window; a password that the page put into its address stays
+        // out of it (CWE-532).
         let req = ApprovalRequest {
             kind,
-            url: state.url.clone(),
-            element: el.map(Element::line).unwrap_or_default(),
-            detail,
+            url: self.secrets.clean(&state.url),
+            element: self
+                .secrets
+                .clean(&el.map(Element::line).unwrap_or_default()),
+            detail: self.secrets.clean(&detail),
         };
         self.report.approvals_asked += 1;
         let ok = self.approver.decide(&req);
@@ -1603,35 +1706,139 @@ impl Run<'_> {
         ok
     }
 
-    /// After an action: closes stray tabs, collects the write log, keeps or clears the pending page write and
-    /// adds the blocked-write note to `outcome`. Returns the writes the browser blocked.
+    /// True when the last write that `action` caused on this page was refused, so that running it again asks first.
+    fn is_pending(&self, state: &PageState, action: &Action) -> bool {
+        self.pending_write
+            .as_ref()
+            .is_some_and(|p| p.url == state.url && p.action == *action)
+    }
+
+    /// Asks the person about `risk`, when there is one. True when the action may run.
+    fn permit(
+        &mut self,
+        risk: Option<RiskKind>,
+        state: &PageState,
+        el: &Element,
+        detail: String,
+    ) -> bool {
+        let Some(k) = risk else {
+            return true;
+        };
+        if let (RiskKind::PageWrite, Some(p)) = (k, &mut self.pending_write) {
+            p.asked = true;
+        }
+        let ok = self.ask(k, state, Some(el), detail);
+        self.approval = Some((k, ok));
+        ok
+    }
+
+    /// The approval detail for a repeated action.
+    fn pending_detail(&self) -> String {
+        self.pending_write
+            .as_ref()
+            .map(|p| p.detail.clone())
+            .unwrap_or_default()
+    }
+
+    /// Lets the page settle after an action. A page that never settles is no error; a browser that ended is.
+    fn settle(&mut self) -> Result<()> {
+        match self.session.wait_settled() {
+            Err(e @ McpNxError::Io(_)) => Err(e),
+            _ => Ok(()),
+        }
+    }
+
+    /// After an action that began at `began`: closes stray tabs, collects the write log, keeps or clears the pending
+    /// page write and adds the blocked-write note to `outcome`. Returns the writes the browser blocked.
+    ///
+    /// Only a write that this action caused on the page it ran on can be approved by a repeat. What a page tried before
+    /// the action, or a page tried that the action opened, says nothing about the action: a yes to "click this link"
+    /// would let the wrong page send.
     fn settle_writes(
         &mut self,
         state: &PageState,
         action: &Action,
+        began: Instant,
         approval: Option<(RiskKind, bool)>,
         outcome: &mut String,
     ) -> Vec<String> {
         let _ = self.session.close_stray_tabs();
-        let (blocked, passed, popups) = self.session.take_write_log();
-        self.report.writes_passed.extend(passed);
-        self.report.popups_closed += popups;
-        if !blocked.is_empty() {
-            if let Action::Click(i) = action {
-                self.pending_write = Some((
-                    state.url.clone(),
-                    *i,
-                    format!("the page tried to send: {}", blocked.join("; ")),
-                ));
-            }
-            outcome.push_str(&format!(
-                " (the page tried to send data and the browser blocked it: {}; repeat the same action to ask the person)",
-                blocked.first().cloned().unwrap_or_default()
-            ));
-        } else if approval.is_some_and(|(k, ok)| k == RiskKind::PageWrite && ok) {
+        let log = self.session.write_log();
+        self.report.writes_passed.extend(log.passed);
+        self.report.popups_closed += log.popups;
+        if approval.is_some_and(|(k, ok)| k == RiskKind::PageWrite && ok) {
             self.pending_write = None;
         }
+        let mut blocked: Vec<String> = Vec::new();
+        // What the action itself caused, and all that was refused since it began; each line once, without passwords.
+        let (mut own, mut during): (Vec<String>, Vec<String>) = Default::default();
+        // Set when the action led to another page: from then on the writes are that page's.
+        let left = log.page_since.filter(|t| *t >= began);
+        for (at, raw) in log.refused {
+            let line = cut_line(&self.secrets.clean(&raw));
+            if at >= began && !during.contains(&line) {
+                during.push(line.clone());
+            }
+            if at >= began && left.is_none_or(|t| at <= t) && !own.contains(&line) {
+                own.push(line);
+            }
+            if !blocked.contains(&raw) {
+                blocked.push(raw);
+            }
+        }
+        // After an approved action nothing is offered: a second "Buy now" for a late write would buy twice.
+        if !own.is_empty() && approval.is_none() && repeatable(action, state) {
+            let more = own.len().saturating_sub(MAX_WRITES_NAMED);
+            let mut detail = format!(
+                "the page tried to send: {}",
+                own[..own.len() - more].join("; ")
+            );
+            if more > 0 {
+                detail.push_str(&format!(" and {more} more"));
+            }
+            self.pending_write = Some(PendingWrite {
+                url: state.url.clone(),
+                action: action.clone(),
+                detail,
+                asked: false,
+            });
+            outcome.push_str(&format!(
+                " (the page tried to send data and the browser blocked it: {}; repeat the same action to ask the person)",
+                own[0]
+            ));
+        } else if let Some(line) = during.first() {
+            outcome.push_str(&format!(
+                " (the page tried to send data and the browser blocked it: {line})"
+            ));
+        }
         blocked
+    }
+
+    /// An action failed in a way that ends the run: closes the gate, keeps the step and stops with `browser_error`, so
+    /// that the person still gets the report of what was done until then.
+    fn fail(
+        &mut self,
+        n: usize,
+        shown: String,
+        state: &PageState,
+        action: &Action,
+        began: Instant,
+        e: &McpNxError,
+    ) {
+        self.session.set_writes_allowed(false);
+        let _ = self.session.set_downloads(None);
+        let approval = self.approval;
+        // The note is for the model, which gets no further turn.
+        let blocked_writes = self.settle_writes(state, action, began, approval, &mut String::new());
+        self.report.steps.push(StepLog {
+            n,
+            action: shown,
+            outcome: format!("failed: {e}"),
+            approval,
+            url: state.url.clone(),
+            blocked_writes,
+        });
+        self.report.stop = "browser_error".into();
     }
 
     /// Re-reads element `i` and refuses when it is gone or no longer the element the model chose.
@@ -1664,30 +1871,26 @@ impl Run<'_> {
         Ok(now)
     }
 
-    /// Runs one action; returns (outcome, approval, extracted text, final answer).
+    /// Runs one action; returns (outcome, approval, extracted text).
+    ///
+    /// # Errors
+    /// The browser ended or no longer answers. The gate may still be open then: the caller closes it ([`Self::fail`]).
     fn act(&mut self, state: &PageState, action: &Action) -> Result<ActOutcome> {
-        let mut approval = None;
+        self.approval = None;
         let mut extracted = None;
         let mut writes_on = false;
         let mut download = false;
+        // A repeat of the action whose write was refused: now the person is asked.
+        let pending = self
+            .is_pending(state, action)
+            .then_some(RiskKind::PageWrite);
         let outcome: String = match action {
             Action::Click(i) | Action::OpenTab(i) => match self.probe(state, *i) {
                 Err(e) => e,
                 Ok(el) => {
-                    let mut risk = click_risk(&el);
-                    if risk.is_none() {
-                        if let Some((u, k, _)) = &self.pending_write {
-                            if *u == state.url && *k == *i {
-                                risk = Some(RiskKind::PageWrite);
-                            }
-                        }
-                    }
+                    let risk = click_risk(&el).or(pending);
                     let detail = match risk {
-                        Some(RiskKind::PageWrite) => self
-                            .pending_write
-                            .as_ref()
-                            .map(|p| p.2.clone())
-                            .unwrap_or_default(),
+                        Some(RiskKind::PageWrite) => self.pending_detail(),
                         Some(RiskKind::Download) => format!("download {}", el.href),
                         Some(_) => format!(
                             "form {} {} with fields named by the page",
@@ -1695,14 +1898,7 @@ impl Run<'_> {
                         ),
                         None => String::new(),
                     };
-                    let allowed = match risk {
-                        None => true,
-                        Some(k) => {
-                            let ok = self.ask(k, state, Some(&el), detail);
-                            approval = Some((k, ok));
-                            ok
-                        }
-                    };
+                    let allowed = self.permit(risk, state, &el, detail);
                     if !allowed {
                         "refused: the person did not approve this action".into()
                     } else {
@@ -1720,7 +1916,7 @@ impl Run<'_> {
                                     self.session.set_writes_allowed(false);
                                     return Ok((
                                         "refused: downloads are turned off".into(),
-                                        approval,
+                                        self.approval,
                                         None,
                                     ));
                                 }
@@ -1739,7 +1935,7 @@ impl Run<'_> {
                         };
                         match r {
                             Ok(s) if s == "ok" => {
-                                let _ = self.session.wait_settled();
+                                self.settle()?;
                                 "ok".into()
                             }
                             Ok(s) => s,
@@ -1752,20 +1948,13 @@ impl Run<'_> {
             Action::Type { index, text, enter } => match self.probe(state, *index) {
                 Err(e) => e,
                 Ok(el) => {
-                    let risk = type_risk(&el, *enter);
-                    let allowed = match risk {
-                        None => true,
-                        Some(k) => {
-                            let detail = if k == RiskKind::Password {
-                                "type a password into this field".into()
-                            } else {
-                                format!("submit form {} {}", el.form_method, el.form_action)
-                            };
-                            let ok = self.ask(k, state, Some(&el), detail);
-                            approval = Some((k, ok));
-                            ok
-                        }
+                    let risk = type_risk(&el, *enter).or(pending);
+                    let detail = match risk {
+                        Some(RiskKind::Password) => "type a password into this field".into(),
+                        Some(RiskKind::PageWrite) => self.pending_detail(),
+                        _ => format!("submit form {} {}", el.form_method, el.form_action),
                     };
+                    let allowed = self.permit(risk, state, &el, detail);
                     if !allowed {
                         "refused: the person did not approve this action".into()
                     } else {
@@ -1779,7 +1968,7 @@ impl Run<'_> {
                             .call_fn(TYPE_FN, &json!({"i": index, "text": text, "enter": enter}))?;
                         let s = r.as_str().unwrap_or("missing").to_string();
                         if s == "ok" {
-                            let _ = self.session.wait_settled();
+                            self.settle()?;
                         }
                         s
                     }
@@ -1787,15 +1976,25 @@ impl Run<'_> {
             },
             Action::Select { index, option } => match self.probe(state, *index) {
                 Err(e) => e,
-                Ok(_) => {
-                    let r = self
-                        .session
-                        .call_fn(SELECT_FN, &json!({"i": index, "option": option}))?;
-                    let s = r.as_str().unwrap_or("missing").to_string();
-                    if s == "ok" {
-                        let _ = self.session.wait_settled();
+                Ok(el) => {
+                    let detail = self.pending_detail();
+                    let allowed = self.permit(pending, state, &el, detail);
+                    if !allowed {
+                        "refused: the person did not approve this action".into()
+                    } else {
+                        if pending.is_some() {
+                            writes_on = true;
+                            self.session.set_writes_allowed(true);
+                        }
+                        let r = self
+                            .session
+                            .call_fn(SELECT_FN, &json!({"i": index, "option": option}))?;
+                        let s = r.as_str().unwrap_or("missing").to_string();
+                        if s == "ok" {
+                            self.settle()?;
+                        }
+                        s
                     }
-                    s
                 }
             },
             Action::Scroll(down) => {
@@ -1806,6 +2005,7 @@ impl Run<'_> {
             Action::Back => match self.session.back() {
                 Ok(true) => "ok".into(),
                 Ok(false) => "nothing to go back to".into(),
+                Err(McpNxError::Limit(m)) => format!("failed: {m}"),
                 Err(McpNxError::Refused(m)) => format!("refused: {m}"),
                 Err(e) => return Err(e),
             },
@@ -1858,7 +2058,7 @@ impl Run<'_> {
         if writes_on {
             self.session.set_writes_allowed(false);
         }
-        Ok((outcome, approval, extracted))
+        Ok((outcome, self.approval, extracted))
     }
 }
 
@@ -1868,7 +2068,8 @@ impl Run<'_> {
 /// opens them for that one action). `start_url` is opened first when given.
 ///
 /// # Errors
-/// Only browser failures that end the session; model errors and refused actions end up in the report.
+/// Only a browser that fails before the first step. A later browser failure stops the run with `browser_error`; model
+/// errors and refused actions end up in the report as well.
 pub fn run_task(
     session: &mut BrowserSession,
     planner: &mut dyn Planner,
@@ -1923,6 +2124,8 @@ pub fn run_task_with_memory(
             replayed: 0,
         },
         pending_write: None,
+        secrets: Secrets::default(),
+        approval: None,
     };
     if let Some(u) = start_url {
         run.session.navigate(u)?;
@@ -1930,7 +2133,6 @@ pub fn run_task_with_memory(
     let mut history: Vec<String> = Vec::new();
     let mut extra: Option<String> = None;
     let mut failures = 0usize;
-    let mut typed_secrets: Vec<String> = Vec::new();
     // NTI-87: the last action shown, the page the last `extract` read, and whether an early answer was sent back.
     let mut last_shown: Option<String> = None;
     let mut last_extract_url: Option<String> = None;
@@ -1985,9 +2187,17 @@ pub fn run_task_with_memory(
             if run.report.replayed >= super::browser_memory::MAX_REPLAYS {
                 replay_on = false;
             } else if let Some(step) = mem.next_step(from, goal, &state) {
-                let shown = display(&step.action, &state);
-                let (mut outcome, approval, _) = run.act(&state, &step.action)?;
-                let blocked = run.settle_writes(&state, &step.action, approval, &mut outcome);
+                let shown = display(&run.secrets.clean_action(&step.action), &state);
+                let began = Instant::now();
+                let (mut outcome, approval, _) = match run.act(&state, &step.action) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        run.fail(k, shown, &state, &step.action, began, &e);
+                        break;
+                    }
+                };
+                let blocked =
+                    run.settle_writes(&state, &step.action, began, approval, &mut outcome);
                 let after = observe(run.session).ok();
                 let url = after.as_ref().map(|s| s.url.clone()).unwrap_or_default();
                 let to = after.as_ref().and_then(|a| mem.state_id(a));
@@ -2062,13 +2272,13 @@ pub fn run_task_with_memory(
                 continue;
             }
         };
-        let shown = display(&action, &state);
         if let Action::Type { index, text, .. } = &action {
-            // SECURITY: remembered for the end of the run only, to blank this text in the whole report (CWE-532).
-            if state.element(*index).is_some_and(|e| e.password) && !typed_secrets.contains(text) {
-                typed_secrets.push(text.clone());
+            // SECURITY: remembered until the run ends, to blank this text everywhere (CWE-532).
+            if state.element(*index).is_some_and(|e| e.password) {
+                run.secrets.add(text);
             }
         }
+        let shown = display(&run.secrets.clean_action(&action), &state);
         if let Action::Done(_) = &action {
             // NTI-132: an answer read on a page that says it does not exist is sent back once, with the start page's
             // links (the 7B guessed /job-postings and answered "not found").
@@ -2095,8 +2305,14 @@ pub fn run_task_with_memory(
                         state.url
                     )
                 } else {
-                    let (_, _, got) = run.act(&state, &Action::Extract)?;
-                    extra = got;
+                    let began = Instant::now();
+                    match run.act(&state, &Action::Extract) {
+                        Ok((_, _, got)) => extra = got,
+                        Err(e) => {
+                            run.fail(k, shown, &state, &Action::Extract, began, &e);
+                            break;
+                        }
+                    }
                     last_extract_url = Some(state.url.clone());
                     format!(
                         "not accepted yet: the text you extracted came from {}, but you are now on {}; this page's \
@@ -2146,6 +2362,8 @@ pub fn run_task_with_memory(
                 same_in_row,
                 (last_moved, same_moved),
                 &pages,
+                run.is_pending(&state, &action)
+                    && run.pending_write.as_ref().is_some_and(|p| !p.asked),
             )
         } else {
             None
@@ -2172,8 +2390,15 @@ pub fn run_task_with_memory(
             }
             continue;
         }
-        let (mut outcome, approval, extracted) = run.act(&state, &action)?;
-        let blocked = run.settle_writes(&state, &action, approval, &mut outcome);
+        let began = Instant::now();
+        let (mut outcome, approval, extracted) = match run.act(&state, &action) {
+            Ok(r) => r,
+            Err(e) => {
+                run.fail(k, shown, &state, &action, began, &e);
+                break;
+            }
+        };
+        let blocked = run.settle_writes(&state, &action, began, approval, &mut outcome);
         let ok = outcome == "ok" || outcome.starts_with("ok ");
         failures = if ok { 0 } else { failures + 1 };
         extra = extracted;
@@ -2256,11 +2481,7 @@ pub fn run_task_with_memory(
         }
     }
     run.report.seconds = started.elapsed().as_secs_f64();
-    // The longest first, so a password that contains another one is blanked as a whole.
-    typed_secrets.sort_by_key(|s| std::cmp::Reverse(s.len()));
-    for s in &typed_secrets {
-        run.report.mask(s);
-    }
+    run.report.mask(&run.secrets);
     Ok(run.report)
 }
 
@@ -2360,7 +2581,7 @@ mod tests {
                  n: usize,
                  mv: (bool, bool),
                  p: &RunPages| {
-            loop_refusal(a, &display(a, &st), &st, last, before, n, mv, p)
+            loop_refusal(a, &display(a, &st), &st, last, before, n, mv, p, false)
         };
         // A toggle clicked again right after itself.
         let got = r(
@@ -2384,7 +2605,24 @@ mod tests {
         )
         .unwrap();
         assert!(got.0.contains("changed nothing"), "{got:?}");
-        // ... but not extract, which may re-show text the model lost.
+        // ... but not the repeat that asks the person about a refused write.
+        let (one, shown) = (Action::Click(1), "click [1]");
+        let ask = |asks| {
+            loop_refusal(
+                &one,
+                shown,
+                &st,
+                Some(shown),
+                Some(&st),
+                2,
+                (false, false),
+                &pages,
+                asks,
+            )
+        };
+        assert!(ask(false).is_some());
+        assert!(ask(true).is_none());
+        // ... and not extract, which may re-show text the model lost.
         assert!(r(
             &Action::Extract,
             Some("extract"),
@@ -2696,6 +2934,23 @@ mod tests {
         assert!(st.render().contains("[2] link \"x y\" -> /p?q=1"));
     }
 
+    /// A finished run without steps.
+    fn report() -> RunReport {
+        RunReport {
+            answer: None,
+            stop: "done".into(),
+            steps: Vec::new(),
+            seconds: 1.0,
+            approvals_asked: 0,
+            approvals_granted: 0,
+            writes_passed: Vec::new(),
+            popups_closed: 0,
+            downloads: Vec::new(),
+            model_calls: 1,
+            replayed: 0,
+        }
+    }
+
     #[test]
     fn a_typed_password_is_masked_in_every_field_of_the_report() {
         let step = |action: &str, outcome: &str, url: &str, blocked: &[&str]| StepLog {
@@ -2708,30 +2963,74 @@ mod tests {
         };
         let mut r = RunReport {
             answer: Some("Signed in as demo with p&ss wörd.".into()),
-            stop: "done".into(),
             steps: vec![step(
                 "type [1] \"p&ss wörd\"",
                 "ok (opened https://a.test/?p=p%26ss%20w%C3%B6rd)",
                 "https://a.test/in?u=demo&p=p%26ss+w%C3%B6rd",
                 &["POST https://a.test/x?p=p%26ss+w%C3%B6rd"],
             )],
-            seconds: 1.0,
-            approvals_asked: 0,
-            approvals_granted: 0,
             writes_passed: vec!["POST https://a.test/y?p=p%26ss+w%C3%B6rd".into()],
-            popups_closed: 0,
-            downloads: Vec::new(),
-            model_calls: 1,
-            replayed: 0,
+            ..report()
         };
         let before = r.clone();
-        r.mask("p");
+        let mut secrets = Secrets::default();
+        secrets.add("p");
+        r.mask(&secrets);
         assert_eq!(r, before, "a one-letter password would blank ordinary text");
-        r.mask("p&ss wörd");
+        secrets.add("p&ss wörd");
+        r.mask(&secrets);
         let json = serde_json::to_string(&r).unwrap();
         assert!(!json.contains("ss w") && !json.contains("%26ss"), "{json}");
         assert_eq!(json.matches("***").count(), 6, "{json}");
         assert!(json.contains("u=demo&p=***"), "{json}");
+    }
+
+    #[test]
+    fn a_typed_password_is_found_in_every_form_an_address_can_give_it() {
+        // Form encoders, encodeURIComponent, encodeURI and hand-written pages escape other characters.
+        for (secret, text) in [
+            ("P@ssw0rd!", "/?p=P%40ssw0rd!"),
+            ("P@ssw0rd!", "/?p=P%40ssw0rd%21"),
+            ("P@ssw0rd!", "/?p=P@ssw0rd!"),
+            ("S3cret! 2026", "/?p=S3cret!%202026"),
+            ("S3cret! 2026", "/?p=S3cret%21+2026"),
+            ("a/b:c", "/?p=a%2fb%3ac"),
+            ("p&ss wörd", "/?p=p%26ss%20w%c3%b6rd"),
+            ("100%25x", "/?p=100%25x"),
+            ("100%25x", "/?p=100%2525x"),
+            ("tilde~*(1)", "/?p=tilde%7E%2a%281%29"),
+        ] {
+            assert_eq!(
+                blank(&format!("{text}&q=1"), secret),
+                "/?p=***&q=1",
+                "{secret}"
+            );
+        }
+        assert_eq!(blank("ab ab%", "ab "), "***ab%");
+        assert_eq!(blank("größe %C3", "öß%"), "größe %C3");
+        // Twice in a row, and a password that contains another one.
+        let mut s = Secrets::default();
+        s.add("abc");
+        s.add("abcdef");
+        assert_eq!(s.clean("abcdefabc-abcd"), "******-***d");
+        // Hidden before a long text is cut, so no half of it stays.
+        let long = format!("{}{}", "x".repeat(75), "hunter2-hunter2");
+        s.add("hunter2-hunter2");
+        let shown = display(
+            &s.clean_action(&Action::Done(format!("{long}{long}{long}"))),
+            &PageState::default(),
+        );
+        assert!(!shown.contains("hunter"), "{shown}");
+        let mut r = RunReport {
+            writes_passed: vec![format!(
+                "POST http://a.test/{}hunter2-hunter2",
+                "y".repeat(275)
+            )],
+            ..report()
+        };
+        r.mask(&s);
+        assert!(!r.writes_passed[0].contains("hun"), "{:?}", r.writes_passed);
+        assert_eq!(cut_line(&"z".repeat(4000)).len(), 300);
     }
 
     #[test]
