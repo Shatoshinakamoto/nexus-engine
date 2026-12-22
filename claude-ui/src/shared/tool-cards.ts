@@ -394,3 +394,17 @@ export function unwrapExecuteResult(r: unknown): unknown {
   }
   return r;
 }
+
+/**
+ * Whether a `/nexus/tools/execute` response says that the tool did its work. The proxy answers HTTP 200 also for a
+ * tool that failed, was refused, or is held for the person's approval, with `success: false`.
+ * @param r the response (untrusted).
+ * @returns ok, and otherwise why, in at most 2,000 characters, for a toast or a macro's step.
+ * Security: a call that did not run must never be shown, recorded or built on as if it had (CWE-451, CWE-754).
+ */
+export function executeOutcome(r: unknown): { ok: true } | { ok: false; error: string } {
+  if (!isObj(r) || r.success !== false) return { ok: true };
+  if (r.error === "approval_required") return { ok: false, error: "This tool is set to \"Ask me first\" and the MCP gateway is holding the call, so it did not run." };
+  const text = [r.error, r.summary].find((t): t is string => typeof t === "string" && t.trim() !== "");
+  return { ok: false, error: (text ?? "The tool did not finish and gave no reason.").slice(0, 2000) };
+}

@@ -110,6 +110,12 @@ pub struct ToolExecuteResponse {
     pub cache_hit: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub deduplicated: Option<bool>,
+    /// The id of the held call when the MCP gateway waits for the owner's approval (`error` is then
+    /// `approval_required` and nothing ran): 32 lowercase hex characters. A caller reads it here, never out of the
+    /// text of `summary`. The id alone approves nothing; it is spent by one call with exactly the approved
+    /// arguments (CWE-294, CWE-345).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval_id: Option<String>,
 }
 
 /// A tool may already have caused effects when its output cannot be archived.
@@ -187,6 +193,7 @@ pub fn execute_tool_pipeline_tuned(
             next_capabilities: vec![],
             cache_hit: false,
             deduplicated: None,
+            approval_id: None,
         };
     }
     let mut resp =
@@ -267,6 +274,7 @@ fn execute_tool_pipeline_core(
             next_capabilities: vec![],
             cache_hit: false,
             deduplicated: None,
+            approval_id: None,
         };
     }
 
@@ -286,6 +294,7 @@ fn execute_tool_pipeline_core(
             next_capabilities: vec![],
             cache_hit: false,
             deduplicated: None,
+            approval_id: None,
         };
     }
 
@@ -304,6 +313,7 @@ fn execute_tool_pipeline_core(
             next_capabilities: vec![],
             cache_hit: false,
             deduplicated: None,
+            approval_id: None,
         };
     }
 
@@ -344,6 +354,7 @@ fn execute_tool_pipeline_core(
                     next_capabilities: cached.next_capabilities,
                     cache_hit: true,
                     deduplicated: None,
+                    approval_id: None,
                 };
             }
         }
@@ -383,6 +394,7 @@ fn execute_tool_pipeline_core(
             next_capabilities: vec![],
             cache_hit: false,
             deduplicated: None,
+            approval_id: None,
         };
     }
 
@@ -437,6 +449,7 @@ fn execute_tool_pipeline_core(
                     next_capabilities: vec![],
                     cache_hit: false,
                     deduplicated: None,
+                    approval_id: None,
                 };
             }
         }
@@ -465,6 +478,7 @@ fn execute_tool_pipeline_core(
                         next_capabilities: vec![],
                         cache_hit: false,
                         deduplicated: None,
+                        approval_id: None,
                     };
                 }
             }
@@ -483,6 +497,7 @@ fn execute_tool_pipeline_core(
             next_capabilities: vec![],
             cache_hit: false,
             deduplicated: None,
+            approval_id: None,
         };
     }
 
@@ -512,6 +527,7 @@ fn execute_tool_pipeline_core(
                     next_capabilities: vec![],
                     cache_hit: false,
                     deduplicated: None,
+                    approval_id: None,
                 };
             }
         };
@@ -584,6 +600,7 @@ fn execute_tool_pipeline_core(
         next_capabilities,
         cache_hit: false,
         deduplicated: None,
+        approval_id: None,
     }
 }
 

@@ -59,6 +59,16 @@
 - **What to know:** the limit comes from the memory of the computer. In a container with a smaller memory limit, set `max_transcoded_mb` below that limit.
 - **Verification:** `HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0`.
 
+## 2026-12-22 — "Ask me first" for your own runs, and what the sandbox labels say
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-451 (misleading display of critical information), CWE-862, CWE-178, CWE-636
+- **Severity:** no CVSS score assigned. No held call ran without a yes; the faults were calls reported as finished that never ran, and marks that were dropped without a word.
+- **Affected:** `claude-rust/core` (`gateway_approvals_bridge.rs`, `bridge.rs`, `config.rs`, `config_store.rs`, `settings_plan.rs`, `agent_cli.rs`, `challenge.rs`, `local_mcp_bridge.rs`), `claude-ui` (Tools, Workflows, MCP studio), `crates/nexus-proxy` (`routes/tools.rs`, `routes/workflows.rs`).
+- **What changed:** the shell finishes a held call of your own run. It reads the gateway's record of the call, counts the yes of the first dialog only when tool and arguments are the same, asks again otherwise, and asks for every held workflow step with its whole arguments. `approvalTools` entries match whatever their case, and entries without an allowed tool are named. An imported `.nxmcp.json` keeps its marks. Every place that runs a command of a check or a connector says whether a sandbox confined it.
+- **Why it is secure now:** the yes comes only from the native dialog and covers one call with exactly the arguments shown (NIST AC-3, CWE-862, CWE-367); the proxy gets the id of the call, never the approver token (NIST AC-5); nothing that did not run is shown as done, and no missing sandbox is passed over in silence (CWE-451, CWE-636).
+- **Residual risk:** a proxy that keeps running while "Ask me first" is switched on can repeat a read-only answer that the session already had, until it restarts or its cache time ends. The sandbox leaves program folders on the PATH readable, and on a computer without one the command runs with your rights, which the texts now say.
+- **Verification:** `HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627`.
+
 ## 2026-12-22 — Community items are used, stopped and removed by the runtime, each time after a full check (CSH-46, CSH-48, CSH-60)
 - **Type:** hardening (a new feature with its controls) and patch (one fault in the hub client, found by the new gate)
 - **CVE / CWE / advisory:** none. CWE-862 and CWE-829 (nothing from a stranger is used by itself, nothing is run), CWE-345 and CWE-494 (signature, withdrawal list and every file hash checked at each use), CWE-20 and CWE-754 (an adapter is carried over exactly or not at all), CWE-22 and CWE-59 (names from allow-lists, links never followed), CWE-362, CWE-367 and CWE-667 (one request at a time, copy and hash in one pass), CWE-400 and CWE-770 (limits before any reading), CWE-451 (the dialog says what changes), CWE-522 and CWE-918 (the key stays on this computer), CWE-636 (a damaged record stops changes), CWE-732 (owner-only, not executable); OWASP LLM03 and LLM04; NIST SP 800-53 AC-3, AU-2, CM-11, SI-7, SI-10; NIST SP 800-218 PW.4.

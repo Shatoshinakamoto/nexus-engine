@@ -2,7 +2,9 @@
 // File: crates/nexus-proxy/src/routes/workflows.rs
 // Purpose: Declarative workflow execution, including guarded Gateway dispatch.
 // Security: Caller risk/approval fields are ignored; each step uses trusted
-//          ToolCard/operator policy and Gateway-backed external calls.
+//          ToolCard/operator policy and Gateway-backed external calls. A step's
+//          `approval_id` is only passed on: the gateway decides whether it fits
+//          the call. A step that the gateway holds pauses the run (CWE-862).
 // Security references: CWE-862 (missing authorization), CWE-20 (input validation).
 // =============================================================================
 
@@ -11,7 +13,7 @@ use axum::response::IntoResponse;
 use axum::Json;
 use nexus_store::TaskNode;
 
-use super::tools::{execute_gateway_tool, is_virtual_tool};
+use super::tools::{execute_gateway_tool, is_virtual_tool, APPROVAL_REQUIRED};
 use crate::error::ProxyError;
 use crate::executor::{execute_tool_pipeline_tuned, ToolExecuteRequest, ToolExecuteResponse};
 use crate::server::AppState;
@@ -119,7 +121,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             session_id: Some(session_id.clone()),
             tool_name: tool_name.to_string(),
             args: step.args.clone(),
-            // Caller-provided side-effect/approval/mock fields are intentionally omitted.
+            // Caller-provided side-effect/approved/mock fields are intentionally omitted.
             side_effect_level: None,
             idempotency_key: step.idempotency_key.clone(),
             server_version: step.server_version.clone(),
@@ -129,7 +131,8 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             ttl: step.ttl,
             mock_output: None,
             simulate_failure: None,
-            approval_id: None,
+            // Checked for its format and sent on to the gateway, which alone decides whether it fits this call.
+            approval_id: step.approval_id.clone(),
             ask: None,
         };
         let step_resp = if virtual_tool {
@@ -159,13 +162,19 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
                         next_capabilities: vec![],
                         cache_hit: false,
                         deduplicated: None,
+                        approval_id: None,
                     }
                 }
             }
         };
 
+        // The gateway holds this step for the owner's yes: nothing ran and nothing failed, so the run is paused
+        // there. The step's result carries the approval id; the caller sends the remaining steps again with it.
+        let held = step_resp.error.as_deref() == Some(APPROVAL_REQUIRED);
         let status = if step_resp.success {
             "completed"
+        } else if held {
+            "pending"
         } else {
             "failed"
         };
@@ -190,7 +199,7 @@ async fn execute_gateway_workflow(req: WorkflowRequest, state: &AppState) -> Wor
             results.push(step_resp);
             return WorkflowResponse {
                 workflow_run_id,
-                status: "failed".to_string(),
+                status: if held { "paused" } else { "failed" }.to_string(),
                 completed_steps: idx,
                 paused_at_step: Some(idx),
                 results,
