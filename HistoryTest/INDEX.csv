@@ -2792,3 +2792,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_175701Z_site_ff01dab,2026-12-22T17:57:01Z,site,ff01dab,,cloud container,pass,53,0,0,"Public site: checker for commands, options, routes and variables on pages"
 2026-12-22_175913Z_child-safety-nti154_bddc814,2026-12-22T17:59:13Z,child-safety-nti154,bddc814,,cloud container,pass,105,0,1,child-safety-nti154
 2026-12-22_180141Z_browser-agent_32df4c1,2026-12-22T18:01:41Z,browser-agent,32df4c1,,cloud container,pass,653,0,25,"Browser agent: repeats reach the person, and the write gate holds in more places"
+2026-12-22_182555Z_runtime-media-plan_66a80cc,2026-12-22T18:25:55Z,runtime-media-plan,66a80cc,,cloud container,partial,3525,5,120,"LTX-E32: fast SD-Turbo kernels against the default, pictures, times and memory"

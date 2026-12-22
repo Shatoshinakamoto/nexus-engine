@@ -533,7 +533,7 @@ parts, each measured before and after:
 Resource use: nothing extra kept, up to 2.7 GiB less at the peak. It stays opt-in, because a default picture never
 changes and this one changes last bits. Making it the default is a decision for the owner, best taken after LTX-PC-4.
 
-**Evidence.** `HistoryTest/runs/@@E32@@` (pictures, times, memory, comparisons, tests).
+**Evidence.** `HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc` (pictures, times, memory, comparisons, tests).
 
 **Not done, said plainly.**
 

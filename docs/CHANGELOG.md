@@ -18,7 +18,7 @@
 - The media job planner keeps the proofs of the two kernel sets apart (`state.json`, `state-fast.json`).
 
 Page: [media job planner](features/media-job-planner.md) sections 2f, 2g and 2k. Plan: LTX-E2, E3, E4, E32 and LTX-PC-2 done. Runs:
-`HistoryTest/runs/@@E32@@` and `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
+`HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc` and `HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61`.
 
 ## 2026-12-22 - Public site: a page may only name commands, options, routes and settings that exist
 

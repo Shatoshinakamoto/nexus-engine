@@ -1,0 +1,105 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2e76200ab2465ab8e0818967fd06dbe2f60965400520a099c71cadd0a0935472",
+   "size": 3804
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "536880ed37cd4ef59cb16697e6ed9f4a61ca6555d65d772b79ded28716007f1c",
+   "size": 219
+  },
+  "logs/e32logs/clippy3.log": {
+   "sha256": "64eee859b206b8312406ef5bb96cdff3cebaf748d6d50a60ce917ef8db3158a4",
+   "size": 1542
+  },
+  "logs/e32logs/e2e-1.log": {
+   "sha256": "f4da58fc4fb6ab206395df9fa60b88c3e6bdca5eb73ee9d508d2612c7ef7816f",
+   "size": 11761
+  },
+  "logs/e32logs/e2e-2.log": {
+   "sha256": "073d6b258e07b1bdb417d44a38e9278c63b9fad82ba3a5ab3d3c5f454a838980",
+   "size": 12702
+  },
+  "logs/e32logs/final.log": {
+   "sha256": "d6a9d534f31ce7179091b347acf0bb9459bd2fe2aef91c4fb9537c98f0de3609",
+   "size": 875
+  },
+  "logs/e32logs/release3.log": {
+   "sha256": "ad185df46b38e968404bbc6510a92182d8822c849b3a84d1f3d596d0f13af69e",
+   "size": 899
+  },
+  "logs/e32logs/tests-merge.log": {
+   "sha256": "4c48552d2e537d9550b065aaacced9a7ad62042cd23f293b5435f10848385106",
+   "size": 128911
+  },
+  "logs/e32logs/tests-rerun.log": {
+   "sha256": "957042d6d95e0c373d331b82fd601416b865d70f46526aee0d33da6bb9fd92aa",
+   "size": 2903
+  },
+  "logs/e32logs/tests.log": {
+   "sha256": "259465c3a374489b3ce1ada4f53074a45cebe2b6a7ace699558d7725bad30033",
+   "size": 290420
+  },
+  "results/e32-final.jsonl": {
+   "sha256": "68bc4a23ce6585907e592c7679a45d046f1a2bea56a39231853ad0ab8dddda3a",
+   "size": 9385
+  },
+  "results/e32-paths.jsonl": {
+   "sha256": "9fee89ec1f85b405e2ab498257444206e6b901460ef119699ee9550638f92994",
+   "size": 2806
+  },
+  "results/e32-paths768.jsonl": {
+   "sha256": "f7e64901abe80821e46b2232031cf75010e2d3ac73315fda2cdfb99e4207b383",
+   "size": 704
+  },
+  "results/summary.txt": {
+   "sha256": "1417f306489fc8a2f419f7ea1e4e28fad5744f6a109220b1a742af276761ad8b",
+   "size": 404
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9eac4912d957e4f409c43b0ebc330c34ba8c31062e67aab1de7dd60f3fcfe1cb",
+  "run_id": "2026-12-22_180141Z_browser-agent_32df4c1"
+ },
+ "run": {
+  "area": "runtime-media-plan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T18:25:55Z",
+  "commit": "66a80cc870e94b0c5e85d94564a9519fb017b91a",
+  "count_unit": "",
+  "date_utc": "2026-12-22T18:25:55Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 5,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_182555Z_runtime-media-plan_66a80cc",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": 3525,
+  "record": "imported",
+  "redactions": {
+   "logs/e32logs/tests-merge.log": {
+    "secret": 54
+   },
+   "logs/e32logs/tests.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread Bring LTX Desktop ideas into NEXUS",
+  "shortened_logs": [],
+  "skipped": 120,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "LTX-E32: fast SD-Turbo kernels against the default, pictures, times and memory",
+  "verdict": "partial",
+  "verdict_reason": "Every product check passed; the open failures are test setup: missing chat models, and a link that could only be written once this run had a name."
+ },
+ "schema": 1
+}
