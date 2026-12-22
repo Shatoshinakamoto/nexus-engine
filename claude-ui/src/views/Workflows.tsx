@@ -10,7 +10,10 @@
  *          parameterized nxmacro/1 DAG shown as a graph with a parameter form and a one-click Run.
  * Security:
  *  - Macros are stored sealed and re-parsed (seal + structure) on every load; Run re-checks every tool's pin
- *    against the current tool list and runs each step through toolsExecute (native confirm + proxy policy).
+ *    against the current tool list and runs each step through toolsExecute (native confirm + proxy policy). A step
+ *    whose tool failed or did not run ends the macro.
+ *  - A workflow step whose tool is set to "Ask me first" gets its own native dialog with its whole arguments; the
+ *    shell asks it (gateway_approvals_bridge.rs). A no stops the workflow there, and the record says so.
  *  - Running goes through bridge.proxy.call("workflowsExecute"), which the shell confirms in a native dialog and
  *    writes to the audit log; the proxy then applies its own policy and pauses write/destructive steps it was not
  *    granted (defence in depth, CWE-862).
@@ -27,7 +30,7 @@ import { redact } from "../shared/redact";
 import type { Bridge } from "../bridge/types";
 import { ToolResultCard } from "../components/ToolCards";
 import { LoopEnginePanel } from "../components/LoopEnginePanel";
-import { cardFor, unwrapExecuteResult } from "../shared/tool-cards";
+import { cardFor, executeOutcome, unwrapExecuteResult } from "../shared/tool-cards";
 import { desktopRecording, macroGraph, parseMacro, pinnableFromCard, runMacro, sealMacro, type Json, type Macro, type MacroStepRun } from "../shared/macros";
 import { MAX_CHECKS, MAX_MISSIONS, checkLabel, cleanCheck, cleanMission, evaluateChecks, type AcceptanceCheck, type CheckKind, type Mission } from "../shared/missions";
 
@@ -722,6 +725,9 @@ function Macros({ store, save }: WorkflowStore) {
       await runMacro(m, values[key] ?? {}, pinnable(), async (tool, args) => {
         const r = await bridge.proxy.call("toolsExecute", { tool_name: tool, args });
         if (!r.ok) throw new Error(r.error ?? "tool failed");
+        // SECURITY: a step that failed or did not run ends the macro; the next steps would build on nothing (CWE-754).
+        const outcome = executeOutcome(r.data);
+        if (!outcome.ok) throw new Error(outcome.error);
         return unwrapExecuteResult(r.data);
       }, (r) => {
         progress.push(r);

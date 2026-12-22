@@ -1180,6 +1180,8 @@ fn check_matches(argv: &[String], check: &[String]) -> bool {
 }
 
 /// Runs the person's check on DONE; pushes its result line. Returns true when it passed.
+/// Every result names the sandbox the check ran in, like the result of a RUN: a check runs what the model wrote, and
+/// on a computer without a sandbox it runs with the person's own rights (CWE-451, CWE-693).
 fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &mut Vec<String>) -> bool {
     #[cfg(windows)]
     let argv: Vec<String> = {
@@ -1194,8 +1196,8 @@ fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &
     };
     #[cfg(not(windows))]
     let argv = spec.check.clone();
-    let (argv, job) = match jail(&argv, root, spec.sandbox, spec.allow_net) {
-        Ok((a, j, _)) => (a, j),
+    let (argv, job, label) = match jail(&argv, root, spec.sandbox, spec.allow_net) {
+        Ok(jailed) => jailed,
         Err(e) => {
             results.push(format!("check could not start: {e}"));
             return false;
@@ -1205,12 +1207,12 @@ fn check_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, results: &
     rep.checks_run += 1;
     match work_loop::run_command(root, &c, job) {
         Ok((true, _, _)) => {
-            results.push("the person's check passed".into());
+            results.push(format!("the person's check passed (sandbox: {label})"));
             true
         }
         Ok((false, code, tail)) => {
             let tail: String = tail.chars().rev().take(MAX_RUN_TAIL).collect::<Vec<_>>().into_iter().rev().collect();
-            results.push(format!("the person's check failed (exit {})\n{tail}", code.map_or("none".into(), |c| c.to_string())));
+            results.push(format!("the person's check failed (exit {}; sandbox: {label})\n{tail}", code.map_or("none".into(), |c| c.to_string())));
             // NTI-PC-8: `cargo ... --offline` without the crates in the cache fails before compiling anything. That is
             // the computer's state, not the model's code: say so to the model, and put a fixed marker line first so
             // the result (and agent.log, which keeps first lines) names it; the Speed up card turns it into the
@@ -1242,9 +1244,9 @@ fn challenge_passes(root: &Path, spec: &AgentSpec, rep: &mut AgentReport, result
     let all = verdicts.iter().all(|v| v.passed);
     for v in &verdicts {
         if v.passed {
-            results.push(format!("challenge checker {} passed", v.name));
+            results.push(format!("challenge checker {} passed (sandbox: {})", v.name, v.sandbox));
         } else {
-            results.push(format!("challenge checker {} failed (exit {})\n{}", v.name, v.exit.map_or("none".into(), |x| x.to_string()), v.tail));
+            results.push(format!("challenge checker {} failed (exit {}; sandbox: {})\n{}", v.name, v.exit.map_or("none".into(), |x| x.to_string()), v.sandbox, v.tail));
         }
     }
     rep.challenge = Some(c.report(rounds, &verdicts, None));
@@ -1985,6 +1987,7 @@ mod tests {
             heard.contains("This is not your code"),
             "the model hears it too: {heard}"
         );
+        assert!(heard.contains("the person's check failed (exit 101; sandbox: none (sandbox off))"), "{heard}");
         assert!(crate::fast_kit::agent_log_facts(log.as_bytes()).offline_crates_missing);
         assert!(offline_crates_missing(
             "As a reminder, you're using offline mode (--offline) which can sometimes"

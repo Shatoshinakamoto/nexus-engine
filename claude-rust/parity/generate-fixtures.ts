@@ -414,7 +414,7 @@ out.validateConfig = configInputs.map((input) => {
   return r.ok ? { input, ok: true, config: r.config } : { input, ok: false, error: r.error };
 });
 // NTI-86 "Ask me first" (after the Electron freeze; literal inputs only, so the seeded cases above are unchanged):
-// names not allowed or in another case are dropped, the list keeps allowedTools order, an empty list is left out.
+// names not allowed are dropped, another case counts, the list keeps allowedTools order, an empty list is left out.
 const ASK_MCP = {
   servers: [{ name: "fs", type: "sse", url: "http://127.0.0.1:1/sse" }],
   allowedTools: ["fs:read", "fs:write_file", "fs:rm"],

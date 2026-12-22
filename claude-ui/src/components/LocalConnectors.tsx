@@ -149,11 +149,11 @@ export function LocalConnectors({ enabled, keys }: { enabled: boolean; keys: Sec
         ) : null}
         {isolation === "bubblewrap" ? (
           <Callout tone="info" title="Isolated with bubblewrap">
-            Each program sees the system read-only and an empty home folder. It can change only its own folder and the folder you share.
+            Each program sees the system read-only, and of your home folder only the program folders on your PATH (for example ~/.cargo). It can change only its own folder and the folder you share.
           </Callout>
         ) : isolation === "seatbelt" ? (
           <Callout tone="info" title="Isolated with the macOS sandbox">
-            Each program cannot read your home folder and can change only its own folder and the folder you share. The network is open only when you allow it.
+            Each program can read nothing in your home folder but the program folders on your PATH (for example ~/.cargo), and can change only its own folder and the folder you share. The network is open only when you allow it.
           </Callout>
         ) : isolation === "windows-low-integrity" ? (
           <Callout tone="warn" title="Low-integrity isolation on Windows (test mode)">

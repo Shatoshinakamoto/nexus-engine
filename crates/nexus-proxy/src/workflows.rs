@@ -48,6 +48,11 @@ pub struct WorkflowStep {
     pub idempotency_key: Option<String>,
     pub server_version: Option<String>,
     pub ttl: Option<i64>,
+    /// Owner approval id from the MCP gateway, sent again with a step that the gateway held (see
+    /// [`ToolExecuteRequest::approval_id`]). SECURITY: it grants nothing here; the gateway spends it only for exactly
+    /// the call the owner approved (CWE-345). Ignored for local tools.
+    #[serde(default)]
+    pub approval_id: Option<String>,
 }
 
 /// Request body for `POST /nexus/workflows/execute`.
