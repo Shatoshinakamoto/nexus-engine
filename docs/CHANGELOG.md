@@ -5,6 +5,21 @@
   a redirect from the model's address received the text. An endpoint that answers with a redirect now makes
   the conversion fail (exit 2). Test: `crates/nexus-runtime/tests/front_matter_stays_local.rs`, run
   [here](../HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb/RUN.md). Details: `docs/SECURITY-LOG.md`.
+## 2026-12-22 - Draft contract for opening a separate IDE on Windows, and an updated letter (FQK-43)
+
+### Added
+- [External IDE contract](files/external-ide-contract.md) (`nexus-external-ide`, version 1, draft): how NEXUS Desktop
+  will find an IDE that is a separate program, ask for its version and state, and open it. The first use is a Windows
+  build of the owner's unofficial Kairos-IDE fork. The IDE brings a small control program with three commands. Each
+  state has its own exit code. The option names, reason words and numbers from 10 upwards are our own. Nothing is
+  built.
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): section 4.7, row FQK-43, two new owner decisions (8.2 items 13
+  and 14) and PC check FQK-PC-9.
+
+### Changed
+- The letter to the author (plan 9.3, ready and not sent; only the owner sends it) now says that the fork's Windows
+  plan is public as a draft, where the contract page came from, which rule the agents follow, and what happens without
+  an answer.
 
 ## 2026-12-22 - Community hub: a separate data folder is its own peer, confirmations in plain words, split models and picture encoders named right (SWM-20, CSH-59, CSH-PC-3b)
 

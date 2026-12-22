@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; python3 -I scripts/master-roadmap-inventory.py --check; python3 -I scripts/docs-tests.py; python3 -I scripts/coverage-audit.py --check; node site/tools/check.mjs
