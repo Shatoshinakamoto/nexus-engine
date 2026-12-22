@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (136)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -214,10 +214,10 @@ its author's claim. The status words of <a href="../qa/real-run/readme.html">rea
 <tr>
 <td><a href="autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and LoRA service</a> (<code>DST-0</code>..<code>DST-15</code>, <code>LTS-1</code>..<code>LTS-9</code>)</td>
 <td>25</td>
-<td>9</td>
+<td>10</td>
 <td>2</td>
-<td>14</td>
-<td>2026-12-22: <code>crates/nexus-distil</code> (proof per skill, licence gate, signed ledger, LoRA job record), <code>nexus-runtime distil</code> and <code>distil-auto</code>; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, no accuracy gain shown yet); DST-14 done 2026-12-22: answers compared row by row, a lesson is dropped only on a clear loss, <code>nexus-distil answer-rows</code>, long-lesson runner; the long lesson itself is PC check DST-PC-1 (1,000 steps at learning rate 0.00005 judged on 1,000 held-out questions, all fixed beforehand; a 300-step pilot was kept and used a quarter of the adapter size cap); Go record reader with the same rule on nexus-p2p-network main</td>
+<td>13</td>
+<td>2026-12-22: <code>crates/nexus-distil</code> (proof per skill, licence gate, signed ledger, LoRA job record), <code>nexus-runtime distil</code> and <code>distil-auto</code>; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, no accuracy gain shown yet); DST-14 done 2026-12-22: answers compared row by row, a lesson is dropped only on a clear loss, <code>nexus-distil answer-rows</code>, long-lesson runner; the long lesson itself is PC check DST-PC-1 (1,000 steps at learning rate 0.00005 judged on 1,000 held-out questions, all fixed beforehand; a 300-step pilot was kept and used a quarter of the adapter size cap); Go record reader with the same rule on nexus-p2p-network main; LTS-2 done 2026-12-22: training data <a href="../features/lora-data-handover.html">sealed for one provider key</a> (gate <a href="../commands/lts-handover-real.html"><code>lts_handover_real.sh</code></a>)</td>
 </tr>
 <tr>
 <td><a href="sheprd-concepts-plan.html">Sheprd concepts</a> (<code>SHP-1</code>..<code>SHP-25</code>, <code>SHP-N1</code>..<code>SHP-N15</code>)</td>
