@@ -989,7 +989,7 @@ the hashes of the model and of the result. A floor nobody meets is not lowered: 
 </tr>
 <tr>
 <td>nexus-p2p-ide</td>
-<td>a floor per agent role (planner, coder, reviewer) in settings, and scores in the model picker</td>
+<td>a floor per kind of work (chat, agent work, missions) in settings, and scores in the model picker (built 2026-12-22)</td>
 <td>NBS-51</td>
 </tr>
 <tr>
@@ -1382,8 +1382,8 @@ providers, then media types.</p>
 <tr>
 <td>NBS-51</td>
 <td>nexus-p2p-ide</td>
-<td>Floor per agent role, scores in the model picker</td>
-<td>45, 29</td>
+<td><strong>Done 2026-12-22</strong> (nexus-p2p-ide <code>core/src/bench_scores.rs</code>, page <code>docs/features/benchmark-scores.md</code> there). Reads the two <code>nexus-bench</code> export files; the model lists show type scores and what was measured on this computer's class, with a label for published results; a minimum per kind of work the IDE does (chat, agent work, Autopilot, Auto Improve) is checked before anything is sent and fails closed; behind a P2P-AI gateway the gateway checks a benchmark minimum per node (NBS-45). Checked against a real gateway, node and model. Open: tasks sent to another agent, the VS Code extension, the packaged Windows app (PC). Floor per agent role, scores in the model picker</td>
+<td>45, 55</td>
 </tr>
 <tr>
 <td>NBS-52</td>
@@ -1414,6 +1414,12 @@ providers, then media types.</p>
 <td>engine</td>
 <td><strong>Done 2026-12-22</strong> (<code>crates/nexus-bench/src/cli.rs</code>: one table with the options and the number of arguments of every command, checked before any file is read; tests in <code>cli.rs</code> and <code>crates/nexus-bench/tests/cli_options.rs</code>, which also keeps the synopsis on the docs page equal to the help text). Every <code>nexus-bench</code> command refuses an option it does not take, an option without its value or given twice, and a wrong number of arguments. Before, an unknown option was skipped together with the argument after it, so a mistyped <code>--require-pq</code> dropped the post-quantum requirement without a word (CWE-636). Every gate that calls the tool in nexus-engine and nexus-p2p-network was run on the new program</td>
 <td>1</td>
+</tr>
+<tr>
+<td>NBS-57</td>
+<td>engine</td>
+<td><strong>Done 2026-12-22</strong> (<code>handle_api_chat</code> in <code>crates/nexus-runtime/src/server.rs</code>, test <code>crates/nexus-runtime/tests/ollama_tools_stream_http.rs</code>). <code>POST /api/chat</code> answers a streamed request with tools when the turn is complete, instead of refusing it. Found by the real check of NBS-51: P2P-AI nodes always stream, so no agent step worked on a node with a NEXUS runtime</td>
+<td>-</td>
 </tr>
 <tr>
 <td>NBS-38</td>

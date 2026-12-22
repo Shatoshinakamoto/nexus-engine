@@ -69,9 +69,11 @@ path: <code>/v1/chat/completions</code> and <code>/api/chat</code> share <code>i
 model's template the same way, and both parse calls with the same allow-list/schema checks. Previously
 <code>OllamaChatRequest</code> had no <code>tools</code> field, so a tools list sent to <code>/api/chat</code> was dropped silently (serde ignored
 the unknown field) and never reached the model — the dual-engine parity gate caught Qwen2.5-0.5B-Instruct returning
-prose on <code>/api/chat</code> where it returned a tool call on <code>/v1</code>. Tool calling on <code>/api/chat</code> requires <code>&quot;stream&quot;: false</code>
-(a call is parsed from the whole completed turn; a streamed request with tools is refused rather than returning a
-partial call — fail-closed).</p>
+prose on <code>/api/chat</code> where it returned a tool call on <code>/v1</code>.</p>
+<p><strong>Streamed <code>/api/chat</code> with tools (NBS-57, 2026-12-22).</strong> A call is parsed from the whole completed turn, so a streamed
+request with tools gets its answer when the turn has ended: one line with the complete <code>message</code> (text, <code>tool_calls</code> or
+both), then the last line with <code>done_reason</code> and the counts. The request used to be refused. P2P-AI nodes always
+stream, so every agent step on a node with a NEXUS runtime ended as an error until then.</p>
 <h2 id="2-how-it-works">2. How it works</h2>
 <figure class="diagram"><a class="only-dark" href="../../diagrams/c97ef193174d97dc-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/c97ef193174d97dc-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/c97ef193174d97dc-light.svg" title="Open the diagram at full size"><img src="../../diagrams/c97ef193174d97dc-light.svg" alt="Diagram" loading="lazy"></a></figure>
 <div class="table-wrap"><table>
@@ -193,10 +195,9 @@ questions with call-shaped text (section 8). The old generic block never did tha
 calls (&quot;I can't access real-time data&quot;). The wording was chosen on this one model; 3.1 8B and 3.3 70B use the
 same form and are unmeasured.</li>
 <li>Mistral and Harmony results are matched to calls by order, because call ids are not kept in the message text.</li>
-<li>Streaming on <code>/v1/chat/completions</code> returns tool calls when the turn ends (the turn is buffered), as before. On
-the Ollama <code>/api/chat</code> endpoint, a request that carries tools must be non-streamed (<code>&quot;stream&quot;: false</code>); a streamed
-request with tools is refused rather than streaming a partial or wrong call (NR-8). Plain streaming without tools
-is unchanged on both.</li>
+<li>With tools, both endpoints send a streamed answer only when the turn has ended, so a client sees nothing while the
+model writes. Half a call is never sent as text (CWE-20), and the whole turn passes the content gate first. The
+confidence colours (<code>nexus_confidence</code>) are left out of such a turn. Streaming without tools is unchanged.</li>
 </ul>
 <h2 id="7-troubleshooting">7. Troubleshooting</h2>
 <ul>
@@ -265,6 +266,12 @@ compared with jinja2 renderings of the three models' templates (<code>tests/gold
 object, no OpenAI id/type, multiple calls, non-JSON fallback) and that <code>OllamaChatRequest</code> now deserializes
 <code>tools</code> instead of dropping them — 5/5 pass; the existing <code>tool_calls</code> suite (14/14) confirms <code>/v1</code> is unchanged
 after both endpoints moved onto the shared <code>inject_tools_prompt_block</code>.</p>
+</li>
+<li>
+<p>NBS-57 streamed <code>/api/chat</code> with tools (2026-12-22): <code>cargo test -p nexus-runtime --test ollama_tools_stream_http</code>
+over loopback HTTP: the streamed and the plain answer are equal, a call comes whole, a tool nobody declared is no
+call (run <code>HistoryTest/runs/2026-12-22_175010Z_runtime_7aae4f0</code>). With a real model behind a real P2P-AI gateway and
+node: <code>scripts/min_score_e2e.sh</code> in nexus-p2p-ide.</p>
 </li>
 </ul>
 

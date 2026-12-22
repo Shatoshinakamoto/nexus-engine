@@ -15,6 +15,19 @@
 - The formula of a lab breaks into lines on a narrow screen.
 - Run: [`2026-12-22_175701Z_site_ff01dab`](../HistoryTest/runs/2026-12-22_175701Z_site_ff01dab/RUN.md).
 
+## 2026-12-22 - Agent steps work on a P2P-AI node with a NEXUS runtime (NBS-57)
+
+### Fixed
+- `POST /api/chat` with tools and `"stream": true` is answered: one line with the complete message, then the last line
+  with the counts. It was refused before, and P2P-AI nodes always stream, so every agent step on a node with
+  `nexus-runtime` ended as an error ([how it works](features/native-tool-calls.md)). Requests without tools and
+  requests that are not streamed answer as before.
+
+### Tests
+- `crates/nexus-runtime/tests/ollama_tools_stream_http.rs` and one unit test; the real check is
+  `scripts/min_score_e2e.sh` in nexus-p2p-ide.
+  Run: `HistoryTest/runs/2026-12-22_175010Z_runtime_7aae4f0`.
+
 ## 2026-12-22 - Front matter finds the issuing organisation; the authors gate on set 7 is missed by one document (NTI-152)
 
 ### Changed

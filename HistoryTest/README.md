@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 17:57:01 | site | `ff01dab` | pass | [Public site: checker for commands, options, routes and variables on pages](runs/2026-12-22_175701Z_site_ff01dab/RUN.md) |
+| 2026-12-22 17:50:10 | runtime | `7aae4f0` | pass | [Streamed /api/chat with tools answers with tool calls (NBS-57)](runs/2026-12-22_175010Z_runtime_7aae4f0/RUN.md) |
 | 2026-12-22 17:49:35 | front-matter-nti152-unit | `7ba3a3e` | pass | [front-matter-nti152-unit](runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e/RUN.md) |
 | 2026-12-22 17:33:20 | claude-rust | `1b2d705` | pass | [Settings import: what you allow is what is saved](runs/2026-12-22_173320Z_claude-rust_1b2d705/RUN.md) |
 | 2026-12-22 17:27:03 | site | `312f5a5` | pass | [Engine site: start pages, five guides and the checked lab format (after the test fix)](runs/2026-12-22_172703Z_site_312f5a5/RUN.md) |
