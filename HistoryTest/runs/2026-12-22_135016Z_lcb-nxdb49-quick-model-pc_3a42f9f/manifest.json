@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4bf5e303c26597edfa273c4e4223961a9115bb8d596c1dd1f0ad865a1cdc36e6",
+   "size": 4304
+  },
+  "artifacts/in/base.samples.jsonl": {
+   "sha256": "6c381e6bb003c3116e501e0af9fdc43f8297bd4cf0a660a75e8bc87070ce35ba",
+   "size": 185878
+  },
+  "artifacts/in/instruct.samples.jsonl": {
+   "sha256": "0b1d6237954c63bec39812746a714a896e3660cb92003dfe5ce9a2121f5f49a3",
+   "size": 36286
+  },
+  "artifacts/in/merged.samples.jsonl": {
+   "sha256": "a1e8309d389afc046cfb708dbd7de7fe5c63cca57ded71ac3de09a8df00785ac",
+   "size": 39516
+  },
+  "command.txt": {
+   "sha256": "342dbc66a65692a3bd72cd9f5ca6c39431657b982964202efa6e15418079e091",
+   "size": 529
+  },
+  "environment.md": {
+   "sha256": "60dac2d26dc075102e4b82ac46591a6b35dd51c0b1ed7b3e47760ab324a55e09",
+   "size": 573
+  },
+  "results/out/base.results.jsonl": {
+   "sha256": "c5517762f757958219b17498c42a1d5d0e2add2f3ba0326147bb77c8fde478ab",
+   "size": 7926
+  },
+  "results/out/base.score.json": {
+   "sha256": "ad4a293e35b4810038f0b8a88d33290f41ecae304a4a25230e33255e62675712",
+   "size": 170
+  },
+  "results/out/compare-merged-vs-base.json": {
+   "sha256": "c8480aeb6f0111a8f2c0f84a4a2e634083de3f583da57083b5f9d27d7f53c7da",
+   "size": 169
+  },
+  "results/out/compare-merged-vs-instruct.json": {
+   "sha256": "e3f0d3bb1d88c6419922367b0aaa1055f6c5975155aea542dc74a5984256d8d4",
+   "size": 168
+  },
+  "results/out/instruct.results.jsonl": {
+   "sha256": "67abe798e750a38b21e4e2743795bb36bc513ba8b07de7c9d72640b01f2c246b",
+   "size": 7722
+  },
+  "results/out/instruct.score.json": {
+   "sha256": "f3fb9f172f5788bcd8171503ceb75d29686735482513b6b7f705711f1478e8b3",
+   "size": 173
+  },
+  "results/out/merged.results.jsonl": {
+   "sha256": "5c25cc379803fa82109c773a31a987a705af50c684bf56137f971899a415e1d3",
+   "size": 7735
+  },
+  "results/out/merged.score.json": {
+   "sha256": "f7a540f7bb98ac4da9ced60cb9130194d34cdcbc43b04ed033e383b21aa3b180",
+   "size": 173
+  },
+  "results/out/summary.md": {
+   "sha256": "50533168a7861566754b7ff1720313ffb05703b3543741102d5f1b7eea1d0ab4",
+   "size": 1274
+  },
+  "results/summary.txt": {
+   "sha256": "a80ccaf328426632e6dcbbc36e18a4761474d22f7755193e576f6463c3b8fd0d",
+   "size": 511
+  }
+ },
+ "previous": {
+  "manifest_sha256": "38ff214e18f28a1880a4f19b6ef3534e252bb833be1126989ce6dc7a556cbe87",
+  "run_id": "2026-12-22_134137Z_site_ee55099"
+ },
+ "run": {
+  "area": "lcb-nxdb49-quick-model-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T13:50:16Z",
+  "commit": "3a42f9f4ce9d8103ca5930cebbf1c2511622f930",
+  "count_unit": "",
+  "date_utc": "2026-12-22T13:50:16Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 95,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 25,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "NXDB thread, PC pass (PC-NXDB-49-1)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC-NXDB-49-1: store merge of Qwen2.5-1.5B base + Instruct vs both sources, LCB v6 easy 40 (PC answers, cloud grading)",
+  "verdict": "pass",
+  "verdict_reason": "The PC check passes by its own rule (all three models generated 40 of 40 answers without errors; the score is the result). The result answers the question with no: the merged model (25 %) does not beat its best source (35 %); it lands between its sources."
+ },
+ "schema": 1
+}
