@@ -6,6 +6,10 @@
   paired by their heading line, so that case reads "1 edited, 0 removed". Replaying the real merge with the
   fixed tool gives the same file as before. A whitespace edit against a real edit of the same entry is now
   refused as "both sides changed the entry" (before: "one side removed"). Three new tests (28 in all).
+- Run: [checks after the fixes and the merge of main](../HistoryTest/runs/2026-12-22_122805Z_runtime-media-plan_46ef1b5/RUN.md):
+  28 mender tests, 15 planner unit tests, the live route test and 13 fit-script tests pass; clippy and the format
+  check are clean on the planner's targets; end-to-end tiers 1 and 2 pass 100 of 100 each. The replay of the real
+  merge is archived in nexus-p2p-ide (`2026-12-22_121201Z_tools-mender_3f9d90a`).
 
 ## 2026-12-22 - LTX concepts plan, conflict mender and media job planner (LTX-X1, LTX-E1..E5)
 

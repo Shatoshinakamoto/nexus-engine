@@ -302,6 +302,7 @@ or changed.
 
 * [`2026-12-22_104600Z_runtime-media-plan_b080736`](../../HistoryTest/runs/2026-12-22_104600Z_runtime-media-plan_b080736/RUN.md): the 26 measured pictures, both passes of the three cells that were measured again, the cells used for the fit and the fit report with every predicted and measured value.
 * [`2026-12-22_113707Z_runtime-media-plan_b080736`](../../HistoryTest/runs/2026-12-22_113707Z_runtime-media-plan_b080736/RUN.md): 15 planner unit tests, the live route test (18 requests: off by default, cross-origin refused, a plan, 10 refused bodies, a body that is not JSON, the unmeasured engine in Cautious and Brave, a proof from the state file) and the 13 tests of the measuring script. All pass.
+* [`2026-12-22_122805Z_runtime-media-plan_46ef1b5`](../../HistoryTest/runs/2026-12-22_122805Z_runtime-media-plan_46ef1b5/RUN.md): the same tests again after four lint-only edits and after merging main (15 planner unit tests, the live route test, 13 fit-script tests), clippy with warnings as errors and the format check on the planner's targets, the coverage audit, and end-to-end tiers 1 and 2 (100 of 100 each). Pass.
 
 Not run: the workspace-wide test suite (only the new tests and the checks named in the plan's build log), any test
 on Windows, and any test of the planner inside a real image job (it is not wired in).
