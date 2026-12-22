@@ -24,6 +24,24 @@
 
 Runs: [lock, format, lint, 54 + 6 crate tests, 5 training tests, 9 runtime tests, 6 runner tests, roadmap checks](../HistoryTest/runs/2026-12-22_121103Z_distil_ddfbf45/RUN.md),
 [second real run with Qwen2.5 0.5B and 1.5B](../HistoryTest/runs/2026-12-22_112026Z_distil_13f62b8/RUN.md).
+## 2026-12-22 - Public site: only real site changes are deployed
+
+### Added
+- `.github/workflows/site-live.yml`: when a push to `main` changed a file under `site/`, the branch `site-live` is
+  moved forward to that commit. Docs: [configuration/site-live-workflow.md](configuration/site-live-workflow.md).
+- `site/tools/site-live.test.mjs`: 8 tests that run the workflow's script against a stand-in for the GitHub command.
+
+### Changed
+- `site/vercel.json`: Vercel deploys `site-live` and `site-preview/...` branches, and no longer `main`. The Vercel
+  project's Production Branch has to be set to `site-live` in the dashboard.
+
+### Removed
+- `ignoreCommand` in `site/vercel.json`. A deployment it skips still counts toward Vercel's limit of 100 a day.
+
+### Fixed
+- [configuration/site-vercel.md](configuration/site-vercel.md) said it was not documented whether a skipped
+  deployment counts. Vercel documents it: it counts. On 2026-12-22 the allowance ran out and new deployments were
+  refused; of 134 first-parent commits on the four `main` branches in 24 hours, 3 changed a site.
 ## 2026-12-22 - Conflict mender: an old entry that only gained a blank line is reported as edited
 
 ### Fixed

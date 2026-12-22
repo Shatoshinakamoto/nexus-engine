@@ -166,6 +166,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 12:36:08 | distil | `a1eccd0` | pass | [DST-14 after the fourth merge of main, short list, stop on first error: lock, format, crate tests, runtime distil tests,](runs/2026-12-22_123608Z_distil_a1eccd0/RUN.md) |
+| 2026-12-22 12:31:53 | site | `d3b16b6` | pass | [Public site: site-live publishing rule, workflow script tests and site checks](runs/2026-12-22_123153Z_site_d3b16b6/RUN.md) |
 | 2026-12-22 12:28:05 | runtime-media-plan | `46ef1b5` | pass | [After the lint fix, the mender fix and the merge of main: planner and route tests, lint, script tests, docs checks, end-](runs/2026-12-22_122805Z_runtime-media-plan_46ef1b5/RUN.md) |
 | 2026-12-22 12:27:35 | ci-clippy | `bbbf458` | pass | [Clippy fix on main for Rust 1.100: constant-size chunks in the IQ1 block writer, checked with the CI runner's toolchain](runs/2026-12-22_122735Z_ci-clippy_bbbf458/RUN.md) |
 | 2026-12-22 12:25:33 | runtime | `819f0d6` | pass | [FocusQueue licence correction: registry tests, lint, site and roadmap checks](runs/2026-12-22_122533Z_runtime_819f0d6/RUN.md) |

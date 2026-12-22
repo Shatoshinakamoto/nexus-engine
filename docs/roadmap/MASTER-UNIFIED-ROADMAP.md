@@ -477,6 +477,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 - [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
 - [`site/vercel.json` - which branches Vercel deploys, redirects and every security header of the public site](../configuration/site-vercel.md)
+- [`.github/workflows/site-live.yml` - publishes the public site only when `site/` changed on `main`](../configuration/site-live-workflow.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
 - [`growth-limits.json`: growth caps policy](../configuration/growth-limits.md)
 - [`passive-training.json`: passive training policy](../configuration/passive-training.md)
