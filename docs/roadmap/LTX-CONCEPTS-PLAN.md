@@ -335,6 +335,19 @@ By hand the same merge takes several minutes and is the step where markers slipp
 
 **Evidence.** HistoryTest run `2026-12-22_113601Z_tools-mender_b080736` in nexus-engine (unit tests, the real merge and the marker check in one log). The copies in nexus-p2p-ide and TandemForge have their own runs, named in each repository's security log.
 
+**Used for real, and one fix (2026-12-22).** The tool has mended the real merges of main in all three
+repositories since: four files of the IDE in 0.56 s, and the engine's logs against 17 new commits from main in
+1.7 s. No entry was lost. The roadmap table and the two generated census files are not logs; the tool leaves them,
+and they were resolved by hand and regenerated.
+
+On the IDE's second merge the report said "1 removed" although the merged file was right. The other side had added
+a new entry and one blank line after an old entry, and the tool counted the old entry as removed and added again.
+Entries in a replaced run are now paired by their heading line, so that case reads "1 edited, 0 removed". A
+whitespace edit against a real edit of the same entry is refused as "both sides changed the entry". Three new
+tests (28 in all). Replaying the real merge with the fixed tool gives the same file. Evidence: nexus-p2p-ide run
+`2026-12-22_121201Z_tools-mender_3f9d90a` (tests, marker check and the replay), TandemForge run
+`2026-12-22_121233Z_tools-mender_45a68d5`; the engine's run is linked from its changelog entry.
+
 **Open.** A "Mend log conflicts" action in the IDE's Source Control (LTX-I1); the Windows check LTX-PC-1.
 
 ### 6.2 LTX-E1 to LTX-E5 media job planner (2026-12-22)
