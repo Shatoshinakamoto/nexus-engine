@@ -24,6 +24,9 @@
   --admitted`): a key typed in upper case matched no record, so an excluded key could still win a claim and an
   admitted key counted for nothing. Keys are now lowered before use. New command page
   [nbs-queue-decentral-check](commands/nbs-queue-decentral-check.md) for the gate that checks it.
+- Plan row NBS-36: `p2pbench swarm-work` is back on nexus-p2p-network main after an accidental removal (restored as
+  `9797caee6`) and passed its unit tests and real end-to-end check again there.
+
 ## 2026-12-22 - Desktop: "I'm here" switch for remote hands (ENW-33)
 
 ### Added
