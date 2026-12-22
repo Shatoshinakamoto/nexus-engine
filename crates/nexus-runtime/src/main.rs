@@ -282,7 +282,8 @@ enum Commands {
         /// Longest answer in tokens.
         #[arg(long, default_value_t = 384)]
         max_new: usize,
-        /// Held-out rows the student answers before and after training; 0 checks the loss only.
+        /// Held-out rows the student answers before and after training; 0 checks the loss only. The rows are
+        /// compared one by one; `nexus-distil answer-rows` says how many rows a gain of a given size needs.
         #[arg(long, default_value_t = 0)]
         check_answers: usize,
         /// Signing key file; same default as `train-lora`.

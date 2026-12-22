@@ -160,6 +160,12 @@ pub struct Tick {
     pub result_cid: Option<String>,
     pub adapter: Option<PathBuf>,
     pub run: Option<Run>,
+    /// What the checked answers of `run` prove: `better`, `worse` or `no_clear_difference`. Absent when no answers
+    /// were checked. A kept adapter is proven better only when this says `better`.
+    pub answers: Option<&'static str>,
+    /// Largest share by which the lesson's adapter changes one weight matrix; the verifier allows 0.05. Absent when
+    /// the loss check already dropped the lesson.
+    pub largest_change: Option<f64>,
     /// Benchmark runs that would let more pairs be judged.
     pub missing: Vec<Missing>,
     pub refused_records: usize,
@@ -373,6 +379,7 @@ pub fn tick(
             plan_cid: Some(plans[i].clone()),
             result_cid: Some(cid),
             adapter,
+            answers: run.answers.as_ref().map(|a| a.verdict()),
             run: Some(run),
             ..base.clone()
         })
@@ -409,14 +416,18 @@ pub fn tick(
     }
     let i = best.unwrap_or(0);
     let out = c.adapters.join(format!("{}.nxu", plans[i]));
-    let run = train(&group[i].plan, &out, c.settings.steps)?.run;
+    let report = train(&group[i].plan, &out, c.settings.steps)?;
+    let (run, largest_change) = (report.run, report.largest_change);
     let kept = run.kept.then_some(out);
     let done = record(i, run, kept.clone());
     if let (Err(_), Some(file)) = (&done, kept) {
         // SECURITY: an adapter nobody signed for must not stay behind and look like a kept one (NIST AU-10).
         let _ = std::fs::remove_file(file);
     }
-    done
+    done.map(|t| Tick {
+        largest_change,
+        ..t
+    })
 }
 
 #[cfg(test)]
