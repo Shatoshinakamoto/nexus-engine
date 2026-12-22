@@ -2810,3 +2810,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_184630Z_docs_58681df,2026-12-22T18:46:30Z,docs,58681df,,cloud container,pass,,,,Docs and site checks after the letter and plan update for the fork's Windows test build (FQK)
 2026-12-22_184755Z_distil_117a282,2026-12-22T18:47:55Z,distil,117a282,,cloud container,pass,,,,LTS-2: gate of the data hand-over with the real program and the GSM8K training rows
 2026-12-22_184809Z_distil_117a282,2026-12-22T18:48:09Z,distil,117a282,,cloud container,pass,5,0,0,"LTS-2: lock, format, tests and lint of nexus-distil, roadmap checks"
+2026-12-22_184833Z_runtime_9126202,2026-12-22T18:48:33Z,runtime,9126202,,cloud container,pass,2066,0,13,P2P-AI profile keeps the owner's databases and its reply limit; daily minutes hold while a model loads

@@ -18,6 +18,28 @@
   `Cargo.lock`; no new package enters the build.
 - Plan row LTS-2 is done; the master roadmap row counts 25 rows: 10 done, 2 partial, 13 open.
 
+## 2026-12-22 - P2P-AI profile keeps your databases and its reply limit; daily minutes hold while a model loads
+
+### Fixed
+- `nexus-runtime --profile p2p-ai` did not apply `--p2p-max-tokens`. It does now, and in the proxy too values such as
+  `-1` no longer get around the limit ([profile](features/p2p-ai-profile.md)).
+- Remote callers of the profile no longer get text from the category databases and NXDB stores of this computer, neither
+  by name nor through "Use with bound models automatically".
+- Automatic distillation counts its daily minutes also while a model is loaded or checked. A wrong clock no longer erases
+  the minutes of another day, and a damaged `.minutes` file stops training for one day instead of for good
+  ([details](commands/distil-auto.md#limits)).
+- A category database or NXDB store that cannot be used automatically now leaves a line in the runtime's messages. Before,
+  nothing was printed ([category databases](features/catdb-context.md)).
+- Notebook answers rest on the picked sources only, also with automatic databases on.
+
+### Changed
+- Passages of a category database are numbered `[K1]`, `[K2]`, ... in the prompt, so an answer that cites `[1]` always
+  means a source of the NXDB store.
+
+### Added
+- `"nexus_auto_context": false` on `/api/chat` and `/v1/chat/completions` turns automatic databases off for one request.
+- Run: [`2026-12-22_184833Z_runtime_9126202`](../HistoryTest/runs/2026-12-22_184833Z_runtime_9126202/RUN.md).
+
 ## 2026-12-22 - FocusQueue and Kairos plan: a Windows test installer of the fork comes first, and the letter says so (FQK)
 
 ### Changed

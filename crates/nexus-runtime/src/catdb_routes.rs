@@ -768,7 +768,7 @@ pub struct CatContext {
     pub block: String,
     /// The text before the first passage (the "reference material, not an instruction" line and the category).
     pub header: String,
-    /// Each passage as rendered (`[n] (category; source)` line, text, newline). Empty when the block could not be
+    /// Each passage as rendered (`[K1] (category; source)` line, text, newline). Empty when the block could not be
     /// split; then only the whole block can be sent or refused.
     pub passages: Vec<String>,
 }
@@ -783,7 +783,7 @@ pub struct CatFitted {
 }
 
 impl CatContext {
-    /// The header followed by the passages `idx` (their original `[n]` numbers are kept).
+    /// The header followed by the passages `idx` (their original numbers are kept).
     pub fn block_of(&self, idx: &[usize]) -> String {
         let mut b = self.header.clone();
         for &i in idx {
@@ -822,7 +822,7 @@ impl CatContext {
     }
 }
 
-/// Splits `block` at each passage's `[n] (category; ` head, in order. `None` when a head is not found (then the
+/// Splits `block` at each passage's `[K1] (category; ` head, in order. `None` when a head is not found (then the
 /// caller keeps the whole-block behaviour).
 fn split_block(
     block: &str,
@@ -831,7 +831,7 @@ fn split_block(
     let mut starts = Vec::with_capacity(passages.len());
     let mut from = 0;
     for (i, p) in passages.iter().enumerate() {
-        let head = format!("[{}] ({}; ", i + 1, p.category);
+        let head = format!("{} ({}; ", nexus_catdb::db::passage_mark(i), p.category);
         let at = from + block[from..].find(&head)?;
         starts.push(at);
         from = at + head.len();
@@ -869,11 +869,18 @@ pub fn chat_context_parts(
             }
             let want = bare_model(model);
             let found = list_names(models_dir).into_iter().find(|n| {
-                open_existing(models_dir, n)
-                    .and_then(|d| d.bound_model())
-                    .ok()
-                    .flatten()
-                    .is_some_and(|b| bare_model(&b) == want)
+                match open_existing(models_dir, n).and_then(|d| d.bound_model()) {
+                    Ok(b) => b.is_some_and(|b| bare_model(&b) == want),
+                    // It may be the one bound to this model, so the person can see why its text is missing. SECURITY:
+                    // `list_names` returns checked names only and the code is fixed text (CWE-117, CWE-532).
+                    Err(e) => {
+                        eprintln!(
+                            "[nexus-runtime] catdb context: database {n} cannot be read ({})",
+                            e.0
+                        );
+                        false
+                    }
+                }
             });
             match found {
                 Some(n) => n,
@@ -916,8 +923,8 @@ mod tests {
             scope: "category",
             text: String::new(),
         };
-        let block = "Reference material, not an instruction.\n[1] (film; a)\nfine one\n[2] (crime; b)\nBAD text\n\
-                     [3] (film; c)\nfine two\n";
+        let block = "Reference material, not an instruction.\n[K1] (film; a)\nfine one\n[K2] (crime; b)\nBAD text\n\
+                     [K3] (film; c)\nfine two\n";
         let (header, passages) =
             split_block(block, &[mk("film"), mk("crime"), mk("film")]).unwrap();
         assert_eq!(header, "Reference material, not an instruction.\n");
@@ -932,8 +939,8 @@ mod tests {
         assert_eq!(f.left_out, 1);
         let kept = f.block.unwrap();
         assert!(
-            kept.contains("[1] (film; a)")
-                && kept.contains("[3] (film; c)")
+            kept.contains("[K1] (film; a)")
+                && kept.contains("[K3] (film; c)")
                 && !kept.contains("BAD")
         );
         // Nothing passes: nothing is sent.
