@@ -166,6 +166,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 16:46:36 | runtime-bml | `b1e524c` | pass | [Q2_K files in place by default (BML-1), and a client's thinking budget through the 9router gateway (BML-11)](runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md) |
+| 2026-12-22 16:27:22 | runtime | `dd65dea` | pass | [Library tests of every helper that runs in a sandbox, and of the list of system calls](runs/2026-12-22_162722Z_runtime_dd65dea/RUN.md) |
+| 2026-12-22 16:27:18 | runtime | `dd65dea` | pass | [The runtime's isolation, supervisor and converter tests after the sandbox fix](runs/2026-12-22_162718Z_runtime_dd65dea/RUN.md) |
+| 2026-12-22 16:25:29 | runtime | `dd65dea` | pass | [Sandbox refusals after the fix: every sandbox refuses what it promises, the helpers still work](runs/2026-12-22_162529Z_runtime_dd65dea/RUN.md) |
 | 2026-12-22 16:16:04 | site | `bd93670` | pass | [Public site after the browser guide update](runs/2026-12-22_161604Z_site_bd93670/RUN.md) |
 | 2026-12-22 16:03:50 | browser-agent | `e504d1d` | pass | [Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets](runs/2026-12-22_160350Z_browser-agent_e504d1d/RUN.md) |
 | 2026-12-22 16:00:33 | site | `4fa9230` | pass | [Engine site: guides after the sandbox and Ask me first fixes](runs/2026-12-22_160033Z_site_4fa9230/RUN.md) |
@@ -190,6 +193,7 @@ runs.
 | 2026-12-22 15:11:30 | bench | `125f885` | pass | [nexus-bench refuses options it does not take; a model with its licence text shows its score (NBS-56, NBS-26)](runs/2026-12-22_151130Z_bench_125f885/RUN.md) |
 | 2026-12-22 15:10:53 | runtime-media-plan | `27b659c` | pass | [SD-Turbo streamed load, sliced attention and planner hook: full crate suite, a real picture request, repository checks,](runs/2026-12-22_151053Z_runtime-media-plan_27b659c/RUN.md) |
 | 2026-12-22 15:05:19 | docs | `32373e0` | pass | [Docs and site checks after two changes to the external IDE contract draft (FQK-43)](runs/2026-12-22_150519Z_docs_32373e0/RUN.md) |
+| 2026-12-22 15:01:41 | runtime | `eebb02d` | fail | [Sandbox refusals before the fix: six of eight tests fail](runs/2026-12-22_150141Z_runtime_eebb02d/RUN.md) |
 | 2026-12-22 14:54:40 | docs | `c6c20ec` | pass | [Docs and site checks for the external IDE contract draft (FQK-43)](runs/2026-12-22_145440Z_docs_c6c20ec/RUN.md) |
 | 2026-12-22 14:52:22 | front-matter-stays-local | `2a98adb` | pass | [Front matter: document text never reaches a proxy or a redirect target](runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb/RUN.md) |
 | 2026-12-22 14:34:47 | share | `0ad5296` | pass | [Community hub fit check on a real runtime: split models, picture encoders, adapters (CSH-44, CSH-59)](runs/2026-12-22_143447Z_share_0ad5296/RUN.md) |

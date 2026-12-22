@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a1d2170d2a8574c07ebbe6fbf64d85aeb4b05959c694f6331a618d9c3596873d",
+   "size": 2479
+  },
+  "command.txt": {
+   "sha256": "6f4c1caf4fe8e235879290bc6356cf8c46762c40b2aea1b6ed298d37e6c8a306",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "a4fb0cea80fb05b966d07dd6d445ca349c5dbb8df1f3ef250ddbc403c57ff97d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "9cc4a5b84e19caa53d80371aebb7db08e9f772d3c2e892d2adb2339eafe0617a",
+   "size": 9308
+  },
+  "results/summary.txt": {
+   "sha256": "633ff9429ee48f7cbce54d1c644de09ce761692ec3bb01e6c45c9db96d0ef4ab",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1d6c63c8e6bde4a167159f186971277234199a618c327e2f39bec39846198b35",
+  "run_id": "2026-12-22_143447Z_share_0ad5296"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/engine-sandbox-refusals-179795117910327",
+  "collected_utc": "",
+  "commit": "eebb02d892994655fd12d7671dd5504758da52c4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T15:01:41Z",
+  "dirty": false,
+  "duration_s": 4.9,
+  "exit_code": 101,
+  "failed": 6,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_150141Z_runtime_eebb02d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Audit and finish all roadmaps",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sandbox refusals before the fix: six of eight tests fail",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

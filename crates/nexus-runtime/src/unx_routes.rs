@@ -639,6 +639,8 @@ pub async fn handle_v1_nexus_isolation() -> Response {
         json!({
             "target": target.as_str(),
             "denied_syscalls": crate::isolation::denied_syscalls(target),
+            // null for a profile that refuses a list and allows the rest
+            "allowed_syscalls": target.sandbox().allowed_only(),
             "rlimits": crate::isolation::rlimits(target)
                 .iter()
                 .map(|&(r, cur, max)| json!({
@@ -653,6 +655,8 @@ pub async fn handle_v1_nexus_isolation() -> Response {
     Json(json!({
         "platform": crate::isolation::PlatformId::current().as_str(),
         "linux_enforced": crate::isolation::linux_enforced(),
+        // Every sandbox answers "no such call" from this number on: nobody has looked at those calls yet.
+        "first_unreviewed_syscall": crate::syscall_policy::FIRST_UNREVIEWED,
         "targets": {
             "cpu-parser": target_json(crate::isolation::IsolationTarget::CpuParser),
             "gpu-helper": target_json(crate::isolation::IsolationTarget::GpuHelper),
@@ -662,7 +666,7 @@ pub async fn handle_v1_nexus_isolation() -> Response {
             .iter()
             .map(|&(name, detail)| json!({ "limit": name, "detail": detail }))
             .collect::<Vec<_>>(),
-        "self_imprisonment": "the cpu parser installs its full filter at startup (a pre-exec install would block its own execve); every hardening failure aborts the child",
+        "self_imprisonment": "the cpu parser starts under a filter that lets it read files and change none, and installs its full filter itself at startup, an allow-list (a pre-exec install would block its own execve); every hardening failure aborts the child",
     }))
     .into_response()
 }

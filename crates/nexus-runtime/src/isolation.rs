@@ -4,7 +4,7 @@
 //!
 //! The spec (`docs/specs/unx-backend-protocol-and-isolation.md` §3.2, measured
 //! by the `UNX-RUN-21` spike) fixes two profile targets - the **CPU parser**
-//! (read-only, single inherited handle, no network, no extra file access, no
+//! (read-only, single inherited handle, no network, no file access, no
 //! exec) and the **GPU helper** (network denied before any code runs, read-only
 //! model handles, a scratch dir, GPU adapter access) - and names the kernel
 //! mechanism per platform. This module is the runtime-side implementation:
@@ -15,13 +15,15 @@
 //! - on Linux `x86_64` the layers are **enforced**, not declared:
 //!   `PR_SET_NO_NEW_PRIVS`, `PR_SET_PDEATHSIG(SIGKILL)`, `setrlimit`, a
 //!   best-effort `unshare(CLONE_NEWUSER | CLONE_NEWNET)` and a seccomp-cBPF
-//!   filter denying the syscall set of the target. The GPU helper's filter is
-//!   installed **before** `execve` (it allows `execve`; the loader needs file
-//!   opens, which the GPU profile does not deny). The CPU parser's full filter
-//!   (network *plus* open/unlink/exec) would block its own `execve`, so the
-//!   child installs it itself at startup via [`self_imprison`] - the
-//!   self-imprisonment pattern from the spike; the filter denies
-//!   `SECCOMP_RET_ERRNO | EPERM` and is installed only after
+//!   filter. Which calls a filter refuses is decided in one place for every
+//!   sandbox, [`crate::syscall_policy`]. Each helper has a filter **before**
+//!   `execve`: the GPU helper's refuses the network, the CPU parser's lets it
+//!   read files and change none (its loader has to open libraries). The
+//!   parser's full filter would block its own `execve`, so the child installs
+//!   it itself at startup via [`self_imprison`] - the self-imprisonment
+//!   pattern from the spike. From then on only its memory, its threads, the
+//!   clocks and the descriptors that it already has are left to it. Refusals
+//!   are `SECCOMP_RET_ERRNO | EPERM`; a filter is installed only after
 //!   `PR_SET_NO_NEW_PRIVS`, which cannot be unset.
 //! - the supervisor (`UNX-RUN-02`) carries an optional
 //!   [`IsolationTarget`] on its spec and applies [`pre_exec_hardening`] at
@@ -43,13 +45,15 @@
 //! No absolute path is emitted; layer names and notes are display-safe
 //! (`CWE-200`).
 
+use crate::syscall_policy::Sandbox;
 use serde::{Deserialize, Serialize};
 
 /// Which profile a helper runs under (spec §3.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum IsolationTarget {
-    /// Read-only parser / sandbox converter: no network, no extra file
-    /// access, no exec; one inherited input handle.
+    /// Read-only parser / sandbox converter: no network, no file changes and,
+    /// once it has imprisoned itself, no file access and no exec; one
+    /// inherited input handle.
     CpuParser,
     /// GPU inference / production helper: network denied before exec,
     /// read-only model handles, scratch dir, GPU adapter access.
@@ -62,6 +66,24 @@ impl IsolationTarget {
         match self {
             IsolationTarget::CpuParser => "cpu-parser",
             IsolationTarget::GpuHelper => "gpu-helper",
+        }
+    }
+
+    /// The strictest filter of this profile: what a helper of the profile is
+    /// left with while it works on its input.
+    pub fn sandbox(self) -> Sandbox {
+        match self {
+            IsolationTarget::CpuParser => Sandbox::Parser,
+            IsolationTarget::GpuHelper => Sandbox::GpuHelper,
+        }
+    }
+
+    /// The filter that is installed before the helper's own `execve`, so it has
+    /// to leave `execve` and the opens of the loader allowed.
+    fn sandbox_before_exec(self) -> Sandbox {
+        match self {
+            IsolationTarget::CpuParser => Sandbox::ReadOnly,
+            IsolationTarget::GpuHelper => Sandbox::GpuHelper,
         }
     }
 }
@@ -165,21 +187,39 @@ pub fn declared_layers(
             ),
             layer(
                 "no-network",
-                "seccomp-cBPF denies socket/socketpair/connect/accept/accept4/bind/listen with EPERM (UNX-SEC-13)",
+                "seccomp-cBPF installed BEFORE execve denies socket/socketpair/connect/accept/accept4/bind/listen and io_uring with EPERM (UNX-SEC-13)",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "no-file-changes",
+                "seccomp-cBPF installed BEFORE execve denies every call that creates, empties, renames, links, removes or re-dates a file, and opens files for reading only",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "no-other-processes",
+                "seccomp-cBPF installed BEFORE execve denies ptrace, process_vm_readv/writev, process_madvise and pidfd_getfd with EPERM",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "no-kernel-controls",
+                "seccomp-cBPF installed BEFORE execve denies namespaces, mounts, kernel keys, bpf, performance events and kernel modules, and typing into the terminal that the runtime was started from (TIOCSTI, TIOCLINUX)",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
             layer(
                 "no-extra-file-access",
-                "seccomp-cBPF denies open/openat/unlink/unlinkat with EPERM; only the inherited handle is readable",
+                "after self-imprisonment an allow-list leaves the child its memory, threads, clocks and the descriptors it already has; opening, naming or looking at any other file answers EPERM",
                 e,
-                "declared for linux; enforced by the x86_64 build",
+                "declared for linux; a helper that imprisons itself (UNX-RUN-03) has it on the x86_64 build",
             ),
             layer(
                 "no-exec",
-                "seccomp-cBPF denies execve/execveat with EPERM; the filter is installed by the child itself after exec (self-imprisonment), because a pre-exec install would block its own execve",
+                "the same allow-list refuses execve/execveat and new processes; it is installed by the child itself after exec (self-imprisonment), because a pre-exec install would block its own execve",
                 e,
-                "declared for linux; enforced by the x86_64 build",
+                "declared for linux; a helper that imprisons itself (UNX-RUN-03) has it on the x86_64 build",
             ),
             layer(
                 "namespace-isolation",
@@ -197,7 +237,7 @@ pub fn declared_layers(
         (PlatformId::Linux, IsolationTarget::GpuHelper) => vec![
             layer(
                 "single-handle-input",
-                "model files are opened read-only by the runtime and passed as handles; the scratch dir is the only writable location",
+                "model files are opened read-only by the runtime and passed as handles; which other files the helper opens is limited only by path-confinement below",
                 e,
                 "declared for linux; the spawn path passes the handles",
             ),
@@ -221,7 +261,19 @@ pub fn declared_layers(
             ),
             layer(
                 "no-network",
-                "seccomp-cBPF installed BEFORE execve denies socket/socketpair/connect/accept/accept4/bind/listen with EPERM (execve stays allowed so the filter can be applied pre-exec)",
+                "seccomp-cBPF installed BEFORE execve denies socket/socketpair/connect/accept/accept4/bind/listen and io_uring with EPERM (execve stays allowed so the filter can be applied pre-exec)",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "no-other-processes",
+                "seccomp-cBPF installed BEFORE execve denies ptrace, process_vm_readv/writev, process_madvise and pidfd_getfd with EPERM",
+                e,
+                "declared for linux; enforced by the x86_64 build",
+            ),
+            layer(
+                "no-kernel-controls",
+                "seccomp-cBPF installed BEFORE execve denies namespaces, mounts, kernel keys, bpf, performance events and kernel modules, and typing into the terminal that the runtime was started from (TIOCSTI, TIOCLINUX)",
                 e,
                 "declared for linux; enforced by the x86_64 build",
             ),
@@ -351,30 +403,12 @@ pub fn profile(target: IsolationTarget) -> Vec<IsolationLayer> {
     declared_layers(PlatformId::current(), target, linux_enforced())
 }
 
-/// The x86_64 syscall numbers the target's seccomp filter denies.
-/// The CPU parser denies the network family plus file access and exec;
-/// the GPU helper denies only the network family (its filter is
-/// installed pre-exec, so `execve` must stay allowed).
+/// The x86_64 syscall numbers that a helper of this profile is refused while it
+/// works on its input, whatever their arguments are (ascending). The groups
+/// behind the numbers are in [`crate::syscall_policy`]; for the CPU parser this
+/// is every call that is not on its short allow-list.
 pub fn denied_syscalls(target: IsolationTarget) -> &'static [u32] {
-    const NETWORK: &[u32] = &[41, 53, 42, 43, 288, 49, 50]; // socket, socketpair, connect, accept, accept4, bind, listen
-    const PARSER_EXTRA: &[u32] = &[2, 257, 87, 263, 59, 322]; // open, openat, unlink, unlinkat, execve, execveat
-    static PARSER_DENIED: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
-    match target {
-        IsolationTarget::CpuParser => PARSER_DENIED
-            .get_or_init(|| concat_sorted(NETWORK, PARSER_EXTRA))
-            .as_slice(),
-        IsolationTarget::GpuHelper => NETWORK,
-    }
-}
-
-/// Merged, ascending, deduplicated - the filter is deterministic.
-fn concat_sorted(a: &[u32], b: &[u32]) -> Vec<u32> {
-    let mut v = Vec::with_capacity(a.len() + b.len());
-    v.extend_from_slice(a);
-    v.extend_from_slice(b);
-    v.sort_unstable();
-    v.dedup();
-    v
+    target.sandbox().denied()
 }
 
 /// The rlimit set the target is spawned with
@@ -427,19 +461,12 @@ pub fn job_object_limits() -> &'static [(&'static str, &'static str)] {
 // --- Linux enforcement (x86_64; no libc crate dependency) -------------------
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-mod linux {
-    pub const AUDIT_ARCH_X86_64: u32 = 0xC000_003E;
-    pub const BPF_LD_W_ABS: u16 = 0x20;
-    pub const BPF_JMP_JEQ_K: u16 = 0x15;
-    /// `BPF_JMP | BPF_JGE | BPF_K`.
-    pub const BPF_JMP_JGE_K: u16 = 0x35;
-    /// `__X32_SYSCALL_BIT`: x32-ABI calls carry the x86_64 architecture
-    /// word, so the number check must refuse this whole range.
-    pub const X32_SYSCALL_BIT: u32 = 0x4000_0000;
-    pub const BPF_RET_K: u16 = 0x06;
-    pub const SECCOMP_RET_ERRNO_EPERM: u32 = 0x0005_0001;
-    pub const SECCOMP_RET_ALLOW: u32 = 0x7fff_0000;
+pub(crate) mod linux {
+    use crate::syscall_policy::{SockFProg, SockFilter};
+
     pub const SECCOMP_SET_MODE_FILTER: u64 = 1;
+    /// `SECCOMP_FILTER_FLAG_TSYNC`: the filter goes to every thread of the process.
+    pub const SECCOMP_FILTER_FLAG_TSYNC: u64 = 1;
     pub const SYS_SECCOMP: i64 = 317;
     pub const SYS_UNSHARE: i64 = 272;
     pub const CLONE_NEWUSER_NET: u64 = 0x1000_0000 | 0x4000_0000;
@@ -459,243 +486,42 @@ mod linux {
         pub max: u64,
     }
 
-    #[repr(C)]
-    pub struct SockFilter {
-        pub code: u16,
-        pub jt: u8,
-        pub jf: u8,
-        pub k: u32,
-    }
-
-    #[repr(C)]
-    pub struct SockFProg {
-        pub len: u16,
-        pub filter: *const SockFilter,
-    }
-
-    /// Builds the target's seccomp cBPF program. Layout (deterministic,
-    /// pinned by tests), with `l = denied.len()`:
+    /// Installs `program` as a seccomp filter of this thread, or of every thread
+    /// of the process when `all_threads` is set.
     ///
-    /// ```text
-    /// [0]        LD  arch
-    /// [1]        JEQ AUDIT_ARCH_X86_64 ? next : EPERM      (foreign arch)
-    /// [2]        LD  nr
-    /// [3]        JGE X32_SYSCALL_BIT  ? EPERM : next       (x32 ABI)
-    /// [4..4+l)   JEQ denied[i]        ? EPERM : next
-    /// [4+l]      RET ALLOW
-    /// [5+l]      RET EPERM
-    /// ```
+    /// One system call and no allocation, so it may run between `fork` and
+    /// `execve` (CWE-364). The caller has set `PR_SET_NO_NEW_PRIVS`, which the
+    /// kernel asks for.
     ///
-    /// SECURITY: an earlier layout had the jump targets of the number
-    /// compares the wrong way round (a miss jumped to EPERM), which denied
-    /// every syscall, and it had no x32 check, so `socket | 0x40000000`
-    /// would have passed a correct list (CWE-184, CWE-693).
-    ///
-    /// # Panics
-    /// When the deny list is so long that a jump no longer fits in the
-    /// 8-bit offset of cBPF (more than 250 entries); the lists here are
-    /// fixed and far shorter, and a test pins that.
-    pub fn build_seccomp_program(denied: &[u32]) -> Vec<SockFilter> {
-        let l = denied.len();
-        assert!(l <= 250, "seccomp deny list too long for 8-bit jumps");
-        let eperm_at = 5 + l;
-        let mut p = Vec::with_capacity(6 + l);
-        // [0] arch = seccomp_data.arch (offset 4).
-        p.push(SockFilter {
-            code: BPF_LD_W_ABS,
-            jt: 0,
-            jf: 0,
-            k: 4,
-        });
-        // [1] arch != AUDIT_ARCH_X86_64 -> EPERM (foreign arch never runs).
-        p.push(SockFilter {
-            code: BPF_JMP_JEQ_K,
-            jt: 0,
-            jf: (eperm_at - 2) as u8,
-            k: AUDIT_ARCH_X86_64,
-        });
-        // [2] nr = seccomp_data.nr (offset 0).
-        p.push(SockFilter {
-            code: BPF_LD_W_ABS,
-            jt: 0,
-            jf: 0,
-            k: 0,
-        });
-        // [3] x32 numbers -> EPERM.
-        p.push(SockFilter {
-            code: BPF_JMP_JGE_K,
-            jt: (eperm_at - 4) as u8,
-            jf: 0,
-            k: X32_SYSCALL_BIT,
-        });
-        // [4..4+l) a denied syscall jumps to EPERM; a miss falls through.
-        for (i, nr) in denied.iter().enumerate() {
-            let here = 4 + i;
-            p.push(SockFilter {
-                code: BPF_JMP_JEQ_K,
-                jt: (eperm_at - here - 1) as u8,
-                jf: 0,
-                k: *nr,
-            });
-        }
-        // [4+l] no compare matched: allowed.
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ALLOW,
-        });
-        // [5+l] every refusal lands here.
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ERRNO_EPERM,
-        });
-        p
-    }
-
-    /// `BPF_JMP | BPF_JSET | BPF_K`: jump when `acc & k != 0`.
-    pub const BPF_JMP_JSET_K: u16 = 0x45;
-    /// `open(2)` flags that can change a file or create one: `O_WRONLY | O_RDWR | O_CREAT | O_TRUNC` (x86_64
-    /// values 0o1, 0o2, 0o100, 0o1000). `O_TMPFILE` needs `O_WRONLY` or `O_RDWR`, so it is covered too.
-    pub const OPEN_WRITE_FLAGS: u32 = 0o1 | 0o2 | 0o100 | 0o1000;
-    pub const SYS_OPEN: u32 = 2;
-    pub const SYS_OPENAT: u32 = 257;
-    /// `openat2` passes its flags in a struct a filter cannot read, so it is refused whole.
-    pub const SYS_OPENAT2: u32 = 437;
-    /// Offset of the low 32 bits of `seccomp_data.args[i]` (little-endian x86_64): 16 + 8 * i.
-    pub const fn arg_low(i: u32) -> u32 {
-        16 + 8 * i
-    }
-
-    /// Builds the read-only helper filter (NXDB-39): like [`build_seccomp_program`], plus a check of the
-    /// `open` / `openat` flags so a file can only be opened for reading, and `openat2` refused. Layout, with
-    /// `l = denied.len()`, `E = EPERM`, `A = ALLOW`:
-    ///
-    /// ```text
-    /// [0]        LD  arch
-    /// [1]        JEQ AUDIT_ARCH_X86_64 ? next : E          (foreign arch)
-    /// [2]        LD  nr
-    /// [3]        JGE X32_SYSCALL_BIT  ? E : next           (x32 ABI)
-    /// [4]        JEQ open    ? next : [7]
-    /// [5]        LD  args[1] (low word: the flags)
-    /// [6]        JSET OPEN_WRITE_FLAGS ? E : A
-    /// [7]        JEQ openat  ? next : [10]
-    /// [8]        LD  args[2] (low word: the flags)
-    /// [9]        JSET OPEN_WRITE_FLAGS ? E : A
-    /// [10]       JEQ openat2 ? E : next
-    /// [11..11+l) JEQ denied[i] ? E : next
-    /// [11+l]     RET ALLOW
-    /// [12+l]     RET EPERM
-    /// ```
-    ///
-    /// SECURITY: number-only filters cannot stop `open(path, O_TRUNC)`, which empties an existing file, or
-    /// `O_CREAT`, which makes a new one; this filter can (CWE-732, NIST SC-39). Only the low 32 bits of the flags
-    /// are read: `open` flags are an `int`, so the kernel ignores the high bits too.
-    ///
-    /// # Panics
-    /// When the deny list is longer than 240 entries (8-bit jump offsets).
-    pub fn build_read_only_program(denied: &[u32]) -> Vec<SockFilter> {
-        let l = denied.len();
-        assert!(l <= 240, "seccomp deny list too long for 8-bit jumps");
-        let allow_at = 11 + l;
-        let eperm_at = 12 + l;
-        let ins = |code: u16, jt: usize, jf: usize, k: u32| SockFilter {
-            code,
-            jt: jt as u8,
-            jf: jf as u8,
-            k,
+    /// # Errors
+    /// The kernel's error. SECURITY: the caller must not go on then (fail
+    /// closed, CWE-636).
+    pub fn load_filter(program: &[SockFilter], all_threads: bool) -> std::io::Result<()> {
+        let prog = SockFProg {
+            len: program.len() as u16,
+            filter: program.as_ptr(),
         };
-        let mut p = Vec::with_capacity(13 + l);
-        p.push(ins(BPF_LD_W_ABS, 0, 0, 4));
-        p.push(ins(BPF_JMP_JEQ_K, 0, eperm_at - 2, AUDIT_ARCH_X86_64));
-        p.push(ins(BPF_LD_W_ABS, 0, 0, 0));
-        p.push(ins(BPF_JMP_JGE_K, eperm_at - 4, 0, X32_SYSCALL_BIT));
-        // [4..7) open: flags are the second argument.
-        p.push(ins(BPF_JMP_JEQ_K, 0, 2, SYS_OPEN));
-        p.push(ins(BPF_LD_W_ABS, 0, 0, arg_low(1)));
-        p.push(ins(
-            BPF_JMP_JSET_K,
-            eperm_at - 7,
-            allow_at - 7,
-            OPEN_WRITE_FLAGS,
-        ));
-        // [7..10) openat: flags are the third argument.
-        p.push(ins(BPF_JMP_JEQ_K, 0, 2, SYS_OPENAT));
-        p.push(ins(BPF_LD_W_ABS, 0, 0, arg_low(2)));
-        p.push(ins(
-            BPF_JMP_JSET_K,
-            eperm_at - 10,
-            allow_at - 10,
-            OPEN_WRITE_FLAGS,
-        ));
-        // [10] openat2: refused whole.
-        p.push(ins(BPF_JMP_JEQ_K, eperm_at - 11, 0, SYS_OPENAT2));
-        for (i, nr) in denied.iter().enumerate() {
-            let here = 11 + i;
-            p.push(ins(BPF_JMP_JEQ_K, eperm_at - here - 1, 0, *nr));
+        let flags = if all_threads {
+            SECCOMP_FILTER_FLAG_TSYNC
+        } else {
+            0
+        };
+        // SAFETY: `prog` and the instructions it points to live until the call
+        // returns; the kernel copies them.
+        match unsafe {
+            syscall(
+                SYS_SECCOMP,
+                SECCOMP_SET_MODE_FILTER,
+                flags,
+                &prog as *const SockFProg,
+            )
+        } {
+            0 => Ok(()),
+            // With the flag, a positive answer is the id of a thread that could
+            // not take the filter over; no thread has it then.
+            1.. => Err(std::io::ErrorKind::ResourceBusy.into()),
+            _ => Err(std::io::Error::last_os_error()),
         }
-        p.push(ins(BPF_RET_K, 0, 0, SECCOMP_RET_ALLOW));
-        p.push(ins(BPF_RET_K, 0, 0, SECCOMP_RET_ERRNO_EPERM));
-        p
-    }
-
-    /// Reference evaluator of a cBPF program over one `(arch, nr)` pair,
-    /// used by the tests to prove the jump layout (a real kernel install
-    /// is covered by the integration probe). Supports only the opcodes
-    /// [`build_seccomp_program`] emits; anything else returns `None`.
-    #[cfg(test)]
-    pub fn evaluate(program: &[SockFilter], arch: u32, nr: u32) -> Option<u32> {
-        evaluate_args(program, arch, nr, &[0; 6])
-    }
-
-    /// [`evaluate`] with the call's six arguments (the low 32-bit words are readable, as in
-    /// [`build_read_only_program`]; `JSET` supported).
-    #[cfg(test)]
-    pub fn evaluate_args(
-        program: &[SockFilter],
-        arch: u32,
-        nr: u32,
-        args: &[u64; 6],
-    ) -> Option<u32> {
-        let mut acc = 0u32;
-        let mut pc = 0usize;
-        // A program of n instructions runs at most n steps: jumps only go forward.
-        for _ in 0..=program.len() {
-            let ins = program.get(pc)?;
-            match ins.code {
-                BPF_LD_W_ABS => {
-                    acc = match ins.k {
-                        0 => nr,
-                        4 => arch,
-                        // Low word of args[i] (little-endian), high word at +4.
-                        k if (16..64).contains(&k) && k % 4 == 0 => {
-                            let a = args[((k - 16) / 8) as usize];
-                            if (k - 16) % 8 == 0 {
-                                a as u32
-                            } else {
-                                (a >> 32) as u32
-                            }
-                        }
-                        _ => return None,
-                    };
-                    pc += 1;
-                }
-                BPF_JMP_JSET_K => {
-                    pc += 1 + if acc & ins.k != 0 { ins.jt } else { ins.jf } as usize;
-                }
-                BPF_JMP_JEQ_K => {
-                    pc += 1 + if acc == ins.k { ins.jt } else { ins.jf } as usize;
-                }
-                BPF_JMP_JGE_K => {
-                    pc += 1 + if acc >= ins.k { ins.jt } else { ins.jf } as usize;
-                }
-                BPF_RET_K => return Some(ins.k),
-                _ => return None,
-            }
-        }
-        None
     }
 
     // --- NXDB-52: Landlock (Linux 5.13+), the store writer's file-system jail -------------------------------------
@@ -838,27 +664,16 @@ mod linux {
         Ok(ruleset)
     }
 
-    /// Installs the target's filter in THIS process. Aborts on failure
-    /// (fail closed). Requires `PR_SET_NO_NEW_PRIVS` (set here).
+    /// Installs the target's full filter in THIS process, all threads included.
+    /// Aborts on failure (fail closed). Requires `PR_SET_NO_NEW_PRIVS` (set here).
     pub fn install_seccomp(target: crate::isolation::IsolationTarget) {
-        unsafe {
-            if prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
-                std::process::abort();
-            }
-            let program = build_seccomp_program(crate::isolation::denied_syscalls(target));
-            let prog = SockFProg {
-                len: program.len() as u16,
-                filter: program.as_ptr(),
-            };
-            if syscall(
-                SYS_SECCOMP,
-                SECCOMP_SET_MODE_FILTER,
-                0u64,
-                &prog as *const SockFProg,
-            ) != 0
-            {
-                std::process::abort();
-            }
+        // SAFETY: a plain call without pointers.
+        if unsafe { prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) } != 0 {
+            std::process::abort();
+        }
+        let program = crate::syscall_policy::filter(target.sandbox());
+        if load_filter(&program, true).is_err() {
+            std::process::abort();
         }
     }
 }
@@ -875,8 +690,9 @@ pub struct PreExecPlan {
     /// Extra rlimits applied after the target's own (NTI-104: the jailed OCR tool lowers AS/CPU/FSIZE/NOFILE).
     /// Lowering only: a value above the target's hard limit fails the spawn (fail closed).
     extra_rlimits: &'static [(i32, u64, u64)],
+    /// The seccomp filter that is installed right before `execve`; every plan has one.
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-    program: Option<Vec<linux::SockFilter>>,
+    program: Vec<crate::syscall_policy::SockFilter>,
     /// NXDB-52: a Landlock ruleset built in the parent; the child restricts itself with it before the seccomp
     /// filter (None: no file-system jail).
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -885,83 +701,37 @@ pub struct PreExecPlan {
 
 /// Builds the [`PreExecPlan`] for `target`. Call it in the parent, then
 /// move the plan into the `pre_exec` closure.
+///
+/// SECURITY: the CPU parser's plan carries the read-only filter, so a program
+/// with that profile reaches no network and changes no file from its first
+/// instruction on, also when it never calls [`self_imprison`]. (Until
+/// 2026-12-22 such a program had no filter at all, CWE-693.)
 pub fn pre_exec_plan(target: IsolationTarget) -> PreExecPlan {
-    PreExecPlan {
-        target,
-        extra_rlimits: &[],
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        program: (target == IsolationTarget::GpuHelper)
-            .then(|| linux::build_seccomp_program(denied_syscalls(target))),
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        landlock: None,
-    }
+    plan_with(target, target.sandbox_before_exec())
 }
 
-/// x86_64 numbers the jailed OCR tool may not call (NTI-104): the network family plus every call that deletes,
-/// renames, links, creates directories, truncates or changes owners/modes of files, and ptrace. `execve` stays
-/// allowed because the filter is installed before the tool's own exec. With `RLIMIT_FSIZE 0` on top, the tool can
-/// read files but cannot change any file's content or name (it can still create an EMPTY file through `open`,
-/// whose flags cBPF on syscall numbers cannot inspect; documented residual risk).
-pub const OCR_TOOL_DENIED: &[u32] = &[
-    41, 42, 43, 49, 50, 53, 76, 77, 82, 83, 84, 85, 86, 87, 88, 90, 91, 92, 93, 94, 101, 258, 260,
-    263, 264, 265, 266, 268, 288, 316,
-];
-
-/// x86_64 numbers a read-only helper may not call (NXDB-39, the `nxdb` composer): [`OCR_TOOL_DENIED`] plus calls
-/// that change files another way or reach other processes: `utime` (132), `mknod` (133), `setxattr` / `lsetxattr`
-/// / `fsetxattr` (188-190), `removexattr` / `lremovexattr` / `fremovexattr` (197-199), `utimes` (235), `mknodat`
-/// (259), `futimesat` (261), `utimensat` (280), `process_vm_readv` / `process_vm_writev` (310, 311) and
-/// `io_uring_setup` / `io_uring_enter` / `io_uring_register` (425-427, whose queued opens a filter never sees).
-/// Used with [`pre_exec_plan_read_only`], whose filter also refuses `open` / `openat` with write flags.
-pub const READ_ONLY_HELPER_DENIED: &[u32] = &[
-    41, 42, 43, 49, 50, 53, 76, 77, 82, 83, 84, 85, 86, 87, 88, 90, 91, 92, 93, 94, 101, 132, 133,
-    188, 189, 190, 197, 198, 199, 235, 258, 259, 260, 261, 263, 264, 265, 266, 268, 280, 288, 310,
-    311, 316, 425, 426, 427,
-];
-
-/// A [`PreExecPlan`] for a helper that may only READ files (NXDB-39): the target's rlimits, and a filter that
-/// denies [`READ_ONLY_HELPER_DENIED`], refuses `open` / `openat` with `O_WRONLY`, `O_RDWR`, `O_CREAT` or
-/// `O_TRUNC`, and refuses `openat2` (see `build_read_only_program`). Unlike [`OCR_TOOL_DENIED`] alone, the helper
-/// can neither empty a file (`O_TRUNC`) nor create one (CWE-732, NIST SC-39).
+/// A [`PreExecPlan`] for a helper that may only READ files (NXDB-39, NTI-104): the target's rlimits, and the
+/// [`Sandbox::ReadOnly`] filter. It lets `open` / `openat` through only without a flag that writes, creates or
+/// empties a file (CWE-732, NIST SC-39).
 pub fn pre_exec_plan_read_only(target: IsolationTarget) -> PreExecPlan {
-    PreExecPlan {
-        target,
-        extra_rlimits: &[],
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        program: Some(linux::build_read_only_program(READ_ONLY_HELPER_DENIED)),
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        landlock: None,
-    }
+    plan_with(target, Sandbox::ReadOnly)
 }
 
-/// A [`PreExecPlan`] with the target's rlimits and namespaces but the given seccomp deny list instead of the
-/// target's own (installed pre-exec, so the list must not contain `execve`). Used for the OCR tool (NTI-104).
-pub fn pre_exec_plan_denying(target: IsolationTarget, denied: &'static [u32]) -> PreExecPlan {
+/// The plan with the target's rlimits and the filter of `sandbox`, which must leave `execve` allowed.
+fn plan_with(target: IsolationTarget, sandbox: Sandbox) -> PreExecPlan {
     debug_assert!(
-        !denied.contains(&59) && !denied.contains(&322),
-        "a pre-exec filter must allow execve"
+        !sandbox.denied().contains(&59),
+        "a filter that comes before execve must allow it"
     );
     PreExecPlan {
         target,
         extra_rlimits: &[],
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        program: Some(linux::build_seccomp_program(denied)),
+        program: crate::syscall_policy::filter(sandbox),
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         landlock: None,
     }
 }
-
-/// x86_64 numbers the NXDB store writer may not call (NXDB-52): the network family (`socket` 41, `connect` 42,
-/// `accept` 43, `bind` 49, `listen` 50, `socketpair` 53, `accept4` 288), `symlink` / `symlinkat` (88, 266), the
-/// owner changes (`chown` 92, `fchown` 93, `lchown` 94, `fchownat` 260), `ptrace` (101), `mknod` / `mknodat` (133,
-/// 259), `pivot_root` (155), `chroot` (161), `mount` / `umount2` (165, 166), the extended-attribute calls (188-190,
-/// 197-199), `process_vm_readv` / `writev` (310, 311) and `io_uring` (425-427, whose queued operations a filter
-/// never sees). Opens, renames, unlinks and hard links stay allowed: the writer needs them INSIDE its store, and
-/// the Landlock ruleset of [`pre_exec_plan_store_writer`] refuses them everywhere else.
-pub const STORE_WRITER_DENIED: &[u32] = &[
-    41, 42, 43, 49, 50, 53, 88, 92, 93, 94, 101, 133, 155, 161, 165, 166, 188, 189, 190, 197, 198,
-    199, 259, 260, 266, 288, 310, 311, 425, 426, 427,
-];
 
 /// Rlimits the store writer gets on top of its target's (`resource, cur, max`; Linux numbers): 4 GiB of address
 /// space (RLIMIT_AS 9), files of at most 1 GiB (RLIMIT_FSIZE 1: the largest file an edit writes is a 64 MiB research
@@ -984,7 +754,8 @@ pub fn landlock_abi() -> u32 {
 /// NXDB-52: the jail of the `nxdb` helper when it WRITES a store: it may read and execute only under `read_roots`
 /// (system library folders and the helper's own folder) and the store, and may create, change, rename or remove
 /// files only inside `store` (Landlock path-beneath rules, built here in the parent); plus no-new-privs,
-/// die-with-parent, the store-writer rlimits and the [`STORE_WRITER_DENIED`] seccomp filter.
+/// die-with-parent, the store-writer rlimits and the [`Sandbox::StoreWriter`] seccomp filter, which leaves the file
+/// changes that a writer needs to the Landlock rules.
 ///
 /// # Errors
 /// `landlock_unavailable` (the kernel has no Landlock), `jail_setup` (a rule could not be added),
@@ -1006,8 +777,8 @@ pub fn pre_exec_plan_store_writer(
             // writer cannot use); the writer's own lower limits follow (STORE_WRITER_RLIMITS).
             target: IsolationTarget::GpuHelper,
             extra_rlimits: STORE_WRITER_RLIMITS,
-            program: Some(linux::build_seccomp_program(STORE_WRITER_DENIED)),
             landlock: Some(ruleset),
+            ..plan_with(IsolationTarget::GpuHelper, Sandbox::StoreWriter)
         })
     }
     #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
@@ -1028,9 +799,9 @@ impl PreExecPlan {
 
 /// The hardening applied in the parent's `pre_exec` (before `execve`):
 /// no-new-privs, die-with-parent, the target's rlimits, the best-effort
-/// namespace isolation and - for the GPU helper only - the seccomp
-/// filter (it allows `execve`). The CPU parser installs its full filter
-/// itself via [`self_imprison`] after exec.
+/// namespace isolation and the plan's seccomp filter (it allows `execve`).
+/// The CPU parser installs its full filter itself via [`self_imprison`]
+/// after exec.
 ///
 /// # Errors
 /// The OS error of the first hard step that failed. `Command::spawn` then
@@ -1073,22 +844,9 @@ pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
                     return Err(std::io::Error::last_os_error());
                 }
             }
-            if let Some(program) = &plan.program {
-                // SECURITY: no allocation here; the program came from the parent.
-                let prog = SockFProg {
-                    len: program.len() as u16,
-                    filter: program.as_ptr(),
-                };
-                if syscall(
-                    SYS_SECCOMP,
-                    SECCOMP_SET_MODE_FILTER,
-                    0u64,
-                    &prog as *const SockFProg,
-                ) != 0
-                {
-                    return Err(std::io::Error::last_os_error());
-                }
-            }
+            // SECURITY: the filter comes last, because the steps above need calls that it refuses. No allocation
+            // here; the program came from the parent.
+            load_filter(&plan.program, false)?;
         }
         Ok(())
     }
@@ -1105,9 +863,11 @@ pub fn pre_exec_hardening(plan: &PreExecPlan) -> std::io::Result<()> {
 }
 
 /// The CPU parser's self-imprisonment: called by the child at startup,
-/// before touching any input. Installs the target's **full** filter
-/// (network + file access + exec for the parser). Every failure aborts -
-/// a parser that cannot imprison itself must not read a byte.
+/// before touching any input. Installs the target's **full** filter on every
+/// thread. For the parser that is an allow-list: its own memory, threads and
+/// clocks, and reading and writing the descriptors it already has; no other
+/// file, no network, no exec, no other process. Every failure aborts - a
+/// parser that cannot imprison itself must not read a byte.
 ///
 /// On platforms this build cannot enforce, this **aborts** as well:
 /// the caller asked for a guarantee this process cannot give.
@@ -1132,6 +892,8 @@ pub fn self_imprison(target: IsolationTarget) {
 /// - CWE-426: requires an absolute path to an existing regular file before clearing `PATH`.
 /// - CWE-250 / CWE-400 / CWE-770: Unix `setpgid(0, 0)` + `-pid` `SIGKILL` ensures grandchildren are
 ///   also terminated when `timeout` expires; `pre_exec_hardening(CpuParser)` caps memory/fds/fsize/cpu.
+/// - NIST SC-39 / SC-7: on Linux x86_64 the binary may read files but changes none and reaches no network
+///   ([`pre_exec_plan`]); it can still start other programs, which stay under the same filter.
 pub fn run_jailed_isolated(
     program: &std::path::Path,
     args: &[&std::ffi::OsStr],
@@ -1269,121 +1031,17 @@ pub fn run_jailed_isolated(
 mod tests {
     use super::*;
 
-    #[test]
-    fn ocr_tool_list_is_sorted_keeps_exec_and_denies_network() {
-        let l = OCR_TOOL_DENIED;
-        let mut sorted = l.to_vec();
-        sorted.sort_unstable();
-        sorted.dedup();
-        assert_eq!(l.to_vec(), sorted);
-        for nr in [41u32, 53, 42, 43, 288, 49, 50, 87, 263, 82, 264, 316, 101] {
-            assert!(l.contains(&nr), "{nr}");
-        }
-        assert!(!l.contains(&59) && !l.contains(&322) && !l.contains(&2) && !l.contains(&257));
-    }
-
-    #[test]
-    fn read_only_helper_list_extends_the_ocr_list_and_keeps_exec() {
-        let l = READ_ONLY_HELPER_DENIED;
-        let mut sorted = l.to_vec();
-        sorted.sort_unstable();
-        sorted.dedup();
-        assert_eq!(l.to_vec(), sorted);
-        for nr in OCR_TOOL_DENIED {
-            assert!(l.contains(nr), "{nr}");
-        }
-        for nr in [133u32, 259, 310, 311, 425, 426, 427, 188, 280] {
-            assert!(l.contains(&nr), "{nr}");
-        }
-        // exec (the filter installs before the helper's own exec) and plain opens stay allowed by number.
-        assert!(!l.contains(&59) && !l.contains(&322) && !l.contains(&2) && !l.contains(&257));
-    }
-
-    #[test]
-    fn read_only_program_refuses_writing_opens_and_the_listed_calls() {
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        {
-            use linux::*;
-            const EPERM: u32 = SECCOMP_RET_ERRNO_EPERM;
-            const ALLOW: u32 = SECCOMP_RET_ALLOW;
-            let denied = READ_ONLY_HELPER_DENIED;
-            let prog = build_read_only_program(denied);
-            assert_eq!(prog.len(), 13 + denied.len());
-            let x = AUDIT_ARCH_X86_64;
-            let run = |nr: u32, args: [u64; 6]| evaluate_args(&prog, x, nr, &args);
-            // Reading opens pass: O_RDONLY, with O_CLOEXEC / O_DIRECTORY / O_NOFOLLOW / O_NONBLOCK.
-            for flags in [
-                0u64,
-                0o2000000,
-                0o200000,
-                0o400000,
-                0o4000,
-                0o2000000 | 0o200000,
-            ] {
-                assert_eq!(
-                    run(SYS_OPEN, [0, flags, 0, 0, 0, 0]),
-                    Some(ALLOW),
-                    "open {flags:o}"
-                );
-                assert_eq!(
-                    run(SYS_OPENAT, [0, 0, flags, 0, 0, 0]),
-                    Some(ALLOW),
-                    "openat {flags:o}"
-                );
-            }
-            // Any write flag is refused, alone or mixed in, and the high word does not matter.
-            for w in [
-                0o1u64,
-                0o2,
-                0o100,
-                0o1000,
-                0o1 | 0o100 | 0o1000,
-                0o20200000 | 0o2,
-            ] {
-                for extra in [0u64, 0o2000000, 0xffff_ffff_0000_0000] {
-                    let f = w | extra;
-                    assert_eq!(run(SYS_OPEN, [0, f, 0, 0, 0, 0]), Some(EPERM), "open {f:o}");
-                    assert_eq!(
-                        run(SYS_OPENAT, [0, 0, f, 0, 0, 0]),
-                        Some(EPERM),
-                        "openat {f:o}"
-                    );
-                }
-            }
-            // openat checks its third argument, not the second (that is the path pointer).
-            assert_eq!(run(SYS_OPENAT, [0, 0o1, 0, 0, 0, 0]), Some(ALLOW));
-            assert_eq!(run(SYS_OPENAT2, [0; 6]), Some(EPERM));
-            for nr in denied {
-                assert_eq!(run(*nr, [0; 6]), Some(EPERM), "nr {nr}");
-            }
-            for nr in 0u32..=460 {
-                if !denied.contains(&nr) && ![SYS_OPENAT2].contains(&nr) {
-                    assert_eq!(run(nr, [0; 6]), Some(ALLOW), "nr {nr}");
-                }
-            }
-            assert_eq!(
-                evaluate_args(&prog, x, X32_SYSCALL_BIT | 2, &[0; 6]),
-                Some(EPERM)
-            );
-            assert_eq!(evaluate_args(&prog, 0x4000_0003, 0, &[0; 6]), Some(EPERM));
-            // Every jump lands inside the program.
-            for (i, p) in prog.iter().enumerate() {
-                assert!(i + 1 + (p.jt as usize) < prog.len() || p.code == BPF_RET_K);
-                assert!(i + 1 + (p.jf as usize) < prog.len() || p.code == BPF_RET_K);
-            }
-        }
-    }
-
+    /// The sets that the spec names for the two profiles (§3.2). The whole policy is tested in syscall_policy.rs.
     #[test]
     fn denied_sets_match_the_spec() {
-        // Both targets deny the whole network family.
-        let network = [41u32, 53, 42, 43, 288, 49, 50];
-        for nr in network {
+        // Both targets deny the whole network family, and the queues that would get around it.
+        for nr in [41u32, 53, 42, 43, 288, 49, 50, 425, 426, 427] {
             assert!(denied_syscalls(IsolationTarget::GpuHelper).contains(&nr));
             assert!(denied_syscalls(IsolationTarget::CpuParser).contains(&nr));
         }
-        // The parser additionally denies file access and exec...
-        for nr in [2u32, 257, 87, 263, 59, 322] {
+        // The parser additionally denies every way to a file (open, openat, openat2, creat, unlink, unlinkat,
+        // truncate, rename, stat) and exec...
+        for nr in [2u32, 257, 437, 85, 87, 263, 76, 82, 4, 59, 322] {
             assert!(denied_syscalls(IsolationTarget::CpuParser).contains(&nr));
         }
         // ...while the GPU helper keeps exec (its filter installs
@@ -1392,52 +1050,23 @@ mod tests {
         assert!(!denied_syscalls(IsolationTarget::GpuHelper).contains(&257));
         // Ascending, deduplicated, deterministic.
         let p = denied_syscalls(IsolationTarget::CpuParser);
-        let mut sorted = p.to_vec();
-        sorted.sort_unstable();
-        sorted.dedup();
-        assert_eq!(p.to_vec(), sorted);
+        assert!(p.windows(2).all(|w| w[0] < w[1]));
         assert_eq!(p, denied_syscalls(IsolationTarget::CpuParser));
     }
 
+    /// Every plan carries a filter that refuses the network and lets the helper start.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     #[test]
-    fn seccomp_program_is_deterministic_and_complete() {
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        {
-            use linux::*;
-            let denied = denied_syscalls(IsolationTarget::CpuParser);
-            let prog = build_seccomp_program(denied);
-            // LD arch, JEQ arch, LD nr, JGE x32, one JEQ per denied, ALLOW, EPERM.
-            assert_eq!(prog.len(), 4 + denied.len() + 2);
-            assert_eq!(prog[0].code, BPF_LD_W_ABS);
-            assert_eq!(prog[0].k, 4); // seccomp_data.arch
-            assert_eq!(prog[1].code, BPF_JMP_JEQ_K);
-            assert_eq!(prog[1].k, AUDIT_ARCH_X86_64);
-            assert_eq!(prog[2].code, BPF_LD_W_ABS);
-            assert_eq!(prog[2].k, 0); // seccomp_data.nr
-            assert_eq!(prog[3].code, BPF_JMP_JGE_K);
-            assert_eq!(prog[3].k, X32_SYSCALL_BIT);
-            for (i, nr) in denied.iter().enumerate() {
-                assert_eq!(prog[4 + i].code, BPF_JMP_JEQ_K);
-                assert_eq!(prog[4 + i].k, *nr);
+    fn every_plan_has_a_filter_that_lets_the_helper_start() {
+        use crate::syscall_policy::program::*;
+        for target in [IsolationTarget::CpuParser, IsolationTarget::GpuHelper] {
+            for plan in [pre_exec_plan(target), pre_exec_plan_read_only(target)] {
+                let ask = |nr| evaluate(&plan.program, AUDIT_ARCH_X86_64, nr, &[0; 6]);
+                assert_eq!(ask(41), Some(SECCOMP_RET_ERRNO_EPERM), "socket");
+                assert_eq!(ask(425), Some(SECCOMP_RET_ERRNO_EPERM), "io_uring_setup");
+                assert_eq!(ask(59), Some(SECCOMP_RET_ALLOW), "execve");
+                assert_eq!(ask(257), Some(SECCOMP_RET_ALLOW), "openat for reading");
             }
-            let last = prog.len();
-            assert_eq!(prog[last - 2].code, BPF_RET_K);
-            assert_eq!(prog[last - 2].k, SECCOMP_RET_ALLOW);
-            assert_eq!(prog[last - 1].code, BPF_RET_K);
-            assert_eq!(prog[last - 1].k, SECCOMP_RET_ERRNO_EPERM);
-            // Deterministic: identical instructions every time.
-            let again = build_seccomp_program(denied);
-            assert_eq!(prog.len(), again.len());
-            for (a, b) in prog.iter().zip(again.iter()) {
-                assert_eq!(a.code, b.code);
-                assert_eq!(a.k, b.k);
-            }
-        }
-        #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
-        {
-            // The builder lives in the linux module; the deny sets above
-            // carry the contract on other platforms.
-            assert!(!denied_syscalls(IsolationTarget::CpuParser).is_empty());
         }
     }
 
@@ -1453,50 +1082,6 @@ mod tests {
             require_spawn_hardening(Some(IsolationTarget::GpuHelper)).is_ok(),
             linux_enforced()
         );
-    }
-
-    #[test]
-    fn seccomp_program_denies_exactly_the_listed_syscalls() {
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        {
-            use linux::*;
-            const EPERM: u32 = SECCOMP_RET_ERRNO_EPERM;
-            const ALLOW: u32 = SECCOMP_RET_ALLOW;
-            for target in [IsolationTarget::CpuParser, IsolationTarget::GpuHelper] {
-                let denied = denied_syscalls(target);
-                let prog = build_seccomp_program(denied);
-                // Every listed number is refused ...
-                for nr in denied {
-                    assert_eq!(
-                        evaluate(&prog, AUDIT_ARCH_X86_64, *nr),
-                        Some(EPERM),
-                        "{target:?} nr {nr}"
-                    );
-                }
-                // ... every other x86_64 number is allowed (read, write,
-                // mmap, exit_group and the rest the loader needs) ...
-                for nr in 0u32..=460 {
-                    if !denied.contains(&nr) {
-                        assert_eq!(
-                            evaluate(&prog, AUDIT_ARCH_X86_64, nr),
-                            Some(ALLOW),
-                            "{target:?} nr {nr}"
-                        );
-                    }
-                }
-                // ... x32 calls are refused, the x32 socket included ...
-                assert_eq!(
-                    evaluate(&prog, AUDIT_ARCH_X86_64, X32_SYSCALL_BIT | 41),
-                    Some(EPERM)
-                );
-                assert_eq!(
-                    evaluate(&prog, AUDIT_ARCH_X86_64, X32_SYSCALL_BIT),
-                    Some(EPERM)
-                );
-                // ... and a foreign architecture (i386 int 0x80) never runs.
-                assert_eq!(evaluate(&prog, 0x4000_0003, 0), Some(EPERM));
-            }
-        }
     }
 
     #[test]
@@ -1526,11 +1111,24 @@ mod tests {
         let names: Vec<&str> = parser.iter().map(|l| l.name).collect();
         for expected in [
             "no-network",
+            "no-file-changes",
+            "no-other-processes",
+            "no-kernel-controls",
             "no-extra-file-access",
             "no-exec",
             "single-handle-input",
         ] {
             assert!(names.contains(&expected), "{expected} declared");
+        }
+        // The helper keeps its files and may start programs, and the report
+        // does not claim otherwise.
+        let helper = declared_layers(PlatformId::Linux, IsolationTarget::GpuHelper, true);
+        let names: Vec<&str> = helper.iter().map(|l| l.name).collect();
+        for expected in ["no-network", "no-other-processes", "no-kernel-controls"] {
+            assert!(names.contains(&expected), "{expected} declared");
+        }
+        for not_claimed in ["no-file-changes", "no-extra-file-access", "no-exec"] {
+            assert!(!names.contains(&not_claimed), "{not_claimed} is not true");
         }
         // When enforced (the x86_64 linux build), everything except the
         // opportunistic confinement is enforced.
@@ -1640,16 +1238,7 @@ mod tests {
     }
 
     #[test]
-    fn store_writer_list_is_sorted_keeps_exec_and_file_changes_and_denies_the_network() {
-        assert!(STORE_WRITER_DENIED.windows(2).all(|w| w[0] < w[1]));
-        // execve / execveat stay allowed (the filter is installed before exec); open, rename, unlink and link stay
-        // allowed (Landlock confines them to the store).
-        for keep in [2u32, 257, 82, 87, 86, 265, 263, 59, 322, 446] {
-            assert!(!STORE_WRITER_DENIED.contains(&keep), "{keep}");
-        }
-        for deny in [41u32, 42, 43, 49, 50, 53, 288, 101, 425, 426, 427, 165] {
-            assert!(STORE_WRITER_DENIED.contains(&deny), "{deny}");
-        }
+    fn store_writer_limits_only_lower() {
         assert!(STORE_WRITER_RLIMITS
             .iter()
             .all(|&(_, c, m)| c == m && c > 0));

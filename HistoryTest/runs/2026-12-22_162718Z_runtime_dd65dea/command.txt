@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo +stable test --config profile.dev.package.nexus-runtime.debug=0 -p nexus-runtime --features docconv --test runtime_integration --test fourth_mode_cap_contracts -- isolat serving_supervisor sandboxed_converter supervised_spec cap410

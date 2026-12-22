@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo +stable test --config profile.dev.package.nexus-runtime.debug=0 -p nexus-runtime --features docconv --test sandbox_refusals --test nti45_docconv --test nti104_ocr

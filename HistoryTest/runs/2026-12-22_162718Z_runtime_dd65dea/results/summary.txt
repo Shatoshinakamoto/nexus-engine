@@ -1,0 +1,11 @@
+id: 2026-12-22_162718Z_runtime_dd65dea
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.7
+commit: dd65deae0d43e6a9fe98daef529412572da0c2e7
+machine: cloud
