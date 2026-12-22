@@ -821,7 +821,8 @@ fn mcp_(v: Option<&Value>) -> R<McpConfig> {
     }
     // NTI-86: tools the person wants to approve call by call. Names that are no longer allowed are dropped, not
     // refused, so removing a server or tool never makes the saved settings invalid; a dropped name could not run
-    // anyway. The list is kept in `allowed_tools` order, so equal settings always serialise the same way.
+    // anyway. Whoever reads a file says which names were dropped ([`unknown_approval_tools`]), since one may be a
+    // spelling mistake. The list is kept in `allowed_tools` order, so equal settings always serialise the same way.
     let raw_approval = match o.get("approvalTools") {
         None => &empty,
         Some(Value::Array(a)) if a.len() <= 512 => a,
@@ -830,16 +831,33 @@ fn mcp_(v: Option<&Value>) -> R<McpConfig> {
     let mut wanted = HashSet::with_capacity(raw_approval.len());
     for (i, t) in raw_approval.iter().enumerate() {
         let id = str_(Some(t), &format!("mcp.approvalTools[{i}]"), "", 193, None)?;
-        wanted.insert(id);
+        wanted.insert(id.to_lowercase());
     }
-    // SECURITY: exact names only (no case folding or patterns), so one entry can never cover another tool (CWE-20).
-    let approval_tools = allowed_tools.iter().filter(|t| wanted.contains(*t)).cloned().collect();
+    // SECURITY: upper and lower case do not matter, or `FS:RM` for the allowed `fs:rm` would leave that tool without
+    // its hold (CWE-178). Allowed names differ in more than case (checked above), so one entry still means one tool;
+    // there are no patterns (CWE-20). The allowed list's own spelling is what goes to the gateway.
+    let approval_tools = allowed_tools.iter().filter(|t| wanted.contains(&t.to_lowercase())).cloned().collect();
     Ok(McpConfig {
         servers,
         allowed_tools,
         tool_policies,
         approval_tools,
     })
+}
+
+/// The `mcp.approvalTools` entries of a settings file that name no allowed tool, so "Ask me first" holds nothing for
+/// them: a tool that was removed, or a spelling mistake that the person must hear about (CWE-636).
+/// @param raw the settings as read, already accepted by [`validate_config`]; @param config what that returned.
+/// @returns the entries as written, at most 512 of 193 characters (untrusted text: quote it before showing it).
+pub fn unknown_approval_tools(raw: &Value, config: &DesktopConfig) -> Vec<String> {
+    let entries = raw.pointer("/mcp/approvalTools").and_then(Value::as_array);
+    entries
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|t| !config.mcp.allowed_tools.iter().any(|a| a.to_lowercase() == t.to_lowercase()))
+        .map(str::to_string)
+        .collect()
 }
 
 /// How one live proxy tuning key is checked (ranges copied from nexus-proxy `config_post_handler`).
