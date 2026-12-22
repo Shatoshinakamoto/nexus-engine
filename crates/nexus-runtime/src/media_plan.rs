@@ -283,7 +283,8 @@ pub fn validate(job: &MediaJob) -> Result<(&'static EngineSpec, MediaJob), Inval
         let ids: Vec<&str> = ENGINES.iter().map(|e| e.id).collect();
         Invalid(format!("unknown engine; known: {}", ids.join(", ")))
     })?;
-    let side_ok = |v: u32| (spec.min_side..=spec.max_side).contains(&v) && v % spec.side_step == 0;
+    let side_ok =
+        |v: u32| (spec.min_side..=spec.max_side).contains(&v) && v.is_multiple_of(spec.side_step);
     if !side_ok(job.width) || !side_ok(job.height) {
         return Err(Invalid(format!(
             "width and height must be multiples of {} inside {}..={}",
@@ -904,8 +905,11 @@ fn assess(
 /// right now; `state` this machine's proofs and corrections.
 ///
 /// The ladder is tried in order and the first rung that fits under the cautious budget is taken:
-/// 1. the job as asked; 2. the banded decoder instead of the full one (same picture, less memory);
+///
+/// 1. the job as asked;
+/// 2. the banded decoder instead of the full one (same picture, less memory);
 /// 3. only with `allow_preview`: the tiny decoder (a different picture).
+///
 /// If no rung fits, the answer describes the job as asked, and Brave with `confirmed` may still admit it when
 /// it is under the hard wall and has not already failed here.
 ///
@@ -1290,7 +1294,7 @@ mod tests {
         let p = plan(&j, Options::default(), avail, &State::new()).unwrap();
         assert!(!p.admit);
         let s = p.largest_square_fit.expect("a smaller size fits");
-        assert!((384..768).contains(&s) && s % 64 == 0);
+        assert!((384..768).contains(&s) && s.is_multiple_of(64));
         assert!(
             l.need_bytes(&job(s, s, 1, Some(Decode::Banded)), false) <= p.cautious_budget_bytes
         );

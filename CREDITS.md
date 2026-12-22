@@ -136,6 +136,21 @@ deadlock refusal, turn checkpoints as hidden Git refs, review notes, durable tur
 the person first, and the personal-fleet rows for nexus-p2p-network. Ideas only, written clean-room; no Sheprd code is
 copied.
 
+### LTX Desktop and Lightricks open source (ideas for the LTX plan, 2026-12-22)
+
+[LTX Desktop](https://github.com/Lightricks/LTX-Desktop) and [LTX-2](https://github.com/Lightricks/LTX-2) by
+Lightricks (code Apache-2.0). Their public documents informed the LTX plan
+([`docs/roadmap/LTX-CONCEPTS-PLAN.md`](docs/roadmap/LTX-CONCEPTS-PLAN.md)): pricing a media job in latent cells, a
+memory law fitted to measured cells, Cautious and Brave modes, a proof frontier per device, a time estimate corrected
+per stage, one generation queue with a local lane and a provider lane, the phone remote with one-time pairing, and
+their engineering habits (thin routes, generated API types, measured-cell reports). The media job planner
+(`crates/nexus-runtime/src/media_plan.rs`) is written from those ideas for NEXUS's own engines; no LTX code is copied.
+[Kintsugi](https://github.com/Lightricks/Kintsugi) by Lightricks (MIT) gave the idea behind
+`scripts/mend_conflicts.py` (understand what each side changed, go back to the common version, apply both changes
+again); it resolves Xcode project files, ours resolves the project logs, and no Kintsugi code is used.
+The LTX model weights are under Lightricks' own community licences, are never bundled or fetched by NEXUS, and stay
+a person's own install; the plan lists each licence.
+
 ## 3. Algorithms reimplemented from other code
 
 | Upstream | Licence | What NEXUS reimplements | Files |

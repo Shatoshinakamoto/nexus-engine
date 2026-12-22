@@ -1,3 +1,39 @@
+## 2026-12-22 - LTX concepts plan, conflict mender and media job planner (LTX-X1, LTX-E1..E5)
+
+### Added
+- `docs/roadmap/LTX-CONCEPTS-PLAN.md`: what LTX Desktop, the Lightricks repositories and ltx.io do that NEXUS,
+  P2P-AI-IDE and TandemForge can learn from (ideas only), with a licence table, a gap analysis and 57 rows.
+  Credits in `CREDITS.md`.
+- `scripts/mend_conflicts.py` (LTX-X1), `tests/test_mend_conflicts.py` (25 tests) and
+  `docs/commands/mend-conflicts.md`: after a merge, keeps both sides' entries of `docs/CHANGELOG.md` and
+  `docs/SECURITY-LOG.md` from Git's base, ours and theirs versions, rebuilds the HistoryTest index, and refuses
+  everything it is not sure about. `--check` fails when a tracked text file still holds conflict markers. A real
+  two-sided merge of this repository's logs was mended in 1.14 s.
+- `crates/nexus-runtime/src/media_plan.rs` and `media_plan_route.rs` (LTX-E1..E4, experimental, opt-in): a media job
+  planner. `POST /v1/nexus/media/plan` (404 unless `NEXUS_MEDIA_PLAN_ROUTE=1`) says whether a picture or video
+  request fits in the memory that is free now, which cheaper way would work, and how long it will take stage by
+  stage. Cautious by default; Brave needs `confirmed: true`. It keeps this machine's proofs and failures in
+  `<models>/media_plan/state.json`. The SD-Turbo law is fitted to 26 real pictures: on 10 held-out pictures peak
+  memory is within 0.4 % and total time within 5.8 % on average. It runs nothing and is not yet called by the
+  image path. Manual: `docs/features/media-job-planner.md`.
+- `crates/nexus-runtime/examples/media_plan_probe.rs`, `scripts/real/media_plan_cells.py` (LTX-E5, first version),
+  `tests/test_media_plan_cells.py` (13 tests) and `docs/commands/media-plan-cells.md`: measure real pictures (peak
+  memory and seconds per stage, one process each) and fit the planner's law with held-out cells.
+- Plan rows LTX-E28..E30 from the measurement: SD-Turbo peaks at 7.74 GiB while loading against 4.70 GiB kept; the
+  denoiser's working memory (3.50 GiB at 768 pixels) sets the peak from 704 pixels up; the banded decoder is slower
+  than the full one at every size.
+- Plan row LTX-E31 with section 4.5.1 (asked by the coordinator; `OGEC-8` waits on it): a native diffusion
+  transformer engine with flow-matching samplers. Plan only, nothing built. Licences and sizes of nine candidate
+  models were read at source; Sana 0.6B and Sana-Sprint 0.6B (Apache-2.0 model card, Gemma terms for the text
+  encoder, 8.2 GiB) are the only ones that fit the 15 GB cloud machine. The tensor library already ships Z-Image,
+  FLUX.1 and SD3 model code, but none of those weights fit. Verdict: measure the reference pipeline first, build
+  only with a measured gain.
+
+### Changed
+- `.github/workflows/ci.yml`, job `e2e-validate`: new last step "No merge conflict markers in tracked files"
+  (`python3 -I scripts/mend_conflicts.py --check`). `docs/configuration/ci-workflow.md` lists it.
+- `crates/nexus-runtime/src/lib.rs` and `server.rs`: two module lines and one route line for the planner.
+
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
 ### Changed
