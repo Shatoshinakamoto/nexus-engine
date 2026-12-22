@@ -157,20 +157,20 @@ pub enum NexusTensorDtype {
     Q4_0,
     /// NEXUS 1.58-bit grouped ternary: `[scales_le_f32 || row_aligned_2bit_packed]`.
     Ternary2BitGrouped,
-    /// NFL-2 (opt-in): GGML Q4_K kept in place (256 weights per 144-byte super-block).
+    /// NFL-2: GGML Q4_K kept in place (256 weights per 144-byte super-block).
     #[allow(non_camel_case_types)]
     Q4_K,
-    /// NFL-2 (opt-in): GGML Q5_K kept in place (256 weights per 176-byte super-block).
+    /// NFL-2: GGML Q5_K kept in place (256 weights per 176-byte super-block).
     #[allow(non_camel_case_types)]
     Q5_K,
-    /// NFL-2 (opt-in): GGML Q6_K kept in place (256 weights per 210-byte super-block).
+    /// NFL-2: GGML Q6_K kept in place (256 weights per 210-byte super-block).
     #[allow(non_camel_case_types)]
     Q6_K,
-    /// NFL-2 (opt-in): bfloat16 kept in place (2 bytes per weight).
+    /// NFL-2: bfloat16 kept in place (2 bytes per weight).
     BF16,
-    /// BML-1 (opt-in, `NEXUS_LOWBIT_NATIVE=1`): a 1-3.5 bit GGML block type (Q2_K, Q3_K, IQ1..IQ4_XS) kept packed
-    /// in place and decoded inside the matvec, one 256-weight block at a time, instead of being transcoded to Q8_0
-    /// at load (which made a 3-bit model ~2.6x bigger in RAM and in bytes read per token).
+    /// BML-1: a 1-3.5 bit GGML block type (Q2_K, Q3_K, IQ1..IQ4_XS) kept packed in place and decoded inside the
+    /// matvec, one 256-weight block at a time, instead of being transcoded to Q8_0 at load (which made a 3-bit model
+    /// ~2.6x bigger in RAM and in bytes read per token). `native_weights.rs` decides which files use it.
     LowBit(LowBitKind),
 }
 

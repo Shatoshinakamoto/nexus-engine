@@ -376,6 +376,7 @@ async fn run_swarm(s: &Arc<AppState>, combo: &Combo, body: Value) -> Result<Coll
         body,
         wants_thinking: false,
         session: None,
+        think_budget: None,
     };
     let h = tokio::spawn(orchestra::swarm(s.clone(), job, combo.clone(), order, tx));
     let mut c = Collected::default();

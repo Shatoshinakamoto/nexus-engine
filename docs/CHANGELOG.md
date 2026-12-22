@@ -21,6 +21,52 @@ Page: [distil auto](commands/distil-auto.md#limits). Run: `HistoryTest/runs/2026
 
 Page: [category database](features/catdb-context.md). Run: `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
 
+## 2026-12-22 - `Q2_K` models run from the file itself by default: twice as fast on the PC, a third of the memory (BML-1)
+
+### Changed
+- **New default.** A GGUF whose main type is `Q2_K` is no longer copied to Q8_0 when it is loaded, if the CPU has AVX2. On
+  the PC, Qwen2.5-Coder-1.5B now writes 29.4 / 28.3 tokens per second instead of 13.5 / 13.8 and needs 728 MiB instead of
+  2,355, with the same output. The first token comes 35 to 92 ms later after a short prompt. `NEXUS_LOWBIT_NATIVE=0`
+  goes back to the copy ([native low-bit kernels](features/native-lowbit-kernels.md)).
+- `NEXUS_LOWBIT_NATIVE` and `NEXUS_KQUANT_NATIVE` decide per file when they are unset, empty or `auto`. As before, `1` keeps
+  the blocks in place in every file and any other value copies them in every file.
+- `nexus-fit` and `/v1/nexus/fit` ask the same code as the loader, so a prediction names the memory of the way the file is
+  really loaded. For a `.nxm` compiled from a `Q2_K` file, make the size card with `NEXUS_LOWBIT_NATIVE=0`
+  ([fit cards](files/fit-cards.md)).
+- Not changed: `IQ3_XS` files are still copied. They gain little on the PC (1.15x and 1.29x) and read a prompt of 1,236 tokens
+  1.2x to 1.5x slower in the cloud. Q3_K, IQ1, IQ2, IQ4_XS and Q4_K_M files are copied as before, and conversions write
+  the same files as before.
+
+### Added
+- Long-prompt measurements for both files, and the reason for the later first token.
+- [`BML-PC-1` result and PC check `BML-PC-4`](research/tpu-big-model-lessons.md#pc-checks-for-these-rows): which other
+  low-bit formats are faster in place on the PC.
+- The public pages on low-bit files, big models and direct loading say which files are read in place.
+
+Run: [`2026-12-22_164636Z_runtime-bml_b1e524c`](../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+
+## 2026-12-22 - 9Router hands a client's thinking limit on to the NEXUS runtime (BML-11)
+
+### Added
+- Clients that name a thinking budget (Claude-style `thinking.budget_tokens`, Gemini's `thinkingBudget`, NEXUS's own
+  `nexus_max_think_tokens` on the chat and Responses routes) now get it through the 9Router gateway too. The gateway sends
+  the number to providers without an API key in the header `x-nexus-think-budget`, and a NEXUS runtime closes the
+  thinking block there. Before, the gateway dropped it, so a small model could spend the whole reply on thinking
+  ([9Router](features/router9.md#2-how-it-works)).
+- `/api/chat` and `/v1/chat/completions` of the runtime read that header. It is a wish: a model without a thinking block
+  answers as if it were not there. A value that is not a whole number from 1 to 1,000,000, or a second one, is refused
+  with 400 ([mid-prompt extensions](features/mid-prompt-extensions.md)).
+
+### Changed
+- A budget keeps a quarter of the reply free for the answer also when the request names no reply limit. Before, that
+  happened only when the limit was lowered.
+
+### Known limits
+- `nexus-proxy` does not pass the header on, because it sends a runtime the request body only. Set the gateway up with the
+  runtime itself as the provider, as the one-click setup does.
+
+Run: [`2026-12-22_164636Z_runtime-bml_b1e524c`](../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
+
 ## 2026-12-22 - Helper sandboxes: one list of system calls for all of them, and only the needed calls for the two file parsers
 
 Every helper sandbox had its own list of refused system calls, and each list missed ways around its own rule. For

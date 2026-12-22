@@ -4,7 +4,7 @@ description: Low-bit weights used in place without unpacking, the expert tier fo
 group: Running big models
 order: 20
 status: partial
-status_note: Most parts are switches that are off by default. Some were slower or showed no gain on the cloud machine, and their speed on Windows is not measured yet.
+status_note: Files made of Q2_K weights are used in place by default. Most other parts are switches that are off by default, because some were slower or showed no gain, or are not measured on Windows yet.
 ref: docs/features/native-lowbit-kernels.md, docs/features/native-kquant-kernels.md, docs/features/expert-tier.md, docs/features/kv-store.md, docs/features/big-model-slicing.md, docs/features/native-deepseek.md, docs/features/model-residency-budget.md, docs/features/ram-ceiling.md, docs/features/iq-quant-dequant.md
 lab: sliced-execution, direct-loading
 tutorial: direct-native-formats
@@ -13,8 +13,9 @@ tutorial: direct-native-formats
 
 :::plain In plain English
 A language model is a huge list of numbers, called weights. People shrink models by storing each number with fewer
-bits, for example 4 or 3 instead of 16. By default NEXUS unpacks many of those small formats into a larger one when it loads the
-model, which costs memory. With a switch it works on the packed numbers directly. Other parts on this page keep only
+bits, for example 4 or 3 instead of 16. NEXUS works directly on the packed numbers where this was measured to be the better
+choice. Other small formats it unpacks into a larger one when it loads the model, which costs memory; a switch changes
+that. Other parts on this page keep only
 useful pieces of a model in memory, shrink the notes a model keeps about your chat, or stop several models from filling your
 computer. Most of them are off until you switch them on, because less memory often means a bit less speed.
 :::
@@ -26,8 +27,9 @@ For the basics of models that don't fit in memory, read [running models bigger t
 | Part | State | How to switch it on |
 |---|---|---|
 | Using `Q4_0`, `Q8_0` and `F16` weights in place | On | Nothing to do |
-| Using `Q4_K`, `Q5_K`, `Q6_K` and `BF16` in place | Off | `NEXUS_KQUANT_NATIVE=1` |
-| Using `Q2_K`, `Q3_K`, `IQ1`, `IQ2`, `IQ3` and `IQ4_XS` in place | Off | `NEXUS_LOWBIT_NATIVE=1` |
+| Using a `Q2_K` file in place, with everything in it | On, if the processor has AVX2 | Nothing to do. `NEXUS_LOWBIT_NATIVE=0` switches it off |
+| Using `Q3_K`, `IQ1`, `IQ2`, `IQ3` and `IQ4_XS` files in place | Off | `NEXUS_LOWBIT_NATIVE=1` and `NEXUS_KQUANT_NATIVE=1` |
+| Using `Q4_K`, `Q5_K`, `Q6_K` and `BF16` files in place | Off | `NEXUS_KQUANT_NATIVE=1` |
 | Expert tier | Off | `NEXUS_EXPERT_TIER=1` |
 | Reading each expert once when checking guessed words (speculative decoding) | Off | `NEXUS_BATCHED_VERIFY=1` |
 | Latent cache of DeepSeek-style models, stored once | On for those models | Nothing to do |
@@ -36,14 +38,18 @@ For the basics of models that don't fit in memory, read [running models bigger t
 | RAM ceiling for plans with several slices at once | On | Nothing to do |
 | Planning and checking a model in slices | A command you run | `nexus-ollama slice-plan`, `nexus-ollama slice-run` |
 
-The names in capitals are environment variables of `nexus-runtime`. Set them before you start it. The first two switches and
-`NEXUS_BATCHED_VERIFY` accept exactly `1`.
+The names in capitals are environment variables of `nexus-runtime`. Set them before you start it. To switch one of the
+first three rows or `NEXUS_BATCHED_VERIFY` on, the value must be exactly `1`.
 
 ## Low-bit weights in place
 
-A GGUF file with a name like `Q4_K_M` or `IQ3_XS` stores weights in blocks of 256. Many files mix several formats, so it
-is best to set both switches. Without them, NEXUS turns such blocks into `Q8_0`, about one byte per weight. With them, the
-file is mapped into memory as it is, and the calculation unpacks one block at a time, uses it and forgets it.
+A GGUF file with a name like `Q4_K_M` or `IQ3_XS` stores weights in blocks of 256. NEXUS can turn such blocks into `Q8_0`,
+about one byte per weight. Or it uses them in place: the file is mapped into memory as it is, and the calculation unpacks one
+block at a time, uses it and forgets it.
+
+Many files mix several formats, so NEXUS decides once for the whole file, by the format that holds the most weights. If that
+is `Q2_K`, the file is used in place, because the Windows PC wrote twice as fast that way. For all other files the two
+switches decide, and it is best to set both.
 
 This has a second benefit. The conversion to `Q8_0` rounds the numbers once more. The in-place path uses the file's own
 numbers, so its answers are closer to what the file really says.
@@ -108,14 +114,17 @@ The first 16 words of a chat stay in the exact format.
 | [Qwen 2.5 7B `Q4_K_M` in place](repo:HistoryTest/runs/2026-12-07_212515Z_runtime-kquant-native_3ea4556/RUN.md) | Cloud, 4 virtual cores | Loads in 0.1 s instead of 73.8 s; reads 15 tokens in 6.4 s instead of 4.8; writes 2.80 tokens per second instead of 3.04; the 8 tokens compared were the same |
 | [Qwen 2.5 Coder 1.5B, `IQ3_XS` and `Q2_K` in place](repo:HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958/RUN.md) | Cloud | Peak memory 1.10 GiB instead of 2.40, and 1.02 instead of 2.35; the same score on 20 coding tasks |
 | [Speed of the same models after a rework](repo:HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af/RUN.md) | Cloud | `Q2_K` reaches 0.78 to 0.91 of the normal speed on a quiet machine, `IQ3_XS` about 0.7 on a busy one. Before it was 0.12 to 0.57 |
+| The same models on the PC, with the faster code | Windows PC, Ryzen 9 5900X | `Q2_K` writes 28.3 to 29.4 tokens per second instead of 13.5 to 13.8, with 728 MiB instead of 2,355. `IQ3_XS` writes 12.7 to 16.7 instead of 11.0 to 12.9, with 781 MiB instead of 2,407. The first word comes 0.04 to 0.25 seconds later |
 | [Expert tier, Granite 4 Tiny, memory limited to 2,500 MB](repo:HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a/RUN.md) | Cloud | The 80 tokens compared were the same, **no speed gain** |
 | [Latent cache, DeepSeek Coder V2 Lite](repo:HistoryTest/runs/2026-12-22_103701Z_runtime-bml_afa8463/RUN.md) | Cloud | At 2,176 tokens 135.4 MB by default, 67.7 with `f16`, 36.7 with `int8c`. Over 128 steps `int8c` chose the same next token in 99.2 % on code and 97.7 % on a shorter prose text |
 | [Residency budget tests](repo:HistoryTest/runs/2026-12-07_220732Z_runtime-residency_e24cdee/RUN.md) | Cloud | 11 of 11 passed |
 | [DeepSeek V3 with 671 billion parameters, `Q4_0` in place](repo:HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md) | Windows PC, 96 GB RAM | It answers with 2.0 GB of private memory, but the first token took 141 to 172 seconds and each later one 9 to 12 |
 
 :::honest What does not work yet
-- The in-place formats save memory but were slower on the cloud machine. A PC whose memory is the slow part may gain, but
-  that is not measured yet.
+- Weights in place start the answer a little later, because reading your question takes more calculation. On a computer where the
+  processor and not the memory is the slow part, they can also write more slowly.
+- The PC measurement used one small model. `IQ3_XS` was faster there too, but by a changing amount, and on the cloud machine it
+  read a long question 1.2 to 1.5 times slower than the copy. So it stays a switch.
 - The fast version needs a processor with AVX2. Others use a slower path. Of the smallest formats, only `Q2_K` and `IQ3_XS` files
   were tried as real models. `IQ1`, `IQ2` and `IQ4_XS` were tested with made-up numbers only.
 - The expert tier was not measured on Windows, where memory is handed back in another way. It switches itself off beside some
@@ -130,8 +139,11 @@ The first 16 words of a chat stay in the exact format.
 ## Try it
 
 ```bash
-# Keep packed weights packed
+# Keep packed weights packed in every file (a Q2_K file needs no switch)
 NEXUS_KQUANT_NATIVE=1 NEXUS_LOWBIT_NATIVE=1 nexus-runtime serve --models-dir ./models
+
+# Unpack a Q2_K file too, as before
+NEXUS_LOWBIT_NATIVE=0 nexus-runtime serve --models-dir ./models
 
 # A DeepSeek-style model with a smaller cache
 NEXUS_KV_DTYPE=int8c nexus-runtime serve --models-dir ./models

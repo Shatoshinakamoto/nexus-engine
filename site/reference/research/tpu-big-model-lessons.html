@@ -35,7 +35,7 @@
 <a class="side-link" href="../../reference/features/index.html">Features (225)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
 <a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (46)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (47)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -304,10 +304,12 @@ has, and attack the two reasons big MoE models are slow or impossible on the own
 inflated to 8.5 bits, and speculative verification of MoE models reads too many experts.</p>
 <h2 id="7-status-2026-12-22">7. Status (2026-12-22)</h2>
 <ul>
-<li><code>BML-1</code> <strong>built, opt-in</strong> (<code>NEXUS_LOWBIT_NATIVE=1</code>): ten low-bit formats stay in place; IQ2/IQ3 have fused AVX2
-kernels. Cloud results: 2.26x less weight RAM, 13x closer to the F16 weights, decode 0.45-0.48x for IQ3_XS and 0.15-0.21x for Q2_K (compute-bound box);
-LiveCodeBench smoke unchanged (IQ3_XS 6/20 and Q2_K 8/20 both ways, same problems; peak RAM 2.4 -&gt; 1.1 GiB), see <a href="../features/native-lowbit-kernels.html">the feature page</a>. Default stays off until the PC
-measures memory-bound decode. Not bit-identical to the transcoded path, by design: the transcode is the lossy one.</li>
+<li><code>BML-1</code> <strong>built; the default for <code>Q2_K</code> files since 2026-12-22</strong>, a switch for the other low-bit files
+(<code>NEXUS_LOWBIT_NATIVE</code>): ten low-bit formats can stay in place. The PC check <code>BML-PC-1</code> below decided the default. First
+cloud results, before <code>BML-1b</code>: 2.26x less weight RAM, 13x closer to the F16 weights, decode 0.45-0.48x for IQ3_XS and
+0.15-0.21x for Q2_K (compute-bound box); LiveCodeBench smoke unchanged (IQ3_XS 6/20 and Q2_K 8/20 both ways, same
+problems; peak RAM 2.4 -&gt; 1.1 GiB), see <a href="../features/native-lowbit-kernels.html">the feature page</a>. Not bit-identical to
+the transcoded path, by design: the transcode is the lossy one.</li>
 <li><code>BML-3</code> <strong>built, opt-in</strong> (<code>NEXUS_BATCHED_VERIFY=1</code>): short verify windows of models larger than RAM/2 take the
 batched pass; bit-identical, 16 -&gt; 5 expert passes for a 4-token window on the synthetic MoE. Wall time needs the PC.</li>
 <li><code>BML-6</code> <strong>built, opt-in</strong> (<code>NEXUS_KV_DTYPE=int8c</code> or <code>f16</code>, now also for MLA models): int8 latents with one scale per
@@ -318,15 +320,19 @@ held 27% of the <code>f32</code> bytes, kept the same top token on 97.7-99.2% of
 same speed within noise. See <a href="../features/kv-store.html">the feature page</a>. Needle test and LiveCodeBench on this model wait on the PC.</li>
 <li><code>BML-1b</code> <strong>built</strong>: AVX2 kernels for all ten kinds, bit-identical to decode-then-dot. One thread, before -&gt; after in
 Gweights/s: Q2_K 0.95 -&gt; 6.58, Q3_K 0.83 -&gt; 6.40, IQ4_XS 1.27 -&gt; 7.17, IQ1_S 0.96 -&gt; 4.79, IQ1_M 0.72 -&gt; 3.89. Real Q2_K
-decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). Still opt-in until the PC run.</li>
-<li><code>BML-2</code> (planar repack) waits on the PC result.</li>
+decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). On the PC it is 2.1x of Q8_0.</li>
+<li><code>BML-2</code> (planar repack) <strong>not started</strong>, and now lower on the list. An estimate from the PC's decode speed and the bytes
+each token reads: the Q8_0 copy moves about 22 GB/s through memory, <code>Q2_K</code> in place already 19 to 20 GB/s, so a faster
+kernel could win about 15 % there at most. <code>IQ3_XS</code> in place moves only 9 to 12 GB/s, so its decoder is still the limit: a
+repack or a faster decoder is worth trying for the <code>IQ3_*</code> kinds.</li>
 <li><code>BML-11</code> <strong>built</strong> (2026-12-22), on by default where a client asks for it. Thinking cap: <code>nexus_max_think_tokens</code>, and
 <code>thinking.budget_tokens</code> on <code>/v1/messages</code>, close the model's thinking block at the cap, so it answers. Keep-alives:
 <code>/v1/chat/completions</code> already sent one every 15 s; <code>/v1/messages</code> and <code>/v1/responses</code> had the code but never sent
 one, which is fixed. Measured on Qwen3-0.6B with a prompt that took 119 s to read: a <code>/v1/messages</code> client got nothing
 in that time before the fix, and seven keep-alives after it. The Ollama-shaped streams have none, because their format
-has no room for it. See <a href="../features/mid-prompt-extensions.html">mid-prompt extensions</a>. Open: a check through a real
-Cloudflare tunnel, and <code>nexus-router9</code> does not pass a client's thinking budget on to the runtime yet.</li>
+has no room for it. See <a href="../features/mid-prompt-extensions.html">mid-prompt extensions</a>. The
+<a href="../features/router9.html">9router gateway</a> hands the budget of Claude-style, Gemini and OpenAI-style clients on. Open: a
+check through a real Cloudflare tunnel.</li>
 </ul>
 <h3 id="pc-checks-for-these-rows">PC checks for these rows</h3>
 <div class="table-wrap"><table>
@@ -343,7 +349,7 @@ Cloudflare tunnel, and <code>nexus-router9</code> does not pass a client's think
 <td><code>BML-PC-1</code></td>
 <td>In-place low-bit decode on the 5900X</td>
 <td>Qwen2.5-Coder-1.5B <code>IQ3_XS</code> and <code>Q2_K</code>, 128 greedy tokens, two rounds, default vs <code>NEXUS_LOWBIT_NATIVE=1 NEXUS_KQUANT_NATIVE=1</code>; record decode tok/s, peak memory, time to first token</td>
-<td>Native decode at least 1.0x of default on both files (then propose default-on); memory about a third</td>
+<td>Native decode at least 1.0x of default on both files (then propose default-on); memory about a third. <strong>Passed 2026-12-22</strong>, see <a href="#bml-pc-1-result">the result</a></td>
 </tr>
 <tr>
 <td><code>BML-PC-2</code></td>
@@ -357,8 +363,92 @@ Cloudflare tunnel, and <code>nexus-router9</code> does not pass a client's think
 <td>DeepSeek-Coder-V2-Lite-Instruct <code>Q4_K_M</code>, three settings, needle check (9 cases each) and LiveCodeBench v6 smoke set. Exact commands: <a href="#bml-pc-3-steps">BML-PC-3 steps</a></td>
 <td>Needle: <code>f16</code> and <code>int8c</code> find every needle that <code>f32</code> finds. LCB: no more than one problem below <code>f32</code>, and not below it on a rerun. KV bytes about 50 % (<code>f16</code>) and about 27 % (<code>int8c</code>) of <code>f32</code></td>
 </tr>
+<tr>
+<td><code>BML-PC-4</code></td>
+<td>Which other low-bit formats are faster in place on the PC?</td>
+<td>Files <code>Q3_K_M</code>, <code>IQ4_XS</code>, <code>IQ2_M</code> and again <code>IQ3_XS</code> and <code>Q2_K</code> of the model of <code>BML-PC-1</code> (<a href="#bml-pc-4-files">list</a>); the copy (<code>NEXUS_LOWBIT_NATIVE=0</code>) against in place (both switches at <code>1</code>); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output</td>
+<td>A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half</td>
+</tr>
 </tbody>
 </table></div>
+<h3 id="bml-pc-1-result">BML-PC-1 result</h3>
+<p>Reported by the PC test pass on 2026-12-22 (Ryzen 5900X, Windows 11, engine <code>089cf17a</code>, quiet, two rounds). Every output
+is byte for byte the output of the first run at <code>9cc0d4cb8</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Decode, copy</th>
+<th>Decode, in place</th>
+<th>Peak memory, copy / in place</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Q2_K</code></td>
+<td>13.5 / 13.8 tok/s</td>
+<td>29.4 / 28.3 tok/s (2.18x / 2.05x)</td>
+<td>2,355 / 728 MiB</td>
+</tr>
+<tr>
+<td><code>IQ3_XS</code></td>
+<td>11.0 / 12.9 tok/s</td>
+<td>12.7 / 16.7 tok/s (1.15x / 1.29x)</td>
+<td>2,407 / 781 MiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both files pass the bar. What follows from it:</p>
+<ul>
+<li><strong><code>Q2_K</code> files run in place by default</strong> on a CPU with AVX2. <code>NEXUS_LOWBIT_NATIVE=0</code> goes back to the copy.</li>
+<li><strong><code>IQ3_XS</code> files are still copied.</strong> Their gain is small and varies between rounds. The bar said nothing about long prompts, so
+those were measured in the cloud afterwards: <code>Q2_K</code> in place reads 1,236 tokens as fast as the copy, <code>IQ3_XS</code> 1.2x to 1.5x
+slower. On the PC in place saves about 12 to 18 ms per written token for <code>IQ3_XS</code>, so several seconds of extra reading
+need an answer of hundreds of tokens to pay off.</li>
+<li><strong>The first token</strong> comes 35 to 92 ms later for <code>Q2_K</code> and 126 to 249 ms later for <code>IQ3_XS</code> after a short prompt.</li>
+</ul>
+<p>All numbers and the reason for the later first token: <a href="../features/native-lowbit-kernels.html#6-measured-results">the feature page</a>.</p>
+<h3 id="bml-pc-4-files">BML-PC-4 files</h3>
+<p>All from <code>bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF</code> (Apache-2.0), revision <code>1af47f78b1f9b0c242fabe43f7a365d5a67f3207</code>. Sizes and
+SHA-256 are from the Hugging Face record, read on 2026-12-22. The first two files are already on the PC; the other three are
+2.3 GB of downloads that need a go-ahead first.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File (<code>Qwen2.5-Coder-1.5B-Instruct-…</code>)</th>
+<th>Bytes</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Q2_K.gguf</code></td>
+<td>676,305,184</td>
+<td><code>f2fb79a783a0ee3fc7175b750c94649cc942bf98e8fd35587812be8b191b5c23</code></td>
+</tr>
+<tr>
+<td><code>IQ3_XS.gguf</code></td>
+<td>731,699,488</td>
+<td><code>5ebc644352f2832e3904b7d6d014fe659d89b98f19a95f83a33ee2a71bcff8b9</code></td>
+</tr>
+<tr>
+<td><code>Q3_K_M.gguf</code></td>
+<td>824,178,976</td>
+<td><code>0136801c84c9bb39f2e028a069f6b02a0a284073363550cea1a2ae5f2900c4d3</code></td>
+</tr>
+<tr>
+<td><code>IQ4_XS.gguf</code></td>
+<td>895,732,000</td>
+<td><code>aef1c721b1624ccce701144d6908f01ac24cd17e33dc70a47ab37a3417458750</code></td>
+</tr>
+<tr>
+<td><code>IQ2_M.gguf</code></td>
+<td>601,055,008</td>
+<td><code>2b00b44724cb877ee442a190bec473eb7c50c5837ecf19fdd9fc3f0f48d94c39</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The long prompt must be a new text in every run, because the server keeps the prefix of earlier prompts.</p>
 <h3 id="bml-pc-3-steps">BML-PC-3 steps</h3>
 <p>CPU only: no step uses the GPU. Everything stays on the A: drive. The commands are PowerShell, one window, from top to
 bottom. <code>needle_check.py</code> is described in <a href="../commands/needle-check.html">its command page</a>, the LiveCodeBench harness in
@@ -453,7 +543,7 @@ one to recommend. If <code>f32</code> itself misses a needle, that case says not
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/tpu-big-model-lessons.md"><code>docs/research/tpu-big-model-lessons.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/latency-candidates.html"><span>Previous</span>Latency candidates (round 2 list, LAT-16b)</a><a class="pager-next" href="../../reference/research/lrn-studies.html"><span>Next</span>LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-video-really-shows">1. What the video really shows</a></li><li class="toc-l2"><a href="#2-the-techniques-that-make-it-fast-from-the-engine-source">2. The techniques that make it fast (from the engine source)</a></li><li class="toc-l2"><a href="#3-what-nexus-has-today-checked-on-main-9a996f11">3. What NEXUS has today (checked on main 9a996f11)</a></li><li class="toc-l2"><a href="#4-ranked-ideas-bml-rows">4. Ranked ideas (BML rows)</a></li><li class="toc-l2"><a href="#5-cross-repo-notes">5. Cross-repo notes</a></li><li class="toc-l2"><a href="#6-recommendation">6. Recommendation</a></li><li class="toc-l2"><a href="#7-status-2026-12-22">7. Status (2026-12-22)</a></li><li class="toc-l3"><a href="#pc-checks-for-these-rows">PC checks for these rows</a></li><li class="toc-l3"><a href="#bml-pc-3-steps">BML-PC-3 steps</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-video-really-shows">1. What the video really shows</a></li><li class="toc-l2"><a href="#2-the-techniques-that-make-it-fast-from-the-engine-source">2. The techniques that make it fast (from the engine source)</a></li><li class="toc-l2"><a href="#3-what-nexus-has-today-checked-on-main-9a996f11">3. What NEXUS has today (checked on main 9a996f11)</a></li><li class="toc-l2"><a href="#4-ranked-ideas-bml-rows">4. Ranked ideas (BML rows)</a></li><li class="toc-l2"><a href="#5-cross-repo-notes">5. Cross-repo notes</a></li><li class="toc-l2"><a href="#6-recommendation">6. Recommendation</a></li><li class="toc-l2"><a href="#7-status-2026-12-22">7. Status (2026-12-22)</a></li><li class="toc-l3"><a href="#pc-checks-for-these-rows">PC checks for these rows</a></li><li class="toc-l3"><a href="#bml-pc-1-result">BML-PC-1 result</a></li><li class="toc-l3"><a href="#bml-pc-4-files">BML-PC-4 files</a></li><li class="toc-l3"><a href="#bml-pc-3-steps">BML-PC-3 steps</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">
