@@ -273,6 +273,8 @@ audited lockfile. Run `cargo audit` on the PC to confirm.
   so a client sees nothing while a cold model loads; Gemini CLI waits without a timeout of its own.
 - Small models (≤ 3B) often write tool calls as text or malformed JSON; rescue handles only well-formed single
   calls. Use 7B+ models for agents.
+- The thinking budget reaches a NEXUS runtime that is a provider itself (port 11436, as the one-click setup adds it). With
+  `nexus-proxy` (port 11435) as the provider it is lost, because the proxy passes the request body on, not its headers.
 - OAuth/subscription providers from 9router are intentionally not ported.
 - Real vendor clouds were not exercised; only local Ollama with real Claude Code and Hermes.
 - The planner's memory estimate (weights + f16 KV + 400 MiB) is an estimate; after loading, the keeper shows the

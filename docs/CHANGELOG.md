@@ -39,8 +39,8 @@ Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md). Security log: [2026-12-22](SEC
   happened only when the limit was lowered.
 
 ### Known limits
-- Whether `nexus-proxy`, set up as a provider of the gateway, passes the header on was not checked. The one-click setup
-  uses the runtime directly.
+- `nexus-proxy` does not pass the header on, because it sends a runtime the request body only. Set the gateway up with the
+  runtime itself as the provider, as the one-click setup does.
 
 Run: [`@RUN@`](../HistoryTest/runs/@RUN@/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
 
