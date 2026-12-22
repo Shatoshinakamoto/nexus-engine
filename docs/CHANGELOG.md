@@ -30,6 +30,32 @@ and the archived runs. Where the two differed, the documents now say what the co
 - Public site: the big-model, documents, sandbox, security, browser agent and Develop pages say the same, without claims
   that the code does not keep.
 
+## 2026-12-22 - SD-Turbo loads in less memory, sliced attention, and the planner around real pictures (LTX-E28..E30)
+
+### Added
+- Sliced attention for SD-Turbo (LTX-E29), opt-in with `NEXUS_SD_ATTENTION=sliced`: a second kernel over the same
+  weights that never builds the full score matrix. Working memory at 768 pixels falls from 3.50 to 0.50 GiB and a
+  step gets about 10 to 25 % faster. In 7 real pictures no colour value is more than 1 of 255 away from the default picture.
+- `crates/nexus-runtime/src/media_plan_hook.rs` (LTX-E30), opt-in with `NEXUS_MEDIA_PLAN_HOOK=1`: the media job
+  planner now runs around real SD-Turbo text-to-image jobs. It uses the full decoder when it fits and the banded one
+  when not (same pixels), refuses a job that cannot fit with a 503 before anything is loaded, and learns proofs and
+  stage times from finished jobs. `NEXUS_MEDIA_PLAN_ALLOW_SLICED=1` lets it use sliced attention. Off by default; the
+  default path runs no planner code, and pictures through the hook are bit-identical to it.
+- `POST /v1/nexus/media/plan`: new optional fields `job.attention`, `allow_sliced` and `decoders_loaded`; the answer has
+  `closeness` (`identical`, `rounding`, `preview`).
+- `crates/nexus-runtime/examples/sd_turbo_paths.rs`: makes the same picture two ways (attention kernels, decoders,
+  loaders, hook) and counts the differing colour values.
+
+### Changed
+- SD-Turbo reads its U-Net one tensor at a time (LTX-E28). Peak memory while loading falls from 7.74 to 5.01 GiB and
+  loading from 7.5 to 6.4 s; weights, model hash and pixels are the same. `NEXUS_SD_LOAD=buffered` selects the old
+  loader.
+- The planner's SD-Turbo law is fitted again to 25 pictures of the changed engine (held-out pictures: peak memory
+  0.1 % off on average, total time 7.9 %). A decoder that still has to be loaded is now part of the need.
+- `docs/roadmap/LTX-CONCEPTS-PLAN.md`: LTX-E28, E29 and E30 done, build log in section 6.3.
+
+Runs: `HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b` (memory, times, pictures) and `HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c` (tests).
+
 ## 2026-12-22 - Front matter: document text no longer goes to a proxy or a redirect target
 
 ### Security
@@ -37,6 +63,7 @@ and the archived runs. Where the two differed, the documents now say what the co
   a redirect from the model's address received the text. An endpoint that answers with a redirect now makes
   the conversion fail (exit 2). Test: `crates/nexus-runtime/tests/front_matter_stays_local.rs`, run
   [here](../HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb/RUN.md). Details: `docs/SECURITY-LOG.md`.
+
 ## 2026-12-22 - Draft contract for opening a separate IDE on Windows, and an updated letter (FQK-43)
 
 ### Added

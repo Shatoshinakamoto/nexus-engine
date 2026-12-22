@@ -230,10 +230,10 @@ its author's claim. The status words of <a href="../qa/real-run/readme.html">rea
 <tr>
 <td><a href="ltx-concepts-plan.html">LTX concepts</a> (<code>LTX-E1</code>..<code>LTX-E31</code>, <code>LTX-D1</code>..<code>LTX-D3</code>, <code>LTX-N1</code>..<code>LTX-N3</code>, <code>LTX-X1</code>..<code>LTX-X7</code>, <code>LTX-I1</code>..<code>LTX-I7</code>, <code>LTX-T1</code>..<code>LTX-T6</code>)</td>
 <td>57</td>
-<td>2</td>
+<td>5</td>
 <td>6</td>
-<td>49</td>
-<td>2026-12-22: plan written from LTX Desktop, the Lightricks repositories and ltx.io (ideas only). Built: LTX-X1 conflict mender in nexus-engine, nexus-p2p-ide and TandemForge (a real merge of the engine's logs mended in 1.14 s, marker check in CI); LTX-E1..E5 media job planner, opt-in (law fitted to 26 real SD-Turbo pictures; held-out peak memory within 0.4 %, time 5.8 % mean error). Not yet wired into the image path. Three measured findings became rows LTX-E28..E30 (load peak 3 GiB above resident; denoiser memory dominates from 704 px; banded decode slower than full). PC checks LTX-PC-1..3 open</td>
+<td>46</td>
+<td>2026-12-22: plan written from LTX Desktop, the Lightricks repositories and ltx.io (ideas only). Built: LTX-X1 conflict mender in nexus-engine, nexus-p2p-ide and TandemForge (a real merge of the engine's logs mended in 1.14 s, marker check in CI); LTX-E1..E5 media job planner, opt-in (law fitted to 26 real SD-Turbo pictures; held-out peak memory within 0.4 %, time 5.8 % mean error). Three measured findings became rows LTX-E28..E30, all built the same day: SD-Turbo loads tensor by tensor (load peak 7.74 to 5.01 GiB, same pixels), opt-in sliced attention (3.50 to 0.50 GiB at 768 px, at most 1 of 255 different), and the planner around real pictures (opt-in, decoder choice, refusal before loading). PC checks LTX-PC-1..3 open</td>
 </tr>
 <tr>
 <td><a href="omasheet-concepts-plan.html">Omasheet concepts</a> (<code>OMS-E1</code>..<code>E10</code>, <code>D1</code>..<code>D6</code>, <code>N1</code>..<code>N4</code>, <code>I1</code>..<code>I4</code>, <code>T1</code>..<code>T4</code>, <code>X1</code>..<code>X2</code>)</td>
@@ -499,7 +499,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../features/passive-training.html">Passive (background) training (2026-11-30)</a></li>
 <li><a href="../features/auto-tuning.html">Per-model automatic training settings (2026-12-01)</a></li>
 <li><a href="../features/fit-predictor.html">Fit predictor and Q8 kernel lab, experimental (2026-12-05)</a></li>
-<li><a href="../features/media-job-planner.html">Media job planner: will this picture run here and how long, experimental (LTX-E1..E4, 2026-12-22)</a></li>
+<li><a href="../features/media-job-planner.html">Media job planner: will this picture run here and how long, opt-in hook around real pictures, streamed load and sliced attention (LTX-E1..E4, E28..E30, 2026-12-22)</a></li>
 <li><a href="../features/cpu-kernel-modes.html">CPU kernel modes and batched Q8_0 kernel, RTM-5..7 (2026-12-05)</a></li>
 <li><a href="../features/differential-privacy.html">Differential privacy for training (2026-12-01)</a></li>
 <li><a href="../features/adapter-generations.html">Adapter generations applied at model load (2026-12-01)</a></li>

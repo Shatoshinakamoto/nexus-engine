@@ -170,9 +170,9 @@ does not edit those files; the rows were handed to the coordinator for their own
 | LTX-E25 | C | E | Invisible marks (VideoSeal, AudioSeal) beside the signed mark, opt-in, with a detect route; documented as "not a signature" | [ ] |
 | LTX-E26 | B | E | Licence ids `ltx-2-community` and `ltx-2x-community` in licence detection and pools (LIC): opt-in, not permissive, revenue notice shown at accept, derivatives inherit the licence, hub items carry the licence text | [ ] |
 | LTX-E27 | C | E | Control pre-processors with permissive weights (depth, pose) and training recipes as data for native LoRA training | [ ] |
-| LTX-E28 | A | E | **Load SD-Turbo without the 3 GiB bump** (found by the planner's measurement, section 6.2). The engine keeps 4.70 GiB but peaks at 7.74 GiB while loading, so a cold start needs 8.1 GiB free for every size up to 704 pixels and a machine with 8 GiB free cannot start. Load tensor by tensor (or map the file) so the peak stays near what is kept; expected entry bar about 5.8 GiB for a 512 pixel picture. Measure with the probe before and after | [ ] NRT |
-| LTX-E29 | B | E | **Sliced attention for large pictures** (same measurement). The denoiser's working memory grows with the square of the cells: 0.85 GiB at 512 pixels, 3.50 GiB at 768. From 704 pixels up it is the peak whatever the decoder. Compute the attention in slices when the planner says the whole pass does not fit; the result must stay bit-identical; measure the time cost | [ ] NRT |
-| LTX-E30 | B | E | **Let the planner pick the decoder** (same measurement). The banded decoder is exact and uses less than half the working memory, but it was slower than the full one at every size (34.6 s against 30.9 s at 512 pixels). When the planner says the full decoder fits, use it; fall back to banded when it does not. Needs the planner wired into the image path | [ ] OGEC |
+| LTX-E28 | A | E | **Load SD-Turbo without the 3 GiB bump** (found by the planner's measurement, section 6.2). The engine kept 4.70 GiB but peaked at 7.74 GiB while loading, so a machine with 8 GiB free could not start. The U-Net is now read one tensor at a time | [x] built, on by default: load peak 7.74 to 5.01 GiB, median load time 7.5 to 6.4 s, same weights, model hash and pixels; `NEXUS_SD_LOAD=buffered` is the old loader (section 6.3) |
+| LTX-E29 | B | E | **Sliced attention for large pictures** (same measurement). The denoiser's working memory grew with the square of the cells: 0.85 GiB at 512 pixels, 3.50 GiB at 768. The attention can now be computed 64 rows at a time. Tolerance against the default picture: no colour value more than 1 of 255 away | [x] built, opt-in (`NEXUS_SD_ATTENTION=sliced`, or by the planner when allowed): 3.50 to 0.50 GiB at 768 pixels, steps about 10 to 25 % faster; largest difference in 7 real pictures 1 of 255 (section 6.3) |
+| LTX-E30 | B | E | **Let the planner pick the decoder and guard a real job** (same measurement). The banded decoder is exact and uses less than half the working memory, but it is slower than the full one up to 640 pixels (about equal at 768). With the hook on, the planner uses the full decoder when it fits, falls back to banded, refuses a job that cannot fit before anything is loaded, and learns from every finished job | [x] built, opt-in (`NEXUS_MEDIA_PLAN_HOOK=1`), SD-Turbo text-to-image only; the default path is unchanged; pictures through the hook are bit-identical to the default path (section 6.3) |
 | LTX-E31 | B | E | **Native diffusion transformer engine with flow-matching samplers** (asked by the coordinator 2026-12-22; `OGEC-8` waits on it). The runtime makes pictures with U-Net models only (SD 2.1, SD-Turbo, SDXL). Three steps, each kept only with a measured gain: (0) run the reference pipeline of Sana-Sprint 0.6B and Sana 0.6B on the cloud machine against SD-Turbo on the same prompts and record time, peak memory and a CLIP score; (1) build a Sana-class engine: transformer with linear attention, the 32x autoencoder decoder, Gemma-2 2B hidden states as the text encoder, a velocity (flow-matching) sampler and the few-step consistency sampler; (2) wire the Z-Image, FLUX.1 and SD3 model code that the tensor library already ships, for machines with more memory. Size, candidates and verdict: section 4.5.1. Nothing is built yet | [ ] NRT, OGEC |
 | LTX-N3 | C | N | Research: spread guided tiles or decode bands of one job over peers (their "tiled data-parallel" and "distributed decoder"), blended by the requester | [ ] |
 
@@ -289,7 +289,7 @@ Apache-2.0. The plain 20-step Sana model does not beat SD-Turbo on speed.
 | LTX-T5 | C | T | Refusals with numbers in the Model Registry ("needs 15.8 GB, this machine has 12.0 GB") | [ ] |
 | LTX-T6 | C | T | Approvals page reachable from a paired phone | [ ] |
 
-Totals: 57 rows (LTX-E 31, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 2 done, 6 partial, 49 open (2026-12-22).
+Totals: 57 rows (LTX-E 31, LTX-D 3, LTX-N 3, LTX-X 7, LTX-I 7, LTX-T 6): 5 done, 6 partial, 46 open (2026-12-22).
 
 ## 5. Decisions taken (owner standing rule: go with the recommended option)
 
@@ -378,11 +378,54 @@ file of at most 256 KiB; its purpose is to stop jobs that would exhaust the mach
 
 **Not done, said plainly.**
 
-* The planner is not yet called by the production image path. Those files belong to the OGEC and native-runtime
-  threads; the hook is described in `docs/features/media-job-planner.md` section 6 and was handed to the coordinator for them. Until then it answers questions and starts or stops nothing.
+* On this date the planner was not yet called by the production image path. It is since LTX-E30 (section 6.3), opt-in.
 * One engine and one machine. `video-zero` answers `unmeasured`.
 * LTX Desktop reports that one factor per stage cut their time error from 31 % to 7 % across machines. We could
   not test that claim with one machine. It is check LTX-PC-2.
+
+### 6.3 LTX-E28 to LTX-E30 picture engine (2026-12-22)
+
+**What was built.** The streamed load and the second attention kernel in `image_diffusion_candle.rs` and
+`sd_blocks/fast.rs`; a planner that knows decoders that are not loaded yet and the sliced kernel (`media_plan.rs`); the
+opt-in hook `media_plan_hook.rs`, called from one branch in `image_produce.rs`; the comparison tool
+`examples/sd_turbo_paths.rs`. Manual: `docs/features/media-job-planner.md` sections 2i and 2j.
+
+**Measured** (cloud container, 4 cores, 15 GiB; SD-Turbo on the CPU; real pictures):
+
+| | Before | After |
+|---|---|---|
+| Peak while loading | 7.74 GiB | 5.01 GiB |
+| Load time (median, file cached) | 7.5 s | 6.4 s |
+| Denoiser working memory at 768 x 768 | 3.50 GiB | 0.50 GiB with sliced attention |
+| One step at 768 x 768 | 20.3 s | 15.2 s with sliced attention |
+| Planner's need, cold 512 x 512 picture (banded, with margin) | 8.1 GiB | 5.8 GiB |
+| Planner's need, cold 768 x 768 picture (banded, with margin) | 8.6 GiB | 6.4 GiB with sliced attention, 8.6 GiB without |
+| Free memory at which Cautious starts a cold 512 x 512 picture (need is at most 70 % of it) | 11.6 GiB | 8.3 GiB |
+
+**Same picture?**
+
+| Comparison | Pictures | Result |
+|---|---|---|
+| Old loader against new loader | 2 | bit-identical, same model hash |
+| Banded decoder against full decoder | 3 | bit-identical |
+| Default path against the hook | 2 (cold and warm) | bit-identical |
+| Whole attention against sliced attention | 7 | at most 1 of 255 per colour value; 0.038 % of the values differ in the worst case; 82 to 91 dB |
+
+The planner's law was fitted again to 25 new pictures, because the engine changed. On the 7 held-out pictures
+peak memory is off by 0.1 % on average and 0.3 % at worst, total time by 7.9 % and 15.3 %.
+
+**Judged on speed, accuracy and resource use.** Speed: loading and, with sliced attention, every step got faster.
+Accuracy: tables above. Resource use: that is the gain. Sliced attention stays opt-in all the same, because the rule is
+that a default picture never changes, and it changes last bits.
+
+**Evidence.** `HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b` (memory, times, pictures) and `HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c` (all tests of the crate, a
+real request through the hook, end-to-end tiers 1 and 2).
+
+**Not done, said plainly.**
+
+* Nothing here ran on Windows yet: LTX-PC-1 and LTX-PC-2, exact steps in `pc-pass/ltx-pc-steps.md` of the project files.
+* Image-to-image, SD 2.1 multi-step, SDXL and video are not planned by the hook, and SD 2.1 still loads the old way.
+* The decoder's weight file is still read whole (0.3 GiB for a moment). That is what is left of the bump.
 
 ## 7. PC checks
 

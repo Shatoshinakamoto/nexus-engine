@@ -1,3 +1,12 @@
+## 2026-12-22 — Picture jobs that cannot fit are refused before loading (opt-in); SD-Turbo's load peak removed (LTX-E28..E30)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (a job larger than the machine), CWE-20 / CWE-119 / CWE-502 (weight file read by hand), CWE-200 / CWE-209 (numbers in a refusal).
+- **Severity:** not scored. Before this change a picture request on a machine with too little free memory was started and ended in a kill by the operating system; loading alone needed 3 GiB more than running.
+- **Affected:** `crates/nexus-runtime/src/{image_diffusion_candle,image_produce,media_plan,media_plan_route,lib}.rs`, `crates/nexus-runtime/src/sd_blocks/fast.rs`, new `crates/nexus-runtime/src/media_plan_hook.rs`. No new dependencies.
+- **What changed:** the U-Net file is read tensor by tensor (peak 7.74 to 5.01 GiB). With `NEXUS_MEDIA_PLAN_HOOK=1` each SD-Turbo text-to-image job is planned first and refused with 503 `media-plan-refused:<verdict>` when it does not fit.
+- **Why it is secure now:** the refusal happens before anything is loaded (NIST SC-5) and carries one of five fixed words and at most one picture size, no byte counts and no path. The hook replaces only the generation call: the prompt gate before it and the picture gate, the mark and the record after it are unchanged. The engine refuses a decoder or kernel it cannot serve and never substitutes one (NIST SC-24). Brave needs the operator's own word in the environment and still never passes the 92 % wall or a known failure. The streamed reader caps file and header size, allows three tensor types and requires the tensors to fill the data section exactly (NIST SI-10). A process killed in the middle of a job counts as a failure afterwards, so the same job is not started again and again.
+- **Verification:** full test suite of `nexus-runtime` (3,472 passed; 5 more need chat models that are not on the test machine), clippy with warnings as errors, one real SD-Turbo request through the hook, end-to-end tiers 1 and 2 (100 of 100 each): `HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c`. Memory and picture comparisons: `HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b`. Not run on Windows yet.
+
 ## 2026-12-22 — Front matter could send document text to a proxy or a redirect target
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-200, CWE-441, CWE-601, CWE-918

@@ -1,4 +1,4 @@
-"""Tests for scripts/real/media_plan_cells.py (plan rows LTX-E1..E5).
+"""Tests for scripts/real/media_plan_cells.py (plan rows LTX-E1..E5 and LTX-E28..E30).
 
 Purpose: check the law fit on made-up cells with a known answer (no model and no probe are needed), the strict
 validation of a cells file, and that a failed probe run is recorded as a failed cell instead of being hidden.
@@ -47,6 +47,16 @@ def made_up(width, height, steps, decode, role="fit"):
             "peak_load": RESIDENT + 900_000_000,
             "peak_denoise": RESIDENT + KEPT[decode] + 100_000 * lat,
             "peak_decode": RESIDENT + KEPT[decode] + per_pixel * pix}
+
+
+def made_up_sliced(width, height, steps, decode="banded", role="fit"):
+    """The same cell run with sliced attention: 20 kB per latent cell while denoising and a faster, straight step."""
+    lat = (width // 8) * (height // 8)
+    cell = made_up(width, height, steps, decode, role)
+    step = 0.4 + 0.0015 * lat
+    cell.update(attention="sliced", first_s=3.0 + step, step_s=step if steps > 1 else None,
+                peak_denoise=cell["resident"] + 20_000 * lat)
+    return cell
 
 
 def grid():
@@ -111,6 +121,49 @@ class FitTests(unittest.TestCase):
         self.assertGreater(report["worst_under_prediction_pct"], 10.0)
         self.assertGreaterEqual(report["law"]["margin"], report["worst_under_prediction_pct"] / 100 + 0.03 - 1e-9)
 
+    def test_sliced_cells_fit_their_own_curves_and_leave_the_main_law_alone(self):
+        plain = cells_mod.fit_law(grid())["law"]
+        self.assertNotIn("sliced", plain)
+        self.assertIn("sliced: None,", cells_mod.rust_constant(plain, "unit test"))
+        cut = [made_up_sliced(s, s, 2) for s in (128, 256, 512, 768)] + [made_up_sliced(512, 768, 2, role="check")]
+        report = cells_mod.fit_law(grid() + cut)
+        law = report["law"]
+        # The whole-attention curves are exactly what they were without the sliced cells.
+        for key in ("denoise_extra", "step_s", "decode_extra", "decode_s", "resident_bytes", "encode_s"):
+            self.assertEqual(law[key], plain[key], key)
+        self.assertAlmostEqual(cells_mod.at(law["sliced"]["denoise_extra"], 9216), 20_000 * 9216, delta=9216)
+        self.assertAlmostEqual(cells_mod.at(law["sliced"]["step_s"], 4096), 0.4 + 0.0015 * 4096, places=6)
+        # Sliced cells are checked against the sliced curves: a perfect made-up law predicts them exactly.
+        rows = [r for r in report["cells"] if r["attention"] == "sliced"]
+        self.assertEqual(len(rows), 5)
+        self.assertTrue(all(abs(r["mem_err_pct"]) < 0.11 and abs(r["time_err_pct"]) < 0.11 for r in rows), rows)
+        self.assertEqual((report["fit_cells"], report["check_cells"]), (16, 4))
+        rust = cells_mod.rust_constant(law, "unit test")
+        self.assertIn("sliced: Some(SlicedLaw {", rust)
+        self.assertEqual(rust.count("Poly2 {"), 10)
+        # One sliced size is not a curve: the sliced law is left out and those cells are not scored.
+        lone = cells_mod.fit_law(grid() + [made_up_sliced(512, 512, 2)])
+        self.assertNotIn("sliced", lone["law"])
+        self.assertTrue(all(r["attention"] == "whole" for r in lone["cells"]))
+
+    def test_decoder_cost_is_the_median_of_what_the_cells_report(self):
+        cells = grid()
+        for c in cells:
+            c["decoder_bytes"] = {"full": 331_000_000, "banded": 195_000_000, "tiny": 5_000_000}[c["decode"]]
+            c["decoder_load_extra"] = {"full": 335_000_000, "banded": 334_000_000, "tiny": 1_000_000}[c["decode"]]
+            c["peak_scope"] = "stage"
+        # A reading from a system that cannot reset the peak holds the engine's own load peak: never used.
+        cells.append(dict(made_up(256, 256, 2, "banded", "check"), decoder_bytes=195_000_000,
+                          decoder_load_extra=3_300_000_000, peak_scope="so_far"))
+        law = cells_mod.fit_law(cells)["law"]
+        self.assertEqual(law["decoder_bytes"], {"full": 331_000_000, "banded": 195_000_000, "tiny": 5_000_000})
+        self.assertEqual(law["decoder_load_bytes"], {"full": 335_000_000, "banded": 334_000_000, "tiny": 1_000_000})
+        rust = cells_mod.rust_constant(law, "unit test")
+        self.assertIn("decoder_bytes: [331000000, 195000000, 5000000],", rust)
+        self.assertIn("decoder_load_bytes: [335000000, 334000000, 1000000],", rust)
+        # Cells from before LTX-E30 carry neither field: the law says so with zeros, it does not guess.
+        self.assertIn("decoder_bytes: [0, 0, 0],", cells_mod.rust_constant(cells_mod.fit_law(grid())["law"], "x"))
+
     def test_failed_cells_are_reported_not_fitted(self):
         cells = grid() + [{"engine": "sd-turbo", "width": 768, "height": 768, "steps": 1, "decode": "full",
                            "role": "fit", "failed": True, "exit": -9}]
@@ -152,6 +205,17 @@ class ValidationTests(unittest.TestCase):
 
     def test_a_custom_cell_is_parsed_strictly(self):
         self.assertEqual(cells_mod.parse_cell("512,768,2,banded,check"), (512, 768, 2, "banded", "check"))
+        self.assertEqual(cells_mod.parse_cell("768,768,1,full,fit,sliced"), (768, 768, 1, "full", "fit", "sliced"))
+        self.assertEqual(cells_mod.attention_of(cells_mod.parse_cell("512,512,2,banded,fit,whole")), "whole")
+        self.assertEqual(cells_mod.attention_of(cells_mod.parse_cell("512,512,2,banded,fit")), "whole")
+        for bad in ("512,512,2,banded,fit,", "512,512,2,banded,fit,SLICED", "512,512,2,banded,fit,sliced,1",
+                    "512,512,2,banded,fit,sliced;id"):
+            with self.assertRaises(ValueError, msg=bad):
+                cells_mod.parse_cell(bad)
+        # A cells file may not name an unknown kernel either.
+        self.assertIsNotNone(cells_mod.check_cell(made_up_sliced(256, 256, 2)))
+        self.assertIsNone(cells_mod.check_cell(dict(made_up(256, 256, 2, "banded"), attention="../x")))
+        self.assertIsNone(cells_mod.check_cell(dict(made_up(256, 256, 2, "banded"), decoder_bytes=-1)))
         for bad in ("512,512,2,banded", "512,512,2,banded,fit,x", "513,512,2,banded,fit", "512,512,9,banded,fit",
                     "512,512,2,weird,fit", "512,512,2,banded,other", "-512,512,2,banded,fit", "5e2,512,2,banded,fit",
                     "512,512,2,banded;id,fit", "99999,512,2,banded,fit", ""):
@@ -161,9 +225,14 @@ class ValidationTests(unittest.TestCase):
     def test_every_grid_cell_is_inside_the_engine_limits(self):
         for name, cells in cells_mod.GRIDS.items():
             self.assertLessEqual(len(cells), cells_mod.MAX_GRID, name)
-            for width, height, steps, decode, role in cells:
+            for shape in cells:
+                width, height, steps, decode, role = shape[:5]
                 self.assertTrue(cells_mod.valid_shape(width, height, steps, decode), (name, width, height))
                 self.assertIn(role, ("fit", "check"))
+                self.assertIn(len(shape), (5, 6))
+                self.assertIn(cells_mod.attention_of(shape), cells_mod.ATTENTIONS)
+        self.assertTrue(all(cells_mod.attention_of(c) == "sliced" for c in cells_mod.GRID_SLICED))
+        self.assertTrue(all(cells_mod.attention_of(c) == "whole" for c in cells_mod.GRID_DEFAULT))
 
 
 @unittest.skipIf(os.name == "nt", "the stand-in probe is a POSIX shell script")
@@ -206,6 +275,31 @@ class ProbeRunTests(unittest.TestCase):
             self.assertEqual((cell["failed"], cell["exit"]), (True, 3))
             with open(seen, encoding="utf-8") as handle:
                 self.assertEqual(handle.read().split("\n")[:2], ["4 unset", "4 full"])
+
+    def test_attention_reaches_the_probe_only_as_a_fixed_environment_value(self):
+        with tempfile.TemporaryDirectory() as folder:
+            seen = os.path.join(folder, "seen.txt")
+            probe = self.fake_probe(folder, f"echo \"$# ${{NEXUS_SD_ATTENTION:-unset}}\" >> '{seen}'; exit 3\n")
+            os.environ["NEXUS_SD_ATTENTION"] = "sliced"  # an inherited value must not leak into a whole cell
+            try:
+                cells_mod.run_probe(probe, folder, (256, 256, 1, "banded", "fit"), 30)
+                cell = cells_mod.run_probe(probe, folder, (256, 256, 1, "banded", "fit", "sliced"), 30)
+            finally:
+                del os.environ["NEXUS_SD_ATTENTION"]
+            self.assertEqual((cell["failed"], cell["attention"]), (True, "sliced"))
+            with open(seen, encoding="utf-8") as handle:
+                self.assertEqual(handle.read().split("\n")[:2], ["4 unset", "4 sliced"])
+            # A probe that made the picture with the other kernel did not measure this cell.
+            whole = json.dumps(dict(made_up(256, 256, 1, "banded"), role=None))
+            probe = self.fake_probe(folder, f"echo '{whole}'\n")
+            self.assertEqual(cells_mod.run_probe(probe, folder, (256, 256, 1, "banded", "fit", "sliced"), 30)["exit"],
+                             "attention-mismatch")
+            cut = json.dumps(dict(made_up_sliced(256, 256, 1), role=None))
+            probe = self.fake_probe(folder, f"echo '{cut}'\n")
+            self.assertEqual(cells_mod.run_probe(probe, folder, (256, 256, 1, "banded", "fit"), 30)["exit"],
+                             "attention-mismatch")
+            ok = cells_mod.run_probe(probe, folder, (256, 256, 1, "banded", "fit", "sliced"), 30)
+            self.assertEqual((ok.get("failed"), ok["attention"], ok["role"]), (None, "sliced", "fit"))
 
     def test_a_wrong_decoder_or_broken_output_is_not_taken_as_a_measurement(self):
         with tempfile.TemporaryDirectory() as folder:

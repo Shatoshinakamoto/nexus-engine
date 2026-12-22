@@ -931,6 +931,20 @@ variables in this version.</p>
 <td>Read-only media job plan: whether a picture or video request fits in the memory that is free now, and a staged time estimate (<a href="../features/media-job-planner.html">media job planner</a>, LTX-E1..E4). Off = 404 (NIST CM-7). It runs nothing and writes nothing; the answer holds numbers and fixed sentences, no paths (CWE-200); the path is under the management guard (CWE-352).</td>
 </tr>
 <tr>
+<td><code>NEXUS_MEDIA_PLAN_HOOK</code></td>
+<td>nexus-runtime, each SD-Turbo text-to-image job</td>
+<td>off</td>
+<td><code>1</code>, <code>true</code>, <code>on</code> or <code>cautious</code> = Cautious; <code>brave</code> = Brave with the operator's standing yes; anything else keeps it off</td>
+<td>Puts the media job planner around the job: it picks the decoder (full when it fits, else banded; the same pixels), refuses a job that would not fit with 503 <code>media-plan-refused:...</code> <strong>before</strong> anything is loaded, and learns from the finished job (<a href="../features/media-job-planner.html">media job planner</a>, LTX-E30). Off = the picture path is unchanged (NIST CM-7). Brave still never passes the hard wall or a known failure (CWE-400). Writes only <code>&lt;models&gt;/media_plan/state.json</code> (mode 0600).</td>
+</tr>
+<tr>
+<td><code>NEXUS_MEDIA_PLAN_ALLOW_SLICED</code></td>
+<td>same, only with the hook on</td>
+<td>off</td>
+<td><code>1</code>, <code>true</code>, <code>on</code> allow it; anything else does not</td>
+<td>Lets the hook switch a job that would not fit to sliced attention. The picture then differs from the default one by float rounding (at most 1 of 255 per channel when measured, LTX-E29).</td>
+</tr>
+<tr>
 <td><code>NEXUS_BANDWIDTH_PROBE</code></td>
 <td>nexus-runtime, every <code>HardwareProfile::probe()</code></td>
 <td>off</td>
@@ -1118,6 +1132,20 @@ variables in this version.</p>
 <td><code>banded</code></td>
 <td><code>full</code> (candle's VAE decode), <code>tiny</code> (TAESD for every picture), anything else = banded</td>
 <td>Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. <code>tiny</code> is lower quality (about 27 dB vs banded); one request can ask for it instead with <code>decode: &quot;preview&quot;</code>. (<a href="../features/omnimodal-generative-cortex.html">feature page</a>)</td>
+</tr>
+<tr>
+<td><code>NEXUS_SD_LOAD</code></td>
+<td>nexus-runtime, when SD-Turbo loads</td>
+<td><code>streamed</code></td>
+<td><code>buffered</code> = the whole U-Net file is read into memory first (the loader before LTX-E28); anything else = one tensor at a time</td>
+<td>The same weights, model hash and pixels either way. Streamed needs about 2.7 GiB less memory while loading (CWE-400). <code>buffered</code> is an escape hatch and switches sliced attention off. (<a href="../features/media-job-planner.html">feature page</a>)</td>
+</tr>
+<tr>
+<td><code>NEXUS_SD_ATTENTION</code></td>
+<td>nexus-runtime, when SD-Turbo loads</td>
+<td><code>whole</code></td>
+<td><code>sliced</code> = attention in blocks of 64 query rows for every picture; anything else = whole</td>
+<td>Sliced needs about 3 GiB less working memory at 768 pixels (CWE-400). The picture differs by float rounding only (at most 1 of 255 per channel when measured, LTX-E29). With <code>NEXUS_SD_LOAD=buffered</code> a job that asks for it is refused (<code>sliced-attention-unavailable</code>), never silently run whole. (<a href="../features/media-job-planner.html">feature page</a>)</td>
 </tr>
 <tr>
 <td><code>NEXUS_GEN_IDLE_SECS</code></td>
