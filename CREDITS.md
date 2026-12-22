@@ -155,9 +155,10 @@ Ideas only. We read their public documents and some source files. No code, promp
 were copied, and nothing is bundled, linked or shipped. Two short section names in Develop ("Today's focus" and
 "Rest of queue") and the focus size of five match FocusQueue and are credited above. Kairos-IDE may be offered
 later as an optional second IDE, only as a separate program that the person installs and NEXUS finds and opens
-(plan section 4). Not affiliated with or endorsed by the author. Known mistakes still to correct (plan row FQK-1):
-the registry entry in `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` and the site page
-`site/content/learn/credits.page` wrongly list FocusQueue as MIT.
+(plan section 4). Not affiliated with or endorsed by the author. Corrected on 2026-12-22 (plan row FQK-1): the
+registry entry in `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs`, the site page
+`site/content/learn/credits.page` and the FocusQueue rows of `docs/roadmap/universal-500k-wave2/E01.tsv` listed
+FocusQueue as MIT or as a port. All three now say that no licence is published and only ideas were used.
 
 ## 3. Algorithms reimplemented from other code
 
