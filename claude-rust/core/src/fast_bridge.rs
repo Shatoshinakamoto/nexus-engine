@@ -265,11 +265,12 @@ impl Bridge {
             "fast-anything runs your app under a profiler to find its slowest functions.".to_string(),
             format!("Folder: {}", crate::describe::quote(&root.to_string_lossy(), 200)),
         ];
-        for (i, a) in app.iter().enumerate().take(24) {
+        // SECURITY: every part of the command, whole: an argument that is left out or cut would run unseen (CWE-451).
+        for (i, a) in app.iter().enumerate() {
             detail.push(format!(
                 "{} {}",
                 if i == 0 { "Program:" } else { "  arg:" },
-                crate::describe::quote(a, 300)
+                crate::describe::quote(a, crate::describe::FULL)
             ));
         }
         detail.push(format!("Time limit: {} s", duration.unwrap_or(kit::SCAN_SECS)));

@@ -341,7 +341,7 @@ sequenceDiagram
 - **Board file:** `<NEXUS Desktop data folder>/develop/board.json` (owner-only), see
   [the file reference](../files/develop-board.md).
 - **Bridge methods:** `develop.get {projectId?}` and `develop.act {action, payload, as?}`
-  (`claude-rust/core/src/develop_bridge.rs`). Four actions need the window: `checkApprove` (native dialog),
+  (`claude-rust/core/src/develop_bridge.rs`). Four actions need the window: `checkApprove` (native dialog with every argument),
   `checkRun`, `creditScan` and `importWorkflows` (need an attached workspace folder).
 - **Chat protocol:** a reply may end with
 

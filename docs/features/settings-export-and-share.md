@@ -70,7 +70,9 @@ flowchart LR
   ID --> R
 ```
 
-- `settings_bundle.rs` builds and checks bundles, redacts, writes the import plan and applies it as the person.
+- `settings_bundle.rs` builds and checks bundles, redacts, and applies an import as the person.
+- `settings_plan.rs` writes the import plan. It runs the import on copies of the stores and compares them with the
+  originals, so the list is made from the change itself and not from a description of the file.
 - `settings_pack.rs` packs (smallest byte-exact candidate wins), seals envelopes, makes codes and share tokens.
 - `settings_cm.rs` is the context-mixing codec: orders 1-6 + word + order-0 models, a match model, a two-layer
   mixer and a 32-bit arithmetic coder, all integer-only so every platform decodes the same bytes.
@@ -82,8 +84,8 @@ flowchart LR
 - `settings_bridge.rs` gives the desktop window `settings.bundleExport`, `settings.bundleShare`,
   `settings.bundlePreview`, `settings.bundleApply`, `settings.shareRevoke`. Preview keeps the fetched bundle
   under a handle for 10 minutes so a single-use code is fetched once.
-- Import: read (file, offline code or share code) -> `check` (allow-listed keys, size caps) -> plan shown ->
-  person confirms -> each part goes through its own store's validator (config validator, `develop::apply`,
+- Import: read (file, offline code or share code) -> `check` (allow-listed keys, size caps) -> trial run on copies (a
+  file that a store refuses stops here, before the question) -> plan shown -> person confirms -> each part goes through its own store's validator (config validator, `develop::apply`,
   `coord::apply`, `connections::check_connection`, `docs_kit::settings_from_portable`).
 
 ### Home network lookup (opt-in)
@@ -113,6 +115,8 @@ v2 adds the P2P-AI test-archive rules and common project-memory words in front o
 | Tampered file / envelope parameters | Header bound as AES-GCM AAD; KDF rounds floor 600k, cap 10M; SHA-256 prefix + length check after unpack | CWE-345, CWE-916, CWE-354 |
 | Decompression bomb / huge input | 8 MiB plain cap, 4 MiB bundle/envelope cap, code length cap, 64-pass cap | CWE-409, CWE-400 |
 | Hostile import changes behaviour | Plan shown first; import is the person's act; checks arrive unapproved; connections switch stays off; local connectors not started; steering text quoted in the plan | AC-3, AC-6, CWE-862, OWASP LLM01 |
+| An import does more than its plan says | The plan compares the stores before and after a trial run and names every change; nothing is cut without saying how long it is; a plan that does not fit is asked in parts or refused; every line is cleaned of control and bidirectional characters | CWE-451, CWE-636, CWE-150, CM-5 |
+| A redacted file replaces a path or address with a placeholder | Values that the redaction took away are left out of the import and named in the plan; yours stay | CWE-20, SI-10 |
 | Path tricks in memory / documenter folders | Memory paths must match the layout; documenter folders must be simple relative names | CWE-22 |
 | Relay SSRF / downgrade | https only (http only to loopback), no redirects, 20 s timeout, no credentials in URL; relay key sent only to that relay as bearer | CWE-918, CWE-319, CWE-522 |
 | Secrets on the command line | Passphrase and relay key only from environment or stdin | CWE-214 |
@@ -130,9 +134,15 @@ offline code** (and **Save plain file** to keep the file) or **Make share code**
 passphrase). Keep the revoke token. *Import settings*: use **Choose file**, or paste an `NXS:` code, a share code or the
 settings text; press **Preview**, read the plan, then press **Import…**.
 
-Two things the desktop card does not do yet: the plan shows all changes to the desktop settings as one line ("merged over
-yours"), not one line per setting; and the **Project memory** section carries no files, because the app does not read or
-write project memory. Use `nexus-settings export` and `nexus-settings import --memory-dir` in a terminal for that.
+The plan has one line for every change: each desktop setting, routing field, project text, check, rule, memory note,
+connection, local connector and saved key. A part of the file that changes nothing says "no change". The preview shows
+long texts in full; the confirmation shows their first 200 characters and the full length. A confirmation that does not
+fit one dialog is asked in up to four parts ("part 1 of 2"), and nothing changes until you allow every part. A longer
+import is refused; import fewer sections or use the terminal, where the whole plan is printed.
+
+The desktop does not read or write the files of `docs/project-memory/`, so it has no switch for them. Use
+`nexus-settings export` and `nexus-settings import` with `--memory-dir` in a terminal. The coordinator's memory notes of a
+project are part of **Projects**.
 
 Terminal:
 
@@ -178,6 +188,8 @@ saved P2P-AI connection as a relay when Connections are on.
   then. Real multicast between two computers has not been tested yet (the cloud test used loopback).
 - Anyone on the same network can ask whether a lookup id exists (an id is useless without the code).
 - Each fetch of a share code counts one use (preview + apply in the terminal = 2; use `-o FILE`).
+- The plan is made when you press Preview and again when you press Import. A setting that another window changes between
+  your last yes and the save is not in the list.
 - Large projects (long instructions, many memory files) do not fit 1,024 characters; use the file or a share code.
 - The context-mixing codec is slow on big inputs (it is only tried up to 1 MiB).
 - The N-layer wrapper (`code --layers N`, `layers`) is experimental and only shows that extra layers grow.
@@ -193,7 +205,9 @@ saved P2P-AI connection as a relay when Connections are on.
 | `A relay must use https …` | Use the gateway's https address (plain http works only on this computer). |
 | `no share with that code` with `--lan` | Is `serve --lan` (or the desktop switch) running on the other computer, on the same network? Try `--lan-target ADDRESS:47731`. |
 | `Connections are off` on the LAN switch | Switch Connections on first; the listener is a network service. |
-| `Routing: …` on apply | The file's routing policy is not valid here; remove the `routing` section or fix it. |
+| `Routing: …` on apply | The file's routing policy is not valid here; nothing was changed. Remove the `routing` section or fix it. |
+| `This file changes too much to show in full …` | The plan needs more than four dialogs. Export fewer sections, or use `nexus-settings import FILE --apply`. |
+| `skipped connection …: your list is full` | Remove connections you no longer use, then import again. |
 
 ## 8. Test evidence
 
@@ -206,3 +220,4 @@ saved P2P-AI connection as a relay when Connections are on.
 - Dictionary v2 bench: [`2026-12-07_074626Z_settings-dict-v2-bench_0a06c74`](../../HistoryTest/runs/2026-12-07_074626Z_settings-dict-v2-bench_0a06c74/RUN.md)
 - Home network lookup over loopback, 6/6: [`2026-12-07_075534Z_settings-lan_c03aaf6`](../../HistoryTest/runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md)
 - End to end with gateway restart persistence, 24/24: [`2026-12-07_075539Z_settings-share-e2e_c03aaf6`](../../HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md)
+- The plan names every change, long plans in parts, redacted values kept: [`2026-12-22_170404Z_claude-rust_56b7b4d`](../../HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d/RUN.md)

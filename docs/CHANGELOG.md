@@ -30,6 +30,29 @@
 ### Fixed
 - `nexus-runtime decide --help` named a documentation page that does not exist.
 
+## 2026-12-22 - Questions before a change name everything that changes
+
+### Fixed
+- **Settings › Backup › Import settings** and `nexus-settings import` show one line for every change. Before, all desktop
+  settings were one line ("merged over yours"), routing showed only its mode, some project fields were not mentioned, and
+  the confirmation stopped after 40 lines. A long import is now asked in up to four parts, and a larger one is refused.
+- An import that a store refuses (for example a wrong routing policy) is refused before the question. Before, the parts
+  that came earlier were already saved.
+- A **redacted** settings file no longer replaces your model folders, the engine state path or an address with a
+  placeholder; your values stay and the plan names them.
+- A connection or local connector that does not fit your list is named as skipped.
+- **9router** save question: it listed the first 40 providers of up to 128. It now lists every one, with the key it gets
+  and whether it is off. An address like `http://localhost.example.com` was called Local; it is Remote.
+- Questions before a Develop check, a `nexus fast` scan and **Run in sandbox** showed at most 24 arguments or 200
+  characters of a line. They show everything now, or refuse.
+
+### Removed
+- The **Project memory** switch of the desktop's settings export. It did nothing: the app does not read or write
+  `docs/project-memory/`. `nexus-settings` with `--memory-dir` does. A project's memory notes travel with Projects.
+
+Pages: [settings export and share](features/settings-export-and-share.md), [`nexus-settings`](commands/nexus-settings.md),
+[9router](features/router9.md). Run: `HistoryTest/runs/2026-12-22_170404Z_claude-rust_56b7b4d`.
+
 ## 2026-12-22 - An unfinished autonomous lesson uses up its daily minutes
 
 ### Fixed
