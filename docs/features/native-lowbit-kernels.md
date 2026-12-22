@@ -124,4 +124,7 @@ whether reading 2.3x fewer bytes turns into speed. BML-3 is kept opt-in until it
 
 ## 9. Test evidence
 
-- HISTORY_RUNS
+- Unit and integration tests (kernels exact, hostile shapes, BML-3 rule, bit-identity, expert passes, loader and
+  runtime suites): [`2026-12-22_070034Z_runtime-bml_ac93958`](../../HistoryTest/runs/2026-12-22_070034Z_runtime-bml_ac93958/RUN.md).
+- LiveCodeBench smoke, peak RAM, real-model accuracy and speed (IQ3_XS and Q2_K):
+  [`2026-12-22_070047Z_runtime-bml_ac93958`](../../HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958/RUN.md).

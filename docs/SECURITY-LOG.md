@@ -5,7 +5,7 @@
 - **Affected:** `crates/nexus-ollama/src/{quant,iq_dequant,nexus_format,compiler,compile_nxm_v2,lib}.rs`, `crates/nexus-runtime/src/{lowbit,engine,compute,tensor_shards,neuro_gate,lib}.rs`.
 - **What changed:** IQ1-IQ3 tensors, previously refused, now load through the oracle-checked decoders; with `NEXUS_LOWBIT_NATIVE=1` they and Q2_K/Q3_K/IQ4_XS stay memory-mapped and run on block kernels. `NEXUS_BATCHED_VERIFY=1` changes only the read order of short chains.
 - **Why it is secure now:** a hostile GGUF cannot make a kernel read outside its tensor (hostile-shape tests fail closed); both switches are off by default, so default behaviour is unchanged.
-- **Verification:** see the HistoryTest runs linked from `docs/features/native-lowbit-kernels.md` section 9.
+- **Verification:** `HistoryTest/runs/2026-12-22_070034Z_runtime-bml_ac93958` (hostile-shape, exactness and suite tests pass); `HistoryTest/runs/2026-12-22_070047Z_runtime-bml_ac93958` (LiveCodeBench smoke unchanged, accuracy vs F16).
 
 ## 2026-12-22 — Scores export is strict and derived only from verified records (NBS-26)
 - **Type:** hardening (new feature; no vulnerability remediated)

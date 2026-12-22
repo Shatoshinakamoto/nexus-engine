@@ -2595,3 +2595,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_051918Z_bench_cd06a1e,2026-12-22T05:19:18Z,bench,cd06a1e,,cloud container,pass,57,0,0,"NBS-12 value view: fmt, clippy, unit tests"
 2026-12-22_052219Z_bench_a929eff,2026-12-22T05:22:19Z,bench,a929eff,,cloud container,pass,,,,"NBS-26 scores export gate (live Epoch AI, DeepSeek card, real Qwen run)"
 2026-12-22_052223Z_bench_a929eff,2026-12-22T05:22:23Z,bench,a929eff,,cloud container,pass,58,0,0,"NBS-26 export: fmt, clippy, unit tests"
+2026-12-22_070034Z_runtime-bml_ac93958,2026-12-22T07:00:34Z,runtime-bml,ac93958,,cloud container,pass,,,,BML-1 low-bit kernels + BML-3 short verify: unit/integration tests
+2026-12-22_070047Z_runtime-bml_ac93958,2026-12-22T07:00:47Z,runtime-bml,ac93958,,cloud container,pass,,,,"BML-1 in place vs Q8_0 copy: LiveCodeBench smoke, speed, RAM (Qwen2.5-Coder-1.5B IQ3_XS, Q2_K)"

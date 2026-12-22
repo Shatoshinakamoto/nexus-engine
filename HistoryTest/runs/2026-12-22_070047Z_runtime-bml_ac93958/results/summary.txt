@@ -1,0 +1,11 @@
+id: 2026-12-22_070047Z_runtime-bml_ac93958
+verdict: pass
+verdict_reason: Accuracy equal on LCB and closer to the exact weights; RAM about halved; speed worse in the cloud (stays opt-in, PC decides).
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ac9395816239e1e7a3115da788a54da7ff9066fa
+machine: cloud
