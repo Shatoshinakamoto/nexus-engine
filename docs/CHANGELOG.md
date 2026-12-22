@@ -1,3 +1,11 @@
+## 2026-12-22 - CSH-25 community votes and "works with" reports
+
+### Added
+- `crates/nexus-share/src/vote.rs`: signed `nexus-share-vote-v1` votes (works / broken, optional `with` target,
+  short note), `verify`, `tally` (one per key and target, newest wins, publisher excluded, Wilson lower bound).
+- `nexus-share vote` and `nexus-share votes`; `nexus share vote|votes` passes through.
+- Docs: share-package-format.md section 7a, nexus-share.md rows, community-sharing-hub.md.
+
 ## 2026-12-22 - NBS-25 Hugging Face export, versus base, preview results
 
 ### Added

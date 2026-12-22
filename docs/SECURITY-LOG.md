@@ -1,3 +1,12 @@
+## 2026-12-22 — Signed community votes resist stuffing (CSH-25)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-347 (Ed25519 / hybrid signature, own domain `nexus-share-vote-v1`, canonical bytes only), OWASP API6 (one vote per key per item version and target, publisher's own key ignored, Wilson lower bound), CWE-20 / CWE-117 (allow-listed `with`, note without control characters), CWE-400 (16 KiB cap), CWE-613 (post-dated votes refused).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-share/src/vote.rs`, `crates/nexus-share/src/bin/nexus-share.rs`, `claude-rust/core/src/share_cli.rs`.
+- **What changed:** new signed vote record, verifier, tally and CLI.
+- **Why it is secure now:** a vote cannot be replayed as a manifest or lease signature (and back), a voter counts once per target, and a publisher cannot vote for their own item (unit tests + CLI run). Votes stay a hint: content is always checked by CID. Formal compliance needs an assessment.
+- **Verification:** HistoryTest run for this change (area `share`).
+
 ## 2026-12-22 — Publishers cannot fake network benchmark results; safe Hugging Face export (NBS-25)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-345 / CWE-451 (README text between the `nexus-bench` markers is replaced in previews; imitation headings are labelled; only exported network results, never imports, go to Hugging Face), CWE-116 / CWE-94 (every exported YAML string is JSON-quoted; read back with `yaml.safe_load`), CWE-601 / CWE-918 (`--source-url` must pass `https_url_ok`), CWE-20 (desktop score badges range-check every field and drop malformed scores), CWE-400 (64 KiB results block cap, 500 export entries).

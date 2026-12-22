@@ -28,6 +28,8 @@ nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
 nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
 nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
 nexus-share availability --manifest FILE LEASE_FILE...
+nexus-share vote --manifest FILE --key-dir DIR --out FILE (--works | --broken) [--with LABEL] [--note TEXT] [--pq]
+nexus-share votes --manifest FILE VOTE_FILE...
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
          [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
@@ -90,6 +92,11 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--peer-store` | folder, repeatable | required | A block store acting as a peer | read only |
 | `lease` | - | - | Signs a provider lease for the manifest (`--days` default 14, 1..30; `--node` your swarm key hex) and writes it to the new file `--out` | signs with your key |
 | `availability` | lease files | - | Verifies leases for this exact listing and prints providers, state (`healthy`/`fragile`/`unavailable`) and `recruit` | wrong-package leases are counted as rejected |
+| `vote` | - | - | Signs a vote on the verified manifest's item version and writes it to the new file `--out` (CSH-25) | signs with your key; refuses an existing `--out` |
+| `--works` / `--broken` | switch | one required | The verdict | - |
+| `--with` | label, 1..160 of `A-Za-z0-9._-:/@+` | none (the item itself) | What it was tried with (model, quant, runtime) | allow-listed (`bad_with`) |
+| `--note` | text, at most 280 characters | none | Short plain-text note | control characters refused (`bad_note`) |
+| `votes` | vote files | - | Verifies votes for this exact item version and prints `tally` (per `with`: works, broken, Wilson `score`) and `rejected` | publisher's own votes and wrong-item votes never count |
 
 Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts as on). Output: pretty JSON on
 stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error: secrets_found:2:persona.md`),

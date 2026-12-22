@@ -1,6 +1,6 @@
 # Community sharing hub: share any NEXUS setup, adapter, pack or model, always available (CSH plan)
 
-Status: **Building** (2026-12-22). CSH-0..9, CSH-11, CSH-12 and CSH-15..19 built; CSH-10, CSH-13, CSH-14 and CSH-23 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
+Status: **Building** (2026-12-22). CSH-0..9, CSH-11, CSH-12 and CSH-15..19 and CSH-25 built; CSH-10, CSH-13, CSH-14 and CSH-23 in part (crate `nexus-share`, see [features/community-sharing-hub.md](../features/community-sharing-hub.md)); the rest is planned. Row ids `CSH-*`; owner decisions `CSH-D*`; rules `CSH-R*`.
 Owner ask (2026-12-21, thread "Plan decentralized community sharing hub"), in short:
 
 - Share **LoRA adapters** the way quorums can be shared, and make it easy to see which model an adapter is for and
@@ -291,7 +291,7 @@ Order: build the format and local side first, then peer sharing, then hubs, then
 | CSH-22 | engine | Model kind: format allow-list, licence redistribution check, pointer-only listings, large-file fetch | 12, 20 |
 | CSH-23 | IDE | **Partial 2026-12-22** (IDE `core/src/community.rs`, `CommunityPanel.tsx`): search, signed item view, hash-checked text installs into the workspace; LoRA/model/pack kinds open in NEXUS. Open: publish from the workspace. Community panel (skills, MCP, prompts, workflows, quorums) + publish from workspace | 10 |
 | CSH-24 | engine | Embodied-pack and NXDB-pack kinds wired to existing verifiers | 3 |
-| CSH-25 | engine | Votes and "works with" reports (signed, one per key/item/version, Wilson score) | 8, 14 |
+| CSH-25 | engine | **Done 2026-12-22** (`vote.rs`, `nexus-share vote` and `votes`; format in share-package-format.md 7a). Gateway vote routes are CSH-14. Votes and "works with" reports (signed, one per key/item/version, Wilson score) | 8, 14 |
 | CSH-26 | engine | Dataset kind (PII scan + licence), off by default | 4 |
 | CSH-27 | all | Docs: feature pages, file formats, commands, security log, HistoryTest runs | each row |
 
