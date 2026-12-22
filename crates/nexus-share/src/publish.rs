@@ -820,6 +820,66 @@ mod tests {
         assert_eq!(pack_it(&o, "p4").unwrap_err(), "secrets_in:file_name");
     }
 
+    /// PC finding 2026-12-22: a skill checked out by git on Windows (CRLF, here with a byte order mark too) can be
+    /// published, and its line endings are part of what is signed: the staged copy, the signed entry and the
+    /// installed copy all hold the bytes of the source file. Nothing is normalised on the way (CWE-354).
+    #[test]
+    fn skill_with_windows_line_endings_is_signed_and_installed_byte_for_byte() {
+        let text = "\u{feff}---\r\nname: pdf\r\ndescription: Fill PDF forms\r\n---\r\n# PDF\r\n";
+        let src = tmp("crlf");
+        std::fs::write(src.join("SKILL.md"), text).unwrap();
+        let work = tmp("crlfw");
+        let st = work.join("stage");
+        let mut s = stage(&src, &st, &opts(Kind::Skill)).unwrap();
+        assert_eq!(s.report.removed, 0);
+        assert_eq!(std::fs::read(st.join("SKILL.md")).unwrap(), text.as_bytes());
+        let f = &s.manifest.files[0];
+        assert_eq!(
+            (f.path.as_str(), f.bytes, f.sha256.as_str()),
+            (
+                "SKILL.md",
+                text.len() as u64,
+                hex::encode(Sha256::digest(text.as_bytes())).as_str()
+            )
+        );
+        let key = crate::manifest::tests::key();
+        let mbytes = s.manifest.sign(&key, None).unwrap();
+        let car = work.join("content.car");
+        export_car(&st, &s.root, &car).unwrap();
+        install(
+            &mbytes,
+            std::fs::File::open(&car).unwrap(),
+            &work.join("in"),
+            Policy::default(),
+            InstallLimits::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read(work.join("in/SKILL.md")).unwrap(),
+            text.as_bytes()
+        );
+        // The same skill with Unix line endings is other content with another address.
+        let unix = tmp("lf");
+        std::fs::write(unix.join("SKILL.md"), text.replace("\r\n", "\n")).unwrap();
+        let s2 = stage(&unix, &work.join("stage2"), &opts(Kind::Skill)).unwrap();
+        assert_ne!(s2.root, s.root);
+        // Redaction keeps the line endings of every line it does not change.
+        let mail = tmp("crlfm");
+        std::fs::write(
+            mail.join("SKILL.md"),
+            format!("{text}Ask a.b@example.org\r\nfor help.\r\n"),
+        )
+        .unwrap();
+        let mut o = opts(Kind::Skill);
+        o.apply_redaction = true;
+        let s3 = stage(&mail, &work.join("stage3"), &o).unwrap();
+        assert_eq!(s3.report.removed, 1);
+        assert_eq!(
+            std::fs::read_to_string(work.join("stage3/SKILL.md")).unwrap(),
+            format!("{text}Ask [REDACTED_EMAIL]\r\nfor help.\r\n")
+        );
+    }
+
     #[test]
     fn publish_then_install_round_trip_and_tamper() {
         let src = tmp("rt");

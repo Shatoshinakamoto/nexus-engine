@@ -871,6 +871,23 @@ for (const input of [...gatewayConfigs, ...validConfigs.slice(0, 25)]) {
     }
   }
 }
+// CSH-PC-3b launch cases (fixed values, no seeded choices): a data folder chosen with `--nexus-data-dir` gives the
+// runtime, and only the runtime, its own publisher key folder; the usual data folder sets nothing.
+{
+  const r = validateConfig({ modelLibraryDir: "A:\\nexus-models" });
+  if (!r.ok) throw new Error(r.error);
+  const dataDirs = [
+    { dataDir: "/data/nexus/", sep: "/" as const, separateDataDir: true },
+    { dataDir: "A:\\nexus-tests\\desk\\", sep: "\\" as const, separateDataDir: true },
+    { dataDir: "/data/nexus/", sep: "/" as const, separateDataDir: false },
+  ];
+  for (const paths of dataDirs) {
+    for (const service of ["proxy", "runtime"] as const) {
+      const result = buildLaunchPlan(r.config, service, paths, {}, true);
+      launchCases.push({ config: r.config, service, paths, preview: true, token: null, result });
+    }
+  }
+}
 out.launch = launchCases;
 out.secretValues = SECRET_VALUES;
 

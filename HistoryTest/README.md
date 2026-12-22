@@ -167,7 +167,10 @@ runs.
 |---|---|---|---|---|
 | 2026-12-22 13:50:16 | runtime-nxdb49-distil-real-pc | `3a42f9f` | pass | [PC-NXDB-49-2: distil savings with a 7B teacher (Qwen2.5-Coder-7B-Instruct) on the PC](runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md) |
 | 2026-12-22 13:50:16 | lcb-nxdb49-quick-model-pc | `3a42f9f` | pass | [PC-NXDB-49-1: store merge of Qwen2.5-1.5B base + Instruct vs both sources, LCB v6 easy 40 (PC answers, cloud grading)](runs/2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f/RUN.md) |
+| 2026-12-22 13:45:58 | desktop | `8b4645a` | pass | [Hub PC fix 2 in the desktop window code: launch plan, parity fixtures, build and unit tests (CSH-PC-3b)](runs/2026-12-22_134558Z_desktop_8b4645a/RUN.md) |
+| 2026-12-22 13:45:40 | share | `8b4645a` | pass | [Hub PC fixes 1 and 2 on a real runtime: key folder and Windows line endings (CSH-PC-3b)](runs/2026-12-22_134540Z_share_8b4645a/RUN.md) |
 | 2026-12-22 13:41:37 | site | `ee55099` | pass | [Site: all diagrams drawn, reference pages rebuilt, undrawn-diagram gate (11 tests) plus site checks](runs/2026-12-22_134137Z_site_ee55099/RUN.md) |
+| 2026-12-22 13:37:12 | share | `8b4645a` | pass | [Hub PC fixes 1 and 2: Rust unit tests, Tauri compile check, fmt and clippy (CSH-PC-3b)](runs/2026-12-22_133712Z_share_8b4645a/RUN.md) |
 | 2026-12-22 13:36:02 | docs | `851cf8d` | pass | [Docs checks after the Sheprd plan sync (third PC pass results)](runs/2026-12-22_133602Z_docs_851cf8d/RUN.md) |
 | 2026-12-22 13:20:09 | bench | `9a88a96` | pass | [Evidence lines from real result records of Qwen2.5-0.5B, bound to the real model file (NBS-48)](runs/2026-12-22_132009Z_bench_9a88a96/RUN.md) |
 | 2026-12-22 13:20:00 | bench | `9a88a96` | pass | [Gate: nexus-bench evidence and evidence-check with the real binaries (NBS-48)](runs/2026-12-22_132000Z_bench_9a88a96/RUN.md) |

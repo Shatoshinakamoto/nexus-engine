@@ -115,6 +115,13 @@ Environment: `NEXUS_REQUIRE_PQ` (on: `1/true/yes/on`; any unknown value counts a
 stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. `error: secrets_found:2:persona.md`),
 2 usage.
 
+Line endings: `pack` never changes a file. A skill's `SKILL.md` may have Unix (LF) or Windows (CRLF) line endings
+and may start with a byte order mark (accepted since 2026-12-22; before that a CRLF skill was refused as
+`bad_skill`). The bytes are signed as they are, so the same skill with other line endings is another package with
+another address. JSON kinds accept CRLF; a byte order mark in a JSON file is refused (`bad_json`).
+The tool reads no key folder variable: the key folder is always `--key-dir`. (`NEXUS_SHARE_KEY_DIR` is read by
+`nexus-runtime` only, see [environment variables](../configuration/environment-variables.md).)
+
 ## Examples
 
 ```bash

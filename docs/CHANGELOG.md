@@ -12,6 +12,48 @@
     of 115 teacher tokens / 236 s; paraphrases 0/12, 0 wrong pages.
     Run: [2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f](../HistoryTest/runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md)
 
+## 2026-12-22 - Community hub: skills with Windows line endings, and a separate data folder keeps its own signing key (CSH-PC-3b)
+
+Two faults found by the PC check of the hub on Windows 11 (engine `5e7e037e5`).
+
+### Fixed
+- A `SKILL.md` with Windows line endings (CRLF) was refused as `bad_skill` in NEXUS Desktop, in the IDE and in
+  `nexus-share pack`, because the header check looked for `---` followed by a Unix line ending. git on Windows
+  checks text files out with CRLF (`core.autocrlf`), so every skill checked out there failed. The header is now
+  read with LF or CRLF and with or without a byte order mark (`nexus_share::kinds::front_matter`), in
+  `check_skill` and in the model card reader `lineage::card_parents`. **No file is rewritten**: the package holds
+  the bytes on disk and the signature covers them, so the same skill with CRLF and with LF is two packages.
+  The header rules are unchanged (first thing in the file, `name:` and `description:` with a value, a closing
+  `---`).
+- NEXUS Desktop started with `--nexus-data-dir` (a portable copy or a test copy) signed with, and on first use
+  wrote, the publisher key in the person's usual `~/.nexus/share-keys`. The app drops every inherited `NEXUS_*`
+  variable from the services it starts and its runtime launch plan named no key folder. The plan now sets
+  `NEXUS_SHARE_KEY_DIR=<data folder>/share-keys` for the runtime when, and only when, the data folder came from
+  `--nexus-data-dir` (`claude-rust/core/src/launch.rs`, mirrored in `claude-ui/src/shared/launch.ts`; new field
+  `separate_data_dir` on `LaunchPaths`, `SupervisorOptions` and `AppOptions`, set by `src-tauri/src/main.rs`).
+  With the usual data folder nothing is set, so the keys people already have are still found and the desktop,
+  the IDE and `nexus-share` keep one publisher identity.
+- The one-pack lock of `POST /v1/nexus/swarm/share/pack` is now a guard owned by the job (`PackJob`), like the
+  hashing lock: it is freed when the job ends or panics, also when the app that asked has gone away.
+
+### Added
+- `scripts/real/csh_keys_check.sh`: a real runtime and the real `nexus-share` tool, 34 checks
+  ([commands/csh-keys-check.md](commands/csh-keys-check.md)). It fails with a `nexus-share` from before the fix.
+- Feature page sections 4d (line endings) and 4e (where the publisher key is kept); `NEXUS_SHARE_KEY_DIR` and
+  `NEXUS_SHARE_HUB_KEY` in [configuration/environment-variables.md](configuration/environment-variables.md);
+  `share-keys/` in [files/claude-desktop-data-folder.md](files/claude-desktop-data-folder.md).
+- Tests: Windows line endings and byte order marks for skills (accepted forms, refused forms, signed and installed
+  byte for byte), CRLF for the JSON kinds, the cleaning rules with CRLF, the key folder rule, a separate key folder
+  that leaves the usual one alone, the pack lock, the launch plan in Rust and TypeScript with six parity cases.
+
+### Known limits
+- A skill packed with CRLF cannot be installed by builds older than this change (they answer `bad_skill`).
+- A byte order mark in a JSON kind is still refused (`bad_json`).
+- A `--nexus-data-dir` copy still shares the per-user community folder (`swarm/share/`, hub settings, peer
+  identity); see the feature page, section 6.
+
+Test records: section 8 of [features/community-sharing-hub.md](features/community-sharing-hub.md).
+
 ## 2026-12-22 - Public site: 13 diagrams drawn again, reference pages rebuilt, undrawn diagrams fail the check
 
 ### Fixed

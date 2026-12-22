@@ -77,7 +77,7 @@ the gateway and refuses an older or unreadable one with a message. The gateway b
 
 | Option | Type, default | What it does | Security note |
 |---|---|---|---|
-| `--nexus-data-dir=<path>` | absolute folder path; default `<app data>/dev.nexusengine.nexus-desktop` | Uses this folder for settings, the activity log, encrypted keys and vault data, service data and the web view's storage (`webview/`). Created owner-only (0700). Use the `=` form. A relative or empty path is ignored and the default folder is used; when the switch is given more than once, the last one counts. | Point it only at a folder on a local disk that you alone can write: anyone who can write the folder can change the settings the app starts services with. |
+| `--nexus-data-dir=<path>` | absolute folder path; default `<app data>/dev.nexusengine.nexus-desktop` | Uses this folder for settings, the activity log, encrypted keys and vault data, service data and the web view's storage (`webview/`). Created owner-only (0700). The runtime the app starts also keeps the community hub's publisher keys there (`share-keys/`, since 2026-12-22), so such a copy signs shared packages with its own key and never touches `~/.nexus/share-keys`. Use the `=` form. A relative or empty path is ignored and the default folder is used; when the switch is given more than once, the last one counts. | Point it only at a folder on a local disk that you alone can write: anyone who can write the folder can change the settings the app starts services with. |
 
 Every other argument is ignored. Only one copy runs per user session: a second launch brings the running window
 forward and exits with status 0, and its arguments (including `--nexus-data-dir`) are not used.

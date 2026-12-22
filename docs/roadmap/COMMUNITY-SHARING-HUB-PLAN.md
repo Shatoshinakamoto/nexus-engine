@@ -431,6 +431,34 @@ wizard: check a folder with a planted fake token, the review names file, line an
 (3) hub card: save a hub address, the key field is a password field and comes back empty, "Get new listings" shows
 a count, "Get from the hub" installs, "List on the hub" publishes; (4) the IDE Publish tab.
 
+**CSH-PC-3b result (2026-12-22, engine 5e7e037e5, IDE 8e9cdf3): partial.** Passed in light and dark: "Show README",
+the publish wizard, "Get from the hub", "List on the hub", new listings and changing the hub, the replay badge, and
+the IDE Publish tab. The Kubo cross-check (Kubo 0.43.2) passed 9 of 9 and the LM Studio library fit passed (26 GGUF
+files answered with a reason, none `no_weights`). Not run: listing from the IDE (needs a key typed into a password
+field) and fetch on a second node. Five findings:
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | A `SKILL.md` with Windows line endings (every skill checked out by git on Windows) is refused as `bad_skill`, in the IDE and in `nexus-share pack` | **Fixed 2026-12-22**: the header is read with LF or CRLF and with a byte order mark; no file is rewritten (feature page 4d) |
+| 2 | Signing in the desktop test copy (`--nexus-data-dir`) put its key into the person's real `~/.nexus/share-keys` | **Fixed 2026-12-22**: such a copy keeps its keys in `<data folder>/share-keys`; the usual folder is unchanged for everyone else (feature page 4e) |
+| 3 | The desktop drops `NEXUS_SHARE_HUB_KEY` from the runtime it starts | Open: to be documented (the drop is a deliberate control; the key goes into the hub form) |
+| 4 | The hub download, folder check and signing confirmations show raw request text | Open |
+| 5 | Five vision projectors and the second part of a split model are described as "it has fewer layers" | Open |
+
+Found while fixing 2 and not fixed: a `--nexus-data-dir` copy still uses the per-user swarm settings folder
+(`swarm/share/` with the packages, the index and the hub settings, and the peer identity). Giving such a copy its own
+swarm folder also gives it another peer identity, so it is an open decision for the peer swarm, not a hub change.
+
+**CSH-PC-3c (to run, after the fixes above):** on Windows, with the desktop test copy started with
+`--nexus-data-dir=A:\nexus-tests\...`: (1) note the files and their change times in
+`%USERPROFILE%\.nexus\share-keys`; (2) in the copy, check and sign a skill folder that git checked out (CRLF): the
+review opens and signing works; (3) `<data folder>\share-keys\share-ed25519.pk8` now exists and only your account
+may read it (`icacls`); (4) `%USERPROFILE%\.nexus\share-keys` has the same files and change times as in step 1;
+(5) the publisher key shown for the new package differs from the one a package signed in the normal desktop
+shows; (6) `nexus-share pack` on the same CRLF skill works, and `nexus-share install` of that package gives files
+equal to the source (`fc /b`); (7) on an adapter listing, "Check against my models" lists the installed models with
+a grade and a reason (the PC step of CSH-44).
+
 - Unit: manifest canonical form and signature vectors; CID/CAR vectors equal Kubo's; every kind validator with
   hostile inputs (oversize, path traversal names, bad UTF-8, secrets, script labels); fit-grade table cases.
 - Integration (cloud): two to three NEXUS nodes on loopback publish, index, fetch from each other, kill the publisher,
