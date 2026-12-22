@@ -146,6 +146,17 @@ fn set_sql(dir: &Path, sql: &str) {
     con.execute_batch(sql).unwrap();
 }
 
+// Run a single parameterized UPDATE against the ledger, binding every value
+// positionally. Preconditions: `sql` is a trusted, test-authored constant
+// statement; `params` carry the dynamic values.
+// SECURITY: values are bound, never string-interpolated, so no SQL injection is
+// possible even if a value were attacker-influenced (CWE-89; OWASP ASVS V5.3;
+// NIST SSDF PW.5). Use this instead of format!-building SQL in tests.
+fn set_sql_params(dir: &Path, sql: &str, params: &[&dyn rusqlite::ToSql]) {
+    let con = rusqlite::Connection::open(dir.join("sitelearn.ledger")).unwrap();
+    con.execute(sql, params).unwrap();
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn learns_a_site_politely_once_per_window() {
     let (port, log) = start_site();
@@ -343,6 +354,51 @@ async fn learns_a_site_politely_once_per_window() {
             .unwrap()
             .is_empty(),
         "forgotten site left empty categories"
+    );
+}
+
+/// SL-PC-6: a site that reached its page cap on its first crawl must still be
+/// able to refresh. The per-refresh page cap counts pages of the CURRENT
+/// generation, not the cumulative lifetime `pages_learned`; the old code
+/// compared `pages_learned >= max_pages` and so dropped the whole re-queued
+/// frontier as `page_cap` on the first tick of every refresh — the site never
+/// revalidated anything once it was full.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_site_at_its_page_cap_still_refreshes() {
+    let (port, _log) = start_site();
+    let dir = tempdir();
+    let mut sl = SiteLearner::with_resolver(config(port), &dir, resolver()).unwrap();
+
+    let out = sl.request(&req(port, "pheonix")).await.unwrap();
+    let RequestOutcome::Accepted { site_id, .. } = out else {
+        panic!("{out:?}")
+    };
+    crawl_to_idle(&mut sl, site_id).await;
+
+    let learned = sl.ledger().site(site_id).unwrap().pages_learned;
+    assert!(learned > 0, "nothing learned on the first crawl");
+    // Pin the site exactly at its lifetime cap — the SL-PC-6 trigger — and make
+    // it due for a refresh.
+    // SECURITY: bind `learned` as a parameter rather than interpolating it into
+    // the SQL text (CWE-89). `learned` is a trusted u64 from our own ledger, but
+    // parameter binding keeps the query injection-proof regardless.
+    set_sql_params(
+        &dir,
+        "UPDATE site SET max_pages = ?1, next_refresh_at = 0",
+        &[&learned],
+    );
+
+    let r = sl.tick(Duration::from_secs(20)).await.unwrap();
+    assert_eq!(r.refreshes_started, 1);
+    crawl_to_idle(&mut sl, site_id).await;
+
+    let s = sl.ledger().site(site_id).unwrap();
+    assert_eq!(s.generation, 2);
+    // The fix: pages are revalidated into the new generation rather than all
+    // dropped as `page_cap` right after robots.txt.
+    assert!(
+        sl.ledger().pages_in_generation(site_id, 2).unwrap() > 0,
+        "site at its page cap revalidated no page on refresh (SL-PC-6 regression)"
     );
 }
 

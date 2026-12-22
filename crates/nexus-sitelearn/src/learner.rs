@@ -828,8 +828,14 @@ impl SiteLearner {
             self.finish(site_id, now, rep)?;
             return Ok(());
         };
-        if site.pages_learned >= site.max_pages {
-            // Page cap reached: the rest of the queue is dropped for this generation.
+        // SL-PC-6: cap on pages learned IN THIS GENERATION, not the cumulative
+        // lifetime `pages_learned`. A site already at its lifetime cap (e.g. 20/20
+        // after its first crawl) must still be able to refresh — using
+        // `pages_learned` here dropped the whole re-queued frontier as `page_cap`
+        // on the first tick of every refresh, so no page was ever revalidated.
+        let learned_this_generation = self.ledger.pages_in_generation(site_id, site.generation)?;
+        if learned_this_generation >= site.max_pages {
+            // Page cap reached for this generation: drop the rest of the queue.
             while let Some(l) = self.ledger.next_queued(site_id)? {
                 self.ledger
                     .mark(site_id, &l.url_key, "skipped", Some("page_cap"), false)?;

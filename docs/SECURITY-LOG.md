@@ -7,6 +7,21 @@
 - **Why it is secure now:** with quorums of 2 or more, one stolen or dishonest reviewer key can neither admit nor block a score. Not covered: several keys held by one person; withheld or outdated lists (shown, not provable); key expiry and revocation; a trusted reviewer who signs a malformed list stops the run until that file is left out; without `--reviewed-only`, unreviewed and disputed imports still count. Formal compliance needs an assessment.
 - **Verification:** 79 crate tests, the gate and the NBS-23 gate passed: [unit](../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md), [gate](../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md), [old flags](../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md). `cargo clippy -p nexus-bench --all-targets -- -D warnings` clean.
 
+
+## 2026-12-21 - Site-learning refresh cap counts the current generation (SL-PC-6)
+- **Type:** patch
+- **CVE / CWE / advisory:** none (CWE-670 incorrect control-flow / stale-state logic error)
+- **Severity:** low; a correctness/availability defect (background refresh silently no-ops for a full site), no
+  external input and no data exposure
+- **Affected:** crates/nexus-sitelearn/src/learner.rs, crates/nexus-sitelearn/src/ledger.rs
+- **What changed:** the per-tick page-cap check now counts pages of the current refresh generation
+  (`Ledger::pages_in_generation`) instead of the cumulative lifetime `pages_learned`, so a site at its `max_pages`
+  cap revalidates up to `max_pages` pages per refresh instead of dropping the whole re-queued frontier.
+- **Why it is secure now:** the fix narrows a stale cumulative counter to a per-generation one; robots.txt,
+  SSRF/scope, redaction and quota controls are unchanged, and the cap still bounds work per refresh (no new
+  resource-exhaustion surface).
+- **Verification:** `cargo test -p nexus-sitelearn` — lib 2/2 (incl. `pages_in_generation_is_per_generation_not_cumulative`)
+  and e2e 7/7 (incl. `a_site_at_its_page_cap_still_refreshes`). PC finding record `pc-pass-runs-2026-12-21x.zip`.
 ## 2026-12-22 — Benchmark verification draws cannot be predicted by the provider (NBS-32/33)
 - **Type:** hardening (new feature; found in self-review before release)
 - **CVE / CWE / advisory:** none. CWE-330 / CWE-345 (unpredictable, checkable draws; admission list against Sybil keys), CWE-347 (every record verified, claims signed by their own node key), CWE-362 (one winner without a lock), CWE-400 (size, shard and time caps).
