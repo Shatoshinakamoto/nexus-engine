@@ -6,7 +6,7 @@
 - **What changed:** `cancel-in-progress` is `${{ github.ref != 'refs/heads/main' }}` instead of `true`. A run on `main` that has started is left to finish; one newer push waits behind it. Other branches and pull requests keep the old behaviour. `tests/test_ci_concurrency.py` fails if the setting is changed back or a job has no time limit.
 - **Why it is secure now:** a fault that reaches `main` is reported by a finished run instead of being hidden by the next push (NIST SA-11, SSDF PW.8). The expression only compares `github.ref`, which GitHub sets, with a fixed text; it never reaches a shell (CWE-78). No permission, secret, trigger, action or job changed (checked by loading both versions: everything except `concurrency` is equal).
 - **Residual risk:** while a run on `main` is going, only the newest push waits, so one finished run covers several commits and does not say which of them broke something. A run on `main` holds its runners to the end, up to each job's `timeout-minutes`.
-- **Verification:** `python3 -m unittest tests.test_ci_concurrency`: 9 passed; against the old workflow file the rule test fails, as it should.
+- **Verification:** `python3 -m unittest tests.test_ci_concurrency`: 9 passed; against the old workflow file the rule test fails, as it should. Run folder: `HistoryTest/runs/2026-12-22_134415Z_ci_8b86dd3`.
 
 ## 2026-12-22 — Evidence lines: a score is cited only from a verified record and bound only to its own model file (NBS-48)
 - **Type:** hardening (new pure module, one read-only command that prints lines, one read-only check command)

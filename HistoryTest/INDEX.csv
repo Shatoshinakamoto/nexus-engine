@@ -2711,3 +2711,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_132000Z_bench_9a88a96,2026-12-22T13:20:00Z,bench,9a88a96,,cloud container,pass,,,,Gate: nexus-bench evidence and evidence-check with the real binaries (NBS-48)
 2026-12-22_132009Z_bench_9a88a96,2026-12-22T13:20:09Z,bench,9a88a96,,cloud container,pass,5,0,0,"Evidence lines from real result records of Qwen2.5-0.5B, bound to the real model file (NBS-48)"
 2026-12-22_133602Z_docs_851cf8d,2026-12-22T13:36:02Z,docs,851cf8d,,cloud container,pass,,,,Docs checks after the Sheprd plan sync (third PC pass results)
+2026-12-22_134415Z_ci_8b86dd3,2026-12-22T13:44:15Z,ci,8b86dd3,claude/ci-main-no-cancel-179794657827720,cloud container,pass,20,0,0,CI cancel rule for main: 9 checks and the roadmap census
