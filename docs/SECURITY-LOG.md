@@ -1,3 +1,13 @@
+## 2026-12-22 — Front matter: roles from the model only choose candidates, every author is still checked in the document (NTI-149)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-1333, OWASP LLM05, OWASP LLM09
+- **Severity:** not scored (feature change, no known flaw fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter.rs`, `crates/nexus-runtime/src/front_matter_signers.rs`, `scripts/research/nti105_front_matter_gate.py`
+- **What changed:** the local model now returns a list of people with roles instead of a list of authors; NEXUS decides who is an author from a fixed list of non-author roles and then tidies each name with document rules.
+- **Why it is secure now:** a role is untrusted model output and only selects candidates; each candidate must be a personal name found in the document after tidy-up, so a wrong or hostile role cannot add a fact (OWASP LLM09, CWE-20). At most 40 people and 4 roles per person are read and 10 authors kept (CWE-400); the new rules use token scans over the first 3,000 and last 1,500 characters, with no regular expressions (CWE-1333). The endpoint is still loopback only (NIST SC-7, CWE-918). No dependency was added.
+- **Accepted risk:** grounding shows a name is in the document, not that the person wrote it; 7 of 48 held-out documents still had a wrong author value (6 with an unknown title left in front of the right name).
+- **Verification:** gate on held-out set 5: 0 ungrounded values in 48 documents, 4 of 4 non-loopback endpoints refused (`HistoryTest/runs/2026-12-22_113242Z_front-matter-nti149_da57770`); 16 unit tests (`HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770`); `cargo clippy -p nexus-runtime --lib --features docconv -- -D warnings -A unknown_lints` exit 0.
+
 ## 2026-12-22 — `nexus-bench` key lists ignore letter case (an upper-case key was not excluded)
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-178 (improper handling of case sensitivity), CWE-345

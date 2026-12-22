@@ -1,3 +1,22 @@
+## 2026-12-22 - Front matter: the model names each person's role, author gate met on set 5 (NTI-149)
+
+### Changed
+- `nexus-docconv --front-matter` (prompt v4, `crates/nexus-runtime/src/front_matter.rs`): the model lists every
+  person in the text with a role, and NEXUS keeps writers, signers and contacts. The hand-written signer rules
+  (`front_matter_signers.rs`) are now only the fallback when the model names no usable author.
+- New tidy-up and checks, all on document text: the organisation glued to a signer is cut, an initial becomes the
+  full name the document writes, "i. A." style prefixes are cut, a result that is not a personal name is dropped,
+  people named only after "To:" or "Cc:" are dropped, a contact is dropped when the document has a writer or
+  signer, and the last "Label: Personal Name" line is a last resort.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 5` (now the default).
+
+### Measured
+- Unseen set 4: more phrases (old approach) 77.1% authors, model roles 85.4%, model roles with rules as fallback 89.6%.
+- Gate on new set 5 (48 documents, run once): overall 93.1%, authors 85.4% (41 of 48, target 85%), nothing
+  ungrounded: **met**, by one document. 50.6 s per document on 4 CPU cores (about 6 s more than before), 13.1 GiB
+  peak. Runs: [gate](../HistoryTest/runs/2026-12-22_113242Z_front-matter-nti149_da57770/RUN.md), [unit tests](../HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770/RUN.md).
+- Follow-up `NTI-151`: titles before a name that the tidy-up does not know.
+
 ## 2026-12-22 - Verdicts and standing from public benchmark records (NBS-33)
 
 ### Added
@@ -35,6 +54,11 @@
   (`crates/nexus-runtime/src/hands_presence_routes.rs`); a `p2phands serve --presence-file` provider refuses and
   stops remote tasks while it exists. Off until used. "I'm here" is instant; "I'm away" asks for confirmation.
   Page: `docs/features/remote-hands-presence.md`.
+
+### Fixed
+- `crates/nexus-runtime/src/lib.rs`: the `hands_presence_routes` module line stood before `fourth_mode_xiv_api`, which
+  failed the blocking `cargo fmt -- --check` step on main. The two lines are in the formatter's order again; no code
+  changed. Run: [fmt check](../HistoryTest/runs/2026-12-22_121615Z_runtime-fmt_c457acb/RUN.md), pass.
 
 ## 2026-12-22 - Plan: concepts from FocusQueue and Kairos-IDE, and a two-IDE choice (FQK)
 
