@@ -13,14 +13,17 @@ installed model that is good enough"):
 4. a newer, worse result written while the runtime runs decides the next call, without a restart.
 
 With `NBS_REAL_DIR` it also starts the runtime on a real models folder: the real model must be picked at its real
-signed GSM8K score, refused one point above, and then answer a chat request under the picked name.
+signed GSM8K score, refused one point above, and then answer a chat request under the picked name. When
+`claude-ui/node_modules` is installed, the desktop card's own code is used too: its form check and path table build
+the request and its answer check reads the reply; the script prints the line the card would show. Without the
+packages that step is skipped and the script says so.
 
 | Variable | Required | Meaning |
 |---|---|---|
 | `NEXUS_RUNTIME_BIN` | yes | built `nexus-runtime` |
 | `NEXUS_BENCH_BIN` | yes | built `nexus-bench` (signs the test results) |
 | `NEXUS_SHARE_BIN` | yes | built `nexus-share` (gives the content ids the results name) |
-| `NBS_REAL_DIR` | no | folder with `rec/gsm8k.json` (a real signed result) and `models/` (the real weight file) |
+| `NBS_REAL_DIR` | no | folder with `rec/gsm8k.json` (a real signed result) and `models/` (the real weight file); also turns on the desktop card step |
 
 Privileges: an ordinary user. Network: loopback HTTP only. No GPU. It uses its own `HOME` in a temporary owner-only
 folder that is removed on exit; the token is random and never printed; only the runtimes it started are stopped. Exit

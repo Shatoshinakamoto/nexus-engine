@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "17b47f8ac33f66e04acc03ef32d2293d8b4d46b818673722ad3fd36d1ad8bde4",
+   "size": 1731
+  },
+  "command.txt": {
+   "sha256": "34e6c9d336ba5c1f2e03ee88f9075a7b457f541feedf95aab706bb164181fb4d",
+   "size": 358
+  },
+  "environment.md": {
+   "sha256": "9cf99faddf17320bac194746f32cd2277d484f763ee77190c601a848bd012565",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "960a1072ab4bbdf7aecbca8300668b42a4b662302dcab0b7fac3fc38180751d7",
+   "size": 3068
+  },
+  "results/summary.txt": {
+   "sha256": "7d969fa783e1f1519c9cf5be70b825e05c6b9275f3ba56fac0381905f892c627",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a5f6844aabe66557b82d88f21d833963907859dbb997ba163bc797d55964a7c8",
+  "run_id": "2026-12-22_113522Z_docs_0d877d7"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "PR-528",
+  "collected_utc": "",
+  "commit": "2399a3a0836ed99f9144e61439c7da23a375d001",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T11:42:10Z",
+  "dirty": false,
+  "duration_s": 48.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_114210Z_site_2399a3a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 173,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site and docs checks after generating the proxy route list on the home page",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

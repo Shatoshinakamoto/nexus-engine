@@ -16,6 +16,49 @@
 - **Why it is secure now:** the tool touches only three fixed log names and the HistoryTest index; Git is called with argument lists, never through a shell; paths from the index are checked to stay inside the repository and symlinks are refused; files are size-capped and written through a new temporary file in the same folder; it refuses (and changes nothing) when both sides changed the same entry or anything else is unclear, so an entry is never dropped or invented (NIST CM-3, SI-10). The check is a second, independent gate in CI.
 - **Verification:** [2026-12-22_113601Z_tools-mender_b080736](../HistoryTest/runs/2026-12-22_113601Z_tools-mender_b080736/RUN.md): 25 unit tests pass; a real two-sided merge of this repository's logs (4 conflicted files) mended in 1.14 s with both sides' entries present once; `--check` finds 0 markers in 26,851 tracked files.
 
+## 2026-12-22 — Public site: one validated list of sister sites, a public allow-list for repository links, fewer deployments
+- **Type:** hardening and patch
+- **CVE / CWE / advisory:** none. CWE-200 (links to non-public repositories), CWE-601 and CWE-918 (hosts on a fixed allow-list; the live check follows no redirect), CWE-183 (allow-list instead of deny-list), CWE-20 (strict manifest validation), CWE-79 (values escaped on output), CWE-400 (deployment allowance, request caps).
+- **Severity:** not scored. No known exploit. One public file (`CREDITS.md`, shown on the site) linked to a private repository; the link answered "not found" and exposed only the repository's name.
+- **Affected:** `site/tools/{ecosystem.mjs,ecosystem.json,check-ecosystem.mjs,check.mjs,build.mjs,lib/shell.mjs,lib/docs.mjs}`, `site/vercel.json`, `site/assets/{site.css,lab/core.js}`, `CREDITS.md`, the generated pages. No new third-party dependencies, so no CVE lookup was needed.
+- **What changed:** every link between the NEXUS sites is written from `site/tools/ecosystem.json`, which is validated before use (https only, host on a fixed list, repository on a public allow-list, relative paths without `..`, unknown keys refused, 64 KB cap). `check.mjs` now fails on a link to a page a sister site does not promise and on a link to any repository of the project account that is not on the allow-list. `vercel.json` deploys only `main` and `site-preview/...` branches and skips deployments that change nothing under `site/`.
+- **Why it is secure now:** repository links are denied by default (NIST AC-3); the manifest is the single checked input for cross-site links (NIST SI-10); unfinished work branches no longer get a public preview copy and cannot use up the deployment allowance that a security fix would need (NIST SC-5). No control was removed: the Content-Security-Policy and the other headers are unchanged.
+- **Accepted risk:** the three shared files are copies in four repositories and can drift; the command page gives the checksum comparison. Whether a deployment skipped by `ignoreCommand` counts toward Vercel's daily limit is not documented; the branch rule does not depend on it.
+- **Verification:** `node site/tools/build.mjs` (745 pages), `node site/tools/check.mjs` (no problems), `node site/tools/check-ecosystem.mjs --site engine` (0 problems); the check was seen to fail on the private-repository link in `CREDITS.md` before that link was removed; labs opened in headless Chromium at 1366 and 390 pixels wide.
+- **Follow-up, same day:** the built home page carried a block added by hand with an inline `style` attribute (the proxy route list). The site's policy is `style-src 'self'`, so a browser ignored that style (CWE-693: a page that depends on something its own policy forbids). The block is gone; the route list is generated without inline style (`gen route-index`). Checked with `python3 scripts/coverage-audit.py --check` (OK, 68 proxy routes named) and `node site/tools/check.mjs` (no inline style on any page).
+
+## 2026-12-22 — Desktop "Score on this computer" card: read-only, checked inputs and cleaned answers (NBS-47)
+- **Type:** hardening (new desktop card and one read-only bridge action)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-79, CWE-150, CWE-400, CWE-636
+- **Severity:** not scored. No new packages (`package.json`, lockfiles and `Cargo.lock` unchanged), so no CVE lookup of new dependencies was needed.
+- **Affected:** `claude-ui/src/components/BenchPick.tsx`, `claude-ui/src/lib/benchPick.ts`, `claude-ui/src/shared/endpoints.ts`, `claude-ui/src/bridge/types.ts`, `claude-ui/src/bridge/mock.ts`, `claude-rust/core/src/endpoints.rs`, `claude-rust/core/src/methods.rs`
+- **What changed:** the bridge gained the action `benchPick` (GET `/v1/nexus/bench/pick`). Only four query keys can be built (`benchmark`, `min`, `min_items`, `confident`), each length-capped and encoded, identically in TypeScript and Rust. The card checks the form with the runtime's limits before a call and sends the minimum as fixed-point text. The answer is shape-checked; strings lose control and direction-override characters and are capped; lists stop at 1,000 entries; all of it renders as text.
+- **Why it is secure now:** the action only reads and is therefore not in the confirmation list; it cannot carry other query keys such as a key or a hardware label (CWE-74); hostile text in a model name or reason code cannot reorder or script the page (CWE-79, CWE-150); when the runtime's opt-in settings are missing, the card shows only how to turn it on (CWE-636). The runtime still validates every value and needs the management token, which the shell adds.
+- **Residual risk:** the card shows results signed by the key the runtime's owner configured; it does not judge whether that key deserves trust. Not clicked through in the packaged app on Windows.
+- **Verification:** `npm test` in `claude-ui` (650 tests, 0 failed, 3 skipped), `tsc --noEmit`, `generate-fixtures.ts --check`, `cargo test` in `claude-rust/core` (647 passed): `HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd`; real runtime and model: `HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd`. Looked at in a browser with the demo bridge (pick, no pick, bad input). Formal compliance needs an assessment.
+
+## 2026-12-22 — Skill intent tags in nexus-embodb are allow-listed and signed (ENW-29)
+- **Type:** hardening (new optional field)
+- **CVE / CWE / advisory:** none. CWE-20 (14-word menu without pay, send, publish, delete or credential words; checked
+  on compile, import and every read), CWE-345 (tag inside the export digest), CWE-89 (bound SQL values).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-embodb/src/skills.rs`.
+- **What changed:** optional intent per skill in its own table; exports and packs carry it only when present.
+- **Why it is secure now:** a peer cannot relabel a skill without `digest_mismatch`; a damaged file with an off-menu
+  word reads as `store`, never exported.
+- **Verification:** `cargo test -p nexus-embodb` all suites pass (HistoryTest run linked in the changelog).
+
+## 2026-12-22 — Broad child-safety screen: "kind" needs German context (NTI-150)
+- **Type:** accepted risk (narrowing of a switchable screen to remove a false flag)
+- **CVE / CWE / advisory:** none. CWE-693 considered (a protection made narrower).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/media_minor_detector.rs` (broad screen word list only), one test in `media_content_gate.rs`.
+- **What changed:** "kind" left the broad screen's plain word list. It counts as a minor word only when a German word stands right before or after it, or the text holds two different German function words. English text with "explicitly" and "kind" (the reported false flag; it blocked a notebook answer in the NTI-148 gate) is no longer refused.
+- **Why it is secure now:** the always-on locked core (`minor-sexual-core`) is unchanged and never used "kind"; German text keeps the old behaviour through the context rule; the broad screen stays on by default.
+- **Gap closed before release:** a test showed that the locked core does not catch a bare "Kind" beside a sexual word (`core("Kind nackt")` is false), so the broad screen also counts "kind" when a sexual word stands within two words of it (tests `hit("Kind nackt")`, `hit("nacktes Kind")`).
+- **Accepted risk:** German text that holds a bare "Kind", no neighbour word from the list, fewer than two German function words and no sexual word within two words is no longer caught by the broad screen. The core still catches clear pairs ("Kinder", "Mädchen" and the other clear words).
+- **Verification:** `cargo test -p nexus-runtime --lib media_` (75 passed, 1 ignored), run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`. The benign-text census was not re-run (corpora not in this container); the change can only remove broad hits.
+
 ## 2026-12-22 — IPFS gateways learned from routing must be public addresses; egress review of the share clients
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (found in our own egress review). CWE-918 (SSRF), CWE-350 (DNS rebinding).

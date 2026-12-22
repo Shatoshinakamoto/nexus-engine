@@ -610,3 +610,46 @@ fn hybrid_packs_need_both_signatures_and_old_packs_still_verify() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// ENW-29: a pack written by an NXDB body with one intent-tagged and one untagged skill (shared vector, copied from
+/// nexus-database `crates/nxdb/tests/data/enw29-intent-pack-vectors.json`). nexus-embodb verifies and imports it,
+/// keeps the tag and re-exports both skills byte for byte; a changed tag breaks the digest; an off-menu word is refused.
+#[test]
+fn enw29_intent_tagged_pack_from_nxdb() {
+    let doc: serde_json::Value =
+        serde_json::from_str(include_str!("data/enw29-intent-pack-vectors.json")).unwrap();
+    let p: Pack = serde_json::from_value(doc["pack"].clone()).unwrap();
+    let trusted = vec![doc["publisher"].as_str().unwrap().to_string()];
+    let (b, bl) = (Atlas::memory().unwrap(), SkillLibrary::memory().unwrap());
+    let rep = pack::import(&p, &trusted, None, Some(&b), Some(&bl), None).unwrap();
+    assert_eq!(rep.skills_added.len(), 2);
+    for (name, want) in doc["intents"].as_object().unwrap() {
+        assert_eq!(
+            bl.get(name).unwrap().unwrap().intent.as_deref(),
+            want.as_str(),
+            "{name}"
+        );
+        assert_eq!(bl.export(name).unwrap(), doc["exports"][name], "{name}");
+    }
+    // SECURITY: the tag is digested content (CWE-345) and a menu word (CWE-20).
+    let mut tampered = doc["exports"]["save-as"].clone();
+    tampered["skill"]["intent"] = "read".into();
+    let fresh = SkillLibrary::memory().unwrap();
+    assert_eq!(
+        fresh.import(&b, &tampered).unwrap_err().0,
+        "digest_mismatch"
+    );
+    let (a, lib, ids) = machine_a(2);
+    assert_eq!(
+        lib.compile_tagged(&a, "x", &ids[0], &ids[3], 2, Some("pay"))
+            .unwrap_err()
+            .0,
+        "bad_intent"
+    );
+    let k = lib
+        .compile_tagged(&a, "y", &ids[0], &ids[3], 2, Some("navigate"))
+        .unwrap();
+    assert_eq!(k.intent.as_deref(), Some("navigate"));
+    lib.forget("y").unwrap();
+    assert!(lib.get("y").unwrap().is_none());
+}

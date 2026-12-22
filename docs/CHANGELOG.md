@@ -34,6 +34,84 @@
   (`python3 -I scripts/mend_conflicts.py --check`). `docs/configuration/ci-workflow.md` lists it.
 - `crates/nexus-runtime/src/lib.rs` and `server.rs`: two module lines and one route line for the planner.
 
+## 2026-12-22 - Public site: the NEXUS sites reference each other from one checked list
+
+### Added
+- One list of the public NEXUS sites, `site/tools/ecosystem.json`, read by `site/tools/ecosystem.mjs`. The same
+  files are kept in the four repositories that publish a site. The builder writes from it: a project bar under the
+  page header, the "NEXUS projects" row of the footer, the project cards and table on the home page and the
+  repository table on the credits page. Docs: [files/site-ecosystem.md](files/site-ecosystem.md).
+- `site/tools/check-ecosystem.mjs` and the same rules inside `site/tools/check.mjs`: this site keeps the pages it
+  promises to the other sites, links only to pages they promise, and links to no repository outside a public
+  allow-list. `--live` asks the other sites over HTTPS. Docs:
+  [commands/site-check-ecosystem.md](commands/site-check-ecosystem.md).
+- [configuration/site-vercel.md](configuration/site-vercel.md): every key of `site/vercel.json`.
+- Visual Lab index: cards for the labs on the other NEXUS sites (`gen ecosystem-labs`).
+
+### Changed
+- `site/vercel.json`: Vercel deploys only `main` and branches named `site-preview/...`, and skips a deployment
+  when nothing under `site/` changed. On 2026-12-22 the four site projects had made 76 deployments in 24 hours,
+  against an account limit of 100 a day.
+- Visual Lab (`site/assets/lab/core.js`, `site/assets/site.css`): labels are placed each frame so they do not cover
+  each other or leave the stage (a label first drops its second line, then moves a little, and is hidden only when
+  no place is free); a narrow stage fits the scene by its shape instead of its width; smaller label type on phones.
+- Site rebuilt from the current documents.
+- `site/README.md` rewritten: it still described an earlier site and said automatic deployments were off.
+
+### Fixed
+- The site said this repository was private (reference page footer, reference index). It is public.
+- Six sections of the Visual Lab index had a heading and no lab. They are removed, and an empty lab group now
+  fails the build.
+- Ten lab pages showed an empty "related labs" list because the group name was written without quotes.
+- `CREDITS.md` linked to a private repository. The credit stays; the link is gone.
+- The home page's list of proxy routes was a block typed by hand into the built `site/index.html`, with an inline
+  style that the site's own Content-Security-Policy blocks. A rebuild removed it, and the CI step "Scope coverage
+  audit" (`scripts/coverage-audit.py --check`) then reported 66 gaps. The list is now written by the builder
+  (`gen route-index service=proxy` in `site/content/index.page`, code in `site/tools/lib/gen.mjs`) from the same
+  parse of the Rust source as the API pages, so it lists all 68 current routes and links each to the API reference.
+- `docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated: the three new pages
+  under `docs/` made them stale.
+- Phone layout: the buttons under the home page title overlapped; code blocks no longer widen the page.
+
+### Removed
+- The hand-written project lists on the home page, the credits page and in the footer.
+
+## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
+
+### Added
+- `docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md` section 11a: the gaps found on main (install stops at a folder, fit
+  grades and most search filters are CLI only, proof records cannot travel inside a package), 16 rows that connect
+  the hub to benchmark scores, distillation and LoRA jobs, embodied packs, native low-bit kernels and the IDE
+  (CSH-28..43), 15 rows for the hub itself (CSH-44..58), each with a "worth it" verdict, one owner and a build order.
+  Planning only; no code changed.
+
+## 2026-12-22 - Desktop card "Score on this computer" (NBS-47)
+
+### Added
+- NEXUS Desktop, Swarm page: card "Score on this computer" (`claude-ui/src/components/BenchPick.tsx`,
+  `src/lib/benchPick.ts`). It asks the runtime for the smallest installed model whose own signed result from this
+  computer meets a minimum score on a benchmark, and shows the score, question count, hardware, size and why other
+  models were not picked. Read-only bridge action `benchPick` in the TypeScript and Rust tables (181 runtime actions),
+  demo answer in the mock bridge.
+- `scripts/real/nbs_runtime_pick_routes.sh`: with `NBS_REAL_DIR` and installed `claude-ui` packages, the card's own
+  code builds the request and reads the real runtime's reply.
+- Runs: [unit and parity](../HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md),
+  [real runtime and model](../HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md).
+
+## 2026-12-22 - ENW-29: optional intent tag per skill in nexus-embodb packs
+
+### Added
+- `nexus-embodb` `skills::SKILL_INTENTS` / `check_intent`, `Skill.intent`, `SkillLibrary::compile_tagged`, table
+  `skill_intents`; exports and imports carry the tag inside the skill digest only when present, so untagged packs are
+  unchanged. Test `tests/pack.rs` `enw29_intent_tagged_pack_from_nxdb` reads the nexus-database vector
+  (`crates/nexus-embodb/tests/data/enw29-intent-pack-vectors.json`). Docs: features/embodied-databases.md. Run
+  [`2026-12-22_113722Z_embodb-enw29_ec0ad64`](../HistoryTest/runs/2026-12-22_113722Z_embodb-enw29_ec0ad64/RUN.md).
+
+## 2026-12-22 - Sheprd concepts plan: repository memory, rewind and fork, port forward, dispatch ranking
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-5, SHP-9,
+  second round of Windows fixes) and nexus-p2p-network (SHP-N6, SHP-N15); MASTER-UNIFIED row now 40/3/13/24.
+
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
 ### Changed
@@ -137,6 +215,12 @@
 - `host::check_host` and the new `local_score` share one private rule function. The behaviour of `check_host` is the
   same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
 
+
+## 2026-12-22 (NTI-150 broad screen and the word "kind")
+### Changed
+- The switchable broad child-safety screen counts "kind" as the German word for child only with German context
+  (`german_kind` in `media_minor_detector.rs`). English technical text with "explicitly" and "kind" is no longer refused.
+  The locked core is unchanged. Run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`.
 
 ## 2026-12-22 - Community hub in the desktop (CSH-10, CSH-18)
 
@@ -262,6 +346,18 @@
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
   SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - OGEC-8a: many-step patch profile and few-step vs many-step check
+
+### Added
+- `crates/nexus-runtime/examples/ogec_sd21_profile.rs`: the OGEC-2 patch profile on the native SD 2.1-base many-step
+  sampler (development harness, CPU only).
+
+### Changed
+- Plan row `OGEC-8` now names what it waits on (a diffusion-transformer flow-matching engine, which `NRT-7` does not
+  include). Plan 9.24: SD-Turbo at 1-4 steps matches SD 2.1 at 20 steps on CLIP score (0.32-0.33 vs 0.335) at 4-7x
+  less time; freezing patches for good in a 20-step run breaks pictures (17-21 dB), so it is not built. Run
+  [114936Z](../HistoryTest/runs/2026-12-22_114936Z_runtime-ogec_377cf20/RUN.md).
 
 ## 2026-12-22 - PRC-28 and PRC-29 passed on the PC
 

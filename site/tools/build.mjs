@@ -43,6 +43,7 @@ import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeRenderer, esc, escAttr } from './lib/md.mjs';
 import { renderPage, rootOf } from './lib/shell.mjs';
+import { loadEcosystem, ecoHome, ecoCredits, ecoLabs } from './ecosystem.mjs';
 import { extractApi, loadSources } from './lib/api.mjs';
 import { collectDocs, deniedList, docResolvers, relUrl, REFERENCE_GROUPS } from './lib/docs.mjs';
 import { loadRoadmap, STATUS } from './lib/roadmap.mjs';
@@ -65,8 +66,14 @@ const log = (...a) => { if (!QUIET) console.log(...a); };
 const warnings = [];
 const warn = (m) => { warnings.push(m); };
 
+/** The shared list of public NEXUS sites (validated on load); this site's id in it is `engine`. */
+const ECO = loadEcosystem();
+const ECO_ID = 'engine';
+
 const SITE_INFO = {
   name: 'NEXUS Engine',
+  eco: ECO,
+  ecoId: ECO_ID,
   description: 'NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.',
   repo: REPO_URL,
   nav: [
@@ -311,8 +318,14 @@ const gen = (name, info, body, env) => {
       (byUrl.has(p.learn) ? `<p>Explained in <a href="${escAttr(relUrl(env.pageUrl, p.learn))}">${esc(byUrl.get(p.learn).title)}</a>.</p>\n` : '') +
       planTable(p, ctx, env)).join('\n');
   }
+  // Cards and tables for the other NEXUS sites, from the shared manifest (so every site lists the same facts).
+  if (name === 'ecosystem') return ecoHome(ECO, ECO_ID, rootOf(env.pageUrl));
+  if (name === 'ecosystem-credits') return ecoCredits(ECO, ECO_ID, rootOf(env.pageUrl));
+  if (name === 'ecosystem-labs') return ecoLabs(ECO, ECO_ID);
   if (name === 'lab-list') {
     const list = labPages.filter((p) => !info.group || p.group === info.group).sort((a, b) => a.sort - b.sort);
+    // A heading that promises scenes and then shows none is a broken page: stop the build instead of publishing it.
+    if (!list.length) throw new Error(`${env.pageUrl}: lab-list group "${info.group || ''}" has no scenes`);
     return `<div class="cards lab-cards">${list.map((p) => `<a class="card card-lab" href="${escAttr(relUrl(env.pageUrl, p.url))}" data-scene-thumb="${escAttr(p.meta.scene || '')}">` +
       `<span class="card-kicker">${esc(p.group || 'Scene')}</span><span class="card-title">${esc(p.title)}</span><span class="card-text">${esc(p.description)}</span></a>`).join('')}</div>`;
   }

@@ -1,0 +1,11 @@
+id: 2026-12-22_104929Z_child-safety-nti150_e038add
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 75
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 176.0
+commit: e038add3d676fe25407afcb1b41c224a5ad4afc4
+machine: cloud

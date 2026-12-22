@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E2E static-scan exceptions (tracked files, SQL markers, language scope) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="E2E static-scan exceptions (tracked files, SQL markers, language scope)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (114)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">44</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxs-sheet-format.html">.nxs sheet format</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/bench-record-formats.html">Benchmark record formats and data files</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/share-hub-files.html">Community hub files (share/hub.json, hub-state.json, revocation…</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/distil-record-formats.html">Distillation and LoRA job records</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/e2e-tracked-file-exceptions.html" aria-current="page">E2E static-scan exceptions (tracked files, SQL markers, languag…</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/egress-allowlist.html">Network-I/O surface allowlist</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/bench-review-trust.html">Reviewer trust file</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/share-package-format.html">Share package format</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/site-ecosystem.html">site/tools/ecosystem.json: the list of public NEXUS sites</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">thirdparty/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (78)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>E2E static-scan exceptions (tracked files, SQL markers, language scope)</span></p>
+<article class="content prose">
+<h1 id="e2e-static-scan-exceptions-tracked-files-sql-markers-language-scope">E2E static-scan exceptions (tracked files, SQL markers, language scope)</h1>
+<h2 id="what-this-is">What this is</h2>
+<p>The Tier 2 E2E suite has static scans over the repository: <code>tests/e2e/tier2_f01_f10.py</code> (T2-F01-01, tracked
+files) and <code>tests/e2e/tier2_f11_f20.py</code> (T2-F20-01 unparameterised SQL, T2-F20-02 weak crypto / eval). This page
+records each exception those scans accept, why it is there, who asked for it and when. Nothing in the product
+reads this page or these lists. CI enforces them in the <code>E2E tier 2</code> job.</p>
+<h2 id="1-tracked-file-exceptions-t2-f01-01">1. Tracked-file exceptions (T2-F01-01)</h2>
+<p>T2-F01-01 fails when git tracks a file ending in <code>.db</code>, <code>.db-wal</code>, <code>.db-shm</code>, <code>.env</code>, <code>.pem</code> or <code>.key</code>.
+<code>public_cert_exceptions</code> names exact paths that may end in <code>.pem</code>. Each listed file must contain
+<code>BEGIN CERTIFICATE</code> and must not contain <code>PRIVATE KEY</code>, so a key cannot be committed under an allow-listed name.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Why</th>
+<th>Requested by / date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/nexus-p2p-core/tests/data/test-ca.pem</code></td>
+<td>Public throwaway test CA (certificate only), mirrored from nexus-p2p-network (hash in <code>UPSTREAM.json</code>, synced by <code>scripts/sync-p2p-core.py</code>). Read by <code>crates/nexus-p2p-core/tests/gateway_admin.rs</code>. Renaming it would break the upstream sync.</td>
+<td>Thread &quot;Sync repos and fix CI with local runs&quot;, 2026-12-20 (first E2E tier 2 run on GitHub)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>To add an entry:</strong> only for a public certificate that a test needs. Add the exact path to the set, with a
+comment, and add a row here. A security reviewer approves. Never add a directory or a glob.</p>
+<h2 id="2-reviewed-sql-builders-t2-f20-01">2. Reviewed SQL builders (T2-F20-01)</h2>
+<p>T2-F20-01 fails on a <code>format!</code> (Rust) or template literal (TypeScript) that builds SELECT/INSERT/UPDATE/DELETE
+with an interpolated part. A match is accepted only when one of the three lines above it holds a comment with
+both <code>SECURITY:</code> and <code>CWE-89</code> that says why the interpolated part is not data. Allowed reasons:</p>
+<ul>
+<li>a constant table or column name, or a <code>&amp;'static str</code> clause written in the same file (callers cannot pass
+runtime strings);</li>
+<li>an identifier escaped by the module's quoting function (<code>quote_ident</code>, <code>ident</code>);</li>
+<li>an integer (row limits, placeholder numbers);</li>
+<li>the caller's own read-only query, where running that query is the feature (<code>nexus-federation</code>), inside a
+read-only transaction or sandbox;</li>
+<li>a test fixture or a deliberately hostile query that the test asserts is refused.</li>
+</ul>
+<p>Values (user text, ids, paths, times) must stay bound parameters. A marker never excuses an interpolated value.
+The 27 markers added on 2026-12-20 cover <code>nexus-federation</code>, <code>nexus-embodb</code>, <code>nexus-store</code> (test),
+<code>nexus-runtime</code> (<code>cognitive_workspace.rs</code>), <code>nexus-proxy</code> (<code>mcp_nx/resource_sync.rs</code>), <code>nexus-sitelearn</code>
+(<code>ledger.rs</code>) and <code>nexus-catdb</code> (<code>lessons.rs</code>). Private helpers that took a clause as <code>&amp;str</code> now take
+<code>&amp;'static str</code>, so the compiler rejects a runtime string.</p>
+<h2 id="3-language-scope-of-t2-f20-02">3. Language scope of T2-F20-02</h2>
+<p>The weak-crypto/eval patterns are Python/JavaScript APIs (<code>hashlib.md5</code>, <code>hashlib.sha1</code>, <code>createHash('md5'|'sha1')</code>,
+<code>pickle.loads</code>, the <code>eval(</code> builtin). They apply to <code>.py</code> and <code>.ts</code> files. A method call such as PyTorch
+<code>module.eval()</code> and a <code>def eval</code> definition are not the builtin and are not flagged. In <code>.rs</code> files those words
+were only Rust methods named <code>eval</code> or string literals in our own scanners and fixtures (false positives, 2026-12-20).
+Rust files are checked instead for the weak-hash crate APIs <code>md5::compute</code>, <code>Md5::new</code>, <code>Sha1::new</code> and <code>sha1::Sha1</code>
+outside string literals.</p>
+<h2 id="risks-of-misconfiguring">Risks of misconfiguring</h2>
+<ul>
+<li>A tracked-file exception for a directory or glob would let secrets through. Use exact paths only.</li>
+<li>A <code>SECURITY: ... CWE-89</code> marker on a line that interpolates a value hides a real injection. Reviewers must
+read the interpolated parts, not the comment.</li>
+<li>Narrowing the language scope must not drop a real API: if Rust code adds another weak hash crate, extend
+<code>rust_weak</code>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/e2e-tracked-file-exceptions.md"><code>docs/files/e2e-tracked-file-exceptions.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/docs-settings-store.html"><span>Previous</span>Documenter settings store (develop/docs.json)</a><a class="pager-next" href="../../reference/files/coord-store.html"><span>Next</span>File reference: the coordinator store (develop/coord.json)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-this-is">What this is</a></li><li class="toc-l2"><a href="#1-tracked-file-exceptions-t2-f01-01">1. Tracked-file exceptions (T2-F01-01)</a></li><li class="toc-l2"><a href="#2-reviewed-sql-builders-t2-f20-01">2. Reviewed SQL builders (T2-F20-01)</a></li><li class="toc-l2"><a href="#3-language-scope-of-t2-f20-02">3. Language scope of T2-F20-02</a></li><li class="toc-l2"><a href="#risks-of-misconfiguring">Risks of misconfiguring</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

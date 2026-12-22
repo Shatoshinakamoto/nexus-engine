@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-share · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-share">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (222)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (20)</a>
+<details class="side-group" open><summary>Commands <span class="count">115</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/agency-agents-sync.html">agencyagentssync.py</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/fast-anything-sync.html">fastanythingsync.py</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nbs-bench-swarm-routes.html">nbsbenchswarmroutes.sh</a></li><li><a href="../../reference/commands/nbs-local-pick-check.html">nbslocalpickcheck.sh</a></li><li><a href="../../reference/commands/nbs-runtime-pick-routes.html">nbsruntimepickroutes.sh</a></li><li><a href="../../reference/commands/nexus-a2a.html">nexus a2a — hand tasks to other agents over A2A 1.0 (A2A-2, opt…</a></li><li><a href="../../reference/commands/nexus-get.html">nexus get — search and download a model into the NEXUS library</a></li><li><a href="../../reference/commands/nexus-share-cli.html">nexus share — community packages from the main NEXUS CLI</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-bench.html">nexus-bench</a></li><li><a href="../../reference/commands/nexus-browse.html">nexus-browse</a></li><li><a href="../../reference/commands/nexus-catalog.html">nexus-catalog</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-distil.html">nexus-distil</a></li><li><a href="../../reference/commands/nexus-docconv.html">nexus-docconv - convert office files, PDFs, e-books, web pages …</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-render.html">nexus-render - render one web page with JavaScript for site lea…</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/decide.html">nexus-runtime decide</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/distil.html">nexus-runtime distil</a></li><li><a href="../../reference/commands/distil-auto.html">nexus-runtime distil-auto</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nexus-runtime-guard.html">nexus-runtime guard</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-share.html" aria-current="page">nexus-share</a></li><li><a href="../../reference/commands/nexus-sheet.html">nexus-sheet</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/nti128-import-gate.html">nti128importgate.py — import-and-load gate for NTI-128</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/nbs-adapters.html">scripts/bench/nbsadapters.py - network benchmark adapters</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/nexus-lcb.html">scripts/lcb/nexuslcb.py - LiveCodeBench harness (NEXUS main tes…</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/bsl10-profile.html">scripts/research/bsl10profile.py - build an expert profile from…</a></li><li><a href="../../reference/commands/bsl19-serve-identity.html">scripts/research/bsl19serveidentity.py - served-answer identity…</a></li><li><a href="../../reference/commands/nti124-localai-collection.html">scripts/research/nti124localaicollection.py</a></li><li><a href="../../reference/commands/nti33-shelf-build.html">scripts/research/nti33shelfbuild.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/artex-upstream.html">scripts/upstream/artexupstream.py - track the ARTEX upstream (i…</a></li><li><a href="../../reference/commands/basalt-upstream.html">scripts/upstream/basaltupstream.py - track the Basalt upstream …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/site-check-ecosystem.html">site/tools/check-ecosystem.mjs</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/nxdb-chat-eval.html">tests/real/runtime/nxdbchateval.py</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (78)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-share</span></p>
+<article class="content prose">
+<h1 id="nexus-share"><code>nexus-share</code></h1>
+<p>Command-line front of the community sharing hub core (plan rows CSH-1..CSH-7; feature
+<a href="../features/community-sharing-hub.html">features/community-sharing-hub.md</a>). Builds from <code>crates/nexus-share</code>
+(<code>cargo build -p nexus-share</code>). Runs as a normal user; it never needs admin rights and has no network access.</p>
+<h2 id="synopsis">Synopsis</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-share --version
+nexus-share cid PATH
+nexus-share pack SRC --out DIR --kind KIND --name NAME --version X.Y.Z --title TEXT --summary TEXT
+                 --licence SPDX --key-dir DIR [--pq] [--category C]... [--tag T]... [--readme PATH]
+                 [--dry-run] [--apply-redaction] [--keep-staged] [--mature] [--parent CID] [--pointer-only --source-url URL]...
+nexus-share verify DIR [--require-pq]
+nexus-share install DIR --to NEWDIR [--require-pq] [--max-bytes N]
+nexus-share inspect-lora PATH
+nexus-share profile MODEL_PATH [--hash]
+nexus-share fit (--adapter PATH | --manifest FILE) --model PATH [--hash] [--lineage FILE]
+                [--reports-ok N --reports-fail N]
+nexus-share index-add MANIFEST... --index FILE [--require-pq]
+nexus-share index-merge PAGE... --index FILE [--issuer KEY]... [--require-pq]
+nexus-share search [TEXT] --index FILE [FILTERS]
+nexus-share index-scores SCORES_JSON --index FILE
+nexus-share show CID --index FILE
+nexus-share snapshot --index FILE --key-dir DIR --out NEWDIR [--pq] [FILTERS]
+nexus-share preview --manifest FILE --content DIR [--results BLOCK_MD]
+nexus-share seed PKGDIR --store DIR [--store-max-bytes N]
+nexus-share fetch --manifest FILE --store DIR --peer-store DIR... --to NEWDIR [--require-pq] [--max-bytes N]
+nexus-share lease --manifest FILE --key-dir DIR --out FILE [--days N] [--node HEX] [--pq]
+nexus-share availability --manifest FILE LEASE_FILE...
+nexus-share vote --manifest FILE --key-dir DIR --out FILE (--works | --broken) [--with LABEL] [--note TEXT] [--pq]
+nexus-share votes --manifest FILE VOTE_FILE...
+nexus-share away --manifest FILE... --key-dir DIR --out FILE [--days N] [--pq]
+nexus-share recruit --manifest FILE... [--lease FILE]... [--away FILE]... [--seeding CID]...
+                    [--free-bytes N] [--max-item-bytes N] [--max-items N]
+FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
+         [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
+         [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
+         [--sort newest|score|type|value] [--limit N] [--offset N]</code></pre></div>
+<h2 id="commands-and-flags">Commands and flags</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command / flag</th>
+<th>Argument</th>
+<th>Default</th>
+<th>What it does</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cid</code></td>
+<td>file or folder</td>
+<td>-</td>
+<td>Prints the IPFS-compatible CID (same as <code>ipfs add --cid-version=1</code>)</td>
+<td>read only</td>
+</tr>
+<tr>
+<td><code>pack</code></td>
+<td>source folder</td>
+<td>-</td>
+<td>Copies to <code>DIR/content</code> (staging), redacts, checks the kind, signs <code>DIR/manifest.json</code>, writes <code>DIR/content.car</code> and <code>DIR/redaction-report.json</code>, then removes the staging copy. The package is only <code>manifest.json</code> + <code>content.car</code></td>
+<td>source folder never changed</td>
+</tr>
+<tr>
+<td><code>--version</code></td>
+<td>-</td>
+<td>-</td>
+<td>Prints the program version</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>-</td>
+<td>off</td>
+<td>With <code>pack</code>: checks everything and prints the review (files, findings by line and kind, unscanned files) without writing the package or making a key</td>
+<td><strong>run this first</strong>; the secret itself is never printed</td>
+</tr>
+<tr>
+<td><code>--keep-staged</code></td>
+<td>-</td>
+<td>off</td>
+<td>Keep <code>DIR/content</code>, the unsigned staged copy, to review what was redacted. <code>verify</code>/<code>install</code> never read it</td>
+<td><strong>unsigned working data, not the package</strong></td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>new folder</td>
+<td>required</td>
+<td>Output folder; must not exist</td>
+<td>no overwrite</td>
+</tr>
+<tr>
+<td><code>--kind</code></td>
+<td>kind id</td>
+<td>required</td>
+<td><code>quorum lora skill router settings mcp prompt runtime model workflow embodied-pack nxdb-pack dataset</code> (<code>dataset</code> only with <code>NEXUS_SHARE_DATASETS=on</code>)</td>
+<td>per-kind file allow-list</td>
+</tr>
+<tr>
+<td><code>--name</code> / <code>--version</code> / <code>--title</code> / <code>--summary</code> / <code>--licence</code></td>
+<td>text</td>
+<td>required</td>
+<td>Manifest fields (<a href="../files/share-package-format.html">format</a>)</td>
+<td>validated</td>
+</tr>
+<tr>
+<td><code>--key-dir</code></td>
+<td>folder</td>
+<td>required</td>
+<td>Holds <code>share-ed25519.pk8</code> (created owner-only on first use) and, with <code>--pq</code>, <code>mldsa65.pk8</code></td>
+<td>keep private; refused if readable by others</td>
+</tr>
+<tr>
+<td><code>--pq</code></td>
+<td>-</td>
+<td>off</td>
+<td>Also sign with ML-DSA-65 (hybrid, both required)</td>
+<td>post-quantum ready</td>
+</tr>
+<tr>
+<td><code>--category</code>, <code>--tag</code></td>
+<td>text, repeatable</td>
+<td>kind's category</td>
+<td>Listing categories and tags</td>
+<td>validated</td>
+</tr>
+<tr>
+<td><code>--readme</code></td>
+<td>path in package</td>
+<td><code>README.md</code> if present</td>
+<td>The Markdown preview file</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--apply-redaction</code></td>
+<td>-</td>
+<td>off</td>
+<td>Publish the cleaned copy when secrets were found; without it, pack stops and lists the files</td>
+<td><strong>review the staged copy first</strong></td>
+</tr>
+<tr>
+<td><code>--mature</code></td>
+<td>-</td>
+<td>off</td>
+<td>Label as adult content</td>
+<td>follows the reader's mature switch</td>
+</tr>
+<tr>
+<td><code>--parent</code></td>
+<td>CID</td>
+<td>none</td>
+<td>Manifest this version updates or forks</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--pointer-only</code> + <code>--source-url</code></td>
+<td>https URL</td>
+<td>off</td>
+<td>List only, content comes from the original source</td>
+<td>https, no credentials or ports</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td>package folder</td>
+<td>-</td>
+<td>Checks signature, CAR blocks, root, every file, kind and compat; unpacks to a temp folder and removes it</td>
+<td>fails closed</td>
+</tr>
+<tr>
+<td><code>install</code> + <code>--to</code></td>
+<td>new folder</td>
+<td>required</td>
+<td>Same checks, keeps the files</td>
+<td>folder removed on any failure</td>
+</tr>
+<tr>
+<td><code>--require-pq</code></td>
+<td>-</td>
+<td>from <code>NEXUS_REQUIRE_PQ</code></td>
+<td>Refuse Ed25519-only signatures</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--max-bytes</code></td>
+<td>integer</td>
+<td>signed size + 2 % + 64 MiB (max 4 TiB)</td>
+<td>Install size cap; the default comes from the verified manifest's file sizes (CSH-22)</td>
+<td>zip-bomb guard</td>
+</tr>
+<tr>
+<td><code>inspect-lora</code></td>
+<td>adapter</td>
+<td>-</td>
+<td>Prints the LoRA compat block (<code>.nxu</code>, PEFT folder or <code>adapter_model.safetensors</code>, GGUF LoRA)</td>
+<td>header-only read</td>
+</tr>
+<tr>
+<td><code>profile</code> + <code>--hash</code></td>
+<td>model</td>
+<td>no hash</td>
+<td>Prints format, architecture, family, layer count and the model compat block; <code>--hash</code> adds the weights SHA-256 (slow)</td>
+<td>header-only unless <code>--hash</code></td>
+</tr>
+<tr>
+<td><code>fit</code></td>
+<td>-</td>
+<td>-</td>
+<td>Grades an adapter (file or verified LoRA manifest) against a model</td>
+<td><code>--manifest</code> verifies the signature first</td>
+</tr>
+<tr>
+<td><code>--lineage</code></td>
+<td>JSON file</td>
+<td>empty</td>
+<td>Lineage graph (<code>Lineage</code> JSON) for &quot;same weights&quot;</td>
+<td>publisher-asserted edges are ignored here</td>
+</tr>
+<tr>
+<td><code>--reports-ok</code> / <code>--reports-fail</code></td>
+<td>integers</td>
+<td>none</td>
+<td>Signed &quot;works with&quot; counts for this model</td>
+<td>needs ≥ 3 and Wilson ≥ 0.5</td>
+</tr>
+<tr>
+<td><code>index-add</code></td>
+<td>manifest files</td>
+<td>-</td>
+<td>Verifies each manifest and stores it; prints <code>new</code>, <code>duplicate</code>, <code>conflict</code> or <code>rejected</code> per file</td>
+<td>only verified manifests are stored</td>
+</tr>
+<tr>
+<td><code>index-merge</code></td>
+<td>snapshot pages</td>
+<td>-</td>
+<td>Verifies the page, then each entry on its own; prints added/duplicate/conflict/rejected counts</td>
+<td>forged entries are dropped</td>
+</tr>
+<tr>
+<td><code>--issuer</code></td>
+<td>64-hex key, repeatable</td>
+<td>any</td>
+<td>Accept snapshot pages only from these curators</td>
+<td>trust is your choice</td>
+</tr>
+<tr>
+<td><code>--index</code></td>
+<td>file</td>
+<td>required</td>
+<td>The SQLite index (created owner-only)</td>
+<td>holds what you browsed</td>
+</tr>
+<tr>
+<td><code>search</code></td>
+<td>words</td>
+<td>none</td>
+<td>Full-text search (words ANDed, last word as prefix) plus filters; JSON list of listings</td>
+<td>text is quoted, filters validated</td>
+</tr>
+<tr>
+<td><code>--kind</code> / <code>--category</code> / <code>--tag</code> / <code>--licence</code></td>
+<td>text</td>
+<td>none</td>
+<td>Exact filters; a top category also matches its sub-categories</td>
+<td>allow-listed</td>
+</tr>
+<tr>
+<td><code>--family</code> / <code>--base</code> / <code>--fits-model</code></td>
+<td>text / 64-hex / model path, repeatable</td>
+<td>none</td>
+<td>&quot;Fits my models&quot;: base family or exact base digest; <code>--fits-model</code> profiles the model and hashes it (slow for big files)</td>
+<td>header read + hash</td>
+</tr>
+<tr>
+<td><code>--max-bytes</code></td>
+<td>integer</td>
+<td>none</td>
+<td>Only packages up to this size</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--publisher</code></td>
+<td>64-hex key, repeatable</td>
+<td>any</td>
+<td>Only these publishers</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--pq-only</code></td>
+<td>-</td>
+<td>off</td>
+<td>Only hybrid (post-quantum) signed listings</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--mature</code></td>
+<td>-</td>
+<td>off</td>
+<td>Include mature listings (also a <code>pack</code> flag that labels a package)</td>
+<td>follows the person's switch</td>
+</tr>
+<tr>
+<td><code>--latest</code></td>
+<td>-</td>
+<td>off</td>
+<td>Only the newest version per publisher and name</td>
+<td></td>
+</tr>
+<tr>
+<td><code>index-scores</code></td>
+<td>scores file</td>
+<td>-</td>
+<td>Loads a <code>nexus-bench-scores-v1</code> file (from <code>nexus-bench export</code>, NBS-26) as the index's benchmark scores; a full snapshot that replaces earlier scores; prints <code>models</code>, <code>listed</code>, <code>scoring_version</code>. A listing matches by its listing CID, else (one-file listings) its file CID, else its content root CID</td>
+<td>unsigned derived data: load only your own export; strict reader, 256 MiB cap</td>
+</tr>
+<tr>
+<td><code>--min-score</code></td>
+<td>integer 0..1000</td>
+<td>none</td>
+<td>Only listings whose Universal Score is at least N</td>
+<td>range-checked, bound</td>
+</tr>
+<tr>
+<td><code>--type</code> / <code>--min-type-score</code></td>
+<td>signature (<code>t2t</code>, <code>t2i</code>, ...) / integer 0..1000</td>
+<td>none / 0</td>
+<td>Only listings with a score for this model type, at least N; <code>--min-type-score</code> needs <code>--type</code></td>
+<td>slug allow-list, bound</td>
+</tr>
+<tr>
+<td><code>--bench-verified</code></td>
+<td>-</td>
+<td>off</td>
+<td>Only listings with a Universal Score from network-verified results alone (not the publisher MFA badge)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--sort</code></td>
+<td><code>newest</code>, <code>score</code>, <code>type</code>, <code>value</code></td>
+<td><code>newest</code> (best text match first with search text)</td>
+<td>Order by Universal Score, by the <code>--type</code> score, or by score per GiB of peak memory; unscored listings last</td>
+<td><code>type</code> needs <code>--type</code></td>
+</tr>
+<tr>
+<td><code>--limit</code> / <code>--offset</code></td>
+<td>integers</td>
+<td>50 / 0</td>
+<td>Paging; limit capped at 200</td>
+<td></td>
+</tr>
+<tr>
+<td><code>show</code></td>
+<td>manifest CID</td>
+<td>-</td>
+<td>Prints the stored manifest</td>
+<td></td>
+</tr>
+<tr>
+<td><code>snapshot</code></td>
+<td>-</td>
+<td>-</td>
+<td>Writes signed pages <code>page-0001.json</code>... of the matching listings to a new folder</td>
+<td>signs with your key</td>
+</tr>
+<tr>
+<td><code>preview</code></td>
+<td>-</td>
+<td>-</td>
+<td>Prints the README preview (<code>markdown</code>, <code>generated</code>, <code>truncated</code>) of an installed package. Whatever the publisher put between <code>&lt;!-- nexus-bench:start --&gt;</code> and <code>&lt;!-- nexus-bench:end --&gt;</code> is replaced by a &quot;pending&quot; note, and a publisher line imitating the network heading is labelled as publisher text (NBS-25)</td>
+<td>256 KiB cap, symlinks refused; publisher cannot fake network results</td>
+</tr>
+<tr>
+<td><code>--results</code></td>
+<td>Markdown file ≤ 64 KiB</td>
+<td>none</td>
+<td>The network's block from this node's <code>nexus-bench block</code>; fills the section (or is appended)</td>
+<td>must start with the network heading</td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td>package folder</td>
+<td>-</td>
+<td>Verifies <code>manifest.json</code> and its licence rules first (pointer-only and no-redistribute models are refused: <code>pointer_only</code>, <code>licence_pointer_only:*</code>), then reads <code>content.car</code>, checks every block, stores the blocks in <code>--store</code></td>
+<td>blocks re-hashed; licence gate (CSH-22)</td>
+</tr>
+<tr>
+<td><code>--store</code></td>
+<td>folder</td>
+<td>required</td>
+<td>Block store (created 0700; must not be a link)</td>
+<td>holds what you seed or fetched</td>
+</tr>
+<tr>
+<td><code>--store-max-bytes</code></td>
+<td>integer</td>
+<td>20000000000</td>
+<td>Store cap (plan decision CSH-D3)</td>
+<td>disk exhaustion guard</td>
+</tr>
+<tr>
+<td><code>fetch</code></td>
+<td>-</td>
+<td>-</td>
+<td>Fetches the manifest's content from <code>--peer-store</code> folders in parallel (protocol bytes as over the swarm), bans a peer on a wrong block, resumes from <code>--store</code>, then installs into <code>--to</code> with every install check</td>
+<td>fails closed; <code>--to</code> removed on failure</td>
+</tr>
+<tr>
+<td><code>--peer-store</code></td>
+<td>folder, repeatable</td>
+<td>required</td>
+<td>A block store acting as a peer</td>
+<td>read only</td>
+</tr>
+<tr>
+<td><code>lease</code></td>
+<td>-</td>
+<td>-</td>
+<td>Signs a provider lease for the manifest (<code>--days</code> default 14, 1..30; <code>--node</code> your swarm key hex) and writes it to the new file <code>--out</code></td>
+<td>signs with your key</td>
+</tr>
+<tr>
+<td><code>availability</code></td>
+<td>lease files</td>
+<td>-</td>
+<td>Verifies leases for this exact listing and prints providers, state (<code>healthy</code>/<code>fragile</code>/<code>unavailable</code>) and <code>recruit</code></td>
+<td>wrong-package leases are counted as rejected</td>
+</tr>
+<tr>
+<td><code>vote</code></td>
+<td>-</td>
+<td>-</td>
+<td>Signs a vote on the verified manifest's item version and writes it to the new file <code>--out</code> (CSH-25)</td>
+<td>signs with your key; refuses an existing <code>--out</code></td>
+</tr>
+<tr>
+<td><code>--works</code> / <code>--broken</code></td>
+<td>switch</td>
+<td>one required</td>
+<td>The verdict</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>--with</code></td>
+<td>label, 1..160 of <code>A-Za-z0-9._-:/@+</code></td>
+<td>none (the item itself)</td>
+<td>What it was tried with (model, quant, runtime)</td>
+<td>allow-listed (<code>bad_with</code>)</td>
+</tr>
+<tr>
+<td><code>--note</code></td>
+<td>text, at most 280 characters</td>
+<td>none</td>
+<td>Short plain-text note</td>
+<td>control characters refused (<code>bad_note</code>)</td>
+</tr>
+<tr>
+<td><code>votes</code></td>
+<td>vote files</td>
+<td>-</td>
+<td>Verifies votes for this exact item version and prints <code>tally</code> (per <code>with</code>: works, broken, Wilson <code>score</code>) and <code>rejected</code></td>
+<td>publisher's own votes and wrong-item votes never count</td>
+</tr>
+<tr>
+<td><code>away</code></td>
+<td><code>--manifest</code> files (repeatable)</td>
+<td>-</td>
+<td>Publisher-away mode (CSH-13): signs a <code>nexus-share-away-v1</code> request asking seeders to keep these listings up</td>
+<td>only your own listings (<code>not_your_listing</code>); 1-500 items</td>
+</tr>
+<tr>
+<td><code>--days</code> (away)</td>
+<td>integer</td>
+<td>30</td>
+<td>Length of the away request, clamped to 1..30</td>
+<td>bounded lifetime</td>
+</tr>
+<tr>
+<td><code>recruit</code></td>
+<td><code>--manifest</code> files (the items you follow)</td>
+<td>-</td>
+<td>Recruit action (CSH-13): prints <code>picks</code>, the items this node should seed now (below 3 providers or ending within 2 days; seedable licence; not yet seeded), fewest providers first</td>
+<td>licence rules apply; picks fit the budget</td>
+</tr>
+<tr>
+<td><code>--lease</code> / <code>--away</code></td>
+<td>files, repeatable</td>
+<td>none</td>
+<td>Leases and away requests to count; unverifiable ones are skipped; an away request counts only for its signer's listings</td>
+<td>cannot make you host other people's items</td>
+</tr>
+<tr>
+<td><code>--seeding</code></td>
+<td>manifest CID, repeatable</td>
+<td>none</td>
+<td>Items this node already seeds (skipped)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--free-bytes</code> / <code>--max-item-bytes</code> / <code>--max-items</code></td>
+<td>integers</td>
+<td>20000000000 / 4 GiB / 3 (max 100)</td>
+<td>Budget for the picks</td>
+<td>disk exhaustion guard</td>
+</tr>
+</tbody>
+</table></div>
+<p>Environment: <code>NEXUS_REQUIRE_PQ</code> (on: <code>1/true/yes/on</code>; any unknown value counts as on). <code>NEXUS_SHARE_DATASETS</code>
+(<code>on/1/true</code> enables the <code>dataset</code> kind for pack, verify, install and fetch; anything else keeps it off, CSH-26). Output: pretty JSON on
+stdout. Exit codes: 0 ok, 1 refused or failed (fixed code on stderr, e.g. <code>error: secrets_found:2:persona.md</code>),
+2 usage.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: CID of a file, same as IPFS.</span>
+nexus-share cid adapter.safetensors
+<span class="hljs-comment"># Common: does this shared adapter fit my model?</span>
+nexus-share fit --manifest pkg/manifest.json --model ~/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+<span class="hljs-comment"># Common: load benchmark scores, then list text models scoring at least 600 on T-&gt;T, best first.</span>
+nexus-bench <span class="hljs-built_in">export</span> ./records --out scores.json
+nexus-share index-scores scores.json --index ~/.nexus/share/index.sqlite
+nexus-share search --index ~/.nexus/share/index.sqlite --kind model --<span class="hljs-built_in">type</span> t2t --min-type-score 600 --<span class="hljs-built_in">sort</span> <span class="hljs-built_in">type</span>
+<span class="hljs-comment"># Advanced: publish a quorum with a hybrid signature, then install it on another machine.</span>
+nexus-share pack ./council --out ./council-pkg --kind quorum --name review-council --version 1.0.0 \
+  --title <span class="hljs-string">&quot;Review council&quot;</span> --summary <span class="hljs-string">&quot;Four seats that review code changes.&quot;</span> --licence MIT \
+  --key-dir ~/.nexus/share-keys --pq --tag review
+nexus-share install ./council-pkg --to ./council-installed --require-pq</code></pre></div>
+<p>Search across what you have seen, then share your index with a friend:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-share search <span class="hljs-string">&quot;review&quot;</span> --index idx.sqlite --kind quorum --latest --<span class="hljs-built_in">limit</span> 20
+nexus-share snapshot --index idx.sqlite --key-dir ~/.nexus/share-keys --out ./my-snap
+nexus-share index-merge ./my-snap/page-*.json --index friend.sqlite --issuer &lt;your-key-hex&gt;</code></pre></div>
+<p>Real-file check: <code>scripts/real/csh_real_lora_fit.sh target/debug/nexus-share</code> (set <code>KUBO</code> to an <code>ipfs</code> binary to
+also cross-check with Kubo).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-share.md"><code>docs/commands/nexus-share.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-settings.html"><span>Previous</span>nexus-settings</a><a class="pager-next" href="../../reference/commands/nexus-sheet.html"><span>Next</span>nexus-sheet</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#synopsis">Synopsis</a></li><li class="toc-l2"><a href="#commands-and-flags">Commands and flags</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
