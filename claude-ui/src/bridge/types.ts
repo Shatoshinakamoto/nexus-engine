@@ -15,6 +15,7 @@ import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./d
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
+import type { A2AAgentAction, A2AAgentsResult, A2ADirectory, A2AFail, A2AList, A2ATaskAction, A2ATaskView } from "./a2a-types";
 import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
 
 /** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
@@ -1187,6 +1188,17 @@ export interface Bridge extends HubBridgeParts {
   roster: {
     get(): Promise<RosterList | RosterFail>;
     get(slug: string): Promise<RosterProfileView | RosterFail>;
+  };
+  /**
+   * Outside agents (A2A 1.0, opt-in; core/src/a2a_bridge.rs). `list` and `agent({action: "remove"})` work with A2A off;
+   * the rest need NEXUS_A2A_CLIENT=1 and Offline Mode off. The window acts as the person: call `agent` and `task`
+   * only from the person's click. Remote text is untrusted: render as text only.
+   */
+  a2a: {
+    list(): Promise<A2AList | A2AFail>;
+    agent(a: A2AAgentAction): Promise<A2AAgentsResult | A2AFail>;
+    directory(hub: string): Promise<A2ADirectory | A2AFail>;
+    task(a: A2ATaskAction): Promise<{ ok: true; task: A2ATaskView } | A2AFail>;
   };
   /** Usage panel (plan NTI-88): tokens per model and day from saved `nexus` sessions; read-only, counts only. */
   usage: {
