@@ -219,8 +219,8 @@ key you saved (CWE-345, CWE-347). Their answers are shown as untrusted text. A w
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
 <li>The small models tried here seldom finish a real coding task.</li>
-<li>On Windows, and on Linux without bubblewrap, coding-tool workers and the checks on their copy run <strong>without a
-sandbox</strong>. The dialog warns you that the tool can read your files.</li>
+<li>Coding-tool workers have run only on Linux so far. On Windows, and on Linux without bubblewrap, a worker can read your
+files. Give it only projects and tools that you trust.</li>
 <li>Claude Code as a worker has no archived run. Aider is refused because of unfixed security holes.</li>
 <li>Converge looks for names: a function with the right name counts as built.</li>
 <li>Only a terminal command can pick the coordinator. Queues live on one computer.</li>

@@ -83,8 +83,10 @@ sequenceDiagram
 
 ## 4. How to use it
 
-1. Open **Tools › Gateway**. Allow a tool, then switch **Ask me first** on for it (catalog tools that change things
-   start with it on).
+1. Open **Tools › Gateway**. Allow a tool, then switch **Ask me first** on for it. Only the catalog tools marked
+   `requires_approval` start with it on: 3 of the 13 write tools in `registry/mcp-toolkits.json` on 2026-12-22
+   (`fast_scan`, `fast_cuda_trace`, `fast_enable`). Switch it on yourself for the others. The switch is for tools that
+   change something: with it on a tool whose policy is Read only, the gateway refuses to start.
 2. Restart the gateway and the proxy (the message after saving says so), so both read the new list.
 3. Use the tool from an agent. The call does not run; it appears in **Activity › Held tool calls**.
 4. Read the arguments. **Decline** drops the call. **Review and run…** opens the native dialog; read the whole
@@ -115,13 +117,15 @@ No new dependency. The desktop side uses the crates and npm packages already pin
   token; the list answers 401 and the window says to restart the gateway.
 - Approving lets the waiting agent run the call once; it does not run it for the agent. An agent that gave up waiting
   leaves an approval unused until it expires.
-- MCP-NX destructive confirmation cards (CAP-289) are not covered: they exist only in library code and the opt-in
-  grid route, with no route the desktop reaches. That renderer is row `NTI-103`.
+- MCP-NX destructive confirmation cards (CAP-289) are not covered. The proxy sends them on `/nexus/tools/execute` only
+  when it runs with `NEXUS_MCP_NX_EXEC=1`, and on the opt-in grid route; the desktop does not show them yet. That
+  renderer is row `NTI-103`.
 
 ## 7. Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| The gateway stops with "NEXUS_MCP_APPROVAL_TOOLS must list allowed write or destructive tools" | Ask me first is on for a Read only tool, or for a tool that is no longer allowed | Switch it off for that tool, then start the gateway again |
 | No "Held tool calls" card in Activity | No tool is set to Ask me first (`approvalTools` empty) | Switch it on in Tools › Gateway, then restart the gateway and the proxy |
 | "The MCP gateway is not running. Start it on Home first." | Gateway stopped | Start it on Home |
 | "The gateway holds no calls yet: restart it (Home) …" | The gateway was started before the setting was saved (404) | Restart the gateway |

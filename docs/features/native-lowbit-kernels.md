@@ -138,7 +138,7 @@ whether reading 2.3x fewer bytes turns into speed. BML-3 is kept opt-in until it
 - Decode is still slower than Q8_0 on the quiet, compute-bound cloud box (0.78-0.91x for Q2_K, about 0.7x for IQ3_XS).
 - The BML-1b speed needs AVX2. Other CPUs (ARM, old x86) keep the portable path: Q2_K, Q3_K, IQ1_* and IQ4_XS there still
   decode to floats first (about 1 Gweight/s or less). There is no AVX-512 version.
-- IQ1_* and IQ4_XS were measured with synthetic matrices only, not with a real model.
+- IQ1_*, IQ2_* and IQ4_XS were measured with synthetic matrices only, not with a real model.
 - A NaN or infinite scale in a damaged file gives NaN outputs, as in the shared decoder; it cannot cause a bad read.
 - The numbers differ slightly from the default path, because the default Q8_0 copy is itself lossy; the in-place path is
   the closer one to the file's weights.

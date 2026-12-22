@@ -244,7 +244,7 @@ variables in this version.
 
 | Variable | Read by | Default | Values | Security note |
 |---|---|---|---|---|
-| `NEXUS_BENCH_PICK_KEY` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off: the route answers 409 `not_configured`) | 64 hex characters | NBS-47: this computer's result-signing **public** key (`nexus-bench sign-result` prints it as `public_key`). Only results signed by it count as measured here (CWE-345). Not a secret; never put the private key here. Needs `NEXUS_BENCH_PICK_RESULTS` too, else 409 `half_configured` |
+| `NEXUS_BENCH_PICK_KEY` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off: the route answers 409 `not_configured`) | 64 hex characters | NBS-47: this computer's result-signing **public** key (`nexus-bench sign-result` prints it as `key`). Only results signed by it count as measured here (CWE-345). Not a secret; never put the private key here. Needs `NEXUS_BENCH_PICK_RESULTS` too, else 409 `half_configured` |
 | `NEXUS_BENCH_PICK_RESULTS` | nexus-runtime `GET /v1/nexus/bench/pick` (read on every request) | unset (off) | absolute folder path | NBS-47: folder of this computer's signed result records. Plain files directly in it, up to 2,000, each verified before use; links are not followed (CWE-59). A relative path is refused (`bad_results_dir`, CWE-73). Keep the folder writable by you only: whoever can write there AND holds your signing key decides the pick |
 
 ## Added 2026-12-12 (LM Studio-compatible API, `NTI-14`)

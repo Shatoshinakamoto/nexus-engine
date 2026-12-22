@@ -73,7 +73,7 @@ Two records at the same place in a chain prove that a signer rewrote history; th
 | A swapped model file | `distil-auto` compares the content id with the benchmarked one | CWE-345 |
 | Forbidden teachers | Unknown licences and closed API models never teach | fail closed, CWE-636 |
 | Hostile files | Size caps, exact fields, links refused, errors without file content | CWE-20, CWE-400, CWE-59, CWE-209 |
-| Using up the machine | Off by default; mains power, daily minutes, parameter, storage and free-space limits; no GPU use | NIST SC-5, AC-3 |
+| Using up the machine | Off by default; mains power, daily minutes and a free-space floor (10 GiB unless you change it); parameter and storage limits apply only when you set them ([growth limits](growth-limits.md)); no GPU use. Daily minutes count finished lessons only: a lesson that was stopped is not counted | NIST SC-5, AC-3 |
 | Leaking training data | A LoRA job with `private` data is only valid for the own machine | CWE-200, NIST AC-4 |
 
 Formal compliance with a named standard needs an assessment.

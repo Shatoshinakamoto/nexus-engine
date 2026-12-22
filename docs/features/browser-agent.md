@@ -171,7 +171,7 @@ direction-changing characters, and try to reach private addresses. The model's r
 | Pop-ups running outside the gate | Closed while paused; stray pages closed after each action | CWE-1021 |
 | Download path tricks and big files | Downloads denied unless approved and a 0700 folder is set; file named by the browser's random id; 64 MiB cap | CWE-22, CWE-400 |
 | Approval question that reads differently from the action | Page text in questions loses control, zero-width, bidi and tag characters | CWE-451, CWE-150 |
-| Secrets in logs | Typed passwords replaced by `***` in the report and the prompt history; card key from the OS CSPRNG, never stored | CWE-532, NIST SC-13 |
+| Secrets in logs | Passwords typed into a password field replaced by `***` in the report's steps and the prompt history. Never write a password into the task itself; card key from the OS CSPRNG, never stored | CWE-532, NIST SC-13 |
 | Runaway loops and huge pages | Step, time and consecutive-failure budgets; caps on elements (150), state text (2,000), extract (8,000), model reply (16 KiB), task (4,000) | CWE-400, CWE-834 |
 | A model loop spends the budget or undoes its own step (`NTI-132`) | Loop guards refuse a no-op repeat, a toggle undo, a third identical step and a fourth arrival on one page before anything runs; refusals count toward the consecutive-failure budget; the guards can only refuse, so every step that runs still passes all checks above | CWE-834, CWE-400, OWASP LLM06 |
 | A model probes unlinked paths on a site (forced browsing, `NTI-132`) | A `navigate` to a same-site address that no page in the run showed (and the task did not name) is refused before the browser asks for it; other sites still go to the broker allow-list, which stays the real boundary | CWE-425, CWE-918, NIST AC-3 |
@@ -259,6 +259,8 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 - A 7B planner on a 4-CPU machine takes about 2.8 minutes per task (20 tasks in 56 minutes).
 - Risk words are English only; a purchase button in another language is caught by the write gate (its POST is
   blocked and repeating it asks), not by the word list.
+- The write gate lowers the risk of an unwanted change, it does not remove it. Keep `--allow` narrow and use an account
+  that may see and do little.
 - GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped.
   Keep `--allow` narrow.
 - Route memory (`NTI-77`) saves model calls only on steps that need no typing and no approval; a site whose pages
@@ -290,7 +292,7 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | A repeated task still asks the model every step | The steps type text, submit forms or click risky buttons (never replayed), the page layout changed, or the task text or start URL differ from the first run. |
 | A repeated task keeps giving the same wrong answer | Run it once with `--forget-route`. |
 | Desktop: "Start the NEXUS runtime on Home first" | The model runs on the NEXUS runtime; start it on Home, then press Start again. |
-| Desktop: "The nexus-browse program was not found" | Install the CLI tools next to NEXUS Desktop, or set `NEXUS_BROWSE_BIN` to the absolute path of `nexus-browse`. |
+| Desktop: "The nexus-browse program was not found" | Build `nexus-browse` from this repository (`cargo build --release -p nexus-proxy --bin nexus-browse`) and set `NEXUS_BROWSE_BIN` to its absolute path, or put the program next to NEXUS Desktop. |
 | Desktop: "No Chromium was found" | Install Chromium, or set `NEXUS_CHROMIUM` to the browser's absolute path. |
 | Desktop: "The runtime did not say whether Offline Mode is on" | Restart the runtime on Home; a run that only uses private addresses does not need this answer. |
 | Desktop: run "Failed", "sent something this app does not understand" | The `nexus-browse` program is older than the app (no `--approval-pipe`); install the matching version. |

@@ -113,7 +113,7 @@ Example `develop.act` payload:
 | httpdate | 1.0.3 (pulled in by hyper `server`) | HTTP date headers | OSV 2026-12-13: none; already in the root workspace |
 | Qwen Code (external, optional) | 0.29.10 tested | worker tool | OSV 2026-12-13: none |
 | Codex CLI (external, optional) | 0.177.3 tested | worker tool | OSV 2026-12-13: none |
-| Claude Code (external, optional) | 2.1.346 tested | worker tool | OSV 2026-12-13: none |
+| Claude Code (external, optional) | any; no archived worker run yet (the catalog entry was written for 2.1.346) | worker tool | OSV 2026-12-13: none |
 | bubblewrap (Linux, optional) | distribution package | sandbox | as installed by the OS |
 
 ## 6. Limitations and known risks

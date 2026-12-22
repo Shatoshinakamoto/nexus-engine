@@ -29,10 +29,11 @@ This feature does the real thing for models far larger than RAM:
   (newer converters), so two models of one architecture fuse even when their GGUF layouts differ.
 - **MXFP4.** gpt-oss weights (GGUF type 39) decode through the shared `quant::dequantize` (MA-24 on main).
 
-What it is not: it does not run a forward pass. It proves that the weights of a 671B model can be planned, loaded,
-verified, decoded and fused within a fixed RAM budget, and that slicing reacts to real memory pressure. Generating
-text with a 671B model still needs a sliced executor for that architecture (MLA attention and the DeepSeek MoE
-router), which NEXUS does not have.
+What it is not: this tool does not run a forward pass. It proves that the weights of a 671B model can be planned, loaded,
+verified, decoded and fused within a fixed RAM budget, and that slicing reacts to real memory pressure. Generating text is
+the job of `nexus-runtime`, which runs DeepSeek models (MLA attention and their MoE router) from a memory map: with the
+fused 671B Q4_0 file on the owner's PC (96 GB RAM) the first token took 141 to 172 s and each later token about 9 to 12 s,
+with 2.0 GB of private memory (run `2026-12-01_001000Z_runtime-deepseek-671b_d7a2639`).
 
 ## 2. How it works
 
@@ -87,7 +88,8 @@ already pinned in the workspace and covered by the existing `cargo audit` run in
 
 ## 6. Limitations and known risks
 
-- No forward pass: loading and decoding are proven, generation is not (see section 1).
+- No forward pass in this tool: it proves loading and decoding. Text comes from `nexus-runtime` (see section 1), and a
+  671B model on one PC is slow there because every token reads experts from disk.
 - The decode check proves values are finite and records RMS; it does not prove the weights are the "right" ones.
   Byte integrity comes from the digests.
 - Native `.nxm` v2 conversion (`compile-nxm`) does not scale: it holds the model several times in RAM (real run F5).
