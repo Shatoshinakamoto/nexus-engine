@@ -207,3 +207,10 @@ listed, the minimum Rust in `Cargo.toml` is not newer than the pin, and no secon
 ```bash
 python3 -I -m unittest discover -s tests -p "test_rust_toolchain.py"
 ```
+
+## Test evidence
+
+- [`HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/`](../../HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md): the 30 unit tests on Python 3.11 and 3.13,
+  `check` and `freshness` on the real pin, the lock check, format check and whole-workspace clippy under Rust
+  1.100.1, and how rustup behaves when the pinned release is missing (it installs it on the first `cargo` call, and
+  it stops when automatic install is off or the download server cannot be reached).

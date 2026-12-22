@@ -187,3 +187,9 @@ freshness states, the two-release rule and the option ranges; and the repository
 ```bash
 python3 -I -m unittest discover -s tests -p "test_rust_toolchain.py"
 ```
+
+## Test evidence
+
+- [`HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/`](../../HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md): the unit tests (30 pass), the script on the
+  real pin (8 cases, among them an override that must fail and three refused options), and the release lookup of
+  2026-12-22.

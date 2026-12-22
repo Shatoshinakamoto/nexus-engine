@@ -2702,3 +2702,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_124433Z_bench_d1ccc43,2026-12-22T12:44:33Z,bench,d1ccc43,,cloud container,pass,119,0,0,nexus-bench crate tests with the hardware export (NBS-55)
 2026-12-22_124503Z_bench_d1ccc43,2026-12-22T12:45:03Z,bench,d1ccc43,,cloud container,pass,,,,Real-binary gate for the hardware export: scripts/real/nbs_hardware_export_check.sh (NBS-55)
 2026-12-22_124525Z_bench_d1ccc43,2026-12-22T12:45:25Z,bench,d1ccc43,,cloud container,pass,,,,Hardware export from real result records of Qwen2.5-0.5B (NBS-55)
+2026-12-22_131800Z_ci-rust-toolchain_a959317,2026-12-22T13:18:00Z,ci-rust-toolchain,a959317,claude/project-thread-37a4f5,cloud container,pass,275,0,8,"Rust release pinned in rust-toolchain.toml (1.100.1): pin checks, lock, format and clippy under the pin, rustup behaviou"

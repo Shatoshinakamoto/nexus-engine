@@ -1,3 +1,39 @@
+## 2026-12-22 - Rust release pinned in one place (`rust-toolchain.toml`, 1.100.1), with a check that it does not grow old
+
+### Changed
+- `rust-toolchain.toml`: `channel` is now the exact release `1.100.1` (the newest stable release on 2026-12-22) and
+  no longer `stable`. rustup reads this file for every `cargo` and `rustc` call inside the checkout, so the CI jobs,
+  the owner's PC and every development machine build, format and lint with the same release. No workflow file
+  changed and there is no second copy of the version. Reason: on 2026-12-22 a clippy lint that was new in Rust 1.100
+  failed `main` with no code change (entry "Fix: `cargo clippy` failed on main" below), and a cloud machine with an
+  older `stable` could not see it. The next stable release is expected on 2026-12-24; it now arrives in a commit
+  that raises the pin, not by itself.
+- What to expect on every machine: the next `cargo` call in the checkout downloads Rust 1.100.1 once (about 10
+  seconds in the cloud container), and the first build after that compiles everything again. Nobody has to run
+  `rustup update`. If the release cannot be downloaded, the call fails; no other compiler is used.
+- `scripts/setup-dev.sh` and `README.md`: the prerequisite is rustup, which installs the pinned release. The README
+  still said "Rust 1.89+"; the workspace minimum is 1.95.
+- [`docs/configuration/ci-workflow.md`](configuration/ci-workflow.md): new section "Which Rust the jobs use". The
+  row of the `rust` job said 60 minutes and informational lint; it is 120 minutes, and the format and lint checks
+  fail the job since 2026-12-19.
+- Not changed here: the two container builds do not read the pin (`Dockerfile` uses `rust:1-bookworm`;
+  `deploy/nexus-stuns/Containerfile` uses `rust:1.90-bookworm`, which is below the workspace minimum of 1.95, so
+  that image cannot be built from the current tree); nothing runs the freshness check on a schedule yet; and
+  `nexus-database` keeps its own pin (1.97.0) in its workflow.
+
+### Added
+- `scripts/rust_toolchain.py` ([page](commands/rust-toolchain.md)): `pinned` prints the pinned release. `check`
+  confirms that the file names one exact release, lists rustfmt and clippy, is not below `rust-version` in
+  `Cargo.toml`, and that `rustc` in the checkout is that release. `freshness` compares the pin with the newest
+  stable release and exits with 1 when the pin has been behind for more than 14 days or is two feature releases
+  behind.
+- `tests/test_rust_toolchain.py` (30 tests, run by the CI job "E2E suite validation"): fails when someone writes a
+  moving name such as `stable` back into the file, drops a needed component, raises the minimum Rust above the pin
+  or adds a second toolchain file.
+- [`docs/configuration/rust-toolchain.md`](configuration/rust-toolchain.md): every key, who reads the file, and how
+  and how often to raise the pin (within 14 days of each stable release; at once for a security advisory).
+- Run: [`2026-12-22_131800Z_ci-rust-toolchain_a959317`](../HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md) (pass: 275 checks, 0 failed, 8 skipped).
+
 ## 2026-12-22 - Scores per model and hardware class as their own export (NBS-55)
 
 ### Added

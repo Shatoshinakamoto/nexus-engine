@@ -1,0 +1,37 @@
+$ python3 -I -m unittest discover -s tests -p test_rust_toolchain.py -v   (Python 3.13.18)
+test_a_manifest_date_after_today_counts_as_published_today (test_rust_toolchain.Freshness.test_a_manifest_date_after_today_counts_as_published_today) ... ok
+test_command_line_with_a_manifest_copy (test_rust_toolchain.Freshness.test_command_line_with_a_manifest_copy) ... ok
+test_option_values_are_range_checked (test_rust_toolchain.Freshness.test_option_values_are_range_checked) ... ok
+test_states (test_rust_toolchain.Freshness.test_states) ... ok
+test_two_feature_releases_behind_is_stale_whatever_the_dates (test_rust_toolchain.Freshness.test_two_feature_releases_behind_is_stale_whatever_the_dates) ... ok
+test_unreadable_manifest_copy_is_unknown (test_rust_toolchain.Freshness.test_unreadable_manifest_copy_is_unknown) ... ok
+test_bad_manifests_are_unknown_not_current (test_rust_toolchain.Manifest.test_bad_manifests_are_unknown_not_current) ... ok
+test_redirects_are_refused (test_rust_toolchain.Manifest.test_redirects_are_refused) ... ok
+test_the_download_address_is_fixed_and_encrypted (test_rust_toolchain.Manifest.test_the_download_address_is_fixed_and_encrypted) ... ok
+test_version_and_date_are_read (test_rust_toolchain.Manifest.test_version_and_date_are_read) ... ok
+test_control_characters_and_length (test_rust_toolchain.MessageTail.test_control_characters_and_length) ... ok
+test_keeps_the_last_two_lines (test_rust_toolchain.MessageTail.test_keeps_the_last_two_lines) ... ok
+test_check_fails_when_a_lint_component_is_missing (test_rust_toolchain.MinimumRust.test_check_fails_when_a_lint_component_is_missing) ... ok
+test_check_fails_when_minimum_is_newer_than_the_pin (test_rust_toolchain.MinimumRust.test_check_fails_when_minimum_is_newer_than_the_pin) ... ok
+test_check_passes_on_a_good_pin (test_rust_toolchain.MinimumRust.test_check_passes_on_a_good_pin) ... ok
+test_comparison (test_rust_toolchain.MinimumRust.test_comparison) ... ok
+test_malformed_minimum_is_a_pin_error (test_rust_toolchain.MinimumRust.test_malformed_minimum_is_a_pin_error) ... ok
+test_file_checks_pass_from_the_command_line (test_rust_toolchain.PinInThisRepository.test_file_checks_pass_from_the_command_line) ... ok
+test_minimum_rust_is_not_newer_than_the_pin (test_rust_toolchain.PinInThisRepository.test_minimum_rust_is_not_newer_than_the_pin) ... ok
+test_no_second_toolchain_file_overrides_the_pin (test_rust_toolchain.PinInThisRepository.test_no_second_toolchain_file_overrides_the_pin) ... ok
+test_rust_toolchain_toml_names_one_exact_release (test_rust_toolchain.PinInThisRepository.test_rust_toolchain_toml_names_one_exact_release) ... ok
+test_a_legacy_file_next_to_the_pin_is_refused (test_rust_toolchain.PinParsing.test_a_legacy_file_next_to_the_pin_is_refused) ... ok
+test_a_path_key_is_refused_before_any_compiler_starts (test_rust_toolchain.PinParsing.test_a_path_key_is_refused_before_any_compiler_starts) ... ok
+test_a_refused_value_is_printed_as_one_safe_short_line (test_rust_toolchain.PinParsing.test_a_refused_value_is_printed_as_one_safe_short_line) ... ok
+test_exact_release_is_read_with_its_components (test_rust_toolchain.PinParsing.test_exact_release_is_read_with_its_components) ... ok
+test_missing_file_is_a_pin_error (test_rust_toolchain.PinParsing.test_missing_file_is_a_pin_error) ... ok
+test_moving_or_malformed_channels_are_refused (test_rust_toolchain.PinParsing.test_moving_or_malformed_channels_are_refused) ... ok
+test_wrong_shapes_are_refused (test_rust_toolchain.PinParsing.test_wrong_shapes_are_refused) ... ok
+test_other_text_is_unknown (test_rust_toolchain.RustcVersionLine.test_other_text_is_unknown) ... ok
+test_release_and_prerelease_lines (test_rust_toolchain.RustcVersionLine.test_release_and_prerelease_lines) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.033s
+
+OK
+exit=0
