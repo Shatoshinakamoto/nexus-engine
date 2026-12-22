@@ -11,6 +11,31 @@
 - `host::check_host` and the new `local_score` share one private rule function. The behaviour of `check_host` is the
   same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
 
+
+## 2026-12-22 - Community hub in the desktop (CSH-10, CSH-18)
+
+### Added
+- "Community hub" on the desktop Community card (`CommunityHub.tsx`): set a hub, get new listings, "Get from the
+  hub", "List on the hub" with optional file upload. Works with the peer swarm off.
+- Runtime routes `/v1/nexus/swarm/share/hub/{status,settings,sync,fetch,publish}` (`share_hub.rs`) and
+  `nexus_share::hub`. The master's signed revocation list is obeyed for listing, fetching (peers, IPFS, hub) and
+  seeding. Access key from `NEXUS_SHARE_HUB_KEY` or the owner-only `share/hub.json`.
+- Gate `scripts/real/csh_hub_check.sh` (two real runtimes, a real P2P-AI gateway). Run: [2026-12-22_095821Z_share_253c1e4](../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md).
+- Docs: [files/share-hub-files.md](files/share-hub-files.md).
+
+### Changed
+- Community search, manifest view and listing work while the peer swarm is off.
+
+### Fixed
+- The "Show README" button on a community listing had no visible text (found by PC check CSH-PC-3). The browser
+  check now fails on any empty or low-contrast button on the Community card, in both themes.
+- A button given only a label (also "Check health" and "Create engagement" on the ARTEX page) now shows the label
+  as its text (`Button` in `claude-ui/src/components/ui.tsx`).
+- A listing whose package this computer seeds shows its real README before install (read from the block store by
+  the signed file id and hash). A listing whose files are not here says the README comes with the package instead
+  of "the publisher did not include a README".
+- The page built from a signed listing showed "Apache\-2.0": the desktop Markdown view now shows escaped
+  punctuation as plain text (it still never becomes a link).
 ## 2026-12-22 - NEXUS Desktop fixes from the PC click-throughs (PRC-27, NXDB-51, PRC-62)
 
 ### Fixed

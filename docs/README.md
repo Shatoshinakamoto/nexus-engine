@@ -162,6 +162,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-get.md`](./commands/nexus-get.md) | `nexus get` (NTI-129): search and download a model from any supported source into the NEXUS library, same checks as Discover. |
 | [`docs/commands/nexus-a2a.md`](./commands/nexus-a2a.md) | `nexus a2a` (A2A-2, opt-in): hand tasks to allow-listed Agent2Agent 1.0 agents with pinned, signed Agent Cards; every flag, env, exit codes. |
 | [`docs/features/community-sharing-hub.md`](./features/community-sharing-hub.md) | Community sharing hub: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades and lineage (CSH-1..7). |
+| [`docs/files/share-hub-files.md`](./files/share-hub-files.md) | Community hub settings, sync position and held revocation list of the desktop runtime. |
 | [`docs/files/share-package-format.md`](./files/share-package-format.md) | The `nexus-share-v1` manifest, canonical JSON, signature domain, CID and CAR layout. |
 | [`docs/commands/nexus-share-cli.md`](./commands/nexus-share-cli.md) | `nexus share` (CSH-11): community status/seed/fetch through the runtime, other share commands through the nexus-share tool. |
 | [`docs/commands/nexus-share.md`](./commands/nexus-share.md) | `nexus-share` CLI: cid, pack, verify, install, inspect-lora, profile, fit. |

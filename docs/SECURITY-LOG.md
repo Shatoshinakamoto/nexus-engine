@@ -8,6 +8,15 @@
 - **Accepted risk:** with `--candidates` the caller vouches for the content ids. The command has no confirmation by other peers: it states what this computer measured itself.
 - **Verification:** `cargo test --locked -p nexus-bench` (100 passed), `scripts/real/nbs_local_pick_check.sh` (pass, including the real Qwen2.5-0.5B file); runs `HistoryTest/runs/2026-12-22_103057Z_bench_c570d5e`, `HistoryTest/runs/2026-12-22_103103Z_bench_c570d5e`. `cargo clippy -p nexus-bench --all-targets -- -D warnings` clean.
 
+## 2026-12-22 — Community hub client and revocation list (CSH-10, CSH-18)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. CWE-918 (hub address), CWE-522 / CWE-532 / CWE-732 (access key), CWE-345 / CWE-347 / CWE-294 (listings and revocation list), CWE-636 (fail closed), CWE-400 (caps), CWE-862 (management key and native confirmation).
+- **Severity:** not scored; nothing was exploited.
+- **Affected:** `crates/nexus-share/src/hub.rs`, `crates/nexus-runtime/src/{share_hub,share_routes,share_ipfs,server}.rs`, `claude-rust/core/src/{methods,endpoints,describe}.rs`, `claude-ui/src/{components/CommunityHub.tsx,lib/communityHub.ts}`. No new dependencies.
+- **What changed:** the runtime can use one owner-chosen hub (https DNS name or loopback, no redirects). The access key goes only to the hub it was entered for, is dropped when the address changes, is never returned, logged or shown in the approval dialog, and is stored owner-only or taken from `NEXUS_SHARE_HUB_KEY`. Every listing and download is verified here. Revoked items and publishers are refused for listing, fetching and seeding, from a list signed by the pinned master key, newer lists only.
+- **Why it is secure now:** a hub can hide items but not forge them (NIST SI-7); transfers stop in Offline Mode (NIST SC-7); routes need the management key (NIST AC-3). Accepted risk: without the two revocation settings no list is used, and a list is at most as fresh as the last contact with the master. Formal compliance needs an assessment.
+- **Verification:** unit, lab and real-gateway checks: [2026-12-22_095821Z_share_253c1e4](../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md).
+
 ## 2026-12-22 — Desktop: signed profile loading, fail-closed profile gate, folder sizes without links (PRC-27, NXDB-51)
 - **Type:** hardening (one missing input check; one new fixed setting for the runtime the app starts)
 - **CVE / CWE / advisory:** none. CWE-20 and CWE-754 (gate request with no profile), CWE-345 and CWE-347 (profile origin), CWE-59 and CWE-400 (folder sizing), CWE-22 (scan folder).

@@ -679,6 +679,15 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         "shareIpfsStatus" => EndpointCall::get("/v1/nexus/swarm/share/ipfs/status"),
         "shareIpfsFetch" => EndpointCall::post("/v1/nexus/swarm/share/ipfs/fetch", Value::Object(pick_keys(&o, &["manifest"]))),
         "shareIpfsPin" => EndpointCall::post("/v1/nexus/swarm/share/ipfs/pin", Value::Object(pick_keys(&o, &["package"]))),
+        // CSH-10 / CSH-18: community hub client. Only the listed keys pass (CWE-915).
+        "shareHubStatus" => EndpointCall::get("/v1/nexus/swarm/share/hub/status"),
+        "shareHubSettings" => EndpointCall::post(
+            "/v1/nexus/swarm/share/hub/settings",
+            Value::Object(pick_keys(&o, &["url", "access_key", "mature", "revocations_url", "revocations_key"])),
+        ),
+        "shareHubSync" => EndpointCall::post("/v1/nexus/swarm/share/hub/sync", Value::Object(Map::new())),
+        "shareHubFetch" => EndpointCall::post("/v1/nexus/swarm/share/hub/fetch", Value::Object(pick_keys(&o, &["manifest"]))),
+        "shareHubPublish" => EndpointCall::post("/v1/nexus/swarm/share/hub/publish", Value::Object(pick_keys(&o, &["package", "files"]))),
         // P2P porting plan (Phase A step 3, Phase D): owner-local P2P-AI control, backed by nexus-p2p-core in the
         // runtime. Only the listed keys pass (CWE-915); the runtime checks every value against the options list.
         "p2pControlStatus" => EndpointCall::get("/v1/nexus/p2p/control"),

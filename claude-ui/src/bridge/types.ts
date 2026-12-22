@@ -264,6 +264,11 @@ export const RUNTIME_ACTIONS = [
   "shareIpfsStatus",
   "shareIpfsFetch",
   "shareIpfsPin",
+  "shareHubStatus",
+  "shareHubSettings",
+  "shareHubSync",
+  "shareHubFetch",
+  "shareHubPublish",
   // P2P porting plan Phase A/D: owner-local P2P-AI control (options list, setup arguments, join-file check).
   "p2pControlStatus",
   "p2pControlOptions",
@@ -445,6 +450,11 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "sharePack",
   "shareIpfsFetch",
   "shareIpfsPin",
+  // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
+  "shareHubSettings",
+  "shareHubSync",
+  "shareHubFetch",
+  "shareHubPublish",
   "sliceRunStart",
   "sliceFuseStart",
   // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.

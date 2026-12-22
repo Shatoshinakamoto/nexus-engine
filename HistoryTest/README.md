@@ -169,6 +169,7 @@ runs.
 | 2026-12-22 10:30:57 | bench | `c570d5e` | pass | [NBS-47 local model pick: nexus-bench crate tests](runs/2026-12-22_103057Z_bench_c570d5e/RUN.md) |
 | 2026-12-22 10:18:37 | runtime-ogec-pc | `8a2dac6` | pass | [PRC-29 on the PC: moving-object trail with the look-ahead plate](runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6/RUN.md) |
 | 2026-12-22 10:16:11 | runtime-ogec | `34d7818` | pass | [Trail score with the corrected object mask: old loop, plate and per-frame rescored](runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md) |
+| 2026-12-22 09:58:21 | share | `253c1e4` | pass | [Community hub in the desktop and PC fixes (CSH-10, CSH-18, CSH-PC-3)](runs/2026-12-22_095821Z_share_253c1e4/RUN.md) |
 | 2026-12-22 09:40:48 | front-matter-nti145-unit | `e88f5e9` | pass | [NTI-145 front matter unit tests and lint (nexus-runtime lib)](runs/2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9/RUN.md) |
 | 2026-12-22 09:38:44 | docs | `63fde0a` | pass | [Docs tests and roadmap census check after the Sheprd plan sync (wave 3)](runs/2026-12-22_093844Z_docs_63fde0a/RUN.md) |
 | 2026-12-22 09:38:27 | bench | `290f34b` | pass | [Benchmark records between real swarm managers (NBS-34)](runs/2026-12-22_093827Z_bench_290f34b/RUN.md) |

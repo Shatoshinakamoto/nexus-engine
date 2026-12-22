@@ -17,6 +17,7 @@ pub mod cid;
 pub mod dataset;
 pub mod exchange;
 pub mod fit;
+pub mod hub;
 pub mod index;
 pub mod ipfs;
 pub mod kinds;

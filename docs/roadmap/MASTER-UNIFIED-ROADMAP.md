@@ -281,6 +281,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Fourth mode Domain XIV developer API: CAP-530, 549, 551](../features/fourth-mode-domain-xiv-api.md)
 - [Fourth mode shared deep-grid harness](../features/fourth-mode-deep-grid-harness.md)
 - [C2PA test fixtures](../../crates/nexus-runtime/tests/fixtures/c2pa/README.md)
+- [Golden tool prompts for the models' own tool-call formats](../../crates/nexus-runtime/tests/golden/tool_prompts/README.md)
 - [Structured output: response_format and Ollama format (UNX-RUN-05)](../features/structured-output.md)
 - [Multi-tenant namespace and key isolation (fourth mode shared quality)](../features/tenant-isolation.md)
 - [Fourth mode Domain XI profile rows](../features/fourth-mode-domain-xi-profiles.md)
@@ -497,6 +498,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Settings dictionaries v1 and v2 (`claude-rust/core/src/settings_dict/`)](../files/settings-dictionary.md)
 - [Fit cards (`nexus-fit-card-v1`)](../files/fit-cards.md)
 - [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
+- [Community hub files](../files/share-hub-files.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 
 ## Release & signing
