@@ -1,0 +1,8 @@
+    Checking nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+    Checking nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+    Finished `dev` profile [unoptimized] target(s) in 5.18s
+    Checking nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+    Checking nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+    Checking nexus-distil v0.1.0 (/home/user/nexus-engine/crates/nexus-distil)
+    Checking nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `dev` profile [unoptimized] target(s) in 1m 23s

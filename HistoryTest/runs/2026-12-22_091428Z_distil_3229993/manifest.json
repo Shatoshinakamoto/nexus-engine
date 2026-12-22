@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4d9c15b7882744115259471797bc1086d2a54375c49f2ee0c447ce55749284bd",
+   "size": 1595
+  },
+  "command.txt": {
+   "sha256": "98266859bbb285813b2db039aa7ef987e90b0d458869ac0f6bbb77c9bcf53138",
+   "size": 176
+  },
+  "environment.md": {
+   "sha256": "2b444610a0b002397af397bf2ec257afbead7cf068c8a595bdb1344fb4cec1ca",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3ba9e7c85968c36bf0cc6b9e1ac42d92a8bf95adf8180251b5885fd73ef4a1db",
+   "size": 4206
+  },
+  "results/summary.txt": {
+   "sha256": "72517e4a5df8efa882f44a46ba4deb70f044188475919b4250bee7fb80ddce1f",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0cd06c08c431590d585a0e8d0628d3896058c7f9b10d8fefc787c9c93c0a5989",
+  "run_id": "2026-12-22_090639Z_bench_50ddcab"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "claude/project-thread-tt1cxu",
+  "collected_utc": "",
+  "commit": "32299934c1f784a63b461274ec121130705e74e0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T09:14:28Z",
+  "dirty": false,
+  "duration_s": 1.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_091428Z_distil_3229993",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 52,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "DST-1..4, DST-6, LTS-1",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-distil: choice, licence rule, overlap check, signed records and ledger",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,34 @@
+## 2026-12-22 - Autonomous distillation with a decentralized ledger, and LoRA job records (DST-1..7, LTS-1)
+
+### Added
+- `crates/nexus-distil` and the command `nexus-distil`: signed benchmark results decide which model teaches which, item by
+  item and per skill; a licence rule for the pair; signed plan, result, check and LoRA job records in one hash chain per
+  signer, merged between peers without a server. Docs: [nexus-distil](commands/nexus-distil.md),
+  [record formats](files/distil-record-formats.md).
+- `nexus-runtime distil`: trains a student language model from a teacher (word probabilities or written answers), keeps the
+  adapter only when the held-out loss falls by at least 1 %. Docs: [distil](commands/distil.md).
+- `nexus-runtime distil-auto`: the autonomous step, `off` by default, then `suggest` or `local`. Docs:
+  [distil-auto](commands/distil-auto.md), [feature page](features/autonomous-distillation.md).
+- Plan [AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN](roadmap/AUTONOMOUS-DISTILLATION-AND-LORA-SERVICE-PLAN.md) with the rows
+  for nexus-p2p-network, and gate `scripts/real/dst_distil_real.sh`.
+  Runs:
+  [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md),
+  [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md),
+  [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md),
+  [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md).
+- First run with real models: from signed GSM8K scores (Qwen2.5-1.5B 72 of 100, Qwen2.5-0.5B 51) the step chose the 1.5B as
+  teacher, trained for 20 minutes and dropped the adapter itself, because the student's answers did not improve (11 of 20
+  right after, 12 before) although the held-out loss fell 15 %. Every check of the gate held:
+  [run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md),
+  [scores and records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md).
+
+### Fixed
+- Ledger: opening it failed now and then with `ledger_in_use` although no second program was writing. When another
+  thread of the same program started a helper program (the runtime asks `df` for free disk space), the new process held
+  a copy of the lock for an instant. `Store::open` now waits up to half a second for the lock and still refuses a second
+  writer after that. Found by the training tests after merging main: 9 failed runs of 150 before, 0 of 200 after
+  ([failed run with the cause](../HistoryTest/runs/2026-12-22_102111Z_distil_b815739/RUN.md),
+  [200 runs after the fix](../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md)).
 ## 2026-12-22 - The runtime names the smallest installed model that meets a minimum score (NBS-47)
 
 ### Added
