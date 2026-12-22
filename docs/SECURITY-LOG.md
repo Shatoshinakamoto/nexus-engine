@@ -31,6 +31,16 @@
 - **Accepted risk:** Pillow 13.0.0 in a throw-away environment. The script reads and writes only its own PNG and JPEG files and uses neither `ImageMath` nor TIFF.
 - **Verification:** `python3 -I tests/real/runtime/test_fetch_models.py`: 12 passed. Run folder: `HistoryTest/runs/2026-12-22_151440Z_runtime-ltx-sana_488b82f`.
 
+## 2026-12-22 — Browser broker: every way out of a page is behind the write gate and the proxy; the report no longer holds the task
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-693 (protection mechanism failure), CWE-918 (requests to addresses outside the allow-list), CWE-532 (sensitive information in a log), CWE-1021
+- **Severity:** no CVSS score assigned. The browser has an empty profile and is opt-in; a hostile page could send what the agent had typed or read on it, and with WebRTC reach UDP services on the local network.
+- **Affected:** `crates/nexus-proxy/src/mcp_nx/browser.rs` and `browser_agent.rs`, used by `nexus-browse`, NEXUS Desktop's Tools › Browser agent (since 2026-12-12) and `nexus-render`.
+- **What changed:** (1) The browser sends WebSocket connections to a second port of the egress proxy (Chromium's `socks=` proxy entry). That port applies the allow-list and then the write gate, and cuts living connections when an approved action ends. (2) Service workers get `Fetch.enable` while paused; cross-site frames also get auto-attach, so the frames inside them are gated. (3) Launch switches: no WebRTC UDP outside the proxy, no shared workers, no new windows. (4) `RunReport` has no `task` field, and a typed password of three or more characters is masked in the answer, actions, outcomes and addresses, also in its URL-encoded form.
+- **Why it is secure now:** the WebSocket gate sits in the network path below every page script, so it does not depend on which script opens the connection (NIST AC-3, AC-4, SC-7; OWASP LLM06). The check and the registration of a connection share one lock, so closing the gate leaves none alive (CWE-362). The report cannot hold a password from the task because it does not hold the task (CWE-532).
+- **Residual risk:** GET requests are not gated, so a page script can put data into an address on an allowed site; keep the list of sites short. The answer could repeat a password that the agent never typed. The command line of `nexus-browse` still holds the task while it runs.
+- **Verification:** one page that tries every way at once, with the gate off (the data arrives) and on (nothing arrives, each try is listed), in the headless shell and in full Chrome 159; the whole `nexus-proxy` suite: `HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d`.
+
 ## 2026-12-22 — The owner's approval can be asked for on Read only tools
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-636 (not failing securely), CWE-755 (improper handling of exceptional conditions)

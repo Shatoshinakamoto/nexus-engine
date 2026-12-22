@@ -2764,3 +2764,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_155527Z_runtime_012e10d,2026-12-22T15:55:27Z,runtime,012e10d,,cloud container,pass,38,0,1,"Runtime tests that use the catalog index, after the score fix, on the merged tree"
 2026-12-22_155948Z_bench_c8d56c6,2026-12-22T15:59:48Z,bench,c8d56c6,,cloud container,pass,234,0,0,"nexus-bench and nexus-share: tests, format, clippy and the F-20 static scans on the merged tree"
 2026-12-22_160033Z_site_4fa9230,2026-12-22T16:00:33Z,site,4fa9230,,cloud container,pass,22,0,0,Engine site: guides after the sandbox and Ask me first fixes
+2026-12-22_160350Z_browser-agent_e504d1d,2026-12-22T16:03:50Z,browser-agent,e504d1d,,cloud container,pass,220,0,10,"Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets"
