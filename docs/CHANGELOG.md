@@ -1,3 +1,16 @@
+## 2026-12-22 - NBS-37 reviewer trust lists (client side)
+
+### Added
+- `crates/nexus-bench/src/review_trust.rs` and `--reviews-trust FILE`: several signed import review lists (`--reviews`
+  repeated) judged by the client's own reviewer keys and quorums, so no single hub key decides which imported scores
+  count. `nexus-bench reviews FILE... --reviews-trust TRUST` shows the result per reviewer. The single-key flags and the
+  signed list format are unchanged. Gate `scripts/real/nbs_review_trust_check.sh`. Docs:
+  [bench-review-trust](files/bench-review-trust.md). Runs: [tests](../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md),
+  [gate](../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md), [old flags](../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md).
+
+### Changed
+- Plan row NBS-37 partial (a signing tool for reviewers other than the master is open); master row 43 | 19 | 8 | 16.
+
 ## 2026-12-22 - Decentralized benchmark queue records and rules (NBS-32, NBS-33 part)
 
 ### Added

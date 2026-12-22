@@ -2616,3 +2616,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a,2026-12-22T07:34:32Z,runtime-nxdb47-lineage-real,7aa884a,,cloud container,pass,2,0,0,NXDB-47 store-built grown/merged models: real logits
 2026-12-22_074215Z_bench_ef0c79f,2026-12-22T07:42:15Z,bench,ef0c79f,,cloud container,pass,72,0,0,Decentralized benchmark queue records (NBS-32/33): crate tests
 2026-12-22_074224Z_bench_ef0c79f,2026-12-22T07:42:24Z,bench,ef0c79f,,cloud container,pass,,,,Decentralized benchmark queue gate (NBS-32/33)
+2026-12-22_075031Z_bench_f7b3700,2026-12-22T07:50:31Z,bench,f7b3700,,cloud container,pass,79,0,0,NBS-37 reviewer trust lists: nexus-bench crate tests
+2026-12-22_075039Z_bench_f7b3700,2026-12-22T07:50:39Z,bench,f7b3700,,cloud container,pass,,,,NBS-37 gate: reviewer trust lists with the real binary
+2026-12-22_075041Z_bench_f7b3700,2026-12-22T07:50:41Z,bench,f7b3700,,cloud container,pass,,,,NBS-23 gate re-run after NBS-37: single-key flags against the real master queue

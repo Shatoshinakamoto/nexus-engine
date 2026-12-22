@@ -1,3 +1,12 @@
+## 2026-12-22 — No single key decides which imported benchmark scores count (NBS-37)
+- **Type:** hardening (new opt-in feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-347 (lists verified against client-pinned keys only), CWE-345 (one vote per key, newest list only, repeated keys refused), CWE-636 (rejection first, bad lists and unreachable quorums stop the run), CWE-20 / CWE-400 (strict JSON; 64 KiB trust file, 32 reviewers, 64 lists of 4 MiB), CWE-59 (links refused), CWE-117 (printable ASCII names).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/review_trust.rs` (new), `review.rs` (parsing split into steps, same checks and error codes), `bin/nexus-bench.rs`. No new dependencies.
+- **What changed:** `--reviews-trust` judges several reviewers' signed lists by the client's own keys and quorums. Before, one pinned key decided alone; that mode still exists and is unchanged.
+- **Why it is secure now:** with quorums of 2 or more, one stolen or dishonest reviewer key can neither admit nor block a score. Not covered: several keys held by one person; withheld or outdated lists (shown, not provable); key expiry and revocation; a trusted reviewer who signs a malformed list stops the run until that file is left out; without `--reviewed-only`, unreviewed and disputed imports still count. Formal compliance needs an assessment.
+- **Verification:** 79 crate tests, the gate and the NBS-23 gate passed: [unit](../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md), [gate](../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md), [old flags](../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md). `cargo clippy -p nexus-bench --all-targets -- -D warnings` clean.
+
 ## 2026-12-22 — Benchmark verification draws cannot be predicted by the provider (NBS-32/33)
 - **Type:** hardening (new feature; found in self-review before release)
 - **CVE / CWE / advisory:** none. CWE-330 / CWE-345 (unpredictable, checkable draws; admission list against Sybil keys), CWE-347 (every record verified, claims signed by their own node key), CWE-362 (one winner without a lock), CWE-400 (size, shard and time caps).

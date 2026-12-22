@@ -250,7 +250,8 @@ stays on the judge's machine, owner-only.
 `"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list` with the master's hub authority key. `digest` = SHA-256 (hex) of an import
 record's canonical bytes. Reasons: `wrong_model`, `wrong_version`, `wrong_benchmark`, `wrong_config`, `wrong_value`,
 `bad_source`, `duplicate`, `other`. A digest in both lists, an unknown reason or field, or a non-canonical list is
-refused. At most 4 MiB.
+refused. At most 4 MiB. Any reviewer key can sign a list in this format; which keys count is each client's choice
+([bench-review-trust](bench-review-trust.md), NBS-37).
 
 ## `crates/nexus-bench/data/pack-licences-v1.json` (licence gate, compiled in)
 

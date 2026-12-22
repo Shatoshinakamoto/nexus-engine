@@ -241,6 +241,16 @@ allow-listed reasons, one decision per digest) and every command that reads reco
 imports nobody approved (`not_reviewed`). A digest is SHA-256 of the import record's canonical bytes, the same on
 both sides; a cross-language vector signed by the master's TypeScript code is in the unit tests.
 
+### Reviewer trust lists (NBS-37, client side)
+
+No single hub key has to decide which imports count (plan 8.7). `src/review_trust.rs` takes several signed lists
+(`--reviews FILE`, repeated) and your own trust file (`--reviews-trust FILE`) with the reviewer keys you chose, an
+`approve_quorum` and a `reject_quorum`. Each trusted reviewer has one vote, their newest list. An import is rejected when
+`reject_quorum` reviewers reject it, whatever the approvals; approved when `approve_quorum` approve it and approvals
+outnumber rejections; otherwise it stays unreviewed. An unknown or changed list, or a quorum that the given lists cannot
+reach, stops the run. Format, reasons for the rule and edge cases:
+[bench-review-trust](../files/bench-review-trust.md). `--reviews-key` works as before.
+
 ### Decentralized queue records and rules (NBS-32, NBS-33 part)
 
 Owner rule: no part of benchmarking may depend on one gateway (plan 8.7). `crates/nexus-bench/src/decentral.rs` holds
@@ -274,6 +284,7 @@ Rules:
 | Huge or hostile files | 512 KiB per record, 20,000 items, 10,000 observations, 20,000 files, 2,000 rounds; links refused | CWE-400, CWE-59 |
 | NaN / division by zero | Non-finite values give 0; every denominator checked; registry refuses floor = ceiling | CWE-369, CWE-20 |
 | Terminal / log injection via record text | No control characters, trimmed, length-capped text fields | CWE-117 |
+| One hub or reviewer deciding which imports count | Client-pinned reviewer keys, two quorums, one vote per key (newest list), rejection first, unknown or changed lists and unreachable quorums stop the run | CWE-345, CWE-347, CWE-636, NIST SC-24 |
 | Key theft | Key file created owner-only (0600 / owner-only DACL) and checked private on every load | CWE-732, NIST SC-12 |
 | Unreproducible scores | Pure functions + seeded bootstrap; anyone can recompute | NIST AU-10 |
 | SSRF | No network code in the crate; source URLs are only checked (`https`) and printed; the fetcher uses fixed URLs | CWE-918 |
@@ -370,6 +381,10 @@ the workspace applies.
   (no symbolic equivalence), which can under-count equivalent forms. A cross-check against lm-eval itself is open, and so is a
   check of the IFEval checkers against Google's reference code (language detection and sentence counting are
   approximations of langdetect and nltk punkt).
+- Reviewer trust lists (NBS-37): the quorum counts keys, not people; withheld or outdated lists are only visible
+  (warning, `issued_at`), not provable; no key expiry or revocation. Lists are given as files: finding and fetching
+  other reviewers' lists is not built, and `nexus-bench` has no command to sign one (today the nexus-p2p-private
+  master writes them).
 - Decentralized queue records (NBS-32/33): there is no swarm transport yet (NBS-34), no Go reader or shared vectors
   (NBS-35), and no local verdict and reputation tally. Order and winner are only as good as the key lists a peer
   uses: without `--admitted` anyone can generate keys until one ranks low, and unknown witness keys can shift the
@@ -384,11 +399,16 @@ the workspace applies.
 | `bad_signature` | The record was changed after signing. |
 | `pq_required` | `--require-pq` or `NEXUS_REQUIRE_PQ` is on and the record has no ML-DSA-65 signature; sign with `--pq`. |
 | `version_mismatch` note | The result was run on another benchmark version than the registry's; re-run on the pinned version. |
+| `reviews_not_trusted_or_changed:N` | The N-th list file is not signed by a key in your trust file, or was changed. Fetch it again, add the key if you trust it, or leave the file out. |
+| `reviews_quorum_unreachable` | Fewer trusted reviewers have a list here than a quorum needs; get more lists or lower the quorum. |
 | `out_exists_or_unwritable` | `sign-*` never overwrites; pick a new `--out`. |
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
 
+- Reviewer trust lists (NBS-37): crate tests [`2026-12-22_075031Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md) (79 passed, 7 of them new),
+  gate `scripts/real/nbs_review_trust_check.sh` [`2026-12-22_075039Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md) (pass), and the NBS-23 gate
+  against the real master again for the old flags [`2026-12-22_075041Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md) (pass).
 - Decentralized queue records and rules (NBS-32/33): `HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/` (72 crate tests passed) and
   `HistoryTest/runs/2026-12-22_074224Z_bench_ef0c79f/` (real binary, five keys, rules recomputed in Python: pass).
 - Import review list (NBS-23): 2 unit tests in `review.rs` (decisions, other key, tampered and non-canonical lists,

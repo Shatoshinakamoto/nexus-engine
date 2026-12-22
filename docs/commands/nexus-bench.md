@@ -29,6 +29,8 @@ nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--
 nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
 nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
 nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
+nexus-bench reviews FILE --reviews-key HEX
+nexus-bench reviews FILE... --reviews-trust TRUST
 nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
 nexus-bench queue verify FILE|DIR... [--require-pq]
 nexus-bench queue order FILE|DIR... [--witnesses K] [--require-pq]
@@ -143,7 +145,27 @@ bad list stops the run (`reviews_bad_key`, `reviews_too_big`, `reviews_bad_json`
 `reviews_not_canonical`, `reviews_bad_list`). Then an import record the list rejected is refused as
 `rejected_in_review:<reason>`, and with `--reviewed-only` an import the list does not approve is refused as
 `not_reviewed`. Result records are not affected. `nexus-bench reviews FILE --reviews-key HEX` verifies a list and
-prints `{"ok", "approved", "rejected", "issued_at"}`.
+prints `{"ok", "approved", "rejected", "issued_at"}`. If `--reviews` is repeated with `--reviews-key`, only the last
+one is used.
+`--reviews FILE [--reviews FILE]... --reviews-trust TRUST [--reviewed-only]` (NBS-37, any command that reads records):
+several signed lists (1 to 64 files, same format and 4 MiB cap), judged by your own trust file `TRUST` with up to 32
+reviewer keys, `approve_quorum` and `reject_quorum` ([format and rule](../files/bench-review-trust.md)). The refusals per
+import are the same as above. `--reviews-trust` given twice, together with `--reviews-key`, or without a list is a usage
+error (exit 2). Everything else that is wrong stops the run (exit 1): `trust_not_a_file_or_too_big`, `trust_bad_json`,
+`trust_bad_format`, `trust_no_reviewers`, `trust_too_many_reviewers`, `trust_bad_key`, `trust_duplicate_key`,
+`trust_bad_name`, `trust_bad_quorum`, `trust_quorum_unreachable`, `reviews_too_many_lists`,
+`reviews_quorum_unreachable` (fewer reviewers with a list than a quorum needs), and with the position of the list file
+after a colon `reviews_not_trusted_or_changed:N` (no trusted key signed exactly this text), `reviews_bad_json:N`,
+`reviews_bad_signature:N`, `reviews_not_canonical:N`, `reviews_bad_list:N`. A trusted reviewer without a list gives a
+warning on stderr. `nexus-bench reviews FILE... --reviews-trust TRUST` prints `{"ok", "approve_quorum",
+"reject_quorum", "approved", "rejected", "undecided", "reviewers": [{"key", "name", "issued_at", "approved",
+"rejected"}]}`; the outer counts are the quorum result, `issued_at` is `null` for a reviewer without a list.
+
+```bash
+nexus-bench reviews alice.json bob.json --reviews-trust trust.json          # check the lists first
+nexus-bench score records/ --reviews alice.json --reviews bob.json --reviews-trust trust.json --reviewed-only
+```
+
 Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each at most 512 KiB; links are refused.
 
 ## Environment
