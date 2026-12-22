@@ -44,7 +44,7 @@ Delivered: dictation and read aloud are built with archived tests. Source: `docs
 
 Delivered: Linux bubblewrap sandbox, macOS Seatbelt, Windows Job Object and opt-in low-integrity start are built and tested. Source: `docs/roadmap/DEVELOP-TAB-AND-NEXUS-CLI-PLAN.md:93`.
 
-- [ ] PRC-05 (PC) Windows low-integrity start check on the PC
+- [x] PRC-05 (PC) Windows low-integrity start check on the PC — PASS 8/8 (2026-12-21, engine 1c2ba1fd5, record `pc-pass-runs-2026-12-21v.zip`). Child runs at Low Mandatory Level, Administrators deny-only; own-folder write works, writes to another folder and `Documents` refused (same write at normal integrity works); Job-Object close ends a running program in ~50 ms; missing program gives a plain error. Finding: labelling fails with Windows error 5 on a folder that only inherits Modify rights (how `A:\…` folders are set up) — works once the account is given Full Control; app error text already explains. Doc note added to `docs/features/develop-tab.md`.
 - [ ] PRC-06 (HW) macOS sandbox run needs a Mac
 
 ## EMB-9
@@ -112,7 +112,7 @@ Delivered: cap lifted to 64, `NEXUS_MATVEC_THREADS=topology`, cloud curve archiv
 
 Delivered: Q4_K, Q5_K, Q6_K and BF16 native kernels (portable + AVX2, same bits) behind `NEXUS_KQUANT_NATIVE=1`; Q3_K / Q2_K deliberately not planned until demand. Source: `docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md:144`.
 
-- [ ] PRC-10 (PC) default-on decision for `NEXUS_KQUANT_NATIVE` after the PC pass
+- [x] PRC-10 (PC) default-on decision for `NEXUS_KQUANT_NATIVE` — DECIDED: keep **off** by default (2026-12-21, engine 1c2ba1fd5, record `pc-pass-runs-2026-12-21u.zip`; Q4_K_M, 40 tokens after ~550-token prompt, median of 3). Native skips the load transcode (one-off runs ~2× faster: Granite 4 Tiny whole run 78.5→38.7 s, SmolLM2 1.7B 21.0→13.7 s, Qwen2.5 Coder 7B 84.9→46.5 s) but **decodes ~18 % slower** and starts later on dense models (SmolLM2 decode 0.82×, first token 6.2→9.1 s; Qwen Coder 7B decode 0.82×, first token 22.7→35.0 s). Tokens identical except Granite (differs after 26/40 — a separate output-stability question, not a speed one). So it is a win only for one-off loads / short sessions, a loss for sustained decode → stays opt-in via `NEXUS_KQUANT_NATIVE=1`; UI may surface "on for one-off loads or MoE". (Separate finding logged: Granite Tiny reads 514 prompt tokens at ~14 tok/s — prompt reading looks unbatched; tracked as a prefill follow-up.)
 - [x] PRC-11 (BUILD) multi-input K-quant kernel for prompts — `try_matvec_k_multi` in `crates/nexus-ternary-kernels/src/kquant.rs` (`q4_k_row_multi`, `q5_k_row_multi`, `q6_k_row_multi`) wired into `crates/nexus-runtime/src/engine.rs`; `kquant::tests` (6/6 passed).
 
 ## NFL-5
@@ -387,7 +387,7 @@ Delivered: powercap reader, `bench` energy fields and `NEXUS_ECO=1` built. Sourc
 Delivered: CLI `nexus-fit --auto` built with reasons; cloud A/B 0.99-1.20x same tokens. Source: `docs/roadmap/RUNTIME-METHODS-PLAN.md:62`.
 
 - [x] PRC-50 (BUILD) desktop Auto switch — built 2026-12-16: `POST /v1/nexus/auto-plan` runs `auto_plan::plan` on the desktop's own measured facts (topology, cached bandwidth knee when probed, RAM) and the three 0..1 knobs; settings with a config mapping (`NEXUS_MATVEC_THREADS` → `threads`, `NEXUS_SPECULATIVE` → `speculative_decoding`) apply and persist only when `apply=true`; the rest are reported with reasons plus `env_lines` (never executed). `AutoPlanPanel` in the Runtime view has the switch, preview/apply, and a reasons table (CWE-20 knobs, NIST AC-3/AU-2 sensitive-action confirm, CWE-78 no shell). PRC-51 (PC A/B) still open below.
-- [ ] PRC-51 (PC) PC A/B
+- [x] PRC-51 (PC) PC A/B — DONE, verdict PARTIAL + one code fix (2026-12-21, engine 1c2ba1fd5, record `pc-pass-runs-2026-12-21u.zip`; 64 tokens, 3 rounds, order swapped, tokens identical in all six). `nexus-fit --auto` vs engine defaults: Qwen2.5 0.5B drafting-on 0.95× ordinary / 1.80× copy-style; SmolLM2 1.7B 0.98× / 1.87×; Granite Tiny drafting-off 0.97× / 0.97×. Drafting pays only for copy-heavy work (costs 2–5 % on ordinary text) — kept switchable per the owner's accuracy/speed/usage rule. **Root cause of Granite's loss:** `--auto` recommended `NEXUS_MATVEC_THREADS=11` (physical cores − 1 on the 12c/24t PC), but PRC-08 found decode best at 4–6 threads and the engine default caps at `min(cpus, 8)`. **Fix (this PR):** `auto_plan::plan` now caps the speed-path thread recommendation at 8 (`SPEED_THREAD_CAP`), matching the engine default and PRC-08; small machines (≤8 physical) still get per-core − 1. Covered by `auto_plan::tests::speed_threads_capped_at_eight_but_per_core_below_cap` and updated `speed_first_uses_cores_and_lookup` / `env_lines_are_shell_safe`.
 
 ## RTM-19
 

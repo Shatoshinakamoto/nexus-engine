@@ -1,3 +1,20 @@
+## 2026-12-21 - Auto-plan: cap speed-path thread recommendation at 8 (PRC-51); PC findings PRC-05/10
+
+### Changed
+- `auto_plan::plan` (`crates/nexus-runtime/src/auto_plan.rs`) now caps the speed-first `NEXUS_MATVEC_THREADS`
+  recommendation at 8 (`SPEED_THREAD_CAP`) instead of one-thread-per-physical-core (physical − 1). PC A/B (PRC-51,
+  engine 1c2ba1fd5) showed the old 11-thread pick ran a dense model ~3 % slower than 8, matching PRC-08 (decode best
+  at 4–6, engine default `min(cpus, 8)`, 24 threads 14–20 % slower). Machines with ≤8 physical cores are unchanged
+  (still per-core − 1). Reason strings explain the cap; unit tests updated and a boundary test added.
+
+### Verified
+- PRC-05 (Windows low-integrity start) PASS 8/8 on the PC: own-folder writes allowed, other-folder/`Documents`
+  writes refused, Job-Object close ends a program in ~50 ms. Documented the folder-label error-5 setup requirement
+  in `docs/features/develop-tab.md`.
+- PRC-10 (`NEXUS_KQUANT_NATIVE` default-on decision): keep **off** by default — native skips load transcode
+  (one-off ~2× faster) but decodes ~18 % slower on dense models; stays opt-in. Recorded on the roadmap page.
+- PRC-51 drafting (`nexus-fit --auto`): PARTIAL — worth it for copy-heavy work, 2–5 % cost on ordinary text; kept
+  switchable.
 ## 2026-12-21 - Residency estimate adds a per-model private working-set allowance (PRC-46d)
 
 ### Fixed

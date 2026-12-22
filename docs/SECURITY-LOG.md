@@ -1,3 +1,18 @@
+## 2026-12-21 - Auto-plan speed-path thread cap (PRC-51)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400 considered)
+- **Severity:** low; a resource-use/efficiency correction, not an exploitable flaw
+- **Affected:** crates/nexus-runtime/src/auto_plan.rs
+- **What changed:** the speed-first `NEXUS_MATVEC_THREADS` recommendation is capped at 8 (`SPEED_THREAD_CAP`). The
+  value is still derived only from measured hardware facts (`physical_cores`, clamped 1..64) and never from request
+  input; the cap keeps the recommendation in the range PRC-08 measured as fastest and prevents over-subscription
+  that wastes CPU and power past the decode knee.
+- **Why it is secure now:** input remains measured-and-clamped (CWE-20); bounding thread count avoids needless
+  resource consumption on many-core hosts (CWE-400, NIST SC-5 spirit). No new trust boundary or external input.
+- **Verification:** `cargo test -p nexus-runtime --lib auto_plan` — 7/7 pass (new
+  `speed_threads_capped_at_eight_but_per_core_below_cap`; updated `speed_first_uses_cores_and_lookup`,
+  `env_lines_are_shell_safe`). PC A/B record `pc-pass-runs-2026-12-21u.zip` (PRC-51).
+
 ## 2026-12-21 - Mirage official engine runs offline by default
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-359, CWE-209, CWE-400 considered)
