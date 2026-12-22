@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f864b32722c6f8f4f2932536b27241b390596f029d579545ced638276060a02d",
+   "size": 3419
+  },
+  "artifacts/venv-checks.sh": {
+   "sha256": "ff4d1f9dd680a1dd5f4a0d7d1c835b1d73321cd1d3d4a4b502211747cf0f2e10",
+   "size": 1218
+  },
+  "command.txt": {
+   "sha256": "16e09889123ae2efee504d883a2620218a87dcb5846a15bc26105ee67aaa5aa7",
+   "size": 202
+  },
+  "environment.md": {
+   "sha256": "d6d8929d6ed43330b2873198303b661dbc83b15c877a3edf9251206502a4bd16",
+   "size": 206
+  },
+  "logs/venv-output.log": {
+   "sha256": "b6b68b07c73deae9772ba4bc68545cf5c4fd8220603a7c8357ebf9bacd6a2284",
+   "size": 3218
+  },
+  "results/summary.txt": {
+   "sha256": "7dca60fe4bd7e7e1a5f836589f6958f180a7a500da22f3ee5af2f25bf86748f6",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2065e2451099367b10994a2d3b8b7f348db18575b3f7be7304ee18c9f2117220",
+  "run_id": "2026-12-22_125709Z_sites2-merge-checks_e3cdb87"
+ },
+ "run": {
+  "area": "sites2-ci-replay",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-22T13:02:16Z",
+  "commit": "6960d75a3f45054f4a6ec461c4404f0e2412f4b4",
+  "count_unit": "",
+  "date_utc": "2026-12-22T13:01:20Z",
+  "dirty": false,
+  "duration_s": 28.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_130120Z_sites2-ci-replay_6960d75",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 branch: the converter, weight-compiler and unit test step of the CI job e2e-validate, in a virtual environment",
+  "verdict": "pass",
+  "verdict_reason": "All three commands exited 0."
+ },
+ "schema": 1
+}
