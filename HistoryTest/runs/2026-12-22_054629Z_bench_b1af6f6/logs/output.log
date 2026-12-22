@@ -1,0 +1,164 @@
+   Compiling nexus-bench v0.1.0 (/home/user/nexus-engine/crates/nexus-bench)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+    Finished `test` profile [unoptimized] target(s) in 3.86s
+     Running unittests src/lib.rs (target/debug/deps/nexus_bench-867abd184dbe48dc)
+
+running 60 tests
+test csv::tests::quoted_multiline_and_escapes ... ok
+test aliases::tests::bad_tables_are_refused ... ok
+test aliases::tests::builtin_table_is_valid_and_joins_real_names ... ok
+test csv::tests::hostile_input_is_refused ... ok
+test importers::tests::clean_text ... ok
+test export::tests::export_round_trips_and_separates_views ... ok
+test importers::tests::epoch_refuses_paths_from_metadata ... ok
+test importers::tests::epoch_internal_and_external_rows ... ok
+test hfexport::tests::exports_newest_mapped_network_results_only ... ok
+test importers::tests::huggingface_card_model_index ... ok
+test importers::tests::huggingface_eval_results ... ok
+test importers::tests::lmarena_pages ... ok
+test importers::tests::source_map_points_at_registry_entries ... ok
+test irt::tests::hostile_files_are_refused ... ok
+test irt::tests::degenerate_data_stays_finite_and_bounded ... ok
+test markdown::tests::escaping ... ok
+test markdown::tests::hostile_names_and_citations_are_inert ... ok
+test markdown::tests::markers_are_filled_and_nothing_else_changes ... ok
+test markdown::tests::nearest_shares_the_strongest_type ... ok
+test markdown::tests::usage_is_shown_beside_scores_and_never_changes_them ... ok
+test markdown::tests::versus_base_compares_only_shared_benchmarks ... ok
+test normalize::tests::accuracy_uses_the_chance_floor ... ok
+test normalize::tests::elo_and_winrate ... ok
+test normalize::tests::error_metrics_are_log_scaled ... ok
+test pack::tests::builtin_licences_load ... ok
+test pack::tests::hostile_items_are_refused ... ok
+test pack::tests::licence_gate ... ok
+test pack::tests::registry_binding ... ok
+test irt::tests::anchors_map_low_to_zero_and_high_to_one ... ok
+test pack::tests::sign_verify_and_tamper ... ok
+test profile::tests::bad_profiles_are_refused ... ok
+test profile::tests::builtin_profiles_cover_every_signature ... ok
+test quality::tests::dated_window_splits_items_by_the_models_date ... ok
+test quality::tests::hostile_inputs ... ok
+test quality::tests::run_order_matches_the_python_adapter ... ok
+test pack::tests::split_normalises_and_seals_deterministically_per_salt ... ok
+test quality::tests::sealed_gap_is_flagged_only_when_large_and_clear ... ok
+test quality::tests::saturation_lowers_q_and_marks_legacy ... ok
+test record::tests::result_checks ... ok
+test record::tests::import_round_trip_and_citation ... ok
+test record::tests::usage_facts_are_signed_and_checked ... ok
+test registry::tests::bad_entries_are_refused ... ok
+test record::tests::result_round_trip_and_tamper ... ok
+test registry::tests::builtin_loads_and_covers_every_signature ... ok
+test score::tests::imports_count_in_default_view_only_and_i3_never ... ok
+test score::tests::items_drive_the_interval ... ok
+test score::tests::name_keys_join_spelling_not_versions ... ok
+test score::tests::full_report_for_a_text_model ... ok
+test score::tests::network_wins_and_disagreement_is_flagged ... ok
+test score::tests::provenance_order_and_trust ... ok
+test score::tests::same_family_counts_once_in_breadth ... ok
+test score::tests::thin_evidence_is_provisional_and_gives_no_universal ... ok
+test score::tests::worked_examples_from_the_plan ... ok
+test vendor::tests::cells_parse_strictly ... ok
+test score::tests::non_finite_and_unknown_values_are_ignored ... ok
+test vendor::tests::changed_page_and_bad_maps_are_refused ... ok
+test vendor::tests::tables_are_bounded_and_html_is_read ... ok
+test vendor::tests::imports_mapped_cells_and_queues_the_rest ... ok
+test irt::tests::quick_selection_estimates_full_score_better_than_random_items ... ok
+test irt::tests::recovers_abilities_and_difficulties ... ok
+
+test result: ok. 60 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+     Running unittests src/bin/nexus-bench.rs (target/debug/deps/nexus_bench-9adb332561f682cf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/nexus_share-98d865be160c6851)
+
+running 58 tests
+test canonical::tests::sorts_and_escapes ... ok
+test canonical::tests::refuses_floats_deep_and_non_ascii_keys ... ok
+test blocks::tests::disk_store_verifies_caps_and_drops_tampered ... ok
+test cid::tests::hello_matches_kubo ... ok
+test cid::tests::refuses_other_forms ... ok
+test cid::tests::varint_rejects_non_minimal_and_long ... ok
+test cid::tests::verify_block_detects_change ... ok
+test exchange::tests::limits_and_no_peers ... ok
+test exchange::tests::a_wrong_block_bans_the_peer_and_requeues ... ok
+test exchange::tests::fetch_from_two_peers_bans_the_liar_and_matches ... ok
+test fit::tests::a_single_file_is_gguf_by_its_magic ... ok
+test exchange::tests::wire_round_trip_and_bounds ... ok
+test fit::tests::missing_layer_reasons_name_the_case ... ok
+test fit::tests::wilson_needs_volume ... ok
+test fit::tests::grade_table ... ok
+test index::tests::add_search_filters ... ok
+test index::tests::benchmark_scores_filter_and_sort ... ok
+test exchange::tests::resume_only_fetches_what_is_missing ... ok
+test car::tests::round_trip_and_tamper ... ok
+test index::tests::equivocation_and_bad_manifests ... ok
+test index::tests::remove_and_block_publisher ... ok
+test kinds::tests::quorum_package ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test index::tests::hostile_search_text_is_inert ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test lease::tests::availability_counts_distinct_keys ... ok
+test index::tests::file_index_is_owner_only ... ok
+test lineage::tests::cycles_terminate ... ok
+test lineage::tests::reads_model_card ... ok
+test lineage::tests::same_weights_follows_only_weight_edges ... ok
+test lease::tests::sign_verify_and_refusals ... ok
+test lora::tests::nxu_reads_base_hash ... ok
+test lora::tests::peft_and_gguf_give_same_fingerprint ... ok
+test manifest::tests::field_checks ... ok
+test lora::tests::refuses_non_lora_and_tampered_compat ... ok
+test manifest::tests::sign_verify_and_tamper ... ok
+test manifest::tests::unknown_fields_refused ... ok
+test preview::tests::generated_when_missing_and_escaped ... ok
+test preview::tests::publisher_cannot_fill_the_results_section ... ok
+test index::tests::snapshot_merge_reverifies_entries ... ok
+test preview::tests::symlinked_readme_refused ... ok
+test publish::tests::now_utc_shape ... ok
+test preview::tests::readme_is_read_cleaned_and_capped ... ok
+test publish::tests::secrets_stop_publish_unless_applied ... ok
+test publish::tests::publish_then_install_round_trip_and_tamper ... ok
+test snapshot::tests::export_verify_round_trip_and_tamper ... ok
+test snapshot::tests::shape_refusals ... ok
+test tensors::tests::gguf_header_and_caps ... ok
+test tensors::tests::normalizes_hf_names ... ok
+test tensors::tests::safetensors_header_caps ... ok
+test lease::tests::hybrid_lease_verifies ... ok
+test manifest::tests::hybrid_signature_verifies ... ok
+test unixfs::tests::names ... ok
+test unixfs::tests::files_match_kubo ... ok
+test snapshot::tests::pages_split_by_budget ... ok
+test unixfs::tests::two_level_tree_matches_kubo ... ok
+
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.16s
+
+     Running unittests src/bin/nexus-share.rs (target/debug/deps/nexus_share-b5e2a758e952b0bc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/kubo_vectors.rs (target/debug/deps/kubo_vectors-f94a87c1d7bd7f5a)
+
+running 1 test
+test package_folder_and_car_match_kubo ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Doc-tests nexus_bench
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_share
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

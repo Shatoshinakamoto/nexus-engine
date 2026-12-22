@@ -2472,7 +2472,7 @@ pub fn workflow_argv(cmd: &str) -> (Vec<String>, bool) {
 }
 
 /// Environment variables a check may see; everything else (keys, tokens) is left out (CWE-214, CWE-526).
-pub const CHECK_ENV_ALLOW: [&str; 20] = [
+pub const CHECK_ENV_ALLOW: [&str; 21] = [
     "PATH",
     "HOME",
     "USER",
@@ -2493,6 +2493,9 @@ pub const CHECK_ENV_ALLOW: [&str; 20] = [
     "LOCALAPPDATA",
     "CARGO_HOME",
     "RUSTUP_HOME",
+    // NTI-147: names a Rust toolchain, never a secret. A Windows Node port needs the msvc one
+    // (RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-msvc) when the default is windows-gnu (no libnode.dll).
+    "RUSTUP_TOOLCHAIN",
 ];
 
 /// Keeps the last `max` bytes of `bytes` as text (on a character boundary).

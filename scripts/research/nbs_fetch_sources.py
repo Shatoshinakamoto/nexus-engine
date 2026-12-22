@@ -9,10 +9,11 @@ Purpose
       lmarena  -> <out>/lmarena/ (LMArena leaderboard dataset, "latest" split,
                   category "overall" rows of the mapped configs, one JSON page per
                   100 rows named <config>__latest__<offset>.json; CC BY 4.0)
-      huggingface -> <out>/huggingface/ (eval results of the most-downloaded
-                  models tagged eval-results, one <owner>__<name>.json per repo
-                  from api/models/<repo>?expand[]=evalResults; numbers are the
-                  repo owners' claims, quoted with citation)
+      huggingface -> <out>/huggingface/ (eval results and card metadata of the
+                  most-downloaded models tagged eval-results and of those tagged
+                  model-index, one <owner>__<name>.json per repo from
+                  api/models/<repo>?expand[]=evalResults&expand[]=cardData; numbers
+                  are the repo owners' claims, quoted with citation)
     Artificial Analysis is not fetched: its terms have not been checked
     (owner/coordinator rule, 2026-12-21).
 
@@ -146,15 +147,20 @@ def get_lmarena(out):
 def get_huggingface(out, limit):
     dest = os.path.join(out, "huggingface")
     os.makedirs(dest, exist_ok=True)
-    q = urllib.parse.urlencode({"filter": "eval-results", "sort": "downloads", "limit": str(limit)})
-    repos = [m.get("id", "") for m in json.loads(fetch(HF_MODELS + "?" + q, MAX_PAGE))]
+    # Two lists, most-downloaded first: repos with eval results and (NBS-21) repos whose card has a model-index.
+    repos = []
+    for tag in ("eval-results", "model-index"):
+        q = urllib.parse.urlencode({"filter": tag, "sort": "downloads", "limit": str(limit)})
+        for m in json.loads(fetch(HF_MODELS + "?" + q, MAX_PAGE)):
+            if m.get("id", "") not in repos:
+                repos.append(m.get("id", ""))
     n = 0
     for repo in repos:
         parts = repo.split("/")
         # SECURITY: repo ids become file names; strict pattern only (CWE-22).
         if len(parts) != 2 or not all(p and not p.startswith(".") and all(c.isalnum() or c in "._-" for c in p) for p in parts):
             continue
-        data = fetch(HF_MODELS + "/" + repo + "?expand[]=evalResults", MAX_PAGE)
+        data = fetch(HF_MODELS + "/" + repo + "?expand[]=evalResults&expand[]=cardData", MAX_PAGE)
         with open(os.path.join(dest, parts[0] + "__" + parts[1] + ".json"), "wb") as f:
             f.write(data)
         n += 1

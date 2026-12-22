@@ -1,0 +1,182 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9528aafca731190e5cf36f99a9fd8ebd8f6ee799b1bfaa45131b66e8b6408723",
+   "size": 4861
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "18a55f78ea1609cc922d873b94f8aa2115e9053a9cb0ce9444915044e0c1c3a1",
+   "size": 130
+  },
+  "logs/real_IQ3_XS.log": {
+   "sha256": "85fdd2f61323df382417b68d39df213efdc33fc56db2485b2e296a1e1e8be798",
+   "size": 1175
+  },
+  "logs/real_Q2_K.log": {
+   "sha256": "bb4d5bd34e7e2b7de73d3d37f12dc25d4fa8b296757ae7a1b9fb9ccf79f9d1d2",
+   "size": 1172
+  },
+  "projects/output/iq3_native.eval.err": {
+   "sha256": "a0fd75fd621690309fa6ab09c099b7d58721d4d55411ef68163b978e71631757",
+   "size": 518
+  },
+  "projects/output/iq3_native.gen.err": {
+   "sha256": "90a1d385e29dcdb608a70f70d36cba95557514d5e22f92f6218f8713ee7a037a",
+   "size": 811
+  },
+  "projects/output/iq3_native.results.jsonl": {
+   "sha256": "fb3e208f30f7bfdd40e502561b903a0079c546e1a37a43e14271f27ee718d5e9",
+   "size": 3878
+  },
+  "projects/output/iq3_native.rss.txt": {
+   "sha256": "bba45bf664c3033dc3c6136d4b9cc37959f33c7e93c6947e33dccb92b4ff56a9",
+   "size": 38
+  },
+  "projects/output/iq3_native.samples.jsonl": {
+   "sha256": "76f8cc4d364d6c76e207a3d4f66e3e48ab35402e5a5caafaf1a19d23c8df1816",
+   "size": 17521
+  },
+  "projects/output/iq3_native.score.json": {
+   "sha256": "4605f7809577ca1981fb09d365c88da4dd9b8546b4743eb17b1587641dc172fd",
+   "size": 173
+  },
+  "projects/output/iq3_native.serve.log": {
+   "sha256": "4240fcf4dfea96b83df4bacad4057a84295cdc923c4eab845315b48c105822c4",
+   "size": 221
+  },
+  "projects/output/iq3_q8.eval.err": {
+   "sha256": "a0fd75fd621690309fa6ab09c099b7d58721d4d55411ef68163b978e71631757",
+   "size": 518
+  },
+  "projects/output/iq3_q8.gen.err": {
+   "sha256": "8fcdbec98fe3cc7aa0c7593dbabf2055a8721163ba34d580282ef8ad86342ade",
+   "size": 805
+  },
+  "projects/output/iq3_q8.results.jsonl": {
+   "sha256": "fb3e208f30f7bfdd40e502561b903a0079c546e1a37a43e14271f27ee718d5e9",
+   "size": 3878
+  },
+  "projects/output/iq3_q8.rss.txt": {
+   "sha256": "f096ddbd76e02c5e09f3e3947521f94154a062c08a3ee0ac9fa3a3afc75b3b09",
+   "size": 38
+  },
+  "projects/output/iq3_q8.samples.jsonl": {
+   "sha256": "dd98333c21d0f7b44f514e91e25e57d5c123e67ad35dc2c87cde64c94d989420",
+   "size": 17235
+  },
+  "projects/output/iq3_q8.score.json": {
+   "sha256": "4605f7809577ca1981fb09d365c88da4dd9b8546b4743eb17b1587641dc172fd",
+   "size": 173
+  },
+  "projects/output/iq3_q8.serve.log": {
+   "sha256": "0b897677260376344800c67a838ebeb827a94b4e840e929d048356adeacd2fa7",
+   "size": 224
+  },
+  "projects/output/q2k_native.eval.err": {
+   "sha256": "ce76f989306199e2fbf1a56eb3bf94e54eacc836966621755ba62117aec78ab7",
+   "size": 508
+  },
+  "projects/output/q2k_native.gen.err": {
+   "sha256": "1a7f6d5877eb24574b5b9a2df12041593355c238cc4103210dd36d99b201f85b",
+   "size": 818
+  },
+  "projects/output/q2k_native.results.jsonl": {
+   "sha256": "791a8fd97831efa4990e8ac44d4295c577d29bf66b071f36787552846a684ab6",
+   "size": 3872
+  },
+  "projects/output/q2k_native.rss.txt": {
+   "sha256": "0170cf4f616772a34fd133b74e2bd30f8fd80a543f91c126fa20a7980ee97df4",
+   "size": 38
+  },
+  "projects/output/q2k_native.samples.jsonl": {
+   "sha256": "e63ac9778dd55b6494a233949f1aabe8368359b4dc24841223060ea03dcf6f62",
+   "size": 18524
+  },
+  "projects/output/q2k_native.score.json": {
+   "sha256": "f3a25a6b00ee7ebf1dfbbeaa243fa98e2a8865dce2dff6d949974165d90df96a",
+   "size": 174
+  },
+  "projects/output/q2k_native.serve.log": {
+   "sha256": "5cec281f8d8d35efb45a90bd610e6f01a1a8ff1d0807b38c412a6f15201ad3af",
+   "size": 219
+  },
+  "projects/output/q2k_q8.eval.err": {
+   "sha256": "ce76f989306199e2fbf1a56eb3bf94e54eacc836966621755ba62117aec78ab7",
+   "size": 508
+  },
+  "projects/output/q2k_q8.gen.err": {
+   "sha256": "6698d6d526a1126003d578093796d75ee02fd8cbdc49665829bea09c0ece2f9c",
+   "size": 808
+  },
+  "projects/output/q2k_q8.results.jsonl": {
+   "sha256": "791a8fd97831efa4990e8ac44d4295c577d29bf66b071f36787552846a684ab6",
+   "size": 3872
+  },
+  "projects/output/q2k_q8.rss.txt": {
+   "sha256": "22c9bf6199157f78c5f864f646c11bf0fb57c2c7892b254294cb926f48464e59",
+   "size": 38
+  },
+  "projects/output/q2k_q8.samples.jsonl": {
+   "sha256": "83f35a7d91f72326a9e7196d2d7aa9b544b33fbde3190db4a8ca5f50aae62a40",
+   "size": 18614
+  },
+  "projects/output/q2k_q8.score.json": {
+   "sha256": "f3a25a6b00ee7ebf1dfbbeaa243fa98e2a8865dce2dff6d949974165d90df96a",
+   "size": 174
+  },
+  "projects/output/q2k_q8.serve.log": {
+   "sha256": "1af8c391a43a4e06aee3d3d42f78bbd5d692427559a9a258787a30e9bb19e087",
+   "size": 222
+  },
+  "projects/output/run_all.log": {
+   "sha256": "75bd2efceb67d686d2a279c0d83234622ea44d8e2b72d032f3ab2127172837c4",
+   "size": 196
+  },
+  "projects/output/run_all.sh": {
+   "sha256": "0de41b86f5826255fdfda2a239ca8779a980f27d6e7cf2a56b9ade48a445a4a7",
+   "size": 1509
+  },
+  "results/summary.txt": {
+   "sha256": "e0b5aa3378f699a8923134246db93e220062985deee0c58e98f7f105936abc95",
+   "size": 401
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d51e0c5741e70986d1e50e408b3474e9f320553a0a9f1a2f5feeb4b5c57c1af7",
+  "run_id": "2026-12-22_070034Z_runtime-bml_ac93958"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T07:00:47Z",
+  "commit": "ac9395816239e1e7a3115da788a54da7ff9066fa",
+  "count_unit": "",
+  "date_utc": "2026-12-22T07:00:47Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_070047Z_runtime-bml_ac93958",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Learn big-model speed tricks from TPU video (BML-1, BML-3)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-1 in place vs Q8_0 copy: LiveCodeBench smoke, speed, RAM (Qwen2.5-Coder-1.5B IQ3_XS, Q2_K)",
+  "verdict": "pass",
+  "verdict_reason": "Accuracy equal on LCB and closer to the exact weights; RAM about halved; speed worse in the cloud (stays opt-in, PC decides)."
+ },
+ "schema": 1
+}

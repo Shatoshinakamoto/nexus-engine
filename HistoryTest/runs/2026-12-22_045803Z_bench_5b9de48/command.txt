@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NBS_SRC_DIR=/tmp/nbs24src bash scripts/real/nbs_alias_real.sh

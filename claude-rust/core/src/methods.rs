@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 116] = [
+pub const BRIDGE_METHODS: [&str; 120] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -104,6 +104,11 @@ pub const BRIDGE_METHODS: [&str; 116] = [
     "docs.get",
     "docs.act",
     "roster.get",
+    // A2A desktop entries (Develop › Agents & swarm › Outside agents), opt-in, 2026-12-22.
+    "a2a.list",
+    "a2a.agent",
+    "a2a.directory",
+    "a2a.task",
     // NTI-88 usage panel (read-only) and NTI-89 chat Run button (native dialog, sandbox only), 2026-12-12.
     "usage.summary",
     "code.run",
@@ -219,7 +224,7 @@ pub const PROXY_ACTIONS: [&str; 54] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 165] = [
+pub const RUNTIME_ACTIONS: [&str; 171] = [
     "health",
     "models",
     "safeguardsGet",
@@ -326,6 +331,13 @@ pub const RUNTIME_ACTIONS: [&str; 165] = [
     "swarmPeers",
     // SWM-11: a shared model split between this computer and peer stages.
     "swarmGenerate",
+    // CSH-10/11: community packages.
+    "shareStatus",
+    "shareSeed",
+    "shareFetch",
+    "shareSearch",
+    "shareManifest",
+    "shareList",
     // P2P porting plan Phase A/D: owner-local P2P-AI control routes (reads and checks only, nothing is written).
     "p2pControlStatus",
     "p2pControlOptions",
@@ -432,7 +444,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 62] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 65] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -489,6 +501,10 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 62] = [
     "swarmFetch",
     // SWM-11: a split run sends the prompt's residuals to the stage peers.
     "swarmGenerate",
+    // CSH-10: seeding offers a package to the network; a fetch downloads and installs one.
+    "shareSeed",
+    "shareFetch",
+    "shareList",
     // Long, heavy local work: a slice run fills RAM, a fuse writes a new model, a GPU benchmark loads a model twice,
     // signing uses this computer's key.
     "sliceRunStart",

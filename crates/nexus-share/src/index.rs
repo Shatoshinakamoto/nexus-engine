@@ -4,8 +4,10 @@
 //          it has seen in one SQLite file with an FTS5 full-text table, so search works offline over whatever has
 //          been seen; filters cover kind, category, tag, licence, base model / family ("fits my models"), size,
 //          publisher, post-quantum signatures, the mature switch and "newest version only". Signed index
-//          snapshots (crate::snapshot) are merged here entry by entry.
-// Inputs / trust boundaries: manifest bytes and snapshot pages from peers, gateways and hubs (UNTRUSTED); search
+//          snapshots (crate::snapshot) are merged here entry by entry. Benchmark scores (plan row NBS-26) are
+//          loaded from a `nexus-bench-scores-v1` export and add score filters and sorts.
+// Inputs / trust boundaries: manifest bytes and snapshot pages from peers, gateways and hubs (UNTRUSTED); a scores
+//          file from the person's own `nexus-bench export` (unsigned derived data, strictly parsed); search
 //          text and filters from the local person (UNTRUSTED text, validated); the index file (local, owner-only).
 // Outputs: verified listings and search results; the index never holds content files.
 // Security controls:
@@ -82,7 +84,124 @@ CREATE INDEX IF NOT EXISTS item_tags_tag ON item_tags(tag);
 CREATE INDEX IF NOT EXISTS items_family ON items(family);
 CREATE INDEX IF NOT EXISTS items_base ON items(base_sha256);
 CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(cid UNINDEXED, name, title, summary, tags, categories);
+CREATE TABLE IF NOT EXISTS item_scores(
+  model TEXT PRIMARY KEY,
+  universal INTEGER,
+  universal_network INTEGER,
+  quality INTEGER NOT NULL,
+  imported INTEGER NOT NULL,
+  best_type TEXT,
+  best_type_score INTEGER,
+  score_per_gib REAL,
+  tokens_per_second REAL
+);
+CREATE TABLE IF NOT EXISTS item_type_scores(model TEXT NOT NULL, signature TEXT NOT NULL, score INTEGER NOT NULL,
+  coverage INTEGER NOT NULL, provisional INTEGER NOT NULL, PRIMARY KEY(model, signature));
+CREATE TABLE IF NOT EXISTS scores_meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS item_single_file(cid TEXT PRIMARY KEY REFERENCES items(cid) ON DELETE CASCADE,
+  file_cid TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS item_single_file_cid ON item_single_file(file_cid);
 ";
+
+/// Benchmark score export format the index reads (written by `nexus-bench export`, plan row NBS-26).
+pub const SCORES_FORMAT: &str = "nexus-bench-scores-v1";
+/// Which scores key a listing uses: its listing (manifest) CID, which is what the hub queues benchmark jobs under
+/// (NBS-16); else, for a one-file listing, that file's CID (a model benchmarked as a bare artefact, e.g. one GGUF);
+/// else the CID of its content root. Fixed SQL text, no input.
+const SCORE_KEY: &str = "COALESCE((SELECT x.model FROM item_scores x WHERE x.model = items.cid), \
+     (SELECT f.file_cid FROM item_single_file f JOIN item_scores y ON y.model = f.file_cid WHERE f.cid = items.cid), \
+     items.root_cid)";
+
+/// Schema version kept in `PRAGMA user_version`; 1 = `item_single_file` filled for every listing.
+const SCHEMA_VERSION: i64 = 1;
+
+/// Most models one scores file may carry (same cap as listings).
+const MAX_SCORED: usize = 200_000;
+
+/// How search results are ordered.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SortBy {
+    /// Best text match first (when there is search text), then newest.
+    #[default]
+    Newest,
+    /// NEXUS Universal Score, highest first; unscored last.
+    Universal,
+    /// The type score named in `Query::score_type`, highest first.
+    TypeScore,
+    /// Score per GiB of peak memory (value view), highest first.
+    Value,
+}
+
+/// Benchmark scores shown on a search result (from the last loaded scores file).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ListingScores {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub universal: Option<u32>,
+    /// Universal Score from network-verified results only (`bench_verified`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub universal_network: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub best_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub best_type_score: Option<u32>,
+    /// Share of the evidence that is imported, thousandths.
+    pub imported_milli: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub score_per_gib: Option<f64>,
+}
+
+/// What loading a scores file did.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ScoresLoaded {
+    pub models: usize,
+    /// Scored models that are listings in this index (by listing CID or content root CID).
+    pub listed: usize,
+    pub scoring_version: String,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ScoreType {
+    signature: String,
+    score: u32,
+    coverage_milli: u32,
+    provisional: bool,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ScoreModel {
+    model: String,
+    names: Vec<String>,
+    #[serde(default)]
+    universal: Option<u32>,
+    #[serde(default)]
+    universal_network: Option<u32>,
+    #[serde(default)]
+    peak: Option<u32>,
+    quality_milli: u32,
+    breadth_milli: u32,
+    imported_milli: u32,
+    benchmarks: u32,
+    types: Vec<ScoreType>,
+    #[serde(default)]
+    score_per_gib: Option<f64>,
+    #[serde(default)]
+    tokens_per_second: Option<f64>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ScoresFileIn {
+    format: String,
+    scoring_version: String,
+    created_at: String,
+    models: Vec<ScoreModel>,
+}
+
+fn plain_text(s: &str, max: usize) -> bool {
+    !s.is_empty() && s.chars().count() <= max && !s.chars().any(char::is_control)
+}
 
 /// What happened to one manifest offered to the index.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -127,6 +246,15 @@ pub struct Query {
     pub include_mature: bool,
     /// Only the highest version per (publisher, name).
     pub latest_only: bool,
+    /// Only models whose Universal Score is at least this (0..1000; NBS-26).
+    pub min_universal: Option<u32>,
+    /// A model type signature (`t2t`, `t2i`, ...): only models with a score for it.
+    pub score_type: Option<String>,
+    /// With `score_type`: only type scores at least this (0..1000).
+    pub min_type_score: Option<u32>,
+    /// Only models with a Universal Score from network-verified results alone (not the publisher MFA badge).
+    pub bench_verified: bool,
+    pub sort: SortBy,
     pub limit: u32,
     pub offset: u32,
 }
@@ -153,6 +281,9 @@ pub struct Listing {
     pub created_at: String,
     pub categories: Vec<String>,
     pub tags: Vec<String>,
+    /// Benchmark scores, when a scores file covering this listing was loaded (NBS-26).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scores: Option<ListingScores>,
 }
 
 /// The local index.
@@ -249,7 +380,49 @@ impl Index {
         #[cfg(not(unix))]
         let _ = fresh;
         db.execute_batch(SCHEMA).map_err(sql_err)?;
-        Ok(Index { db })
+        let mut ix = Index { db };
+        ix.upgrade()?;
+        Ok(ix)
+    }
+
+    /// Brings an index written by an older build up to `SCHEMA_VERSION`: fills `item_single_file` from the stored
+    /// (already verified) manifests. Runs once per file.
+    fn upgrade(&mut self) -> Result<(), String> {
+        let v: i64 = self
+            .db
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .map_err(sql_err)?;
+        if v >= SCHEMA_VERSION {
+            return Ok(());
+        }
+        let tx = self.db.transaction().map_err(sql_err)?;
+        {
+            let mut q = tx
+                .prepare("SELECT cid, manifest FROM items")
+                .map_err(sql_err)?;
+            let rows: Vec<(String, Vec<u8>)> = q
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                .map_err(sql_err)?
+                .collect::<Result<_, _>>()
+                .map_err(sql_err)?;
+            for (cid, bytes) in rows {
+                // The stored bytes passed verify_bytes when added; read only the files list here.
+                let v: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+                if let Some([f]) = v.get("files").and_then(Value::as_array).map(Vec::as_slice) {
+                    if let Some(fc) = f.get("cid").and_then(Value::as_str) {
+                        tx.execute(
+                            "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
+                            params![cid, fc],
+                        )
+                        .map_err(sql_err)?;
+                    }
+                }
+            }
+        }
+        // SECURITY: fixed constant, not input; PRAGMA cannot take a bound parameter (CWE-89).
+        tx.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))
+            .map_err(sql_err)?;
+        tx.commit().map_err(sql_err)
     }
 
     /// An index held in memory (tests, one-off searches).
@@ -259,7 +432,9 @@ impl Index {
     pub fn in_memory() -> Result<Index, String> {
         let db = Connection::open_in_memory().map_err(sql_err)?;
         db.execute_batch(SCHEMA).map_err(sql_err)?;
-        Ok(Index { db })
+        let mut ix = Index { db };
+        ix.upgrade()?;
+        Ok(ix)
     }
 
     /// Number of listings.
@@ -350,6 +525,14 @@ impl Index {
             ],
         )
         .map_err(sql_err)?;
+        if let [f] = m.files.as_slice() {
+            // A one-file listing can be matched to scores keyed by that file's CID (NBS-26).
+            tx.execute(
+                "INSERT OR REPLACE INTO item_single_file(cid,file_cid) VALUES(?1,?2)",
+                params![cid, f.cid],
+            )
+            .map_err(sql_err)?;
+        }
         for c in &m.categories {
             tx.execute(
                 "INSERT OR IGNORE INTO item_cats(cid,cat) VALUES(?1,?2)",
@@ -484,6 +667,130 @@ impl Index {
     ///
     /// # Errors
     /// `bad_category`, `bad_tag`, `bad_licence`, `bad_family`, `bad_digest`, `bad_publisher`, `index_error`.
+    /// Replaces the index's benchmark scores with a `nexus-bench-scores-v1` file (plan row NBS-26).
+    ///
+    /// The file is a complete snapshot: all earlier scores are removed in the same transaction. Scores are keyed by
+    /// model: a listing matches by its listing CID (what the hub queues jobs under) or its content root CID; models that are not listed here are kept too, so a
+    /// listing that arrives later shows its scores at once.
+    ///
+    /// # Errors
+    /// `bad_scores_file`, `bad_scores_format`, `bad_scores_entry`, `index_error`.
+    ///
+    /// # Security
+    /// The file is unsigned, derived data: load it only from a trusted local `nexus-bench export`. Every field is
+    /// range-checked (CWE-20) and bound as a parameter (CWE-89); unknown fields are refused.
+    pub fn set_scores(&mut self, bytes: &[u8]) -> Result<ScoresLoaded, String> {
+        let f: ScoresFileIn = serde_json::from_slice(bytes).map_err(|_| "bad_scores_file")?;
+        let time_ok = |t: &str| {
+            let b = t.as_bytes();
+            b.len() == 20 && b[4] == b'-' && b[10] == b'T' && b[19] == b'Z'
+        };
+        if f.format != SCORES_FORMAT
+            || !plain_text(&f.scoring_version, 32)
+            || !time_ok(&f.created_at)
+        {
+            return Err("bad_scores_format".into());
+        }
+        if f.models.len() > MAX_SCORED {
+            return Err("bad_scores_entry".into());
+        }
+        let milli = |v: u32| v <= 1000;
+        let fin = |v: Option<f64>| v.is_none_or(|x| x.is_finite() && x >= 0.0);
+        for m in &f.models {
+            let ok = plain_text(&m.model, 200)
+                && m.names.len() <= 16
+                && m.names.iter().all(|n| plain_text(n, 200))
+                && m.universal.is_none_or(milli)
+                && m.universal_network.is_none_or(milli)
+                && m.peak.is_none_or(milli)
+                && milli(m.quality_milli)
+                && milli(m.breadth_milli)
+                && milli(m.imported_milli)
+                && m.benchmarks <= 100_000
+                && m.types.len() <= 32
+                && m.types.iter().all(|t| {
+                    slug_ok(&t.signature, 16) && milli(t.score) && milli(t.coverage_milli)
+                })
+                && fin(m.score_per_gib)
+                && fin(m.tokens_per_second);
+            if !ok {
+                return Err("bad_scores_entry".into());
+            }
+        }
+        let tx = self.db.transaction().map_err(sql_err)?;
+        tx.execute_batch(
+            "DELETE FROM item_scores; DELETE FROM item_type_scores; DELETE FROM scores_meta;",
+        )
+        .map_err(sql_err)?;
+        let mut listed = 0usize;
+        {
+            let mut ins = tx
+                .prepare(
+                    "INSERT OR REPLACE INTO item_scores(model,universal,universal_network,quality,imported,best_type,\
+                     best_type_score,score_per_gib,tokens_per_second) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9)",
+                )
+                .map_err(sql_err)?;
+            let mut ins_t = tx
+                .prepare(
+                    "INSERT OR REPLACE INTO item_type_scores(model,signature,score,coverage,provisional) \
+                     VALUES(?1,?2,?3,?4,?5)",
+                )
+                .map_err(sql_err)?;
+            let mut is_listed = tx
+                .prepare(
+                    "SELECT 1 FROM items WHERE cid=?1 OR root_cid=?1 \
+                     OR cid IN (SELECT cid FROM item_single_file WHERE file_cid=?1)",
+                )
+                .map_err(sql_err)?;
+            for m in &f.models {
+                // Best firm (non-provisional) type, else the best type.
+                let best = m
+                    .types
+                    .iter()
+                    .filter(|t| !t.provisional)
+                    .max_by_key(|t| t.score)
+                    .or_else(|| m.types.iter().max_by_key(|t| t.score));
+                ins.execute(params![
+                    m.model,
+                    m.universal,
+                    m.universal_network,
+                    m.quality_milli,
+                    m.imported_milli,
+                    best.map(|t| t.signature.clone()),
+                    best.map(|t| t.score),
+                    m.score_per_gib,
+                    m.tokens_per_second
+                ])
+                .map_err(sql_err)?;
+                for t in &m.types {
+                    ins_t
+                        .execute(params![
+                            m.model,
+                            t.signature,
+                            t.score,
+                            t.coverage_milli,
+                            t.provisional
+                        ])
+                        .map_err(sql_err)?;
+                }
+                if is_listed.exists(params![m.model]).map_err(sql_err)? {
+                    listed += 1;
+                }
+            }
+        }
+        tx.execute(
+            "INSERT INTO scores_meta(k,v) VALUES('scoring_version',?1),('created_at',?2)",
+            params![f.scoring_version, f.created_at],
+        )
+        .map_err(sql_err)?;
+        tx.commit().map_err(sql_err)?;
+        Ok(ScoresLoaded {
+            models: f.models.len(),
+            listed,
+            scoring_version: f.scoring_version,
+        })
+    }
+
     pub fn search(&self, q: &Query) -> Result<Vec<Listing>, String> {
         let (sql, args) = build(q, false)?;
         let mut st = self.db.prepare(&sql).map_err(sql_err)?;
@@ -509,6 +816,17 @@ impl Index {
                     created_at: r.get(16)?,
                     categories: Vec::new(),
                     tags: Vec::new(),
+                    scores: match r.get::<_, Option<i64>>(21)? {
+                        None => None,
+                        Some(imported) => Some(ListingScores {
+                            universal: r.get::<_, Option<u32>>(17)?,
+                            universal_network: r.get::<_, Option<u32>>(18)?,
+                            best_type: r.get(19)?,
+                            best_type_score: r.get::<_, Option<u32>>(20)?,
+                            imported_milli: u32::try_from(imported).unwrap_or(0),
+                            score_per_gib: r.get(22)?,
+                        }),
+                    },
                 })
             })
             .map_err(sql_err)?;
@@ -544,13 +862,17 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
     } else {
         "SELECT items.cid,items.publisher,items.pq,items.name,items.version,items.kind,items.title,items.summary,\
          items.licence,items.bytes,items.family,items.base_sha256,items.mature,items.scripts,items.pointer_only,\
-         items.root_cid,items.created_at FROM items"
+         items.root_cid,items.created_at,s.universal,s.universal_network,s.best_type,s.best_type_score,\
+         s.imported,s.score_per_gib FROM items"
     });
     let mut args: Vec<SqlValue> = Vec::new();
     let fts = q.text.as_deref().and_then(fts_query);
     if fts.is_some() {
         sql.push_str(" JOIN items_fts ON items_fts.cid = items.cid");
     }
+    // Scores are optional per listing: LEFT JOIN, so unscored listings still match unless a score filter is set.
+    sql.push_str(" LEFT JOIN item_scores s ON s.model = ");
+    sql.push_str(SCORE_KEY);
     sql.push_str(" WHERE 1=1");
     if let Some(f) = fts {
         // SECURITY: the FTS5 expression is a bound value built only from quoted alphanumeric words (CWE-89/74).
@@ -648,14 +970,58 @@ fn build(q: &Query, manifests_only: bool) -> Result<(String, Vec<SqlValue>), Str
              AND (i2.major, i2.minor, i2.patch) > (items.major, items.minor, items.patch))",
         );
     }
+    // Score filters (NBS-26). SECURITY: values are range-checked and bound; SQL text is fixed fragments (CWE-89).
+    if let Some(m) = q.min_universal {
+        if m > 1000 {
+            return Err("bad_score".into());
+        }
+        sql.push_str(" AND s.universal >= ?");
+        args.push(SqlValue::Integer(i64::from(m)));
+    }
+    if q.bench_verified {
+        sql.push_str(" AND s.universal_network IS NOT NULL");
+    }
+    if let Some(t) = &q.score_type {
+        if !slug_ok(t, 16) {
+            return Err("bad_score_type".into());
+        }
+        let m = q.min_type_score.unwrap_or(0);
+        if m > 1000 {
+            return Err("bad_score".into());
+        }
+        sql.push_str(" AND EXISTS (SELECT 1 FROM item_type_scores t WHERE t.model = ");
+        sql.push_str(SCORE_KEY);
+        sql.push_str(" AND t.signature = ? AND t.score >= ?)");
+        args.push(SqlValue::Text(t.clone()));
+        args.push(SqlValue::Integer(i64::from(m)));
+    } else if q.min_type_score.is_some() || q.sort == SortBy::TypeScore {
+        return Err("score_type_required".into());
+    }
     if manifests_only {
         sql.push_str(" ORDER BY items.created_at DESC, items.cid LIMIT ?");
         args.push(SqlValue::Integer(MAX_ITEMS));
     } else {
-        if q.text.as_deref().and_then(fts_query).is_some() {
-            sql.push_str(" ORDER BY bm25(items_fts), items.created_at DESC, items.cid");
-        } else {
-            sql.push_str(" ORDER BY items.created_at DESC, items.cid");
+        match q.sort {
+            SortBy::Universal => sql.push_str(
+                " ORDER BY s.universal IS NULL, s.universal DESC, items.created_at DESC, items.cid",
+            ),
+            SortBy::Value => sql.push_str(
+                " ORDER BY s.score_per_gib IS NULL, s.score_per_gib DESC, items.created_at DESC, items.cid",
+            ),
+            SortBy::TypeScore => {
+                // The type was checked above (score_type_required / slug).
+                sql.push_str(" ORDER BY (SELECT t.score FROM item_type_scores t WHERE t.model = ");
+                sql.push_str(SCORE_KEY);
+                sql.push_str(" AND t.signature = ?) DESC, items.created_at DESC, items.cid");
+                args.push(SqlValue::Text(q.score_type.clone().unwrap_or_default()));
+            }
+            SortBy::Newest => {
+                if q.text.as_deref().and_then(fts_query).is_some() {
+                    sql.push_str(" ORDER BY bm25(items_fts), items.created_at DESC, items.cid");
+                } else {
+                    sql.push_str(" ORDER BY items.created_at DESC, items.cid");
+                }
+            }
         }
         let limit = if q.limit == 0 {
             50
@@ -813,6 +1179,207 @@ mod tests {
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].tags, vec!["postgres".to_string(), "sql".to_string()]);
         assert_eq!(r[0].categories, vec!["adapters/sql".to_string()]);
+    }
+
+    #[test]
+    fn benchmark_scores_filter_and_sort() {
+        let k = key();
+        let mut ix = Index::in_memory().unwrap();
+        let cid = |r: Added| match r {
+            Added::New { cid } => cid,
+            other => panic!("{other:?}"),
+        };
+        let a = cid(ix
+            .add(&lora(&k, "sql-a", "1.0.0", "qwen2.5"), Policy::default(), T)
+            .unwrap());
+        let b = cid(ix
+            .add(&lora(&k, "sql-b", "1.0.0", "llama3"), Policy::default(), T)
+            .unwrap());
+        let c = cid(ix
+            .add(&lora(&k, "sql-c", "1.0.0", "llama3"), Policy::default(), T)
+            .unwrap());
+        // A model scored as a bare artefact (keyed by its content root CID) matches listings without their own entry.
+        let root = ix.search(&Query::default()).unwrap()[0].root_cid.clone();
+        let file = serde_json::json!({
+        "format": SCORES_FORMAT, "scoring_version": "nbs-1", "created_at": "2026-12-22T06:00:00Z",
+        "models": [
+            {"model": a, "names": ["sql-a"], "universal": 610, "universal_network": 600, "peak": 700,
+             "quality_milli": 610, "breadth_milli": 500, "imported_milli": 0, "benchmarks": 5,
+             "types": [{"signature": "t2t", "score": 640, "coverage_milli": 800, "provisional": false}],
+             "score_per_gib": 900.5, "tokens_per_second": 30.0},
+            {"model": b, "names": ["sql-b"], "universal": 720, "quality_milli": 720, "breadth_milli": 400,
+             "imported_milli": 1000, "benchmarks": 3,
+             "types": [{"signature": "t2t", "score": 500, "coverage_milli": 400, "provisional": true},
+                       {"signature": "i2t", "score": 300, "coverage_milli": 700, "provisional": false}]},
+            {"model": root, "names": [], "universal": 100, "quality_milli": 100, "breadth_milli": 100,
+             "imported_milli": 0, "benchmarks": 1, "types": []},
+            {"model": "not-listed-here", "names": [], "quality_milli": 0, "breadth_milli": 0,
+             "imported_milli": 0, "benchmarks": 0, "types": []}
+        ]});
+        let r = ix
+            .set_scores(serde_json::to_vec(&file).unwrap().as_slice())
+            .unwrap();
+        assert_eq!((r.models, r.listed), (4, 3));
+        fn s_in(ix: &Index, q: Query) -> Vec<String> {
+            ix.search(&q).unwrap().into_iter().map(|l| l.cid).collect()
+        }
+        macro_rules! s {
+            ($q:expr) => {
+                s_in(&ix, $q)
+            };
+        }
+        // Unscored listings still show without score filters; sort by score puts them last.
+        assert_eq!(
+            s!(Query {
+                sort: SortBy::Universal,
+                ..Query::default()
+            }),
+            vec![b.clone(), a.clone(), c.clone()]
+        );
+        assert_eq!(
+            s!(Query {
+                min_universal: Some(650),
+                ..Query::default()
+            }),
+            vec![b.clone()]
+        );
+        assert_eq!(
+            s!(Query {
+                bench_verified: true,
+                ..Query::default()
+            }),
+            vec![a.clone()]
+        );
+        assert_eq!(
+            s!(Query {
+                score_type: Some("t2t".into()),
+                min_type_score: Some(550),
+                ..Query::default()
+            }),
+            vec![a.clone()]
+        );
+        assert_eq!(
+            s!(Query {
+                score_type: Some("t2t".into()),
+                sort: SortBy::TypeScore,
+                ..Query::default()
+            }),
+            vec![a.clone(), b.clone()]
+        );
+        assert_eq!(
+            s!(Query {
+                sort: SortBy::Value,
+                ..Query::default()
+            })[0],
+            a
+        );
+        // The listing carries its scores; best firm type wins over a higher provisional one.
+        let l = ix
+            .search(&Query {
+                min_universal: Some(700),
+                ..Query::default()
+            })
+            .unwrap();
+        let sc = l[0].scores.clone().unwrap();
+        assert_eq!(
+            (
+                sc.best_type.as_deref(),
+                sc.best_type_score,
+                sc.imported_milli
+            ),
+            (Some("i2t"), Some(300), 1000)
+        );
+        // Bad filters fail closed.
+        for q in [
+            Query {
+                min_universal: Some(1001),
+                ..Query::default()
+            },
+            Query {
+                score_type: Some("t2t' OR 1=1".into()),
+                ..Query::default()
+            },
+            Query {
+                min_type_score: Some(5),
+                ..Query::default()
+            },
+            Query {
+                sort: SortBy::TypeScore,
+                ..Query::default()
+            },
+        ] {
+            assert!(ix.search(&q).is_err());
+        }
+        // Strict reader: unknown keys, wrong format, out-of-range values and NaN-like numbers are refused, and a
+        // refused file leaves the earlier scores in place.
+        let mut bad = file.clone();
+        bad["models"][0]["extra"] = serde_json::json!(1);
+        assert_eq!(
+            ix.set_scores(&serde_json::to_vec(&bad).unwrap()),
+            Err("bad_scores_file".into())
+        );
+        let mut bad = file.clone();
+        bad["format"] = serde_json::json!("other");
+        assert_eq!(
+            ix.set_scores(&serde_json::to_vec(&bad).unwrap()),
+            Err("bad_scores_format".into())
+        );
+        let mut bad = file.clone();
+        bad["models"][0]["universal"] = serde_json::json!(1001);
+        assert_eq!(
+            ix.set_scores(&serde_json::to_vec(&bad).unwrap()),
+            Err("bad_scores_entry".into())
+        );
+        let mut bad = file.clone();
+        bad["models"][0]["score_per_gib"] = serde_json::json!(-1.0);
+        assert_eq!(
+            ix.set_scores(&serde_json::to_vec(&bad).unwrap()),
+            Err("bad_scores_entry".into())
+        );
+        assert_eq!(
+            s!(Query {
+                min_universal: Some(1),
+                ..Query::default()
+            })
+            .len(),
+            3
+        );
+        // A new snapshot replaces the old one.
+        let mut fresh = file.clone();
+        fresh["models"] = serde_json::json!([]);
+        ix.set_scores(&serde_json::to_vec(&fresh).unwrap()).unwrap();
+        assert!(s!(Query {
+            min_universal: Some(0),
+            ..Query::default()
+        })
+        .is_empty());
+        // A one-file listing matches scores keyed by its file CID (a model benchmarked as a bare artefact).
+        let file_cid = |c: &str| -> String {
+            let v: Value = serde_json::from_slice(&ix.manifest(c).unwrap().unwrap()).unwrap();
+            v["files"][0]["cid"].as_str().unwrap().to_string()
+        };
+        let fc = file_cid(&c);
+        let want: Vec<String> = [&a, &b, &c]
+            .into_iter()
+            .filter(|x| file_cid(x) == fc)
+            .cloned()
+            .collect();
+        let mut by_file = file.clone();
+        by_file["models"] = serde_json::json!([{"model": fc, "names": [], "universal": 400, "quality_milli": 400,
+            "breadth_milli": 400, "imported_milli": 0, "benchmarks": 1, "types": []}]);
+        let r = ix
+            .set_scores(&serde_json::to_vec(&by_file).unwrap())
+            .unwrap();
+        assert_eq!(r.listed, 1);
+        let mut got = s!(Query {
+            min_universal: Some(400),
+            ..Query::default()
+        });
+        got.sort();
+        let mut want = want;
+        want.sort();
+        assert_eq!(got, want);
+        assert!(got.contains(&c));
     }
 
     #[test]
@@ -1013,6 +1580,19 @@ mod tests {
                 .unwrap();
         }
         assert_eq!(Index::open(&p).unwrap().len().unwrap(), 1);
+        // An index from a build before NBS-26 (no one-file rows, user_version 0) is upgraded once on open.
+        {
+            let db = Connection::open(&p).unwrap();
+            db.execute_batch("DELETE FROM item_single_file; PRAGMA user_version = 0;")
+                .unwrap();
+        }
+        let ix = Index::open(&p).unwrap();
+        let n: i64 = ix
+            .db
+            .query_row("SELECT count(*) FROM item_single_file", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 1);
+        drop(ix);
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

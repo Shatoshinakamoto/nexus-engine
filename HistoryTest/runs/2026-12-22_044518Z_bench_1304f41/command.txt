@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo fmt -p nexus-bench -- --check; cargo clippy -q -p nexus-bench --all-targets -- -D warnings; cargo test -q -p nexus-bench 2>&1 | grep "test result"; python3 -I scripts/research/test_nbs_fetch_vendor.py 2>&1 | tail -1

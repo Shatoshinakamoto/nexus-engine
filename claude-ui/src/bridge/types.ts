@@ -15,6 +15,7 @@ import type { DevBoard, DevelopAction, DevelopActResult, DevelopFail } from "./d
 import type { CoordAction, CoordActResult, CoordFail, CoordView } from "./coord-types";
 import type { DocsAction, DocsActResult, DocsFail, DocsView } from "./docs-types";
 import type { RosterFail, RosterList, RosterProfileView } from "./roster-types";
+import type { A2AAgentAction, A2AAgentsResult, A2ADirectory, A2AFail, A2AList, A2ATaskAction, A2ATaskView } from "./a2a-types";
 import type { BrowseStartRequest, BrowseStartResult, BrowseStatusResult, BrowseStopResult } from "./browse-types";
 
 /** One row of the usage summary (plan NTI-88); `cost` is present only when a price is known. */
@@ -252,6 +253,13 @@ export const RUNTIME_ACTIONS = [
   "swarmFetch",
   "swarmPeers",
   "swarmGenerate",
+  // CSH-10/11: community packages (status, seed a packed package, fetch one by its signed manifest).
+  "shareStatus",
+  "shareSeed",
+  "shareFetch",
+  "shareSearch",
+  "shareManifest",
+  "shareList",
   // P2P porting plan Phase A/D: owner-local P2P-AI control (options list, setup arguments, join-file check).
   "p2pControlStatus",
   "p2pControlOptions",
@@ -426,6 +434,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "swarmFetch",
   // SWM-11: a split run sends the prompt's residuals to peers.
   "swarmGenerate",
+  // CSH-10: seeding offers a package to the network; a fetch downloads and installs one.
+  "shareSeed",
+  "shareFetch",
+  "shareList",
   "sliceRunStart",
   "sliceFuseStart",
   // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.
@@ -1187,6 +1199,17 @@ export interface Bridge extends HubBridgeParts {
   roster: {
     get(): Promise<RosterList | RosterFail>;
     get(slug: string): Promise<RosterProfileView | RosterFail>;
+  };
+  /**
+   * Outside agents (A2A 1.0, opt-in; core/src/a2a_bridge.rs). `list` and `agent({action: "remove"})` work with A2A off;
+   * the rest need NEXUS_A2A_CLIENT=1 and Offline Mode off. The window acts as the person: call `agent` and `task`
+   * only from the person's click. Remote text is untrusted: render as text only.
+   */
+  a2a: {
+    list(): Promise<A2AList | A2AFail>;
+    agent(a: A2AAgentAction): Promise<A2AAgentsResult | A2AFail>;
+    directory(hub: string): Promise<A2ADirectory | A2AFail>;
+    task(a: A2ATaskAction): Promise<{ ok: true; task: A2ATaskView } | A2AFail>;
   };
   /** Usage panel (plan NTI-88): tokens per model and day from saved `nexus` sessions; read-only, counts only. */
   usage: {

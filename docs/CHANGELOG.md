@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-12-22 - NXDB-47: load store-built (grown / merged) models
 
 ### Added
@@ -8,6 +9,258 @@
   `run_grow`, and store linear merge vs an independent reference blend; both bit-identical in the cloud
   (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d. Run:
   [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md) (2/2 pass).
+=======
+## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
+
+### Changed
+- Owner rule (2026-12-22 07:20Z): network benchmarking follows the decentralized design of the community sharing hub.
+  [NETWORK-BENCHMARK-SCORING-PLAN.md](roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md) gains principle 8, section 8.7
+  (signed job/claim/result records on the peer network, rules anyone can recompute; gateways and the master become
+  optional relays and witnesses), decision NBS-D11 and rows NBS-32..38. Master roadmap row now 39 | 18 | 4 | 17.
+
+## 2026-12-22 - NBS-15/18 follow-ups (roadmap)
+
+### Changed
+- Plan rows NBS-15 and NBS-18 note the network follow-ups built in nexus-p2p-network: queue log compaction
+  (ee0d000e), one queue across replicas over Redis (b68e495d), and benchmark credits in the contributor ledger
+  (14d11ca4). Docs only here.
+
+## 2026-12-22 - NBS-19 done (roadmap)
+
+### Changed
+- Plan row NBS-19 done: sealed item vault in nexus-p2p-private (0bf30b4) with `p2pbench vault-open` in
+  nexus-p2p-network (83670985), on top of the queue-log replica and snapshot witness. Docs only here.
+
+## 2026-12-22 - NBS-19 partial (roadmap)
+
+### Changed
+- Plan row NBS-19 partial: master queue-log replica and score snapshot witness built in nexus-p2p-private (fcb3c30)
+  with the gateway route `GET /v1/bench/log` in nexus-p2p-network (8aa0c37f); sealed item vault open. Docs only here.
+## 2026-12-22 - CSH-13 recruit action and publisher-away mode
+
+### Added
+- `crates/nexus-share/src/recruit.rs`: `nexus-share-away-v1` signed requests ("keep my listings up for N days",
+  own listings only, 1-500 items, at most 30 days) and `pick`, which chooses followed or away-covered items below
+  the provider target within a byte/item budget, fewest providers first. CLI `nexus-share away` and
+  `nexus-share recruit`; `nexus share` passes both through.
+
+## 2026-12-22 - CSH-20/21 optional public IPFS (off by default)
+
+### Added
+- `crates/nexus-share/src/ipfs.rs`: IPFS settings from `NEXUS_SHARE_IPFS*` / `NEXUS_SHARE_PINNING_*` (validated
+  URLs), Delegated Routing V1 answer parser (keeps HTTP trustless gateways on DNS names with TLS), CAR, pin and
+  Kubo request builders. No network code.
+- `crates/nexus-runtime/src/share_ipfs.rs`: routes `GET /v1/nexus/swarm/share/ipfs/status`,
+  `POST /v1/nexus/swarm/share/ipfs/fetch` (routing + gateway CAR fetch, installed with full verification) and
+  `POST /v1/nexus/swarm/share/ipfs/pin` (Pinning Service API, local Kubo import + provide). Refused while off or
+  under Offline Mode. Lab test `tests/share_ipfs_lab.rs` (mocks) and an ignored live test.
+
+## 2026-12-22 - CSH-26 dataset kind (off by default)
+
+### Added
+- `crates/nexus-share/src/dataset.rs`: the `dataset` kind packs, verifies and installs only with
+  `NEXUS_SHARE_DATASETS=on`: JSONL (objects), CSV or TSV plus a required `README.md` datasheet; every line goes
+  through a personal-data screen (phone, US SSN, Luhn-valid card, e-mail) that refuses the package
+  (`dataset_pii:<file>:<line>:<what>`); strict compat block (format, files, rows, `nexus-share-pii-v1`).
+
+### Changed
+- Datasets follow the model licence rules (registry lookup, notice file, pointer-only for unknown/no-host).
+- `kinds::check_content_with(kind, dir, datasets)` takes the switch explicitly; `check_content` reads the env.
+
+## 2026-12-22 - CSH-22 model kind licence rules and size limits
+
+### Added
+- `crates/nexus-share/src/licence.rs`: model packages look their licence up in `registry/unx-license-flags.json`;
+  unknown, `NOASSERTION` and no-host licences can only be listed pointer-only (`licence_pointer_only:*`), attribution
+  licences need a `LICENSE`/`NOTICE` file at the package root (`licence_file_missing`). `pack` applies it.
+
+### Changed
+- `nexus-share seed` and the runtime seed path (`share_node::seed_package`) verify the manifest first and refuse
+  pointer-only and no-redistribute packages (`pointer_only`).
+- `nexus-share verify|install|fetch` and the runtime fetch route size their limits from the signed file sizes
+  (total + 2 % + 64 MiB, at most 4 TiB) instead of a fixed 1 GiB, unless `--max-bytes` is given.
+
+## 2026-12-22 - CSH-24 embodied-pack and nxdb-pack kinds
+
+### Added
+- `crates/nexus-share/src/packs.rs`: the `embodied-pack` kind checks its one pack file with nexus-embodb's verifier
+  (`pack::verify_head_with`, `verify_segment`, `pack_v2::check_segments`), `nxdb-pack` with nxdb's
+  `body_pack::verify`; manifests carry a strict pack compat block (format, pack key, apps, segments, Merkle root,
+  v2 counts). `nexus-share pack|verify|install --kind embodied-pack|nxdb-pack` now work.
+
+### Changed
+- nexus-share depends on nexus-embodb and nxdb (first-party, path dependencies; no new third-party crates).
+## 2026-12-22 - NBS-23 import review list reader
+
+### Added
+- `crates/nexus-bench/src/review.rs`: verifies the master's signed import review list (nexus-p2p-private
+  `bench_reviews.ts`, `GET /v1/bench/import-reviews`) against a pinned key. Every record-reading command takes
+  `--reviews FILE --reviews-key HEX [--reviewed-only]` (rejected imports refused; with the switch, unreviewed too);
+  `nexus-bench reviews FILE --reviews-key HEX` checks a list. Real gate `scripts/real/nbs_reviews_real.sh`.
+  Runs: [2026-12-22_062826Z_bench_98ddcc7](../HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7/RUN.md), [2026-12-22_062827Z_bench_98ddcc7](../HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md)
+
+## 2026-12-22 - NBS-13 judge runner (rubrics, commit-reveal, calibration)
+
+### Added
+- `crates/nexus-bench/src/judge.rs` + `data/rubrics-v1.json`: rubric pack, blinded judge prompts with unforgeable
+  fences, strict `Score: N` parsing, signed `nexus-bench-judge-commit-v1` / `-reveal-v1` records, same-family refusal,
+  judge calibration and two-judge agreement.
+- `nexus-bench judge rubrics|prompt|commit|reveal|verify|calibrate`; driver `scripts/bench/nbs_judge_run.py`; real
+  gate `scripts/real/nbs_judge_real.sh` (Qwen2.5-0.5B judge fails calibration as expected: mean error 0.525).
+  Run: [2026-12-22_061523Z_bench_d0f4410](../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md)
+
+## 2026-12-22 - CSH-25 community votes and "works with" reports
+
+### Added
+- `crates/nexus-share/src/vote.rs`: signed `nexus-share-vote-v1` votes (works / broken, optional `with` target,
+  short note), `verify`, `tally` (one per key and target, newest wins, publisher excluded, Wilson lower bound).
+- `nexus-share vote` and `nexus-share votes`; `nexus share vote|votes` passes through.
+- Docs: share-package-format.md section 7a, nexus-share.md rows, community-sharing-hub.md.
+
+## 2026-12-22 - NBS-25 Hugging Face export, versus base, preview results
+
+### Added
+- `crates/nexus-bench/src/hfexport.rs` and `nexus-bench hf-eval-results`: Hugging Face `.eval_results` YAML of a
+  model's network results (opt-in).
+- `nexus-bench block --base KEY`: "Versus base model" table (`markdown::versus_base`).
+- `nexus-share preview --results BLOCK`; `preview::claim_results_section` / `with_results`.
+- claude-ui Community search results show benchmark score badges (`parseScores`, `scoreBadges`).
+- Gate `scripts/real/nbs_hf_eval_export_real.sh`.
+
+### Changed
+- README previews: the `nexus-bench` marker section is network-owned; publisher text there is replaced.
+
+## 2026-12-22 - NBS-26 benchmark scores in catalog search
+
+### Added
+- `nexus-share index-scores FILE`: loads a `nexus-bench-scores-v1` export into the listing index (new tables
+  `item_scores`, `item_type_scores`, `item_single_file`, `scores_meta`; old index files are upgraded once on open).
+- `nexus-share search` filters `--min-score`, `--type SIG [--min-type-score N]`, `--bench-verified` and
+  `--sort newest|score|type|value`; each listing carries a `scores` object when scored.
+- Gate `scripts/real/nbs_index_scores_real.sh` (real Qwen2.5-0.5B GGUF listing).
+
+### Changed
+- Plan row NBS-26 done; master row 14 / 4 / 14. Signed manifest format unchanged.
+
+## 2026-12-22 - NBS-26 scores export
+
+### Added
+- `crates/nexus-bench/src/export.rs` and `nexus-bench export`: per-model score summary `nexus-bench-scores-v1`
+  (both views, type scores, value figures) for catalog search; strict reader.
+- Gate `scripts/real/nbs_export_real.sh`.
+
+### Changed
+- Plan row NBS-26 partial (engine side); master row 13 / 5 / 14.
+
+## 2026-12-22 - NBS-12 value view
+
+### Added
+- `Report.value` (`score.rs` `ValueView`): score per GiB of measured peak memory, median tokens per second and
+  tokens per solved item, hardware classes; "Value:" line in the Markdown block. Never part of any score.
+- Gate `scripts/real/nbs_value_real.sh`.
+
+### Changed
+- Plan row NBS-12 done; master row 13 / 4 / 15.
+
+## 2026-12-22 - NBS-21 model card model-index import
+
+### Added
+- `nexus-bench import huggingface` also reads card `model-index` results (`mi:` source-map names; LibriSpeech clean
+  and other WER mapped); fetcher adds the model-index repo list and `expand[]=cardData`.
+- Gate `scripts/real/nbs_model_index_real.sh`.
+
+## 2026-12-22 - NBS-24 model alias table
+
+### Added
+- `crates/nexus-bench/src/aliases.rs` + `data/model-aliases-v1.json`: imported models of original publishers'
+  Hugging Face orgs and reviewed aliases join across sources (47 joins on real data).
+- Gate `scripts/real/nbs_alias_real.sh` (optional `NBS_SRC_DIR` to reuse an earlier real download).
+
+### Changed
+- Plan rows NBS-24 done and NBS-16 (hub now queues Quick jobs); master row 12 / 5 / 15.
+
+## 2026-12-22 - Hybrid provider leases accepted (nexus-share lease cap)
+
+### Fixed
+- `crates/nexus-share/src/lease.rs`: the lease size cap was 4 KiB, which refused every hybrid (Ed25519 + ML-DSA-65)
+  lease (about 11 KB). Cap is now 16 KiB; new test `hybrid_lease_verifies`. Found by the P2P-AI Go reader's
+  cross-language test (CSH-14).
+
+## 2026-12-22 - NBS-22 vendor-page importer
+
+### Added
+- `crates/nexus-bench/src/vendor.rs`, `nexus-bench import vendor` and `nexus-bench vendor tables`: reviewed table
+  mappings (`nexus-bench-vendor-map-v1`) turn a vendor page's score tables into signed, cited I2/I3 records with a
+  review queue; first mapping `crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json`.
+- `scripts/research/nbs_fetch_vendor.py` (+ tests) and gate `scripts/real/nbs_vendor_real.sh`.
+
+### Changed
+- Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-22 done, master row 11 / 6 / 15.
+- `Cargo.lock` regenerated for nexus-database main's new `zstd 0.14.5` / `zstd-safe 8.4.0` (OSV: no advisories,
+  2026-12-22); engine CI's lock check was failing without it.
+
+## 2026-12-22 - BML-1 in-place low-bit GGUF weights and BML-3 short verify windows (opt-in)
+
+### Added
+- `NEXUS_LOWBIT_NATIVE=1`: direct GGUF loads keep `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ3_XXS`, `IQ3_S`,
+  `IQ4_XS`, `Q2_K` and `Q3_K` tensors in place (new dtype `NexusTensorDtype::LowBit`) and run them on
+  `nexus-runtime::lowbit` kernels: one-input and multi-input (block decoded once for up to 8 inputs) matvecs, fused
+  AVX2 group kernels for IQ2/IQ3 with a bit-identical portable form (`NEXUS_LOWBIT_PORTABLE=1`).
+- `NEXUS_BATCHED_VERIFY=1`: chains of 2 to 8 tokens of a model larger than half the RAM take the batched pass, so a
+  speculative verify reads each distinct expert once (`chain_takes_batched_pass`, unit-tested).
+- Tests `bml1_lowbit_matvec`, `bml1_lowbit_native` (real model, gated by `NEXUS_LOWBIT_MODEL`),
+  `bml3_short_chain_verify`; feature page `docs/features/native-lowbit-kernels.md`.
+
+### Changed
+- IQ1/IQ2/IQ3 GGUF tensors now load (transcoded to Q8_0 through the oracle-checked decoders) instead of being refused.
+- `quant::dequantize_block_into` and `iq_dequant::iq_groups` exposed for block-at-a-time kernels.
+
+## 2026-12-22 - BML study: big-model lessons from the free-TPU video
+
+### Added
+- `docs/research/tpu-big-model-lessons.md`: analysis of the "321B on a free TPU" video and the kaggle-tpu-lab
+  GLM-5.3-Flash engine (3-bit experts kept packed with fused dequant, distinct-expert verify, DFlash speculation,
+  tensor parallel, int8 latent KV, session parking); gap table against main and ranked rows `BML-1..11`. Docs only.
+
+## 2026-12-22 - NBS-28 benchmark quality review
+
+### Added
+- `crates/nexus-bench/src/quality.rs` and `nexus-bench quality`: saturation, spread and IRT discrimination per
+  benchmark, sealed and dated contamination gaps per model, proposed `q_b` with reasons; format
+  `nexus-bench-model-dates-v1`; optional `date` on pack items.
+- Gate `scripts/real/nbs_quality_real.sh` (real Epoch AI data + CLI pack path).
+
+### Changed
+- Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-28 done, master row 10 / 6 / 16.
+
+## 2026-12-22 - Desktop Community card and local community search (CSH-10)
+
+### Added
+- Desktop Community card on the Swarm page (`claude-ui/src/components/CommunityShare.tsx`, helpers
+  `claude-ui/src/lib/communityShare.ts`): community sharing status, seeding store use, seed a packed package, search
+  the local listing index with a kind filter (results use the CSH-9 preview card with README on click), "Get this",
+  a summary of a pasted signed manifest (kind, version, licence, files, size, signature, scripts/mature labels), Fetch
+  and install, Add to my listings.
+- Runtime routes `GET /v1/nexus/swarm/share/search`, `GET /v1/nexus/swarm/share/manifest` (signed text + README
+  preview) and `POST /v1/nexus/swarm/share/list` over `swarm/share/index.sqlite` (`share_routes.rs`); seeded and
+  installed packages are listed automatically.
+- Bridge actions `shareStatus`, `shareSeed`, `shareFetch`, `shareSearch`, `shareManifest`, `shareList` in both
+  shells (TypeScript endpoints + Rust core, parity fixtures regenerated); seed, fetch and list are sensitive.
+
+## 2026-12-22 - NBS-14 IRT fitter and Quick tier
+
+### Added
+- `crates/nexus-bench/src/irt.rs`: 2PL item response theory per axis (deterministic joint MAP), Quick-tier item
+  selection bound to a selection seed, full-score estimates from Quick runs, anchor mapping; formats
+  `nexus-bench-irt-v1` and `nexus-bench-irt-selection-v1`.
+- `nexus-bench irt fit|select|estimate`; `scripts/bench/nbs_adapters.py run --selection`.
+- Real-data gate `scripts/real/nbs_irt_real.sh` + helper `scripts/research/nbs_irt_livebench.py` (LiveBench public
+  per-question judgments, pinned).
+
+### Changed
+- Docs: nexus-bench and nbs-adapters commands, bench-record-formats, network-benchmark-scoring feature, plan row
+  NBS-14 done, master roadmap row 9 done / 6 partial / 17 open.
+>>>>>>> origin/main
 
 ## 2026-12-22 - NBS-18 marked done
 
@@ -19,6 +272,12 @@
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: SHP-6 and SHP-14 core built in nexus-p2p-ide, SHP-N5 built in
   nexus-p2p-network (network half of SHP-17); MASTER-UNIFIED row now 40/1/5/34.
+## 2026-12-22 — A2A desktop entries (Develop › Agents & swarm › Outside agents)
+### Added
+- NEXUS Desktop: **Outside agents (A2A)** section in Develop › Agents & swarm (`OutsideAgents.tsx`) with bridge
+  methods `a2a.list`, `a2a.agent` (add/remove/adopt), `a2a.directory`, `a2a.task` (send/get/cancel/approve/reject)
+  in `claude-rust/core/src/a2a_bridge.rs`; same allow-list as `nexus a2a`. Opt-in (`NEXUS_A2A_CLIENT=1`, Offline
+  Mode off); optional `NEXUS_A2A_RUNTIME` (loopback only). See `docs/features/a2a-client.md`.
 
 ## 2026-12-21 - Auto-plan: cap speed-path thread recommendation at 8 (PRC-51); PC findings PRC-05/10
 
@@ -37,6 +296,10 @@
   (one-off ~2× faster) but decodes ~18 % slower on dense models; stays opt-in. Recorded on the roadmap page.
 - PRC-51 drafting (`nexus-fit --auto`): PARTIAL — worth it for copy-heavy work, 2–5 % cost on ordinary text; kept
   switchable.
+## 2026-12-22 (NTI-147 partly)
+### Changed
+- `develop::CHECK_ENV_ALLOW` passes `RUSTUP_TOOLCHAIN` (a name, not a secret) so the Speed up card can build Node ports with the msvc toolchain on Windows. Automatic choice and a plain-words hint remain open in NTI-147.
+
 ## 2026-12-21 - Residency estimate adds a per-model private working-set allowance (PRC-46d)
 
 ### Fixed

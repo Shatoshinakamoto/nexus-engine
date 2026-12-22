@@ -1,0 +1,11 @@
+id: 2026-12-22_051918Z_bench_cd06a1e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 57
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 7.7
+commit: cd06a1eba07bfe5ae0cc3b24ebbd83694f3f5bd3
+machine: cloud

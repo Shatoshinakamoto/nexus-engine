@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ab9fe026dce3073ea7ca278cf7f53f46b65d04f42922bbf6f18dbd12717c710c",
+   "size": 1510
+  },
+  "command.txt": {
+   "sha256": "fa9bd362ec090d916c11bf70d781cb3002aa91a8cef3b341d81bff6146f55e25",
+   "size": 88
+  },
+  "environment.md": {
+   "sha256": "b419e2053b52714029d5e02cd23701802da25905d6924ac7f7511f0601f34971",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "896b681aa142b396f964e2158b8b6845533970242cf975c6643ba7d167f1f141",
+   "size": 854
+  },
+  "results/summary.txt": {
+   "sha256": "d4c6e91f1491647f57cf7f62f56293cabbc70172792cdaf569fbfaaee7fdc4d4",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "82ce58730d32146a261961ebd6093b69660c4e68aaa3c3958ae66dd935bc84ca",
+  "run_id": "2026-12-22_065229Z_share_8dc9a0d"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e393c4f700657eaf26a6ee55531fca87a817110b",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T07:11:39Z",
+  "dirty": false,
+  "duration_s": 8.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_071139Z_share_e393c4f",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 78,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CSH-20/21 optional public IPFS",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

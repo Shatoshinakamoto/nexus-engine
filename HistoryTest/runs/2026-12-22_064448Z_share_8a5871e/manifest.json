@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "89308518beb168aebf146a310045dc2b205f8f4de0f125ebeb326c4c073f5644",
+   "size": 1469
+  },
+  "command.txt": {
+   "sha256": "d9e58a43781ba3b97e7959792a7920552ecb7df70cc1ed3445e8962df4a3df21",
+   "size": 86
+  },
+  "environment.md": {
+   "sha256": "813f981a7c01a3edf33092517bbb921d0f6142c737912d1e3b5df605e25c494b",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "b2453a9419c5ee618a59c88ec7de53e172af6915e30ffda37dd4852e7276df1d",
+   "size": 737
+  },
+  "results/summary.txt": {
+   "sha256": "82439e1a88ecc9a04396e65be592957bae3145abffab54066c9c344fb715a8f6",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0d1e98888af867e1aa0480f73938e90e2a8b74b910e510ef05d5f195d6b4e20b",
+  "run_id": "2026-12-22_063423Z_share_2dfc0ee"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "8a5871e10e7e46337d120ddcb9b79c2b0d17f254",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T06:44:48Z",
+  "dirty": false,
+  "duration_s": 175.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_064448Z_share_8a5871e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 70,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "CSH-22 model licence rules and size limits",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

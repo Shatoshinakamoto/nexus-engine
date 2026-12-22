@@ -8,7 +8,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatBytes, gradeLabel, GRADES, MAX_README_CHARS, parseListing, parsePreview, prepareReadme } from "../src/lib/sharePreview";
+import { formatBytes, gradeLabel, GRADES, MAX_README_CHARS, parseListing, parsePreview, prepareReadme, scoreBadges } from "../src/lib/sharePreview";
 
 const good = {
   cid: "bafkreifcf7j3ayrohui6g62ge63t2yoj4jvjoiofsjeqr7f5c27pmauxmq",
@@ -85,4 +85,32 @@ test("every grade has a label and only the top three are one click", () => {
   assert.equal(gradeLabel("bogus"), null);
   assert.equal(formatBytes(77), "77 B");
   assert.equal(formatBytes(3 * 1024 * 1024), "3.0 MiB");
+});
+
+test("benchmark scores are range-checked and shown as plain badges (NBS-26)", () => {
+  assert.equal(parseListing(good)?.scores, null);
+  const scored = parseListing({
+    ...good,
+    scores: { universal: 640, universal_network: 600, best_type: "t2t", best_type_score: 700, imported_milli: 250, score_per_gib: 812.5 },
+  });
+  assert.deepEqual(scoreBadges(scored?.scores ?? null).map((b) => b.text), [
+    "NEXUS score 640",
+    "Best type T2T 700",
+    "Benchmarked by the network",
+    "25 % imported from cited sources",
+  ]);
+  const noU = parseListing({ ...good, scores: { best_type: "t2t", best_type_score: 92, imported_milli: 0 } });
+  assert.deepEqual(scoreBadges(noU?.scores ?? null).map((b) => b.text), ["NEXUS score: not enough evidence yet", "Best type T2T 92"]);
+  // Malformed scores drop to "unscored"; the listing itself still shows.
+  for (const bad of [
+    { imported_milli: 0, universal: 1001 },
+    { imported_milli: 0, best_type: "<img src=x>" },
+    { imported_milli: -1 },
+    { imported_milli: 0, score_per_gib: Number.NaN },
+    "640",
+  ]) {
+    const l = parseListing({ ...good, scores: bad });
+    assert.ok(l);
+    assert.equal(l.scores, null, JSON.stringify(bad));
+  }
 });

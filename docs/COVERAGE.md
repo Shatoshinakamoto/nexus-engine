@@ -48,7 +48,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
 | F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/project-memory/memory/w8-roadmap-verification.md` | `planned; no test yet` | 13 |
 
-**Features tracked:** 38 · **HTTP routes:** 542 (`68` proxy + `474` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 548 (`68` proxy + `480` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -545,6 +545,12 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/swarm/share/status` | yes |
 | `POST /v1/nexus/swarm/share/seed` | yes |
 | `POST /v1/nexus/swarm/share/fetch` | yes |
+| `GET /v1/nexus/swarm/share/search` | yes |
+| `GET /v1/nexus/swarm/share/manifest` | yes |
+| `POST /v1/nexus/swarm/share/list` | yes |
+| `GET /v1/nexus/swarm/share/ipfs/status` | yes |
+| `POST /v1/nexus/swarm/share/ipfs/fetch` | yes |
+| `POST /v1/nexus/swarm/share/ipfs/pin` | yes |
 | `POST /v1/nexus/swarm/chat/completions` | yes |
 | `GET /v1/nexus/swarm/peers` | yes |
 | `GET /v1/nexus/growth/limits` | yes |
@@ -622,4 +628,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 542 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 548 routes and 13 CLI commands documented.

@@ -793,7 +793,8 @@ pub fn matvec_tensor_active_blocks(
         | NexusTensorDtype::Q4_K
         | NexusTensorDtype::Q5_K
         | NexusTensorDtype::Q6_K
-        | NexusTensorDtype::BF16 => return Ok(false),
+        | NexusTensorDtype::BF16
+        | NexusTensorDtype::LowBit(_) => return Ok(false),
     };
     let data = nf.tensor_bytes(entry)?;
     let need = rows
@@ -823,7 +824,8 @@ pub fn matvec_tensor_active_blocks(
             | NexusTensorDtype::Q4_K
             | NexusTensorDtype::Q5_K
             | NexusTensorDtype::Q6_K
-            | NexusTensorDtype::BF16 => unreachable!("handled above"),
+            | NexusTensorDtype::BF16
+            | NexusTensorDtype::LowBit(_) => unreachable!("handled above"),
         };
         res.map_err(|e| RuntimeError::Format(format!("gated matvec '{tensor_name}': {e}")))
     };

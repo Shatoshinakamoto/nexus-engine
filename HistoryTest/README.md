@@ -166,6 +166,42 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 07:34:32 | runtime-nxdb47-lineage-real | `7aa884a` | pass | [NXDB-47 store-built grown/merged models: real logits](runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md) |
+| 2026-12-22 07:17:03 | share | `6e5a198` | pass | [CSH-13 recruit action and publisher-away mode](runs/2026-12-22_071703Z_share_6e5a198/RUN.md) |
+| 2026-12-22 07:11:39 | share | `e393c4f` | pass | [CSH-20/21 optional public IPFS](runs/2026-12-22_071139Z_share_e393c4f/RUN.md) |
+| 2026-12-22 07:00:47 | runtime-bml | `ac93958` | pass | [BML-1 in place vs Q8_0 copy: LiveCodeBench smoke, speed, RAM (Qwen2.5-Coder-1.5B IQ3_XS, Q2_K)](runs/2026-12-22_070047Z_runtime-bml_ac93958/RUN.md) |
+| 2026-12-22 07:00:34 | runtime-bml | `ac93958` | pass | [BML-1 low-bit kernels + BML-3 short verify: unit/integration tests](runs/2026-12-22_070034Z_runtime-bml_ac93958/RUN.md) |
+| 2026-12-22 06:52:29 | share | `8dc9a0d` | pass | [CSH-26 dataset kind (off by default)](runs/2026-12-22_065229Z_share_8dc9a0d/RUN.md) |
+| 2026-12-22 06:44:48 | share | `8a5871e` | pass | [CSH-22 model licence rules and size limits](runs/2026-12-22_064448Z_share_8a5871e/RUN.md) |
+| 2026-12-22 06:34:23 | share | `2dfc0ee` | pass | [CSH-24 embodied-pack and nxdb-pack kinds: unit (real vectors), clippy, fmt, lock, CLI flow](runs/2026-12-22_063423Z_share_2dfc0ee/RUN.md) |
+| 2026-12-22 06:28:27 | bench | `98ddcc7` | pass | [nexus-bench unit tests + clippy after NBS-23 reader](runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md) |
+| 2026-12-22 06:28:26 | bench | `98ddcc7` | pass | [NBS-23 review list gate](runs/2026-12-22_062826Z_bench_98ddcc7/RUN.md) |
+| 2026-12-22 06:18:06 | bench | `d0f4410` | pass | [NBS-13 judge runner unit tests (nexus-bench + driver)](runs/2026-12-22_061806Z_bench_d0f4410/RUN.md) |
+| 2026-12-22 06:15:23 | bench | `d0f4410` | pass | [NBS-13 judge runner real gate: Qwen2.5-0.5B judge on a GSM8K calibration set](runs/2026-12-22_061523Z_bench_d0f4410/RUN.md) |
+| 2026-12-22 06:15:12 | bench | `d0f4410` | invalid | [INVALID (gate script bug: the items digest line was broken by a sed placeholder substitution; nothing was tested): NBS-13 judge runner real gate: Qwen2.5-0.5B judge on a GSM8K calibration set](runs/2026-12-22_061512Z_bench_d0f4410/RUN.md) |
+| 2026-12-22 06:05:20 | share | `6f7245e` | pass | [CSH-25 signed votes and works-with reports: unit, clippy, fmt, CLI flow](runs/2026-12-22_060520Z_share_6f7245e/RUN.md) |
+| 2026-12-22 05:46:38 | bench | `b1af6f6` | pass | [claude-ui tests after NBS-26 score badges](runs/2026-12-22_054638Z_bench_b1af6f6/RUN.md) |
+| 2026-12-22 05:46:29 | bench | `b1af6f6` | pass | [nexus-bench and nexus-share unit tests after NBS-25](runs/2026-12-22_054629Z_bench_b1af6f6/RUN.md) |
+| 2026-12-22 05:46:25 | bench | `b1af6f6` | pass | [NBS-25 HF eval-results export + preview results gate](runs/2026-12-22_054625Z_bench_b1af6f6/RUN.md) |
+| 2026-12-22 05:37:34 | bench | `9529b52` | pass | [nexus-share unit tests after NBS-26 index scores](runs/2026-12-22_053734Z_bench_9529b52/RUN.md) |
+| 2026-12-22 05:36:37 | bench | `9529b52` | pass | [NBS-26 index scores gate (real model listing)](runs/2026-12-22_053637Z_bench_9529b52/RUN.md) |
+| 2026-12-22 05:22:23 | bench | `a929eff` | pass | [NBS-26 export: fmt, clippy, unit tests](runs/2026-12-22_052223Z_bench_a929eff/RUN.md) |
+| 2026-12-22 05:22:19 | bench | `a929eff` | pass | [NBS-26 scores export gate (live Epoch AI, DeepSeek card, real Qwen run)](runs/2026-12-22_052219Z_bench_a929eff/RUN.md) |
+| 2026-12-22 05:19:18 | bench | `cd06a1e` | pass | [NBS-12 value view: fmt, clippy, unit tests](runs/2026-12-22_051918Z_bench_cd06a1e/RUN.md) |
+| 2026-12-22 05:19:17 | bench | `cd06a1e` | pass | [NBS-12 value view gate (real Qwen2.5-0.5B records)](runs/2026-12-22_051917Z_bench_cd06a1e/RUN.md) |
+| 2026-12-22 05:16:15 | bench | `59968e0` | pass | [NBS-21 model-index: nexus-bench fmt, clippy, unit tests](runs/2026-12-22_051615Z_bench_59968e0/RUN.md) |
+| 2026-12-22 05:12:23 | bench | `59968e0` | pass | [NBS-21 model-card model-index import gate (live Hugging Face cards)](runs/2026-12-22_051223Z_bench_59968e0/RUN.md) |
+| 2026-12-22 05:00:07 | bench | `5b9de48` | pass | [NBS-24 nexus-bench fmt, clippy, unit tests](runs/2026-12-22_050007Z_bench_5b9de48/RUN.md) |
+| 2026-12-22 04:58:03 | bench | `5b9de48` | pass | [NBS-24 model alias gate (real Epoch AI, LMArena, Hugging Face, DeepSeek card)](runs/2026-12-22_045803Z_bench_5b9de48/RUN.md) |
+| 2026-12-22 04:53:01 | share | `75e6aa8` | pass | [nexus-share hybrid lease cap fix](runs/2026-12-22_045301Z_share_75e6aa8/RUN.md) |
+| 2026-12-22 04:45:18 | bench | `1304f41` | pass | [NBS-22 nexus-bench fmt, clippy, unit tests + fetcher tests](runs/2026-12-22_044518Z_bench_1304f41/RUN.md) |
+| 2026-12-22 04:45:15 | bench | `1304f41` | pass | [NBS-22 vendor-page importer gate (real DeepSeek-R1 model card)](runs/2026-12-22_044515Z_bench_1304f41/RUN.md) |
+| 2026-12-22 04:36:11 | bench | `f31c69b` | pass | [NBS-28 nexus-bench fmt, clippy, unit tests](runs/2026-12-22_043611Z_bench_f31c69b/RUN.md) |
+| 2026-12-22 04:35:50 | bench | `f31c69b` | pass | [NBS-28 quality review gate (real Epoch AI data + CLI pack path)](runs/2026-12-22_043550Z_bench_f31c69b/RUN.md) |
+| 2026-12-22 04:28:00 | bench | `134ee9b` | pass | [NBS-14 nexus-bench unit tests, fmt, clippy, adapter tests](runs/2026-12-22_042800Z_bench_134ee9b/RUN.md) |
+| 2026-12-22 04:27:40 | bench | `134ee9b` | pass | [NBS-14 IRT real-data check (LiveBench coding, 100 train / 54 held-out models, 32 of 128 items)](runs/2026-12-22_042740Z_bench_134ee9b/RUN.md) |
+| 2026-12-22 04:26:19 | share | `85d4397` | pass | [CSH-10 desktop Community card + local search routes](runs/2026-12-22_042619Z_share_85d4397/RUN.md) |
+| 2026-12-22 04:22:40 | docs | `dcab2d3` | partial | [Docs checks for the A2A desktop entries](runs/2026-12-22_042240Z_docs_dcab2d3/RUN.md) |
+| 2026-12-22 04:20:01 | desktop | `dcab2d3` | pass | [Desktop job replay for the A2A desktop entries](runs/2026-12-22_042001Z_desktop_dcab2d3/RUN.md) |
 | 2026-12-22 04:18:32 | runtime-nxdb45-bundle-real | `593baa5` | pass | [NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores](runs/2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5/RUN.md) |
 | 2026-12-22 04:06:58 | runtime-nxdb45-bundle-real | `593baa5` | fail | [NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores](runs/2026-12-22_040658Z_runtime-nxdb45-bundle-real_593baa5/RUN.md) |
 | 2026-12-22 04:04:22 | docs | `3a67b47` | partial | [Docs checks for the A2A-4b/4c status row](runs/2026-12-22_040422Z_docs_3a67b47/RUN.md) |

@@ -1,0 +1,26 @@
+test dataset::tests::pii_screen ... ok
+test dataset::tests::dataset_files ... ok
+test kinds::tests::quorum_package ... ok
+test kinds::tests::refuses_code_and_pickles ... ok
+test kinds::tests::settings_must_be_redacted ... ok
+test kinds::tests::skill_labels_scripts ... ok
+test kinds::tests::unbuilt_kinds_fail_closed ... ok
+test licence::tests::full_copy_checks ... ok
+test licence::tests::registry_rules ... ok
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.82s
+ok refused: kind_not_enabled
+ok refused: licence_file_missing
+ok refused: licence_pointer_only:licence_unknown
+ok packed CC0 dataset
+ok verify with switch on
+ok refused: kind_not_enabled
+ok refused: dataset_pii:train.jsonl:3:phone
+PASS
+ok refused: licence_pointer_only:licence_unknown
+ok refused: licence_file_missing
+ok packed: MIT with LICENSE
+ok verify p3 (limits sized from manifest)
+ok seeded p3
+ok packed pointer-only NOASSERTION
+ok refused: pointer_only
+PASS

@@ -1,0 +1,23 @@
+huggingface: 284 repos
+import: 244 written; skipped {'benchmark_not_mapped': 88986, 'card_results_capped': 6, 'duplicate_row': 46, 'no_data': 8, 'no_score': 3}
+LibriSpeech WER records from model cards: 19
+  FluidInference/parakeet-ctc-110m-coreml       librispeech-other-wer  0.0240
+  facebook/wav2vec2-base-960h                   librispeech-clean-wer  0.0340
+  facebook/wav2vec2-base-960h                   librispeech-other-wer  0.0860
+  facebook/wav2vec2-large-960h-lv60-self        librispeech-clean-wer  0.0190
+  facebook/wav2vec2-large-960h-lv60-self        librispeech-other-wer  0.0390
+  nvidia/parakeet-tdt-0.6b-v2                   librispeech-other-wer  0.0169
+  nvidia/parakeet-tdt-0.6b-v3                   librispeech-other-wer  0.0193
+  nvidia/parakeet-tdt-1.1b                      librispeech-other-wer  0.0139
+  openai/whisper-base                           librispeech-clean-wer  0.0501
+  openai/whisper-base                           librispeech-other-wer  0.1285
+  openai/whisper-base.en                        librispeech-other-wer  0.1280
+  openai/whisper-medium                         librispeech-clean-wer  0.0290
+  openai/whisper-medium                         librispeech-other-wer  0.0590
+  openai/whisper-small                          librispeech-clean-wer  0.0343
+  openai/whisper-small                          librispeech-other-wer  0.0763
+  openai/whisper-tiny                           librispeech-clean-wer  0.0754
+  openai/whisper-tiny                           librispeech-other-wer  0.1715
+  openai/whisper-tiny.en                        librispeech-clean-wer  0.0844
+  openai/whisper-tiny.en                        librispeech-other-wer  0.1486
+NBS-21 model-index gate: PASS

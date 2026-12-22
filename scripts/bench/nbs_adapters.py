@@ -12,7 +12,7 @@ Subcommands
     items ADAPTER --src DIR --out-dir DIR
                                         normalise the source into items.jsonl + spec.json (input of `nexus-bench pack build`)
     run   --adapter A --pack DIR --endpoint URL --model NAME --model-cid CID --out-dir DIR
-          [--limit N] [--seed S] [--hardware ID] [--nexus-bench BIN] [--max-tokens N] [--api-key-env VAR]
+          [--limit N] [--seed S | --selection FILE] [--hardware ID] [--nexus-bench BIN] [--max-tokens N] [--api-key-env VAR]
                                         verify the pack, ask the model every selected item, score, write
                                         samples.jsonl, summary.json and result.unsigned.json
 
@@ -521,6 +521,44 @@ def select(items: list, limit: int, seed: int) -> list:
     return sorted(keyed[:limit], key=lambda it: it["id"])
 
 
+def quick_items(a, items: list, src: dict, v: dict) -> tuple:
+    """NBS-14 Quick tier: the items an `nexus-bench irt select` file names, and the seed the record must carry.
+
+    The selection names positions in a base item set (benchmark, pack digest, item count, seed); the base list is
+    rebuilt with the same deterministic `select`, then the positions are taken in ascending order. The record's
+    `config.seed` becomes the selection's seed, which binds it to these exact items (`nexus-bench irt estimate`
+    re-checks the binding and the seed's derivation).
+
+    Security: the file is size-capped and every field type- and range-checked before use (CWE-20, CWE-400); no
+    path or text from it is used for anything but comparison.
+    """
+    if a.limit or a.seed:
+        die("selection_excludes_limit_and_seed")
+    raw = Path(a.selection).read_bytes()[: 4 * 1024 * 1024 + 1]
+    if len(raw) > 4 * 1024 * 1024:
+        die("selection_too_large")
+    try:
+        sel = json.loads(raw)
+        base, idx, seed = sel["base"], sel["indices"], sel["seed"]
+        ok = (sel.get("format") == "nexus-bench-irt-selection-v1" and isinstance(idx, list) and idx
+              and all(isinstance(i, int) and not isinstance(i, bool) for i in idx)
+              and isinstance(seed, int) and not isinstance(seed, bool) and 0 < seed < 2 ** 53
+              and isinstance(base.get("n_items"), int)
+              and isinstance(base.get("seed"), int) and 0 <= base["seed"] < 2 ** 53)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        ok = False
+    if not ok:
+        die("bad_selection")
+    if base.get("benchmark") != src["benchmark"] or base.get("data_sha256") != v["items"]["sha256"]:
+        die("selection_is_for_another_pack")
+    n = base["n_items"]
+    whole = n == len(items)
+    pool = select(items, 0 if whole else n, base["seed"])
+    if len(pool) != n or idx != sorted(set(idx)) or idx[0] < 0 or idx[-1] >= n:
+        die("bad_selection")
+    return [pool[i] for i in idx], seed
+
+
 def call_endpoint(a, text: str, max_tokens: int) -> dict:
     """One greedy chat completion; the API key comes only from the environment (never logged)."""
     url = a.endpoint.rstrip("/") + "/v1/chat/completions"
@@ -567,6 +605,8 @@ def cmd_run(a) -> int:
         die("pack_is_for_another_benchmark")
     items = jsonl(fixed_child(Path(a.pack), "items.jsonl").read_bytes())
     chosen = select(items, a.limit, a.seed)
+    if a.selection:
+        chosen, a.seed = quick_items(a, items, src, v)
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     samples_path = fixed_child(out, "samples.jsonl")
@@ -659,6 +699,7 @@ def main(argv=None) -> int:
     r.add_argument("--out-dir", required=True)
     r.add_argument("--limit", type=int, default=0)
     r.add_argument("--seed", type=int, default=0)
+    r.add_argument("--selection", default=None, help="NBS-14 Quick tier: run the items of an irt select file")
     r.add_argument("--hardware", default="cpu-generic")
     r.add_argument("--max-tokens", type=int, default=0)
     r.add_argument("--request-timeout", type=int, default=1800)

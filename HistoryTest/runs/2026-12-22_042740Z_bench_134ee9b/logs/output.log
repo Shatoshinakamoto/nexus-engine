@@ -1,0 +1,44 @@
+{"questions": 128, "train": 100, "held_out": 54}
+{
+  "axes": [
+    {
+      "axis": "coding",
+      "converged": true,
+      "item_sets": 1,
+      "iterations": 280,
+      "models": 100
+    }
+  ],
+  "irt_sha256": "be21d6f3a05d31dd6ec0b36d82bb9b0f568443fab30a94985088b14c1743c560",
+  "records": 100,
+  "refused": 0
+}
+{
+  "base": {
+    "benchmark": "livecodebench",
+    "data_sha256": "50ec18bed2fd1cec57876743b1aac62daeda60ae3262ca77f094ba40adb21054",
+    "n_items": 128,
+    "seed": 0
+  },
+  "benchmark": "livecodebench",
+  "k": 32,
+  "seed": 202747286648596
+}
+{
+ "irt": {
+  "mean_abs_error": 0.0305,
+  "max_abs_error": 0.0919
+ },
+ "quick_mean": {
+  "mean_abs_error": 0.1662,
+  "max_abs_error": 0.2969
+ },
+ "random_items": {
+  "mean_abs_error": 0.0493,
+  "max_abs_error": 0.1484
+ },
+ "models": 54,
+ "items_quick": 32,
+ "items_full": 128
+}
+NBS-14 real check: 54 held-out models, 32/128 items, IRT error 0.0305 vs random items 0.0493: PASS

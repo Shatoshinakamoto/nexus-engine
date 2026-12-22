@@ -944,6 +944,10 @@ export function createMockBridge(): Bridge {
         return { ok: false, error: "P2P control runs in the NEXUS runtime; start it with --enable-p2p-control.", status: 404, code: "E_UPSTREAM" };
       case "swarmPeers":
         return ok({ ok: true, running: false, peers: [] });
+      case "shareStatus":
+        return ok({ ok: true, running: false, last: null });
+      case "shareSearch":
+        return ok({ ok: true, running: false, listings: [] });
       case "swarmSettingsGet":
         return ok({
           ok: true,
@@ -973,6 +977,10 @@ export function createMockBridge(): Bridge {
       case "swarmKill":
       case "swarmFetch":
       case "swarmGenerate":
+      case "shareSeed":
+      case "shareFetch":
+      case "shareManifest":
+      case "shareList":
       case "slicesPlan":
       case "sliceRunStart":
       case "sliceFuseStart":
@@ -2027,6 +2035,18 @@ export function createMockBridge(): Bridge {
     },
     roster: {
       get: ((slug?: string) => delay(mockRosterGet(slug))) as Bridge["roster"]["get"],
+    },
+    // A2A desktop entries in the browser preview: A2A is shown as off (no network here); the list is empty.
+    a2a: {
+      list: () => delay({ ok: true as const, enabled: false, switch: "NEXUS_A2A_CLIENT", agents: [], max: 64 }),
+      agent: (a) =>
+        delay(
+          a.action === "remove"
+            ? { ok: false as const, error: "That agent is not on the A2A allow-list.", code: "E_BAD_REQUEST" }
+            : { ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" },
+        ),
+      directory: () => delay({ ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" }),
+      task: () => delay({ ok: false as const, error: "A2A is off. Start NEXUS with NEXUS_A2A_CLIENT=1 to use outside agents.", code: "E_NOT_ALLOWED" }),
     },
     // NTI-88 / NTI-89 in the browser preview: sample usage; code never runs here (no shell, no sandbox).
     usage: {

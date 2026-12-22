@@ -1,0 +1,14 @@
+{
+  "problems": 20,
+  "pass@1": {
+    "value": 40.0,
+    "ci95": [
+      21.88,
+      61.34
+    ],
+    "problems": 20
+  },
+  "pass@1_by_difficulty": {
+    "easy": 40.0
+  }
+}

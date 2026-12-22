@@ -1541,6 +1541,11 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/peers",
     // SECURITY: CSH-11 community status lists the packages this node seeds and installed (CWE-200).
     "/v1/nexus/swarm/share/status",
+    // SECURITY: CSH-10 community search and listing manifests show what this node seeds and installed (CWE-200).
+    "/v1/nexus/swarm/share/search",
+    "/v1/nexus/swarm/share/manifest",
+    // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
+    "/v1/nexus/swarm/share/ipfs/status",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -3725,6 +3730,32 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/fetch",
             post(crate::share_routes::handle_fetch),
+        )
+        // CSH-10: local listing index for the desktop Community card (management token).
+        .route(
+            "/v1/nexus/swarm/share/search",
+            get(crate::share_routes::handle_search),
+        )
+        .route(
+            "/v1/nexus/swarm/share/manifest",
+            get(crate::share_routes::handle_manifest),
+        )
+        .route(
+            "/v1/nexus/swarm/share/list",
+            post(crate::share_routes::handle_list),
+        )
+        // CSH-20/21: optional public IPFS (off unless NEXUS_SHARE_IPFS=on; refused under Offline Mode).
+        .route(
+            "/v1/nexus/swarm/share/ipfs/status",
+            get(crate::share_ipfs::handle_status),
+        )
+        .route(
+            "/v1/nexus/swarm/share/ipfs/fetch",
+            post(crate::share_ipfs::handle_fetch),
+        )
+        .route(
+            "/v1/nexus/swarm/share/ipfs/pin",
+            post(crate::share_ipfs::handle_pin),
         )
         // SWM-11: the same split run behind an OpenAI Chat Completions body (JSON or SSE; management token).
         .route(
@@ -14247,6 +14278,9 @@ mod tests {
             "/v1/nexus/swarm/chat/completions",
             "/v1/nexus/swarm/share/seed",
             "/v1/nexus/swarm/share/fetch",
+            "/v1/nexus/swarm/share/list",
+            "/v1/nexus/swarm/share/ipfs/fetch",
+            "/v1/nexus/swarm/share/ipfs/pin",
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }

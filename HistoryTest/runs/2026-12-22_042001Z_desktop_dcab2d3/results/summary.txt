@@ -1,0 +1,11 @@
+id: 2026-12-22_042001Z_desktop_dcab2d3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 42
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 120.8
+commit: dcab2d3db3acb1786a014b8d1c635a284da6c84e
+machine: cloud
