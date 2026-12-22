@@ -315,6 +315,8 @@ pub mod lora_native;
 pub mod lora_overlay;
 pub mod lora_train;
 pub mod lora_tune;
+/// BML-1: in-place 1-3.5 bit GGML block matvec kernels (Q2_K, Q3_K, IQ1..IQ4_XS), opt-in `NEXUS_LOWBIT_NATIVE=1`.
+pub mod lowbit;
 pub mod media_content_gate;
 pub mod media_inject;
 pub mod media_minor_detector;
@@ -553,15 +555,15 @@ pub mod voice_clone_worker;
 pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
 pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats, SliceWork};
 pub use engine::{
-    batched_forward_enabled, compaction_marker, embed_lookup, matvec_tensor, matvec_tensor_batch,
-    matvec_tensor_group_threads, matvec_tensor_threads, server_prefix_cache_default,
-    set_prefix_cache_default, sharded_matvec_count, BatchToken, CompactReport, GenSession,
-    GenerationResult, ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats,
-    SessionCheckpoint, SpecOptions, SpecReport, StepPlan, COMPACT_MARGIN, KV_PAGE_TOKENS,
-    MAX_CHAT_AUDIO, MAX_CHAT_IMAGES, MAX_COMPACTIONS, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK,
-    MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS, MAX_MIN_THINK_TOKENS, MAX_PROMPT_BYTES,
-    MAX_THINK_EXTENSIONS, MIN_COMPACT_TAIL, PREFIX_CACHE_DEFAULT_ENTRIES, SWA_RECLAIM_MARGIN,
-    THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
+    batched_forward_enabled, batched_verify_enabled, chain_takes_batched_pass, compaction_marker,
+    embed_lookup, matvec_tensor, matvec_tensor_batch, matvec_tensor_group_threads,
+    matvec_tensor_threads, server_prefix_cache_default, set_prefix_cache_default,
+    sharded_matvec_count, BatchToken, CompactReport, GenSession, GenerationResult, ImageSpan,
+    InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
+    SpecReport, StepPlan, COMPACT_MARGIN, KV_PAGE_TOKENS, MAX_CHAT_AUDIO, MAX_CHAT_IMAGES,
+    MAX_COMPACTIONS, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_EXTEND_TOKENS, MAX_INJECT_TOKENS,
+    MAX_MIN_THINK_TOKENS, MAX_PROMPT_BYTES, MAX_THINK_EXTENSIONS, MIN_COMPACT_TAIL,
+    PREFIX_CACHE_DEFAULT_ENTRIES, SWA_RECLAIM_MARGIN, THINK_ANSWER_ROOM, THINK_CONTINUE_CUE,
 };
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{

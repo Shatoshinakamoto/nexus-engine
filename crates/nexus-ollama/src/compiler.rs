@@ -1221,8 +1221,22 @@ pub(crate) fn engine_dtype_for(ty: GgmlType) -> Option<NexusTensorDtype> {
         GgmlType::Q5_K if native_kquant_enabled() => Some(NexusTensorDtype::Q5_K),
         GgmlType::Q6_K if native_kquant_enabled() => Some(NexusTensorDtype::Q6_K),
         GgmlType::BF16 if native_kquant_enabled() => Some(NexusTensorDtype::BF16),
+        // BML-1 (opt-in): with `NEXUS_LOWBIT_NATIVE=1`, 1-3.5 bit block types (Q2_K, Q3_K, IQ1..IQ4_XS) stay packed and
+        // run on the in-place low-bit kernels (`nexus-runtime` `lowbit.rs`); otherwise they are transcoded at load.
+        other if native_lowbit_enabled() => {
+            crate::nexus_format::LowBitKind::from_ggml(other).map(NexusTensorDtype::LowBit)
+        }
         _ => None,
     }
+}
+
+/// BML-1: `NEXUS_LOWBIT_NATIVE=1` keeps Q2_K / Q3_K / IQ1_S / IQ1_M / IQ2_XXS / IQ2_XS / IQ2_S / IQ3_XXS / IQ3_S /
+/// IQ4_XS tensors in place (exactly `1`; anything else is off, the default until the PC pass measures it).
+///
+/// # Security
+/// A fixed switch value; it only chooses between two verified load paths (CWE-20).
+pub fn native_lowbit_enabled() -> bool {
+    std::env::var("NEXUS_LOWBIT_NATIVE").is_ok_and(|v| v == "1")
 }
 
 /// NFL-2: `NEXUS_KQUANT_NATIVE=1` keeps Q4_K / Q5_K / Q6_K / BF16 tensors in place (exactly `1`; anything else is off).
@@ -1874,7 +1888,8 @@ pub fn encode_tensor(
         NexusTensorDtype::Q4_K
         | NexusTensorDtype::Q5_K
         | NexusTensorDtype::Q6_K
-        | NexusTensorDtype::BF16 => Err(Error::Unsupported(format!(
+        | NexusTensorDtype::BF16
+        | NexusTensorDtype::LowBit(_) => Err(Error::Unsupported(format!(
             "{} is not an encode target",
             target_dtype.as_str()
         ))),

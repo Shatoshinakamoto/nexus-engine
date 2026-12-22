@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "698630a45b3829607fe5c044f4aac524e357f42f9c02790858628344626e3e4e",
+   "size": 1531
+  },
+  "command.txt": {
+   "sha256": "ee930eabed43027587d19b852cbc751ea8c7d882ff6a6c04b3eeedc16f0784af",
+   "size": 160
+  },
+  "environment.md": {
+   "sha256": "bbcbb40c2e2ebc8b5f57c019525ea150bb9a85d6f9969a4ef82c51ef6067f488",
+   "size": 474
+  },
+  "logs/output.log": {
+   "sha256": "3cd16f0d47195aff679f740e8b2bc7ddd0794f7fd6959b2c5214bb11a3261024",
+   "size": 1044
+  },
+  "results/summary.txt": {
+   "sha256": "a6f96de8730524871f384c4ff7abdd5b7d793d73da7b4cbbdb6dbed549485dfc",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8555e46c4ecfa36a426fc0a757e23e5a8fc35d2a1d8c1d37936e1fb43f2b3285",
+  "run_id": "2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5"
+ },
+ "run": {
+  "area": "runtime-nxdb47-lineage-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "7aa884add0dabec063f2ed764d66b73698eb4927",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T07:34:32Z",
+  "dirty": false,
+  "duration_s": 26.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-47 store-built grown/merged models: real logits",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

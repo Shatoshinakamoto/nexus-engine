@@ -1,0 +1,23 @@
+
+running 8 tests
+test decode_row_matches_whole_tensor_dequantization ... ok
+test every_kind_matches_the_dequantize_reference ... ok
+test hostile_shapes_and_lengths_fail_closed ... ok
+test iq_groups_rebuild_the_decoder_weights ... ok
+test kernels_give_the_bits_of_decode_then_lanes ... ok
+test kinds_report_the_ggml_block_geometry ... ok
+test lab_kernel_speed ... Q2_K       13.85 ms/matvec    0.99 Gweights/s   0.33 GB/s packed
+Q3_K       15.99 ms/matvec    0.86 Gweights/s   0.37 GB/s packed
+IQ1_S      13.83 ms/matvec    0.99 Gweights/s   0.19 GB/s packed
+IQ1_M      17.17 ms/matvec    0.80 Gweights/s   0.18 GB/s packed
+IQ2_XXS     3.99 ms/matvec    3.45 Gweights/s   0.89 GB/s packed
+IQ2_XS      4.05 ms/matvec    3.40 Gweights/s   0.98 GB/s packed
+IQ2_S       4.05 ms/matvec    3.40 Gweights/s   1.09 GB/s packed
+IQ3_XXS     4.48 ms/matvec    3.07 Gweights/s   1.18 GB/s packed
+IQ3_S       4.69 ms/matvec    2.93 Gweights/s   1.26 GB/s packed
+IQ4_XS     11.36 ms/matvec    1.21 Gweights/s   0.64 GB/s packed
+ok
+test multi_input_gives_the_one_input_bits ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+

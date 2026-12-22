@@ -1153,6 +1153,61 @@ pub fn open_nxdb_model(path: &Path, opts: &DirectLoadOptions) -> Result<NexusFil
     Ok(file)
 }
 
+/// NXDB-47: opens a model BUILT BY THE STORE from other models (`nxdb` lineage: a depth Grow or a linear Merge) whose
+/// unchanged partitions are kept by reference in the source folders. `sources` are the source model folders in the
+/// order the lineage record names them.
+///
+/// The composed model is opened with `nexus_nxdb::lineage::open_composed` (every source's model root and every shared
+/// partition's Merkle root must equal the recorded ones), rebuilt into one GGUF in a process-private temp file, the
+/// rebuild is proven against the SHA-256 and size the lineage step recorded, and that file is loaded through the
+/// engine's GGUF path; the temp file is removed after loading.
+///
+/// # Errors
+/// `RuntimeError::Format` when a source or shared partition is not the recorded one, a chunk fails its hash, or the
+/// rebuild differs from the recorded SHA-256 / size.
+///
+/// # Security
+/// Substituted sources or partitions are refused by root (NIST SI-7, CWE-345); the lineage record holds no paths, the
+/// caller names the folders (CWE-22); every chunk read is verified; temp file process-private and removed (CWE-377,
+/// CWE-459).
+pub fn open_nxdb_composed(
+    dest: &Path,
+    sources: &[&Path],
+    opts: &DirectLoadOptions,
+) -> Result<NexusFile> {
+    let (model, _lineage) = nexus_nxdb::lineage::open_composed(dest, sources)
+        .map_err(|e| RuntimeError::Format(format!("NXDB composed model: {e}")))?;
+    let want_sha = model.schema.source.sha256.clone();
+    let want_bytes = model.schema.source.bytes;
+    let tmp_dir = std::env::temp_dir().join(format!("nexus-nxdb-{}", std::process::id()));
+    std::fs::create_dir_all(&tmp_dir)
+        .map_err(|e| RuntimeError::Format(format!("cannot create the temp folder: {e}")))?;
+    let tmp = tmp_dir.join(format!("composed-{}.gguf", hex_prefix(&want_sha)));
+    let _ = std::fs::remove_file(&tmp);
+    let report = match model.export_gguf(&tmp) {
+        Ok(r) => r,
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(RuntimeError::Format(format!(
+                "NXDB composed rebuild failed: {e}"
+            )));
+        }
+    };
+    // SECURITY: NIST SI-7 - the rebuilt bytes must be exactly what the lineage step recorded.
+    if report.bytes != want_bytes || report.sha256 != want_sha {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(RuntimeError::Format(
+            "NXDB composed rebuild does not match its recorded SHA-256/size; refusing to load it"
+                .into(),
+        ));
+    }
+    let load = nexus_ollama::open_gguf_direct(&tmp, None, opts);
+    let _ = std::fs::remove_file(&tmp);
+    let mut file = load?;
+    let _ = file.set_direct_source_digest(want_sha);
+    Ok(file)
+}
+
 /// NXDB-44: opens the model stored as the declared `nxdb-folder-v1` component `component` of the `.nxm` v2.1
 /// composite `nxm` (written by `nxdb nxm pack`), with the same logits as the folder itself.
 ///

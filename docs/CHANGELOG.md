@@ -8,6 +8,18 @@
 - Plan section 8.8, NBS-D12 and rows NBS-39..42: a developer API for Hugging Face models with JSON answers, and an
   optional desktop provider bundle. The gateway part is on nexus-p2p-network main (948f2aeb).
 
+
+## 2026-12-22 - NXDB-47: load store-built (grown / merged) models
+
+### Added
+- `direct_load::open_nxdb_composed(dest, sources, opts)` (`crates/nexus-runtime/src/direct_load.rs`): opens a model
+  that nexus-database built from other models by reference (depth grow, linear merge), root-checked against its
+  lineage record and rebuilt to a SHA-256-verified temp GGUF.
+- `crates/nexus-runtime/tests/nxdb47_lineage_real.rs` (PC-NXDB-47-1 / 47-2): store depth grow vs the engine's own
+  `run_grow`, and store linear merge vs an independent reference blend; both bit-identical in the cloud
+  (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d. Run:
+  [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md) (2/2 pass).
+
 ## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
 
 ### Changed
@@ -196,6 +208,22 @@
 - Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-22 done, master row 11 / 6 / 15.
 - `Cargo.lock` regenerated for nexus-database main's new `zstd 0.14.5` / `zstd-safe 8.4.0` (OSV: no advisories,
   2026-12-22); engine CI's lock check was failing without it.
+
+## 2026-12-22 - BML-1 in-place low-bit GGUF weights and BML-3 short verify windows (opt-in)
+
+### Added
+- `NEXUS_LOWBIT_NATIVE=1`: direct GGUF loads keep `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ3_XXS`, `IQ3_S`,
+  `IQ4_XS`, `Q2_K` and `Q3_K` tensors in place (new dtype `NexusTensorDtype::LowBit`) and run them on
+  `nexus-runtime::lowbit` kernels: one-input and multi-input (block decoded once for up to 8 inputs) matvecs, fused
+  AVX2 group kernels for IQ2/IQ3 with a bit-identical portable form (`NEXUS_LOWBIT_PORTABLE=1`).
+- `NEXUS_BATCHED_VERIFY=1`: chains of 2 to 8 tokens of a model larger than half the RAM take the batched pass, so a
+  speculative verify reads each distinct expert once (`chain_takes_batched_pass`, unit-tested).
+- Tests `bml1_lowbit_matvec`, `bml1_lowbit_native` (real model, gated by `NEXUS_LOWBIT_MODEL`),
+  `bml3_short_chain_verify`; feature page `docs/features/native-lowbit-kernels.md`.
+
+### Changed
+- IQ1/IQ2/IQ3 GGUF tensors now load (transcoded to Q8_0 through the oracle-checked decoders) instead of being refused.
+- `quant::dequantize_block_into` and `iq_dequant::iq_groups` exposed for block-at-a-time kernels.
 
 ## 2026-12-22 - BML study: big-model lessons from the free-TPU video
 
