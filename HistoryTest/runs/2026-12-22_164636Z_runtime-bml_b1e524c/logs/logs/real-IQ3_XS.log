@@ -1,0 +1,42 @@
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running tests/bml1_lowbit_native.rs (<target>/release/build/nexus-runtime/99b6a36dda4cf37e/out/bml1_lowbit_native-99b6a36dda4cf37e)
+
+running 1 test
+test real_lowbit_model_runs_in_place ... in-place low-bit: load 0.1 s, tensor data 692 MiB, prefill 13 tok 1.74 s, decode 6.87 tok/s, dtypes {"F32": 141, "IQ3_S": 70, "IQ3_XXS": 98, "Q4_K": 28, "Q6_K": 1}
+Q8_0 transcode: load 17.3 s, tensor data 1565 MiB, prefill 13 tok 1.41 s, decode 9.13 tok/s, dtypes {"F32": 141, "Q8_0": 197}
+without a switch the server uses: Q8_0 transcode
+in-place low-bit vs Q8_0 transcode: worst max|diff|/range 1.59e-2, argmax 12/13, greedy tokens equal: true
+F16 transcode (reference): load 24.7 s, tensor data 2945 MiB, prefill 13 tok 1.79 s, decode 6.86 tok/s, dtypes {"F16": 197, "F32": 141}
+in-place low-bit vs F16 transcode (reference): worst max|diff|/range 1.24e-3, argmax 13/13, greedy tokens equal: true
+Q8_0 transcode vs F16 transcode (reference): worst max|diff|/range 1.64e-2, argmax 12/13, greedy tokens equal: true
+closeness to the F16 reference: in-place 1.24e-3 vs Q8_0 1.64e-2
+speed: in-place decode 6.87 tok/s vs Q8_0 9.13 tok/s (0.75x); load 0.1 s vs 17.3 s; prefill 1.74 s vs 1.41 s; tensor data 692 vs 1565 MiB (2.26x smaller)
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 96.44s
+
+exit 0

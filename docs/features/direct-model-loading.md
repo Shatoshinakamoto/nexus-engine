@@ -26,6 +26,7 @@ sequenceDiagram
   L->>L: parse header (bounds-checked), classify architecture
   L->>L: shared conversion loop (same as the compiler)
   L-->>L: F32/F16/Q8_0/Q4_0: zero-copy view of the mapped file
+  L-->>L: Q2_K file on a CPU with AVX2: every block type zero-copy too
   L-->>L: other types: transcode once into RAM (Q8_0 default)
   L->>D: NexusFile (regions: mapped files + RAM buffers)
   D->>E: from_direct_file / load_universal
@@ -277,7 +278,9 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 - **RAM for transcoded types.** A Q4_K_M model is held in RAM at Q8_0 (about 1.06 bytes per weight): a 7B model
   needs about 7.5 GB. Use `transcode: q4_0` to halve it, set a cap, or convert to `.nxm` for big models. Since
   2026-12-07 `NEXUS_KQUANT_NATIVE=1` keeps Q4_K / Q6_K / BF16 in place instead (opt-in,
-  [native K-quant kernels](native-kquant-kernels.md)); `NFL-3` (slice-wise transcode) is still open.
+  [native K-quant kernels](native-kquant-kernels.md)); `NFL-3` (slice-wise transcode) is still open. A `Q2_K` file needs
+  no such copy since 2026-12-22: on a CPU with AVX2 it runs on its stored blocks by default, in about a third of the memory
+  ([native low-bit kernels](native-lowbit-kernels.md)).
 - **Load time** for transcoded models: about 3.5 s for Qwen 2.5 0.5B Q4_K_M on the cloud test machine; zero-copy
   loads take a fraction of a second.
 - **Payload digest is opt-in (`NFL-6`, 2026-12-07).** Converted files carry a SHA-256 of their weights. A direct
@@ -289,7 +292,7 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
   its files' digests in load order; a single file's id is its plain `sha256sum`.
 - **Do not change a model file while it is loaded.** As with any mapped model, the bytes are read on demand.
 - **Same architecture coverage as the converter.** Families the converter refuses (Gemma 4 E-series, Qwen3-Next, nomic-bert-moe,
-  Gemma safetensors) are refused here too, with the same reason. IQ1-IQ3 GGUF types are refused until `NFL-2b`.
+  Gemma safetensors) are refused here too, with the same reason. IQ1-IQ3 GGUF types load since 2026-12-22 (`BML-1`).
   GPTQ / AWQ / MLX / FP8 safetensors load since 2026-12-08 (`NFL-4`, see
   [`native-prequant-safetensors.md`](native-prequant-safetensors.md)); bitsandbytes and EXL2 stay refused.
 - **Adapters.** A `.nxu` adapter is bound to its base model's digest; for direct models a stable id is `NFL-6`.

@@ -35,7 +35,7 @@
 <a class="side-link" href="../../reference/features/index.html">Features (225)</a>
 <details class="side-group" open><summary>Configuration <span class="count">23</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html" aria-current="page">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
 <a class="side-link" href="../../reference/commands/index.html">Commands (130)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (46)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (47)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -91,7 +91,7 @@ the server restarts. A malformed file is reported on stderr and ignored (default
 <td><code>&quot;q8_0&quot;</code></td>
 <td><code>q8_0</code>, <code>q4_0</code>, <code>f16</code></td>
 <td>no</td>
-<td>Encoding for tensors the engine cannot run as stored.</td>
+<td>Encoding for tensors that are not used as stored. F32, F16, Q8_0 and Q4_0 are always used as stored; so are all block types of a <code>Q2_K</code> file on a CPU with AVX2 (since 2026-12-22, <a href="environment-variables.html"><code>NEXUS_LOWBIT_NATIVE</code></a>).</td>
 <td>Accuracy versus RAM; no security effect beyond memory use.</td>
 </tr>
 <tr>
@@ -185,7 +185,7 @@ the server restarts. A malformed file is reported on stderr and ignored (default
 <span class="hljs-punctuation">}</span></code></pre></div>
 <ul>
 <li><code>enabled</code>: direct loading on.</li>
-<li><code>transcode</code>: K-quant and BF16 tensors become Q8_0 in RAM.</li>
+<li><code>transcode</code>: tensors that are not used as stored, such as those of a Q4_K_M file, become Q8_0 in RAM.</li>
 <li><code>max_transcoded_mb</code>: refuse models that would need more than 8 GiB for that.</li>
 <li><code>ollama</code> / <code>lmstudio</code>: list Ollama models, not LM Studio ones.</li>
 <li><code>verify_ollama_digest</code>: check each Ollama file before it is used.</li>

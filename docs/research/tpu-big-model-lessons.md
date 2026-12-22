@@ -119,10 +119,12 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 
 ## 7. Status (2026-12-22)
 
-- `BML-1` **built, opt-in** (`NEXUS_LOWBIT_NATIVE=1`): ten low-bit formats stay in place; IQ2/IQ3 have fused AVX2
-  kernels. Cloud results: 2.26x less weight RAM, 13x closer to the F16 weights, decode 0.45-0.48x for IQ3_XS and 0.15-0.21x for Q2_K (compute-bound box);
-  LiveCodeBench smoke unchanged (IQ3_XS 6/20 and Q2_K 8/20 both ways, same problems; peak RAM 2.4 -> 1.1 GiB), see [the feature page](../features/native-lowbit-kernels.md). Default stays off until the PC
-  measures memory-bound decode. Not bit-identical to the transcoded path, by design: the transcode is the lossy one.
+- `BML-1` **built; the default for `Q2_K` files since 2026-12-22**, a switch for the other low-bit files
+  (`NEXUS_LOWBIT_NATIVE`): ten low-bit formats can stay in place. The PC check `BML-PC-1` below decided the default. First
+  cloud results, before `BML-1b`: 2.26x less weight RAM, 13x closer to the F16 weights, decode 0.45-0.48x for IQ3_XS and
+  0.15-0.21x for Q2_K (compute-bound box); LiveCodeBench smoke unchanged (IQ3_XS 6/20 and Q2_K 8/20 both ways, same
+  problems; peak RAM 2.4 -> 1.1 GiB), see [the feature page](../features/native-lowbit-kernels.md). Not bit-identical to
+  the transcoded path, by design: the transcode is the lossy one.
 - `BML-3` **built, opt-in** (`NEXUS_BATCHED_VERIFY=1`): short verify windows of models larger than RAM/2 take the
   batched pass; bit-identical, 16 -> 5 expert passes for a 4-token window on the synthetic MoE. Wall time needs the PC.
 - `BML-6` **built, opt-in** (`NEXUS_KV_DTYPE=int8c` or `f16`, now also for MLA models): int8 latents with one scale per
@@ -133,23 +135,65 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
   same speed within noise. See [the feature page](../features/kv-store.md). Needle test and LiveCodeBench on this model wait on the PC.
 - `BML-1b` **built**: AVX2 kernels for all ten kinds, bit-identical to decode-then-dot. One thread, before -> after in
   Gweights/s: Q2_K 0.95 -> 6.58, Q3_K 0.83 -> 6.40, IQ4_XS 1.27 -> 7.17, IQ1_S 0.96 -> 4.79, IQ1_M 0.72 -> 3.89. Real Q2_K
-  decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). Still opt-in until the PC run.
-- `BML-2` (planar repack) waits on the PC result.
+  decode is 6x faster and now 0.78-0.91x of Q8_0 on a quiet cloud box (was 0.12-0.21x). On the PC it is 2.1x of Q8_0.
+- `BML-2` (planar repack) **not started**, and now lower on the list. An estimate from the PC's decode speed and the bytes
+  each token reads: the Q8_0 copy moves about 22 GB/s through memory, `Q2_K` in place already 19 to 20 GB/s, so a faster
+  kernel could win about 15 % there at most. `IQ3_XS` in place moves only 9 to 12 GB/s, so its decoder is still the limit: a
+  repack or a faster decoder is worth trying for the `IQ3_*` kinds.
 - `BML-11` **built** (2026-12-22), on by default where a client asks for it. Thinking cap: `nexus_max_think_tokens`, and
   `thinking.budget_tokens` on `/v1/messages`, close the model's thinking block at the cap, so it answers. Keep-alives:
   `/v1/chat/completions` already sent one every 15 s; `/v1/messages` and `/v1/responses` had the code but never sent
   one, which is fixed. Measured on Qwen3-0.6B with a prompt that took 119 s to read: a `/v1/messages` client got nothing
   in that time before the fix, and seven keep-alives after it. The Ollama-shaped streams have none, because their format
-  has no room for it. See [mid-prompt extensions](../features/mid-prompt-extensions.md). Open: a check through a real
-  Cloudflare tunnel, and `nexus-router9` does not pass a client's thinking budget on to the runtime yet.
+  has no room for it. See [mid-prompt extensions](../features/mid-prompt-extensions.md). The
+  [9router gateway](../features/router9.md) hands the budget of Claude-style, Gemini and OpenAI-style clients on. Open: a
+  check through a real Cloudflare tunnel.
 
 ### PC checks for these rows
 
 | Id | What | Steps | Pass bar |
 |---|---|---|---|
-| `BML-PC-1` | In-place low-bit decode on the 5900X | Qwen2.5-Coder-1.5B `IQ3_XS` and `Q2_K`, 128 greedy tokens, two rounds, default vs `NEXUS_LOWBIT_NATIVE=1 NEXUS_KQUANT_NATIVE=1`; record decode tok/s, peak memory, time to first token | Native decode at least 1.0x of default on both files (then propose default-on); memory about a third |
+| `BML-PC-1` | In-place low-bit decode on the 5900X | Qwen2.5-Coder-1.5B `IQ3_XS` and `Q2_K`, 128 greedy tokens, two rounds, default vs `NEXUS_LOWBIT_NATIVE=1 NEXUS_KQUANT_NATIVE=1`; record decode tok/s, peak memory, time to first token | Native decode at least 1.0x of default on both files (then propose default-on); memory about a third. **Passed 2026-12-22**, see [the result](#bml-pc-1-result) |
 | `BML-PC-2` | Batched short verify | A MoE larger than half the RAM with speculative decoding, `NEXUS_BATCHED_VERIFY=1` vs off; tok/s and `expert_passes` (`NEXUS_LAYER_PROFILE=1`) | Same tokens; tok/s not below off. Blocked until such a model is on the PC |
 | `BML-PC-3` | Compressed latent KV on an MLA model: does `NEXUS_KV_DTYPE=f16` or `int8c` lose facts or code quality against `f32`? | DeepSeek-Coder-V2-Lite-Instruct `Q4_K_M`, three settings, needle check (9 cases each) and LiveCodeBench v6 smoke set. Exact commands: [BML-PC-3 steps](#bml-pc-3-steps) | Needle: `f16` and `int8c` find every needle that `f32` finds. LCB: no more than one problem below `f32`, and not below it on a rerun. KV bytes about 50 % (`f16`) and about 27 % (`int8c`) of `f32` |
+| `BML-PC-4` | Which other low-bit formats are faster in place on the PC? | Files `Q3_K_M`, `IQ4_XS`, `IQ2_M` and again `IQ3_XS` and `Q2_K` of the model of `BML-PC-1` ([list](#bml-pc-4-files)); the copy (`NEXUS_LOWBIT_NATIVE=0`) against in place (both switches at `1`); a short prompt and one of about 1,000 tokens; 128 greedy tokens; two rounds. Record load time, first token, decode tok/s, peak memory and the hash of each output | A format becomes a default when, in both rounds, decode is at least 1.10x of the copy, an answer of 256 tokens to the long prompt is complete no later than from the copy, and peak memory is below half |
+
+### BML-PC-1 result
+
+Reported by the PC test pass on 2026-12-22 (Ryzen 5900X, Windows 11, engine `089cf17a`, quiet, two rounds). Every output
+is byte for byte the output of the first run at `9cc0d4cb8`.
+
+| | Decode, copy | Decode, in place | Peak memory, copy / in place |
+|---|---|---|---|
+| `Q2_K` | 13.5 / 13.8 tok/s | 29.4 / 28.3 tok/s (2.18x / 2.05x) | 2,355 / 728 MiB |
+| `IQ3_XS` | 11.0 / 12.9 tok/s | 12.7 / 16.7 tok/s (1.15x / 1.29x) | 2,407 / 781 MiB |
+
+Both files pass the bar. What follows from it:
+
+- **`Q2_K` files run in place by default** on a CPU with AVX2. `NEXUS_LOWBIT_NATIVE=0` goes back to the copy.
+- **`IQ3_XS` files are still copied.** Their gain is small and varies between rounds. The bar said nothing about long prompts, so
+  those were measured in the cloud afterwards: `Q2_K` in place reads 1,236 tokens as fast as the copy, `IQ3_XS` 1.2x to 1.5x
+  slower. On the PC in place saves about 12 to 18 ms per written token for `IQ3_XS`, so several seconds of extra reading
+  need an answer of hundreds of tokens to pay off.
+- **The first token** comes 35 to 92 ms later for `Q2_K` and 126 to 249 ms later for `IQ3_XS` after a short prompt.
+
+All numbers and the reason for the later first token: [the feature page](../features/native-lowbit-kernels.md#6-measured-results).
+
+### BML-PC-4 files
+
+All from `bartowski/Qwen2.5-Coder-1.5B-Instruct-GGUF` (Apache-2.0), revision `1af47f78b1f9b0c242fabe43f7a365d5a67f3207`. Sizes and
+SHA-256 are from the Hugging Face record, read on 2026-12-22. The first two files are already on the PC; the other three are
+2.3 GB of downloads that need a go-ahead first.
+
+| File (`Qwen2.5-Coder-1.5B-Instruct-…`) | Bytes | SHA-256 |
+|---|---|---|
+| `Q2_K.gguf` | 676,305,184 | `f2fb79a783a0ee3fc7175b750c94649cc942bf98e8fd35587812be8b191b5c23` |
+| `IQ3_XS.gguf` | 731,699,488 | `5ebc644352f2832e3904b7d6d014fe659d89b98f19a95f83a33ee2a71bcff8b9` |
+| `Q3_K_M.gguf` | 824,178,976 | `0136801c84c9bb39f2e028a069f6b02a0a284073363550cea1a2ae5f2900c4d3` |
+| `IQ4_XS.gguf` | 895,732,000 | `aef1c721b1624ccce701144d6908f01ac24cd17e33dc70a47ab37a3417458750` |
+| `IQ2_M.gguf` | 601,055,008 | `2b00b44724cb877ee442a190bec473eb7c50c5837ecf19fdd9fc3f0f48d94c39` |
+
+The long prompt must be a new text in every run, because the server keeps the prefix of earlier prompts.
 
 ### BML-PC-3 steps
 

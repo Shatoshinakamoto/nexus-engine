@@ -88,6 +88,7 @@ pub(crate) async fn call_collect(
         body,
         wants_thinking: false,
         session: None,
+        think_budget: None,
     };
     let r = attempt(state, cfg, &job, cand, &n, None, &tx, true).await;
     drop(tx);
