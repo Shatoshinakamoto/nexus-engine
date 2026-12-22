@@ -197,6 +197,12 @@ async fn api_chat_gets_nxdb_store_context() {
     let (_, auto) = post(&base, "/api/chat", chat(q, json!({}))).await;
     let auto = json_of(&auto);
     assert_eq!(auto["nexus_nxdb"]["store"], "notes", "{auto}");
+    // One request can do without automatic stores; a remote caller of the P2P-AI profile always does.
+    let without = json!({"nexus_auto_context": false});
+    let (_, bare) = post(&base, "/api/chat", chat(q, without)).await;
+    let bare = json_of(&bare);
+    assert!(bare.get("nexus_nxdb").is_none(), "{bare}");
+    assert_eq!(bare["prompt_eval_count"].as_u64(), Some(p0), "{bare}");
     // Relevance floor (default 0.5): an off-topic question gets no store passages.
     let (st, off) = post(
         &base,
