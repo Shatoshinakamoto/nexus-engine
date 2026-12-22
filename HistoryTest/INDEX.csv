@@ -2755,3 +2755,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_153209Z_claude-rust_b2740c8,2026-12-22T15:32:09Z,claude-rust,b2740c8,claude/project-thread-l0hj4z,cloud container,pass,1404,0,,Dialogs name the real protection; --sandbox on refuses without a sandbox
 2026-12-22_153554Z_bench_da3b86c,2026-12-22T15:35:54Z,bench,da3b86c,,cloud container,pass,,,,"Hugging Face job of nexus-p2p-network with the strict nexus-bench, provider waits when Hugging Face says too many reques"
 2026-12-22_154031Z_mcp-gateway_75575ae,2026-12-22T15:40:31Z,mcp-gateway,75575ae,,cloud container,pass,668,0,6,"Ask me first on read-only tools: gateway, CLI and live proxy check"
+2026-12-22_155527Z_runtime_012e10d,2026-12-22T15:55:27Z,runtime,012e10d,,cloud container,pass,38,0,1,"Runtime tests that use the catalog index, after the score fix, on the merged tree"

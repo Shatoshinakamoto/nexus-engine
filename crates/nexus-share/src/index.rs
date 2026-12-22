@@ -1699,10 +1699,8 @@ mod tests {
         for before in [0, 1] {
             {
                 let db = Connection::open(&p).unwrap();
-                db.execute_batch(&format!(
-                    "DELETE FROM item_single_file; PRAGMA user_version = {before};"
-                ))
-                .unwrap();
+                db.execute_batch("DELETE FROM item_single_file;").unwrap();
+                db.pragma_update(None, "user_version", before).unwrap();
             }
             let ix = Index::open(&p).unwrap();
             let n: i64 = ix
