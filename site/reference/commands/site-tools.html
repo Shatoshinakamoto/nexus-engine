@@ -166,6 +166,9 @@ a picture. The mark holds the parser's message and the first lines of the block,
 document. Fix the block there and rebuild. Common causes: a <code>;</code> inside the text of a sequence-diagram message (use a
 comma), and a bracket, slash or <code>|</code> inside flowchart text that is not in double quotes (write <code>A[&quot;text (x)&quot;]</code> and
 <code>--&gt;|&quot;label (x)&quot;|</code>). The marks are not uploaded to the public site. Tests: <code>node --test site/tools/check-diagrams.test.mjs</code>.</p>
+<p>The build also keeps the signs <code>&lt;</code> and <code>&gt;</code> of flowchart labels. Mermaid drops a <code>&gt;</code> there and takes <code>&lt;id&gt;</code> for a tag, so
+&quot;rank &gt;= R&quot; was drawn as &quot;rank = R&quot;. Since 2026-12-22 both signs are handed over as text, and a drawing in which one is
+missing is refused like a block that cannot be read. You can write the signs as they are.</p>
 <h2 id="servemjs"><code>serve.mjs</code></h2>
 <div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node site/tools/serve.mjs [--port 8080] [--host 127.0.0.1]</code></pre></div>
 <div class="table-wrap"><table>

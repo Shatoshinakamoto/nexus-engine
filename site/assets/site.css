@@ -189,6 +189,7 @@ table.tasks td:nth-child(4) { min-width: 260px; color: var(--text-2); }
 .math-block { overflow-x: auto; margin: 0 0 1.1em; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); text-align: center; }
 math { font-size: 1.08em; }
 .math-block math { font-size: 1.2em; }
+.math-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
 
 .diagram { margin: 0 0 1.3em; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-2); overflow-x: auto; text-align: center; }
 .diagram img { max-width: 100%; height: auto; vertical-align: middle; }

@@ -1,3 +1,13 @@
+## 2026-12-22 - Public site: diagrams keep their < and > signs
+
+### Fixed
+- 51 flowcharts said something else than their document. Mermaid drops a `>` in a label and takes `<id>` for a tag, so
+  "rank >= R" was shown as "rank = R". The build now hands both signs over as text, and it refuses a drawing that lost
+  one ([site tools](commands/site-tools.md)).
+- A long formula inside a sentence, or a long address, no longer makes a page wider than a phone.
+
+Run: @@RUN@@
+
 ## 2026-12-22 - Documentation: about 40 statements corrected against the code
 
 While the guide pages of the public site were written, each statement they took from `docs/` was checked against the code
