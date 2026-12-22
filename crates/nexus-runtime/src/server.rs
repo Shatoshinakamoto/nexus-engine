@@ -4141,6 +4141,14 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     tokio::spawn(crate::passive_scheduler::run_loop(Arc::clone(&state)));
     // OGEC-7: releases idle generator engines (NEXUS_GEN_IDLE_SECS, NEXUS_GEN_FREE_FLOOR_MB; 0 turns a rule off).
     tokio::spawn(crate::ogec_lazy::run_loop(Arc::clone(&state)));
+    // SWM-20: a swarm folder outside the usual place (a NEXUS Desktop copy with its own data folder) is made private
+    // before any task below can write into it. SECURITY: a failure is not fatal here, because every key and secret
+    // is also written as a private file or not at all (CWE-732).
+    if let Some(p) = crate::swarm_api::default_settings_path() {
+        if let Err(e) = crate::swarm_api::prepare_settings_folder(&p) {
+            eprintln!("[nexus-runtime] {e}; the peer swarm cannot be turned on there");
+        }
+    }
     // SWM-9: the peer swarm (does nothing until the user turns it on with consent; NEXUS_SWARM_NETWORK=0 keeps it
     // off whatever the settings say).
     tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));

@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The community sharing hub · NEXUS Engine</title>
+<meta name="description" content="Publish and find skills, tool packs, LoRA adapters, datasets and models as signed packages. Search, fit grades, the publish wizard with its secret cleaning, licence rules, votes and the optional public IPFS connection.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="The community sharing hub">
+<meta property="og:description" content="Publish and find skills, tool packs, LoRA adapters, datasets and models as signed packages. Search, fit grades, the publish wizard with its secret cleaning, licence rules, votes and the optional public IPFS connection.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group" open><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html" aria-current="page">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Scores, sharing and licences</span><span class="sep">/</span><span>The community sharing hub</span></p>
+<article class="content prose">
+<h1 id="the-community-sharing-hub">The community sharing hub</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">The programs were tested end to end in cloud containers. Checks on Windows found faults that are fixed since; the last two fixes are not checked again on Windows yet, and no Windows run is archived.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/peer-swarm.html">See it move: "Peer swarm: discovery, NAT and slice exchange"</a><a class="pill" href="../reference/features/community-sharing-hub.html">Full reference: Community sharing hub</a><a class="pill" href="../reference/features/tool-share-connector.html">Full reference: Tool-share connector (desktop Phase 10)</a><a class="pill" href="../reference/features/skill-import.html">Full reference: Skill import</a><a class="pill" href="../reference/commands/nexus-share.html">Full reference: nexus-share</a><a class="pill" href="../reference/files/share-package-format.html">Full reference: Share package format</a><a class="pill" href="../tutorials/peer-swarm-and-network-training.html">Follow along: Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>You can turn a folder on your computer into a signed package that other people can check, fetch and install. A
+signature is a digital seal: if one byte changes, the seal no longer fits. The folder can hold a skill, a set of tools,
+a small add-on for a model (a LoRA adapter), a prompt or a whole model. Before anything is signed, NEXUS
+looks for passwords, keys and personal details in the text files. A package stays on your computer until you switch on
+a way to share it and press another button.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li><strong>Publish</strong> a folder as one of 13 package kinds, for example skill, tool pack, LoRA adapter, workflow or model.</li>
+<li><strong>Find</strong> packages by words, kind, licence, size or &quot;fits my models&quot;.</li>
+<li><strong>Install</strong> a package. Its signature, its file list and every file are checked again first.</li>
+<li><strong>Check a LoRA adapter</strong> against the models you have, before you download it.</li>
+<li><strong>Vote</strong> whether a package works for you.</li>
+<li><strong>Lend a tool</strong>: on the Tools page, under Share, let members of a P2P-AI project call tools that run on your computer.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Publish wizard, search in your own list</td>
+<td>On, marked Experimental</td>
+<td>Swarm &amp; Graph page, cards &quot;Publish to the community&quot; and &quot;Community&quot;</td>
+</tr>
+<tr>
+<td>Sharing with other computers (seeding, fetching from peers)</td>
+<td>Off</td>
+<td>Turn the peer swarm on with its consent text, then the switch &quot;Share community packages&quot;, or <code>nexus-runtime swarm set share_community on</code></td>
+</tr>
+<tr>
+<td>Community hub (a server that lists packages)</td>
+<td>Off, no address is set</td>
+<td>&quot;Set up a hub&quot; in the card &quot;Community hub&quot;; works without the peer swarm</td>
+</tr>
+<tr>
+<td>Public IPFS (an open file network)</td>
+<td>Off</td>
+<td>The switch &quot;Also use public IPFS&quot;, or <code>NEXUS_SHARE_IPFS=on</code>; works without the peer swarm, refused in Offline Mode</td>
+</tr>
+<tr>
+<td>Datasets</td>
+<td>Off, for packing and for installing</td>
+<td><code>NEXUS_SHARE_DATASETS=on</code></td>
+</tr>
+<tr>
+<td>Lending tools to a P2P-AI project</td>
+<td>Off</td>
+<td>Start the runtime with <code>--enable-p2p-control</code>, set <code>NEXUS_MCP_GATEWAY_URL</code> and <code>NEXUS_MCP_GATEWAY_TOKEN</code>, then press &quot;Start sharing&quot;; the P2P-AI server needs <code>GATEWAY_TOOL_SHARES=on</code></td>
+</tr>
+<tr>
+<td>Votes</td>
+<td>Command line only, there is no button in the desktop app</td>
+<td><code>nexus-share vote</code> and <code>nexus-share votes</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-publishing-works-step-by-step">How publishing works, step by step</h2>
+<ol>
+<li>Open &quot;Publish to the community&quot;, choose the folder and the kind, and fill in name, version, title, summary and
+licence.</li>
+<li>Press &quot;Check folder&quot;. This is a rehearsal: nothing is signed and no copy is kept. You see the number of files, and for
+each finding the file, the line and the sort of secret. The secret itself is never shown.</li>
+<li>If something was found, &quot;Sign package&quot; stays blocked until you turn on &quot;Publish the cleaned copy&quot;. NEXUS then packs a copy
+with the findings replaced. Your own files are never changed.</li>
+<li>Press &quot;Sign package&quot;. You get a manifest (the signed list of contents) and one content file. The seal is an Ed25519
+signature. &quot;Add a post-quantum signature&quot; adds a second one, <code>ML-DSA-65</code>, meant to hold against future quantum
+computers.</li>
+<li>Press &quot;Seed to the community&quot; if other computers may fetch it from yours, or &quot;List on the hub&quot; if you set a hub.</li>
+</ol>
+<p>You can also share only a link to the original.</p>
+<h2 id="how-search-and-fit-grades-work">How search and fit grades work</h2>
+<p>Search looks at the list on <strong>your</strong> computer: packages you seeded, installed, pasted in or loaded from a hub. There is
+no search across all computers without a hub. A package you fetch from other computers is also passed on from yours, as
+long as sharing is on.</p>
+<p>A LoRA adapter only works on models with the same inner shapes. &quot;Check against my models&quot; reads the shape information in
+the file headers and gives each of your models a grade:</p>
+<ul>
+<li>&quot;Made for this model&quot;, &quot;Same weights, other format&quot; and &quot;Compatible variant&quot;: every layer the adapter changes exists with
+the right size, so it should load. A compatible variant can still give different results.</li>
+<li>&quot;Same family, probably will not load&quot;, &quot;Others report it works&quot; and &quot;Cannot tell&quot;: the shapes could not be compared.</li>
+<li>&quot;Does not fit this model&quot;: a layer is missing or has another size, or the model family is another one.</li>
+</ul>
+<p>The check says nothing about quality.</p>
+<h2 id="licence-rules-and-votes">Licence rules and votes</h2>
+<p>For <strong>models and datasets</strong>, the licence decides what is possible. When the licence is unknown, or does not allow
+passing the files on, the package can only be a link to the original source, and seeding it is refused. When the licence asks for
+credit, the package must hold a licence or notice file. Other kinds carry a licence label, but this gate does not check
+them. How NEXUS reads licences is on the page <a href="licences-and-routing.html">licences and routing</a>.</p>
+<p>A vote is a small signed file that says &quot;works&quot; or &quot;broken&quot; for one version of a package. One key counts once per version
+and tested model, the newest vote wins, and the publisher's own key is ignored. You pass vote files on yourself; the
+desktop app does not use them yet.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>Every block is compared with its fingerprint before it is stored, and a peer that sends a wrong block is dropped for that
+download (CWE-345, CWE-494).</li>
+<li>Model files in pickle format and native programs are refused in every kind (CWE-502). Scripts are allowed only in
+skills and tool packs, with a &quot;Contains scripts&quot; label, and nothing runs when you install.</li>
+<li>File names follow a short allow-list, links are refused and an install goes into a new folder (CWE-22, CWE-59).</li>
+<li>NEXUS creates the signing key as a file for your user account only, and refuses it when other users can read it
+(CWE-732).</li>
+<li>README files are shown without HTML, scripts or remote pictures (CWE-79).</li>
+<li>A lent tool that can change something waits for your yes under &quot;Waiting for you&quot;. Tools that only read run
+<strong>without asking</strong>, so lend only those whose answers the whole project may see.</li>
+</ul>
+</div></aside>
+<h2 id="what-was-measured">What was measured</h2>
+<p>All of these ran in cloud containers.</p>
+<ul>
+<li>Two and three real swarm nodes passed a signed package on, also after the first publisher had left, and shut out a bad
+peer: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_092018Z_share_129f267/RUN.md" rel="noopener noreferrer" class="src-link">passed</a>.</li>
+<li>Two real runtimes and a real hub, with a withdrawn package and wrong keys:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md" rel="noopener noreferrer" class="src-link">36 of 36 checks passed</a>. The browser check in the same
+run passed 287 steps and failed 2 that belong to other features.</li>
+<li>Fit grades over HTTP on a real runtime: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_125827Z_share_a9c3d75/RUN.md" rel="noopener noreferrer" class="src-link">50 checks passed</a>.</li>
+<li>A real published LoRA for Qwen2.5 0.5B was graded as a compatible variant of the 0.5B model and as not fitting the 1.5B
+model. The IPFS program Kubo computed
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_062006Z_share-real_78acd7f/RUN.md" rel="noopener noreferrer" class="src-link">the same package address</a>.</li>
+</ul>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>The secret search uses patterns and can miss a secret in an unusual form. Files that are not text are not searched; the
+review lists them.</li>
+<li>On Windows, skills with Windows line endings were refused, and a second copy of the app used the first copy's signing
+key. Both are fixed and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_134540Z_share_8b4645a/RUN.md" rel="noopener noreferrer" class="src-link">checked in the cloud</a>, but not yet
+again on Windows.</li>
+<li>Listings from other computers reach you only through a hub or a pasted manifest. A hub sees what you ask for and can
+hide listings, but it can't forge them.</li>
+<li>The licence is what the publisher claims. NEXUS checks the claim against its rules, not whether it is true.</li>
+<li>Public IPFS services can see which package you ask for. Computers in the swarm can see that you share something.</li>
+<li>Datasets must be <code>.jsonl</code>, <code>.csv</code> or <code>.tsv</code> files; Parquet is not accepted.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p>A rehearsal, which signs nothing. A skill folder needs one <code>SKILL.md</code> that starts with a name and a description:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build -p nexus-share   <span class="hljs-comment"># makes target/debug/nexus-share</span>
+nexus-share pack ./my-skill --dry-run --kind skill --name my-skill --version 1.0.0 \
+  --title <span class="hljs-string">&quot;My skill&quot;</span> --summary <span class="hljs-string">&quot;What it helps with.&quot;</span> --licence MIT</code></pre></div>
+<p>Now sign it, check it and install it:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-share pack ./my-skill --out ./my-skill-pkg --kind skill --name my-skill --version 1.0.0 \
+  --title <span class="hljs-string">&quot;My skill&quot;</span> --summary <span class="hljs-string">&quot;What it helps with.&quot;</span> --licence MIT --key-dir ~/.nexus/share-keys
+nexus-share verify ./my-skill-pkg
+nexus-share install ./my-skill-pkg --to ./my-skill-installed</code></pre></div>
+<p><code>nexus-catdb --db skills.db skills import --from DIR --collection NAME</code> reads a folder of skills into a local database as
+plain text and never runs their scripts.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-share/src/lib.rs" rel="noopener noreferrer" class="src-link">crates/nexus-share</a>: packages, licences, fit grades, search, votes.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/share_routes.rs" rel="noopener noreferrer" class="src-link">share_routes.rs</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/share_hub.rs" rel="noopener noreferrer" class="src-link">share_hub.rs</a>
+and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/share_ipfs.rs" rel="noopener noreferrer" class="src-link">share_ipfs.rs</a>: the runtime side.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/CommunityPublish.tsx" rel="noopener noreferrer" class="src-link">CommunityPublish.tsx</a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/CommunityShare.tsx" rel="noopener noreferrer" class="src-link">CommunityShare.tsx</a>: the desktop cards.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/tool_share_connector.rs" rel="noopener noreferrer" class="src-link">tool_share_connector.rs</a>: lending tools.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-catdb/src/skills.rs" rel="noopener noreferrer" class="src-link">skills.rs</a>: the local skill import.</li>
+<li>Full description: <a href="../reference/features/community-sharing-hub.html">community sharing hub</a> and
+<a href="../reference/commands/nexus-share.html">nexus-share command</a>.</li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/benchmark-scores.html"><span>Previous</span>Benchmark scores you can check</a><a class="pager-next" href="../learn/licences-and-routing.html"><span>Next</span>Licences and routing with the 9router tab</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-publishing-works-step-by-step">How publishing works, step by step</a></li><li class="toc-l2"><a href="#how-search-and-fit-grades-work">How search and fit grades work</a></li><li class="toc-l2"><a href="#licence-rules-and-votes">Licence rules and votes</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -7,7 +7,7 @@ CWE-59, CWE-345, CWE-400, CWE-732, CWE-770, NIST AC-3, NIST SI-7.
 
 | File | What it holds | Written by | Read by | Format |
 |---|---|---|---|---|
-| `model-hashes.json` | the SHA-256 of each model file that was read for an exact match, with the file's size and change time | `POST /v1/nexus/swarm/share/fit` (the desktop button "Check for an exact match") | the fit routes and the search filter `fits=mine` | JSON object: model file name to `{"bytes", "changed_ms", "sha256"}` |
+| `model-hashes.json` | the SHA-256 of each model file that was read for an exact match, with the file's size and change time. Only models that are one file: a model split into several files has no single SHA-256 that an adapter could name, so it is never read for this and never listed here (since 2026-12-22) | `POST /v1/nexus/swarm/share/fit` (the desktop button "Check for an exact match") | the fit routes and the search filter `fits=mine` | JSON object: model file name to `{"bytes", "changed_ms", "sha256"}` |
 | `lineage.json` | optional: which model files are the same weights in another format (the graph `nexus-share fit --lineage` reads) | nothing in the runtime writes it; the owner may place it | the fit routes | JSON object: `nodes` (SHA-256 to `name`, `family`, `architecture`) and `edges` (`child`, `parent`, `relation`, `source`) |
 
 Example `model-hashes.json` (placeholder values):

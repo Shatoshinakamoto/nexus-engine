@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmark scores you can check · NEXUS Engine</title>
+<meta name="description" content="How NEXUS measures a model, signs the result, works out one score from many tests, keeps scores apart per kind of computer, picks the smallest installed model that is good enough, and shares records without a server.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Benchmark scores you can check">
+<meta property="og:description" content="How NEXUS measures a model, signs the result, works out one score from many tests, keeps scores apart per kind of computer, picks the smallest installed model that is good enough, and shares records without a server.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group"><summary>Start here <span class="count">3</span></summary><ul><li><a href="../learn/full-stack-architecture.html">Full-stack architecture across all 11 Rust crates, TypeScript packages and NEXUS Desktop</a></li><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group"><summary>The model runtime <span class="count">2</span></summary><ul><li><a href="../learn/mathematical-foundations.html">Mathematical foundations of NEXUS Engine</a></li><li><a href="../learn/serving-engine-kv-batching-speculative.html">The serving engine — Paged KV, continuous batching, speculative decoding, and Gated DeltaNet</a></li></ul></details>
+<details class="side-group"><summary>Running big models <span class="count">2</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li><li><a href="../learn/low-bit-and-experts.html">Running big models with less memory</a></li></ul></details>
+<details class="side-group"><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group"><summary>Model files and formats <span class="count">4</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li><li><a href="../learn/native-backends-and-backports.html">Native backends, format backports and the unified format matrix</a></li><li><a href="../learn/model-detection-and-unx.html">Model detection, tagging, and the .nxm v2.1 composite container</a></li></ul></details>
+<details class="side-group"><summary>Making and changing models <span class="count">2</span></summary><ul><li><a href="../learn/model-production-growth-and-dp.html">Model production, growth, fusion, differential privacy, and Byzantine-robust aggregation</a></li><li><a href="../learn/distillation.html">Distillation, a stronger model teaches a weaker one</a></li></ul></details>
+<details class="side-group"><summary>Agents and tools <span class="count">7</span></summary><ul><li><a href="../learn/tool-calls.html">How models call tools</a></li><li><a href="../learn/terminal-agent.html">The nexus terminal agent</a></li><li><a href="../learn/develop-and-coordinator.html">The Develop tab and coordinator workflows</a></li><li><a href="../learn/browser-agent.html">The browser agent and remote hands</a></li><li><a href="../learn/documents-and-notebook.html">Reading documents and asking your own sources</a></li><li><a href="../learn/memory-and-learning.html">What NEXUS can remember and learn</a></li><li><a href="../learn/quality-and-docs-hub.html">The quality hub and the documenter</a></li></ul></details>
+<details class="side-group"><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details>
+<details class="side-group" open><summary>Scores, sharing and licences <span class="count">4</span></summary><ul><li><a href="../learn/benchmark-scores.html" aria-current="page">Benchmark scores you can check</a></li><li><a href="../learn/community-hub.html">The community sharing hub</a></li><li><a href="../learn/licences-and-routing.html">Licences and routing with the 9router tab</a></li><li><a href="../learn/settings-share-codes.html">Export, import and share your settings</a></li></ul></details>
+<details class="side-group"><summary>Desktop, security and operations <span class="count">4</span></summary><ul><li><a href="../learn/sandbox-and-mcp-security.html">Sandbox isolation, MCP gateway security, safeguards and supply-chain verification</a></li><li><a href="../learn/configuration-master-guide.html">Configuration master guide: JSON policies, CLI flags and NEXUS_* environment variables</a></li><li><a href="../learn/desktop-cogentic-and-safeguards.html">NEXUS Desktop, token packing, failure memory, Cogentic proof search, quorums, safeguards, and media provenance</a></li><li><a href="../learn/credits.html">Credits, Licences &amp; Acknowledgments</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Scores, sharing and licences</span><span class="sep">/</span><span>Benchmark scores you can check</span></p>
+<article class="content prose">
+<h1 id="benchmark-scores-you-can-check">Benchmark scores you can check</h1>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Scoring, signing and picking were tested on Linux in a cloud container; the desktop card was not clicked through on Windows, and sharing between computers on different networks was not tested.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/peer-swarm.html">See it move: "Peer swarm: discovery, NAT and slice exchange"</a><a class="pill" href="../reference/features/network-benchmark-scoring.html">Full reference: Network benchmark scoring</a><a class="pill" href="../reference/features/benchmark-record-swarm.html">Full reference: Benchmark records between peers</a><a class="pill" href="../reference/features/benchmark-archive.html">Full reference: Benchmark archive (HistoryTest/benchmarks/)</a><a class="pill" href="../reference/features/answer-confidence.html">Full reference: Answer confidence</a><a class="pill" href="../tutorials/peer-swarm-and-network-training.html">Follow along: Inspect peer swarms &amp; federated network training (.nxu / .nxz)</a></p></div>
+
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A benchmark is an exam for a model: a fixed list of questions with known answers. Anyone can write &quot;my model scored 90 %&quot;, so a bare number proves little. NEXUS writes each result into a small file with a digital signature, which shows whose key signed it and that nobody changed it afterwards. From these files anyone can work out the same score again. Your computer can then pick the smallest model it has that reached the score you ask for.</p>
+</div></aside>
+<h2 id="what-you-can-do-with-it">What you can do with it</h2>
+<ul>
+<li>Run five known tests against a model on your computer: GSM8K, <code>MATH-500</code>, BBH, IFEval and MMLU-Pro.</li>
+<li>Sign the result, check other people's results, and work out scores from a folder of them.</li>
+<li>Compare results per kind of computer.</li>
+<li>Ask which is the smallest installed model that meets a minimum score.</li>
+<li>Swap signed records with other computers directly.</li>
+</ul>
+<h2 id="what-is-on-and-what-is-off">What is on and what is off</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>How to switch it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signing, checking and scoring</td>
+<td>Runs only when you call it</td>
+<td>The command <code>nexus-bench</code>, built with cargo. It has no network access</td>
+</tr>
+<tr>
+<td>&quot;Score on this computer&quot;</td>
+<td>Off until you set it up. Desktop card not tested on Windows</td>
+<td>Set <code>NEXUS_BENCH_PICK_KEY</code> (your public key) and <code>NEXUS_BENCH_PICK_RESULTS</code> (the full path of your folder with signed results), then restart the runtime. The card is on the Swarm page</td>
+</tr>
+<tr>
+<td>Sharing records with other computers</td>
+<td>Off by default, experimental, not tested on Windows</td>
+<td>Turn on the swarm (the link to other computers), then <code>share_community</code>, then <code>share_bench</code>. In the app: &quot;Share benchmark results&quot;</td>
+</tr>
+<tr>
+<td>Scores per kind of computer</td>
+<td>Runs only when you call it</td>
+<td><code>nexus-bench host export</code>. The app does not show it</td>
+</tr>
+<tr>
+<td>Answer confidence</td>
+<td>On, a measurement only</td>
+<td>Nothing to do. It is in the <code>nexus_telemetry</code> part of answers that are sent whole, not streamed</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-a-score-is-worked-out">How a score is worked out</h2>
+<ol>
+<li><strong>One test becomes one number.</strong> For tests that count right answers, NEXUS asks how much of the way from guessing to perfect the model went: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><mo stretchy="false">(</mo><mi>r</mi><mo>−</mo><mi>f</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><mi>c</mi><mo>−</mo><mi>f</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">g = (r - f) / (c - f)</annotation></semantics></math></span>. Here <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> is the result, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi></mrow><annotation encoding="application/x-tex">f</annotation></semantics></math></span> the score of pure guessing and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span> the best possible score. With four choices, guessing gives 25 %. A model with 60 % right has closed 46.7 % of the gap.</li>
+<li><strong>The source sets the weight.</strong> A result counts fully only when a second, different key found about the same.</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Label shown</th>
+<th>Meaning</th>
+<th>Weight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verified (network)</td>
+<td>Two different keys agree within their error ranges</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>One signed run</td>
+<td>0.9</td>
+</tr>
+<tr>
+<td>Imported, independent</td>
+<td>Published by someone other than the maker</td>
+<td>0.85</td>
+</tr>
+<tr>
+<td>Imported, self-reported</td>
+<td>Published by the maker of the model</td>
+<td>0.6</td>
+</tr>
+<tr>
+<td>Unverified claim</td>
+<td>No usable source</td>
+<td>Shown, never counted</td>
+</tr>
+</tbody>
+</table></div>
+<ol start="3">
+<li><strong>Tests are grouped by skill,</strong> such as maths or following instructions. The skills of one kind of model, such as text models, then make a type score. A weak skill pulls it down more than a strong one lifts it.</li>
+<li><strong>Thin evidence is marked.</strong> A type score is called provisional with fewer than 3 tests (<code>MIN_BENCHMARKS</code>), fewer than 300 known questions (<code>MIN_ITEMS</code>), or when the tested skills make up less than 60 % of the weight (<code>MIN_COVERAGE</code>).</li>
+<li><strong>The Universal Score</strong> runs from 0 to 1000 and also rewards breadth. It is left out while every type score is still provisional.</li>
+</ol>
+<p>Speed, memory and token use are shown beside the score. They never change it. The rules have a version name, <code>NBS-2026.4</code>, so old and new scores are not mixed up.</p>
+<h2 id="scores-per-kind-of-computer">Scores per kind of computer</h2>
+<p>You may want to know how a model did on a computer like yours. <code>nexus-bench host export</code> groups results by model and hardware class. It lists how many computers tested it and the worst, middle and best result. One key counts as one computer, and only its newest run counts, so a lucky old run cannot hide a bad new one. The hardware class is what the tester wrote down. NEXUS cannot prove it.</p>
+<h2 id="picking-the-smallest-model-that-is-good-enough">Picking the smallest model that is good enough</h2>
+<p>You name a test and a minimum. NEXUS sorts your installed model files by size, smallest first, and takes the first one whose own signed result reaches the minimum. Only results signed with this computer's key count. By default they must cover at least 100 questions and be at most 30 days old. With &quot;Sure to reach it&quot; on, the lower end of the 95 % range must reach the minimum too. When no model passes, the answer is empty and gives a reason for each file. The first search can take a while, because NEXUS reads whole model files to be sure which model each one is.</p>
+<h2 id="what-was-measured">What was measured</h2>
+<p>Everything here ran in a Linux cloud container, without a graphics card.</p>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8/RUN.md" rel="noopener noreferrer" class="src-link">Qwen2.5-0.5B-Instruct in 4 bits</a> got 51 of 100 GSM8K questions right, 17 of 60 in <code>MATH-500</code>, 29 of 135 in BBH, 22 of 60 in IFEval and 7 of 60 in MMLU-Pro. With so few questions the true GSM8K value lies between about 41 and 61 %. In 34 questions of three tests (<code>MATH-500</code>, BBH and MMLU-Pro) no answer could be read, and these count as wrong. The text score was 92 of 1000 and provisional, so there was no Universal Score.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_105147Z_bench_13c75d5/RUN.md" rel="noopener noreferrer" class="src-link">A real runtime picked that model</a> at its real 51 %, and refused it when the minimum was 52 %.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md" rel="noopener noreferrer" class="src-link">The app's own request code</a> got the same answer from a real runtime.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_124503Z_bench_d1ccc43/RUN.md" rel="noopener noreferrer" class="src-link">The export per kind of computer</a> matched values worked out by hand for nine made-up computers.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-06_105334Z_runtime-confidence_788fb13/RUN.md" rel="noopener noreferrer" class="src-link">Answer confidence</a> told right next words from wrong ones better than chance: 0.841 and 0.822 for two small models, where 0.5 is a coin toss and 1 is perfect.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_121223Z_bench_a5d0512/RUN.md" rel="noopener noreferrer" class="src-link">The check for cheats</a> also shows its limit: two admitted keys that work together can get an honest checker marked down.</li>
+</ul>
+<h2 id="how-records-travel-without-a-server">How records travel without a server</h2>
+<p>With sharing on, your computer asks its peers once a minute which records they hold and fetches the missing ones. Each record is checked before it is stored: the content must match its name and the signature must fit. A peer that sends a changed record gets a strike. Results are kept for 90 days, jobs for 30. The store stops at 50,000 records or 512 MiB, and one signer may fill at most a tenth of the records.</p>
+<aside class="callout secure"><p class="callout-title">How it is kept safe</p><div class="callout-body">
+<ul>
+<li>Every record has an Ed25519 signature over one exact text (CWE-347, NIST <code>SI-7</code>). With <code>--pq</code> a second signature is added that is meant to hold against quantum computers.</li>
+<li>A better result from another computer never counts as this computer's score (CWE-345).</li>
+<li>Every doubt while picking leads to a refusal, not a guess (CWE-636).</li>
+<li>The pick route and the sharing routes need the management token.</li>
+<li><code>nexus-bench</code> opens no network connection. Links in imported results are shown, never fetched.</li>
+</ul>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
+<ul>
+<li>A signature proves which key signed a result, not that the result is true. One person can own two keys, so &quot;Verified (network)&quot; is only as good as the keys behind it.</li>
+<li>Shared records are public to your peers and cannot be called back.</li>
+<li>The pick is not used inside a chat request, and does not compare with other computers yet.</li>
+<li>Only single model files are found, not model folders.</li>
+<li>Answer confidence looks at single next words. It does not say whether an answer is correct.</li>
+<li>The five tests use NEXUS's own prompts and its own way to read the answer. The numbers can differ from published ones.</li>
+<li>None of the older results collected in the benchmark archive measured energy use.</li>
+</ul>
+</div></aside>
+<h2 id="try-it">Try it</h2>
+<p><code>KEYS</code> is a folder for your signing key, which is made on first use. <code>MODEL</code> and <code>CID</code> are the name and content id of the model. <code>nexus-share cid FILE</code> prints the content id, a fingerprint of the file. Your runtime must be running with that model.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build -p nexus-bench -p nexus-share
+<span class="hljs-built_in">export</span> PATH=<span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/target/debug:<span class="hljs-variable">$PATH</span>&quot;</span>
+<span class="hljs-built_in">mkdir</span> -p packs records
+python3 -I scripts/bench/nbs_adapters.py fetch gsm8k --out-dir src/gsm8k
+python3 -I scripts/bench/nbs_adapters.py items gsm8k --src src/gsm8k --out-dir items/gsm8k
+nexus-bench pack build items/gsm8k/spec.json --items items/gsm8k/items.jsonl --out-dir packs/gsm8k --key-dir KEYS
+python3 -I scripts/bench/nbs_adapters.py run --adapter gsm8k --pack packs/gsm8k \
+  --endpoint http://127.0.0.1:11436 --model MODEL --model-cid CID --out-dir runs/gsm8k --<span class="hljs-built_in">limit</span> 100 --seed 1
+nexus-bench sign-result runs/gsm8k/result.unsigned.json --key-dir KEYS --out records/gsm8k.json
+nexus-bench verify records/
+nexus-bench score records/</code></pre></div>
+<p><code>sign-result</code> prints your public key as <code>key</code>. That is the value for <code>NEXUS_BENCH_PICK_KEY</code>. Without a running runtime you can ask for a pick like this:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-bench host pick records/ --models-dir models --key KEY --benchmark gsm8k --min 0.5</code></pre></div>
+<p>All options: <a href="../reference/commands/nexus-bench.html">nexus-bench</a> and <a href="../reference/commands/nbs-runtime-pick-routes.html">the pick route</a>.</p>
+<aside class="callout source"><p class="callout-title">Where it lives in the code</p><div class="callout-body">
+<ul>
+<li>Records and signatures: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-bench/src/record.rs" rel="noopener noreferrer" class="src-link">record.rs</a>. Score: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-bench/src/score.rs" rel="noopener noreferrer" class="src-link">score.rs</a></li>
+<li>Picking and hardware export: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-bench/src/host.rs" rel="noopener noreferrer" class="src-link">host.rs</a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-bench/src/hardware.rs" rel="noopener noreferrer" class="src-link">hardware.rs</a></li>
+<li>Runtime routes: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/bench_pick.rs" rel="noopener noreferrer" class="src-link">bench_pick.rs</a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/bench_swarm.rs" rel="noopener noreferrer" class="src-link">bench_swarm.rs</a>. Desktop card: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/components/BenchPick.tsx" rel="noopener noreferrer" class="src-link">BenchPick.tsx</a></li>
+<li>Confidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/confidence.rs" rel="noopener noreferrer" class="src-link">confidence.rs</a></li>
+<li>More detail: <a href="../reference/features/network-benchmark-scoring.html">scoring</a> and <a href="../reference/features/benchmark-archive.html">the benchmark archive</a></li>
+</ul>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/network-training.html"><span>Previous</span>Network training</a><a class="pager-next" href="../learn/community-hub.html"><span>Next</span>The community sharing hub</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-you-can-do-with-it">What you can do with it</a></li><li class="toc-l2"><a href="#what-is-on-and-what-is-off">What is on and what is off</a></li><li class="toc-l2"><a href="#how-a-score-is-worked-out">How a score is worked out</a></li><li class="toc-l2"><a href="#scores-per-kind-of-computer">Scores per kind of computer</a></li><li class="toc-l2"><a href="#picking-the-smallest-model-that-is-good-enough">Picking the smallest model that is good enough</a></li><li class="toc-l2"><a href="#what-was-measured">What was measured</a></li><li class="toc-l2"><a href="#how-records-travel-without-a-server">How records travel without a server</a></li><li class="toc-l2"><a href="#try-it">Try it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../benchmarks/index.html">Benchmarks</a><a href="../test-history/index.html">TestHistory archive</a><a href="../roadmap/index.html">Roadmap and status</a><a href="../gallery/index.html">Screenshots</a><a href="../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

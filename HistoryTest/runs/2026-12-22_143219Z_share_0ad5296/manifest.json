@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e604c8f2c073d40ddc2094986ebe83185fab0bc0e5fc2475f1fbe96f0a6d35b8",
+   "size": 2116
+  },
+  "artifacts/rust-checks-2.sh": {
+   "sha256": "54f8efd3bb7f375e15207f1ce0730e60adeeed5f876150e62c0529e5866cd02b",
+   "size": 1696
+  },
+  "command.txt": {
+   "sha256": "1bb4ff1d07bf4c67c1aa667241e3880bdccf1c2a70b18c3f2da257a634e42bfe",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "3ecad0f8746d44456ed8f11019d6a795fa5560596bdaeb11d9a012a0246cd748",
+   "size": 276
+  },
+  "logs/output.log": {
+   "sha256": "954d554e693ea003949804c53d4b0095abb9973079bb714de87242f4e7532977",
+   "size": 2190
+  },
+  "results/summary.txt": {
+   "sha256": "14b7a2c1e5961a97dedad21691331a7d9e9141f622e70f2ff8c9f0b953f592bd",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "abd33778a6b6c7eb96426b4074a595bb6245cc3f4c8c1cc6782e68eca1669006",
+  "run_id": "2026-12-22_143153Z_desktop_0ad5296"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "0ad5296b8ceb1a6e09df7bbfc16523979b36e96c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-22T14:32:19Z",
+  "dirty": false,
+  "duration_s": 139.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_143219Z_share_0ad5296",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub PC fixes 3 to 5, CSH-59 and SWM-20: the Tauri app compiles, format check and clippy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50650df945067aaab3ebf94767104f55c0824908d0e79d3af4e6563634d979bc",
+   "size": 3188
+  },
+  "artifacts/rust-checks.sh": {
+   "sha256": "1976b64a77ac38846e8346253c0a91fdfb0273fdfc08bf4ce2dc4d42aaded472",
+   "size": 2665
+  },
+  "command.txt": {
+   "sha256": "05a30e03c596800a56f96b108202dd3f1f2c1e06c9aaf9d12cb229297b9313bf",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "04c098339841ac588970097e113bd7cc9c5c419f45f59204d088b7c9b2828b66",
+   "size": 400
+  },
+  "logs/output.log": {
+   "sha256": "a58d957fa64914b0e43d36007678f34e71e60ec80ad1bbc880873538d27435e3",
+   "size": 97739
+  },
+  "results/summary.txt": {
+   "sha256": "b01e3e3252220c7af95b28f25d9dab194830e30f17e236aca07cb828455fece7",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aadb478d313d684e228165adde30344a3ec0c4469fcade1e3df35cc9ff021b1c",
+  "run_id": "2026-12-22_141026Z_distil_19c040e"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "0ad5296b8ceb1a6e09df7bbfc16523979b36e96c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T14:22:59Z",
+  "dirty": false,
+  "duration_s": 488.8,
+  "exit_code": 101,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_142259Z_share_0ad5296",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 982,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 19,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub PC fixes 3 to 5, split models (CSH-59) and an own swarm folder for a desktop copy (SWM-20): Rust unit tests, Tauri c",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

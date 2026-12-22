@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# CSH-44 / CSH-45 gate: a real nexus-runtime grades listed adapters against the models in its models folder and
-# serves the wider search filters (docs/features/community-sharing-hub.md, section "Fit grades in the desktop").
+# CSH-44 / CSH-45 / CSH-59 gate: a real nexus-runtime grades listed adapters against the models in its models folder,
+# reads a split model as one model, and serves the wider search filters (docs/features/community-sharing-hub.md,
+# sections "Fit grades in the desktop" and "What counts as one model").
+# Security references: CWE-20, CWE-22, CWE-59, CWE-306, CWE-345, CWE-352, CWE-400, CWE-667, CWE-732.
 #
 # Usage: [CSH_FIT_HUGE_MB=256] csh_fit_check.sh NEXUS_RUNTIME_BIN NEXUS_SHARE_BIN [REAL_GGUF [HIDDEN_SIZE]]
 #        (debug builds are fine; with an optimised runtime set CSH_FIT_HUGE_MB=8192 or more, see step 3b)
@@ -17,7 +19,10 @@
 #      owner-only file) and the refusals;
 #   3b. cuts a request off while a big (sparse) model file is being read, and checks that the next request is told
 #      `busy`, that hashing works again once the job ends, and that the job's result was kept;
-#   4. checks `search?fits=mine`, the other search filters and their refusals, and the no-models case;
+#   4. checks `search?fits=mine`, the other search filters and their refusals;
+#   4b. adds a model split into two files, a lone part of another split model, a picture encoder and a link named like
+#      a part, and checks that each is described as what it is (PC finding CSH-PC-3b: "it has fewer layers"); then the
+#      no-models case;
 #   5. (with REAL_GGUF) grades two adapters against a real model header.
 # The model and adapter files are fixtures with made-up weights: this gate checks the routes, not model quality.
 # Exit code 0 and a last line `PASS`: pass. The first failed check prints `FAIL <check>: <answer>` and exits 1.
@@ -33,7 +38,7 @@ BIN="$1"
 SHARE="$2"
 W="$(mktemp -d)"
 export HOME="$W/home" XDG_CONFIG_HOME="$W/home/.config"
-mkdir -p "$HOME" "$W/models" "$W/src/nxu" "$W/src/peft" "$W/src/prompt"
+mkdir -p "$HOME" "$W/models" "$W/later" "$W/src/nxu" "$W/src/peft" "$W/src/late" "$W/src/prompt"
 # SECURITY: a random token for this run only; never printed.
 NEXUS_MANAGEMENT_TOKEN="$(python3 -I -c 'import secrets;print(secrets.token_hex(32))')"
 export NEXUS_MANAGEMENT_TOKEN
@@ -50,10 +55,10 @@ def s(v):
     return struct.pack("<Q", len(b)) + b
 
 def gguf(kv, tensors):
-    """A GGUF v3 header: string metadata and tensor shapes. The fit reader needs no tensor data."""
+    """A GGUF v3 header: string and u16 metadata and tensor shapes. The fit reader needs no tensor data."""
     o = b"GGUF" + struct.pack("<IQQ", 3, len(tensors), len(kv))
     for k, v in kv:
-        o += s(k) + struct.pack("<I", 8) + s(v)
+        o += s(k) + (struct.pack("<IH", 2, v) if isinstance(v, int) else struct.pack("<I", 8) + s(v))
     for name, dims in tensors:
         o += s(name) + struct.pack("<I", len(dims)) + b"".join(struct.pack("<Q", d) for d in dims)
         o += struct.pack("<IQ", 1, 0)
@@ -91,6 +96,23 @@ open(f"{w}/src/peft/adapter_config.json", "w").write(json.dumps(
     {"peft_type": "LORA", "base_model_name_or_path": "example/fit-small", "r": 8, "lora_alpha": 16}))
 open(f"{w}/src/peft/README.md", "w").write("# PEFT adapter\n\nNames no base file.\n")
 open(f"{w}/src/prompt/README.md", "w").write("# A prompt\n\n" + "Be careful. " * 400)
+
+# Step 4b: an adapter for block 1, and files that are not a whole model by themselves (moved into place later).
+late = [(n.replace("layers.0.", "layers.1."), sh) for n, sh in pair]
+open(f"{w}/src/late/adapter_model.safetensors", "wb").write(
+    safetensors([("base_model.model." + n, sh) for n, sh in late]))
+open(f"{w}/src/late/README.md", "w").write("# Adapter for block 1\n\nNames no base file.\n")
+
+def part(no, count, tensors, kv=()):
+    """One file of a split model: `split.no` counts from 0, only the first file has the model's own metadata."""
+    return gguf([("split.no", no), ("split.count", count), *kv], tensors)
+
+arch = [("general.architecture", "qwen2"), ("general.name", "fit-split")]
+open(f"{w}/later/fit-split-00001-of-00002.gguf", "wb").write(part(0, 2, [("blk.0.attn_q.weight", [64, 64])], arch))
+open(f"{w}/later/fit-split-00002-of-00002.gguf", "wb").write(part(1, 2, [("blk.1.attn_q.weight", [64, 64])]))
+open(f"{w}/later/fit-lone-00002-of-00003.gguf", "wb").write(part(1, 3, [("blk.7.ffn_up.weight", [64, 64])]))
+open(f"{w}/later/fit-mmproj.gguf", "wb").write(gguf(
+    [("general.architecture", "clip"), ("clip.projector_type", "mlp")], [("v.blk.0.attn_q.weight", [64, 64])]))
 PY
 
 pack() { # pack DIR KIND NAME LICENCE -> prints the manifest path
@@ -101,8 +123,9 @@ pack() { # pack DIR KIND NAME LICENCE -> prints the manifest path
 M_NXU="$(pack nxu lora fit-nxu Apache-2.0)"
 M_PEFT="$(pack peft lora fit-peft MIT)"
 M_PROMPT="$(pack prompt prompt fit-prompt MIT)"
+M_LATE="$(pack late lora fit-late Apache-2.0)"
 cidof() { "$SHARE" verify "$(dirname "$1")" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["manifest_cid"])'; }
-C_NXU="$(cidof "$M_NXU")"; C_PEFT="$(cidof "$M_PEFT")"; C_PROMPT="$(cidof "$M_PROMPT")"
+C_NXU="$(cidof "$M_NXU")"; C_PEFT="$(cidof "$M_PEFT")"; C_PROMPT="$(cidof "$M_PROMPT")"; C_LATE="$(cidof "$M_LATE")"
 
 # --- 2. A real runtime ------------------------------------------------------------------------------------------
 "$BIN" serve --models-dir "$W/models" --port 18437 > "$W/log" 2>&1 & P=$!
@@ -115,9 +138,8 @@ want() { local n="$1" pat="$2" out="$3"; if grep -qE "$pat" <<< "$out"; then ech
 # field EXPR JSON: prints a Python expression over the parsed answer `d` (the last line, the status code, is cut).
 field() { python3 -I -c 'import json,sys; d=json.loads(sys.stdin.read().strip().rsplit("\n",1)[0]); print(eval(sys.argv[1]))' "$1" <<< "$2"; }
 
-for m in "$M_NXU" "$M_PEFT" "$M_PROMPT"; do
-  want "listed $(basename "$(dirname "$m")")" '^200$' "$(post /v1/nexus/swarm/share/list "$(python3 -I -c 'import json,sys; print(json.dumps({"manifest": open(sys.argv[1]).read()}))' "$m")" | tail -1)"
-done
+list_it() { want "listed $(basename "$(dirname "$1")")" '^200$' "$(post /v1/nexus/swarm/share/list "$(python3 -I -c 'import json,sys; print(json.dumps({"manifest": open(sys.argv[1]).read()}))' "$1")" | tail -1)"; }
+for m in "$M_NXU" "$M_PEFT" "$M_PROMPT"; do list_it "$m"; done
 
 # --- 3. Fit grades (CSH-44) -------------------------------------------------------------------------------------
 F=/v1/nexus/swarm/share/fit
@@ -198,6 +220,37 @@ for bad in 'sort=random()' 'licence=MIT%3B%20DROP%20TABLE%20items' 'min_score=10
   want "refused: $bad" '^4(00|22)$' "$(get "$S?$bad" | tail -1)"
 done
 
+# --- 4b. Files that are not a whole model by themselves (CSH-59) -----------------------------------------------------
+list_it "$M_LATE"
+# says NAME JSON: "grade: reason" of one model of the answer.
+says() { field "next(m['grade'] + ': ' + m['reason'] for m in d['models'] if m['name'] == '$1')" "$2"; }
+r="$(get "$F?cid=$C_LATE")"
+want "a model without the adapter's block says which blocks it has" "^incompatible: the model has no block 1 \(its last block is 0\); this adapter changes blk.1.attn_q$" "$(says fit-small "$r")"
+cp "$W/later/fit-split-00002-of-00002.gguf" "$W/later/fit-lone-00002-of-00003.gguf" "$W/later/fit-mmproj.gguf" "$W/models/"
+r="$(get "$F?cid=$C_LATE")"
+want "a part whose first file is missing is described as a part" "^unknown: this model is split into 3 files and they are not all in its folder" "$(says fit-lone-00002-of-00003 "$r")"
+want "a picture encoder is described as an encoder" "^incompatible: this file is the picture or sound encoder that goes with a model" "$(says fit-mmproj "$r")"
+cp "$W/later/fit-split-00001-of-00002.gguf" "$W/models/"
+r="$(get "$F?cid=$C_LATE")"
+want "a split model is one row, named by its first file" "^\['fit-split-00001-of-00002.gguf'\]$" "$(field '[m["file"] for m in d["models"] if m["name"].startswith("fit-split")]' "$r")"
+want "its size is that of all its files" "^$(($(stat -c %s "$W/later/fit-split-00001-of-00002.gguf") + $(stat -c %s "$W/later/fit-split-00002-of-00002.gguf")))$" "$(field 'next(m["bytes"] for m in d["models"] if m["name"].startswith("fit-split"))' "$r")"
+want "a layer of its second file counts" "^compatible_variant: " "$(says fit-split-00001-of-00002 "$r")"
+r="$(get "$F?cid=$C_NXU")"
+want "no exact match is offered for a split model" "^\('compatible_variant', False\)$" "$(field 'next((m["grade"], m["hash_helps"]) for m in d["models"] if m["name"].startswith("fit-split"))' "$r")"
+r="$(post "$F" "{\"cid\":\"$C_NXU\",\"model\":\"fit-split-00001-of-00002.gguf\"}")"
+want "asking for it anyway hashes nothing and claims nothing" "^\('compatible_variant', False\)$" "$(field '(d["model"]["grade"], d["model"]["hashed"])' "$r")"
+if grep -q "fit-split" "$H"; then echo "FAIL a file of a split model was remembered as a model"; exit 1; fi
+echo "ok no hash of a part is remembered"
+if grep -q "fewer layers" <<< "$(get "$F?cid=$C_LATE")$(get "$F?cid=$C_NXU")"; then echo "FAIL a reason still says fewer layers"; exit 1; fi
+echo "ok no reason guesses that a file has fewer layers"
+# SECURITY: a link named like the missing part must not lend its layers to the model (CWE-59, CWE-345).
+rm "$W/models/fit-split-00002-of-00002.gguf"
+ln -s "$W/later/fit-split-00002-of-00002.gguf" "$W/models/fit-split-00002-of-00002.gguf"
+want "a link in place of a part does not complete the model" "^unknown: this model is split into 2 files" "$(says fit-split-00001-of-00002 "$(get "$F?cid=$C_LATE")")"
+# The command-line tool reads the same rules.
+want "nexus-share profile reads all files of a split model" "^\('whole', 2\)$" "$("$SHARE" profile "$W/later/fit-split-00002-of-00002.gguf" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print((d["role"], d["split_files"]))')"
+want "nexus-share profile names an encoder" '^projector$' "$("$SHARE" profile "$W/later/fit-mmproj.gguf" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["role"])')"
+
 # No models: "fits my models" gives nothing (never everything), and the fit list is empty.
 rm -f "$W"/models/*
 want "fits my models with no models gives nothing" "^\[\]$" "$(names "$(get "$S?fits=mine")")"
@@ -225,7 +278,7 @@ open(f"{out}/adapter_model.safetensors", "wb").write(struct.pack("<Q", len(h)) +
 open(f"{out}/README.md", "w").write("# Adapter for a real model\n\nFixture weights.\n")
 PY
   M_REAL="$(pack real lora fit-real MIT)"; C_REAL="$(cidof "$M_REAL")"
-  want "listed fit-real" '^200$' "$(post /v1/nexus/swarm/share/list "$(python3 -I -c 'import json,sys; print(json.dumps({"manifest": open(sys.argv[1]).read()}))' "$M_REAL")" | tail -1)"
+  list_it "$M_REAL"
   r="$(get "$F?cid=$C_REAL")"
   want "real model: header read (format and family)" "^\('real-model', 'gguf', True\)$" "$(field '(d["models"][0]["name"], d["models"][0]["format"], bool(d["models"][0]["family"]))' "$r")"
   want "real model: an adapter with its layer size fits" "^compatible_variant$" "$(field 'd["models"][0]["grade"]' "$r")"
