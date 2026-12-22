@@ -600,6 +600,10 @@ const POST_FREEZE_ACTIONS: ReadonlySet<string> = new Set([
   "shareManifest",
   "shareFit",
   "shareFitHash",
+  "shareInstalled",
+  "shareUse",
+  "shareStopUse",
+  "shareRemove",
   "shareList",
   "benchPick",
   "sharePack",
@@ -735,6 +739,9 @@ const POST_FREEZE_BODIES: unknown[] = [
   { auto_bound: false }, { stores: [] }, { stores: "wiki" }, { stores: [1] }, { stores: [["wiki"]] }, { stores: [null] },
   { stores: Array.from({ length: 65 }, (_, i) => ({ name: `s${i}`, path: "/s" })) },
   { store: "wiki", question: "Who is Edwin Towler?", path: "/etc/passwd" },
+  // Community item bodies (CSH-46/48): every route keeps its own keys only (use: manifest and model, stop: cid and
+  // model, remove: cid); values of the wrong type pass here and are refused by the runtime.
+  { manifest: "{}", cid: `bafkrei${"a".repeat(52)}`, model: "a.gguf", path: "/etc/passwd" }, { manifest: ["x"], cid: 5, model: null },
 ];
 const resolve = (table: "proxy" | "runtime", action: unknown, body: unknown) => {
   try {

@@ -224,7 +224,7 @@ pub const PROXY_ACTIONS: [&str; 54] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 186] = [
+pub const RUNTIME_ACTIONS: [&str; 190] = [
     "health",
     "models",
     "safeguardsGet",
@@ -339,6 +339,11 @@ pub const RUNTIME_ACTIONS: [&str; 186] = [
     "shareManifest",
     "shareFit",
     "shareFitHash",
+    // CSH-46/48: installed community items: list them, use one, stop using it, remove it.
+    "shareInstalled",
+    "shareUse",
+    "shareStopUse",
+    "shareRemove",
     "shareList",
     // NBS-47: read-only pick of the smallest installed model that meets a minimum score here.
     "benchPick",
@@ -461,7 +466,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 13] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 73] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 75] = [
     "safeguardsToggle",
     // Switching a media safety rule off or on: confirmed natively and written to the activity log.
     "mediaSafeguardsToggle",
@@ -525,6 +530,10 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 73] = [
     "sharePack",
     "shareIpfsFetch",
     "shareIpfsPin",
+    // CSH-46/48: using an item changes how a model answers or copies files into place; removing deletes this copy.
+    // `shareStopUse` is not here: it only ends such a use, and one click brings it back.
+    "shareUse",
+    "shareRemove",
     // CSH-10 hub: each of these sends to, or changes, the community hub this computer talks to.
     "shareHubSettings",
     "shareHubSync",

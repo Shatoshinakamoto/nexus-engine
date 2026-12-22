@@ -3,7 +3,8 @@
  * Purpose: NTI-38 part 2 (Bionic-style project view): the `@` palette of the Develop chat composer and the
  *          "skill from this chat" prompt. Typing `@` followed by a few letters lists the project's own skills (any
  *          `skills/<name>/SKILL.md` in the attached folder, such as `.claude/skills/...`), the skills of other
- *          attached folders (another app's skills folder, such as `~/.claude/skills`) and the first folder's files;
+ *          attached folders (another app's skills folder, such as `~/.claude/skills`, or one skill's own folder, as
+ *          "Attach in Develop" on a community skill attaches it, CSH-46) and the first folder's files;
  *          picking one attaches it to the next message. A file goes as a fenced data block (lib/develop fileBlock); a
  *          skill goes as a labelled guidance block that cannot grant tools or change approvals.
  * Inputs: the composer text, the attached folder's file list (workspace.files) and a picked file's text
@@ -71,15 +72,18 @@ export function skillNameOf(path: string): string | null {
 }
 
 /**
- * The skill name for a path inside an attached folder: `.../skills/<name>/SKILL.md` anywhere, or `<name>/SKILL.md`
- * right inside a folder that is itself named `skills` (another app's skills folder attached on its own).
+ * The skill name for a path inside an attached folder: `.../skills/<name>/SKILL.md` anywhere, `<name>/SKILL.md`
+ * right inside a folder that is itself named `skills` (another app's skills folder attached on its own), or
+ * `SKILL.md` at the top of a folder that is one skill (CSH-46: a community skill attached on its own); that skill has
+ * the folder's name.
+ * Security: attaching only the one skill's folder keeps every other skill out of the chat's reach (NIST AC-6).
  */
 export function skillNameIn(path: string, folderName: string): string | null {
   const named = skillNameOf(path);
   if (named) return named;
   const parts = path.split("/");
-  if (folderName !== "skills" || parts.length !== 2 || parts[1] !== "SKILL.md") return null;
-  return /^[a-z0-9][a-z0-9-]{0,63}$/.test(parts[0]) ? parts[0] : null;
+  const name = path === "SKILL.md" ? folderName : folderName === "skills" && parts.length === 2 && parts[1] === "SKILL.md" ? parts[0] : "";
+  return /^[a-z0-9][a-z0-9-]{0,63}$/.test(name) ? name : null;
 }
 
 /**

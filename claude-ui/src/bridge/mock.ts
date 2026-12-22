@@ -21,6 +21,7 @@ import { mapStudioSettings } from "../shared/studio-import";
 import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import { createMockHub, readLinkDemo } from "./mockHub";
+import { createCommunityDemo, DEMO_ATLAS_CID, DEMO_LORA_CID, DEMO_SHARE_CID } from "./mockCommunity";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -158,9 +159,16 @@ const demoSkills = {
     ["release-notes/SKILL.md", "---\nname: release-notes\ndescription: Write release notes from merged changes.\n---\n1. List user-visible changes.\n"],
   ]),
 };
-/** The attached demo folder with this id (the project or the skills folder), or null. */
-const demoFolder = (id: string) =>
-  id === DEMO_WS.id && demoWorkspace.attached ? { info: DEMO_WS, state: demoWorkspace } : id === DEMO_SKILLS_WS.id && demoSkills.attached ? { info: DEMO_SKILLS_WS, state: demoSkills } : null;
+/** CSH-46: the folder that the demo "copied" its community skill to; "Attach in Develop" attaches this one folder. */
+const DEMO_SKILL_WS = { id: "ws_00aa11bb22cc33dd", name: "sql-helper", path: "/home/you/.nexus/skills/sql-helper" };
+const demoSkill = {
+  attached: false,
+  files: new Map<string, string>([["SKILL.md", "---\nname: sql-helper\ndescription: Write careful SQL and explain each query.\n---\n1. Ask for the tables first.\n2. Explain every join.\n"]]),
+};
+/** Every folder of the demo; any other path attaches the first one, the project. */
+const DEMO_FOLDERS = [{ info: DEMO_WS, state: demoWorkspace }, { info: DEMO_SKILLS_WS, state: demoSkills }, { info: DEMO_SKILL_WS, state: demoSkill }];
+/** The attached demo folder with this id, or null. */
+const demoFolder = (id: string) => DEMO_FOLDERS.find((f) => f.info.id === id && f.state.attached) ?? null;
 /** Connections of the demo (no network is used in the browser preview). */
 const demoConnections: { enabled: boolean; items: import("./types").ConnectionInfo[] } = { enabled: false, items: [] };
 /** Demo connectors the person "signed in" to (the preview opens no browser and keeps no token). */
@@ -194,9 +202,7 @@ export function demoLineDiff(oldText: string, newText: string): { added: number;
   return { added: added.length, removed: removed.length, diff: `${out.join("\n")}\n` };
 }
 
-const DEMO_SHARE_CID = "bafkreifcf7j3ayrohui6g62ge63t2yoj4jvjoiofsjeqr7f5c27pmauxmq";
-/** Demo adapter listing (CSH-44) and whether its first demo model was "hashed" in this session. */
-const DEMO_LORA_CID = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+/** Whether the first demo model was "hashed" for the demo adapter in this session (CSH-44). */
 let demoFitHashed = false;
 
 export function createMockBridge(): Bridge {
@@ -569,6 +575,8 @@ export function createMockBridge(): Bridge {
   const rt = structuredClone(RT);
   // Media safety rules (child-safety broad screen switch), per bridge like `rt`.
   const media = createMediaRulesDemo();
+  // Installed community items (CSH-46/48), per bridge; a used quorum item shows up in the demo's quorum list.
+  const community = createCommunityDemo(rt.quorums.quorums);
   const peers: Record<string, unknown>[] = [];
   const demoJobs = new Map<string, string>();
   const err = (error: string, code: ErrorCode, status?: number): CallResult => ({ ok: false, error, code, status });
@@ -1018,7 +1026,7 @@ export function createMockBridge(): Bridge {
               categories: ["skills"], tags: ["sql", "databases"],
             },
             {
-              cid: "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku", publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
+              cid: DEMO_ATLAS_CID, publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
               title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", licence: "MIT", bytes: 512000,
               family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-21T09:00:00Z",
               categories: ["packs"], tags: ["embodied"],
@@ -1053,8 +1061,17 @@ export function createMockBridge(): Bridge {
         }
         return ok({ ok: true, model: { name: "demo-other", file: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: true, hash_helps: false } });
       }
+      // CSH-46/48 demo: made-up installed items; use, stop and remove really change what the next answer shows.
+      case "shareInstalled":
+        return community.installed();
+      case "shareUse":
+        return community.use(b);
+      case "shareStopUse":
+        return community.stop(b);
+      case "shareRemove":
+        return community.remove(b);
       case "shareManifest":
-        return ok({ ok: true, manifest: "{}", preview: { markdown: "# SQL helper\n\nAsk for a query in plain words.", generated: false, truncated: false } });
+        return ok({ ok: true, manifest: community.manifest(b.cid), preview: { markdown: "# SQL helper\n\nAsk for a query in plain words.", generated: false, truncated: false } });
       case "swarmSettingsGet":
         return ok({
           ok: true,
@@ -1820,22 +1837,19 @@ export function createMockBridge(): Bridge {
         return delay({ running: true, version: "0.13.0", port: config.services.ollama.port, models: parseOllamaTags({ models: [...OLLAMA_TAGS.models, ...pulledModels] }), error: null }, 200);
       },
     },
-    // The chat Workspace in the demo: made-up folders held in memory (the project, and another app's skills folder);
-    // "attach" stands in for the native dialog.
+    // The chat Workspace in the demo: made-up folders held in memory (the project, another app's skills folder and the
+    // folder of one community skill); "attach" stands in for the native dialog.
     workspace: {
       async list() {
-        return delay({ ok: true as const, workspaces: [...(demoWorkspace.attached ? [DEMO_WS] : []), ...(demoSkills.attached ? [DEMO_SKILLS_WS] : [])] });
+        return delay({ ok: true as const, workspaces: DEMO_FOLDERS.filter((f) => f.state.attached).map((f) => f.info) });
       },
       async attach(path) {
         if (!path.trim().startsWith("/") && !/^[A-Za-z]:\\/.test(path.trim())) return delay({ ok: false as const, error: "Type the full path of a folder.", code: "E_BAD_REQUEST" as const });
-        if (path.trim().replace(/\/+$/, "") === DEMO_SKILLS_WS.path) {
-          demoSkills.attached = true;
-          addAudit("workspace.attach", DEMO_SKILLS_WS.path, "allowed", "Allowed in the confirmation dialog (demo)");
-          return delay({ ok: true as const, workspace: DEMO_SKILLS_WS }, 200);
-        }
-        demoWorkspace.attached = true;
-        addAudit("workspace.attach", DEMO_WS.path, "allowed", "Allowed in the confirmation dialog (demo)");
-        return delay({ ok: true as const, workspace: DEMO_WS }, 200);
+        const wanted = path.trim().replace(/\/+$/, "");
+        const f = DEMO_FOLDERS.find((x) => x.info.path === wanted) ?? DEMO_FOLDERS[0];
+        f.state.attached = true;
+        addAudit("workspace.attach", f.info.path, "allowed", "Allowed in the confirmation dialog (demo)");
+        return delay({ ok: true as const, workspace: f.info }, 200);
       },
       async detach(id) {
         const f = demoFolder(id);
