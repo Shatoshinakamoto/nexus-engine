@@ -1,3 +1,14 @@
+## 2026-12-22 - The image job builds through Docker Compose
+
+### Changed
+- `.github/workflows/ci.yml`, job "Container build & health smoke test": it builds the image with `docker compose build`,
+  as the README tells people to do it, and first checks that `docker-compose.yml` names the `nexus-database` folder. Before,
+  only this job passed the folder by hand, so the gap in the compose file was never seen.
+- The credits page of the site has a row for Kairos-IDE: plans only, nothing of it is built, no code copied.
+
+### Fixed
+- `site/tools/check-pages.mjs` no longer takes the licence name `AGPL-3.0` for a plan row.
+
 ## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
 
 ### Added

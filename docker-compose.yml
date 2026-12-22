@@ -19,8 +19,8 @@ services:
       context: .
       dockerfile: Dockerfile
       # The Rust stage copies the crate `nxdb` from the nexus-database repository, which lies beside this one. Without
-      # this line the build looks for an image called "nexus-database" on Docker Hub and stops. CI passes the same
-      # folder with `docker build --build-context`. Needs Docker Compose 2.17 or newer.
+      # this line the build looks for an image called "nexus-database" on Docker Hub and stops. CI builds the image with
+      # this file and checks the folder first. Needs Docker Compose 2.17 or newer.
       # SECURITY: a folder on this computer, never a registry name that a stranger could take (CWE-427).
       additional_contexts:
         nexus-database: ../nexus-database
