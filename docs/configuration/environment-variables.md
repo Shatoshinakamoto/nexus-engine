@@ -272,6 +272,17 @@ None of them reaches the `nexus-browse` program: it starts with a cleared enviro
 | `NEXUS_CHROMIUM` | NEXUS Desktop, `browse.start` (also `nexus-browse`, site learning; see above) | unset: `chromium`, `chromium-browser`, `google-chrome` or `chrome-headless-shell` in absolute `PATH` folders | absolute path of Chromium, Chrome or chrome-headless-shell | Set but unusable = no browser (the desktop does not fall back to `PATH`); use a current build, the browser is the main attack surface |
 | `NEXUS_BROWSE_NO_SANDBOX` | NEXUS Desktop, `browse.start` | unset | `1` = pass `--insecure-no-sandbox` | SECURITY-WARNING: INSECURE — DEV ONLY. Honoured only when the desktop runs as root (a throw-away container, where Chromium will not start otherwise); ignored for any other user |
 
+## Added 2026-12-22 (community sharing hub: publisher key folder and hub key, `CSH-PC-3b`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_SHARE_KEY_DIR` | nexus-runtime `POST /v1/nexus/swarm/share/pack` (read on every request) | unset: `~/.nexus/share-keys` (Windows `%USERPROFILE%\.nexus\share-keys`) | a folder path; empty counts as unset | Folder of the publisher keys that sign shared packages (`share-ed25519.pk8`, and the ML-DSA-65 key beside it). The folder and the key file are created owner-only on first signing and refused when others can read them (CWE-732, NIST SC-12). The folder can never be published (`source_not_allowed`, CWE-200). NEXUS Desktop sets it to `<data folder>/share-keys` for the runtime it starts, but only when the data folder was chosen with `--nexus-data-dir`, so a test or portable copy keeps its own key and never touches yours (CWE-668). A path, not a secret. `nexus-share` does not read it (it takes `--key-dir`) |
+| `NEXUS_SHARE_HUB_KEY` | nexus-runtime hub client (`share/hub/*` routes; read when a hub is contacted) | unset (the key saved with the hub settings is used, if any) | 8 to 512 printable characters | **A secret**: the access key for the community hub; it wins over a saved key and is never written to disk, returned or logged (CWE-522, CWE-532). Keep it in your secrets store and give it only to a runtime **you** start. NEXUS Desktop does not pass it on: the app drops every inherited `NEXUS_*` variable from the services it starts (CWE-15, CWE-454), so with the desktop the key is typed into the hub form instead ([feature page](../features/community-sharing-hub.md), section 4b) |
+
+The other `NEXUS_SHARE_*` variables (`NEXUS_SHARE_IPFS`, `NEXUS_SHARE_IPFS_GATEWAYS`, `NEXUS_SHARE_IPFS_ROUTERS`,
+`NEXUS_SHARE_IPFS_KUBO`, `NEXUS_SHARE_PINNING_URL`, `NEXUS_SHARE_PINNING_TOKEN`, `NEXUS_SHARE_DATASETS`) are described
+in the [feature page](../features/community-sharing-hub.md), sections 4a and 6.
+
 ## Added 2026-12-13 (hybrid post-quantum signatures, `NTI-106`)
 
 | Variable | Read by | Default | Values | Security note |

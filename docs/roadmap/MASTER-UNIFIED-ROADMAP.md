@@ -150,6 +150,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [`nbs_local_pick_check.sh`: smallest installed model that meets a minimum score](../commands/nbs-local-pick-check.md)
 - [`csh_fit_check.sh`: adapter fit grades and search filters on a real runtime](../commands/csh-fit-check.md)
 - [`csh_hub_check.sh`: the community hub client against a real hub](../commands/csh-hub-check.md)
+- [`csh_keys_check.sh`: Windows line endings and the publisher key folder on a real runtime](../commands/csh-keys-check.md)
 - [`nbs_tally_check.sh`: verdicts and standing from public benchmark records](../commands/nbs-tally-check.md)
 - [`nbs_hardware_export_check.sh`: scores per model and hardware class from signed records](../commands/nbs-hardware-export-check.md)
 - [`nbs_queue_decentral_check.sh`: queue order, claim winner and draws from signed records](../commands/nbs-queue-decentral-check.md)

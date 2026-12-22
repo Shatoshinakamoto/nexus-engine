@@ -353,6 +353,52 @@ mod tests {
         assert_eq!(redact("api_\u{212a}ey=abcdef"), "api_\u{212a}ey=abcdef");
     }
 
+    /// Text with Windows line endings (CRLF) is cleaned exactly like the same text with Unix line endings, and the
+    /// line endings are kept: no rule depends on how a line ends (CWE-532). Found worth pinning by the community
+    /// hub's Windows check of 2026-12-22, where git had checked every text file out with CRLF.
+    #[test]
+    fn windows_line_endings_are_cleaned_the_same_way() {
+        let key = concat!(
+            "-----BEGIN RSA ",
+            "PRIVATE KEY-----\nabc\n-----END RSA ",
+            "PRIVATE KEY-----"
+        );
+        let mut lines = vec![
+            key.to_string(),
+            "DB_PASSWORD = \"hunter22x\"".to_string(),
+            "export STRIPE_SECRET_KEY=abcdef123".to_string(),
+            "Authorization: Bearer abcdefgh1234".to_string(),
+            "key sk-ant-0123456789abcdefXYZ end".to_string(),
+            "mail a.b@example.org".to_string(),
+            "/home/alice/x and C:\\Users\\bob".to_string(),
+            "at 192.168.1.20".to_string(),
+            "password:".to_string(),
+            "hunter22".to_string(),
+        ];
+        lines.extend(made_up_tokens().into_iter().map(|t| format!("use {t}")));
+        let unix = lines.join("\n") + "\n";
+        let windows = unix.replace('\n', "\r\n");
+        let (out_unix, n_unix) = redact_counted(&unix);
+        let (out_windows, n_windows) = redact_counted(&windows);
+        // One span per line at least (the home-folder line has two; `password:` and its value are one span).
+        assert!(n_unix >= lines.len() - 1, "{n_unix}: {out_unix}");
+        assert_eq!(n_windows, n_unix, "{out_windows}");
+        assert_eq!(out_windows, out_unix.replace('\n', "\r\n"));
+        for secret in [
+            "hunter22",
+            "abcdef123",
+            "abcdefgh1234",
+            "example.org",
+            "alice",
+            "bob",
+            "192.168",
+        ] {
+            assert!(!out_windows.contains(secret), "{secret}");
+        }
+        let at = |t: &str| scan(t).iter().map(|f| (f.line, f.rule)).collect::<Vec<_>>();
+        assert_eq!(at(&windows), at(&unix));
+    }
+
     #[test]
     fn pack_rules_count_what_they_replace() {
         let key = concat!(
