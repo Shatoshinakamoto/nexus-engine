@@ -2782,3 +2782,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_172609Z_site_312f5a5,2026-12-22T17:26:09Z,site,312f5a5,,cloud container,fail,42,2,0,"Engine site: start pages, five guides and the checked lab format"
 2026-12-22_172703Z_site_312f5a5,2026-12-22T17:27:03Z,site,312f5a5,,cloud container,pass,44,0,0,"Engine site: start pages, five guides and the checked lab format (after the test fix)"
 2026-12-22_173320Z_claude-rust_1b2d705,2026-12-22T17:33:20Z,claude-rust,1b2d705,,cloud container,pass,721,0,19,Settings import: what you allow is what is saved
+2026-12-22_180141Z_browser-agent_32df4c1,2026-12-22T18:01:41Z,browser-agent,32df4c1,,cloud container,pass,653,0,25,"Browser agent: repeats reach the person, and the write gate holds in more places"
