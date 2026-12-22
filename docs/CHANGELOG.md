@@ -1,3 +1,20 @@
+## 2026-12-22 - Tool calls in the models' own format: gpt-oss, Mistral 7B v0.3 / Nemo, Llama 3.1+ (PRC-19)
+
+### Added
+- gpt-oss gets its tools as a Harmony `namespace functions` developer section, with calls and results on the
+  `commentary` channel; Llama 3.1, 3.2 and 3.3 get their template's JSON form. (`tool_calls.rs`, `tokenizer.rs`)
+- Golden prompts rendered from the models' own templates: `crates/nexus-runtime/tests/golden/tool_prompts/`.
+
+### Fixed
+- Mistral 7B v0.3, Nemo and 8x22B v0.3 chats use the `[INST]` control tokens. They fell back to plain `User:` lines, with or
+  without tools.
+- `<|eom_id|>` ends a Llama 3.1+ reply; a gpt-oss reasoning message no longer ends a reply that offers tools.
+- Quoted numbers and booleans in call arguments are unquoted when the schema asks for that type.
+- `/api/chat` keeps the `tool_calls` of earlier assistant messages, and refuses internal `nexus.` roles.
+
+### Documentation
+- PC results recorded: PRC-17, PRC-19, PRC-22b, PRC-46e, PRC-51b and SL-PC-6 closed; PRC-19b and PRC-22c opened.
+
 ## 2026-12-22 - Tool-call attribute form parsed; layer profile from `bench` (PRC-19)
 
 ### Fixed

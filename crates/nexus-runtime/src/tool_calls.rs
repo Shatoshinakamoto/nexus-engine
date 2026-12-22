@@ -409,14 +409,20 @@ fn harmony_visible_text(raw: &str) -> Option<String> {
     Some(text.trim().to_string())
 }
 
-/// PRC-19: rewrites a request's messages into the tool form of Llama 3.1, 3.2 and 3.3's own chat template: the
-/// system turn starts with `Environment: ipython` and the template's fixed date lines, the first user turn starts
-/// with the JSON-call instruction and the definitions (`json.dumps(indent=4)`), and earlier calls read
-/// `{"name": .., "parameters": ..}`. Message-level and text-only: the renderer still encodes every turn as text, so
-/// no control token can be forged (CWE-74).
+/// Added after the definitions of a Llama 3.1+ tool prompt. With the template's text alone Llama 3.2 3B called a
+/// function on every turn, also for "Hello", and called again instead of answering from a result. This sentence
+/// reduces both, without removing them: on questions that were not used to choose it, 2 of 4 plain questions were
+/// still answered with a call-shaped text (measured 2026-12-22, `docs/features/native-tool-calls.md` section 8).
+const LLAMA3_WHEN_TO_CALL: &str = "When one of these functions can do what the user asks, reply with only the JSON function call. For anything else, or once a function result answers the user, reply normally in plain text.";
+
+/// PRC-19: rewrites a request's messages into the tool form of Llama 3.1, 3.2 and 3.3's own chat template, in its
+/// system-turn variant (`tools_in_user_message = false`): `Environment: ipython` and the template's fixed date
+/// lines, the JSON-call instruction, the definitions (`json.dumps(indent=4)`), [`LLAMA3_WHEN_TO_CALL`], then the
+/// caller's system text. Earlier calls read `{"name": .., "parameters": ..}`. Text only: the renderer still encodes
+/// every turn as text, so no control token can be forged (CWE-74).
 ///
 /// The date is the template's own default instead of today's, so equal requests give equal prompts.
-/// `ollama_template` selects the system text of Ollama's Llama 3.2 template (its spelling is kept, the model saw it).
+/// `ollama_template`: Ollama's Llama 3.2 template writes the date line itself, so the environment lines are left out.
 pub fn apply_llama3_tools(
     messages: &mut Vec<crate::tokenizer::ChatMessageInput>,
     tools: &[ToolDefinition],
@@ -426,25 +432,13 @@ pub fn apply_llama3_tools(
     if tools.is_empty() || *choice == NormalizedToolChoice::None {
         return;
     }
-    // Ollama's template writes the date line itself and has its own sentence for tool turns.
-    let env = if ollama_template {
-        "When you receive a tool call response, use the output to format an answer to the orginal user question.\n\nYou are a helpful assistant with tool calling capabilities."
+    let mut block = String::from(if ollama_template {
+        ""
     } else {
         "Environment: ipython\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\n"
-    };
-    match messages.first_mut().filter(|m| m.role == "system") {
-        Some(sys) if ollama_template => sys.content = format!("{}\n\n{env}", sys.content.trim()),
-        Some(sys) => sys.content = format!("{env}{}", sys.content.trim()),
-        None => messages.insert(
-            0,
-            crate::tokenizer::ChatMessageInput {
-                role: "system".into(),
-                content: env.into(),
-            },
-        ),
-    }
-    let mut block = String::from(
-        "Given the following functions, please respond with a JSON for a function call with its proper arguments that best answers the given prompt.\n\nRespond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.Do not use variables.\n\n",
+    });
+    block.push_str(
+        "You have access to the following functions. To call a function, please respond with JSON for a function call.Respond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.Do not use variables.\n\n",
     );
     for t in tools {
         block.push_str(&python_indented_json(
@@ -454,19 +448,21 @@ pub fn apply_llama3_tools(
         block.push_str("\n\n");
     }
     match choice {
-        NormalizedToolChoice::Required => {
-            block.push_str("You must respond with a function call.\n\n")
-        }
+        NormalizedToolChoice::Required => block.push_str("You must respond with a function call."),
         NormalizedToolChoice::Named(name) => {
-            block.push_str(&format!("You must call the function \"{name}\".\n\n"))
+            block.push_str(&format!("You must call the function \"{name}\"."))
         }
-        _ => {}
+        _ => block.push_str(LLAMA3_WHEN_TO_CALL),
     }
-    if let Some(user) = messages
-        .iter_mut()
-        .find(|m| m.role.eq_ignore_ascii_case("user"))
-    {
-        user.content = format!("{block}{}", user.content.trim());
+    match messages.first_mut().filter(|m| m.role == "system") {
+        Some(sys) => sys.content = format!("{block}\n\n{}", sys.content.trim()),
+        None => messages.insert(
+            0,
+            crate::tokenizer::ChatMessageInput {
+                role: "system".into(),
+                content: block,
+            },
+        ),
     }
     for m in messages
         .iter_mut()
@@ -1158,6 +1154,37 @@ pub fn arguments_match_schema(args: &serde_json::Value, schema: &serde_json::Val
     true
 }
 
+/// Replaces top-level string arguments by the number or boolean they spell when the schema declares exactly that
+/// type (`"100"` for `number`, `"true"` for `boolean`). Anything that is not the plain JSON spelling of that type is
+/// left alone, so nothing is guessed (CWE-20).
+fn unquote_scalars(args: &mut serde_json::Value, schema: &serde_json::Value) {
+    let Some(args) = args.as_object_mut() else {
+        return;
+    };
+    for (name, value) in args.iter_mut() {
+        let wanted = schema
+            .get("properties")
+            .and_then(|p| p.get(name))
+            .and_then(|p| p.get("type"))
+            .and_then(|t| t.as_str());
+        let Some(parsed) = value
+            .as_str()
+            .and_then(|s| serde_json::from_str::<serde_json::Value>(s.trim()).ok())
+        else {
+            continue;
+        };
+        let fits = match wanted {
+            Some("number") => parsed.is_number(),
+            Some("integer") => parsed.is_i64() || parsed.is_u64(),
+            Some("boolean") => parsed.is_boolean(),
+            _ => false,
+        };
+        if fits {
+            *value = parsed;
+        }
+    }
+}
+
 fn value_matches_type(value: &serde_json::Value, schema: &serde_json::Value) -> bool {
     use serde_json::Value;
     if let Some(Value::Array(allowed)) = schema.get("enum") {
@@ -1203,7 +1230,7 @@ fn parse_tool_value(
         }
     }
 
-    let args_json_str = match args_raw {
+    let mut args_json_str = match args_raw {
         None | Some(serde_json::Value::Null) => "{}".to_string(),
         Some(serde_json::Value::Object(map)) => serde_json::to_string(map).ok()?,
         Some(serde_json::Value::String(s)) => {
@@ -1223,9 +1250,15 @@ fn parse_tool_value(
         .find(|t| t.function.name == name)
         .and_then(|t| t.function.parameters.as_ref())
     {
-        let args: serde_json::Value = serde_json::from_str(&args_json_str).ok()?;
+        let mut args: serde_json::Value = serde_json::from_str(&args_json_str).ok()?;
         if !arguments_match_schema(&args, schema) {
-            return None;
+            // PRC-19: Llama 3.2 writes `"amount": "100"` for a number. Quoted scalars are unquoted where the schema
+            // asks for one, and the result must then pass the same check.
+            unquote_scalars(&mut args, schema);
+            if !arguments_match_schema(&args, schema) {
+                return None;
+            }
+            args_json_str = serde_json::to_string(&args).ok()?;
         }
     }
 
@@ -1500,6 +1533,32 @@ mod tests {
         let raw =
             r#"<tool_call name="get_weather"> <tool_call name="other" arguments={"city":"Rome"}>"#;
         assert!(extract_tool_calls(raw, &tools, &auto).1.is_empty());
+    }
+
+    /// PRC-19: quoted numbers and booleans are accepted only where the schema asks for that type.
+    #[test]
+    fn quoted_scalars_are_unquoted_to_the_declared_type() {
+        let mut tools = sample_tools();
+        tools[0].function.parameters = Some(serde_json::json!({"type": "object", "properties": {
+            "amount": {"type": "number"}, "days": {"type": "integer"}, "on": {"type": "boolean"},
+            "city": {"type": "string"}}}));
+        let call = |args: &str| {
+            let raw = format!("{{\"name\": \"get_weather\", \"parameters\": {args}}}");
+            let (_, calls) = extract_tool_calls(&raw, &tools, &NormalizedToolChoice::Auto);
+            calls.first().map(|c| c.function.arguments.clone())
+        };
+        assert_eq!(
+            call(r#"{"amount": "100", "days": "3", "on": "true", "city": "7"}"#).as_deref(),
+            Some(r#"{"amount":100,"city":"7","days":3,"on":true}"#)
+        );
+        for bad in [
+            r#"{"amount": "a hundred"}"#,
+            r#"{"days": "3.5"}"#,
+            r#"{"on": "yes"}"#,
+            r#"{"amount": "[1]"}"#,
+        ] {
+            assert_eq!(call(bad), None, "{bad}");
+        }
     }
 
     /// PRC-19: a Harmony turn opened without a channel shows only its answer, never its reasoning (CWE-200).

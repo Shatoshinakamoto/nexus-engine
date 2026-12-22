@@ -1,3 +1,12 @@
+## 2026-12-22 — Native tool prompts keep caller text out of control positions (PRC-19)
+- **Type:** hardening (new prompt renderers and one missing input check)
+- **CVE / CWE / advisory:** none. CWE-74 and OWASP LLM01 (prompt structure), CWE-20 (roles, arguments), CWE-200 (reasoning text), CWE-674 and CWE-400 (bounded schema depth and reply length).
+- **Severity:** not scored. No known exploit.
+- **Affected:** `crates/nexus-runtime/src/{tokenizer,tool_calls,engine,server,embed_rerank}.rs`. No new dependencies.
+- **What changed:** gpt-oss, Mistral instruct and Llama 3.1+ tools are written in the models' own format. `/api/chat` accepted a client message with the internal role `nexus.tools`; it is now refused, as on `/v1/chat/completions`.
+- **Why it is secure now:** control tokens are inserted by id only, and user text, tool output, names, arguments and definitions are encoded as text. Description lines stay comments and unusual property names are quoted. Every parsed or unquoted call still passes the declared-name, `tool_choice` and schema checks. A gpt-oss reasoning channel is not returned as an answer.
+- **Verification:** `cargo test -p nexus-runtime --lib`, including `native_tool_prompts_cannot_be_forged_by_message_text`, `native_tool_prompts_match_the_models_own_templates`, `harmony_types_are_bounded_and_inert`, `history_tool_calls_are_kept`; workspace clippy and fmt. Formal compliance needs an assessment.
+
 ## 2026-12-22 — Attribute-form tool-call parser keeps the same allow-list and JSON validation (PRC-19)
 - **Type:** hardening (parser surface added)
 - **CVE / CWE / advisory:** none. CWE-20 (every attribute-form call is routed through `parse_tool_value`, so the name must be a declared tool, `tool_choice` must allow it, and the arguments must match the declared schema — an undeclared `<tool_call name="rm_rf" ...>` stays inert content); CWE-74 (arguments are parsed with serde_json, never string-concatenated into a query or command, so embedded markup stays data); CWE-1333 / CWE-400 (linear `str::find` scans, no regex; at most `MAX_TOOL_CALLS_PER_TURN` calls). OWASP LLM07.

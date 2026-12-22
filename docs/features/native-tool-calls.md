@@ -44,16 +44,31 @@ flowchart LR
 | Family (template) | Tools shown as | Earlier calls shown as | Tool results shown as | Calls parsed from |
 |---|---|---|---|---|
 | Qwen 2.5 / Qwen3 / Qwen3.5 (ChatML with `<tools>`) | `# Tools` + `<tools>` block in the system turn, Python `json.dumps` spacing | `<tool_call>\n{"name": .., "arguments": ..}\n</tool_call>`, tags as their single vocabulary tokens | grouped `<tool_response>` user turn | `<tool_call>` tags; also `<tools>{call}</tools>` (Qwen2.5-Coder-7B writes its call in the tool-list tag, PC-NXDB-43-1; same name / argument checks) |
-| Voxtral / Mistral 7B (Mistral tokens) | `[AVAILABLE_TOOLS][..][/AVAILABLE_TOOLS]` before the last user turn | `[TOOL_CALLS][{..}]` (v3 list), or `[TOOL_CALLS]name[ARGS]{..}` when the vocabulary has `[ARGS]` | `[TOOL_RESULTS]..[/TOOL_RESULTS]` | `[TOOL_CALLS]` both forms; also the attribute spelling `<tool_call name="fn" arguments={..}>` (or `arguments="{..}"`) some Mistral builds emit (PRC-19) |
-| Llama 3.x | generic block | `<tool_call>` text | `ipython` header turn | `<\|python_tag\|>{..}`, bare `{"name", "parameters"}`, `<function=name>{..}</function>` |
-| gpt-oss (Harmony) | generic block | `<tool_call>` text | its renderer's tool turn | `to=functions.name .. <\|message\|>{..}<\|call\|>` (with or without control tokens) |
+| Voxtral, Ministral 3, Mistral 7B v0.3 / Nemo (Mistral tokens) | `[AVAILABLE_TOOLS][..][/AVAILABLE_TOOLS]` before the last user turn | `[TOOL_CALLS][{..}]` (v3 list), or `[TOOL_CALLS]name[ARGS]{..}` when the vocabulary has `[ARGS]`; 7B v0.3 / Nemo add `"id": "000000001"`, .. | `[TOOL_RESULTS]..[/TOOL_RESULTS]`; for 7B v0.3 / Nemo `{"content": .., "call_id": ".."}` inside | `[TOOL_CALLS]` both forms; also the attribute spelling `<tool_call name="fn" arguments={..}>` (or `arguments="{..}"`) some Mistral builds emit (PRC-19) |
+| Llama 3.1 / 3.2 / 3.3 (template with JSON tools) | in the system turn: the template's own JSON-call text, the definitions as indented JSON, and one sentence on when to call (PRC-19) | `{"name": .., "parameters": ..}` | `ipython` header turn | `<\|python_tag\|>{..}`, bare `{"name", "parameters"}`, `<function=name>{..}</function>` |
+| gpt-oss (Harmony) | `# Tools` with a TypeScript `namespace functions` in the developer turn (PRC-19) | `assistant to=functions.name`, `commentary` channel, `<\|constrain\|>json`, closed by `<\|call\|>` | `functions.name to=assistant` turn on `commentary` | `to=functions.name .. <\|message\|>{..}<\|call\|>` (with or without control tokens) |
 | Gemma 4, Gemma 3, Granite, GLM, Phi, others | generic block | `<tool_call>` text | each renderer's tool turn | `<tool_call>` tags, bare JSON, a ```json fence, `{"tool_calls": [..]}` |
+
+**PRC-19 details (2026-12-22).**
+
+- *Mistral 7B v0.3* GGUFs often carry an old chat template without tools. The runtime did not recognise it and wrote
+  plain `User:` / `Assistant:` lines, so the model invented the next user turn. The Mistral tool tokens in the
+  vocabulary now select the model's real `[INST]` layout, for plain chats too. The system text opens the last user turn.
+- *gpt-oss*: with tools the reply is opened as `<|start|>assistant` only, because a call is written on another channel
+  than `final`. `<|end|>` after the `analysis` or `commentary` channel then no longer ends the reply; `<|call|>`,
+  `<|return|>` and the end of `final` do. Only the final text is returned, never the reasoning. Turns without tools are
+  unchanged (`final` opened directly).
+- *Llama 3.1+*: `<|eom_id|>` now ends a reply. Quoted numbers and booleans (`"amount": "100"`) are unquoted when the
+  schema asks for that type, for every family; the result must still pass the schema check.
+- *Ollama `/api/chat`* now keeps the `tool_calls` of earlier assistant messages. They were dropped before, so the
+  model saw a result without its call. It also refuses `nexus.` roles, as `/v1/chat/completions` did already.
 
 Code: `crates/nexus-runtime/src/tool_calls.rs` (`extract_tool_calls`, `extract_native_family_calls`, `extract_tools_tag_calls`,
 `extract_attr_tag_calls` (the `<tool_call name=.. arguments=..>` attribute form, PRC-19),
-`render_history_tool_calls`, `split_rendered_history_calls`, `tools_definition_json`), `embed_rerank.rs`
+`format_tools_harmony`, `apply_llama3_tools`, `unquote_scalars`, `render_history_tool_calls`,
+`append_history_tool_calls`, `split_rendered_history_calls`, `tools_definition_json`), `embed_rerank.rs`
 (`ChatMessageCompatInput.tool_calls`, null content), `tokenizer.rs` (`tool_prompt_format`, `TOOLS_DEFINITION_ROLE`,
-Hermes and Voxtral renderers), `server.rs` (which block is used).
+Hermes, Voxtral, `encode_mistral_inst_chat` and Harmony renderers, `harmony_turn_continues`), `server.rs` (which block is used).
 
 Gemma 4's template has its own tool syntax (`<|tool>declaration:..<tool|>`, `<|tool_call>call:name{..}<tool_call|>`).
 It is not rendered natively: the generic block already scored 5/5 on the task set (owner rule: build only what a
@@ -107,10 +122,14 @@ No new dependencies (`serde`, `serde_json`, `sha2`, `hex` as before).
 ## 6. Limitations & known risks
 
 - Voxtral Mini 3B is weak at tools in either form (1/5 with the generic block and 1/5 with Mistral's own tokens
-  under its real renderer); the Mistral token path is kept because it is the model's own format. A Mistral
-  instruct model (7B v0.3 or newer) needs measuring on the PC.
-- gpt-oss (Harmony) and Llama 3.x calls are covered by unit tests only; the models are too large for the cloud box
-  (PC pass).
+  under its real renderer); the Mistral token path is kept because it is the model's own format.
+- gpt-oss 20B with the native Harmony tools is covered by unit tests only; it is too large for the cloud box and
+  waits for a PC run (PRC-19b).
+- **Llama 3.2 3B trade-off.** With its native form it calls far more reliably, but it also answers some plain
+  questions with call-shaped text (section 8). The old generic block never did that, and instead refused most
+  calls ("I can't access real-time data"). The wording was chosen on this one model; 3.1 8B and 3.3 70B use the
+  same form and are unmeasured.
+- Mistral and Harmony results are matched to calls by order, because call ids are not kept in the message text.
 - Streaming on `/v1/chat/completions` returns tool calls when the turn ends (the turn is buffered), as before. On
   the Ollama `/api/chat` endpoint, a request that carries tools must be non-streamed (`"stream": false`); a streamed
   request with tools is refused rather than streaming a partial or wrong call (NR-8). Plain streaming without tools
@@ -133,6 +152,21 @@ No new dependencies (`serde`, `serde_json`, `sha2`, `hex` as before).
 - Per-family task set (calls right / loop answers right): Qwen 2.5 0.5B 5/5, 4/4; Qwen3.5 0.8B 5/5, 4/4; Gemma 4
   E2B 5/5, 4/4; Voxtral Mini 3B 1/5, 0/1
   [`2026-12-07_223048Z_runtime-tool-bench_3ba26a2`](../../HistoryTest/runs/2026-12-07_223048Z_runtime-tool-bench_3ba26a2/RUN.md)
+- PRC-19 (2026-12-22), cloud box, CPU, release build of this change, `tool_loop_bench.py` (calls right / loop
+  answers right). PC figures are the 2026-12-22 run on engine `3a67b478b`, before the change.
+
+  | Model | PC before | Cloud after |
+  |---|---|---|
+  | Mistral 7B Instruct v0.3 Q4_K_M | 4/5, 1/3 | 5/5, 4/4 |
+  | Llama 3.2 3B Instruct Q4_K_M | 3/5, 2/2 | 5/5, 3/4 |
+  | gpt-oss 20B | 1/5, 1/1 | not run (too large); unit tests only, PRC-19b |
+
+  Llama 3.2 3B on seven further questions that were not used to choose the wording (3 need a tool, 4 do not):
+  native form 2/3 calls, 2/4 plain answers, 2/2 answers from a result; old generic block 1/3, 4/4, 1/1. On the
+  seven questions used to choose it: native 3/3, 3/4, 2/3; generic 1/3, 4/4, 1/1; the template's own text alone
+  3/3, 0/4, 0/3. Small sets, one run each at temperature 0. The outputs were not archived as a HistoryTest run.
+- Unit tests: `cargo test -p nexus-runtime --lib -- tool harmony mistral llama chat` 98/98, including prompts
+  compared with jinja2 renderings of the three models' templates (`tests/golden/tool_prompts/`).
 - NR-8 Ollama `/api/chat` tool path (2026-12-20): 5 new unit tests
   (`cargo test -p nexus-runtime --lib ollama_tool_call_tests`) for the Ollama tool-call shape (arguments as an
   object, no OpenAI id/type, multiple calls, non-JSON fallback) and that `OllamaChatRequest` now deserializes

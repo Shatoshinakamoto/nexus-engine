@@ -109,8 +109,8 @@ pub enum ToolPromptFormat {
     /// gpt-oss Harmony (PRC-19): a TypeScript `namespace functions` in the developer turn, calls and results on the
     /// `commentary` channel addressed with `to=`.
     Harmony,
-    /// Llama 3.1+ JSON tools (PRC-19): the definitions and the `{"name", "parameters"}` rule open the first user
-    /// turn; results are `ipython` turns.
+    /// Llama 3.1+ JSON tools (PRC-19): the definitions and the `{"name", "parameters"}` rule open the system turn;
+    /// results are `ipython` turns.
     Llama3Json,
     /// No native form: the generic `[NEXUS_TOOLS]` text block in the system turn.
     Generic,
@@ -3268,6 +3268,8 @@ impl RuntimeTokenizer {
                 && self.token_to_id.get("<|im_end|>") == Some(&token_id))
             || (self.uses_llama3_pretokenizer
                 && (self.token_to_id.get("<|eot_id|>") == Some(&token_id)
+                    // PRC-19: Llama 3.1+ ends a tool-call message with `<|eom_id|>`; without it the model ran on.
+                    || self.token_to_id.get("<|eom_id|>") == Some(&token_id)
                     || self.token_to_id.get("<|end_of_text|>") == Some(&token_id)))
     }
 
@@ -4429,7 +4431,7 @@ mod tests {
                 .replace("[INST]weather", "[INST]Be brief.\n\nweather")
         );
 
-        // Llama 3.1+: text inside normal turns; a result is written as it came instead of JSON-quoted.
+        // Llama 3.1+ (the template's `tools_in_user_message = false` form): text inside normal turns; a result is written as it came instead of JSON-quoted.
         let mut tok = llama32_test_tokenizer();
         tok.uses_llama32_template = false;
         tok.chat_template = Some(
@@ -4441,6 +4443,11 @@ mod tests {
         crate::tool_calls::apply_llama3_tools(&mut m, &tools, &Auto, false);
         let want = include_str!("../tests/golden/tool_prompts/llama4.txt")
             .replacen("<s>", "<|begin_of_text|>", 1)
+            // The measured extra sentence, right before the caller's system text.
+            .replace(
+                "Be brief.",
+                "When one of these functions can do what the user asks, reply with only the JSON function call. For anything else, or once a function result answers the user, reply normally in plain text.\n\nBe brief.",
+            )
             .replace("\"20 C\"", "20 C");
         assert_eq!(tok.decode(&tok.encode_chat(&m), false), want);
     }
