@@ -1,3 +1,26 @@
+## 2026-12-22 - Settings import: what you allow is what is saved
+
+### Fixed
+- The question named the keys from a plain list in the file, while the saved keys came from the encrypted part. Both must
+  now hold the same names, or nothing is imported.
+- A file with ` Demo` (a space in front) made a second project "Demo" next to the one in the plan. Names are trimmed, and
+  a file that names a project twice is refused. With two projects of one name, all parts now go to the first one.
+- A redacted file could put a placeholder over your project texts, memory notes, connections and local connectors. Yours
+  stay, and the plan names what was left out.
+- Desktop settings had their own question after the other parts were saved. All questions now come first, and a no to any
+  of them changes nothing. The same holds for a wrong passphrase in `nexus-settings import --apply`, a store that cannot
+  be read and an engine state file that cannot be used.
+- When something the file changes was changed on this computer while the question was open, nothing is saved, and the
+  message asks for a new preview.
+- The question masked addresses in your own network, so two computers looked the same. Only keys are masked now, and the
+  line says so ([how an import works](features/settings-export-and-share.md)).
+
+### Changed
+- An export of two projects with one name numbers the second one, `Demo (2)`, and says so in the file's notes.
+- `nexus-settings import --apply` leaves out desktop settings that cannot be used and imports the rest, as its plan says.
+  Before, it stopped after the projects were saved.
+- Run: [`2026-12-22_173320Z_claude-rust_1b2d705`](../HistoryTest/runs/2026-12-22_173320Z_claude-rust_1b2d705/RUN.md).
+
 ## 2026-12-22 - Public site: clearer start pages, and labs that follow the code
 
 ### Added
