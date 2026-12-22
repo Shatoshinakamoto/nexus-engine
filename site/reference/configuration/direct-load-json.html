@@ -91,7 +91,7 @@ the server restarts. A malformed file is reported on stderr and ignored (default
 <td><code>&quot;q8_0&quot;</code></td>
 <td><code>q8_0</code>, <code>q4_0</code>, <code>f16</code></td>
 <td>no</td>
-<td>Encoding for tensors that are not used as stored. F32, F16, Q8_0 and Q4_0 are always used as stored; so are all block types of a <code>Q2_K</code> file on a CPU with AVX2 (since 2026-12-22, <a href="environment-variables.html"><code>NEXUS_LOWBIT_NATIVE</code></a>).</td>
+<td>Encoding for tensors that are not used as stored. F32, F16, Q8_0 and Q4_0 are always used as stored; so are all block types of a <code>Q2_K</code> file on a CPU with AVX2, and of a file whose copy does not fit in memory (both since 2026-12-22, <a href="environment-variables.html"><code>NEXUS_LOWBIT_NATIVE</code></a>).</td>
 <td>Accuracy versus RAM; no security effect beyond memory use.</td>
 </tr>
 <tr>
@@ -100,8 +100,8 @@ the server restarts. A malformed file is reported on stderr and ignored (default
 <td><code>null</code></td>
 <td>1 .. any</td>
 <td>no</td>
-<td>Refuse a load that needs more RAM than this for transcoded tensors.</td>
-<td>Recommended on shared machines: bounds memory use (CWE-400).</td>
+<td>Most RAM that the transcoded tensors of one model may take. A GGUF that would need more runs on its stored blocks instead (<code>BML-12</code>, since 2026-12-22); a load that still needs more, because its types have no kernel or a switch asks for the copy, is refused. <code>null</code>: the installed memory less one eighth less 2 GiB decides about running on stored blocks, and nothing is refused.</td>
+<td>Recommended on shared machines and in containers with a memory limit: bounds memory use (CWE-400).</td>
 </tr>
 <tr>
 <td><code>ollama</code></td>
@@ -186,7 +186,8 @@ the server restarts. A malformed file is reported on stderr and ignored (default
 <ul>
 <li><code>enabled</code>: direct loading on.</li>
 <li><code>transcode</code>: tensors that are not used as stored, such as those of a Q4_K_M file, become Q8_0 in RAM.</li>
-<li><code>max_transcoded_mb</code>: refuse models that would need more than 8 GiB for that.</li>
+<li><code>max_transcoded_mb</code>: models that would need more than 8 GiB for that run on their stored blocks, or are refused if their
+types have no kernel.</li>
 <li><code>ollama</code> / <code>lmstudio</code>: list Ollama models, not LM Studio ones.</li>
 <li><code>verify_ollama_digest</code>: check each Ollama file before it is used.</li>
 <li><code>identity</code>: fingerprint GGUF / safetensors models once and remember the sha256 until the file changes.</li>

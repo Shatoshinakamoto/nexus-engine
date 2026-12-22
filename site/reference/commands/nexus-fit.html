@@ -74,7 +74,7 @@ memory-bandwidth probe and the files' headers. Part of the <a href="../roadmap/r
 <td>word</td>
 <td><code>nexus</code></td>
 <td><code>nexus</code>, <code>as-stored</code></td>
-<td>Which in-memory layout to model. <code>nexus</code>: as this computer loads the file today (K-quants as Q8_0, except in a <code>Q2_K</code> file on a CPU with AVX2; follows <code>NEXUS_LOWBIT_NATIVE</code> and <code>NEXUS_KQUANT_NATIVE</code>), f32 KV. <code>as-stored</code>: every type as stored, f16 KV.</td>
+<td>Which in-memory layout to model. <code>nexus</code>: as this computer loads the file today (K-quants as Q8_0, except in a <code>Q2_K</code> file on a CPU with AVX2 and in a file whose copy does not fit in this computer's memory; follows <code>NEXUS_LOWBIT_NATIVE</code> and <code>NEXUS_KQUANT_NATIVE</code>), f32 KV. <code>as-stored</code>: every type as stored, f16 KV.</td>
 <td>none</td>
 </tr>
 <tr>

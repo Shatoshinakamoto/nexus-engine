@@ -211,7 +211,7 @@ to list), listing of loadable models, and name resolution for the server.</li>
 <tr>
 <td>Q4_K, Q5_K, Q6_K, Q2_K, Q3_K, Q8_K</td>
 <td><strong>transcoded</strong> to Q8_0 (or <code>q4_0</code> / <code>f16</code> by setting)</td>
-<td>RAM about 1.06 bytes per weight at Q8_0; one dequant pass at load. Q4_K / Q5_K / Q6_K stay in place with <code>NEXUS_KQUANT_NATIVE=1</code> (<code>NFL-2</code>, opt-in since 2026-12-07), Q2_K / Q3_K with <code>NEXUS_LOWBIT_NATIVE=1</code> (<code>BML-1</code>). <strong>Default since 2026-12-22:</strong> all types of a file whose main type is Q2_K stay in place on a CPU with AVX2 (<a href="../features/native-lowbit-kernels.html">native low-bit kernels</a>).</td>
+<td>RAM about 1.06 bytes per weight at Q8_0; one dequant pass at load. Q4_K / Q5_K / Q6_K stay in place with <code>NEXUS_KQUANT_NATIVE=1</code> (<code>NFL-2</code>, opt-in since 2026-12-07), Q2_K / Q3_K with <code>NEXUS_LOWBIT_NATIVE=1</code> (<code>BML-1</code>). <strong>Default since 2026-12-22:</strong> all types with a kernel stay in place in a file whose main type is Q2_K (CPU with AVX2) and in any file whose copy does not fit in memory (<code>BML-12</code>) (<a href="../features/native-lowbit-kernels.html">native low-bit kernels</a>).</td>
 </tr>
 <tr>
 <td>Q4_1, Q5_0, Q5_1, Q8_1, IQ4_NL, IQ4_XS, TQ1_0, TQ2_0, MXFP4, BF16</td>

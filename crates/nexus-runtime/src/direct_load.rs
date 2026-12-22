@@ -43,7 +43,9 @@ pub struct DirectLoadSettings {
     /// is decided per file (`nexus_ollama::native_weights`).
     #[serde(default = "default_transcode")]
     pub transcode: String,
-    /// RAM cap in MiB for transcoded tensors (`None` = no cap).
+    /// Most RAM in MiB that the transcoded tensors of a model may take. A GGUF that needs more runs on its stored
+    /// blocks where kernels for them exist (BML-12) and is refused otherwise. `None`: the installed memory decides
+    /// about running on stored blocks, and no load is refused.
     #[serde(default)]
     pub max_transcoded_mb: Option<u64>,
     /// List installed Ollama models (default on).

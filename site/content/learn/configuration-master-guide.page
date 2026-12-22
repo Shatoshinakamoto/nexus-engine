@@ -36,7 +36,7 @@ Across subsystems, **more specific operator inputs override broader defaults**:
 ### 2.1 `direct-load.json` — Direct loading of foreign model formats
 - **Path:** `<models_dir>/direct-load.json` (max `64 KiB`, `deny_unknown_fields`).
 - **Live route:** `GET` / `POST /v1/nexus/direct-load` (management token required).
-- **Key settings:** `enabled` (`true`), `transcode` (`"q8_0"` | `"q4_0"` | `"f16"`), `max_transcoded_mb` (`null` or positive MiB cap — recommended on shared hosts, `CWE-400`), `ollama` (`true`), `lmstudio` (`true`), `verify_ollama_digest` (`false` — set `true` when other users can write the Ollama store, `NIST SI-7`).
+- **Key settings:** `enabled` (`true`), `transcode` (`"q8_0"` | `"q4_0"` | `"f16"`), `max_transcoded_mb` (`null` or positive MiB cap: a GGUF that needs more runs on its packed weights, or is refused if its format has no kernel; recommended on shared hosts, `CWE-400`), `ollama` (`true`), `lmstudio` (`true`), `verify_ollama_digest` (`false` — set `true` when other users can write the Ollama store, `NIST SI-7`).
 
 ```json
 {

@@ -166,7 +166,7 @@ briefly, train, keep or drop the adapter, sign the result. Runs as an ordinary u
 <td><code>max_minutes_per_day</code></td>
 <td>no</td>
 <td>240</td>
-<td>1..=1440, counted from this key's own signed results of the day; a run that reaches it is stopped</td>
+<td>1..=1440 per UTC day. Counts every minute from the start of a lesson, also of one that was stopped, failed or killed; a lesson that reaches the limit is stopped</td>
 </tr>
 <tr>
 <td><code>pilot_steps</code></td>
@@ -308,7 +308,12 @@ come from <a href="dst-rows-gsm8k.html"><code>dst_rows_gsm8k.py</code></a>.</p>
 <ul>
 <li>&quot;Idle&quot; means mains power and the daily budget. The step does not watch other programs yet; run it when the machine is
 free.</li>
-<li>A run that hits the daily limit is lost, so the limit should be longer than one run.</li>
+<li>A run that hits the daily limit is lost, so the limit should be longer than one run. Its minutes stay used: the next
+start on the same day says <code>daily_budget_spent</code>, and the lesson starts from the beginning on the next day.</li>
+<li>The minutes of the day are in the file <code>.minutes</code> in the ledger folder (<code>{&quot;day&quot;: &quot;2026-12-22&quot;, &quot;ms&quot;: 5400000}</code>),
+written when a lesson starts, about every 15 seconds while it runs and when it ends. A killed program loses only the
+time since the last write. The step uses the larger of this file and the signed results of the day. If the file is
+damaged, nothing trains; delete the file to start the day's count again.</li>
 <li><code>level: network</code> does not exist yet (plan rows DST-9 and LTS-3).</li>
 </ul>
 

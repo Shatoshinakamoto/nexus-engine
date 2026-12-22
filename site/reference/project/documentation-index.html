@@ -268,7 +268,7 @@
 </tr>
 <tr>
 <td><a href="../research/tpu-big-model-lessons.html"><code>docs/research/tpu-big-model-lessons.md</code></a></td>
-<td>BML study (2026-12-22): what the &quot;321B on a free TPU&quot; video and its JAX engine (kaggle-tpu-lab) do for big-model speed, what NEXUS lacks (IQ/Q2_K/Q3_K transcoded to Q8_0 at load, no distinct-expert verify), ranked rows BML-1..11.</td>
+<td>BML study (2026-12-22): what the &quot;321B on a free TPU&quot; video and its JAX engine (kaggle-tpu-lab) do for big-model speed, what NEXUS lacks (IQ/Q2_K/Q3_K transcoded to Q8_0 at load, no distinct-expert verify), ranked rows BML-1..12, PC checks and their results.</td>
 </tr>
 <tr>
 <td><a href="../research/selective-retrieval-plan.html"><code>docs/research/selective-retrieval-plan.md</code></a></td>
@@ -1670,7 +1670,7 @@
 <li><a href="../features/ollama-think-control.html"><code>features/ollama-think-control.md</code></a> - honours Ollama's <code>think</code> field on <code>/api/chat</code>: <code>think:false</code> suppresses a reasoning model's <code>&lt;think&gt;</code> block server-side via the template's <code>enable_thinking=false</code> prompt form (NR-8b).</li>
 <li><a href="../features/ollama-generation-timings.html"><code>features/ollama-generation-timings.md</code></a> - reports <code>prompt_eval_duration</code> (prefill) and <code>eval_duration</code> (decode) on <code>/api/chat</code> and <code>/api/generate</code> so the P2P fit-router rates nodes by true decode speed, not whole-job time (NR).</li>
 <li><a href="../features/native-kquant-kernels.html"><code>features/native-kquant-kernels.md</code></a> - native Q4_K / Q5_K / Q6_K / BF16 matvec for GGUF models (<code>NEXUS_KQUANT_NATIVE</code>, plan NFL-2): opt-in, and the default only inside <code>Q2_K</code> files.</li>
-<li><a href="../features/native-lowbit-kernels.html"><code>features/native-lowbit-kernels.md</code></a> - in-place IQ1-IQ4 / Q2_K / Q3_K GGUF weights with block-decode kernels (<code>NEXUS_LOWBIT_NATIVE</code>, BML-1): the default for <code>Q2_K</code> files, opt-in for the others; and batched short verify windows for models larger than RAM (<code>NEXUS_BATCHED_VERIFY=1</code>, BML-3).</li>
+<li><a href="../features/native-lowbit-kernels.html"><code>features/native-lowbit-kernels.md</code></a> - in-place IQ1-IQ4 / Q2_K / Q3_K GGUF weights with block-decode kernels (<code>NEXUS_LOWBIT_NATIVE</code>, BML-1): the default for <code>Q2_K</code> files and for files whose copy does not fit in memory (BML-12), opt-in for the others; and batched short verify windows for models larger than RAM (<code>NEXUS_BATCHED_VERIFY=1</code>, BML-3).</li>
 <li><a href="../features/native-prequant-safetensors.html"><code>features/native-prequant-safetensors.md</code></a> - GPTQ / AWQ / MLX / FP8 safetensors checkpoints decoded at load (plan NFL-4).</li>
 <li><a href="../features/cpu-kernel-modes.html"><code>features/cpu-kernel-modes.md</code></a> - faster CPU matvec kernels (<code>NEXUS_CPU_KERNELS</code>, default bit-identical <code>exact</code>) and the batched Q8_0 kernel for prompts and parallel chats (roadmap RTM-5..7).</li>
 <li><a href="../features/cpu-topology-and-bandwidth.html"><code>features/cpu-topology-and-bandwidth.md</code></a> - CPU topology (sockets, cores, caches, NUMA) and measured memory bandwidth in <code>HardwareProfile</code>; used by Tune for my device (roadmap MDC-1, RTM-1).</li>

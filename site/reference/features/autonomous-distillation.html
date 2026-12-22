@@ -176,7 +176,7 @@ Two records at the same place in a chain prove that a signer rewrote history; th
 </tr>
 <tr>
 <td>Using up the machine</td>
-<td>Off by default; mains power, daily minutes and a free-space floor (10 GiB unless you change it); parameter and storage limits apply only when you set them (<a href="growth-limits.html">growth limits</a>); no GPU use. Daily minutes count finished lessons only: a lesson that was stopped is not counted</td>
+<td>Off by default; mains power, daily minutes and a free-space floor (10 GiB unless you change it); parameter and storage limits apply only when you set them (<a href="growth-limits.html">growth limits</a>); no GPU use. The daily minutes count every lesson from its start, also one that was stopped, failed or killed (<a href="../commands/distil-auto.html#limits">details</a>)</td>
 <td>NIST SC-5, AC-3</td>
 </tr>
 <tr>
@@ -503,6 +503,10 @@ by hand is only as honest as its signer until somebody checks it.</li>
 <tr>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_102700Z_distil_b815739/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-22_102700Z_distil_b815739</a></td>
 <td>9 unit tests in the runtime on the merge of main</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md" rel="noopener noreferrer" class="src-link">2026-12-22_164448Z_runtime_2b99292</a></td>
+<td>The minutes of a day: an unfinished lesson counts, the file survives a killed program, a damaged file stops the step</td>
 </tr>
 </tbody>
 </table></div>

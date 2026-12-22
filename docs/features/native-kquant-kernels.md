@@ -17,14 +17,21 @@ GGUF) and run on native kernels instead. Measured on the cloud box (4 vCPU) with
 
 It stays **off by default for files made mostly of K-quants**, such as `Q4_K_M`: the PC measured decode at 0.82x of the
 Q8_0 copy on dense models, and a later first token after long prompts (`PRC-10`, 2026-12-21,
-[`PARTIAL-ROW-CLOSURE-2026-12-12.md`](../roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md)). The one exception since 2026-12-22 is
-a file whose main type is `Q2_K`: all its tensors stay in place without a switch, its Q4_K and Q6_K ones included, because
-the PC measured that mixture twice as fast as the copy ([native low-bit kernels](native-lowbit-kernels.md)).
+[`PARTIAL-ROW-CLOSURE-2026-12-12.md`](../roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md)). Two exceptions since 2026-12-22:
+
+- **A big model whose Q8_0 copy does not fit in memory** (`BML-12`): its K-quants stay in place without a switch, because
+  a slower answer is better than a load that fails. On a 96 GiB PC that starts at about 83 billion K-quant weights, on a
+  16 GiB one at about 12 billion.
+- **A file whose main type is `Q2_K`:** all its tensors stay in place, its Q4_K and Q6_K ones included, because the PC
+  measured that mixture twice as fast as the copy.
+
+Both rules are described in [native low-bit kernels](native-lowbit-kernels.md#1-overview). `NEXUS_KQUANT_NATIVE=0` makes the
+copy in both cases.
 
 ## 2. How it works
 
-- `nexus-ollama`: `native_weights.rs` decides once per file which types stay in place (this switch, the low-bit switch and
-  the rule for `Q2_K` files). If K-quants do, `NativeWeights::dtype_for` maps `Q4_K` / `Q5_K` / `Q6_K` / `BF16` to their
+- `nexus-ollama`: `native_weights.rs` decides once per file which types stay in place (this switch, the low-bit switch,
+  the rule for `Q2_K` files and the memory rule). If K-quants do, `NativeWeights::dtype_for` maps `Q4_K` / `Q5_K` / `Q6_K` / `BF16` to their
   manifest dtypes (`NexusTensorDtype::Q4_K`, `Q5_K`, `Q6_K`, `BF16`) and the direct loader borrows them in place. The 1 to
   3.5 bit types and IQ4_XS have their own switch ([native low-bit kernels](native-lowbit-kernels.md)); every other type
   (Q5_0, IQ4_NL, ...) is transcoded.
@@ -43,8 +50,8 @@ the PC measured that mixture twice as fast as the copy ([native low-bit kernels]
 |---|---|---|
 | Malformed tensor sizes from an untrusted GGUF | rows, columns, block alignment (256 for K-quants, 8 for BF16) and the exact byte length are checked with overflow-checked arithmetic before any byte is read; the shard planner refuses zero block sizes | CWE-20, CWE-125, CWE-190, CWE-369 |
 | Out-of-bounds SIMD loads | `unsafe` only in the AVX2 module, behind a runtime AVX2 check; every load is inside a slice the checks above validated | CWE-125, CWE-787 |
-| Silent change of results | off by default except inside `Q2_K` files, where the load log names the way back; when on, logits stay within 9.3e-4 of an F16 transcode on Qwen 0.5B with every argmax equal; AVX2 and portable forms are bit-identical | NIST SI-7 |
-| Older readers meeting new dtypes | the switch only affects direct `.gguf` loads, and the default for `Q2_K` files only loads that run the model; `nexus-ollama compile` always writes the chosen policy's types (checked on the PC 2026-12-21: `--policy q8_0` re-encodes Q4_K_M to Q8_0 with the switch on). Any K-quant dtype found in a `.nexus` from another writer is decoded by name, and unknown names are refused instead of misread | CWE-704 |
+| Silent change of results | off by default except inside `Q2_K` files and for a copy that does not fit in memory; the load log says so in both cases; when on, logits stay within 9.3e-4 of an F16 transcode on Qwen 0.5B with every argmax equal; AVX2 and portable forms are bit-identical | NIST SI-7 |
+| Older readers meeting new dtypes | the switch only affects direct `.gguf` loads, and the two rules only loads that run the model; `nexus-ollama compile` always writes the chosen policy's types (checked on the PC 2026-12-21: `--policy q8_0` re-encodes Q4_K_M to Q8_0 with the switch on). Any K-quant dtype found in a `.nexus` from another writer is decoded by name, and unknown names are refused instead of misread | CWE-704 |
 
 ## 4. How to use it
 

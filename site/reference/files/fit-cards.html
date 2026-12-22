@@ -341,7 +341,9 @@ detects an edited card. <code>GET /v1/nexus/fit</code> and <code>nexus-fit</code
 (<code>basis: nxm-card</code>); a <code>.nxm</code> without a card, or with a card that fails verification, falls back to the file size.</p>
 <p>A model card gives the size as this computer loads the source file. A <code>.nxm</code> compiled with <code>--policy q8_0</code> from a <code>Q2_K</code>
 GGUF holds Q8_0 weights, but the GGUF itself now runs in place, so make the card for such a <code>.nxm</code> with
-<code>NEXUS_LOWBIT_NATIVE=0 nexus-fit --card model ...</code>. Otherwise it names less than half of the memory the <code>.nxm</code> needs.</p>
+<code>NEXUS_LOWBIT_NATIVE=0 nexus-fit --card model ...</code>. Otherwise it names less than half of the memory the <code>.nxm</code> needs.
+The same holds for a GGUF that is too big to be copied in this computer's memory, such as a 100 billion weight <code>Q4_K_M</code>
+file on a 96 GiB PC: set <code>NEXUS_KQUANT_NATIVE=0</code> as well for its <code>.nxm</code> card.</p>
 <p>Run <code>nexus-fit --card measured</code> with the same <code>NEXUS_*</code> settings as the bench runs, or pass <code>--setting K=V</code>.</p>
 <p>Cross-machine check (PRC-41, 2026-12-13): a machine card and a model card signed on the owner's Windows PC verify
 with the cloud build, and copies with one changed field are refused there and on the PC

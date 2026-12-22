@@ -63,9 +63,11 @@ file removes it; nothing imports them.</p>
 <figure class="diagram"><a class="only-dark" href="../../diagrams/43ae92c0b1546738-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/43ae92c0b1546738-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/43ae92c0b1546738-light.svg" title="Open the diagram at full size"><img src="../../diagrams/43ae92c0b1546738-light.svg" alt="Diagram" loading="lazy"></a></figure>
 <ul>
 <li><strong>Layout-aware sizes.</strong> <code>--layout nexus</code> (default) models what the engine does today on this computer: F32, F16, Q8_0,
-Q4_0 run zero-copy, and so do all types of a <code>Q2_K</code> file on a CPU with AVX2; other K-quant, IQ and BF16 tensors are
+Q4_0 run zero-copy, and so do all types of a <code>Q2_K</code> file on a CPU with AVX2 and of a file whose copy does not fit in
+this computer's memory (<code>BML-12</code>); other K-quant, IQ and BF16 tensors are
 transcoded to Q8_0 (34 bytes per 32 weights); KV is f32. The choice comes from the loader's own code
-(<code>nexus-ollama</code> <code>native_weights.rs</code>) and follows the same two switches, so a prediction and a load always agree.
+(<code>nexus-ollama</code> <code>native_weights.rs</code>) and follows the same two switches, so a prediction and a load agree. The one input
+it does not know is <code>max_transcoded_mb</code>, a setting of the server.
 <code>--layout as-stored</code> models a runtime that runs every type as stored, with f16 KV (what <code>NFL-2</code> and <code>RTM-8</code> aim at).</li>
 <li><strong>Bytes per token.</strong> All weights except the embedding (one row per token unless the output head is tied to it,
 then the whole matrix too); routed experts (<code>*_exps</code>) scaled by used/total experts; plus the KV read at half the
