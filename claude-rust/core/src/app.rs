@@ -103,6 +103,10 @@ pub type ErrorFn = Arc<dyn Fn(&str, &str) + Send + Sync>;
 pub struct AppOptions {
     /// The data folder: `<app data>/<bundle id>`, or the absolute `--nexus-data-dir` folder.
     pub data_root: PathBuf,
+    /// True when `data_root` came from `--nexus-data-dir` (a portable copy or a test copy). Such a copy keeps the
+    /// community hub's publisher keys in its own data folder; the usual folder leaves them in `~/.nexus/share-keys`
+    /// (crate::launch::LaunchPaths::separate_data_dir). False unless the shell sets it.
+    pub separate_data_dir: bool,
     /// The app's version (the shell's package version).
     pub version: String,
     /// The shell's version (Tauri).
@@ -154,6 +158,7 @@ impl AppOptions {
     ) -> Self {
         AppOptions {
             data_root,
+            separate_data_dir: false,
             version: env!("CARGO_PKG_VERSION").to_string(),
             shell_version: String::new(),
             versions: json!({}),
@@ -739,6 +744,7 @@ impl App {
                 data_dir,
                 gateway_script,
                 gateway_program,
+                separate_data_dir: opts.separate_data_dir,
                 timings: opts.timings,
             },
         )

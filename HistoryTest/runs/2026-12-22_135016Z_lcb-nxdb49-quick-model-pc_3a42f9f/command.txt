@@ -1,0 +1,2 @@
+PC: py -3 -I scripts\research\nxdb49_quick_model.py --stage build|gen --size 1.5b --work <work> --problems easy40.jsonl --nxdb nxdb.exe --runtime nexus-runtime.exe --models-cache <cache>
+cloud: python3 -I -B scripts/lcb/nexus_lcb.py eval --problems easy40.jsonl --samples <model>.samples.jsonl --out <model>.results.jsonl (base, instruct, merged); score --results <model>.results.jsonl --out <model>.score.json; compare --a merged.results.jsonl --b instruct.results.jsonl; compare --a merged.results.jsonl --b base.results.jsonl

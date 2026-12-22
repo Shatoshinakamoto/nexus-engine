@@ -157,6 +157,9 @@ fn program_dirs<R: Runtime>(handle: &AppHandle<R>) -> Vec<PathBuf> {
 /// Opens the stores and the window. On failure the reason is shown and the app exits (status 1).
 /// @param updates_on true when the updater plugin is registered (./updates.rs `configured`).
 fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>, updates_on: bool) {
+    // A copy started with `--nexus-data-dir` keeps the community hub's publisher keys in that folder (PC finding
+    // 2026-12-22): a test copy must not write into, or sign with, the person's usual key folder.
+    let separate_data_dir = data_dir.is_some();
     let data_root = match data_dir {
         Some(dir) => dir,
         None => match handle.path().app_data_dir() {
@@ -181,6 +184,7 @@ fn setup<R: Runtime>(handle: &AppHandle<R>, data_dir: Option<PathBuf>, updates_o
         dialog::NativeDialog::new(handle.clone()),
         emit,
     );
+    opts.separate_data_dir = separate_data_dir;
     opts.version = handle.package_info().version.to_string();
     opts.shell_version = tauri::VERSION.to_string();
     opts.versions = versions(handle);

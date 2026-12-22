@@ -75,6 +75,10 @@ pub struct LaunchPaths {
     /// The bundled single-executable gateway (Node.js and the bundle in one program, plan section 11.2 step N1).
     /// When set it is the program and no script path is passed, so no Node.js has to be installed.
     pub gateway_program: Option<String>,
+    /// True when the data folder was chosen with `--nexus-data-dir` (a portable copy or a test copy) and is not the
+    /// app's usual folder. The runtime of such a copy keeps its community-hub publisher keys in the data folder
+    /// (`share-keys`), not in the person's usual `~/.nexus/share-keys`.
+    pub separate_data_dir: bool,
 }
 
 /// Looks up one stored key by name for a start; `None` when no key by that name is stored.
@@ -95,6 +99,9 @@ pub struct LaunchSecrets<'a> {
 }
 
 const MASK: &str = "••••";
+
+/// Folder of the community hub's publisher keys inside a separate data folder (see [`LaunchPaths::separate_data_dir`]).
+pub const SHARE_KEYS_DIR: &str = "share-keys";
 
 fn join(paths: &LaunchPaths, parts: &[&str]) -> String {
     let sep = paths.sep.unwrap_or('/');
@@ -322,6 +329,18 @@ pub fn build_launch_plan(
             // this installation's own key before loading it, refuses anything else, and leaves the gate off until
             // the person sets it after a native confirmation (CWE-345, CWE-347; crates/nexus-runtime/src/nxn.rs).
             env.push(LaunchEnv { name: "NEXUS_NNS_NXN".into(), value: "auto".into(), secret: false });
+            // PC finding 2026-12-22 (CSH-PC-3b): a copy of the app started with `--nexus-data-dir` signed a package
+            // and the runtime wrote the new publisher key into the person's usual `~/.nexus/share-keys`. Children
+            // never inherit `NEXUS_*` from the app (crate::spawn), so the runtime had no other folder to use. A
+            // separate data folder now holds its own publisher keys. Not set for the usual data folder, so the
+            // keys people already have are still found, and the desktop, the IDE and `nexus-share` keep one
+            // publisher identity there.
+            // SECURITY: the value is built here from the data folder (absolute, owner-only, CWE-276), never from
+            // window input (CWE-73); the runtime creates the key folder and file owner-only and checks that on
+            // every load (CWE-732, NIST SC-12). A path, not a credential, so it is not marked secret.
+            if paths.separate_data_dir {
+                env.push(LaunchEnv { name: "NEXUS_SHARE_KEY_DIR".into(), value: join(paths, &[SHARE_KEYS_DIR]), secret: false });
+            }
             Ok(LaunchPlan {
                 service,
                 program: svc.binary.clone(),
@@ -445,6 +464,34 @@ mod tests {
         let mut bad = default_config();
         bad.services.proxy.args = vec!["--runtime-url=http://evil.example".into()];
         assert!(launch_preview(&bad, ServiceKind::Proxy, &paths).is_err());
+    }
+
+    /// PC finding 2026-12-22 (CSH-PC-3b): a copy started with `--nexus-data-dir` keeps its publisher keys in its own
+    /// data folder; the usual data folder sets nothing, so the keys in `~/.nexus/share-keys` are still used.
+    #[test]
+    fn runtime_of_a_separate_data_folder_keeps_its_own_publisher_keys() {
+        let usual = LaunchPaths { data_dir: "/data/".into(), ..Default::default() };
+        let env_of = |plan: &LaunchPlan, name: &str| plan.env.iter().find(|e| e.name == name).map(|e| (e.value.clone(), e.secret));
+        let plan = launch_preview(&default_config(), ServiceKind::Runtime, &usual).unwrap();
+        assert_eq!(env_of(&plan, "NEXUS_SHARE_KEY_DIR"), None);
+        let separate = LaunchPaths { separate_data_dir: true, ..usual.clone() };
+        let plan = launch_preview(&default_config(), ServiceKind::Runtime, &separate).unwrap();
+        assert_eq!(env_of(&plan, "NEXUS_SHARE_KEY_DIR"), Some(("/data/share-keys".to_string(), false)));
+        // Last, after the variables every runtime gets; the model library folder does not change it.
+        assert_eq!(plan.env.last().unwrap().name, "NEXUS_SHARE_KEY_DIR");
+        let windows = LaunchPaths { data_dir: "A:\\nexus-tests\\desk\\".into(), sep: Some('\\'), separate_data_dir: true, ..Default::default() };
+        let c = validate_config(&json!({"modelLibraryDir": "A:\\nexus-models"})).unwrap();
+        let plan = launch_preview(&c, ServiceKind::Runtime, &windows).unwrap();
+        assert_eq!(env_of(&plan, "NEXUS_SHARE_KEY_DIR"), Some(("A:\\nexus-tests\\desk\\share-keys".to_string(), false)));
+        assert_eq!(plan.env.len(), 3);
+        // Only the runtime signs packages: the proxy never gets the variable.
+        let proxy = launch_preview(&default_config(), ServiceKind::Proxy, &separate).unwrap();
+        assert_eq!(env_of(&proxy, "NEXUS_SHARE_KEY_DIR"), None);
+        // The hub access key is never part of a plan: it is typed in the app and kept by the runtime, or given to a
+        // runtime the person starts themselves (`NEXUS_SHARE_HUB_KEY`). The app does not pass its own environment
+        // on (crate::netenv::is_dropped_env), so a key in it cannot reach a service by accident (CWE-526).
+        assert!(plan.env.iter().all(|e| e.name != "NEXUS_SHARE_HUB_KEY"));
+        assert!(crate::netenv::is_dropped_env("NEXUS_SHARE_HUB_KEY") && crate::netenv::is_dropped_env("NEXUS_SHARE_KEY_DIR"));
     }
 
     /// PC finding 2026-12-13: the chosen model library folder reaches the runtime as NEXUS_LIBRARY_DIR (and only

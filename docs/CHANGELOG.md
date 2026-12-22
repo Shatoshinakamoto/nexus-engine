@@ -34,6 +34,95 @@
   and how often to raise the pin (within 14 days of each stable release; at once for a security advisory).
 - Run: [`2026-12-22_131800Z_ci-rust-toolchain_a959317`](../HistoryTest/runs/2026-12-22_131800Z_ci-rust-toolchain_a959317/RUN.md) (pass: 275 checks, 0 failed, 8 skipped).
 
+## 2026-12-22 - CI runs on `main` finish again instead of being cancelled by the next push
+
+### Fixed
+- `.github/workflows/ci.yml`: `concurrency.cancel-in-progress` was `true` for every ref, so each push to `main`
+  cancelled the CI run before it. Pushes arrived about every 6 minutes and a full run takes 75 to 105 minutes: 95 of
+  the 99 newest runs on `main` were cancelled (half of them within 6 minutes) and none finished after 00:49 UTC, so
+  nobody could see whether `main` still built and passed its tests. The value is now
+  `${{ github.ref != 'refs/heads/main' }}`: a run on `main` that has started always finishes, the newest push waits
+  behind it, and older waiting pushes are dropped. Branches and pull requests still cancel their older run.
+- `docs/configuration/ci-workflow.md`: three statements were out of date. `cargo fmt` and `cargo clippy` do fail the
+  `rust` job (since 2026-12-19), that job's time limit is 120 minutes, and the `fuzz` job was missing from the table.
+
+### Added
+- `tests/test_ci_concurrency.py` (9 tests, standard library only): fails if a newer push would cancel a run on
+  `main` again, if a job sets its own cancel rule, or if a job has no time limit (a stuck run on `main` is no longer
+  ended by the next push). Runs in the existing `e2e-validate` job.
+
+## 2026-12-22 - Front matter: titles in front of an author's name are cut; gate on set 6 missed by one document (NTI-151)
+
+### Changed
+- `nexus-docconv --front-matter`: abbreviations ("Geom.", "Dña.") and articles in front of a name are cut by their
+  shape. For other author names of three or more words (at most three per document) the local model is asked which
+  words are a title; its answer can only remove words. Given names that are also titles (Dean, Earl, Prince ...)
+  are never cut. Code: `front_matter.rs`, `front_matter_signers.rs`.
+- `scripts/research/nti105_front_matter_gate.py`: `--set 6` (now the default) with an authors target of 90 percent.
+
+### Measured
+- Gate on new set 6 (48 documents, run once): overall 92.0%, authors 89.6% (43 of 48, target 90%), nothing
+  ungrounded: **not met**. One title was left on a name and no given name was cut; the other author misses have
+  other causes. About 59 s per document. Runs: [gate](../HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a/RUN.md) (its note says
+  how set 6 was not fully blind), [unit tests](../HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a/RUN.md).
+- Follow-up `NTI-152`.
+
+## 2026-12-22 - NXDB-49 on the PC: the quick merged model scores between its sources (49-1), distil savings hold with a 7B teacher (49-2)
+
+### Added
+- PC results for two of the three NXDB-49 checks, in
+  [features/direct-model-loading.md](features/direct-model-loading.md). No code changed.
+  - PC-NXDB-49-1 (Qwen2.5-1.5B, LiveCodeBench v6 easy 40, greedy; answers made on the PC, graded in the cloud
+    sandbox): base 1/40, Instruct 14/40 (35.0 %), store merge 0.5 / 0.5 of the two 10/40 (25.0 %). Merged minus
+    Instruct -10.0 points (95 % interval -22.5 to +2.5), merged minus base +22.5 points (+7.5 to +37.5). The quick
+    merged model does not beat its best source.
+    Run: [2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f](../HistoryTest/runs/2026-12-22_135016Z_lcb-nxdb49-quick-model-pc_3a42f9f/RUN.md)
+  - PC-NXDB-49-2 (7B teacher): 12/12 pages stored, 0 refused; exact repeats 12/12 from the store in 1.04 ms instead
+    of 115 teacher tokens / 236 s; paraphrases 0/12, 0 wrong pages.
+    Run: [2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f](../HistoryTest/runs/2026-12-22_135016Z_runtime-nxdb49-distil-real-pc_3a42f9f/RUN.md)
+
+## 2026-12-22 - Community hub: skills with Windows line endings, and a separate data folder keeps its own signing key (CSH-PC-3b)
+
+Two faults found by the PC check of the hub on Windows 11 (engine `5e7e037e5`).
+
+### Fixed
+- A `SKILL.md` with Windows line endings (CRLF) was refused as `bad_skill` in NEXUS Desktop, in the IDE and in
+  `nexus-share pack`, because the header check looked for `---` followed by a Unix line ending. git on Windows
+  checks text files out with CRLF (`core.autocrlf`), so every skill checked out there failed. The header is now
+  read with LF or CRLF and with or without a byte order mark (`nexus_share::kinds::front_matter`), in
+  `check_skill` and in the model card reader `lineage::card_parents`. **No file is rewritten**: the package holds
+  the bytes on disk and the signature covers them, so the same skill with CRLF and with LF is two packages.
+  The header rules are unchanged (first thing in the file, `name:` and `description:` with a value, a closing
+  `---`).
+- NEXUS Desktop started with `--nexus-data-dir` (a portable copy or a test copy) signed with, and on first use
+  wrote, the publisher key in the person's usual `~/.nexus/share-keys`. The app drops every inherited `NEXUS_*`
+  variable from the services it starts and its runtime launch plan named no key folder. The plan now sets
+  `NEXUS_SHARE_KEY_DIR=<data folder>/share-keys` for the runtime when, and only when, the data folder came from
+  `--nexus-data-dir` (`claude-rust/core/src/launch.rs`, mirrored in `claude-ui/src/shared/launch.ts`; new field
+  `separate_data_dir` on `LaunchPaths`, `SupervisorOptions` and `AppOptions`, set by `src-tauri/src/main.rs`).
+  With the usual data folder nothing is set, so the keys people already have are still found and the desktop,
+  the IDE and `nexus-share` keep one publisher identity.
+- The one-pack lock of `POST /v1/nexus/swarm/share/pack` is now a guard owned by the job (`PackJob`), like the
+  hashing lock: it is freed when the job ends or panics, also when the app that asked has gone away.
+
+### Added
+- `scripts/real/csh_keys_check.sh`: a real runtime and the real `nexus-share` tool, 34 checks
+  ([commands/csh-keys-check.md](commands/csh-keys-check.md)). It fails with a `nexus-share` from before the fix.
+- Feature page sections 4d (line endings) and 4e (where the publisher key is kept); `NEXUS_SHARE_KEY_DIR` and
+  `NEXUS_SHARE_HUB_KEY` in [configuration/environment-variables.md](configuration/environment-variables.md);
+  `share-keys/` in [files/claude-desktop-data-folder.md](files/claude-desktop-data-folder.md).
+- Tests: Windows line endings and byte order marks for skills (accepted forms, refused forms, signed and installed
+  byte for byte), CRLF for the JSON kinds, the cleaning rules with CRLF, the key folder rule, a separate key folder
+  that leaves the usual one alone, the pack lock, the launch plan in Rust and TypeScript with six parity cases.
+
+### Known limits
+- A skill packed with CRLF cannot be installed by builds older than this change (they answer `bad_skill`).
+- A byte order mark in a JSON kind is still refused (`bad_json`).
+- A `--nexus-data-dir` copy still shares the per-user community folder (`swarm/share/`, hub settings, peer
+  identity); see the feature page, section 6.
+
+Test records: section 8 of [features/community-sharing-hub.md](features/community-sharing-hub.md).
+
 ## 2026-12-22 - Public site: 13 diagrams drawn again, reference pages rebuilt, undrawn diagrams fail the check
 
 ### Fixed

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "054d5cbddf7409276370ed0f710ad841449d1ca68520430105f41527e76fd505",
+   "size": 2599
+  },
+  "artifacts/keys-gate.sh": {
+   "sha256": "aa46588046d9d5e320e40832684db32605b45fc38a1f8628655f0beaaf1c7c91",
+   "size": 605
+  },
+  "command.txt": {
+   "sha256": "1f5a3db07f59cfda45be8cf967570d2ddc9eaba410f5f87786b16b90bae83cf4",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "2c5280cf01fb04bbed7ffbadc657696d59c470ed77f79187eae9d1302cca35ef",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5f063b718e58cb32b854ebe036cb72e94582e58e06e475a9261b8db7bfcfcdbe",
+   "size": 1913
+  },
+  "results/summary.txt": {
+   "sha256": "39259014562c5e46526b65d449f4f1d5a3b3b8f98582d88753b8734d2872cb0f",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6d90a67dd96ad2de187e2cbca598d25307b7a63f6ce1edc73ad51925b958e5d8",
+  "run_id": "2026-12-22_133712Z_share_8b4645a"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "8b4645aa3872388ff28a42c1a15f806e21c3de1c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-22T13:45:40Z",
+  "dirty": false,
+  "duration_s": 3.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_134540Z_share_8b4645a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub PC fixes 1 and 2 on a real runtime: key folder and Windows line endings (CSH-PC-3b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
