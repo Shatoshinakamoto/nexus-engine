@@ -169,10 +169,15 @@ runs.
 | 2026-12-22 17:04:04 | claude-rust | `56b7b4d` | pass | [Settings import plan and 9router save question: every change is named](runs/2026-12-22_170404Z_claude-rust_56b7b4d/RUN.md) |
 | 2026-12-22 16:46:36 | runtime-bml | `b1e524c` | pass | [Q2_K files in place by default (BML-1), and a client's thinking budget through the 9router gateway (BML-11)](runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md) |
 | 2026-12-22 16:44:48 | runtime | `2b99292` | pass | [Category database on /api/chat, daily minutes of autonomous lessons](runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) |
+| 2026-12-22 16:41:03 | bench | `1a699c7` | pass | [Unit tests: escalation in decide, model pick, decision options, the comparison script (NBS-48, NXDB-74)](runs/2026-12-22_164103Z_bench_1a699c7/RUN.md) |
+| 2026-12-22 16:31:35 | bench | `1a699c7` | pass | [Escalation measured: Qwen2.5 0.5B alone, 1.5B alone, and 0.5B asking 1.5B when unsure (300 test questions)](runs/2026-12-22_163135Z_bench_1a699c7/RUN.md) |
 | 2026-12-22 16:27:22 | runtime | `dd65dea` | pass | [Library tests of every helper that runs in a sandbox, and of the list of system calls](runs/2026-12-22_162722Z_runtime_dd65dea/RUN.md) |
 | 2026-12-22 16:27:18 | runtime | `dd65dea` | pass | [The runtime's isolation, supervisor and converter tests after the sandbox fix](runs/2026-12-22_162718Z_runtime_dd65dea/RUN.md) |
 | 2026-12-22 16:25:29 | runtime | `dd65dea` | pass | [Sandbox refusals after the fix: every sandbox refuses what it promises, the helpers still work](runs/2026-12-22_162529Z_runtime_dd65dea/RUN.md) |
+| 2026-12-22 16:23:40 | bench | `1a699c7` | pass | [Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing](runs/2026-12-22_162340Z_bench_1a699c7/RUN.md) |
 | 2026-12-22 16:16:04 | site | `bd93670` | pass | [Public site after the browser guide update](runs/2026-12-22_161604Z_site_bd93670/RUN.md) |
+| 2026-12-22 16:13:30 | bench | `9d09f01` | fail | [Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing](runs/2026-12-22_161330Z_bench_9d09f01/RUN.md) |
+| 2026-12-22 16:11:56 | bench | `9d09f01` | fail | [Escalation in nexus-runtime decide: built binaries, tiny models, and two real models (Qwen2.5 0.5B and 1.5B) with timing](runs/2026-12-22_161156Z_bench_9d09f01/RUN.md) |
 | 2026-12-22 16:03:50 | browser-agent | `e504d1d` | pass | [Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets](runs/2026-12-22_160350Z_browser-agent_e504d1d/RUN.md) |
 | 2026-12-22 16:00:33 | site | `4fa9230` | pass | [Engine site: guides after the sandbox and Ask me first fixes](runs/2026-12-22_160033Z_site_4fa9230/RUN.md) |
 | 2026-12-22 15:59:48 | bench | `c8d56c6` | pass | [nexus-bench and nexus-share: tests, format, clippy and the F-20 static scans on the merged tree](runs/2026-12-22_155948Z_bench_c8d56c6/RUN.md) |
