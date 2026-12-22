@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d5bedb9a2ba40784c5c8d96a31fb37c97bf5d9cc524da4f33b3b35113ab3b4d1",
+   "size": 2893
+  },
+  "command.txt": {
+   "sha256": "b7a269fe0665ce0526fca86e582f28519487e980b2609f237a7a0ab2de91a6b4",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "a85cda157b1a569f3cc62b42758af3f9f823476cd92c1e1a6cc557f2dc818c84",
+   "size": 132
+  },
+  "logs/ev/coverage.log": {
+   "sha256": "95f688922b091741bb35089dc060f071b994a118e38dabd714dcb60097b7a1ab",
+   "size": 80
+  },
+  "logs/ev/local-http.log": {
+   "sha256": "330b68bd7f67ef7973c09acff79314c78cde63fb7e8b073f670b562583061da5",
+   "size": 52
+  },
+  "logs/ev/nexus-proxy-lib.log": {
+   "sha256": "5adadc81f771d2d50546496e27068cf5b68ec24ac4b2a157377bd7863e93441f",
+   "size": 13506
+  },
+  "logs/ev/nexus-proxy-suite-before-merge-of-main.txt": {
+   "sha256": "68e5fc537e21adeaec05b6dbdfa4a70233558ee1e22b5f7acd51a8dfd8c6c75c",
+   "size": 3537
+  },
+  "logs/ev/nti10-chrome-159.log": {
+   "sha256": "29e3076560d59c93e32f8e7a9cc06d0f3300c437715f969e4efb96f7a1eee479",
+   "size": 1712
+  },
+  "logs/ev/nti10-headless-shell.log": {
+   "sha256": "ccc3f5c72af935b87b0868f961a240ab7f78ad215fbe2df1f8b1a96e3681c631",
+   "size": 1712
+  },
+  "logs/ev/nti11.log": {
+   "sha256": "62b9b9645bf3b319e436ce70ac9d1e8c0beb6d19ded626938a1f498992a89d20",
+   "size": 357
+  },
+  "logs/ev/py-unit.log": {
+   "sha256": "45f878b696e0e7854ee6a21f74b07d6812685495707bdb90e8fb52b9765439c4",
+   "size": 891
+  },
+  "logs/ev/tier1.log": {
+   "sha256": "99c8d9bdf645f975bcd755a6903250e614aa6b3de2756cfd6652c10014b09431",
+   "size": 11802
+  },
+  "logs/ev/tier2.log": {
+   "sha256": "16ae3b047888ccd722c2c7682b0327f763541d6a984327c6988bbbc3ab8a47e0",
+   "size": 11929
+  },
+  "logs/ev/validate.log": {
+   "sha256": "afe9432cebdcca486fc3e021b8cdadfa5c34f75c695ca25a4cad2c2ca0b938e6",
+   "size": 1989
+  },
+  "results/summary": {
+   "sha256": "68e5fc537e21adeaec05b6dbdfa4a70233558ee1e22b5f7acd51a8dfd8c6c75c",
+   "size": 3537
+  },
+  "results/summary.txt": {
+   "sha256": "0b2e39794c79acdc5f930e1dcd8d1e8ece32d5b672ed1d77d94b6fb90834e502",
+   "size": 308
+  }
+ },
+ "previous": {
+  "manifest_sha256": "407764a9c1b39c07c08681103520f4acd547580d4cae04dca0e088b2ad083d07",
+  "run_id": "2026-12-22_155101Z_local-only-http_4405d09"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T16:03:50Z",
+  "commit": "e504d1d25155c2de660b8e53abef96333cb2cdd0",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:03:50Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_160350Z_browser-agent_e504d1d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 220,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 10,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser write gate covers WebSockets, workers, nested frames, pop-ups and WebRTC; the run report masks typed secrets",
+  "verdict": "pass",
+  "verdict_reason": "Faults 2 and 3 of the 2026-12-22 list of false safety claims"
+ },
+ "schema": 1
+}

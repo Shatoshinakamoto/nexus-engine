@@ -65,7 +65,8 @@ Assets: the runtime process, the person's files and network, the document index.
 | Control | Where | Standard |
 |---|---|---|
 | The parser runs in a separate process, never in the runtime | `convert_isolated` | UNX-SR-07, NIST SC-39, CWE-250 |
-| Helper installs a seccomp filter (no `open`/`openat`/`unlink`/`execve`/network) after reading stdin and before parsing; aborts if it cannot | `run_helper_main` → `isolation::self_imprison` | NIST SC-7, SC-39, CWE-250 |
+| Helper installs a seccomp allow-list after reading stdin and before parsing: only its memory, threads, clocks and open pipes keep working, every other system call is refused; aborts if it cannot | `run_helper_main` → `isolation::self_imprison`, [`syscall_policy.rs`](../files/helper-sandbox-calls.md) | NIST SC-7, SC-39, AC-6, CWE-250, CWE-184 |
+| Until then a second filter already refuses the network, io_uring, other processes and every file change | `isolation::pre_exec_plan` | NIST SC-39, CWE-693 |
 | Imprisonment is observed (a file open must fail) and an answer from a helper that could still open files is refused | `run_helper_main`, `parse_answer` | CWE-693 |
 | Parent applies no-new-privs, die-with-parent, 2 GiB address space, 600 s CPU, zero file-size, 64 handles; refuses to spawn where it cannot enforce them | `isolation::pre_exec_hardening`, `require_spawn_hardening` | CWE-400, CWE-636 |
 | Input capped at 32 MiB on both sides, Markdown at 16 MiB (refused by name, never cut), answer read capped, wall-clock timeout with kill | `doc_convert.rs` | CWE-400 |
@@ -327,7 +328,7 @@ sequenceDiagram
   JPX, Group 3, predictors, indexed colours) are named `unsupported-image-filter` / `unsupported-color-space`.
 - **Code:** `crates/nexus-runtime/src/doc_ocr.rs` (helper side `collect_pages`, parent side `OcrTool`, `stitch`),
   `doc_convert.rs` (`convert_isolated_with`, `ocr_fallback`, answer fields `page_texts` / `ocr_images` /
-  `ocr_skipped`), `isolation.rs` (`OCR_TOOL_DENIED`, `pre_exec_plan_denying`, `with_extra_rlimits`).
+  `ocr_skipped`), `isolation.rs` (`pre_exec_plan_read_only`, `with_extra_rlimits`).
 - **Every caller gets it**: the `nexus-docconv` CLI, `POST /v1/nexus/documents/ingest`, catdb teach and site learning
   all go through `convert_isolated`, which turns the fallback on when Tesseract is found.
 - A page the converter flags but that has no image (pdf-inspector sometimes doubts a real text page) is named
@@ -338,17 +339,17 @@ sequenceDiagram
 
 | Threat | Control | Standard |
 |---|---|---|
-| A crafted image exploits the image decoder | The PDF is still parsed only in the imprisoned helper (no files, no exec, no network); decoding happens in Tesseract, a separate child: no-new-privs, die-with-parent, seccomp denying the network family, file delete/rename/link/mkdir/truncate/chmod/chown and ptrace (`OCR_TOOL_DENIED`), best-effort user+network namespaces, `RLIMIT_FSIZE 0` (no byte can be written to any file), `RLIMIT_AS 2 GiB`, `RLIMIT_CPU 120 s`, `RLIMIT_NOFILE 64`, empty environment, cwd `/` | UNX-SR-07, NIST SC-39, CWE-250 |
+| A crafted image exploits the image decoder | The PDF is still parsed only in the imprisoned helper (no files, no exec, no network); decoding happens in Tesseract, a separate child: no-new-privs, die-with-parent, the read-only seccomp filter (no network, no io_uring, no other processes, no file changes, files open for reading only; `Sandbox::ReadOnly`), best-effort user+network namespaces, `RLIMIT_FSIZE 0` (no byte can be written to any file), `RLIMIT_AS 2 GiB`, `RLIMIT_CPU 120 s`, `RLIMIT_NOFILE 64`, empty environment, cwd `/` | UNX-SR-07, NIST SC-39, CWE-250 |
 | A hostile program is run instead of Tesseract | Absolute path from `NEXUS_TESSERACT_BIN` (a regular file) or the fixed `/usr/bin/tesseract`, `/usr/local/bin/tesseract`; never `PATH` or the working folder | CWE-426, CWE-427 |
 | Argument injection through the language | `NEXUS_DOCCONV_OCR_LANG` must be `[a-z_]{3,16}` words joined by `+` (at most 4); anything else turns OCR off | CWE-88 |
 | Decompression or size bombs | Pixel count (80 M), side (60,000), inflate output capped to the exact image size, 8 MiB per image, 24 MiB of images per document, 300 OCR pages, 1 MiB text per page, 120 s per page plus the overall timeout | CWE-400, CWE-409 |
 | Forged or confusing output | Answer re-validated (version, label, converter, imprisonment); OCR text has control characters removed; reason codes are fixed words; OCR pages are marked, never passed off as a text layer | CWE-117, CWE-150, CWE-345 |
 | Pages silently lost | Every page that could not be read is named in the Markdown with its reason | NIST SI-10 |
 
-**Residual risk:** seccomp on syscall numbers cannot see `open` flags, so a compromised Tesseract could still create
-an empty file where the user may write (it cannot put content in it, delete, rename or move anything). It can also
-`exec` other programs, which inherit the same jail. A mount namespace or Landlock (`path-confinement`, kernel
-dependent) would close both; tracked in the security log.
+**Residual risk:** a compromised Tesseract can still read files that the person can read (it has no network to send
+them to, but it could put them into the recognised text), and `exec` other programs, which inherit the same jail. A
+mount namespace or Landlock (`path-confinement`, kernel dependent) would close both; tracked in the security log.
+Creating an empty file, which the filter allowed until 2026-12-22, is refused now.
 
 ### 10.4 How to use it
 

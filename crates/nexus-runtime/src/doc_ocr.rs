@@ -17,8 +17,8 @@
 // Outputs: helper - `PageText` / `OcrImage` / `OcrSkip` lists; parent - the stitched Markdown or a refusal code.
 // Trust boundary: page images come from an untrusted document and go to a third-party image decoder (Leptonica
 //          inside Tesseract). That decoder never runs in the runtime: Tesseract is a child process with
-//          no-new-privs, die-with-parent, a seccomp filter denying the whole network family and every file
-//          delete/rename/link/mkdir/truncate/chmod/chown call plus ptrace (isolation::OCR_TOOL_DENIED), best-effort
+//          no-new-privs, die-with-parent, the read-only seccomp filter (syscall_policy::Sandbox::ReadOnly: no
+//          network, no io_uring, no other processes, no file changes, files open for reading only), best-effort
 //          user+network namespaces, RLIMIT_FSIZE 0 (it cannot write a single byte to any file), RLIMIT_AS 2 GiB,
 //          RLIMIT_CPU 120 s, an empty environment (only OMP_THREAD_LIMIT), cwd `/`, a wall-clock kill, and a
 //          capped stdout. Its stderr is discarded (it can echo input names, CWE-209).
@@ -515,12 +515,11 @@ impl OcrTool {
         #[cfg(unix)]
         {
             use std::os::unix::process::CommandExt;
-            // The OCR tool profile: the helper-style namespaces/no-new-privs/die-with-parent, the OCR seccomp list
-            // (network, file deletes/renames/links/mkdir/truncate/chmod/chown, ptrace denied; exec allowed because it
-            // is installed before execve) and the OCR rlimits below (FSIZE 0: no file content can be written).
-            let plan = crate::isolation::pre_exec_plan_denying(
+            // SECURITY: the read-only sandbox (no network, no io_uring, no other processes, no file changes, files
+            // open for reading only; exec stays allowed because the filter is installed before execve) and the OCR
+            // rlimits below (FSIZE 0: no file content can be written).
+            let plan = crate::isolation::pre_exec_plan_read_only(
                 crate::isolation::IsolationTarget::GpuHelper,
-                crate::isolation::OCR_TOOL_DENIED,
             )
             .with_extra_rlimits(OCR_RLIMITS);
             // SAFETY: the closure only makes async-signal-safe syscalls on data built before fork.

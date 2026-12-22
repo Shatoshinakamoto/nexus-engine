@@ -79,9 +79,13 @@ impl GpuQ8Offload {
             RuntimeError::InvalidInput(format!("GPU tensor '{}' not found", options.tensor))
         })?;
         if entry.dtype != NexusTensorDtype::Q8_0 || entry.shape.len() != 2 {
-            return Err(RuntimeError::InvalidInput(
-                "GPU offload requires a two-dimensional Q8_0 tensor".into(),
-            ));
+            return Err(RuntimeError::InvalidInput(format!(
+                "GPU offload requires a two-dimensional Q8_0 tensor, and '{}' is {} (a low-bit GGUF is copied to \
+                 Q8_0 with {}=0)",
+                options.tensor,
+                entry.dtype.as_str(),
+                nexus_ollama::native_weights::LOWBIT_SWITCH
+            )));
         }
         let rows = entry.shape[0];
         let cols = entry.shape[1];

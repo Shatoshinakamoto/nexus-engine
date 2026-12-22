@@ -73,12 +73,12 @@ this page is a separate switch, &quot;I'm here&quot;. It tells a remote-control 
 <tr>
 <td>Browser agent in NEXUS Desktop</td>
 <td>Experimental</td>
-<td>Build <code>nexus-browse</code>, set <code>NEXUS_BROWSE_BIN</code> to its full path, start the runtime, then <strong>Tools › Browser agent</strong> and <strong>Start</strong></td>
+<td>Start the runtime, then <strong>Tools › Browser agent</strong> and <strong>Start</strong>. Installers for Linux and macOS built since 22 December 2026 with the service programs carry <code>nexus-browse</code>. With another copy of the app, build it and set <code>NEXUS_BROWSE_BIN</code> to its full path</td>
 </tr>
 <tr>
 <td>Browser agent on Windows</td>
-<td>Refused</td>
-<td>Not available. The desktop suggests WSL (Linux inside Windows)</td>
+<td>Does not run</td>
+<td>The desktop says so and <strong>Start</strong> is off. Use <code>nexus-browse</code> inside WSL (Linux inside Windows), with a Chromium installed there</td>
 </tr>
 <tr>
 <td>Forms that send data, sign-ins, purchases, typing a password</td>
@@ -130,11 +130,16 @@ with a piece of the page's text.</li>
 are refused (CWE-918).</li>
 <li><strong>A yes for each risky step.</strong> Sending a form that posts data, signing in, buying, downloading and typing a password
 each need your yes. An approval works for one step. With no one to answer, the answer is no.</li>
-<li><strong>A second lock below the model.</strong> The browser itself stops requests that send data. The lock opens only during a step
-you approved. In that step, everything the page sends to your listed sites goes through.</li>
+<li><strong>A second lock below the model.</strong> Requests that send data are stopped in the browser and in the filter, whatever
+part of the page sends them: a script, a background worker, a frame inside a frame or a live connection (WebSocket).
+The lock opens only during a step you approved. In that step, everything the page sends to your listed sites goes
+through, and a live connection that it opened is cut when the step ends.</li>
+<li><strong>No way past the list.</strong> Pop-up windows are switched off, and calls between browsers (WebRTC) have to use the same
+filter, so they cannot reach other addresses.</li>
 <li><strong>Pages cannot give orders.</strong> Page text is shown to the model as untrusted content (OWASP LLM01). A page may still
 fool a model, so the two locks above do not depend on the model.</li>
-<li><strong>Passwords typed into a password field are hidden</strong> in the list of steps (CWE-532).</li>
+<li><strong>The report does not repeat your task.</strong> A password that the agent typed into a password field shows as <code>***</code>
+everywhere in the report, also in the answer and in addresses (CWE-532).</li>
 </ul>
 </div></aside>
 <h2 id="how-well-does-it-do-with-small-models">How well does it do with small models?</h2>
@@ -185,14 +190,18 @@ refused every time. A task took about 2.8 minutes on average in the first run of
 <li>It has not been scored on real websites, only on the test site. In
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_165529Z_browser-agent_eb3fdc7/RUN.md" rel="noopener noreferrer" class="src-link">the tests</a> Chromium's own sandbox was off,
 because that cloud computer works as administrator. For a normal user it stays on.</li>
-<li>Never write a password into a task. In the terminal it also stays in your command history.</li>
+<li>Never write a password into a task. The report leaves the task out, but the model reads it, and in the terminal it
+shows in the list of running programs while the task runs and stays in your command history.</li>
 <li>There is no archived score for a model larger than 7B.</li>
 <li>Route memory was meant to save 30 percent of the model calls on a repeated task set. It
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md" rel="noopener noreferrer" class="src-link">saved 5.5 percent</a>: 73 calls became 69.</li>
 <li>Requests that only read a page are never held for a yes. A badly built site can still change something on such a
-request. The locks lower the risk, they do not remove it: list only sites you trust, and use an account that can do
-little.</li>
+request, and a page can put data into the address of one, to a site on your list. The locks lower the risk, they do
+not remove it: list only sites you trust, and use an account that can do little.</li>
+<li>Pages that work only over a live connection, such as a chat or a price ticker, show no live data.</li>
+<li>The answer can still repeat a password that stood in the page or in your task and that the agent never typed.</li>
 <li>The word check that spots a purchase knows English words only.</li>
+<li>No finished installer with the program inside was built and tried yet. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9/RUN.md" rel="noopener noreferrer" class="src-link">The parts were tested one by one</a> on Linux.</li>
 <li>The desktop path passed <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4/RUN.md" rel="noopener noreferrer" class="src-link">a test without a window</a>
 and with scripted answers. No run with a person clicking through it is archived.</li>
 <li>The <strong>I'm here</strong> switch has no archived test in the desktop window on Windows.</li>

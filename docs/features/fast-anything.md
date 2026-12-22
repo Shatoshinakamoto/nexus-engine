@@ -182,7 +182,7 @@ The "Speed up this project" card (`claude-ui/src/components/develop/DevelopFast.
 `claude-rust/core/src/fast_bridge.rs` + `fast_kit.rs`) runs the whole loop on an attached folder:
 
 1. **Scan**: the person types how the app runs (split into an argument list in the page, no shell). The shell shows a
-   native dialog with the exact program and arguments, then runs `fast-anything --json scan -- <app>`.
+   native dialog with the exact program and every argument, whole, then runs `fast-anything --json scan -- <app>`.
 2. **Ranked list**: worth-porting functions first, then by share of the run's time, with fast-anything's reason when a
    function is not worth it (I/O, not deterministic, covered by another).
 3. **Port with the local NEXUS model**: a second dialog names the model, the exact agent command

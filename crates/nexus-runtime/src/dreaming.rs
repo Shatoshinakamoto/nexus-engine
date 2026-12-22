@@ -10,7 +10,7 @@
 //            3. builds one candidate fix: a ternary (1.58-bit) weight delta {-1, 0, +1} x scale,
 //            4. tests the candidate in an isolated verifier: a child process of this binary started
 //               with `--dream-verify-v1`, which reads its input, installs the CPU-parser seccomp
-//               filter (no open, no network, no exec), and only then computes the losses,
+//               filter (an allow-list: no files, no network, no exec), and only then computes the losses,
 //            5. consolidates a winner (hard-episode loss down, canary loss not up) into an append-only
 //               `.nxdelta` overlay: the updated weights plus the packed ternary codes (5 trits/byte).
 //          Work runs in the QoS `Dream` lane and checks the layer boundary between phases, so an
@@ -299,7 +299,7 @@ pub fn run_verify_main() -> i32 {
         eprintln!("refused: request too large");
         return 2;
     }
-    // SECURITY: from here on open/exec/network syscalls fail with EPERM (CWE-250).
+    // SECURITY: from here on only memory, threads, clocks and the open pipes work (CWE-250, syscall_policy.rs).
     crate::isolation::self_imprison(crate::isolation::IsolationTarget::CpuParser);
     // Observed, not assumed: a file open must now fail. The answer reports it, and the parent
     // refuses an answer from a child that could still open files.

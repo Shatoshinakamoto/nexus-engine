@@ -89,6 +89,26 @@ fn collation_key(name: &str) -> (Vec<u16>, Vec<u8>, String) {
     (primary, tertiary, name.to_string())
 }
 
+/// Checks one key before it is stored: an allowed name and a value that is there and not too long.
+/// @throws BridgeError E_BAD_REQUEST or E_TOO_LARGE. The message never holds the value (CWE-532).
+pub fn check_secret(name: &str, value: &str) -> Result<(), BridgeError> {
+    if !SECRET_NAME_RE.is_match(name) {
+        return Err(BridgeError::bad_request(
+            "Key names use letters, digits, dot, dash or underscore (up to 64).",
+        ));
+    }
+    if utf16_len(value) == 0 {
+        return Err(BridgeError::bad_request("Enter the key's value."));
+    }
+    if value.len() > MAX_SECRET_BYTES {
+        return Err(BridgeError::new(
+            ErrorCode::TooLarge,
+            "Key values can be at most 16 KiB.",
+        ));
+    }
+    Ok(())
+}
+
 /// The key store for values the person adds.
 pub struct SecretStore {
     path: PathBuf,
@@ -188,24 +208,10 @@ impl SecretStore {
     /// Stores or replaces a value (blocking: the key store may prompt or use D-Bus).
     /// @throws BridgeError E_BAD_REQUEST, E_TOO_LARGE or E_KEYCHAIN.
     pub fn set(&self, name: Option<&Value>, value: Option<&Value>) -> Result<(), BridgeError> {
-        let name = match name {
-            Some(Value::String(n)) if SECRET_NAME_RE.is_match(n) => n.as_str(),
-            _ => {
-                return Err(BridgeError::bad_request(
-                    "Key names use letters, digits, dot, dash or underscore (up to 64).",
-                ))
-            }
-        };
-        let value = match value {
-            Some(Value::String(v)) if utf16_len(v) > 0 => v.as_str(),
-            _ => return Err(BridgeError::bad_request("Enter the key's value.")),
-        };
-        if value.len() > MAX_SECRET_BYTES {
-            return Err(BridgeError::new(
-                ErrorCode::TooLarge,
-                "Key values can be at most 16 KiB.",
-            ));
-        }
+        let text = |v: Option<&Value>| v.and_then(Value::as_str).map(str::to_string).unwrap_or_default();
+        let (name, value) = (text(name), text(value));
+        check_secret(&name, &value)?;
+        let (name, value) = (name.as_str(), value.as_str());
         // SECURITY: never fall back to plain or obfuscated storage (CWE-312, plan section 9.3).
         let KeyLookup::Found(key) = self.key.load(true)? else {
             return Err(keychain_unavailable(

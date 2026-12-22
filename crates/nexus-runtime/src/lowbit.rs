@@ -208,12 +208,13 @@ fn rows_body_multi(
     Ok(())
 }
 
-/// True when the AVX2 copy runs (`NEXUS_LOWBIT_PORTABLE=1` forces the portable copy for A/B; same bits).
+/// True when the AVX2 copy runs: the CPU has it, no start-up probe has distrusted the SIMD kernels, and
+/// `NEXUS_LOWBIT_PORTABLE=1` does not force the portable copy (for A/B; same bits).
 fn use_avx2() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
         std::env::var("NEXUS_LOWBIT_PORTABLE").map_or(true, |v| v != "1")
-            && std::arch::is_x86_feature_detected!("avx2")
+            && nexus_ternary_kernels::mount_probe::avx2_trusted()
     }
     #[cfg(not(target_arch = "x86_64"))]
     {

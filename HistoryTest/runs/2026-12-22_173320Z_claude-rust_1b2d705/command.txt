@@ -1,0 +1,1 @@
+cargo test --locked -p claude-rust-core --no-fail-fast (in claude-rust/); cargo test --locked -p nexus-redact; nexus-settings import FILE --apply with temporary data folders

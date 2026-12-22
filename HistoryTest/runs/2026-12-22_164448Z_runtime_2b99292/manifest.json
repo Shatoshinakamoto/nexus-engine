@@ -1,0 +1,126 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "96b95f4165c9a9699d45ecfad5af1436fb2a115702faa440c0acc231ad0047c3",
+   "size": 3666
+  },
+  "command.txt": {
+   "sha256": "05b7def72860d1aa71d91ba8807cc2bb01d22d49a3a56c5fb0990831058cb2b4",
+   "size": 376
+  },
+  "environment.md": {
+   "sha256": "f559086b380656425eee0f587adfb98159013c8e4220de96a9bc680bb900dde2",
+   "size": 126
+  },
+  "logs/ev/bridge.log": {
+   "sha256": "2414d75098f98a007477902d81fd2a6a8ba2f36cdaaba9b71dcb53e2d04846be",
+   "size": 1868
+  },
+  "logs/ev/coverage.log": {
+   "sha256": "95f688922b091741bb35089dc060f071b994a118e38dabd714dcb60097b7a1ab",
+   "size": 80
+  },
+  "logs/ev/fmt.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/ev/fourth.log": {
+   "sha256": "6ff19272c7486c84d001c2bd9916dca39f3e968055adbca39e9453fa0fa35c5d",
+   "size": 107
+  },
+  "logs/ev/js-baseline-runner.log": {
+   "sha256": "c63365866f84eb0498a6c1b2546bc839c0255a7b6c074929b0655876bea7322e",
+   "size": 2035
+  },
+  "logs/ev/js-mcp-gateway.log": {
+   "sha256": "e91d45b0a02b75bd83c8c3f42a6fd9464439c4be447254ce2d16300d2f6a5f09",
+   "size": 29299
+  },
+  "logs/ev/js-nexus-cli.log": {
+   "sha256": "0aafa115e991bc19b4efb068ab41003b47c7556152e2a6fdc04309e9ee32b09c",
+   "size": 7302
+  },
+  "logs/ev/js-nexus-desktop.log": {
+   "sha256": "887afef8f4fc717a0a28fe7f3dca82c168c9240eb179653bc381281c78639f46",
+   "size": 10648
+  },
+  "logs/ev/local-http.log": {
+   "sha256": "330b68bd7f67ef7973c09acff79314c78cde63fb7e8b073f670b562583061da5",
+   "size": 52
+  },
+  "logs/ev/markers.log": {
+   "sha256": "1dd5b2c4b554e6f25d488397e8af6fbe4f9727a8a6c085ee5cbf41d34d831fd8",
+   "size": 46
+  },
+  "logs/ev/nexus-proxy-binaries.txt": {
+   "sha256": "d8927e747dd1b7bf5216921df8e3619795d5585c946754bfc059673cc0566c22",
+   "size": 3752
+  },
+  "logs/ev/nexus-runtime-binaries.txt": {
+   "sha256": "c157db263f48367d81d250d08625a80fff9e3ce017262aa24752942dafee071f",
+   "size": 28575
+  },
+  "logs/ev/py-unit.log": {
+   "sha256": "34e1bda591623a22d10faa783ae02799c0ae233994febfb6db74230b328e1c3a",
+   "size": 1565
+  },
+  "logs/ev/rerun-and-distil.log": {
+   "sha256": "e40cf6c041390ad0591183b7c62be6d5ef11d81c5bbd90a43281a26b6fe616dd",
+   "size": 127934
+  },
+  "logs/ev/tier1.log": {
+   "sha256": "b44e5b80a3149761108badd07119d3183855558385f80a3c8ca1e2a74cc3bc2d",
+   "size": 11840
+  },
+  "logs/ev/tier2.log": {
+   "sha256": "b56c469f486965406105401f6b5a88d49a4196619b3481a906de94173c1be876",
+   "size": 12784
+  },
+  "logs/ev/validate.log": {
+   "sha256": "afe9432cebdcca486fc3e021b8cdadfa5c34f75c695ca25a4cad2c2ca0b938e6",
+   "size": 1989
+  },
+  "results/summary.txt": {
+   "sha256": "e037d18ce2ece4ab6336319ef9705da4119b15856c8f813b74c89673127a554d",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a98c1d17ee6dc7ee2b72f52fb2ddf1aa417b403b4de8dbe8bf7c7028f3aeed3f",
+  "run_id": "2026-12-22_160350Z_browser-agent_e504d1d"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T16:44:48Z",
+  "commit": "2b992926b58d2a0db8baed4f24e1ac743dd3a541",
+  "count_unit": "",
+  "date_utc": "2026-12-22T16:44:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_164448Z_runtime_2b99292",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4083,
+  "record": "imported",
+  "redactions": {
+   "logs/ev/rerun-and-distil.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 140,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Category database on /api/chat, daily minutes of autonomous lessons",
+  "verdict": "pass",
+  "verdict_reason": "Every test that can run here passes on the committed code."
+ },
+ "schema": 1
+}

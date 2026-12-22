@@ -376,8 +376,9 @@ fn check_think_budget(
     check_licence_pool(obj, upstream)?;
     // CAP-358: confidence colours are checked at the same forward sites.
     check_confidence(obj, upstream)?;
-    // NXDB-PC-20: a picked NXDB store is checked at the same forward sites.
-    check_nxdb_store(obj, upstream)?;
+    // NXDB-PC-20: a picked NXDB store or category database is checked at the same forward sites.
+    check_context_store(obj, upstream, "nexus_nxdb")?;
+    check_context_store(obj, upstream, "nexus_catdb")?;
     // BML-11: the thinking cap follows the same rule as the minimum (type, range, runtime-served models only).
     let min = think_field(obj, upstream, "nexus_min_think_tokens")?;
     let max = think_field(obj, upstream, "nexus_max_think_tokens")?;
@@ -445,9 +446,9 @@ fn check_confidence(
 /// Longest upstream error body read to find a store refusal (NXDB-PC-26; CWE-400).
 const MAX_REFUSAL_BODY: usize = 8 * 1024;
 
-/// NXDB-PC-26: when the NEXUS runtime refused a chat because of its NXDB store pick (unknown store, store off, ...),
-/// returns the plain refusal such as `the NXDB store was refused: not_found`, so the person sees why instead of a
-/// generic upstream 502. Reads at most [`MAX_REFUSAL_BODY`] bytes of a 4xx answer.
+/// NXDB-PC-26: when the NEXUS runtime refused a chat because of its NXDB store or category database (unknown name,
+/// feature off, ...), returns the plain refusal such as `the NXDB store was refused: not_found`, so the person sees
+/// why instead of a generic upstream 502. Reads at most [`MAX_REFUSAL_BODY`] bytes of a 4xx answer.
 ///
 /// Security: the upstream body is untrusted; only a fixed prefix plus an allow-listed code (`[a-z_]{1,48}`) is ever
 /// passed on, never upstream text (CWE-20, CWE-117, CWE-209); bounded read (CWE-400).
@@ -463,33 +464,41 @@ pub(crate) async fn runtime_store_refusal(mut resp: reqwest::Response) -> Option
             break;
         }
     }
-    store_refusal_code(&body).map(|code| format!("the NXDB store was refused: {code}"))
+    store_refusal(&body)
 }
 
-/// The runtime's NXDB refusal code in an error body (`... "message": "...nxdb: <code>"`), allow-listed.
-fn store_refusal_code(body: &[u8]) -> Option<String> {
+/// The plain refusal for the runtime's code in an error body (`"message": "... nxdb: <code>"` or `"... catdb: <code>"`).
+///
+/// Security: only the two fixed words and an allow-listed code are used, never upstream text (CWE-20, CWE-117).
+fn store_refusal(body: &[u8]) -> Option<String> {
     let v: Value = serde_json::from_slice(body).ok()?;
     let msg = v.get("error")?.get("message")?.as_str()?;
-    let code = msg.split("nxdb: ").nth(1)?;
-    let code: String = code
-        .chars()
-        .take_while(|c| c.is_ascii_lowercase() || *c == '_')
-        .collect();
-    // SECURITY: allow-listed code only (CWE-20, CWE-117).
-    (!code.is_empty() && code.len() <= 48).then_some(code)
+    [("nxdb: ", "NXDB store"), ("catdb: ", "category database")]
+        .into_iter()
+        .find_map(|(mark, what)| {
+            let code: String = msg
+                .split(mark)
+                .nth(1)?
+                .chars()
+                .take_while(|c| c.is_ascii_lowercase() || *c == '_')
+                .collect();
+            (!code.is_empty() && code.len() <= 48)
+                .then(|| format!("the {what} was refused: {code}"))
+        })
 }
 
-/// NXDB-PC-20 finding 2 (2026-12-21): `nexus_nxdb` (an NXDB store whose context the runtime adds) must be a store
-/// name, `[a-z0-9_-]{1,48}` like the runtime's allow-list, and needs a model the NEXUS runtime serves: Ollama does not
-/// know the field, so it is refused instead of silently ignored.
+/// NXDB-PC-20 finding 2 (2026-12-21): `field` (`nexus_nxdb`, an NXDB store, or `nexus_catdb`, a category database; the
+/// runtime adds its context) must be a name, `[a-z0-9_-]{1,48}` like the runtime's allow-list, and needs a model the
+/// NEXUS runtime serves: Ollama does not know the field, so it is refused instead of silently ignored.
 ///
 /// Security: strict allow-list at the proxy boundary (CWE-20, CWE-22: a name, never a path); honest refusal instead
 /// of a silent no-op (CWE-754).
-fn check_nxdb_store(
+fn check_context_store(
     obj: &serde_json::Map<String, Value>,
     upstream: &crate::upstream::Upstream,
+    field: &str,
 ) -> Result<(), ProxyError> {
-    match obj.get("nexus_nxdb") {
+    match obj.get(field) {
         None | Some(Value::Null) => Ok(()),
         Some(Value::String(n))
             if !n.is_empty()
@@ -499,16 +508,16 @@ fn check_nxdb_store(
                 }) =>
         {
             if matches!(upstream, crate::upstream::Upstream::Ollama(_)) {
-                Err(ProxyError::BadRequest(
-                    "nexus_nxdb needs a model the NEXUS runtime serves".to_string(),
-                ))
+                Err(ProxyError::BadRequest(format!(
+                    "{field} needs a model the NEXUS runtime serves"
+                )))
             } else {
                 Ok(())
             }
         }
-        Some(_) => Err(ProxyError::BadRequest(
-            "nexus_nxdb must be a store name ([a-z0-9_-], 1..48)".to_string(),
-        )),
+        Some(_) => Err(ProxyError::BadRequest(format!(
+            "{field} must be a store name ([a-z0-9_-], 1..48)"
+        ))),
     }
 }
 
@@ -2439,51 +2448,61 @@ mod tests {
     #[test]
     fn runtime_store_refusal_passes_only_an_allow_listed_code() {
         let ok = br#"{"error":{"type":"invalid_request_error","message":"invalid input: nxdb: not_found"}}"#;
-        assert_eq!(store_refusal_code(ok).as_deref(), Some("not_found"));
+        assert_eq!(
+            store_refusal(ok).as_deref(),
+            Some("the NXDB store was refused: not_found")
+        );
+        let cat = br#"{"error":{"message":"invalid input: catdb: catdb_disabled"}}"#;
+        assert_eq!(
+            store_refusal(cat).as_deref(),
+            Some("the category database was refused: catdb_disabled")
+        );
         // SECURITY: upstream text after the code, other errors and junk never pass (CWE-117, CWE-209).
         let tail = br#"{"error":{"message":"nxdb: nxdb_disabled\r\nInjected: 1"}}"#;
-        assert_eq!(store_refusal_code(tail).as_deref(), Some("nxdb_disabled"));
         assert_eq!(
-            store_refusal_code(br#"{"error":{"message":"model not found"}}"#),
+            store_refusal(tail).as_deref(),
+            Some("the NXDB store was refused: nxdb_disabled")
+        );
+        assert_eq!(
+            store_refusal(br#"{"error":{"message":"model not found"}}"#),
             None
         );
         assert_eq!(
-            store_refusal_code(br#"{"error":{"message":"nxdb: <script>"}}"#),
+            store_refusal(br#"{"error":{"message":"nxdb: <script>"}}"#),
             None
         );
-        assert_eq!(store_refusal_code(b"not json"), None);
+        assert_eq!(store_refusal(b"not json"), None);
     }
 
+    /// NXDB-PC-20, catdb on `/api/chat` (2026-12-22): both context fields take a store name only and are refused for a
+    /// model that Ollama serves.
     #[test]
-    fn nxdb_store_field_is_checked_and_refused_for_ollama() {
+    fn context_store_fields_are_checked_and_refused_for_ollama() {
         use crate::upstream::Upstream;
         let rt = Upstream::Runtime("http://127.0.0.1:11436".into());
         let ol = Upstream::Ollama("http://127.0.0.1:11434".into());
-        let body = |v: Value| {
-            json!({"model": "m", "nexus_nxdb": v})
-                .as_object()
-                .unwrap()
-                .clone()
-        };
-        assert!(check_think_budget(&body(json!("semver")), &rt).is_ok());
-        assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
-        // SECURITY: paths, upper case, empty and non-strings are refused (CWE-22, CWE-20).
-        for bad in [
-            json!("../x"),
-            json!("A"),
-            json!(""),
-            json!("x".repeat(49)),
-            json!(1),
-        ] {
-            assert!(
-                check_think_budget(&body(bad.clone()), &rt).is_err(),
-                "{bad}"
-            );
+        for field in ["nexus_nxdb", "nexus_catdb"] {
+            let body = |v: Value| json!({"model": "m", field: v}).as_object().unwrap().clone();
+            assert!(check_think_budget(&body(json!("semver")), &rt).is_ok());
+            assert!(check_think_budget(&body(Value::Null), &ol).is_ok());
+            // SECURITY: paths, upper case, empty and non-strings are refused (CWE-22, CWE-20).
+            for bad in [
+                json!("../x"),
+                json!("A"),
+                json!(""),
+                json!("x".repeat(49)),
+                json!(1),
+            ] {
+                assert!(
+                    check_think_budget(&body(bad.clone()), &rt).is_err(),
+                    "{field}: {bad}"
+                );
+            }
+            let e = check_think_budget(&body(json!("semver")), &ol)
+                .unwrap_err()
+                .to_string();
+            assert!(e.contains(field) && e.contains("NEXUS runtime"), "{e}");
         }
-        let e = check_think_budget(&body(json!("semver")), &ol)
-            .unwrap_err()
-            .to_string();
-        assert!(e.contains("NEXUS runtime"), "{e}");
     }
 
     /// CAP-358: `nexus_confidence` must be a boolean; `true` is refused for Ollama-served models (no silent no-op).

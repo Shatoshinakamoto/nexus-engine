@@ -128,7 +128,7 @@ html[data-layout="doc"] body[data-notoc] .content { max-width: 1080px; }
 .page-source, .src-note { font-size: .84rem; color: var(--muted); margin: 10px 0 0; }
 .page-source { margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--border); }
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px; }
-.pager a { display: block; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; color: var(--text); font-weight: 600; }
+.pager a { display: block; min-width: 0; overflow-wrap: anywhere; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; color: var(--text); font-weight: 600; }
 .pager a:hover { border-color: var(--accent); text-decoration: none; }
 .pager a span { display: block; font-size: .74rem; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .pager-next { text-align: right; }
@@ -508,6 +508,10 @@ tr:target td { background: var(--accent-soft); }
 .lab-table td { font-family: var(--mono); }
 .lab-table td + td { white-space: nowrap; }
 .lab-table.is-wrap td + td { white-space: normal; font-family: var(--font); }
+/* Long file paths and code names in a wrapped table break inside the cell instead of being cut off on a phone. */
+.lab-table.is-wrap td { overflow-wrap: anywhere; }
+/* Long column heads break into lines, so a wide table fits a phone. */
+.lab-table.is-wrap th { white-space: normal; }
 .lab-table tr.is-hot td { background: var(--accent-soft); color: var(--text); }
 .lab-table tr.is-good td { color: var(--green); } .lab-table tr.is-bad td { color: var(--red); } .lab-table tr.is-dim td { color: var(--muted); } .lab-table tr.is-warn td { color: var(--amber); }
 .lab-meter { margin: 2px 14px 10px; }

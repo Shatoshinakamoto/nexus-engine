@@ -16,7 +16,7 @@ the math, and the security controls).
 | Learn | Full-stack guides (`full-stack-architecture`, `mathematical-foundations`, `native-backends-and-backports`, `sandbox-and-mcp-security`, `configuration-master-guide`, and feature deep-dives), each pairing plain-English explanations with full technical and mathematical rigor. Since 2026-12-22 also 13 guides to newer features, in the groups "Agents and tools" (tool calls, terminal agent, browser agent, Develop tab, documents and notebook, memory, quality hub) and "Scores, sharing and licences" (benchmark scores, community hub, settings codes, licences and routing), plus distillation and low-bit and expert models. Each of these says what is off by default, what is not tested on Windows, and links the archived run behind every number |
 | Tutorials | Interactive follow-along tutorials with persisted progress checkboxes, real code tabs, "Run against my engine" panels, and real recorded responses |
 | Examples | Working zero-build web pages (`site/examples/apps/*` including `fullstack-console` and `runtime-inspector`) and scripts (`site/examples/scripts/*`), shown with their full source |
-| Visual Lab | 27 interactive Three.js scenes, each with a Claude view and a Gemini view chosen by a `[Claude Visualizer | Gemini Visualizer]` switcher (Rubik's Cube runtime and flow topologies, cycle modes, sweep modes, backported runtimes, ternary kernels, OS sandbox airlock, OGEC + MPX, peer swarm and others). The scenes are JavaScript models that follow the cited Rust code; they are not the engine running |
+| Visual Lab | Interactive labs, each with a Claude view (the steps) and a Gemini view (the numbers). A lab in the format of 2026-12-22 takes every number from a model that follows named functions and constants in this repository, and a checker enforces it ([page](site-visual-lab.md)). Labs without that format are being moved to it |
 | HTTP API | Every runtime and proxy route, generated from the Rust routers |
 | Benchmarks | Measured `RCR-14` Rubik's Cube concurrent/MoE serving charts, size-ladder dynamic slicing tables, W4 native/HTTP runs, harness inventory, and N9/N10 hardware roofline bounds |
 | TestHistory | Interactive searchable archive over all `HistoryTest/runs/` records (`assets/history-runs.json`, scrubbed via `scrub.mjs`) plus area, recent, and W1–W8 real-run wave views |
@@ -110,7 +110,8 @@ The example apps and scripts have no dependencies (browser `fetch`, Python stand
   They are kept as recorded; re-run `capture.mjs` with a larger model to refresh them.
 - Source line ranges in `gen source` blocks are fixed numbers; a change to a shown file can shift them (the build
   still succeeds). Review the tutorial pages after editing an example file.
-- Visual Lab scenes are JavaScript simulations that follow the cited Rust code; they are not the engine running.
+- Visual Lab numbers are worked out in the browser from a formula; they are not the engine running and not measurements.
+  A lab that has no spec yet has not been compared with the code (`node site/tools/check-labs.mjs` counts them).
 - Visual Lab labels are laid out each frame so they do not cover each other. On a small stage a label can lose its
   second line or be hidden while another label needs its place; the side panel always shows the full text.
 - The list of sister sites is a copy in four repositories. A change must be copied to all four (the command page

@@ -22,10 +22,11 @@
 //       * `RLIMIT_AS`, `RLIMIT_CPU`, `RLIMIT_FSIZE`, `RLIMIT_NOFILE`
 //         (`setrlimit` — FSIZE bounds every file write the child can make),
 //       * a seccomp-bpf filter (installed pre-exec, `SECCOMP_SET_MODE_FILTER`)
-//         that denies the network family (`socket`, `socketpair`, `connect`,
-//         `accept`, `accept4`, `bind`, `listen`), `ptrace`, `execveat`,
-//         `clone3` and `unshare` with `EPERM` and allows the rest, so the
-//         dynamic loader of the target can start,
+//         that denies the network family, io_uring (whose queued work no
+//         filter sees), reaching into other processes, namespaces, mounts and
+//         other kernel controls, `execveat` and `clone3` with `EPERM`, and
+//         allows the rest, so the dynamic loader of the target can start. The
+//         lists are in `syscall_policy.rs`, shared by all sandboxes,
 //       * a best-effort `unshare(CLONE_NEWUSER | CLONE_NEWNET)` — applied
 //         when the platform permits it, ignored otherwise (the seccomp
 //         network block is the guarantee that holds everywhere).
@@ -36,10 +37,12 @@
 //
 // Residual risks (recorded, not claimed away — see the escape review):
 //   - A runtime-side pre-exec filter cannot block `openat`/`execve` without
-//     breaking the target's dynamic loading and its own transition; file
-//     access is instead bounded by the fd-only data flow, `RLIMIT_FSIZE`
-//     and `RLIMIT_NOFILE`. Confining the filesystem fully needs Landlock or
-//     child-side filter cooperation and stays open (tracked in the row).
+//     breaking the target's dynamic loading and its own transition. The
+//     converter therefore adds a second filter itself before it parses
+//     (`apply_child_hardening`), an allow-list: its memory, clocks and open
+//     descriptors, and opening files for reading. It can still read files of
+//     the same person; confining that needs Landlock and stays open (tracked
+//     in the row).
 //   - A converter that execs another binary gains nothing: no network, no
 //     privilege (`NO_NEW_PRIVS`), bounded memory/CPU/file size, and it dies
 //     with the parent (`PDEATHSIG`).
@@ -103,25 +106,9 @@ mod linux {
     // name them on every platform; only the syscall plumbing is Linux-only.
     use super::{RLIMIT_AS_BYTES, RLIMIT_CPU_SECONDS, RLIMIT_FSIZE_BYTES, RLIMIT_NOFILE_COUNT};
 
-    /// `AUDIT_ARCH_X86_64` — the architecture word seccomp checks first.
-    pub const AUDIT_ARCH_X86_64: u32 = 0xC000_003E;
-    /// BPF instruction classes (cBPF, as consumed by seccomp).
-    pub const BPF_LD_W_ABS: u16 = 0x20;
-    pub const BPF_JMP_JEQ_K: u16 = 0x15;
-    /// `BPF_JMP | BPF_JGE | BPF_K`.
-    pub const BPF_JMP_JGE_K: u16 = 0x35;
-    /// `__X32_SYSCALL_BIT`: x32-ABI calls carry the x86_64 architecture word
-    /// but a number with this bit set, so a plain number match misses them.
-    pub const X32_SYSCALL_BIT: u32 = 0x4000_0000;
-    pub const BPF_RET_K: u16 = 0x06;
-    /// `SECCOMP_RET_ERRNO | EPERM`.
-    pub const SECCOMP_RET_ERRNO_EPERM: u32 = 0x0005_0001;
-    /// `SECCOMP_RET_ALLOW`.
-    pub const SECCOMP_RET_ALLOW: u32 = 0x7fff_0000;
-    /// `SECCOMP_SET_MODE_FILTER`.
-    pub const SECCOMP_SET_MODE_FILTER: u64 = 1;
-    /// `SYS_seccomp` on x86_64.
-    pub const SYS_SECCOMP: i64 = 317;
+    use crate::isolation::linux::load_filter;
+    use crate::syscall_policy::{filter, Sandbox, SockFilter};
+
     /// `SYS_unshare` on x86_64.
     pub const SYS_UNSHARE: i64 = 272;
     /// `CLONE_NEWUSER | CLONE_NEWNET`.
@@ -147,20 +134,6 @@ mod linux {
     pub struct RLimit {
         pub cur: u64,
         pub max: u64,
-    }
-
-    #[repr(C)]
-    pub struct SockFilter {
-        pub code: u16,
-        pub jt: u8,
-        pub jf: u8,
-        pub k: u32,
-    }
-
-    #[repr(C)]
-    pub struct SockFProg {
-        pub len: u16,
-        pub filter: *const SockFilter,
     }
 
     /// Applies the pre-exec hardening: no new privs, pdeathsig, rlimits,
@@ -204,329 +177,40 @@ mod linux {
                     return Err(std::io::Error::last_os_error());
                 }
             }
-            // The filter: deny the network family, ptrace, execveat, clone3
-            // and unshare; allow the rest (the dynamic loader must be able
-            // to start the target). A wrong architecture never runs.
+            // The filter comes last, because the steps above need calls that it refuses.
             // SECURITY: the program was built before the fork; no allocation here.
-            let prog = SockFProg {
-                len: program.len() as u16,
-                filter: program.as_ptr(),
-            };
-            if syscall(
-                SYS_SECCOMP,
-                SECCOMP_SET_MODE_FILTER,
-                0u64,
-                &prog as *const SockFProg,
-            ) != 0
-            {
-                return Err(std::io::Error::last_os_error());
-            }
+            load_filter(program, false)?;
         }
         Ok(())
     }
 
-    #[allow(clippy::vec_init_then_push)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
-    /// Builds the seccomp cBPF program (`Vec<SockFilter>`, packed 8 bytes
-    /// per instruction). Deterministic: the same instructions every time,
-    /// pinned by tests.
+    /// The filter that is installed before the converter's own `execve` ([`Sandbox::ConverterStart`]).
+    /// Deterministic: the same instructions every time.
     pub fn build_seccomp_program() -> Vec<SockFilter> {
-        // x86_64 syscall numbers of the denied family.
-        const DENIED: &[u32] = &[
-            41,  // socket
-            53,  // socketpair
-            42,  // connect
-            43,  // accept
-            288, // accept4
-            49,  // bind
-            50,  // listen
-            101, // ptrace
-            322, // execveat
-            435, // clone3
-            272, // unshare
-        ];
-        let mut p = Vec::new();
-        // if (arch != AUDIT_ARCH_X86_64) return EPERM;
-        p.push(SockFilter {
-            code: BPF_LD_W_ABS,
-            jt: 0,
-            jf: 0,
-            k: 4,
-        });
-        p.push(SockFilter {
-            code: BPF_JMP_JEQ_K,
-            jt: 1,
-            jf: 0,
-            k: AUDIT_ARCH_X86_64,
-        });
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ERRNO_EPERM,
-        });
-        // load nr
-        p.push(SockFilter {
-            code: BPF_LD_W_ABS,
-            jt: 0,
-            jf: 0,
-            k: 0,
-        });
-        // SECURITY: if (nr >= __X32_SYSCALL_BIT) return EPERM; otherwise an
-        // x32 `socket` (nr | 0x40000000) would slip past the number list.
-        p.push(SockFilter {
-            code: BPF_JMP_JGE_K,
-            jt: 0,
-            jf: 1,
-            k: X32_SYSCALL_BIT,
-        });
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ERRNO_EPERM,
-        });
-        // for each denied nr: if (nr == k) return EPERM; else skip that return.
-        // Every compare skips exactly one instruction on a miss, the last one
-        // included, so a miss on the last entry lands on the default allow
-        // (an earlier build used jf = 0 there, which denied every syscall).
-        for nr in DENIED {
-            p.push(SockFilter {
-                code: BPF_JMP_JEQ_K,
-                jt: 0,
-                jf: 1,
-                k: *nr,
-            });
-            p.push(SockFilter {
-                code: BPF_RET_K,
-                jt: 0,
-                jf: 0,
-                k: SECCOMP_RET_ERRNO_EPERM,
-            });
-        }
-        // default: allow
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ALLOW,
-        });
-        p
+        filter(Sandbox::ConverterStart)
     }
 
-    /// `BPF_JMP | BPF_JSET | BPF_K`: jump if `(A & k) != 0`.
-    pub const BPF_JMP_JSET_K: u16 = 0x45;
-    /// Linux `O_WRONLY | O_RDWR | O_CREAT | O_TRUNC | O_APPEND` bitmask (`0x643`).
-    pub const OPEN_WRITE_FLAGS_MASK: u32 = 0x0001 | 0x0002 | 0x0040 | 0x0200 | 0x0400;
-
-    /// Builds the post-exec **target-side** seccomp-BPF filter (`UNX-SEC-03`) installed by the
-    /// converter child itself (`--sandboxed-converter-v1`) immediately before parsing untrusted
-    /// checkpoint bytes.
+    /// The **converter-side** filter (`UNX-SEC-03`, [`Sandbox::ConverterChild`]), installed by the converter itself
+    /// (`--sandboxed-converter-v1`) immediately before it parses untrusted checkpoint bytes.
     ///
-    /// Unlike `build_seccomp_program` (which runs pre-exec and must permit dynamic linking),
-    /// this filter runs after the binary has started and closes the residual `execve` /
-    /// filesystem-write gap:
-    /// - Denies `execve`, `execveat`, `fork`, `vfork`, `clone`, `clone3`, `ptrace`, `unshare`.
-    /// - Denies all network syscalls (`socket`, `socketpair`, `connect`, `accept`, `accept4`,
-    ///   `bind`, `listen`).
-    /// - Denies filesystem mutations (`creat`, `unlink*`, `rename*`, `mkdir*`, `rmdir`,
-    ///   `chmod*`, `chown*`, `symlink*`, `link*`, `mknod*`, `mount`, `umount2`, `pivot_root`,
-    ///   `chroot`, `openat2`).
-    /// - Inspects `open` (`args[1]`) and `openat` (`args[2]`): denies any call with write,
-    ///   create, truncate, or append flags (`OPEN_WRITE_FLAGS_MASK`), while permitting
-    ///   read-only opens such as `/proc/self/fd/0`.
-    #[allow(clippy::vec_init_then_push)]
+    /// Unlike [`build_seccomp_program`], which must permit dynamic linking, it runs after the binary has started and
+    /// closes the residual `execve` and file-change gap. It is an allow-list: memory, clocks, the open descriptors,
+    /// file sizes, and `open` / `openat` without a flag that writes, creates, empties or appends (so
+    /// `/proc/self/fd/0` keeps working). No programs, processes, threads, network, io_uring, file changes, or signals
+    /// to another process.
     pub fn build_child_seccomp_program() -> Vec<SockFilter> {
-        const CHILD_DENIED: &[u32] = &[
-            41,  // socket
-            42,  // connect
-            43,  // accept
-            49,  // bind
-            50,  // listen
-            53,  // socketpair
-            56,  // clone
-            57,  // fork
-            58,  // vfork
-            59,  // execve
-            82,  // rename
-            83,  // mkdir
-            84,  // rmdir
-            85,  // creat
-            86,  // link
-            87,  // unlink
-            88,  // symlink
-            90,  // chmod
-            91,  // fchmod
-            92,  // chown
-            93,  // fchown
-            94,  // lchown
-            101, // ptrace
-            133, // mknod
-            155, // pivot_root
-            161, // chroot
-            165, // mount
-            166, // umount2
-            258, // mkdirat
-            259, // mknodat
-            260, // fchownat
-            263, // unlinkat
-            264, // renameat
-            265, // linkat
-            266, // symlinkat
-            268, // fchmodat
-            272, // unshare
-            288, // accept4
-            316, // renameat2
-            322, // execveat
-            435, // clone3
-            437, // openat2
-        ];
-        let mut p = Vec::new();
-        // SECURITY: verify architecture is x86_64 and reject x32 ABI (CWE-693).
-        p.push(SockFilter {
-            code: BPF_LD_W_ABS,
-            jt: 0,
-            jf: 0,
-            k: 4,
-        });
-        p.push(SockFilter {
-            code: BPF_JMP_JEQ_K,
-            jt: 1,
-            jf: 0,
-            k: AUDIT_ARCH_X86_64,
-        });
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ERRNO_EPERM,
-        });
-        p.push(SockFilter {
-            code: BPF_LD_W_ABS,
-            jt: 0,
-            jf: 0,
-            k: 0,
-        });
-        p.push(SockFilter {
-            code: BPF_JMP_JGE_K,
-            jt: 0,
-            jf: 1,
-            k: X32_SYSCALL_BIT,
-        });
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ERRNO_EPERM,
-        });
-
-        for nr in CHILD_DENIED {
-            p.push(SockFilter {
-                code: BPF_JMP_JEQ_K,
-                jt: 0,
-                jf: 1,
-                k: *nr,
-            });
-            p.push(SockFilter {
-                code: BPF_RET_K,
-                jt: 0,
-                jf: 0,
-                k: SECCOMP_RET_ERRNO_EPERM,
-            });
-        }
-
-        // SECURITY: deny `open` (nr=2) if args[1] (offset 24) has any write/create flag (CWE-250).
-        p.push(SockFilter {
-            code: BPF_JMP_JEQ_K,
-            jt: 0,
-            jf: 3,
-            k: 2,
-        });
-        p.push(SockFilter {
-            code: BPF_LD_W_ABS,
-            jt: 0,
-            jf: 0,
-            k: 24,
-        });
-        p.push(SockFilter {
-            code: BPF_JMP_JSET_K,
-            jt: 0,
-            jf: 1,
-            k: OPEN_WRITE_FLAGS_MASK,
-        });
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ERRNO_EPERM,
-        });
-        // Reload nr in case `open` matched read-only (falls through to allow).
-        p.push(SockFilter {
-            code: BPF_LD_W_ABS,
-            jt: 0,
-            jf: 0,
-            k: 0,
-        });
-
-        // SECURITY: deny `openat` (nr=257) if args[2] (offset 32) has any write/create flag (CWE-250).
-        p.push(SockFilter {
-            code: BPF_JMP_JEQ_K,
-            jt: 0,
-            jf: 3,
-            k: 257,
-        });
-        p.push(SockFilter {
-            code: BPF_LD_W_ABS,
-            jt: 0,
-            jf: 0,
-            k: 32,
-        });
-        p.push(SockFilter {
-            code: BPF_JMP_JSET_K,
-            jt: 0,
-            jf: 1,
-            k: OPEN_WRITE_FLAGS_MASK,
-        });
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ERRNO_EPERM,
-        });
-
-        // default: allow
-        p.push(SockFilter {
-            code: BPF_RET_K,
-            jt: 0,
-            jf: 0,
-            k: SECCOMP_RET_ALLOW,
-        });
-        p
+        filter(Sandbox::ConverterChild)
     }
 
     /// Installs the post-exec child-side seccomp-BPF filter (`UNX-SEC-03`).
     pub fn apply_child_hardening_linux() -> std::io::Result<()> {
         let program = build_child_seccomp_program();
-        // SAFETY: `program` is a valid cBPF array that outlives the syscall; `PR_SET_NO_NEW_PRIVS`
-        // is required before unprivileged `SECCOMP_SET_MODE_FILTER`.
-        unsafe {
-            if prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
-                return Err(std::io::Error::last_os_error());
-            }
-            let prog = SockFProg {
-                len: program.len() as u16,
-                filter: program.as_ptr(),
-            };
-            if syscall(
-                SYS_SECCOMP,
-                SECCOMP_SET_MODE_FILTER,
-                0u64,
-                &prog as *const SockFProg,
-            ) != 0
-            {
-                return Err(std::io::Error::last_os_error());
-            }
+        // SAFETY: a plain call without pointers. `PR_SET_NO_NEW_PRIVS` is required before an unprivileged
+        // `SECCOMP_SET_MODE_FILTER`.
+        if unsafe { prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) } != 0 {
+            return Err(std::io::Error::last_os_error());
         }
-        Ok(())
+        load_filter(&program, true)
     }
 }
 
@@ -1259,102 +943,47 @@ mod tests {
         assert_eq!(env["NEXUS_SANDBOXED_CONVERTER"], "1");
     }
 
-    /// Walks the converter's cBPF program for one `(arch, nr)` pair. Only the
-    /// opcodes the builder emits are supported.
-    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-    fn evaluate(program: &[linux::SockFilter], arch: u32, nr: u32) -> u32 {
-        let (mut acc, mut pc) = (0u32, 0usize);
-        loop {
-            let ins = &program[pc];
-            match ins.code {
-                linux::BPF_LD_W_ABS => {
-                    acc = if ins.k == 4 { arch } else { nr };
-                    pc += 1;
-                }
-                linux::BPF_JMP_JEQ_K => {
-                    pc += 1 + if acc == ins.k { ins.jt } else { ins.jf } as usize
-                }
-                linux::BPF_JMP_JGE_K => {
-                    pc += 1 + if acc >= ins.k { ins.jt } else { ins.jf } as usize
-                }
-                linux::BPF_RET_K => return ins.k,
-                other => panic!("unexpected opcode {other:#x}"),
-            }
-        }
-    }
-
+    /// What the filter answers that the converter starts under. The whole policy is tested in syscall_policy.rs;
+    /// these are the calls that the S2 threat model names (UNX-SEC-03).
     #[test]
-    fn seccomp_program_denies_exactly_the_listed_family() {
+    fn seccomp_program_denies_the_named_calls_and_lets_the_converter_start() {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         {
+            use crate::syscall_policy::program::*;
             let program = linux::build_seccomp_program();
-            let denied = [41u32, 53, 42, 43, 288, 49, 50, 101, 322, 435, 272];
-            for nr in 0u32..=460 {
-                let want = if denied.contains(&nr) {
-                    linux::SECCOMP_RET_ERRNO_EPERM
-                } else {
-                    linux::SECCOMP_RET_ALLOW
-                };
+            let ask = |arch, nr| evaluate(&program, arch, nr, &[0; 6]);
+            // socket, socketpair, connect, accept, accept4, bind, listen, the three io_uring calls, ptrace,
+            // process_vm_readv, process_vm_writev, pidfd_getfd, execveat, clone3, unshare, setns, mount.
+            for nr in [
+                41, 53, 42, 43, 288, 49, 50, 425, 426, 427, 101, 310, 311, 438, 322, 435, 272, 308,
+                165,
+            ] {
                 assert_eq!(
-                    evaluate(&program, linux::AUDIT_ARCH_X86_64, nr),
-                    want,
+                    ask(AUDIT_ARCH_X86_64, nr),
+                    Some(SECCOMP_RET_ERRNO_EPERM),
+                    "nr {nr}"
+                );
+            }
+            // read, write, open, openat, mmap, clone and execve are intentionally allowed: the filter is installed
+            // before the target's own exec (see the module header).
+            for nr in [0, 1, 2, 257, 9, 56, 59] {
+                assert_eq!(
+                    ask(AUDIT_ARCH_X86_64, nr),
+                    Some(SECCOMP_RET_ALLOW),
                     "nr {nr}"
                 );
             }
             // x32 numbers and foreign architectures are refused.
             assert_eq!(
-                evaluate(
-                    &program,
-                    linux::AUDIT_ARCH_X86_64,
-                    linux::X32_SYSCALL_BIT | 41
-                ),
-                linux::SECCOMP_RET_ERRNO_EPERM
+                ask(AUDIT_ARCH_X86_64, X32_SYSCALL_BIT | 41),
+                Some(SECCOMP_RET_ERRNO_EPERM)
             );
-            assert_eq!(
-                evaluate(&program, 0x4000_0003, 0),
-                linux::SECCOMP_RET_ERRNO_EPERM
-            );
+            assert_eq!(ask(0x4000_0003, 0), Some(SECCOMP_RET_ERRNO_EPERM));
         }
     }
 
     #[test]
-    fn seccomp_program_pins_the_denied_family_and_the_architecture() {
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        {
-            let program = linux::build_seccomp_program();
-            // Every instruction is exactly 8 bytes; the program is
-            // deterministic in shape.
-            assert!(program.len().is_multiple_of(1));
-            assert_eq!(std::mem::size_of::<linux::SockFilter>(), 8);
-            // Architecture check first, kill-by-EPERM for foreign arches.
-            assert_eq!(program[0].code, linux::BPF_LD_W_ABS);
-            assert_eq!(program[0].k, 4, "the arch word sits at offset 4");
-            assert_eq!(program[1].k, linux::AUDIT_ARCH_X86_64);
-            assert_eq!(program[2].k, linux::SECCOMP_RET_ERRNO_EPERM);
-            // The denied family: socket, socketpair, connect, accept,
-            // accept4, bind, listen, ptrace, execveat, clone3, unshare.
-            let denied: Vec<u32> = program
-                .iter()
-                .filter(|i| i.code == linux::BPF_JMP_JEQ_K)
-                .map(|i| i.k)
-                .collect();
-            for nr in [41u32, 53, 42, 43, 288, 49, 50, 101, 322, 435, 272] {
-                assert!(denied.contains(&nr), "the filter must deny {nr}");
-            }
-            // execve (59) is intentionally allowed: the filter is installed
-            // before the target's own exec (see the module header).
-            assert!(!denied.contains(&59));
-            // The program ends with allow.
-            assert_eq!(program.last().unwrap().k, linux::SECCOMP_RET_ALLOW);
-            // Every ret uses either EPERM or ALLOW - nothing else.
-            for i in &program {
-                if i.code == linux::BPF_RET_K {
-                    assert!(
-                        i.k == linux::SECCOMP_RET_ERRNO_EPERM || i.k == linux::SECCOMP_RET_ALLOW
-                    );
-                }
-            }
-        }
+    fn the_profile_label_says_what_this_build_applies() {
         // The platform label is honest about what this build applies.
         match platform_profile() {
             PlatformProfile::LinuxX86_64 => assert!(profile_label().contains("seccomp")),
@@ -1606,7 +1235,7 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
     }
 
     #[test]
-    fn real_converter_denied_ptrace_execveat_clone3_unshare() {
+    fn real_converter_denied_other_processes_namespaces_and_queued_io() {
         if !have_python() {
             return;
         }
@@ -1615,6 +1244,10 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
             (322, "execveat"),
             (435, "clone3"),
             (272, "unshare"),
+            (308, "setns"),
+            (310, "process_vm_readv"),
+            (425, "io_uring_setup"),
+            (438, "pidfd_getfd"),
         ] {
             let body = format!("{SYS}r=sc({nr},0,0,0,0)\nsys.stderr.write('{label}=%d'%r)\nsys.exit(7 if r>=0 else 0)\n");
             if let Err(e) = run_converter(label, &body) {
@@ -1687,13 +1320,6 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     #[test]
     fn child_hardening_seccomp_filter_blocks_exec_write_unlink_and_network() {
-        let prog = linux::build_child_seccomp_program();
-        assert!(
-            prog.len() > 80,
-            "child filter must cover exec, fs-mutation, and open/openat write flags"
-        );
-        assert_eq!(prog.last().unwrap().k, linux::SECCOMP_RET_ALLOW);
-
         // Live kernel enforcement check in an isolated forked child so the test runner
         // process itself is not restricted by the irreversible seccomp filter.
         extern "C" {
@@ -1771,10 +1397,11 @@ def sc(n,*a):\n r=libc.syscall(n,*[ctypes.c_long(x) for x in a])\n return -ctype
 /// Installs target-side child hardening (`UNX-SEC-03`) inside the converter process
 /// (`--sandboxed-converter-v1`) immediately before untrusted checkpoint bytes are parsed.
 ///
-/// On Linux x86_64 this installs a post-exec seccomp-BPF filter denying `execve`, process
-/// creation, networking, filesystem mutations, and write/create `open`/`openat` flags while
-/// keeping read-only input reads working. On Windows the parent enforces AppContainer +
-/// Job Object confinement (`sandbox_windows.rs`).
+/// On Linux x86_64 this installs a post-exec seccomp-BPF allow-list (`syscall_policy.rs`,
+/// [`crate::syscall_policy::Sandbox::ConverterChild`]): the converter keeps its memory, clocks
+/// and open descriptors and may open files for reading; `execve`, new processes and threads,
+/// networking, io_uring, file changes and signals to other processes are refused. On Windows
+/// the parent enforces AppContainer + Job Object confinement (`sandbox_windows.rs`).
 pub fn apply_child_hardening() -> std::io::Result<()> {
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     {

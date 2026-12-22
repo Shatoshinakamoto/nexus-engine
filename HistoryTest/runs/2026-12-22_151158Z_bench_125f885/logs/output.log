@@ -1,0 +1,237 @@
+683809717b8c3e7fc3e7f9e74999e321811678d41e762baca996e43fa6a9f8b2  /home/user/nbs56-engine/target/debug/nexus-bench
+385df41ac4a36ed74170cf74548a980941aba3f7f801e2b5dc2dfdbc57dd4025  /home/user/nbs56-engine/target/debug/nexus-share
+PASS nbs_bench_swarm_routes (1 s)
+PASS nbs_alias_real (7 s)
+PASS nbs_export_real (8 s)
+PASS nbs_hardware_export_check (1 s)
+PASS nbs_hf_eval_export_real (1 s)
+PASS nbs_evidence_check (16 s)
+PASS nbs_host_check (0 s)
+PASS nbs_score_check (18 s)
+PASS nbs_irt_real (10 s)
+PASS nbs_local_pick_check (1 s)
+PASS nbs_model_index_real (2 s)
+FAIL nbs_pack_real
+PASS nbs_import_real (23 s)
+PASS nbs_queue_decentral_check (1 s)
+PASS nbs_review_trust_check (2 s)
+PASS nbs_reviews_real (1 s)
+PASS nbs_runtime_pick_routes (2 s)
+PASS nbs_tally_check (1 s)
+PASS nbs_value_real (0 s)
+PASS nbs_vendor_real (1 s)
+PASS nbs_quality_real (20 s)
+PASS nbs_index_scores_real (36 s)
+--- nbs_alias_real
+source epoch: reused from NBS_SRC_DIR
+source lmarena: reused from NBS_SRC_DIR
+source huggingface: reused from NBS_SRC_DIR
+distinct plain name keys 1386, models after joining 1340, joins 46
+DeepSeek-R1 sources: ['DeepSeek', 'Epoch AI', 'LMArena']
+NBS-24 joins checked
+NBS-24 alias gate: PASS
+--- nbs_bench_swarm_routes
+sharing runs with the three switches on
+all four routes refuse a caller without the management token
+a signed job is kept once, listed, and returned byte for byte (bafkreieavvjf6acjwfdnytk4bejgzonerbt4dsiyt4smhxmhi7ogzaecj4)
+an altered record, other bytes, a bad limit and an unknown id are refused
+switch off: nothing served or accepted; switch on again: the record is still there, verified again
+benchmark record routes in the real runtime: PASS
+--- nbs_evidence_check
+PASS: nbs_evidence_check
+--- nbs_export_real
+source epoch: reused from NBS_SRC_DIR
+export: 833 models; DeepSeek-R1 types [('it2t', 13), ('t2t', 453)], imported 1000/1000; Qwen run 92 at 30.0 tok/s
+NBS-26 scores export gate: PASS
+--- nbs_hardware_export_check
+plain export: middle host per class, newest run per key, old/future/other-version/tiny runs left out
+export equals the committed example file; reference reader accepts it
+input order does not matter
+--cards-only: the hidden newer run, the expired card and hosts without a card give nothing
+--admitted: two admitted keys count, also when typed in upper case
+--max-age-days: an older run counts only when the caller allows that age
+--min-items: a tiny run counts only when the caller allows it
+existing output kept; bad flags refused; a changed record gives an empty, valid file
+reference reader: unknown field, impossible counts, values outside their range, wrong format and order refused
+PASS: nbs_hardware_export_check
+--- nbs_hf_eval_export_real
+round trip: mmlu-pro 0.116667 tier I2, cited https://github.com/Shatoshinakamoto/nexus-engine/tree/main/HistoryTest/runs/2026-12-21_113259Z_bench_f6e33f8/results
+preview: publisher's fake section replaced by the network block
+NBS-25 HF export + preview gate: PASS
+--- nbs_host_check
+minimum 0.75: two peers on different hardware; hidden bad run and low score refused
+--confident: 80 of 100 does not prove 0.75
+--confirmed: admitted peers on other hardware confirm accuracy; a disagreeing one does not
+foreign result and changed card refused
+PASS: nbs_host_check
+--- nbs_import_real
+source epoch: reused from NBS_SRC_DIR
+source lmarena: reused from NBS_SRC_DIR
+source huggingface: reused from NBS_SRC_DIR
+epoch written 1533 skipped {'benchmark_not_mapped': 84, 'duplicate_row': 536, 'no_model': 8}
+lmarena written 809 skipped {'duplicate_row': 1}
+huggingface written 243 skipped {'benchmark_not_mapped': 84977, 'card_results_capped': 6, 'duplicate_row': 46, 'no_data': 8, 'no_score': 3}
+records 2585 tiers {'I1': 1616, 'I2': 774, 'I3': 195}
+benchmarks {'aider-polyglot': 71, 'aime': 17, 'arc-agi-2': 300, 'bbh': 53, 'frontiermath': 143, 'gpqa-diamond': 405, 'gsm8k': 157, 'hellaswag': 98, 'hle': 28, 'hmmt': 12, 'ifbench': 14, 'librispeech-clean-wer': 7, 'librispeech-other-wer': 12, 'lmarena-image-edit': 67, 'lmarena-t2i': 90, 'lmarena-t2v': 52, 'lmarena-text': 430, 'lmarena-vision': 170, 'mmlu': 167, 'mmlu-pro': 50, 'mmmu-pro': 15, 'screenspot-pro': 11, 'swe-bench-verified': 23, 'terminal-bench': 67, 'triviaqa': 39, 'winogrande': 87}
+models 1338, with a type score 1010, with a Universal Score 0
+  name:fluidinferenceparakeetctc110mcoreml: a2t 1000 coverage 35 % (1 benchmarks, provisional True)
+  name:parakeettdt06bv2: a2t 1000 coverage 35 % (1 benchmarks, provisional True)
+  name:parakeettdt06bv3: a2t 1000 coverage 35 % (1 benchmarks, provisional True)
+  name:parakeettdt11b: a2t 1000 coverage 35 % (1 benchmarks, provisional True)
+  name:gpt62astramax: it2t 958 coverage 10 % (1 benchmarks, provisional True)
+real import: PASS
+--- nbs_index_scores_real
+source epoch: reused from NBS_SRC_DIR
+index: 833 scored models loaded, 1 listed; Qwen listing best type t2t 92, universal None, network-only None, value None
+NBS-26 index scores gate: PASS
+--- nbs_irt_real
+    "n_items": 128,
+    "seed": 0
+  },
+  "benchmark": "livecodebench",
+  "k": 32,
+  "seed": 202747286648596
+}
+{
+ "irt": {
+  "mean_abs_error": 0.0305,
+  "max_abs_error": 0.0919
+ },
+ "quick_mean": {
+  "mean_abs_error": 0.1662,
+  "max_abs_error": 0.2969
+ },
+ "random_items": {
+  "mean_abs_error": 0.0493,
+  "max_abs_error": 0.1484
+ },
+ "models": 54,
+ "items_quick": 32,
+ "items_full": 128
+}
+NBS-14 real check: 54 held-out models, 32/128 items, IRT error 0.0305 vs random items 0.0493: PASS
+--- nbs_local_pick_check
+smallest model that meets the floor is picked; the other computer's 99 % does not lift the small one
+--confident, age, hardware and key are respected
+the newest run of a model decides
+renamed file, bad candidates, bad key, NaN and unknown benchmark refused
+PASS: nbs_local_pick_check
+--- nbs_model_index_real
+source huggingface: reused from NBS_SRC_DIR
+import: 243 written; skipped {'benchmark_not_mapped': 84977, 'card_results_capped': 6, 'duplicate_row': 46, 'no_data': 8, 'no_score': 3}
+LibriSpeech WER records from model cards: 19
+  FluidInference/parakeet-ctc-110m-coreml       librispeech-other-wer  0.0240
+  facebook/wav2vec2-base-960h                   librispeech-clean-wer  0.0340
+  facebook/wav2vec2-base-960h                   librispeech-other-wer  0.0860
+  facebook/wav2vec2-large-960h-lv60-self        librispeech-clean-wer  0.0190
+  facebook/wav2vec2-large-960h-lv60-self        librispeech-other-wer  0.0390
+  nvidia/parakeet-tdt-0.6b-v2                   librispeech-other-wer  0.0169
+  nvidia/parakeet-tdt-0.6b-v3                   librispeech-other-wer  0.0193
+  nvidia/parakeet-tdt-1.1b                      librispeech-other-wer  0.0139
+  openai/whisper-base                           librispeech-clean-wer  0.0501
+  openai/whisper-base                           librispeech-other-wer  0.1285
+  openai/whisper-base.en                        librispeech-other-wer  0.1280
+  openai/whisper-medium                         librispeech-clean-wer  0.0290
+  openai/whisper-medium                         librispeech-other-wer  0.0590
+  openai/whisper-small                          librispeech-clean-wer  0.0343
+  openai/whisper-small                          librispeech-other-wer  0.0763
+  openai/whisper-tiny                           librispeech-clean-wer  0.0754
+  openai/whisper-tiny                           librispeech-other-wer  0.1715
+  openai/whisper-tiny.en                        librispeech-clean-wer  0.0844
+  openai/whisper-tiny.en                        librispeech-other-wer  0.1486
+NBS-21 model-index gate: PASS
+--- nbs_pack_real
+IFEval pack: 484 public items (181607 bytes, bafkreihcpglngtb7u2hcsapxdzwwfaxsh4t757hqqkgg3a67z2odwug5na), 57 sealed
+thread 'main' (11684) panicked at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/io/stdio.rs:1209:9:
+failed printing to stdout: Broken pipe (os error 32)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+--- nbs_quality_real
+source epoch: reused from NBS_SRC_DIR
+Part A (Epoch AI, real): benchmark, models, top-10% lowest g, spread, saturated, q now -> proposed
+  gpqa-diamond      360 0.908 0.286 False 700 -> 700
+  arc-agi-2         300 0.904 0.357 False 1000 -> 1000
+  frontiermath      143 0.881 0.283 False 1000 -> 1000
+  gsm8k             157 0.858 0.300 False 500 -> 500
+  triviaqa           39 0.858 0.111 False 500 -> 500
+  hellaswag          95 0.807 0.170 False 400 -> 400
+  aider-polyglot     70 0.796 0.243 False 1000 -> 1000
+  terminal-bench     58 0.784 0.208 False 1000 -> 1000
+  mmlu              167 0.769 0.224 False 500 -> 500
+  bbh                53 0.731 0.233 False 500 -> 500
+  winogrande         86 0.702 0.188 False 500 -> 500
+Part B (CLI, TEST pack): flagged ['dated_gap', 'sealed_gap']; honest model checked twice, not flagged
+NBS-28 quality gate: PASS
+--- nbs_queue_decentral_check
+job id bafkreiayjgaud2hy2nalsvblhy2hm7rpe3zp2mhurrowqszswfphbn7wae
+order: one independent witness is not enough (the submitter does not count)
+order: placed at the second witness time 08:00:07Z
+winner: lowest rendezvous rank, recomputed in Python; verify role excludes the primary; expiry honoured
+tamper: refused by verify, skipped by the rules
+draw: matches the published formula, one draw per key
+PASS: nbs_queue_decentral_check
+--- nbs_review_trust_check
+quorum: no reviewer approves or vetoes alone at quorum 2; rejection wins; a tie is not an approval
+votes: two lists of one key are one vote, the newest wins in any order; missing reviewers are reported
+refusals: stranger, tampered, link, too many lists, bad quorums, repeated key, mixed flags
+old flags: same answers; one trusted key at quorum 1 equals them byte for byte
+PASS: nbs_review_trust_check
+--- nbs_reviews_real
+model Qwen/Qwen3-Coder-Next records ['huggingface--mmlu-pro--dc30e0d425c3828f1f61.json', 'huggingface--swe-bench-verified--608bf35f71b668511f7b.json', 'huggingface--terminal-bench--ca9cf4b21c630f7a8459.json']
+queue: approved r0, rejected r1, r2 open; master public key a6a60b6baa07cf204a28a017c1b3f3400d375f6155338934ff5f87dcd75ff109
+{
+  "approved": 1,
+  "issued_at": 1797952362285,
+  "ok": true,
+  "rejected": 1
+}
+plain:          0 
+reviews:        1 rejected_in_review:wrong_config
+reviewed-only:  2 not_reviewed,rejected_in_review:wrong_config
+refused as expected: reviews_bad_signature
+refused as expected: reviews_bad_signature
+PASS nbs_reviews_real
+--- nbs_runtime_pick_routes
+off without both settings (409)
+smallest passing model named; another key's 99 % ignored; interval and hardware respected; ids remembered
+bad queries refused; the newest run decides without a restart
+PASS: nbs_runtime_pick_routes
+--- nbs_score_check
+running 3 tests
+test docs_page_shows_the_help_text ... ok
+test nothing_is_signed_or_written ... ok
+test every_command_stops_at_a_mistyped_option ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+     Running tests/evidence_vectors.rs (target/debug/build/nexus-bench/d049d902e7bada22/out/evidence_vectors-d049d902e7bada22)
+running 2 tests
+test the_writer_refuses_what_the_vectors_must_never_contain ... ok
+test evidence_vectors_match_the_committed_file ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/hardware_export.rs (target/debug/build/nexus-bench/74926c92ae4ee9b3/out/hardware_export-74926c92ae4ee9b3)
+running 2 tests
+test a_reader_must_refuse_an_example_with_one_more_field ... ok
+test the_committed_example_passes_the_reader_and_comes_back_byte_for_byte ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/host_vectors.rs (target/debug/build/nexus-bench/845456977f382f23/out/host_vectors-845456977f382f23)
+running 1 test
+test vectors_are_current ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+   Doc-tests nexus_bench
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+t2t 547 [469, 658] coverage 80.0 %; U 378 [332, 435]; peak 547; Q 547 B 125
+CLI end-to-end: PASS
+Markdown block: PASS
+--- nbs_tally_check
+confirmed, rejected (two matching re-runs, producer struck), disputed (one objector, or two that differ), unchecked
+whom a peer admits changes its own verdict: admitting the cheat's friend turns the rejection into a dispute
+a free producer key plus one admitted helper strikes nobody; two admitted keys that collude do (admit with care)
+stricter tolerance, a tampered claim and a bad flag behave as stated
+PASS: nbs_tally_check
+--- nbs_value_real
+value view: t2t 92, 30.0 tok/s, 1115 tokens per solved item, hardware ['cpu-cloud']
+NBS-12 value view gate: PASS
+--- nbs_vendor_real
+{"page": "/tmp/tmp.6oDtBxligm/page/deepseek-r1-readme.page", "sha256": "d26d26ddb518fee60c6c6bf7a708bd751b1619d93a4944f188143693d956c77f", "matches_review": true}
+records 45 (all verify), 45 model/benchmark pairs, review queue 10, changed page refused
+NBS-22 vendor importer gate: PASS
+model servers before [1998 ] after [1998 ]
