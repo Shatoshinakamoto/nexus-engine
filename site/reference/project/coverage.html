@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -74,7 +74,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M1</td>
 <td><code>docs/features/public-website.md</code></td>
 <td><code>tests/e2e/run_e2e.py</code></td>
-<td>19</td>
+<td>18</td>
 </tr>
 <tr>
 <td>F-02</td>
@@ -162,7 +162,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M1</td>
 <td><code>docs/features/documenter.md</code></td>
 <td><code>tests/e2e/tier1_f11_f20.py</code></td>
-<td>30</td>
+<td>32</td>
 </tr>
 <tr>
 <td>F-13</td>
@@ -170,7 +170,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M2</td>
 <td><code>docs/features/nexus-proxy.md</code></td>
 <td><code>tests/e2e/tier1_f11_f20.py</code></td>
-<td>29</td>
+<td>31</td>
 </tr>
 <tr>
 <td>F-14</td>
@@ -226,7 +226,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M1</td>
 <td><code>docs/features/a2a-client.md</code></td>
 <td><code>tests/e2e/run_e2e.py</code></td>
-<td>25</td>
+<td>28</td>
 </tr>
 <tr>
 <td>F-21</td>
@@ -370,11 +370,11 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
 <td><code>docs/project-memory/memory/w8-roadmap-verification.md</code></td>
 <td><code>planned; no test yet</code></td>
-<td>13</td>
+<td>12</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Features tracked:</strong> 38 · <strong>HTTP routes:</strong> 559 (<code>68</code> proxy + <code>491</code> runtime) · <strong>CLI commands:</strong> 13</p>
+<p><strong>Features tracked:</strong> 38 · <strong>HTTP routes:</strong> 565 (<code>68</code> proxy + <code>497</code> runtime) · <strong>CLI commands:</strong> 13</p>
 <h2 id="http-surface-cratesnexus-proxysrcserverrs">HTTP surface (<code>crates/nexus-proxy/src/server.rs</code>)</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -1917,10 +1917,6 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
-<td><code>POST /v1/nexus/hands/presence</code></td>
-<td>yes</td>
-</tr>
-<tr>
 <td><code>GET /v1/nexus/catdb/sites</code></td>
 <td>yes</td>
 </tr>
@@ -2445,6 +2441,26 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>GET /v1/nexus/swarm/share/fit</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/share/installed</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/use</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/stop</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/remove</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>POST /v1/nexus/swarm/share/list</code></td>
 <td>yes</td>
 </tr>
@@ -2774,7 +2790,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tbody>
 </table></div>
 <h2 id="result">Result</h2>
-<p><strong>Every scope documented</strong> — 38 features; implemented scopes have test references, planned scopes are labeled, 559 routes and 13 CLI commands documented.</p>
+<p><strong>Every scope documented</strong> — 38 features; implemented scopes have test references, planned scopes are labeled, 565 routes and 13 CLI commands documented.</p>
 
 </article>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/COVERAGE.md"><code>docs/COVERAGE.md</code></a> in the public repository.</p>

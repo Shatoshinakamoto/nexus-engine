@@ -38,9 +38,8 @@ export interface BrowseStep {
   blocked_writes: string[];
 }
 
-/** The agent's run report (nexus-proxy browser_agent::RunReport). */
+/** The agent's run report (nexus-proxy browser_agent::RunReport). It never repeats the task, which may hold a password. */
 export interface BrowseReport {
-  task: string;
   answer: string | null;
   stop: string;
   steps: BrowseStep[];

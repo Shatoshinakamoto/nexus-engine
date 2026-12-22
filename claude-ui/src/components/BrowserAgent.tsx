@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
-import { scoutNote, startRequest, stateLabel, stepRows, stopLabel, type BrowseForm } from "../lib/browse";
+import { notHere, scoutNote, startRequest, stateLabel, stepRows, stopLabel, type BrowseForm } from "../lib/browse";
 import type { BrowseRun } from "../bridge/browse-types";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, SettingRow, Switch, TableWrap, TextArea } from "./ui";
 
@@ -36,6 +36,8 @@ export function BrowserAgent() {
   const [run, setRun] = useState<BrowseRun | null>(null);
   const [busy, setBusy] = useState(false);
   const [showPrivate, setShowPrivate] = useState(false);
+  const [platform, setPlatform] = useState("");
+  const blocked = notHere(platform);
   const set = <K extends keyof BrowseForm>(k: K, v: BrowseForm[K]) => setForm((f) => ({ ...f, [k]: v }));
   const going = run?.state === "asking" || run?.state === "running";
 
@@ -46,7 +48,9 @@ export function BrowserAgent() {
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+    // Known before the person fills in the form, so nobody types a task that cannot run here.
+    void bridge.app.info().then((i) => setPlatform(i.platform ?? ""));
+  }, [bridge, refresh]);
 
   // Poll only while a run goes.
   useEffect(() => {
@@ -87,6 +91,7 @@ export function BrowserAgent() {
         subtitle="A local model drives a private, throw-away browser on the sites you list. Other sites stay blocked."
       >
         <div className="stack">
+          {blocked ? <Callout tone="warn">{blocked}</Callout> : null}
           <Field label="Task" hint="What the agent should do, in plain words." htmlFor="browse-task">
             <TextArea id="browse-task" rows={3} maxLength={2000} value={form.task} onChange={(e) => set("task", e.target.value)} placeholder="Find the shop's opening hours on Saturday." />
           </Field>
@@ -130,7 +135,7 @@ export function BrowserAgent() {
             or password. Downloads are always refused here.
           </Callout>
           <div className="row">
-            <Button variant="primary" icon="play" busy={busy} disabled={busy || going} onClick={() => void start()}>
+            <Button variant="primary" icon="play" busy={busy} disabled={busy || going || blocked !== null} onClick={() => void start()}>
               Start
             </Button>
             {going ? (

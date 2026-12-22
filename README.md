@@ -25,7 +25,10 @@ Local-first by design: no telemetry, loopback-only defaults, SQLite state.
 
 ### Option A — container (fastest)
 
+The image is built from two repositories that lie side by side (Docker Compose 2.17 or newer):
+
 ```bash
+git clone https://github.com/Shatoshinakamoto/nexus-database.git
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
 cd nexus-engine
 
@@ -44,10 +47,16 @@ docker compose exec ollama ollama pull llama3.2
 
 ### Option B — native
 
-Prerequisites: **Rust 1.89+**, **Node.js 22.5+** (native `node:sqlite`),
-**Python 3.10+** (tests and Track 2).
+Prerequisites: **Rust through [rustup](https://rustup.rs)** (rustup installs the release pinned in
+`rust-toolchain.toml` on the first `cargo` call; the workspace needs Rust 1.95 or newer),
+**Node.js 22.5+** (native `node:sqlite`), **Python 3.10+** (tests and Track 2).
+
+The build also needs the [nexus-database](https://github.com/Shatoshinakamoto/nexus-database) repository in the
+folder beside `nexus-engine`, because one crate uses it by path; without it `cargo` stops with
+"failed to load manifest for dependency `nxdb`".
 
 ```bash
+git clone https://github.com/Shatoshinakamoto/nexus-database.git
 git clone https://github.com/Shatoshinakamoto/nexus-engine.git
 cd nexus-engine
 

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5cc1873d41c1a491862031c62981ef83b77d2cb2362aa72ff9c12be98bf07bb0",
+   "size": 2102
+  },
+  "command.txt": {
+   "sha256": "611bf343c19319df17052dc530d3c3bb189a42356d1c25954d06da4812d13bb9",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "a2edf5c9e9ad5ad63c4e2cfcf257ae275a5f34d14e0ca72878ab15e6505fb978",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "e2ebeb1f72d8e7fa617121b56b66e013e37e26925c5b37004a8d3a225a90cfaf",
+   "size": 1734
+  },
+  "results/summary.txt": {
+   "sha256": "e874b3e36224245cd47f3fe25dd58ba7731cf02d1b57622f7bfcdc9b361bcada",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "98a8d9aff1db94a7b105b4ff08fcd5c86ae7dd536e9eba662db2a2494998f7ba",
+  "run_id": "2026-12-22_151529Z_bench_da3b86c"
+ },
+ "run": {
+  "area": "bench",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "da3b86cbc2a6097bc5bfeada23a29c88073bcd27",
+  "count_unit": "packages",
+  "date_utc": "2026-12-22T15:30:00Z",
+  "dirty": true,
+  "duration_s": 230.7,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_153000Z_bench_da3b86c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Own-model scoring, swarm-work and the Hugging Face job again, after the three failures of 2026-12-22_151529Z_bench_da3b8",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

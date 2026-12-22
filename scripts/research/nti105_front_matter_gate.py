@@ -8,7 +8,10 @@ Purpose
       (b) zero ungrounded values in the output (every title / organization / author is in the converted text,
           every date is a date written in the text);
       (c) documents never leave the machine: the CLI refuses a non-loopback endpoint before it reads the document.
-    --set 5 = tests/fixtures/nti105/heldout5.py: the NTI-149 gate (48 docs; also needs authors >= 85%).
+    --set 7 = tests/fixtures/nti105/heldout7.py: the NTI-152 gate (48 docs written by a separate writer; also needs
+              authors >= 90% and organisation >= 85%).
+    --set 6 = tests/fixtures/nti105/heldout6.py: the NTI-151 gate (48 docs; spent 2026-12-22, development data now).
+    --set 5 = tests/fixtures/nti105/heldout5.py: the NTI-149 gate (48 docs; spent 2026-12-22, development data now).
     --set 4 = tests/fixtures/nti105/heldout4.py: the NTI-145 gate (48 docs; spent 2026-12-22, development data now).
     --set 3 = tests/fixtures/nti105/heldout3.py: the NTI-113 gate (44 docs; spent 2026-12-20, development data now).
     Documents: --set 2 (the first final gate) = tests/fixtures/nti105/heldout2.py, 40 hand-written documents
@@ -168,9 +171,18 @@ def cmd_all(a) -> int:
     if split.hostname not in ("127.0.0.1", "localhost", "::1"):
         sys.exit("endpoint must be loopback")
     work = Path(a.work)
-    work.mkdir()
+    # --resume finishes a run that was stopped: a document that already has an answer keeps it and is not asked again.
+    work.mkdir(exist_ok=a.resume)
     profile = Path(tempfile.mkdtemp(prefix="lo-profile-"))
-    if a.set == "5":
+    if a.set == "7":
+        # NTI-152 gate set: written without access to the rules or earlier sets, committed before any NTI-152 change.
+        items = list(_load(ROOT / "tests/fixtures/nti105/heldout7.py", "nti105_set7").DOCS)
+        truth_files = []
+    elif a.set == "6":
+        # NTI-151 gate set: committed before any NTI-151 change, never used to choose wording or rules.
+        items = list(_load(ROOT / "tests/fixtures/nti105/heldout6.py", "nti105_set6").DOCS)
+        truth_files = []
+    elif a.set == "5":
         # NTI-149 gate set: committed before any NTI-149 change, never used to choose wording or rules.
         items = list(_load(ROOT / "tests/fixtures/nti105/heldout5.py", "nti105_set5").DOCS)
         truth_files = []
@@ -200,13 +212,23 @@ def cmd_all(a) -> int:
     ungrounded: list = []
     misses: list = []
     for name, fmt, md, truth in items:
-        doc = render(name, fmt, md, work, profile)
-        t0 = time.monotonic()
-        r = run([a.docconv, str(doc), "--front-matter", a.model, "--fm-endpoint", a.endpoint], 900)
-        took = round(time.monotonic() - t0, 2)
-        out = r.stdout.decode("utf-8", errors="replace")
-        (work / f"{name}.out.md").write_text(out, encoding="utf-8")
-        row = {"doc": name, "format": fmt, "exit": r.returncode, "seconds": took}
+        saved = work / f"{name}.out.md"
+        kept = a.resume and saved.is_file()
+        if kept:
+            # The converter prints nothing on failure, so an empty answer is a failure and counts as misses. The time
+            # is the one between writing the document and writing the answer.
+            out = saved.read_text(encoding="utf-8")
+            source = work / "pdf" / f"{name}-pdfsrc.pdf" if fmt == "pdf" else work / f"{name}.{fmt}"
+            took = round(saved.stat().st_mtime - source.stat().st_mtime, 2) if source.is_file() else 0.0
+            r = subprocess.CompletedProcess([], 0 if out else 2, b"", b"no answer in the stopped run")
+        else:
+            doc = render(name, fmt, md, work, profile)
+            t0 = time.monotonic()
+            r = run([a.docconv, str(doc), "--front-matter", a.model, "--fm-endpoint", a.endpoint], 900)
+            took = round(time.monotonic() - t0, 2)
+            out = r.stdout.decode("utf-8", errors="replace")
+            saved.write_text(out, encoding="utf-8")
+        row = {"doc": name, "format": fmt, "exit": r.returncode, "seconds": took, "kept": kept}
         if r.returncode != 0:
             row["error"] = r.stderr.decode(errors="replace")[:200]
             rows.append(row)
@@ -245,7 +267,10 @@ def cmd_all(a) -> int:
         "errors": [r for r in rows if r.get("exit")], "mean_seconds": round(sum(r["seconds"] for r in rows) / n, 2),
         "loopback_refusals": refusals,
         "gate": {"a_accuracy_ge_90": acc >= 0.9 and n >= 40, "b_zero_ungrounded": not ungrounded,
-                 "d_authors_ge_85": per["authors"] / n >= 0.85,
+                 # NTI-151 raised the authors target to 90 percent; NTI-152 added organisation at 85 percent.
+                 ("d_authors_ge_90" if a.set in ("6", "7") else "d_authors_ge_85"):
+                     per["authors"] / n >= (0.90 if a.set in ("6", "7") else 0.85),
+                 **({"e_organization_ge_85": per["organization"] / n >= 0.85} if a.set == "7" else {}),
                  "c_loopback_only": refused_ok},
         "authors_accuracy": round(per["authors"] / n, 3), "misses": misses, "rows": rows,
     }
@@ -269,10 +294,12 @@ def main() -> int:
     p.add_argument("--docconv", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
-    p.add_argument("--set", choices=["1", "2", "3", "4", "5"], default="5",
-                   help="5 = NTI-149 held-out set; 4 = NTI-145 held-out set (spent); 3 = NTI-113 held-out set (spent); 2 = NTI-105 held-out set (spent); 1 = development set")
+    p.add_argument("--set", choices=["1", "2", "3", "4", "5", "6", "7"], default="7",
+                   help="7 = NTI-152 held-out set; 6 = NTI-151 held-out set (spent); 5 = NTI-149 held-out set (spent); 4 = NTI-145 held-out set (spent); 3 = NTI-113 held-out set (spent); 2 = NTI-105 held-out set (spent); 1 = development set")
     p.add_argument("--runtime-pid", type=int, help="record this runtime process's CPU time and peak memory")
     p.add_argument("--work", required=True)
+    p.add_argument("--resume", action="store_true",
+        help="finish a stopped run in the same --work folder; saved answers are kept, never asked again")
     p.add_argument("--out", required=True)
     return cmd_all(p.parse_args())
 

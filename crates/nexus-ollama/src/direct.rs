@@ -4,9 +4,10 @@
 //          file or a Hugging Face safetensors checkpoint and returns a `NexusFile` the native engine runs, with no
 //          `.nexus` / `.nxm` file written and no external runtime (Ollama, llama.cpp) involved.
 // How: the same conversion loop as the compiler (`compiler::emit_gguf` / `emit_safetensors`) runs into a sink
-//      that (a) keeps tensors the engine can run as they are (F32, F16, Q8_0, Q4_0) as zero-copy views into a
-//      read-only map of the source file, and (b) holds the rest (K-quants, IQ, BF16, MXFP4, split/fused tensors)
-//      in RAM after transcoding them with the chosen policy (Q8_0 by default).
+//      that (a) keeps tensors the engine can run as they are (F32, F16, Q8_0, Q4_0, and the types chosen by
+//      `native_weights.rs`) as zero-copy views into a read-only map of the source file, and (b) holds the rest
+//      (other K-quants and IQ types, BF16, MXFP4, split/fused tensors) in RAM after transcoding them with the
+//      chosen policy (Q8_0 by default).
 // Inputs: untrusted model files and folders chosen by the operator.
 // Outputs: an in-memory `NexusFile` (see `nexus_format::NexusFile::from_direct_parts`).
 // Trust boundaries: every byte of the source is untrusted. Parsing is done by the bounds-checked GGUF /
@@ -29,6 +30,7 @@ use crate::compiler::{
 };
 use crate::error::{fmt_err, Error, Result};
 use crate::gguf::GgufFile;
+use crate::native_weights::{CopyPlan, NativeWeights};
 use crate::nexus_format::{
     DirectRegion, DirectRegionData, NexusFile, NexusSourceInfo, NexusTensorDtype, NexusTensorEntry,
 };
@@ -44,8 +46,8 @@ const OWNED_ALIGN: u64 = 64;
 /// Options for a direct load.
 #[derive(Debug, Clone)]
 pub struct DirectLoadOptions {
-    /// Policy for tensors the engine cannot run as stored (K-quants, BF16, IQ, ...). `Q8_0` by default: near
-    /// lossless against a 4-6 bit source, about 1.1 bytes per weight in RAM.
+    /// Policy for tensors that are not used as stored (K-quants, BF16, IQ, ...). `Q8_0` by default: near lossless
+    /// against a 4-6 bit source, about 1.1 bytes per weight in RAM.
     pub transcode: QuantPolicy,
     /// Use source tensors in place when the engine can run them (default `true`). `false` transcodes everything,
     /// which makes the result equal to a compiled `.nexus` file (used by tests).
@@ -54,6 +56,11 @@ pub struct DirectLoadOptions {
     pub max_transcoded_bytes: Option<u64>,
     /// Check an Ollama blob against its `sha256` digest before loading it (reads the whole file once).
     pub verify_digest: bool,
+    /// Keep more tensor types in place for files where that was measured to be better than a copy, and for files whose
+    /// copy would not fit in memory ([`NativeWeights::for_file`]). `true` for loads that run the model; `false`
+    /// (default) for conversions, whose output must keep the types older readers know (CWE-704). The two environment
+    /// switches work either way.
+    pub measured_defaults: bool,
 }
 
 impl Default for DirectLoadOptions {
@@ -63,6 +70,7 @@ impl Default for DirectLoadOptions {
             zero_copy: true,
             max_transcoded_bytes: None,
             verify_digest: false,
+            measured_defaults: false,
         }
     }
 }
@@ -74,6 +82,30 @@ impl DirectLoadOptions {
             group_size: 128,
             verify_digest: false,
         }
+    }
+
+    /// The types of `gguf` that stay in place, decided over the tensors of all its shards.
+    fn native_weights(&self, gguf: &GgufFile) -> NativeWeights {
+        let tensors = gguf
+            .tensors
+            .iter()
+            .map(|t| (t.ggml_type_id, t.num_elements as u64));
+        // Without zero copy every tensor is copied, so there is no choice to make.
+        let run = (self.measured_defaults && self.zero_copy)
+            .then(|| CopyPlan::here(self.transcode, self.max_transcoded_bytes));
+        let native = NativeWeights::for_file(tensors, run);
+        if let (Some(copy), Some(limit)) = (native.oversized_copy, run.and_then(|r| r.limit)) {
+            // Sizes only; no path or model name (CWE-532).
+            let gib = |bytes: u64| bytes as f64 / (1u64 << 30) as f64;
+            eprintln!(
+                "note: a {} copy of this model needs {:.1} GiB of memory and the limit here is {:.1} GiB, so every \
+                 tensor that can run as it is stored stays in the file",
+                self.transcode,
+                gib(copy),
+                gib(limit)
+            );
+        }
+        native
     }
 }
 
@@ -291,6 +323,7 @@ pub fn open_nxdb_parts_direct_with_projector(
         mm.as_ref(),
         GgufTextMeta::default(),
         &opts.compile_opts(),
+        opts.native_weights(&gguf),
         &mut sink,
     )?;
     let (entries, regions) = sink.finish();
@@ -484,6 +517,7 @@ fn load_parsed_gguf(
         projector.as_ref(),
         meta,
         &opts.compile_opts(),
+        opts.native_weights(&gguf),
         &mut sink,
     )?;
     if let Some((src, prefix)) = audio_source.as_ref() {

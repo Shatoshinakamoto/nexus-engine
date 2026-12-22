@@ -468,7 +468,7 @@ impl Bridge {
                 "Start the NEXUS runtime on Home first: the browser agent's model runs there.",
             ));
         }
-        let Some(bin) = env_file(BIN_ENV).or_else(|| super::fast_bridge::find_program("nexus-browse")) else {
+        let Some(bin) = env_file(BIN_ENV).or_else(|| super::fast_bridge::find_program("nexus-browse", self.bundled_bin())) else {
             return Ok(unavailable(
                 "The nexus-browse program was not found next to NEXUS Desktop.",
             ));

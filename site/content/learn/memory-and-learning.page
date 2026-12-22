@@ -1,0 +1,159 @@
+---
+title: What NEXUS can remember and learn
+description: The category database that adds your own notes to a chat, lessons kept from failed tools, web sites and code learned on request. What is stored, in which file, and how to make NEXUS forget it.
+group: Agents and tools
+order: 60
+status: partial
+status_note: Teaching, forgetting, lessons and site learning have passed real runs on Windows, but code learning has only automated tests, learned code does not reach a chat, the category database in the desktop's Chat view was tested on Linux only, and that database misses many exact look-ups.
+ref: docs/features/catdb-context.md, docs/features/experience-memory.md, docs/features/site-learning.md, docs/features/code-learning.md, docs/features/agent-memory.md, docs/features/nxdb-chat-context.md
+lab: catdb-and-site-learning, experience-memory
+---
+# What NEXUS can remember and learn
+
+:::plain In plain English
+NEXUS can keep notes in database files on your own computer and show the fitting ones to a model when you ask
+something. The model itself does not change: it is like handing somebody the right page before they answer. You can
+teach it text, web sites and code, and it can keep a lesson from an error. Nothing is learned until you switch it on or
+run a command, and each kind of memory can be forgotten.
+:::
+
+## What you can do with it
+
+- **Give a chat your own notes.** The **category database** (catdb for short) sorts text into a tree of categories,
+  such as `science/space`. For each question it picks the fitting branch and passes a few passages to the model.
+- **Keep lessons from errors.** When a tool fails, NEXUS can store one lesson for that kind of error, and later its fix.
+- **Learn a web site.** NEXUS reads a site slowly, page by page, into a database that works offline.
+- **Learn a code base.** A command cuts a folder or a public repository into functions and types, and makes them
+  searchable with their licence.
+- **Give agents a memory.** An agent can save a note and find it again later.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Category database | Off. Used on Windows | Model Workshop, **Category database**, switch **Category database on** |
+| Context without asking for it | Off | **Use with bound models automatically**, after you tie a database to a model. Reaches the desktop's Chat view since 22 December 2026 (tested on Linux, not yet on Windows) |
+| NXDB stores (a second kind of store) | Off. Needs the separate `nxdb` helper program. Used on Windows | Model Workshop, **NXDB stores**, switch **NXDB stores on** |
+| Lessons from failed tool calls | Off. Checked on Windows | Set `NEXUS_PROXY_LESSONS_DB` to a `.catdb` file before starting `nexus-proxy` |
+| Site learning | Off. Checked on Windows | **Site learning on**, with the category database on and Offline Mode off |
+| Site pages that need JavaScript | Off | **Render JavaScript**, plus a setting in `sitelearn.json` and a helper program |
+| Sharing lessons, sites or read-only copies with other computers | Off | Keys in `catdb.json` and `sitelearn.json`, see the end of this page |
+| Code learning | A command you run yourself. Not tested on Windows | `nexus-codeingest learn` |
+| Agents writing memories | Off, agents may only read | `nexus-catdb --db FILE mcp --allow-write` |
+| Reading other agents' chat logs | Off for each source | `nexus-catdb --db FILE transcripts enable claude-code` or `codex` |
+
+## How it works, step by step
+
+1. **You teach something.** The text is cut into passages. The words in each passage are counted for its category and
+   every category above it.
+2. **You ask a question.** Its words are compared with those counts, and the search goes down the best-fitting branches.
+3. **A few passages are added.** The category database gives at most 4 passages and 4,000 characters, in a message of
+   their own, labelled as reference data with their source.
+4. **The model answers** with that text at hand.
+
+A program asks for this on `/v1/chat/completions` or `/api/chat` with the field `nexus_catdb` or `nexus_nxdb` and a
+database name. In the desktop's Chat view you can pick an NXDB store. A category database cannot be picked there, but
+one that you tied to the model is used when **Use with bound models automatically** is on. If such a database cannot be
+read, the chat goes on without it and the runtime's log says why.
+
+**Lessons**: an error message is stripped of numbers, paths and other changing parts, so the same kind of error usually
+lands in the same lesson. You or an agent record the fix. When the tool later succeeds, the lesson counts as verified
+and the raw error texts are deleted. When a new session repeats the failing call and is blocked, the known fix is shown
+as text. NEXUS never runs it.
+
+**Sites** are read one page every 5 seconds at most, up to 300 pages and three links deep, unless you change it, and
+again by themselves after 30 days. Asking sooner fetches nothing.
+
+## What is stored, and how to forget it
+
+| What | Where | How to forget |
+|---|---|---|
+| Passages | `.nexus-catdb/<name>.catdb` in your models folder | **Forget passage** in the desktop, or `nexus-catdb --db FILE forget ID` |
+| Lessons | The `.catdb` file you named | `nexus-catdb --db FILE lessons delete SIGNATURE` |
+| Agent memories | The same kind of file | `nexus-catdb --db FILE memory forget KEY`. Agents cannot do this |
+| Sites | A list in `.nexus-catdb/sitelearn.ledger`, the text in the database you chose | **Forget site and what it taught**. In a terminal, `--forget-passages` is needed or the text stays |
+| NXDB stores | The store you registered | One document at a time. Taking a store off the list deletes nothing |
+| Imported chat logs | The `.catdb` file you named | `nexus-catdb --db FILE transcripts forget SOURCE` |
+| Code | The file you gave with `--db` | Only by deleting that file |
+
+Forgetting a passage takes its own word counts out again and overwrites the text in the file. A log line stays, with the
+category and a fingerprint (SHA-256) of the text. Your backups are not touched.
+
+:::secure How it is kept safe
+- **Off by default.** While the switch is off, NEXUS neither teaches, searches nor adds context. The terminal commands
+  still work.
+- **Private files.** On Linux and macOS category databases are readable by your account only. On Windows they have the
+  rights of your models folder, until site learning locks that folder to your account. The code database gets no
+  such protection.
+- **Notes are data, not orders.** Added text is labelled as reference data and passes the same content check as your
+  own message (OWASP LLM01). It can still mislead a model.
+- **Secrets are searched for.** Keys and passwords found in error texts, learned pages and imported logs are removed
+  before storing (CWE-532). The search is not perfect, and text you teach by hand is stored as it is.
+- **No reading of private networks.** Unless you change its settings, site learning uses https only and refuses
+  addresses inside your own network (CWE-918). It always obeys `robots.txt`, where a site says what may be read.
+- **Code is only read**, never run. Repositories are copied over https from four known hosts, unless you add one, and
+  the copy is deleted afterwards.
+:::
+
+## What the tests showed
+
+| What was tried | Machine | Result |
+|---|---|---|
+| Find the right page among 240,942 encyclopedia texts | Cloud, 4 processor cores | Category database 53.5 % by exact item (54.9 % with 12 passages), 73.4 % by topic. NXDB store 99.1 % and 88.5 %. [Run](repo:HistoryTest/runs/2026-12-12_204915Z_catdb_365a39e/RUN.md) |
+| Failed tool call, fix, success | Windows PC | Repeat call blocked, fix shown, raw errors cleared. [Run](repo:HistoryTest/runs/2026-12-12_131236Z_catdb_6ef782c/RUN.md) |
+| Hints from similar errors, 300 real errors | Windows PC | At first only 6.4 % of hints were right. [Run](repo:HistoryTest/runs/2026-12-12_131431Z_catdb_6ef782c/RUN.md) |
+| The same 300 errors after a repair | Windows PC | All 12 hints were right, but 93.5 % of the possible matches were missed. Such hints are off by default. [Run](repo:HistoryTest/runs/2026-12-12_134342Z_catdb_7f2411c/RUN.md) |
+| Learn a public repository's pages | Windows PC | 16 pages. A second request fetched nothing, private addresses were refused. [Run](repo:HistoryTest/runs/2026-12-12_134352Z_sitelearn_6ef782c/RUN.md) |
+| Learn a site into an NXDB store, then forget it | Windows PC | 15 pages, store empty afterwards. The desktop part was not tried. [Run](repo:HistoryTest/runs/2026-12-20_080347Z_sitelearn-nxdb_5413904/RUN.md) |
+| Category database in both chat routes: automatic, switched off, named, unknown name, damaged settings file | Cloud, small test model | Each case did what this page says. [Run](repo:HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) |
+| Ask about that site, then something unrelated | Windows PC | Correct answer with its source, no source for the unrelated question. [Run](repo:HistoryTest/runs/2026-12-21_120409Z_sitelearn-nxdb-chat_3813f96/RUN.md) |
+
+:::honest What does not work yet
+- **The Chat view does not show which passages it used** from a category database. The button **Try a prompt** in the
+  Model Workshop shows them.
+- **The category database misses things.** It compares words, not meaning. In the large test it found the exact item
+  about half the time, was slower to search, and three times larger than the NXDB store.
+- **It does not notice a damaged passage.** One changed byte in a stored text was served as if nothing had happened. The
+  NXDB store refused it.
+- **Learned code does not reach your chats.** You search it with a command. No archived run shows a real repository
+  being fetched, and passwords inside code are stored too.
+- **Word, Excel and PDF files** can be taught only on 64-bit Linux. Text and Markdown work everywhere.
+- **Learning is not training.** No model is changed. See [Network training](network-training.html).
+:::
+
+## Try it
+
+In the desktop, open Model Workshop, **Category database**, switch it on, press **Create database**, paste a text and
+press **Teach**. From a terminal, built from source:
+
+```bash
+cargo build --release -p nexus-catdb -p nexus-codeingest   # the programs land in target/release
+nexus-catdb --db notes.catdb add-category home/garden
+nexus-catdb --db notes.catdb teach --category home/garden --file garden.md
+nexus-catdb --db notes.catdb context "When do I plant tomatoes?"
+nexus-catdb --db notes.catdb passages      # shows the ids
+nexus-catdb --db notes.catdb forget 1
+```
+
+Learn a folder of code and find what an MIT project may reuse:
+
+```bash
+nexus-codeingest learn ./my-project --db code.db
+nexus-codeingest search "parse config" --db code.db --lang Rust --target-license MIT
+```
+
+:::code Where it lives in the code
+- Category database, lessons and agent memory: [`crates/nexus-catdb`](repo:crates/nexus-catdb/src/lib.rs)
+- Routes and chat hook: [`catdb_routes.rs`](repo:crates/nexus-runtime/src/catdb_routes.rs) and
+  [`nxdb_routes.rs`](repo:crates/nexus-runtime/src/nxdb_routes.rs)
+- Lessons in the proxy: [`failure_memory.rs`](repo:crates/nexus-proxy/src/failure_memory.rs)
+- Site learning: [`crates/nexus-sitelearn`](repo:crates/nexus-sitelearn/src/lib.rs)
+- Code learning: [`crates/nexus-codeingest`](repo:crates/nexus-codeingest/src/lib.rs)
+- Desktop screens: [`CategoryDatabase.tsx`](repo:claude-ui/src/components/CategoryDatabase.tsx) and
+  [`LearnedSites.tsx`](repo:claude-ui/src/components/LearnedSites.tsx)
+:::
+
+All settings: [`catdb.json`](doc:docs/configuration/catdb-json.md),
+[`nxdb.json`](doc:docs/configuration/nxdb-json.md) and
+[`sitelearn.json`](doc:docs/configuration/sitelearn-json.md). See also
+[Documents and the notebook](documents-and-notebook.html).

@@ -1,0 +1,46 @@
+tree: 717839c0be8d81c235887009c04524134d7f4159
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ cargo test --release -p nexus-runtime --test mpx_think -- --nocapture --test-threads 1 thinking_cap_over_http_on_a_real_reasoning_model anthropic_thinking_budget_does_not_break_other_models
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 0.28s
+     Running tests/mpx_think.rs (target/release/build/nexus-runtime/c85097fce96d06b1/out/mpx_think-c85097fce96d06b1)
+
+running 2 tests
+test anthropic_thinking_budget_does_not_break_other_models ... ok
+test thinking_cap_over_http_on_a_real_reasoning_model ... [nexus-runtime] loaded 'think.gguf' directly (gguf-direct): 310 of 310 tensors used in place, 0 MiB transcoded into RAM
+BML11-HTTP route=/v1/chat/completions stream=false nexus_think={"capped":1,"cues":0,"tokens":24}
+BML11-HTTP route=/v1/chat/completions stream=true nexus_think={"capped":1,"cues":0,"tokens":24}
+BML11-HTTP route=/api/chat stream=false nexus_think={"capped":1,"cues":0,"tokens":24}
+BML11-HTTP route=/api/chat stream=true nexus_think={"capped":1,"cues":0,"tokens":24}
+BML11-HTTP route=/api/generate stream=false nexus_think={"capped":0,"cues":0,"tokens":0}
+BML11-HTTP route=/api/generate stream=true nexus_think={"capped":0,"cues":0,"tokens":0}
+BML11-HTTP route=/v1/messages stream=false answer_chars=485
+BML11-HTTP route=/v1/messages stream=true answer_chars=485
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 66.15s
+
+exit 0 after 67 s

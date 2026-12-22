@@ -1,0 +1,181 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8cb216ccf18ccea28ed3d055ffcbd9965206d10de5a903736069db3e144175ea",
+   "size": 5881
+  },
+  "command.txt": {
+   "sha256": "9369c5913069f9733cfbe19bb8d1f1ef4eedf1f511fed47328d814d564c68972",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "14070ab4a57542bad4252008c6d5771512602adf891f3e123c383500cdded1b9",
+   "size": 157
+  },
+  "logs/final/fix_integration.log": {
+   "sha256": "b2cc945a307b7de8793f15548b94b83a8cab66052b9abe83a2eea692a3854731",
+   "size": 1484
+  },
+  "logs/final/fix_lib_tests.log": {
+   "sha256": "81894f131c85e615af20f763f736cf3e5727fc6aea89a7c2cdafa522ce465d64",
+   "size": 2570
+  },
+  "logs/final/fix_mpx_think_debug.log": {
+   "sha256": "080e142c3a9b55337e18d826510f9687e2730c2b7b7b2e19b16cf6f5775e67ae",
+   "size": 1733
+  },
+  "logs/final/fix_mutation.diff": {
+   "sha256": "bd02de34f4b06babbf2ca4da62196708fbfb0ce9334dc44575471c65e71011e5",
+   "size": 769
+  },
+  "logs/final/fix_mutation_must_fail.log": {
+   "sha256": "d6a17ec33f7d672ba03e8193a793a708db65641e79320293facd22e11c82b549",
+   "size": 3049
+  },
+  "logs/final/keepalive_measure.sh": {
+   "sha256": "6b78b0a1ac4fba951fe7afbb95f9d44ee2bed50393e4b082b9d7a45e11648494",
+   "size": 760
+  },
+  "logs/final/keepalive_messages_route_210_lines.log": {
+   "sha256": "714c7e471aeb517b3366695b62ede40ea729a5fa9baee7503006d339e6d90a05",
+   "size": 2007
+  },
+  "logs/final/keepalive_sse_timing.py": {
+   "sha256": "bbce59e5fbb9b61500187f17b5048ec6a9824a54953d6ad763542b6e5e3bee3d",
+   "size": 2066
+  },
+  "logs/final/keepalive_three_routes_70_lines.log": {
+   "sha256": "3e0a312a1d1a3880e02ec34599d37ef5097e4d7a88da93764f3fb8925e910e28",
+   "size": 2987
+  },
+  "logs/final/merged_tree_1_clippy.log": {
+   "sha256": "8d6ee3001f2e9f8b872b5f8f51d45b2b8a84486f832523f3a4c794a1520eb808",
+   "size": 1735
+  },
+  "logs/final/merged_tree_1_fmt.log": {
+   "sha256": "df4eda2d4c92c43aea81182d89828b89f66c289ae3854d5c484aa1484188727c",
+   "size": 125
+  },
+  "logs/final/merged_tree_1_integration.log": {
+   "sha256": "9d7352659131f1c463b6c7fe5d8d9fa81eceffd08a29f2ec43b90442880cc5bf",
+   "size": 1484
+  },
+  "logs/final/merged_tree_1_lib_tests.log": {
+   "sha256": "2f1aeedb78fb8063060a5c90b789c57cad4857ba68c14910210a5dcd4913addf",
+   "size": 2805
+  },
+  "logs/final/merged_tree_1_lock.log": {
+   "sha256": "bf55021fe3db1fa23f940cc8bf29f5bbf0287240289b869f174a0bff983d410c",
+   "size": 166
+  },
+  "logs/final/merged_tree_1_mpx_think_debug.log": {
+   "sha256": "aee20330e66b6549ece42ad72559c45dec5f781582702fa8866389827020767e",
+   "size": 1733
+  },
+  "logs/final/merged_tree_2_clippy.log": {
+   "sha256": "83e1d2eafbf568cb10687390bc5656a858d2dfe1c3384a795e1c5d8673e05376",
+   "size": 1734
+  },
+  "logs/final/merged_tree_2_fmt.log": {
+   "sha256": "ba1ba4d70869fb4f47a15764d33bc257a37452f346cc424d2b8677366c597902",
+   "size": 125
+  },
+  "logs/final/merged_tree_2_integration.log": {
+   "sha256": "439e30e1b512521191e553d7485e9f3006fcfb175d0c88708e0686749bb3f882",
+   "size": 1487
+  },
+  "logs/final/merged_tree_2_lib_tests.log": {
+   "sha256": "f0ad628fb0c69b349d7bacf9503c4585f6a5cc66f462ce526e677e2ebfb56d68",
+   "size": 2805
+  },
+  "logs/final/merged_tree_2_lock.log": {
+   "sha256": "08f0955c22ab901799f2d5c90514b7ee476ba01b0dc649404ba168b509651474",
+   "size": 166
+  },
+  "logs/final/proxy_unit_tree_d2c57206c.log": {
+   "sha256": "5e106249bed2362364225cc3beb7439645ef618b6834254de0ed1252001ea7b8",
+   "size": 1448
+  },
+  "logs/final/python_coverage_audit.log": {
+   "sha256": "941a6d9e678a4315270850725c9e670f4ab16db094ec7daca094b29b0d306945",
+   "size": 196
+  },
+  "logs/final/python_docs_tests.log": {
+   "sha256": "9e676bb449a5b9d145f0006ccaab7e7e294ad1fd1a8aa13dbfa79f14e2e2610c",
+   "size": 405
+  },
+  "logs/final/python_lcb_tests.log": {
+   "sha256": "55cb5b99fb6deb8376c9d3e42cfc1ccf1a9e375fd1cbd3da6b2cf7823b72e266",
+   "size": 2531
+  },
+  "logs/final/python_line_ending_tests.log": {
+   "sha256": "3509c387b484203f45f67953da005d57c400e8c0f2e421b3b7067018339cc2b6",
+   "size": 221
+  },
+  "logs/final/python_needle_check_tests.log": {
+   "sha256": "90b764c7fbe240fae14f1dfbb5262b106dbdc43e910f1ebcb95c060acb19130b",
+   "size": 237
+  },
+  "logs/final/python_roadmap_check.log": {
+   "sha256": "9dcc80a1ed8b9a48456324ad8f693d5ae8f4599db5af666680229f00e2f5b64d",
+   "size": 250
+  },
+  "logs/final/python_roadmap_inventory.log": {
+   "sha256": "d8d5f5a1658189f3b02a054fd8f476796263ccc36b25b6bb988e0bacb7682969",
+   "size": 188
+  },
+  "logs/final/release_build.log": {
+   "sha256": "e7a6e353a07e73e6b1453e878cc89a7a16dfd17424bdf1e25fe3bee6d0993a60",
+   "size": 1218
+  },
+  "logs/final/release_real_model_http.log": {
+   "sha256": "2abcb224d712357c52dcd59a52b9b80cf370f8bed2616d01036a7556fabe4b90",
+   "size": 2323
+  },
+  "results/summary.txt": {
+   "sha256": "77c8cf3aea80b1eb3047980ddedfb024e97f8fce511b057c634d996704e19aa9",
+   "size": 343
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6cfb7658432ffb1e8450e687d41f2d6470f375938d5fb5f8f4f04d1cef0e22e1",
+  "run_id": "2026-12-22_152326Z_runtime-bml_d2c5720"
+ },
+ "run": {
+  "area": "runtime-bml",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-22T15:23:26Z",
+  "commit": "f5111579c2aaa037006c0ec4eb8b77eb60fa37b6",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:23:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_152326Z_runtime-bml_f511157",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 93,
+  "record": "imported",
+  "redactions": {
+   "logs/final/merged_tree_1_lib_tests.log": {
+    "secret": 4
+   },
+   "logs/final/merged_tree_2_lib_tests.log": {
+    "secret": 4
+   }
+  },
+  "requested_by": "BML-11 thinking cap",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "BML-11: thinking cap on Anthropic requests, and keep-alives that reach dialect clients",
+  "verdict": "pass",
+  "verdict_reason": "Every check of the change passes, and the fault was reproduced before the fix and is gone after it."
+ },
+ "schema": 1
+}

@@ -187,8 +187,9 @@ export function DirectLoadPanel() {
         <p className="small muted">
           The runtime can run GGUF files, installed Ollama and LM Studio models, and Hugging Face safetensors folders as
           they are, with no conversion to .nxm and no Ollama or llama.cpp process. Tensors stored as F32, F16, Q8_0 or
-          Q4_0 are read straight from the file; other types (for example Q4_K_M or BF16) are re-encoded into memory once
-          when the model loads.
+          Q4_0 are read straight from the file, and so is all of a Q2_K file on a processor with AVX2. Other types (for
+          example Q4_K_M or BF16) are re-encoded into memory once when the model loads. If that would not fit in this
+          computer's memory, the model runs straight from its file instead.
         </p>
         <SettingRow title="Direct loading" description="Off: only converted .nexus and .nxm files are listed and loaded.">
           <Switch label="Direct loading" checked={form.enabled} onChange={(v) => setForm({ ...form, enabled: v })} />
@@ -196,8 +197,8 @@ export function DirectLoadPanel() {
         <Field label="Precision for re-encoded tensors" htmlFor="direct-transcode">
           <Select id="direct-transcode" value={form.transcode} onChange={(e) => setForm({ ...form, transcode: e.target.value as DirectLoadSettings["transcode"] })} options={TRANSCODE.map((t) => ({ value: t.value, label: t.label }))} />
         </Field>
-        <Field label="Memory limit for re-encoded tensors (MiB)" htmlFor="direct-cap" hint="Empty for no limit. A model that needs more is refused instead of filling the memory.">
-          <Input id="direct-cap" inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value)} placeholder="no limit" />
+        <Field label="Memory limit for re-encoded tensors (MiB)" htmlFor="direct-cap" hint="Empty: the size of this computer's memory decides. A model that needs more runs straight from its file, or is refused if its format has to be re-encoded.">
+          <Input id="direct-cap" inputMode="numeric" value={cap} onChange={(e) => setCap(e.target.value)} placeholder="automatic" />
         </Field>
         <SettingRow title="List Ollama models" description="Models installed with Ollama, read from its models folder.">
           <Switch label="List Ollama models" checked={form.ollama} onChange={(v) => setForm({ ...form, ollama: v })} />

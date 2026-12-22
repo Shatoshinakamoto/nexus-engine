@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "40d0b8244a839d6b752a8beea3a022fdc3e69a422e5da25962a13f13a143db35",
+   "size": 2994
+  },
+  "artifacts/rust-checks.sh": {
+   "sha256": "a7abf370f44ea1fbf24718604230602c29593dba52f690a816b67e1008bd6003",
+   "size": 2278
+  },
+  "command.txt": {
+   "sha256": "78813ad356804614d3a412ed0fd7fb47700d33c9e4082dbe6cc53ec5f13b3a1c",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "9e6fcf70acae0b7842a59c6c0994d26d6edaf472bc98af31e6a3417937567e77",
+   "size": 365
+  },
+  "logs/output.log": {
+   "sha256": "28805b214d46936964e77542730ed211e507011a225b906cc137a4a737caeb61",
+   "size": 67054
+  },
+  "results/summary.txt": {
+   "sha256": "776bbcb5b23a0977fb39501c7524d6c921c60fdf1dfc5b6e77994bd45a27f5e0",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2b32cdad6adfe9a3d380921a8d6c8ed6db42a9b048b6bc76256f11aee5582da7",
+  "run_id": "2026-12-22_130512Z_docs_c6c56bf"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "8b4645aa3872388ff28a42c1a15f806e21c3de1c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T13:37:12Z",
+  "dirty": false,
+  "duration_s": 487.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_133712Z_share_8b4645a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 795,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 19,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub PC fixes 1 and 2: Rust unit tests, Tauri compile check, fmt and clippy (CSH-PC-3b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

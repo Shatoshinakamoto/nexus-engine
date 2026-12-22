@@ -38,8 +38,9 @@
 //! - CWE-400: question cut to 64 KiB, answer read to at most 8 MiB, 20 s timeout then kill, config capped.
 //! - NIST SC-39 (Linux x86_64): the helper runs with no-new-privs, die-with-parent, the CPU-parser rlimits
 //!   (2 GiB address space, 600 s CPU, no file growth, 64 files) and a seccomp filter installed before exec that
-//!   denies the network, every call that deletes, renames, links or changes files, and `open` / `openat` with a
-//!   write, create or truncate flag (isolation::pre_exec_plan_read_only): `nxdb compose` only reads. Other platforms: no OS sandbox yet (accepted risk, SECURITY-LOG
+//!   denies the network, io_uring, other processes, every call that deletes, renames, links or changes files, and
+//!   `open` / `openat` with a write, create or truncate flag (isolation::pre_exec_plan_read_only,
+//!   syscall_policy.rs): `nxdb compose` only reads. Other platforms: no OS sandbox yet (accepted risk, SECURITY-LOG
 //!   2026-12-13 NXDB-39; `nxdb` is the project's own memory-safe code reading the owner's own store).
 //! - CWE-209: errors are fixed codes; helper messages are never relayed.
 //! - OWASP LLM01: the block is labelled as reference data, kept in its own system message, and passes the same

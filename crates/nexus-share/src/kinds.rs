@@ -249,7 +249,7 @@ fn utf8_text(path: &Path, max: u64) -> Result<String, String> {
 }
 
 /// True for the docs every kind may carry.
-fn is_doc(rel: &str) -> bool {
+pub(crate) fn is_doc(rel: &str) -> bool {
     matches!(ext(rel).as_str(), "md" | "txt") || rel == "LICENSE" || rel == "NOTICE"
 }
 
@@ -304,7 +304,7 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
                     return not_allowed(rel);
                 }
             }
-            check_quorum(&read_json(&q[0].1, 256 * 1024)?)?;
+            check_quorum(read_json(&q[0].1, 256 * 1024)?)?;
         }
         Kind::Settings => {
             let mut n = 0;
@@ -434,27 +434,83 @@ pub fn check_content_with(kind: Kind, dir: &Path, datasets: bool) -> Result<Kind
     Ok(rep)
 }
 
-/// The runtime's custom-quorum rules (crates/nexus-runtime/src/fourth_mode.rs `validate_custom_quorum`).
-fn check_quorum(v: &Value) -> Result<(), String> {
-    let bad = || Err("bad_quorum".to_string());
-    let s = |k: &str| v[k].as_str();
-    let id = s("id").unwrap_or("");
-    if id.is_empty() || id.len() > 64 {
-        return bad();
-    }
-    let name = s("name").unwrap_or("");
-    if name.trim().is_empty() || name.chars().count() > 140 {
-        return bad();
-    }
-    if s("description").is_some_and(|d| d.len() > 2000)
-        || s("author").is_some_and(|a| a.len() > 120)
-    {
-        return bad();
-    }
-    // SECURITY: a shared quorum can never claim to be a built-in (the runtime protects built-ins by this flag).
-    if v["is_builtin"].as_bool() == Some(true) {
-        return bad();
-    }
+/// A quorum file with the fields, types and defaults of the runtime's `CustomQuorumDefinition`
+/// (crates/nexus-runtime/src/fourth_mode.rs). A field that neither knows is ignored by both.
+#[derive(Deserialize)]
+struct QuorumFile {
+    id: String,
+    name: String,
+    #[serde(default)]
+    author: String,
+    #[serde(default, rename = "version")]
+    _version: String,
+    #[serde(default)]
+    is_builtin: bool,
+    #[serde(default, rename = "is_community")]
+    _is_community: bool,
+    #[serde(default)]
+    description: String,
+    voting_rule: String,
+    #[serde(default = "one")]
+    pass_threshold: f64,
+    #[serde(default = "one_whole")]
+    min_concurrency_m: u64,
+    #[serde(default = "one")]
+    default_slice_size_b: f64,
+    #[serde(default, rename = "safeguard_profile_hint")]
+    _safeguard_profile_hint: Option<String>,
+    #[serde(default, rename = "tags")]
+    _tags: Vec<String>,
+    members: Vec<QuorumSeat>,
+}
+
+/// One seat of a quorum file (the runtime's `QuorumMemberSpec`).
+#[derive(Deserialize)]
+struct QuorumSeat {
+    id: String,
+    role_name: String,
+    #[serde(default, rename = "archetype")]
+    _archetype: String,
+    #[serde(default = "one")]
+    slice_size_b_hint: f64,
+    #[serde(default = "one")]
+    weight: f64,
+    #[serde(default, rename = "has_veto")]
+    _has_veto: bool,
+    #[serde(default)]
+    temperature_bias: f32,
+    #[serde(default)]
+    instructions: String,
+}
+
+/// A value inside every range below, for a field that the file leaves out (the runtime's own defaults are as well).
+fn one() -> f64 {
+    1.0
+}
+
+fn one_whole() -> u64 {
+    1
+}
+
+/// The runtime's custom-quorum rules (`validate_custom_quorum` in crates/nexus-runtime/src/fourth_mode.rs): a quorum
+/// that passes here can be saved there. Lengths are in bytes, as they are there; a test in the runtime
+/// (`share_use.rs`) runs the same files through both.
+///
+/// # Errors
+/// `bad_quorum`.
+fn check_quorum(v: Value) -> Result<(), String> {
+    let q: QuorumFile = serde_json::from_value(v).map_err(|_| "bad_quorum")?;
+    // `a-z 0-9 _ -`, at most 64, starting with a letter or a digit.
+    let slug = |s: &str| {
+        (1..=64).contains(&s.len())
+            && s.bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-'))
+            && !s.starts_with(['_', '-'])
+    };
+    let text = |s: &str, max: usize| !s.trim().is_empty() && s.len() <= max;
+    let within = |x: f64, lo: f64, hi: f64| x.is_finite() && (lo..=hi).contains(&x);
+    // Above zero, up to `hi`.
+    let share = |x: f64, hi: f64| x.is_finite() && x > 0.0 && x <= hi;
     let rules = [
         "majority",
         "supermajority",
@@ -463,53 +519,68 @@ fn check_quorum(v: &Value) -> Result<(), String> {
         "arbiter_veto",
         "parallel_sweep",
     ];
-    if !s("voting_rule").is_some_and(|r| rules.contains(&r)) {
-        return bad();
-    }
-    let in_range = |k: &str, lo: f64, hi: f64, lo_open: bool| match v.get(k) {
-        None => true,
-        Some(x) => x
-            .as_f64()
-            .is_some_and(|f| f.is_finite() && (if lo_open { f > lo } else { f >= lo }) && f <= hi),
-    };
-    if !in_range("pass_threshold", 0.0, 1.0, true)
-        || !in_range("default_slice_size_b", 0.1, 16.0, false)
-    {
-        return bad();
-    }
-    if v.get("min_concurrency_m")
-        .is_some_and(|m| !m.as_u64().is_some_and(|m| (1..=16).contains(&m)))
-    {
-        return bad();
-    }
-    let members = v["members"].as_array().ok_or("bad_quorum")?;
-    if !(1..=16).contains(&members.len()) {
-        return bad();
-    }
     let mut seen = std::collections::HashSet::new();
-    for m in members {
-        let mid = m["id"].as_str().unwrap_or("");
-        if mid.trim().is_empty() || mid.len() > 64 || !seen.insert(mid.to_ascii_lowercase()) {
-            return bad();
-        }
-        let role = m["role_name"].as_str().unwrap_or("");
-        if role.trim().is_empty() || role.len() > 100 {
-            return bad();
-        }
-        let f = |k: &str, lo: f64, hi: f64, lo_open: bool| match m.get(k) {
-            None => true,
-            Some(x) => x.as_f64().is_some_and(|f| {
-                f.is_finite() && (if lo_open { f > lo } else { f >= lo }) && f <= hi
-            }),
-        };
-        if !f("weight", 0.0, 10.0, true) || !f("slice_size_b_hint", 0.1, 16.0, false) {
-            return bad();
-        }
-        if m["instructions"].as_str().is_some_and(|i| i.len() > 8000) {
-            return bad();
-        }
+    let seats_ok = (1..=16).contains(&q.members.len())
+        && q.members.iter().all(|m| {
+            text(&m.id, 64)
+                && seen.insert(m.id.to_ascii_lowercase())
+                && text(&m.role_name, 100)
+                && share(m.weight, 10.0)
+                && within(m.slice_size_b_hint, 0.1, 16.0)
+                && within(f64::from(m.temperature_bias), 0.0, 2.0)
+                && m.instructions.len() <= 1200
+        });
+    let ok = slug(&q.id)
+        && text(&q.name, 140)
+        && q.description.len() <= 2000
+        && q.author.len() <= 120
+        // SECURITY: a shared quorum can never claim to be a built-in (the runtime protects built-ins by this flag).
+        && !q.is_builtin
+        && rules.contains(&q.voting_rule.as_str())
+        && share(q.pass_threshold, 1.0)
+        && within(q.default_slice_size_b, 0.1, 16.0)
+        && (1..=16).contains(&q.min_concurrency_m)
+        && seats_ok;
+    if ok {
+        Ok(())
+    } else {
+        Err("bad_quorum".into())
     }
-    Ok(())
+}
+
+/// The front matter block of a Markdown file: the text between a first line `---` and the next line that starts
+/// with `---`. `None` when the file does not start with such a block.
+///
+/// A UTF-8 byte order mark before the first line and Windows line endings (CRLF) are accepted. Git on Windows
+/// (`core.autocrlf=true`) checks every text file out with CRLF and some Windows editors add the mark, so without
+/// this no skill from a Windows checkout could be shared (PC finding 2026-12-22). The runtime's skill importer
+/// (`nexus-catdb`, `parse_skill`) accepts the same two forms, so what passes here can also be imported there.
+///
+/// # Security
+/// Read only (CWE-354): the text is looked at, never rewritten, so the bytes that are hashed and signed are the
+/// bytes on disk, line endings included. A lone carriage return is not a line ending here or in the importer.
+pub(crate) fn front_matter(text: &str) -> Option<&str> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let rest = text
+        .strip_prefix("---\r\n")
+        .or_else(|| text.strip_prefix("---\n"))?;
+    rest.split_once("\n---").map(|(front, _)| front)
+}
+
+/// The name that the front matter of a `SKILL.md` text states, when it can also be the name of the skill's folder:
+/// lowercase letters, digits and single hyphens, at most 64 characters (the rule of the Agent Skills format). `None`
+/// for any other name; the package name is used then.
+///
+/// # Security
+/// The text comes from a stranger. Only an allow-listed name leaves this function, so it can neither climb out of a
+/// folder nor carry control characters (CWE-22, CWE-117).
+pub fn skill_name(text: &str) -> Option<String> {
+    let stated = front_matter(text)?
+        .lines()
+        .find_map(|l| l.strip_prefix("name:"))?
+        .trim()
+        .trim_matches(['"', '\'']);
+    crate::manifest::slug_ok(stated, 64).then(|| stated.to_string())
 }
 
 /// An Agent Skills folder: one `SKILL.md` with `name` and `description` front matter.
@@ -522,11 +593,13 @@ fn check_skill(files: &[(String, PathBuf)]) -> Result<(), String> {
         return Err("bad_skill".into());
     }
     let text = utf8_text(&skill[0].1, 256 * 1024)?;
-    let rest = text.strip_prefix("---\n").ok_or("bad_skill")?;
-    let (front, _) = rest.split_once("\n---").ok_or("bad_skill")?;
+    let front = front_matter(&text).ok_or("bad_skill")?;
     let has = |k: &str| {
         front.lines().any(|l| {
-            l.strip_prefix(k)
+            // `lines` removes CRLF; the last line of the block still ends in a carriage return when the closing
+            // `---` follows a CRLF. It is not part of the value, so an empty value stays refused.
+            l.trim_end_matches('\r')
+                .strip_prefix(k)
                 .is_some_and(|r| r.starts_with(':') && r.len() > 2)
         })
     };
@@ -566,6 +639,15 @@ mod tests {
             serde_json::json!({"voting_rule": "dictator"}),
             serde_json::json!({"members": [{"id": "a", "role_name": "x"}, {"id": "A", "role_name": "y"}]}),
             serde_json::json!({"pass_threshold": 0.0}),
+            // The runtime could not save these (2026-12-22): they passed here before.
+            serde_json::json!({"id": "Q 1"}),
+            serde_json::json!({"id": "-q"}),
+            serde_json::json!({"name": "\u{e4}".repeat(71)}),
+            serde_json::json!({"tags": "one"}),
+            serde_json::json!({"description": null}),
+            serde_json::json!({"members": [{"id": "a", "role_name": "x", "temperature_bias": 2.5}]}),
+            serde_json::json!({"members": [{"id": "a", "role_name": "x", "instructions": "i".repeat(1201)}]}),
+            serde_json::json!({"members": [{"id": "a", "role_name": "x", "has_veto": "yes"}]}),
         ] {
             let mut q = quorum();
             for (k, v) in patch.as_object().unwrap() {
@@ -633,6 +715,123 @@ mod tests {
         assert!(check_content(Kind::Skill, &d).unwrap().contains_scripts);
         std::fs::write(d.join("SKILL.md"), "# no front matter\n").unwrap();
         assert_eq!(check_content(Kind::Skill, &d).unwrap_err(), "bad_skill");
+        std::fs::remove_dir_all(&d).ok();
+    }
+
+    /// PC finding 2026-12-22: git on Windows (`core.autocrlf=true`) checks skills out with CRLF, and every one of
+    /// them was refused as `bad_skill`.
+    #[test]
+    fn skill_with_windows_line_endings_or_a_byte_order_mark_is_accepted() {
+        let lf = "---\nname: pdf\ndescription: Fill PDF forms\n---\n# PDF\n";
+        let crlf = lf.replace('\n', "\r\n");
+        let forms = [
+            crlf.clone(),
+            format!("\u{feff}{lf}"),
+            format!("\u{feff}{crlf}"),
+            // The closing line right after a CRLF value line, with nothing after it.
+            "---\r\nname: pdf\r\ndescription: Fill PDF forms\r\n---".to_string(),
+            // A folded description, as many published skills write it.
+            "---\r\nname: pdf\r\ndescription: >\r\n  Fill PDF forms.\r\n---\r\nBody\r\n"
+                .to_string(),
+            // CRLF after the opening line only (a file edited on two systems).
+            "---\r\nname: pdf\ndescription: Fill PDF forms\n---\n".to_string(),
+        ];
+        for (i, text) in forms.iter().enumerate() {
+            let d = tmp("kskill-crlf");
+            std::fs::write(d.join("SKILL.md"), text).unwrap();
+            assert_eq!(
+                check_content(Kind::Skill, &d).map(|r| r.contains_scripts),
+                Ok(false),
+                "form {i}"
+            );
+            // SECURITY: the check only reads; the file that is hashed and signed next is unchanged (CWE-354).
+            assert_eq!(
+                std::fs::read(d.join("SKILL.md")).unwrap(),
+                text.as_bytes(),
+                "form {i}"
+            );
+            std::fs::remove_dir_all(&d).ok();
+        }
+    }
+
+    #[test]
+    fn skill_front_matter_rules_hold_with_windows_line_endings() {
+        let bad = [
+            // An empty value: the carriage return before the closing line is not a value.
+            "---\r\nname: pdf\r\ndescription:\r\n---\r\n",
+            "---\r\nname: pdf\r\ndescription: \r\n---\r\n",
+            "---\r\nname:\r\ndescription: Fill PDF forms\r\n---\r\n",
+            // A field is missing, or the block is never closed.
+            "---\r\nname: pdf\r\n---\r\n",
+            "---\r\nname: pdf\r\ndescription: Fill PDF forms\r\n",
+            // A lone carriage return is not a line ending (the importer does not read it as one either).
+            "---\rname: pdf\rdescription: Fill PDF forms\r---\r",
+            // Something before the block: an empty line, text, a second byte order mark.
+            "\r\n---\r\nname: pdf\r\ndescription: Fill PDF forms\r\n---\r\n",
+            "x\u{feff}---\nname: pdf\ndescription: Fill PDF forms\n---\n",
+            "\u{feff}\u{feff}---\nname: pdf\ndescription: Fill PDF forms\n---\n",
+            // Only a byte order mark.
+            "\u{feff}",
+        ];
+        for (i, text) in bad.iter().enumerate() {
+            let d = tmp("kskill-crlf-bad");
+            std::fs::write(d.join("SKILL.md"), text).unwrap();
+            assert_eq!(
+                check_content(Kind::Skill, &d).unwrap_err(),
+                "bad_skill",
+                "form {i}"
+            );
+            std::fs::remove_dir_all(&d).ok();
+        }
+        assert_eq!(front_matter("---\r\na: b\r\n---\r\n"), Some("a: b\r"));
+        assert_eq!(front_matter("\u{feff}---\na: b\n---\n"), Some("a: b"));
+        assert_eq!(front_matter("--- \na: b\n---\n"), None);
+    }
+
+    #[test]
+    fn a_skill_names_its_own_folder_only_with_a_plain_name() {
+        let of = |line: &str| skill_name(&format!("---\n{line}\ndescription: d\n---\n# x\n"));
+        assert_eq!(of("name: sql-review").as_deref(), Some("sql-review"));
+        assert_eq!(of("name: \"sql-review\"").as_deref(), Some("sql-review"));
+        assert_eq!(of("name:sql2").as_deref(), Some("sql2"));
+        // Windows line endings, also right before the closing line.
+        assert_eq!(
+            skill_name("---\r\ndescription: d\r\nname: sql-review\r\n---\r\n").as_deref(),
+            Some("sql-review")
+        );
+        // SECURITY: anything that could mean another place, or that is not a folder name everywhere (CWE-22).
+        for bad in [
+            "name: ../../etc",
+            "name: a/b",
+            "name: a\\b",
+            "name: .hidden",
+            "name: SQL Review",
+            "name: a--b",
+            "name: -a",
+            "name: ",
+            "name: a\u{202e}b",
+            "title: sql-review",
+        ] {
+            assert_eq!(of(bad), None, "{bad}");
+        }
+        assert_eq!(of(&format!("name: {}", "a".repeat(65))), None);
+        assert_eq!(skill_name("# no front matter\nname: a\n"), None);
+    }
+
+    /// The JSON kinds never depended on Unix line endings: CRLF is plain white space in JSON. A byte order mark
+    /// stays refused (`bad_json`), as by the programs that read these files later (serde_json, `JSON.parse`).
+    #[test]
+    fn json_kinds_accept_windows_line_endings_but_no_byte_order_mark() {
+        let d = tmp("kq-crlf");
+        let pretty = serde_json::to_string_pretty(&quorum())
+            .unwrap()
+            .replace('\n', "\r\n");
+        assert!(pretty.contains("\r\n"));
+        std::fs::write(d.join("council.nxquorum.json"), &pretty).unwrap();
+        std::fs::write(d.join("README.md"), "# Council\r\n").unwrap();
+        assert!(check_content(Kind::Quorum, &d).is_ok());
+        std::fs::write(d.join("council.nxquorum.json"), format!("\u{feff}{pretty}")).unwrap();
+        assert_eq!(check_content(Kind::Quorum, &d).unwrap_err(), "bad_json");
         std::fs::remove_dir_all(&d).ok();
     }
 

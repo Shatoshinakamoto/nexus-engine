@@ -1,0 +1,64 @@
+     Running tests/desktop_routes.rs
+
+running 3 tests
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... ok
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... ok
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+
+
+     Running tests/desktop_tasks_server.rs
+
+running 1 test
+test desktop_tasks_cover_slices_gpu_updates_and_media ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+
+     Running tests/fuse_native.rs
+
+running 1 test
+test gguf_models_fuse_to_a_gguf_that_converts_to_nxm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.25s
+
+
+     Running tests/lora_native.rs
+
+running 1 test
+test update_replay_accepts_only_the_same_training ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 3.53s
+
+
+     Running tests/native_backends.rs
+
+running 5 tests
+test revoking_a_consent_stops_a_running_training_job ... ok
+test revoking_a_consent_quarantines_what_was_trained_under_it ... ok
+test bad_datasets_and_bounds_are_refused ... ok
+test train_finetune_and_lora_merge_work_end_to_end ... ok
+test quantise_policies_are_measured_gated_and_recorded ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 1.01s
+
+
+     Running tests/passive_server.rs
+
+running 1 test
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded has been running for over 60 seconds
+test the_server_loop_trains_an_enabled_model_when_idle_and_routes_are_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.34s
+
+
+     Running tests/runtime_integration.rs
+
+running 2 tests
+test nxm_v2_universal_loader_and_http_inference_parity ... ok
+test test_live_axum_http_sse_ndjson_endpoints_and_security_controls ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.40s
+
+

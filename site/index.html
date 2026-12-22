@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NEXUS Engine: NEXUS Engine</title>
-<meta name="description" content="Run AI models on your own computer - including models bigger than your RAM - with a native runtime, an OpenAI and Ollama-compatible API, and features you will not find elsewhere.">
+<meta name="description" content="NEXUS runs AI models on your own computer. It uses the model files you already have, answers in the OpenAI and Ollama formats, and shows here what works, what is off by default and what was measured.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
 <meta property="og:title" content="NEXUS Engine">
-<meta property="og:description" content="Run AI models on your own computer - including models bigger than your RAM - with a native runtime, an OpenAI and Ollama-compatible API, and features you will not find elsewhere.">
+<meta property="og:description" content="NEXUS runs AI models on your own computer. It uses the model files you already have, answers in the OpenAI and Ollama formats, and shows here what works, what is off by default and what was measured.">
 <meta property="og:type" content="website">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -37,79 +37,89 @@
 
 <article class="content prose">
 <div class="hero">
-<h1 id="run-ai-models-on-your-own-computer-natively">Run AI models on your own computer, natively</h1>
-<p class="lead">NEXUS is a local AI engine. It runs text, vision, audio and image models in its own runtime, speaks the OpenAI and Ollama APIs your tools already use, and adds what they cannot do: change a question while the model is still answering, read documents longer than the model, and run models far larger than your memory.</p>
+<h1 id="run-ai-models-on-your-own-computer">Run AI models on your own computer</h1>
+<p class="lead">NEXUS is a free program that runs AI models on the computer in front of you. It opens the model files you already have for Ollama or LM Studio, and other programs can talk to it in the OpenAI or Ollama format. You can also change a question while the model is still answering, and ask about documents that are longer than the model can hold.</p>
 <div class="hero-actions">
 <p><a href="tutorials/run-the-runtime.html">Start here</a>
 <a href="examples/index.html">Copy a working web page</a>
-<a href="lab/index.html">See how it works in 3D</a>
+<a href="lab/index.html">See how it works</a>
 <a href="api/index.html">API reference</a></p>
 </div>
 </div>
 <div class="stats">
-<p><span class="stat"><b>604</b> HTTP routes, read from the source</span>
-<span class="stat"><b>27</b> interactive 3D scenes</span>
-<span class="stat"><b>19</b> tutorials with real recorded runs</span>
-<span class="stat"><b>12</b> example apps and scripts</span>
-<span class="stat"><b>2692</b> archived test runs</span>
-<span class="stat"><b>635</b> documents published</span>
-<span class="stat"><b>1,652,200</b> Universal Expansion goals (<code>8,261,000</code> across 5 repos)</span></p>
+<p><span class="stat"><b>19</b> tutorials</span>
+<span class="stat"><b>12</b> examples with their source</span>
+<span class="stat"><b>28</b> interactive pictures</span>
+<span class="stat"><b>610</b> HTTP routes described</span>
+<span class="stat"><b>2806</b> recorded test runs</span></p>
 </div>
 <aside class="callout plain"><p class="callout-title">What this is, in plain English</p><div class="callout-body">
-<p>NEXUS lets your own computer run AI models, privately. Nothing you type leaves the machine unless you switch on a
-network feature and agree to it. You can chat with it, build web pages and apps on top of it, and use models you
-already downloaded for Ollama or LM Studio without converting them.</p>
+<p>Most AI services run on somebody else's computers. NEXUS runs the model on yours. You bring a model file, NEXUS loads it
+and answers. Chatting with a local model needs no internet. Parts that use a network, such as cloud providers, sharing
+with other computers or learning a web site, are separate, and their pages say which switch turns them on.</p>
+</div></aside>
+<aside class="callout honest"><p class="callout-title">Before you start</p><div class="callout-body">
+<p>NEXUS is a test version (alpha). There is a <a href="https://github.com/Shatoshinakamoto/nexus-engine/releases" rel="noopener noreferrer" class="ext">public download</a>
+for Linux, Windows and Macs with an Apple chip, and it holds programs for the terminal. It is not signed by a trusted
+publisher. The Linux file needs a new system (glibc 2.43, as in Ubuntu 26.04). The desktop app has to be built from
+source. Small models that fit a normal computer make mistakes, and many parts on this site are off until you switch them
+on.</p>
 </div></aside>
 <h2 id="choose-your-path">Choose your path</h2>
 <div class="cards">
-<p><a class="card" href="tutorials/run-the-runtime.html"><span class="card-kicker">New here</span><span class="card-title">Start the runtime and ask a question</span><span class="card-text">Build or install, point it at a model, and get an answer in your browser. Every step shows what a real run returned.</span></a>
-<a class="card" href="examples/index.html"><span class="card-kicker">Web developer</span><span class="card-title">Copy a working web page</span><span class="card-text">Plain index.html and JavaScript files for streaming chat, mid-answer injection, semantic search, document sweeps. No framework, no mock.</span></a>
-<a class="card" href="api/index.html"><span class="card-kicker">Integrator</span><span class="card-title">HTTP API</span><span class="card-text">Every route of the runtime and the proxy, its request fields and limits, generated from the Rust source at build time.</span></a>
-<a class="card" href="learn/index.html"><span class="card-kicker">Curious</span><span class="card-title">Learn how it works</span><span class="card-text">Each part explained in plain English and in full technical detail, with the math and the measured numbers.</span></a>
-<a class="card" href="lab/index.html"><span class="card-kicker">Visual</span><span class="card-title">Visual Lab (27 3D scenes)</span><span class="card-text">Step through Rubik's Cube flow topologies, dynamic slicing, cycle modes, backported runtimes, ternary kernels, <code>.dbrt</code>/database architectures, OS sandboxes and swarms in Three.js — with live Claude vs Gemini visualizer switching.</span></a>
-<a class="card" href="benchmarks/index.html"><span class="card-kicker">Measured</span><span class="card-title">Benchmarks (153 runs)</span><span class="card-text">Inspect real concurrent batching throughput (RCR-14), dynamic size-ladder slicing under RAM ceilings, native CPU/HTTP trials, and N9/N10 hardware rooflines.</span></a>
-<a class="card" href="test-history/index.html"><span class="card-kicker">Evidence</span><span class="card-title">TestHistory (2692 runs)</span><span class="card-text">Search and filter the complete archived HistoryTest ledger by commit, area, verdict, or task ID across all 705 subsystems.</span></a>
-<a class="card" href="roadmap/index.html"><span class="card-kicker">Status</span><span class="card-title">Roadmap (1,652,200 Universal goals)</span><span class="card-text">What is verified, tested, partial and planned across all 14 feature plans, M1–M10 milestones, UIP-01..13 desktop parity, Universal .nxm, and Waves 1–5 (8,261,000 ecosystem goals).</span></a></p>
+<p><a class="card" href="tutorials/run-the-runtime.html"><span class="card-kicker">New here</span><span class="card-title">Start NEXUS and ask a question</span><span class="card-text">Get the program and one small model, start it, and read the first answer.</span></a>
+<a class="card" href="learn/index.html"><span class="card-kicker">Curious</span><span class="card-title">Learn how it works</span><span class="card-text">One guide for each part, first in plain words, then in detail.</span></a>
+<a class="card" href="examples/index.html"><span class="card-kicker">Web developer</span><span class="card-title">Copy a working web page</span><span class="card-text">Small pages for chat, search by meaning and long documents. Plain HTML and JavaScript, no library.</span></a>
+<a class="card" href="api/index.html"><span class="card-kicker">Programmer</span><span class="card-title">HTTP API</span><span class="card-text">Every route of the runtime and the proxy with its fields and limits, read from the source code.</span></a>
+<a class="card" href="lab/index.html"><span class="card-kicker">Pictures</span><span class="card-title">Visual Lab</span><span class="card-text">28 moving pictures of how the parts work. Change the settings and see what happens.</span></a>
+<a class="card" href="benchmarks/index.html"><span class="card-kicker">Measured</span><span class="card-title">Benchmarks</span><span class="card-text">Speed and quality from recorded runs, with the computer they ran on. Bad results are there too.</span></a>
+<a class="card" href="test-history/index.html"><span class="card-kicker">Evidence</span><span class="card-title">Test archive</span><span class="card-text">2806 recorded test runs. Search by part, date or result.</span></a>
+<a class="card" href="roadmap/index.html"><span class="card-kicker">What comes next</span><span class="card-title">Roadmap</span><span class="card-text">What is finished, half finished and planned, read from the plans in the repository.</span></a></p>
 </div>
-<h2 id="what-makes-nexus-different">What makes NEXUS different</h2>
+<h2 id="what-it-can-do">What it can do</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Feature</th>
+<th>Part</th>
 <th>What it does for you</th>
-<th>Proof on this site</th>
+<th>State</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><a href="learn/mid-prompt-injection.html">Mid-prompt injection</a></td>
-<td>Correct a question while the model is answering, without starting over</td>
-<td>A recorded run where &quot;Stop counting. Say DONE.&quot; entered at token 22 and the model said DONE</td>
-</tr>
-<tr>
-<td><a href="learn/sweep-modes.html">Grounded sweeps</a></td>
-<td>Answers from long documents only when the quoted evidence is really in the text</td>
-<td>Recorded sweep reports, including an honest &quot;not found&quot; from a model too small to answer</td>
-</tr>
-<tr>
 <td><a href="learn/direct-loading.html">Direct loading</a></td>
-<td>Run GGUF, safetensors, Ollama and LM Studio models without converting</td>
-<td>The runtime listing two GGUF files as models, recorded</td>
+<td>Runs GGUF and safetensors files, and the models of Ollama and LM Studio, without converting them</td>
+<td>On</td>
+</tr>
+<tr>
+<td><a href="learn/mid-prompt-injection.html">Change a running answer</a></td>
+<td>You add or correct something while the model writes. In a recorded run the model was counting, got &quot;Stop counting. Say DONE.&quot; and said DONE</td>
+<td>On for a request that asks for it</td>
+</tr>
+<tr>
+<td><a href="learn/sweep-modes.html">Long documents</a></td>
+<td>Reads a text piece by piece and answers only with a quote that is really in the text. It can also say that it found nothing</td>
+<td>On for a request that asks for it</td>
 </tr>
 <tr>
 <td><a href="learn/big-models.html">Big models</a></td>
-<td>Run and verify models larger than RAM</td>
-<td>DeepSeek-V3 671B generating natively on a 96 GB desktop (slowly, and the page says how slowly)</td>
+<td>Runs a model that is larger than the memory, from the disk. A model with 671 billion parameters wrote text on a desktop PC with 96 GB, at 9 to 12 seconds per word piece</td>
+<td>Works, very slow</td>
 </tr>
 <tr>
-<td><a href="learn/peer-swarm.html">Peer swarm</a></td>
-<td>Download verified model slices from several peers at once</td>
-<td>Off by default; the recorded status shows it</td>
+<td><a href="learn/tool-calls.html">Tools for models</a></td>
+<td>A model can call tools under rules you set, and risky calls wait for your yes</td>
+<td>Off until you connect a tool</td>
 </tr>
 <tr>
-<td><a href="lab/tool-pipeline.html">Tool sandbox</a></td>
-<td>Models use tools under policy, with your approval for risky calls</td>
-<td>The pipeline, stage by stage, with what is and is not contained per OS</td>
+<td><a href="learn/memory-and-learning.html">Memory</a></td>
+<td>Adds your own notes to a chat and keeps lessons from errors</td>
+<td>Off</td>
+</tr>
+<tr>
+<td><a href="learn/peer-swarm.html">Sharing between computers</a></td>
+<td>Computers fetch checked pieces of a model from each other</td>
+<td>Off</td>
 </tr>
 </tbody>
 </table></div>
@@ -127,18 +137,18 @@ curl -s http://127.0.0.1:11436/api/chat -d <span class="hljs-string">&#x27;{&quo
   <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">model</span>: <span class="hljs-string">&#x27;qwen2.5-0.5b-instruct-q4_k_m&#x27;</span>, <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: <span class="hljs-string">&#x27;Hello&#x27;</span> }] }),
 });
 <span class="hljs-keyword">const</span> answer = (<span class="hljs-keyword">await</span> r.<span class="hljs-title function_">json</span>()).<span class="hljs-property">choices</span>[<span class="hljs-number">0</span>].<span class="hljs-property">message</span>.<span class="hljs-property">content</span>;</code></pre></div>
-<p>The proxy is the part other tools connect to. This is every route it serves, read from the Rust source when the site
-is built. Each one opens its entry in the <a href="api/proxy.html">API reference</a>.</p>
+<p>The commands above talk to the <strong>runtime</strong> on port 11436. Other programs usually connect to the <strong>proxy</strong> on port 11435.
+These are its routes, read from the source code when this site is built. Each one opens its entry in the
+<a href="api/proxy.html">API reference</a>.</p>
 <details class="route-index"><summary>All 77 routes of the proxy (port 11435)</summary><ul><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-health"><code>/health</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-shutdown"><code>/nexus/shutdown</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-state-summary"><code>/nexus/state/summary</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-state-details"><code>/nexus/state/details</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-state-prune"><code>/nexus/state/prune</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-memories"><code>/nexus/memories</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-memories"><code>/nexus/memories</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-memories-delete"><code>/nexus/memories/delete</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-failures"><code>/nexus/failures</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-failures-clear"><code>/nexus/failures/clear</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-graph"><code>/nexus/graph</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-packer-preview"><code>/nexus/packer/preview</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-config"><code>/nexus/config</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-config"><code>/nexus/config</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-config-reset"><code>/nexus/config/reset</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-offline"><code>/nexus/offline</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-offline"><code>/nexus/offline</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-events"><code>/nexus/events</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-metrics-tokens"><code>/nexus/metrics/tokens</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-sessions-fs-root"><code>/nexus/sessions/fs-root</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-sessions-fs-root"><code>/nexus/sessions/fs-root</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-airlock-ingest"><code>/nexus/airlock/ingest</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-airlock-query"><code>/nexus/airlock/query</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-artifacts"><code>/nexus/artifacts</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-artifacts-id-slice"><code>/nexus/artifacts/:id/slice</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-artifacts-id-slice"><code>/v1/nexus/artifacts/:id/slice</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-artifacts-id-exists"><code>/v1/nexus/artifacts/:id/exists</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-context-pack"><code>/v1/nexus/context/pack</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-airlock-ingest"><code>/v1/nexus/airlock/ingest</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-mcp-tools"><code>/v1/nexus/mcp/tools</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-mcp-tools-route"><code>/v1/nexus/mcp/tools/route</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-mcp-tools-pin"><code>/v1/nexus/mcp/tools/pin</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-mcp-tools-pipe"><code>/v1/nexus/mcp/tools/pipe</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-mcp-wasi-synthesize"><code>/v1/nexus/mcp/wasi/synthesize</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-tools"><code>/nexus/tools</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-tools-route"><code>/nexus/tools/route</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-tools-execute"><code>/nexus/tools/execute</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-nexus-workflows-execute"><code>/nexus/workflows/execute</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-chat"><code>/api/chat</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-nexus-sessions-id-inject"><code>/api/nexus/sessions/:id/inject</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-sessions-id-inject"><code>/v1/nexus/sessions/:id/inject</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-nexus-sessions-id-undo"><code>/api/nexus/sessions/:id/undo</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-sessions-id-undo"><code>/v1/nexus/sessions/:id/undo</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-nexus-sessions-id-authors"><code>/api/nexus/sessions/:id/authors</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-api-nexus-sessions-id-authors"><code>/api/nexus/sessions/:id/authors</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-sessions-id-authors"><code>/v1/nexus/sessions/:id/authors</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-sessions-id-authors"><code>/v1/nexus/sessions/:id/authors</code></a></li><li><span class="verb verb-delete">DELETE</span> <a href="api/proxy.html#delete-api-nexus-sessions-id-authors-author"><code>/api/nexus/sessions/:id/authors/:author</code></a></li><li><span class="verb verb-delete">DELETE</span> <a href="api/proxy.html#delete-v1-nexus-sessions-id-authors-author"><code>/v1/nexus/sessions/:id/authors/:author</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-nexus-authors-author-inject"><code>/api/nexus/authors/:author/inject</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-authors-author-inject"><code>/v1/nexus/authors/:author/inject</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-nexus-sessions-id-rewind"><code>/api/nexus/sessions/:id/rewind</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-sessions-id-rewind"><code>/v1/nexus/sessions/:id/rewind</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-nexus-sessions-id-branch"><code>/api/nexus/sessions/:id/branch</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-sessions-id-branch"><code>/v1/nexus/sessions/:id/branch</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-nexus-sessions-id-params"><code>/api/nexus/sessions/:id/params</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-sessions-id-params"><code>/v1/nexus/sessions/:id/params</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-generate"><code>/api/generate</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-chat-completions"><code>/v1/chat/completions</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-models"><code>/v1/models</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-embed"><code>/api/embed</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-api-tags"><code>/api/tags</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-show"><code>/api/show</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-api-ps"><code>/api/ps</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-nexus-p2p-profile"><code>/nexus/p2p/profile</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-api-version"><code>/api/version</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-api-pull"><code>/api/pull</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-layer-spans"><code>/v1/nexus/layer/spans</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-layer-metrics"><code>/v1/nexus/layer/metrics</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-layer-stats"><code>/v1/nexus/layer/stats</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-layer-events"><code>/v1/nexus/layer/events</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-layer-audit-verify"><code>/v1/nexus/layer/audit/verify</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-layer-savepoints"><code>/v1/nexus/layer/savepoints</code></a></li><li><span class="verb verb-post">POST</span> <a href="api/proxy.html#post-v1-nexus-layer-cancel"><code>/v1/nexus/layer/cancel</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-layer-openapi-json"><code>/v1/nexus/layer/openapi.json</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-layer-ws"><code>/v1/nexus/layer/ws</code></a></li><li><span class="verb verb-get">GET</span> <a href="api/proxy.html#get-v1-nexus-layer-api-shape-stats"><code>/v1/nexus/layer/api-shape/stats</code></a></li></ul></details>
 <aside class="callout honest"><p class="callout-title">About the numbers on this site</p><div class="callout-body">
-<p>Every count above is computed from the repository when the site is built (commit <code>9f3760f58</code>, 2026-12-22).
-Every &quot;recorded from a real run&quot; block came from a real engine and says which model, when and at which commit.
-Gallery screenshots are captured from live local desktop and runtime runs with mock mode off; throughput, model size and GPU numbers come from archived benchmark runs.</p>
+<p>The counts above are taken from the repository when the site is built (commit <code>e58dae067</code>, 2026-12-22). An
+answer marked &quot;recorded from a real run&quot; came from a running NEXUS and names the model, the date and the commit. Speeds
+belong to the computer they were measured on; yours will differ.</p>
 </div></aside>
-<h2 id="the-nexus-ecosystem">The NEXUS Ecosystem</h2>
-<p>NEXUS Engine is the core local-first runtime and model engine of the NEXUS family. Each sister project has its own
-documentation site with its own visual lab, tutorials and roadmap, and its own public repository. The list below is
-built from one shared file, so all four sites show the same links.</p>
+<h2 id="the-other-nexus-projects">The other NEXUS projects</h2>
+<p>NEXUS Engine runs the models. The database, the network of computers and the code editor are projects of their own. Each
+has a documentation site and a public repository.</p>
 <div class="cards">
 <a class="card" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/"><span class="card-kicker">Storage and knowledge</span><span class="card-title">NEXUS Database</span><span class="card-text">The nxdb database in Rust: hash-checked partitions for knowledge and model data, per-drive write-wear budgets, safety guards, and the embodied-memory faculties.</span></a>
 <a class="card" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/"><span class="card-kicker">Peer network</span><span class="card-title">NEXUS P2P Network</span><span class="card-text">Federated Go gateways and compute nodes in several languages: accounts, trust tiers, NAT traversal, sandboxes, and inference shared across peers.</span></a>
@@ -151,7 +161,7 @@ built from one shared file, so all four sites show the same links.</p>
 <tr><td><strong>NEXUS P2P Network</strong></td><td><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">p2p-ai-docs.vercel.app</a></td><td><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a></td><td><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/tutorials/">Tutorials</a></td><td><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/roadmap/">Roadmap</a></td><td><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">Shatoshinakamoto/nexus-p2p-network</a></td><td>Apache-2.0</td></tr>
 <tr><td><strong>NEXUS P2P IDE</strong></td><td><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">nexus-p2p-ide-docs.vercel.app</a></td><td><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a></td><td><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/tutorials/">Tutorials</a></td><td><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/roadmap/">Roadmap</a></td><td><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">Shatoshinakamoto/nexus-p2p-ide</a></td><td>Apache-2.0</td></tr>
 </tbody></table></div>
-<p>Full acknowledgements, research citations and open-source notices are on the <a href="learn/credits.html">credits page</a>.</p>
+<p>The people, papers and open-source projects behind NEXUS are on the <a href="learn/credits.html">credits page</a>.</p>
 
 </article>
 

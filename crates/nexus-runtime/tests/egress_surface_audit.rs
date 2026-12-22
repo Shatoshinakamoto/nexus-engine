@@ -45,6 +45,12 @@ const NET_IO_MARKERS: &[&str] = &[
     "tokio::net::Tcp",
     "tokio::net::Udp",
     "quinn::",
+    // The workspace's own client helpers, so that a file cannot reach the network through them unseen.
+    "nexus_tls::http_",
+    "nexus_tls::local",
+    "LocalClient",
+    "RoutedClient",
+    "local_agent(",
 ];
 
 /// The reviewed set of `crates/*/src` files allowed to contain network I/O, workspace-relative with
@@ -55,6 +61,7 @@ const NET_IO_MARKERS: &[&str] = &[
 /// SECURITY (NIST SC-7, CM-3): this is the allow-list; an over-broad entry (e.g. a core inference
 /// module) would defeat the audit, so additions must be scrutinised the same way a firewall rule is.
 const ALLOWED_NET_IO_FILES: &[&str] = &[
+    "crates/nexus-catdb/src/local_http.rs",
     "crates/nexus-catdb/src/model_summary.rs",
     "crates/nexus-catdb/src/notebook.rs",
     "crates/nexus-mesh/src/gossip.rs",
@@ -63,6 +70,7 @@ const ALLOWED_NET_IO_FILES: &[&str] = &[
     "crates/nexus-p2p-core/src/master_list.rs",
     "crates/nexus-p2p-core/src/tls.rs",
     "crates/nexus-proxy/src/artex.rs",
+    "crates/nexus-proxy/src/bin/nexus-artex.rs",
     "crates/nexus-proxy/src/decepticon.rs",
     "crates/nexus-proxy/src/mcp_nx/browser.rs",
     "crates/nexus-proxy/src/mcp_nx/browser_agent.rs",
@@ -90,6 +98,7 @@ const ALLOWED_NET_IO_FILES: &[&str] = &[
     "crates/nexus-runtime/src/front_matter.rs",
     "crates/nexus-runtime/src/hub_lookup.rs",
     "crates/nexus-runtime/src/media_produce.rs",
+    "crates/nexus-runtime/src/p2p_node_setup.rs",
     "crates/nexus-runtime/src/p2pg_stage.rs",
     "crates/nexus-runtime/src/p2pg_tls.rs",
     "crates/nexus-runtime/src/server.rs",
@@ -108,6 +117,7 @@ const ALLOWED_NET_IO_FILES: &[&str] = &[
     "crates/nexus-swarm/src/responder.rs",
     "crates/nexus-swarm/src/transport.rs",
     "crates/nexus-tls/src/lib.rs",
+    "crates/nexus-tls/src/local.rs",
 ];
 
 /// Workspace root = two levels up from this crate's manifest dir (`crates/nexus-runtime`).

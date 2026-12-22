@@ -4,16 +4,42 @@ name: CI
 permissions:
   contents: read
 
+# What starts a run:
+#   - a push to main: every state of main is tested (see concurrency below for what happens while a run is going);
+#   - a pull request into main: when it is opened or gets a new commit. GitHub tests the merge of the branch with
+#     main, and starts no run while the pull request has a merge conflict;
+#   - by hand (Actions tab, or `gh workflow run ci.yml --ref <branch>`): the way to test a branch without a pull
+#     request.
+# Pushes to other branches start nothing (since 2026-12-22). They used to, so a commit on a branch with a pull
+# request was tested twice (16 of 16 pull request commits that day) and a branch pushed together with main twice as
+# well (13 commits), while 92 jobs were waiting for the account's limit of jobs that may run at the same time.
 on:
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
 
+# One run per branch or pull request at a time (group key: workflow name + ref).
+#
+# cancel-in-progress is an expression, so `main` and every other ref behave differently:
+#   - main (false): a run that has started is left to finish when the next push arrives. The next push waits
+#     in line. GitHub keeps ONE waiting run per group and a newer push takes its place, so between two finished
+#     runs only the newest commit is tested. Result: at most one run running and one waiting, and main always
+#     gets finished runs.
+#   - every other branch, and pull requests (their ref is refs/pull/<n>/merge): true. A newer push cancels the
+#     older run, so runners are not held by work nobody will read.
+# Why (2026-12-22): with a plain `true`, each push to main cancelled the run before it. Pushes arrived about
+# every 6 minutes and a full run takes 75 to 105 minutes, so 95 of the 99 newest runs on main were cancelled
+# and no run finished for over 12 hours. Nobody could tell whether main still built, passed its tests or passed
+# the fuzz job (NIST SP 800-218 PW.8, NIST SP 800-53 SA-11). tests/test_ci_concurrency.py keeps this setting.
+# SECURITY: github.ref is set by GitHub and is only compared with a fixed text here. It never reaches a shell,
+# so a branch name cannot inject a command (CWE-78), and only the branch `main` gives `refs/heads/main`.
+# Cost: a run on main now uses its runners to the end even when a newer commit exists. Every job but
+# release-gate (which only reads results) has timeout-minutes, so a stuck run cannot hold runners for long.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -366,6 +392,13 @@ jobs:
 
       - name: Fourth Mode capability checklist verification
         run: python3 scripts/verify-fourth-mode-checklist.py
+
+      # SECURITY: fails when shipped code gets a general HTTP client that nobody reviewed; such a client obeys proxy
+      # settings and follows redirects, so text for a local model could leave the computer (CWE-200, CWE-601).
+      - name: Local-only HTTP client check
+        run: |
+          python3 -I scripts/check_local_http.py
+          python3 -m unittest tests.test_check_local_http
 
       - name: Verify CLI entrypoints
         run: |

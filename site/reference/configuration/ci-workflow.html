@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
-<details class="side-group" open><summary>Configuration <span class="count">22</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html" aria-current="page">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
+<details class="side-group" open><summary>Configuration <span class="count">23</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/cargo-config.html">.cargo/config.toml (workspace Cargo settings)</a></li><li><a href="../../reference/configuration/ci-workflow.html" aria-current="page">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/site-live-workflow.html">.github/workflows/site-live.yml</a></li><li><a href="../../reference/configuration/catdb-json.html">catdb.json (category database switch)</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/embodb-json.html">embodb.json — embodied databases runtime configuration</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/nexus-mesh-toml.html">nexus-mesh.toml (private knowledge mesh)</a></li><li><a href="../../reference/configuration/nxdb-json.html">nxdb.json (NXDB store chat context)</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/router9-json.html">router9.json — 9router routing configuration</a></li><li><a href="../../reference/configuration/rust-toolchain.html">rust-toolchain.toml (the pinned Rust release)</a></li><li><a href="../../reference/configuration/site-vercel.html">site/vercel.json</a></li><li><a href="../../reference/configuration/sitelearn-json.html">sitelearn.json — site learning configuration</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -55,13 +55,23 @@
 GitHub reads the file from the commit that triggered the run, so a change takes effect on the next push or pull
 request that contains it. There is nothing to reload. The installers of NEXUS Desktop are built by a separate
 workflow, <a href="claude-desktop-workflow.html"><code>claude-desktop.yml</code></a>; this page covers only <code>ci.yml</code>.</p>
-<p><strong>What it does.</strong> On every push and pull request, it builds and tests the Rust workspace, the TypeScript workspaces,
+<p><strong>What it does.</strong> On every push to <code>main</code> and every pull request into <code>main</code>, it builds and tests the Rust workspace, the TypeScript workspaces,
 the Python suites and the container image, runs the four end-to-end tiers, and tests NEXUS Desktop and the
 deprecated desktop apps. A last job, <code>release-gate</code>, sums up the required jobs in one check for branch protection.</p>
 <p><strong>Change of 2026-11-24.</strong> The old desktop apps moved to <code>deprecated/</code> at the owner's request, and NEXUS Desktop
 (<code>claude-ui/</code> and <code>claude-rust/</code>) became the default desktop app (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>).
 On that day the new <code>desktop</code> job was added, and the deprecated test steps in the <code>rust</code>, <code>js</code> and <code>windows-build</code>
 jobs were pointed at the new paths.</p>
+<p><strong>Change of 2026-12-22.</strong> A run on <code>main</code> that has started is no longer cancelled by the next push
+(<code>concurrency.cancel-in-progress</code> is now an expression, see Workflow settings). Before, every push to <code>main</code>
+cancelled the run before it. Pushes arrived about every 6 minutes and a full run takes 75 to 105 minutes, so 95 of
+the 99 newest runs on <code>main</code> were cancelled and no run finished between 00:49 UTC and the change. Other branches
+and pull requests still cancel the older run. <code>tests/test_ci_concurrency.py</code> fails if the setting is changed back.</p>
+<p><strong>Change of 2026-12-22, second part.</strong> Pushes to branches other than <code>main</code> no longer start a run. Before, a commit on
+a branch with a pull request was tested twice, once for the push and once for the pull request (16 of 16 pull request
+commits that day), while 92 jobs were waiting for a runner. <strong>A branch without a pull request into <code>main</code> therefore
+gets no automatic CI.</strong> Open a pull request (a draft is enough), or start a run by hand:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">gh workflow run ci.yml --ref my-branch   <span class="hljs-comment"># needs write access; or Actions &gt; CI &gt; Run workflow &gt; choose the branch</span></code></pre></div>
 <h2 id="workflow-settings">Workflow settings</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -84,18 +94,18 @@ jobs were pointed at the new paths.</p>
 </tr>
 <tr>
 <td><code>on.push.branches</code></td>
-<td><code>[&quot;**&quot;]</code> (every branch)</td>
-<td>Every pushed commit is tested. Runs from branches of this repository get the read-only token above.</td>
+<td><code>[main]</code></td>
+<td>Pushes to <code>main</code> are tested. Other branches are tested through their pull request, or by hand; a branch without a pull request gets no automatic run (NIST SP 800-53 SA-11: a change is still tested before it is merged through a pull request, and again on <code>main</code>). Runs from branches of this repository get the read-only token above.</td>
 </tr>
 <tr>
 <td><code>on.pull_request.branches</code></td>
 <td><code>[main]</code></td>
-<td>Pull requests into <code>main</code> are tested. For a pull request from a fork, GitHub gives a read-only token and no secrets, so forked code cannot reach either. The workflow uses <code>pull_request</code>, never <code>pull_request_target</code>, which would run forked code with this repository's rights.</td>
+<td>Pull requests into <code>main</code> are tested when they are opened, reopened or get a new commit. GitHub tests the merge of the branch with <code>main</code>, and starts no run while the pull request has a merge conflict. For a pull request from a fork, GitHub gives a read-only token and no secrets, so forked code cannot reach either. The workflow uses <code>pull_request</code>, never <code>pull_request_target</code>, which would run forked code with this repository's rights.</td>
 </tr>
 <tr>
 <td><code>on.workflow_dispatch</code></td>
 <td>on, no inputs</td>
-<td>A maintainer can start a run by hand from the Actions tab. No inputs means nothing typed there reaches a shell.</td>
+<td>A maintainer can start a run by hand from the Actions tab, for any branch. This is how a branch without a pull request is tested. No inputs means nothing typed there reaches a shell.</td>
 </tr>
 <tr>
 <td><code>concurrency.group</code></td>
@@ -104,8 +114,8 @@ jobs were pointed at the new paths.</p>
 </tr>
 <tr>
 <td><code>concurrency.cancel-in-progress</code></td>
-<td><code>true</code></td>
-<td>A newer push cancels the older run of the same ref, so runners are not held by stale runs. A cancelled run counts as not succeeded.</td>
+<td><code>${{ github.ref != 'refs/heads/main' }}</code></td>
+<td><code>false</code> on <code>main</code>, <code>true</code> on every other branch and on pull requests (their ref is <code>refs/pull/&lt;n&gt;/merge</code>). On <code>main</code> a run that has started always finishes, so <code>main</code> keeps getting results (NIST SP 800-218 PW.8, NIST SP 800-53 SA-11); the next push waits, and a newer push takes the waiting run's place, so only the newest commit is tested next. Elsewhere a newer push cancels the older run, so runners are not held by stale runs. A cancelled run counts as not succeeded. <code>github.ref</code> is set by GitHub and only compared with a fixed text, never passed to a shell.</td>
 </tr>
 <tr>
 <td><code>env.CARGO_TERM_COLOR</code></td>
@@ -146,9 +156,17 @@ jobs were pointed at the new paths.</p>
 <td><code>rust</code></td>
 <td>Rust build &amp; unit tests</td>
 <td><code>ubuntu-latest</code></td>
-<td>60 min</td>
+<td>120 min</td>
 <td></td>
-<td><code>cargo fmt --check</code> and <code>cargo clippy -D warnings</code> (both informational, <code>continue-on-error: true</code>), <code>cargo build --release --workspace</code>, <code>cargo test --workspace</code>, the deprecated desktop crate tests (see below), then stages <code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, <code>nexus-ir</code> and <code>nexus-ternary</code> and uploads them as the <code>nexus-binaries</code> artifact (7 days).</td>
+<td>The lock check <code>cargo metadata --locked</code>, then <code>cargo fmt -- --check</code> and <code>cargo clippy --workspace --all-targets -- -D warnings</code> (both fail the job since 2026-12-19), <code>cargo build --release --workspace</code>, <code>cargo test --workspace</code>, the deprecated desktop crate tests (see below), then stages <code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, <code>nexus-ir</code> and <code>nexus-ternary</code> and uploads them as the <code>nexus-binaries</code> artifact (7 days).</td>
+</tr>
+<tr>
+<td><code>fuzz</code></td>
+<td>Fuzz smoke (UNX-SEC-02)</td>
+<td><code>ubuntu-latest</code></td>
+<td>90 min</td>
+<td></td>
+<td>Installs Rust nightly and <code>cargo-fuzz</code>, builds the fuzz targets with AddressSanitizer, replays the committed hostile corpus under <code>fuzz/corpus/</code> and fuzzes each target for 20 seconds. A crash, hang or sanitizer failure fails the job and uploads <code>fuzz/artifacts</code>. Not in <code>release-gate</code>'s <code>needs</code>.</td>
 </tr>
 <tr>
 <td><code>js</code></td>
@@ -216,8 +234,23 @@ jobs were pointed at the new paths.</p>
 </tr>
 </tbody>
 </table></div>
+<h2 id="which-rust-the-jobs-use">Which Rust the jobs use</h2>
+<p>Since 2026-12-22 the Rust release is pinned in one place, <a href="rust-toolchain.html"><code>rust-toolchain.toml</code></a> (1.100.1 on
+that day). No job names a version of its own:</p>
+<ul>
+<li><code>rust</code>, <code>e2e</code> and <code>release.yml</code> still run the step <code>dtolnay/rust-toolchain@stable</code>. It installs the newest stable
+release and sets <code>CARGO_INCREMENTAL=0</code>, but every <code>cargo</code> call runs inside the checkout, where rustup takes the
+release from <code>rust-toolchain.toml</code> and downloads it first if needed. If that download fails, the step fails; no
+other compiler is used.</li>
+<li><code>desktop</code> has no install step. The runner's rustup follows the same file.</li>
+<li><code>fuzz</code> sets <code>RUSTUP_TOOLCHAIN: nightly</code> on its two fuzz steps, on purpose: <code>cargo fuzz</code> needs the nightly compiler.</li>
+<li><code>container-smoke</code> builds with the Rust of the builder image in <code>Dockerfile</code>, which does not read the file.</li>
+</ul>
+<p>So a new clippy lint reaches CI only in the commit that raises the pin. How and how often to raise it is on the
+<a href="rust-toolchain.html"><code>rust-toolchain.toml</code> page</a>; <code>python3 -I scripts/rust_toolchain.py freshness</code>
+(<a href="../commands/rust-toolchain.html">command page</a>) tells when the pin is behind.</p>
 <h2 id="the-desktop-job-step-by-step">The <code>desktop</code> job, step by step</h2>
-<p>The job was added on 2026-11-24. It runs the fast checks of NEXUS Desktop on every push and pull request. The Tauri
+<p>The job was added on 2026-11-24. It runs the fast checks of NEXUS Desktop on every push to <code>main</code> and every pull request. The Tauri
 app crate itself, which needs the WebKitGTK packages, is built and tested in <code>claude-desktop.yml</code>.</p>
 <div class="table-wrap"><table>
 <thead>
@@ -271,7 +304,7 @@ app crate itself, which needs the WebKitGTK packages, is built and tested in <co
 <tr>
 <td>Core crate tests and parity (claude-rust-core)</td>
 <td><code>working-directory: claude-rust</code>, <code>cargo test --locked -p claude-rust-core</code></td>
-<td><code>--locked</code> makes Cargo refuse to change <code>claude-rust/Cargo.lock</code>, so only the locked, checksum-checked crates are built (CWE-494). The parity test checks that the Rust core gives the same answers as the TypeScript rules. The core crate has no web view dependency, so it builds without WebKitGTK. Rust comes from the runner image's <code>rustup</code>, which follows the repository's <code>rust-toolchain.toml</code> (<code>channel = &quot;stable&quot;</code>).</td>
+<td><code>--locked</code> makes Cargo refuse to change <code>claude-rust/Cargo.lock</code>, so only the locked, checksum-checked crates are built (CWE-494). The parity test checks that the Rust core gives the same answers as the TypeScript rules. The core crate has no web view dependency, so it builds without WebKitGTK. Rust comes from the runner image's <code>rustup</code>, which follows the repository's <code>rust-toolchain.toml</code> (one exact release since 2026-12-22, see <a href="rust-toolchain.html"><code>rust-toolchain.md</code></a>).</td>
 </tr>
 </tbody>
 </table></div>
@@ -347,6 +380,20 @@ The tables above give the value this file sets. The keys this file relies on are
 <td>no (this file sets <code>contents: read</code>)</td>
 </tr>
 <tr>
+<td><code>concurrency.group</code></td>
+<td>string or expression</td>
+<td>none (runs are not grouped)</td>
+<td>any text; an expression here may use the <code>github</code>, <code>inputs</code> and <code>vars</code> contexts only</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>concurrency.cancel-in-progress</code></td>
+<td>boolean or expression</td>
+<td><code>false</code></td>
+<td><code>true</code>, <code>false</code>, or an expression that gives one of them</td>
+<td>no (this file: <code>false</code> on <code>main</code>, <code>true</code> elsewhere)</td>
+</tr>
+<tr>
 <td><code>jobs.&lt;id&gt;.runs-on</code></td>
 <td>string or list</td>
 <td>none</td>
@@ -420,6 +467,13 @@ The tables above give the value this file sets. The keys this file relies on are
       <span class="hljs-attr">run:</span> <span class="hljs-string">cargo</span> <span class="hljs-string">test</span> <span class="hljs-string">--locked</span> <span class="hljs-string">-p</span> <span class="hljs-string">claude-rust-core</span>   <span class="hljs-comment"># --locked: Cargo.lock is not changed</span></code></pre></div>
 <h2 id="known-risks-and-limitations">Known risks and limitations</h2>
 <ul>
+<li><strong>A branch without a pull request gets no automatic CI</strong> (since 2026-12-22). A commit that goes from a branch straight
+to <code>main</code> without a pull request is tested on <code>main</code> only, after it is merged. Open a draft pull request, or start a
+run by hand, before merging a change that matters.</li>
+<li><strong>No run while a pull request has a merge conflict.</strong> GitHub cannot build the merge commit that it tests, so nothing
+starts and the pull request shows no checks for the new commit
+(<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows" rel="noopener noreferrer" class="ext">GitHub: events that trigger workflows</a>).
+An absent result is not a pass: merge <code>main</code> into the branch, solve the conflict and push.</li>
 <li><strong>Tag-pinned actions in the other jobs.</strong> Only the <code>desktop</code> job pins its actions to full commit SHAs. The <code>rust</code>,
 <code>js</code>, <code>windows-build</code>, <code>bridge-integration</code>, <code>e2e-validate</code>, <code>e2e</code> and <code>container-smoke</code> jobs use tags:
 <code>actions/checkout@v4</code>, <code>actions/setup-node@v4</code>, <code>actions/setup-python@v5</code>, <code>actions/cache@v4</code>,
@@ -427,7 +481,9 @@ The tables above give the value this file sets. The keys this file relies on are
 moved to other code by whoever controls that repository, and that code would then run in these jobs (CWE-829,
 SLSA, NIST SP 800-161 SR-3). <code>dtolnay/rust-toolchain</code> is a third-party action and <code>@stable</code> is a branch, not a
 release. The read-only token and the absence of secrets limit what such code could do, but it could still change
-test results and the <code>nexus-binaries</code> artifact that later jobs download.
+test results and the <code>nexus-binaries</code> artifact that later jobs download. Since 2026-12-22 the compiler that builds
+is the one pinned in <code>rust-toolchain.toml</code>, not the one this step installs; the action's own code is still not
+pinned.
 TODO(security): pin every action to a full commit SHA with its tag in a comment, as the <code>desktop</code> job and
 <code>claude-desktop.yml</code> do, and keep the pins current with Dependabot or Renovate.</li>
 <li><strong>These jobs also keep the checkout token.</strong> The other jobs do not set <code>persist-credentials: false</code>. The token is
@@ -444,10 +500,29 @@ over time. A job can then change behaviour without a change to this file.</li>
 Python installs use <code>pip install -r</code> without <code>--require-hashes</code>.</li>
 <li><strong>No dependency audit in this workflow.</strong> <code>--no-audit</code> turns off npm's report, and no job runs <code>npm audit</code>,
 <code>cargo audit</code>, <code>pip-audit</code> or <code>osv-scanner</code>. Those scans are run and archived separately (<code>HistoryTest/runs/*_security-scan_*</code>).</li>
-<li><strong>Informational lint.</strong> <code>cargo fmt</code> and <code>cargo clippy</code> in the <code>rust</code> job use <code>continue-on-error: true</code>, so
-formatting and lint problems in the root workspace do not fail CI.</li>
+<li><strong>Rust version outside the pin.</strong> <code>cargo fmt</code> and <code>cargo clippy</code> fail the <code>rust</code> job since 2026-12-19, and the
+release they come from is pinned since 2026-12-22. Three things still move by themselves: the nightly compiler of
+the <code>fuzz</code> job, the builder image <code>rust:1-bookworm</code> of the container build, and the pin itself grows old unless
+someone raises it. Nothing runs <code>scripts/rust_toolchain.py freshness</code> on a schedule yet (see the
+<a href="rust-toolchain.html"><code>rust-toolchain.toml</code> page</a>, Limitations).
+TODO(security): a weekly scheduled run of the freshness check; the pinned release, by digest, for the builder
+images.</li>
+<li><strong>Not every commit on <code>main</code> gets its own run.</strong> While one run on <code>main</code> is running, GitHub keeps one waiting
+run and a newer push takes its place. With pushes every few minutes and runs of 75 to 105 minutes, a finished
+run covers many commits at once, so a red run does not say which commit broke it. Find it with the job log, or
+push a branch at the commit in doubt (a branch has its own group, so it runs at once). The commits in between
+show a cancelled run that never started any job.</li>
+<li><strong>A run on <code>main</code> is not stopped when a newer commit arrives.</strong> It uses its runners to the end, up to each job's
+<code>timeout-minutes</code>. This repository is public and every job uses a standard GitHub-hosted runner, which GitHub
+does not bill for public repositories (checked 2026-12-22 in
+<a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions" rel="noopener noreferrer" class="ext">GitHub Actions billing</a>); a larger
+runner or a private repository would be billed. The account's limit of jobs running at the same time still
+applies (<a href="https://docs.github.com/en/actions/reference/limits" rel="noopener noreferrer" class="ext">Actions limits</a>), so branch and pull request
+runs can wait longer for a runner while a run on <code>main</code> is going.</li>
+<li><strong><code>fuzz</code> is not part of <code>release-gate</code>.</strong> Like <code>windows-build</code>, a red <code>fuzz</code> job shows as a red check but does
+not fail the gate.</li>
 <li><strong>No Tauri app build here.</strong> The <code>desktop</code> job tests the core crate only. The Tauri app crate and its end-to-end
-test run only in <code>claude-desktop.yml</code>, which runs on a manual start or a <code>desktop-v*</code> tag, not on every push.</li>
+test run only in <code>claude-desktop.yml</code>, which runs on a manual start or a <code>desktop-v*</code> tag, not on every push to <code>main</code>.</li>
 </ul>
 <h2 id="changing-it-safely">Changing it safely</h2>
 <ol>
@@ -461,6 +536,9 @@ explain why in a comment.</li>
 <li>When you add a required job, add it to <code>release-gate</code>'s <code>needs</code> and to its result check.</li>
 <li>When a folder under <code>deprecated/</code> is removed, remove its steps here in the same pull request.</li>
 <li>Have the owner review every change to this file, and run the workflow on a branch before merging.</li>
+<li>Keep <code>cancel-in-progress</code> false for <code>main</code>. A plain <code>true</code> leaves <code>main</code> with no finished run while pushes arrive
+faster than a run takes (2026-12-22), and <code>queue: max</code> (which keeps up to 100 waiting runs) would build a line
+that never empties at that push rate. <code>tests/test_ci_concurrency.py</code> checks the setting.</li>
 </ol>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <div class="table-wrap"><table>
@@ -492,8 +570,24 @@ explain why in a comment.</li>
 <td><code>scripts/coverage-audit.py</code> or <code>docs/COVERAGE.md</code> still uses an old path. Fix the path in the script and run <code>python3 scripts/coverage-audit.py</code> again to regenerate the page; never edit <code>docs/COVERAGE.md</code> by hand.</td>
 </tr>
 <tr>
-<td>A run shows as cancelled</td>
-<td>A newer push to the same ref started a new run (<code>cancel-in-progress: true</code>). Look at the newer run.</td>
+<td>A pushed branch shows no CI run</td>
+<td>It has no pull request into <code>main</code> (pushes to other branches start nothing since 2026-12-22), or its pull request has a merge conflict. Open a pull request, solve the conflict, or start a run by hand with <code>gh workflow run ci.yml --ref &lt;branch&gt;</code>.</td>
+</tr>
+<tr>
+<td>A run on a branch or pull request shows as cancelled</td>
+<td>A newer push to the same ref started a new run and cancelled this one (<code>cancel-in-progress</code> is true there). Look at the newer run.</td>
+</tr>
+<tr>
+<td>A run on <code>main</code> shows as cancelled and none of its jobs ran</td>
+<td>It was waiting behind a run that was still going, and a newer push took its place in line. Its commit is covered by the next run that starts. Look at the newest run on <code>main</code>.</td>
+</tr>
+<tr>
+<td>A run on <code>main</code> waits a long time before its first job starts</td>
+<td>Another run on <code>main</code> is still going (a full run takes 75 to 105 minutes) and is no longer cancelled. The waiting run starts when that one ends. Do not cancel the running one to speed this up: that is how <code>main</code> lost its results before 2026-12-22.</td>
+</tr>
+<tr>
+<td>No run on <code>main</code> has finished for hours</td>
+<td>Open the Actions tab and filter by branch <code>main</code>. If every run is cancelled after a few minutes, check that <code>cancel-in-progress</code> in this file is still the expression from Workflow settings (<code>python3 -m unittest tests.test_ci_concurrency</code>). If one run has been going for over two hours, read its jobs: one of them is stuck and will stop at its <code>timeout-minutes</code>.</td>
 </tr>
 <tr>
 <td><code>release-gate</code> is green but the <code>windows-build</code> job is red</td>
@@ -506,7 +600,7 @@ explain why in a comment.</li>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/ci-workflow.md"><code>docs/configuration/ci-workflow.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/cargo-config.html"><span>Previous</span>.cargo/config.toml (workspace Cargo settings)</a><a class="pager-next" href="../../reference/configuration/claude-desktop-workflow.html"><span>Next</span>.github/workflows/claude-desktop.yml - installer builds of the …</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#workflow-settings">Workflow settings</a></li><li class="toc-l2"><a href="#jobs">Jobs</a></li><li class="toc-l2"><a href="#the-desktop-job-step-by-step">The desktop job, step by step</a></li><li class="toc-l2"><a href="#steps-that-test-the-deprecated-desktop-apps">Steps that test the deprecated desktop apps</a></li><li class="toc-l2"><a href="#types-defaults-and-an-annotated-example">Types, defaults and an annotated example</a></li><li class="toc-l2"><a href="#known-risks-and-limitations">Known risks and limitations</a></li><li class="toc-l2"><a href="#changing-it-safely">Changing it safely</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#workflow-settings">Workflow settings</a></li><li class="toc-l2"><a href="#jobs">Jobs</a></li><li class="toc-l2"><a href="#which-rust-the-jobs-use">Which Rust the jobs use</a></li><li class="toc-l2"><a href="#the-desktop-job-step-by-step">The desktop job, step by step</a></li><li class="toc-l2"><a href="#steps-that-test-the-deprecated-desktop-apps">Steps that test the deprecated desktop apps</a></li><li class="toc-l2"><a href="#types-defaults-and-an-annotated-example">Types, defaults and an annotated example</a></li><li class="toc-l2"><a href="#known-risks-and-limitations">Known risks and limitations</a></li><li class="toc-l2"><a href="#changing-it-safely">Changing it safely</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

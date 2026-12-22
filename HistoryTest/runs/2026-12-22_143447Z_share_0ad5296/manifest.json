@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e16dbded55f88f00271e68ae4906903826e303db9b855799d2a150aca1c34f50",
+   "size": 2063
+  },
+  "artifacts/fit-gate.sh": {
+   "sha256": "0234cc032c9065d069911299c9f23f6d35b2410e4c1046d1346f143afec13546",
+   "size": 760
+  },
+  "command.txt": {
+   "sha256": "8818e2fd27b1af0f40fa9f8cef7591c54c7f4b9bed82163231994ffa0c2c3d1d",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "40e3ee81c5a9f760eb669caba9d3bbf5ff6d06a6b09637c17299db22421faf0d",
+   "size": 276
+  },
+  "logs/output.log": {
+   "sha256": "883d76a9aa7bdd7d40ee555f33c602e9f5c60620102d3c10e1365c52bca465ed",
+   "size": 3399
+  },
+  "results/summary.txt": {
+   "sha256": "cac15588282f403a87f084734a8e5aec5af8ae0177e9fcd6ce240f1cd9343da5",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a5b4c9b6a067b950aba711888d853425cc29ca48ae2bddcba9c6b56e04ba7555",
+  "run_id": "2026-12-22_143439Z_share_0ad5296"
+ },
+ "run": {
+  "area": "share",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "0ad5296b8ceb1a6e09df7bbfc16523979b36e96c",
+  "count_unit": "packages",
+  "date_utc": "2026-12-22T14:34:47Z",
+  "dirty": false,
+  "duration_s": 7.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_143447Z_share_0ad5296",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 64,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Community hub fit check on a real runtime: split models, picture encoders, adapters (CSH-44, CSH-59)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

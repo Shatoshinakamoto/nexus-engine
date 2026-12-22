@@ -114,7 +114,7 @@ pub fn short(e: &reqwest::Error) -> String {
 }
 
 /// Models in memory now.
-pub async fn ps(http: &reqwest::Client, base: &str) -> Result<Vec<Loaded>, String> {
+pub async fn ps(http: &nexus_tls::RoutedClient, base: &str) -> Result<Vec<Loaded>, String> {
     let r = http
         .get(format!("{base}/api/ps"))
         .timeout(Duration::from_secs(5))
@@ -146,7 +146,11 @@ pub async fn ps(http: &reqwest::Client, base: &str) -> Result<Vec<Loaded>, Strin
 }
 
 /// Model facts from `/api/show`.
-pub async fn show(http: &reqwest::Client, base: &str, model: &str) -> Result<ModelInfo, String> {
+pub async fn show(
+    http: &nexus_tls::RoutedClient,
+    base: &str,
+    model: &str,
+) -> Result<ModelInfo, String> {
     let r = http
         .post(format!("{base}/api/show"))
         .json(&json!({"model": model}))
@@ -240,7 +244,7 @@ pub struct Installed {
 }
 
 /// Installed models (`/api/tags`), capped at 512 entries.
-pub async fn tags(http: &reqwest::Client, base: &str) -> Result<Vec<Installed>, String> {
+pub async fn tags(http: &nexus_tls::RoutedClient, base: &str) -> Result<Vec<Installed>, String> {
     let r = http
         .get(format!("{base}/api/tags"))
         .timeout(Duration::from_secs(10))
@@ -276,7 +280,7 @@ pub async fn tags(http: &reqwest::Client, base: &str) -> Result<Vec<Installed>, 
 }
 
 /// Asks Ollama to unload a model now (`keep_alive: 0`). Errors are returned as short text.
-pub async fn unload(http: &reqwest::Client, base: &str, model: &str) -> Result<(), String> {
+pub async fn unload(http: &nexus_tls::RoutedClient, base: &str, model: &str) -> Result<(), String> {
     let r = http
         .post(format!("{base}/api/generate"))
         .json(&json!({"model": model, "prompt": "", "stream": false, "keep_alive": 0, "options": {"num_predict": 0}}))
@@ -376,7 +380,7 @@ pub fn plan_ctx(
 /// Loads a model (or confirms it is loaded) with the chosen window and keep-alive. Returns how long it took.
 /// Ollama answers `{"done":true,"done_reason":"load"}` once the model is in memory.
 pub async fn preload(
-    http: &reqwest::Client,
+    http: &nexus_tls::RoutedClient,
     base: &str,
     model: &str,
     num_ctx: u32,

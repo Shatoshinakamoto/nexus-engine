@@ -109,6 +109,23 @@ pub fn redact(text: &str) -> String {
     out
 }
 
+/// Masks keys, tokens and passwords only, and leaves addresses, user names, mail addresses and folders readable.
+///
+/// For a question that a person answers: what they decide about must stay readable, and only a key must not stand on
+/// the screen. Logs and reports use [`redact`].
+pub fn redact_keys(text: &str) -> String {
+    let out = PRIVATE_KEY.replace_all(text, "[REDACTED_PRIVATE_KEY]");
+    let out = MORE_TOKENS.replace_all(&out, "[REDACTED_TOKEN]");
+    let mut out = ENV_IN_TEXT
+        .replace_all(&redact_secret_lines(&out), "${1}[REDACTED]")
+        .into_owned();
+    // The first three rules: authorization headers, token shapes, name=value pairs whose name says secret.
+    for (pattern, replacement) in &RULES[..3] {
+        out = pattern.replace_all(&out, *replacement).into_owned();
+    }
+    out
+}
+
 static PRIVATE_KEY: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY-----.*?-----END [A-Z0-9 ]{0,40}PRIVATE KEY-----")
         .expect("static pattern")
@@ -132,6 +149,13 @@ static CODE_SECRET: LazyLock<[Regex; 2]> = LazyLock::new(|| {
 /// `${{ secrets.X }}`, `<placeholder>`, `%VAR%`) are left alone.
 static ENV_SECRET: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"(?m)^([ \t]*(?:export[ \t]+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?)[A-Z0-9_]*[ \t]*=[ \t]*)[^\s"'$<{%#][^\s]{5,}"#)
+        .expect("static pattern")
+});
+
+/// The same names as [`ENV_SECRET`] anywhere in a line, for lists such as `variables: MODE=a, DB_PASSWORD=...`.
+/// Only [`redact_keys`] uses it.
+static ENV_IN_TEXT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(\b[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|CREDENTIALS?)[A-Z0-9_]*=["']?)[^\s"',;$<{%#\[][^\s"',;]{3,}"#)
         .expect("static pattern")
 });
 
@@ -267,7 +291,7 @@ pub fn redact_counted(text: &str) -> (String, usize) {
 
 #[cfg(test)]
 mod tests {
-    use super::{redact, redact_counted, scan, MAX_FINDINGS};
+    use super::{redact, redact_counted, redact_keys, scan, MAX_FINDINGS};
 
     /// Made-up tokens, put together at run time so secret scanners do not flag this file.
     fn made_up_tokens() -> Vec<String> {
@@ -280,6 +304,24 @@ mod tests {
             format!("sk_live_{}", a(24)),
             format!("eyJ{}.eyJ{}.{}", a(20), a(30), a(43)),
         ]
+    }
+
+    /// A question keeps what the person decides about readable, and hides keys only.
+    #[test]
+    fn redact_keys_leaves_addresses_and_folders() {
+        let kept =
+            "http://192.168.1.20:11434 and nas.local, me@example.org, C:\\Users\\Ann\\models";
+        assert_eq!(redact_keys(kept), kept);
+        assert_ne!(redact(kept), kept);
+        let key = format!("ghp_{}", "a1B2".repeat(9));
+        assert!(!redact_keys(&format!("token {key} here")).contains(&key));
+        assert!(!redact_keys("Authorization: Bearer abcdef0123456789abcdef")
+            .contains("abcdef0123456789"));
+        let vars = redact_keys("variables: MODE=fast, DB_PASSWORD=hunter2hunter2, HOST=10.0.0.5");
+        assert_eq!(
+            vars,
+            "variables: MODE=fast, DB_PASSWORD=[REDACTED], HOST=10.0.0.5"
+        );
     }
 
     #[test]
@@ -351,6 +393,52 @@ mod tests {
         assert_eq!(redact("at 192.168.1.20:80"), "at [PRIVATE_IP]:80");
         // JavaScript's /i does not fold the Kelvin sign onto k.
         assert_eq!(redact("api_\u{212a}ey=abcdef"), "api_\u{212a}ey=abcdef");
+    }
+
+    /// Text with Windows line endings (CRLF) is cleaned exactly like the same text with Unix line endings, and the
+    /// line endings are kept: no rule depends on how a line ends (CWE-532). Found worth pinning by the community
+    /// hub's Windows check of 2026-12-22, where git had checked every text file out with CRLF.
+    #[test]
+    fn windows_line_endings_are_cleaned_the_same_way() {
+        let key = concat!(
+            "-----BEGIN RSA ",
+            "PRIVATE KEY-----\nabc\n-----END RSA ",
+            "PRIVATE KEY-----"
+        );
+        let mut lines = vec![
+            key.to_string(),
+            "DB_PASSWORD = \"hunter22x\"".to_string(),
+            "export STRIPE_SECRET_KEY=abcdef123".to_string(),
+            "Authorization: Bearer abcdefgh1234".to_string(),
+            "key sk-ant-0123456789abcdefXYZ end".to_string(),
+            "mail a.b@example.org".to_string(),
+            "/home/alice/x and C:\\Users\\bob".to_string(),
+            "at 192.168.1.20".to_string(),
+            "password:".to_string(),
+            "hunter22".to_string(),
+        ];
+        lines.extend(made_up_tokens().into_iter().map(|t| format!("use {t}")));
+        let unix = lines.join("\n") + "\n";
+        let windows = unix.replace('\n', "\r\n");
+        let (out_unix, n_unix) = redact_counted(&unix);
+        let (out_windows, n_windows) = redact_counted(&windows);
+        // One span per line at least (the home-folder line has two; `password:` and its value are one span).
+        assert!(n_unix >= lines.len() - 1, "{n_unix}: {out_unix}");
+        assert_eq!(n_windows, n_unix, "{out_windows}");
+        assert_eq!(out_windows, out_unix.replace('\n', "\r\n"));
+        for secret in [
+            "hunter22",
+            "abcdef123",
+            "abcdefgh1234",
+            "example.org",
+            "alice",
+            "bob",
+            "192.168",
+        ] {
+            assert!(!out_windows.contains(secret), "{secret}");
+        }
+        let at = |t: &str| scan(t).iter().map(|f| (f.line, f.rule)).collect::<Vec<_>>();
+        assert_eq!(at(&windows), at(&unix));
     }
 
     #[test]

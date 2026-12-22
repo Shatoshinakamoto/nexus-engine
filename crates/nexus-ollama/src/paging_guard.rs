@@ -66,6 +66,16 @@ pub fn room_without_paging(avail_phys: u64, total_phys: u64, commit_used: u64) -
     avail_phys.max(unpromised)
 }
 
+/// Private memory that a computer with `total_phys` bytes of RAM can hold without paging while nothing else runs: the
+/// RAM less the share of it that is never free for programs and less the headroom. `None` when the amount is unknown.
+///
+/// Installed RAM, not free RAM, on purpose (`BML-12`): a decision that changes a model's rounding must come out the
+/// same at every start on a computer, whatever else is open.
+pub fn idle_room(total_phys: u64) -> Option<u64> {
+    (total_phys > 0)
+        .then(|| (total_phys - total_phys / UNCOUNTED_RAM_DIVISOR).saturating_sub(HEADROOM_BYTES))
+}
+
 /// Pure decision for `need` bytes given a memory reading (testable without the OS). `avail_phys` here is the
 /// room from [`room_without_paging`].
 pub fn decide(need: u64, avail_phys: u64, commit_avail: u64) -> Verdict {
@@ -224,6 +234,20 @@ mod tests {
             decide(4 * G, 92 * G, 5 * G),
             Verdict::WouldFail { .. }
         ));
+    }
+
+    #[test]
+    fn an_idle_computer_keeps_the_headroom_and_the_uncounted_share() {
+        assert_eq!(idle_room(16 * G), Some(12 * G));
+        assert_eq!(idle_room(96 * G), Some(82 * G));
+        // The same numbers as the live rule for a computer with nothing committed and all RAM available.
+        let live = room_without_paging(0, 96 * G, 1);
+        assert_eq!(decide(82 * G - 1, live, 0), Verdict::Fits);
+        assert!(matches!(decide(82 * G, live, 0), Verdict::WouldPage { .. }));
+        // Less RAM than the headroom leaves no room; an unknown amount gives no answer; huge values do not wrap.
+        assert_eq!(idle_room(G), Some(0));
+        assert_eq!(idle_room(0), None);
+        assert!(idle_room(u64::MAX).is_some());
     }
 
     #[test]

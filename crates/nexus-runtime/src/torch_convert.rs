@@ -11,9 +11,11 @@
 // Outputs: stdout = a fresh safetensors file; stderr = short diagnostics
 //          (the parent keeps a sanitised, bounded tail).
 // Trust boundary: everything read here is attacker-controlled. This code runs
-//          only in the child the sandbox runner spawned (seccomp: no network,
-//          no ptrace; NO_NEW_PRIVS; RLIMIT_AS/CPU/FSIZE/NOFILE; parent-death
-//          kill), never in the serving runtime.
+//          only in the child the sandbox runner spawned (seccomp: from its
+//          start no network, io_uring or other processes, and before the first
+//          byte an allow-list that also ends file changes, programs and
+//          signals to others; NO_NEW_PRIVS; RLIMIT_AS/CPU/FSIZE/NOFILE;
+//          parent-death kill), never in the serving runtime.
 // Security controls:
 //   - CWE-502: the pickle stream is read by candle-core's data-only
 //     unpickler: it builds a value tree and never imports a module or calls a
@@ -57,8 +59,9 @@ pub fn run_converter_main() -> i32 {
     let result = std::panic::catch_unwind(|| -> Result<usize, (i32, String)> {
         let input = input_path().map_err(|e| (3, format!("input: {e}")))?;
         // SECURITY: lock down the converter child post-exec before parsing a single
-        // untrusted byte (UNX-SEC-03: denies execve, fork/clone, network, fs mutation,
-        // and write/create open/openat flags on Linux x86_64; CWE-250, NIST SC-39).
+        // untrusted byte (UNX-SEC-03: on Linux x86_64 an allow-list; its memory, clocks and
+        // open descriptors, and opening files for reading; syscall_policy.rs, CWE-250,
+        // NIST SC-39).
         crate::sandboxed_converter::apply_child_hardening()
             .map_err(|e| (3, format!("child-hardening: {e}")))?;
         let out = std::io::stdout();

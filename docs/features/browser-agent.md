@@ -66,10 +66,31 @@ flowchart LR
 **The write gate.** For the whole run, every request of every agent tab (and of cross-site frames) is paused inside
 the browser (`Fetch.enable`). GET, HEAD and OPTIONS go on; any other method fails with `BlockedByClient` unless the
 current action was approved. This catches what element checks cannot: a page script that posts by itself, or a
-button that calls `fetch(..., {method: "POST"})`. When a click's write was blocked, repeating that click asks the
-person (`page_write`) and, if approved, the write goes through once.
+button that calls `fetch(..., {method: "POST"})`. When the write of a click, a choice in a list or a typed text was
+blocked, repeating exactly that action asks the person (`page_write`) and, if approved, the write goes through once. The
+loop guards let this one repeat pass, also on a page that shows nothing. No question is offered for a write that the page
+tried before the action, that the next page tries by itself, or that comes after an approved action: a yes to a link must
+not let another page send, and a second "Buy now" would buy twice.
 
-**Pop-ups and tabs.** New windows a page opens are attached paused and closed before they run a line; after each
+Since 2026-12-22 the gate also covers what the browser does not pause like a request:
+
+- **WebSocket.** The browser sends WebSocket connections to a port of their own at the egress proxy
+  (`--proxy-server=...;socks=http://127.0.0.1:PORT`), and that port refuses them unless the current action was
+  approved. A WebSocket goes on sending for as long as it lives, so an approved action may open one and it is cut soon
+  after: when the action has settled no new one is let in, and the open ones get until the site has answered and nothing
+  moved for one second, five seconds at most. Refused and approved ones appear in the report as `WebSocket host:port`.
+- **Service workers and nested frames.** Both are paused at their start and get the same gate. A service worker belongs
+  to its site and goes on when the tab shows another site, so the gate for it hangs on the browser, not on the tab.
+- **Late ways of a page** (`sendBeacon`, `fetch` with `keepalive`, `fetchLater`, link `ping`, security-policy reports to a
+  `report-uri`) are requests like any other and are refused too, also when the page is left.
+- **Shared workers** belong to no tab, so the gate cannot see them; they are switched off
+  (`--disable-blink-features=SharedWorker`). Chrome on Android has none either.
+- **WebRTC** could send UDP to any address, past the proxy and the allow-list. It may now only use the proxy, where the
+  allow-list applies (`--force-webrtc-ip-handling-policy` and `--webrtc-ip-handling-policy`, both
+  `disable_non_proxied_udp`: the headless shell reads the first, full Chrome the second).
+
+**Pop-ups and tabs.** Pop-ups are switched off (`--block-new-web-contents`; full Chrome also refuses them because the
+agent's clicks are no user gesture). After each
 action any page in the session's browser context that the agent did not open is closed. Links with
 `target=_blank` are shown as "(opens a new tab)", and the model opens them with `open_tab`, which goes through the
 same allow-list and write gate.
@@ -83,7 +104,7 @@ sequenceDiagram
   participant D as Native dialog
   participant B as nexus-browse --approval-pipe
   W->>C: browse.start {task, hosts, startUrl, private, model, maxSteps, readMenus}
-  C->>C: check fields; runtime up; program and Chromium found; Offline Mode read
+  C->>C: check fields, runtime up, program and Chromium found, Offline Mode read
   C->>D: "Let the browser agent work on these sites?" (task, every site, model, steps)
   D-->>C: Start
   C->>B: fixed argument list, cleared environment
@@ -104,8 +125,9 @@ sequenceDiagram
    program gets `--no-scout` and opens no page on its own. With the switch on and a start page given, the Start
    dialog says that the agent will read up to 60 pages of that site by itself and that it only reads.
 2. `browse.start` checks every field again (unknown keys refused), needs the NEXUS runtime to be running (the model
-   runs there), finds `nexus-browse` next to the app (or at `NEXUS_BROWSE_BIN`) and Chromium (`NEXUS_CHROMIUM` or
-   `chromium`, `chromium-browser`, `google-chrome`, `chrome-headless-shell` in absolute `PATH` folders).
+   runs there), finds `nexus-browse` in the installed app's `bin/` folder, next to the app or in absolute `PATH` folders
+   (or at `NEXUS_BROWSE_BIN`), and Chromium (`NEXUS_CHROMIUM` or `chromium`, `chromium-browser`, `google-chrome`,
+   `chrome-headless-shell` in absolute `PATH` folders).
 3. If any site has no private address, Offline Mode is read from the runtime: on, the dialog says the run is a
    one-time exception; unreadable, nothing starts.
 4. Only after **Start** in the native dialog does the program start, with `--approval-pipe` and each value joined to
@@ -216,8 +238,8 @@ toward its "opened three times" limit.
 
 SCOUT_MEASURED_PLACEHOLDER
 
-**Report.** `RunReport`: task, answer, stop reason (`done`, `step_budget`, `time_budget`, `failures`,
-`model_error`, `browser_error`), every step (action, outcome, approval asked and answer, URL, refused writes),
+**Report.** `RunReport`: answer, stop reason (`done`, `step_budget`, `time_budget`, `failures`,
+`model_error`, `browser_error`: the report then still holds every step until the browser ended), every step (action, outcome, approval asked and answer, URL, refused writes),
 approvals asked and granted, writes let through, pop-ups closed, downloads (state, bytes, SHA-256). Text typed into
 a password field shows as `***`. Since `NTI-134`: `scouted` (the path of every page the scout read), `scout_map`
 (a site map was shown), `scout_best` (the page the hint named) and `scout_blocked_writes` (what scouted pages tried
@@ -237,10 +259,12 @@ direction-changing characters, and try to reach private addresses. The model's r
 | Prompt injection in page text | Page content is labelled as website content; it cannot widen the allow-list or approve anything; tested with an injected "SYSTEM NOTICE" page | OWASP LLM01 |
 | Element swapped between reading and acting | Re-probe right before each action; tag and caption must match | CWE-367 (TOCTOU) |
 | Page monkeypatches DOM functions the agent uses | Agent code runs in its own isolated world; only compile-time constant functions, arguments passed as JSON | CWE-94 |
-| Pop-ups running outside the gate | Closed while paused; stray pages closed after each action | CWE-1021 |
+| A page script sends data past the gate by WebSocket, service or shared worker, or a frame inside a frame | WebSocket connections go to a gated proxy port, no new one is let in when an approved action ends, and the open ones are cut within five seconds; service workers and nested frames get the gate while paused, a service worker also when its tab has moved on; shared workers are switched off | OWASP LLM06, NIST AC-3, AC-4, CWE-362 |
+| WebRTC sends UDP to an address that is not on the allow-list | No UDP that the proxy does not carry; TURN over TCP goes through the proxy and its allow-list | CWE-918, NIST SC-7 |
+| Pop-ups running outside the gate | Switched off at launch; stray pages closed after each action | CWE-1021 |
 | Download path tricks and big files | Downloads denied unless approved and a 0700 folder is set; file named by the browser's random id; 64 MiB cap | CWE-22, CWE-400 |
 | Approval question that reads differently from the action | Page text in questions loses control, zero-width, bidi and tag characters | CWE-451, CWE-150 |
-| Secrets in logs | Typed passwords replaced by `***` in the report and the prompt history; card key from the OS CSPRNG, never stored | CWE-532, NIST SC-13 |
+| Secrets in logs | Passwords typed into a password field replaced by `***` in the report's steps and the prompt history. The report leaves out the task text and has `***` for a typed password in every field, addresses included, whatever way the page escaped it there (since 2026-12-22); approval questions hide it too. Long texts are shortened only after that. Still never write a password into the task: the command line and the model see it; card key from the OS CSPRNG, never stored | CWE-532, NIST SC-13 |
 | Runaway loops and huge pages | Step, time and consecutive-failure budgets; caps on elements (150), state text (2,000), extract (8,000), model reply (16 KiB), task (4,000) | CWE-400, CWE-834 |
 | A model loop spends the budget or undoes its own step (`NTI-132`) | Loop guards refuse a no-op repeat, a toggle undo, a third identical step and a fourth arrival on one page before anything runs; refusals count toward the consecutive-failure budget; the guards can only refuse, so every step that runs still passes all checks above | CWE-834, CWE-400, OWASP LLM06 |
 | A model probes unlinked paths on a site (forced browsing, `NTI-132`) | A `navigate` to a same-site address that no page in the run showed (and the task did not name) is refused before the browser asks for it; other sites still go to the broker allow-list, which stays the real boundary | CWE-425, CWE-918, NIST AC-3 |
@@ -345,8 +369,16 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 - A 7B planner on a 4-CPU machine takes about 2.8 minutes per task (20 tasks in 56 minutes).
 - Risk words are English only; a purchase button in another language is caught by the write gate (its POST is
   blocked and repeating it asks), not by the word list.
-- GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped.
-  Keep `--allow` narrow.
+- The write gate lowers the risk of an unwanted change, it does not remove it. Keep `--allow` narrow and use an account
+  that may see and do little.
+- GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped, and
+  a page script can put data into the address of a GET to an allowed site. Keep `--allow` narrow.
+- A page that works only over a WebSocket (a live chat, a live price list) shows no live data, because its connection is
+  refused. Repeating the click asks you, and the connection then lives for that one action, up to five seconds longer.
+- Some writes cannot be approved, and the agent then says only that the browser blocked them: a checkbox that saves itself
+  when it is clicked (a second click would undo the first), a text typed into a password field, and data that a page sends
+  long after the action, when it has already settled.
+- The report masks a password only after the agent typed it into a password field, and only from three characters on.
 - Route memory (`NTI-77`) saves model calls only on steps that need no typing and no approval; a site whose pages
   change layout between visits (live prices, rotating banners with links) gets new states and replays less. A wrong
   answer is remembered like a right one until `--forget-route`. No screenshots are kept (privacy rule of the atlas).
@@ -362,10 +394,11 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
   harmless is not protected by the scout's allow-list; keep `--allow` narrow or use `--no-scout` there. The scout
   helps the model reach the right page; it does not help with what comes after (counting entries over two list
   pages still fails with the 7B).
-- Desktop (`NTI-78`): Linux and macOS only (on Windows, use `nexus-browse` inside WSL); downloads are always refused;
+- Desktop (`NTI-78`): Linux and macOS only. On Windows the card says so and **Start** is off (use `nexus-browse` inside
+  WSL), and the Windows installer does not carry the program. On every system: downloads are always refused;
   one run at a time; the panel shows the report after the run, not each step live; the `NTI-PC-78` click-through on a
   real desktop is still to do.
-- Linux/macOS only (the broker uses the DevTools pipe on fds 3/4); Windows is refused.
+- Linux/macOS only (the broker uses the DevTools pipe on fds 3/4); on Windows `nexus-browse` says so and ends.
 
 ## 7. Troubleshooting
 
@@ -389,7 +422,10 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | The hint names the wrong page (`NTI-134`) | The scout matches words. Use the page's own words in the task, name the address in the task, or run with `--no-scout`. The hint is shown at most three times and the model may ignore it. |
 | `scout_blocked_writes` is not empty (`NTI-134`) | A page the scout read tried to send data by itself (often an analytics beacon). The write gate refused it; nothing left the browser. |
 | Desktop: "Start the NEXUS runtime on Home first" | The model runs on the NEXUS runtime; start it on Home, then press Start again. |
-| Desktop: "The nexus-browse program was not found" | Install the CLI tools next to NEXUS Desktop, or set `NEXUS_BROWSE_BIN` to the absolute path of `nexus-browse`. |
+| Desktop on Windows: "The browser agent runs on Linux and macOS for now" | Use `nexus-browse` inside WSL, with a Chromium installed there. |
+| "the browser did not start (the browser ended)" | The program at `--chromium` started and ended at once: it is not a Chromium, a library is missing, or Chromium was started as root. Start it by hand once to see its own message. |
+| "the browser did not start (could not start the browser)" | The file at `--chromium` cannot be run on this computer (wrong processor type, or not a program). |
+| Desktop: "The nexus-browse program was not found" | Installers for Linux and macOS made with `--services` carry it since 2026-12-22, so install a newer one. Otherwise build `nexus-browse` from this repository (`cargo build --release -p nexus-proxy --bin nexus-browse`) and set `NEXUS_BROWSE_BIN` to its absolute path, or put the program next to NEXUS Desktop. |
 | Desktop: "No Chromium was found" | Install Chromium, or set `NEXUS_CHROMIUM` to the browser's absolute path. |
 | Desktop: "The runtime did not say whether Offline Mode is on" | Restart the runtime on Home; a run that only uses private addresses does not need this answer. |
 | Desktop: run "Failed", "sent something this app does not understand" | The `nexus-browse` program is older than the app (no `--approval-pipe`); install the matching version. |
@@ -423,8 +459,11 @@ No new third-party crate entered `Cargo.lock` (`NTI-77` adds only the `nexus-emb
 | `HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44` | `NTI-132` second held-out set (10 new tasks behind More > Company), guards on | **fail, 0/10** (needs 8), 80 model calls |
 | `HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716` | `NTI-134` third held-out set (10 new tasks behind More > Community), guards and page-finding notes on, 7B in the cloud | **fail, 0/10** (needs 8), 73 model calls; the two-level menu path was never followed |
 | `HistoryTest/runs/2026-12-13_095518Z_browser-agent-gate_75f6a44` | the same set with `NEXUS_BROWSER_AGENT_NO_GUARDS=1` (A/B) | **partial, 0/8** (stopped by a session time limit): the guards are not the cause |
+| `HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d` | `no_page_script_sends_around_the_write_gate`, `a_websocket_waits_for_the_persons_yes_like_any_other_write`, the report without the task, and the other browser tests, in the headless shell and in full Chrome 159; whole `nexus-proxy` suite | pass (5 model gates ignored) |
+| `HistoryTest/runs/2026-12-22_180141Z_browser-agent_32df4c1` | Repeating an action on a page that shows nothing, a site that answers a WebSocket late, the next page's own writes, a service worker after its tab moved on, `keepalive`, `fetchLater`, `ping` and `report-uri`, a browser that ends during a run, passwords in every escaped form; full Chrome and the headless shell; whole `nexus-proxy` suite | pass (5 model gates ignored); Windows not run |
 | `HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4` | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | `HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4` | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |
+| `HistoryTest/runs/2026-12-22_171218Z_browser-agent_2e6e6a9` | Why a browser does not start (real `nexus-browse`), Windows named as the reason, the app's own `bin/` folder searched first, the installer's program list; the browser tests again with a real Chromium | pass; Windows, macOS and a finished installer not run |
 
 The 20-task gate is met since `NTI-132` (18/20, 2026-12-13); the second held-out set is not (0/10, row `NTI-134`), and the third held-out set written for `NTI-134` is not either (0/10 on 2026-12-22, `gate_held_out_three_ten_tasks_with_a_local_model`).
 Earlier: 16/20 and held-out 6/10 after `NTI-87`. `NTI-87` adds the fixes (relative links resolved against the current page and checked against the

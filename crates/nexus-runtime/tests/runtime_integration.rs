@@ -2457,25 +2457,28 @@ async fn isolation_route_reports_profiles() {
             .expect("no-network declared for every target");
         if body["linux_enforced"] == true {
             assert_eq!(socket_layer["enforced"], true);
-            assert_eq!(
-                targets["cpu-parser"]["denied_syscalls"]
-                    .as_array()
-                    .unwrap()
-                    .len(),
-                13
-            );
-            assert_eq!(
-                targets["gpu-helper"]["denied_syscalls"]
-                    .as_array()
-                    .unwrap()
-                    .len(),
-                7
-            );
+            let denied = targets[key]["denied_syscalls"].as_array().unwrap();
+            // socket, io_uring_setup and ptrace are refused in both profiles.
+            for nr in [41, 425, 101] {
+                assert!(denied.contains(&nr.into()), "{key} call {nr}");
+            }
+            // open, openat, creat, openat2, rename and execve in the parser's, not in the GPU helper's.
+            for nr in [2, 257, 85, 437, 82, 59] {
+                let refused = denied.contains(&nr.into());
+                assert_eq!(refused, key == "cpu-parser", "{key} call {nr}");
+            }
+            // Only the parser has a list of what works instead of what does not: read is on it, open is not.
+            let allowed = &targets[key]["allowed_syscalls"];
+            assert_eq!(allowed.is_array(), key == "cpu-parser", "{allowed}");
+            if let Some(allowed) = allowed.as_array() {
+                assert!(allowed.contains(&0.into()) && !allowed.contains(&2.into()));
+            }
         } else {
             assert_eq!(socket_layer["enforced"], false);
             assert!(socket_layer["note"].as_str().unwrap().len() > 5);
         }
     }
+    assert_eq!(body["first_unreviewed_syscall"], 463);
     // The platform declarations are pure data on every build.
     assert!(body["windows_job_object_limits"].as_array().unwrap().len() == 4);
     assert!(body["macos_sandbox_exec_profile"]
@@ -7040,6 +7043,11 @@ mod serving_supervisor {
             "seccomp filter mode"
         );
         assert_eq!(proc_status(cpu, "NoNewPrivs:").as_deref(), Some("1"));
+        assert_eq!(
+            proc_status(cpu, "Seccomp:").as_deref(),
+            Some("2"),
+            "a program that does not imprison itself has a filter all the same"
+        );
         let listed = sup.list();
         let iso: Vec<_> = listed["helpers"]
             .as_array()

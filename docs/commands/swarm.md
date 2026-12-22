@@ -27,13 +27,14 @@ the node key; it sends nothing on the network itself. The swarm runs inside `nex
 **Environment:** `NEXUS_SWARM_SETTINGS` (settings file); `NEXUS_SWARM_NETWORK=0` keeps the server's swarm off; `NEXUS_SWARM_PRIVATE_SERVERS=1` (**INSECURE — DEV ONLY**) lets pinned rendezvous/relay servers sit at private LAN addresses (see `docs/configuration/environment-variables.md`)
 whatever the file says. Without it the file is `swarm.json` in the per-user NEXUS
 folder (the growth-limits folder: `%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` or `~/.config/nexus/`
-elsewhere).
+elsewhere). A NEXUS Desktop copy started with `--nexus-data-dir=<folder>` keeps its own file at
+`<folder>/peer-swarm/swarm.json`; name it with `--settings` to look at or change that copy.
 
 ## Global options
 
 | Option | Type | Default | What it does |
 |---|---|---|---|
-| `--settings` | path | `NEXUS_SWARM_SETTINGS` or the per-user `swarm.json` | Settings file to read and write. The node key lives in `swarm/identity.pk8` next to it. |
+| `--settings` | path | `NEXUS_SWARM_SETTINGS` or the per-user `swarm.json` | Settings file to read and write. The node key lives in `swarm/identity.pk8` next to it. A folder that does not exist yet is made readable by its owner only (CWE-732); an existing one keeps its permissions, so name only a folder that nobody else can write. |
 
 ## `status`
 
@@ -101,8 +102,9 @@ allowed); at most 16.
 
 ## `identity`
 
-Creates the node key on first use (Ed25519, folder mode 0700, file mode 0600 on Unix, never overwritten) and prints the
-node id. Running it again prints the same id. The private key never leaves the file.
+Creates the node key on first use (Ed25519; folder and file readable by their owner only: 0700 and 0600, on Windows an
+owner-only access list; never overwritten) and prints the node id. Running it again prints the same id. The private key
+never leaves the file.
 
 ## HTTP routes
 

@@ -71,8 +71,16 @@ static SEQ: AtomicU64 = AtomicU64::new(0);
 /// Clears [`BUSY`] when a job ends, also when it panics.
 struct Busy;
 impl Busy {
+    /// Takes the lock, or `None` while a job holds it.
     fn take() -> Option<Busy> {
-        (!BUSY.swap(true, Ordering::SeqCst)).then_some(Busy)
+        // SECURITY: a guard is made only when the lock was free. `then_some(Busy)` made one in any case, and dropping
+        // it again freed the lock of the job that was running, so a third request could start beside it (CWE-362,
+        // CWE-667; fixed 2026-12-22).
+        if BUSY.swap(true, Ordering::SeqCst) {
+            None
+        } else {
+            Some(Busy)
+        }
     }
 }
 impl Drop for Busy {
@@ -284,7 +292,7 @@ pub fn commons_scores(sd: &Path) -> std::collections::HashMap<String, hub::Commo
 /// Asks the hub for its embodied commons scores and stores them; returns how many were kept. A hub without a
 /// commons (404) or one closed to this key (401, 403) clears the stored scores and gives 0.
 async fn refresh_commons(
-    c: &reqwest::Client,
+    c: &nexus_tls::RoutedClient,
     sd: &Path,
     s: &HubSettings,
     key: Option<&str>,
@@ -325,13 +333,24 @@ pub fn held_revocations(sd: &Path, s: &HubSettings) -> Result<Option<Revocations
     }
 }
 
+/// The list that [`check_revoked`] asks, for a caller that looks at many items at once; `None` without a hub, without
+/// a master key, or when no list was received yet.
+///
+/// # Errors
+/// `hub_settings_unreadable`, `revocations_unreadable`.
+pub(crate) fn held_list(sd: &Path) -> Result<Option<Revocations>, String> {
+    match load(sd)? {
+        Some(s) => held_revocations(sd, &s),
+        None => Ok(None),
+    }
+}
+
 /// Refuses a revoked item or publisher, from the settings and the list stored on this computer.
 ///
 /// # Errors
 /// `revoked`, `hub_settings_unreadable`, `revocations_unreadable`.
 pub fn check_revoked(sd: &Path, cid: &str, publisher: &str) -> Result<(), String> {
-    let Some(s) = load(sd)? else { return Ok(()) };
-    match held_revocations(sd, &s)? {
+    match held_list(sd)? {
         Some(r) if r.revoked(cid, publisher) => Err("revoked".into()),
         _ => Ok(()),
     }
@@ -470,6 +489,9 @@ fn apply_revocations(sd: &Path, s: &HubSettings) -> Result<usize, String> {
         {
             st.revoked_installed.push(cid.clone());
         }
+        // CSH-46: an installed item keeps its signed manifest when the listing goes, so that the person still sees
+        // it (marked as withdrawn) and can stop and remove it. Best effort: without it only the display is poorer.
+        let _ = crate::share_installed::keep_manifest(sd, &m);
         // Without its root block a package can no longer be fetched from this computer.
         if let (Some(store), Ok(root)) =
             (&store, nexus_share::cid::Cid::parse(&v.manifest.root_cid))
@@ -676,7 +698,7 @@ pub async fn publish(
 
 /// Streams a package's CAR to the hub's mirror.
 async fn upload(
-    c: &reqwest::Client,
+    c: &nexus_tls::RoutedClient,
     s: &HubSettings,
     key: Option<&str>,
     v: &nexus_share::manifest::Verified,
@@ -725,14 +747,30 @@ async fn upload(
 /// # Errors
 /// `bad_access_key` when the environment holds something that is not a key.
 fn access_key(s: &HubSettings) -> Result<Option<String>, String> {
-    let env = std::env::var(KEY_ENV)
-        .ok()
-        .map(|k| k.trim().to_string())
-        .filter(|k| !k.is_empty());
-    match env {
-        Some(k) if hub::access_key_ok(&k) => Ok(Some(k)),
+    chosen_key(std::env::var_os(KEY_ENV), &s.access_key).map(|(k, _)| k)
+}
+
+/// The access key that counts, and the word the status shows for where it comes from (`none`, `saved` or
+/// `environment`): the environment's, unless that is unset or empty, else the saved one.
+///
+/// # Errors
+/// `bad_access_key` when the environment holds something that is not a key.
+///
+/// # Security
+/// A set but unusable variable never falls back to the saved key: the person asked for another one (CWE-636). The
+/// status word and the key come from this one decision, so the status cannot name the wrong source; the key itself is
+/// never part of an error, a status or a log line (CWE-532).
+fn chosen_key(
+    env: Option<std::ffi::OsString>,
+    saved: &str,
+) -> Result<(Option<String>, &'static str), String> {
+    // Text that is not UTF-8 becomes a replacement character here, which the key check below refuses.
+    let env = env.map(|k| k.to_string_lossy().trim().to_string());
+    match env.filter(|k| !k.is_empty()) {
+        Some(k) if hub::access_key_ok(&k) => Ok((Some(k), "environment")),
         Some(_) => Err("bad_access_key".into()),
-        None => Ok(Some(s.access_key.clone()).filter(|k| !k.is_empty())),
+        None if saved.is_empty() => Ok((None, "none")),
+        None => Ok((Some(saved.into()), "saved")),
     }
 }
 
@@ -781,14 +819,8 @@ fn status_of(sd: &Path) -> Value {
         Err(e) => return json!({"set": false, "error": e}),
     };
     let st = load_state(sd, &s);
-    let key = match access_key(&s) {
-        Ok(None) => "none",
-        Ok(Some(_)) if s.access_key.is_empty() || std::env::var_os(KEY_ENV).is_some() => {
-            "environment"
-        }
-        Ok(Some(_)) => "saved",
-        Err(_) => "invalid",
-    };
+    let key =
+        chosen_key(std::env::var_os(KEY_ENV), &s.access_key).map_or("invalid", |(_, from)| from);
     let authority = s.has_authority().then(|| match held_revocations(sd, &s) {
         Ok(r) => json!({
             "url": s.revocations_url,
@@ -1026,4 +1058,60 @@ pub async fn handle_publish(
         Json(json!({"ok": true, "started": true})),
     )
         .into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One hub job at a time, also after a request was turned away.
+    #[test]
+    fn a_refused_request_does_not_free_the_lock() {
+        let busy = Busy::take().expect("no other test takes the lock");
+        for _ in 0..3 {
+            assert!(Busy::take().is_none(), "the running job keeps the lock");
+        }
+        drop(busy);
+        assert!(Busy::take().is_some(), "free again when the job has ended");
+    }
+
+    /// PC finding CSH-PC-3b (3): the status names the key that is really used. An empty variable counted as "from the
+    /// environment" although the saved key was used.
+    #[test]
+    fn the_status_names_the_key_that_counts() {
+        let (saved, given) = ("saved-key-1234", "given-key-5678");
+        let ask = |env: Option<&str>, saved: &str| chosen_key(env.map(Into::into), saved);
+        let some = |k: &str| Some(k.to_string());
+        for unset in [None, Some(""), Some("  \n")] {
+            assert_eq!(ask(unset, saved), Ok((some(saved), "saved")), "{unset:?}");
+            assert_eq!(ask(unset, ""), Ok((None, "none")), "{unset:?}");
+        }
+        for s in ["", saved] {
+            assert_eq!(ask(Some(given), s), Ok((some(given), "environment")));
+            assert_eq!(
+                ask(Some(" given-key-5678\n"), s),
+                Ok((some(given), "environment"))
+            );
+            // SECURITY: a variable that is not a key is refused, and the saved key is not used instead (CWE-636).
+            for bad in ["short", "two words here", "schl\u{fc}ssel-1234"] {
+                assert_eq!(
+                    ask(Some(bad), s),
+                    Err("bad_access_key".to_string()),
+                    "{bad}"
+                );
+            }
+        }
+    }
+
+    /// Text in the environment that is not UTF-8 is not a key either.
+    #[cfg(unix)]
+    #[test]
+    fn a_key_that_is_not_text_is_refused() {
+        use std::os::unix::ffi::OsStringExt;
+        let raw = std::ffi::OsString::from_vec(b"given-key-\xff\xfe-5678".to_vec());
+        assert_eq!(
+            chosen_key(Some(raw), "saved-key-1234"),
+            Err("bad_access_key".to_string())
+        );
+    }
 }

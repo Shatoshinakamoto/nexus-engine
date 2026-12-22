@@ -1,0 +1,10 @@
+tree: f5111579c2aaa037006c0ec4eb8b77eb60fa37b6
+Python 3.13.18
+$ python3 -I scripts/docs-tests.py
+PASS master_roadmap_index_check
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+exit 0

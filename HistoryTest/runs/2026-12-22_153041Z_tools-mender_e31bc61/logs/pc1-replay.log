@@ -1,0 +1,18 @@
+MENDED   docs/CHANGELOG.md: kept 1 new entries from ours and 7 from theirs (0 edited, 0 removed, 0 identical on both sides)
+MENDED   docs/SECURITY-LOG.md: kept 2 new entries from ours and 4 from theirs (0 edited, 0 removed, 0 identical on both sides)
+LEFT     docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt: not a file this tool mends
+LEFT     docs/roadmap/MASTER-ROADMAP-TOTALS.txt: not a file this tool mends
+LEFT     docs/roadmap/MASTER-UNIFIED-ROADMAP.md: not a file this tool mends
+REBUILT  HistoryTest/INDEX.csv: from the run folders
+REBUILT  HistoryTest/README.md: from the run folders
+mend: 4 mended, 3 left for you
+100644 3482c04d8c558219f5c84a922cb617a274efbe40 0	HistoryTest/INDEX.csv
+100644 829e59a5ca8923bd82c1b886362dabce6737c403 0	HistoryTest/README.md
+100644 c494b41ca78039ec2d83888eadaad64b6e98bacb 0	docs/CHANGELOG.md
+100644 317a31f20d81675201ed4dd054739eeef346609c 0	docs/SECURITY-LOG.md
+unmerged after:
+docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt
+docs/roadmap/MASTER-ROADMAP-TOTALS.txt
+docs/roadmap/MASTER-UNIFIED-ROADMAP.md
+mend: 0 tracked file(s) with conflict markers
+check exit 0

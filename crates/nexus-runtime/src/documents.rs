@@ -15,7 +15,8 @@
 //! An image-only page is recognised only when an `nx:ocr` backend exists
 //! (the `BR-40` gate); until one does the page is reported as unreadable.
 //! Vectors are accepted as data from the caller (the embedding backend
-//! supplies them, `UNX-RUN-05`/`BR-17`) - the index never computes one.
+//! supplies them, `UNX-RUN-05`/`BR-17`); the index itself computes none. The route
+//! `POST /v1/nexus/documents/embed` queues a job that does compute them.
 //! Every citation carries the chunk id, the character range and a snippet,
 //! so an answer over an ingested document names the passages it used.
 

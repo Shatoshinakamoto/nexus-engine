@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "896973ab2fe0c91c7aa88cc71f03da9c6b81395c900f2926377d13f2128b5744",
+   "size": 1897
+  },
+  "command.txt": {
+   "sha256": "cd5c746933c5cf8ad208fb73ceb3f3105414dc467a6803583a16df3e30fe7110",
+   "size": 429
+  },
+  "environment.md": {
+   "sha256": "1b7d5407cb8b4abe17011437db2420a3717c7f9e2d20baebeff2f304fca38846",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "6c059001a9fd28fd294dd3695850dfb38c26e75c97af8eae005898620034e7db",
+   "size": 4888
+  },
+  "results/out-engdiag.json": {
+   "sha256": "534b42b119d335e974a8ec8d35ab911d75f39cbcb5f32d869963a7f23902ebe8",
+   "size": 16348
+  },
+  "results/summary.txt": {
+   "sha256": "5d80c19719e7a2e2a951ce0e2b7a91925f06b3883d05d54cf4a2892988335d6c",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a61095d4b58bd2919d1d03e7824cbd211d9fd5831f4274385521fe39f65e0991",
+  "run_id": "2026-12-22_153811Z_site_8f6de58"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "6e6f1a6bf42f8283db81c3966b7840714055c14c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T15:40:09Z",
+  "dirty": false,
+  "duration_s": 44.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_154009Z_site_6e6f1a6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Update all project sites and visual labs",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site diagrams keep their signs, long formulas fit a phone",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

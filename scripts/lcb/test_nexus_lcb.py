@@ -3,12 +3,15 @@
 
 Covers: safe decoding of upstream test cases (pickle with globals refused, CWE-502), code extraction after
 reasoning, stdin and functional grading (pass, wrong answer, timeout, runtime error), a solution that tries to
-forge a pass by printing the result marker, network refusal inside the sandbox, pass@k and Wilson maths.
+forge a pass by printing the result marker, network refusal inside the sandbox, pass@k and Wilson maths, and the
+thinking cap option (sent only on request, counters of the reply filtered).
 Run: python3 -I scripts/lcb/test_nexus_lcb.py
 Dependencies: standard library only.
 """
 
+import argparse
 import base64
+import io
 import json
 import os
 import pickle
@@ -18,6 +21,7 @@ import tempfile
 import unittest
 import zlib
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -119,6 +123,56 @@ class ExtraInstruction(unittest.TestCase):
         long = L.system_message("x\n" * 1000)
         self.assertNotIn("\n", long)
         self.assertLessEqual(len(long), len(L.SYSTEM_MESSAGE) + 1 + L.MAX_EXTRA_INSTRUCTION)
+
+
+class ThinkCap(unittest.TestCase):
+    """BML-11: the thinking cap is sent only on request, and only three counters of the reply are kept."""
+
+    def call(self, reply, **options):
+        """Run `call_endpoint` with a stand-in for the network; returns (request body, result). Nothing is sent."""
+        sent = {}
+
+        class Reply(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                return False
+
+        def urlopen(request, timeout):
+            sent.update(json.loads(request.data))
+            return Reply(json.dumps(reply).encode())
+
+        args = argparse.Namespace(endpoint="http://127.0.0.1:1", model="m", api_key_env=None, max_tokens=8,
+                                  temperature=0.0, top_p=1.0, request_timeout=5, **options)
+        with mock.patch.object(L.urllib.request, "urlopen", urlopen):
+            return sent, L.call_endpoint(args, [{"role": "user", "content": "hi"}], 0)
+
+    def reply(self, **extra):
+        return {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}], **extra}
+
+    def test_field_is_sent_only_when_asked_for(self):
+        for options in ({}, {"max_think_tokens": 0}):
+            sent, result = self.call(self.reply(), **options)
+            self.assertNotIn("nexus_max_think_tokens", sent)
+            self.assertEqual(result["think"], {})
+        sent, result = self.call(self.reply(nexus_think={"tokens": 256, "cues": 0, "capped": 1}), max_think_tokens=256)
+        self.assertEqual(sent["nexus_max_think_tokens"], 256)
+        self.assertEqual(result["think"], {"tokens": 256, "cues": 0, "capped": 1})
+
+    def test_only_known_whole_numbers_are_kept(self):
+        # SECURITY: the reply is untrusted; text, floats, booleans, negative and huge numbers are dropped (CWE-20).
+        for raw in (None, "x", [1], 5):
+            self.assertEqual(L.think_counters({"nexus_think": raw}), {})
+        hostile = {"tokens": "9\nforged line", "cues": True, "capped": 1.5, "path": "../x"}
+        self.assertEqual(L.think_counters({"nexus_think": hostile}), {})
+        self.assertEqual(L.think_counters({"nexus_think": {"tokens": -1, "cues": 10**12, "capped": 2}}), {"capped": 2})
+
+    def test_out_of_range_is_refused_before_any_request(self):
+        for bad in ("-1", str(L.MAX_THINK_CAP + 1)):
+            with self.assertRaises(SystemExit):
+                L.main(["gen", "--problems", "missing", "--out", "missing", "--endpoint", "http://127.0.0.1:1",
+                        "--model", "m", "--max-think-tokens", bad])
 
 
 class SpeedTest(unittest.TestCase):

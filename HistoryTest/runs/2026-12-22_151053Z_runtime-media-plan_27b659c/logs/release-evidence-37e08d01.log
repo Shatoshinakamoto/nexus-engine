@@ -1,0 +1,102 @@
+== 1. all library tests of nexus-runtime (release)
+test result: ok. 1607 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 16.90s
+== 2. planner, hook, loader and attention tests by name
+test image_diffusion_candle::tests::live_generation_writes_a_png ... ignored
+test image_diffusion_candle::tests::adler32_matches_the_known_check_value ... ok
+test image_diffusion_candle::tests::sigmas_start_small_and_end_near_fourteen ... ok
+test image_diffusion_candle::tests::out_of_range_parameters_are_refused_before_any_work ... ok
+test image_diffusion_candle::tests::the_load_and_attention_switches_accept_one_word_each ... ok
+test image_diffusion_candle::tests::the_generator_is_deterministic_per_seed_and_roughly_normal ... ok
+test image_diffusion_candle::tests::the_png_encoder_writes_a_valid_file ... ok
+test image_diffusion_candle::tests::trailing_spacing_matches_the_reference_schedule ... ok
+test image_diffusion_candle::tests::a_folder_without_the_layout_is_not_accepted ... ok
+test image_produce::tests::backend_errors_map_to_fixed_answers ... ok
+test image_produce::tests::base64_matches_the_rfc_vectors ... ok
+test image_produce::tests::limits_are_named ... ok
+test image_produce::tests::multistep_is_chosen_only_when_asked_for ... ok
+test image_produce::tests::multistep_limits_are_named ... ok
+test image_diffusion_candle::tests::tiny_decoder_is_found_next_to_the_model_or_refused ... ok
+test image_diffusion_candle::tests::the_streamed_unet_read_matches_the_buffered_one_or_steps_aside ... ok
+test image_produce::tests::backend_choice_follows_the_installed_folders ... ok
+test image_produce::tests::samplers_map_to_the_two_native_schedulers ... ok
+test image_produce::tests::real_turbo_request_runs_through_the_plan_hook ... ok
+test image_produce::tests::real_multistep_request_goes_through_the_gates ... ok
+test image_produce::tests::sdxl_limits_allow_1024_and_refuse_out_of_range ... ok
+test image_produce::tests::sdxl_sampler_names_map_to_allow_listed_schedulers ... ok
+test media_plan::tests::a_decoder_that_is_not_loaded_yet_is_counted ... ok
+test media_plan::tests::a_refusal_names_the_largest_square_that_fits ... ok
+test media_plan::tests::an_attempt_that_never_reports_back_becomes_a_failure ... ok
+test media_plan::tests::default_decoder_is_filled_in_and_cells_are_counted ... ok
+test media_plan::tests::each_stage_is_corrected_alone ... ok
+test media_plan::tests::one_step_jobs_calibrate_encode_and_step_together ... ok
+test media_plan::tests::proofs_and_failures_dominate_correctly ... ok
+test media_plan::tests::requests_outside_the_engine_limits_are_refused ... ok
+test media_plan::tests::proofs_respect_the_decoder_head_start ... ok
+test media_plan::tests::sliced_attention_is_priced_by_its_own_curves ... ok
+test media_plan::tests::the_frontier_stays_small ... ok
+test media_plan::tests::the_ladder_prefers_the_same_picture_and_asks_before_changing_it ... ok
+test media_plan::tests::the_plan_serialises_without_paths ... ok
+test media_plan::tests::the_shipped_law_is_fitted_and_sane ... ok
+test media_plan::tests::the_sliced_rung_needs_permission_and_is_reported ... ok
+test media_plan::tests::unknown_json_fields_are_refused ... ok
+test media_plan::tests::unmeasured_engines_say_so ... ok
+test media_plan::tests::verdict_follows_the_free_memory ... ok
+test media_plan_hook::tests::a_job_that_does_not_fit_is_refused_before_anything_is_written_or_loaded ... ok
+test media_plan_hook::tests::forcing_overrides_the_environment_both_ways ... ok
+test media_plan::tests::state_file_round_trip_and_fail_safe_loading ... ok
+test media_plan_hook::tests::a_job_that_fits_gets_the_full_decoder_and_is_learned_from ... ok
+test media_plan_hook::tests::the_switch_accepts_fixed_words_only ... ok
+test media_plan_hook::tests::brave_tries_what_cautious_refuses_and_a_dead_job_becomes_a_failure ... ok
+test sd_blocks::fast::tests::attention_only_build_keeps_candle_convolutions ... ok
+test sd_blocks::fast::tests::bad_shapes_fail_closed ... ok
+test media_plan_hook::tests::sliced_attention_is_used_only_when_allowed_and_available ... ok
+test sd_blocks::fast::tests::exp_matches_std_within_a_few_ulp ... ok
+test sd_blocks::fast::tests::conv3_matches_candle ... ok
+test sd_blocks::fast::tests::geglu_is_bit_identical_to_candle ... ok
+test sd_blocks::fast::tests::attention_matches_candle ... ok
+test media_plan_hook::tests::the_decoder_follows_the_memory_and_the_operator ... ok
+test result: ok. 53 passed; 0 failed; 1 ignored; 0 measured; 1563 filtered out; finished in 0.01s
+== 3. one real SD-Turbo request, planner hook against the plain path
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+
+running 1 test
+hook route: cold 256 px, 2 steps, 20.4 s
+test image_produce::tests::real_turbo_request_runs_through_the_plan_hook ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1616 filtered out; finished in 54.75s
+
+== 4. live HTTP test of POST /v1/nexus/media/plan
+test media_plan_route_is_off_by_default_then_plans_and_refuses ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+== 5. format check and pinned toolchain
+fmt: no differences
+PASS
+== 6. measuring and fit script tests, mender tests
+Ran 16 tests in 0.063s
+
+OK
+Ran 28 tests in 4.917s
+
+OK
+== 7. conflict markers, coverage audit, roadmap census, documentation tests
+mend: 0 tracked file(s) with conflict markers
+OK   38 features, 561 routes (68 proxy + 493 runtime), 13 CLI commands covered.
+PASS: master-roadmap-check: 733/733 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+== 8. end-to-end tiers 1 and 2
+[FAIL] T1-F20-04 (16.6ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks: Source file crates/nexus-runtime/src/media_plan.rs missing security standar
+E2E Run Complete: total=100, passed=99, failed=1, duration=14263.5ms
+rc=1

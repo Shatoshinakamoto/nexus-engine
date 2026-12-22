@@ -65,7 +65,8 @@ Assets: the runtime process, the person's files and network, the document index.
 | Control | Where | Standard |
 |---|---|---|
 | The parser runs in a separate process, never in the runtime | `convert_isolated` | UNX-SR-07, NIST SC-39, CWE-250 |
-| Helper installs a seccomp filter (no `open`/`openat`/`unlink`/`execve`/network) after reading stdin and before parsing; aborts if it cannot | `run_helper_main` → `isolation::self_imprison` | NIST SC-7, SC-39, CWE-250 |
+| Helper installs a seccomp allow-list after reading stdin and before parsing: only its memory, threads, clocks and open pipes keep working, every other system call is refused; aborts if it cannot | `run_helper_main` → `isolation::self_imprison`, [`syscall_policy.rs`](../files/helper-sandbox-calls.md) | NIST SC-7, SC-39, AC-6, CWE-250, CWE-184 |
+| Until then a second filter already refuses the network, io_uring, other processes and every file change | `isolation::pre_exec_plan` | NIST SC-39, CWE-693 |
 | Imprisonment is observed (a file open must fail) and an answer from a helper that could still open files is refused | `run_helper_main`, `parse_answer` | CWE-693 |
 | Parent applies no-new-privs, die-with-parent, 2 GiB address space, 600 s CPU, zero file-size, 64 handles; refuses to spawn where it cannot enforce them | `isolation::pre_exec_hardening`, `require_spawn_hardening` | CWE-400, CWE-636 |
 | Input capped at 32 MiB on both sides, Markdown at 16 MiB (refused by name, never cut), answer read capped, wall-clock timeout with kill | `doc_convert.rs` | CWE-400 |
@@ -327,7 +328,7 @@ sequenceDiagram
   JPX, Group 3, predictors, indexed colours) are named `unsupported-image-filter` / `unsupported-color-space`.
 - **Code:** `crates/nexus-runtime/src/doc_ocr.rs` (helper side `collect_pages`, parent side `OcrTool`, `stitch`),
   `doc_convert.rs` (`convert_isolated_with`, `ocr_fallback`, answer fields `page_texts` / `ocr_images` /
-  `ocr_skipped`), `isolation.rs` (`OCR_TOOL_DENIED`, `pre_exec_plan_denying`, `with_extra_rlimits`).
+  `ocr_skipped`), `isolation.rs` (`pre_exec_plan_read_only`, `with_extra_rlimits`).
 - **Every caller gets it**: the `nexus-docconv` CLI, `POST /v1/nexus/documents/ingest`, catdb teach and site learning
   all go through `convert_isolated`, which turns the fallback on when Tesseract is found.
 - A page the converter flags but that has no image (pdf-inspector sometimes doubts a real text page) is named
@@ -338,17 +339,17 @@ sequenceDiagram
 
 | Threat | Control | Standard |
 |---|---|---|
-| A crafted image exploits the image decoder | The PDF is still parsed only in the imprisoned helper (no files, no exec, no network); decoding happens in Tesseract, a separate child: no-new-privs, die-with-parent, seccomp denying the network family, file delete/rename/link/mkdir/truncate/chmod/chown and ptrace (`OCR_TOOL_DENIED`), best-effort user+network namespaces, `RLIMIT_FSIZE 0` (no byte can be written to any file), `RLIMIT_AS 2 GiB`, `RLIMIT_CPU 120 s`, `RLIMIT_NOFILE 64`, empty environment, cwd `/` | UNX-SR-07, NIST SC-39, CWE-250 |
+| A crafted image exploits the image decoder | The PDF is still parsed only in the imprisoned helper (no files, no exec, no network); decoding happens in Tesseract, a separate child: no-new-privs, die-with-parent, the read-only seccomp filter (no network, no io_uring, no other processes, no file changes, files open for reading only; `Sandbox::ReadOnly`), best-effort user+network namespaces, `RLIMIT_FSIZE 0` (no byte can be written to any file), `RLIMIT_AS 2 GiB`, `RLIMIT_CPU 120 s`, `RLIMIT_NOFILE 64`, empty environment, cwd `/` | UNX-SR-07, NIST SC-39, CWE-250 |
 | A hostile program is run instead of Tesseract | Absolute path from `NEXUS_TESSERACT_BIN` (a regular file) or the fixed `/usr/bin/tesseract`, `/usr/local/bin/tesseract`; never `PATH` or the working folder | CWE-426, CWE-427 |
 | Argument injection through the language | `NEXUS_DOCCONV_OCR_LANG` must be `[a-z_]{3,16}` words joined by `+` (at most 4); anything else turns OCR off | CWE-88 |
 | Decompression or size bombs | Pixel count (80 M), side (60,000), inflate output capped to the exact image size, 8 MiB per image, 24 MiB of images per document, 300 OCR pages, 1 MiB text per page, 120 s per page plus the overall timeout | CWE-400, CWE-409 |
 | Forged or confusing output | Answer re-validated (version, label, converter, imprisonment); OCR text has control characters removed; reason codes are fixed words; OCR pages are marked, never passed off as a text layer | CWE-117, CWE-150, CWE-345 |
 | Pages silently lost | Every page that could not be read is named in the Markdown with its reason | NIST SI-10 |
 
-**Residual risk:** seccomp on syscall numbers cannot see `open` flags, so a compromised Tesseract could still create
-an empty file where the user may write (it cannot put content in it, delete, rename or move anything). It can also
-`exec` other programs, which inherit the same jail. A mount namespace or Landlock (`path-confinement`, kernel
-dependent) would close both; tracked in the security log.
+**Residual risk:** a compromised Tesseract can still read files that the person can read (it has no network to send
+them to, but it could put them into the recognised text), and `exec` other programs, which inherit the same jail. A
+mount namespace or Landlock (`path-confinement`, kernel dependent) would close both; tracked in the security log.
+Creating an empty file, which the filter allowed until 2026-12-22, is refused now.
 
 ### 10.4 How to use it
 
@@ -440,7 +441,19 @@ on unseen layouts.
      never count. Since `NTI-149` these rules are the fallback, not the main path (11.8 has the comparison).
    - **Title:** when it is missing, dropped, or only says "Press release", the document's own headline or subject
      line is used.
-6. The block ends with `generated: "local-model <id>"`.
+6. Titles no list knows (`NTI-151`). An abbreviation with a dot or an ordinal sign ("Geom.", "Dña.", "Eng.º") and
+   an article ("The Reverend ...") in front of a name are cut by their shape. For every remaining author of three
+   or more words (at most three per document) the model gets one more short question
+   (`front_matter::title_prompt`): which words are a title, rank, office or degree, and which are the name. The
+   answer is accepted only when it is the same name with whole words removed and at least two words left
+   (`front_matter_signers::trimmed_to`); otherwise, or when the request fails, the name stays as it was. A given
+   name that is also a title word (Dean, Earl, Prince, Duke, King, Bishop ...) is never cut.
+7. The organisation (`NTI-152`). When the first answer has no organisation that the document contains, or the document
+   is a report, an invoice or a letter (they usually name a customer too), the model gets one more question
+   (`front_matter::organisation_prompt`): every organisation in the text with its role. At most 20 are read. The first
+   answer stays unless the document does not contain it, or the list calls it a client and names an issuer. A listed
+   organisation is taken out of the authors. A failed request leaves the first answer as it was.
+8. The block ends with `generated: "local-model <id>"`.
 
 ```yaml
 ---
@@ -459,9 +472,11 @@ dropped: [authors]
 
 | Threat | Control | Reference |
 |---|---|---|
-| Document text sent off the machine | `--fm-endpoint` must be `http(s)` to a loopback host without user info; anything else exits 64; the client is `nexus_tls::http_client` with a 300 s timeout | NIST SC-7, CWE-918 |
+| Document text sent off the machine | `--fm-endpoint` must be `http(s)` to a loopback host without user info; anything else exits 64. Since 2026-12-22 the client uses no proxy (whatever `HTTP_PROXY` or `ALL_PROXY` say), follows no redirect, checks the address again and pins `localhost` to 127.0.0.1 and ::1; 300 s timeout. Before that date a proxy setting or a redirect received the text (`docs/SECURITY-LOG.md`) | NIST SC-7, CWE-918, CWE-200, CWE-441, CWE-601 |
 | The model invents a value | every kept name, title, organisation and date must be found in the document; others are dropped and named | OWASP LLM09 |
 | A hostile or wrong role makes someone an author | roles only choose CANDIDATES; each must still be a personal name found in the document, and at most 40 people and 10 authors are read | CWE-20, CWE-400, OWASP LLM09 |
+| The title question lets the model rewrite a name | its answer may only remove whole words from a name that is already grounded; two words must remain; at most 3 questions per document, 64 tokens each; the name enters the question as a JSON string | OWASP LLM09, CWE-20, CWE-400, CWE-116 |
+| The organisation question brings in a name the document does not have | the name must be in the document and is grounded again; at most 20 entries, one question per document | OWASP LLM09, CWE-20, CWE-400 |
 | Hostile model output | serde_json only, allow-listed shapes and lengths, control characters removed; answer body capped (1 MiB) | CWE-20, CWE-400, OWASP LLM05 |
 | A title adds YAML keys or ends the block | every value is a double-quoted, escaped scalar; newlines and tabs become spaces | CWE-116 |
 | A failed model call silently drops the block | the conversion is refused (exit 2) instead of writing a document without the block the person asked for | CWE-754 |
@@ -482,17 +497,28 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 
 ### 11.6 Limitations and known risks
 
-- **Gate met, narrowly** (2026-12-22, set 5, `NTI-149`): 93.1% field accuracy (target 90%) and authors 85.4%
-  (41 of 48; target 85%, so the margin is one document); see 11.8. Six of the seven author misses are the right
-  person with a title the tidy-up does not know ("Dña.", "Captain", "Geom.", "Maître", "Lady", "The Reverend"); one
-  is a company returned as the author of an invoice. Follow-up: plan row `NTI-151`.
-- Only the first 3,000 characters are read: a date or author on the last page of a long document is missed.
+- **Latest gate not met, by one document** (2026-12-22, set 7, `NTI-152`): authors 89.6% (43 of 48; target 90%).
+  Organisation 91.7% (target 85%) and overall 90.6% (target 90%) are met; see 11.8.
+- Wrong authors that remain: a company named after "Studio Associato", an illustrator beside the writer, minutes with
+  the administrator who only spoke in place of the chair who signed, and the customer on an invoice without a person.
+  Follow-up: plan row `NTI-153`.
+- A date is dropped when it is written with an ordinal ("1° luglio 2025"), as day-month-year with hyphens
+  ("31-10-2025"), and in one more document of set 7 (`NTI-153`).
+- **A harmless document can be refused.** The runtime's broad child-safety word screen, which can be switched off
+  (`docs/features/child-safety-broad-screen.md`), refused a Spanish festival notice that has "menores de 18 años" and
+  "Asociación Cultural Sexta Cuerda": "Sexta" (sixth) begins with "sex". The conversion then stops with
+  `front-matter-model-status:400`. Follow-up: plan row `NTI-154`.
+- A title that is also a usual given name ("Bishop Carter Lane", "Earl Thomas Reed") stays in front of the name.
+- The model reads only the first 3,000 characters. The document rules also read the last 1,500 characters, so they can
+  find a signer at the end; anything between those two parts is missed.
 - Grounding checks that a value is IN the document, not that it is the RIGHT value (a recipient's name is grounded
   but wrong); type and language are not grounded.
-- About 50 s per document on 4 CPU cores with a 7B model (p50 48 s, p95 66 s; 194 CPU-seconds per document; the
-  runtime holds about 8 GiB, 13 GiB at its peak while loading). Listing the people costs about 6 s per document
-  more than prompt v3 (45 s); the 1.5B model is faster but scored 80% on set 1. The document rules add no
-  measurable time.
+- Set 7 took 93 s per document (p50 88 s, p95 169 s) with the organisation question. The question itself
+  takes about 20 s; why the rest was slower than set 6 was not established.
+- Before that question: about 59 s per document on 4 CPU cores with a 7B model (set 6: p50 60 s, p95 79 s; 225 CPU-seconds per document;
+  the runtime holds about 8 GiB, 13 GiB at its peak while loading). Set 5 took 51 s before the title question was
+  added; the documents differ, so the difference is only a rough cost of that question. The 1.5B model is faster
+  but scored 80% on set 1. The document rules add no measurable time.
 - `catdb teach` does not call it yet (off by default anyway).
 
 ### 11.7 Troubleshooting
@@ -502,11 +528,14 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
 | `--fm-endpoint must be a loopback http(s) URL` (exit 64) | the endpoint is not on this machine | use `127.0.0.1`, `[::1]` or `localhost` |
 | `refused: front-matter-model-unreachable` (exit 2) | the runtime is not running, or is offline | start it; `POST /v1/nexus/offline {"offline_mode":false}` |
 | `refused: front-matter-model-status:404` | the runtime does not know the model id | use the id from `GET /v1/models` |
+| `refused: front-matter-model-status:400` | the runtime refused the text, for example by a safety screen | see the runtime's log for the rule; 11.6 has a known false flag |
 | `refused: front-matter-bad-model` | the id has characters outside `[A-Za-z0-9._:-]` | use the id as listed |
 | many `dropped:` fields | the model wrote values the document does not contain | normal for scans and short notes; check the document |
 
 ### 11.8 Test evidence
 
+- Privacy test `crates/nexus-runtime/tests/front_matter_stays_local.rs` (proxy variables set, redirects offered,
+  addresses that are not local): `HistoryTest/runs/2026-12-22_145222Z_front-matter-stays-local_2a98adb` (3 passed).
 - Unit tests in `crates/nexus-runtime/src/front_matter.rs` (parsing, shapes, grounding, YAML escaping, loopback check,
   headline fallback).
 - Gate script `scripts/research/nti105_front_matter_gate.py` with two sets: set 1 (development: 30 self-made +
@@ -541,3 +570,24 @@ Qwen2.5-7B-Instruct Q4_K_M (Apache-2.0, sha256 `65b8fcd9...1423`), weights not c
   in 8ddb5edf before any `NTI-149` code or run) is now spent. No word known only from set 5 was added to the rules.
 - `HistoryTest/runs/2026-12-22_121524Z_front-matter-nti149-unit_da57770` (16 unit tests passed: roles, people listed twice,
   addressed people, label fallback, tidy-up).
+- **Gate** `HistoryTest/runs/2026-12-22_125413Z_front-matter-nti151_aba3e5a` (7B, prompt v4 and the title question, set 6, `NTI-151`):
+  overall **92.0%**, authors **89.6%** (43 of 48, target 90%), **FAIL**; title 97.9, date 100, type 89.6,
+  organisation 75.0, language 100; 0 ungrounded values; 4/4 non-loopback endpoints refused. Run once. One title was
+  left on a name; no given name was cut. Set 6 (`tests/fixtures/nti105/heldout6.py`, 48 documents, committed in
+  60e4f1a8 before any `NTI-151` code or run) is now spent.
+- **Gate** `HistoryTest/runs/2026-12-22_171915Z_front-matter-nti152_8f76568` (7B, title and organisation
+  questions, set 7, `NTI-152`): authors **89.6%** (43 of 48, target 90%), **FAIL**; organisation 91.7, overall
+  **90.6**, title 85.4, date 91.7, type 87.5, language 97.9; 0 ungrounded values; 4/4 non-loopback endpoints refused.
+  Set 7 (`tests/fixtures/nti105/heldout7.py`, 48 documents) was written by a separate helper that did not see the
+  rules or the earlier sets, and committed in d15f186b before any `NTI-152` rule. The test recorder's one-hour limit
+  stopped the first part after 40 documents (`HistoryTest/runs/2026-12-22_161835Z_front-matter-nti152_8f76568`); their
+  saved answers were kept unread and the last 8 were asked with the same program and rules, so each document was asked
+  once. Set 7 is now spent.
+- `HistoryTest/runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e` (unit tests and the privacy test).
+- Set 6 was **not fully blind**: the shape rule accepts "º", "ª" and the article "Le", which its author knew from
+  writing set 6. Checked after the run: the title question alone cuts the title in those three documents (f08, f13,
+  f17), so the score does not depend on it. A future set should be written by someone who does not write the rules.
+- On spent sets the title step fixed all 6 title misses of set 5 and changed no author on sets 3 and 4. On 26
+  made-up names it kept 13 of 13 ordinary double given names and cut 8 of 8 titles; it cut 5 of 5 given names that
+  are also titles until the guard list was added.
+- `HistoryTest/runs/2026-12-22_134810Z_front-matter-nti151-unit_aba3e5a` (18 unit tests passed).

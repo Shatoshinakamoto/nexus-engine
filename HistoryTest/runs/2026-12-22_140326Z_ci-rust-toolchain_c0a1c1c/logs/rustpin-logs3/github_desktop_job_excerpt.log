@@ -1,0 +1,42 @@
+# Excerpt of the GitHub Actions log of job 157684319898 (NEXUS Desktop tests), run 51068970939, branch commit b77903b1, 2026-12-22. Lines 5036 to 5050 and every 'test result' line. Read with gh api repos/<owner>/<repo>/actions/jobs/<id>/logs.
+2026-12-22T13:58:33.0483169Z   CARGO_TERM_COLOR: always
+2026-12-22T13:58:33.0483421Z   RUST_BACKTRACE: 1
+2026-12-22T13:58:33.0483783Z   NEXUS_E2E_SCRATCH: /home/[REDACTED:username]/work/nexus-engine/nexus-engine/scratch/e2e_runs
+2026-12-22T13:58:33.0484170Z ##[endgroup]
+2026-12-22T13:58:33.1274708Z info: syncing channel updates for 1.100.1-x86_64-unknown-linux-gnu
+2026-12-22T13:58:33.5397143Z info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+2026-12-22T13:58:33.5400150Z info: downloading 5 components
+2026-12-22T13:58:43.3289189Z warn: the missing active toolchain `1.100.1-x86_64-unknown-linux-gnu` has been auto-installed
+2026-12-22T13:58:43.3289883Z warn: this might cause rustup commands to take longer time to finish than expected
+2026-12-22T13:58:43.3290581Z info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+2026-12-22T13:58:43.3720849Z [1m[92m    Updating[0m crates.io index
+2026-12-22T13:58:44.3259537Z [1m[92m Downloading[0m crates ...
+2026-12-22T13:58:44.4750811Z [1m[92m  Downloaded[0m aead v0.6.1
+2026-12-22T13:58:44.5044928Z [1m[92m  Downloaded[0m adler2 v2.0.1
+2026-12-22T13:58:44.5214603Z [1m[92m  Downloaded[0m block-buffer v0.12.1
+[...]
+2026-12-22T14:01:15.7787528Z test result: ok. 647 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 47.22s
+2026-12-22T14:01:15.7934126Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:15.7947063Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:15.7957952Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3379003Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+2026-12-22T14:01:16.3582609Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+2026-12-22T14:01:16.3602494Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3620632Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3639916Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3658690Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3675965Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3694424Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3713382Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3730275Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3744884Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3762906Z test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:16.3857789Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-22T14:01:16.7939531Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+2026-12-22T14:01:16.7956962Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:17.0200606Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+2026-12-22T14:01:17.0644453Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+2026-12-22T14:01:17.2324308Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+2026-12-22T14:01:17.2344401Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-22T14:01:17.8773465Z test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+2026-12-22T14:01:18.9327386Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

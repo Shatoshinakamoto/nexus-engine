@@ -1,0 +1,11 @@
+id: 2026-12-22_174832Z_desktop_45dc2be
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 333
+failed: 2
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 172.3
+commit: 45dc2be56301bb512fa76e70b63453c99fa37cfb
+machine: cloud

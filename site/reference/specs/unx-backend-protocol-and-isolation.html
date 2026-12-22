@@ -32,10 +32,10 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <details class="side-group" open><summary>Specifications <span class="count">11</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/dbrt-container.html">.dbrt container, format 2, kind dbrt-nexus-v1</a></li><li><a href="../../reference/specs/nexus-format.html">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">NEXUS Engine</a></li><li><a href="../../reference/specs/engine-protocol-v1.html">NEXUS Engine Protocol v1</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html" aria-current="page">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -176,18 +176,21 @@
 <tbody>
 <tr>
 <td><strong>CPU Parser / Sandbox Converter (<code>UNX-P1</code> / <code>UNX-P2</code>)</strong></td>
-<td>Pre-opened <code>O_RDONLY</code> input FD (+ single <code>O_RDWR</code> output FD for converter), <code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG(SIGKILL)</code>, <code>RLIMIT_AS</code> + <code>RLIMIT_CPU</code>, <code>seccomp-bpf</code> blocking <code>socket</code>/<code>connect</code>/<code>openat</code>/<code>unlinkat</code>/<code>execve</code> (+ <code>CLONE_NEWUSER | CLONE_NEWNET</code> when permitted)</td>
+<td>Pre-opened <code>O_RDONLY</code> input FD (+ single <code>O_RDWR</code> output FD for converter), <code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG(SIGKILL)</code>, <code>RLIMIT_AS</code> + <code>RLIMIT_CPU</code>, <code>seccomp-bpf</code> allow-list once the helper has started: memory, threads, clocks and the descriptors it already has (the converter may also open files for reading), nothing else (+ <code>CLONE_NEWUSER | CLONE_NEWNET</code> when permitted). Until then a filter that refuses the network, io_uring, other processes and file changes</td>
 <td>Job Object (<code>KILL_ON_JOB_CLOSE</code>, <code>JOB_MEMORY</code>, <code>ACTIVE_PROCESS = 1</code>, <code>UI_RESTRICTIONS</code>) + Restricted Token / Low-Integrity AppContainer SID with zero network capabilities (<code>internetClient</code> omitted) and explicit handle inheritance (<code>bInheritHandles</code> allow-list)</td>
 <td>Inherited FDs + <code>setrlimit</code> + <code>sandbox-exec</code> (<code>(version 1)(deny default)</code> allowing process execution and inherited FD I/O only; note Apple deprecation warning tracked per release)</td>
 </tr>
 <tr>
 <td><strong>GPU Inference / Production Helper (<code>UNX-P3</code> / <code>UNX-P9</code>)</strong></td>
-<td><code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG</code>, <code>seccomp-bpf</code> blocking <code>AF_INET</code>/<code>AF_INET6</code> <code>socket</code>/<code>connect</code>/<code>bind</code>, cgroup v2 / <code>RLIMIT</code> memory &amp; wall-clock watchdog, read-only model FDs, isolated job scratch dir</td>
+<td><code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG</code>, <code>seccomp-bpf</code> refusing every way to a network endpoint (<code>socket</code>/<code>connect</code>/<code>bind</code>, io_uring) and into other processes, cgroup v2 / <code>RLIMIT</code> memory &amp; wall-clock watchdog, read-only model FDs, isolated job scratch dir</td>
 <td>Job Object (<code>KILL_ON_JOB_CLOSE</code>, <code>JOB_MEMORY</code>) + Windows Filtering Platform / AppContainer no-network token + DACL-confined job directory; GPU DXGI/Vulkan adapter access verified compatible with Restricted Token</td>
 <td>Separate unprivileged helper process with <code>seccomp</code>-equivalent network deny, Metal access, and read-only store handles</td>
 </tr>
 </tbody>
 </table></div>
+<p>The Linux filters come from one list of call groups, <code>crates/nexus-runtime/src/syscall_policy.rs</code>; the manual is
+<a href="../files/helper-sandbox-calls.html">helper-sandbox-calls.md</a>. The wording above changed on 2026-12-22: the first version
+named single calls (<code>openat</code>, <code>unlinkat</code>, ...), and the filters built from it left other ways to the same file open.</p>
 <hr>
 <h2 id="4-threat-model-review-unx-sec-01">4. Threat-Model Review (<code>UNX-SEC-01</code>)</h2>
 <div class="table-wrap"><table>

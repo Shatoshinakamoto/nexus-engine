@@ -1,24 +1,18 @@
 ---
 title: Tutorials
-description: Follow-along tutorials that use a real NEXUS engine on your computer. Every recorded answer on these pages came from a real run.
+description: Step-by-step instructions that use a real NEXUS on your own computer. The recorded answers on these pages came from real runs.
 ---
 # Tutorials
 
-Step-by-step guides you can follow on your own computer. Each step has the exact command, what you should see, and
-a **Run against my engine** panel that sends the request to your runtime or proxy when you open this site from
-`localhost`. The grey "recorded from a real run" blocks show what the runtime returned when we ran the same step; they
-carry the date, the engine commit, and the model.
+Each tutorial is a list of steps to follow on your own computer. A step gives the command and shows what you should
+see. The blocks marked "recorded from a real run" hold what NEXUS really answered when the step was tried, with the date
+and the model.
 
-:::plain In plain English
-Start at the top. **First steps** gets the engine running and answering. **Build with the API** walks from a plain
-HTML page to a full-stack dashboard, SSE streaming, MCP tool routing + Data Airlock, mid-prompt injection, and semantic
-search. **Run and shape models** covers direct loading of GGUF/safetensors/Ollama/LM Studio models without converting,
-grounded sweeps over long documents, and the Model Workshop (growth limits, native Depth/Widen/MoE growth, TIES/DARE/SLERP
-fusion, DP-SGD LoRA adapters, Byzantine aggregation, and EU AI Act Art. 53 records). **Advanced runtime** dives into
-big-model dynamic slicing, cycle modes, Rubik's Cube scheduling, `.nxn` profiles, mid-prompt extensions (MPX), paged-KV
-batching + speculative decoding + roofline preflight, and governance (custom quorums, Cogentic proof sessions, 13 domain
-safeguards, and Ed25519-signed provenance). **The peer network** covers opt-in peer swarms, differential-privacy LoRA
-training, signed `.nxu`/`.nxz` deltas, and adapter generation rollbacks.
+:::plain Where to start
+**First steps** starts NEXUS and asks it a question. **Build with the API** makes web pages and small programs that use
+it. **Run and shape models** is about model files, long documents and changing a model. **Advanced runtime** and **The
+peer network** are for people who already run NEXUS and want to go deeper; many parts there are off until you switch
+them on, and each page says so.
 :::
 
 ## First steps
@@ -46,12 +40,15 @@ training, signed `.nxu`/`.nxz` deltas, and adapter generation rollbacks.
 ```gen pages section=tutorials group="The peer network"
 ```
 
-## Use these panels on your computer
+## The "Run against my engine" boxes
 
-The panels can only reach your engine when this site is served from your own computer, because the engine answers
-browser pages from `localhost` only. From a clone of the repository:
+Some steps have a box that sends the request to your own NEXUS. That works only when you open this site from your own
+computer, because NEXUS answers web pages from `localhost` and refuses all others. Get the repository and start the site
+there:
 
 ```sh
 node site/tools/serve.mjs --port 8080      # same security headers as the public site
-# open http://127.0.0.1:8080/tutorials/
+# then open http://127.0.0.1:8080/tutorials/
 ```
+
+On the public site, use **Copy as curl** in the box and paste the command into a terminal.

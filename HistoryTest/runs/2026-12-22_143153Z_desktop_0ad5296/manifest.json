@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cbf063d2d0f24c5d14300c8d206929ab0dfd170a5aac16bc39537e1a5b3bdcf7",
+   "size": 2128
+  },
+  "artifacts/desktop-checks.sh": {
+   "sha256": "3a332c5b3c7bc84ae0c4d2216dd7c1de8c94db4447fa8f5fc2f8e744e41e2ab9",
+   "size": 622
+  },
+  "command.txt": {
+   "sha256": "1e48f1deaa037f97140f0e4b899d90ef541ade11778b57e46590f612fa5618df",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "6bd18d26ee3397c680447f5d9df0a4746c02c5cc305338bef6e6f18fb57fe158",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "b9773935f5027da4fc51d25012ae7c2f8cfa43e6e73eccddbb4910cc8783acda",
+   "size": 146898
+  },
+  "results/summary.txt": {
+   "sha256": "fe8fb44d6a7ce781df837255c4809ad0a58e8a50611355ee3cd5692898331f10",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3510679a54921bb6e38b75d0db595bd63ce8d9b2e78395c3e43210561a33810",
+  "run_id": "2026-12-22_142259Z_share_0ad5296"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "0ad5296b8ceb1a6e09df7bbfc16523979b36e96c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T14:31:53Z",
+  "dirty": false,
+  "duration_s": 25.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_143153Z_desktop_0ad5296",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 663,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub PC fixes 3 to 5 and an own swarm folder for a desktop copy: launch plan, parity fixtures and all desktop unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

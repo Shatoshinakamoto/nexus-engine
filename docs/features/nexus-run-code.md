@@ -44,7 +44,7 @@ Exit: 0 passed, 1 failed, 2 not run.
 **In NEXUS Desktop (`NTI-89`).** In Chat, a finished answer's Python, JavaScript and shell blocks show a **Run in
 sandbox** button (other languages, help pages and answers still streaming show none). A click calls the bridge method
 `code.run {lang, code, allowNet?}` (`claude-rust/core/src/usage_run_bridge.rs`): the shell shows the **native**
-approval dialog (on Windows the button refuses before any dialog, see section 6) with the language, network setting and the code (default Cancel, audited); only "Run" continues. The
+approval dialog (on Windows the button refuses before any dialog, see section 6) with the language, network setting and the whole code (default Cancel, audited); only "Run" continues. A block that does not fit the dialog (8 pages of 12 lines) is refused, never shortened. The
 window has no field to skip the dialog. The block then runs exactly like `nexus run-code --sandbox on`: no sandbox
 means no run, no network, 60 s, output tail 16 KiB shown as plain text under the block.
 
@@ -54,7 +54,9 @@ None new. Needs `python3`, `node` or `sh` on the machine, and bubblewrap on Linu
 
 ## 6. Limitations and known risks
 
-- `--sandbox off` gives no isolation: only for code you would run yourself.
+- `--sandbox off` gives no isolation: only for code you would run yourself. The question then says "WITHOUT a
+  sandbox" and that nothing blocks the network, also when `--allow-net` is not given (since 2026-12-22; it said
+  "network off" before).
 - **Refusals are logged (2026-12-13):** a desktop Run in sandbox refused before the dialog (for example on Windows) writes an Activity entry `code.run` / `failed` / "Refused before asking: ..." without the code (NIST AU-2). Test `bridge::tests::code_run_asks_first_and_runs_only_in_the_sandbox`, run `HistoryTest/runs/2026-12-13_133309Z_cs-gate-and-run-log_3f5767b`.
 - **Windows: refused under `--sandbox on` (fail closed, 2026-12-13).** The PC check `NTI-PC-64` (at `a9935428f`,
   5 passed, 4 failed) showed the Windows Job Object only caps processes: a block wrote and read files outside its

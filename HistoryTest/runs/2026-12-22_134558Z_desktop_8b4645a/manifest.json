@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b479d743a9f99cc53a21026b9ed09ff362d78bde839276bbb563caecded3e6b4",
+   "size": 1990
+  },
+  "artifacts/desktop-checks.sh": {
+   "sha256": "d6edbccc3521619439adb84a4ee168e5b79a66788a6b7fbf272f1b5e5b49990f",
+   "size": 592
+  },
+  "command.txt": {
+   "sha256": "4141dcb143a59d89f82af045ecbb3f3aa756f172696d02147e42d5681511983d",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "bd94b86d18786a965df6c892b7feab7330ef3ac53044b8afdb7c56c53b0776cf",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "455e3149beed88383a05343b7ac985f5ac6448f432fea94486c94f3f8ab95fc0",
+   "size": 146877
+  },
+  "results/summary.txt": {
+   "sha256": "037559d2123d2df02525e2e3c61c2f218355ee01e3a9996e9395fd6aa8c63562",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9ad09c9418129dffca3fff830fdd5e367de29aeaa6c2cab85eb3932fcf47a479",
+  "run_id": "2026-12-22_134540Z_share_8b4645a"
+ },
+ "run": {
+  "area": "desktop",
+  "branch_or_pr": "main",
+  "collected_utc": "",
+  "commit": "8b4645aa3872388ff28a42c1a15f806e21c3de1c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T13:45:58Z",
+  "dirty": false,
+  "duration_s": 22.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_134558Z_desktop_8b4645a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 663,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Thread: Plan decentralized community sharing hub",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Hub PC fix 2 in the desktop window code: launch plan, parity fixtures, build and unit tests (CSH-PC-3b)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

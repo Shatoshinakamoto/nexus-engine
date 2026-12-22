@@ -1,0 +1,202 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3733b6663f39023d3e4609456ffca231edbd9113f746fccdc7417e66744445af",
+   "size": 4775
+  },
+  "command.txt": {
+   "sha256": "d3bac20cc77e3c59c6c77c8de19fc06c457855883cfa8183d638c1811dae2a90",
+   "size": 371
+  },
+  "environment.md": {
+   "sha256": "36d36cf4dc8317d35acb1cb9b6ffcd6338b29b2bb631461ce2838a9d98d40668",
+   "size": 132
+  },
+  "logs/ev9/clippy.log": {
+   "sha256": "85c46ad5d432de5362bf9fb4f53561c0c5d5061b97167bb94d758fb9094dc329",
+   "size": 972
+  },
+  "logs/ev9/core.log": {
+   "sha256": "469a86c7199e70569b8b5f9a8e65b395f0b29dcb45ce40802cf03c240de1af5e",
+   "size": 59339
+  },
+  "logs/ev9/i18n.log": {
+   "sha256": "3b6957163867e3af01863fd3e80074a87f3e1bb9e03239edea4280acb4cd163a",
+   "size": 135
+  },
+  "logs/ev9/pack.log": {
+   "sha256": "1bd05ecee364594737cd6d80cc15029f35d7b6a58a99890aa6c46823bc0df64a",
+   "size": 10801
+  },
+  "logs/ev9/proxy/artex_adapter_e2e-6b10e9cf255e656a.log": {
+   "sha256": "a87660d65f408a27b90232d64e4770498cb18eae782215d645b56f12cdfd7021",
+   "size": 338
+  },
+  "logs/ev9/proxy/chat_stays_local-52b6626215d972db.log": {
+   "sha256": "da474818f1ea1ddd90705f278fdb23147a53ba0f074b2d115fe32360ffc99fad",
+   "size": 212
+  },
+  "logs/ev9/proxy/events_tokens_tuning-84b517561eb8c1d0.log": {
+   "sha256": "2a0f959cb19f72735c0baa218712d73003059c69fe31644750b0860aa6cee36c",
+   "size": 159
+  },
+  "logs/ev9/proxy/fourth_mode_cap_contracts-562778bd562a4595.log": {
+   "sha256": "c009aaadac8af1ad0fbd99d81ad8f020f2d4f6640a2eac366ef096f55b3c9b0c",
+   "size": 547
+  },
+  "logs/ev9/proxy/fourth_mode_mcp_nx_caps-f9121af1f336287d.log": {
+   "sha256": "adfd386d602678c1f283bfc91b38453a4c14c16f3e425509a1d2e5420ea67fbf",
+   "size": 1884
+  },
+  "logs/ev9/proxy/fourth_mode_mcp_nx_deep_grid-bf95ffcc356994f7.log": {
+   "sha256": "70ac0eeda7f317f6051efe735157fe3f32d11938d6cf2c001348bcb31770487f",
+   "size": 5485
+  },
+  "logs/ev9/proxy/fourth_mode_mcp_nx_more_caps-b03d4ee4c4d296ad.log": {
+   "sha256": "f1f41b90c4995b9be476ee4c9242fe787d12b6957797a8e99c31ec8ac4709229",
+   "size": 986
+  },
+  "logs/ev9/proxy/fourth_mode_mcp_nx_profiles-3bed21c196f0dcac.log": {
+   "sha256": "cfda6cc0cdb33392be681edce6dee51fbf206c76ca0604b9e224ca7ec01b1cbf",
+   "size": 1477
+  },
+  "logs/ev9/proxy/fourth_mode_ring_ipc-3303786f2b15ea5f.log": {
+   "sha256": "854ebe4872f98ed005bd2438bbe0e4c18d70a40705f867d945d5480c0e8f80f4",
+   "size": 178
+  },
+  "logs/ev9/proxy/fourth_mode_vii_deep_grid-acaa3d899adac0ca.log": {
+   "sha256": "21d2c39755ff2da91e142ff02632e8db4dd0548ff4bbde78a59302c4d1c275ff",
+   "size": 5406
+  },
+  "logs/ev9/proxy/fourth_mode_vii_telemetry-d9d186f88c698cfb.log": {
+   "sha256": "fa5287cc2514dc878bbd67f5b2c93daf8f732014224674f4751ca9a083e798b5",
+   "size": 396
+  },
+  "logs/ev9/proxy/fourth_mode_xiv_proxy_engine-2694259d3d7efb76.log": {
+   "sha256": "6bc65f77678840a21b6c4aabc367313b250fee67a6d7f0ae881da423fcccf941",
+   "size": 433
+  },
+  "logs/ev9/proxy/fourth_mode_xiv_proxy_layer-ca2277f30e56c643.log": {
+   "sha256": "73811139257365ab9675be21d24d80892473e8e838516f32b50d4338f5f48f04",
+   "size": 1512
+  },
+  "logs/ev9/proxy/graceful_shutdown-586d64998f54dc9b.log": {
+   "sha256": "633836450cef1e2978a8f4026e3e3136844e005808afda8aba43fdb45808006c",
+   "size": 173
+  },
+  "logs/ev9/proxy/mcp_nx_exec_route-e471663a2a923a1b.log": {
+   "sha256": "b620828a5dfaa32fd20311257919a9e349fcfac0d14619577ba06779c01fea12",
+   "size": 152
+  },
+  "logs/ev9/proxy/mcp_nx_tools_route-07f6b63438e3723b.log": {
+   "sha256": "965b793b56af8f2e7645cbeafbe369db5f1a613e401126828945e9e785ec59ae",
+   "size": 170
+  },
+  "logs/ev9/proxy/nexus_artex-faec5f33790a2983.log": {
+   "sha256": "df166913f47ff1f04202cae9b31df67ed272d692d99a0023a8117dc3029100dd",
+   "size": 113
+  },
+  "logs/ev9/proxy/nexus_browse-930abd34a328499c.log": {
+   "sha256": "f2bd5bd3c10b4fbb6672ac1bd4dbee2ee05612efc8af2777fa61c1a608325fb8",
+   "size": 206
+  },
+  "logs/ev9/proxy/nexus_browse_start-26421aadbcf1e4d5.log": {
+   "sha256": "6968c1c3da48d9cf4e17eaa61c84b1f729aac0bfbde6360f63e1ce381333c5fe",
+   "size": 167
+  },
+  "logs/ev9/proxy/nexus_proxy-45b89bbd71a037a9.log": {
+   "sha256": "e2016b1f48aa8ba2662cf32203832aa992c891edc7537c2f861bf3c2995080a0",
+   "size": 13511
+  },
+  "logs/ev9/proxy/nexus_proxy-d6b9faf0685c2403.log": {
+   "sha256": "df166913f47ff1f04202cae9b31df67ed272d692d99a0023a8117dc3029100dd",
+   "size": 113
+  },
+  "logs/ev9/proxy/nexus_render-06daa1342b16d6e1.log": {
+   "sha256": "793800363f6e46e28931442a1458b615fccc17c6e52c070eb2b7c22abb4fabb7",
+   "size": 175
+  },
+  "logs/ev9/proxy/nti10_browser_agent-fba2158c8733519e.log": {
+   "sha256": "3d28cca192249079cb2f84a6631c86e3f4cb00e28e24f76816ed5bad3fed2076",
+   "size": 1712
+  },
+  "logs/ev9/proxy/nti11_render_javascript-82c6db56c7baf945.log": {
+   "sha256": "73e3d70aa78bd245417b4a59945310fa2a1314a345088bd320e7fd4af6ce06b2",
+   "size": 357
+  },
+  "logs/ev9/proxy/p2p_profile-7b6668de14a2389e.log": {
+   "sha256": "30477f8a836705724bad36a4902892938a7d7eb7e7bf5a8ea82a0359aa86f896",
+   "size": 148
+  },
+  "logs/ev9/proxy/p2p_sandbox_stage_and_tools-6587ab8279d6535c.log": {
+   "sha256": "8a4afb3121772a3cbec9658d874714df27f8ffbe1d85a060f8f57e647512ef2c",
+   "size": 172
+  },
+  "logs/ev9/proxy/router_builds-c6ff5cd94b33fbf3.log": {
+   "sha256": "586408d2af18f895bf9b30d882564ce3672885c19f0b665ed4bcfa3a38f061ba",
+   "size": 180
+  },
+  "logs/ev9/proxy/summary": {
+   "sha256": "70faedd0472c79ca0dd2995e8a8f217ead3e5980820adb15cb717cc071034b2e",
+   "size": 3793
+  },
+  "logs/ev9/proxy/windows_version_resource-c0def4d0ffeb1719.log": {
+   "sha256": "093a564714b5e4232e1e3f39ad1587c2bf647abf5b21c918a0a89008545c816b",
+   "size": 305
+  },
+  "logs/ev9/proxy/xiv_grid_proxy_routes-61b3de59782c6873.log": {
+   "sha256": "233cdf734bd36f473e0a464429a2b190b994a3c7bdb1886e58e5442e27ca29fe",
+   "size": 146
+  },
+  "logs/ev9/typecheck.log": {
+   "sha256": "9de475cab8236cdeda262471edfc1e1f0e9e50ff751b10530efa4f0e8ad7429b",
+   "size": 76
+  },
+  "logs/ev9/ui-test.log": {
+   "sha256": "6f478a9492496f54c3e3f00c26c0b6604fc67412f56fe88e53fbd8ad04182374",
+   "size": 142884
+  },
+  "results/summary.txt": {
+   "sha256": "f54a4d0a56e6df58a05d7bcdf2fd495a53f867c496333918d94b1a00319be05e",
+   "size": 361
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7d4b8a3c80763dfcba9851f7ef26114388769a9971952dbd6f89c4f9964d307a",
+  "run_id": "2026-12-22_170404Z_claude-rust_56b7b4d"
+ },
+ "run": {
+  "area": "browser-agent",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T17:12:18Z",
+  "commit": "2e6e6a996deea9dbd6953646d9f113bd35ea67f1",
+  "count_unit": "",
+  "date_utc": "2026-12-22T17:12:18Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_171218Z_browser-agent_2e6e6a9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2027,
+  "record": "imported",
+  "redactions": {
+   "logs/ev9/core.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 37,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Browser agent in the installers, and why a browser does not start",
+  "verdict": "pass",
+  "verdict_reason": "All checks that run in this container passed. Not run: a finished installer (no WebKitGTK here), Windows, macOS."
+ },
+ "schema": 1
+}

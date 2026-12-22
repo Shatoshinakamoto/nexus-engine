@@ -1,0 +1,11 @@
+id: 2026-12-22_155101Z_local-only-http_4405d09
+verdict: pass
+verdict_reason: All tests pass in their last run.
+passed: 1687
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4405d09138c4fdc8282a02a3aabc7a7047f9e2fb
+machine: cloud

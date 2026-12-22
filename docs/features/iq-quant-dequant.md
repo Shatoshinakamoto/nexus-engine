@@ -88,7 +88,9 @@ dependency and ships nowhere.
 
 ## Limitations & known risks
 
-- The decoder is not yet wired into the GGUF loader; callers must select the format themselves.
+- The GGUF loader uses this decoder: by default it turns IQ tensors into Q8_0 at load. With `NEXUS_LOWBIT_NATIVE=1` the
+  formats listed in [native low-bit kernels](native-lowbit-kernels.md) stay packed and run in place; without the switch that
+  happens only inside a file whose main type is `Q2_K`.
 - The grid tables are a verbatim copy of ggml's; if ggml ever revises a grid, regenerate
   `iq_grids.rs` (see below) and re-run the oracle.
 

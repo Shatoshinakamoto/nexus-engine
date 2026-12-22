@@ -48,6 +48,15 @@ pub const NON_AUTHOR_ROLES: &[&str] = &[
     "quoted",
     "mentioned",
     "chair",
+    // NTI-152: other words models use for the chair and for people who only took part or received the document.
+    "chairman",
+    "chairwoman",
+    "chairperson",
+    "member",
+    "participant",
+    "speaker",
+    "client",
+    "customer",
     "organization",
     "organisation",
     "company",
@@ -497,6 +506,9 @@ pub fn strip_honorific(name: &str) -> String {
             "doctor",
             "dra.",
             "monsieur",
+            // NTI-152 (set 6): French lawyers and notaries.
+            "maître",
+            "me",
             "madame",
             "signor",
             "signora",
@@ -578,6 +590,8 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
         fm.organization = None;
         fm.dropped.push("organization".into());
     }
+    // NTI-152: "La Cantina Valdoro" and "Cantina Valdoro" are one organisation; the name goes without its article.
+    fm.organization = fm.organization.map(|o| signers::cut_article(&o));
     let before = fm.authors.len();
     let org_ref = fm.organization.clone();
     let contact_only = std::mem::take(&mut fm.contact_only);
@@ -585,6 +599,11 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     let tidy = |raw: &str| -> Option<String> {
         // NTI-145: a job title glued to the name by the converter's joined lines is not part of the name.
         let clean = signers::cut_role(&strip_honorific(raw));
+        // NTI-151: an abbreviation with a dot ("Geom.", "Dña.") or an article ("The Reverend ...") in front of a
+        // name is never part of it; no word list is needed for these.
+        let clean = signers::cut_title_marks(&clean);
+        // NTI-152: an office in lower case ("dijkgraaf Annelies Verbrugge") is not part of the name either.
+        let clean = signers::cut_lower_case_front(&clean);
         // NTI-149 (set 4): the organisation glued to the signer by a joined line is not part of the name, and an
         // initial ("K. Alderton") becomes the full name when the document writes it.
         let clean = signers::cut_org_tail(&clean, org_ref.as_deref());
@@ -610,6 +629,7 @@ pub fn ground(mut fm: FrontMatter, markdown: &str) -> FrontMatter {
     }
     // People who are only quoted or only addressed (To:, Cc:) go first, while another candidate remains.
     let names = signers::keep_signers(kept.iter().map(|k| k.0.clone()).collect(), markdown);
+    let names = signers::drop_beside_quotes(names, markdown);
     let names = signers::drop_addressed(names, markdown);
     // NTI-149: a person the reader may contact ("ask Tomas if the form does not open") is not an author when the
     // document has a writer or signer; a press release whose only named person is its contact keeps that person.
@@ -739,13 +759,218 @@ pub async fn ask_local_model(
     let url = base
         .join("v1/chat/completions")
         .map_err(|_| "front-matter-bad-endpoint".to_string())?;
+    let text = chat(url.clone(), model, prompt(markdown), 384).await?;
+    let mut answer = parse_answer(&text);
+    // NTI-152: the first answer often says "no organisation" although the text names one, or names the customer.
+    // One short question about organisations only settles it. A failed request leaves the first answer as it was.
+    if needs_organisation_question(&answer, markdown) {
+        if let Ok(reply) = chat(url.clone(), model, organisation_prompt(markdown), 160).await {
+            apply_organisations(&mut answer, &organisations_from_answer(&reply), markdown);
+        }
+    }
+    let mut fm = finish(ground(answer, markdown), markdown);
+    // NTI-151: a title that no list knows may still stand in front of a name ("Captain Morag Sutherland"). The model
+    // is asked about such names one by one; its answer can only REMOVE words (see `signers::trimmed_to`).
+    let mut asked = 0;
+    let mut authors: Vec<String> = Vec::new();
+    for name in std::mem::take(&mut fm.authors) {
+        let mut kept = name.clone();
+        // SECURITY: at most MAX_TITLE_QUESTIONS extra requests per document (CWE-400).
+        if name.split_whitespace().count() >= 3 && asked < MAX_TITLE_QUESTIONS {
+            asked += 1;
+            // Fail-safe: when the question fails or the answer is not usable, the grounded name stays as it was.
+            if let Ok(answer) = chat(url.clone(), model, title_prompt(&name), 64).await {
+                if let Some(shorter) = name_from_title_answer(&answer, &name) {
+                    kept = shorter;
+                }
+            }
+        }
+        if !authors.contains(&kept) {
+            authors.push(kept);
+        }
+    }
+    fm.authors = authors;
+    Ok(fm)
+}
+
+/// The most organisations read from one answer (CWE-400).
+pub const MAX_ORGANISATIONS: usize = 20;
+
+/// Kinds of document that usually also name a customer, which the first answer can confuse with the issuer.
+const CLIENT_DOC_TYPES: &[&str] = &["report", "invoice", "letter"];
+
+/// NTI-152: whether the second question is worth its time (about 20 s with a 7B model on 4 CPU cores): the first
+/// answer has no organisation that the document contains, or the document is of a kind that names a customer too.
+fn needs_organisation_question(fm: &FrontMatter, markdown: &str) -> bool {
+    let body = norm(markdown);
+    let known = fm
+        .organization
+        .as_deref()
+        .map(norm)
+        .is_some_and(|o| !o.is_empty() && body.contains(&o));
+    !known
+        || fm
+            .doc_type
+            .as_deref()
+            .is_some_and(|t| CLIENT_DOC_TYPES.contains(&t))
+}
+
+/// The NTI-152 question: every organisation in the document with its role. The document text is untrusted; the answer
+/// is only read by [`organisations_from_answer`].
+pub fn organisation_prompt(markdown: &str) -> String {
+    let head: String = markdown.chars().take(PROMPT_CHARS).collect();
+    format!(
+        "List every organisation named in the document below (company, shop, club, school, office, council, \
+         association, institute, building), as one JSON object and nothing else: \
+         {{\"organizations\": [[\"name\", \"role\"], ...]}}. role is exactly one of: \"issuer\" (it sends, publishes \
+         or sells here, or the writer, signer or contact belongs to it; often in the letterhead or next to the \
+         signature), \"client\" (the document is prepared for, billed to or addressed to it), \"mentioned\" (any \
+         other). Copy each name exactly as written, without address, town or department. [] only if none is \
+         named.\n\nDOCUMENT:\n{head}"
+    )
+}
+
+/// Reads the answer to [`organisation_prompt`] as (name, role) pairs, in order. Models answer with the asked object
+/// or with the bare list; both are read. Anything else gives an empty list.
+///
+/// # Security
+/// Untrusted model output: serde_json only, at most [`MAX_ORGANISATIONS`] entries, each value length-checked by
+/// `clean_value` (CWE-20, CWE-400).
+pub fn organisations_from_answer(answer: &str) -> Vec<(String, String)> {
+    let (Some(start), Some(end)) = (answer.find(['{', '[']), answer.rfind(['}', ']'])) else {
+        return Vec::new();
+    };
+    let Some(v) = answer
+        .get(start..=end)
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok())
+    else {
+        return Vec::new();
+    };
+    let list = v.get("organizations").unwrap_or(&v);
+    list.as_array()
+        .into_iter()
+        .flatten()
+        .take(MAX_ORGANISATIONS)
+        .filter_map(|pair| {
+            let pair = pair.as_array()?;
+            Some((
+                clean_value(pair.first()?)?,
+                clean_value(pair.get(1)?)?.to_lowercase(),
+            ))
+        })
+        .collect()
+}
+
+/// Uses the listed organisations: chooses the issuer, and takes listed organisations out of the authors.
+///
+/// The first answer's organisation stays unless the document does not contain it, or the list calls it a client
+/// and names an issuer. Without an issuer in the list, a single listed organisation is taken.
+///
+/// # Security
+/// Only names the document contains are used, and [`ground`] checks the chosen one again (OWASP LLM09). A person of
+/// the first answer is never taken as an organisation, and only a name that is listed as an organisation and is NOT
+/// one of several people keeps being an author.
+fn apply_organisations(fm: &mut FrontMatter, listed: &[(String, String)], markdown: &str) {
+    let body = norm(markdown);
+    let first = fm.organization.as_deref().map(norm).unwrap_or_default();
+    let known = !first.is_empty() && body.contains(&first);
+    // A signer's own name is sometimes listed as an "organisation" too; the first answer already has it as a person
+    // with an honorific or as a plain name, so compare without honorifics.
+    let people: Vec<String> = fm
+        .authors
+        .iter()
+        .map(|a| norm(&strip_honorific(a)))
+        .collect();
+    let is_author = |n: &str| people.contains(&norm(&strip_honorific(n)));
+    let named: Vec<&(String, String)> = listed
+        .iter()
+        // A phrase all in lower case ("parish council", "the canteen") is a common noun, not a name.
+        .filter(|(n, _)| body.contains(&norm(n)) && n.chars().any(char::is_uppercase))
+        .collect();
+    // With no organisation known, a listed "issuer" that the first answer gave as the only person ("Tern Bay
+    // Boatyard" on an invoice) is the company. With other candidates in the list, a person is never the issuer.
+    let others: Vec<&&(String, String)> = named.iter().filter(|(n, _)| !is_author(n)).collect();
+    let pool: Vec<&(String, String)> = if others.is_empty() && fm.authors.len() == 1 {
+        named.clone()
+    } else {
+        others.into_iter().copied().collect()
+    };
+    let issuer = pool.iter().find(|(_, r)| r == "issuer").map(|(n, _)| n);
+    let first_is_client = known
+        && named.iter().any(|(n, r)| r == "client" && norm(n) == first)
+        && !named.iter().any(|(n, r)| r == "issuer" && norm(n) == first);
+    if let Some(name) = issuer {
+        if !known || first_is_client {
+            fm.organization = Some(name.clone());
+        }
+    } else if !known {
+        let mut names: Vec<&String> = pool.iter().map(|(n, _)| n).collect();
+        names.dedup();
+        let times = |n: &str| body.matches(&norm(n)).count();
+        if let [only] = names.as_slice() {
+            fm.organization = Some((*only).clone());
+        } else if let Some(most) = names.iter().rev().max_by_key(|n| times(n)) {
+            // Several names and no issuer among them: the one the document writes most often, when that is more
+            // than once (a press release names its own organisation in the headline and in the text).
+            if times(most) >= 2 {
+                fm.organization = Some((*most).clone());
+            }
+        }
+    }
+}
+
+/// The most names per document that are sent to the model for the title question (CWE-400).
+pub const MAX_TITLE_QUESTIONS: usize = 3;
+
+/// The NTI-151 question about one name: which words are a title, rank, office or degree, and which are the name.
+///
+/// `name` is document text (untrusted). It is placed in the prompt as a JSON string, and the answer is used only by
+/// [`name_from_title_answer`], which can do nothing but shorten the name.
+pub fn title_prompt(name: &str) -> String {
+    format!(
+        "A document names a person like this: {}\n\
+         Split it. Reply with one JSON object and nothing else: {{\"title\": \"...\", \"name\": \"...\"}}.\n\
+         - \"title\": any honorific, rank, office, job, religious or noble title, or degree written before or after \
+         the name, in any language. Empty when there is none.\n\
+         - \"name\": the given name or names and the family name only. Keep every given name and every part of \
+         the family name.",
+        serde_json::Value::String(name.chars().take(MAX_VALUE).collect())
+    )
+}
+
+/// Reads the answer to [`title_prompt`]: the shorter name, or None when the name stays as it is.
+///
+/// # Security
+/// The answer is untrusted model output. It is parsed with serde_json and accepted only when it is a run of whole
+/// words of the ORIGINAL name, at least two of them, that still looks like a personal name
+/// ([`signers::trimmed_to`]). So the model can remove words and cannot add or change any (OWASP LLM09, CWE-20).
+pub fn name_from_title_answer(answer: &str, original: &str) -> Option<String> {
+    let start = answer.find('{')?;
+    let end = answer.rfind('}')?;
+    let v: serde_json::Value = serde_json::from_str(answer.get(start..=end)?).ok()?;
+    let proposed = clean_value(v.get("name")?)?;
+    signers::trimmed_to(original, &proposed)
+}
+
+/// One chat request to the loopback model; returns the text of the answer.
+///
+/// # Security
+/// Checked with [`check_loopback`] whoever calls it, then sent with [`nexus_tls::LocalClient`]: this computer only, no
+/// proxy, no redirect (CWE-200, CWE-601, NIST SC-7). 300 s timeout; the body is read in chunks and capped at [`MAX_ANSWER`] x 16 (CWE-400); the answer is data.
+async fn chat(
+    url: reqwest::Url,
+    model: &str,
+    content: String,
+    max_tokens: u32,
+) -> Result<String, String> {
     let body = serde_json::json!({
-        "model": model, "temperature": 0, "max_tokens": 384,
-        "messages": [{"role": "user", "content": prompt(markdown)}],
+        "model": model, "temperature": 0, "max_tokens": max_tokens,
+        "messages": [{"role": "user", "content": content}],
     });
-    let mut resp = nexus_tls::http_client()
-        .post(url)
-        .timeout(std::time::Duration::from_secs(300))
+    check_loopback(url.as_str())?;
+    let mut resp = nexus_tls::LocalClient::new(|b| b.timeout(std::time::Duration::from_secs(300)))
+        .and_then(|c| c.post(&url))
+        .map_err(|_| "front-matter-client".to_string())?
         .json(&body)
         .send()
         .await
@@ -770,10 +995,10 @@ pub async fn ask_local_model(
     }
     let v: serde_json::Value =
         serde_json::from_slice(&raw).map_err(|_| "front-matter-bad-answer".to_string())?;
-    let text = v["choices"][0]["message"]["content"]
+    Ok(v["choices"][0]["message"]["content"]
         .as_str()
-        .ok_or("front-matter-bad-answer")?;
-    Ok(finish(ground(parse_answer(text), markdown), markdown))
+        .ok_or("front-matter-bad-answer")?
+        .to_string())
 }
 
 #[cfg(test)]
@@ -858,6 +1083,106 @@ mod tests {
                 .as_deref(),
             Some("other")
         );
+    }
+
+    #[test]
+    fn nti152_the_issuer_is_found_and_a_company_is_not_an_author() {
+        let pairs = |v: &[(&str, &str)]| -> Vec<(String, String)> {
+            v.iter()
+                .map(|(a, b)| (a.to_string(), b.to_string()))
+                .collect()
+        };
+        let fm = |org: Option<&str>, authors: &[&str]| FrontMatter {
+            organization: org.map(String::from),
+            authors: authors.iter().map(|a| a.to_string()).collect(),
+            ..Default::default()
+        };
+        // Both answer shapes are read; anything else gives nothing.
+        let want = pairs(&[("Acme Yard", "issuer")]);
+        assert_eq!(
+            organisations_from_answer("[[\"Acme Yard\", \"Issuer\"]]"),
+            want
+        );
+        assert_eq!(
+            organisations_from_answer("{\"organizations\": [[\"Acme Yard\", \"issuer\"]]}"),
+            want
+        );
+        for bad in [
+            "",
+            "none",
+            "]x[",
+            "{\"organizations\": 3}",
+            "[[\"a\"]]",
+            "[1, null]",
+        ] {
+            assert!(organisations_from_answer(bad).is_empty(), "{bad}");
+        }
+        // An invoice whose company came back as the only person.
+        let md = "# Invoice 1\n\nTern Bay Boatyard Harbour Road\n\nDue in 30 days.";
+        let mut a = fm(None, &["Tern Bay Boatyard"]);
+        assert!(needs_organisation_question(&a, md));
+        apply_organisations(&mut a, &pairs(&[("Tern Bay Boatyard", "issuer")]), md);
+        let g = ground(a, md);
+        assert_eq!(g.organization.as_deref(), Some("Tern Bay Boatyard"));
+        assert!(g.authors.is_empty());
+        // The customer is replaced by the issuer; people in the list are ignored.
+        let md = "Prepared for Harlow Council\n\nAuthor: Dr. Maya Chandran, Echo Lane Acoustics";
+        let mut b = fm(Some("Harlow Council"), &["Dr. Maya Chandran"]);
+        let list = pairs(&[
+            ("Maya Chandran", "issuer"),
+            ("Harlow Council", "client"),
+            ("Echo Lane Acoustics", "issuer"),
+        ]);
+        apply_organisations(&mut b, &list, md);
+        assert_eq!(b.organization.as_deref(), Some("Echo Lane Acoustics"));
+        // A known organisation stays when the list does not call it a client.
+        let mut c = fm(Some("Echo Lane Acoustics"), &[]);
+        apply_organisations(&mut c, &pairs(&[("Harlow Council", "issuer")]), md);
+        assert_eq!(c.organization.as_deref(), Some("Echo Lane Acoustics"));
+        // No issuer in the list: the name written more than once.
+        let md = "**Pool De Vliet opens**\n\nLeiden\n\nPool De Vliet opens in May.";
+        let mut e = fm(None, &[]);
+        apply_organisations(
+            &mut e,
+            &pairs(&[("Leiden", "mentioned"), ("Pool De Vliet", "client")]),
+            md,
+        );
+        assert_eq!(e.organization.as_deref(), Some("Pool De Vliet"));
+        // A common noun is not an organisation's name.
+        let mut f = fm(None, &[]);
+        apply_organisations(
+            &mut f,
+            &pairs(&[("parish council", "issuer")]),
+            "Minutes of the parish council",
+        );
+        assert_eq!(f.organization, None);
+        // An organisation the document does not name is never taken.
+        let mut d = fm(None, &[]);
+        apply_organisations(&mut d, &pairs(&[("Evil Corp", "issuer")]), md);
+        assert_eq!(d.organization, None);
+    }
+
+    #[test]
+    fn nti151_the_title_answer_can_only_shorten_a_name() {
+        let n = "Captain Morag Sutherland";
+        let ok = "{\"title\": \"Captain\", \"name\": \"Morag Sutherland\"}";
+        assert_eq!(
+            name_from_title_answer(ok, n).as_deref(),
+            Some("Morag Sutherland")
+        );
+        // Unchanged, invented, one word left, or not JSON: the name stays.
+        for bad in [
+            "{\"title\": \"\", \"name\": \"Captain Morag Sutherland\"}",
+            "{\"title\": \"Captain\", \"name\": \"Morag Sutherland-Smith\"}",
+            "{\"title\": \"Captain\", \"name\": \"Evil Person\"}",
+            "{\"title\": \"Captain Morag\", \"name\": \"Sutherland\"}",
+            "{\"name\": [\"Morag\"]}",
+            "Morag Sutherland",
+        ] {
+            assert_eq!(name_from_title_answer(bad, n), None, "{bad}");
+        }
+        // The name goes into the question as a JSON string, so quotes in it cannot break out.
+        assert!(title_prompt("A \"B\" C").contains("\"A \\\"B\\\" C\""));
     }
 
     #[test]

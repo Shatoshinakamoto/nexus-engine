@@ -1,0 +1,35 @@
+tree: c0a1c1c975053a14f026841657fe5438fecc3d36
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ cargo metadata --locked --format-version 1 > /dev/null
+exit 0
+$ cargo fmt -- --check
+exit 0
+$ python3.11 -m unittest discover -s tests -p "test_*.py"
+----------------------------------------------------------------------
+Ran 259 tests in 37.454s
+
+OK (skipped=6)
+$ python3 -I scripts/docs-tests.py
+PASS master_roadmap_index_check
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+$ python3 -I scripts/master-roadmap-inventory.py --check
+PASS: 737 reachable Markdown documents, 140764 source entries
+$ python3 -I scripts/master-roadmap-check.py
+PASS: master-roadmap-check: 733/733 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+$ python3 -I scripts/coverage-audit.py --check
+OK   38 features, 561 routes (68 proxy + 493 runtime), 13 CLI commands covered.
+$ python3 -I scripts/rust_toolchain.py check
+ok    rust-toolchain.toml pins Rust 1.100.1
+ok    components include rustfmt, clippy
+ok    minimum Rust in Cargo.toml (1.95) is not newer than the pin
+ok    rustc in this checkout is 1.100.1
+PASS
+$ python3 -I scripts/rust_toolchain.py freshness
+pinned         Rust 1.100.1 (rust-toolchain.toml)
+newest stable  Rust 1.100.1, published 2026-11-27, 25 day(s) ago (static.rust-lang.org)
+PASS  the pin is the newest stable release
+exit 0

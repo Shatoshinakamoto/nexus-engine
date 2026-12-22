@@ -1,0 +1,8 @@
+tree: a3874312a045161cf9f3ba145767533923193d6f; nexus-database 734f107
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+$ cargo metadata --locked --format-version 1 > /dev/null
+exit 0
+$ cargo fmt -- --check
+exit 0

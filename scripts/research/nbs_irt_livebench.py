@@ -92,14 +92,14 @@ def cmd_convert(a) -> int:
     (out / "train").mkdir(parents=True)
     for n, m in enumerate(full[: a.train]):
         rec = record(m, a.benchmark, data, [per[m][q] for q in order], 0)
-        (out / "train" / f"{n:04d}.json").write_text(json.dumps(rec))
+        (out / "train" / f"{n:04d}.json").write_text(json.dumps(rec), newline="\n")
     truth = {cid_of(m): [per[m][q] for q in order] for m in full[a.train:]}
     names = {cid_of(m): m for m in full[a.train:]}
     (out / "truth.json").write_text(json.dumps({"benchmark": a.benchmark, "data_sha256": data, "truth": truth,
-                                                 "names": names}))
+                                                 "names": names}), newline="\n")
     (out / "meta.json").write_text(json.dumps({"category": a.category, "questions": len(order),
                                                 "models_complete": len(full), "train": a.train,
-                                                "held_out": len(full) - a.train, "data_sha256": data}))
+                                                "held_out": len(full) - a.train, "data_sha256": data}), newline="\n")
     print(json.dumps({"questions": len(order), "train": a.train, "held_out": len(full) - a.train}))
     return 0
 
@@ -113,7 +113,7 @@ def cmd_quick(a) -> int:
     (out / "quick").mkdir()
     for n, (cid, ys) in enumerate(sorted(t["truth"].items())):
         rec = record(t["names"][cid], t["benchmark"], t["data_sha256"], [ys[i] for i in sel["indices"]], sel["seed"])
-        (out / "quick" / f"{n:04d}.json").write_text(json.dumps(rec))
+        (out / "quick" / f"{n:04d}.json").write_text(json.dumps(rec), newline="\n")
     return 0
 
 

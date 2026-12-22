@@ -67,7 +67,7 @@ async fn server(env: &[(&str, String)]) -> String {
             cache: std::sync::Arc::new(ToolCache::new()),
             failure_memory: std::sync::Arc::new(FailureMemory::new()),
             verifier: std::sync::Arc::new(Verifier::new()),
-            http_client: nexus_tls::http_client(),
+            http_client: nexus_tls::RoutedClient::new(|b| b).unwrap(),
             mcp_gateway: None,
             vision_cache: Default::default(),
             runtime_tuning: Default::default(),
