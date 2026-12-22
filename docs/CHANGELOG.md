@@ -1,3 +1,9 @@
+## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
+
+### Changed
+- Plan row NBS-49 marked partial: 9router-nexus now filters and orders a chat combo by a NEXUS type score read from
+  the `nexus-bench-scores-v1` export (its pull request 6). Docs only in this repository.
+
 ## 2026-12-22 - Egress review of the share clients (CSH-20/21, CSH-10)
 
 ### Fixed
