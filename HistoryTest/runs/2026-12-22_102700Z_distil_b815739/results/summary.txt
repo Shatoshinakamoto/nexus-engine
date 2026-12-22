@@ -1,0 +1,11 @@
+id: 2026-12-22_102700Z_distil_b815739
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 129.8
+commit: b81573974a08fcdfbc8064099236e78399d92b33
+machine: cloud

@@ -99,6 +99,8 @@ pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_identity;
 pub mod direct_load;
+pub mod distil_auto;
+pub mod distil_job;
 pub mod dp;
 pub mod dp_ledger;
 pub mod guard_model;

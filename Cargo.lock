@@ -5240,6 +5240,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-distil"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "nexus-bench",
+ "nexus-pq-sign",
+ "nexus-share",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "nexus-embodb"
 version = "0.1.0"
 dependencies = [
@@ -5517,6 +5531,7 @@ dependencies = [
  "nexus-bench",
  "nexus-catdb",
  "nexus-detect",
+ "nexus-distil",
  "nexus-embodb",
  "nexus-fm-sys",
  "nexus-gpu-backends",

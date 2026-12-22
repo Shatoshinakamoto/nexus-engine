@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aa25f98aab1f5ed802073b82d4b92a0a24570d06a90648be8c68ab267f13407c",
+   "size": 1575
+  },
+  "command.txt": {
+   "sha256": "7816cf9dd999521b2ec7c8e29a72474347e285c66b05e72b1400133425855b0a",
+   "size": 409
+  },
+  "environment.md": {
+   "sha256": "967b3d339dbf82d256e790bb4e6d5daf3fac3a5b691cec03094e3d78e6b645ec",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "6963a3fab6f27bcc760c92770734fd583fe8b1174feb2aed4ba08d468f1d8d5b",
+   "size": 120
+  },
+  "results/summary.txt": {
+   "sha256": "92e6b6828f1ec1b3b0f7a5dff0e677e0cc4c7391775990c918c157d69ee741b4",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fc8053e9983aca055fa9fed4b3b737b766573fec2d2d067546c196175b7a1827",
+  "run_id": "2026-12-22_091436Z_distil_3229993"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "claude/project-thread-tt1cxu",
+  "collected_utc": "",
+  "commit": "32299934c1f784a63b461274ec121130705e74e0",
+  "count_unit": "",
+  "date_utc": "2026-12-22T09:14:44Z",
+  "dirty": false,
+  "duration_s": 20.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_091444Z_distil_3229993",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "DST-1..7, LTS-1",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Lint of the new crate and the changed runtime targets",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

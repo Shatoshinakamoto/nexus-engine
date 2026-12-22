@@ -1,0 +1,11 @@
+id: 2026-12-22_102111Z_distil_b815739
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 4
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 348.8
+commit: b81573974a08fcdfbc8064099236e78399d92b33
+machine: cloud

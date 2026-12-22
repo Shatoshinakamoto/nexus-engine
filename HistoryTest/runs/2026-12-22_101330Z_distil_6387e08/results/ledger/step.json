@@ -1,0 +1,74 @@
+{
+ "state": "dropped",
+ "plan": {
+  "teacher": {
+   "cid": "bafybeicbs6ngdwv6frigjvsefitvzx74wuenh4tze5czn2zyf56ghidwcm",
+   "name": "Qwen2.5-1.5B-Instruct Q4_K_M",
+   "licence": "apache-2.0"
+  },
+  "student": {
+   "cid": "bafybeigftn5b3wtrgftgzqmytpj3pj7ibpkpu7pk4mih6fxpd3v6pdwhfa",
+   "name": "Qwen2.5-0.5B-Instruct Q4_K_M",
+   "licence": "apache-2.0"
+  },
+  "signature": "t2t",
+  "axis": "math",
+  "reach": "local",
+  "evidence": [
+   {
+    "benchmark": "gsm8k",
+    "items": 100,
+    "teacher_result": "bafkreid3rhjgznwsmjznbltbuigys3acbofoj7mrsyudhshdbftt6a6sye",
+    "student_result": "bafkreigtg7jwmfzd7noyablbgpm5hjlwoxh43hd752mce6g4whnuzwiila"
+   }
+  ],
+  "wins": 29,
+  "losses": 8,
+  "items": 100,
+  "gain_micro": 210000,
+  "scope": "shareable",
+  "duties": [
+   "keep_attribution"
+  ],
+  "mode": "logits",
+  "generation": 1
+ },
+ "plan_cid": "bafkreia6r6ezu2vrnt2rgz4dzzogqn6tg76jvm7dnahvsg44hu34p7eysa",
+ "result_cid": "bafkreiftrmt5tp4bjd2tkth5a3rybnjof776bh7ngv6wg7xmb352gw2r4m",
+ "adapter": null,
+ "run": {
+  "mode": "logits",
+  "teacher_base": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "student_base": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "train_sha256": "43edbf01b6adf6643fd2032330d3fa644571c472206f53447a9a7810577097ad",
+  "heldout_sha256": "cdcab01ce735c9caea8802d53e386a1e781ae9950c598dda6ee3614bcaac7792",
+  "train_rows": 60,
+  "heldout_rows": 60,
+  "settings": {
+   "steps": 60,
+   "batch": 1,
+   "rank": 8,
+   "alpha_milli": 16000,
+   "lr_nano": 200000,
+   "max_seq": 512,
+   "seed": 1,
+   "top_k": 64,
+   "text": "reference"
+  },
+  "loss_before_micro": 841758,
+  "loss_after_micro": 715892,
+  "answers": {
+   "n": 20,
+   "before": 12,
+   "after": 11
+  },
+  "kept": false,
+  "reason": "answers_got_worse",
+  "overlap_checked": true,
+  "rows_removed": 0,
+  "hardware": "x86_64 cpu, 4 threads",
+  "wall_ms": 1200665
+ },
+ "missing": [],
+ "refused_records": 0
+}

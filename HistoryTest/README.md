@@ -166,18 +166,32 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 10:51:47 | bench | `13c75d5` | pass | [NBS-47 runtime pick route in the built runtime, with a real model](runs/2026-12-22_105147Z_bench_13c75d5/RUN.md) |
+| 2026-12-22 10:50:02 | distil | `0b7ec8f` | pass | [distillation checks on the second merge of main (0b7ec8f5): lock file, format, lint, 53 tests, training tests in a relea](runs/2026-12-22_105002Z_distil_0b7ec8f/RUN.md) |
 | 2026-12-22 10:48:37 | bench | `13c75d5` | pass | [NBS-47 runtime pick route: nexus-runtime library tests for bench_pick and bench_swarm](runs/2026-12-22_104837Z_bench_13c75d5/RUN.md) |
+| 2026-12-22 10:44:58 | distil | `f327219` | pass | [training tests 200 times side by side, release build, after the ledger lock fix (f327219d)](runs/2026-12-22_104458Z_distil_f327219/RUN.md) |
+| 2026-12-22 10:43:18 | distil | `f327219` | pass | [fmt and clippy of the distillation code with the ledger lock wait (f327219d)](runs/2026-12-22_104318Z_distil_f327219/RUN.md) |
+| 2026-12-22 10:43:14 | distil | `f327219` | pass | [nexus-distil unit and CLI tests with the ledger lock wait (f327219d)](runs/2026-12-22_104314Z_distil_f327219/RUN.md) |
 | 2026-12-22 10:31:03 | bench | `c570d5e` | pass | [NBS-47 local model pick: real binary gate](runs/2026-12-22_103103Z_bench_c570d5e/RUN.md) |
 | 2026-12-22 10:30:57 | bench | `c570d5e` | pass | [NBS-47 local model pick: nexus-bench crate tests](runs/2026-12-22_103057Z_bench_c570d5e/RUN.md) |
+| 2026-12-22 10:27:00 | distil | `b815739` | pass | [nexus-runtime unit tests of the distillation modules after merging main (b8157397)](runs/2026-12-22_102700Z_distil_b815739/RUN.md) |
 | 2026-12-22 10:24:40 | notebook-nti148 | `aab54f9` | partial | [Notebook ranking gate on new 28-question set 148, Qwen2.5-7B](runs/2026-12-22_102440Z_notebook-nti148_aab54f9/RUN.md) |
+| 2026-12-22 10:21:11 | distil | `b815739` | fail | [distillation training job and autonomous step on small models, release build, after merging main (b8157397)](runs/2026-12-22_102111Z_distil_b815739/RUN.md) |
+| 2026-12-22 10:19:18 | distil | `b815739` | pass | [fmt and clippy of the distillation code after merging main (b8157397)](runs/2026-12-22_101918Z_distil_b815739/RUN.md) |
+| 2026-12-22 10:19:11 | distil | `b815739` | pass | [nexus-distil unit and CLI tests after merging main (b8157397)](runs/2026-12-22_101911Z_distil_b815739/RUN.md) |
 | 2026-12-22 10:18:37 | runtime-ogec-pc | `8a2dac6` | pass | [PRC-29 on the PC: moving-object trail with the look-ahead plate](runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6/RUN.md) |
 | 2026-12-22 10:16:11 | runtime-ogec | `34d7818` | pass | [Trail score with the corrected object mask: old loop, plate and per-frame rescored](runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md) |
+| 2026-12-22 10:13:30 | distil | `6387e08` | pass | [Evidence files of the real distillation run: signed scores, teacher benchmark, ledger records](runs/2026-12-22_101330Z_distil_6387e08/RUN.md) |
 | 2026-12-22 09:58:21 | share | `253c1e4` | pass | [Community hub in the desktop and PC fixes (CSH-10, CSH-18, CSH-PC-3)](runs/2026-12-22_095821Z_share_253c1e4/RUN.md) |
+| 2026-12-22 09:51:01 | distil | `6387e08` | pass | [Autonomous distillation on two real models: Qwen2.5 1.5B teaches Qwen2.5 0.5B maths](runs/2026-12-22_095101Z_distil_6387e08/RUN.md) |
 | 2026-12-22 09:40:48 | front-matter-nti145-unit | `e88f5e9` | pass | [NTI-145 front matter unit tests and lint (nexus-runtime lib)](runs/2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9/RUN.md) |
 | 2026-12-22 09:38:44 | docs | `63fde0a` | pass | [Docs tests and roadmap census check after the Sheprd plan sync (wave 3)](runs/2026-12-22_093844Z_docs_63fde0a/RUN.md) |
 | 2026-12-22 09:38:27 | bench | `290f34b` | pass | [Benchmark records between real swarm managers (NBS-34)](runs/2026-12-22_093827Z_bench_290f34b/RUN.md) |
 | 2026-12-22 09:38:26 | bench | `290f34b` | pass | [Benchmark record routes in the real runtime (NBS-34)](runs/2026-12-22_093826Z_bench_290f34b/RUN.md) |
 | 2026-12-22 09:27:52 | runtime-ogec | `3fd0f0e` | pass | [OGEC-9c look-ahead plate: trail, pan, still and proxy checks at 512 px](runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md) |
+| 2026-12-22 09:14:44 | distil | `3229993` | pass | [Lint of the new crate and the changed runtime targets](runs/2026-12-22_091444Z_distil_3229993/RUN.md) |
+| 2026-12-22 09:14:36 | distil | `3229993` | pass | [Distillation unit tests inside nexus-runtime](runs/2026-12-22_091436Z_distil_3229993/RUN.md) |
+| 2026-12-22 09:14:30 | distil | `3229993` | pass | [Training job and autonomous step on small synthetic models](runs/2026-12-22_091430Z_distil_3229993/RUN.md) |
+| 2026-12-22 09:14:28 | distil | `3229993` | pass | [nexus-distil: choice, licence rule, overlap check, signed records and ledger](runs/2026-12-22_091428Z_distil_3229993/RUN.md) |
 | 2026-12-22 09:13:57 | runtime-nxdb49-distil-real | `186a3aa` | pass | [NXDB-49-2 distil savings: teacher tokens saved by distilled store pages](runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md) |
 | 2026-12-22 09:09:06 | share | `feb0ec3` | pass | [Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)](runs/2026-12-22_090906Z_share_feb0ec3/RUN.md) |
 | 2026-12-22 09:06:39 | bench | `50ddcab` | pass | [Minimum-score rule: shared test cases](runs/2026-12-22_090639Z_bench_50ddcab/RUN.md) |
