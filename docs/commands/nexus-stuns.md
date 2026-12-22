@@ -117,9 +117,12 @@ On OpenShift the image fits `restricted-v2`: it uses a non-root numeric UID, nee
 read-only root filesystem. Use a UDP `Service`.
 
 Image security settings (also commented in the Containerfile):
-- Base images are pinned by digest: `rust:1.100.1-bookworm` for the build, `ubi9/ubi-micro` 9.9 to run. UBI micro has no
-  package manager and no download tool. It does contain `bash` and the basic file commands (coreutils), so the other
-  settings below still matter if someone breaks into the server.
+- Base images are pinned by digest: `rust:1.100.1-bookworm` for the build, `ubi9/ubi-micro` 9.9 (build 1797409667 of
+  2026-12-16) to run. A digest does not get updates by itself, and nothing reports a newer UBI build yet: look for one when
+  you raise the Rust image. This command shows the newest build and its digest:
+  `docker buildx imagetools inspect registry.access.redhat.com/ubi9/ubi-micro:latest`.
+- UBI micro has no package manager and no download tool. It does contain `bash` and the basic file commands (coreutils), so
+  the other settings below still matter if someone breaks into the server.
 - The builder is the official image of the Rust release that
   [`rust-toolchain.toml`](../configuration/rust-toolchain.md) pins. The build stops when the image brings another compiler,
   and [`scripts/rust_toolchain.py`](rust-toolchain.md) compares both files in CI and once a week.

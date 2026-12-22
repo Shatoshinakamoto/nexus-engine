@@ -734,9 +734,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   not shared yet. A fetch names its files; there is no browse-by-name of what peers offer (swarm ids come from the
   sharing user).
 - `nexus-stuns` has not been deployed on a public host yet, and no signed list has been published (there is no list
-  key yet). The container image itself was not built in the cloud (no container engine there). Its static build and
-  unprivileged run were checked; the image build and a rootless podman run are part of `SWM-13` on the owner's PC.
-  Clients do not read signed lists yet; that comes with the first published list.
+  key yet). The container image was built and run in the cloud with Docker on 2026-12-22 (read-only disk, no capabilities,
+  user 10001, key on a volume); a run with rootless Podman has not been done yet. Clients do not read signed lists yet;
+  that comes with the first published list.
 - The rendezvous keeps its peer table in memory; a restart forgets registrations until nodes register again (every
   30 s).
 - Blob topics are pull-only from the node that published: a subscriber does not re-share what it received, so an

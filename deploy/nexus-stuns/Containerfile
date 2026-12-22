@@ -49,8 +49,11 @@ RUN cargo build --release --locked -p nexus-swarm --bin nexus-stuns --target x86
     && mkdir -p /state
 
 # --- Runtime stage ----------------------------------------------------------------------------------------------
-# Red Hat UBI 9 micro 9.9 (tag 9.9-1794478307), manifest-list digest looked up 2026-12-01 on the Red Hat catalog.
-FROM registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
+# Red Hat UBI 9 micro 9.9 (tag 9.9-1797409667 of 2026-12-16), manifest-list digest looked up 2026-12-22 on the Red Hat
+# registry. SECURITY: its glibc has the fixes of RHSA-2026:110819. The server does not use that glibc (static binary), but
+# `bash` and coreutils in the image do. Look for a newer build whenever the builder image above is raised.
+# TODO(security): nothing reports by itself that this image is old; scripts/rust_toolchain.py checks the Rust image only.
+FROM registry.access.redhat.com/ubi9/ubi-micro@sha256:1e9b608b3cc00106edbb51b396c9cc4abd7f390b1bec3dbff769afd14ec12d03
 LABEL org.opencontainers.image.title="nexus-stuns" \
       org.opencontainers.image.description="NEXUS public STUN server and rendezvous directory (peer swarm)" \
       org.opencontainers.image.licenses="MIT OR Apache-2.0" \

@@ -98,7 +98,13 @@ and whenever you touch this file.
    ```
 
    Take the digest at the top, which stands for all processor types, not one of the list below it. If Docker Hub does
-   not have the image yet, wait for it: the pin, the images and the lint fixes go in together.
+   not have the image yet, wait for it: the pin, the images and the lint fixes go in together. In the same step, look for
+   a newer build of the image that the STUN server runs in, and put its digest into the second `FROM` line of
+   `deploy/nexus-stuns/Containerfile`:
+
+   ```bash
+   docker buildx imagetools inspect registry.access.redhat.com/ubi9/ubi-micro:latest
+   ```
 4. In the repository root run:
 
    ```bash
@@ -191,6 +197,8 @@ profile = "minimal"
   as it was on the day of the look-up. The images are used only to compile; the engine image and the STUN server image
   take their programs from it and nothing else.
 - **CI does not build the STUN server image.** It builds the engine image on every run (job `container-smoke`).
+- **Other images are not checked.** The Node images of `Dockerfile` have a tag that moves and no digest, and nothing says
+  when the UBI image of the STUN server is old.
 - **The weekly check reports; it does not raise the pin.** A red run blocks nothing, so somebody has to act on it
   ([its page](rust-pin-age-workflow.md), Limitations).
 - **The freshness check knows only the date of the newest release.** A point release restarts its day count. The
