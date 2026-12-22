@@ -1,0 +1,20 @@
+# Excerpt of the failing GitHub Actions Rust job (clippy step) on main, colour codes removed
+##[group]Run cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets -- -D warnings
+error: using `chunks_exact_mut` with a constant chunk size
+   --> crates/nexus-ollama/src/iq_dequant.rs:465:41
+    |
+465 |     for (g, o) in groups.iter().zip(out.chunks_exact_mut(8)) {
+    |                                         ^^^^^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks_mut::<8>()` instead
+   --> crates/nexus-ollama/src/iq_dequant.rs:465:41
+    |
+465 |     for (g, o) in groups.iter().zip(out.chunks_exact_mut(8)) {
+    |                                         ^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+    = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+    Checking nexus-mesh v0.1.0 (/home/[REDACTED:username]/work/nexus-engine/nexus-engine/crates/nexus-mesh)
+error: could not compile `nexus-ollama` (lib) due to 1 previous error

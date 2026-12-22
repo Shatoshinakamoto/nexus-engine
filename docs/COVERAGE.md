@@ -9,7 +9,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 | Feature | Scope | Milestone | Primary doc | Automated tests | Refs |
 |---|---|---|---|---|---|
-| F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/features/public-website.md` | `tests/e2e/run_e2e.py` | 19 |
+| F-01 | Cross-Platform Monorepo Layout (`nexus-engine`) & `.gitignore` | M1 | `docs/features/public-website.md` | `tests/e2e/run_e2e.py` | 18 |
 | F-02 | Comparative Baseline & NEXUS Benchmark Runner (`benchmarks/baseline-runner`) | M4 / M9 (DONE — Preflight & Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT) | `docs/features/baseline-runner.md` | `tests/e2e/tier1_f01_f10.py` | 19 |
 | F-03 | Unified Transactional SQLite State DB (`crates/nexus-store`) | M1 | `docs/features/nexus-store.md` | `tests/e2e/tier1_f01_f10.py` | 23 |
 | F-04 | Ollama HTTP & SSE Reverse Proxy (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f01_f10.py` | 21 |
@@ -20,15 +20,15 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-09 | Built-In Virtual Tool: `memory.recall` (`crates/nexus-store` & `crates/nexus-packer`) | M1 | `docs/features/nexus-packer.md` | `tests/e2e/tier1_f01_f10.py` | 21 |
 | F-10 | Built-In Virtual Tool: `task.update` & Working Memory Scrubber (`crates/nexus-packer`) | M1 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f01_f10.py` | 32 |
 | F-11 | TypeScript MCP Host Pool & Tool Card Compiler (`packages/mcp-gateway`) | M4 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 30 |
-| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs/features/documenter.md` | `tests/e2e/tier1_f11_f20.py` | 30 |
-| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 29 |
+| F-12 | Hybrid Tool Router (`crates/nexus-store` & `crates/nexus-proxy`) | M1 | `docs/features/documenter.md` | `tests/e2e/tier1_f11_f20.py` | 32 |
+| F-13 | Tool Call Cache, Deduplication & Failure Memory (`crates/nexus-proxy`) | M2 | `docs/features/nexus-proxy.md` | `tests/e2e/tier1_f11_f20.py` | 31 |
 | F-14 | Task State Graph Edges, Verifier & Provenance Enforcement (`crates/nexus-proxy` & `crates/nexus-packer`) | M2 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 31 |
 | F-15 | Declarative Multi-Step Workflow Executor (`crates/nexus-proxy`) | M2 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 30 |
 | F-16 | Developer CLI (`packages/nexus-cli`) | M4 | `docs/features/coordinator-workflows.md` | `tests/e2e/tier1_f11_f20.py` | 46 |
 | F-17 | Track 2 Zero-Copy Universal IR Inspector & Paged Block Streamer (`crates/nexus-ir`) | M3 | `docs/features/coordinator-workflows.md` | `tests/e2e/harness.py` | 23 |
 | F-18 | Track 2 SVD Analysis & 1.58-Bit Ternary Post-Training Quantisation Pipeline (`research/weight-compiler`) | M3 | `docs/track2/weight-compiler.md` | `tests/e2e/harness.py` | 18 |
 | F-19 | Track 2 Portable CPU SIMD & WGPU Ternary Kernels (`crates/nexus-ternary-kernels`) | M3 | `docs/features/nexus-ternary-kernels.md` | `tests/e2e/tier1_f11_f20.py` | 13 |
-| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/features/a2a-client.md` | `tests/e2e/run_e2e.py` | 25 |
+| F-20 | Mandatory Security Controls & Living `docs/` Suite (`CLAUDE.md` & `docs/`) | M1 | `docs/features/a2a-client.md` | `tests/e2e/run_e2e.py` | 28 |
 | F-21 | Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace `.safetensors` & Architecture Classifier (`crates/nexus-ollama`, `crates/nexus-ir`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 16 |
 | F-22 | Unified `.nexus` v1 Binary Container Format, Grouped Ternary/SSM Kernels & Streaming Compiler (`crates/nexus-ollama`, `crates/nexus-ternary-kernels`, `docs/specs/nexus-format.md`) | M6 | `docs/features/nexus-ollama.md` | `crates/nexus-ollama/tests/compiler_integration.rs` | 14 |
 | F-23 | Native `.nexus` Inference Runtime & OpenAI/Ollama HTTP/SSE Server (`crates/nexus-runtime`) | M6 | `docs/features/nexus-runtime.md` | `crates/nexus-runtime/tests/runtime_integration.rs` | 17 |
@@ -46,9 +46,9 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | F-35 | Isolated Helper Backends, Sandboxed Conversion & Hub Lookup (`crates/nexus-runtime`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
 | F-36 | Model Production, Dataset Ledger & Consent Records (`crates/nexus-runtime`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
 | F-37 | Merge, Fuse & Quantize Conversion Tooling (`crates/nexus-runtime`, `research/`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/qa/real-run/README.md` | `planned; no test yet` | 5 |
-| F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/project-memory/memory/w8-roadmap-verification.md` | `planned; no test yet` | 13 |
+| F-38 | UNX Desktop Hand-over Surfaces (`claude-ui`, `claude-rust`) | UNX-P0..P9 (code merged; real-run verification PLANNED) | `docs/project-memory/memory/w8-roadmap-verification.md` | `planned; no test yet` | 12 |
 
-**Features tracked:** 38 · **HTTP routes:** 559 (`68` proxy + `491` runtime) · **CLI commands:** 13
+**Features tracked:** 38 · **HTTP routes:** 561 (`68` proxy + `493` runtime) · **CLI commands:** 13
 
 ## HTTP surface (`crates/nexus-proxy/src/server.rs`)
 
@@ -278,6 +278,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/memory/release` | yes |
 | `GET /v1/nexus/taxonomy` | yes |
 | `GET /v1/nexus/fit` | yes |
+| `POST /v1/nexus/media/plan` | yes |
 | `GET /v1/nexus/offline` | yes |
 | `POST /v1/nexus/hub/lookup` | yes |
 | `POST /v1/nexus/router/components` | yes |
@@ -420,6 +421,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `GET /v1/nexus/embodb/status` | yes |
 | `GET /v1/nexus/embodb/tools` | yes |
 | `POST /v1/nexus/embodb/tool` | yes |
+| `GET /v1/nexus/hands/presence` | yes |
 | `GET /v1/nexus/catdb/sites` | yes |
 | `POST /v1/nexus/catdb/sites/config` | yes |
 | `POST /v1/nexus/catdb/sites/settings` | yes |
@@ -639,4 +641,4 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 
 ## Result
 
-**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 559 routes and 13 CLI commands documented.
+**Every scope documented** — 38 features; implemented scopes have test references, planned scopes are labeled, 561 routes and 13 CLI commands documented.

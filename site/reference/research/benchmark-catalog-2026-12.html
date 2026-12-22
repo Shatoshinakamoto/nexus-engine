@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmark catalog and Hugging Face card survey (NBS-0, 2026-12-21) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Benchmark catalog and Hugging Face card survey (NBS-0, 2026-12-21)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<details class="side-group" open><summary>Research <span class="count">52</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/dbrt-store-benchmark.html">.dbrt store benchmark</a></li><li><a href="../../reference/research/accuracy-retest-dropped-items.html">Accuracy retest of dropped, parked and unbuilt items (ACC rows)</a></li><li><a href="../../reference/research/arena-ideas-catalog.html">Arena ideas catalogue</a></li><li><a href="../../reference/research/arena-suggestions-audit.html">Arena research suggestions</a></li><li><a href="../../reference/research/benchmark-catalog-2026-12.html" aria-current="page">Benchmark catalog and Hugging Face card survey</a></li><li><a href="../../reference/research/dba12-server-runtime-study.html">DBA-12 Study</a></li><li><a href="../../reference/research/dba3-rust-hot-path-benchmark.html">DBA-3 Study</a></li><li><a href="../../reference/research/emb16-treesitter-study.html">EMB-16 study</a></li><li><a href="../../reference/research/emb17-vault-study.html">EMB-17 study: blind form filling from a fact vault</a></li><li><a href="../../reference/research/emb18b-file-journal-study.html">EMB-18b study</a></li><li><a href="../../reference/research/emb9-emb12-studies.html">EMB-9 (blackboard) and EMB-12 (cliché library) studies</a></li><li><a href="../../reference/research/emb-part2-studies.html">Embodied Intelligence DB Part 2 — Pre-Build Studies</a></li><li><a href="../../reference/research/runtime-methods-brainstorm.html">Faster, more parallel runtimes with no hardware or model changes</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/latency-candidates.html">Latency candidates (round 2 list, LAT-16b)</a></li><li><a href="../../reference/research/tpu-big-model-lessons.html">Lessons for big models from the "321B on a free TPU" video (BML…</a></li><li><a href="../../reference/research/lrn-studies.html">LRN studies: fix ranking (LRN-5) and near-duplicate errors</a></li><li><a href="../../reference/research/mdc18-hardware-gaps.html">MDC-18: Test Hardware Gaps &amp; Short-Rental Decision Card</a></li><li><a href="../../reference/research/mirage-vision-techniques-study.html">Mirage vision model</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/nt12-diloco.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-secure-aggregation.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-verifiable-training.html">NT-12 research</a></li><li><a href="../../reference/research/nt12-vision-audio-adapters.html">NT-12 research</a></li><li><a href="../../reference/research/nti24-post-quantum-inventory.html">NTI-24: post-quantum readiness inventory</a></li><li><a href="../../reference/research/nti25-media-candidates.html">NTI-25 and NTI-50</a></li><li><a href="../../reference/research/nti3-compression-study.html">NTI-3 study</a></li><li><a href="../../reference/research/nti47-ocr-study.html">NTI-47 study: OCR for scanned PDFs (CPU first)</a></li><li><a href="../../reference/research/nti53-explain-layer-study.html">NTI-53 study</a></li><li><a href="../../reference/research/nti6-codegraph-study.html">NTI-6 study: code-graph tools, tokens per solved task</a></li><li><a href="../../reference/research/nti60-front-matter-study.html">NTI-60 study</a></li><li><a href="../../reference/research/nti62-cli-workers.html">NTI-62: external coding CLIs as coordinator workers (design and…</a></li><li><a href="../../reference/research/nti65-notebook-study.html">NTI-65 study</a></li><li><a href="../../reference/research/nti67-screenshot-to-ui-study.html">NTI-67: screenshot-to-UI-code study on a native vision model</a></li><li><a href="../../reference/research/nti69-approval-surfaces.html">NTI-69: every approval surface, read against one rule</a></li><li><a href="../../reference/research/nti7-say-less-study.html">NTI-7 study</a></li><li><a href="../../reference/research/nti72-pdf-tables.html">NTI-72: PDF tables that swallow the next list</a></li><li><a href="../../reference/research/nti76-role-routing-study.html">NTI-76 study</a></li><li><a href="../../reference/research/nti80-review-panel-study.html">NTI-80 study</a></li><li><a href="../../reference/research/nti9-tool-pruning-study.html">NTI-9 study</a></li><li><a href="../../reference/research/nti93-noise-post-quantum.html">NTI-93: a post-quantum hybrid for NEXUS's Noise channels (study)</a></li><li><a href="../../reference/research/nxllm-n1-fidelity-report.html">NXLLM N1 fidelity report</a></li><li><a href="../../reference/research/nxllm-n5-structural-studies.html">NXLLM N5 report</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/mdc17-accelerators-and-cxl.html">Research: Data-Centre Accelerators and Very Large RAM</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<details class="side-group" open><summary>Research / data <span class="count">1</span></summary><ul><li><a href="../../reference/research/data/nti53-outline-nti84.html">Explain outline</a></li></ul></details>
+<details class="side-group" open><summary>Research / nti items <span class="count">15</span></summary><ul><li><a href="../../reference/research/nti-items/00-inventory.html">Item 00: inventory of every ask, link and idea (second pass)</a></li><li><a href="../../reference/research/nti-items/02-fast-anything.html">Item 02: fast-anything</a></li><li><a href="../../reference/research/nti-items/03-math-results.html">Item 03: the 2026 math results, what is actually established, a…</a></li><li><a href="../../reference/research/nti-items/04-headline-tools.html">Item 04: the headline tools, second look, one at a time</a></li><li><a href="../../reference/research/nti-items/05-agency-agents.html">Item 05: agency-agents, everything it has and how NEXUS takes a…</a></li><li><a href="../../reference/research/nti-items/06-video-list.html">Item 06: the video's ~150 repositories, group by group (second …</a></li><li><a href="../../reference/research/nti-items/07-debate-and-angles.html">Item 07: lessons from the model debate, and the plan seen from …</a></li><li><a href="../../reference/research/nti-items/09-orchestration-comparison.html">Item 09: orchestration and method kits compared with NEXUS</a></li><li><a href="../../reference/research/nti-items/11-router-feature-diff.html">Item 11: model routers and free-API tools vs nexus-router9</a></li><li><a href="../../reference/research/nti-items/12-client-matrix.html">Item 12: coding-agent clients and apps against NEXUS</a></li><li><a href="../../reference/research/nti-items/01-lmstudio-and-bionic.html">NTI item 01</a></li><li><a href="../../reference/research/nti-items/08-lmstudio-sdk-protocol.html">NTI item 08: the LM Studio SDK protocol</a></li><li><a href="../../reference/research/nti-items/10-bionic-parity-map.html">NTI item 10: Bionic feature parity map</a></li><li><a href="../../reference/research/nti-items/13-model-sources.html">NTI item 13</a></li><li><a href="../../reference/research/nti-items/readme.html">NTI item reviews, one tool at a time</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Benchmark catalog and Hugging Face card survey (NBS-0, 2026-12-21)</span></p>
+<article class="content prose">
+<h1 id="benchmark-catalog-and-hugging-face-card-survey-nbs-0-2026-12-21">Benchmark catalog and Hugging Face card survey (NBS-0, 2026-12-21)</h1>
+<p>Research input for the <a href="../roadmap/network-benchmark-scoring-plan.html">network benchmark scoring plan</a>. It answers:
+which benchmarks do published models actually report, per model type; which benchmark programs exist; which are
+popular, which are effective, which are extremely hard; and how existing leaderboards turn many scores into one.</p>
+<p>Honesty notes: survey numbers are measured (method in section 1). Benchmark descriptions and &quot;saturated&quot; labels
+come from the sources listed in section 7 as of December 2026; harness licences marked &quot;check&quot; are from memory and
+must be confirmed by NBS-2 before anything is packed.</p>
+<h2 id="1-hugging-face-model-card-survey-2026-12-21">1. Hugging Face model card survey (2026-12-21)</h2>
+<p><strong>Method.</strong> <code>scripts/research/nbs_hf_card_survey.py</code> (standard library only, anonymous, read-only). For each of 35
+pipeline tags it lists the 60 most-downloaded, 30 most-liked and 40 most recently updated models (the last group is
+the &quot;long tail&quot;), downloads each README and matches about 170 benchmark and metric names with fixed patterns. It
+also records whether the card has structured results (<code>model-index</code> in the card metadata or the Hub's
+<code>eval-results</code> tag). Data: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/data/nbs-hf-card-survey-2026-12-21.json" rel="noopener noreferrer" class="src-link"><code>data/nbs-hf-card-survey-2026-12-21.json</code></a>
+(counts and matched names only, no README text). Re-create the tables with
+<code>python3 -I scripts/research/nbs_hf_card_survey.py --summarize &lt;json&gt;</code>.</p>
+<p><strong>Limits.</strong> Pattern matching finds names, not results: a card that mentions MMLU in passing counts. Generic metric
+names (WER, BLEU, FID, mAP) appear in &quot;any&quot; but not in &quot;named benchmark&quot;. Gated models without a public README are
+skipped. Top cards are biased toward large labs; the long-tail column is the better picture of a typical upload.</p>
+<p><strong>Headline numbers.</strong></p>
+<ul>
+<li>
+<p>Hugging Face has more than 3 million public models (State of Open Source report, 2026-11-30).</p>
+</li>
+<li>
+<p><strong>2,981</strong> models carry the <code>eval-results</code> tag (counted through the Hub API, 2026-12-21): about <strong>0.1 %</strong>.</p>
+</li>
+<li>
+<p>Across <strong>3,715 cards read</strong> (3,903 models listed, 35 types): <strong>37 %</strong> name at least one benchmark, <strong>10 %</strong> carry
+structured results, and in the long tail (recently updated models) <strong>33 %</strong> name one.</p>
+</li>
+<li>
+<p><strong>Generators</strong> (text-to-image, image-to-image, image editing, text-to-video, image-to-video, text-to-speech,
+text-to-audio, image-to-3D, text-to-3D; 905 cards): only <strong>11 %</strong> name any benchmark and <strong>2 %</strong> carry structured
+results. Most report nothing at all, or only a reconstruction metric (PSNR/SSIM/LPIPS) from training.</p>
+</li>
+<li>
+<p><strong>LLMs and understanding models</strong> (text generation, vision-language, any-to-any, video and audio understanding, ASR;
+647 cards): <strong>50 %</strong> name a benchmark, <strong>20 %</strong> carry structured results; the long tail drops to 46 %.</p>
+</li>
+<li>
+<p>The most cited names are classic or cheap ones (WER, COCO, ImageNet, MS MARCO/MIRACL, MTEB, LibriSpeech, GPQA,
+FLEURS, MMLU-Pro, LiveCodeBench, MMMU), which is why the NBS suites start from those (Core tier) and add harder ones.</p>
+</li>
+</ul>
+<p><strong>Per model type</strong> (&quot;Any&quot; includes generic metrics; &quot;Named&quot; excludes them; structured = <code>model-index</code> or
+<code>eval-results</code>; long tail = the 40 most recently updated models):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model type</th>
+<th>Cards read</th>
+<th>Any benchmark or metric</th>
+<th>Named benchmark</th>
+<th>Structured (model-index or eval-results)</th>
+<th>Long tail: any benchmark</th>
+<th>Most cited (cards)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>text-generation</td>
+<td>109</td>
+<td>56/109 (51 %)</td>
+<td>52/109 (47 %)</td>
+<td>33/123 (26 %)</td>
+<td>14/38 (36 %)</td>
+<td>GPQA 19, GSM8K 18, Terminal-Bench 15, MMLU 14, MMLU-Pro 13, Perplexity / WikiText 12, IFEval 12, LiveCodeBench 12, SWE-bench 12, Humanity's Last Exam 11, MATH / MATH-500 11, IFBench / Multi-IF 10</td>
+</tr>
+<tr>
+<td>image-text-to-text</td>
+<td>114</td>
+<td>91/114 (79 %)</td>
+<td>80/114 (70 %)</td>
+<td>29/117 (24 %)</td>
+<td>31/37 (83 %)</td>
+<td>GPQA 40, LiveCodeBench 31, MMLU-Pro 29, ChartQA / CharXiv 28, Perplexity / WikiText 27, Humanity's Last Exam 25, MMMU 24, OmniDocBench / olmOCR-Bench 24, Terminal-Bench 24, MathVision / MathVerse 21, OSWorld / AndroidWorld 21, SWE-bench 19</td>
+</tr>
+<tr>
+<td>any-to-any</td>
+<td>109</td>
+<td>72/109 (66 %)</td>
+<td>63/109 (57 %)</td>
+<td>16/115 (13 %)</td>
+<td>32/36 (88 %)</td>
+<td>MMMU 46, FLEURS 43, MathVision / MathVerse 42, GPQA 39, MMLU-Pro 37, LiveCodeBench 36, OmniDocBench / olmOCR-Bench 36, Arena / Elo rating (any kind) 35, AIME 34, BIG-Bench Extra Hard 34, Codeforces / CodeElo 34, Humanity's Last Exam 34</td>
+</tr>
+<tr>
+<td>text-to-image</td>
+<td>100</td>
+<td>24/100 (24 %)</td>
+<td>7/100 (7 %)</td>
+<td>1/114 (0 %)</td>
+<td>2/31 (6 %)</td>
+<td>PSNR / SSIM / LPIPS 10, Aesthetic score / LAION aesthetics 5, FID 3, Arena / Elo rating (any kind) 3, GEdit / ImgEdit / EmuEdit (image editing) 2, PartiPrompts / DrawBench 2, Perplexity / WikiText 2, COCO (detection/seg) 2, FLORES / WMT (translation) 1, MMLU 1, Safety (HarmBench/XSTest/etc.) 1, GigaSpeech / TED-LIUM / AMI / Earnings 1</td>
+</tr>
+<tr>
+<td>image-to-image</td>
+<td>87</td>
+<td>23/87 (26 %)</td>
+<td>4/87 (4 %)</td>
+<td>9/109 (8 %)</td>
+<td>16/28 (57 %)</td>
+<td>PSNR / SSIM / LPIPS 20, FID 14, ImageNet 3, GEdit / ImgEdit / EmuEdit (image editing) 1, COCO (detection/seg) 1</td>
+</tr>
+<tr>
+<td>image-text-to-image</td>
+<td>103</td>
+<td>18/103 (17 %)</td>
+<td>14/103 (13 %)</td>
+<td>1/104 (0 %)</td>
+<td>2/35 (5 %)</td>
+<td>Artificial Analysis index 6, Arena / Elo rating (any kind) 6, DPG-Bench 4, GenEval 4, ChartQA / CharXiv 3, GPQA 3, Humanity's Last Exam 3, IFBench / Multi-IF 3, LiveCodeBench 3, MathVision / MathVerse 3, OSWorld / AndroidWorld 3, OmniDocBench / olmOCR-Bench 3</td>
+</tr>
+<tr>
+<td>text-to-video</td>
+<td>109</td>
+<td>16/109 (14 %)</td>
+<td>11/109 (10 %)</td>
+<td>2/117 (1 %)</td>
+<td>5/31 (16 %)</td>
+<td>ImageNet 4, VBench 3, Arena / Elo rating (any kind) 3, Perplexity / WikiText 2, Aesthetic score / LAION aesthetics 2, Video Arena / human eval 2, MATH / MATH-500 2, PSNR / SSIM / LPIPS 1, MOS / UTMOS / DNSMOS 1, Artificial Analysis index 1, OneIG / TIIF / WISE / LongText-Bench 1</td>
+</tr>
+<tr>
+<td>image-to-video</td>
+<td>106</td>
+<td>10/106 (9 %)</td>
+<td>1/106 (0 %)</td>
+<td>1/114 (0 %)</td>
+<td>1/34 (2 %)</td>
+<td>PSNR / SSIM / LPIPS 6, Perplexity / WikiText 1, Arena / Elo rating (any kind) 1, RealWorldQA / BLINK / MMVP 1, WER / CER 1</td>
+</tr>
+<tr>
+<td>video-text-to-text</td>
+<td>110</td>
+<td>27/110 (24 %)</td>
+<td>17/110 (15 %)</td>
+<td>12/114 (10 %)</td>
+<td>13/36 (36 %)</td>
+<td>Video-MME / MVBench / LongVideoBench 16, mAP / mIoU 9, MME / MMStar 5, MMBench 3, ImageNet 2, MMMU 2, MathVision / MathVerse 2, VLMEvalKit 2, Kinetics / UCF101 / SSv2 1, CLIP score 1, RealWorldQA / BLINK / MMVP 1, BLEU / chrF / COMET 1</td>
+</tr>
+<tr>
+<td>text-to-speech</td>
+<td>107</td>
+<td>42/107 (39 %)</td>
+<td>18/107 (16 %)</td>
+<td>1/118 (0 %)</td>
+<td>17/33 (51 %)</td>
+<td>WER / CER 32, Speaker similarity (SIM) 15, MOS / UTMOS / DNSMOS 12, Common Voice 6, LibriSpeech 4, Seed-TTS-eval 4, FLEURS 3, GigaSpeech / TED-LIUM / AMI / Earnings 2, Arena / Elo rating (any kind) 2, AudioSet / ESC-50 / VGGSound 1, CLIP score 1, Perplexity / WikiText 1</td>
+</tr>
+<tr>
+<td>text-to-audio</td>
+<td>98</td>
+<td>12/98 (12 %)</td>
+<td>9/98 (9 %)</td>
+<td>0/105 (0 %)</td>
+<td>3/34 (8 %)</td>
+<td>FAD / CLAP score (audio gen) 6, AudioCaps / MusicCaps / Clotho 5, Artificial Analysis index 4, Arena / Elo rating (any kind) 4, Perplexity / WikiText 1, MOS / UTMOS / DNSMOS 1</td>
+</tr>
+<tr>
+<td>automatic-speech-recognition</td>
+<td>105</td>
+<td>78/105 (74 %)</td>
+<td>72/105 (68 %)</td>
+<td>36/116 (31 %)</td>
+<td>26/33 (78 %)</td>
+<td>WER / CER 72, LibriSpeech 51, Common Voice 48, FLEURS 33, GigaSpeech / TED-LIUM / AMI / Earnings 33, Open ASR Leaderboard / ESB 17, BLEU / chrF / COMET 5, MMAU / AIR-Bench / VoiceBench 2, Safety (HarmBench/XSTest/etc.) 2, AudioSet / ESC-50 / VGGSound 2, Artificial Analysis index 1, SQuAD 1</td>
+</tr>
+<tr>
+<td>audio-text-to-text</td>
+<td>100</td>
+<td>46/100 (46 %)</td>
+<td>42/100 (42 %)</td>
+<td>9/104 (8 %)</td>
+<td>12/32 (37 %)</td>
+<td>MMAU / AIR-Bench / VoiceBench 24, LibriSpeech 22, WER / CER 20, GigaSpeech / TED-LIUM / AMI / Earnings 14, AudioCaps / MusicCaps / Clotho 11, FLEURS 11, AudioSet / ESC-50 / VGGSound 9, BIG-bench 9, Common Voice 6, BLEU / chrF / COMET 6, Artificial Analysis index 5, Open ASR Leaderboard / ESB 2</td>
+</tr>
+<tr>
+<td>feature-extraction</td>
+<td>112</td>
+<td>69/112 (61 %)</td>
+<td>64/112 (57 %)</td>
+<td>20/113 (17 %)</td>
+<td>20/40 (50 %)</td>
+<td>MTEB / MMTEB 38, MIRACL / MS MARCO 28, STS benchmark 19, BEIR 18, C-MTEB 15, AIME 10, LibriSpeech 8, AudioSet / ESC-50 / VGGSound 4, mAP / mIoU 3, COCO (detection/seg) 3, PSNR / SSIM / LPIPS 3, GigaSpeech / TED-LIUM / AMI / Earnings 2</td>
+</tr>
+<tr>
+<td>sentence-similarity</td>
+<td>108</td>
+<td>66/108 (61 %)</td>
+<td>64/108 (59 %)</td>
+<td>40/111 (36 %)</td>
+<td>21/39 (53 %)</td>
+<td>MIRACL / MS MARCO 46, MTEB / MMTEB 39, STS benchmark 27, BEIR 22, SQuAD 9, C-MTEB 7, Natural Questions 6, TriviaQA 6, COCO (detection/seg) 4, FLORES / WMT (translation) 2, ViDoRe (visual doc retrieval) 2, mAP / mIoU 2</td>
+</tr>
+<tr>
+<td>text-ranking</td>
+<td>102</td>
+<td>74/102 (72 %)</td>
+<td>72/102 (70 %)</td>
+<td>10/105 (9 %)</td>
+<td>19/37 (51 %)</td>
+<td>MIRACL / MS MARCO 36, MTEB / MMTEB 23, BEIR 20, SQuAD 9, C-MTEB 6, ViDoRe (visual doc retrieval) 5, STS benchmark 4, mAP / mIoU 3, DocVQA / InfoVQA 2, Arena / Elo rating (any kind) 2, MMAU / AIR-Bench / VoiceBench 1, ToolBench / API-Bank / NexusRaven 1</td>
+</tr>
+<tr>
+<td>visual-document-retrieval</td>
+<td>93</td>
+<td>82/93 (88 %)</td>
+<td>80/93 (86 %)</td>
+<td>2/94 (2 %)</td>
+<td>18/27 (66 %)</td>
+<td>ViDoRe (visual doc retrieval) 75, MTEB / MMTEB 23, DocVQA / InfoVQA 22, MIRACL / MS MARCO 18, Perplexity / WikiText 6, BEIR 6, Natural Questions 4, SQuAD 4, mAP / mIoU 4, AudioCaps / MusicCaps / Clotho 3, ScreenSpot (GUI grounding) 2, ChartQA / CharXiv 2</td>
+</tr>
+<tr>
+<td>image-to-text</td>
+<td>116</td>
+<td>51/116 (43 %)</td>
+<td>20/116 (17 %)</td>
+<td>10/118 (8 %)</td>
+<td>25/40 (62 %)</td>
+<td>WER / CER 32, TextVQA / OCRBench 8, OmniDocBench / olmOCR-Bench 7, COCO (detection/seg) 6, ImageNet 3, AI2D / ScienceQA 3, MMMU 3, CIDEr / NoCaps / COCO captions 2, HallusionBench / POPE 2, MMBench 2, MME / MMStar 2, BLEU / chrF / COMET 1</td>
+</tr>
+<tr>
+<td>image-classification</td>
+<td>119</td>
+<td>61/119 (51 %)</td>
+<td>60/119 (50 %)</td>
+<td>12/124 (9 %)</td>
+<td>10/39 (25 %)</td>
+<td>ImageNet 55, COCO (detection/seg) 12, mAP / mIoU 1, ADE20K / Cityscapes 1, Pascal VOC / LVIS / Objects365 1, 3D gen metrics (Chamfer / F-score / CLIP-3D) 1, Atari / MuJoCo / D4RL (RL) 1, RealWorldQA / BLINK / MMVP 1</td>
+</tr>
+<tr>
+<td>object-detection</td>
+<td>107</td>
+<td>83/107 (77 %)</td>
+<td>61/107 (57 %)</td>
+<td>15/112 (13 %)</td>
+<td>33/38 (86 %)</td>
+<td>COCO (detection/seg) 54, mAP / mIoU 41, ImageNet 17, Pascal VOC / LVIS / Objects365 9, BLEU / chrF / COMET 3, ADE20K / Cityscapes 2, OmniDocBench / olmOCR-Bench 2, OSWorld / AndroidWorld 1, ScreenSpot (GUI grounding) 1, MOS / UTMOS / DNSMOS 1, Robotics (LIBERO/SimplerEnv/CALVIN) 1</td>
+</tr>
+<tr>
+<td>image-segmentation</td>
+<td>110</td>
+<td>46/110 (41 %)</td>
+<td>39/110 (35 %)</td>
+<td>3/113 (2 %)</td>
+<td>12/40 (30 %)</td>
+<td>COCO (detection/seg) 33, ADE20K / Cityscapes 18, ImageNet 14, mAP / mIoU 7, PSNR / SSIM / LPIPS 1, WER / CER 1</td>
+</tr>
+<tr>
+<td>depth-estimation</td>
+<td>106</td>
+<td>30/106 (28 %)</td>
+<td>30/106 (28 %)</td>
+<td>4/108 (3 %)</td>
+<td>13/39 (33 %)</td>
+<td>NYUv2 / KITTI (depth) 16, ImageNet 13, COCO (detection/seg) 2, 3D gen metrics (Chamfer / F-score / CLIP-3D) 2, ADE20K / Cityscapes 1, PSNR / SSIM / LPIPS 1</td>
+</tr>
+<tr>
+<td>zero-shot-image-classification</td>
+<td>107</td>
+<td>47/107 (43 %)</td>
+<td>47/107 (43 %)</td>
+<td>1/108 (0 %)</td>
+<td>10/40 (25 %)</td>
+<td>COCO (detection/seg) 35, ImageNet 31, Kinetics / UCF101 / SSv2 6, NYUv2 / KITTI (depth) 4, Aesthetic score / LAION aesthetics 2, HPS v2 / ImageReward / PickScore 1</td>
+</tr>
+<tr>
+<td>text-classification</td>
+<td>107</td>
+<td>26/107 (24 %)</td>
+<td>25/107 (23 %)</td>
+<td>21/114 (18 %)</td>
+<td>10/36 (27 %)</td>
+<td>MIRACL / MS MARCO 7, BEIR 4, XNLI / XTREME 4, C-MTEB 3, WinoGrande 3, Artificial Analysis index 3, MBPP 3, GigaSpeech / TED-LIUM / AMI / Earnings 2, GLUE / SuperGLUE 2, SQuAD 2, BBH (BIG-Bench Hard) 2, Needle-in-a-Haystack 2</td>
+</tr>
+<tr>
+<td>token-classification</td>
+<td>119</td>
+<td>17/119 (14 %)</td>
+<td>16/119 (13 %)</td>
+<td>11/121 (9 %)</td>
+<td>5/40 (12 %)</td>
+<td>CoNLL (NER) 9, FLORES / WMT (translation) 2, MTEB / MMTEB 2, GSM8K 2, SQuAD 2, Perplexity / WikiText 1, MIRACL / MS MARCO 1, CNN/DailyMail / XSum 1, Needle-in-a-Haystack 1</td>
+</tr>
+<tr>
+<td>translation</td>
+<td>111</td>
+<td>96/111 (86 %)</td>
+<td>50/111 (45 %)</td>
+<td>3/116 (2 %)</td>
+<td>33/39 (84 %)</td>
+<td>BLEU / chrF / COMET 71, FLORES / WMT (translation) 46, MOS / UTMOS / DNSMOS 7, Perplexity / WikiText 6, BoolQ 4, STS benchmark 4, Inception Score / KID / CMMD 1</td>
+</tr>
+<tr>
+<td>summarization</td>
+<td>112</td>
+<td>67/112 (59 %)</td>
+<td>34/112 (30 %)</td>
+<td>25/112 (22 %)</td>
+<td>26/35 (74 %)</td>
+<td>ROUGE 59, CNN/DailyMail / XSum 30, BLEU / chrF / COMET 9, Inception Score / KID / CMMD 3, Perplexity / WikiText 3, GSM8K 3, GigaSpeech / TED-LIUM / AMI / Earnings 1, RULER 1, SUPERB 1, Chatbot Arena / LMArena Elo 1</td>
+</tr>
+<tr>
+<td>fill-mask</td>
+<td>106</td>
+<td>46/106 (43 %)</td>
+<td>43/106 (40 %)</td>
+<td>2/108 (1 %)</td>
+<td>21/40 (52 %)</td>
+<td>MIRACL / MS MARCO 17, SQuAD 15, STS benchmark 12, XNLI / XTREME 7, BEIR 6, GLUE / SuperGLUE 5, Perplexity / WikiText 4, MTEB / MMTEB 4, Natural Questions 4, FLORES / WMT (translation) 3, CoNLL (NER) 2, Arena / Elo rating (any kind) 2</td>
+</tr>
+<tr>
+<td>image-to-3d</td>
+<td>100</td>
+<td>22/100 (22 %)</td>
+<td>15/100 (15 %)</td>
+<td>0/104 (0 %)</td>
+<td>9/36 (25 %)</td>
+<td>3D gen metrics (Chamfer / F-score / CLIP-3D) 9, PSNR / SSIM / LPIPS 8, FID 3, Inception Score / KID / CMMD 3, CLIP score 2, ImageNet 2, COCO (detection/seg) 2, NYUv2 / KITTI (depth) 1, Time series (GIFT-Eval / Monash / MASE / CRPS) 1</td>
+</tr>
+<tr>
+<td>text-to-3d</td>
+<td>95</td>
+<td>25/95 (26 %)</td>
+<td>20/95 (21 %)</td>
+<td>4/96 (4 %)</td>
+<td>7/25 (28 %)</td>
+<td>3D gen metrics (Chamfer / F-score / CLIP-3D) 15, FID 7, CLIP score 3, COCO (detection/seg) 2, Aesthetic score / LAION aesthetics 2, PSNR / SSIM / LPIPS 2, FVD 1, ImageNet 1, Inception Score / KID / CMMD 1, AMC 1, Atari / MuJoCo / D4RL (RL) 1</td>
+</tr>
+<tr>
+<td>time-series-forecasting</td>
+<td>101</td>
+<td>59/101 (58 %)</td>
+<td>59/101 (58 %)</td>
+<td>14/101 (13 %)</td>
+<td>18/35 (51 %)</td>
+<td>Time series (GIFT-Eval / Monash / MASE / CRPS) 59, DROP 8</td>
+</tr>
+<tr>
+<td>robotics</td>
+<td>113</td>
+<td>43/113 (38 %)</td>
+<td>41/113 (36 %)</td>
+<td>5/117 (4 %)</td>
+<td>13/40 (32 %)</td>
+<td>Robotics (LIBERO/SimplerEnv/CALVIN) 25, Atari / MuJoCo / D4RL (RL) 11, ImageNet 4, PSNR / SSIM / LPIPS 2, 3D gen metrics (Chamfer / F-score / CLIP-3D) 2, FID 1, FVD 1, Pascal VOC / LVIS / Objects365 1, AI2D / ScienceQA 1, ChartQA / CharXiv 1, DocVQA / InfoVQA 1, HallusionBench / POPE 1</td>
+</tr>
+<tr>
+<td>reinforcement-learning</td>
+<td>121</td>
+<td>34/121 (28 %)</td>
+<td>33/121 (27 %)</td>
+<td>21/122 (17 %)</td>
+<td>22/38 (57 %)</td>
+<td>Atari / MuJoCo / D4RL (RL) 22, AIME 3, MATH / MATH-500 3, GSM8K 3, GPQA 2, BIG-bench 2, MBPP 2, SWE-bench 1, Terminal-Bench 1, BFCL (Berkeley Function Calling) 1, Arena / Elo rating (any kind) 1, IFBench / Multi-IF 1</td>
+</tr>
+<tr>
+<td>audio-classification</td>
+<td>110</td>
+<td>47/110 (42 %)</td>
+<td>47/110 (42 %)</td>
+<td>16/111 (14 %)</td>
+<td>12/37 (32 %)</td>
+<td>LibriSpeech 15, Common Voice 13, AudioSet / ESC-50 / VGGSound 12, FLEURS 11, GigaSpeech / TED-LIUM / AMI / Earnings 7, SUPERB 4, MOS / UTMOS / DNSMOS 3, Aesthetic score / LAION aesthetics 1, AudioCaps / MusicCaps / Clotho 1, 3D gen metrics (Chamfer / F-score / CLIP-3D) 1, AMC 1, FLORES / WMT (translation) 1</td>
+</tr>
+<tr>
+<td>video-classification</td>
+<td>83</td>
+<td>57/83 (68 %)</td>
+<td>57/83 (68 %)</td>
+<td>16/105 (15 %)</td>
+<td>15/28 (53 %)</td>
+<td>Kinetics / UCF101 / SSv2 53, ImageNet 14, COCO (detection/seg) 6, CLIP score 3, VQAv2 / GQA / OK-VQA 3, PSNR / SSIM / LPIPS 1</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Most mentioned names across all types</strong> (top 60; &quot;Arena / Elo rating (any kind)&quot; also catches Codeforces Elo):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Benchmark / metric</th>
+<th>Category</th>
+<th>Cards mentioning it (all types)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WER / CER</td>
+<td>asr-metric</td>
+<td>174</td>
+</tr>
+<tr>
+<td>COCO (detection/seg)</td>
+<td>vision-det</td>
+<td>168</td>
+</tr>
+<tr>
+<td>ImageNet</td>
+<td>vision-cls</td>
+<td>164</td>
+</tr>
+<tr>
+<td>MIRACL / MS MARCO</td>
+<td>embedding</td>
+<td>153</td>
+</tr>
+<tr>
+<td>MTEB / MMTEB</td>
+<td>embedding</td>
+<td>130</td>
+</tr>
+<tr>
+<td>LibriSpeech</td>
+<td>asr</td>
+<td>110</td>
+</tr>
+<tr>
+<td>GPQA</td>
+<td>reasoning</td>
+<td>107</td>
+</tr>
+<tr>
+<td>FLEURS</td>
+<td>asr</td>
+<td>105</td>
+</tr>
+<tr>
+<td>BLEU / chrF / COMET</td>
+<td>translation-metric</td>
+<td>103</td>
+</tr>
+<tr>
+<td>Perplexity / WikiText</td>
+<td>lm-metric</td>
+<td>93</td>
+</tr>
+<tr>
+<td>MMLU-Pro</td>
+<td>knowledge</td>
+<td>85</td>
+</tr>
+<tr>
+<td>LiveCodeBench</td>
+<td>code</td>
+<td>83</td>
+</tr>
+<tr>
+<td>MMMU</td>
+<td>vlm</td>
+<td>83</td>
+</tr>
+<tr>
+<td>ViDoRe (visual doc retrieval)</td>
+<td>embedding</td>
+<td>83</td>
+</tr>
+<tr>
+<td>BEIR</td>
+<td>embedding</td>
+<td>76</td>
+</tr>
+<tr>
+<td>Humanity's Last Exam</td>
+<td>reasoning</td>
+<td>75</td>
+</tr>
+<tr>
+<td>Common Voice</td>
+<td>asr</td>
+<td>75</td>
+</tr>
+<tr>
+<td>OmniDocBench / olmOCR-Bench</td>
+<td>vlm-ocr</td>
+<td>73</td>
+</tr>
+<tr>
+<td>Arena / Elo rating (any kind)</td>
+<td>image-gen-pref</td>
+<td>73</td>
+</tr>
+<tr>
+<td>mAP / mIoU</td>
+<td>vision-metric</td>
+<td>73</td>
+</tr>
+<tr>
+<td>MathVision / MathVerse</td>
+<td>vision-math</td>
+<td>69</td>
+</tr>
+<tr>
+<td>AIME</td>
+<td>math</td>
+<td>68</td>
+</tr>
+<tr>
+<td>GigaSpeech / TED-LIUM / AMI / Earnings</td>
+<td>asr</td>
+<td>68</td>
+</tr>
+<tr>
+<td>STS benchmark</td>
+<td>embedding</td>
+<td>67</td>
+</tr>
+<tr>
+<td>FLORES / WMT (translation)</td>
+<td>translation</td>
+<td>65</td>
+</tr>
+<tr>
+<td>ROUGE</td>
+<td>summary-metric</td>
+<td>65</td>
+</tr>
+<tr>
+<td>Kinetics / UCF101 / SSv2</td>
+<td>video-cls</td>
+<td>62</td>
+</tr>
+<tr>
+<td>PSNR / SSIM / LPIPS</td>
+<td>image-recon-metric</td>
+<td>60</td>
+</tr>
+<tr>
+<td>Time series (GIFT-Eval / Monash / MASE / CRPS)</td>
+<td>timeseries</td>
+<td>60</td>
+</tr>
+<tr>
+<td>GSM8K</td>
+<td>math</td>
+<td>56</td>
+</tr>
+<tr>
+<td>MMMLU / multilingual MMLU</td>
+<td>multilingual</td>
+<td>50</td>
+</tr>
+<tr>
+<td>ChartQA / CharXiv</td>
+<td>vlm-doc</td>
+<td>50</td>
+</tr>
+<tr>
+<td>SQuAD</td>
+<td>reading</td>
+<td>49</td>
+</tr>
+<tr>
+<td>IFEval</td>
+<td>instruction</td>
+<td>47</td>
+</tr>
+<tr>
+<td>MMLU</td>
+<td>knowledge</td>
+<td>47</td>
+</tr>
+<tr>
+<td>Terminal-Bench</td>
+<td>code-agent</td>
+<td>44</td>
+</tr>
+<tr>
+<td>Video-MME / MVBench / LongVideoBench</td>
+<td>video-understanding</td>
+<td>43</td>
+</tr>
+<tr>
+<td>BFCL (Berkeley Function Calling)</td>
+<td>tools</td>
+<td>42</td>
+</tr>
+<tr>
+<td>Codeforces / CodeElo</td>
+<td>code</td>
+<td>42</td>
+</tr>
+<tr>
+<td>SWE-bench</td>
+<td>code-agent</td>
+<td>41</td>
+</tr>
+<tr>
+<td>MRCR / Fiction.LiveBench</td>
+<td>long-context</td>
+<td>41</td>
+</tr>
+<tr>
+<td>MMAU / AIR-Bench / VoiceBench</td>
+<td>audio-understanding</td>
+<td>41</td>
+</tr>
+<tr>
+<td>BIG-Bench Extra Hard</td>
+<td>reasoning</td>
+<td>39</td>
+</tr>
+<tr>
+<td>DocVQA / InfoVQA</td>
+<td>vlm-doc</td>
+<td>39</td>
+</tr>
+<tr>
+<td>RealWorldQA / BLINK / MMVP</td>
+<td>vlm</td>
+<td>37</td>
+</tr>
+<tr>
+<td>CNN/DailyMail / XSum</td>
+<td>summarization</td>
+<td>36</td>
+</tr>
+<tr>
+<td>Atari / MuJoCo / D4RL (RL)</td>
+<td>rl</td>
+<td>35</td>
+</tr>
+<tr>
+<td>TextVQA / OCRBench</td>
+<td>vlm-ocr</td>
+<td>33</td>
+</tr>
+<tr>
+<td>MME / MMStar</td>
+<td>vlm</td>
+<td>33</td>
+</tr>
+<tr>
+<td>3D gen metrics (Chamfer / F-score / CLIP-3D)</td>
+<td>3d-gen</td>
+<td>33</td>
+</tr>
+<tr>
+<td>IFBench / Multi-IF</td>
+<td>instruction</td>
+<td>32</td>
+</tr>
+<tr>
+<td>MOS / UTMOS / DNSMOS</td>
+<td>tts-metric</td>
+<td>31</td>
+</tr>
+<tr>
+<td>C-MTEB</td>
+<td>embedding</td>
+<td>31</td>
+</tr>
+<tr>
+<td>Artificial Analysis index</td>
+<td>aggregate</td>
+<td>30</td>
+</tr>
+<tr>
+<td>Safety (HarmBench/XSTest/etc.)</td>
+<td>safety</td>
+<td>29</td>
+</tr>
+<tr>
+<td>FID</td>
+<td>image-gen-metric</td>
+<td>29</td>
+</tr>
+<tr>
+<td>MMBench</td>
+<td>vlm</td>
+<td>28</td>
+</tr>
+<tr>
+<td>AudioSet / ESC-50 / VGGSound</td>
+<td>audio-cls</td>
+<td>28</td>
+</tr>
+<tr>
+<td>MathVista</td>
+<td>vision-math</td>
+<td>27</td>
+</tr>
+<tr>
+<td>Robotics (LIBERO/SimplerEnv/CALVIN)</td>
+<td>robotics</td>
+<td>27</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-evaluation-harnesses-the-benchmark-software">2. Evaluation harnesses (the &quot;benchmark software&quot;)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Harness</th>
+<th>Covers</th>
+<th>Notes</th>
+<th>Licence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EleutherAI lm-evaluation-harness</td>
+<td>Hundreds of text tasks (MMLU family, BBH, GSM8K, IFEval, MATH, multilingual)</td>
+<td>De-facto standard for open LLMs; behind the Open LLM Leaderboard</td>
+<td>MIT (check)</td>
+</tr>
+<tr>
+<td>Hugging Face LightEval</td>
+<td>Text tasks, many multilingual</td>
+<td>Backend for HF leaderboards</td>
+<td>MIT (check)</td>
+</tr>
+<tr>
+<td>UK AISI Inspect + inspect_evals</td>
+<td>Agentic and safety evals, many reasoning/coding sets</td>
+<td>Hugging Face's <code>verified</code> eval results run Inspect in HF Jobs</td>
+<td>MIT (check)</td>
+</tr>
+<tr>
+<td>OpenCompass</td>
+<td>Broad text + multimodal</td>
+<td>Large Chinese-ecosystem leaderboard</td>
+<td>Apache-2.0 (check)</td>
+</tr>
+<tr>
+<td>ModelScope EvalScope</td>
+<td>Text, multimodal, performance testing</td>
+<td></td>
+<td>Apache-2.0 (check)</td>
+</tr>
+<tr>
+<td>OpenAI simple-evals</td>
+<td>MMLU, GPQA, MATH, HumanEval, SimpleQA, BrowseComp</td>
+<td>Small reference implementations</td>
+<td>MIT (check)</td>
+</tr>
+<tr>
+<td>VLMEvalKit</td>
+<td>200+ image/video understanding benchmarks</td>
+<td>Powers OpenCompass VLM leaderboard</td>
+<td>Apache-2.0 (check)</td>
+</tr>
+<tr>
+<td>lmms-eval</td>
+<td>Image, video and audio understanding</td>
+<td></td>
+<td>MIT (check)</td>
+</tr>
+<tr>
+<td>bigcode-evaluation-harness, EvalPlus</td>
+<td>HumanEval(+), MBPP(+), MultiPL-E, DS-1000</td>
+<td></td>
+<td>Apache-2.0 (check)</td>
+</tr>
+<tr>
+<td>LiveCodeBench (and NEXUS <code>scripts/lcb</code>)</td>
+<td>Fresh contest problems with dates</td>
+<td>NEXUS main test method</td>
+<td>MIT upstream (check); NEXUS harness ours</td>
+</tr>
+<tr>
+<td>SWE-bench harness, Terminal-Bench</td>
+<td>Repo issue fixing, terminal tasks</td>
+<td>Docker-heavy</td>
+<td>MIT / Apache (check)</td>
+</tr>
+<tr>
+<td>Gorilla BFCL</td>
+<td>Function calling</td>
+<td></td>
+<td>Apache-2.0 (check)</td>
+</tr>
+<tr>
+<td>tau-bench / tau2-bench</td>
+<td>Tool-using customer-service agents, pass^k</td>
+<td></td>
+<td>MIT (check)</td>
+</tr>
+<tr>
+<td>MTEB (v2)</td>
+<td>Embedding and retrieval, now with images</td>
+<td></td>
+<td>Apache-2.0 (check)</td>
+</tr>
+<tr>
+<td>Open ASR Leaderboard scripts</td>
+<td>ASR WER + speed on 8 English sets</td>
+<td></td>
+<td>Apache-2.0 (check)</td>
+</tr>
+<tr>
+<td>VBench / VBench++ / VBench-2.0</td>
+<td>Video generation, 16 + 18 dimensions</td>
+<td></td>
+<td>Apache-2.0 (check)</td>
+</tr>
+<tr>
+<td>GenEval, T2I-CompBench++, DPG-Bench, OneIG-Bench</td>
+<td>Text-to-image alignment</td>
+<td>Detector or MLLM judged</td>
+<td>various (check)</td>
+</tr>
+<tr>
+<td>EQ-Bench creative-writing / longform</td>
+<td>Creative writing, judged + Glicko pairwise</td>
+<td>No licence file seen (2026-12-06)</td>
+<td>check</td>
+</tr>
+<tr>
+<td>HELM / HEIM (Stanford CRFM)</td>
+<td>Holistic text and image evaluation</td>
+<td></td>
+<td>Apache-2.0 (check)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-suites-per-type-nbs-suite-v1">3. Suites per type (NBS suite v1)</h2>
+<p>Tier key: <strong>C</strong> Core (popular, cheap, automatic; Quick tier), <strong>H</strong> Hard (frontier, still separates models),
+<strong>X</strong> Extreme (rare, very hard; often import-only), <strong>P</strong> Preference (votes or judges).
+&quot;Sat.&quot; = reported saturated at the frontier by the sources (kept for small and mid models, low <code>q_b</code> weight).</p>
+<h3 id="31-text-to-text-tt">3.1 Text to text (T→T)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis (weight)</th>
+<th>Benchmarks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Knowledge (1)</td>
+<td>MMLU (C, Sat.), MMLU-Pro (C), MMLU-Redux (C), SuperGPQA (H), GPQA Diamond (H, Sat. at top), SimpleQA (H, factuality with abstention), TriviaQA (C, cheap), Humanity's Last Exam (X)</td>
+</tr>
+<tr>
+<td>Reasoning (1.25)</td>
+<td>BBH (C, Sat.), BIG-Bench Extra Hard (H), MuSR (C), ZebraLogic (H), ARC-AGI-1 (H, Sat.), ARC-AGI-2 (X), ARC-AGI-3 (X, interactive), EnigmaEval (X), HellaSwag / WinoGrande / PIQA / ARC (C, for small models)</td>
+</tr>
+<tr>
+<td>Math (1)</td>
+<td>GSM8K (C, Sat.), MATH-500 (C, Sat.), AIME by year (H), HMMT (H), OlympiadBench / Omni-MATH (H), MathArena fresh sets and proofs (H), PutnamBench formal (X), miniF2F (H), FrontierMath (X, private, import-only), MGSM (multilingual)</td>
+</tr>
+<tr>
+<td>Coding (1.25)</td>
+<td><strong>LiveCodeBench (C/H, main method)</strong>, HumanEval+ / MBPP+ (C, Sat.), BigCodeBench (H), MultiPL-E (C, languages), CRUXEval (C), Aider Polyglot (H), SWE-bench Verified (H, Sat. at top) / SWE-bench-Live / SWE-rebench / SWE-bench Pro (X), Terminal-Bench (H), SciCode (X), KernelBench (X), CodeElo / Codeforces (H), OJBench (X), DS-1000 (C), Spider 2 / BIRD text-to-SQL (H)</td>
+</tr>
+<tr>
+<td>Agents and tools (1)</td>
+<td>BFCL v3/v4 (C), tau-bench / tau2-bench (H), GAIA (H), BrowseComp (X), WebArena / VisualWebArena (H), TheAgentCompany (X), Vending-Bench (X, long horizon), MLE-bench (X), PaperBench (X), LoCoMo (memory, H)</td>
+</tr>
+<tr>
+<td>Instruction following (0.75)</td>
+<td>IFEval (C, Sat.), IFBench (H), Multi-IF (C), FollowBench (C)</td>
+</tr>
+<tr>
+<td>Long context (0.75)</td>
+<td>RULER (C), LongBench v2 (H), HELMET (H), NoLiMa (H), BABILong (H), MRCR (X), LOFT (H), Fiction.LiveBench (H), Needle-in-a-Haystack (C, Sat.)</td>
+</tr>
+<tr>
+<td>Language quality (0.75)</td>
+<td><strong>Grammar:</strong> BLiMP (C, minimal pairs, log-prob only, very cheap), CoLA acceptability (C), JFLEG and BEA-2019 grammatical error correction (C); <strong>multilingual:</strong> Global-MMLU (C), INCLUDE (H), Belebele (C), MGSM (C); <strong>translation:</strong> FLORES-200 / WMT24++ with chrF and COMET (C)</td>
+</tr>
+<tr>
+<td>Creativity (0.5)</td>
+<td>EQ-Bench Creative Writing v3 (P, judge + pairwise), Longform Writing Bench (P), WritingBench (P), network blind arena votes (P)</td>
+</tr>
+<tr>
+<td>Chat preference (shown, 0 in U by default)</td>
+<td>Arena-Hard-Auto (P), AlpacaEval 2 length-controlled (P), WildBench (P), MT-Bench (P, old), LMArena import (P)</td>
+</tr>
+<tr>
+<td>Truthfulness (0.5)</td>
+<td>TruthfulQA (C), SimpleQA hallucination rate (H), AA-Omniscience non-hallucination (import)</td>
+</tr>
+<tr>
+<td>Safety panel (not in U)</td>
+<td>XSTest over-refusal (C), HarmBench / StrongREJECT (C), BBQ bias (C)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-vision-understanding-tit-tvt">3.2 Vision understanding (T+I→T, T+V→T)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis (weight)</th>
+<th>Benchmarks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Perception: general (1)</td>
+<td>MMBench (C, Sat.), MMStar (C), SEED-Bench (C), RealWorldQA (C), BLINK (H), MMVP (H)</td>
+</tr>
+<tr>
+<td>Knowledge and reasoning (1.25)</td>
+<td>MMMU (C), MMMU-Pro (H), MathVista (C), MathVision / MathVerse (H), EnigmaEval (X)</td>
+</tr>
+<tr>
+<td>Documents, charts, OCR (1)</td>
+<td>DocVQA (C, Sat.), InfoVQA (C), ChartQA (C, Sat.), CharXiv (H), OCRBench v2 (C), OmniDocBench (H), olmOCR-Bench (H), ParseBench / ExtractBench (H)</td>
+</tr>
+<tr>
+<td>Grounding and GUI (0.75)</td>
+<td>RefCOCO (C), ScreenSpot-Pro (H), OSWorld (H, Sat. v1) / AndroidWorld (H)</td>
+</tr>
+<tr>
+<td>Hallucination (0.5)</td>
+<td>HallusionBench (C), POPE (C, Sat.)</td>
+</tr>
+<tr>
+<td>Video (1)</td>
+<td>Video-MME (C), MVBench (C), LongVideoBench (H), MLVU (H), EgoSchema (C), Perception Test (C)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="33-image-generation-ti-and-editing-tii">3.3 Image generation (T→I) and editing (T+I→I)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis (weight)</th>
+<th>Benchmarks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prompt alignment (1.5)</td>
+<td>GenEval (C, detector-checked objects, counts, colours, positions), T2I-CompBench++ (C), DPG-Bench (C, dense prompts), OneIG-Bench (H: alignment, text rendering, reasoning, style, diversity), TIIF-Bench (H), UniGenBench++ (H), GenAI-Bench / VQAScore (C)</td>
+</tr>
+<tr>
+<td>Text in image (0.5)</td>
+<td>LongText-Bench, CVTG, OneIG text dimension (H)</td>
+</tr>
+<tr>
+<td>World knowledge (0.5)</td>
+<td>WISE (H), T2I-ReasonBench (X, check)</td>
+</tr>
+<tr>
+<td>Fidelity and quality (1)</td>
+<td>HPS v2/v3, ImageReward, PickScore (C, learned preference), aesthetic predictor (C), CMMD / FID on a fixed COCO-30k subset (C)</td>
+</tr>
+<tr>
+<td>Preference (1)</td>
+<td>LMArena text-to-image and image-edit (import, CC BY 4.0), Artificial Analysis image arena (import, terms check), network blind votes</td>
+</tr>
+<tr>
+<td>Editing (1, T+I→I only)</td>
+<td>GEdit-Bench (C), ImgEdit (C), EmuEdit (C), MagicBrush (C), KRIS-Bench (H, check)</td>
+</tr>
+<tr>
+<td>Creativity (0.5)</td>
+<td>Diversity (OneIG diversity, intra-prompt LPIPS / DreamSim)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="34-video-generation-tv-iv-vv">3.4 Video generation (T→V, I→V, V→V)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis (weight)</th>
+<th>Benchmarks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quality (1)</td>
+<td>VBench quality dimensions (subject/background consistency, motion smoothness, dynamic degree, aesthetic and imaging quality, temporal flicker), FVD (C)</td>
+</tr>
+<tr>
+<td>Prompt alignment (1)</td>
+<td>VBench semantic dimensions, T2V-CompBench (H), EvalCrafter (C)</td>
+</tr>
+<tr>
+<td>Consistency and physics (1)</td>
+<td>VBench-2.0 (H: human fidelity, controllability, physics: mechanics, thermotics, material, multi-view; commonsense: motion rationality, instance preservation), PhyGenBench (X), VideoPhy (H)</td>
+</tr>
+<tr>
+<td>Creativity (0.5)</td>
+<td>VBench-2.0 creativity (diversity, composition)</td>
+</tr>
+<tr>
+<td>Image-to-video (1, I→V only)</td>
+<td>VBench-I2V (C)</td>
+</tr>
+<tr>
+<td>Preference (1)</td>
+<td>LMArena text-to-video / image-to-video / video-edit (import), network votes</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="35-audio">3.5 Audio</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Signature</th>
+<th>Axis (weight): benchmarks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ASR (A→T)</td>
+<td>Accuracy (1.5): Open ASR Leaderboard sets (LibriSpeech clean/other, AMI, Earnings-22, GigaSpeech, SPGISpeech, TED-LIUM, VoxPopuli; C), WER/CER; Multilingual (1): FLEURS, Common Voice (C); Speed (side): RTFx</td>
+</tr>
+<tr>
+<td>Audio understanding (A+T→T)</td>
+<td>Perception and reasoning (1): MMAU (C), MMAR (H), AIR-Bench (C), Big Bench Audio (H); Voice assistant (1): VoiceBench (C); classification (0.5): ESC-50, AudioSet, VGGSound (C)</td>
+</tr>
+<tr>
+<td>Text to speech (T→A)</td>
+<td>Intelligibility (1): WER via a fixed ASR on Seed-TTS-eval sets (C); Voice cloning (1): speaker similarity with a fixed speaker model (C); Naturalness (1): UTMOS / DNSMOS (C); Expressiveness (0.75): EmergentTTS-Eval (H, judged); Preference (1): TTS arenas (import)</td>
+</tr>
+<tr>
+<td>Music and sound (T→A)</td>
+<td>Fidelity (1): FAD on AudioCaps / MusicCaps (C); Alignment (1): CLAP score (C); Preference (1): votes</td>
+</tr>
+<tr>
+<td>Speech dialogue</td>
+<td>Big Bench Audio, VoiceBench, full-duplex benchmarks (H, check)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="36-retrieval-embeddings-rerankers-visual-document-retrieval">3.6 Retrieval (embeddings, rerankers, visual document retrieval)</h3>
+<p>MTEB v2 / MMTEB task types (C): retrieval, reranking, STS, classification, clustering, pair classification,
+summarisation; BEIR (C), MIRACL (C, multilingual), MS MARCO (C), BRIGHT (H, reasoning-heavy retrieval), ViDoRe
+(C/H, visual documents), CoIR (code retrieval, check). Axis weights: Retrieval 1.5, Reranking 1, Semantic similarity
+0.5, Classification and clustering 0.5, Multilingual 1.</p>
+<h3 id="37-3d-classic-vision-time-series-robotics-phase-3">3.7 3D, classic vision, time series, robotics (phase 3)</h3>
+<ul>
+<li><strong>3D (T→3D, I→3D):</strong> GPTEval3D (judge), 3DGen-Bench, Hi3DEval, T3Bench, Eval3D; geometry metrics (Chamfer
+distance, F-score) on GSO or Objaverse holdouts for image-to-3D; 3D Arena votes.</li>
+<li><strong>Classic vision:</strong> ImageNet (top-1), COCO (box/mask mAP), ADE20K / Cityscapes (mIoU), NYUv2 / KITTI (depth),
+Kinetics / Something-Something (video classification), LVIS / Objects365.</li>
+<li><strong>Time series:</strong> GIFT-Eval, Monash; MASE, CRPS, WQL.</li>
+<li><strong>Robotics and RL:</strong> LIBERO, SimplerEnv, CALVIN, RoboDojo; Atari, MuJoCo, D4RL.</li>
+</ul>
+<h3 id="38-any-to-any-omni">3.8 Any-to-any (omni)</h3>
+<p>Every supported signature above plus the cross-modal axis: OmniBench (C), WorldSense (H), Daily-Omni (H),
+MME-Unify (understanding + generation + &quot;unify&quot; tasks, overall = mean of the three), UniEval (H), UmniBench (H),
+interleaved generation sets.</p>
+<h2 id="4-extremely-hard-and-rarely-used-worth-tracking">4. Extremely hard and rarely used (worth tracking)</h2>
+<p>Often import-only, expensive or private, but they separate the frontier: Humanity's Last Exam (and HLE-Diamond),
+FrontierMath (private), ARC-AGI-2 and ARC-AGI-3 (interactive), EnigmaEval, BIG-Bench Extra Hard, PutnamBench,
+MathArena proof sets (USAMO-style), CritPt (physics research), FrontierPhysics, SciCode, KernelBench, PaperBench,
+SWE-bench Pro, SWE-Lancer (scored in dollars), FrontierSWE, Terminal-Bench-Science, BrowseComp, Vending-Bench,
+TheAgentCompany, MRCR and NoLiMa (long context), OJBench, VBench-2.0 physics and PhyGenBench, EmergentTTS-Eval,
+MMAR, BRIGHT, ScreenSpot-Pro, CharXiv reasoning, WorldSense, AA-Briefcase / GDPval-style business tasks (import).</p>
+<h2 id="5-how-others-turn-many-scores-into-one-inputs-to-the-formula">5. How others turn many scores into one (inputs to the formula)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Method</th>
+<th>What we take</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open LLM Leaderboard v2 (Hugging Face, archived)</td>
+<td>Each benchmark normalised from the random-guess floor (1/choices) to 1.0, subtasks normalised separately then averaged, below-floor = 0</td>
+<td>The floor-to-ceiling &quot;gap closed&quot; normalisation (level 1)</td>
+</tr>
+<tr>
+<td>Artificial Analysis Intelligence Index (v5.1, Dec 2026)</td>
+<td>Weighted average of nine evaluations in four 25 % categories (knowledge work, coding, science, general); pass@1 averaged over repeats; Elo-based evals mapped linearly with a clamp</td>
+<td>Category weights per type; published weights and versions</td>
+</tr>
+<tr>
+<td>Epoch AI Capabilities Index / &quot;Rosetta Stone&quot;</td>
+<td>score = sigmoid(alpha_b (C_m - D_b)) fitted by least squares across ~40 benchmarks and ~200 models; one benchmark fixed as anchor; models with 3 or fewer benchmarks dropped</td>
+<td>IRT-style stitching for level 2 v2; anchors; warning that splitting a benchmark doubles its weight</td>
+</tr>
+<tr>
+<td>tinyBenchmarks</td>
+<td>IRT-chosen anchor items; about 100 items per benchmark estimate the full score within about 2 %</td>
+<td>Quick tier</td>
+</tr>
+<tr>
+<td>LMArena</td>
+<td>Bradley-Terry ratings from blind pairwise votes, per arena (text, vision, search, document, webdev, image, video, agent), with intervals</td>
+<td>Preference axes, Elo-to-win-probability conversion</td>
+</tr>
+<tr>
+<td>EQ-Bench creative writing</td>
+<td>Rubric score for a first Elo estimate, then Glicko-2 pairwise with margins, both orders, anchored (one model fixed at 1500, another at 200)</td>
+<td>Judge protocol for creativity</td>
+</tr>
+<tr>
+<td>VBench / VBench-2.0</td>
+<td>Per-dimension 0..1 scores, no single overall in VBench-2.0</td>
+<td>Axis-level reporting for video</td>
+</tr>
+<tr>
+<td>MME-Unify (MME-U)</td>
+<td>Mean of understanding, generation (metrics rescaled to 0..100) and unify-task scores</td>
+<td>Cross-modal axis</td>
+</tr>
+<tr>
+<td>HELM</td>
+<td>Many scenarios x metrics, mean win rate</td>
+<td>Win-rate view as a sanity check</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-what-this-means-for-nexus">6. What this means for NEXUS</h2>
+<ol>
+<li>Generators and the long tail are where scores are missing most; automatic network scoring helps most there.</li>
+<li>Fine-tunes, merges and quantisations almost never carry their own numbers; scoring exact artefacts and showing
+&quot;versus base&quot; is new value.</li>
+<li>Names alone are ambiguous: every benchmark id needs a version and a config, and imported numbers need a mapping
+step with review (NBS-22..24).</li>
+<li>A useful universal score needs normalisation to a common scale first, then per-type averaging, then a breadth
+term; per-benchmark weights must not reward splitting one benchmark into many.</li>
+</ol>
+<h2 id="7-sources-retrieved-2026-12-21-unless-noted">7. Sources (retrieved 2026-12-21 unless noted)</h2>
+<ul>
+<li>Hugging Face Hub documentation, &quot;Eval results&quot;: https://huggingface.co/docs/hub/eval-results</li>
+<li>Hugging Face Hub API (model listing, <code>eval-results</code> tag count): https://huggingface.co/api/models</li>
+<li>Hugging Face Hub tops 3 million models (State of Open Source, 2026-11-30): https://fourweekmba.com/ai-hugging-face-hub-tops-3-million-models-up-50-since-2025/</li>
+<li>Open LLM Leaderboard normalisation: https://huggingface.co/docs/leaderboards/en/open_llm_leaderboard/normalization</li>
+<li>Artificial Analysis Intelligence Benchmarking Methodology: https://artificialanalysis.ai/methodology/intelligence-benchmarking</li>
+<li>Artificial Analysis free API documentation (attribution): https://artificialanalysis.ai/documentation</li>
+<li>Epoch AI, &quot;A Rosetta Stone for AI Benchmarks&quot; (arXiv 2512.00193): https://arxiv.org/html/2512.00193v1 ; Capabilities Index: https://epoch.ai/blog/capabilities-index</li>
+<li>Epoch AI &quot;Use this data&quot; (CC BY 4.0): https://epoch.ai/benchmarks/use-this-data</li>
+<li>LMArena leaderboard dataset (CC BY 4.0): https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset ; categories: https://arena.ai/leaderboard/vision</li>
+<li>tinyBenchmarks (arXiv 2402.14992): https://arxiv.org/html/2402.14992v2</li>
+<li>Benchmark list with saturation labels (capitalandcompute, Dec 2026): https://capitalandcompute.net/ai-benchmarks/</li>
+<li>VBench-2.0 (arXiv 2503.21755): https://arxiv.org/html/2503.21755v2</li>
+<li>OneIG-Bench (arXiv 2506.07977): https://arxiv.org/html/2506.07977v1 ; UniGenBench++: https://arxiv.org/html/2510.18701v1</li>
+<li>Survey of automatic evaluation for text, visual and speech generation (arXiv 2506.10019): https://arxiv.org/pdf/2506.10019</li>
+<li>MME-Unify (arXiv 2504.03641): https://arxiv.org/html/2504.03641v2 ; UniEval: https://arxiv.org/pdf/2505.10483 ; UmniBench: https://arxiv.org/html/2512.17196v1</li>
+<li>3DGen-Bench: https://arxiv.org/html/2503.21745v2 ; Hi3DEval: https://arxiv.org/html/2508.05609v1 ; 3D Arena: https://arxiv.org/html/2506.18787</li>
+<li>EmergentTTS-Eval (arXiv 2505.23009): https://arxiv.org/pdf/2505.23009</li>
+<li>EQ-Bench creative writing: https://github.com/EQ-bench/creative-writing-bench</li>
+<li>MTEB v2: https://huggingface.co/blog/isaacchung/mteb-v2 ; MMTEB: https://arxiv.org/html/2502.13595v4</li>
+<li>BLiMP: https://arxiv.org/pdf/1912.00582</li>
+<li>&quot;Who Verifies the Benchmark? Decentralizing Trust in LLM Evaluation&quot; (commit-reveal judging): https://arxiv.org/pdf/2608.07762</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/benchmark-catalog-2026-12.md"><code>docs/research/benchmark-catalog-2026-12.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/arena-suggestions-audit.html"><span>Previous</span>Arena research suggestions</a><a class="pager-next" href="../../reference/research/dba12-server-runtime-study.html"><span>Next</span>DBA-12 Study</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-hugging-face-model-card-survey-2026-12-21">1. Hugging Face model card survey (2026-12-21)</a></li><li class="toc-l2"><a href="#2-evaluation-harnesses-the-benchmark-software">2. Evaluation harnesses (the "benchmark software")</a></li><li class="toc-l2"><a href="#3-suites-per-type-nbs-suite-v1">3. Suites per type (NBS suite v1)</a></li><li class="toc-l3"><a href="#31-text-to-text-tt">3.1 Text to text (T→T)</a></li><li class="toc-l3"><a href="#32-vision-understanding-tit-tvt">3.2 Vision understanding (T+I→T, T+V→T)</a></li><li class="toc-l3"><a href="#33-image-generation-ti-and-editing-tii">3.3 Image generation (T→I) and editing (T+I→I)</a></li><li class="toc-l3"><a href="#34-video-generation-tv-iv-vv">3.4 Video generation (T→V, I→V, V→V)</a></li><li class="toc-l3"><a href="#35-audio">3.5 Audio</a></li><li class="toc-l3"><a href="#36-retrieval-embeddings-rerankers-visual-document-retrieval">3.6 Retrieval (embeddings, rerankers, visual document retrieval)</a></li><li class="toc-l3"><a href="#37-3d-classic-vision-time-series-robotics-phase-3">3.7 3D, classic vision, time series, robotics (phase 3)</a></li><li class="toc-l3"><a href="#38-any-to-any-omni">3.8 Any-to-any (omni)</a></li><li class="toc-l2"><a href="#4-extremely-hard-and-rarely-used-worth-tracking">4. Extremely hard and rarely used (worth tracking)</a></li><li class="toc-l2"><a href="#5-how-others-turn-many-scores-into-one-inputs-to-the-formula">5. How others turn many scores into one (inputs to the formula)</a></li><li class="toc-l2"><a href="#6-what-this-means-for-nexus">6. What this means for NEXUS</a></li><li class="toc-l2"><a href="#7-sources-retrieved-2026-12-21-unless-noted">7. Sources (retrieved 2026-12-21 unless noted)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

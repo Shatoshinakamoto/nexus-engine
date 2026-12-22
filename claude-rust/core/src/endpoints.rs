@@ -899,6 +899,11 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             }
             EndpointCall::post("/v1/nexus/embodb/config", Value::Object(m))
         }
+        // Remote hands "I'm here" switch (docs/features/remote-hands-presence.md, ENW-33). SECURITY: same rules as
+        // endpoints.ts: the caller's body is ignored and one fixed boolean is sent (CWE-20, CWE-73).
+        "handsPresenceGet" => EndpointCall::get("/v1/nexus/hands/presence"),
+        "handsPresenceHere" => EndpointCall::post("/v1/nexus/hands/presence", serde_json::json!({"here": true})),
+        "handsPresenceAway" => EndpointCall::post("/v1/nexus/hands/presence", serde_json::json!({"here": false})),
         // NXDB stores as chat context (docs/features/nxdb-chat-context.md, NXDB-39b). SECURITY: documented keys only
         // (CWE-915); the config change is a patch and sensitive (native confirmation + audit); the preview names a
         // registered store, never a path (CWE-22); the runtime validates everything again.

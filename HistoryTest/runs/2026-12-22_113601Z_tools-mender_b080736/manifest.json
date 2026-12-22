@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "063ac7497b1291191b32efeaa1afe1fc274b4f14cc1cca24f91c9efed2d51fea",
+   "size": 2531
+  },
+  "command.txt": {
+   "sha256": "66fef122c00eb87761446ac9860233a6278edf47bcca59cab92c47f5dbfc7bad",
+   "size": 98
+  },
+  "environment.md": {
+   "sha256": "449d6b310888bd1e4d2fc5a9b4654da2afa6a2934a301c0824c6eb4d55f080b4",
+   "size": 202
+  },
+  "logs/mender.sh": {
+   "sha256": "541b23eebffa71dc0c50aa36cc6bbe22930a8bd8a0f5e5d6c981f0b2d76758ea",
+   "size": 3133
+  },
+  "logs/output.log": {
+   "sha256": "e7e6b6fdf69233190ca5e9230fbe381d0bf4895c00c01f4250b9baaa4d0e4c23",
+   "size": 1497
+  },
+  "results/summary.txt": {
+   "sha256": "142a1f12a0495ac9b628239d493c78529d01dbbd7bf58b832926167177c05d47",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c33ea2fe86f53de53365df1a81e853a89a22bcf1113e7556298056004147c427",
+  "run_id": "2026-12-22_110456Z_share-egress_0394d38"
+ },
+ "run": {
+  "area": "tools-mender",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b0807366d4705fc5da5252213025413c64daada6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T11:36:01Z",
+  "dirty": true,
+  "duration_s": 29.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_113601Z_tools-mender_b080736",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 25,
+  "record": "captured",
+  "redactions": {
+   "logs/mender.sh": {
+    "email": 3
+   }
+  },
+  "requested_by": "thread: Bring LTX Desktop ideas into NEXUS (LTX-X1)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Conflict mender: unit tests, a real two-sided merge of this repository's logs, marker check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1492,6 +1492,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/nxdb/",
     // SECURITY: embodied databases show plans, app maps, skills and competence (EMB-13, CWE-200).
     "/v1/nexus/embodb/",
+    // SECURITY: the "I'm here" state says whether the person is at this computer (ENW-33, CWE-200).
+    "/v1/nexus/hands/",
     // SECURITY: the telemetry stream reveals what the machine is working on (shared fourth mode
     // telemetry quality, CWE-200/CWE-306): token required, cross-origin refused.
     "/v1/nexus/telemetry/",
@@ -1589,6 +1591,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/staff/",
     // SECURITY: embodied database config and tool calls change plans, skills and app maps (EMB-13, CWE-306).
     "/v1/nexus/embodb/",
+    // SECURITY: clearing the "I'm here" mark lets a remote-hands provider act on this computer (ENW-33, CWE-306).
+    "/v1/nexus/hands/",
     // Owner-local P2P-AI control (p2p porting plan, Phase A step 3): setup arguments and join files.
     "/v1/nexus/p2p/control",
     // Starting and stopping helper processes is management (RRW1-09, `UNX-RUN-02`).
@@ -2697,6 +2701,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/taxonomy", get(handle_v1_nexus_taxonomy))
         // Read-only fit prediction for one listed model; 404 unless NEXUS_FIT_ROUTE=1 (fit_route_http.rs).
         .route("/v1/nexus/fit", get(crate::fit_route_http::handle_fit_get))
+        // Read-only media job plan (will it run, how long); 404 unless NEXUS_MEDIA_PLAN_ROUTE=1 (media_plan_route.rs).
+        .route(
+            "/v1/nexus/media/plan",
+            post(crate::media_plan_route::handle_media_plan_post),
+        )
         .route(
             "/v1/nexus/offline",
             get(crate::unx_routes::handle_v1_nexus_offline_get)
@@ -3223,6 +3232,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/embodb/tool",
             post(crate::embodb_routes::handle_tool),
+        )
+        // "I'm here" switch for remote hands (hands_presence_routes.rs, docs/features/remote-hands-presence.md).
+        .route(
+            "/v1/nexus/hands/presence",
+            get(crate::hands_presence_routes::handle_get)
+                .post(crate::hands_presence_routes::handle_post),
         )
         // Opt-in site learning into catdb (sitelearn_routes.rs, docs/features/site-learning.md). Under the
         // catdb management prefix, so the management token is required.

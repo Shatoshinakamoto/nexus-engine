@@ -29,16 +29,17 @@
     </div>
   </div>
 </header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (203)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (19)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (100)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (34)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
-<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (72)</a>
-<a class="side-link" href="../../reference/research/index.html">Research (65)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
 <a class="side-link" href="../../reference/security/index.html">Security (3)</a>
@@ -71,17 +72,17 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>F-01</td>
 <td>Cross-Platform Monorepo Layout (<code>nexus-engine</code>) &amp; <code>.gitignore</code></td>
 <td>M1</td>
-<td><code>docs/RELEASE-VALIDATION.md</code></td>
+<td><code>docs/features/public-website.md</code></td>
 <td><code>tests/e2e/run_e2e.py</code></td>
-<td>8</td>
+<td>19</td>
 </tr>
 <tr>
 <td>F-02</td>
 <td>Comparative Baseline &amp; NEXUS Benchmark Runner (<code>benchmarks/baseline-runner</code>)</td>
-<td>M4 / M9 (Analytic preflight implemented; live multi-host hardware sweeps open)</td>
+<td>M4 / M9 (DONE — Preflight &amp; Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT)</td>
 <td><code>docs/features/baseline-runner.md</code></td>
 <td><code>tests/e2e/tier1_f01_f10.py</code></td>
-<td>12</td>
+<td>19</td>
 </tr>
 <tr>
 <td>F-03</td>
@@ -89,7 +90,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M1</td>
 <td><code>docs/features/nexus-store.md</code></td>
 <td><code>tests/e2e/tier1_f01_f10.py</code></td>
-<td>14</td>
+<td>23</td>
 </tr>
 <tr>
 <td>F-04</td>
@@ -97,7 +98,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M2</td>
 <td><code>docs/features/nexus-proxy.md</code></td>
 <td><code>tests/e2e/tier1_f01_f10.py</code></td>
-<td>15</td>
+<td>21</td>
 </tr>
 <tr>
 <td>F-05</td>
@@ -105,7 +106,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M1</td>
 <td><code>docs/features/nexus-airlock.md</code></td>
 <td><code>tests/e2e/run_e2e.py</code></td>
-<td>13</td>
+<td>24</td>
 </tr>
 <tr>
 <td>F-06</td>
@@ -113,7 +114,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M1</td>
 <td><code>docs/features/nexus-packer.md</code></td>
 <td><code>tests/e2e/tier1_f01_f10.py</code></td>
-<td>11</td>
+<td>19</td>
 </tr>
 <tr>
 <td>F-07</td>
@@ -121,7 +122,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M1</td>
 <td><code>docs/features/nexus-packer.md</code></td>
 <td><code>tests/e2e/tier1_f01_f10.py</code></td>
-<td>10</td>
+<td>18</td>
 </tr>
 <tr>
 <td>F-08</td>
@@ -129,7 +130,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M1</td>
 <td><code>docs/features/nexus-airlock.md</code></td>
 <td><code>tests/e2e/tier1_f01_f10.py</code></td>
-<td>14</td>
+<td>22</td>
 </tr>
 <tr>
 <td>F-09</td>
@@ -137,31 +138,31 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M1</td>
 <td><code>docs/features/nexus-packer.md</code></td>
 <td><code>tests/e2e/tier1_f01_f10.py</code></td>
-<td>12</td>
+<td>21</td>
 </tr>
 <tr>
 <td>F-10</td>
 <td>Built-In Virtual Tool: <code>task.update</code> &amp; Working Memory Scrubber (<code>crates/nexus-packer</code>)</td>
 <td>M1</td>
-<td><code>docs/features/nexus-packer.md</code></td>
+<td><code>docs/features/coordinator-workflows.md</code></td>
 <td><code>tests/e2e/tier1_f01_f10.py</code></td>
-<td>12</td>
+<td>32</td>
 </tr>
 <tr>
 <td>F-11</td>
 <td>TypeScript MCP Host Pool &amp; Tool Card Compiler (<code>packages/mcp-gateway</code>)</td>
 <td>M4</td>
-<td><code>docs/features/mcp-gateway.md</code></td>
+<td><code>docs/features/coordinator-workflows.md</code></td>
 <td><code>tests/e2e/tier1_f11_f20.py</code></td>
-<td>18</td>
+<td>30</td>
 </tr>
 <tr>
 <td>F-12</td>
 <td>Hybrid Tool Router (<code>crates/nexus-store</code> &amp; <code>crates/nexus-proxy</code>)</td>
 <td>M1</td>
-<td><code>docs/features/nexus-store.md</code></td>
+<td><code>docs/features/documenter.md</code></td>
 <td><code>tests/e2e/tier1_f11_f20.py</code></td>
-<td>13</td>
+<td>30</td>
 </tr>
 <tr>
 <td>F-13</td>
@@ -169,39 +170,39 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M2</td>
 <td><code>docs/features/nexus-proxy.md</code></td>
 <td><code>tests/e2e/tier1_f11_f20.py</code></td>
-<td>10</td>
+<td>29</td>
 </tr>
 <tr>
 <td>F-14</td>
 <td>Task State Graph Edges, Verifier &amp; Provenance Enforcement (<code>crates/nexus-proxy</code> &amp; <code>crates/nexus-packer</code>)</td>
 <td>M2</td>
-<td><code>docs/features/nexus-proxy.md</code></td>
+<td><code>docs/features/coordinator-workflows.md</code></td>
 <td><code>tests/e2e/tier1_f11_f20.py</code></td>
-<td>13</td>
+<td>31</td>
 </tr>
 <tr>
 <td>F-15</td>
 <td>Declarative Multi-Step Workflow Executor (<code>crates/nexus-proxy</code>)</td>
 <td>M2</td>
-<td><code>docs/features/nexus-proxy.md</code></td>
+<td><code>docs/features/coordinator-workflows.md</code></td>
 <td><code>tests/e2e/tier1_f11_f20.py</code></td>
-<td>9</td>
+<td>30</td>
 </tr>
 <tr>
 <td>F-16</td>
 <td>Developer CLI (<code>packages/nexus-cli</code>)</td>
 <td>M4</td>
-<td><code>docs/features/nexus-cli.md</code></td>
+<td><code>docs/features/coordinator-workflows.md</code></td>
 <td><code>tests/e2e/tier1_f11_f20.py</code></td>
-<td>20</td>
+<td>46</td>
 </tr>
 <tr>
 <td>F-17</td>
 <td>Track 2 Zero-Copy Universal IR Inspector &amp; Paged Block Streamer (<code>crates/nexus-ir</code>)</td>
 <td>M3</td>
-<td><code>docs/features/nexus-ir.md</code></td>
+<td><code>docs/features/coordinator-workflows.md</code></td>
 <td><code>tests/e2e/harness.py</code></td>
-<td>8</td>
+<td>23</td>
 </tr>
 <tr>
 <td>F-18</td>
@@ -209,7 +210,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M3</td>
 <td><code>docs/track2/weight-compiler.md</code></td>
 <td><code>tests/e2e/harness.py</code></td>
-<td>8</td>
+<td>18</td>
 </tr>
 <tr>
 <td>F-19</td>
@@ -217,15 +218,15 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M3</td>
 <td><code>docs/features/nexus-ternary-kernels.md</code></td>
 <td><code>tests/e2e/tier1_f11_f20.py</code></td>
-<td>6</td>
+<td>13</td>
 </tr>
 <tr>
 <td>F-20</td>
 <td>Mandatory Security Controls &amp; Living <code>docs/</code> Suite (<code>CLAUDE.md</code> &amp; <code>docs/</code>)</td>
 <td>M1</td>
-<td><code>docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md</code></td>
+<td><code>docs/features/a2a-client.md</code></td>
 <td><code>tests/e2e/run_e2e.py</code></td>
-<td>12</td>
+<td>25</td>
 </tr>
 <tr>
 <td>F-21</td>
@@ -233,7 +234,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M6</td>
 <td><code>docs/features/nexus-ollama.md</code></td>
 <td><code>crates/nexus-ollama/tests/compiler_integration.rs</code></td>
-<td>7</td>
+<td>16</td>
 </tr>
 <tr>
 <td>F-22</td>
@@ -241,7 +242,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M6</td>
 <td><code>docs/features/nexus-ollama.md</code></td>
 <td><code>crates/nexus-ollama/tests/compiler_integration.rs</code></td>
-<td>6</td>
+<td>14</td>
 </tr>
 <tr>
 <td>F-23</td>
@@ -249,7 +250,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M6</td>
 <td><code>docs/features/nexus-runtime.md</code></td>
 <td><code>crates/nexus-runtime/tests/runtime_integration.rs</code></td>
-<td>8</td>
+<td>17</td>
 </tr>
 <tr>
 <td>F-24</td>
@@ -257,7 +258,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M7 (DONE — Fixture/E2E Verified)</td>
 <td><code>docs/features/nexus-proxy.md</code></td>
 <td><code>tests/e2e/tier4_scenarios.py</code></td>
-<td>4</td>
+<td>10</td>
 </tr>
 <tr>
 <td>F-25</td>
@@ -265,23 +266,23 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M7 (DONE)</td>
 <td><code>docs/features/mcp-gateway.md</code></td>
 <td><code>packages/mcp-gateway/tests/mcp-gateway.test.ts</code></td>
-<td>5</td>
+<td>11</td>
 </tr>
 <tr>
 <td>F-26</td>
 <td>Reproducible, Viewable Comparative Benchmarks (<code>benchmarks/baseline-runner</code>, <code>packages/nexus-cli</code>, <code>package.json</code>, <code>scripts/benchmark-http.py</code>)</td>
-<td>M8 (Fixture-Verified; N9 hardware runs pending)</td>
+<td>M8 / M9 (DONE — Fixture-Verified &amp; Multi-Host Real Benchmarks Archived; Ongoing GPU Calibration Under RCR/NNS/NRT)</td>
 <td><code>docs/features/baseline-runner.md</code></td>
 <td><code>benchmarks/baseline-runner/tests/baseline-runner.test.ts</code></td>
-<td>4</td>
+<td>8</td>
 </tr>
 <tr>
 <td>F-27</td>
 <td>NexusEngineLLM Desktop Application Foundation (<code>deprecated/nexus-desktop</code>, formerly <code>packages/nexus-desktop</code>; deprecated 2026-11-24)</td>
-<td>M8 (Core UI &amp; Tests DONE; Tauri native GUI packaging pending)</td>
+<td>M8 (DONE — Legacy Studio Core Verified; Deprecated 2026-11-24 &amp; Packaging Superseded by <code>claude-rust</code> + <code>claude-ui</code>)</td>
 <td><code>docs/features/desktop-app.md</code></td>
 <td><code>deprecated/nexus-desktop/tests/nexus-desktop.test.ts</code></td>
-<td>14</td>
+<td>21</td>
 </tr>
 <tr>
 <td>F-28</td>
@@ -289,15 +290,15 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M8 (DONE)</td>
 <td><code>docs/README.md</code></td>
 <td><code>tests/e2e/tier2_f11_f20.py</code></td>
-<td>2</td>
+<td>6</td>
 </tr>
 <tr>
 <td>F-29</td>
 <td>Electron Desktop Command Center (<code>deprecated/desktop-electron</code>, formerly <code>desktop/electron</code>; deprecated 2026-11-24)</td>
-<td>M8 (Electron &amp; pure-Rust core complete; packaged installers &amp; WebKitGTK launch pending)</td>
+<td>M8 (DONE — Legacy Electron &amp; <code>desktop-rust</code> Core Verified; Deprecated 2026-11-24 &amp; Packaging Superseded by <code>claude-rust</code> + <code>claude-ui</code>)</td>
 <td><code>docs/features/desktop-app.md</code></td>
 <td><code>deprecated/desktop-electron/test/ipc-guard.test.js</code></td>
-<td>14</td>
+<td>26</td>
 </tr>
 <tr>
 <td>F-30</td>
@@ -305,7 +306,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M8</td>
 <td><code>docs/features/desktop-app.md</code></td>
 <td><code>deprecated/desktop-electron/test/catalog.test.js</code></td>
-<td>10</td>
+<td>18</td>
 </tr>
 <tr>
 <td>F-31</td>
@@ -313,15 +314,15 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>M8</td>
 <td><code>docs/features/desktop-app.md</code></td>
 <td><code>deprecated/desktop-electron/test/graph-session.test.js</code></td>
-<td>13</td>
+<td>25</td>
 </tr>
 <tr>
 <td>F-32</td>
 <td>Unified <code>.nxm</code> Format Readers &amp; Format Registry (<code>crates/nexus-ollama</code>, <code>crates/nexus-ir</code>, <code>registry/</code>)</td>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
-<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>docs/project-memory/memory/w8-roadmap-verification.md</code></td>
 <td><code>planned; no test yet</code></td>
-<td>3</td>
+<td>12</td>
 </tr>
 <tr>
 <td>F-33</td>
@@ -329,7 +330,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
 <td><code>docs/qa/real-run/README.md</code></td>
 <td><code>planned; no test yet</code></td>
-<td>1</td>
+<td>5</td>
 </tr>
 <tr>
 <td>F-34</td>
@@ -337,7 +338,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
 <td><code>docs/qa/real-run/README.md</code></td>
 <td><code>planned; no test yet</code></td>
-<td>1</td>
+<td>5</td>
 </tr>
 <tr>
 <td>F-35</td>
@@ -345,7 +346,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
 <td><code>docs/qa/real-run/README.md</code></td>
 <td><code>planned; no test yet</code></td>
-<td>1</td>
+<td>5</td>
 </tr>
 <tr>
 <td>F-36</td>
@@ -353,7 +354,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
 <td><code>docs/qa/real-run/README.md</code></td>
 <td><code>planned; no test yet</code></td>
-<td>1</td>
+<td>5</td>
 </tr>
 <tr>
 <td>F-37</td>
@@ -361,19 +362,19 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
 <td><code>docs/qa/real-run/README.md</code></td>
 <td><code>planned; no test yet</code></td>
-<td>1</td>
+<td>5</td>
 </tr>
 <tr>
 <td>F-38</td>
 <td>UNX Desktop Hand-over Surfaces (<code>claude-ui</code>, <code>claude-rust</code>)</td>
 <td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
-<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>docs/project-memory/memory/w8-roadmap-verification.md</code></td>
 <td><code>planned; no test yet</code></td>
-<td>3</td>
+<td>13</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Features tracked:</strong> 38 · <strong>HTTP routes:</strong> 230 (<code>34</code> proxy + <code>196</code> runtime) · <strong>CLI commands:</strong> 13</p>
+<p><strong>Features tracked:</strong> 38 · <strong>HTTP routes:</strong> 559 (<code>68</code> proxy + <code>491</code> runtime) · <strong>CLI commands:</strong> 13</p>
 <h2 id="http-surface-cratesnexus-proxysrcserverrs">HTTP surface (<code>crates/nexus-proxy/src/server.rs</code>)</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -386,6 +387,11 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <tbody>
 <tr>
 <td><code>GET /health</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/shutdown</code></td>
 <td>yes</td>
 <td>yes</td>
 </tr>
@@ -480,6 +486,56 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>GET /nexus/artifacts/:id/slice</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/artifacts/:id/slice</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/artifacts/:id/exists</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/context/pack</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/airlock/ingest</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/mcp/tools</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/mcp/tools/route</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/mcp/tools/pin</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/mcp/tools/pipe</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/mcp/wasi/synthesize</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>GET /nexus/tools</code></td>
 <td>yes</td>
 <td>yes</td>
@@ -501,6 +557,76 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>POST /api/chat</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/nexus/sessions/:id/inject</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/inject</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/nexus/sessions/:id/undo</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/undo</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/nexus/sessions/:id/authors</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/authors</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/nexus/authors/:author/inject</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/authors/:author/inject</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/nexus/sessions/:id/rewind</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/rewind</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/nexus/sessions/:id/branch</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/branch</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/nexus/sessions/:id/params</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/params</code></td>
 <td>yes</td>
 <td>yes</td>
 </tr>
@@ -554,6 +680,51 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 <td>yes</td>
 </tr>
+<tr>
+<td><code>GET /v1/nexus/layer/spans</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/metrics</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/stats</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/events</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/audit/verify</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/savepoints</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/openapi.json</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/ws</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/api-shape/stats</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="http-surface-cratesnexus-runtimesrcserverrs">HTTP surface (<code>crates/nexus-runtime/src/server.rs</code>)</h2>
@@ -578,7 +749,143 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>GET /nexus/p2p/swarm</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/p2p/swarm/grant</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/p2p/swarm/revoke</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/p2p/swarm/generate</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>POST /api/pull</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/options</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/args</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/join</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/node</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/node/prepare</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/node/start</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/node/stop</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/gateway</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/gateway/nodes</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/gateway/nodes/approve</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/gateway/nodes/revoke</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/gateway/keys</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/gateway/keys/create</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/gateway/keys/update</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/gateway/keys/delete</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/gateway/join-file</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/split</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/files</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/account</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/account/begin</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/account/cancel</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/account/sign-out</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/account/sessions</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/account/sessions/end</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/tool-share</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/control/tool-share/local-tools</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/tool-share/start</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/tool-share/stop</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/control/tool-share/decide</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -591,6 +898,10 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>POST /v1/completions</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tokens/count</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -611,6 +922,78 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>GET /api/ps</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/models</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/models/load</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/models/unload</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/models/download</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/models/download/status/:job_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/chat</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /llm</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /embedding</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /system</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/shutdown</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/inject</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/undo</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/rewind</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/branch</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/authors</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/authors/:author/inject</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sessions/:id/params</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/:id/inject</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -659,6 +1042,10 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/adapters/validate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/adapters/draft</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -714,6 +1101,10 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>POST /v1/nexus/documents/embed</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>GET /v1/nexus/dialects</code></td>
 <td>yes</td>
 </tr>
@@ -738,6 +1129,14 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>POST /v1/nexus/audio/vad</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/audio/voice-clone</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>POST /v1/audio/translations</code></td>
 <td>yes</td>
 </tr>
@@ -754,11 +1153,27 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>POST /v1/nexus/voice/cascade/run</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>GET /v1/nexus/vision/contract</code></td>
 <td>yes</td>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/vision/zero-shot</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/vision/embed</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/ocr</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/vision/mirage</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -826,6 +1241,42 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>POST /v1/nexus/production/text</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/outputs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/outputs/:id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/outputs/:id/c2pa</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/safety-status</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/safety-check</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/signing-key</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/verify-output</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/verify-file</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>GET /v1/nexus/tools/review</code></td>
 <td>yes</td>
 </tr>
@@ -883,6 +1334,14 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>GET /v1/nexus/taxonomy</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/fit</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/plan</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -946,6 +1405,10 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>POST /v1/images/generations</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>GET /v1/nexus/video/contract</code></td>
 <td>yes</td>
 </tr>
@@ -963,6 +1426,10 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/audio/generate/stream</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/generators</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -1011,6 +1478,134 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/jobs/quant-convert</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/native</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/fuse</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/lora-train</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/updates/verify</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/aggregate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/adapters</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/adapters/library</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/adapters/library/remove</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/adapters/generations</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/updates/inspect</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/grow/scan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/grow</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/slices/plan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/gpu/tensors</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/updates/pack</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/updates/unpack</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/tasks</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/slice-run</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/slice-fuse</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/slice-merge</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/gpu-check</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/gpu/adapters</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/gpu/inventory</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/gpu/placement</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/gpu-bench</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/nxu-sign</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/music</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/speech</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/image</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/tasks/:task_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tasks/:task_id/cancel</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/jobs/:job_id/result</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -1070,6 +1665,22 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>GET /v1/nexus/supervisor</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/supervisor/start</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/supervisor/stop</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/supervisor/sweep</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>POST /v1/nexus/composites/prompt-help/plan</code></td>
 <td>yes</td>
 </tr>
@@ -1079,6 +1690,10 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/composites/verify</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/licence-pool</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -1150,6 +1765,34 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>POST /v1/nexus/sweep/run</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sweep/stream</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/retrieval/model-defaults</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/direct-load</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/direct-load/models</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/retrieval/settings</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/retrieval/resolve</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>POST /v1/nexus/sweeps/start</code></td>
 <td>yes</td>
 </tr>
@@ -1162,6 +1805,158 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>GET /v1/nexus/mesh/config</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/mesh/peers</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/mesh/sync</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/mesh/consult</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/mesh/tombstone</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/mesh/audit</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/skills/export</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/skills/import</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/skills/inspect</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/skills/preview</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/skills/approve</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/catdb/config</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/catdb/list</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/nxdb/config</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/nxdb/list</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/nxdb/context</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/nxdb/op</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/nxdb/lessons/op</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/nxdb/notebook/op</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/catdb/op</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/public/catdb/:db/manifest</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/public/catdb/:db/extent/:id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/public/catdb/:db/query</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/embodb/config</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/embodb/status</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/embodb/tools</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/embodb/tool</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/hands/presence</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/hands/presence</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/catdb/sites</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/catdb/sites/config</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/catdb/sites/settings</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/catdb/sites/op</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/models/carve</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/models/merge-delta</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/sweeps/:id/heatmap</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/sweeps/:id/certificate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sweeps/:id/:action</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>POST /v1/nexus/state/fork</code></td>
 <td>yes</td>
 </tr>
@@ -1170,11 +1965,371 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>POST /v1/nexus/state/checkout</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/workspace/enable</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/db/execute</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/db/query</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/context</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>POST /v1/nexus/state/diff</code></td>
 <td>yes</td>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/state/merge</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/latent/exchange</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/repro/pack</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/stream/state-patch</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/debug/breakpoint</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/debug/breakpoint/ws</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tuner/profile</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/atlas/map</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/wire</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/assistants</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/assistants/:id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/threads</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/threads/:id/messages</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/threads/:id/runs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/threads/:id/runs/:run_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /mcp</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/telemetry/stream</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/telemetry/recent</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/telemetry/firing</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/telemetry/firing/stream</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/telemetry/firing/capture</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/epistemic/observe</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/epistemic/calibration</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/eval/canary</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workspaces/create</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workspaces/put</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/workspaces/get</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/daemon/subscribe</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/daemon/events</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/pipe/slices</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/pipe/execute</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/notify/devices</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/notify/revoke</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/notify/poll</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/growth/consolidate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/growth/schedules</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/growth/schedules/cancel</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/growth/respond</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/growth/stacktrace/:response_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/self-train/consolidate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/self-train/schedules</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/self-train/schedules/cancel</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/self-train/respond</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/self-train/stacktrace/:response_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/engrams/build</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/spans</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/metrics</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/stats</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/events</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/audit/verify</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/savepoints</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/openapi.json</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/ws</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/layer/api-shape/stats</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/skills/compose</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/slices/telemetry</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/datasets/export-eval</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/datasets/compact</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/chimera/align-vocab</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/registers</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/slices/resize-inflight</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/growth/compile-rules</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/self-train/compile-rules</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/contracts/grammar</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/convert/export-legacy</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/slices/pin</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/convert/linearize-ssm</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/harvest/multi-teacher</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/suspend-idle</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/models/manifest</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/models/verify-merkle</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/growth/mitosis</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/growth/apoptosis</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/growth/bisect</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/growth/certificate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/self-train/mitosis</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/self-train/apoptosis</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/self-train/bisect</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/self-train/certificate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/harvest/teacher</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/convert/stream</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/convert/:job_id/scorecard</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/chimera/graft</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/engrams/mount</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/engrams/unmount</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/engrams/query</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -1214,7 +2369,135 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>POST /v1/nexus/self-train/unlearn</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>POST /v1/nexus/grow/determined-size</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/training/passive</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/training/runs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/network/training</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/status</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/settings</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/kill</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/fetch</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/generate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/share/status</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/seed</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/fetch</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/bench/status</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/bench/records</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/bench/record</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/bench/pick</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/share/search</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/share/manifest</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/list</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/pack</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/share/hub/status</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/hub/settings</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/hub/sync</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/hub/fetch</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/hub/publish</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/share/ipfs/status</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/ipfs/fetch</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/share/ipfs/pin</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/chat/completions</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/peers</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/growth/limits</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/self-train/limits</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -1250,6 +2533,30 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>GET /v1/nexus/neuro</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/neuro/set</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/diagnostics</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/diagnostics/export</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/diagnostics/delete</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/storage/reports</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>GET /v1/nexus/safeguards</code></td>
 <td>yes</td>
 </tr>
@@ -1274,6 +2581,22 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 <td>yes</td>
 </tr>
 <tr>
+<td><code>GET /v1/nexus/contracts/trap</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/contracts/trap/invoke</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/verify/proof</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/verify/key</code></td>
+<td>yes</td>
+</tr>
+<tr>
 <td><code>POST /v1/nexus/dispatch</code></td>
 <td>yes</td>
 </tr>
@@ -1295,6 +2618,10 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>POST /v1/nexus/auto-configure</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/auto-plan</code></td>
 <td>yes</td>
 </tr>
 <tr>
@@ -1355,6 +2682,30 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tr>
 <tr>
 <td><code>GET /v1/nexus/isolation</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/uacl/policy</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/diagnostics/decentralized</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jarvis/turn</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/physics/bandwidth-fit</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/privacy/broker-draft</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/staff/bots</code></td>
 <td>yes</td>
 </tr>
 </tbody>
@@ -1423,10 +2774,10 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
 </tbody>
 </table></div>
 <h2 id="result">Result</h2>
-<p><strong>Every scope documented</strong> — 38 features; implemented scopes have test references, planned scopes are labeled, 230 routes and 13 CLI commands documented.</p>
+<p><strong>Every scope documented</strong> — 38 features; implemented scopes have test references, planned scopes are labeled, 559 routes and 13 CLI commands documented.</p>
 
 </article>
-<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/COVERAGE.md"><code>docs/COVERAGE.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/COVERAGE.md"><code>docs/COVERAGE.md</code></a> in the public repository.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/contributing.html"><span>Previous</span>Contributing</a><a class="pager-next" href="../../reference/project/credits.html"><span>Next</span>Credits</a></nav>
 </main>
 <nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#feature-inventory-projectmd">Feature inventory (PROJECT.md)</a></li><li class="toc-l2"><a href="#http-surface-cratesnexus-proxysrcserverrs">HTTP surface (crates/nexus-proxy/src/server.rs)</a></li><li class="toc-l2"><a href="#http-surface-cratesnexus-runtimesrcserverrs">HTTP surface (crates/nexus-runtime/src/server.rs)</a></li><li class="toc-l2"><a href="#cli-surface-packagesnexus-clisrcindexts">CLI surface (packages/nexus-cli/src/index.ts)</a></li><li class="toc-l2"><a href="#result">Result</a></li></ul></nav>
@@ -1439,7 +2790,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
     <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
     <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
     <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
-    <div class="foot-col"><p class="foot-h">NEXUS Ecosystem</p><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">NEXUS P2P Network (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">NEXUS P2P Network (GitHub)</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">NEXUS P2P IDE (Docs)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">NEXUS P2P IDE (GitHub)</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-private">NEXUS P2P Private (GitHub)</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
   </div>
 </footer>
 <dialog class="search-dialog" id="search-dialog" aria-label="Search">

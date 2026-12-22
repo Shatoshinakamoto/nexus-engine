@@ -1,0 +1,39 @@
+== 1. planner unit tests (crates/nexus-runtime/src/media_plan.rs)
+test media_plan::tests::default_decoder_is_filled_in_and_cells_are_counted ... ok
+test media_plan::tests::one_step_jobs_calibrate_encode_and_step_together ... ok
+test media_plan::tests::each_stage_is_corrected_alone ... ok
+test media_plan::tests::an_attempt_that_never_reports_back_becomes_a_failure ... ok
+test media_plan::tests::a_refusal_names_the_largest_square_that_fits ... ok
+test media_plan::tests::proofs_and_failures_dominate_correctly ... ok
+test media_plan::tests::the_frontier_stays_small ... ok
+test media_plan::tests::the_ladder_prefers_the_same_picture_and_asks_before_changing_it ... ok
+test media_plan::tests::requests_outside_the_engine_limits_are_refused ... ok
+test media_plan::tests::the_shipped_law_is_fitted_and_sane ... ok
+test media_plan::tests::unmeasured_engines_say_so ... ok
+test media_plan::tests::verdict_follows_the_free_memory ... ok
+test media_plan::tests::the_plan_serialises_without_paths ... ok
+test media_plan::tests::unknown_json_fields_are_refused ... ok
+test media_plan::tests::state_file_round_trip_and_fail_safe_loading ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 1567 filtered out; finished in 0.01s
+== 2. live HTTP test of POST /v1/nexus/media/plan
+test media_plan_route_is_off_by_default_then_plans_and_refuses ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+== 3. clippy, warnings are errors (library, route test, probe example)
+    Finished `dev` profile [unoptimized] target(s) in 0.42s
+== 4. format check
+fmt: no differences
+== 5. measuring and fit script tests, mender tests
+Ran 13 tests in 0.039s
+
+OK
+Ran 28 tests in 3.178s
+
+OK
+== 6. no conflict markers in tracked files
+mend: 0 tracked file(s) with conflict markers
+== 7. docs coverage audit and roadmap census
+OK   38 features, 559 routes (68 proxy + 491 runtime), 13 CLI commands covered.
+PASS: 722 reachable Markdown documents, 140762 source entries
+== 8. end-to-end tiers 1 and 2
+E2E Run Complete: total=100, passed=100, failed=0, duration=13755.2ms
+E2E Run Complete: total=100, passed=100, failed=0, duration=29109.9ms

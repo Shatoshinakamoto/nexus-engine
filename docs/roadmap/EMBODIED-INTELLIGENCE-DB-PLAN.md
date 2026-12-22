@@ -296,6 +296,10 @@ returns the strongest associates. Named trails are ordered, annotated paths (Mem
 | EMB-PC-10 | `EMB-28` vocal gesture listener evaluation (`laugh`, `hum`, `sigh`, `whistle`, `click` rendered PCM naturalness and preference over real PC speakers) |
 | EMB-PC-11 | Vault (EMB-17) and file journal (EMB-18b) on Windows | `cargo test -p nexus-embodb --test vault --test saga_fs` on A: (vault key owner-only ACL, NTFS rename over an existing file, folder moves, `journal-bench --scratch A:\nexus-tests\embodb-journal --actions 300` must report 300 restored and tree identical); archive the run **DONE 2026-12-12: run 2026-12-12_123702Z_embodb_04fb5da on the PC, debug + release pass, 300/300 tree identical, db/key files owner-only (first run 121808Z found the stack overflow, test file lock and inherited db ACL, fixed in 051bd481)** |
 
+Network side built here (2026-12-22): the desktop "I'm here" switch for remote hands, row ENW-33 of the embodied
+network plan in nexus-p2p-network, is the card and runtime route described in
+[remote-hands-presence](../features/remote-hands-presence.md). Its window check on Windows is PC check ENW-PC-6.
+
 ## 9. Part 2 brainstorm (2026-12-09): what people actually ask an AI to do, and what the databases make possible
 
 Owner follow-up (2026-12-09 08:21Z): keep brainstorming on the original request, on top of what is built, and focus on

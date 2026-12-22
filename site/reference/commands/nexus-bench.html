@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-bench · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-bench">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<details class="side-group" open><summary>Commands <span class="count">119</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/agency-agents-sync.html">agencyagentssync.py</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/nexus.html">Command reference: nexus (terminal coding agent)</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-develop.html">Command reference: nexus-develop</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/fast-anything-sync.html">fastanythingsync.py</a></li><li><a href="../../reference/commands/latency-lab.html">latencylab (test tooling)</a></li><li><a href="../../reference/commands/nbs-bench-swarm-routes.html">nbsbenchswarmroutes.sh</a></li><li><a href="../../reference/commands/nbs-local-pick-check.html">nbslocalpickcheck.sh</a></li><li><a href="../../reference/commands/nbs-queue-decentral-check.html">nbsqueuedecentralcheck.sh</a></li><li><a href="../../reference/commands/nbs-runtime-pick-routes.html">nbsruntimepickroutes.sh</a></li><li><a href="../../reference/commands/nbs-tally-check.html">nbstallycheck.sh</a></li><li><a href="../../reference/commands/nexus-a2a.html">nexus a2a — hand tasks to other agents over A2A 1.0 (A2A-2, opt…</a></li><li><a href="../../reference/commands/nexus-get.html">nexus get — search and download a model into the NEXUS library</a></li><li><a href="../../reference/commands/nexus-share-cli.html">nexus share — community packages from the main NEXUS CLI</a></li><li><a href="../../reference/commands/nexus-artex.html">nexus-artex</a></li><li><a href="../../reference/commands/nexus-bench.html" aria-current="page">nexus-bench</a></li><li><a href="../../reference/commands/nexus-browse.html">nexus-browse</a></li><li><a href="../../reference/commands/nexus-catalog.html">nexus-catalog</a></li><li><a href="../../reference/commands/nexus-catdb.html">nexus-catdb</a></li><li><a href="../../reference/commands/nexus-distil.html">nexus-distil</a></li><li><a href="../../reference/commands/nexus-docconv.html">nexus-docconv - convert office files, PDFs, e-books, web pages …</a></li><li><a href="../../reference/commands/nexus-embodb.html">nexus-embodb</a></li><li><a href="../../reference/commands/nexus-fit.html">nexus-fit (experimental)</a></li><li><a href="../../reference/commands/nexus-gpu-bench.html">nexus-gpu-bench</a></li><li><a href="../../reference/commands/nexus-mesh.html">nexus-mesh command</a></li><li><a href="../../reference/commands/nexus-mirage.html">nexus-mirage</a></li><li><a href="../../reference/commands/nexus-ollama-compile.html">nexus-ollama compile</a></li><li><a href="../../reference/commands/nexus-ollama-dbrt.html">nexus-ollama dbrt-pack, dbrt-unpack, dbrt-verify</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/nexus-render.html">nexus-render - render one web page with JavaScript for site lea…</a></li><li><a href="../../reference/commands/nexus-router9.html">nexus-router9 (Experimental)</a></li><li><a href="../../reference/commands/decide.html">nexus-runtime decide</a></li><li><a href="../../reference/commands/diag-collect.html">nexus-runtime diag-collect</a></li><li><a href="../../reference/commands/distil.html">nexus-runtime distil</a></li><li><a href="../../reference/commands/distil-auto.html">nexus-runtime distil-auto</a></li><li><a href="../../reference/commands/elastic.html">nexus-runtime elastic</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nexus-runtime-guard.html">nexus-runtime guard</a></li><li><a href="../../reference/commands/licence-detect.html">nexus-runtime licence-detect</a></li><li><a href="../../reference/commands/licence-pool.html">nexus-runtime licence-pool</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/stage.html">nexus-runtime stage (worker, head, print-public-key)</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/telemetry-tail.html">nexus-runtime telemetry tail</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-settings.html">nexus-settings</a></li><li><a href="../../reference/commands/nexus-share.html">nexus-share</a></li><li><a href="../../reference/commands/nexus-sheet.html">nexus-sheet</a></li><li><a href="../../reference/commands/nexus-sitelearn.html">nexus-sitelearn — learn sites into a catdb database</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/nexus-weightpack.html">nexus-weightpack</a></li><li><a href="../../reference/commands/nti128-import-gate.html">nti128importgate.py — import-and-load gate for NTI-128</a></li><li><a href="../../reference/commands/real-measurement-scripts.html">Real measurement scripts (2026-12-07)</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/nbs-adapters.html">scripts/bench/nbsadapters.py - network benchmark adapters</a></li><li><a href="../../reference/commands/bench-archive.html">scripts/bencharchive.py: the benchmark archive</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/dbrt-store-bench.html">scripts/dbrtstorebench.py</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/gen-provider-catalog.html">scripts/gen-provider-catalog.py</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/nexus-lcb.html">scripts/lcb/nexuslcb.py - LiveCodeBench harness (NEXUS main tes…</a></li><li><a href="../../reference/commands/mend-conflicts.html">scripts/mendconflicts.py - mend merge conflicts in the project …</a></li><li><a href="../../reference/commands/p2p-desktop-gateway-e2e.html">scripts/p2p-desktop-gateway-e2e.py</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/media-plan-cells.html">scripts/real/mediaplancells.py and mediaplanprobe - measure rea…</a></li><li><a href="../../reference/commands/ogec-sd-decode-check.html">scripts/real/ogecsddecodecheck.sh</a></li><li><a href="../../reference/commands/bsl10-profile.html">scripts/research/bsl10profile.py - build an expert profile from…</a></li><li><a href="../../reference/commands/bsl19-serve-identity.html">scripts/research/bsl19serveidentity.py - served-answer identity…</a></li><li><a href="../../reference/commands/nti124-localai-collection.html">scripts/research/nti124localaicollection.py</a></li><li><a href="../../reference/commands/nti33-shelf-build.html">scripts/research/nti33shelfbuild.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/sync-p2p-core.html">scripts/sync-p2p-core.py</a></li><li><a href="../../reference/commands/sync-project-memory.html">scripts/syncprojectmemory.py</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/artex-upstream.html">scripts/upstream/artexupstream.py - track the ARTEX upstream (i…</a></li><li><a href="../../reference/commands/basalt-upstream.html">scripts/upstream/basaltupstream.py - track the Basalt upstream …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/site-check-ecosystem.html">site/tools/check-ecosystem.mjs</a></li><li><a href="../../reference/commands/tensor-dedup.html">tensordedup (example tool, RTM-12)</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/nxdb-chat-eval.html">tests/real/runtime/nxdbchateval.py</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (43)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-bench</span></p>
+<article class="content prose">
+<h1 id="nexus-bench"><code>nexus-bench</code></h1>
+<blockquote>
+<p>Feature: <a href="../features/network-benchmark-scoring.html">network-benchmark-scoring</a>. Formats:
+<a href="../files/bench-record-formats.html">bench-record-formats</a>. Security: CWE-347 (signatures), CWE-400 (caps),
+CWE-732 (owner-only key), NIST SI-7 / SC-12.</p>
+</blockquote>
+<p>Lists the benchmark registry and weight profiles, signs and verifies benchmark result and import records, scores
+a folder of records, and prints citations. Runs as a normal user; it needs no privileges and makes no network
+connections.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-bench registry [--axis AXIS] [--signature SIG]
+nexus-bench profiles
+nexus-bench sign-result FILE --key-dir DIR --out FILE [--pq]
+nexus-bench sign-import FILE --key-dir DIR --out FILE [--pq]
+nexus-bench verify FILE|DIR... [--require-pq]
+nexus-bench score FILE|DIR... [--model KEY] [--view all|network] [--rounds N] [--require-pq]
+nexus-bench cite FILE [--require-pq]
+nexus-bench block FILE|DIR... --model KEY [--base KEY] [--compare N] [--view all|network] [--rounds N]
+                  [--readme FILE --out FILE] [--require-pq]
+nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
+nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
+nexus-bench vendor tables PAGE
+nexus-bench export PATH... --out FILE [--rounds N] [--require-pq]
+nexus-bench hf-eval-results FILE|DIR... --model CID --source-url URL --out FILE [--require-pq]
+nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
+nexus-bench pack verify DIR [--require-pq]
+nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
+nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
+nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
+nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
+nexus-bench reviews FILE --reviews-key HEX
+nexus-bench reviews FILE... --reviews-trust TRUST
+nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
+nexus-bench queue verify FILE|DIR... [--require-pq]
+nexus-bench queue order FILE|DIR... [--witnesses K] [--require-pq]
+nexus-bench queue winner FILE|DIR... --job CID --shard N [--role ROLE] [--now TIME] [--exclude KEYS]
+                         [--admitted KEYS] [--result-cid CID --permille N] [--require-pq]
+nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
+nexus-bench queue tally FILE|DIR... [--admitted KEYS] [--tolerance PERMILLE] [--require-pq]
+nexus-bench host sign RESULT... --key-dir DIR --out FILE [--days N] [--now TIME] [--pq]
+nexus-bench host verify FILE... [--require-pq]
+nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N] [--confident]
+                       [--confirmed N --admitted KEYS [--tolerance PERMILLE]] [--now TIME] [--require-pq]
+nexus-bench host pick RESULT... (--candidates FILE | --models-dir DIR) --key HEX --benchmark ID --min VALUE
+                       [--hardware TEXT] [--min-items N] [--max-age-days N] [--confident] [--now TIME] [--require-pq]</code></pre></div>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Argument</th>
+<th>Default</th>
+<th>Used by</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--axis</code></td>
+<td>axis name</td>
+<td>all</td>
+<td><code>registry</code></td>
+<td>Only benchmarks on this axis (<code>coding</code>, <code>math</code>, <code>perception</code>, ...)</td>
+</tr>
+<tr>
+<td><code>--signature</code></td>
+<td>model type</td>
+<td>all</td>
+<td><code>registry</code></td>
+<td>Only benchmarks that score this type (<code>t2t</code>, <code>it2t</code>, <code>t2i</code>, ...)</td>
+</tr>
+<tr>
+<td><code>--key-dir</code></td>
+<td>folder</td>
+<td>required</td>
+<td><code>sign-*</code>, <code>import</code>, <code>pack build</code></td>
+<td>Holds <code>bench-ed25519.pk8</code> (created owner-only on first use) and, with <code>--pq</code>, <code>mldsa65.pk8</code> beside it</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>file</td>
+<td>required</td>
+<td><code>sign-*</code>, <code>block</code> with <code>--readme</code></td>
+<td>Where the signed record / filled README is written; never overwrites an existing file</td>
+</tr>
+<tr>
+<td><code>--pq</code></td>
+<td>switch</td>
+<td>off</td>
+<td><code>sign-*</code>, <code>import</code>, <code>pack build</code></td>
+<td>Adds an ML-DSA-65 signature (hybrid, FIPS 204)</td>
+</tr>
+<tr>
+<td><code>--require-pq</code></td>
+<td>switch</td>
+<td>off (or <code>NEXUS_REQUIRE_PQ</code>)</td>
+<td><code>verify</code>, <code>score</code>, <code>cite</code>, <code>block</code>, <code>pack verify</code></td>
+<td>Refuse records without the ML-DSA-65 signature</td>
+</tr>
+<tr>
+<td><code>--model</code></td>
+<td>model key</td>
+<td>all (<code>score</code>), required (<code>block</code>)</td>
+<td><code>score</code>, <code>block</code></td>
+<td>Score only this model / render its block (artefact CID, <code>name:&lt;name key&gt;</code> or <code>id:&lt;vendor id&gt;</code>; <code>score</code> prints the keys)</td>
+</tr>
+<tr>
+<td><code>--compare</code></td>
+<td>0..N</td>
+<td>3</td>
+<td><code>block</code></td>
+<td>How many other models with the closest score on the model's strongest type go in the comparison table</td>
+</tr>
+<tr>
+<td><code>--readme</code></td>
+<td>file</td>
+<td>none</td>
+<td><code>block</code></td>
+<td>A Markdown description holding exactly one <code>&lt;!-- nexus-bench:start --&gt;</code> ... <code>&lt;!-- nexus-bench:end --&gt;</code> pair; the block replaces the text between them, everything else is kept byte for byte</td>
+</tr>
+<tr>
+<td><code>--base</code></td>
+<td>model key</td>
+<td>none</td>
+<td><code>block</code></td>
+<td>Adds a &quot;Versus base model&quot; table (type scores and shared benchmarks, with the difference); the caller picks the base from the catalog lineage</td>
+</tr>
+<tr>
+<td><code>--source-url</code></td>
+<td>https URL ≤ 400</td>
+<td>required</td>
+<td><code>hf-eval-results</code></td>
+<td>Where the signed run can be checked (e.g. its HistoryTest folder or the hub listing); written as <code>source.url</code></td>
+</tr>
+<tr>
+<td><code>--view</code></td>
+<td><code>all</code> | <code>network</code></td>
+<td><code>all</code></td>
+<td><code>score</code>, <code>block</code></td>
+<td><code>network</code> counts only network runs (N1/N2)</td>
+</tr>
+<tr>
+<td><code>--out-dir</code></td>
+<td>folder</td>
+<td>required</td>
+<td><code>import</code>, <code>pack build</code></td>
+<td>Where signed import records go, one file per record, named <code>&lt;source&gt;--&lt;benchmark&gt;--&lt;content hash&gt;.json</code>; existing files are kept</td>
+</tr>
+<tr>
+<td><code>--map</code></td>
+<td>file</td>
+<td>required</td>
+<td><code>import vendor</code></td>
+<td>A reviewed <code>nexus-bench-vendor-map-v1</code> mapping (see <a href="../files/bench-record-formats.html">bench-record-formats</a>); checked against the registry before the page is read</td>
+</tr>
+<tr>
+<td><code>--review</code></td>
+<td>file</td>
+<td>none</td>
+<td><code>import vendor</code></td>
+<td>Also write the review queue to this new file (it is always in the printed report)</td>
+</tr>
+<tr>
+<td><code>--retrieved-at</code></td>
+<td><code>YYYY-MM-DDTHH:MM:SSZ</code></td>
+<td>now (UTC)</td>
+<td><code>import</code></td>
+<td>Retrieval time written into every citation</td>
+</tr>
+<tr>
+<td><code>--items</code></td>
+<td>file</td>
+<td>required</td>
+<td><code>pack build</code></td>
+<td>Items JSONL (one object per line with a unique string <code>id</code>); a plain file, links refused</td>
+</tr>
+<tr>
+<td><code>--sealed-permille</code></td>
+<td>0..500</td>
+<td>0</td>
+<td><code>pack build</code></td>
+<td>Hold out about N/1000 of the items as the sealed share (<code>sealed.jsonl</code>, owner-only); refused for pointer-only licences</td>
+</tr>
+<tr>
+<td><code>--rounds</code></td>
+<td>0..2000</td>
+<td>200</td>
+<td><code>score</code>, <code>block</code></td>
+<td>Bootstrap rounds for the 95 % interval; 0 = no interval</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>file</td>
+<td>required</td>
+<td><code>irt fit</code>, <code>irt select</code></td>
+<td>The new IRT or selection file (never overwrites)</td>
+</tr>
+<tr>
+<td><code>--min-models</code></td>
+<td>1..10000</td>
+<td>3</td>
+<td><code>irt fit</code></td>
+<td>An item set is fitted only when at least this many models ran it</td>
+</tr>
+<tr>
+<td><code>--iterations</code></td>
+<td>1..10000</td>
+<td>300</td>
+<td><code>irt fit</code></td>
+<td>Newton rounds (the fit stops earlier when every step is below 1e-6)</td>
+</tr>
+<tr>
+<td><code>--anchor</code></td>
+<td><code>AXIS=LOW,HIGH</code> (model keys)</td>
+<td>none</td>
+<td><code>irt fit</code></td>
+<td>Anchor models of an axis: LOW maps to 0 and HIGH to 1 on the anchored scale; repeat per axis. Without anchors the anchored value is sigmoid(theta)</td>
+</tr>
+<tr>
+<td><code>--irt</code></td>
+<td>file</td>
+<td>required</td>
+<td><code>irt select</code>, <code>irt estimate</code></td>
+<td>An IRT file from <code>irt fit</code> (checked: strict fields, ranges, ≤ 64 MiB)</td>
+</tr>
+<tr>
+<td><code>--benchmark</code></td>
+<td>registry id</td>
+<td>required</td>
+<td><code>irt select</code></td>
+<td>Benchmark to choose Quick items for</td>
+</tr>
+<tr>
+<td><code>--data</code>, <code>--n</code>, <code>--seed</code></td>
+<td>SHA-256, int, int</td>
+<td>the benchmark's item set that most models ran</td>
+<td><code>irt select</code></td>
+<td>Name the fitted item set exactly (all three or none)</td>
+</tr>
+<tr>
+<td><code>--k</code></td>
+<td>1..items in the set</td>
+<td>required</td>
+<td><code>irt select</code></td>
+<td>How many Quick items to choose (the plan's Quick tier: about 100)</td>
+</tr>
+<tr>
+<td><code>--packs</code></td>
+<td>folder</td>
+<td>none</td>
+<td><code>quality</code></td>
+<td>One sub-folder per pack (<code>pack.json</code>, and <code>items.jsonl</code> when included); manifests are verified and items checked against their digest before their <code>id</code> / <code>date</code> fields are read</td>
+</tr>
+<tr>
+<td><code>--model-dates</code></td>
+<td>file</td>
+<td>none</td>
+<td><code>quality</code></td>
+<td><code>nexus-bench-model-dates-v1</code>: model key -&gt; release or training cut-off date (<code>YYYY-MM-DD</code>) for dated windows</td>
+</tr>
+<tr>
+<td><code>--min-models</code></td>
+<td>1..100000</td>
+<td>10</td>
+<td><code>quality</code></td>
+<td>Fewest scored models before saturation and spread are judged</td>
+</tr>
+<tr>
+<td><code>--irt</code></td>
+<td>file</td>
+<td>none</td>
+<td><code>quality</code></td>
+<td>Adds the mean item discrimination per benchmark</td>
+</tr>
+<tr>
+<td><code>--selection</code></td>
+<td>file</td>
+<td>required</td>
+<td><code>irt estimate</code></td>
+<td>A selection from <code>irt select</code>; its seed must match the record's <code>config.seed</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>sign-*</code> reads an unsigned record (any JSON layout); an empty <code>created_at</code> is set to the current UTC time.
+<code>import</code> reads a folder made by <code>scripts/research/nbs_fetch_sources.py</code> (<code>epoch/</code> = unzipped Epoch AI data,
+<code>lmarena/</code> = <code>&lt;config&gt;__latest__&lt;offset&gt;.json</code> pages, <code>huggingface/</code> = <code>&lt;owner&gt;__&lt;name&gt;.json</code> per repo) and prints <code>written</code>, <code>already_present</code> and the <code>skipped</code>
+reasons (<code>benchmark_not_mapped</code>, <code>duplicate_row</code>, <code>no_model</code>, <code>no_score</code>, <code>value_out_of_range</code>, <code>ambiguous_scale</code>
+(a card <code>model-index</code> value at or below 1 for a fraction unit), <code>card_results_capped</code> (more than 5,000 card
+metrics), ...). It makes no
+network connections.
+<code>import vendor</code> (NBS-22) reads one downloaded vendor page (Markdown or HTML, ≤ 8 MiB, plain file) whose SHA-256 must
+equal the mapping's <code>page_sha256</code> (else <code>error: page_changed</code>: the page moved on since review), turns each mapped
+table cell into a signed import record (tier from the mapping: I2 for the publisher's own models, I3 for numbers it
+gives for others; records named <code>vendor-&lt;map id&gt;--&lt;benchmark&gt;--&lt;content hash&gt;.json</code>), and prints a <code>review</code> list:
+<code>unmapped_benchmark</code> / <code>unmapped_model</code> (a row or column the mapping neither maps nor ignores), <code>bad_value</code> (a cell
+that is not one plain number, such as <code>90.8 (91.0)</code>), <code>value_out_of_range</code>, <code>row_not_found</code>, <code>column_not_found</code>,
+<code>table_not_found</code>. Nothing on the review list is imported. Other errors: <code>bad_vendor_map*</code>, <code>unknown_benchmark:&lt;id&gt;</code>,
+<code>bad_scale_for_unit:&lt;id&gt;</code>, <code>duplicate_name:&lt;name&gt;</code>, <code>page_too_big</code>, <code>page_not_utf8</code>.
+<code>export</code> (NBS-26) loads and verifies every record under PATH (refused files are counted, not exported), scores each
+model in both views and writes <code>--out</code> (new file only) in the <code>nexus-bench-scores-v1</code> format, for the community hub
+index; it prints <code>written</code>, <code>models</code> and <code>refused</code>. <code>--rounds</code> defaults to 0 here (no interval needed for search).
+<code>vendor tables</code> prints a page's SHA-256 and each table's header and row labels, for writing or re-reviewing a
+mapping. Pages are downloaded by <code>scripts/research/nbs_fetch_vendor.py --map FILE --out DIR</code> (URL only from the
+mapping; https with a host name, no IP literal, port, user info or internal name; redirects only to https on the
+same host; ≤ 8 MiB; exit 0 = page matches the review, 3 = page changed, 1 = error).
+<code>pack build</code> reads a pack spec (benchmark, version, title, dataset, harness, scorer; see
+<a href="../files/bench-record-formats.html">bench-record-formats</a>), applies the licence gate before copying anything, writes
+the new folder <code>--out-dir</code> (it must not exist; on any error everything written is removed) with <code>pack.json</code>,
+<code>items.jsonl</code> (redistributable licences only) and <code>sealed.jsonl</code> (when asked), and prints the manifest's <code>items</code> and
+<code>sealed</code>. <code>pack verify</code> checks the signature, the registry and licence rules, then re-reads <code>items.jsonl</code> and
+<code>sealed.jsonl</code> against their counts, SHA-256 and CID. Pack errors: <code>licence_not_allowed</code>, <code>licence_forbids_packing</code>,
+<code>harness_licence_not_allowed</code>, <code>harness_mismatch</code>, <code>version_mismatch</code>, <code>import_only_benchmark</code>, <code>duplicate_item_id</code>,
+<code>bad_item_id</code>, <code>item_not_object</code>, <code>line_too_long</code>, <code>not_normalised</code>, <code>items_digest_mismatch</code>, <code>items_cid_mismatch</code>,
+<code>items_missing</code>, <code>items_not_allowed</code>, <code>sealed_digest_mismatch</code>.
+<code>irt fit</code> (NBS-14) reads verified result records with per-item scores; records of the same benchmark, pack digest,
+item count and seed form an item set whose items line up position by position. It fits a 2PL model per axis
+(deterministic: the same records give a byte-identical file) and prints the file's SHA-256, how many records it
+used and refused, and per axis the models, item sets and convergence. <code>irt select</code> picks the items that together
+carry the most information over the axis's range of abilities and writes a selection whose <code>seed</code> (derived from the
+selection and the IRT file's digest) a Quick run must carry (<code>scripts/bench/nbs_adapters.py run --selection</code>).
+<code>irt estimate</code> checks that the record is a run of exactly that selection and prints <code>theta</code>, its standard error,
+<code>full_score</code> (estimated mean item score over the whole set), <code>quick_mean</code> and the anchored value. IRT errors:
+<code>nothing_to_fit</code>, <code>too_many_sets</code>, <code>too_many_models</code>, <code>bad_anchors</code>, <code>bad_irt</code>, <code>unknown_item_set</code>, <code>bad_k</code>,
+<code>bad_selection</code>, <code>selection_from_another_fit</code>, <code>record_is_not_this_selection</code>, <code>not_a_result</code>.
+<code>quality</code> (NBS-28) prints <code>{&quot;review&quot;: {...}, &quot;refused&quot;: [...]}</code>: per benchmark the scored models, the lowest g
+among the top 10 %, <code>saturated</code> (that value ≥ 0.95 with at least <code>--min-models</code> models), the spread of g, the IRT
+mean discrimination, contamination checks and flags, the current and proposed <code>quality_milli</code> with reasons, and
+<code>status</code> (<code>legacy_next_version</code> when saturated); and <code>gaps</code>, one line per model and check (<code>sealed_gap</code>: public
+minus sealed items; <code>dated_gap</code>: items dated on or before the model's date minus items after it), flagged when the
+gap is at least 0.05 and 2.576 standard errors. It changes nothing: a new <code>quality_milli</code> goes into the registry
+only through a reviewed scoring-version change. Errors: <code>bad_model_dates</code>, <code>too_many_packs</code>, <code>items_digest_mismatch</code>,
+pack and IRT errors as above.
+<code>judge</code> (NBS-13): <code>rubrics</code> prints the compiled-in rubric pack; <code>prompt</code> prints the blinded judge prompt for one
+answer (question, answer and reference fenced as data; the candidate's name never appears); <code>commit</code> reads the
+judge's reply, takes the grade from its last <code>Score: N</code> line, and writes a signed <code>nexus-bench-judge-commit-v1</code> that
+holds only a hash of (32-byte CSPRNG salt, grade, answer hash, rubric hash, item) plus an owner-only secret file
+(<code>--secret-out</code>, created new, mode 0600) with the grade and salt; <code>reveal</code> signs the grade and salt once the candidate
+is named (<code>--candidate CID --candidate-family F</code>, or <code>--calibration</code> for items with known grades), refusing a
+same-family pair before anything is written; <code>verify</code> prints the verdict of one pair; <code>calibrate DIR --gold FILE</code>
+verifies every <code>&lt;name&gt;.commit.json</code> / <code>&lt;name&gt;.reveal.json</code> pair and prints <code>{&quot;calibration&quot;: {n, missing, mae_micro, exact_permille, within_one_permille, pass}, &quot;refused&quot;: [...]}</code> (pass = at least 10 items and mean error at most 0.15 of
+the scale). Gold file: JSON Lines <code>{&quot;item&quot;: ID, &quot;score&quot;: N}</code>. Judge errors: <code>unknown_rubric</code>, <code>reference_required</code>,
+<code>text_too_long</code>, <code>not_utf8</code>, <code>no_score</code>, <code>score_out_of_range</code>, <code>bad_commit</code>, <code>bad_reveal</code>, <code>judge_mismatch</code>,
+<code>wrong_commit</code>, <code>commitment_mismatch</code>, <code>reveal_before_commit</code>, <code>same_family</code>, <code>secret_for_another_commit</code>,
+<code>bad_secret</code>, <code>mixed_judges</code>, <code>not_calibration</code>, <code>bad_gold</code>, <code>no_items</code>.
+<code>--reviews FILE --reviews-key HEX [--reviewed-only]</code> (NBS-23, any command that reads records): <code>FILE</code> is the master's
+signed import review list (<code>GET /v1/bench/import-reviews</code> of nexus-p2p-private's master registry) and <code>HEX</code> the
+master's Ed25519 public key (64 hex, pin it; never take it from the same download). The list is verified first and a
+bad list stops the run (<code>reviews_bad_key</code>, <code>reviews_too_big</code>, <code>reviews_bad_json</code>, <code>reviews_bad_signature</code>,
+<code>reviews_not_canonical</code>, <code>reviews_bad_list</code>). Then an import record the list rejected is refused as
+<code>rejected_in_review:&lt;reason&gt;</code>, and with <code>--reviewed-only</code> an import the list does not approve is refused as
+<code>not_reviewed</code>. Result records are not affected. <code>nexus-bench reviews FILE --reviews-key HEX</code> verifies a list and
+prints <code>{&quot;ok&quot;, &quot;approved&quot;, &quot;rejected&quot;, &quot;issued_at&quot;}</code>. If <code>--reviews</code> is repeated with <code>--reviews-key</code>, only the last
+one is used.
+<code>--reviews FILE [--reviews FILE]... --reviews-trust TRUST [--reviewed-only]</code> (NBS-37, any command that reads records):
+several signed lists (1 to 64 files, same format and 4 MiB cap), judged by your own trust file <code>TRUST</code> with up to 32
+reviewer keys, <code>approve_quorum</code> and <code>reject_quorum</code> (<a href="../files/bench-review-trust.html">format and rule</a>). The refusals per
+import are the same as above. <code>--reviews-trust</code> given twice, together with <code>--reviews-key</code>, or without a list is a usage
+error (exit 2). Everything else that is wrong stops the run (exit 1): <code>trust_not_a_file_or_too_big</code>, <code>trust_bad_json</code>,
+<code>trust_bad_format</code>, <code>trust_no_reviewers</code>, <code>trust_too_many_reviewers</code>, <code>trust_bad_key</code>, <code>trust_duplicate_key</code>,
+<code>trust_bad_name</code>, <code>trust_bad_quorum</code>, <code>trust_quorum_unreachable</code>, <code>reviews_too_many_lists</code>,
+<code>reviews_quorum_unreachable</code> (fewer reviewers with a list than a quorum needs), and with the position of the list file
+after a colon <code>reviews_not_trusted_or_changed:N</code> (no trusted key signed exactly this text), <code>reviews_bad_json:N</code>,
+<code>reviews_bad_signature:N</code>, <code>reviews_not_canonical:N</code>, <code>reviews_bad_list:N</code>. A trusted reviewer without a list gives a
+warning on stderr. <code>nexus-bench reviews FILE... --reviews-trust TRUST</code> prints <code>{&quot;ok&quot;, &quot;approve_quorum&quot;, &quot;reject_quorum&quot;, &quot;approved&quot;, &quot;rejected&quot;, &quot;undecided&quot;, &quot;reviewers&quot;: [{&quot;key&quot;, &quot;name&quot;, &quot;issued_at&quot;, &quot;approved&quot;, &quot;rejected&quot;}]}</code>; the outer counts are the quorum result, <code>issued_at</code> is <code>null</code> for a reviewer without a list.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-bench reviews alice.json bob.json --reviews-trust trust.json          <span class="hljs-comment"># check the lists first</span>
+nexus-bench score records/ --reviews alice.json --reviews bob.json --reviews-trust trust.json --reviewed-only</code></pre></div>
+<p>Folders are read one level deep (<code>*.json</code>, sorted), at most 20,000 files, each at most 512 KiB; links are refused.</p>
+<h2 id="environment">Environment</h2>
+<ul>
+<li><code>NEXUS_REQUIRE_PQ</code>: <code>1</code>/<code>true</code>/<code>yes</code>/<code>on</code> = require ML-DSA-65; unset/<code>0</code>/<code>false</code>/<code>no</code>/<code>off</code> = off; any other value
+counts as on (fail closed).</li>
+</ul>
+<h2 id="queue-commands-nbs-3233">Queue commands (NBS-32/33)</h2>
+<p>They work on local files only. Rules: <a href="../features/network-benchmark-scoring.html">feature page</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Argument</th>
+<th>Default</th>
+<th>Used by</th>
+<th>What it does and its security effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--key-dir</code></td>
+<td>folder</td>
+<td>required</td>
+<td><code>sign-*</code>, <code>draw</code></td>
+<td>Node signing key folder; keep it private</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>file</td>
+<td>required</td>
+<td><code>sign-*</code></td>
+<td>Signed record; never overwrites a file</td>
+</tr>
+<tr>
+<td><code>--pq</code></td>
+<td>switch</td>
+<td>off</td>
+<td><code>sign-*</code></td>
+<td>Adds the ML-DSA-65 signature</td>
+</tr>
+<tr>
+<td><code>--require-pq</code></td>
+<td>switch</td>
+<td>off (or <code>NEXUS_REQUIRE_PQ</code>)</td>
+<td><code>verify</code>, <code>order</code>, <code>winner</code>, <code>tally</code></td>
+<td>Refuses records without ML-DSA-65</td>
+</tr>
+<tr>
+<td><code>--witnesses</code></td>
+<td>1..64</td>
+<td>2</td>
+<td><code>order</code></td>
+<td>Independent witnesses a job needs. 1 lets a single peer place a job</td>
+</tr>
+<tr>
+<td><code>--job</code>, <code>--shard</code></td>
+<td>CID, number</td>
+<td>required</td>
+<td><code>winner</code></td>
+<td>Which shard to decide</td>
+</tr>
+<tr>
+<td><code>--role</code></td>
+<td><code>primary</code>, <code>verify</code>, <code>tiebreak</code></td>
+<td><code>primary</code></td>
+<td><code>winner</code></td>
+<td>Which kind of claim competes</td>
+</tr>
+<tr>
+<td><code>--now</code></td>
+<td>UTC time</td>
+<td>current time</td>
+<td><code>winner</code></td>
+<td>Time used for claim expiry</td>
+</tr>
+<tr>
+<td><code>--exclude</code></td>
+<td>64-hex keys, comma separated, upper or lower case</td>
+<td>none</td>
+<td><code>winner</code></td>
+<td>Keys that may not take the role: the submitter and nodes that already ran the shard</td>
+</tr>
+<tr>
+<td><code>--admitted</code></td>
+<td>64-hex keys, comma separated, upper or lower case</td>
+<td>every key</td>
+<td><code>winner</code>, <code>tally</code></td>
+<td>Only these keys compete (<code>winner</code>) or vote (<code>tally</code>). <strong>Without it a flood of new keys can win or outvote honest peers</strong> (CWE-345)</td>
+</tr>
+<tr>
+<td><code>--tolerance</code></td>
+<td>0..1000</td>
+<td>950</td>
+<td><code>tally</code></td>
+<td>Share of items, in permille, that must be equal for two runs to agree. Lower accepts more difference and makes a wrong result easier to confirm</td>
+</tr>
+<tr>
+<td><code>--result-cid</code></td>
+<td>CID</td>
+<td>required for <code>verify</code>, <code>tiebreak</code>, <code>draw</code></td>
+<td><code>winner</code>, <code>draw</code></td>
+<td>The published result being checked</td>
+</tr>
+<tr>
+<td><code>--permille</code></td>
+<td>0..1000</td>
+<td>required for <code>verify</code>, <code>draw</code></td>
+<td><code>winner</code>, <code>draw</code></td>
+<td>The job's <code>verify_permille</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>verify</code> exits 1 when any file is bad. <code>order</code> and <code>winner</code> skip and count bad records. <code>draw</code> prints <code>node_key</code>,
+<code>ticket</code> and <code>wins</code>; the ticket goes into the verify claim. Extra error codes: <code>bad_key_list</code>, <code>bad_result_cid</code>,
+<code>bad_ticket</code>, <code>missing_permille</code>, <code>bad_witnesses</code>, <code>bad_args</code>, <code>bad_expiry</code>, <code>bad_role</code>, <code>bad_shard</code>.</p>
+<p><code>tally</code> reads jobs, claims and results and prints this peer's own verdict for every result (<code>unchecked</code>,
+<code>confirmed</code>, <code>rejected</code> or <code>disputed</code>, with <code>votes_for</code>, <code>votes_against</code>, <code>strikes</code> and, when rejected,
+<code>replaced_by</code>: the re-run record that stands instead) and a standing for every key (<code>confirmed</code>, <code>rejected</code>,
+<code>disputed</code>, <code>unchecked</code>, <code>checks</code>, <code>strikes</code>). Rule: <a href="../features/network-benchmark-scoring.html">feature page</a>.
+It also prints <code>unused_claims</code> (re-run claims that gave no vote) and <code>skipped_unverified</code> (files that are neither
+a valid job, claim, witness nor result). It changes nothing and contacts nobody: two peers with the same records,
+the same <code>--admitted</code> list and the same <code>--tolerance</code> print the same answer. Without <code>--admitted</code> every key
+votes, which is only safe for a test. A tolerance above 1000 is <code>bad_args</code>; more than 100,000 records of one kind
+is <code>too_many_records</code> (both exit 1).</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-bench queue sign-job job.json --key-dir ~/.config/nexus/bench --out records/job.json
+nexus-bench queue order records/ --witnesses 3
+nexus-bench queue draw --result-cid bafkrei... --permille 200 --key-dir ~/.config/nexus/bench
+nexus-bench queue tally records/ --admitted KEY1,KEY2,KEY3
+nexus-bench queue tally records/ --admitted KEY1,KEY2,KEY3 --tolerance 1000 --require-pq</code></pre></div>
+<h2 id="host-commands-nbs-4344">Host commands (NBS-43/44)</h2>
+<p><code>host sign</code> makes this node's card from its own signed results for one model on one hardware class. <code>host check</code> reads
+cards and results from files or folders and lists the peers that meet a minimum score.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Argument</th>
+<th>Default</th>
+<th>Used by</th>
+<th>What it does and its security effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--key-dir</code></td>
+<td>folder</td>
+<td>required</td>
+<td><code>sign</code></td>
+<td>Node key folder; results of another key are refused (<code>result_of_another_node</code>)</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>file</td>
+<td>required</td>
+<td><code>sign</code></td>
+<td>The card; never overwrites a file</td>
+</tr>
+<tr>
+<td><code>--days</code></td>
+<td>1..30</td>
+<td>7</td>
+<td><code>sign</code></td>
+<td>Life of the card; short is safer because hardware and settings change</td>
+</tr>
+<tr>
+<td><code>--pq</code></td>
+<td>switch</td>
+<td>off</td>
+<td><code>sign</code></td>
+<td>Adds the ML-DSA-65 signature</td>
+</tr>
+<tr>
+<td><code>--require-pq</code></td>
+<td>switch</td>
+<td>off (or <code>NEXUS_REQUIRE_PQ</code>)</td>
+<td>all</td>
+<td>Refuses records without ML-DSA-65</td>
+</tr>
+<tr>
+<td><code>--now</code></td>
+<td>UTC time</td>
+<td>current time</td>
+<td><code>sign</code>, <code>check</code></td>
+<td>Time used for expiry and age</td>
+</tr>
+<tr>
+<td><code>--model</code></td>
+<td>CID</td>
+<td>required</td>
+<td><code>check</code></td>
+<td>The model to serve</td>
+</tr>
+<tr>
+<td><code>--benchmark</code></td>
+<td>registry id</td>
+<td>required</td>
+<td><code>check</code></td>
+<td>For example <code>gsm8k</code></td>
+</tr>
+<tr>
+<td><code>--min</code></td>
+<td>number in the registry unit</td>
+<td>required</td>
+<td><code>check</code></td>
+<td>Worst accepted value, inclusive (<code>0.75</code> = 75 %). For error metrics such as WER it is the largest accepted value</td>
+</tr>
+<tr>
+<td><code>--min-items</code></td>
+<td>1..10000000</td>
+<td>100</td>
+<td><code>check</code></td>
+<td>Smaller runs are refused as too noisy</td>
+</tr>
+<tr>
+<td><code>--max-age-days</code></td>
+<td>1..3650</td>
+<td>30</td>
+<td><code>check</code></td>
+<td>Older results are refused</td>
+</tr>
+<tr>
+<td><code>--confident</code></td>
+<td>switch</td>
+<td>off</td>
+<td><code>check</code></td>
+<td>The lower end of the 95 % interval must reach <code>--min</code>; needs 0/1 item scores</td>
+</tr>
+<tr>
+<td><code>--confirmed</code></td>
+<td>0..64</td>
+<td>0</td>
+<td><code>check</code></td>
+<td>How many admitted peers must agree. <strong>0 accepts the peer's own word</strong> (CWE-345)</td>
+</tr>
+<tr>
+<td><code>--admitted</code></td>
+<td>64-hex keys, comma separated, upper or lower case</td>
+<td>required with <code>--confirmed</code></td>
+<td><code>check</code></td>
+<td>Whose results may confirm</td>
+</tr>
+<tr>
+<td><code>--tolerance</code></td>
+<td>1..1000</td>
+<td>950</td>
+<td><code>check</code></td>
+<td>Share of equal item scores, in permille, that counts as agreement</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>check</code> prints <code>peers</code>, <code>refused</code> (each with a reason) and <code>skipped_files</code>, and exits 1 when no peer passes. Reasons:
+<code>card_not_live</code>, <code>no_result</code>, <code>newest_result_not_listed</code>, <code>result_too_old</code>, <code>too_few_items</code>, <code>no_interval</code>,
+<code>below_minimum</code>, <code>not_confirmed</code>. It never judges speed.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-bench host sign my-results/*.json --key-dir ~/.config/nexus/bench --out card.json --days 14
+nexus-bench host check records/ --model bafkrei... --benchmark gsm8k --min 0.75
+nexus-bench host check records/ --model bafkrei... --benchmark gsm8k --min 0.75 --confident --confirmed 2 --admitted KEY1,KEY2,KEY3</code></pre></div>
+<h3 id="local-pick-nbs-47">Local pick (NBS-47)</h3>
+<p><code>host pick</code> answers &quot;which is the smallest model installed here that is good enough?&quot;. It reads this computer's own
+signed results (files or folders) and a list of installed models, and names the smallest model whose <strong>own newest
+result on this computer</strong> meets the minimum, by the same rule as <code>host check</code> (items, age, optional interval). No
+card is needed: a computer does not need a card to believe its own records.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Argument</th>
+<th>Default</th>
+<th>What it does and its security effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--key</code></td>
+<td>64 hex</td>
+<td>required</td>
+<td>This computer's result-signing public key (<code>sign-result</code> prints it as <code>public_key</code>). <strong>Only results signed by it count</strong>, so a record copied from another computer never lifts a model (CWE-345)</td>
+</tr>
+<tr>
+<td><code>--models-dir</code></td>
+<td>folder</td>
+<td>one of the two is required</td>
+<td>Every plain <code>.gguf</code> or <code>.safetensors</code> file directly in the folder is a candidate. Each file is hashed to its content id (the value <code>nexus-share cid</code> and <code>p2pbench own</code> give), so a file name alone never stands for a model. Links, folders and other files are skipped (CWE-59); at most 1,000 files. Hashing reads every file once: about 6 seconds per GB</td>
+</tr>
+<tr>
+<td><code>--candidates</code></td>
+<td>file</td>
+<td>one of the two is required</td>
+<td>JSON list <code>[{&quot;name&quot;: &quot;...&quot;, &quot;model_cid&quot;: &quot;bafy...&quot;, &quot;bytes&quot;: N}]</code> from a caller that already knows the content ids. Names of 1..200 characters without control characters; unknown fields, bad ids and more than 10,000 entries are refused (<code>bad_candidates</code>, <code>too_many_candidates</code>). <strong>The caller vouches for these ids</strong>: use <code>--models-dir</code> when in doubt</td>
+</tr>
+<tr>
+<td><code>--benchmark</code>, <code>--min</code>, <code>--min-items</code>, <code>--max-age-days</code>, <code>--confident</code>, <code>--now</code>, <code>--require-pq</code></td>
+<td></td>
+<td>as <code>host check</code></td>
+<td>Same meaning as in <code>host check</code></td>
+</tr>
+<tr>
+<td><code>--hardware</code></td>
+<td>text</td>
+<td>any</td>
+<td>Count only results measured on this hardware text (for a computer that changed its GPU)</td>
+</tr>
+</tbody>
+</table></div>
+<p>It prints <code>pick</code> (<code>name</code>, <code>model_cid</code>, <code>bytes</code>, <code>met</code>) or <code>null</code>, <code>refused</code> (every candidate that did not pass, with the
+reason; larger models that also pass are not listed) and <code>skipped_files</code>. Exit 1 when no model passes. Equal sizes go
+to the name that sorts first. Confirmation by other peers is not part of this command: it judges what this computer
+measured itself.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-bench host pick my-results/ --models-dir ~/models --key <span class="hljs-string">&quot;<span class="hljs-variable">$MY_BENCH_KEY</span>&quot;</span> --benchmark gsm8k --min 0.5
+nexus-bench host pick my-results/ --models-dir ~/models --key <span class="hljs-string">&quot;<span class="hljs-variable">$MY_BENCH_KEY</span>&quot;</span> --benchmark gsm8k --min 0.5 --confident --max-age-days 14
+nexus-bench host pick my-results/ --candidates installed.json --key <span class="hljs-string">&quot;<span class="hljs-variable">$MY_BENCH_KEY</span>&quot;</span> --benchmark mmlu-pro --min 0.4 --hardware gpu-24g</code></pre></div>
+<h2 id="output-and-exit-codes">Output and exit codes</h2>
+<p>JSON on stdout (<code>score</code> prints <code>reports</code>, <code>notes</code> and <code>refused</code>; <code>cite</code> prints one line; <code>block</code> prints Markdown, or
+<code>{&quot;written&quot;: FILE}</code> with <code>--readme</code>; <code>hf-eval-results</code> prints <code>written</code>, <code>entries</code>, <code>skipped</code>, <code>refused</code>).
+<code>hf-eval-results</code> (NBS-25, opt-in NBS-D8) writes Hugging Face <code>.eval_results</code> YAML for one model CID: per benchmark
+that the reviewed source map links to a Hugging Face benchmark dataset, the newest verified network result, as a
+fraction, with the run setup, item-data digest and provider key in <code>notes</code>. Imported numbers are never exported and
+no <code>verifyToken</code> is written (that badge is Hugging Face's own). Errors: <code>bad_source_url</code>, <code>no_results</code>. <code>block</code> errors: <code>model_not_found</code>, <code>no_markers</code>, <code>bad_markers</code> (more than one
+pair, or end before start), <code>out_exists_or_unwritable</code>. Errors are fixed codes on
+stderr (<code>error: bad_signature</code>). Exit 0 = ok, 1 = refused or failed (including any bad file in <code>verify</code>), 2 = usage.</p>
+<h2 id="security-notes">Security notes</h2>
+<ul>
+<li>Keep <code>--key-dir</code> private; anyone with the key can sign results in your name. The tool refuses a key file that
+others can read.</li>
+<li><code>score</code> never counts I3 claims or records that fail verification; refused files are listed with their error.</li>
+<li><code>--require-pq</code> is recommended once all providers sign with <code>--pq</code>.</li>
+<li><code>pack build</code>: keep <code>sealed.jsonl</code> private and hand it only to the sealed vault; publishing it ends its use as a
+held-out set. Never add a licence to <code>pack-licences-v1.json</code> without reading it.</li>
+<li><code>block</code> escapes every text that comes from a record (model names, citations, titles) for Markdown and HTML, and
+writes links only as <code>https</code> autolinks, so a hostile record cannot inject HTML, images or script into a model
+page (CWE-79). Imported numbers are always labelled <code>Imported</code> and footnoted to their source.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: what does the registry hold for coding?</span>
+nexus-bench registry --axis coding
+<span class="hljs-comment"># Common: sign a provider run and score a folder</span>
+nexus-bench sign-result run.json --key-dir ~/.config/nexus/bench --out records/run-1.json --pq
+nexus-bench score records/
+<span class="hljs-comment"># Advanced: one model, network-verified view, more bootstrap rounds, PQ required</span>
+NEXUS_REQUIRE_PQ=1 nexus-bench score records/ --model bafkrei... --view network --rounds 1000
+<span class="hljs-comment"># Markdown block for a model page (NBS-25), printed or filled into a README copy</span>
+nexus-bench block records/ --model name:claude35sonnet20241022 --compare 3
+nexus-bench block records/ --model name:claude35sonnet20241022 --readme README.md --out README.new.md
+<span class="hljs-comment"># Opt-in: the network&#x27;s results for a Hugging Face pull request on your own repo.</span>
+nexus-bench hf-eval-results records/ --model bafy... --source-url https://example.org/nexus/runs/1 --out nexus.yaml
+<span class="hljs-comment"># Benchmark pack with a 10 % sealed share, then verify it</span>
+nexus-bench pack build ifeval-spec.json --items ifeval.jsonl --out-dir packs/ifeval --key-dir ~/.config/nexus/bench --sealed-permille 100 --pq
+<span class="hljs-comment"># IRT (NBS-14): fit, choose 100 Quick GSM8K items, run them, estimate the full score</span>
+nexus-bench irt fit records/ --out irt.json --anchor math=bafkrei...low,bafkrei...high
+nexus-bench irt <span class="hljs-keyword">select</span> --irt irt.json --benchmark gsm8k --k 100 --out gsm8k-quick.json
+python3 -I scripts/bench/nbs_adapters.py run --adapter gsm8k --pack packs/gsm8k --selection gsm8k-quick.json ...
+nexus-bench irt estimate runs/gsm8k-quick/result.json --irt irt.json --selection gsm8k-quick.json
+<span class="hljs-comment"># Quality review for the next scoring version (NBS-28)</span>
+nexus-bench quality records/ --packs packs/ --model-dates model-dates.json --irt irt.json
+<span class="hljs-comment"># A vendor&#x27;s model card (NBS-22): download, look at its tables, import the reviewed cells</span>
+python3 -I scripts/research/nbs_fetch_vendor.py --map crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json --out /tmp/vendor
+nexus-bench vendor tables /tmp/vendor/deepseek-r1-readme.page
+nexus-bench import vendor /tmp/vendor/deepseek-r1-readme.page --map crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json --key-dir ~/.config/nexus/bench --out-dir records/ --review review.json
+nexus-bench pack verify packs/ifeval --require-pq
+<span class="hljs-comment"># Judge (NBS-13): blinded prompt, commit before the candidate is named, reveal after, then calibrate</span>
+nexus-bench judge prompt --rubric answer-correctness-v1 --question q.txt --answer a.txt --reference ref.txt &gt; prompt.txt
+nexus-bench judge commit --rubric answer-correctness-v1 --judge-model JUDGE_CID --judge-family qwen2 --item item-1 \
+  --answer a.txt --reply reply.txt --key-dir ~/.config/nexus/bench --out item-1.commit.json --secret-out item-1.secret.json
+nexus-bench judge reveal --commit item-1.commit.json --secret item-1.secret.json --candidate MODEL_CID \
+  --candidate-family llama3 --key-dir ~/.config/nexus/bench --out item-1.reveal.json
+nexus-bench judge calibrate cal/ --gold cal/gold.jsonl</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-bench.md"><code>docs/commands/nexus-bench.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-artex.html"><span>Previous</span>nexus-artex</a><a class="pager-next" href="../../reference/commands/nexus-browse.html"><span>Next</span>nexus-browse</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#environment">Environment</a></li><li class="toc-l2"><a href="#queue-commands-nbs-3233">Queue commands (NBS-32/33)</a></li><li class="toc-l2"><a href="#host-commands-nbs-4344">Host commands (NBS-43/44)</a></li><li class="toc-l3"><a href="#local-pick-nbs-47">Local pick (NBS-47)</a></li><li class="toc-l2"><a href="#output-and-exit-codes">Output and exit codes</a></li><li class="toc-l2"><a href="#security-notes">Security notes</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

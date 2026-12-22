@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share package format (nexus-share-v1) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Share package format (nexus-share-v1)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.png" type="image/png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (224)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (21)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (118)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">44</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxs-sheet-format.html">.nxs sheet format</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1 and v2)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/bench-record-formats.html">Benchmark record formats and data files</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/share-hub-files.html">Community hub files (share/hub.json, hub-state.json, revocation…</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/distil-record-formats.html">Distillation and LoRA job records</a></li><li><a href="../../reference/files/docs-settings-store.html">Documenter settings store (develop/docs.json)</a></li><li><a href="../../reference/files/e2e-tracked-file-exceptions.html">E2E static-scan exceptions (tracked files, SQL markers, languag…</a></li><li><a href="../../reference/files/coord-store.html">File reference: the coordinator store (develop/coord.json)</a></li><li><a href="../../reference/files/develop-board.html">File reference: the Develop board (develop/board.json)</a></li><li><a href="../../reference/files/fit-cards.html">Fit cards</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/localai-collection.html">LocalAI gallery collection (claude-rust/core/model-shelf/locala…</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/model-shelf.html">Model shelf (claude-rust/core/model-shelf/model-shelf.json, NTI…</a></li><li><a href="../../reference/files/egress-allowlist.html">Network-I/O surface allowlist</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/tool-catalog.html">registry/catalog/</a></li><li><a href="../../reference/files/router9-providers.html">registry/router9-providers.json</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/replay-receipt.html">Replay receipt (.nxr) format</a></li><li><a href="../../reference/files/bench-review-trust.html">Reviewer trust file</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/settings-bundle-format.html">Settings bundle, code, envelope and share-store formats</a></li><li><a href="../../reference/files/settings-dictionary.html">Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a></li><li><a href="../../reference/files/share-package-format.html" aria-current="page">Share package format</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/site-ecosystem.html">site/tools/ecosystem.json: the list of public NEXUS sites</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li><li><a href="../../reference/files/basalt-upstream-pin.html">thirdparty/basalt.UPSTREAM.json - Basalt upstream pin</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (67)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (17)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (3)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Share package format (nexus-share-v1)</span></p>
+<article class="content prose">
+<h1 id="share-package-format-nexus-share-v1">Share package format (<code>nexus-share-v1</code>)</h1>
+<p>Read and written by <code>crates/nexus-share</code> (<code>manifest.rs</code>, <code>unixfs.rs</code>, <code>car.rs</code>). Feature:
+<a href="../features/community-sharing-hub.html">features/community-sharing-hub.md</a>. Added 2026-12-21 (plan rows CSH-1, CSH-2).
+Peers will depend on these exact bytes: a change needs a new <code>format</code> id.</p>
+<h2 id="1-files-of-a-package">1. Files of a package</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What</th>
+<th>Who reads it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest.json</code></td>
+<td>The signed manifest, canonical JSON (below). Its CID (raw codec, sha2-256) is the package's listing id.</td>
+<td>Every reader first</td>
+</tr>
+<tr>
+<td><code>content.car</code></td>
+<td>CAR v1 with one root: the UnixFS folder of the content files</td>
+<td>Installers, providers, IPFS</td>
+</tr>
+<tr>
+<td><code>redaction-report.json</code></td>
+<td>What the publish step removed (<code>nexus-share-redaction-v1</code>): per file the count and <code>findings</code> (<code>line</code>, <code>rule</code>; never the removed text, at most 1,000), plus <code>not_scanned</code> (binary files). Its SHA-256 is in the manifest</td>
+<td>People reviewing a package</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-manifest-fields">2. Manifest fields</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td>yes</td>
+<td><code>nexus-share-v1</code></td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>string</td>
+<td>yes</td>
+<td><code>quorum</code>, <code>lora</code>, <code>skill</code>, <code>router</code>, <code>settings</code>, <code>mcp</code>, <code>prompt</code>, <code>runtime</code>, <code>embodied-pack</code>, <code>nxdb-pack</code>, <code>model</code>, <code>workflow</code>, <code>dataset</code></td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>yes</td>
+<td><code>[a-z0-9]</code> words joined by single <code>-</code>, at most 64</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>string</td>
+<td>yes</td>
+<td><code>MAJOR.MINOR.PATCH</code>, digits, no leading zeros, each at most 6 digits</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>string</td>
+<td>yes</td>
+<td>1-120 characters, no control characters, no outer spaces</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td>string</td>
+<td>yes</td>
+<td>1-500 characters, same rules</td>
+</tr>
+<tr>
+<td><code>readme</code></td>
+<td>string</td>
+<td>no</td>
+<td>path of a listed <code>.md</code> file (the Markdown preview)</td>
+</tr>
+<tr>
+<td><code>categories</code></td>
+<td>array</td>
+<td>no (default: kind's)</td>
+<td>at most 4; <code>top</code> or <code>top/sub</code>; top one of <code>models adapters quorums routing skills tools prompts runtime embodied databases workflows setups datasets</code></td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>array</td>
+<td>no</td>
+<td>at most 16 slugs of at most 32</td>
+</tr>
+<tr>
+<td><code>licence</code></td>
+<td>string</td>
+<td>yes</td>
+<td>SPDX expression characters <code>[A-Za-z0-9 .+-()]</code>, at most 128, or <code>NOASSERTION</code></td>
+</tr>
+<tr>
+<td><code>publisher</code></td>
+<td>object</td>
+<td>no</td>
+<td><code>display_name</code> (1-64 plain text), <code>account</code> (slug); display only, the key counts</td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>array</td>
+<td>yes</td>
+<td>1-1,000 <code>{path, bytes, sha256, cid}</code>, sorted by path bytes, unique; path = <code>/</code>-joined segments <code>[A-Za-z0-9._-]</code>, no leading <code>.</code>, at most 8 deep</td>
+</tr>
+<tr>
+<td><code>root_cid</code></td>
+<td>string</td>
+<td>yes</td>
+<td>CIDv1 of the content folder</td>
+</tr>
+<tr>
+<td><code>compat</code></td>
+<td>object</td>
+<td><code>lora</code>, <code>model</code>, <code>embodied-pack</code>, <code>nxdb-pack</code> only</td>
+<td><code>lora</code>: <a href="#4-lora-compat-block">LoRA block</a>; <code>model</code>: <code>{format, architecture?, family?, layer_fingerprint, layer_count}</code>; pack kinds: <a href="#4a-pack-compat-block-embodied-pack-nxdb-pack">pack block</a></td>
+</tr>
+<tr>
+<td><code>redaction</code></td>
+<td>object</td>
+<td>set by publish</td>
+<td><code>{rules: [&quot;nxred2&quot;], removed, report_sha256}</code> (<code>nxred1</code> = packages made before 2026-12-22)</td>
+</tr>
+<tr>
+<td><code>labels</code></td>
+<td>object</td>
+<td>no</td>
+<td><code>{contains_scripts, mature}</code> booleans</td>
+</tr>
+<tr>
+<td><code>parent</code></td>
+<td>string</td>
+<td>no</td>
+<td>manifest CID this version updates or forks</td>
+</tr>
+<tr>
+<td><code>pointer_only</code></td>
+<td>bool</td>
+<td>no</td>
+<td>listed only; then <code>source_urls</code> is required</td>
+</tr>
+<tr>
+<td><code>source_urls</code></td>
+<td>array</td>
+<td>no</td>
+<td>at most 8 <code>https://host/...</code> URLs, no user info, no port</td>
+</tr>
+<tr>
+<td><code>created_at</code></td>
+<td>string</td>
+<td>yes</td>
+<td><code>YYYY-MM-DDTHH:MM:SSZ</code></td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>object</td>
+<td>yes when shared</td>
+<td><code>{public_key, signature}</code> (Ed25519 hex) plus <code>{pq_alg: &quot;ml-dsa-65&quot;, pq_public_key, pq_signature}</code> for hybrid</td>
+</tr>
+</tbody>
+</table></div>
+<p>Unknown fields anywhere are refused.</p>
+<p><strong>Canonical JSON</strong>: object keys ASCII and sorted by byte, no white space, integers only (no floats), strings escaped as
+<code>serde_json</code> writes them (the RFC 8785 escaping), at most 16 levels and 1 MiB. <code>manifest.json</code> must be exactly the
+canonical text of its own value.</p>
+<p><strong>Signature</strong>: nexus-pq-sign hybrid envelope, domain <code>nexus-share-v1</code>, payload = canonical manifest without <code>sig</code>.
+v1 (Ed25519 only) signs the bare payload; v2 signs <code>NEXUS-HYBRID-SIG-V2\n</code> + domain + both public keys + payload with
+both keys (<a href="../features/hybrid-signatures.html">features/hybrid-signatures.md</a>). <code>NEXUS_REQUIRE_PQ=1</code> refuses v1.</p>
+<h2 id="3-content-ids-and-car">3. Content ids and CAR</h2>
+<p>Same rules as Kubo <code>ipfs add --cid-version=1</code> (0.39.0 defaults), so CIDs match the public IPFS network:</p>
+<ul>
+<li>CIDv1, multihash sha2-256 only, text form <code>b</code> + base32 lower-case without padding.</li>
+<li>Files: 262,144-byte chunks as <strong>raw</strong> blocks (codec 0x55). A file of one chunk or less is that raw block. Longer
+files: dag-pb (0x70) UnixFS <code>File</code> nodes, balanced, at most 174 links per node, links written with an empty Name,
+<code>Tsize</code> = cumulative bytes, <code>blocksizes</code> per child.</li>
+<li>Folders: basic UnixFS <code>Directory</code> nodes, links sorted by name bytes, at most 1,000 entries (far below HAMT sharding).</li>
+<li>CAR v1: header <code>{&quot;roots&quot;:[root],&quot;version&quot;:1}</code> in canonical DAG-CBOR, then <code>varint(len) CID block</code> sections.</li>
+</ul>
+<p>Vectors (tests <code>unixfs::files_match_kubo</code>, <code>tests/kubo_vectors.rs</code>) were made on 2026-12-21 with the Kubo 0.39.0
+release tarball (SHA-512 <code>b23d2a7a3a0a4ee4…</code> checked against the release's <code>.sha512</code>):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> IPFS_PATH=<span class="hljs-string">&quot;<span class="hljs-subst">$(mktemp -d)</span>&quot;</span>; ipfs init --profile <span class="hljs-built_in">test</span>
+ipfs add --offline -Q --cid-version=1 FILE            <span class="hljs-comment"># file vectors: byte i = (i*7+3) mod 251</span>
+ipfs add --offline -Q --cid-version=1 -r pkg          <span class="hljs-comment"># folder vector</span>
+ipfs dag <span class="hljs-built_in">export</span> ROOT &gt; pkg.car                        <span class="hljs-comment"># CAR vector (SHA-256 c0df765c…)</span></code></pre></div>
+<h2 id="4-lora-compat-block">4. LoRA compat block</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td><code>nxu</code>, <code>peft-safetensors</code> or <code>gguf-lora</code></td>
+</tr>
+<tr>
+<td><code>base</code></td>
+<td><code>{name?, sha256?, family?, architecture?, params?}</code>; <code>sha256</code> 64 lowercase hex</td>
+</tr>
+<tr>
+<td><code>rank</code></td>
+<td>1-4,096</td>
+</tr>
+<tr>
+<td><code>alpha_milli</code></td>
+<td>alpha x 1000, at most 1e9</td>
+</tr>
+<tr>
+<td><code>targets</code></td>
+<td>1-4,096 <code>{name, input, output}</code>; names in the common naming (<code>blk.N.attn_q</code>, ...)</td>
+</tr>
+<tr>
+<td><code>shape_fingerprint</code></td>
+<td><code>sha256:</code> + hex of the sorted <code>name:input:output\n</code> lines; must match <code>targets</code></td>
+</tr>
+<tr>
+<td><code>tested_on</code></td>
+<td>at most 64 `{sha256, result: ok</td>
+</tr>
+</tbody>
+</table></div>
+<p>Install re-derives the block from the adapter file and requires it to equal the signed one (except <code>tested_on</code>).</p>
+<h2 id="4a-pack-compat-block-embodied-pack-nxdb-pack">4a. Pack compat block (<code>embodied-pack</code>, <code>nxdb-pack</code>)</h2>
+<p>The content is exactly one signed embodied pack file (<code>*.nxemb</code> or <code>*.json</code>, format <code>nexus-embodb-pack-v1</code> / <code>-v2</code>)
+plus docs. <code>embodied-pack</code> is checked with nexus-embodb's verifier, <code>nxdb-pack</code> with the NXDB body's
+<code>body_pack::verify</code>: signatures, Merkle root, every segment present and v2 items, against the pack's own key.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pack_format</code></td>
+<td><code>nexus-embodb-pack-v1</code> or <code>nexus-embodb-pack-v2</code></td>
+</tr>
+<tr>
+<td><code>pack_key</code></td>
+<td>the pack's Ed25519 signing key, 64 lowercase hex (importers still need to trust it)</td>
+</tr>
+<tr>
+<td><code>pack_post_quantum</code></td>
+<td>true for the hybrid envelope v2</td>
+</tr>
+<tr>
+<td><code>apps</code></td>
+<td>1-64 app ids, each 1-128 characters without control characters</td>
+</tr>
+<tr>
+<td><code>segments</code></td>
+<td>segments present, from <code>atlas</code>, <code>recipes</code>, <code>skills</code>, <code>sounds</code>, <code>vocal</code></td>
+</tr>
+<tr>
+<td><code>merkle_root</code></td>
+<td>64 lowercase hex</td>
+</tr>
+<tr>
+<td><code>recipes</code>, <code>sounds</code>, <code>vocal</code></td>
+<td>v2 item counts, at most 1,000,000</td>
+</tr>
+</tbody>
+</table></div>
+<p>Install verifies the pack again and requires the re-derived block to equal the signed one.</p>
+<h2 id="4b-model-and-dataset-licence-rules-model-dataset-csh-22--csh-26">4b. Model and dataset licence rules (<code>model</code>, <code>dataset</code>, CSH-22 / CSH-26)</h2>
+<p>These rules apply to <code>model</code> and <code>dataset</code> packages. The <code>licence</code> field is looked up in the licence registry <code>registry/unx-license-flags.json</code> (the same file the
+desktop Discover filters use, built into the binary).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Licence</th>
+<th>Full copy (<code>content.car</code> with the weights)</th>
+<th>Pointer-only listing (<code>--pointer-only --source-url</code>)</th>
+<th>Seeding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Listed, without <code>unknown</code>, <code>no-host</code> or <code>attribution</code></td>
+<td>allowed</td>
+<td>allowed</td>
+<td>allowed</td>
+</tr>
+<tr>
+<td>Flag <code>attribution</code> (MIT, Apache-2.0, BSD, CC-BY ...)</td>
+<td>allowed only with a licence or notice file at the package root (<code>LICENSE</code>, <code>LICENSE.md</code>, <code>LICENSE.txt</code>, <code>LICENCE</code>, <code>COPYING</code>, <code>NOTICE</code>, <code>NOTICE.md</code>, <code>NOTICE.txt</code>); else <code>licence_file_missing</code></td>
+<td>allowed</td>
+<td>allowed</td>
+</tr>
+<tr>
+<td>Flag <code>no-host</code></td>
+<td>refused: <code>licence_pointer_only:licence_no_host</code></td>
+<td>allowed</td>
+<td>refused</td>
+</tr>
+<tr>
+<td><code>NOASSERTION</code>, flag <code>unknown</code> or not in the registry</td>
+<td>refused: <code>licence_pointer_only:licence_unknown</code></td>
+<td>allowed</td>
+<td>refused</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pointer-only packages are never seeded (<code>pointer_only</code>): <code>nexus-share seed</code> and the runtime's seed route verify the
+manifest and apply these rules before any block is stored or offered. Install, verify and fetch size their limits
+from the signed file sizes (total + 2 % + 64 MiB, at most 4 TiB) unless <code>--max-bytes</code> is given, so large models fetch
+without guessing a cap while a package still cannot unpack to more than it signed for.</p>
+<h2 id="4c-dataset-compat-block-dataset-csh-26">4c. Dataset compat block (<code>dataset</code>, CSH-26)</h2>
+<p>The kind is <strong>off by default</strong>: packing, verifying and installing a dataset fail with <code>kind_not_enabled</code> unless
+<code>NEXUS_SHARE_DATASETS=on</code> (<code>1</code>, <code>true</code>) is set on that machine. Content: a <code>README.md</code> datasheet (required), data
+files <code>*.jsonl</code> (one JSON object per non-empty line), <code>*.csv</code> or <code>*.tsv</code> (strict UTF-8, lines at most 1 MiB), and
+docs. Parquet and other binary formats are refused for now. Every line is screened for personal data the shared
+redaction does not remove: phone numbers (10 to 15 digits with <code>+</code> or North American layout), US social security
+numbers (valid ranges), payment card numbers (Luhn valid) and e-mail addresses; any hit refuses the package with
+<code>dataset_pii:&lt;file&gt;:&lt;line&gt;:&lt;what&gt;</code> (no override). Install runs the same screen.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td><code>jsonl</code>, <code>csv</code>, <code>tsv</code>, or <code>mixed</code></td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>number of data files, 1 to 100,000</td>
+</tr>
+<tr>
+<td><code>rows</code></td>
+<td>non-empty data lines (CSV/TSV header included)</td>
+</tr>
+<tr>
+<td><code>pii_scan</code></td>
+<td><code>nexus-share-pii-v1</code> (the screen's rule-set id)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-index-snapshot-pages-nexus-share-index-v1">5. Index snapshot pages (<code>nexus-share-index-v1</code>)</h2>
+<p>Canonical JSON, at most 1 MiB, signed like a manifest but with domain <code>nexus-share-index-v1</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td><code>nexus-share-index-v1</code></td>
+</tr>
+<tr>
+<td><code>created_at</code></td>
+<td>string</td>
+<td><code>YYYY-MM-DDTHH:MM:SSZ</code></td>
+</tr>
+<tr>
+<td><code>page</code>, <code>pages</code></td>
+<td>integers</td>
+<td>1 &lt;= page &lt;= pages &lt;= 10,000</td>
+</tr>
+<tr>
+<td><code>entries</code></td>
+<td>array of objects</td>
+<td>at most 1,000; each is a complete signed <code>nexus-share-v1</code> manifest, byte-identical after canonicalisation</td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>object</td>
+<td>same fields as the manifest <code>sig</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Readers verify the page, then every entry with the manifest rules; a bad entry is dropped, not trusted.</p>
+<h2 id="6-block-requests-types-48--49">6. Block requests (types 48 / 49)</h2>
+<p><code>request = 0x01 | type | body</code>. HAVE (48): <code>count u16</code> (1..256) then per CID <code>len u8 | CID bytes</code>; answer <code>0x00 | bitmap</code> (bit i = CID i held, least significant bit first). GET (49): <code>len u8 | CID bytes</code>; answer <code>0x00 | block</code>
+(&lt;= 1 MiB). Error answers are one byte: 1 bad request, 2 not held, 3 denied, 4 busy. In the swarm these ride
+authenticated sessions and are answered only with <code>share.community</code> on.</p>
+<h2 id="7-provider-leases-nexus-share-lease-v1">7. Provider leases (<code>nexus-share-lease-v1</code>)</h2>
+<p>Canonical JSON, at most 16 KiB (a hybrid lease is about 11 KB), signed with domain <code>nexus-share-lease-v1</code>: <code>format</code>, <code>manifest_cid</code>, <code>root_cid</code>,
+optional <code>node</code> (64-hex swarm key), <code>from</code> and <code>until</code> (unix seconds; <code>until - from</code> &lt;= 30 days; <code>from</code> at most 10
+minutes in the future), <code>sig</code>.</p>
+<h2 id="7a-votes-and-works-with-reports-nexus-share-vote-v1-csh-25">7a. Votes and &quot;works with&quot; reports (<code>nexus-share-vote-v1</code>, CSH-25)</h2>
+<p>Canonical JSON, at most 16 KiB, signed with domain <code>nexus-share-vote-v1</code>: <code>format</code>, <code>manifest_cid</code> (one item
+version), <code>verdict</code> (<code>works</code> or <code>broken</code>), optional <code>with</code> (1..160 bytes of <code>A-Z a-z 0-9 . _ - : / @ +</code>, for
+example <code>Qwen/Qwen2.5-0.5B-Instruct</code> or <code>gguf:sha256:&lt;hex&gt;</code>; absent = the item itself), optional <code>note</code> (at most 280
+characters, no control characters), <code>at</code> (unix seconds, at most 10 minutes in the future), <code>sig</code>. Readers count one
+vote per voter key and <code>with</code> (newest <code>at</code> wins; a tie counts as <code>broken</code>), leave out the publisher's own key, and
+rank by the Wilson lower bound (95 %, z = 1.96), rounded to 3 decimals.</p>
+<h2 id="7b-publisher-away-requests-nexus-share-away-v1-csh-13">7b. Publisher-away requests (<code>nexus-share-away-v1</code>, CSH-13)</h2>
+<p>Canonical JSON, at most 16 KiB, signed with domain <code>nexus-share-away-v1</code>: <code>format</code>, <code>items</code> (1-500 manifest CIDs,
+canonical text, sorted, no duplicates), <code>from</code> and <code>until</code> (unix seconds; at most 30 days; <code>from</code> at most 10 minutes in
+the future), <code>sig</code>. A reader counts an item only when that listing's manifest is signed by the same key; such items are
+treated as followed by willing seeders until <code>until</code> (recruit picks).</p>
+<h2 id="8-safe-changes">8. Safe changes</h2>
+<p>Changing any rule above changes which packages verify: add a new <code>format</code> id instead, keep the old reader, and add
+test vectors from a real IPFS node for any CID or CAR change.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/share-package-format.md"><code>docs/files/share-package-format.md</code></a> in the public repository.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/settings-dictionary.html"><span>Previous</span>Settings dictionaries v1 and v2 (claude-rust/core/src/settingsd…</a><a class="pager-next" href="../../reference/files/signpath-artifact-configuration.html"><span>Next</span>SignPath artifact configuration (claude-rust/signpath/artifact-…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-files-of-a-package">1. Files of a package</a></li><li class="toc-l2"><a href="#2-manifest-fields">2. Manifest fields</a></li><li class="toc-l2"><a href="#3-content-ids-and-car">3. Content ids and CAR</a></li><li class="toc-l2"><a href="#4-lora-compat-block">4. LoRA compat block</a></li><li class="toc-l2"><a href="#4a-pack-compat-block-embodied-pack-nxdb-pack">4a. Pack compat block (embodied-pack, nxdb-pack)</a></li><li class="toc-l2"><a href="#4b-model-and-dataset-licence-rules-model-dataset-csh-22--csh-26">4b. Model and dataset licence rules (model, dataset, CSH-22 / CSH-26)</a></li><li class="toc-l2"><a href="#4c-dataset-compat-block-dataset-csh-26">4c. Dataset compat block (dataset, CSH-26)</a></li><li class="toc-l2"><a href="#5-index-snapshot-pages-nexus-share-index-v1">5. Index snapshot pages (nexus-share-index-v1)</a></li><li class="toc-l2"><a href="#6-block-requests-types-48--49">6. Block requests (types 48 / 49)</a></li><li class="toc-l2"><a href="#7-provider-leases-nexus-share-lease-v1">7. Provider leases (nexus-share-lease-v1)</a></li><li class="toc-l2"><a href="#7a-votes-and-works-with-reports-nexus-share-vote-v1-csh-25">7a. Votes and "works with" reports (nexus-share-vote-v1, CSH-25)</a></li><li class="toc-l2"><a href="#7b-publisher-away-requests-nexus-share-away-v1-csh-13">7b. Publisher-away requests (nexus-share-away-v1, CSH-13)</a></li><li class="toc-l2"><a href="#8-safe-changes">8. Safe changes</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><img src="../../assets/logo.png" alt="" class="logo-mark" width="28" height="28"> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../benchmarks/index.html">Benchmarks</a><a href="../../test-history/index.html">TestHistory archive</a><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../gallery/index.html">Screenshots</a><a href="../../learn/credits.html">Credits &amp; licences</a></div>
+    <div class="foot-col foot-col-eco"><p class="foot-h">NEXUS Ecosystem</p><p class="foot-eco"><b>NEXUS Database</b><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-database">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P Network</b><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/lab/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-network">GitHub</a></p><p class="foot-eco"><b>NEXUS P2P IDE</b><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">Docs</a><a rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/visuals/">Visual lab</a><a rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-p2p-ide">GitHub</a></p></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
