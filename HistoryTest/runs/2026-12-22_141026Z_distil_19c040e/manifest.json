@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3958e3dcbc3033521de8248153cdab8cdb298a5d80c71c931e4008c98af6165d",
+   "size": 1885
+  },
+  "command.txt": {
+   "sha256": "7656f0c60576c67c3752ca71ecae02f04150a5c1357edfd3074e89989c29fca7",
+   "size": 605
+  },
+  "environment.md": {
+   "sha256": "6edc8bd0751766aa4cb8b1e90f538eda653227a468044f134135f1411bdcce45",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a7e55fcd64b5a3ccd1ace34b435a4e0e18a7ee62f241ebae28413e12def017ca",
+   "size": 10161
+  },
+  "results/summary.txt": {
+   "sha256": "9608b90bb15b70db2379242e4291749f9dcff08d499c3efdcce6b6bd876d59c8",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "343ae9e205c9ad0279a5438bdafacfb762972b99eb6e8566fe611d7d6b5b177c",
+  "run_id": "2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "19c040e72d4589e7209752b70cfcf4ad795d3d86",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T14:10:26Z",
+  "dirty": true,
+  "duration_s": 94.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_141026Z_distil_19c040e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "distillation thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs and records change of the distillation work (pilot, fixed PC settings, doubled roadmap row): lock, format, crate te",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

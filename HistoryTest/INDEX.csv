@@ -2706,6 +2706,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_125126Z_fast-card-nti147_abcb77f,2026-12-22T12:51:26Z,fast-card-nti147,abcb77f,,cloud container,pass,22,0,1,NTI-147 second half: msvc toolchain pick and hint for the Speed up card (unit tests)
 2026-12-22_125202Z_share_a9c3d75,2026-12-22T12:52:02Z,share,a9c3d75,main,cloud container,pass,781,0,19,"Fit grades and full search in the desktop: Rust unit tests, fmt and clippy (CSH-44, CSH-45)"
 2026-12-22_125413Z_front-matter-nti151_aba3e5a,2026-12-22T12:54:13Z,front-matter-nti151,aba3e5a,,cloud container,fail,,,,"NTI-151 front-matter gate on NEW held-out set 6 (48 docs, Qwen2.5-7B, titles in front of a name)"
+2026-12-22_125605Z_distil_a4f105a,2026-12-22T12:56:05Z,distil,a4f105a,,cloud container,pass,,,,"Pilot for the long lesson: 300 steps at learning rate 0.00005, Qwen2.5-1.5B teaches Qwen2.5-0.5B, 20 held-out answers"
 2026-12-22_125827Z_share_a9c3d75,2026-12-22T12:58:27Z,share,a9c3d75,main,cloud container,pass,50,0,0,"Fit grades and full search on a real runtime with a real model header (CSH-44, CSH-45)"
 2026-12-22_125903Z_desktop_a9c3d75,2026-12-22T12:59:03Z,desktop,a9c3d75,main,cloud container,pass,662,0,2,"Fit grades and full search in the desktop: parity fixtures, type check, build and unit tests (CSH-44, CSH-45)"
 2026-12-22_130422Z_desktop_a9c3d75,2026-12-22T13:04:22Z,desktop,a9c3d75,main,cloud container,partial,299,2,0,"Fit grades and full search in the desktop: browser check in light and dark (CSH-44, CSH-45)"
@@ -2728,3 +2729,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_140046Z_docs_d2d7b57,2026-12-22T14:00:46Z,docs,d2d7b57,,cloud container,pass,,,,Docs and site checks after the owner's licence decision (FQK) and the site rebuild
 2026-12-22_140326Z_ci-rust-toolchain_c0a1c1c,2026-12-22T14:03:26Z,ci-rust-toolchain,c0a1c1c,claude/project-thread-37a4f5 / PR 533,cloud container,pass,942,0,25,"Rust pin 1.100.1: a GitHub runner installs it by itself, and the checks again after merging main 2c61ee32"
 2026-12-22_140601Z_site_fdb81da,2026-12-22T14:06:01Z,site,fdb81da,claude/project-thread-y2fgpw,cloud container,pass,19,0,0,"Site: goal totals removed, private repository name kept off every page (19 tests) plus site checks"
+2026-12-22_141026Z_distil_19c040e,2026-12-22T14:10:26Z,distil,19c040e,,cloud container,pass,11,0,0,"Docs and records change of the distillation work (pilot, fixed PC settings, doubled roadmap row): lock, format, crate te"
