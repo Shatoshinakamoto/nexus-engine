@@ -223,6 +223,25 @@ async fn packages_travel_over_swarm_sessions_and_stay_available() {
         nexus_runtime::share_routes::seed_checked(&check, &w.join("mixed")).unwrap_err(),
         "root_mismatch"
     );
+    // CSH-10: a seeded manifest is listed in the local index and found by the search route's query.
+    let sw = w.join("swarm");
+    std::fs::create_dir_all(nexus_runtime::share_routes::share_root(&sw)).unwrap();
+    let added = nexus_runtime::share_routes::index_add(&sw, &manifest).unwrap();
+    assert!(added.to_string().contains("new"), "{added}");
+    let again = nexus_runtime::share_routes::index_add(&sw, &manifest).unwrap();
+    assert!(again.to_string().contains("duplicate"), "{again}");
+    assert!(nexus_runtime::share_routes::index_add(&sw, b"{}").is_err());
+    let q = nexus_runtime::share_routes::search_query(&Default::default()).unwrap();
+    let ix =
+        nexus_share::index::Index::open(&nexus_runtime::share_routes::index_path(&sw)).unwrap();
+    assert_eq!(ix.search(&q).unwrap().len(), 1);
+    let cid = ix.search(&q).unwrap()[0].cid.clone();
+    let (text, preview) = nexus_runtime::share_routes::listing_detail(&sw, &cid)
+        .unwrap()
+        .unwrap();
+    assert_eq!(text.as_bytes(), &manifest[..]);
+    assert!(preview.generated && preview.markdown.starts_with("# "));
+    assert!(nexus_runtime::share_routes::listing_detail(&sw, "not-a-cid").is_err());
     // A: the publisher, seeding with the switch on.
     let a_store = seeded(&w.join("pkg"), "a_store");
     let a = manager("a", &entry, true, Some(share_node::hook(a_store))).await;

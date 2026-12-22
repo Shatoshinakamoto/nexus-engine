@@ -9,6 +9,20 @@
 ### Changed
 - Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-28 done, master row 10 / 6 / 16.
 
+## 2026-12-22 - Desktop Community card and local community search (CSH-10)
+
+### Added
+- Desktop Community card on the Swarm page (`claude-ui/src/components/CommunityShare.tsx`, helpers
+  `claude-ui/src/lib/communityShare.ts`): community sharing status, seeding store use, seed a packed package, search
+  the local listing index with a kind filter (results use the CSH-9 preview card with README on click), "Get this",
+  a summary of a pasted signed manifest (kind, version, licence, files, size, signature, scripts/mature labels), Fetch
+  and install, Add to my listings.
+- Runtime routes `GET /v1/nexus/swarm/share/search`, `GET /v1/nexus/swarm/share/manifest` (signed text + README
+  preview) and `POST /v1/nexus/swarm/share/list` over `swarm/share/index.sqlite` (`share_routes.rs`); seeded and
+  installed packages are listed automatically.
+- Bridge actions `shareStatus`, `shareSeed`, `shareFetch`, `shareSearch`, `shareManifest`, `shareList` in both
+  shells (TypeScript endpoints + Rust core, parity fixtures regenerated); seed, fetch and list are sensitive.
+
 ## 2026-12-22 - NBS-14 IRT fitter and Quick tier
 
 ### Added
@@ -57,6 +71,10 @@
   (one-off ~2× faster) but decodes ~18 % slower on dense models; stays opt-in. Recorded on the roadmap page.
 - PRC-51 drafting (`nexus-fit --auto`): PARTIAL — worth it for copy-heavy work, 2–5 % cost on ordinary text; kept
   switchable.
+## 2026-12-22 (NTI-147 partly)
+### Changed
+- `develop::CHECK_ENV_ALLOW` passes `RUSTUP_TOOLCHAIN` (a name, not a secret) so the Speed up card can build Node ports with the msvc toolchain on Windows. Automatic choice and a plain-words hint remain open in NTI-147.
+
 ## 2026-12-21 - Residency estimate adds a per-model private working-set allowance (PRC-46d)
 
 ### Fixed

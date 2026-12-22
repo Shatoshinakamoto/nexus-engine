@@ -7,6 +7,23 @@
 - **Why it is secure now:** a hostile pack or date file cannot inflate work or inject values; contamination flags name their evidence (means, item counts, z) so a reviewer can check them; scores change only through a reviewed scoring version.
 - **Verification:** `HistoryTest/runs/2026-12-22_043611Z_bench_f31c69b` (fmt, clippy, 50 crate tests); `HistoryTest/runs/2026-12-22_043550Z_bench_f31c69b` (gate pass: real Epoch AI review deterministic, TEST pack flags exactly the two planted cases).
 
+## 2026-12-22 - Community card and local search routes (CSH-10)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-22, CWE-74, CWE-79, CWE-89, CWE-150, CWE-209, CWE-345, CWE-400
+- **Severity:** n/a (new feature, controls applied at build time)
+- **Affected:** `crates/nexus-runtime/src/share_routes.rs`, `server.rs`; `claude-ui` Community card, bridge tables;
+  `claude-rust/core` methods and endpoints
+- **What changed:** new management-token routes for local community search, listing detail and adding a listing;
+  search text and filters length-capped and allow-listed, the listing CID parsed before use and the install folder
+  named by its canonical text; manifests re-verified before their fields are used; fixed error codes. In the desktop,
+  pasted manifests are size-capped and parsed with JSON.parse only, every shown string has control and bidi
+  characters removed, the summary is preview-only (the runtime verifies), and seed/fetch/list go through the shell's
+  native confirmation.
+- **Why it is secure now:** input validation (ASVS V5.1), parameter binding in the index (CWE-89), least privilege
+  (NIST AC-3), integrity re-checks (NIST SI-7), audit events for listing adds (NIST AU-2).
+- **Verification:** claude-ui `npm test` 622 pass / 0 fail; claude-rust-core lib 644 pass, parity 13 pass;
+  nexus-runtime `share_community_lab` 3 pass and `share_routes` unit tests pass; run `HistoryTest/runs/2026-12-22_042619Z_share_85d4397`.
+
 ## 2026-12-22 — IRT fitter and Quick-tier selection read untrusted files safely (NBS-14)
 - **Type:** hardening (new feature designed fail-closed; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 / CWE-400 (IRT and selection files size-capped, strict fields, every value range-checked; caps on sets, items, models, iterations), CWE-369 / CWE-682 (guarded divisions, clamped exponent and Newton steps keep degenerate data finite), CWE-345 (a Quick estimate needs a verified record whose benchmark, data digest, item count and seed match the selection; the seed is derived from the selection and the IRT file's digest), CWE-502 (the real-data gate reads parquet with pyarrow only, never pickle; the tinyBenchmarks pickle data was not used for that reason), CWE-494 (the gate's download is checked against a pinned SHA-256 before use). NIST SI-10, AU-10 (`input_sha256` and byte-identical refits).

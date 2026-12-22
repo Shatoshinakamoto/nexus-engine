@@ -1,0 +1,11 @@
+id: 2026-12-22_042619Z_share_85d4397
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 11
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.3
+commit: 85d43975c97e0e13669e081ecafeb94a64f93c4b
+machine: cloud

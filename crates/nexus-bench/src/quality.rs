@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-bench/src/quality.rs
+// Security (summary): CWE-345, CWE-20, CWE-400, CWE-369; NIST CM-3 (no automatic score change), SI-10.
 // Purpose: NBS-28 (plan docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md sections 6.2 and 6.7): the benchmark quality
 //          review that feeds each new scoring version. For every benchmark it measures saturation (the top 10 % of
 //          scored models all past g = 0.95), how well results separate models (spread of g, and the mean item
