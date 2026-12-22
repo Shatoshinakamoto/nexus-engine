@@ -1,0 +1,27 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Containerfile
+#1 transferring dockerfile: 5.34kB done
+#1 DONE 0.0s
+
+#2 [context rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d] load metadata for test-rust-with-proxy-ca:1
+#2 DONE 0.0s
+
+#3 [internal] load metadata for registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
+#3 DONE 0.6s
+
+#4 [internal] load metadata for docker.io/library/nexus-database:latest
+#4 ERROR: pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed
+------
+ > [internal] load metadata for docker.io/library/nexus-database:latest:
+------
+Containerfile:42
+--------------------
+  40 |     # the sibling repository nexus-database. Its files come from the second build context; nothing of it is compiled here.
+  41 |     COPY --from=nexus-database Cargo.toml /nexus-database/Cargo.toml
+  42 | >>> COPY --from=nexus-database crates/nxdb /nexus-database/crates/nxdb
+  43 |     COPY Cargo.toml Cargo.lock ./
+  44 |     COPY crates ./crates
+--------------------
+ERROR: failed to build: failed to solve: nexus-database: failed to resolve source metadata for docker.io/library/nexus-database:latest: pull access denied, repository does not exist or may require authorization: server message: insufficient_scope: authorization failed
+build exit 1 after 1 s

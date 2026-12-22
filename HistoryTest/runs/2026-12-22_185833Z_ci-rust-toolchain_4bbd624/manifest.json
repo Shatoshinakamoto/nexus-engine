@@ -1,0 +1,154 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "85fd540b9a99c8431f33a73220cae2cec6928c878fad12da57126a433c63a358",
+   "size": 7422
+  },
+  "command.txt": {
+   "sha256": "6260562a81a65fcde20be33d98d8b1b29c47e0d938c5de0706b14e0b83503a1f",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "de20e8dd80d8c3ce675b43ff273102170bd9541c7556dab2c3f09772c5816890",
+   "size": 444
+  },
+  "logs/logs/after-the-change.log": {
+   "sha256": "4fdb9171c81d0b89004def3c2fcb5438d837503607e255b71d41ab6e71bb3517",
+   "size": 573
+  },
+  "logs/logs/before-the-change.log": {
+   "sha256": "f9148cf88deebbe36ec4e1ca7ab76bb092584feaa4c649aba24adea0857ff547",
+   "size": 1260
+  },
+  "logs/logs/build-commands-before.log": {
+   "sha256": "55b4f6f48d7fa23b1c7b16eab0e6d8cc0be779b50e68af0afbc9686383e48341",
+   "size": 1925
+  },
+  "logs/logs/clippy-workspace.log": {
+   "sha256": "7dd4c0d336970607942a8402dfed267d303775971e492ae851f2b3576877229a",
+   "size": 3751
+  },
+  "logs/logs/fmt.log": {
+   "sha256": "5ad3b634652a4c9a56a4c4d7952df996e4e28651f2a383ecf14b631bb0edd5c4",
+   "size": 40
+  },
+  "logs/logs/forbidden-changes.log": {
+   "sha256": "a3b0e36dc79eefde79868c147b48ed987ac3b5a95e24a707e1b44fb8778dfef3",
+   "size": 4808
+  },
+  "logs/logs/guard-step.log": {
+   "sha256": "3bf069ffc7ec980de29c73095b6d93243a369aa40cf0b1830e54deba9a87359c",
+   "size": 1984
+  },
+  "logs/logs/guard.sh.txt": {
+   "sha256": "5597a0765ffd9cf35d22af828168c40f1ce93ad0d908c89b5daf3d1949944dab",
+   "size": 1546
+  },
+  "logs/logs/image-build-full.log": {
+   "sha256": "776ea00a487b2b33e3e09bde1208068d0e551614842c01cef3bf0d70bb710eb5",
+   "size": 10587
+  },
+  "logs/logs/image-build-new-rust-only.log": {
+   "sha256": "12f0b6f5ee95e373c3c22e5434112687084c7a20c9fe2ac3f2a27af3fb4db0b5",
+   "size": 7409
+  },
+  "logs/logs/image-build-new-ubi.log": {
+   "sha256": "c4e2fe2c712d8d7447b21eda6824bca71a91ea2d4f1767b4ede7b5d964e62886",
+   "size": 4054
+  },
+  "logs/logs/image-build-without-the-second-folder.log": {
+   "sha256": "d872d46111319ac5c02daa1035fe858a7f88fb35218cd476d5019ae793b0db13",
+   "size": 1501
+  },
+  "logs/logs/image-run-documented.log": {
+   "sha256": "229b37a26f401a58a9377c01bca48477b061cc2118ce2f14245e29e6536e9166",
+   "size": 1066
+  },
+  "logs/logs/image-run-final.log": {
+   "sha256": "cfe4a6a5834bb294dabbde48159c2e5470598a893a444f2463ebcc13ff916c31",
+   "size": 1498
+  },
+  "logs/logs/image-run.log": {
+   "sha256": "58f8f91a37bd058306db5b97d0b11034876fc8118ad2a34c784eb10f933d7fd1",
+   "size": 1810
+  },
+  "logs/logs/ipv6-kernel-image-program.log": {
+   "sha256": "525984229ac7beb8b51584d3fc615c9511dab14804a7c30f6d3cd82443c327d5",
+   "size": 1158
+  },
+  "logs/logs/ipv6-kernel-tests.log": {
+   "sha256": "291f5b6ddc4162e05893228ffaf51b43ed16ba34b9a5ca2463571f2ce7a5d61b",
+   "size": 1359
+  },
+  "logs/logs/lookups.log": {
+   "sha256": "7752269a77c045f28a51d159945122882c027f2c4c3369b348b10edf1854c228",
+   "size": 463
+  },
+  "logs/logs/mutate.py.txt": {
+   "sha256": "9b21fbed1c9bea18cd50d68463b217ad40d5d6fa483d676d8ebd39a3fc7deaaa",
+   "size": 5140
+  },
+  "logs/logs/python311_all.log": {
+   "sha256": "e2385e3d3ec8d66b528864ade0167dadc74f904270da1b5c93b20d54bfba8988",
+   "size": 925
+  },
+  "logs/logs/python313_all.log": {
+   "sha256": "8a3c47f114534b71e160c951c12289821c81a0dc59713a083137074bfc5e3cc2",
+   "size": 925
+  },
+  "logs/logs/swarm-tests.log": {
+   "sha256": "ae98447c949e10a219af108b7e1798e3e44abb81d74a6f02eb7274afb2cc756a",
+   "size": 13849
+  },
+  "logs/logs/ubi-micro.log": {
+   "sha256": "6debe0719b4aedfdc7c5bde80166e28443f6305818fc86c16154bf302a667d63",
+   "size": 3585
+  },
+  "logs/logs/weekly-job-files.log": {
+   "sha256": "dcc67f4142f7b0b0008c378011e1895d4bd2a2e38f429d15ef15dfe8fc96f451",
+   "size": 872
+  },
+  "logs/logs/zizmor.log": {
+   "sha256": "ad1e978d65e8628ea14610fa6d18b726818ddb3aa3a72d8a40a58b6fb730d76c",
+   "size": 153
+  },
+  "results/summary.txt": {
+   "sha256": "8066c95b618544e6c98f7a0161db250e37ee760b6abb0c70fe6f930cf6932151",
+   "size": 323
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ba8b441f7a6acc7371c20e0fb5f125f6ec005e8e20f7f66c4face045f354f46",
+  "run_id": "2026-12-22_182840Z_runtime-bml_e58dae0"
+ },
+ "run": {
+  "area": "ci-rust-toolchain",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-22T18:58:33Z",
+  "commit": "4bbd624cb8f49614b5f67be9618c8814c1c66d29",
+  "count_unit": "",
+  "date_utc": "2026-12-22T18:58:33Z",
+  "dirty": false,
+  "duration_s": 1500.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_185833Z_ci-rust-toolchain_4bbd624",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 833,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread: Learn big-model speed tricks from TPU video",
+  "shortened_logs": [],
+  "skipped": 12,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Container files on the pinned Rust release: the check, two image builds, the STUN server image run as documented, IPv4 a",
+  "verdict": "pass",
+  "verdict_reason": "Every check passes on the merged code, and the image does what its page says."
+ },
+ "schema": 1
+}

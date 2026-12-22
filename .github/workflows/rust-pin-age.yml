@@ -1,0 +1,83 @@
+# .github/workflows/rust-pin-age.yml -- once a week, fail when the pinned Rust release or a container file is out of date.
+#
+# Why: rust-toolchain.toml names one exact Rust release for every build (since 2026-12-22). A pin does not move by
+# itself, so without a reminder an old compiler, with old bugs and missing security fixes, could stay for months.
+# This job compares the pin with the newest stable release and turns red when the pin has been behind it for more
+# than 14 days, or is two or more feature releases behind. It also turns red when a container file does not build with
+# the image of the pinned release: rustup does not choose that image, so each container file names the release itself.
+# It only reports. It never changes the pin, never pushes and never opens a pull request or an issue: raising the pin
+# stays a reviewed commit by a person or a thread (steps: docs/configuration/rust-toolchain.md).
+#
+# Inputs and trust boundary: rust-toolchain.toml, the container files and scripts/rust_toolchain.py from this
+# repository, and the stable release manifest from static.rust-lang.org. The manifest is untrusted network data; the
+# script reads two fields from it through strict patterns, over HTTPS, without redirects, with a size cap and a time
+# limit. Output: the job result and a few log lines.
+#
+# SECURITY: the token may read the repository and nothing else, and it is not kept on disk after the checkout (least
+#   privilege, NIST SP 800-53 AC-6). No secret is used.
+# SECURITY: one action, pinned to a full commit id (CWE-829, SLSA, NIST SP 800-161 SR-3). No package is installed.
+# SECURITY: nothing from an event (branch name, title, commit message) reaches the shell (CWE-78).
+# SECURITY: "could not find out" is a failure, never a pass (fail closed), so a broken check cannot look healthy
+#   (NIST SP 800-53 SI-2, NIST SP 800-218 PO.3, CWE-1104).
+# Docs: docs/configuration/rust-pin-age-workflow.md. Test: tests/test_rust_pin_age_workflow.py
+name: Rust pin age
+
+on:
+  # Every Friday, 06:17 UTC. Rust publishes stable releases on Thursdays, so a pin that is still behind a Thursday
+  # release after 14 days is reported on day 15. GitHub delays or drops scheduled runs at the full hour when it is
+  # busy, so the minute is an odd one. A schedule runs only from the copy of this file on main.
+  schedule:
+    - cron: "17 6 * * 5"
+  # By hand from the Actions tab, for example right after the pin was raised.
+  workflow_dispatch:
+  # When a pull request changes the pin, a container file, the script or this file, so a change is tried before it is
+  # merged. SECURITY: `pull_request`, never `pull_request_target`: a fork gets a read-only token and no secrets.
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/rust-pin-age.yml"
+      - "rust-toolchain.toml"
+      - "Dockerfile"
+      - "deploy/nexus-stuns/Containerfile"
+      - "scripts/rust_toolchain.py"
+
+# SECURITY: nothing is granted at the top level; the one job below asks for the one permission it needs.
+permissions: {}
+
+jobs:
+  freshness:
+    name: Pinned Rust release is not out of date
+    runs-on: ubuntu-24.04 # a fixed image; it brings Python 3.12, and the script needs 3.11 or newer
+    timeout-minutes: 5 # the job takes well under a minute; a stuck run ends by itself (CWE-400)
+    permissions:
+      contents: read # needed for the checkout; nothing else is granted
+    steps:
+      # Only the script and the files it reads are downloaded; the whole repository is large. The script has its own
+      # list of the container files (CONTAINER_FILES) and fails when one of them is missing here.
+      # SECURITY: pinned to a full commit id, the same pin as in ci.yml; no token stays in the checkout.
+      - name: Check out the pin, the container files and the check script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /rust-toolchain.toml
+            /Dockerfile
+            /deploy/nexus-stuns/Containerfile
+            /scripts/rust_toolchain.py
+          sparse-checkout-cone-mode: false
+
+      # The script prints what is behind and what to do. Each kind of failure also gets one fixed sentence that GitHub
+      # shows at the top of the run. SECURITY: these sentences hold no text from the network (CWE-117), and python3
+      # runs isolated (-I), so no module next to the script is imported (CWE-427).
+      - name: Compare the pin with the newest stable Rust release, and the container files with the pin
+        run: |
+          set -euo pipefail
+          code=0
+          python3 -I scripts/rust_toolchain.py freshness || code=$?
+          case "$code" in
+            0) ;;
+            1) echo "::error file=rust-toolchain.toml,title=The pinned Rust release or a container file is out of date::Raise it with the steps in docs/configuration/rust-toolchain.md. The log of this step says what is behind." ;;
+            3) echo "::error title=Could not find the newest Rust release::The age of the pin is unknown, so this counts as a failure. Run the workflow again; if it fails again, read the log of this step." ;;
+            *) echo "::error file=rust-toolchain.toml,title=The Rust pin could not be read::The file or the check is broken. Run python3 -I scripts/rust_toolchain.py check in a checkout." ;;
+          esac
+          exit "$code"

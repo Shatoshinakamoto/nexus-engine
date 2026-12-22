@@ -38,18 +38,19 @@ image runs as UID 10001 with every capability dropped. Never run it as root.
     "node_kbps":...,"max_mb_per_splice":...,"splices_per_node":...,"max_splices":...}|null,"lab":bool}` at start;
   - `{"event":"alive","t":...}` every `--stats-every` seconds;
   - `{"event":"stopped","answered":...,"dropped_*":...,"relay":{"listeners","active_splices","splices",
-    "refused_quota","not_found","cut_byte_cap","bytes_forwarded","bad_requests"}|null}` with the counters at shutdown.
+    "refused_quota","not_found","cut_byte_cap","bytes_forwarded","bad_requests"}|null}` with the counters at shutdown,
+    one line for each `--listen` address.
 - `identity` and `list` write JSON on stdout.
 
 ## `serve`
 
 | Option | Type | Default | Allowed | What it does | Security impact |
 |---|---|---|---|---|---|
-| `--listen` | `IP:PORT`, repeatable | `0.0.0.0:3478` | up to 4 | UDP addresses for STUN | Expose only what you need; add `[::]:3478` for IPv6 |
-| `--rate` | number | `10` | > 0 | Requests per second per source prefix (/24 IPv4, /48 IPv6) | Lower = less reflection use per network (CWE-406) |
+| `--listen` | `IP:PORT`, repeatable | `0.0.0.0:3478` | up to 4 | UDP addresses for STUN | Expose only what you need; add `[::]:3478` for IPv6. An IPv6 address takes IPv6 traffic only, so IPv4 and IPv6 can use the same port and each needs its own `--listen` |
+| `--rate` | number | `10` | > 0 | Requests per second per source prefix (/24 IPv4, /48 IPv6), for each `--listen` address | Lower = less reflection use per network (CWE-406) |
 | `--burst` | number | `20` | ≥ 1 | Burst per source prefix | |
-| `--global-rate` | number | `5000` | > 0 | Requests per second for the whole server | Caps outgoing traffic under a flood (CWE-770) |
-| `--global-burst` | number | `10000` | ≥ 1 | Global burst | |
+| `--global-rate` | number | `5000` | > 0 | Requests per second for one `--listen` address, all sources together | Caps outgoing traffic under a flood (CWE-770). Every address counts for itself, so with IPv4 and IPv6 the server can answer up to twice this number |
+| `--global-burst` | number | `10000` | ≥ 1 | Burst for one `--listen` address, all sources together | |
 | `--stats-every` | seconds | `60` | ≥ 1 | How often to print the `alive` line | |
 | `--rendezvous-listen` | `IP:PORT` | off | | Runs the rendezvous directory on this UDP port (QUIC + TLS 1.3) | Opt-in. The server learns which nodes are in which swarms. A node may register only its own advert, and lookups are capped (CWE-290, CWE-400) |
 | `--relay-listen` | `IP:PORT` | off | | Runs the relay on this UDP port (QUIC + TLS 1.3). Needs `--key` | Opt-in. Forwards ciphertext only, but learns which nodes talk and how much; uses bandwidth, so set the quotas below |
@@ -86,8 +87,8 @@ These sign and verify the NEXUS server list. The format is in [`files/nexus-stun
 ## Container image
 
 ```sh
-# Build (from the repository root; podman or docker).
-podman build -f deploy/nexus-stuns/Containerfile -t nexus-stuns:dev .
+# Build (from the repository root; podman or docker). The nexus-database repository must lie beside this one.
+podman build --build-context nexus-database=../nexus-database -f deploy/nexus-stuns/Containerfile -t nexus-stuns:dev .
 
 # Basic: STUN only, rootless, read-only root, no capabilities, UDP 3478 only.
 podman run -d --name nexus-stuns --read-only --cap-drop=ALL --security-opt no-new-privileges \
@@ -105,12 +106,29 @@ podman run -d --read-only --cap-drop=ALL --security-opt no-new-privileges \
 podman logs nexus-stuns 2>&1 | head -1        # the "pin" to publish in the signed list
 ```
 
+`--build-context nexus-database=../nexus-database` gives the build a second folder. Cargo reads the manifest of every crate
+in the workspace, also when it builds only this one, and two crates name `nxdb` from the
+[nexus-database](https://github.com/Shatoshinakamoto/nexus-database) repository. Always pass it: without it the build looks for
+an image called `nexus-database` on a public registry, where a stranger could take that name (CWE-427). Nothing from that
+folder is compiled into `nexus-stuns`. The other flags are described in the
+[podman build manual](https://docs.podman.io/en/latest/markdown/podman-build.1.html).
+
+The image was built and these three commands were run on 2026-12-22, with Docker
+([test run](../../HistoryTest/runs/2026-12-22_185833Z_ci-rust-toolchain_4bbd624/RUN.md)). A run with rootless Podman has not been done yet.
+
 On OpenShift the image fits `restricted-v2`: it uses a non-root numeric UID, needs no capabilities and works with a
 read-only root filesystem. Use a UDP `Service`.
 
 Image security settings (also commented in the Containerfile):
-- Base images are pinned by digest: `rust:1.90-bookworm` for the build, `ubi9/ubi-micro` 9.9 to run. UBI micro has no
-  shell and no package manager.
+- Base images are pinned by digest: `rust:1.100.1-bookworm` for the build, `ubi9/ubi-micro` 9.9 (build 1797409667 of
+  2026-12-16) to run. A digest does not get updates by itself, and nothing reports a newer UBI build yet: look for one when
+  you raise the Rust image. This command shows the newest build and its digest:
+  `docker buildx imagetools inspect registry.access.redhat.com/ubi9/ubi-micro:latest`.
+- UBI micro has no package manager and no download tool. It does contain `bash` and the basic file commands (coreutils), so
+  the other settings below still matter if someone breaks into the server.
+- The builder is the official image of the Rust release that
+  [`rust-toolchain.toml`](../configuration/rust-toolchain.md) pins. The build stops when the image brings another compiler,
+  and [`scripts/rust_toolchain.py`](rust-toolchain.md) compares both files in CI and once a week.
 - The binary is static (musl) and read-only.
 - The service runs as user 10001.
 - The only writable path is `/var/lib/nexus-stuns`, mode 0700.

@@ -1,0 +1,11 @@
+id: 2026-12-22_190406Z_runtime-nxdb49-heal-real-pc_0bc2a85
+verdict: pass
+verdict_reason: Test ok, exit 0. It passes by the check's own rule; it does not say that the quick model is better than its source.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 5449.0
+commit: 0bc2a85177b13d6c36f821ea5cb041f0dd4f0722
+machine: pc

@@ -226,6 +226,11 @@ impl Plan {
                 }
             }
             p.server_environment(&prev, &next);
+            // An "Ask me first" entry that fits no allowed tool holds nothing, so it is not passed over in silence.
+            for t in crate::config::unknown_approval_tools(&merged, &next) {
+                let t = p.quoted(&t);
+                p.add(format!("- Not imported: \"Ask me first\" for {t}, which is not an allowed tool"));
+            }
             // A difference the word list has no words for must not look like "no change" (CWE-451).
             if changes.is_empty() && prev.to_value() != next.to_value() {
                 p.add("- The order or the form of some entries changes");

@@ -106,7 +106,7 @@ owner's call at release time.
 ## Gate 5 — Container
 
 ```bash
-docker build -t nexus-engine:local .
+docker build --build-context nexus-database=../nexus-database -t nexus-engine:local .   # nexus-database lies beside this folder
 scripts/gen-container-token.sh   # the container refuses to start without a bearer token (p2p-ai profile)
 docker run --rm -p 127.0.0.1:11435:11435 -e NEXUS_MOCK_OLLAMA=1 \
   -v "$PWD/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro" nexus-engine:local

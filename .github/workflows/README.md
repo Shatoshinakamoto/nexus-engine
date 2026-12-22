@@ -4,6 +4,7 @@
 |---|---|---|
 | `ci.yml` | push to `main`, PR to `main`, manual (a branch without a PR gets no automatic run) | Rust build + unit tests, TypeScript build + tests, E2E suite validation, 4-tier E2E matrix |
 | `release.yml` | tag `v*`, manual | Builds Linux/macOS/Windows binaries and publishes a GitHub release |
+| `rust-pin-age.yml` | every Friday, manual, PR to `main` that changes the pin, a container file or the check | Read-only: turns red when the pinned Rust release is more than 14 days behind the newest stable one, or when a container file builds with another release; see `docs/configuration/rust-pin-age-workflow.md` |
 | `site-live.yml` | push to `main` that changed `site/`, manual | Moves the branch `site-live` forward so Vercel publishes the site; see `docs/configuration/site-live-workflow.md` |
 
 ## Required repositories settings
@@ -25,7 +26,8 @@
 ## Rust version
 
 No workflow names a Rust version. The release for every job comes from `rust-toolchain.toml` in the repository
-root (one exact release; see `docs/configuration/rust-toolchain.md` for how and how often to raise it). rustup
+root (one exact release; see `docs/configuration/rust-toolchain.md` for how and how often to raise it, and
+`rust-pin-age.yml` for the weekly check that it is not out of date). rustup
 reads that file for each `cargo` call inside the checkout and downloads the release first when it is missing, so
 CI and a local run use the same compiler, clippy and rustfmt. The `fuzz` job is the one exception: its fuzz steps
 set `RUSTUP_TOOLCHAIN: nightly`.

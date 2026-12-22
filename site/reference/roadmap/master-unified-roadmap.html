@@ -32,9 +32,9 @@
 <nav class="eco" aria-label="NEXUS projects"><div class="eco-in"><span class="eco-h">NEXUS projects</span><a class="eco-link is-here" aria-current="true" href="../../index.html">Engine</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-database-docs.vercel.app/">Database</a><a class="eco-link" rel="noopener noreferrer" href="https://p2p-ai-docs.vercel.app/">P2P Network</a><a class="eco-link" rel="noopener noreferrer" href="https://nexus-p2p-ide-docs.vercel.app/">IDE</a></div></nav>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (226)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (227)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (23)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (137)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
@@ -214,10 +214,10 @@ its author's claim. The status words of <a href="../qa/real-run/readme.html">rea
 <tr>
 <td><a href="autonomous-distillation-and-lora-service-plan.html">Autonomous distillation and LoRA service</a> (<code>DST-0</code>..<code>DST-15</code>, <code>LTS-1</code>..<code>LTS-9</code>)</td>
 <td>25</td>
-<td>9</td>
+<td>10</td>
 <td>2</td>
-<td>14</td>
-<td>2026-12-22: <code>crates/nexus-distil</code> (proof per skill, licence gate, signed ledger, LoRA job record), <code>nexus-runtime distil</code> and <code>distil-auto</code>; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, no accuracy gain shown yet); DST-14 done 2026-12-22: answers compared row by row, a lesson is dropped only on a clear loss, <code>nexus-distil answer-rows</code>, long-lesson runner; the long lesson itself is PC check DST-PC-1 (1,000 steps at learning rate 0.00005 judged on 1,000 held-out questions, all fixed beforehand; a 300-step pilot was kept and used a quarter of the adapter size cap); Go record reader with the same rule on nexus-p2p-network main</td>
+<td>13</td>
+<td>2026-12-22: <code>crates/nexus-distil</code> (proof per skill, licence gate, signed ledger, LoRA job record), <code>nexus-runtime distil</code> and <code>distil-auto</code>; DST-7 partial (server idle gate, job route and desktop card open); network exchange and provider mode open; first real run 2026-12-22 (Qwen2.5 1.5B chosen to teach 0.5B from signed GSM8K scores, no accuracy gain shown yet); DST-14 done 2026-12-22: answers compared row by row, a lesson is dropped only on a clear loss, <code>nexus-distil answer-rows</code>, long-lesson runner; the long lesson itself is PC check DST-PC-1 (1,000 steps at learning rate 0.00005 judged on 1,000 held-out questions, all fixed beforehand; a 300-step pilot was kept and used a quarter of the adapter size cap); Go record reader with the same rule on nexus-p2p-network main; LTS-2 done 2026-12-22: training data <a href="../features/lora-data-handover.html">sealed for one provider key</a> (gate <a href="../commands/lts-handover-real.html"><code>lts_handover_real.sh</code></a>)</td>
 </tr>
 <tr>
 <td><a href="sheprd-concepts-plan.html">Sheprd concepts</a> (<code>SHP-1</code>..<code>SHP-25</code>, <code>SHP-N1</code>..<code>SHP-N15</code>)</td>
@@ -230,10 +230,10 @@ its author's claim. The status words of <a href="../qa/real-run/readme.html">rea
 <tr>
 <td><a href="ltx-concepts-plan.html">LTX concepts</a> (<code>LTX-E1</code>..<code>LTX-E32</code>, <code>LTX-D1</code>..<code>LTX-D3</code>, <code>LTX-N1</code>..<code>LTX-N3</code>, <code>LTX-X1</code>..<code>LTX-X7</code>, <code>LTX-I1</code>..<code>LTX-I7</code>, <code>LTX-T1</code>..<code>LTX-T6</code>)</td>
 <td>58</td>
-<td>5</td>
-<td>7</td>
-<td>46</td>
-<td>2026-12-22: plan written from LTX Desktop, the Lightricks repositories and ltx.io (ideas only). Built: LTX-X1 conflict mender in nexus-engine, nexus-p2p-ide and TandemForge (a real merge of the engine's logs mended in 1.14 s, marker check in CI); LTX-E1..E5 media job planner, opt-in (law fitted to 26 real SD-Turbo pictures; held-out peak memory within 0.4 %, time 5.8 % mean error). Three measured findings became rows LTX-E28..E30, all built the same day: SD-Turbo loads tensor by tensor (load peak 7.74 to 5.01 GiB, same pixels), opt-in sliced attention (3.50 to 0.50 GiB at 768 px, at most 1 of 255 different), and the planner around real pictures (opt-in, decoder choice, refusal before loading). LTX-E31 step 0 measured Sana against SD-Turbo in the reference code (at 1,024 px 28 s against 46 s and one correct picture instead of copies; equal at 512 px) and found our SD-Turbo 3 to 5 times slower than PyTorch, which is new row LTX-E32 and comes first. PC check LTX-PC-1 passed, LTX-PC-2 and LTX-PC-3 open</td>
+<td>9</td>
+<td>4</td>
+<td>45</td>
+<td>2026-12-22: plan written from LTX Desktop, the Lightricks repositories and ltx.io (ideas only). Built: LTX-X1 conflict mender in nexus-engine, nexus-p2p-ide and TandemForge (a real merge of the engine's logs mended in 1.14 s, marker check in CI); LTX-E1..E5 media job planner, opt-in (law fitted to 26 real SD-Turbo pictures; held-out peak memory within 0.4 %, time 5.8 % mean error). Three measured findings became rows LTX-E28..E30, all built the same day: SD-Turbo loads tensor by tensor (load peak 7.74 to 5.01 GiB, same pixels), opt-in sliced attention (3.50 to 0.50 GiB at 768 px, at most 1 of 255 different), and the planner around real pictures (opt-in, decoder choice, refusal before loading). LTX-E31 step 0 measured Sana against SD-Turbo in the reference code (at 1,024 px 28 s against 46 s and one correct picture instead of copies; equal at 512 px) and found our SD-Turbo 3 to 5 times slower than PyTorch. LTX-E32 closed that gap the same day, opt-in: 512 px in 10.5 s instead of 40, 768 px in 24.7 instead of 83.5, at most 1 of 255 different. PC checks LTX-PC-1 and LTX-PC-2 passed (planner: 8.3 % time error with one factor per stage, 20.4 % with one for everything), LTX-PC-3 and LTX-PC-4 open</td>
 </tr>
 <tr>
 <td><a href="omasheet-concepts-plan.html">Omasheet concepts</a> (<code>OMS-E1</code>..<code>E10</code>, <code>D1</code>..<code>D6</code>, <code>N1</code>..<code>N4</code>, <code>I1</code>..<code>I4</code>, <code>T1</code>..<code>T4</code>, <code>X1</code>..<code>X2</code>)</td>
@@ -503,7 +503,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../features/passive-training.html">Passive (background) training (2026-11-30)</a></li>
 <li><a href="../features/auto-tuning.html">Per-model automatic training settings (2026-12-01)</a></li>
 <li><a href="../features/fit-predictor.html">Fit predictor and Q8 kernel lab, experimental (2026-12-05)</a></li>
-<li><a href="../features/media-job-planner.html">Media job planner: will this picture run here and how long, opt-in hook around real pictures, streamed load and sliced attention (LTX-E1..E4, E28..E30, 2026-12-22)</a></li>
+<li><a href="../features/media-job-planner.html">Media job planner: will this picture run here and how long, opt-in hook around real pictures, streamed load, sliced attention and fast kernels (LTX-E1..E4, E28..E30, E32, 2026-12-22)</a></li>
 <li><a href="../features/cpu-kernel-modes.html">CPU kernel modes and batched Q8_0 kernel, RTM-5..7 (2026-12-05)</a></li>
 <li><a href="../features/differential-privacy.html">Differential privacy for training (2026-12-01)</a></li>
 <li><a href="../features/adapter-generations.html">Adapter generations applied at model load (2026-12-01)</a></li>
@@ -607,7 +607,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../features/notebook.html">Notebook: answers from picked catdb sources with system-checked citations (NTI-107)</a></li>
 <li><a href="../features/command-risk.html">Command risk tiers: a model cannot approve its own <code>rm -rf</code> or force-push (NTI-81)</a></li>
 <li><a href="../research/nti69-approval-surfaces.html">Approval-surface audit: raw action first and whole, written text labelled (NTI-69)</a></li>
-<li><a href="../features/held-tool-calls.html">Held tool calls: &quot;Ask me first&quot; for MCP gateway tools, approved only in the native dialog (NTI-86)</a></li>
+<li><a href="../features/held-tool-calls.html">Held tool calls: &quot;Ask me first&quot; for MCP gateway tools, approved only in the native dialog (NTI-86)</a> and <a href="../commands/nti86-held-checks.html">its two checks with real services</a></li>
 <li><a href="../commands/nexus-render.html"><code>nexus-render</code>: render one page with JavaScript for site learning (NTI-11)</a></li>
 <li><a href="../features/post-quantum-tls.html">Post-quantum TLS (aws-lc-rs, X25519MLKEM768 first) and hybrid Ed25519 + ML-DSA-65 <code>.nxu</code> signatures (NTI-92, NTI-91)</a></li>
 <li><a href="../features/hybrid-signatures.html">Hybrid Ed25519 + ML-DSA-65 signatures for lesson bundles, archives, snapshot manifests, site bundles and embodied packs (NTI-106)</a></li>
@@ -779,6 +779,7 @@ rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
 <li><a href="../configuration/growth-limits.html">growth-limits.json (2026-11-30)</a></li>
 <li><a href="../configuration/ci-workflow.html"><code>.github/workflows/ci.yml</code> - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps</a></li>
 <li><a href="../configuration/rust-toolchain.html"><code>rust-toolchain.toml</code>: the one exact Rust release for CI and local builds, and how and how often to raise it (2026-12-22)</a></li>
+<li><a href="../configuration/rust-pin-age-workflow.html"><code>.github/workflows/rust-pin-age.yml</code> - a weekly read-only check that the pinned Rust release is not out of date (2026-12-22)</a></li>
 <li><a href="../configuration/site-vercel.html"><code>site/vercel.json</code> - which branches Vercel deploys, redirects and every security header of the public site</a></li>
 <li><a href="../configuration/site-live-workflow.html"><code>.github/workflows/site-live.yml</code> - publishes the public site only when <code>site/</code> changed on <code>main</code></a></li>
 <li><a href="../configuration/claude-desktop-json.html"><code>claude-desktop.json</code>: NEXUS Desktop (redesign) settings</a></li>

@@ -81,6 +81,22 @@ pub struct Verdict {
     pub exit: Option<i32>,
     /// Last lines of its output (control characters removed by the runner).
     pub tail: String,
+    /// What it really ran in, in the words of [`jail`] ("bubblewrap", "none (no sandbox found)", …), or "not started".
+    /// A checker runs code the model may have changed, so a verdict says whether anything confined it (CWE-693).
+    pub sandbox: String,
+}
+
+impl Verdict {
+    /// The verdict of a checker that could not be started: it counts as failed (fail closed).
+    fn not_started(name: &str, why: &str) -> Self {
+        Verdict {
+            name: name.to_string(),
+            passed: false,
+            exit: None,
+            tail: format!("could not start: {why}"),
+            sandbox: "not started".into(),
+        }
+    }
 }
 
 fn sha256_file(p: &Path) -> Result<String, String> {
@@ -253,7 +269,9 @@ impl Challenge {
         Ok(())
     }
 
-    /// Runs every checker (all of them, in order) in the sandbox and returns each verdict.
+    /// Runs every checker (all of them, in order) and returns each verdict. They run in this computer's sandbox where
+    /// there is one; with [`Sandbox::Auto`] and none they run with the person's rights, and with [`Sandbox::On`] they
+    /// do not start. Each verdict names which of these it was.
     pub fn run_all(&self, root: &Path, sandbox: Sandbox, allow_net: bool, timeout_secs: u64) -> Vec<Verdict> {
         self.checkers
             .iter()
@@ -263,28 +281,14 @@ impl Challenge {
                     let path_var = std::env::var("PATH").unwrap_or_default();
                     match crate::win_sandbox::plan::resolve(&c.argv, &path_var, &|p| Path::new(p).is_file()) {
                         Ok(prog) => std::iter::once(prog.exe).chain(prog.args.into_iter().skip(1)).collect(),
-                        Err(e) => {
-                            return Verdict {
-                                name: c.name.clone(),
-                                passed: false,
-                                exit: None,
-                                tail: format!("could not start: {e}"),
-                            }
-                        }
+                        Err(e) => return Verdict::not_started(&c.name, &e),
                     }
                 };
                 #[cfg(not(windows))]
                 let argv = c.argv.clone();
-                let (argv, job) = match jail(&argv, root, sandbox, allow_net) {
-                    Ok((a, j, _)) => (a, j),
-                    Err(e) => {
-                        return Verdict {
-                            name: c.name.clone(),
-                            passed: false,
-                            exit: None,
-                            tail: format!("could not start: {e}"),
-                        }
-                    }
+                let (argv, job, label) = match jail(&argv, root, sandbox, allow_net) {
+                    Ok(jailed) => jailed,
+                    Err(e) => return Verdict::not_started(&c.name, &e),
                 };
                 let spec = CheckSpec {
                     id: String::new(),
@@ -307,14 +311,10 @@ impl Challenge {
                             passed,
                             exit,
                             tail,
+                            sandbox: label.to_string(),
                         }
                     }
-                    Err(e) => Verdict {
-                        name: c.name.clone(),
-                        passed: false,
-                        exit: None,
-                        tail: format!("could not start: {e}"),
-                    },
+                    Err(e) => Verdict::not_started(&c.name, &e),
                 }
             })
             .collect()
@@ -328,7 +328,7 @@ impl Challenge {
             "checkers": self.checkers.iter().map(|c| c.name.clone()).collect::<Vec<_>>(),
             "rounds": rounds,
             "tampered": tampered,
-            "lastVerdicts": last.iter().map(|v| json!({"name": v.name, "passed": v.passed, "exit": v.exit})).collect::<Vec<_>>(),
+            "lastVerdicts": last.iter().map(|v| json!({"name": v.name, "passed": v.passed, "exit": v.exit, "sandbox": v.sandbox})).collect::<Vec<_>>(),
         })
     }
 }
@@ -400,6 +400,9 @@ mod tests {
         assert_eq!(v[1].exit, Some(3));
         let rep = c.report(1, &v, None);
         assert_eq!(rep["lastVerdicts"][1]["passed"], json!(false));
+        // Every verdict says what confined the checker, also in the record that is kept.
+        assert!(v.iter().all(|x| x.sandbox == "none (sandbox off)"), "{v:?}");
+        assert_eq!(rep["lastVerdicts"][0]["sandbox"], json!("none (sandbox off)"));
     }
 
     #[test]

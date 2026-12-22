@@ -3,8 +3,9 @@
  * Purpose: Checks NTI-86 "Ask me first" in the window code: the setting keeps only allowed tools in their order and
  *          is left out when empty; turning it off for a tool that stays allowed needs the native confirmation; the
  *          launch preview gives the gateway the hold list and a separate approver token and the proxy a destructive
- *          grant only for held tools; catalog tools marked requires_approval start with it on; and the preview
- *          bridge lists and declines held calls.
+ *          grant only for held tools; catalog tools marked requires_approval start with it on, and so do those of a
+ *          tested .nxmcp.json; a tool that did not run or failed is not shown or recorded as finished; and the
+ *          preview bridge lists and declines held calls.
  * Security: malicious and edge inputs: names in another case, unknown names, non-text entries, an approver token
  *           equal to the gateway token (CWE-20, CWE-269, NIST AC-5).
  * Dependencies: node:test.
@@ -17,6 +18,9 @@ import { buildLaunchPlan, launchPreview } from "../src/shared/launch.ts";
 import { createMockBridge } from "../src/bridge/mock.ts";
 import { toolkitToServer } from "../src/views/Tools.tsx";
 import registry from "../../registry/mcp-toolkits.json";
+import { normalizeNxmcpToolkit } from "../src/components/McpStudioCard.tsx";
+import { executeOutcome } from "../src/shared/tool-cards.ts";
+import { MacroRecorder, runMacro } from "../src/shared/macros.ts";
 import type { DesktopConfig } from "../src/bridge/types.ts";
 
 const MCP = {
@@ -32,8 +36,8 @@ function cfg(approvalTools: unknown, extra: Record<string, unknown> = {}): Deskt
 }
 
 describe("the Ask me first setting", () => {
-  it("keeps only allowed tools, exactly named, in allowed order; an empty list is left out", () => {
-    assert.deepEqual(cfg(["fs:rm", "fs:gone", "FS:READ", "fs:write_file"]).mcp.approvalTools, ["fs:write_file", "fs:rm"]);
+  it("keeps only allowed tools, in allowed order and spelling, whatever the case; an empty list is left out", () => {
+    assert.deepEqual(cfg(["fs:rm", "fs:gone", "FS:READ", "fs:write_file"]).mcp.approvalTools, ["fs:read", "fs:write_file", "fs:rm"]);
     assert.equal("approvalTools" in cfg([]).mcp, false);
     for (const bad of ["fs:rm", [5], Array.from({ length: 513 }, () => "fs:rm")]) {
       assert.equal(validateConfig({ mcp: { ...MCP, approvalTools: bad } }).ok, false, JSON.stringify(bad).slice(0, 40));
@@ -88,5 +92,54 @@ describe("catalog and preview bridge", () => {
     assert.deepEqual(l, { ok: true, enabled: false, calls: [] });
     const r = await b.gatewayApprovals.decide("0123456789abcdef0123456789abcdef", "approve");
     assert.equal(r.ok, false);
+  });
+});
+
+describe("an imported .nxmcp.json", () => {
+  it("keeps the requires_approval marks, like the bundled registry", () => {
+    const marked = registry.toolkits.filter((t) => t.sample_tools.some((s) => (s as { requires_approval?: boolean }).requires_approval === true));
+    assert.ok(marked.length > 0, "the registry has a toolkit with a marked tool");
+    for (const t of marked) {
+      const r = normalizeNxmcpToolkit(JSON.stringify(t));
+      assert.ok(r.ok, r.ok ? "" : r.error);
+      assert.deepEqual(r.approval, t.sample_tools.filter((s) => (s as { requires_approval?: boolean }).requires_approval).map((s) => `${t.id}:${s.name}`));
+    }
+  });
+  it("asks first unless the mark is a clear no, and never for a tool it does not list", () => {
+    const of = (v: unknown) => {
+      const r = normalizeNxmcpToolkit(JSON.stringify({ id: "Fs", command: "x", sample_tools: ["plain", { name: "rm", side_effect_level: "readonly", requires_approval: v }] }));
+      return r.ok ? r.approval : r.error;
+    };
+    for (const no of [undefined, null, false]) assert.deepEqual(of(no), []);
+    for (const yes of [true, "true", 1, "yes"]) assert.deepEqual(of(yes), ["fs:rm"], String(yes));
+  });
+});
+
+describe("the outcome of a tool run", () => {
+  it("is not a success when the proxy says that nothing ran or that the tool failed", () => {
+    assert.deepEqual(executeOutcome({ success: true, summary: "x", error: null }), { ok: true });
+    const held = executeOutcome({ success: false, error: "approval_required", summary: "Waiting", approval_id: "a".repeat(32) });
+    assert.ok(!held.ok && held.error.includes("did not run"));
+    assert.deepEqual(executeOutcome({ success: false, error: "no such file", summary: "s" }), { ok: false, error: "no such file" });
+    assert.deepEqual(executeOutcome({ success: false, error: null, summary: "from the summary" }), { ok: false, error: "from the summary" });
+    const silent = executeOutcome({ success: false, error: " ", summary: 5 });
+    assert.ok(!silent.ok && silent.error.length > 10);
+    const long = executeOutcome({ success: false, error: "e".repeat(5000) });
+    assert.ok(!long.ok && long.error.length === 2000);
+  });
+  it("ends a macro, so later steps do not build on a call that did not run", async () => {
+    const recorder = new MacroRecorder();
+    assert.equal(recorder.record("fs:rm", { path: "a" }, executeOutcome({ success: false, error: "approval_required" }).ok, null), null);
+    const tools = ["fs:rm", "fs:read"].map((id) => ({ id, tool_name: id.slice(3), description: "d", input_schema: {} }));
+    for (const id of ["fs:rm", "fs:read"]) recorder.record(id, {}, true, {});
+    const macro = await recorder.finish("m", {}, tools);
+    const called: string[] = [];
+    const runs = await runMacro(macro, {}, tools, async (tool) => {
+      called.push(tool);
+      const outcome = executeOutcome({ success: false, error: "declined" });
+      if (!outcome.ok) throw new Error(outcome.error);
+      return {};
+    });
+    assert.deepEqual([called, runs.map((r) => r.ok)], [["fs:rm"], [false]]);
   });
 });

@@ -206,7 +206,7 @@ desktop apps are not packaged.
 
 ```bash
 ./scripts/gen-container-token.sh
-docker build -t nexus-engine:local .
+docker build --build-context nexus-database=../nexus-database -t nexus-engine:local .   # nexus-database lies beside this folder
 docker run -d --rm --name nexus-engine-ci -p 127.0.0.1:11435:11435 \
   -e NEXUS_MOCK_OLLAMA=1 \
   -v "$PWD/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro" \

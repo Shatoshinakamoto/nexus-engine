@@ -1,0 +1,4 @@
+cargo test --locked -p nexus-runtime --lib --test p2p_profile --test convert_dbrt_catdb_http --test runtime_integration
+cargo test --locked -p nexus-catdb -p nexus-p2p-profile; cargo test --locked -p nexus-proxy
+cargo clippy --locked -p nexus-p2p-profile -p nexus-catdb -p nexus-runtime -p nexus-proxy --all-targets -- -D warnings
+bash p2p-proxy-real.sh target/debug tiny.gguf

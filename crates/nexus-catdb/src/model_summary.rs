@@ -324,6 +324,9 @@ impl Summarizer for LoopbackChat {
             "temperature": 0,
             "max_tokens": self.max_tokens,
             "stream": false,
+            // The prompt holds the passages the person picked. The NEXUS runtime must not add others by itself
+            // (`auto_bound`); other servers ignore the field.
+            "nexus_auto_context": false,
         })
         .to_string();
         let mut res = agent

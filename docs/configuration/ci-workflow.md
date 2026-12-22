@@ -71,7 +71,9 @@ that day). No job names a version of its own:
   other compiler is used.
 - `desktop` has no install step. The runner's rustup follows the same file.
 - `fuzz` sets `RUSTUP_TOOLCHAIN: nightly` on its two fuzz steps, on purpose: `cargo fuzz` needs the nightly compiler.
-- `container-smoke` builds with the Rust of the builder image in `Dockerfile`, which does not read the file.
+- `container-smoke` builds with the Rust of the builder image in `Dockerfile`. That image is the official one of the
+  pinned release, by digest; a step at the start of the build stops it when the image brings another compiler. A test in
+  `e2e-validate` compares both container files with the pin on every run.
 
 So a new clippy lint reaches CI only in the commit that raises the pin. How and how often to raise it is on the
 [`rust-toolchain.toml` page](rust-toolchain.md); `python3 -I scripts/rust_toolchain.py freshness`
@@ -198,12 +200,11 @@ desktop:
 - **No dependency audit in this workflow.** `--no-audit` turns off npm's report, and no job runs `npm audit`,
   `cargo audit`, `pip-audit` or `osv-scanner`. Those scans are run and archived separately (`HistoryTest/runs/*_security-scan_*`).
 - **Rust version outside the pin.** `cargo fmt` and `cargo clippy` fail the `rust` job since 2026-12-19, and the
-  release they come from is pinned since 2026-12-22. Three things still move by themselves: the nightly compiler of
-  the `fuzz` job, the builder image `rust:1-bookworm` of the container build, and the pin itself grows old unless
-  someone raises it. Nothing runs `scripts/rust_toolchain.py freshness` on a schedule yet (see the
-  [`rust-toolchain.toml` page](rust-toolchain.md), Limitations).
-  TODO(security): a weekly scheduled run of the freshness check; the pinned release, by digest, for the builder
-  images.
+  release they come from is pinned since 2026-12-22, and so is the builder image of the container build. The nightly
+  compiler of the `fuzz` job still moves by itself, and the pin grows old unless someone raises it. The separate workflow
+  ["Rust pin age"](rust-pin-age-workflow.md) checks the pin and the container files once a week.
+- **Node images of the container build.** `Dockerfile` starts two stages from `node:22-bookworm-slim`, a tag that moves.
+  TODO(security): pin both by digest, with a check that says when they are old.
 - **Not every commit on `main` gets its own run.** While one run on `main` is running, GitHub keeps one waiting
   run and a newer push takes its place. With pushes every few minutes and runs of 75 to 105 minutes, a finished
   run covers many commits at once, so a red run does not say which commit broke it. Find it with the job log, or

@@ -1,0 +1,5 @@
+$ python3 -I scripts/rust_toolchain.py freshness
+pinned         Rust 1.100.1 (rust-toolchain.toml)
+newest stable  Rust 1.100.1, published 2026-11-27, 25 day(s) ago (static.rust-lang.org)
+PASS  the pin is the newest stable release
+exit 0

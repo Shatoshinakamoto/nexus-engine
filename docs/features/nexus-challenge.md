@@ -27,12 +27,16 @@ Challenge file (JSON, 64 KiB cap):
 2. Frozen files (and the challenge file itself when it sits inside the project) are hashed at the start.
 3. The agent is told the checker names and the frozen files. Any edit to a frozen file is refused
    ("this file is frozen by the person's challenge").
-4. When the agent says DONE (and `--check` passes, if given), every checker runs in the sandbox. All must pass;
-   otherwise the agent is told which failed and keeps working (within its step budget).
+4. When the agent says DONE (and `--check` passes, if given), every checker runs, in the same sandbox as the agent's
+   commands where this computer has one (Linux with bubblewrap, macOS). On Windows, on Linux without bubblewrap and
+   with `--sandbox off` there is none: the checkers then run with your rights, your files and your network, and `nexus`
+   says so before the run and in every result. With `--sandbox on` they do not start without a sandbox, which counts
+   as failed. All must pass; otherwise the agent is told which failed and keeps working (within its step budget).
 5. Before checkers run, the frozen files are re-hashed: if any changed (for example through a command the person
    allowed), the run is **refused**, not just failed.
 6. The session report holds `challenge`: its hash, frozen files, checker names, rounds, `tampered`, and the last
-   verdict of each checker (`name`, `passed`, `exit`).
+   verdict of each checker (`name`, `passed`, `exit`, and `sandbox`: what it really ran in, for example `bubblewrap`,
+   `none (no sandbox found)` or `not started`).
 
 ## 3. How it is secure
 
@@ -41,7 +45,8 @@ Challenge file (JSON, 64 KiB cap):
 | Agent edits the spec or tests | frozen files refused at edit time and re-hashed before checking | SI-7, CWE-345 |
 | Challenge swapped | `--challenge-sha256` pin | SI-7, CWE-494 |
 | Checker favours its author (knows which model wrote the work) | checkers run with a cleared environment (only PATH, HOME, LANG, TEMP/TMP/SYSTEMROOT): no `NEXUS_*`, keys or model name; argv naming the run's model is refused | AC-6, CWE-200 |
-| Checker escapes | runs through the `nexus` jail like any command, no network unless `--allow-net` | SC-39, CWE-78 |
+| A checker runs code the agent wrote | started without a shell, through the same sandbox as commands: no network unless `--allow-net`, writes only in the project folder. **Only where the computer has a sandbox** (step 4); `--sandbox on` refuses to run it anywhere else | SC-39, CWE-78, CWE-693 |
+| A person relies on a sandbox that is not there | the line before the run and the `sandbox` of every verdict name what really confined the checker (since 2026-12-22) | CWE-451, CWE-693 |
 | Malformed challenge | strict JSON schema: unknown keys refused, 1..8 checkers, argv 1..64 strings ≤ 4096 bytes, names `[A-Za-z0-9._-]` ≤ 32, ≤ 256 frozen safe relative paths to existing regular files | CWE-20, CWE-22 |
 
 ## 4. How to use it
@@ -58,6 +63,8 @@ None new (serde_json, sha2 and the `nexus` jail already in `claude-rust-core`).
 
 ## 6. Limitations and known risks
 
+- Without a sandbox (Windows, Linux without bubblewrap, `--sandbox off`) a checker, and the project code it starts, can
+  do everything your account can. Use `--sandbox on` when that is not acceptable; it refuses instead.
 - Checkers run on the same machine as the agent; a checker program the agent can edit is not independent: freeze
   the checker's own files too.
 - The model name check is a string match (≥ 3 characters); it stops accidental leaks, not a determined person.

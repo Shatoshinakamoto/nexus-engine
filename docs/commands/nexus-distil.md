@@ -1,11 +1,14 @@
 # `nexus-distil`
 
-> Feature: [autonomous-distillation](../features/autonomous-distillation.md). Records:
+> Feature: [autonomous-distillation](../features/autonomous-distillation.md) and
+> [lora-data-handover](../features/lora-data-handover.md). Records:
 > [distil-record-formats](../files/distil-record-formats.md). Training: [`nexus-runtime distil`](distil.md). Security: CWE-347
-> (signatures), CWE-345 (chains, gate), CWE-400 (caps), CWE-732 (owner-only key), NIST AU-10.
+> (signatures), CWE-345 (chains, gate), CWE-400 (caps), CWE-732 (owner-only key), CWE-311 (sealed training data), NIST AU-10,
+> AC-4, SC-8.
 
-Lists which model should teach which, signs the plan, records what training did, and keeps a ledger that any machine can
-merge and check. Runs as an ordinary user and makes no network connections.
+Lists which model should teach which, signs the plan, records what training did, keeps a ledger that any machine can
+merge and check, and hands the training data of a LoRA job to one provider in encrypted form. Runs as an ordinary user and
+makes no network connections.
 
 ```text
 nexus-distil pairs RESULT... --models FILE [--signature t2t] [--network] [--share-yes] [--demand AXIS=SHARE,...]
@@ -22,10 +25,16 @@ nexus-distil lineage CID --ledger DIR [--require-pq]
 nexus-distil import RECORD... --ledger DIR [--require-pq]
 nexus-distil export --ledger DIR --out-dir DIR [--require-pq]
 nexus-distil overlap --items FILE --prompts FILE
-nexus-distil answer-rows --gain-percent POINTS
+nexus-distil answer-rows --gain-percent N [--differ-percent N] [--power 80|90]
+nexus-distil data-key --key-dir DIR [--days N] [--new] [--pq] [--require-pq]
+nexus-distil data-seal JOB --data FILE --to STATEMENT --out FILE --key-dir DIR --release-yes [--pq] [--require-pq]
+nexus-distil data-open JOB --package FILE --out FILE --key-dir DIR [--max-mb N] [--require-pq]
+nexus-distil data-wipe JOB --file FILE [--require-pq]
 ```
 
 `RESULT` is a signed `nexus-bench` result file or a folder of them. `RUN` is the `--report` of `nexus-runtime distil`.
+`JOB` is a signed LoRA job record file (`LEDGER/<job cid>.json`, written by `job`). `STATEMENT` is a provider's
+`distil-data-key.json`.
 
 ## Commands
 
@@ -43,6 +52,10 @@ nexus-distil answer-rows --gain-percent POINTS
 | `import`, `export` | Exchange records with other machines as files; the order does not matter |
 | `overlap` | Finds training prompts that repeat benchmark items (exit 1, line numbers) |
 | `answer-rows` | How many held-out questions a lesson's answer check needs before a gain of `--gain-percent` points shows. Reads no file and signs nothing |
+| `data-key` | Provider: shows this machine's data key statement and makes the key on first use; `--new` replaces it ([hand-over](#data-hand-over)) |
+| `data-seal` | Requester: encrypts the data file of a job for one provider's data key. Needs `--release-yes` |
+| `data-open` | Provider: checks and decrypts a package into a new owner-only file |
+| `data-wipe` | Provider, after the job: overwrites and removes the plain data of that job |
 
 ## Options
 
@@ -57,10 +70,19 @@ nexus-distil answer-rows --gain-percent POINTS
 | `--believe` | own key only | Signers whose finished runs count as tried |
 | `--admitted` | none | Keys whose checks can confirm a result. Without it nothing is confirmed |
 | `--student`, `--teacher`, `--axis`, `--mode` | none | Narrow or change what `plan` signs |
-| `--key-dir DIR` | required for signing | Holds `distil-ed25519.pk8`, created owner-only on first use. Do not use one key on two machines: that makes a fork |
+| `--key-dir DIR` | required for signing and for the data commands | Holds `distil-ed25519.pk8`, created owner-only on first use, and the data key of `data-key`. Do not use one key on two machines: that makes a fork |
 | `--gain-percent` | required for `answer-rows` | 2..=100. The gain in points you want to be able to show, for example 5 for 51 % to 56 % |
 | `--differ-percent` | 15, 25 and 35 | The share of answers a lesson changes at all, from the gain up to 100. Unknown before a first long lesson, so three values are printed without it |
 | `--power` | 80 | 80 or 90: in how many of 100 runs a true gain of that size shows |
+| `--days N` | 30 | `data-key`: how long a new data key statement is valid, 1..=366. A shorter life limits what a stolen key can open |
+| `--new` | off | `data-key`: replaces the data key. **Packages sealed to the old key can then never be opened again** |
+| `--data FILE` | required for `data-seal` | The training data. Must have exactly the size and SHA-256 the job names. Links are refused |
+| `--to STATEMENT` | required for `data-seal` | The provider's `distil-data-key.json`. Its signer must be a provider the job allows |
+| `--out FILE` | required for `data-seal`, `data-open` | The package, or the plain data. Must not exist; created owner-only |
+| `--release-yes` | off | `data-seal`: your yes to releasing this data to that provider. **The provider can read the data.** Without it nothing is sealed (`release_needs_yes`) |
+| `--package FILE` | required for `data-open` | The package to open |
+| `--max-mb N` | 4096 | `data-open`: the largest data set this machine accepts, 1..=65536 MiB. Checked before any decryption |
+| `--file FILE` | required for `data-wipe` | The plain copy to remove. Only touched when its content is exactly the job's data, so do not point it at your own original |
 | `--pq` | off | Adds an ML-DSA-65 signature |
 | `--require-pq` | off, or `NEXUS_REQUIRE_PQ` | Refuses records without one |
 
@@ -98,6 +120,7 @@ JSON on stdout, one fixed code on stderr. 0 done, 1 refused or failed, 2 wrong u
 | `overlap_not_checked` | A network result needs a run with `--benchmark` |
 | `different_job` | Your check used other files, models or settings |
 | `bad_gain`, `bad_differ`, `bad_power`, `too_many_rows` | `answer-rows`: a value outside its range, or a gain so small that it needs more than a million rows |
+| `release_needs_yes`, `data_may_not_leave`, `not_named`, `not_for_this_key`, `bad_package`, `data_differs`, ... | Data hand-over; the full list with fixes is in [lora-data-handover](../features/lora-data-handover.md#7-troubleshooting) |
 
 ## Example
 
@@ -113,6 +136,39 @@ nexus-distil show --ledger ledger
 nexus-distil answer-rows --gain-percent 5                       # 469, 783, 1097 rows when 15, 25, 35 % of answers change
 nexus-distil answer-rows --gain-percent 5 --differ-percent 30   # 940
 ```
+
+## Data hand-over
+
+For a LoRA job that another machine trains (plan row LTS-2; how it works and its limits:
+[lora-data-handover](../features/lora-data-handover.md)).
+
+```bash
+# Provider, once: make the data key and give the printed statement file to requesters.
+nexus-distil data-key --key-dir keys
+# Requester: sign the job, then seal its data for that provider.
+nexus-distil job job-spec.json --ledger ledger --key-dir keys                  # prints job_cid
+nexus-distil data-seal ledger/<job_cid>.json --data train.jsonl --to provider/distil-data-key.json \
+  --out train.nxl --key-dir keys --release-yes
+# Provider: open, train, remove the copy.
+nexus-distil data-open <job_cid>.json --package train.nxl --out work/train.jsonl --key-dir keys
+nexus-distil data-wipe <job_cid>.json --file work/train.jsonl
+# Provider, advanced: a hybrid-signed statement that is valid for one week, replacing the old key.
+nexus-distil data-key --key-dir keys --new --days 7 --pq
+```
+
+| Command | Prints (JSON) |
+|---|---|
+| `data-key` | `data_key` (content id of the statement), `signer` (this machine's signing key), `statement` (path), `created`, `expires_at`, `valid_now` |
+| `data-seal` | `job_cid`, `from`, `to`, `data_key`, `bytes`, `sha256`, `package`, and a `warning` that the provider can read the data |
+| `data-open` | `job_cid`, `from`, `to`, `data_key`, `bytes`, `sha256`, `data` (path) |
+| `data-wipe` | `removed_bytes` and a `note` that an overwrite is best effort |
+
+Files in `--key-dir`: `distil-data-key.bin` (private, owner-only, never printed) and `distil-data-key.json` (public). No
+output ever contains key bytes or data.
+
+Security of the switches: `--release-yes` is the only way data leaves the machine, and it must be typed for each package.
+`--new` destroys the ability to open older packages; that is its purpose. `--max-mb` protects the provider's disk; raise it
+only for jobs you mean to take. `data-wipe` is best effort (see the feature page) and proves nothing to the requester.
 
 ## How many answers to check
 
