@@ -177,6 +177,53 @@ provisional; speed and memory are provider claims that nobody can re-run, so nev
 the provider's own, so `gpu-24g` on two hosts need not be the same card. To change who counts, the producer changes
 its `--admitted` list and runs the export again; the file itself is never edited by hand.
 
+## `nexus-bench-evidence-v1` (one line per verified result, for records kept elsewhere; NBS-48)
+
+Written by `nexus-bench evidence`, read by stores that keep their own records about models and want to cite a
+benchmark result without copying the signature check (asked by nexus-database for model lineage, its row NXDB-73).
+One JSON object per line (JSON Lines), at most **4,096 bytes** per line, no line break inside a line. Unsigned,
+derived data: a line is only as good as whoever ran the command, so trust a line your own `nexus-bench` made, or
+fetch the signed record it names and run `evidence` on it again. Reference reader: `evidence::EvidenceLine::parse`
+(`nexus-bench evidence-check FILE`). Shared examples, good and refused, for readers written elsewhere:
+`crates/nexus-bench/tests/data/evidence-vectors.json` (written by this crate, compared byte for byte with the real
+binary by `scripts/real/nbs_evidence_check.sh`).
+
+| Key | Type | Meaning |
+|---|---|---|
+| `format` | `"nexus-bench-evidence-v1"` | A reader refuses any other value |
+| `kind` | `"result"` | A result record measured by its signer. Other kinds may follow under this format; a reader refuses a kind it does not know |
+| `record_sha256` | 64 lower-case hex | SHA-256 of the signed record file, byte for byte. The proof: anyone holding the record can check the line |
+| `record_id` | CID (raw codec) | The same bytes as the rest of nexus-bench names them (host cards, queue records). Must carry `record_sha256` |
+| `signer` | 64 lower-case hex | Ed25519 public key that signed the record |
+| `model_cid` | CID | Content id of the benchmarked model file (what `nexus-share cid` prints) |
+| `benchmark` | registry id, `[a-z0-9-]{1,64}`, no leading `-` | |
+| `value_micro` | whole number, -10^15..10^15 | Raw value in millionths of the benchmark's unit (`510000` = 0.51). Never a fraction |
+| `direction` | `"higher"` or `"lower"` | Which way is better; `lower` for error metrics (WER, FID) |
+| `items` | 1..10,000,000 | Items the value was measured on; treat small runs as noisy |
+| `hardware_class` | `[a-z0-9-]{1,48}`, no leading `-` | The signer's own text (`gpu-24g`), not something that was measured |
+| `time_ms` | 0..253402300799000 | Time the record states, milliseconds since 1970-01-01 UTC, always whole seconds. The signer's own clock |
+| `benchmark_version` | text 1..32 | Version of the benchmark; always the version the writer's registry scores |
+| `settings_sha256` | 64 lower-case hex | SHA-256 over the canonical JSON of `{"format":"nexus-bench-settings-v1","benchmark","benchmark_version","data_sha256","config"}` of the record. Equal values = same items and same run settings: compare two values only then |
+| `model_sha256` | 64 lower-case hex, optional | Plain SHA-256 of the model file. Present only when the writer was given the file (`--model-file`) **and** its content id equals `model_cid`. Without it the entry is not bound to a file |
+
+Rules a reader can rely on (the reference reader enforces them): every key above except `model_sha256` is present;
+numbers are whole; a known key appears once; `record_id` and `record_sha256` name the same bytes. **Unknown keys
+are ignored**, so a later writer may add a key. A key is never removed or given another meaning, and no value rule
+is loosened, without a new format name.
+
+The vector file (`nexus-bench-evidence-vectors-v1`) is test data, not a wire format: `line_format`,
+`max_line_bytes`, `cases[]` (`name`, `record` = the signed result as text, `model_file_text` = the model file's
+content when the case binds one, `line` = the exact line the writer gives), `line_with_an_unknown_field` (`line`,
+`reads_like_case`: a reader must accept it and read the same values as that case) and `refused_lines[]` (`name`,
+`line`, `error` = the reference reader's code). Its keys are throwaway test keys made from fixed seeds. It changes
+only together with the writer (`NBS_WRITE_EVIDENCE_VECTORS=1 cargo test -p nexus-bench --test evidence_vectors`),
+and readers elsewhere are told first.
+
+What a line does not say: that the value was confirmed by another node (see `queue tally`), that the signer is one
+you admit, or that the hardware text is true. Risks of misreading it: a line without `model_sha256` names the model
+only by content id, so a store that knows files by SHA-256 must show it as not bound; two lines with different
+`settings_sha256` are different measurements, not a change of the model.
+
 ## Hugging Face `.eval_results/*.yaml` export (`nexus-bench hf-eval-results`; NBS-25)
 
 Written for a publisher's own Hugging Face pull request (format: https://huggingface.co/docs/hub/eval-results).

@@ -47,6 +47,8 @@ nexus-bench host pick RESULT... (--candidates FILE | --models-dir DIR) --key HEX
 nexus-bench host export PATH... --out FILE [--admitted KEYS] [--cards-only] [--min-items N] [--max-age-days N]
                        [--now TIME] [--require-pq]
 nexus-bench host export-check FILE
+nexus-bench evidence PATH... [--model-file FILE] [--require-pq]
+nexus-bench evidence-check FILE
 ```
 
 ## Options
@@ -331,6 +333,73 @@ nexus-bench host export records/ --out hardware.json --admitted KEY1,KEY2,KEY3
 nexus-bench host export-check hardware.json
 # Advanced: only what hosts with a live card measured, 14 days at most, ML-DSA-65 required
 nexus-bench host export records/ cards/ --out serving-now.json --cards-only --max-age-days 14 --require-pq
+```
+
+### Evidence lines for records kept elsewhere (NBS-48)
+
+`evidence` answers "which signed record says what about this model?" for a store that keeps its own records about
+models, such as the lineage record of a merged or grown model in nexus-database (its row NXDB-73). It verifies every
+signed result under the paths (files, or folders one level deep, `*.json`, in name order) with the same verifier as
+`verify`, and prints one `nexus-bench-evidence-v1` line per result on standard output, in the order given, and
+nothing else. Fields: [bench-record-formats](../files/bench-record-formats.md). The store keeps the lines as they are
+and needs no signature code of its own.
+
+What gets a line: a result record that its signer measured, for a benchmark and benchmark version this registry
+scores. An imported (published) number, a host card or a queue record is another kind of record and is refused
+(`bad_json`). A result on another version of the benchmark is refused (`other_version`), because its value can't be
+set beside today's values.
+
+**All or nothing.** When any input is refused, no line is printed; the command stops with exit 1 and
+`error: <code>: "<file>"` on standard error (the file name with control characters escaped), so a caller never
+stores half a list by mistake.
+
+| Option | Argument | Default | What it does and its security effect |
+|---|---|---|---|
+| `--model-file` | file | none | The model the records are about. It is read once, in a stream, for both of its ids, and only after every record verified (a refused record never costs a pass over a large model); **every** record in the call must name this file as its model (`model_cid` equal to the file's content id), or the call stops with `model_mismatch`. Each line then carries `model_sha256`, the file's plain SHA-256, which lets a store that knows its files by SHA-256 bind the entry to a file. A link, a folder or a special file is refused (`not_a_file`, CWE-59); a file whose size changed while it was read is refused (`model_changed`, CWE-367). May be given once. Named `--model-file` because `--model` means a model key in `score` and `block` |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | Refuses records without ML-DSA-65 (`pq_required`) |
+
+An option the command does not take, or `--model-file` given twice, stops it with exit 2 and
+`error: unknown or repeated option "..."` before any file is read. A mistyped `--require-pq` must not be skipped:
+it would drop the post-quantum requirement without a word (CWE-636). The older commands of this tool still skip
+options they do not know (plan row NBS-56).
+
+Limits: 1,000 result files per call (`too_many_files`), 512 KiB per result (`too_big`), links refused
+(`not_a_file`). The model file has no size limit and is hashed in a stream, so a large model costs time, not memory (a 491 MB
+model took about 20 s in a debug build on a cloud CPU).
+
+Errors of `evidence`: the verifier's codes (`bad_json`, `not_canonical`, `unsigned`, `bad_signature`, `pq_required`,
+shape codes), `unknown_benchmark`, `other_version`, `bad_time` (the record's time is no real date),
+`model_mismatch`, `model_changed`, `not_a_file`, `unreadable`, `too_big`, `too_many_files`.
+
+`evidence-check FILE` is the reference reader. It reads a text file of lines (at most 64 MiB and 100,000 lines;
+blank lines and a Windows line ending are not part of a line), applies every check a consumer must make, and prints
+`ok`, `format`, `lines` and `with_model_sha256` (how many lines are bound to a model file). At the first refused
+line it stops with exit 1 and `error: <code> (line N)`:
+
+| Code | Meaning |
+|---|---|
+| `evidence_line_too_long` | More than 4,096 bytes; checked before anything is parsed |
+| `bad_evidence_line` | Not a JSON object, a field missing or of the wrong type, a fraction where a whole number belongs, or a known field given twice |
+| `bad_evidence_format` | `format` is not `nexus-bench-evidence-v1`. A line of another format is refused, never half-read |
+| `unknown_evidence_kind` | `kind` is not `result` |
+| `bad_evidence_entry` | A value breaks a rule: a hash that is not 64 lower-case hex digits, a record id that does not carry the stated SHA-256, a bad content id, benchmark id or hardware text, a value, item count or time out of range, a direction other than `higher` or `lower` |
+| `no_evidence_lines`, `too_many_lines`, `too_large` | The file holds no line, more than 100,000 lines, or more than 64 MiB |
+
+Unknown fields are ignored, so a later version may add a field. **Passing says a line is well formed, not that it is
+true**: a line is unsigned and derived. Trust a line only when your own `nexus-bench` made it; otherwise fetch the
+signed record it names (`record_sha256`), check its hash and run `evidence` on it again.
+
+Compare two values only when their `benchmark` and `settings_sha256` are equal (same items, same run settings);
+`hardware_class` is the signer's own text, and `time_ms` the signer's own clock.
+
+```bash
+# Basic: one line per signed result in a folder
+nexus-bench evidence my-results/ > evidence.jsonl
+# Common: bind the lines to the model file (adds its plain SHA-256), then read them back the way a store must
+nexus-bench evidence my-results/ --model-file ~/models/merged.gguf > evidence.jsonl
+nexus-bench evidence-check evidence.jsonl
+# Advanced: named records only, ML-DSA-65 required, appended to the lines kept beside a lineage record
+nexus-bench evidence run-gsm8k.json run-mmlu-pro.json --model-file merged.gguf --require-pq >> lineage.evidence.jsonl
 ```
 
 ## Output and exit codes
