@@ -15,7 +15,9 @@
 //     minimum equal to the cap the cue is written whole and the block still closes. Over HTTP, the three chat
 //     routes answer 400 for a cap they cannot honour (no thinking block, a JSON constraint, a wrong type) and
 //     report `nexus_think.capped` on the real model, buffered and streamed. On `/v1/messages` the client's own
-//     `thinking.budget_tokens` is the cap, and changes nothing for a model without a thinking block.
+//     `thinking.budget_tokens` is the cap, and changes nothing for a model without a thinking block. A gateway sends the
+//     same wish in the `x-nexus-think-budget` header of `/v1/chat/completions` and `/api/chat`: a broken value is refused,
+//     and with the real model a Claude-style client behind the 9router gateway gets an answer after the cap.
 // Inputs / trust: synthetic fixture models; an operator-supplied local model path; fixed prompts; loopback HTTP only.
 // Outputs: test verdicts and `MPX-THINK` lines (archived by the HistoryTest recorder).
 // Dependencies: nexus_runtime, nexus_ollama synthetic fixture builders; axum, tokio and reqwest (through nexus_tls)
@@ -301,6 +303,21 @@ async fn post(base: &str, path: &str, body: &Value) -> (u16, String) {
     (r.status().as_u16(), r.text().await.unwrap())
 }
 
+/// Like [`post`], with these values of the header in which a gateway hands a client's thinking budget over.
+async fn post_with_budget(base: &str, path: &str, body: &Value, budget: &[&str]) -> (u16, String) {
+    // SECURITY: the local-only client; a proxy setting on the test machine cannot redirect these requests (CWE-441).
+    let mut r = nexus_tls::LocalClient::new(|b| b)
+        .expect("local client")
+        .post(format!("{base}{path}"))
+        .expect("a loopback address")
+        .json(body);
+    for value in budget {
+        r = r.header("x-nexus-think-budget", *value);
+    }
+    let r = r.send().await.unwrap();
+    (r.status().as_u16(), r.text().await.unwrap())
+}
+
 /// One request body per chat route, with the same question and room for the answer.
 fn route_bodies(model: &str, question: &str, max_tokens: usize) -> [(&'static str, Value); 3] {
     let messages = json!([{ "role": "user", "content": question }]);
@@ -405,6 +422,37 @@ async fn anthropic_thinking_budget_does_not_break_other_models() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// BML-11, a gateway's budget header: a wish, so a model without a thinking block answers as before, also when the
+/// request asks for JSON; only a header that is not one whole number is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn gateway_budget_header_is_a_wish_and_is_checked() {
+    let (dir, _) = synthetic("header");
+    let base = serve(&dir).await;
+    for (path, body) in route_bodies("m", "hi", 4).into_iter().take(2) {
+        let words = |text: &str| -> Value {
+            let v: Value = serde_json::from_str(text).unwrap();
+            v.pointer("/choices/0/message/content")
+                .or(v.pointer("/message/content"))
+                .cloned()
+                .unwrap_or_else(|| panic!("no answer in {text}"))
+        };
+        let (status, plain) = post(&base, path, &body).await;
+        assert_eq!(status, 200, "{path}: {plain}");
+        let (status, text) = post_with_budget(&base, path, &body, &["1024"]).await;
+        assert_eq!(status, 200, "{path}: {text}");
+        assert_eq!(words(&text), words(&plain), "{path}: the same answer");
+        assert!(!text.contains("nexus_think"), "{path}: nothing was capped");
+        // SECURITY: refused before the model runs, and the caller's value is not repeated (CWE-20, CWE-117).
+        for bad in [&["0"][..], &["-1"], &["12ab"], &["1000001"], &["5", "6"]] {
+            let (status, text) = post_with_budget(&base, path, &body, bad).await;
+            assert_eq!(status, 400, "{path} {bad:?}: {text}");
+            assert!(text.contains("x-nexus-think-budget"), "{path}: {text}");
+            assert!(!text.contains("12ab"), "{path}: {text}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// BML-11 over HTTP on a real reasoning model (`NEXUS_REAL_THINK_MODEL`): the reply reports the cap, buffered and
 /// streamed. `/v1/messages` takes the cap from the client's own `thinking.budget_tokens`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -455,6 +503,62 @@ async fn thinking_cap_over_http_on_a_real_reasoning_model() {
             assert_eq!(report["tokens"], json!(cap), "{route} stream={stream}");
             assert_eq!(report["capped"], json!(1), "{route} stream={stream}");
         }
+    }
+    // The same cap as a gateway sends it, in the header.
+    for (route, body) in route_bodies("think", q, 160).into_iter().take(2) {
+        let (status, text) = post_with_budget(&base, route, &body, &[&cap.to_string()]).await;
+        assert_eq!(status, 200, "{route}: {text}");
+        let v: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(v["nexus_think"]["tokens"], json!(cap), "{route}: {text}");
+        assert_eq!(v["nexus_think"]["capped"], json!(1), "{route}: {text}");
+    }
+    // The whole way: a Claude-style client, the 9router gateway, and this runtime as an Ollama-style provider and as an
+    // OpenAI-style one. The gateway keeps the thinking out of the answer text, so the text is what follows the cap.
+    let gateway = {
+        let cfg = json!({"providers": [
+            {"id": "ollama", "format": "ollama", "base_url": base},
+            {"id": "openai", "format": "openai", "base_url": format!("{base}/v1")},
+        ]});
+        let cfg = nexus_router9::Config::from_json(&cfg.to_string()).expect("gateway config");
+        let app = nexus_router9::build_router(nexus_router9::AppState::new(cfg, None));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        format!("http://{addr}")
+    };
+    for provider in ["ollama", "openai"] {
+        let answer_of = |thinking: Value| {
+            let gateway = gateway.clone();
+            async move {
+                let body = json!({ "model": format!("{provider}/think"), "max_tokens": 160, "temperature": 0.0,
+                                   "thinking": thinking, "messages": [{ "role": "user", "content": q }] });
+                let (status, text) = post_with_budget(&gateway, "/v1/messages", &body, &[]).await;
+                assert_eq!(status, 200, "{provider}: {text}");
+                let v: Value = serde_json::from_str(&text).unwrap();
+                let words = v["content"][0]["text"].as_str().unwrap_or("").to_string();
+                words
+                    .split("</think>")
+                    .nth(1)
+                    .map(str::trim)
+                    .unwrap_or("")
+                    .to_string()
+            }
+        };
+        let without = answer_of(json!({ "type": "disabled" })).await;
+        let with = answer_of(json!({ "type": "enabled", "budget_tokens": cap })).await;
+        eprintln!(
+            "BML11-GATEWAY provider={provider} without={} with={}",
+            without.len(),
+            with.len()
+        );
+        assert!(
+            without.is_empty(),
+            "{provider}: the control still thinks when the reply ends: {without}"
+        );
+        assert!(
+            !with.is_empty(),
+            "{provider}: the model answers after the cap"
+        );
     }
     // The Anthropic dialect: without a budget this model still thinks when the reply ends; with one it answers.
     let body = anthropic_body(&base, "think", q, 160).await;

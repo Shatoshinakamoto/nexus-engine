@@ -458,6 +458,9 @@ pub(crate) struct Job {
     pub(crate) body: Value,
     pub(crate) wants_thinking: bool,
     pub(crate) session: Option<String>,
+    /// `BML-11`: the client's thinking budget in tokens, for a NEXUS runtime upstream ([`upstream::think_wish`]).
+    /// `None` for the router's own helper calls (router model, swarm lead and helpers, benchmark).
+    pub(crate) think_budget: Option<u64>,
 }
 
 /// Sends on the client channel; `false` = the client went away (stop working for it).
@@ -685,11 +688,7 @@ pub(crate) async fn attempt(
             .iter()
             .find(|l| ollama::same_model(&l.name, model))
             .and_then(|l| l.context_length);
-        let max_tokens = job
-            .body
-            .get("max_tokens")
-            .or(job.body.get("max_completion_tokens"))
-            .and_then(Value::as_u64);
+        let max_tokens = upstream::reply_limit(&job.body);
         // Warm pool: members keep the window they were loaded with (a different num_ctx makes Ollama reload);
         // cold models outside the pool are a last resort, because loading them can push pool models out.
         let pool_member = cfg
@@ -821,7 +820,7 @@ pub(crate) async fn attempt(
         s.heartbeat_s,
         first_limit,
         &format!("{model} is reading the prompt"),
-        upstream::open(&state.http, &p, model, &job.body, opts),
+        upstream::open(&state.http, &p, model, &job.body, opts, job.think_budget),
     )
     .await?;
     let mut up = match opened {
@@ -1019,6 +1018,7 @@ async fn fusion(
                 body,
                 wants_thinking: false,
                 session: None,
+                think_budget: job.think_budget,
             };
             let fwd = tokio::spawn(async move {
                 let mut c = Collected::default();
@@ -1086,6 +1086,7 @@ async fn fusion(
         body,
         wants_thinking: job.wants_thinking,
         session: None,
+        think_budget: job.think_budget,
     };
     let n2 = strategy::needs(
         &job2.body,
@@ -1148,6 +1149,14 @@ async fn run(state: Arc<AppState>, api: ClientApi, headers: HeaderMap, raw: Valu
         ClientApi::Anthropic => translate::anthropic_to_internal(&raw),
         ClientApi::Openai => (raw.clone(), translate::openai_wants_thinking(&raw)),
     };
+    // BML-11: the client's thinking budget, for a NEXUS runtime upstream.
+    let think_budget = match api {
+        ClientApi::Anthropic => translate::anthropic_think_budget(&raw),
+        ClientApi::Openai => match translate::openai_think_budget(&raw) {
+            Ok(n) => n,
+            Err(e) => return err(StatusCode::BAD_REQUEST, api, &e),
+        },
+    };
     let stream = body.get("stream").and_then(Value::as_bool).unwrap_or(false);
     let id = translate::rand_id("r9_");
     state.st(|st| {
@@ -1166,6 +1175,7 @@ async fn run(state: Arc<AppState>, api: ClientApi, headers: HeaderMap, raw: Valu
         session: session_of(&headers, &raw),
         body,
         wants_thinking,
+        think_budget,
     };
     let (tx, mut rx) = mpsc::channel::<Out>(256);
     tokio::spawn(dispatch(state.clone(), job, tx));
@@ -1261,6 +1271,11 @@ async fn responses_api(
         Ok(t) => t,
         Err(e) => return err(StatusCode::BAD_REQUEST, api, &e),
     };
+    // BML-11: the Responses API names an effort, not a number, so only NEXUS's own field counts here.
+    let think_budget = match translate::openai_think_budget(&raw) {
+        Ok(n) => n,
+        Err(e) => return err(StatusCode::BAD_REQUEST, api, &e),
+    };
     let stream = body.get("stream").and_then(Value::as_bool).unwrap_or(false);
     let id = translate::rand_id("r9_");
     state.st(|st| st.begin(&id, "responses", &requested));
@@ -1276,6 +1291,7 @@ async fn responses_api(
         session: session_of(&headers, &raw),
         body,
         wants_thinking: false,
+        think_budget,
     };
     let (tx, mut rx) = mpsc::channel::<Out>(256);
     tokio::spawn(dispatch(state.clone(), job, tx));
@@ -1397,6 +1413,7 @@ async fn gemini_api(
         session: session_of(&headers, &raw),
         body: t.body,
         wants_thinking: include_thoughts,
+        think_budget: t.think_budget,
     };
     let (tx, mut rx) = mpsc::channel::<Out>(256);
     tokio::spawn(dispatch(state.clone(), job, tx));

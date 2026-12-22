@@ -32,7 +32,7 @@ A sixth knob is set when the request starts rather than injected (2026-12-05):
 | Task | Field | What you get |
 |---|---|---|
 | `MPX-7` | `"nexus_min_think_tokens": n` | **Think longer.** For models with a `<think>` block (Qwen3, Qwen3.5, DeepSeek-R1 distills, GLM-4.5+), an end of thinking (`</think>`) that comes before `n` thinking tokens is replaced by a short cue ("\nWait,"), so the model keeps reasoning before it answers ("budget forcing", as in the s1 paper). Up to 16384 tokens and 16 cues per answer. |
-| `BML-11` | `"nexus_max_think_tokens": n` | **Thinking cap.** For the same models: once a thinking block holds `n` tokens, the next token is replaced by the model's own `</think>`, so a model that reasons in circles still answers inside `max_tokens`, and a long silent stretch behind a tunnel ends. 1 to 16384, never below `nexus_min_think_tokens`. The reply's `nexus_think` carries `"capped"`. Up to the cap a greedy answer is exactly the uncapped answer; an unused cap changes nothing. With a minimum as well, a "Wait," cue that has started is written whole, so thinking can end a few tokens after the cap. Refused together with `response_format` / `format`. On `/v1/messages` a client sets it with Anthropic's own field, `"thinking": {"type": "enabled", "budget_tokens": n}`. |
+| `BML-11` | `"nexus_max_think_tokens": n` | **Thinking cap.** For the same models: once a thinking block holds `n` tokens, the next token is replaced by the model's own `</think>`, so a model that reasons in circles still answers inside `max_tokens`, and a long silent stretch behind a tunnel ends. 1 to 16384, never below `nexus_min_think_tokens`. The reply's `nexus_think` carries `"capped"`. Up to the cap a greedy answer is exactly the uncapped answer; an unused cap changes nothing. With a minimum as well, a "Wait," cue that has started is written whole, so thinking can end a few tokens after the cap. Refused together with `response_format` / `format`. On `/v1/messages` a client sets it with Anthropic's own field, `"thinking": {"type": "enabled", "budget_tokens": n}`; a gateway sends it in the header `x-nexus-think-budget`. |
 
 They combine: a context update can also wait for the answer to end (`"as": "context", "when": "after_answer"`),
 and any of them can carry `extend_tokens`.
@@ -190,7 +190,7 @@ silent loss of a queued message.
 | Same capability ids, uniform 404 and RAII removal as MPI. | CWE-330, CWE-639, CWE-204, CWE-613 |
 | A tool result is untrusted text: it passes the prompt content gate, is encoded as text inside the template's tool turn (a typed `</tool_response>` or `<|im_end|>` stays text), and takes no picture. | CWE-74, OWASP LLM01, CWE-20 |
 | `nexus_min_think_tokens` is capped at 16384 (route, injector, session); at most 16 cues per answer and only while 64 answer tokens remain, so it cannot loop or hold a request past `max_tokens`. The cue is fixed server text. A model without a thinking block refuses the field; the proxy range-checks it and refuses it for Ollama-served models instead of ignoring it. A request without an open injection gets a private injector with no capability id. | CWE-400, CWE-835, CWE-74, CWE-754, CWE-20 |
-| `nexus_max_think_tokens` (BML-11) is range-checked at the proxy, the route, the injector and the session (0..=16384, not below the minimum); it can only shorten a request. The forced token is the model's own end-of-thinking marker, never client text. Refused for models without a thinking block, for audio prompts, for JSON-constrained answers (a marker inside the JSON would break it) and (at the proxy) for Ollama-served models. Anthropic's `thinking.budget_tokens` must be a whole number above 0; it is lowered to 16384 at most, and it is left out where a cap cannot work, because its client cannot know whether the model has a thinking block. A request body cannot set the internal field that carries it. | CWE-20, CWE-400, CWE-74, CWE-754, CWE-915 |
+| `nexus_max_think_tokens` (BML-11) is range-checked at the proxy, the route, the injector and the session (0..=16384, not below the minimum); it can only shorten a request. The forced token is the model's own end-of-thinking marker, never client text. Refused for models without a thinking block, for audio prompts, for JSON-constrained answers (a marker inside the JSON would break it) and (at the proxy) for Ollama-served models. Anthropic's `thinking.budget_tokens` must be a whole number above 0; it is lowered to 16384 at most, and it is left out where a cap cannot work, because its client cannot know whether the model has a thinking block. A request body cannot set the internal field that carries it. The header `x-nexus-think-budget` is the same kind of wish; it must hold one whole number from 1 to 1,000,000, and a second value is refused, because it would be unclear which one counts. | CWE-20, CWE-400, CWE-74, CWE-754, CWE-915 |
 
 | Live parameter updates pass the same validation as a new request and are applied all or nothing; `seed` and `max_tokens` cannot change; logit-bias keys must be decimal token ids inside the vocabulary, at most 300 entries, values finite within -100..100; unknown fields are refused (the proxy rebuilds the body from allow-listed fields and passes back only allow-listed answer fields). An update adds no content to the context, so there is nothing for the content gate to read. | CWE-20, CWE-129, CWE-400, NIST SI-10 |
 | Hot sessions: the linger id is 128 bits from the OS CSPRNG, returned only to the requesting client, compared in constant time and used once; there is no lookup by content, so another client cannot reuse or probe the conversation (the shared prefix cache can be timed; this store cannot). Idle time is capped at 600 s and the store at 16 entries and a token budget; entries are dropped when weights or gates change. `nexus_resume` is format-checked (32 lower-case hex) at the runtime and the proxy; the proxy refuses both fields for Ollama-served models. An unknown or used id reuses nothing and the request runs normally. | CWE-330, CWE-639, CWE-208, CWE-200, CWE-400, CWE-664, CWE-20 |
@@ -418,9 +418,22 @@ curl http://127.0.0.1:11436/v1/messages -d '{"model":"qwen3-0.6b","max_tokens":1
 ```
 
 This budget is a wish, not a demand: a model without a thinking block answers as if the field were not there. The other
-type, `"adaptive"`, names no budget and so sets no cap. When the runtime lowers the reply limit of the request
-(`NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`), at most three quarters of the reply go to thinking, so an answer still fits: a
-client that asks for 32,000 tokens with a budget of 31,999 and gets 4,096 has its thinking closed after 3,072.
+type, `"adaptive"`, names no budget and so sets no cap. When the reply limit is not the client's own, at most three
+quarters of the reply go to thinking, so an answer still fits. That is the case when the runtime lowers the limit
+(`NEXUS_RUNTIME_CLAMP_MAX_TOKENS=1`): a client that asks for 32,000 tokens with a budget of 31,999 and gets 4,096 has its
+thinking closed after 3,072. It is also the case when a request names no limit at all.
+
+A gateway in front of the runtime sends the same wish as a header on `/v1/chat/completions` and `/api/chat`. The
+[9router gateway](router9.md) does this for its Claude-style, Gemini and OpenAI-style clients:
+
+```bash
+curl http://127.0.0.1:11436/api/chat -H 'x-nexus-think-budget: 256' -d '{"model":"qwen3-0.6b","stream":false,
+  "options":{"num_predict":1024},
+  "messages":[{"role":"user","content":"How many minutes from 9:40 to 13:15?"}]}'
+# "nexus_think":{"tokens":256,"cues":0,"capped":1}
+```
+
+`nexus_max_think_tokens` in the body counts before the header.
 
 **Keep-alives.** While no token is ready (a long prompt is read, or a tool call is written, which is sent in one piece),
 the SSE routes send something every 15 s, so clients, proxies and tunnels do not close the connection. Cloudflare, for

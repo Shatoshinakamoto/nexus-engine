@@ -60,6 +60,9 @@ pub struct Translated {
     pub dropped: Vec<String>,
     /// `generationConfig.thinkingConfig.includeThoughts`: send reasoning back as `thought` parts.
     pub include_thoughts: bool,
+    /// `BML-11`: `generationConfig.thinkingConfig.thinkingBudget` when it is a number of tokens. `None` for no budget,
+    /// for -1 (the model decides) and for 0 (thinking off), which are no caps.
+    pub think_budget: Option<u64>,
 }
 
 /// Splits the path after `/v1beta/models/` into the model name and the method.
@@ -357,6 +360,7 @@ pub fn gemini_to_internal(model: &str, raw: &Value, stream: bool) -> Result<Tran
         }
     }
     let mut include_thoughts = false;
+    let mut think_budget = None;
     if let Some(g) = raw.get("generationConfig").and_then(Value::as_object) {
         for (from, to) in [
             ("temperature", "temperature"),
@@ -395,11 +399,18 @@ pub fn gemini_to_internal(model: &str, raw: &Value, stream: bool) -> Result<Tran
             .and_then(|t| t.get("includeThoughts"))
             .and_then(Value::as_bool)
             .unwrap_or(false);
+        // SECURITY: only a whole number above 0 is a cap (CWE-20); -1, 0 and other types are not.
+        think_budget = g
+            .get("thinkingConfig")
+            .and_then(|t| t.get("thinkingBudget"))
+            .and_then(Value::as_u64)
+            .filter(|n| *n > 0);
     }
     Ok(Translated {
         body: Value::Object(body),
         dropped,
         include_thoughts,
+        think_budget,
     })
 }
 
@@ -686,6 +697,9 @@ mod tests {
         assert_eq!(b["top_p"], 0.95);
         assert_eq!(b["stop"].as_array().unwrap().len(), 4);
         assert!(t.include_thoughts);
+        // BML-11: the budget goes to the router, not into the body: a provider that is no NEXUS runtime never sees it.
+        assert_eq!(t.think_budget, Some(8192));
+        assert!(!b.to_string().contains("8192"));
         // safetySettings never reach the upstream.
         assert!(!b.to_string().contains("BLOCK_NONE"));
     }

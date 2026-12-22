@@ -82,7 +82,8 @@ clients send, so Claude Code and Codex can talk to the runtime without router9.
   `[instructions]` user turn later in the conversation. `thinking` blocks and the `context_management` /
   `output_config` fields are noted as ignored. Of the `thinking` field, `budget_tokens` caps the model's thinking when
   the model has a thinking block (`BML-11`, 2026-12-22, see
-  [mid-prompt extensions](mid-prompt-extensions.md)); the rest is noted as ignored. A refused request is now HTTP 400;
+  [mid-prompt extensions](mid-prompt-extensions.md)); the rest is noted as ignored. A gateway sends the same budget to
+  `/v1/chat/completions` and `/api/chat` in the header `x-nexus-think-budget`. A refused request is now HTTP 400;
   it was 200. Answers with tool calls come back as `tool_use` blocks.
 - **Responses `/v1/responses`.** The `developer` role maps like `system`. `function_call` and
   `function_call_output` items map to tool calls and tool results, `output_text` history is accepted, and
