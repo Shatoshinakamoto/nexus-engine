@@ -450,6 +450,7 @@ export interface CliWorkerPresets {
   refused: { tool: string; why: string }[];
   defaults: { budget: number; minutes: number };
   limits: { minBudget: number; maxBudget: number; maxMinutes: number };
+  /** `bubblewrap`, `seatbelt` or `none` (Windows, Linux without bubblewrap: the tool runs with the person's rights). */
   sandbox: string;
   runtimeUp: boolean;
 }

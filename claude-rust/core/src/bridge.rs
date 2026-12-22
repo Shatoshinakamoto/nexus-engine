@@ -4038,6 +4038,9 @@ mod tests {
         let ids: Vec<&str> = pr["value"]["presets"].as_array().unwrap().iter().map(|p| p["id"].as_str().unwrap()).collect();
         assert_eq!(ids, ["qwen-code", "codex", "claude-code"]);
         assert_eq!(pr["value"]["refused"][0]["tool"], "aider");
+        // The card gets the word for what limits a WORKER here, never the local connectors' Windows job (CWE-693).
+        let guard = crate::cli_worker::protection(&crate::mcp_stdio::Isolation::detect());
+        assert_eq!(pr["value"]["sandbox"], guard.label);
         s.answers(Some(true));
         let ws = s.ok("workspace.attach", json!({"path": project.to_string_lossy()})).await["workspace"]["id"]
             .as_str()

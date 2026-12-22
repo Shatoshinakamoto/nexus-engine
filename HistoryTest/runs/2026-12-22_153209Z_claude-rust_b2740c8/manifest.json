@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2f66e7660faf84a878e2695b30f0c6badf2521654f91bc5e71bc8c0fc259a194",
+   "size": 2313
+  },
+  "command.txt": {
+   "sha256": "8e22607a00bc55aa979301e0b507d4c095d1bbf140729dcc2de0ff6cb2a832c5",
+   "size": 270
+  },
+  "environment.md": {
+   "sha256": "9a86f4746b44f3d5ee50facb9a39c1691c4f6331674ef427a0a321e7bff4fea4",
+   "size": 130
+  },
+  "logs/desktop.log": {
+   "sha256": "6bde6048e8c41eb1eaa9e48475154e06709c866f0274e9779ab545c833d551e3",
+   "size": 208390
+  },
+  "logs/repo.log": {
+   "sha256": "2cf04f8d85897568e3cf88eabff6fe45bca79b36111b40fc3dd8210aa2cf5b40",
+   "size": 11736
+  },
+  "logs/tiers.log": {
+   "sha256": "91a7a6be1bd019986fbfea21d83b51f0c6aa73a633f3c543421a3f2d04f13560",
+   "size": 2925
+  },
+  "results/summary.txt": {
+   "sha256": "b8351ba3352459c4598e6aa0297190edb4cb35f201c9214161467110944ffdf4",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd30674ae0d8b7bda4ffa2981910f98e47bf2f651f3e582e894eea5d9de80dbc",
+  "run_id": "2026-12-22_151053Z_runtime-media-plan_27b659c"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-l0hj4z",
+  "collected_utc": "2026-12-22T15:32:09Z",
+  "commit": "b2740c87266c39399994b5a7ca6af4d0ac5790f2",
+  "count_unit": "",
+  "date_utc": "2026-12-22T15:32:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_153209Z_claude-rust_b2740c8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1404,
+  "record": "imported",
+  "redactions": {
+   "logs/desktop.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Fix false safety claims thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dialogs name the real protection; --sandbox on refuses without a sandbox",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

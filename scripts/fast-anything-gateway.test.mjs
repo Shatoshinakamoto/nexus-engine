@@ -51,7 +51,7 @@ export function gatewaySettings(entry, command) {
     servers: [{ name: entry.id, options: { type: "stdio", command, args: entry.args, env: {} } }],
     allowed: tools.map((t) => `${entry.id}:${t.name}`),
     policies,
-    approval: tools.filter((t) => t.requires_approval === true && policies[`${entry.id}:${t.name}`] !== "readonly").map((t) => `${entry.id}:${t.name}`),
+    approval: tools.filter((t) => t.requires_approval === true).map((t) => `${entry.id}:${t.name}`),
   };
 }
 

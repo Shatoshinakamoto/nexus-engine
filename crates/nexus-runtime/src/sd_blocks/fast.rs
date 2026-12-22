@@ -16,6 +16,12 @@
 //! `NEXUS_SDXL_FAST_KERNELS=0`). Every other model keeps candle's kernels, so their outputs do not change.
 //! The results equal candle's up to float rounding order (tests below and `run_sdxl_parity.sh` check it).
 //!
+//! LTX-E29 (2026-12-22): [`build_fast_attention`] chooses the attention kernel alone and leaves every
+//! convolution with candle. SD-Turbo uses it for its second, opt-in denoiser ("sliced attention"): the attention
+//! kernel never builds the tokens x tokens score matrix, which is what makes a large picture need gigabytes,
+//! and a convolution that keeps candle's kernel also keeps candle's weight tensor, so the second denoiser shares
+//! every weight with the first one instead of holding a re-laid copy of each 3x3 kernel.
+//!
 //! Inputs: tensors produced by the U-Net itself (no file or network input reaches this code directly).
 //! Security: no `unsafe` except the one bounds-checked call into the `gemm` crate (the matrix kernel candle
 //! itself uses); every index range it may touch is asserted against the slice lengths first (CWE-119/CWE-787).
@@ -34,6 +40,8 @@ thread_local! {
     // Construction-time switch: blocks built while this is set use the fast kernels. Thread-local so a
     // model loading on another thread (or a test) is never affected.
     static BUILD_FAST: Cell<bool> = const { Cell::new(false) };
+    // LTX-E29: with BUILD_FAST set, convolutions built while this is set still take candle's kernel.
+    static BUILD_KEEP_CONV: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Runs `f` (normally a model constructor) with the fast kernels chosen for every block it builds.
@@ -52,6 +60,29 @@ pub fn build_fast<R>(on: bool, f: impl FnOnce() -> R) -> R {
 /// Whether blocks built right now should use the fast kernels.
 pub fn building_fast() -> bool {
     BUILD_FAST.with(|c| c.get())
+}
+
+/// LTX-E29: runs `f` (a model constructor) with the fast ATTENTION kernel chosen for every block it builds,
+/// while every convolution keeps candle's kernel and therefore candle's weight tensor.
+///
+/// Use it for a second model over weights that another model already holds: nothing is copied, so the second
+/// model costs no weight memory. [`build_fast`] would re-lay every 3x3 kernel into a buffer of its own.
+///
+/// Both switches go back to what they were when `f` returns or panics (drop guard).
+pub fn build_fast_attention<R>(f: impl FnOnce() -> R) -> R {
+    struct Reset(bool);
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            BUILD_KEEP_CONV.with(|c| c.set(self.0));
+        }
+    }
+    let _reset = Reset(BUILD_KEEP_CONV.with(|c| c.replace(true)));
+    build_fast(true, f)
+}
+
+/// Whether a convolution built right now takes the fast kernel (LTX-E29: not inside [`build_fast_attention`]).
+fn building_fast_conv() -> bool {
+    building_fast() && !BUILD_KEEP_CONV.with(|c| c.get())
 }
 
 /// Copies a CPU f32 tensor's elements out in row-major order (no copy beyond `contiguous` when it already is).
@@ -282,7 +313,7 @@ impl FastConv2d {
             && cfg.padding == 1
             && cfg.dilation == 1
             && cfg.groups == 1;
-        if building_fast()
+        if building_fast_conv()
             && simple
             && conv.weight().dtype() == DType::F32
             && conv.weight().device().is_cpu()
@@ -668,5 +699,38 @@ mod tests {
         assert!(!building_fast());
         assert!(build_fast(true, building_fast));
         assert!(!building_fast());
+    }
+
+    /// LTX-E29: inside `build_fast_attention` the attention kernel is on and convolutions stay with candle;
+    /// both switches are back afterwards, and a plain `build_fast` nested later is not affected.
+    #[test]
+    fn attention_only_build_keeps_candle_convolutions() {
+        assert!(!building_fast() && !building_fast_conv());
+        build_fast_attention(|| {
+            assert!(building_fast(), "attention kernel chosen");
+            assert!(!building_fast_conv(), "convolutions keep candle's kernel");
+        });
+        assert!(!building_fast() && !building_fast_conv());
+        build_fast(true, || assert!(building_fast() && building_fast_conv()));
+        // A 3x3 convolution built inside it holds candle's convolution, not a re-laid kernel.
+        let dev = Device::Cpu;
+        let mut ts = std::collections::HashMap::new();
+        ts.insert(
+            "weight".to_string(),
+            Tensor::zeros((2, 3, 3, 3), DType::F32, &dev).unwrap(),
+        );
+        ts.insert(
+            "bias".to_string(),
+            Tensor::zeros(2, DType::F32, &dev).unwrap(),
+        );
+        let cfg = nn::Conv2dConfig {
+            padding: 1,
+            ..Default::default()
+        };
+        let vb = || nn::VarBuilder::from_tensors(ts.clone(), DType::F32, &dev);
+        let kept = build_fast_attention(|| FastConv2d::new(3, 2, 3, cfg, vb()).unwrap());
+        assert!(kept.candle.is_some() && kept.fast.is_none());
+        let relaid = build_fast(true, || FastConv2d::new(3, 2, 3, cfg, vb()).unwrap());
+        assert!(relaid.candle.is_none() && relaid.fast.is_some());
     }
 }

@@ -1,0 +1,38 @@
+tree: 54ad39719c6c48c0cb28d59eae8532913e3d5c02
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ cargo test -p nexus-proxy --lib think_budget
+warning: unused workspace dependency `nexus-ir`
+  --> Cargo.toml:96:1
+   |
+96 | nexus-ir = { path = "crates/nexus-ir" }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `nexus-ir`
+warning: unused workspace dependency `nexus-proxy`
+  --> Cargo.toml:95:1
+   |
+95 | nexus-proxy = { path = "crates/nexus-proxy" }
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `nexus-proxy`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:88:1
+   |
+88 | authors = ["NEXUS Engine Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 3 warnings
+    Blocking waiting for file lock on build directory
+   (317 lines of build progress left out)
+    Finished `test` profile [unoptimized] target(s) in 5m 01s
+     Running unittests src/lib.rs (target/debug/build/nexus-proxy/30fd2dad37feaf75/out/nexus_proxy-30fd2dad37feaf75)
+
+running 1 test
+test routes::chat::tests::think_budget_is_checked_and_refused_for_ollama ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 0.00s
+
+exit 0 after 302 s

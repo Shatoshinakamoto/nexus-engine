@@ -1,6 +1,6 @@
 // =============================================================================
 // File: packages/mcp-gateway/src/host/approvals.ts
-// Purpose: "Ask the owner" approvals for chosen write and destructive MCP tools (desktop plan section 8, backend
+// Purpose: "Ask the owner" approvals for chosen MCP tools of any risk level (desktop plan section 8, backend
 //          idea 11). A call to such a tool is not run; it is held as a pending approval and the gateway answers
 //          HTTP 202 with the approval id. The owner's app (NEXUS Desktop) lists pending approvals with its own
 //          approver token and approves or declines each one. The caller then sends the same call again with

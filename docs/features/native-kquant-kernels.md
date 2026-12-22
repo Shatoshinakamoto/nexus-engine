@@ -21,8 +21,9 @@ measured it; see "Later PC pass" in [`NATIVE-FORMAT-LOADING-PLAN.md`](../roadmap
 ## 2. How it works
 
 - `nexus-ollama`: `engine_dtype_for` maps `Q4_K` / `Q5_K` / `Q6_K` / `BF16` to new manifest dtypes (`NexusTensorDtype::Q4_K`,
-  `Q5_K`, `Q6_K`, `BF16`) only when the switch is on, so the direct loader borrows them in place. Everything else (Q5_0, IQ,
-  ...) is transcoded as before.
+  `Q5_K`, `Q6_K`, `BF16`) only when the switch is on, so the direct loader borrows them in place. Everything else (Q5_0,
+  Q2_K, Q3_K, IQ, ...) is transcoded, unless the separate switch `NEXUS_LOWBIT_NATIVE=1` is on, which keeps the 1 to
+  3.5 bit types and IQ4_XS in place ([native low-bit kernels](native-lowbit-kernels.md)).
 - `nexus-ternary-kernels::kquant`: block decoders port ggml's `dequantize_row_q4_K` / `_q6_K` (MIT) and equal
   `nexus_ollama::dequantize` bit for bit (used for embedding rows). The matvec kernels regroup the same dot product
   per sub-block: `sum_s d*sc_s * (codes . x) - dmin*m_s * sum(x)` for Q4_K, `d*sc_g * ((q-32) . x)` per 16-weight
@@ -60,9 +61,9 @@ None new. Ports of ggml reference code (MIT, credited in the file header).
 
 - Decode is 0.92x of the Q8_0 path on the compute-bound cloud box; prefill is slower (no multi-input kernel for these
   types yet, and the first pass reads the file from disk).
-- Q3_K, Q2_K and IQ types are still transcoded. Q3_K / Q2_K kernels are not planned until a model people use needs
-  them (owner rule: build only what a measurement shows helps; `Q3_K_*` / `Q2_K` files are rare and low quality);
-  IQ types are `NFL-2b`.
+- This switch does not cover Q3_K, Q2_K and the IQ types. Their kernels came later with a switch of their own
+  (`NEXUS_LOWBIT_NATIVE=1`, `BML-1`, [native low-bit kernels](native-lowbit-kernels.md)); IQ4_NL has no kernel and is
+  transcoded.
 - Results differ slightly from the default Q8_0 transcode (that transcode is itself lossy: 2.5e-2 of the logit range on
   7B); the native path is the closer one to the file's own weights.
 
