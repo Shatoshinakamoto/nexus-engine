@@ -285,6 +285,16 @@ counts, a card can't list another node's results, and a caller can ask for the l
 confirmation by admitted peers. Accuracy can be confirmed on any hardware; speed is never judged from a claim. Nothing
 publishes or reads cards on the network yet (NBS-45, NBS-46). Plan: section 8.9.
 
+### Smallest installed model that is good enough (NBS-47, first part)
+
+`host::local_score` gives a model's score on this computer: the newest result that this computer's own key signed for
+the model, judged by the same private rule that `check_host` uses (one function, so the two cannot drift apart).
+`host::pick_smallest` sorts the installed models by size and returns the first one that passes, with the reason for
+every one that did not. `nexus-bench host pick` is the command; with `--models-dir` it hashes the weight files itself.
+A model with no own result, an old one, too few items or a score under the floor is never picked, and when nothing
+passes the answer is "none" (CWE-636). Not built yet: the runtime choosing a model this way for a request, and the
+desktop's "your score on this computer" line.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -420,6 +430,9 @@ the workspace applies.
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
+
+- Local pick (NBS-47): crate tests [`2026-12-22_103057Z_bench_c570d5e`](../../HistoryTest/runs/2026-12-22_103057Z_bench_c570d5e/RUN.md) (100 passed, 2 of them new; the 28 shared host cases unchanged) and the
+  real-binary gate [`2026-12-22_103103Z_bench_c570d5e`](../../HistoryTest/runs/2026-12-22_103103Z_bench_c570d5e/RUN.md) (pass; real Qwen2.5-0.5B file picked at its real GSM8K 51 %, refused at 52 %).
 
 - Host cards and peer filter (NBS-43/44): `HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/` (88 crate tests passed) and `HistoryTest/runs/2026-12-22_080516Z_bench_ded80c0/` (real binary, four nodes: pass).
 - Reviewer trust lists (NBS-37): crate tests [`2026-12-22_075031Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md) (79 passed, 7 of them new),

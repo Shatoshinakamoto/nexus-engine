@@ -30,6 +30,44 @@
   ([failed run with the cause](../HistoryTest/runs/2026-12-22_102111Z_distil_b815739/RUN.md),
   [200 runs after the fix](../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md)).
 
+## 2026-12-22 - Smallest installed model that meets a minimum score (NBS-47, first part)
+
+### Added
+- `nexus-bench host pick`: names the smallest installed model whose own newest result on this computer meets a
+  minimum score on a named benchmark. Candidates come from `--models-dir` (weight files are hashed to their content
+  ids) or `--candidates` (a JSON list). (`crates/nexus-bench/src/host.rs` `local_score`, `pick_smallest`, `Candidate`,
+  `Pick`; `src/bin/nexus-bench.rs`)
+- Gate `scripts/real/nbs_local_pick_check.sh` and its page [nbs-local-pick-check](commands/nbs-local-pick-check.md).
+
+### Changed
+- `host::check_host` and the new `local_score` share one private rule function. The behaviour of `check_host` is the
+  same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
+
+
+## 2026-12-22 - Community hub in the desktop (CSH-10, CSH-18)
+
+### Added
+- "Community hub" on the desktop Community card (`CommunityHub.tsx`): set a hub, get new listings, "Get from the
+  hub", "List on the hub" with optional file upload. Works with the peer swarm off.
+- Runtime routes `/v1/nexus/swarm/share/hub/{status,settings,sync,fetch,publish}` (`share_hub.rs`) and
+  `nexus_share::hub`. The master's signed revocation list is obeyed for listing, fetching (peers, IPFS, hub) and
+  seeding. Access key from `NEXUS_SHARE_HUB_KEY` or the owner-only `share/hub.json`.
+- Gate `scripts/real/csh_hub_check.sh` (two real runtimes, a real P2P-AI gateway). Run: [2026-12-22_095821Z_share_253c1e4](../HistoryTest/runs/2026-12-22_095821Z_share_253c1e4/RUN.md).
+- Docs: [files/share-hub-files.md](files/share-hub-files.md).
+
+### Changed
+- Community search, manifest view and listing work while the peer swarm is off.
+
+### Fixed
+- The "Show README" button on a community listing had no visible text (found by PC check CSH-PC-3). The browser
+  check now fails on any empty or low-contrast button on the Community card, in both themes.
+- A button given only a label (also "Check health" and "Create engagement" on the ARTEX page) now shows the label
+  as its text (`Button` in `claude-ui/src/components/ui.tsx`).
+- A listing whose package this computer seeds shows its real README before install (read from the block store by
+  the signed file id and hash). A listing whose files are not here says the README comes with the package instead
+  of "the publisher did not include a README".
+- The page built from a signed listing showed "Apache\-2.0": the desktop Markdown view now shows escaped
+  punctuation as plain text (it still never becomes a link).
 ## 2026-12-22 - NEXUS Desktop fixes from the PC click-throughs (PRC-27, NXDB-51, PRC-62)
 
 ### Fixed
@@ -51,6 +89,15 @@
 - **Diagnostics (PRC-62):** the record table refreshes every 5 seconds, and the switch's confirmation describes a
   local log instead of an answer check. (`RuntimeDiagnostics.tsx`, `claude-rust/core/src/describe.rs`)
 - Lint only, from main: `ogec_video.rs`, `tests/nxdb49_distil_savings_real.rs`, `tests/nxdb49_heal_vs_scratch_real.rs`.
+
+## 2026-12-22 (NTI-148 notebook ranking)
+### Changed
+- `nexus-catdb` notebook ranking also matches the parts of hyphen and underscore words ("section" finds "per-section",
+  "records" finds `MAX_RECORDS`). New test `nti148_hyphen_and_underscore_words_match_their_parts`.
+- A notebook or summary call that the runtime's safety screen refuses now returns `safety_blocked`, not `model_error`.
+- 7B gate on new set 148: 23/24 (95.8%), citations 14/14, 4/4 refused; one question was refused by the switchable broad
+  child-safety screen (false flag on "explicitly" + "kind"), so the verdict is partial. Run
+  `HistoryTest/runs/2026-12-22_102440Z_notebook-nti148_aab54f9`. Follow-up row NTI-150.
 
 ## 2026-12-22 - Tool calls in the models' own format: gpt-oss, Mistral 7B v0.3 / Nemo, Llama 3.1+ (PRC-19)
 
@@ -121,6 +168,21 @@
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
   SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - PRC-28 and PRC-29 passed on the PC
+
+### Changed
+- Plan 9.23 and the closure page: PRC-29 passed (plate 26.19 dB against a 21 dB bar, old loop 13.35 dB, per-frame
+  28.09 dB; about 41% slower on the moving-object clip, pan faster), record
+  [101837Z](../HistoryTest/runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6/RUN.md). PRC-28 ticked (loop 7.9x / 1.7x / 2.5x faster than per-frame).
+
+## 2026-12-22 - Trail score no longer counts pixels the object still covers (PRC-29 recheck)
+
+### Fixed
+- `tests/real/runtime/ogec_video_trail.py`: new `--mask alpha|diff`, default `alpha` (the object's own alpha at its
+  known position; `_ogec_clips.object_masks`). The earlier colour-difference rule (`diff`) scored object pixels that
+  look like the background behind them as a trail. Cloud rescore of the ball clip: old loop 15.2 dB, plate 26.9 dB,
+  per-frame 27.4 dB. Plan 9.23, run [101611Z](../HistoryTest/runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md).
 
 ## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
 

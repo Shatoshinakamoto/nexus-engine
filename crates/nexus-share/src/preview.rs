@@ -54,6 +54,9 @@ pub struct Preview {
     pub generated: bool,
     /// True when the README was longer than [`MAX_README`] and was cut.
     pub truncated: bool,
+    /// True when the package has a README that is not on this computer yet (shown after the package is fetched).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pending: bool,
 }
 
 /// Removes control characters except `\n` and `\t`, and turns `\r\n` / `\r` into `\n`.
@@ -97,10 +100,72 @@ pub fn generated(m: &Manifest) -> String {
     if m.labels.contains_scripts {
         s.push_str("- Contains scripts. They are never run when you install it.\n");
     }
-    s.push_str(
-        "\n_The publisher did not include a README. This page was made from the signed listing._\n",
-    );
+    // CSH-PC-3: a listing whose README is simply not here yet must not claim the publisher left it out.
+    s.push_str(if m.readme.is_some() {
+        "\n_The README is inside the package. It shows here after you get the package._\n"
+    } else {
+        "\n_The publisher did not include a README. This page was made from the signed listing._\n"
+    });
     s
+}
+
+/// The preview for a listing that is not installed: the README is read from the block store when its blocks are
+/// held (a package this computer seeds or has fetched), otherwise the page is built from the signed listing.
+///
+/// Security: the file is found by the CID in the signed manifest, every block is re-hashed by the store, the size
+/// is capped at [`MAX_README`] plus slack before reading (CWE-400) and the SHA-256 in the manifest must match
+/// (CWE-345). Any failure falls back to the generated page; nothing is trusted from a peer here.
+pub fn from_blocks(m: &Manifest, store: Option<&dyn crate::blocks::Blocks>) -> Preview {
+    let pending = Preview {
+        markdown: generated(m),
+        generated: true,
+        truncated: false,
+        pending: m.readme.is_some(),
+    };
+    let (Some(rel), Some(store)) = (m.readme.as_deref(), store) else {
+        return pending;
+    };
+    let Some(e) = m.files.iter().find(|f| f.path == rel) else {
+        return pending;
+    };
+    // A README far over the display cap is not loaded into memory; it shows after the install.
+    if e.bytes > 4 * MAX_README as u64 {
+        return pending;
+    }
+    let Ok(cid) = crate::cid::Cid::parse(&e.cid) else {
+        return pending;
+    };
+    let Ok(dag) = crate::blocks::load_dag(store, &cid, e.bytes + (64 << 10), 64) else {
+        return pending;
+    };
+    let Ok(mut buf) = crate::unixfs::read_file(&dag, &cid, e.bytes) else {
+        return pending;
+    };
+    use sha2::Digest;
+    // SECURITY: the bytes must be the file the publisher signed (CWE-345).
+    if hex::encode(sha2::Sha256::digest(&buf)) != e.sha256 {
+        return pending;
+    }
+    let truncated = buf.len() > MAX_README;
+    buf.truncate(MAX_README);
+    Preview {
+        markdown: readme_text(&buf, truncated),
+        generated: false,
+        truncated,
+        pending: false,
+    }
+}
+
+/// README bytes as display text: lossy UTF-8, control characters removed, the results section taken away.
+fn readme_text(buf: &[u8], truncated: bool) -> String {
+    // Cut a partial UTF-8 sequence at the end; any other invalid byte becomes U+FFFD.
+    let text = String::from_utf8_lossy(buf).into_owned();
+    let text = if truncated {
+        text.trim_end_matches('\u{FFFD}').to_string()
+    } else {
+        text
+    };
+    claim_results_section(&clean_text(&text))
 }
 
 /// The preview for a package whose content folder is `dir`.
@@ -113,6 +178,7 @@ pub fn preview(m: &Manifest, dir: &Path) -> Result<Preview, String> {
             markdown: generated(m),
             generated: true,
             truncated: false,
+            pending: false,
         });
     };
     // SECURITY: the path is re-checked even though the manifest check already did (CWE-22).
@@ -133,17 +199,11 @@ pub fn preview(m: &Manifest, dir: &Path) -> Result<Preview, String> {
         .map_err(|_| "read_failed")?;
     let truncated = buf.len() > MAX_README;
     buf.truncate(MAX_README);
-    // Cut a partial UTF-8 sequence at the end; any other invalid byte becomes U+FFFD.
-    let text = String::from_utf8_lossy(&buf).into_owned();
-    let text = if truncated {
-        text.trim_end_matches('\u{FFFD}').to_string()
-    } else {
-        text
-    };
     Ok(Preview {
-        markdown: claim_results_section(&clean_text(&text)),
+        markdown: readme_text(&buf, truncated),
         generated: false,
         truncated,
+        pending: false,
     })
 }
 
@@ -261,6 +321,34 @@ mod tests {
             .markdown
             .starts_with("# Click \\[here\\]\\(https://evil.example\\)"));
         assert!(p.markdown.contains("- Kind: prompt"));
+    }
+
+    /// CSH-PC-3: a seeded but not installed package shows its real README, read from the block store.
+    #[test]
+    fn readme_comes_from_held_blocks_and_must_match_the_signed_hash() {
+        use sha2::Digest;
+        let body = b"# Real\n\nFrom the package.\n";
+        let cid = crate::cid::Cid::of(crate::cid::CODEC_RAW, body);
+        let store = crate::blocks::MemBlocks::new(1 << 20);
+        let mut m = sample();
+        m.files = vec![crate::manifest::FileEntry {
+            path: "README.md".into(),
+            bytes: body.len() as u64,
+            sha256: hex::encode(sha2::Sha256::digest(body)),
+            cid: cid.to_string(),
+        }];
+        // Not held yet: the page is generated and says the README comes with the package.
+        let p = from_blocks(&m, Some(&store));
+        assert!(p.generated && p.pending);
+        assert!(p.markdown.contains("after you get the package"));
+        assert!(!p.markdown.contains("did not include"));
+        crate::blocks::Blocks::write(&store, &cid, body).unwrap();
+        let p = from_blocks(&m, Some(&store));
+        assert!(!p.generated && !p.pending);
+        assert_eq!(p.markdown, "# Real\n\nFrom the package.\n");
+        // A manifest that names another hash for the same blocks gets the generated page, not the bytes.
+        m.files[0].sha256 = "0".repeat(64);
+        assert!(from_blocks(&m, Some(&store)).generated);
     }
 
     #[test]

@@ -1,0 +1,415 @@
+//! File: crates/nexus-share/src/hub.rs
+//!
+//! Security summary: CWE-20, CWE-918, CWE-522, CWE-345, CWE-347, CWE-294, CWE-400, NIST SC-13 (details below).
+//!
+//! Purpose: the reader side of a community hub (plan rows CSH-10 and CSH-18), without any network code: checked hub
+//! settings, the URLs a client asks for, the parser of a page of signed listings (`GET /v1/hub/manifests` of a
+//! P2P-AI gateway) and the master's signed revocation list (`GET /v1/hub/revocations`). The runtime
+//! (`share_hub.rs`) does the transfers.
+//!
+//! Inputs/outputs and trust boundaries: settings typed by the owner; hub and master answers (UNTRUSTED bytes). A hub
+//! page yields manifest TEXTS only: each one still has to pass `manifest::verify_bytes` (the index does that), so a
+//! hub can leave listings out but cannot forge or change one.
+//!
+//! Security controls:
+//! - CWE-918 / CWE-319: a hub or master address is an https DNS name, or http on loopback; no user info, query or
+//!   fragment ([`base_ok`]); CIDs are re-parsed before they go into a URL.
+//! - CWE-522 / CWE-93: the access key is 8 to 512 visible ASCII characters, so it cannot break out of its header;
+//!   `Debug` never shows it.
+//! - CWE-345 / CWE-347 / NIST SC-13: the revocation list is used only when its Ed25519 signature over
+//!   `NEXUS-SHARE-HUB-REVOCATIONS-V1\n` + the exact list bytes verifies with the owner-pinned key, before parsing it.
+//! - CWE-294: a list from more than 5 minutes in the future is refused; [`Revocations::newer_than`] keeps old lists out.
+//! - CWE-20 / CWE-400: strict JSON for the signed list, allow-listed CIDs and keys, caps on bytes and entries.
+//!
+//! Dependencies: serde, serde_json, ring (Ed25519), hex; all already used by this crate.
+
+use std::collections::HashSet;
+
+use ring::signature::{UnparsedPublicKey, ED25519};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// Largest page of listings read from a hub.
+pub const MAX_PAGE_BYTES: usize = 32 << 20;
+/// Listings asked for per page (the gateway allows 200; hybrid-signed manifests are about 15 KB each).
+pub const PAGE: usize = 100;
+/// Most entries accepted in one page. A hub keeps listings of one millisecond together, so pages can run over [`PAGE`].
+pub const MAX_PAGE_ENTRIES: usize = 2_000;
+/// Largest revocation answer (same as the gateway's reader).
+pub const MAX_REVOCATION_BYTES: usize = 8 << 20;
+/// Most CIDs plus publishers in a revocation list.
+pub const MAX_REVOCATIONS: usize = 100_000;
+const REVOCATION_PREFIX: &[u8] = b"NEXUS-SHARE-HUB-REVOCATIONS-V1\n";
+const FUTURE_MS: i64 = 5 * 60 * 1000;
+
+/// A hub this computer reads and publishes to, and optionally the master whose revocations it obeys.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HubSettings {
+    /// Gateway base address, for example `https://gateway.example.org`.
+    pub url: String,
+    /// The gateway API key (secret). Empty when it comes from the environment.
+    #[serde(default)]
+    pub access_key: String,
+    /// Also read listings labelled mature.
+    #[serde(default)]
+    pub mature: bool,
+    /// Base address of the hub authority (the federation master); goes with `revocations_key`.
+    #[serde(default)]
+    pub revocations_url: String,
+    /// The authority's Ed25519 public key, 64 lowercase hex.
+    #[serde(default)]
+    pub revocations_key: String,
+}
+
+impl std::fmt::Debug for HubSettings {
+    /// SECURITY: the access key never reaches a log or an error (CWE-532).
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HubSettings")
+            .field("url", &self.url)
+            .field("access_key_set", &!self.access_key.is_empty())
+            .field("mature", &self.mature)
+            .field("revocations_url", &self.revocations_url)
+            .field("revocations_key", &self.revocations_key)
+            .finish()
+    }
+}
+
+/// True for a base address: https DNS name or loopback http, at most 512 characters, no user info, query, fragment
+/// or trailing slash.
+pub fn base_ok(u: &str) -> bool {
+    u.len() <= 512
+        && !u.contains(['?', '#', '@', '\\', '%'])
+        && !u.ends_with('/')
+        && !u
+            .split('/')
+            .skip(3)
+            .any(|s| s.is_empty() || s == "." || s == "..")
+        && crate::ipfs::base_url_ok(u)
+}
+
+/// True for an access key that can go into a header: 8 to 512 visible ASCII characters.
+pub fn access_key_ok(k: &str) -> bool {
+    (8..=512).contains(&k.len()) && k.bytes().all(|b| b.is_ascii_graphic())
+}
+
+fn hex64(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+impl HubSettings {
+    /// Checks every field.
+    ///
+    /// # Errors
+    /// `bad_hub_url`, `bad_access_key`, `bad_revocations_url`, `bad_revocations_key`, `revocations_need_both`.
+    pub fn check(&self) -> Result<(), String> {
+        if !base_ok(&self.url) {
+            return Err("bad_hub_url".into());
+        }
+        if !self.access_key.is_empty() && !access_key_ok(&self.access_key) {
+            return Err("bad_access_key".into());
+        }
+        // SECURITY: an address without a pinned key would mean trusting whoever answers (CWE-345), so both or none.
+        if self.revocations_url.is_empty() != self.revocations_key.is_empty() {
+            return Err("revocations_need_both".into());
+        }
+        if !self.revocations_url.is_empty() {
+            if !base_ok(&self.revocations_url) {
+                return Err("bad_revocations_url".into());
+            }
+            if !hex64(&self.revocations_key) {
+                return Err("bad_revocations_key".into());
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether a revocation authority is set.
+    pub fn has_authority(&self) -> bool {
+        !self.revocations_url.is_empty()
+    }
+
+    /// The page of listings after listing time `after` (Unix ms).
+    pub fn page_url(&self, after: i64) -> String {
+        format!(
+            "{}/v1/hub/manifests?after={after}&limit={PAGE}&mature={}",
+            self.url, self.mature
+        )
+    }
+
+    /// Where a signed manifest is listed (POST).
+    pub fn listings_url(&self) -> String {
+        format!("{}/v1/hub/listings", self.url)
+    }
+
+    /// The mirrored CAR of one listing.
+    ///
+    /// # Errors
+    /// `bad_cid`.
+    pub fn car_url(&self, manifest_cid: &str) -> Result<String, String> {
+        // SECURITY: only a re-parsed CID goes into the path (CWE-22, CWE-918).
+        let c = crate::cid::Cid::parse(manifest_cid).map_err(|_| "bad_cid")?;
+        Ok(format!("{}/v1/hub/listings/{c}/car", self.url))
+    }
+
+    /// The authority's revocation list.
+    pub fn revocations_list_url(&self) -> String {
+        format!("{}/v1/hub/revocations", self.revocations_url)
+    }
+}
+
+/// One page of listings: signed manifest texts (NOT yet verified) and where the next page starts.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Page {
+    pub manifests: Vec<String>,
+    /// Entries without a usable manifest text.
+    pub skipped: usize,
+    pub next_after: i64,
+}
+
+/// Parses a `/v1/hub/manifests` answer asked for with `after`.
+///
+/// # Errors
+/// `page_too_large`, `bad_page` (not the expected shape, or a cursor that goes backwards).
+pub fn parse_page(body: &[u8], after: i64) -> Result<Page, String> {
+    // SECURITY: size and count caps before anything is kept (CWE-400).
+    if body.len() > MAX_PAGE_BYTES {
+        return Err("page_too_large".into());
+    }
+    let v: Value = serde_json::from_slice(body).map_err(|_| "bad_page")?;
+    let data = v["data"].as_array().ok_or("bad_page")?;
+    if data.len() > MAX_PAGE_ENTRIES {
+        return Err("page_too_large".into());
+    }
+    let next_after = v["next_after"].as_i64().ok_or("bad_page")?;
+    // SECURITY: a cursor that does not move forward would make a client ask for the same page forever (CWE-835).
+    if next_after < after || (!data.is_empty() && next_after == after) {
+        return Err("bad_page".into());
+    }
+    let mut p = Page {
+        manifests: Vec::with_capacity(data.len()),
+        skipped: 0,
+        next_after,
+    };
+    for e in data {
+        match e["manifest"].as_str() {
+            Some(m) if m.len() <= crate::manifest::MAX_MANIFEST => p.manifests.push(m.to_string()),
+            _ => p.skipped += 1,
+        }
+    }
+    Ok(p)
+}
+
+/// A verified revocation list.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Revocations {
+    /// When the authority signed it (Unix ms).
+    pub issued_at: i64,
+    pub cids: HashSet<String>,
+    pub publishers: HashSet<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SignedList {
+    list: String,
+    sig: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawList {
+    cids: Vec<String>,
+    issued_at: i64,
+    publishers: Vec<String>,
+    v: u32,
+}
+
+impl Revocations {
+    /// Verifies a `{"list", "sig"}` answer with the pinned key `key_hex` and parses it.
+    ///
+    /// # Errors
+    /// `revocations_too_large`, `bad_revocations_key`, `bad_revocations`, `revocations_signature`,
+    /// `revocations_from_future`.
+    ///
+    /// # Security
+    /// The signature is checked over the exact list bytes before the list is parsed (CWE-347).
+    pub fn verify(raw: &[u8], key_hex: &str, now_ms: i64) -> Result<Self, String> {
+        if raw.len() > MAX_REVOCATION_BYTES {
+            return Err("revocations_too_large".into());
+        }
+        if !hex64(key_hex) {
+            return Err("bad_revocations_key".into());
+        }
+        let key = hex::decode(key_hex).map_err(|_| "bad_revocations_key")?;
+        let doc: SignedList = serde_json::from_slice(raw).map_err(|_| "bad_revocations")?;
+        let sig = hex::decode(&doc.sig).map_err(|_| "bad_revocations")?;
+        let mut msg = REVOCATION_PREFIX.to_vec();
+        msg.extend_from_slice(doc.list.as_bytes());
+        // SECURITY: owner-pinned key, domain-separated message (CWE-345, NIST SC-13).
+        UnparsedPublicKey::new(&ED25519, &key)
+            .verify(&msg, &sig)
+            .map_err(|_| "revocations_signature")?;
+        let l: RawList = serde_json::from_str(&doc.list).map_err(|_| "bad_revocations")?;
+        if l.v != 1 || l.issued_at <= 0 || l.cids.len() + l.publishers.len() > MAX_REVOCATIONS {
+            return Err("bad_revocations".into());
+        }
+        if l.issued_at > now_ms.saturating_add(FUTURE_MS) {
+            return Err("revocations_from_future".into());
+        }
+        if !l.publishers.iter().all(|p| hex64(p))
+            || !l.cids.iter().all(|c| crate::cid::Cid::parse(c).is_ok())
+        {
+            return Err("bad_revocations".into());
+        }
+        Ok(Revocations {
+            issued_at: l.issued_at,
+            cids: l.cids.into_iter().collect(),
+            publishers: l.publishers.into_iter().collect(),
+        })
+    }
+
+    /// Whether this list replaces `held` (CWE-294: an older list must not bring a revoked item back).
+    pub fn newer_than(&self, held: Option<&Revocations>) -> bool {
+        held.is_none_or(|h| self.issued_at > h.issued_at)
+    }
+
+    /// Whether an item or its publisher is revoked.
+    pub fn revoked(&self, manifest_cid: &str, publisher_key: &str) -> bool {
+        self.cids.contains(manifest_cid) || self.publishers.contains(publisher_key)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn set(url: &str) -> HubSettings {
+        HubSettings {
+            url: url.into(),
+            access_key: "sk-test-key-1".into(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn settings_accept_only_safe_addresses_and_keys() {
+        for ok in [
+            "https://hub.example.org",
+            "https://hub.example.org/p2p",
+            "http://127.0.0.1:8080",
+        ] {
+            assert_eq!(set(ok).check(), Ok(()), "{ok}");
+        }
+        for bad in [
+            "",
+            "http://hub.example.org",
+            "https://10.0.0.1",
+            "https://169.254.169.254",
+            "https://u:p@hub.example.org",
+            "https://hub.example.org/",
+            "https://hub.example.org/a/../b",
+            "https://hub.example.org?x=1",
+            "https://hub.example.org#x",
+            "file:///etc/passwd",
+            "http://127.0.0.1:80\r\nX: y",
+        ] {
+            assert_eq!(set(bad).check(), Err("bad_hub_url".into()), "{bad}");
+        }
+        let mut s = set("https://hub.example.org");
+        s.access_key = "key with space".into();
+        assert_eq!(s.check(), Err("bad_access_key".into()));
+        s.access_key = "abcdefgh\r\nX-Evil: 1".into();
+        assert_eq!(s.check(), Err("bad_access_key".into()));
+        s.access_key = String::new();
+        s.revocations_url = "https://master.example.org".into();
+        assert_eq!(s.check(), Err("revocations_need_both".into()));
+        s.revocations_key = "AB".repeat(32);
+        assert_eq!(s.check(), Err("bad_revocations_key".into()));
+        s.revocations_key = "ab".repeat(32);
+        assert_eq!(s.check(), Ok(()));
+        s.revocations_url = "http://master.example.org".into();
+        assert_eq!(s.check(), Err("bad_revocations_url".into()));
+    }
+
+    #[test]
+    fn debug_hides_the_access_key_and_urls_reparse_cids() {
+        let s = set("https://hub.example.org");
+        assert!(!format!("{s:?}").contains("sk-test"));
+        assert!(s
+            .page_url(7)
+            .ends_with("/v1/hub/manifests?after=7&limit=100&mature=false"));
+        assert_eq!(s.car_url("../../admin"), Err("bad_cid".into()));
+        let c = crate::cid::Cid::of(0x55, b"x").to_string();
+        assert!(s.car_url(&c).unwrap().ends_with(&format!("/{c}/car")));
+    }
+
+    #[test]
+    fn pages_move_forward_and_are_bounded() {
+        let page = |data: Value, next: Value| {
+            serde_json::to_vec(&json!({"object": "list", "data": data, "next_after": next}))
+                .unwrap()
+        };
+        let p = parse_page(
+            &page(
+                json!([{"cid": "x", "manifest": "{}"}, {"cid": "y"}]),
+                json!(9),
+            ),
+            3,
+        )
+        .unwrap();
+        assert_eq!((p.manifests.len(), p.skipped, p.next_after), (1, 1, 9));
+        assert_eq!(
+            parse_page(&page(json!([]), json!(3)), 3)
+                .unwrap()
+                .next_after,
+            3
+        );
+        // Backwards or stuck cursors, wrong shapes and floods are refused.
+        for (d, n) in [
+            (json!([]), json!(2)),
+            (json!([{"manifest": "{}"}]), json!(3)),
+            (json!([]), json!("9")),
+            (json!({}), json!(9)),
+        ] {
+            assert_eq!(parse_page(&page(d, n), 3), Err("bad_page".into()));
+        }
+        assert_eq!(parse_page(b"<html>", 0), Err("bad_page".into()));
+        let many = Value::Array(vec![json!({}); MAX_PAGE_ENTRIES + 1]);
+        assert_eq!(
+            parse_page(&page(many, json!(9)), 3),
+            Err("page_too_large".into())
+        );
+        let big = json!([{"manifest": "x".repeat(crate::manifest::MAX_MANIFEST + 1)}]);
+        assert_eq!(parse_page(&page(big, json!(9)), 3).unwrap().skipped, 1);
+    }
+
+    /// The master's own vector (nexus-p2p-private hub-authority-vector.json, also read by the Go gateway).
+    #[test]
+    fn revocation_vector_verifies_and_tampering_fails() {
+        let v: Value =
+            serde_json::from_str(include_str!("../tests/data/hub-authority-vector.json")).unwrap();
+        let (key, now) = (
+            v["public_key"].as_str().unwrap(),
+            v["now_ms"].as_i64().unwrap(),
+        );
+        let raw = serde_json::to_vec(&v["revocations"]).unwrap();
+        let r = Revocations::verify(&raw, key, now).unwrap();
+        assert!(r.revoked(v["cid_revoked"].as_str().unwrap(), "x"));
+        assert!(r.revoked("x", v["publisher_revoked"].as_str().unwrap()));
+        assert!(!r.revoked("x", "y"));
+        assert!(r.newer_than(None) && !r.newer_than(Some(&r)));
+        // Another key, a changed list, another signed list of the same master, and a list from the future.
+        let e = |raw: &[u8], key: &str, now| Revocations::verify(raw, key, now).unwrap_err();
+        assert_eq!(e(&raw, &"ab".repeat(32), now), "revocations_signature");
+        let changed = String::from_utf8(raw.clone())
+            .unwrap()
+            .replace("\\\"v\\\":1", "\\\"v\\\":2");
+        assert_eq!(e(changed.as_bytes(), key, now), "revocations_signature");
+        let other = serde_json::to_vec(&v["federations"]).unwrap();
+        assert_eq!(e(&other, key, now), "revocations_signature");
+        assert_eq!(e(&raw, key, now - FUTURE_MS - 1), "revocations_from_future");
+        assert_eq!(e(b"{}", key, now), "bad_revocations");
+    }
+}

@@ -91,22 +91,27 @@ const RELATIVE_TARGET = /^[A-Za-z0-9._~/#-]{1,500}$/;
 export function renderInline(text: string, opts: MarkdownOptions = {}, keyPrefix = "i"): ReactNode[] {
   const out: ReactNode[] = [];
   // One pass, left to right; each alternative is anchored by literal delimiters (no nested quantifiers).
+  // A backslash before punctuation shows that character as plain text (CommonMark escapes), so the page the
+  // runtime builds from a signed listing reads "Apache-2.0", not "Apache\-2.0" (CSH-PC-3).
+  // SECURITY: the escape is the first alternative, so an escaped "[" or "*" can never open a link or emphasis:
+  // escaped listing text stays text (CWE-79, CWE-601).
   const pattern =
-    /(`[^`\n]{1,2000}`)|(\*\*[^*\n]{1,2000}\*\*)|(\*[^*\n]{1,2000}\*|_[^_\n]{1,2000}_)|(\[[^\]\n]{1,500}\]\(((?:https?:\/\/[^\s)]{1,2000})|[A-Za-z0-9._~/#-]{1,500})\))/g;
+    /\\([!-/:-@[-`{-~])|(`[^`\n]{1,2000}`)|(\*\*[^*\n]{1,2000}\*\*)|(\*[^*\n]{1,2000}\*|_[^_\n]{1,2000}_)|(\[[^\]\n]{1,500}\]\(((?:https?:\/\/[^\s)]{1,2000})|[A-Za-z0-9._~/#-]{1,500})\))/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let n = 0;
   while ((m = pattern.exec(text)) !== null) {
     if (m.index > last) out.push(text.slice(last, m.index));
     const key = `${keyPrefix}-${n++}`;
-    if (m[1]) out.push(<code key={key} className="code-inline">{m[1].slice(1, -1)}</code>);
-    else if (m[2]) out.push(<strong key={key}>{m[2].slice(2, -2)}</strong>);
-    else if (m[3]) out.push(<em key={key}>{m[3].slice(1, -1)}</em>);
-    else if (m[4] && m[5]) {
-      const text = m[4].slice(1, m[4].indexOf("]("));
+    if (m[1] !== undefined) out.push(m[1]);
+    else if (m[2]) out.push(<code key={key} className="code-inline">{m[2].slice(1, -1)}</code>);
+    else if (m[3]) out.push(<strong key={key}>{m[3].slice(2, -2)}</strong>);
+    else if (m[4]) out.push(<em key={key}>{m[4].slice(1, -1)}</em>);
+    else if (m[5] && m[6]) {
+      const text = m[5].slice(1, m[5].indexOf("]("));
       // A label written as `code` (common in the repo docs) renders as code; other markup in labels stays text.
       const label = text.length > 2 && text.startsWith("`") && text.endsWith("`") ? <code className="code-inline">{text.slice(1, -1)}</code> : text;
-      const target = m[5];
+      const target = m[6];
       const external = /^https?:\/\//.test(target);
       if (external || (RELATIVE_TARGET.test(target) && opts.onDocLink)) {
         out.push(

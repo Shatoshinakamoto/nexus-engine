@@ -134,6 +134,11 @@ fn s(text: &str) -> Value {
     Value::String(text.to_string())
 }
 
+/// A string field of a request, trimmed; empty when missing or not a string.
+fn param_text(v: Option<&Value>) -> String {
+    v.and_then(Value::as_str).unwrap_or("").trim().to_string()
+}
+
 fn req(
     action: String,
     body: Value,
@@ -1123,6 +1128,71 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
                 if review { "Check folder" } else { "Sign package" },
             )
         }
+        "shareHubSettings" => {
+            // SECURITY: the access key is never shown; the dialog says only whether one is saved (CWE-532). The
+            // address decides who receives it, so it is shown in full (CWE-451).
+            let url = param_text(b.get("url"));
+            let key = match b.get("access_key") {
+                Some(Value::String(k)) if !k.is_empty() => "A new access key is saved on this computer, readable only by you, and sent only to this hub.",
+                Some(_) => "The saved access key is removed.",
+                None => "The access key is not changed (a new address starts without one).",
+            };
+            if url.is_empty() {
+                req(
+                    act,
+                    body,
+                    "hub".into(),
+                    "Remove the community hub?".into(),
+                    vec!["NEXUS forgets the hub's address, its access key and its revocation list. Listings you already have stay.".into()],
+                    "Remove hub",
+                )
+            } else {
+                let mut detail = vec![format!("Hub: {}", quote_value(Some(&s(&url)), FULL)), key.to_string()];
+                let master = param_text(b.get("revocations_url"));
+                if !master.is_empty() {
+                    detail.push(format!("Revocation list from: {}", quote_value(Some(&s(&master)), FULL)));
+                    detail.push(format!("Checked with the key: {}", quote_value(b.get("revocations_key"), FULL)));
+                }
+                if b.get("mature") == Some(&Value::Bool(true)) {
+                    detail.push("Listings marked mature (18+) are read too.".into());
+                }
+                req(act, body, quote_value(Some(&s(&url)), 80), "Use this community hub?".into(), detail, "Use hub")
+            }
+        }
+        "shareHubSync" => req(
+            act,
+            body,
+            "hub".into(),
+            "Get new listings from your community hub?".into(),
+            vec!["NEXUS asks the hub for signed listings and checks every signature. The hub sees your address and your access key. No package is downloaded.".into()],
+            "Get listings",
+        ),
+        "shareHubFetch" => req(
+            act,
+            body,
+            "hub".into(),
+            "Download this package from your community hub?".into(),
+            vec![
+                "NEXUS downloads the hub's copy and installs it only if the signature and every file match. The hub sees which package you ask for.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Download",
+        ),
+        "shareHubPublish" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("package"), Some(&s("package"))), 80),
+            "List this package on your community hub?".into(),
+            vec![
+                if b.get("files") == Some(&Value::Bool(true)) {
+                    "The signed listing and the package files are sent to the hub. Everyone who uses the hub can then download them, and copies cannot be taken back.".into()
+                } else {
+                    "The signed listing (title, summary, licence, file list) is sent to the hub and shown to everyone who uses it. The files are not sent.".into()
+                },
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "List on hub",
+        ),
         "shareIpfsPin" => req(
             act,
             body,
@@ -1445,6 +1515,25 @@ mod tests {
     use super::*;
     use crate::config::default_config;
     use crate::endpoints::{resolve_endpoint, Table};
+
+    /// CSH-10: the hub's access key is a secret; the dialog names the address and never shows the key (CWE-532).
+    #[test]
+    fn hub_settings_dialog_never_shows_the_access_key() {
+        let ask = |body: Value| {
+            let call = resolve_endpoint(Table::Runtime, Some(&json!("shareHubSettings")), Some(&body)).unwrap();
+            describe_runtime("shareHubSettings", &call)
+        };
+        let r = ask(json!({"url": "https://hub.example.org", "access_key": "sk-very-secret-123", "revocations_url": "https://m.example.org", "revocations_key": "ab".repeat(32)}));
+        let shown = format!("{} {} {}", r.title, r.target, r.detail.join(" "));
+        assert!(!shown.contains("sk-very-secret-123"), "{shown}");
+        assert!(shown.contains("https://hub.example.org") && shown.contains("https://m.example.org"));
+        assert!(shown.contains(&"ab".repeat(32)) && shown.contains("A new access key is saved"));
+        assert!(ask(json!({"url": "https://hub.example.org"})).detail.join(" ").contains("not changed"));
+        assert_eq!(ask(json!({"url": " "})).title, "Remove the community hub?");
+        // The other hub actions say what leaves this computer.
+        let call = resolve_endpoint(Table::Runtime, Some(&json!("shareHubPublish")), Some(&json!({"package": "demo-1.0.0", "files": true}))).unwrap();
+        assert!(describe_runtime("shareHubPublish", &call).detail[0].contains("package files are sent"));
+    }
 
     #[test]
     fn quotes_strip_spoofing_characters() {

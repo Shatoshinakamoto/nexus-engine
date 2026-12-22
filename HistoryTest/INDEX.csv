@@ -2641,12 +2641,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_093844Z_docs_63fde0a,2026-12-22T09:38:44Z,docs,63fde0a,,cloud container,pass,,,,Docs tests and roadmap census check after the Sheprd plan sync (wave 3)
 2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9,2026-12-22T09:40:48Z,front-matter-nti145-unit,e88f5e9,,cloud container,pass,14,0,0,NTI-145 front matter unit tests and lint (nexus-runtime lib)
 2026-12-22_095101Z_distil_6387e08,2026-12-22T09:51:01Z,distil,6387e08,claude/project-thread-tt1cxu,cloud container,pass,,,,Autonomous distillation on two real models: Qwen2.5 1.5B teaches Qwen2.5 0.5B maths
+2026-12-22_095821Z_share_253c1e4,2026-12-22T09:58:21Z,share,253c1e4,,cloud container,pass,643,0,2,"Community hub in the desktop and PC fixes (CSH-10, CSH-18, CSH-PC-3)"
 2026-12-22_101330Z_distil_6387e08,2026-12-22T10:13:30Z,distil,6387e08,claude/project-thread-tt1cxu,cloud container,pass,,,,"Evidence files of the real distillation run: signed scores, teacher benchmark, ledger records"
 2026-12-22_101611Z_runtime-ogec_34d7818,2026-12-22T10:16:11Z,runtime-ogec,34d7818,,cloud container,pass,3,0,0,"Trail score with the corrected object mask: old loop, plate and per-frame rescored"
+2026-12-22_101837Z_runtime-ogec-pc_8a2dac6,2026-12-22T10:18:37Z,runtime-ogec-pc,8a2dac6,,user PC (Windows),pass,1,0,0,PRC-29 on the PC: moving-object trail with the look-ahead plate
 2026-12-22_101911Z_distil_b815739,2026-12-22T10:19:11Z,distil,b815739,PR-526,cloud container,pass,52,0,0,nexus-distil unit and CLI tests after merging main (b8157397)
 2026-12-22_101918Z_distil_b815739,2026-12-22T10:19:18Z,distil,b815739,PR-526,cloud container,pass,,,,fmt and clippy of the distillation code after merging main (b8157397)
 2026-12-22_102111Z_distil_b815739,2026-12-22T10:21:11Z,distil,b815739,PR-526,cloud container,fail,4,1,0,"distillation training job and autonomous step on small models, release build, after merging main (b8157397)"
+2026-12-22_102440Z_notebook-nti148_aab54f9,2026-12-22T10:24:40Z,notebook-nti148,aab54f9,,cloud container,partial,,,,"Notebook ranking gate on new 28-question set 148, Qwen2.5-7B"
 2026-12-22_102700Z_distil_b815739,2026-12-22T10:27:00Z,distil,b815739,PR-526,cloud container,pass,9,0,0,nexus-runtime unit tests of the distillation modules after merging main (b8157397)
+2026-12-22_103057Z_bench_c570d5e,2026-12-22T10:30:57Z,bench,c570d5e,,cloud container,pass,100,0,0,NBS-47 local model pick: nexus-bench crate tests
+2026-12-22_103103Z_bench_c570d5e,2026-12-22T10:31:03Z,bench,c570d5e,,cloud container,pass,,,,NBS-47 local model pick: real binary gate
 2026-12-22_104314Z_distil_f327219,2026-12-22T10:43:14Z,distil,f327219,PR-526,cloud container,pass,53,0,0,nexus-distil unit and CLI tests with the ledger lock wait (f327219d)
 2026-12-22_104318Z_distil_f327219,2026-12-22T10:43:18Z,distil,f327219,PR-526,cloud container,pass,,,,fmt and clippy of the distillation code with the ledger lock wait (f327219d)
 2026-12-22_104458Z_distil_f327219,2026-12-22T10:44:58Z,distil,f327219,PR-526,cloud container,pass,5,0,0,"training tests 200 times side by side, release build, after the ledger lock fix (f327219d)"

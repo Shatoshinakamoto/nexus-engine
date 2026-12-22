@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e0dd53de6e6f305fe881babbc5d23d5046732c0e162be0bbf0bc41ea6a45f82e",
+   "size": 2306
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "241478b1b65f1db3727bb09c2dfac1592cd9c8d7cb42b03a3a0edbcbebebc265",
+   "size": 136
+  },
+  "results/pcres/reported-numbers.txt": {
+   "sha256": "e65b7fd07a584050240c182c386555a55c22eaaadb1ae477c289024a2ade0cc7",
+   "size": 957
+  },
+  "results/summary.txt": {
+   "sha256": "3ef4ec2c8dca87a4f6f04de6bf29202b521662239ec3098d3764c53260541127",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fab3a3df0ff2440f521b08f13918287ecdf661d04f6933dc5688efa027071113",
+  "run_id": "2026-12-22_101611Z_runtime-ogec_34d7818"
+ },
+ "run": {
+  "area": "runtime-ogec-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T10:18:37Z",
+  "commit": "8a2dac62b",
+  "count_unit": "",
+  "date_utc": "2026-12-22T10:18:37Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_101837Z_runtime-ogec-pc_8a2dac6",
+  "kind": "bench",
+  "machine": "pc",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "PC pass, PRC-29 recheck",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PRC-29 on the PC: moving-object trail with the look-ahead plate",
+  "verdict": "pass",
+  "verdict_reason": "Plate 26.19 dB against a 21 dB bar, 1.9 dB below per-frame; visual check passed."
+ },
+ "schema": 1
+}

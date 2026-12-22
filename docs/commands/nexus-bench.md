@@ -41,6 +41,8 @@ nexus-bench host sign RESULT... --key-dir DIR --out FILE [--days N] [--now TIME]
 nexus-bench host verify FILE... [--require-pq]
 nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N] [--confident]
                        [--confirmed N --admitted KEYS [--tolerance PERMILLE]] [--now TIME] [--require-pq]
+nexus-bench host pick RESULT... (--candidates FILE | --models-dir DIR) --key HEX --benchmark ID --min VALUE
+                       [--hardware TEXT] [--min-items N] [--max-age-days N] [--confident] [--now TIME] [--require-pq]
 ```
 
 ## Options
@@ -237,6 +239,32 @@ cards and results from files or folders and lists the peers that meet a minimum 
 nexus-bench host sign my-results/*.json --key-dir ~/.config/nexus/bench --out card.json --days 14
 nexus-bench host check records/ --model bafkrei... --benchmark gsm8k --min 0.75
 nexus-bench host check records/ --model bafkrei... --benchmark gsm8k --min 0.75 --confident --confirmed 2 --admitted KEY1,KEY2,KEY3
+```
+
+### Local pick (NBS-47)
+
+`host pick` answers "which is the smallest model installed here that is good enough?". It reads this computer's own
+signed results (files or folders) and a list of installed models, and names the smallest model whose **own newest
+result on this computer** meets the minimum, by the same rule as `host check` (items, age, optional interval). No
+card is needed: a computer does not need a card to believe its own records.
+
+| Option | Argument | Default | What it does and its security effect |
+|---|---|---|---|
+| `--key` | 64 hex | required | This computer's result-signing public key (`sign-result` prints it as `public_key`). **Only results signed by it count**, so a record copied from another computer never lifts a model (CWE-345) |
+| `--models-dir` | folder | one of the two is required | Every plain `.gguf` or `.safetensors` file directly in the folder is a candidate. Each file is hashed to its content id (the value `nexus-share cid` and `p2pbench own` give), so a file name alone never stands for a model. Links, folders and other files are skipped (CWE-59); at most 1,000 files. Hashing reads every file once: about 6 seconds per GB |
+| `--candidates` | file | one of the two is required | JSON list `[{"name": "...", "model_cid": "bafy...", "bytes": N}]` from a caller that already knows the content ids. Names of 1..200 characters without control characters; unknown fields, bad ids and more than 10,000 entries are refused (`bad_candidates`, `too_many_candidates`). **The caller vouches for these ids**: use `--models-dir` when in doubt |
+| `--benchmark`, `--min`, `--min-items`, `--max-age-days`, `--confident`, `--now`, `--require-pq` | | as `host check` | Same meaning as in `host check` |
+| `--hardware` | text | any | Count only results measured on this hardware text (for a computer that changed its GPU) |
+
+It prints `pick` (`name`, `model_cid`, `bytes`, `met`) or `null`, `refused` (every candidate that did not pass, with the
+reason; larger models that also pass are not listed) and `skipped_files`. Exit 1 when no model passes. Equal sizes go
+to the name that sorts first. Confirmation by other peers is not part of this command: it judges what this computer
+measured itself.
+
+```bash
+nexus-bench host pick my-results/ --models-dir ~/models --key "$MY_BENCH_KEY" --benchmark gsm8k --min 0.5
+nexus-bench host pick my-results/ --models-dir ~/models --key "$MY_BENCH_KEY" --benchmark gsm8k --min 0.5 --confident --max-age-days 14
+nexus-bench host pick my-results/ --candidates installed.json --key "$MY_BENCH_KEY" --benchmark mmlu-pro --min 0.4 --hardware gpu-24g
 ```
 
 ## Output and exit codes

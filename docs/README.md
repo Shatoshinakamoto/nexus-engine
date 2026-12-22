@@ -162,6 +162,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/nexus-get.md`](./commands/nexus-get.md) | `nexus get` (NTI-129): search and download a model from any supported source into the NEXUS library, same checks as Discover. |
 | [`docs/commands/nexus-a2a.md`](./commands/nexus-a2a.md) | `nexus a2a` (A2A-2, opt-in): hand tasks to allow-listed Agent2Agent 1.0 agents with pinned, signed Agent Cards; every flag, env, exit codes. |
 | [`docs/features/community-sharing-hub.md`](./features/community-sharing-hub.md) | Community sharing hub: signed `nexus-share-v1` packages, IPFS-native CIDs/CAR, kind validators, LoRA fit grades and lineage (CSH-1..7). |
+| [`docs/files/share-hub-files.md`](./files/share-hub-files.md) | Community hub settings, sync position and held revocation list of the desktop runtime. |
 | [`docs/files/share-package-format.md`](./files/share-package-format.md) | The `nexus-share-v1` manifest, canonical JSON, signature domain, CID and CAR layout. |
 | [`docs/commands/nexus-share-cli.md`](./commands/nexus-share-cli.md) | `nexus share` (CSH-11): community status/seed/fetch through the runtime, other share commands through the nexus-share tool. |
 | [`docs/commands/nexus-share.md`](./commands/nexus-share.md) | `nexus-share` CLI: cid, pack, verify, install, inspect-lora, profile, fit. |
@@ -172,6 +173,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/distil-auto.md`](./commands/distil-auto.md) | `nexus-runtime distil-auto`: one autonomous step or a timer, and its configuration file. |
 | [`docs/files/distil-record-formats.md`](./files/distil-record-formats.md) | `nexus-distil-plan-v1`, `-result-v1`, `-check-v1` and `nexus-lora-job-v1` record fields. |
 | [`docs/commands/nbs-bench-swarm-routes.md`](./commands/nbs-bench-swarm-routes.md) | `scripts/real/nbs_bench_swarm_routes.sh`: real check of the benchmark record routes in the built runtime (NBS-34). |
+| [`docs/commands/nbs-local-pick-check.md`](./commands/nbs-local-pick-check.md) | `scripts/real/nbs_local_pick_check.sh`: real check of `nexus-bench host pick`, the smallest installed model that meets a minimum score on this computer (NBS-47) |
 | [`docs/features/benchmark-record-swarm.md`](./features/benchmark-record-swarm.md) | Benchmark records between peers without a gateway (NBS-34): `share_bench`, request types 50/51, local routes, limits. |
 | [`docs/files/bench-record-formats.md`](./files/bench-record-formats.md) | `nexus-bench-result-v1` and `nexus-bench-import-v1` record fields, the benchmark registry and weight profile files. |
 | [`docs/commands/nexus-bench.md`](./commands/nexus-bench.md) | `nexus-bench` CLI: registry, profiles, sign-result, sign-import, verify, score, cite. |

@@ -542,6 +542,16 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   shareIpfsStatus: () => ({ method: "GET", path: "/v1/nexus/swarm/share/ipfs/status" }),
   shareIpfsFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/ipfs/fetch", body: pick(obj(b), ["manifest"]) }),
   shareIpfsPin: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/ipfs/pin", body: pick(obj(b), ["package"]) }),
+  // CSH-10 / CSH-18: community hub client. Only the listed keys pass (CWE-915).
+  shareHubStatus: () => ({ method: "GET", path: "/v1/nexus/swarm/share/hub/status" }),
+  shareHubSettings: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/swarm/share/hub/settings",
+    body: pick(obj(b), ["url", "access_key", "mature", "revocations_url", "revocations_key"]),
+  }),
+  shareHubSync: () => ({ method: "POST", path: "/v1/nexus/swarm/share/hub/sync", body: {} }),
+  shareHubFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/hub/fetch", body: pick(obj(b), ["manifest"]) }),
+  shareHubPublish: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/hub/publish", body: pick(obj(b), ["package", "files"]) }),
   // P2P porting plan (Phase A step 3, Phase D): owner-local routes backed by P2P-AI's own desktop core
   // (nexus-p2p-core). Off unless the runtime runs with --enable-p2p-control; reads and checks only.
   p2pControlStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control" }),
