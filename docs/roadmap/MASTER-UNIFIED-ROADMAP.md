@@ -440,6 +440,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`scripts/real/media_plan_cells.py` and `media_plan_probe` - measure real pictures and fit the planner's law (LTX-E5)](../commands/media-plan-cells.md)
 - [`scripts/research/ltx_e31_sana_step0.py` - Sana against SD-Turbo in the reference code (LTX-E31 step 0)](../commands/ltx-e31-sana-step0.md)
 - [`site/tools/check-ecosystem.mjs` - checks the links between the public NEXUS sites, offline or live](../commands/site-check-ecosystem.md)
+- [`site/tools/check-pages.mjs` - checks the guides, tutorials and examples of the public site against the code](../commands/site-check-pages.md)
 - [`site/tools/check-labs.mjs` - checks that every Visual Lab follows the code it names](../commands/site-check-labs.md)
 - [Command Reference: `nexus-cli`](../commands/nexus-cli.md)
 - [Command Reference: `nexus-ir`](../commands/nexus-ir.md)

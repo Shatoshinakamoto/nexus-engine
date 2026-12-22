@@ -826,6 +826,7 @@
   "reference/commands/script-sweep.html",
   "reference/commands/site-check-ecosystem.html",
   "reference/commands/site-check-labs.html",
+  "reference/commands/site-check-pages.html",
   "reference/commands/site-tools.html",
   "reference/commands/stage.html",
   "reference/commands/swarm.html",

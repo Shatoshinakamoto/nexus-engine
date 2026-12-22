@@ -167,6 +167,7 @@ runs.
 |---|---|---|---|---|
 | 2026-12-22 18:01:41 | browser-agent | `32df4c1` | pass | [Browser agent: repeats reach the person, and the write gate holds in more places](runs/2026-12-22_180141Z_browser-agent_32df4c1/RUN.md) |
 | 2026-12-22 17:59:13 | child-safety-nti154 | `bddc814` | pass | [child-safety-nti154](runs/2026-12-22_175913Z_child-safety-nti154_bddc814/RUN.md) |
+| 2026-12-22 17:57:01 | site | `ff01dab` | pass | [Public site: checker for commands, options, routes and variables on pages](runs/2026-12-22_175701Z_site_ff01dab/RUN.md) |
 | 2026-12-22 17:52:20 | child-safety-nti154-before | `bddc814` | pass | [child-safety-nti154-before](runs/2026-12-22_175220Z_child-safety-nti154-before_bddc814/RUN.md) |
 | 2026-12-22 17:50:10 | runtime | `7aae4f0` | pass | [Streamed /api/chat with tools answers with tool calls (NBS-57)](runs/2026-12-22_175010Z_runtime_7aae4f0/RUN.md) |
 | 2026-12-22 17:49:35 | front-matter-nti152-unit | `7ba3a3e` | pass | [front-matter-nti152-unit](runs/2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e/RUN.md) |
