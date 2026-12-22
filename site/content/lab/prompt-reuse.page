@@ -1,0 +1,11 @@
+---
+title: Reusing the start of a prompt
+description: A chat sends its whole history with every new question. The runtime keeps the finished work for the last prompts in pages of 16 tokens. When a new prompt starts with the same tokens, it takes those pages and reads only the rest.
+group: Inside the engine
+order: 10
+scene: prompt-reuse
+---
+# Reusing the start of a prompt
+
+```gen lab-spec prompt-reuse
+```
