@@ -11,6 +11,26 @@
 
 No code, `LICENSE`, `NOTICE` or `third_party/` file changed.
 
+## 2026-12-22 - CI no longer tests every pull request commit twice
+
+### Changed
+- `.github/workflows/ci.yml`: a push starts a run on `main` only (`on.push.branches` was `["**"]`). A commit on a
+  branch with a pull request was tested twice, once for the push and once for the pull request (16 of 16 pull request
+  commits today), and 13 more commits were pushed to a branch and to `main` and tested twice as well. At 13:53 UTC
+  about 18 jobs were running and 92 were waiting for the account's limit of jobs that may run at the same time.
+  Pull requests into `main` and the start by hand stay as they were.
+- **A branch without a pull request into `main` now gets no automatic CI.** Open a draft pull request, or start a run
+  with `gh workflow run ci.yml --ref <branch>`. GitHub also starts no run while a pull request has a merge conflict;
+  before, the push run covered that case. A branch keeps the old behaviour until `main` is merged into it, because
+  GitHub reads the workflow from the pushed commit.
+- `docs/configuration/ci-workflow.md` and `.github/workflows/README.md` say so, with the two cases under Known risks
+  and Troubleshooting.
+
+### Added
+- Three checks in `tests/test_ci_concurrency.py`: pushes start a run on `main` only, pull requests and the start by
+  hand stay, and no other event starts a run (`pull_request_target` and `workflow_run` would run a stranger's code
+  with this repository's rights).
+
 ## 2026-12-22 - CI runs on `main` finish again instead of being cancelled by the next push
 
 ### Fixed

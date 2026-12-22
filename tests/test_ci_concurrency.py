@@ -1,10 +1,11 @@
-"""Checks which CI runs may be cancelled by a newer push (`.github/workflows/ci.yml`, `concurrency`).
+"""Checks what starts a CI run and which runs a newer push may cancel (`.github/workflows/ci.yml`).
 
 Purpose: keep results coming for `main`. From 2026-12-21 to 2026-12-22 the workflow cancelled the running CI run
 on every push to `main`. Pushes came faster than a run finishes, so 95 of the 99 newest runs were cancelled and
 nobody could see whether `main` still built and passed its tests. The workflow now cancels older runs on every ref
 except `main`; these tests fail if that is changed back, or if a job loses the time limit that stops a stuck run
-now that a newer push no longer does.
+now that a newer push no longer does. They also keep each commit from being tested twice: pushes start a run on
+`main` only, every other branch is tested through its pull request or by hand.
 
 Input: the workflow file of this checkout, read as text. No network, no GitHub account, nothing is executed.
 Output: unittest results. Run: `python3 -m unittest tests.test_ci_concurrency` from the repository root.
@@ -102,6 +103,34 @@ class CiConcurrencyTests(unittest.TestCase):
                          if not re.search(r'^    timeout-minutes: [1-9][0-9]*$', body, flags=re.M))
         # release-gate only reads the results of the other jobs in one short step.
         self.assertEqual(without, ['release-gate'])
+
+
+class CiTriggerTests(unittest.TestCase):
+    """What starts a run: a push to main, a pull request into main, or a person."""
+
+    @classmethod
+    def setUpClass(cls):
+        """Cut the `on:` block out of the workflow, without comments and blank lines."""
+        lines = WORKFLOW.read_text(encoding='utf-8').splitlines()
+        start = lines.index('on:')
+        rest = [line for line in lines[start + 1:] if line.strip() and not line.lstrip().startswith('#')]
+        end = next(i for i, line in enumerate(rest) if not line.startswith(' '))
+        cls.on = rest[:end]
+
+    def test_only_main_is_tested_on_push(self):
+        # Any other branch here would test every pull request commit twice (2026-12-22).
+        self.assertEqual(self.on[self.on.index('  push:') + 1], '    branches: [main]')
+
+    def test_pull_requests_into_main_and_a_start_by_hand_stay(self):
+        # Without these two, a branch could not be tested before it reaches main (NIST SP 800-53 SA-11).
+        self.assertEqual(self.on[self.on.index('  pull_request:') + 1], '    branches: [main]')
+        self.assertIn('  workflow_dispatch:', self.on)
+
+    def test_nothing_else_starts_a_run(self):
+        # SECURITY: `pull_request_target` or `workflow_run` would run a stranger's code with this repository's
+        # rights (CWE-829); neither may be added here without a person changing this test.
+        events = [line.strip().rstrip(':') for line in self.on if line.startswith('  ') and not line.startswith('   ')]
+        self.assertEqual(sorted(events), ['pull_request', 'push', 'workflow_dispatch'])
 
 
 class CheckerTests(unittest.TestCase):
