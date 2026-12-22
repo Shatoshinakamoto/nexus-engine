@@ -131,6 +131,7 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 |---|---|
 | `nobody_is_proven_better` | Run the benchmarks listed under `undecided` / `missing` |
 | `already_tried` | Expected: new benchmark results of the teacher open the pair again |
+| `ledger_in_use` | Another program has had the ledger folder open for more than half a second. Wait for its step to end; two steps never run at once |
 | `own_chain_forked` | The key was used on two machines. Start a new key and ledger; the old records stay as evidence |
 | `dropped`, `norm_too_large` | The adapter would change a weight by more than 5 %. Lower `lr`, `steps` or `alpha` |
 | `dropped`, `loss_gain_too_small` | More steps or rows, or another teacher |

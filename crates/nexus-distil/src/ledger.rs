@@ -7,8 +7,8 @@
 // Outputs: which records count, proof of a signer rewriting history, whether a result is confirmed.
 // Security controls: CWE-345 / NIST AU-10 (only the unbroken start of a chain counts; two records at one place prove a
 //          fork and the signer stops counting), CWE-400 (record and byte caps), CWE-362 (a file lock around append,
-//          so two local programs cannot fork their own chain), CWE-59 / CWE-73 (file names are computed CIDs, links
-//          are refused), CWE-732 (owner-only folder).
+//          so two local programs cannot fork their own chain; the lock is tried for half a second at most), CWE-59 /
+//          CWE-73 (file names are computed CIDs, links are refused), CWE-732 (owner-only folder).
 // Dependencies: ring, nexus-pq-sign (keys, private folder), std file locks.
 // =============================================================================
 
@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde::Serialize;
@@ -32,6 +33,10 @@ use crate::record::{open, seal, Body, Entry, Link, Plan, MAX_RECORD};
 pub const MAX_ENTRIES: usize = 100_000;
 /// Most records one signer may place, so one key cannot fill the ledger.
 pub const MAX_PER_KEY: usize = 20_000;
+/// Longest `Store::open` waits for the folder lock before it reports `ledger_in_use`.
+const LOCK_WAIT: Duration = Duration::from_millis(500);
+/// Pause between two tries of the lock.
+const LOCK_STEP: Duration = Duration::from_millis(10);
 
 /// Two different records one signer placed at the same position, or a record that points at a predecessor that does
 /// not match. Both CIDs together prove it to anyone who fetches the two records.
@@ -296,10 +301,11 @@ pub struct Store {
 }
 
 impl Store {
-    /// Opens or creates a ledger folder and verifies every record in it.
+    /// Opens or creates a ledger folder and verifies every record in it. Waits up to half a second for the lock.
     ///
     /// # Errors
-    /// `ledger_folder`, `ledger_in_use`, folder permission codes, `ledger_full`.
+    /// `ledger_folder`, `ledger_in_use` (another program still writes after the wait), folder permission codes,
+    /// `ledger_full`.
     pub fn open(dir: &Path, policy: Policy) -> Result<Self, String> {
         let existed = dir.exists();
         fs::create_dir_all(dir).map_err(|_| "ledger_folder")?;
@@ -315,8 +321,17 @@ impl Store {
             .write(true)
             .open(&lock_path)
             .map_err(|_| "ledger_folder")?;
-        // SECURITY: two programs appending at once would sign two records for one place, a fork (CWE-362).
-        lock.try_lock().map_err(|_| "ledger_in_use")?;
+        // SECURITY: two programs appending at once would sign two records for one place, a fork (CWE-362). The lock
+        // stays exclusive; only the wait is new. When another thread of this program starts a helper program, the new
+        // process holds a copy of every open file until it has started, this lock included, so a lock that was
+        // released a moment ago can still look taken. A bounded wait rides that out and still refuses a second writer.
+        let give_up = Instant::now() + LOCK_WAIT;
+        while lock.try_lock().is_err() {
+            if Instant::now() >= give_up {
+                return Err("ledger_in_use".into());
+            }
+            std::thread::sleep(LOCK_STEP);
+        }
         let mut s = Store {
             dir: dir.into(),
             ledger: Ledger::default(),
@@ -621,6 +636,25 @@ mod tests {
         let d = std::env::temp_dir().join(format!("nexus-distil-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         d
+    }
+
+    #[test]
+    fn a_lock_held_for_an_instant_does_not_fail_the_open() {
+        let d = folder("instant");
+        drop(Store::open(&d, Policy::default()).unwrap());
+        // What a helper program started by another thread does: it holds a copy of the lock for a moment.
+        let held = OpenOptions::new()
+            .write(true)
+            .open(d.join(".lock"))
+            .unwrap();
+        held.try_lock().unwrap();
+        let t = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            drop(held);
+        });
+        assert!(Store::open(&d, Policy::default()).is_ok());
+        t.join().unwrap();
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]

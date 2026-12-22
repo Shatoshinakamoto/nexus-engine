@@ -23,7 +23,7 @@ nexus-runtime distil-auto --config FILE.json [--every-minutes N] [--growth-limit
 |---|---|---|---|
 | `level` | no | `off` | `off`; `suggest` (say what is next and which benchmarks are missing); `local` (train on this machine) |
 | `results` | yes | | Signed `nexus-bench` result files, or folders of them |
-| `ledger` | yes | | Ledger folder. It is locked during a step, so two steps never run at once |
+| `ledger` | yes | | Ledger folder. It is locked during a step, so two steps never run at once. A second step waits half a second for the lock, then reports `ledger_in_use` |
 | `keys` | yes | | Folder of the ledger key, created owner-only |
 | `adapters` | yes | | Folder for kept adapters, named by plan id. Counts against the storage cap |
 | `adapter_key` | yes | | Ed25519 key file that signs adapters, created owner-only |

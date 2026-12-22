@@ -22,6 +22,12 @@
   [run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md),
   [scores and records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md).
 
+### Fixed
+- Ledger: opening it failed now and then with `ledger_in_use` although no second program was writing. When another
+  thread of the same program started a helper program (the runtime asks `df` for free disk space), the new process held
+  a copy of the lock for an instant. `Store::open` now waits up to half a second for the lock and still refuses a second
+  writer after that. Found by the training tests after merging main: 9 failed runs of 150 before, 0 of 200 after.
+
 ## 2026-12-22 - NEXUS Desktop fixes from the PC click-throughs (PRC-27, NXDB-51, PRC-62)
 
 ### Fixed
