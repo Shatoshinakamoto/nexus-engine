@@ -16,7 +16,7 @@
  *   - sites2/assets/media/manifest.json            media records written by tools/media.py
  *   - HistoryTest/runs/<run>/RUN.md                the verdict of each cited test run
  *   - site/content/transcripts/inject-chat*.json   the recorded mid-prompt-injection run
- *   - docs/features/                               counted, rounded down
+ *   - sites2/src/facts.mjs                         fixed lower bounds for the two counts the pages quote
  * Outputs: the HTML files above and sites2/.generated.json (file list with SHA-256 and the
  *          cited runs with their verdicts).
  *
@@ -30,18 +30,21 @@
  *   - CWE-345 (evidence integrity): a claim can only cite a run that exists in HistoryTest,
  *     and the verdict shown is the one in that run's RUN.md, never one typed in a template.
  *   - CWE-494 / NIST SI-7: .generated.json records the SHA-256 of each page.
- *   - Deterministic output: no clock, no commit id, no random value goes into a page, so
- *     `--check` can prove the committed pages match the sources (NIST CM-3).
+ *   - Deterministic output: no clock, no commit id, no random value and no count of another
+ *     folder goes into a page, so `--check` can prove the committed pages match the sources
+ *     (NIST CM-3). The counts the pages quote are fixed lower bounds from src/facts.mjs;
+ *     tools/check.mjs proves they do not overstate (CWE-345).
  *   - No network access and no child process.
  *
  * Dependencies: Node.js 22 standard library only.
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { FLOORS } from '../src/facts.mjs';
 import { helpers, synapse } from '../src/lib.mjs';
 import { LINKS, page } from '../src/layout.mjs';
 import { home } from '../src/pages/home.mjs';
@@ -112,14 +115,18 @@ function loadRuns() {
 }
 
 /**
- * Round a count down and write it as "2,600+", so that adding one test run or one feature
- * page does not change every page (and the count never overstates).
- * @param {number} n the exact count
- * @param {number} step rounding step, for example 100
- * @returns {string}
+ * Write a fixed lower bound from src/facts.mjs as "2,600+".
+ * @param {number} n the lower bound; must be a whole number above zero
+ * @returns {string} the label shown on the pages
+ * @throws {Error} when the bound is not a whole number above zero
+ * Security: the number is a claim shown to visitors. It is not counted here, because a live
+ *   count of another folder made the committed pages go stale whenever other work added a
+ *   test run. tools/check.mjs compares the bound with the real count (CWE-345).
  */
-function atLeast(n, step) {
-  return `${(Math.floor(n / step) * step).toLocaleString('en-US')}+`;
+function floorLabel(n) {
+  // SECURITY: refuse anything but a positive whole number, so a typo cannot print "NaN+" or a negative claim.
+  if (!Number.isSafeInteger(n) || n <= 0) throw new Error('a lower bound in sites2/src/facts.mjs is not a whole number above zero');
+  return `${n.toLocaleString('en-US')}+`;
 }
 
 /**
@@ -180,9 +187,8 @@ function notFound(h) {
 function render() {
   const media = loadMedia();
   const runs = loadRuns();
-  const runCount = readdirSync(inside(REPO, 'HistoryTest', 'runs'), { withFileTypes: true }).filter((e) => e.isDirectory()).length;
-  const featureCount = readdirSync(inside(REPO, 'docs', 'features')).filter((name) => name.endsWith('.md')).length;
-  const facts = { runsLabel: atLeast(runCount, 100), featureDocsLabel: atLeast(featureCount, 10), inject: loadInjection() };
+  // The two counts are fixed lower bounds, not live counts: see src/facts.mjs for why.
+  const facts = { runsLabel: floorLabel(FLOORS.testRuns), featureDocsLabel: floorLabel(FLOORS.featurePages), inject: loadInjection() };
   const ctx = (root) => helpers({ root, media, runs, links: LINKS });
   const pages = [
     { file: 'index.html', root: '', active: 'home', title: 'Every kind of model, on your own computer',

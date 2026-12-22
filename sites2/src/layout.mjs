@@ -54,7 +54,7 @@ const ICON_OUT = '<svg class="out" viewBox="0 0 24 24" aria-hidden="true" focusa
  * @param {string} p.root relative path to the site root: '' for the home page, '../' below it
  * @param {string} p.active NAV key of the current page, or 'home'
  * @param {string} p.body trusted HTML for <main>
- * @param {{runsLabel: string}} p.facts build facts shown in the footer (rounded, so pages stay stable)
+ * @param {{runsLabel: string}} p.facts build facts shown in the footer (a fixed lower bound from src/facts.mjs, so pages stay stable)
  * @returns {string} the HTML document
  */
 export function page({ title, description, root, active, body, facts }) {

@@ -7,7 +7,8 @@
  *          that is not on the allow-list, inline script or style (which the content
  *          security policy would block), a picture without a text alternative, a colour
  *          pair that is too faint to read, a media file that does not match its
- *          provenance record, or a weakened security header.
+ *          provenance record, a count on the pages that the repository does not back,
+ *          or a weakened security header.
  *
  * Usage:   node sites2/tools/check.mjs
  * Exit codes: 0 every check passed; 1 at least one check failed (each failure is printed);
@@ -16,6 +17,8 @@
  * Inputs (read only, all inside this repository):
  *   - sites2/.generated.json, the pages it lists, sites2/assets/**, sites2/vercel.json,
  *     sites2/.vercelignore
+ *   - sites2/src/facts.mjs (the fixed lower bounds for the counts the pages quote), and
+ *     HistoryTest/runs/ and docs/features/ (names only, counted to confirm those bounds)
  *   - site/   (to confirm that a link to the published docs site points at a page that exists)
  *   - the repository tree (to confirm that a GitHub link points at a path that exists)
  * Outputs: a report on standard output; nothing is written.
@@ -35,6 +38,11 @@
  *     carry rel="noopener noreferrer".
  *   - CWE-345 / NIST SI-7: every page matches its SHA-256 in .generated.json and every media
  *     file matches its SHA-256 in the provenance manifest.
+ *   - CWE-345 (claims): the pages quote two counts as fixed lower bounds ("2,600+ test
+ *     runs"). The real run folders and feature pages are counted here, and a bound above
+ *     the real count fails, so the site can understate but never overstate. Every
+ *     "<number>+" label in the text of a published page must be one of those two bounds,
+ *     beside the thing it counts, so a page cannot quote a count that is not checked.
  *   - CWE-200 / CWE-532: no e-mail address, private network address or home-folder path in
  *     anything that is published.
  *   - CWE-693 / CWE-1021: the security headers in vercel.json are present and the policy has
@@ -53,6 +61,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { FLOORS } from '../src/facts.mjs';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = resolve(SITE, '..');
@@ -462,6 +472,46 @@ for (const name of ['inter-latin.woff2', 'space-grotesk-latin.woff2', 'LICENSE-i
   expect(existsSync(join(assetsDir, 'fonts', name)), `assets/fonts/${name}`, 'is missing. Run: node sites2/tools/vendor.mjs');
 }
 
+// ---------------------------------------------------------------- counts the pages quote (CWE-345)
+// SECURITY: a number on the site is a claim. The pages show the fixed lower bounds from src/facts.mjs as
+// "2,600+ test runs" and "220+ feature pages". Here the real folders are counted, and a bound that is higher
+// than the count fails, so the site can understate but never overstate. Only names are read, never file contents.
+const isCount = (n) => Number.isSafeInteger(n) && n > 0;
+const boundsOk = FLOORS !== null && typeof FLOORS === 'object' && isCount(FLOORS.testRuns) && isCount(FLOORS.featurePages);
+expect(boundsOk, 'src/facts.mjs', 'the lower bounds must be whole numbers above zero');
+// A run that is still being recorded has a working folder whose name starts with a dot; it is not a run yet.
+const runFolders = readdirSync(join(REPO, 'HistoryTest', 'runs'), { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).length;
+const featurePages = readdirSync(join(REPO, 'docs', 'features')).filter((name) => name.endsWith('.md')).length;
+/** How often each bound is quoted in the published pages, for the report. */
+const quoted = { runs: 0, features: 0 };
+/** Write a count of places in plain words: "1 time", "6 times". */
+const times = (n) => `${n} time${n === 1 ? '' : 's'}`;
+if (boundsOk) {
+  expect(FLOORS.testRuns <= runFolders, 'src/facts.mjs', `says ${FLOORS.testRuns} or more test runs, but HistoryTest/runs/ has ${runFolders}`);
+  expect(FLOORS.featurePages <= featurePages, 'src/facts.mjs', `says ${FLOORS.featurePages} or more feature pages, but docs/features/ has ${featurePages}`);
+  // SECURITY: read what the published pages really say, not what the templates meant. Every "<number>+" label
+  // in a page's text must be one of the two bounds and must stand beside the thing that bound counts, so a
+  // page edited by hand, or a new template line, cannot quote a count that nothing checks (CWE-345).
+  // A number that follows a dot (a version such as 3.11+) is not a count and is left alone.
+  const runsLabel = `${FLOORS.testRuns.toLocaleString('en-US')}+`;
+  const featuresLabel = `${FLOORS.featurePages.toLocaleString('en-US')}+`;
+  for (const [file, { doc }] of pages) {
+    for (const m of doc.text.matchAll(/(?<![\w.])\d[\d,]*\+/g)) {
+      // Tags are already stripped, so "<dt>2,600+</dt><dd>test runs" reads "2,600+test runs" here.
+      const after = doc.text.slice(m.index + m[0].length, m.index + m[0].length + 32);
+      if (/^\s*(?:test\s+)?runs\b/.test(after)) {
+        quoted.runs += 1;
+        expect(m[0] === runsLabel, file, `quotes ${m[0]} test runs, but the lower bound in src/facts.mjs is ${runsLabel}`);
+      } else if (/^\s*feature\s+pages\b/.test(after)) {
+        quoted.features += 1;
+        expect(m[0] === featuresLabel, file, `quotes ${m[0]} feature pages, but the lower bound in src/facts.mjs is ${featuresLabel}`);
+      } else {
+        expect(false, file, `quotes "${m[0]}" for something that has no lower bound in src/facts.mjs`);
+      }
+    }
+  }
+}
+
 // ---------------------------------------------------------------- host configuration (CWE-693, CWE-1021)
 const vercel = JSON.parse(readFileSync(join(SITE, 'vercel.json'), 'utf8'));
 const all = (vercel.headers || []).find((h) => h.source === '/(.*)');
@@ -496,6 +546,7 @@ const kib = (n) => `${Math.round(n / 1024).toLocaleString('en-US')} KiB`;
 const pageBytes = [...pages.values()].reduce((n, p) => n + Buffer.byteLength(p.html), 0);
 console.log(`check.mjs: ${pages.size} pages (${kib(pageBytes)}), media ${kib(mediaBytes)}, ${checks.toLocaleString('en-US')} checks`);
 console.log(`check.mjs: faintest text colour pair is ${worst.pair} at ${worst.ratio.toFixed(2)}:1 (4.5:1 needed)`);
+if (boundsOk) console.log(`check.mjs: the pages quote ${FLOORS.testRuns.toLocaleString('en-US')}+ test runs ${times(quoted.runs)} and ${FLOORS.featurePages.toLocaleString('en-US')}+ feature pages ${times(quoted.features)}; the repository has ${runFolders.toLocaleString('en-US')} and ${featurePages.toLocaleString('en-US')}`);
 if (failures.length) {
   for (const line of failures) console.error(`FAIL ${line}`);
   console.error(`check.mjs: ${failures.length} problem(s) found in ${relative(REPO, SITE)}/`);

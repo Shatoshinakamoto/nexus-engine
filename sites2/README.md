@@ -29,6 +29,7 @@ The server listens on this computer only and sends the same security headers the
 | Words, sections, layout | `src/pages/*.mjs`, `src/layout.mjs`, `src/lib.mjs` | `node sites2/tools/build.mjs` |
 | Colours, type, spacing | `assets/site.css` | nothing (it is served as it is) |
 | A picture, screenshot or sound clip | `src/media.json` | `python3 -I sites2/tools/media.py`, then the build |
+| The two counts the pages quote (test runs, feature pages) | `src/facts.mjs` | `node sites2/tools/build.mjs` |
 | Fonts | `tools/package.json` | `cd sites2/tools && npm ci --ignore-scripts && node vendor.mjs` |
 
 The HTML files (`index.html`, `models/index.html`, `desktop/index.html`, `404.html`) are generated and committed. Do
@@ -40,7 +41,7 @@ not edit them by hand: the check below notices.
 python3 -I sites2/tools/media.py --check   # media files match their sources and the test-run manifests
 node sites2/tools/build.mjs --check        # the committed pages match the templates
 node sites2/tools/check.mjs                # links, link allow-list, policy, contrast, provenance, headers
-node sites2/tools/test-check.mjs           # the checker refuses 44 kinds of broken site
+node sites2/tools/test-check.mjs           # the checker refuses 50 kinds of broken site
 node sites2/tools/test-browser.cjs         # real browser: 320 to 3440 px, keyboard, no scripts, reduced motion
 ```
 
@@ -55,7 +56,7 @@ sites2/
   assets/site.css, site.js, theme.js        the one style sheet and the two small scripts
   assets/fonts/                             Space Grotesk and Inter (OFL-1.1), with their licences
   assets/media/                             web copies of pictures, screenshots and clips + manifest.json
-  src/                                      page templates and the media list (not published)
+  src/                                      page templates, the media list and the two quoted counts (not published)
   tools/                                    build, check, serve, vendor, media, tests (not published)
   vercel.json                               response headers for the host; no build step, no automatic deployment
 ```

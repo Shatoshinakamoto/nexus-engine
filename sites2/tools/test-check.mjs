@@ -5,11 +5,15 @@
  *          that always prints "passed" is worse than none, so this test hands it one broken
  *          copy of the site after another (an inline script, a link to a host that is not
  *          allowed, a picture that was swapped, a weakened security header, ...) and fails
- *          unless every one is rejected with the expected message.
+ *          unless every one is rejected with the expected message. One more case guards a
+ *          fault that was found on 2026-12-22: the pages once quoted a live count of archived
+ *          test runs and went stale when other work added runs. The copied build.mjs is given
+ *          a repository with more test runs and feature pages and must still find the
+ *          committed pages up to date.
  *
  * Usage:   node sites2/tools/test-check.mjs
- * Exit codes: 0 the clean copy passed and every broken copy was refused; 1 otherwise;
- *             2 unknown argument.
+ * Exit codes: 0 the clean copy passed, every broken copy was refused and the build stayed
+ *             up to date in the grown repository; 1 otherwise; 2 unknown argument.
  *
  * How it works: it builds a scratch tree in the system temp folder. sites2/ is copied there
  *          (without node_modules); every other top-level entry of the repository is a
@@ -28,7 +32,8 @@
  *   - CWE-78: the child process is started without a shell, with a fixed argument list
  *     (the Node binary that runs this test, and the path of the copied checker).
  *   - CWE-59: the links in the scratch tree point at this repository only, and the test
- *     writes only inside its own copy of sites2/.
+ *     writes only inside its own scratch folder. A link is taken away with unlink, which
+ *     cannot remove what it points at.
  *   - NIST SSDF PW.8 / SA-11: negative tests for each security check (malicious input).
  *
  * Dependencies: Node.js 22 standard library only.
@@ -36,7 +41,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -187,6 +192,18 @@ const CASES = [
     apply: () => write('vercel.json', swap(read('vercel.json'), '"deploymentEnabled": false', '"deploymentEnabled": true')) },
   { name: 'automatic deployment setting removed', expect: 'git.deploymentEnabled must be false',
     apply: () => write('vercel.json', swap(read('vercel.json'), /\s*"git": \{ "deploymentEnabled": false \},/, '')) },
+  { name: 'more test runs claimed than the repository has', expect: 'or more test runs, but HistoryTest/runs/ has',
+    apply: () => write('src/facts.mjs', swap(read('src/facts.mjs'), /testRuns: \d+/, 'testRuns: 99999999')) },
+  { name: 'more feature pages claimed than the repository has', expect: 'or more feature pages, but docs/features/ has',
+    apply: () => write('src/facts.mjs', swap(read('src/facts.mjs'), /featurePages: \d+/, 'featurePages: 99999999')) },
+  { name: 'a claimed count that is not a whole number above zero', expect: 'the lower bounds must be whole numbers above zero',
+    apply: () => write('src/facts.mjs', swap(read('src/facts.mjs'), /testRuns: \d+/, 'testRuns: 0')) },
+  { name: 'a page quoting more test runs than the checked bound', expect: 'test runs, but the lower bound in src/facts.mjs is',
+    apply: () => editPage('index.html', (h) => swap(h, /<dt>[\d,]+\+<\/dt><dd>test runs/, '<dt>99,999+</dt><dd>test runs')) },
+  { name: 'a page quoting more feature pages than the checked bound', expect: 'feature pages, but the lower bound in src/facts.mjs is',
+    apply: () => editPage('index.html', (h) => swap(h, /<dt>[\d,]+\+<\/dt><dd>feature pages/, '<dt>99,999+</dt><dd>feature pages')) },
+  { name: 'a page quoting a count that nothing checks', expect: 'for something that has no lower bound in src/facts.mjs',
+    apply: () => editPage('index.html', (h) => swap(h, '<dd>test runs archived', '<dd>test runs and 40+ providers archived')) },
   { name: 'build tools no longer kept off the host', expect: '.vercelignore: must list tools',
     apply: () => write('.vercelignore', read('.vercelignore').split('\n').filter((l) => l.trim() !== 'tools').join('\n')) },
   { name: 'unexpected file in the site folder', expect: 'is not an expected file or folder',
@@ -219,11 +236,48 @@ try {
     console.log(`${ok ? 'PASS' : 'FAIL'}  refuses: ${c.name}`);
     if (!ok) { failed += 1; console.log(`      ${detail}`); }
   }
+
+  // Regression case (CWE-345, NIST CM-3): the committed pages must not depend on how many test runs or feature
+  // pages the repository has. Rebuild two folders of the scratch tree as real folders that hold links to
+  // everything the repository has plus extra entries, then ask the copied builder whether the pages are stale.
+  rmSync(copy, { recursive: true, force: true });
+  cpSync(SITE, copy, { recursive: true, filter: (src) => !src.includes(`${join('tools', 'node_modules')}`) });
+  let grownOk = false; let grownDetail = '';
+  try {
+    /**
+     * Replace a link of the scratch tree by a real folder whose entries link to the entries of the real one.
+     * @param {string[]} parts folder below the repository root, for example ['HistoryTest', 'runs']
+     * @returns {string} the new real folder inside the scratch tree
+     */
+    const grow = (parts) => {
+      // SECURITY: unlink removes the link itself and fails on a real folder, so the repository cannot be touched.
+      unlinkSync(join(scratch, parts[0]));
+      const real = join(REPO, ...parts);
+      const mine = join(scratch, ...parts);
+      mkdirSync(mine, { recursive: true });
+      for (const name of readdirSync(join(REPO, parts[0]))) if (name !== parts[1]) symlinkSync(join(REPO, parts[0], name), join(scratch, parts[0], name));
+      for (const name of readdirSync(real)) symlinkSync(join(real, name), join(mine, name));
+      return mine;
+    };
+    const runs = grow(['HistoryTest', 'runs']);
+    for (let i = 0; i < 150; i += 1) mkdirSync(join(runs, `2099-01-01_000000Z_extra_0000000-${i}`));
+    const features = grow(['docs', 'features']);
+    for (let i = 0; i < 15; i += 1) writeFileSync(join(features, `extra-page-${i}.md`), '# Extra page\n');
+    // SECURITY: no shell, fixed arguments (CWE-78).
+    const r = spawnSync(process.execPath, [join(copy, 'tools', 'build.mjs'), '--check'], { encoding: 'utf8', timeout: 60000 });
+    grownOk = r.status === 0 && `${r.stdout || ''}`.includes('files up to date');
+    if (!grownOk) grownDetail = `exit ${r.status}; got:\n${`${r.stdout || ''}${r.stderr || ''}`.split('\n').slice(0, 8).join('\n')}`;
+  } catch (err) {
+    grownDetail = `the case could not be set up: ${err.message}`;
+  }
+  console.log(`${grownOk ? 'PASS' : 'FAIL'}  the pages stay up to date when the repository gains 150 test runs and 15 feature pages`);
+  if (!grownOk) { failed += 1; console.log(`      ${grownDetail}`); }
 } finally {
   // SECURITY: remove the scratch tree (the links are removed, never what they point at).
   rmSync(scratch, { recursive: true, force: true });
 }
 
-const total = CASES.length + 1;
+// The unchanged copy, every broken copy, and the grown-repository case.
+const total = CASES.length + 2;
 console.log(`test-check.mjs: ${total - failed} of ${total} passed`);
 process.exit(failed ? 1 : 0);

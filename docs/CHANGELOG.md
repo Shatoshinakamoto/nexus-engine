@@ -29,13 +29,25 @@
   (`sites2/src/media.json`, `sites2/tools/media.py`, `sites2/assets/media/manifest.json`)
 - **Tools:** `build.mjs` (templates to committed HTML, `--check`), `check.mjs` (static policy, link, provenance,
   contrast and header checks), `serve.mjs` (loopback preview with the host's headers), `vendor.mjs` (two pinned
-  fonts), `test-check.mjs` (44 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
+  fonts), `test-check.mjs` (50 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
   3440 px, keyboard, both themes, no script, reduced motion). (`sites2/tools/`)
 - **Line endings:** `.gitattributes` keeps the text files in `sites2/` at LF in every checkout, because the checks
   compare SHA-256 digests of the committed pages. ([`files/gitattributes.md`](files/gitattributes.md))
 - **Host settings for a later preview:** strict content security policy with no outside source, `noindex`, no
   build step, and automatic Git deployments switched off (`git.deploymentEnabled: false`), so the prototype is only
   ever deployed on purpose. (`sites2/vercel.json`, `sites2/.vercelignore`)
+
+### Fixed
+- **The prototype's pages no longer depend on a live count.** `build.mjs` counted the folders in
+  `HistoryTest/runs/` and the pages in `docs/features/` when it built the pages. When other work archived the
+  2,700th test run (2026-12-22), `build.mjs --check` reported all committed pages as out of date although nothing
+  in `sites2/` had changed. The two numbers are now fixed lower bounds in `sites2/src/facts.mjs`. `check.mjs`
+  counts the real folders and fails if a bound is higher than the count, and it reads the published pages and
+  fails if a `<number>+` label is not one of the two bounds beside the thing it counts (CWE-345).
+  `test-check.mjs` has six new broken copies for this and one new case that rebuilds in a copy of the repository
+  with 150 more test runs and 15 more feature pages and expects the pages to stay up to date. The pages
+  themselves did not change ("2,600+" and "220+" as before).
+  (`sites2/src/facts.mjs`, `sites2/tools/build.mjs`, `sites2/tools/check.mjs`, `sites2/tools/test-check.mjs`)
 
 ### Documentation
 - New pages: [`features/sites2-prototype.md`](features/sites2-prototype.md),

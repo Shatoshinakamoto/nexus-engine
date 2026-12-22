@@ -51,6 +51,7 @@ flowchart LR
   H[HistoryTest/runs/*/manifest.json, RUN.md] -->|digest and verdict| B
   H --> C
   T[sites2/src/*.mjs templates] -->|build.mjs| C[index.html, models/, desktop/, 404.html + .generated.json]
+  F[sites2/src/facts.mjs fixed counts] --> C
   B --> C
   C -->|check.mjs, test-check.mjs, test-browser.cjs| D{all pass?}
   D -->|yes| E[commit; static files served as they are]
@@ -59,9 +60,10 @@ flowchart LR
 - **No framework and no build step on the host.** The pages are plain HTML written by `sites2/tools/build.mjs`
   from template functions in `sites2/src/` (JavaScript template literals; no template engine). The generated HTML
   is committed, as in `site/`.
-- **Deterministic output.** No clock, commit id or random value goes into a page. Counts that change often are
-  rounded down ("2,600+ test runs"). `build.mjs --check` can therefore prove the committed pages match the
-  templates, and `.generated.json` records each page's SHA-256.
+- **Deterministic output.** No clock, commit id or random value goes into a page, and nothing is counted when a
+  page is built. The two counts the pages quote ("2,600+ test runs", "220+ feature pages") are fixed lower
+  bounds kept in `sites2/src/facts.mjs` (see "Counts the pages quote" below). `build.mjs --check` can therefore
+  prove the committed pages match the templates, and `.generated.json` records each page's SHA-256.
 - **One style sheet, two small scripts.** `assets/site.css` holds the design tokens (a dark theme that matches the
   desktop app, and a light theme), a fluid type scale and every component. `assets/theme.js` applies a stored
   theme choice before the page paints. `assets/site.js` runs the phone menu, the theme switch, the numbered tabs,
@@ -74,6 +76,28 @@ flowchart LR
   and upright tablets.
 - **Brand drawing in code.** The pins around the hero screenshot and the closing ring are SVG drawn by
   `synapse()` and `halo()` in `sites2/src/lib.mjs` from a fixed seed, in the four colours of the NEXUS logo.
+
+### Counts the pages quote (`sites2/src/facts.mjs`)
+
+The home page and the footer quote two numbers about this repository. They are kept as fixed lower bounds in
+`sites2/src/facts.mjs`, read by `build.mjs` (which prints each as `<number>+`) and by `check.mjs` (which counts
+the real folders and fails if a bound is higher than the count, then reads the published pages and fails if a
+`<number>+` label there is not one of the two bounds beside the thing it counts). The first version counted the
+folders when the pages were built. Other work archives test runs all day, so on 2026-12-22, when the 2,700th run
+was archived, `build.mjs --check` reported every committed page as out of date although nothing in `sites2/` had
+changed.
+
+| Entry | Value | What it counts | Why it is there | Asked for by | Added |
+|---|---|---|---|---|---|
+| `testRuns` | 2600 | Run folders in `HistoryTest/runs/` (2,700 on the day it was set) | The "2,600+ archived test runs" line on the home page and in the footer | The prototype's evidence section (this thread's design) | 2026-12-22 |
+| `featurePages` | 220 | Markdown pages in `docs/features/` (224 on the day it was set) | The "220+ feature pages" line on the home page | The prototype's evidence section (this thread's design) | 2026-12-22 |
+
+To raise a bound: edit the number, run `node sites2/tools/build.mjs`, then the checks in section 4, and commit
+the file with the rebuilt pages. The last summary line of `check.mjs` prints both bounds beside the real counts.
+A bound must be a whole number above zero and must never be above the real count; whoever reviews the change
+approves it like any other change to the pages. Risk of getting it wrong: a bound that is too high would make
+the site claim more evidence than exists (CWE-345), which is why `check.mjs` refuses it; a bound that is too low
+only understates.
 
 ## 3. How it is secure
 
@@ -89,6 +113,8 @@ framing these pages, and a build tool fed a hostile path.
 | Third-party code or tracking | Fonts, pictures, sound, style and scripts are same-origin files. `connect-src 'none'`: a page cannot call any host. No analytics, no cookies | `vendor.mjs`, `vercel.json`, `test-browser.cjs` (fails on any request to another origin) | CWE-829, OWASP Top 10 A08, NIST SC-7, SA-9 |
 | A link that leaves for an unexpected place | Outbound links must start with one of four allow-listed prefixes, use https and carry `rel="noopener noreferrer"`. A look-alike host is refused | `src/layout.mjs` `LINKS`, `check.mjs` | CWE-601, CWE-1022 |
 | A claim that does not match the evidence | A test-run chip can only name a run that exists; its verdict is read from the run. A media file must match its recorded SHA-256, and a run artifact must match the run's own manifest | `build.mjs`, `media.py`, `check.mjs` | CWE-345, NIST SI-7, AU-10 |
+| A number on a page that the repository does not back | The two quoted counts are fixed lower bounds; `check.mjs` counts the real run folders and feature pages and fails if a bound is above the count or is not a whole number above zero, so the site can understate but not overstate. It also reads the published pages: every `<number>+` label must be one of the two bounds, beside the thing it counts | `src/facts.mjs`, `build.mjs`, `check.mjs` | CWE-345 |
+| Committed pages going out of date because of unrelated work | Nothing is counted at build time. `test-check.mjs` rebuilds in a copy of the repository that has 150 more test runs and 15 more feature pages and fails unless the pages are still up to date | `build.mjs`, `test-check.mjs` | NIST CM-3 |
 | A page or picture changed after review | `.generated.json` and `assets/media/manifest.json` hold SHA-256 digests; `check.mjs` recomputes them | `check.mjs` | CWE-494, NIST SI-7, CM-3 |
 | Clickjacking | `frame-ancestors 'none'` and `X-Frame-Options: DENY` | `vercel.json` | CWE-1021 |
 | Content sniffing, referrer leaks, downgrade | `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS, `Cross-Origin-Opener-Policy: same-origin`, a `Permissions-Policy` that switches off camera, microphone, location, payment and USB | `vercel.json` | CWE-693, NIST SC-8, SC-23 |
@@ -99,7 +125,7 @@ framing these pages, and a build tool fed a hostile path.
 | Stored theme value tampered with | Only the two strings `light` and `dark` are ever read from or written to storage | `assets/theme.js` | CWE-20 |
 | Prototype mistaken for the public site | `noindex, nofollow` in the header and in each page; the footer says "Prototype" | `vercel.json`, `src/layout.mjs` | NIST CM-3 |
 | Prototype published by accident on a Git push | `git.deploymentEnabled` is `false` in the host settings, and `check.mjs` fails if it is changed or removed | `vercel.json`, `check.mjs` | NIST CM-3 |
-| The checker itself going soft | `test-check.mjs` breaks a copy of the site 44 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
+| The checker itself going soft | `test-check.mjs` breaks a copy of the site 50 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
 
 Accessibility is treated as part of correctness (WCAG 2.2 AA): a skip link, landmarks, one `h1` per page, headings
 in order, text alternatives for every picture and a visible transcript for every sound clip, real `input
@@ -179,6 +205,14 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
   preview server sends them, not as Vercel does, and the `git.deploymentEnabled` setting has not been tried on a
   real project. Sizes from 320 to 3440 px were emulated in Chromium; Firefox,
   Safari, real phones and a screen-reader session with a person have not been tried.
+- **Three kinds of outside files can still make the pages out of date.** The recorded chat in
+  `site/content/transcripts/inject-chat*.json`, the desktop screenshots in `docs/screenshots/` and the `RUN.md`
+  verdict of each cited test run belong to other work. If one of them changes, `build.mjs --check` or
+  `media.py --check` reports the pages or media as out of date until they are rebuilt. That is intended: a page
+  must show what its source now says. These checks are not part of GitHub Actions, so they cannot turn other
+  work red; they are found the next time someone runs the checks in section 4.
+- **The quoted counts are lower bounds, kept by hand.** They stay true while the two folders only grow. If test
+  runs or feature pages were ever removed below a bound, `check.mjs` would fail until the bound is lowered.
 - **The look-alike-host check is a prefix test.** It is safe because every allow-listed prefix ends in `/` or is
   a full repository path; keep new entries that way.
 - **The sister-site links are a hand-kept list of three** (docs, P2P network, IDE). The live site now writes
@@ -193,6 +227,10 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
 | `build.mjs: evidence run not found in HistoryTest: ...` | A template cites a run folder that is not in `HistoryTest/runs/` | Correct the id, or archive the run first |
 | `build.mjs: no readable verdict in <run>/RUN.md` | The cited run has no `## Verdict:` line the build understands | Cite a run recorded with `scripts/history_test.py` |
 | `build.mjs --check` prints `stale: sites2/...` | A template or a cited run changed, or a page was edited by hand | `node sites2/tools/build.mjs` and commit the pages |
+| `build.mjs --check` prints `stale: sites2/...` after a merge, and nobody changed `sites2/` | An outside source changed: the recorded chat in `site/content/transcripts/`, or the verdict of a cited run | Rebuild and review the difference before committing it |
+| `check.mjs`: `says N or more test runs, but HistoryTest/runs/ has M` (or the same for feature pages) | A bound in `src/facts.mjs` is above the real count | Lower the bound to a number at or below the count, then rebuild |
+| `build.mjs: a lower bound in sites2/src/facts.mjs is not a whole number above zero` | A typo in `src/facts.mjs` | Write a whole number above zero |
+| `check.mjs`: `quotes "N+" for something that has no lower bound in src/facts.mjs` | New text on a page has a number followed by a plus sign, and nothing checks that number | Say it without the plus sign, or add a bound for it to `src/facts.mjs` and to the count check in `check.mjs` |
 | `check.mjs`: `does not match its SHA-256 in .generated.json` | A generated page was edited by hand | Change the template and rebuild |
 | `check.mjs`: `link to a place that is not on the allow-list` | A new outbound link | Use an existing destination, or add the prefix in `src/layout.mjs` and `tools/check.mjs` and record it in `files/sites2-link-allowlist.md` |
 | `media.py`: `... does not match the SHA-256 in the manifest of run ...` | The artifact is not the archived one | Do not publish it; find the right file or record a new run |

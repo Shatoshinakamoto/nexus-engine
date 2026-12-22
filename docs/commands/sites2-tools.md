@@ -38,13 +38,15 @@ Any other argument is refused (exit 2). Environment variables read: none.
 
 Exit codes: `0` pages written, or up to date with `--check`; `1` a page is stale (`--check`) or the build failed
 (the message names what was missing: an unknown media id, a test run that is not in `HistoryTest/`, a run with no
-readable verdict, or a recorded transcript that changed shape); `2` unknown argument.
+readable verdict, a recorded transcript that changed shape, or a count in `src/facts.mjs` that is not a whole
+number above zero); `2` unknown argument.
 
 Output: one line per file written with its size, then `build.mjs: 4 pages; N test runs cited`.
 
 Reads, all inside the repository: `sites2/src/`, `sites2/assets/media/manifest.json`,
-`HistoryTest/runs/<run>/RUN.md` for each cited run, `site/content/transcripts/inject-chat*.json`, and the file names
-in `docs/features/` and `HistoryTest/runs/` (counted and rounded down).
+`HistoryTest/runs/<run>/RUN.md` for each cited run and `site/content/transcripts/inject-chat*.json`. The two counts
+the pages quote come from `sites2/src/facts.mjs` as fixed lower bounds; nothing is counted when the pages are
+built, so the pages do not change when other work adds a test run or a feature page.
 
 ```bash
 node sites2/tools/build.mjs            # basic: write the pages
@@ -71,6 +73,7 @@ What it checks:
 | Assets | Scripts, styles, fonts, pictures and sound are same-origin files that exist; the style sheet has no `@import` and no remote `url()` | CWE-829 |
 | Scripts | `assets/*.js` do not use `eval`, `new Function`, `innerHTML`, `document.write`, `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, dynamic `import()` or cookies | CWE-79, CWE-95, CWE-918 |
 | Links | Internal links and `#fragment` targets exist and are published files. Outbound links start with an allow-listed prefix and carry `rel="noopener noreferrer"`. A docs-site link has a page behind it in `site/`. A GitHub `blob/main` or `tree/main` link points at a path in this repository | CWE-601, CWE-1022, CWE-22 |
+| Claims | The two counts the pages quote (`src/facts.mjs`) are whole numbers above zero and are not higher than the number of run folders in `HistoryTest/runs/` and of pages in `docs/features/` (names are counted, no file is read). Every `<number>+` label in the text of a published page is one of the two, beside the thing it counts (a number after a dot, such as a version, is left alone) | CWE-345 |
 | Integrity | Each page matches its SHA-256 in `.generated.json`; each media file matches its SHA-256 in the provenance manifest; no unrecorded file sits in `assets/media/` | CWE-345, CWE-494, NIST SI-7 |
 | Privacy | No e-mail address, private network address or home-folder path in pages, style sheet or scripts | CWE-200, CWE-532 |
 | Structure | One `h1`, no skipped heading level, unique ids, ARIA references resolve, balanced tags, title, description, `lang`, a viewport that allows zoom, `type="button"` on buttons | WCAG 2.2 1.3.1, 2.4.6, 4.1.2, 1.4.4 |
@@ -79,8 +82,9 @@ What it checks:
 | Host | `vercel.json` has every required header, the exact policy directives, no unsafe or wildcard source, HSTS of a year or more, `noindex`, automatic Git deployments off (`git.deploymentEnabled` is `false`), no rewrite, redirect, function or build command; `.vercelignore` keeps the build files off the host | CWE-693, CWE-1021, CWE-538, NIST CM-3 |
 | Layout of the folder | Nothing unexpected at the top level of `sites2/`; each page under 300 KiB | NIST CM-7 |
 
-Output: a two-line summary (pages, media size, number of checks, faintest colour pair) and `all checks passed`,
-or the list of failures on standard error.
+Output: a three-line summary (pages, media size and number of checks; the faintest colour pair; the two quoted
+counts, how often the pages quote each, and the real counts) and `all checks passed`, or the list of failures on
+standard error.
 
 ```bash
 node sites2/tools/check.mjs                                   # basic
@@ -166,9 +170,12 @@ node sites2/tools/test-browser.cjs [--json FILE] [--shots DIR]
 ```
 
 `test-check.mjs` takes no flags (exit 2 if one is given). It copies `sites2/` to a scratch folder made with
-`mkdtemp`, links the rest of the repository beside it, breaks the copy 44 different ways (one at a time) and runs
-the copied `check.mjs` on each. Exit codes: `0` the clean copy passed and every broken copy was refused with the
-expected message; `1` otherwise. The real `sites2/` is never written.
+`mkdtemp`, links the rest of the repository beside it, breaks the copy 50 different ways (one at a time) and runs
+the copied `check.mjs` on each. One more case gives the copied `build.mjs --check` a repository with 150 more test
+runs and 15 more feature pages (folders and files made in the scratch folder) and expects the committed pages to
+be reported as up to date. Exit codes: `0` the clean copy passed, every broken copy was refused with the expected
+message and the pages stayed up to date; `1` otherwise. The real `sites2/` and the rest of the repository are
+never written.
 
 `test-browser.cjs`:
 
