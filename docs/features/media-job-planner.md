@@ -313,24 +313,24 @@ To have the planner run real pictures, start the runtime with the hook and make 
 NEXUS_MEDIA_PLAN_HOOK=1 NEXUS_MEDIA_PLAN_ALLOW_SLICED=1 nexus-runtime serve
 ```
 
-A real answer for the request above with 16 GiB free (shortened):
+A real answer for the request above with 15 GiB free (shortened: numbers rounded, empty fields left out):
 
 ```json
 {
-  "verdict": "fits", "basis": "law", "mode": "cautious", "admit": true, "exact": true,
+  "verdict": "fits", "basis": "law", "mode": "cautious", "admit": true, "exact": true, "closeness": "identical",
   "job": {"engine": "sd-turbo", "width": 512, "height": 512, "frames": 1, "steps": 2, "decode": "banded"},
-  "cells": 4096, "need_bytes": 8727419904, "available_bytes": 17179869184,
-  "cautious_budget_bytes": 12025908428, "hard_wall_bytes": 15805479649,
-  "eta": {"load_s": 7.5, "encode_s": 0.7, "denoise_s": 15.3, "decode_s": 33.5,
-          "total_s": 57.0, "low_s": 38.0, "high_s": 85.5, "calibrated": false},
-  "reasons": ["16.0 GiB is free now; the cautious budget is 11.2 GiB and the hard wall is 14.7 GiB.",
-              "The job needs about 8.1 GiB of free memory including loading the engine (measured law with a 5 % margin).",
+  "cells": 4096, "need_bytes": 6241370040, "available_bytes": 16059715584,
+  "cautious_budget_bytes": 11241800908, "hard_wall_bytes": 14774938337,
+  "eta": {"load_s": 6.4, "encode_s": 0.7, "denoise_s": 16.2, "decode_s": 34.0,
+          "total_s": 57.3, "low_s": 38.2, "high_s": 85.9, "calibrated": false},
+  "reasons": ["15.0 GiB is free now; the cautious budget is 10.5 GiB and the hard wall is 13.8 GiB.",
+              "The job needs about 5.8 GiB of free memory including loading the engine (measured law with a 5 % margin).",
               "No job this large has finished on this machine yet, so the answer rests on the measured law."]
 }
 ```
 
-The same picture really took 52.0 s on that machine (7.5 s of it loading), and the process peaked at 7.74 GiB
-while loading and at 5.55 GiB while making the picture.
+The same picture, measured on that machine, took 59.5 s (6.8 s of it loading). The process peaked at 5.01 GiB while
+loading and at 5.54 GiB while making the picture.
 
 Errors: 400 for a body that does not parse or a job outside the limits, 401 without the management token when
 one is configured, 403 for a call from another web origin, 404 when the route is off.
