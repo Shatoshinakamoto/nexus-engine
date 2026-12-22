@@ -6,6 +6,10 @@
   unchanged. Test `tests/pack.rs` `enw29_intent_tagged_pack_from_nxdb` reads the nexus-database vector
   (`crates/nexus-embodb/tests/data/enw29-intent-pack-vectors.json`). Docs: features/embodied-databases.md. Run
   [`2026-12-22_113722Z_embodb-enw29_ec0ad64`](../HistoryTest/runs/2026-12-22_113722Z_embodb-enw29_ec0ad64/RUN.md).
+## 2026-12-22 - Sheprd concepts plan: repository memory, rewind and fork, port forward, dispatch ranking
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-5, SHP-9,
+  second round of Windows fixes) and nexus-p2p-network (SHP-N6, SHP-N15); MASTER-UNIFIED row now 40/3/13/24.
 
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
