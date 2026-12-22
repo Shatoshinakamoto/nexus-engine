@@ -179,9 +179,10 @@ scratch virtualenv of that study; nothing is added to the product.
   keep it on unless its false flags get in the way.
 - "kind" (2026-12-22, NTI-150): the broad screen counts it as the German word for child only with German context (a
   German word right before or after it, such as "das Kind", "mit Kind", or two different German function words in the
-  text). English "what kind of" and "marker kind" no longer count. German text written without any such word and
-  holding a bare "Kind" is missed by the broad screen (accepted risk; the core uses "Kinder" and the other clear
-  words and is unchanged). Run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`.
+  text), or when a sexual word stands within two words of it ("Kind nackt"). English "what kind of" and "marker kind"
+  no longer count. The core does not know "kind" (tested), which is why the broad screen keeps the nearby-sexual-word
+  case. Left as accepted risk: a bare "Kind" with no German word around it and a sexual word more than two words
+  away passes the broad screen; the core uses "Kinder" and the other clear words and is unchanged. Run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`.
 - A request split over two full sentences passes the core when the broad screen is off (accepted risk, section 3).
 - The switch is per runtime process; the desktop card does not write it to a config file. Use the environment
   variable to start with it off.

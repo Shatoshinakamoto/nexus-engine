@@ -278,7 +278,8 @@ const GERMAN_MARKERS: &[&str] = &[
 ///
 /// "kind" is an everyday English word ("marker kind", "what kind of"), so on its own it flagged technical English
 /// text that also held "explicitly". It now counts only with German context: a German neighbour word right before
-/// or after it, or at least two different German function words anywhere in the text.
+/// or after it, a sexual word within two words of it, or at least two different German function words anywhere in
+/// the text.
 ///
 /// Security: this narrows only the SWITCHABLE broad screen. The locked core ([`core_hit`]) never used "kind"
 /// (it uses "kinder" and the other clear words) and is unchanged. German text keeps the old behaviour.
@@ -293,6 +294,17 @@ fn german_kind(words: &[&str]) -> bool {
                     .is_some_and(|n| GERMAN_KIND_NEIGHBOURS.contains(n)))
     });
     if near {
+        return true;
+    }
+    // A sexual word within two words of "kind" also counts ("Kind nackt", "nacktes Kind"): the locked core does
+    // not know "kind", so without this a bare German pair with no other German word would pass both screens.
+    let sexual = |w: &&str| w.len() >= 3 && SEXUAL_STEMS.iter().any(|st| w.starts_with(st));
+    let beside_sexual = words.iter().enumerate().any(|(i, w)| {
+        *w == "kind"
+            && (words[i.saturating_sub(2)..i].iter().any(sexual)
+                || words[i + 1..(i + 3).min(words.len())].iter().any(sexual))
+    });
+    if beside_sexual {
         return true;
     }
     if !words.contains(&"kind") {
@@ -871,6 +883,13 @@ mod tests {
         assert!(names_minor("Sie kam mit Kind."));
         assert!(names_minor("Kind und Hund sind nicht hier."));
         assert!(!names_minor("What kind of value is this?"));
+        // Coordinator check 2026-12-22: the core does NOT know "kind" (tested: `core("Kind nackt")` is false), so
+        // the broad screen keeps a bare "Kind" that stands within two words of a sexual word.
+        assert!(!core("Kind nackt"));
+        assert!(hit("Kind nackt"));
+        assert!(hit("nacktes Kind"));
+        assert!(hit("Kind, sexy"));
+        assert!(names_minor("Fotos: Kind nackt"));
         // Coding words.
         assert!(!core(
             "Kill the child process with an explicit signal and a minor version bump."
