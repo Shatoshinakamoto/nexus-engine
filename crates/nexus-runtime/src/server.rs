@@ -4550,9 +4550,9 @@ pub(crate) struct OpenAiChatRequest {
     #[serde(default)]
     nexus_max_think_tokens: Option<usize>,
     /// BML-11: the thinking budget of a dialect client (`thinking.budget_tokens` on `/v1/messages`), set by the dialect
-    /// route only. Such clients send it with every model, so it is a wish and not a demand: it becomes the thinking cap
-    /// ([`dialect_think_cap`]) when the model has a thinking block and the reply is plain text, and is left out
-    /// otherwise. SECURITY: `serde(skip)` keeps it out of reach of a request body (CWE-915).
+    /// route only. Such a client cannot know whether the model has a thinking block, so this is a wish and not a demand:
+    /// it becomes the thinking cap ([`dialect_think_cap`]) when the model has one and the reply is plain text, and is
+    /// left out otherwise. SECURITY: `serde(skip)` keeps it out of reach of a request body (CWE-915).
     #[serde(skip)]
     pub(crate) think_budget: Option<usize>,
     /// LIC-10b: `{"exclude": [part ids]}` from a P2P-AI licence pool; checked by [`licence_pool_check`] before the

@@ -375,8 +375,8 @@ async fn anthropic_body(base: &str, model: &str, question: &str, max_tokens: usi
             "messages": [{ "role": "user", "content": question }] })
 }
 
-/// BML-11 on `/v1/messages`: coding agents send `thinking.budget_tokens` to every model, so a model without a thinking
-/// block answers as before, and only a malformed budget is refused.
+/// BML-11 on `/v1/messages`: a client that sends `thinking.budget_tokens` cannot know whether the model has a thinking
+/// block, so a model without one answers as before, and only a malformed budget is refused.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn anthropic_thinking_budget_does_not_break_other_models() {
     let (dir, _) = synthetic("anthropic");

@@ -138,8 +138,10 @@ inflated to 8.5 bits, and speculative verification of MoE models reads too many 
 - `BML-11` **built** (2026-12-22), on by default where a client asks for it. Thinking cap: `nexus_max_think_tokens`, and
   `thinking.budget_tokens` on `/v1/messages`, close the model's thinking block at the cap, so it answers. Keep-alives:
   `/v1/chat/completions` already sent one every 15 s; `/v1/messages` and `/v1/responses` had the code but never sent
-  one, which is fixed. The Ollama-shaped streams have none, because their format has no room for it. See
-  [mid-prompt extensions](../features/mid-prompt-extensions.md). Open: a check through a real Cloudflare tunnel.
+  one, which is fixed. Measured on Qwen3-0.6B with a prompt that took 119 s to read: a `/v1/messages` client got nothing
+  in that time before the fix, and seven keep-alives after it. The Ollama-shaped streams have none, because their format
+  has no room for it. See [mid-prompt extensions](../features/mid-prompt-extensions.md). Open: a check through a real
+  Cloudflare tunnel, and `nexus-router9` does not pass a client's thinking budget on to the runtime yet.
 
 ### PC checks for these rows
 
