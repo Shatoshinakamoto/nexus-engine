@@ -876,9 +876,9 @@ mod tests {
         assert_eq!(sel.quick_set().n_items, 30);
         let (mut irt_err, mut plain_err) = (0.0, 0.0);
         let mut r = XorShift(99);
-        for m in 50..70 {
-            let truth = w.y[m].iter().sum::<f64>() / 300.0;
-            let ys: Vec<f64> = sel.indices.iter().map(|i| w.y[m][*i as usize]).collect();
+        for row in &w.y[50..70] {
+            let truth = row.iter().sum::<f64>() / 300.0;
+            let ys: Vec<f64> = sel.indices.iter().map(|i| row[*i as usize]).collect();
             let e = estimate(&f, &sel, &ys).unwrap();
             irt_err += (e.full_score - truth).abs();
             // Baseline: plain mean of 30 random items.
@@ -887,7 +887,7 @@ mod tests {
                 let j = i + (r.next() * (300 - i) as f64) as usize;
                 pick.swap(i, j);
             }
-            plain_err += (pick[..30].iter().map(|i| w.y[m][*i]).sum::<f64>() / 30.0 - truth).abs();
+            plain_err += (pick[..30].iter().map(|i| row[*i]).sum::<f64>() / 30.0 - truth).abs();
         }
         let (irt_err, plain_err) = (irt_err / 20.0, plain_err / 20.0);
         eprintln!("quick 30/300: IRT mean abs error {irt_err:.4}, 30 random items {plain_err:.4}");
@@ -928,8 +928,8 @@ mod tests {
         let w = world(30, 80, 5);
         let mut resp = Responses::new();
         let ms = resp.entry(set(80)).or_default();
-        for m in 0..30 {
-            ms.insert(format!("m{m:03}"), w.y[m].clone());
+        for (m, row) in w.y.iter().enumerate().take(30) {
+            ms.insert(format!("m{m:03}"), row.clone());
         }
         let reg = Registry::builtin();
         let axis = reg.get("gsm8k").unwrap().axis.clone();
