@@ -432,6 +432,74 @@ pub struct Report {
     /// Share of counted weight that is imported, in thousandths ("62 % imported").
     pub imported_milli: u32,
     pub bootstrap_rounds: u32,
+    /// Value view (NBS-12, plan 6.9 and 10): score per GiB of memory and speed, from the counted runs that carried
+    /// usage facts. Shown and sortable, never part of any score.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value: Option<ValueView>,
+}
+
+/// Score set against what it costs to run (plan 6.9: "a value view divides type score by memory or by cost").
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ValueView {
+    /// The type score used: the best firm (non-provisional) type, else the best type.
+    pub signature: String,
+    pub score: u32,
+    /// Hardware classes of the runs (speed is only comparable within one class).
+    pub hardware: Vec<String>,
+    /// Largest peak memory among the runs, MiB.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub peak_memory_mib: Option<u64>,
+    /// Type score points per GiB of that peak memory, one decimal.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub score_per_gib: Option<f64>,
+    /// Median generated tokens per second over the runs.
+    pub tokens_per_second: f64,
+    /// Median generated tokens per solved item over the runs that report it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tokens_per_solved: Option<f64>,
+}
+
+fn median(v: &mut [f64]) -> Option<f64> {
+    if v.is_empty() {
+        return None;
+    }
+    v.sort_by(f64::total_cmp);
+    let n = v.len();
+    Some(if n % 2 == 1 {
+        v[n / 2]
+    } else {
+        (v[n / 2 - 1] + v[n / 2]) / 2.0
+    })
+}
+
+/// Builds the value view from the chosen benchmarks' usage; `None` without any usage or type score.
+fn value_view(benchmarks: &[BenchmarkScore], types: &[TypeScore]) -> Option<ValueView> {
+    let used: Vec<&UsageView> = benchmarks.iter().filter_map(|b| b.usage.as_ref()).collect();
+    if used.is_empty() {
+        return None;
+    }
+    let t = types
+        .iter()
+        .filter(|t| !t.provisional)
+        .max_by_key(|t| t.score)
+        .or_else(|| types.iter().max_by_key(|t| t.score))?;
+    let peak = used.iter().filter_map(|u| u.peak_memory_mib).max();
+    // SECURITY: peak memory is checked > 0 by the record checks; guard the division again (CWE-369).
+    let per_gib = peak
+        .filter(|m| *m > 0)
+        .map(|m| (f64::from(t.score) / (m as f64 / 1024.0) * 10.0).round() / 10.0);
+    let mut tps: Vec<f64> = used.iter().map(|u| u.tokens_per_second).collect();
+    let mut solved: Vec<f64> = used.iter().filter_map(|u| u.tokens_per_solved).collect();
+    let hardware: BTreeSet<String> = used.iter().map(|u| u.hardware.clone()).collect();
+    Some(ValueView {
+        signature: t.signature.clone(),
+        score: t.score,
+        hardware: hardware.into_iter().collect(),
+        peak_memory_mib: peak,
+        score_per_gib: per_gib,
+        tokens_per_second: median(&mut tps)?,
+        tokens_per_solved: median(&mut solved),
+    })
 }
 
 /// Picks the observation that counts for each benchmark: highest trust, then most items, then the smallest source
@@ -776,6 +844,7 @@ pub fn score_model(
     }
 
     let names: BTreeSet<String> = obs.iter().map(|o| o.model_name.clone()).collect();
+    let value = value_view(&benchmarks, &types);
     Ok(Report {
         model: model.to_string(),
         names: names.into_iter().collect(),
@@ -794,6 +863,7 @@ pub fn score_model(
             0
         },
         bootstrap_rounds: rounds,
+        value,
     })
 }
 

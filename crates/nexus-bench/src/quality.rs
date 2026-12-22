@@ -662,6 +662,7 @@ mod tests {
             peak: None,
             imported_milli: 0,
             bootstrap_rounds: 0,
+            value: None,
         };
         let sat: Vec<Report> = (0..20)
             .map(|i| report(&format!("m{i}"), 0.5 + f64::from(i) * 0.025))

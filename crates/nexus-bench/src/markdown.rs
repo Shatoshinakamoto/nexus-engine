@@ -178,6 +178,21 @@ pub fn block(reg: &Registry, r: &Report, nearest: &[&Report]) -> String {
             ));
         }
         s.push('\n');
+        if let Some(v) = &r.value {
+            // Value view (NBS-12): score against memory and speed, never part of the score.
+            s.push_str(&format!(
+                "Value: type score {} ({}){}, median {:.1} tokens per second on {}.\n\n",
+                v.score,
+                esc(&v.signature, 16),
+                match (v.score_per_gib, v.peak_memory_mib) {
+                    (Some(g), Some(m)) =>
+                        format!(" = {g:.1} points per GiB of peak memory ({m} MiB)"),
+                    _ => String::new(),
+                },
+                v.tokens_per_second,
+                esc(&v.hardware.join(", "), 96)
+            ));
+        }
     }
     if !nearest.is_empty() {
         s.push_str("### Compared with the nearest models\n\n| Model | Universal | Peak | Best type score |\n|---|---|---|---|\n");
@@ -357,6 +372,21 @@ mod tests {
         let md = block(&reg, &with, &[]);
         assert!(md.contains("Speed and usage"), "{md}");
         assert!(md.contains("| 200.0 | 240 | 480 | 120 s |"), "{md}");
+        let v = with.value.as_ref().unwrap();
+        assert_eq!(v.peak_memory_mib, Some(900));
+        let want = (f64::from(v.score) / (900.0 / 1024.0) * 10.0).round() / 10.0;
+        assert_eq!(v.score_per_gib, Some(want));
+        assert!((v.tokens_per_second - 200.0).abs() < 1e-9);
+        assert_eq!(v.tokens_per_solved, Some(480.0));
+        assert!(
+            md.contains("points per GiB of peak memory (900 MiB)"),
+            "{md}"
+        );
+        assert!(
+            md.contains("cpu|&lt;b&gt;x&lt;/b&gt;") || !md.contains("<b>"),
+            "{md}"
+        );
+        assert!(without.value.is_none());
         assert!(!md.contains("<b>"), "{md}");
         assert!(!block(&reg, &without, &[]).contains("Speed and usage"));
         // Nothing solved: no tokens-per-solved figure.
