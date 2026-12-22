@@ -7,6 +7,8 @@
   text carried into a fork, and two tests that failed on Windows only. New checks SHP-PC-6 (IDE window) and
   SHP-PC-N1 (fleet log keeper) are listed as not run. The row SHP-N1 and the build log now describe the node's
   fleet log keeper. Counts unchanged (40 rows: 3 done, 13 partly built, 24 open). Docs only in this repository.
+- Run: [docs checks](../HistoryTest/runs/2026-12-22_133602Z_docs_851cf8d/RUN.md): roadmap inventory passed, 6 of
+  6 docs tests passed.
 
 ## 2026-12-22 - Evidence lines from signed benchmark results, for records kept elsewhere (NBS-48, first half)
 
