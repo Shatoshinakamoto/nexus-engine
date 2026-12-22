@@ -145,6 +145,8 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Benchmark records between peers without a gateway (NBS-34)](../features/benchmark-record-swarm.md)
 - [`nbs_bench_swarm_routes.sh`: benchmark record routes in the real runtime](../commands/nbs-bench-swarm-routes.md)
 - [`nbs_local_pick_check.sh`: smallest installed model that meets a minimum score](../commands/nbs-local-pick-check.md)
+- [`csh_fit_check.sh`: adapter fit grades and search filters on a real runtime](../commands/csh-fit-check.md)
+- [`csh_hub_check.sh`: the community hub client against a real hub](../commands/csh-hub-check.md)
 - [`nbs_runtime_pick_routes.sh`: the runtime's model pick by minimum score](../commands/nbs-runtime-pick-routes.md)
 - [Benchmark archive (`HistoryTest/benchmarks/`): full reports, metrics and zipped raw data per benchmark](../features/benchmark-archive.md)
 - [Drive safeguards for sliced and larger-than-RAM models: the drive slowdown issue and the `storage_*` switches](../features/drive-safeguards.md)
@@ -506,6 +508,7 @@ Per-file references for the registry manifests, header fixtures, schemas, allowl
 - [Fit cards (`nexus-fit-card-v1`)](../files/fit-cards.md)
 - [Share package format (`nexus-share-v1`)](../files/share-package-format.md)
 - [Community hub files](../files/share-hub-files.md)
+- [Fit check files](../files/share-fit-files.md)
 - [Distillation and LoRA job records](../files/distil-record-formats.md)
 - [E2E tracked-file exceptions](../files/e2e-tracked-file-exceptions.md)
 

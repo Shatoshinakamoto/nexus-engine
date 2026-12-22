@@ -224,7 +224,7 @@ pub const PROXY_ACTIONS: [&str; 54] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 181] = [
+pub const RUNTIME_ACTIONS: [&str; 183] = [
     "health",
     "models",
     "safeguardsGet",
@@ -337,6 +337,8 @@ pub const RUNTIME_ACTIONS: [&str; 181] = [
     "shareFetch",
     "shareSearch",
     "shareManifest",
+    "shareFit",
+    "shareFitHash",
     "shareList",
     // NBS-47: read-only pick of the smallest installed model that meets a minimum score here.
     "benchPick",

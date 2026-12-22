@@ -1,3 +1,42 @@
+## 2026-12-22 - Community hub: fit grades and the full search in the desktop (CSH-44, CSH-45, CSH-32)
+
+### Added
+- Runtime routes `GET` and `POST /v1/nexus/swarm/share/fit` (`crates/nexus-runtime/src/share_fit.rs`): a listed LoRA
+  adapter is graded against every model in the models folder with the rules of `nexus_share::fit`, best grade first,
+  each with its plain reason. Only model headers are read. The POST reads one chosen model file once for its SHA-256
+  (the only way to tell "Made for this model" from "Compatible variant"), remembers it in the owner-only file
+  `swarm/share/model-hashes.json` and answers the new grade. An optional `swarm/share/lineage.json` is used for
+  "Same weights, other format".
+- `GET /v1/nexus/swarm/share/search` takes the filters that were command line only: `licence`, `max_bytes`,
+  `latest`, `pq`, `publisher`, `min_score`, `score_type`, `min_type_score`, `bench_verified`, `sort` and
+  `fits=mine` (only adapters whose stated base family or base file is among the installed models; with no models the
+  answer is empty).
+- `nexus_share::index::SortBy::Smallest` and `nexus-share search --sort smallest`: smallest signed package first
+  (CSH-32, the sort half; the score floor already existed).
+- NEXUS Desktop, Swarm page, Community card: "Check against my models" on every adapter listing
+  (`claude-ui/src/components/ShareFit.tsx`, `src/lib/shareFit.ts`) with grade badges, reasons and "Check for an exact
+  match (reads the whole file once)"; "More filters" with the fit switch, sort, largest size, licence, smallest score,
+  post-quantum only and older versions. The closed button says how many filters are set. Bridge actions `shareFit`
+  (read-only) and `shareFitHash` in the TypeScript and Rust tables (183 runtime actions), demo answers in the mock
+  bridge.
+- `scripts/real/csh_fit_check.sh`: a real runtime, 46 checks, 50 with a real GGUF header
+  ([commands/csh-fit-check.md](commands/csh-fit-check.md)). New pages
+  [files/share-fit-files.md](files/share-fit-files.md) and, closing an older gap,
+  [commands/csh-hub-check.md](commands/csh-hub-check.md). Feature page section 4c.
+- Browser check (`claude-ui/tests/ui-smoke.mjs`): five steps per theme for the filters and the fit list.
+
+### Fixed
+- Found in review before release: the one-job hashing lock was freed by the request handler, so an app that
+  disconnected while a model was being read left it taken until the runtime restarted. The lock now travels with
+  the job (`HashingJob`). Reproduced on a real runtime with the old code, covered by step 3b of the gate and a unit
+  test.
+- The model file is opened without following a link, and the open file must be the listed one (regular file, same
+  size and change time) before and after reading.
+- The first switch under "More filters" sat too close to the buttons above it (WCAG 2.2 SC 2.5.8, found by the
+  axe-core step of the browser check).
+
+Test records: section 8 of [features/community-sharing-hub.md](features/community-sharing-hub.md).
+
 ## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
 
 ### Added

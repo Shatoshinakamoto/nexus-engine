@@ -195,6 +195,9 @@ export function demoLineDiff(oldText: string, newText: string): { added: number;
 }
 
 const DEMO_SHARE_CID = "bafkreifcf7j3ayrohui6g62ge63t2yoj4jvjoiofsjeqr7f5c27pmauxmq";
+/** Demo adapter listing (CSH-44) and whether its first demo model was "hashed" in this session. */
+const DEMO_LORA_CID = "bafkreigh2akiscaildcqabsyg3dfr6chu3fgpregiymsck7e7aqa4s52zy";
+let demoFitHashed = false;
 
 export function createMockBridge(): Bridge {
   let tuningState: Record<string, unknown> = { ...TUNING_DEFAULTS };
@@ -998,11 +1001,11 @@ export function createMockBridge(): Bridge {
         demoHub.last = { job: "sync", state: "done", result: { added: 2, known: 0, refused: 0, revoked: 0, more: false } };
         return ok({ ok: true, started: true });
       // Demo listing (made up), so the preview card and its buttons can be looked at without a runtime.
-      case "shareSearch":
-        return ok({
-          ok: true,
-          running: false,
-          listings: [
+      case "shareSearch": {
+        const f = (body ?? {}) as { kind?: string; fits?: string };
+        // The demo honours the kind and "fits my models", so the filters can be tried without a runtime.
+        const wanted = f.fits === "mine" ? "lora" : f.kind;
+        const all = [
             {
               cid: DEMO_SHARE_CID, publisher: "ab".repeat(32), pq: true, name: "sql-helper", version: "1.2.0", kind: "skill",
               title: "SQL helper", summary: "Writes careful SQL and explains each query.", licence: "MIT", bytes: 20480,
@@ -1016,8 +1019,35 @@ export function createMockBridge(): Bridge {
               categories: ["packs"], tags: ["embodied"],
               commons: { score: 596, ok_votes: 9, fail_votes: 1, warning: false },
             },
+            {
+              cid: DEMO_LORA_CID, publisher: "ef".repeat(32), pq: true, name: "sql-adapter", version: "1.0.0", kind: "lora",
+              title: "SQL adapter", summary: "A small adapter that makes the demo model better at SQL.", licence: "Apache-2.0", bytes: 9437184,
+              family: "qwen2", mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-22T08:00:00Z",
+              categories: ["adapters/sql"], tags: ["sql"],
+            },
+        ];
+        return ok({ ok: true, running: false, listings: wanted ? all.filter((l) => l.kind === wanted) : all });
+      }
+      // CSH-44 demo: one adapter graded against three made-up models; "exact match" turns the first one into Exact.
+      case "shareFit":
+        return ok({
+          ok: true,
+          adapter: { format: "nxu", rank: 16, targets: 48, base: { name: "demo-small-0.5b", family: "qwen2", architecture: "qwen2", sha256: "12".repeat(32) } },
+          models: [
+            { name: "demo-small-0.5b-q4", file: "demo-small-0.5b-q4.gguf", bytes: 491400032, format: "gguf", family: "qwen2", grade: demoFitHashed ? "exact" : "compatible_variant", label: "", reason: demoFitHashed ? "trained on this exact file" : "every changed layer exists with the same sizes; this may be a different fine-tune, so results can differ", one_click: true, hashed: demoFitHashed, hash_helps: !demoFitHashed },
+            { name: "demo-mid-1.5b-q4", file: "demo-mid-1.5b-q4.gguf", bytes: 1117320736, format: "gguf", family: "qwen2", grade: "incompatible", label: "", reason: "layer blk.0.attn_q is 1536x1536 in the model but 896x896 in the adapter", one_click: false, hashed: false, hash_helps: false },
+            { name: "demo-other", file: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: false, hash_helps: true },
           ],
+          more: false,
         });
+      case "shareFitHash": {
+        const m = String((body as { model?: unknown } | undefined)?.model ?? "");
+        if (m === "demo-small-0.5b-q4.gguf") {
+          demoFitHashed = true;
+          return ok({ ok: true, model: { name: "demo-small-0.5b-q4", file: m, bytes: 491400032, format: "gguf", family: "qwen2", grade: "exact", label: "", reason: "trained on this exact file", one_click: true, hashed: true, hash_helps: false } });
+        }
+        return ok({ ok: true, model: { name: "demo-other", file: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: true, hash_helps: false } });
+      }
       case "shareManifest":
         return ok({ ok: true, manifest: "{}", preview: { markdown: "# SQL helper\n\nAsk for a query in plain words.", generated: false, truncated: false } });
       case "swarmSettingsGet":

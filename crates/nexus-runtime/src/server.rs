@@ -1544,6 +1544,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     // SECURITY: CSH-10 community search and listing manifests show what this node seeds and installed (CWE-200).
     "/v1/nexus/swarm/share/search",
     "/v1/nexus/swarm/share/manifest",
+    // SECURITY: CSH-44 fit grades name the models installed here (CWE-200).
+    "/v1/nexus/swarm/share/fit",
     // SECURITY: CSH-20/21 IPFS status shows the person's gateways, Kubo and pinning service (CWE-200).
     "/v1/nexus/swarm/share/ipfs/status",
     // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
@@ -3763,6 +3765,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/share/manifest",
             get(crate::share_routes::handle_manifest),
+        )
+        // CSH-44: how a listed adapter fits the installed models; the POST hashes one model the person chose.
+        .route(
+            "/v1/nexus/swarm/share/fit",
+            get(crate::share_fit::handle_fit_get).post(crate::share_fit::handle_fit_post),
         )
         .route(
             "/v1/nexus/swarm/share/list",
@@ -14377,6 +14384,7 @@ mod tests {
             "/v1/nexus/swarm/share/fetch",
             "/v1/nexus/swarm/share/list",
             "/v1/nexus/swarm/share/pack",
+            "/v1/nexus/swarm/share/fit",
             "/v1/nexus/swarm/share/ipfs/fetch",
             "/v1/nexus/swarm/share/ipfs/pin",
             "/v1/nexus/swarm/share/hub/settings",

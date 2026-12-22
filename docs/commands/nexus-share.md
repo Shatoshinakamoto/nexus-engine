@@ -37,7 +37,7 @@ nexus-share recruit --manifest FILE... [--lease FILE]... [--away FILE]... [--see
 FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [--base SHA256]...
          [--fits-model PATH]... [--max-bytes N] [--publisher KEY]... [--pq-only] [--mature] [--latest]
          [--min-score N] [--type SIG [--min-type-score N]] [--bench-verified]
-         [--sort newest|score|type|value] [--limit N] [--offset N]
+         [--sort newest|score|type|value|smallest] [--limit N] [--offset N]
 ```
 
 ## Commands and flags
@@ -85,7 +85,7 @@ FILTERS: [--kind K] [--category C] [--tag T] [--licence SPDX] [--family F]... [-
 | `--min-score` | integer 0..1000 | none | Only listings whose Universal Score is at least N | range-checked, bound |
 | `--type` / `--min-type-score` | signature (`t2t`, `t2i`, ...) / integer 0..1000 | none / 0 | Only listings with a score for this model type, at least N; `--min-type-score` needs `--type` | slug allow-list, bound |
 | `--bench-verified` | - | off | Only listings with a Universal Score from network-verified results alone (not the publisher MFA badge) | |
-| `--sort` | `newest`, `score`, `type`, `value` | `newest` (best text match first with search text) | Order by Universal Score, by the `--type` score, or by score per GiB of peak memory; unscored listings last | `type` needs `--type` |
+| `--sort` | `newest`, `score`, `type`, `value`, `smallest` | `newest` (best text match first with search text) | Order by Universal Score, by the `--type` score, or by score per GiB of peak memory; unscored listings last. `smallest` orders by the signed package size, smallest first (CSH-32) | `type` needs `--type` |
 | `--limit` / `--offset` | integers | 50 / 0 | Paging; limit capped at 200 | |
 | `show` | manifest CID | - | Prints the stored manifest | |
 | `snapshot` | - | - | Writes signed pages `page-0001.json`... of the matching listings to a new folder | signs with your key |
@@ -126,6 +126,8 @@ nexus-share fit --manifest pkg/manifest.json --model ~/models/qwen2.5-0.5b-instr
 nexus-bench export ./records --out scores.json
 nexus-share index-scores scores.json --index ~/.nexus/share/index.sqlite
 nexus-share search --index ~/.nexus/share/index.sqlite --kind model --type t2t --min-type-score 600 --sort type
+# Common: the smallest listed adapters first (CSH-32).
+nexus-share search --index ~/.nexus/share/index.sqlite --kind lora --sort smallest
 # Advanced: publish a quorum with a hybrid signature, then install it on another machine.
 nexus-share pack ./council --out ./council-pkg --kind quorum --name review-council --version 1.0.0 \
   --title "Review council" --summary "Four seats that review code changes." --licence MIT \
