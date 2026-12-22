@@ -126,6 +126,25 @@ Page: [media job planner](features/media-job-planner.md) sections 2f, 2g and 2k.
 
 Run: [`2026-12-22_182840Z_runtime-bml_e58dae0`](../HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md). Security log: [2026-12-22](SECURITY-LOG.md).
 
+## 2026-12-22 - "Ask me first" also works for tools you run yourself; sandbox labels say what really confines a run
+
+### Fixed
+- A tool set to "Ask me first" that you run from Tools, a macro or a workflow is now held and then really run after your
+  yes. Before, the window said it had finished although nothing had run, and a macro recorded it
+  ([held tool calls](features/held-tool-calls.md)).
+- A tool that failed is shown as failed, is not recorded into a macro, and ends a running macro.
+- "Ask me first" entries in the settings count whatever their upper and lower case. An entry that fits no allowed tool is
+  named when the app starts and in the settings import, instead of being left out without a word.
+- MCP studio › Test it in my gateway keeps the `requires_approval` marks of the draft.
+- `nexus --check` and `--challenge` say before the run and in each result whether a sandbox confined the command; the
+  Local connectors and "Hand to a CLI worker" texts say what stays readable and when nothing blocks the network.
+
+### Added
+- The proxy names a held call in the new field `approval_id` of a tool result and takes `approval_id` on a workflow step
+  ([nexus-proxy](features/nexus-proxy.md)).
+- `scripts/research/nti86_held_runs_check.mjs`: the desktop's own code against the real gateway and proxy.
+- Run: [`2026-12-22_190101Z_approval-desktop_1f3e627`](../HistoryTest/runs/2026-12-22_190101Z_approval-desktop_1f3e627/RUN.md).
+
 ## 2026-12-22 - Community hub: use what you installed in one step, and community adapters on every model you can load (CSH-46, CSH-48, CSH-60)
 
 ### Added

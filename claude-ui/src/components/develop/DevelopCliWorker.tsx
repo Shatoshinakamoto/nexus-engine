@@ -44,7 +44,7 @@ export function sandboxText(sandbox: string | undefined): { confined: boolean; t
   if (sandbox === "bubblewrap" || sandbox === "seatbelt") {
     return {
       confined: true,
-      text: `Sandbox: ${sandbox}. The tool cannot read your home folder and can change only the copy; its network stays on. The checks run in the same sandbox without network.`,
+      text: `Sandbox: ${sandbox}. The tool sees nothing of your home folder but the program folders on your PATH (for example ~/.cargo), and it can change only the copy; its network stays on. The checks run in the same sandbox without network.`,
     };
   }
   return {
