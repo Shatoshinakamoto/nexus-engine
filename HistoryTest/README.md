@@ -169,6 +169,7 @@ runs.
 | 2026-12-22 10:48:37 | bench | `13c75d5` | pass | [NBS-47 runtime pick route: nexus-runtime library tests for bench_pick and bench_swarm](runs/2026-12-22_104837Z_bench_13c75d5/RUN.md) |
 | 2026-12-22 10:31:03 | bench | `c570d5e` | pass | [NBS-47 local model pick: real binary gate](runs/2026-12-22_103103Z_bench_c570d5e/RUN.md) |
 | 2026-12-22 10:30:57 | bench | `c570d5e` | pass | [NBS-47 local model pick: nexus-bench crate tests](runs/2026-12-22_103057Z_bench_c570d5e/RUN.md) |
+| 2026-12-22 10:24:40 | notebook-nti148 | `aab54f9` | partial | [Notebook ranking gate on new 28-question set 148, Qwen2.5-7B](runs/2026-12-22_102440Z_notebook-nti148_aab54f9/RUN.md) |
 | 2026-12-22 10:18:37 | runtime-ogec-pc | `8a2dac6` | pass | [PRC-29 on the PC: moving-object trail with the look-ahead plate](runs/2026-12-22_101837Z_runtime-ogec-pc_8a2dac6/RUN.md) |
 | 2026-12-22 10:16:11 | runtime-ogec | `34d7818` | pass | [Trail score with the corrected object mask: old loop, plate and per-frame rescored](runs/2026-12-22_101611Z_runtime-ogec_34d7818/RUN.md) |
 | 2026-12-22 09:58:21 | share | `253c1e4` | pass | [Community hub in the desktop and PC fixes (CSH-10, CSH-18, CSH-PC-3)](runs/2026-12-22_095821Z_share_253c1e4/RUN.md) |

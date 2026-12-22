@@ -59,7 +59,7 @@ def main() -> int:
     p.add_argument("--docconv", required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--endpoint", default="http://127.0.0.1:11436")
-    p.add_argument("--set", choices=["65", "114", "146"], default="65",
+    p.add_argument("--set", choices=["65", "114", "146", "148"], default="65",
                    help="65 = NTI-65 questions (NTI-107 gate); 114 = NEW NTI-114 question set (24 questions)")
     p.add_argument("--resume", action="store_true", help="reuse an existing --work dir and its rows.jsonl")
     p.add_argument("--work", required=True)
@@ -82,6 +82,11 @@ def main() -> int:
         picked = ["lan-tofu-pinning.md", "evidence-gate.md", "guard-override-ttl.md", "mdns-dns-sd.md"]
         distractors = ["site-learning.md", "browser-agent.md", "agent-memory.md", "nexus-pack.md"]
         qfile = "tests/fixtures/nti146/questions.json"
+    if a.set == "148":
+        # NTI-148: a NEW set (24 in-scope + 4 out-of-scope) over four other pages, written before any run on it.
+        picked = ["iq-quant-dequant.md", "quantization-drift-bounds.md", "mesh-egress.md", "swarm-grants.md"]
+        distractors = ["site-learning.md", "browser-agent.md", "agent-memory.md", "nexus-pack.md"]
+        qfile = "tests/fixtures/nti148/questions.json"
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "NEXUS_DOCCONV_BIN": str(Path(a.docconv).resolve())}
     for name in ([] if (a.resume and db.exists()) else picked + distractors):
         cat = "docs/features" if name in picked else "docs/other"

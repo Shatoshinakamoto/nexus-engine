@@ -68,6 +68,15 @@
   local log instead of an answer check. (`RuntimeDiagnostics.tsx`, `claude-rust/core/src/describe.rs`)
 - Lint only, from main: `ogec_video.rs`, `tests/nxdb49_distil_savings_real.rs`, `tests/nxdb49_heal_vs_scratch_real.rs`.
 
+## 2026-12-22 (NTI-148 notebook ranking)
+### Changed
+- `nexus-catdb` notebook ranking also matches the parts of hyphen and underscore words ("section" finds "per-section",
+  "records" finds `MAX_RECORDS`). New test `nti148_hyphen_and_underscore_words_match_their_parts`.
+- A notebook or summary call that the runtime's safety screen refuses now returns `safety_blocked`, not `model_error`.
+- 7B gate on new set 148: 23/24 (95.8%), citations 14/14, 4/4 refused; one question was refused by the switchable broad
+  child-safety screen (false flag on "explicitly" + "kind"), so the verdict is partial. Run
+  `HistoryTest/runs/2026-12-22_102440Z_notebook-nti148_aab54f9`. Follow-up row NTI-150.
+
 ## 2026-12-22 - Tool calls in the models' own format: gpt-oss, Mistral 7B v0.3 / Nemo, Llama 3.1+ (PRC-19)
 
 ### Added
