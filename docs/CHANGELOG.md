@@ -1,3 +1,22 @@
+## 2026-12-22 - A weekly, read-only check that the pinned Rust release is not out of date
+
+### Added
+- `.github/workflows/rust-pin-age.yml` ([page](configuration/rust-pin-age-workflow.md)): every Friday one short job
+  runs `scripts/rust_toolchain.py freshness` and turns red when the release in `rust-toolchain.toml` has been behind
+  the newest stable release for more than 14 days, or is two or more feature releases behind. It also turns red when
+  it cannot find out. It only reports: it never changes the pin, never pushes and never opens a pull request or an
+  issue. It can be started by hand, and it runs on pull requests that change the pin, the script or the workflow.
+  `ci.yml` is unchanged.
+- `tests/test_rust_pin_age_workflow.py` (13 tests): fails when the workflow gets more rights, a secret, another
+  trigger, an action that is not pinned to a commit, a second command or a looser limit, and runs the step's own shell
+  text for every kind of result.
+- PINAGE_RUN_CHANGELOG
+
+### Changed
+- [`docs/configuration/rust-toolchain.md`](configuration/rust-toolchain.md): the weekly check is part of "How to see
+  that it is time". New note: the Speed up card in NEXUS Desktop (NTI-147) is not affected by the pin, because the card
+  sets `RUSTUP_TOOLCHAIN` for its own run.
+
 ## 2026-12-22 - Public site: no more totals of generated idea lists, and no private repository names
 
 ### Changed
