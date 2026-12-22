@@ -6,7 +6,7 @@
   again. The minutes are now written to the file `.minutes` in the ledger folder while a lesson runs, and the step uses
   the larger of this file and the signed results of the day. A damaged file means no training.
 
-Page: [distil auto](commands/distil-auto.md#limits). Run: `HistoryTest/runs/@RUN@`.
+Page: [distil auto](commands/distil-auto.md#limits). Run: `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
 
 ## 2026-12-22 - The category database reaches the desktop's own chat
 
@@ -19,7 +19,7 @@ Page: [distil auto](commands/distil-auto.md#limits). Run: `HistoryTest/runs/@RUN
 - `nexus-proxy` checks `nexus_catdb` like `nexus_nxdb`: a name only, refused for a model that Ollama serves (it was
   ignored without a word), and the reason for a refusal reaches the person.
 
-Page: [category database](features/catdb-context.md). Run: `HistoryTest/runs/@RUN@`.
+Page: [category database](features/catdb-context.md). Run: `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292`.
 
 ## 2026-12-22 - `nexus-bench` stops at an option it does not take (NBS-56)
 

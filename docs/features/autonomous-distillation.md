@@ -223,4 +223,4 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | [2026-12-22_104318Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104318Z_distil_f327219/RUN.md) | Format and lint after the lock fix |
 | [2026-12-22_104458Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md) | The 5 training tests 200 times side by side after the lock fix: no failure |
 | [2026-12-22_102700Z_distil_b815739](../../HistoryTest/runs/2026-12-22_102700Z_distil_b815739/RUN.md) | 9 unit tests in the runtime on the merge of main |
-| [@RUN@](../../HistoryTest/runs/@RUN@/RUN.md) | The minutes of a day: an unfinished lesson counts, the file survives a killed program, a damaged file stops the step |
+| [2026-12-22_164448Z_runtime_2b99292](../../HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292/RUN.md) | The minutes of a day: an unfinished lesson counts, the file survives a killed program, a damaged file stops the step |

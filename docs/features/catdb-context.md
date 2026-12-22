@@ -240,7 +240,7 @@ is in `docs/SECURITY-LOG.md`. Checked 2026-12-07.
 
 ## 8. Test evidence
 
-- `HistoryTest/runs/@RUN@` (pass): `catdb_is_opt_in_and_adds_routed_context_to_chats` (tests/convert_dbrt_catdb_http.rs) checks both chat routes: automatic use, the switch off, a named and an unknown database, and a damaged settings file.
+- `HistoryTest/runs/2026-12-22_164448Z_runtime_2b99292` (pass): `catdb_is_opt_in_and_adds_routed_context_to_chats` (tests/convert_dbrt_catdb_http.rs) checks both chat routes: automatic use, the switch off, a named and an unknown database, and a damaged settings file.
 
 - `HistoryTest/runs/2026-12-13_113657Z_pc-findings-3_50531c4` (pass): the desktop counters (categories, passages, links) re-read after teach, Teach a file, remember and forget (PC check 2026-12-13: they stayed at 0).
 

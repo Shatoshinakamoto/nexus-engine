@@ -1,0 +1,1 @@
+cargo test --locked -p nexus-runtime -p nexus-proxy (test programs started two at a time); cargo test --locked -p nexus-runtime --lib --test distil --test desktop_routes --test desktop_tasks_server --test passive_server --test fuse_native --no-fail-fast; cargo clippy --locked -p nexus-runtime -p nexus-proxy --all-targets -- -D warnings; repository checks of the CI workflow
