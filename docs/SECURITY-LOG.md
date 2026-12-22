@@ -5,7 +5,7 @@
 - **Affected:** `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` (registry entry `focusqueue`), `site/content/learn/credits.page`, `docs/roadmap/universal-500k-wave2/E01.tsv` (2,500 rows), `docs/roadmap/UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md`, `CREDITS.md`. No dependency was added or changed.
 - **What changed:** the registry entry says `spdx: "NONE"` and the new mode `InteropMode::IdeasOnly` instead of `MIT` and `NativePort`; the public credits page says "No licence published" and "ideas only"; the generated roadmap rows say `ideas_only_no_licence` instead of `verified_contract`.
 - **Why it is secure now:** a project without a licence gives no right to copy, and the records now say so in every place a reader or a tool could take the old "MIT" from. The test `an_entry_without_a_licence_is_ideas_only_and_the_other_way_round` fails the build if any registry entry has no licence and is not ideas-only, or the other way round.
-- **Verification:** see the Rust checks and the site checks recorded for this change in `HistoryTest/` (linked from the pull request).
+- **Verification:** `cargo test -p nexus-runtime --lib ecosystem_interop_and_mesh` (2 pass, 0 fail), `rustfmt --check` on the changed file, `cargo clippy -p nexus-runtime --lib -- -D warnings -A unknown-lints` (clean; the local clippy is older than CI's and does not know one lint that `main` allows by name), `node site/tools/check.mjs` (no problems), `scripts/master-roadmap-check.py` (pass), `scripts/coverage-audit.py --check` (OK), E2E suite validation (passed). Run folder: `HistoryTest/runs/2026-12-22_122533Z_runtime_819f0d6`.
 
 ## 2026-12-22 — "I'm here" switch for remote hands cannot be cleared quietly or aimed at another file (ENW-33)
 - **Type:** hardening

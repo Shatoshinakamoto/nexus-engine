@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df6185fe9b3846e8fd1c713f20dcd4f823bae9eff1deb3f4ec5626cb26ffc71d",
+   "size": 1903
+  },
+  "command.txt": {
+   "sha256": "77274ec86242c2c8be88778fc7c1dde60cd0034e6d24eee1b89c558a08fd3b1d",
+   "size": 575
+  },
+  "environment.md": {
+   "sha256": "94e82c61c588b3805869dfb6e6bee4103a60a112a1139f01949b0596c9239660",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "9aeec94965637e51f99ba9d833ad0c020c41bc74d837a8f27e9cdc7696201ba5",
+   "size": 3000
+  },
+  "results/summary.txt": {
+   "sha256": "68ebdae88d508a22528d9dae906ac0775f4691d3787daa91fc4211186e7da16d",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7aa9881b892fd4c747d22823c02407e3980181df01dfb7b26544b05dc07741a1",
+  "run_id": "2026-12-22_120409Z_docs_462680e"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-y2fgpw",
+  "collected_utc": "",
+  "commit": "819f0d64c779955eefaf9269d49de396f4efe8ea",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T12:25:33Z",
+  "dirty": false,
+  "duration_s": 25.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_122533Z_runtime_819f0d6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "FocusQueue licence correction: registry tests, lint, site and roadmap checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
