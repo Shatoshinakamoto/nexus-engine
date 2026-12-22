@@ -1,3 +1,9 @@
+## 2026-12-22 - Sheprd concepts plan: IDE panels, SHP-N1 and SHP-N2
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses and build log synced with nexus-p2p-ide and nexus-p2p-network;
+  MASTER-UNIFIED row now 40/2/6/32.
+- MASTER-UNIFIED links five existing pages the roadmap index check reported as unlinked.
+
 ## 2026-12-21 - Site learning: a site at its page cap can refresh again (SL-PC-6)
 
 ### Fixed
