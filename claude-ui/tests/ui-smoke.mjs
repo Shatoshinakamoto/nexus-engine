@@ -6,7 +6,7 @@
  *          settings draft) and the first-run setup wizard (finish with a NEXUS Studio import, skip, and close a
  *          wizard opened again without saving), the Develop chat `@` palette and chat delete (NTI-38), the board's
  *          "Explain the changes" card (NTI-108), the installed community items (CSH-46/48: use, stop, remove, attach a
- *          skill in Develop), and fails on console errors, page errors,
+ *          skill in Develop; CSH-28: the signed test records of an item), and fails on console errors, page errors,
  *          Content-Security-Policy violations or serious/critical axe-core accessibility findings (WCAG 2.2 A/AA
  *          rule tags).
  * Usage:   npm run build && node tests/ui-smoke.mjs [--out <dir>] [--shots]
@@ -272,7 +272,7 @@ async function run(theme) {
   const signIt = page.getByRole("button", { name: "Sign package" });
   check(`[${theme}] publish: signing waits for consent to the cleaned copy`, await signIt.isDisabled());
   await axe(page, `[${theme}] Swarm › Publish review`);
-  if (shots) await page.getByLabel("Review").screenshot({ path: join(out, `${theme}-publish-review.png`) });
+  if (shots) await page.getByLabel("Review", { exact: true }).screenshot({ path: join(out, `${theme}-publish-review.png`) });
   await page.locator("#publish-title").fill("SQL helper 2");
   check(`[${theme}] publish: an edit drops the review`, await hides(signIt));
   await checkFolder.click();
@@ -310,6 +310,22 @@ async function run(theme) {
   // Back to every listing for the steps below.
   await page.getByRole("button", { name: "More filters (1 set)", exact: true }).click();
   await page.getByRole("switch", { name: "Only adapters that fit my models" }).click();
+  // CSH-28: the filter for signed test records, and what they say. Every number names the key that signed it.
+  await page.getByRole("switch", { name: "Only items with signed test records" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  check(`[${theme}] community: "only items with signed test records" leaves only the adapter, with their number`, (await hides(page.getByText("Invoice app screen atlas"))) && (await shows(page.getByText("Has 5 signed test records").first())));
+  await page.getByRole("button", { name: "What was measured: SQL adapter", exact: true }).first().click();
+  check(
+    `[${theme}] community: a listing shows what was measured and whose key signed it`,
+    (await shows(page.getByText("41.2 percent (range 38.6 to 43.9) on 1,319 questions", { exact: false }).first())) &&
+      (await shows(page.getByText("Signed with key 3434343434343434…, which is not on your list.").first())) &&
+      (await shows(page.getByText("NEXUS checked the signature, not the measurement.", { exact: false }).first())),
+  );
+  await axe(page, `[${theme}] Swarm › What was measured`);
+  if (shots) await page.screenshot({ path: join(out, `${theme}-community-proof.png`), fullPage: true });
+  await page.getByRole("button", { name: "Hide what was measured: SQL adapter", exact: true }).first().click();
+  check(`[${theme}] community: the records close again`, await hides(page.getByText("41.2 percent", { exact: false })));
+  await page.getByRole("switch", { name: "Only items with signed test records" }).click();
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await shows(page.getByText("Invoice app screen atlas"));
   await page.getByRole("button", { name: "Get this" }).first().click();
@@ -652,6 +668,19 @@ async function communityItems(browser, theme) {
   check(`[${theme}] items: a kind without a use shows its folder`, await shows(item("Careful reviewer").getByText("/home/you/.nexus/swarm/share/installed/", { exact: false })));
   await axe(page, `[${theme}] Swarm › My community items`);
   if (shots) await card.screenshot({ path: join(out, `${theme}-items.png`) });
+
+  // CSH-28: the records of an installed adapter: the training, a second measurement, and one that does not count.
+  await button("What was measured: SQL adapter").click();
+  const adapter = item("SQL adapter");
+  check(
+    `[${theme}] items: the training of an adapter shows with who measured it again`,
+    (await shows(adapter.getByText("Right answers: 71 of 200 before, 118 of 200 after (clearly better).", { exact: false }))) &&
+      (await shows(adapter.getByText("Measured again with 1 other key: 1 agrees (1 of them on your list)."))),
+  );
+  check(`[${theme}] items: a record that does not count is shown with the reason`, (await shows(adapter.getByText("evidence/own-check.json"))) && (await shows(adapter.getByText("so it is no second opinion.", { exact: false }))));
+  await axe(page, `[${theme}] Swarm › My community items, what was measured`);
+  if (shots) await card.screenshot({ path: join(out, `${theme}-items-proof.png`) });
+  await button("Hide what was measured: SQL adapter").click();
 
   // An adapter: stop it, then use it again with the only model that was shown to fit.
   await button("Stop using SQL adapter (demo-small-0.5b-q4.gguf)").click();

@@ -12,9 +12,9 @@
  * Outputs: typed rows, sentences and badge texts. No DOM, no network.
  * Trust boundary: the runtime is local, but titles, names and layer names in its answers come from a stranger's signed
  *          manifest or adapter file, so nothing in them is trusted.
- * Dependencies: lib/sharePreview (cleanText, gradeLabel, SHARE_KINDS); no third-party package.
+ * Dependencies: lib/sharePreview (cleanText, gradeLabel, parseProofCount, SHARE_KINDS); no third-party package.
  */
-import { cleanText, gradeLabel, SHARE_KINDS, type ShareKind } from "./sharePreview";
+import { cleanText, gradeLabel, parseProofCount, SHARE_KINDS, type ShareKind } from "./sharePreview";
 
 /** Most items read from one answer; a longer list is cut and the card says so. */
 export const MAX_ITEMS = 200;
@@ -75,6 +75,8 @@ export interface CommunityItem {
   withdrawn: boolean;
   containsScripts: boolean;
   mature: boolean;
+  /** Signed test records that came with the item (CSH-28); 0 when it has none. */
+  proofs: number;
   way: UseWay;
   uses: ItemUse[];
   /** The folder with the item's files, or an empty text when it is not an absolute path. */
@@ -169,6 +171,7 @@ export function parseItem(v: unknown): CommunityItem | null {
     withdrawn: o.withdrawn === true,
     containsScripts: o.contains_scripts === true,
     mature: o.mature === true,
+    proofs: parseProofCount(o.proofs, o.kind),
     way: way !== undefined && o.use === way ? way : "none",
     uses: (Array.isArray(o.uses) ? o.uses : []).slice(0, MAX_USES).map(parseUse).filter((u): u is ItemUse => u !== null),
     folder: folderPath(o.folder),
@@ -287,6 +290,11 @@ const SENTENCES: Record<string, (detail: string) => string> = {
     `This adapter would change one layer of the model by ${/^\d{1,6}(\.\d{1,3})?$/.test(d) ? `${d} percent` : "too much"}. The limit is 50 percent, because a stronger change usually comes from a damaged or wrongly scaled adapter.`,
   no_room: () => "There is no room for it. Free some disk space, or remove items that you no longer use.",
   use_failed: () => "NEXUS could not finish this. The log of the runtime on Home says more.",
+  // Reading the signed test records of an item (crates/nexus-runtime/src/share_proof.rs).
+  not_listed: () => "This item is not in the list of this computer any more. Search again.",
+  listing_unavailable: () => "The list of community items on this computer could not be read.",
+  too_many_proofs: () => "This item names more signed test records than one item may hold, so they are not read.",
+  proofs_too_big: () => "The signed test records of this item are larger than one item may hold, so they are not read.",
   // The adapter converter (crates/nexus-runtime/src/adapter_bind.rs). It uses an adapter exactly or not at all.
   update_refused: (d) => `The adapter file did not pass the check of NEXUS updates${named(d)}.`,
   bad_adapter_config: (d) => `The settings file of the adapter is damaged or not complete${named(d)}.`,

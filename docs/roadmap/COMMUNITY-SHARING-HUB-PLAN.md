@@ -480,9 +480,13 @@ both files are byte for byte those of the source). The steps that need the scree
 
 **CSH-PC-4 (to run, engine main with CSH-46 or later; CPU only, no GPU work):** "My community items" on Windows with a
 real adapter, in the desktop test copy (`--nexus-data-dir=A:\nexus-tests\...`), so the usual folders stay as they are.
-Material: a small chat model as GGUF, for example SmolLM2 135M Instruct F16, and a public PEFT adapter for it, for
-example `picard47at/SmolLM2_135M_Instruct_TaiwanChat`, packed with `nexus-share pack --kind lora`; a model of the owner's
-from Ollama or LM Studio that the fit list offers, if there is one. (1) install the package, open Swarm: the card shows it
+Material: a small chat model as GGUF, for example `SmolLM2-135M-Instruct-f16.gguf` from
+`bartowski/SmolLM2-135M-Instruct-GGUF` (revision `09816acd5d99df7be770d85ea30822623dab342c`, SHA-256
+`f535f83ec568d040f88ddc04a199fa6da90923bbb41d4dcaed02caa924d6ef57`), and a public PEFT adapter for it, for example
+`picard47at/SmolLM2-135M-Instruct-TaiwanChat` (Apache 2.0, revision `aeea46aabcffd14cb3d7307e9cebcae09db4bb35`,
+`adapter_model.safetensors` SHA-256 `3c38931c9c4b804e8fda1bfd6376a3fa6695b28a9f9e94f131ad3122915c4ac3`), packed with
+`nexus-share pack --kind lora`; a model from an Ollama or LM Studio folder that the test copy can see, if there is one
+(a test copy usually sees empty ones, then test models do). (1) install the package, open Swarm: the card shows it
 with size, licence and publisher key and "Use with a model"; (2) the fit list opens, a fitting model has "Use", an encoder
 or a model of another size has none; (3) press "Use": the dialog of Windows names the adapter, its address and the model;
 "No" changes nothing; (4) "Yes": the badge says "In use" or "Starts at the next load", the strongest change is shown, and

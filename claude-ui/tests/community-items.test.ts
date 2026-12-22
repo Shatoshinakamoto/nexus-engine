@@ -43,7 +43,7 @@ describe("installed items", () => {
     assert.equal(a.more, true);
     assert.deepEqual(a.items[0], {
       cid: CID, kind: "lora", name: "sql-adapter", version: "1.0.0", title: "SQL adapter", publisher: "ef".repeat(32), licence: "Apache-2.0", bytes: 9437184, installedAt: 1797926400,
-      withdrawn: false, containsScripts: false, mature: false, way: "adapter", folder: `/home/you/.nexus/swarm/share/installed/${CID}`,
+      withdrawn: false, containsScripts: false, mature: false, proofs: 0, way: "adapter", folder: `/home/you/.nexus/swarm/share/installed/${CID}`,
       uses: [{ target: "qwen2.5-0.5b", label: "qwen2.5-0.5b", enabled: true, state: "applied", reason: null, strongestPercent: 6.7 }],
     });
     assert.deepEqual(a.last, {

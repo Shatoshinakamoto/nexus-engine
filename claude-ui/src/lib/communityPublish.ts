@@ -101,6 +101,8 @@ export interface PublishReview {
   bytes: number;
   removed: number;
   containsScripts: boolean;
+  /** Signed test records in the folder; each was checked and is about a file of this package (CSH-28). */
+  proofs: number;
   findings: { path: string; what: string }[];
   /** Findings beyond the ones listed. */
   more: number;
@@ -136,6 +138,7 @@ export function parseReview(v: unknown): PublishReview | null {
     bytes: num(r.bytes),
     removed: num(red.removed),
     containsScripts: r.contains_scripts === true,
+    proofs: num(r.proofs),
     findings: all.slice(0, 50),
     more: Math.max(0, all.length - 50),
     notScanned: arr(red.not_scanned).map((x) => cleanText(x, 512)).filter((x): x is string => !!x).slice(0, 50),
@@ -167,11 +170,33 @@ const REFUSED: [RegExp, string][] = [
   [/pickle_refused|executable_refused/, "The folder holds a program or a pickle file, which can run code. Remove it."],
   [/symlink_refused/, "The folder holds a link. Replace it with the real file."],
   [/kind_not_enabled/, "This kind of package is turned off on this computer."],
+  [/too_many_proofs/, "The folder evidence holds more than 32 records. Keep the ones that matter."],
+  [/proofs_too_big/, "The records in the folder evidence are larger than 4 MiB together. Remove some."],
+];
+
+/** Refusals about one signed test record; `$` stands for its file name (CSH-28). */
+const PROOF_REFUSED: [RegExp, string][] = [
+  [/^proof_has_private_text:(.+)$/, "$ holds a personal detail or a secret. A signed record cannot be cleaned, because its signature would break. Leave it out, or measure again without that detail."],
+  [/^proof_of_another_file:(.+)$/, "$ is about another file than the one in this folder. Put the file that was measured here, or leave the record out."],
+  [/^proof_of_another_base:(.+)$/, "$ was measured on another base model than the one this adapter names. Leave the record out."],
+  [/^proof_twice:(.+)$/, "$ holds the same record as another file of the folder. Remove one of the two."],
+  [/^bad_proof:(.+):too_big$/, "$ is larger than a record may be (512 KiB). Leave it out."],
+  [/^bad_proof:(.+):names_no_file$/, "$ names no file that was measured, for example because the training was not kept. Leave it out."],
+  [/^bad_proof:(.+):(?:unsigned|bad_signature|malformed_signature|pq_required)$/, "$ has no valid signature. Copy the record again, exactly as the tool wrote it."],
+  [/^bad_proof:(.+):unknown_format$/, "$ is not a record that a package can carry. The folder evidence is for signed benchmark results and training records."],
+  [/^bad_proof:(.+):[a-z_]+$/, "$ is damaged or was changed. Copy the record again, exactly as the tool wrote it."],
 ];
 
 /** A refusal in plain words; the runtime's own text when it has no entry here. */
 export function publishRefusal(error: string | undefined): string {
   const t = cleanText(error ?? "", 300) || "Unknown reason";
+  // The shell puts "HTTP 422: " in front of some refusals; the codes themselves start the text.
+  const code = t.replace(/^HTTP \d{3}: /, "");
+  for (const [re, sentence] of PROOF_REFUSED) {
+    const m = re.exec(code);
+    // A function, so that a `$` in a file name is never read as a replacement pattern.
+    if (m) return sentence.replace("$", () => m[1]);
+  }
   const file = /(?:file_not_allowed|bad_path|not_utf8):(.+)/.exec(t);
   if (file) return `This file cannot be in this kind of package: ${file[1]}`;
   return REFUSED.find(([re]) => re.test(t))?.[1] ?? t;

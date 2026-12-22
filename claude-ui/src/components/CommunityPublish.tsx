@@ -147,6 +147,8 @@ export function CommunityPublish({ seedReady, onDone }: { seedReady: boolean; on
                 ["Package", review.package],
                 ["Files", `${review.files}, ${formatBytes(review.bytes)}`],
                 ["Scripts", review.containsScripts ? "yes, labelled for everyone who looks at it" : "none"],
+                // CSH-28: the review already checked each record's signature and that it is about a file of this folder.
+                ["Signed test records", review.proofs ? `${review.proofs}, each about a file in this folder` : "none"],
               ]}
             />
             {review.removed > 0 ? (

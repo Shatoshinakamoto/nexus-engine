@@ -671,7 +671,7 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                     pairs.push((k.into(), int_param(o.get(k), 1, 1000).to_string()));
                 }
             }
-            for k in ["pq", "bench_verified"] {
+            for k in ["pq", "bench_verified", "with_proof"] {
                 if o.get(k) == Some(&Value::Bool(true)) {
                     pairs.push((k.into(), "true".into()));
                 }
@@ -692,6 +692,11 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             enc(&param(o.get("cid"), ""))?
         )),
         "shareFitHash" => EndpointCall::post("/v1/nexus/swarm/share/fit", Value::Object(pick_keys(&o, &["cid", "model"]))),
+        // CSH-28: what the signed test records of a listed or installed item say (read-only).
+        "shareProof" => EndpointCall::get(format!(
+            "/v1/nexus/swarm/share/proof?cid={}",
+            enc(&param(o.get("cid"), ""))?
+        )),
         // CSH-46/48: what is installed from the community and what uses it; use an item, stop using it, remove its copy.
         // SECURITY: only the listed keys pass (CWE-915); the runtime checks every value again. `model` is the file id
         // of a fit row in shareUse, a served model name in shareStopUse.
@@ -1149,6 +1154,22 @@ mod tests {
         // `model` is for adapters only: a request without one sends none.
         let c = resolve_endpoint(Table::Runtime, Some(&json!("shareUse")), Some(&json!({"manifest": "{}"}))).unwrap();
         assert_eq!(c.body, Some(json!({"manifest": "{}"})));
+    }
+
+    /// CSH-28: the address of an item is encoded, and the search filter passes only as a real yes (CWE-74, CWE-20).
+    #[test]
+    fn proof_records_are_read_by_address_and_filtered_by_a_real_yes() {
+        let call = |action: &str, body: Value| resolve_endpoint(Table::Runtime, Some(&json!(action)), Some(&body)).unwrap();
+        let c = call("shareProof", json!({"cid": "a&x=../../etc#", "path": "/etc/passwd"}));
+        assert_eq!(
+            (c.method, c.path.as_str(), c.body),
+            ("GET", "/v1/nexus/swarm/share/proof?cid=a%26x%3D..%2F..%2Fetc%23", None)
+        );
+        let search = |v: Value| call("shareSearch", json!({"q": "x", "with_proof": v})).path;
+        assert_eq!(search(json!(true)), "/v1/nexus/swarm/share/search?q=x&limit=50&with_proof=true");
+        for no in [json!(false), json!("true"), json!(1), Value::Null] {
+            assert_eq!(search(no), "/v1/nexus/swarm/share/search?q=x&limit=50");
+        }
     }
 
     #[test]

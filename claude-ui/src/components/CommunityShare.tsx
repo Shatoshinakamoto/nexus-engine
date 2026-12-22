@@ -6,8 +6,9 @@
  *          community by its signed manifest, after a summary of what it is (kind, licence, files, size, labels).
  * Inputs: `shareStatus`, `shareSearch` and `shareManifest` (local listing index and README preview) through the bridge; the person's chosen folder name and pasted manifest text (UNTRUSTED).
  *         Search filters (CSH-45: licence, size, score floor, sort, post-quantum only, older versions, "only what
- *         fits my models") are checked by lib/shareFit.ts before the call; adapter listings get the fit list of
- *         ShareFit.tsx (CSH-44).
+ *         fits my models", CSH-28: only items with signed test records) are checked by lib/shareFit.ts before the
+ *         call; adapter listings get the fit list of ShareFit.tsx (CSH-44), listings with signed test records the
+ *         view of ShareProof.tsx (CSH-28).
  * Outputs: `shareSeed`, `shareFetch` and `shareList` runtime calls (both SENSITIVE_RUNTIME_ACTIONS: the shell asks with a native
  *          confirmation first, NIST AC-3 / AU-2); `shareIpfsFetch` and `shareIpfsPin` when public IPFS is on. The publish
  *          wizard is CommunityPublish.tsx, the hub settings are CommunityHub.tsx; `shareHubFetch` and `shareHubPublish`
@@ -33,6 +34,7 @@ import { CommunityItems } from "./CommunityItems";
 import { CommunityPublish } from "./CommunityPublish";
 import { ShareFit } from "./ShareFit";
 import { SharePreview } from "./SharePreview";
+import { ShareProof } from "./ShareProof";
 import { toast, useAsync } from "../lib/store";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Select, Switch, TextArea } from "./ui";
 
@@ -245,6 +247,10 @@ export function CommunityShare() {
                 <Switch label="Post-quantum signed only" checked={filters.pqOnly} onChange={(v) => setFilter("pqOnly", v)} />
                 <span className="small">Post-quantum signed only</span>
               </span>{" "}
+              <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 12px 6px 0" }}>
+                <Switch label="Only items with signed test records" checked={filters.withProof} onChange={(v) => setFilter("withProof", v)} />
+                <span className="small">Only items with signed test records</span>
+              </span>{" "}
               <span className="row" style={{ gap: 8, display: "inline-flex", margin: "6px 0" }}>
                 <Switch label="Also show older versions" checked={filters.olderVersions} onChange={(v) => setFilter("olderVersions", v)} />
                 <span className="small">Also show older versions</span>
@@ -265,6 +271,8 @@ export function CommunityShare() {
               />
               {/* CSH-44: which of the person's models an adapter is for. */}
               {l.kind === "lora" ? <ShareFit cid={l.cid} /> : null}
+              {/* CSH-28: what was measured, by whose key, and who measured it again. */}
+              {l.proofs ? <ShareProof cid={l.cid} title={l.title} /> : null}
               <Button size="sm" onClick={() => void pick(l.cid)}>
                 Get this
               </Button>

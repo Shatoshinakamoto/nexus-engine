@@ -2,9 +2,10 @@
 // File: claude-rust/core/src/share_cli.rs
 // Purpose: `nexus share ...`, the community sharing hub's front door in the main NEXUS CLI (community sharing hub
 //          plan row CSH-11, docs/commands/nexus-share-cli.md). Network actions go to the local runtime's routes
-//          (`/v1/nexus/swarm/share/{status,seed,fetch}`, CSH-11, and `{installed,use,stop,remove}`, CSH-46/48); every
-//          packaging, signing, search and fit action is handed to the `nexus-share` tool (crate nexus-share in the
-//          engine workspace), found next to this program or on PATH, with the arguments passed as a list (no shell).
+//          (`/v1/nexus/swarm/share/{status,seed,fetch}`, CSH-11, `{installed,use,stop,remove}`, CSH-46/48, and
+//          `proof`, CSH-28); every packaging, signing, search and fit action is handed to the `nexus-share` tool (crate
+//          nexus-share in the engine workspace), found next to this program or on PATH, with the arguments passed as a
+//          list (no shell).
 // Inputs / trust boundaries: command-line arguments (local user); the runtime's answers (local process, bounded);
 //          a manifest file the user names (sent as text; the runtime verifies it).
 // Outputs: the runtime's JSON answers or the nexus-share tool's output; exit codes 0 ok, 1 refused/failed, 2 usage.
@@ -62,6 +63,7 @@ pub fn usage() -> &'static str {
      \n\
      Installed items (also through the runtime):\n\
      \x20 installed                      installed items, what uses them, and the last use request\n\
+     \x20 proof CID                      what the signed test records of an item say: scores, training, who checked\n\
      \x20 use MANIFEST.json|CID          use an installed item: an adapter with a model, a quorum, a skill or a model\n\
      \x20   --model ID                   for an adapter: the file name of your model (qwen2.5-0.5b-q4.gguf)\n\
      \x20 stop CID                       stop using an item; its files stay installed\n\
@@ -88,7 +90,7 @@ pub fn cli_main(args: &[String]) -> u8 {
             print!("{}", usage());
             0
         }
-        "status" | "seed" | "fetch" | "installed" | "use" | "stop" | "remove" => {
+        "status" | "seed" | "fetch" | "installed" | "proof" | "use" | "stop" | "remove" => {
             match network(cmd, &args[1..]) {
                 Ok(text) => {
                     println!("{text}");
@@ -273,7 +275,7 @@ fn address(s: &str) -> Result<&str, CliErr> {
     }
     Err((
         2,
-        "CID must be the address of an installed item (bafkrei...); `nexus share installed` lists them".into(),
+        "CID must be the address of an item (bafkrei...); `nexus share installed` and `nexus share search` show it".into(),
     ))
 }
 
@@ -287,6 +289,13 @@ pub fn plan(
     match (cmd, pos.as_slice()) {
         ("installed", []) => Ok((
             format!("{base}/v1/nexus/swarm/share/installed"),
+            None,
+            "GET".into(),
+        )),
+        // CSH-28: also for an item that is only listed. SECURITY: the address has a fixed form, so it can stand in the
+        // URL as it is (CWE-74).
+        ("proof", [cid]) => Ok((
+            format!("{base}/v1/nexus/swarm/share/proof?cid={}", address(cid)?),
             None,
             "GET".into(),
         )),
@@ -656,6 +665,11 @@ mod tests {
                 "POST".to_string()
             )
         );
+        // CSH-28: reading the records of an item asks and changes nothing.
+        assert_eq!(
+            plan("proof", &[CID]).unwrap(),
+            (format!("{share}/proof?cid={CID}"), None, "GET".to_string())
+        );
         assert_eq!(
             plan("stop", &["--model", "qwen2.5-0.5b", CID]).unwrap().1,
             Some(serde_json::json!({"cid": CID, "model": "qwen2.5-0.5b"}))
@@ -684,6 +698,7 @@ mod tests {
         ] {
             assert_eq!(plan("stop", &[bad]).unwrap_err().0, 2, "{bad}");
             assert_eq!(plan("remove", &[bad]).unwrap_err().0, 2, "{bad}");
+            assert_eq!(plan("proof", &[bad]).unwrap_err().0, 2, "{bad}");
         }
         for (cmd, rest) in [
             ("installed", vec!["x"]),
@@ -695,6 +710,9 @@ mod tests {
             ("remove", vec![]),
             ("remove", vec![CID, "--model", "m"]),
             ("remove", vec![CID, "--force"]),
+            ("proof", vec![]),
+            ("proof", vec![CID, CID]),
+            ("proof", vec![CID, "--model", "m"]),
             ("remove", vec![CID, "--runtime", "http://10.0.0.1:1"]),
             ("status", vec!["--model", "m"]),
         ] {

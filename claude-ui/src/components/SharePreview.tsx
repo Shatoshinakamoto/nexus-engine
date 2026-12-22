@@ -13,13 +13,16 @@
  *    from a preview (CWE-94).
  *  - Images were turned into plain links by prepareReadme, so opening a preview fetches nothing (CSH-D10).
  *  - "Contains scripts", mature and pointer-only labels are always shown so the person knows before installing.
- * Dependencies: React, ./ui, ../lib/markdown, ../lib/sharePreview.
+ *  - "Has N signed test records" only counts files that the signed list names; it says nothing about their content and
+ *    is therefore never shown as a quality mark (neutral tone, CWE-451).
+ * Dependencies: React, ./ui, ../lib/markdown, ../lib/sharePreview, ../lib/shareProof.
  */
 
 import { useState } from "react";
 import { Badge, Button, Card, KeyValues } from "./ui";
 import { Markdown } from "../lib/markdown";
 import { commonsBadges, formatBytes, gradeLabel, scoreBadges, type Listing } from "../lib/sharePreview";
+import { proofBadge } from "../lib/shareProof";
 
 export interface SharePreviewProps {
   listing: Listing;
@@ -36,6 +39,7 @@ export interface SharePreviewProps {
 export function SharePreview({ listing, grade, reason, readme, onShowReadme, onLink }: SharePreviewProps) {
   const [open, setOpen] = useState(false);
   const g = grade ? gradeLabel(grade) : null;
+  const records = proofBadge(listing.proofs);
   const toggle = () => {
     if (!open) onShowReadme?.();
     setOpen(!open);
@@ -61,6 +65,8 @@ export function SharePreview({ listing, grade, reason, readme, onShowReadme, onL
         {commonsBadges(listing.commons).map((b) => (
           <Badge key={b.text} tone={b.tone}>{b.text}</Badge>
         ))}
+        {/* CSH-28: how many records of measurements travel with the package. */}
+        {records ? <Badge tone="neutral">{records}</Badge> : null}
         {listing.pq ? <Badge tone="info">Post-quantum signed</Badge> : null}
         {listing.containsScripts ? <Badge tone="warn">Contains scripts (never run on install)</Badge> : null}
         {listing.mature ? <Badge tone="warn">Mature (18+)</Badge> : null}

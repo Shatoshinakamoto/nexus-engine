@@ -983,8 +983,8 @@ async fn a_signed_result_goes_with_the_adapter_it_is_about_and_is_read_on_the_ot
     assert_eq!(found["listings"][0]["proofs"], 1);
     assert_eq!(me.row(&item).await["proofs"], 1);
     assert_eq!(me.row(&other).await["proofs"], 0);
-    let ask = |cid: &str| me.get(&format!("/v1/nexus/swarm/share/proof?cid={cid}"));
-    let (st, v) = ask(&item.cid).await;
+    let of = |cid: &str| format!("/v1/nexus/swarm/share/proof?cid={cid}");
+    let (st, v) = me.get(&of(&item.cid)).await;
     assert_eq!(
         (st, &v["ok"], &v["read"]),
         (200, &json!(true), &json!(true))
@@ -1003,7 +1003,7 @@ async fn a_signed_result_goes_with_the_adapter_it_is_about_and_is_read_on_the_ot
         (&v["trainings"], &v["not_counted"]),
         (&json!([]), &json!([]))
     );
-    let (st, v) = ask(&other.cid).await;
+    let (st, v) = me.get(&of(&other.cid)).await;
     assert_eq!(
         (st, &v["listed"], &v["scores"]),
         (200, &json!(0), &json!([]))
@@ -1012,15 +1012,15 @@ async fn a_signed_result_goes_with_the_adapter_it_is_about_and_is_read_on_the_ot
     // The person puts the tester on their own list.
     let settings = json!({ "bench_known_keys": [tester_key] });
     fs::write(me.dir.at("settings/swarm.json"), settings.to_string()).unwrap();
-    let (_, v) = ask(&item.cid).await;
+    let (_, v) = me.get(&of(&item.cid)).await;
     assert_eq!(v["scores"][0]["signer"]["known"], true);
 
     // Files that changed since the install are not read, and nothing but the address of a listing is taken.
     fs::write(me.installed(&item).join("evidence/gsm8k.json"), b"{}").unwrap();
-    let (st, v) = ask(&item.cid).await;
+    let (st, v) = me.get(&of(&item.cid)).await;
     assert_eq!((st, &v["error"]), (409, &json!("files_changed")));
-    let (st, v) = ask(&elsewhere.to_string()).await;
+    let (st, v) = me.get(&of(&elsewhere.to_string())).await;
     assert_eq!((st, &v["error"]), (404, &json!("not_listed")));
-    let (st, v) = ask("../../etc/passwd").await;
+    let (st, v) = me.get(&of("../../etc/passwd")).await;
     assert_eq!((st, &v["error"]), (422, &json!("bad_cid")));
 }

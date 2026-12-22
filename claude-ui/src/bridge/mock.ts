@@ -21,7 +21,7 @@ import { mapStudioSettings } from "../shared/studio-import";
 import { teachFileProblem } from "../lib/catdb";
 import { SENSITIVE_PROXY_ACTIONS, SENSITIVE_RUNTIME_ACTIONS } from "./types";
 import { createMockHub, readLinkDemo } from "./mockHub";
-import { createCommunityDemo, DEMO_ATLAS_CID, DEMO_LORA_CID, DEMO_SHARE_CID } from "./mockCommunity";
+import { createCommunityDemo, DEMO_ATLAS_CID, DEMO_LORA_CID, DEMO_PROOFS, DEMO_SHARE_CID } from "./mockCommunity";
 import RT from "./fixtures/runtime.json";
 import { mockDevelopAct, mockDevelopGet } from "./mockDevelop";
 import { localProblem } from "../lib/localConnectors";
@@ -1015,8 +1015,9 @@ export function createMockBridge(): Bridge {
         return ok({ ok: true, started: true });
       // Demo listing (made up), so the preview card and its buttons can be looked at without a runtime.
       case "shareSearch": {
-        const f = (body ?? {}) as { kind?: string; fits?: string };
-        // The demo honours the kind and "fits my models", so the filters can be tried without a runtime.
+        const f = (body ?? {}) as { kind?: string; fits?: string; with_proof?: boolean };
+        // The demo honours the kind, "fits my models" and "only with signed test records", so the filters can be tried
+        // without a runtime.
         const wanted = f.fits === "mine" ? "lora" : f.kind;
         const all = [
             {
@@ -1036,10 +1037,10 @@ export function createMockBridge(): Bridge {
               cid: DEMO_LORA_CID, publisher: "ef".repeat(32), pq: true, name: "sql-adapter", version: "1.0.0", kind: "lora",
               title: "SQL adapter", summary: "A small adapter that makes the demo model better at SQL.", licence: "Apache-2.0", bytes: 9437184,
               family: "qwen2", mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-22T08:00:00Z",
-              categories: ["adapters/sql"], tags: ["sql"],
+              categories: ["adapters/sql"], tags: ["sql"], proofs: DEMO_PROOFS,
             },
         ];
-        return ok({ ok: true, running: false, listings: wanted ? all.filter((l) => l.kind === wanted) : all });
+        return ok({ ok: true, running: false, listings: all.filter((l) => (!wanted || l.kind === wanted) && (f.with_proof !== true || (l.proofs ?? 0) > 0)) });
       }
       // CSH-44 demo: one adapter graded against three made-up models; "exact match" turns the first one into Exact.
       case "shareFit":
@@ -1061,6 +1062,9 @@ export function createMockBridge(): Bridge {
         }
         return ok({ ok: true, model: { name: "demo-other", file: "demo-other.nexus", shown: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: true, hash_helps: false } });
       }
+      // CSH-28 demo: made-up records of the demo adapter; they can be read while the adapter is installed.
+      case "shareProof":
+        return community.proof(b.cid);
       // CSH-46/48 demo: made-up installed items; use, stop and remove really change what the next answer shows.
       case "shareInstalled":
         return community.installed();

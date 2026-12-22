@@ -26,12 +26,12 @@ describe("search filters", () => {
   });
 
   it("builds every filter and counts them", () => {
-    const form = f({ words: "sql", kind: "lora", fitsMine: true, licence: " MIT OR Apache-2.0 ", maxBytes: 4 * (1 << 30), minScore: "700", sort: "smallest", pqOnly: true, olderVersions: true });
+    const form = f({ words: "sql", kind: "lora", fitsMine: true, licence: " MIT OR Apache-2.0 ", maxBytes: 4 * (1 << 30), minScore: "700", sort: "smallest", pqOnly: true, withProof: true, olderVersions: true });
     assert.deepEqual(searchArgs(form), {
       ok: true,
-      args: { q: "sql", fits: "mine", kind: "lora", licence: "MIT OR Apache-2.0", max_bytes: 4294967296, min_score: 700, sort: "smallest", pq: true, latest: false },
+      args: { q: "sql", fits: "mine", kind: "lora", licence: "MIT OR Apache-2.0", max_bytes: 4294967296, min_score: 700, sort: "smallest", pq: true, with_proof: true, latest: false },
     });
-    assert.equal(activeFilterCount(form), 7);
+    assert.equal(activeFilterCount(form), 8);
   });
 
   it("explains a bad form instead of sending it", () => {

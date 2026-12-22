@@ -14,7 +14,8 @@
  *    signature, files, withdrawal list and fit again before it uses anything (CWE-602).
  *  - A withdrawn item has no use button. "Contains scripts" and "Mature" are always shown; no file is ever run here.
  *  - All runtime text renders as React text (CWE-79). Refusals become plain sentences without internals (CWE-209).
- * Dependencies: React, the shared component kit, lib/communityItems.ts, lib/communityShare.ts (parseDetail), ShareFit.
+ * Dependencies: React, the shared component kit, lib/communityItems.ts, lib/communityShare.ts (parseDetail), ShareFit,
+ *         ShareProof (what was measured, CSH-28).
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,9 +27,11 @@ import {
 import { parseDetail } from "../lib/communityShare";
 import type { FitRow } from "../lib/shareFit";
 import { formatBytes } from "../lib/sharePreview";
+import { proofBadge } from "../lib/shareProof";
 import { navigate, toast, useAsync } from "../lib/store";
 import type { CallResult } from "../bridge/types";
 import { ShareFit } from "./ShareFit";
+import { ShareProof } from "./ShareProof";
 import { Badge, Button, Callout, Card, Spinner } from "./ui";
 
 /** How often the list is read: while something is being done, and otherwise. */
@@ -163,6 +166,7 @@ export function CommunityItems({ installed }: { installed: string }) {
                   {i.withdrawn ? <Badge tone="danger">Withdrawn</Badge> : null}
                   {i.containsScripts ? <Badge tone="warn">Contains scripts</Badge> : null}
                   {i.mature ? <Badge tone="warn">Mature (18+)</Badge> : null}
+                  {i.proofs ? <Badge tone="neutral">{proofBadge(i.proofs)}</Badge> : null}
                 </div>
                 <p className="muted small">{itemFacts(i, formatBytes(i.bytes))}</p>
                 {i.withdrawn ? (
@@ -206,6 +210,7 @@ export function CommunityItems({ installed }: { installed: string }) {
                 {!working && last?.state === "failed" && last.cid === i.cid ? (
                   <Callout tone="danger" title="The last try did not work.">{itemRefusal(last.error)}</Callout>
                 ) : null}
+                {i.proofs ? <ShareProof cid={i.cid} title={i.title} /> : null}
                 {/* SECURITY: only models with a proven fit get a button in this list, and the runtime checks again. */}
                 {offer === "adapter" && choosing === i.cid ? <ShareFit cid={i.cid} onUse={(row) => void use(i, row)} useOff={locked} /> : null}
                 <div className="row" style={{ marginTop: 8 }}>

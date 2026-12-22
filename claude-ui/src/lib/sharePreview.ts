@@ -63,6 +63,24 @@ export interface Listing {
   scores: ListingScores | null;
   /** Replay votes from the hub's embodied commons, for embodied and NXDB packs only (ENW-21), or null. */
   commons: CommonsScore | null;
+  /** Signed test records that the package's file list names (CSH-28); 0 when it has none. */
+  proofs: number;
+}
+
+/** Most signed test records one package can hold (crates/nexus-share/src/proof.rs `MAX_RECORDS`). */
+export const MAX_PROOFS = 32;
+
+/**
+ * Reads the number of signed test records of a listing or an installed item; 0 for anything out of shape.
+ *
+ * @param v    the `proofs` field of the answer
+ * @param kind the item's kind
+ */
+export function parseProofCount(v: unknown, kind: unknown): number {
+  // SECURITY: only these two kinds can hold records, whatever the answer says (CWE-345); a whole number in range or
+  // nothing (CWE-20).
+  if (kind !== "lora" && kind !== "model") return 0;
+  return typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? Math.min(v, MAX_PROOFS) : 0;
 }
 
 /** What the hub's embodied commons says about a pack: people who replayed it and whether it worked. */
@@ -204,6 +222,7 @@ export function parseListing(v: unknown): Listing | null {
     tags,
     scores: parseScores(o.scores),
     commons: parseCommons(o.commons, o.kind),
+    proofs: parseProofCount(o.proofs, o.kind),
   };
 }
 

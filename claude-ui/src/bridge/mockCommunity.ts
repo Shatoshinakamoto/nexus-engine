@@ -1,8 +1,9 @@
 /**
  * File: claude-ui/src/bridge/mockCommunity.ts
  * Purpose: Demo stand-in for the runtime's installed community items (community sharing hub plan rows CSH-46 and
- *          CSH-48: `GET /v1/nexus/swarm/share/installed`, `POST .../share/use`, `.../share/stop`, `.../share/remove`),
- *          for the browser preview and the UI tests. Every item, publisher and folder here is made up.
+ *          CSH-48: `GET /v1/nexus/swarm/share/installed`, `POST .../share/use`, `.../share/stop`, `.../share/remove`)
+ *          and for the signed test records of the demo adapter (CSH-28: `GET .../share/proof`), for the browser preview
+ *          and the UI tests. Every item, publisher, folder, key and number here is made up.
  * Security: no network, no storage, nothing leaves the page. The demo refuses what the runtime refuses (a withdrawn
  *          item, a model without a proven fit, an adapter without a model, a second request while one runs), with the
  *          same codes, so the UI is tested against refusals too (NIST SP 800-53 AC-3, SI-10; CWE-20).
@@ -31,6 +32,39 @@ const NOT_FITTING: Record<string, string> = { "demo-mid-1.5b-q4.gguf": "does_not
 const INSTALLED = "/home/you/.nexus/swarm/share/installed";
 const SKILLS = "/home/you/.nexus/skills";
 
+/** Records that the demo adapter names in its file list: a score, a plan, a training run and two checks. */
+export const DEMO_PROOFS = 5;
+
+/** What the demo adapter's records say, in the shape of the runtime's answer. No key here signed anything. */
+const PROOF_ROWS = (() => {
+  const signer = (key: string, publisher: boolean, known: boolean) => ({ key: key.repeat(32), publisher, known });
+  return {
+    scores: [
+      {
+        file: "evidence/gsm8k.json", about: "adapter.nxu", benchmark: "gsm8k", title: "GSM8K", unit: "fraction", lower_is_better: false,
+        value_micro: 412_000, low_micro: 385_700, high_micro: 438_800, items: 1319, shots: 0, thinking: "off", tools: false, harness: "nexus-bench",
+        hardware: "Demo CPU, 8 cores", created_at: "2026-12-21T18:00:00Z", signer: signer("34", false, false),
+      },
+    ],
+    trainings: [
+      {
+        file: "evidence/lesson.json", about: "adapter.nxu", mode: "answers", teacher: { name: "Demo Teacher 7B", licence: "Apache-2.0" }, student: { name: "Demo Small 0.5B", licence: "Apache-2.0" },
+        train_rows: 1800, heldout_rows: 200, loss_before_micro: 1_912_000, loss_after_micro: 1_204_000, answers: { n: 200, before: 71, after: 118, verdict: "better" },
+        overlap_checked: false, base_checked: true, hardware: "Demo CPU, 8 cores", created_at: "2026-12-21T16:00:00Z", signer: signer("ef", true, false),
+        agree: 1, agree_known: 1, disagree: 0,
+        checks: [
+          {
+            file: "evidence/lesson-check.json", agrees: true, loss_before_micro: 1_915_000, loss_after_micro: 1_210_000, answers: { n: 200, before: 70, after: 115, verdict: "better" },
+            hardware: "Demo CPU, 16 cores", created_at: "2026-12-22T07:00:00Z", signer: signer("56", false, true),
+          },
+        ],
+      },
+    ],
+    // The publisher checked their own training run: that is no second opinion, so it does not count.
+    not_counted: [{ file: "evidence/own-check.json", code: "own_check" }],
+  };
+})();
+
 interface DemoUse {
   target: string;
   label: string;
@@ -53,6 +87,8 @@ interface DemoItem {
   withdrawn: boolean;
   contains_scripts: boolean;
   mature: boolean;
+  /** Signed test records of the item. The runtime sends 0 for an item without any; a missing field reads as 0 too. */
+  proofs?: number;
   use: "adapter" | "quorum" | "skill" | "none";
   uses: DemoUse[];
 }
@@ -62,7 +98,7 @@ const inUse = (): DemoUse => ({ target: FITTING.served, label: FITTING.file, ena
 
 /** One adapter in use, a quorum and a skill that wait, a skill that was withdrawn later, and a kind without a use. */
 const ITEMS: DemoItem[] = [
-  { cid: DEMO_LORA_CID, kind: "lora", name: "sql-adapter", version: "1.0.0", title: "SQL adapter", summary: "A small adapter that makes the demo model better at SQL.", publisher: "ef".repeat(32), licence: "Apache-2.0", bytes: 9437184, installed_at: 1797926400, withdrawn: false, contains_scripts: false, mature: false, use: "adapter", uses: [inUse()] },
+  { cid: DEMO_LORA_CID, kind: "lora", name: "sql-adapter", version: "1.0.0", title: "SQL adapter", summary: "A small adapter that makes the demo model better at SQL.", publisher: "ef".repeat(32), licence: "Apache-2.0", bytes: 9437184, installed_at: 1797926400, withdrawn: false, contains_scripts: false, mature: false, proofs: DEMO_PROOFS, use: "adapter", uses: [inUse()] },
   { cid: DEMO_QUORUM_CID, kind: "quorum", name: "release-review", version: "2.0.0", title: "Release review quorum", summary: "Three reviewers and a judge vote on a release.", publisher: "ab".repeat(32), licence: "MIT", bytes: 3482, installed_at: 1797840000, withdrawn: false, contains_scripts: false, mature: false, use: "quorum", uses: [] },
   { cid: DEMO_SHARE_CID, kind: "skill", name: "sql-helper", version: "1.2.0", title: "SQL helper", summary: "Writes careful SQL and explains each query.", publisher: "ab".repeat(32), licence: "MIT", bytes: 20480, installed_at: 1797753600, withdrawn: false, contains_scripts: false, mature: false, use: "skill", uses: [] },
   { cid: DEMO_WITHDRAWN_CID, kind: "skill", name: "page-scraper", version: "0.9.1", title: "Page scraper", summary: "Reads pages with a script.", publisher: "cd".repeat(32), licence: "MIT", bytes: 51200, installed_at: 1797667200, withdrawn: true, contains_scripts: true, mature: false, use: "skill", uses: [ready(`${SKILLS}/page-scraper`, "page-scraper")] },
@@ -82,9 +118,10 @@ function manifestText(i: Omit<DemoItem, "kind" | "installed_at" | "withdrawn" | 
 
 type Last = { state: "running" | "done" | "failed"; cid: string; kind: string; model: string | null; error: string | null; result: unknown };
 
-/** The answers of the four routes, and the listing text that `shareManifest` gives. */
+/** The answers of the five routes, and the listing text that `shareManifest` gives. */
 export interface CommunityDemo {
   manifest(cid: unknown): string;
+  proof(cid: unknown): CallResult;
   installed(): CallResult;
   use(body: Record<string, unknown>): CallResult;
   stop(body: Record<string, unknown>): CallResult;
@@ -124,6 +161,14 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
     manifest(cid) {
       const known = items.find((i) => i.cid === cid) ?? (cid === LISTED.cid ? LISTED : ITEMS.find((i) => i.cid === cid));
       return known ? manifestText(known) : "{}";
+    },
+    proof(cid) {
+      const here = items.some((i) => i.cid === cid);
+      if (!here && cid !== LISTED.cid && !ITEMS.some((i) => i.cid === cid)) return refuse("not_listed", 404);
+      const listed = cid === DEMO_LORA_CID ? DEMO_PROOFS : 0;
+      // The records of an item that is only listed are not on this computer, so there is nothing to read yet.
+      const rows = listed && here ? PROOF_ROWS : { scores: [], trainings: [], not_counted: [] };
+      return ok(structuredClone({ ok: true, cid, listed, read: here || listed === 0, ...rows }));
     },
     installed() {
       settle();

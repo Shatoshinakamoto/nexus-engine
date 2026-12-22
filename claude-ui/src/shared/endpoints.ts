@@ -530,7 +530,7 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     for (const k of ["licence", "publisher", "score_type", "sort", "fits"]) if (o[k] !== undefined) q.set(k, param(o[k], ""));
     if (o.max_bytes !== undefined) q.set("max_bytes", String(intParam(o.max_bytes, 1, 1_000_000_000_000_000)));
     for (const k of ["min_score", "min_type_score"]) if (o[k] !== undefined) q.set(k, String(intParam(o[k], 1, 1000)));
-    for (const k of ["pq", "bench_verified"]) if (o[k] === true) q.set(k, "true");
+    for (const k of ["pq", "bench_verified", "with_proof"]) if (o[k] === true) q.set(k, "true");
     if (o.latest === false) q.set("latest", "false");
     return { method: "GET", path: `/v1/nexus/swarm/share/search?${q.toString()}` };
   },
@@ -538,6 +538,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // CSH-44: how a listed adapter fits the models installed here (read-only), and hashing one chosen model once.
   shareFit: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/fit?cid=${enc(param(obj(b).cid, ""))}` }),
   shareFitHash: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/fit", body: pick(obj(b), ["cid", "model"]) }),
+  // CSH-28: what the signed test records of a listed or installed item say (read-only).
+  shareProof: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/proof?cid=${enc(param(obj(b).cid, ""))}` }),
   // CSH-46/48: what is installed from the community and what uses it; use an item, stop using it, remove its copy.
   // SECURITY: only the listed keys pass (CWE-915); the runtime checks every value again. shareUse and shareRemove are
   // SENSITIVE_RUNTIME_ACTIONS. `model` is the file id of a fit row in shareUse, a served model name in shareStopUse.
