@@ -20,8 +20,8 @@ actions), NIST AU-2, AU-3 and AU-12 (audit entries). Naming a control here is a 
 ## The short answer
 
 1. **FocusQueue has no licence.** We may take ideas only, with credit. "Today's focus" on the Develop board already
-   came from it and is already credited. One thing to fix: an engine registry entry and the public site credits page
-   wrongly call it MIT (FQK-1).
+   came from it and is already credited. An engine registry entry and the public site credits page wrongly called it
+   MIT until 2026-12-22. Both are corrected (FQK-1 part b).
 2. **Kairos-IDE is AGPL-3.0-only.** Under its present licence its code cannot go inside NEXUS Engine, P2P-AI-IDE or
    TandemForge (Apache-2.0 / MIT) unless its author grants other terms in writing. It **can** be the optional second
    IDE as a **separate program that the person installs and NEXUS finds and opens**. This is the ARTEX pattern taken
@@ -42,8 +42,8 @@ actions), NIST AU-2, AU-3 and AU-12 (audit entries). Naming a control here is a 
 8. **How we worked is not a full clean room** (section 1). The planners read public documents and some source files.
    The plan sets a rule for builders. It is close to our ARTEX discipline but not equal to it, because this plan
    itself carries some facts learned from source.
-9. **A short letter to the author** (section 9) could unlock more. It is drafted, not sent. It should go out only
-   after our wrong "MIT" entries are corrected (FQK-2).
+9. **A short letter to the author** (section 9) could unlock more. It is drafted, not sent. Its one condition, that
+   our wrong "MIT" entries are corrected first, has been met since 2026-12-22 (FQK-2).
 
 ### Words used here
 
@@ -384,8 +384,8 @@ the secret check in FQK-13 and the export scrub in FQK-6. Only the person can sw
 
 | Id | Rank | Repo | From | Row | Gate | Status |
 |---|---|---|---|---|---|---|
-| FQK-1 | A | X | ours | **Credits package.** (a) With this plan: credit rows in the three `CREDITS.md` files, a changelog line in each repository, this plan in all three. (b) First fixes: the engine registry `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` lists FocusQueue as `MIT` and `NativePort`; the public site page `site/content/learn/credits.page` groups it under "MIT / LGPL-2.0"; the generated wave-2 table repeats "NativePort". FocusQueue has no licence and nothing of it was ported. Correct all three (the registry needs the Rust checks and a regenerated table, the site needs a rebuild). (c) With the owner's approval for `NOTICE` and `third_party/`: a NOTICE line; two small record files, `third_party/kairos-ide.UPSTREAM.json` and `third_party/focusqueue.UPSTREAM.json` (each says which version we read, what its licence is, and that we did not copy, link or ship any of it); one unchanged copy of the AGPL text; one checker `scripts/upstream/haelyra_upstream.py` (reports new commits, a licence change, a licence appearing in FocusQueue, a Windows package or signed release appearing in Kairos; refuses to re-pin across a licence change). (d) A source map and behaviour pages: for each row, the public document that describes the behaviour, written by a fresh reader who has not opened source code or the planners' notes, then checked by a second reader; a row with no public-document source is marked "waits for permission". The map also lists every fact in this plan that came from a source file. (e) When rows are built: an `Attribution:` line in every file that implements a borrowed idea, an in-app "Inspired by" line driven by a small registry, citation entries. Follows the ARTEX and Basalt pattern | *Paperwork*, with one test that catches 5 of 5 seeded faults: a registry feature with no CREDITS row; a listed file without its Attribution line; an isolation flag not false; a Kairos runtime file name in a release listing; a licence field that disagrees with the pin record | [~] part (a) 2026-12-22; (b) to (e) open |
-| FQK-2 | A | X | ours | **Ask the author.** The owner posts the letter in section 9 as a GitHub Discussion or issue on Kairos-IDE, or by any contact the author lists. It is public, so it carries no private details. It ends with the owner's name and a link to NEXUS Engine. Each answer is archived in the repository with its date and scope. Send it only after FQK-1 part (b) is merged and this plan is on the public main branch of nexus-engine, so that every sentence is true on the day it is sent. A missing answer blocks no rank A row, unless the source map of FQK-1 part (d) marks that row "waits for permission" | *Paperwork*: owner action | [ ] drafted, not sent |
+| FQK-1 | A | X | ours | **Credits package.** (a) With this plan: credit rows in the three `CREDITS.md` files, a changelog line in each repository, this plan in all three. (b) First fixes, done on 2026-12-22: the engine registry `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` listed FocusQueue as `MIT` and `NativePort`; the public site page `site/content/learn/credits.page` grouped it under "MIT / LGPL-2.0"; the wave-2 table repeated "NativePort". FocusQueue has no licence and nothing of it was ported. All three are corrected: the registry entry says no licence and ideas only, and a test fails if an entry without a licence is marked as anything else; the site page has a FocusQueue row of its own; the wave-2 rows are marked ideas only. The P2P-AI-IDE site credits page, which listed FocusQueue in a shared row under "Various / MIT", was corrected the same day and now has a FocusQueue row of its own that says no licence is published. (c) With the owner's approval for `NOTICE` and `third_party/`: a NOTICE line; two small record files, `third_party/kairos-ide.UPSTREAM.json` and `third_party/focusqueue.UPSTREAM.json` (each says which version we read, what its licence is, and that we did not copy, link or ship any of it); one unchanged copy of the AGPL text; one checker `scripts/upstream/haelyra_upstream.py` (reports new commits, a licence change, a licence appearing in FocusQueue, a Windows package or signed release appearing in Kairos; refuses to re-pin across a licence change). (d) A source map and behaviour pages: for each row, the public document that describes the behaviour, written by a fresh reader who has not opened source code or the planners' notes, then checked by a second reader; a row with no public-document source is marked "waits for permission". The map also lists every fact in this plan that came from a source file. (e) When rows are built: an `Attribution:` line in every file that implements a borrowed idea, an in-app "Inspired by" line driven by a small registry, citation entries. Follows the ARTEX and Basalt pattern | *Paperwork*, with one test that catches 5 of 5 seeded faults: a registry feature with no CREDITS row; a listed file without its Attribution line; an isolation flag not false; a Kairos runtime file name in a release listing; a licence field that disagrees with the pin record | [~] parts (a) and (b) 2026-12-22; (c) to (e) open |
+| FQK-2 | A | X | ours | **Ask the author.** The owner posts the letter in section 9 as a GitHub Discussion or issue on Kairos-IDE, or by any contact the author lists. It is public, so it carries no private details. It ends with the owner's name and a link to NEXUS Engine. Each answer is archived in the repository with its date and scope. Send it only after FQK-1 part (b) is merged and this plan is on the public main branch of nexus-engine (both true since 2026-12-22), so that every sentence is true on the day it is sent. A missing answer blocks no rank A row, unless the source map of FQK-1 part (d) marks that row "waits for permission" | *Paperwork*: owner action | [ ] drafted, not sent |
 
 ### 5.2 Two IDEs to choose from
 
@@ -516,8 +516,9 @@ In with this plan (2026-12-22):
   section names and the focus size of five match FocusQueue; the nexus-p2p-ide row adds that the name "Today's
   focus" matches.
 
-Not yet correct, and listed as the first fixes in FQK-1: the engine registry entry and the public site credits page
-that call FocusQueue MIT. No credit is shown inside the apps yet; that is part (e) of FQK-1.
+Corrected on 2026-12-22 (FQK-1 part b): the engine registry entry and the public site credits page that called
+FocusQueue MIT, and the P2P-AI-IDE site credits row that listed it under "Various / MIT". No credit is shown inside
+the apps yet; that is part (e) of FQK-1.
 
 Waiting for the owner's approval (FQK-1): the `NOTICE` line and everything under `third_party/`. One point to
 settle there: `third_party/README.md` says licence texts are copied unchanged, yet `artex-AGPL-3.0.txt` carries 14
@@ -549,8 +550,7 @@ When a row is built, its file header carries a line such as:
 
 1. **Send the letter in section 9?** (FQK-2)
 2. **Approve the `NOTICE` line and the `third_party/` records?** (FQK-1 part c). The fix of our wrong "MIT" entries
-   (part b) needs no decision. It is the first build step: one registry entry in Rust, one generated table and one
-   site page.
+   (part b) needed no decision and was made on 2026-12-22: one registry entry in Rust, one table and one site page.
 3. **Path one or path two** for the clean-room question (8.1 item 2). Path one is in force until you say otherwise.
 4. **Should NEXUS ever start work inside Kairos** (FQK-9), or only show a command to copy? One designer said never
    pass text to Kairos; two wanted a guarded call. The plan takes the middle: copy first, a guarded call later. A
@@ -566,6 +566,10 @@ When a row is built, its file header carries a line such as:
    (FQK-14, 15, 19, 39 and reading a hand-off folder)? A change needs a security-log entry there.
 9. **Does "fewer interruptions for the person" count as a Usage gain?** (FQK-25)
 10. **A lawyer's check** of section 9.4 before any public release that shows the Kairos tile.
+11. **A licence route for code derived from Kairos.** Today's answer is 8.1 items 1 to 4: ideas only, and Kairos is
+    never bundled or linked. Whether such code is ever built, in a separate AGPL-3.0 add-on or by any change of
+    licence, is the owner's decision. No `LICENSE` file changes in any repository without it. A change of licence
+    would not help with FocusQueue, which needs its author's permission.
 
 ## 9. Asking the author
 
@@ -589,8 +593,8 @@ doubt, fixes the credit wording, and could unlock the items below.
 
 ### 9.3 Draft letter (not sent; the owner sends it)
 
-Send it only after FQK-1 part (b) is merged and this plan is on the public main branch. The sentence "Both entries
-are now corrected" must be true on the day it is sent.
+FQK-1 part (b) was merged on 2026-12-22 and this plan is on the public main branch, so the sentence "These entries
+are now corrected" is true. Check it once more on the day the letter is sent.
 
 > Subject: Using ideas from FocusQueue and Kairos-IDE in NEXUS Engine, with credit
 >
@@ -611,8 +615,9 @@ are now corrected" must be true on the day it is sent.
 > data. Two short section names in our app match yours ("Today's focus" and "Rest of queue"), and so does the focus
 > size of five. Our IDE also uses the name "Today's focus". Tell us if you would like them changed.
 >
-> One mistake was ours. A registry entry and our site credits page listed FocusQueue as MIT and as a port.
-> FocusQueue has no licence and we ported none of it. Both entries are now corrected.
+> One mistake was ours. A registry entry and two of our site credits pages listed FocusQueue as MIT, and the
+> registry entry called it a port. FocusQueue has no licence and we ported none of it. These entries are now
+> corrected.
 >
 > We credit both projects in CREDITS.md. The source files of our focus list already name FocusQueue, and each file
 > we build from one of your ideas will carry a credit line. We also plan to show a credit line in the app next to
@@ -679,3 +684,8 @@ duty.
   points, which were handled the same way. Credit rows added in the three `CREDITS.md` files. No product code
   changed. Nothing in `NOTICE` or `third_party/` changed. Nothing was sent to the author. The local copies of both
   projects were deleted.
+* 2026-12-22: FQK-1 part (b) done. The engine registry entry, the engine site credits page and the wave-2 table
+  were corrected in pull request 530 of nexus-engine, with a test that fails if an entry without a licence is
+  marked as anything but ideas only. The P2P-AI-IDE site credits row was corrected in the same batch as this
+  update. Open decision 11 (licence route for code derived from Kairos) added. No `LICENSE`, `NOTICE` or
+  `third_party/` file changed. Nothing was sent to the author.

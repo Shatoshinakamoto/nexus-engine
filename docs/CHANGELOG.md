@@ -1,3 +1,13 @@
+## 2026-12-22 - FocusQueue and Kairos-IDE ideas plan: credit fixes recorded, licence decision listed (FQK)
+
+### Changed
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): row FQK-1 part (b) is recorded as done. The wrong "MIT"
+  entries for FocusQueue were corrected in pull request 530 here and on the P2P-AI-IDE site credits page. The draft
+  letter in section 9.3 says so, and new open decision 11 asks the owner for a licence route for any code derived
+  from Kairos-IDE. Documentation only: no code and no `LICENSE`, `NOTICE` or `third_party/` file changed.
+- Run: [docs checks](../HistoryTest/runs/2026-12-22_130512Z_docs_c6c56bf/RUN.md) (6 of 6 docs tests and the
+  roadmap inventory check pass).
+
 ## 2026-12-22 - Scores per model and hardware class as their own export (NBS-55)
 
 ### Added
