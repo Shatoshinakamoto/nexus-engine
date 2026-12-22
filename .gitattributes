@@ -30,3 +30,13 @@ crates/nexus-p2p-core/** text eol=lf
 third_party/fast-anything/** -text
 third_party/agency-agents/** -text
 crates/nexus-share/tests/data/hub-authority-vector.json text eol=lf
+
+# sites2 prototype site: `build.mjs --check` and `check.mjs` compare the SHA-256 of the committed pages
+# (sites2/.generated.json) and of the media files (sites2/assets/media/manifest.json), and assets/fonts/VERSION
+# records the SHA-256 of the licence texts. Text files keep LF in every checkout, also with core.autocrlf=true on
+# Windows, so the digests give the same answer there (NIST SI-7). Fonts, pictures and sound are never converted.
+sites2/** text=auto eol=lf
+sites2/**/*.woff2 binary
+sites2/**/*.webp binary
+sites2/**/*.png binary
+sites2/**/*.wav binary

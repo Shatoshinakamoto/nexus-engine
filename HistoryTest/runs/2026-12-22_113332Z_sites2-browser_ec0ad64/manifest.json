@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0917481023cb71abbef565842cb482e1677fb9429bacbd7f421d5e00d949a267",
+   "size": 3580
+  },
+  "artifacts/screenshots/desktop-laptop-1440.jpg": {
+   "sha256": "173086945e73d5d557bd44146691fbcd097ee8c29cf31a60e084c9dd71545084",
+   "size": 81440
+  },
+  "artifacts/screenshots/home-laptop-1440-light.jpg": {
+   "sha256": "b032fb9216d22f4db01a78a37c452083bb16202715aa8121fc0c0bc25fd7257b",
+   "size": 91114
+  },
+  "artifacts/screenshots/home-laptop-1440.jpg": {
+   "sha256": "3cf27934bdc1077201caf2ef9a9bd8cd0ce40a25e98425d42db6ce259e41da6c",
+   "size": 90198
+  },
+  "artifacts/screenshots/home-phone-390.jpg": {
+   "sha256": "2f2b9c5be449fdd31c9bc9ff50b8d251c023aed99ec35ba68306c9f73850d83d",
+   "size": 42514
+  },
+  "artifacts/screenshots/home-tablet-820.jpg": {
+   "sha256": "5c5f8e416211f7dd72d49a6320d7285f21c4b22db8ee8182910da50c4c1f3fdb",
+   "size": 99598
+  },
+  "artifacts/screenshots/home-ultrawide-3440.jpg": {
+   "sha256": "f053bbb5e6cdce8ac2b8cfa6f5fe77ea635d42f038bd72104bf794e8980828b7",
+   "size": 68231
+  },
+  "artifacts/screenshots/models-laptop-1440.jpg": {
+   "sha256": "7063da77374b8d497c014261975a00ebffc023e7dc709175501257d2b2ad694f",
+   "size": 92404
+  },
+  "artifacts/screenshots/models-phone-390.jpg": {
+   "sha256": "d7f007a2b05540379aeb92bc56c4163f4ec838aeffb9d074a8c9616696e15eb8",
+   "size": 46437
+  },
+  "command.txt": {
+   "sha256": "a285c8b8b22876cecbf5b009343f2778684639179dc10fbc271b30cb9cd5223c",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "5a6f85ab2ea5c26a99102e619270a3add763fef84d1eb7ce5ae3d579bdabde99",
+   "size": 168
+  },
+  "logs/test-browser.log": {
+   "sha256": "a4058f565fad0c4527bfede9933af2e4bdd780988393932883bdbbeb2c2f9ef6",
+   "size": 8683
+  },
+  "results/browser.json": {
+   "sha256": "3d53f67c1b4d04ac6ee9ce0b14738ba67c6b305c6e4ae8526eb4c06f88e04a80",
+   "size": 16468
+  },
+  "results/summary.txt": {
+   "sha256": "9c7b120f44292a6c6648f5bbc5e9e3863f4f6be61f551e1ed659aa1b4e41ba99",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "55d2e7250d5a0ffca20409396f915cae22794ac71ff23e5a4b2040afb17da78d",
+  "run_id": "2026-12-22_113319Z_sites2-checker_ec0ad64"
+ },
+ "run": {
+  "area": "sites2-browser",
+  "branch_or_pr": "claude/project-thread-5yyjlx",
+  "collected_utc": "2026-12-22T11:40:29Z",
+  "commit": "ec0ad64089c064fe80c469b4143daa71f91e249e",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:33:32Z",
+  "dirty": true,
+  "duration_s": 393.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_113332Z_sites2-browser_ec0ad64",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 127,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype in headless Chromium: phone to ultrawide, keyboard, both themes, no script, reduced motion",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

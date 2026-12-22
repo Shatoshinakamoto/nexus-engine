@@ -1,0 +1,20 @@
+{
+  "name": "nexus-sites2-tools",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Build-time tools for the sites2 prototype of the NEXUS Engine public site. Nothing here is shipped to the browser except the two vendored font files copied by vendor.mjs.",
+  "type": "module",
+  "license": "(MIT OR Apache-2.0)",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs",
+    "serve": "node serve.mjs",
+    "vendor": "node vendor.mjs",
+    "test": "node test-check.mjs",
+    "test:browser": "node test-browser.cjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/space-grotesk": "5.3.1"
+  }
+}

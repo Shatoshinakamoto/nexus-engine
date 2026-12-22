@@ -1,0 +1,83 @@
+{
+  "note": "Written by sites2/tools/build.mjs. Do not edit by hand.",
+  "files": [
+    {
+      "file": "index.html",
+      "sha256": "58df02341a4ecbbe9e15ed52fa4d3d567450400c553f2b109e4a8e4637c1fa0a",
+      "bytes": 53438
+    },
+    {
+      "file": "models/index.html",
+      "sha256": "dc3002e54fd3d15b4204a4f60caf87f5b1a071f9e260bcc0af79c19067062b78",
+      "bytes": 45013
+    },
+    {
+      "file": "desktop/index.html",
+      "sha256": "85a4d82b1d360a64a2f6bf20d2dfaf0a1b22385f3f07972b1f80af351adb855d",
+      "bytes": 33777
+    },
+    {
+      "file": "404.html",
+      "sha256": "d33101a1e92079703046de37f28f255a427da34925adc70f2f5df962ab9f323b",
+      "bytes": 18384
+    }
+  ],
+  "runs": [
+    {
+      "run": "2026-11-30_071932Z_runtime-vision_d81e3f5",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-01_001000Z_runtime-deepseek-671b_d7a2639",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-01_100319Z_runtime-mpi-media_2620250",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-01_100500Z_runtime-diffusion_ebd4065",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-02_012431Z_runtime-vision_213cbdb",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-06_203606Z_runtime-gemma4-26b-pc_3146d2b",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-06_210046Z_runtime-ogec_5ffccd8",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-07_114551Z_runtime-pc-pass_ec2e41a",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-07_214230Z_qa05-sd-reference_b15044d",
+      "verdict": "partial"
+    },
+    {
+      "run": "2026-12-07_221933Z_runtime-voice-cascade_a8cfb94",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-07_223048Z_runtime-tool-bench_3ba26a2",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-07_225346Z_runtime-nns-deepcache-real_50c8359",
+      "verdict": "fail"
+    },
+    {
+      "run": "2026-12-12_184306Z_runtime-diffusion_4885b55",
+      "verdict": "pass"
+    },
+    {
+      "run": "2026-12-12_211533Z_runtime-diffusion_d71c241",
+      "verdict": "pass"
+    }
+  ]
+}

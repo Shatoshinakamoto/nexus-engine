@@ -1,3 +1,37 @@
+## 2026-12-22 - sites2: prototype of a new NEXUS site (not published)
+
+### Added
+- **`sites2/`**: a prototype of a new product site, built beside the live one. Three pages (home, models, desktop)
+  and a not-found page, in NEXUS's own dark and light look, from phone to ultrawide widths. The live site in `site/`
+  is unchanged and nothing was deployed. (`sites2/index.html`, `sites2/models/`, `sites2/desktop/`, `sites2/assets/`)
+- **Models page with real output only:** 12 pictures, 4 sound clips and 8 desktop screenshots, each copied from a
+  file in this repository; the generated ones are checked against the manifest of the archived test run they come
+  from. Before/after sliders compare NEXUS with the reference output, and one failed experiment is shown as such.
+  Every claim carries a status (Works, Works slowly, Experimental, Planned) and a link to its test run.
+  (`sites2/src/media.json`, `sites2/tools/media.py`, `sites2/assets/media/manifest.json`)
+- **Tools:** `build.mjs` (templates to committed HTML, `--check`), `check.mjs` (static policy, link, provenance,
+  contrast and header checks), `serve.mjs` (loopback preview with the host's headers), `vendor.mjs` (two pinned
+  fonts), `test-check.mjs` (42 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
+  3440 px, keyboard, both themes, no script, reduced motion). (`sites2/tools/`)
+- **Line endings:** `.gitattributes` keeps the text files in `sites2/` at LF in every checkout, because the checks
+  compare SHA-256 digests of the committed pages. ([`files/gitattributes.md`](files/gitattributes.md))
+- **Host settings for a later preview:** strict content security policy with no outside source, `noindex`, no
+  build step. (`sites2/vercel.json`, `sites2/.vercelignore`)
+
+### Documentation
+- New pages: [`features/sites2-prototype.md`](features/sites2-prototype.md),
+  [`commands/sites2-tools.md`](commands/sites2-tools.md),
+  [`configuration/sites2-vercel-json.md`](configuration/sites2-vercel-json.md),
+  [`files/sites2-media-provenance.md`](files/sites2-media-provenance.md),
+  [`files/sites2-link-allowlist.md`](files/sites2-link-allowlist.md). Index rows in `docs/README.md`.
+- Test runs: `HistoryTest/runs/2026-12-22_113259Z_sites2-static_ec0ad64` (static checks, pass),
+  `2026-12-22_113319Z_sites2-checker_ec0ad64` (43 of 43), `2026-12-22_113332Z_sites2-browser_ec0ad64` (127 of 127),
+  `2026-12-22_114102Z_sites2-deps_ec0ad64` (partial: one open Pillow advisory, accepted),
+  `2026-12-22_114512Z_sites2-docs_ec0ad64` (docs and inventory checks; partial for two reasons outside this change),
+  `2026-12-22_114641Z_sites2-secret-scan_ec0ad64` (gitleaks, no leaks).
+- Roadmap index and inventory: the six new pages are linked from `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`;
+  `MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated.
+
 ## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
 
 ### Changed

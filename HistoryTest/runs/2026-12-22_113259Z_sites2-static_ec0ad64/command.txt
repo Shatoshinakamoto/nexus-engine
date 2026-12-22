@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; python3 -I sites2/tools/media.py --check; node sites2/tools/build.mjs --check; node sites2/tools/check.mjs

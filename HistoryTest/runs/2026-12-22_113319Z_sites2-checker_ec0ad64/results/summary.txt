@@ -1,0 +1,11 @@
+id: 2026-12-22_113319Z_sites2-checker_ec0ad64
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.8
+commit: ec0ad64089c064fe80c469b4143daa71f91e249e
+machine: cloud

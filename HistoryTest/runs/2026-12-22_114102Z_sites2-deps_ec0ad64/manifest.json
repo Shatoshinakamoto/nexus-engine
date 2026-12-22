@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c22cab7db1be7c326b57a255db7c4b29a477fdfc976a450b8a687b2793022c23",
+   "size": 3189
+  },
+  "command.txt": {
+   "sha256": "b9e25e9cd5ddf7a39c37b4a95c89d0b160c1cafd7fa6406411d7f280e031a2d8",
+   "size": 313
+  },
+  "environment.md": {
+   "sha256": "77a140750d7171fde5b73e505863dbb40c5a2d5fe8ecbbad4f044088dbf21b98",
+   "size": 106
+  },
+  "logs/advisories.log": {
+   "sha256": "853dbac8b423d75481758e7760cbc54eec691ff2c5b8a24444003aefe5ccbdf9",
+   "size": 566
+  },
+  "results/summary.txt": {
+   "sha256": "2b2b83bf1503dfe043f5d8b0e7b0e8cd260517eecbae18c1baf42f2f3df0ba56",
+   "size": 335
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3cdb1ba14e76b08dd47715f427f7d923013deb4f2c37ab8223ff80a7171e0537",
+  "run_id": "2026-12-22_113332Z_sites2-browser_ec0ad64"
+ },
+ "run": {
+  "area": "sites2-deps",
+  "branch_or_pr": "claude/project-thread-5yyjlx",
+  "collected_utc": "2026-12-22T11:41:03Z",
+  "commit": "ec0ad64089c064fe80c469b4143daa71f91e249e",
+  "count_unit": "",
+  "date_utc": "2026-12-22T11:41:02Z",
+  "dirty": true,
+  "duration_s": 1.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_114102Z_sites2-deps_ec0ad64",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 tool dependencies: OSV and npm audit (Pillow 13.0.0 has one open advisory, accepted)",
+  "verdict": "partial",
+  "verdict_reason": "The scan ran and its findings are recorded, but one advisory is open, so this is not a clean pass."
+ },
+ "schema": 1
+}
