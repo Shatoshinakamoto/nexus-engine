@@ -19,6 +19,8 @@ nexus-bench cite FILE [--require-pq]
 nexus-bench block FILE|DIR... --model KEY [--compare N] [--view all|network] [--rounds N]
                   [--readme FILE --out FILE] [--require-pq]
 nexus-bench import epoch|lmarena|huggingface DIR --key-dir DIR --out-dir DIR [--retrieved-at TIME] [--pq]
+nexus-bench import vendor PAGE --map FILE --key-dir DIR --out-dir DIR [--review FILE] [--retrieved-at TIME] [--pq]
+nexus-bench vendor tables PAGE
 nexus-bench pack build SPEC --items FILE --out-dir DIR --key-dir DIR [--sealed-permille N] [--pq]
 nexus-bench pack verify DIR [--require-pq]
 nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
@@ -42,6 +44,8 @@ nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] 
 | `--readme` | file | none | `block` | A Markdown description holding exactly one `<!-- nexus-bench:start -->` ... `<!-- nexus-bench:end -->` pair; the block replaces the text between them, everything else is kept byte for byte |
 | `--view` | `all` \| `network` | `all` | `score`, `block` | `network` counts only network runs (N1/N2) |
 | `--out-dir` | folder | required | `import`, `pack build` | Where signed import records go, one file per record, named `<source>--<benchmark>--<content hash>.json`; existing files are kept |
+| `--map` | file | required | `import vendor` | A reviewed `nexus-bench-vendor-map-v1` mapping (see [bench-record-formats](../files/bench-record-formats.md)); checked against the registry before the page is read |
+| `--review` | file | none | `import vendor` | Also write the review queue to this new file (it is always in the printed report) |
 | `--retrieved-at` | `YYYY-MM-DDTHH:MM:SSZ` | now (UTC) | `import` | Retrieval time written into every citation |
 | `--items` | file | required | `pack build` | Items JSONL (one object per line with a unique string `id`); a plain file, links refused |
 | `--sealed-permille` | 0..500 | 0 | `pack build` | Hold out about N/1000 of the items as the sealed share (`sealed.jsonl`, owner-only); refused for pointer-only licences |
@@ -65,6 +69,18 @@ nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] 
 `lmarena/` = `<config>__latest__<offset>.json` pages, `huggingface/` = `<owner>__<name>.json` per repo) and prints `written`, `already_present` and the `skipped`
 reasons (`benchmark_not_mapped`, `duplicate_row`, `no_model`, `no_score`, `value_out_of_range`, ...). It makes no
 network connections.
+`import vendor` (NBS-22) reads one downloaded vendor page (Markdown or HTML, ≤ 8 MiB, plain file) whose SHA-256 must
+equal the mapping's `page_sha256` (else `error: page_changed`: the page moved on since review), turns each mapped
+table cell into a signed import record (tier from the mapping: I2 for the publisher's own models, I3 for numbers it
+gives for others; records named `vendor-<map id>--<benchmark>--<content hash>.json`), and prints a `review` list:
+`unmapped_benchmark` / `unmapped_model` (a row or column the mapping neither maps nor ignores), `bad_value` (a cell
+that is not one plain number, such as `90.8 (91.0)`), `value_out_of_range`, `row_not_found`, `column_not_found`,
+`table_not_found`. Nothing on the review list is imported. Other errors: `bad_vendor_map*`, `unknown_benchmark:<id>`,
+`bad_scale_for_unit:<id>`, `duplicate_name:<name>`, `page_too_big`, `page_not_utf8`.
+`vendor tables` prints a page's SHA-256 and each table's header and row labels, for writing or re-reviewing a
+mapping. Pages are downloaded by `scripts/research/nbs_fetch_vendor.py --map FILE --out DIR` (URL only from the
+mapping; https with a host name, no IP literal, port, user info or internal name; redirects only to https on the
+same host; ≤ 8 MiB; exit 0 = page matches the review, 3 = page changed, 1 = error).
 `pack build` reads a pack spec (benchmark, version, title, dataset, harness, scorer; see
 [bench-record-formats](../files/bench-record-formats.md)), applies the licence gate before copying anything, writes
 the new folder `--out-dir` (it must not exist; on any error everything written is removed) with `pack.json`,
@@ -140,5 +156,9 @@ python3 -I scripts/bench/nbs_adapters.py run --adapter gsm8k --pack packs/gsm8k 
 nexus-bench irt estimate runs/gsm8k-quick/result.json --irt irt.json --selection gsm8k-quick.json
 # Quality review for the next scoring version (NBS-28)
 nexus-bench quality records/ --packs packs/ --model-dates model-dates.json --irt irt.json
+# A vendor's model card (NBS-22): download, look at its tables, import the reviewed cells
+python3 -I scripts/research/nbs_fetch_vendor.py --map crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json --out /tmp/vendor
+nexus-bench vendor tables /tmp/vendor/deepseek-r1-readme.page
+nexus-bench import vendor /tmp/vendor/deepseek-r1-readme.page --map crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json --key-dir ~/.config/nexus/bench --out-dir records/ --review review.json
 nexus-bench pack verify packs/ifeval --require-pq
 ```

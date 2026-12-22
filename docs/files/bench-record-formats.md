@@ -90,6 +90,32 @@ Changing it: a new mapping must be the same item set as the registry entry (chec
 wrong mapping puts another benchmark's numbers under our id. Adding a name to `independent` raises trust from 0.6 to
 0.85 for those rows, so it needs evidence that the leaderboard runs the evaluations itself.
 
+## `crates/nexus-bench/data/vendor-maps/*.json` (`nexus-bench-vendor-map-v1`, reviewed vendor-page mappings; NBS-22)
+
+One file per vendor page. Read by `nexus-bench import vendor --map` and `scripts/research/nbs_fetch_vendor.py`.
+
+| Key | Type | Required | Meaning |
+|---|---|---|---|
+| `format` | `"nexus-bench-vendor-map-v1"` | yes | |
+| `id` | slug `[a-z0-9-]{1,64}` | yes | File name of the download and prefix of record names |
+| `url` | https URL | yes | The page (pin a commit or dated version where the site allows it); the only URL the fetcher opens |
+| `publisher`, `title` | text ≤ 120 / ≤ 300 | yes | Citation |
+| `published` | `YYYY-MM-DD` | no | Citation |
+| `licence` | text ≤ 64 | yes | `quote-with-citation` for vendor pages (plan 7.3: store the number, link and hash, never a page copy) |
+| `page_sha256` | 64 lower-case hex | yes | Digest of the page the mapping was reviewed against; any other page is refused |
+| `tables[]` | 1..32 | yes | `label_header` (header of the column with row labels), `layout` (`benchmarks_in_rows` or `models_in_rows`), `models[]` (`name` as on the page, `model_id`, `tier` `I2` or `I3` — `I1` refused, optional `thinking`), `benchmarks[]` (`name` as on the page, registry `benchmark` and `version`, `scale` `percent` / `fraction` for fraction and win-rate units, `raw` for all others, optional `shots`, `pass_k`, `notes`), `ignore[]` (row labels and headers that are not scores) |
+
+Names are compared on letters and digits only, case-folded (`**DeepSeek R1**` = `DeepSeek-R1`).
+
+| File | Entries | Why | Added |
+|---|---|---|---|
+| `deepseek-r1-readme.json` | DeepSeek-R1 card at Hugging Face commit `56d4cbbb`: R1 and V3 columns of the main table (11 benchmarks, I2), the six R1-Distill rows of the distilled-model table (4 benchmarks, I2); competitor columns and rows ignored; DROP, FRAMES, AlpacaEval 2.0, ArenaHard (its GPT-4-1106 baseline differs from the registry's), Codeforces, CNMO, CLUEWSC, C-Eval and C-SimpleQA are not registry benchmarks and stay in the review queue; AIME cons@64 ignored (a different config from pass@1) | First real vendor page; open model with both table layouts | 2026-12-22, NBS-22, network benchmark scoring thread |
+
+Changing a mapping: run `nexus-bench vendor tables` on the new page, check every mapped name is the same item set
+and config as the registry entry, update `page_sha256`, and have the change reviewed like code. Risks: a wrong
+column or row mapping attaches a vendor's number to the wrong model or benchmark; marking another vendor's model I2
+would count a third party's claim as self-reported (use I3 or ignore it).
+
 ## `nexus-bench-pack-v1` (benchmark pack manifest, `pack.json`; NBS-2)
 
 A pack folder holds `pack.json` (canonical, signed by the pack publisher) and, when the dataset licence allows it,

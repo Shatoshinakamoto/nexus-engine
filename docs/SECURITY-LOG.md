@@ -1,3 +1,12 @@
+## 2026-12-22 — Vendor-page importer: pinned pages, reviewed mappings, guarded fetcher (NBS-22)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-918 (fetcher opens only the URL of a reviewed mapping: https, host name only, no IP literal, port, user info or internal suffix; redirects only to https on the same host), CWE-345 / NIST CM-3 (a page must match the digest it was reviewed against; nothing unmapped is imported, it goes to a review queue), CWE-400 (8 MiB page, table/row/column/cell caps, regex-free scanners), CWE-20 (strict number cells; scale must fit the registry unit; fractions outside 0..1 refused), CWE-117 (cleaned record text), plan 7.1 (a vendor page can never produce an I1 record). Lock refresh: zstd 0.14.5, zstd-safe 8.4.0, zstd-sys 2.2.0+zstd.1.6.0 checked on OSV.dev 2026-12-22: no advisories.
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/vendor.rs`, `src/bin/nexus-bench.rs`, `scripts/research/nbs_fetch_vendor.py`, `crates/nexus-bench/data/vendor-maps/`, `Cargo.lock`.
+- **What changed:** new vendor-page importer and fetcher.
+- **Why it is secure now:** a moved row, a changed number or a page swap cannot silently attach a number to the wrong model; the fetcher cannot be pointed at internal addresses from the command line.
+- **Verification:** `HistoryTest/runs/2026-12-22_044518Z_bench_1304f41` (fmt, clippy, 54 crate tests, 4 fetcher tests); `HistoryTest/runs/2026-12-22_044515Z_bench_1304f41` (real DeepSeek-R1 card gate pass).
+
 ## 2026-12-22 — Benchmark quality review reads packs and dates fail-closed (NBS-28)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-345 (only verified records and verified pack manifests count; pack items are checked against the manifest digest before any field is read), CWE-20 / CWE-400 (line, item, pack and model-date caps; strict date format; only `id` and `date` are read from items), CWE-369 (guarded divisions; minimum samples per test), NIST CM-3 (proposed `q_b` changes are printed for review and never applied automatically; proposals can only lower `q_b`).

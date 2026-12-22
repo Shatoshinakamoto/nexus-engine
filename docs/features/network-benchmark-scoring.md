@@ -77,6 +77,13 @@ flowchart LR
    I1, other card claims I2; percent values of fraction benchmarks are divided by 100 (above 1 they can only be
    percent); per repo and benchmark the most trusted, then newest, entry is kept.
 
+10. **Vendor pages** (`vendor.rs`, NBS-22): `scripts/research/nbs_fetch_vendor.py` downloads the page a reviewed
+   mapping names; `nexus-bench vendor tables` lists its tables; `nexus-bench import vendor PAGE --map FILE` reads
+   Markdown pipe tables and HTML tables (bounded, regex-free), finds each mapped table by its label column and
+   column names, and turns each mapped cell into a signed record (I2 for the publisher's own models, I3 for numbers
+   it gives for others) citing the URL, the page SHA-256 and the table cell. Rows, columns and cells the mapping does
+   not cover go to a review queue; a page that changed since review is refused.
+
 The plan's worked examples are unit tests: top text LLM 549, top text-to-image model 526, strong omni model 663,
 weak omni model 317.
 
@@ -277,6 +284,11 @@ the workspace applies.
   hostile files) and an adapter test for `--selection`: [`HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042800Z_bench_134ee9b/RUN.md). Real-data gate
   `scripts/real/nbs_irt_real.sh` (LiveBench pinned commit + SHA-256; deterministic fit; selection binding; IRT
   beats random items): [`HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b`](../../HistoryTest/runs/2026-12-22_042740Z_bench_134ee9b/RUN.md) (pass).
+- NBS-22: 4 vendor unit tests (mapped cells, review queue, changed page, hostile maps, strict cells, bounded and
+  HTML tables) and 4 fetcher URL/redirect tests [`HistoryTest/runs/2026-12-22_044518Z_bench_1304f41`](../../HistoryTest/runs/2026-12-22_044518Z_bench_1304f41/RUN.md); gate
+  `scripts/real/nbs_vendor_real.sh` on the real DeepSeek-R1 model card (45 signed cells, spot values equal the
+  page, 10 unmapped rows queued, changed page refused, re-run adds nothing)
+  [`HistoryTest/runs/2026-12-22_044515Z_bench_1304f41`](../../HistoryTest/runs/2026-12-22_044515Z_bench_1304f41/RUN.md) (pass).
 - NBS-28: 5 quality unit tests (seeded item order identical to the Python adapter, sealed and dated gaps flagged
   only when large and clear, saturation, hostile dates) [`HistoryTest/runs/2026-12-22_043611Z_bench_f31c69b`](../../HistoryTest/runs/2026-12-22_043611Z_bench_f31c69b/RUN.md);
   gate `scripts/real/nbs_quality_real.sh` (real Epoch AI review, deterministic, plus the CLI path on a signed TEST

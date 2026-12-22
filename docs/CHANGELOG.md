@@ -1,3 +1,16 @@
+## 2026-12-22 - NBS-22 vendor-page importer
+
+### Added
+- `crates/nexus-bench/src/vendor.rs`, `nexus-bench import vendor` and `nexus-bench vendor tables`: reviewed table
+  mappings (`nexus-bench-vendor-map-v1`) turn a vendor page's score tables into signed, cited I2/I3 records with a
+  review queue; first mapping `crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json`.
+- `scripts/research/nbs_fetch_vendor.py` (+ tests) and gate `scripts/real/nbs_vendor_real.sh`.
+
+### Changed
+- Docs: nexus-bench command, bench-record-formats, feature page, plan row NBS-22 done, master row 11 / 6 / 15.
+- `Cargo.lock` regenerated for nexus-database main's new `zstd 0.14.5` / `zstd-safe 8.4.0` (OSV: no advisories,
+  2026-12-22); engine CI's lock check was failing without it.
+
 ## 2026-12-22 - NBS-28 benchmark quality review
 
 ### Added
