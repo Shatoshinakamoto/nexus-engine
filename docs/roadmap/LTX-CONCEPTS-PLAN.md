@@ -418,6 +418,9 @@ peak memory is off by 0.1 % on average and 0.3 % at worst, total time by 7.9 % a
 Accuracy: tables above. Resource use: that is the gain. Sliced attention stays opt-in all the same, because the rule is
 that a default picture never changes, and it changes last bits.
 
+**Evidence.** `HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b` (memory, times, pictures) and `HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c` (all tests of the crate, a
+real request through the hook, end-to-end tiers 1 and 2).
+
 **Not done, said plainly.**
 
 * Nothing here ran on Windows yet: LTX-PC-1 and LTX-PC-2, exact steps in `pc-pass/ltx-pc-steps.md` of the project files.

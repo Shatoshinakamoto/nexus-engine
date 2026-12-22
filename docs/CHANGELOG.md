@@ -22,6 +22,8 @@
   0.1 % off on average, total time 7.9 %). A decoder that still has to be loaded is now part of the need.
 - `docs/roadmap/LTX-CONCEPTS-PLAN.md`: LTX-E28, E29 and E30 done, build log in section 6.3.
 
+Runs: `HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b` (memory, times, pictures) and `HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c` (tests).
+
 ## 2026-12-22 - Front matter: document text no longer goes to a proxy or a redirect target
 
 ### Security
