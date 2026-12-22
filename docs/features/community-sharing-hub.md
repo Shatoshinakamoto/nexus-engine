@@ -662,6 +662,22 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 8. Test evidence
 
+- CSH-PC-3b fixes 3 to 5, CSH-59 and the own swarm folder of a desktop copy, SWM-20 (commit `0ad5296b`, 2026-12-22):
+  - Rust unit tests of the share, redact, swarm, runtime and desktop crates:
+    [2026-12-22_142259Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_142259Z_share_0ad5296/RUN.md)
+    (982 passed, 0 failed; the run is marked **fail** because its last steps did not run: the test script had not
+    built the web page that the app embeds, so the compile check stopped).
+  - Those last steps again, with the page built: compile check of the desktop app, format check and clippy with the
+    pinned compiler:
+    [2026-12-22_143219Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_143219Z_share_0ad5296/RUN.md) (pass).
+  - The real runtime with a usual data folder, a copy with its own data folder and two hub keys:
+    [2026-12-22_143439Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_143439Z_share_0ad5296/RUN.md) (pass; 59 checks).
+  - The real runtime with split models, picture encoders and a real Qwen2.5-0.5B model header:
+    [2026-12-22_143447Z_share_0ad5296](../../HistoryTest/runs/2026-12-22_143447Z_share_0ad5296/RUN.md) (pass; 64 checks).
+  - Desktop parity fixtures, type check, build and unit tests:
+    [2026-12-22_143153Z_desktop_0ad5296](../../HistoryTest/runs/2026-12-22_143153Z_desktop_0ad5296/RUN.md) (pass; 663 passed, 0 failed).
+  - Still to be repeated on Windows 11: plan steps CSH-PC-3c.
+
 - CSH-PC-3b fixes 1 and 2, Windows line endings and the publisher key folder (commit `8b4645a`, 2026-12-22):
   - Rust unit tests of the share, runtime and desktop crates, a compile check of the desktop app, format check and
     clippy with the compiler version the GitHub checks use:

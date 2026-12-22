@@ -808,6 +808,15 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 
 ## 8. Test evidence
 
+- `SWM-20`, an own peer for a copy with its own data folder (commit `0ad5296b`, 2026-12-22): 59 checks on a real
+  runtime ([`2026-12-22_143439Z_share_0ad5296`](../../HistoryTest/runs/2026-12-22_143439Z_share_0ad5296/RUN.md), pass)
+  and the Rust and desktop unit tests
+  ([`2026-12-22_142259Z_share_0ad5296`](../../HistoryTest/runs/2026-12-22_142259Z_share_0ad5296/RUN.md), 982 passed,
+  0 failed, its compile check repeated in
+  [`2026-12-22_143219Z_share_0ad5296`](../../HistoryTest/runs/2026-12-22_143219Z_share_0ad5296/RUN.md);
+  [`2026-12-22_143153Z_desktop_0ad5296`](../../HistoryTest/runs/2026-12-22_143153Z_desktop_0ad5296/RUN.md), 663 passed).
+  Windows 11 is a PC check (hub plan, CSH-PC-3c).
+
 - [`2026-12-12_130839Z_swarm_ca1a408`](../../HistoryTest/runs/2026-12-12_130839Z_swarm_ca1a408/RUN.md): PRC-33 ring scheduler, PRC-35 expert-sharded MoE stages, PRC-37
   robust aggregation of several trainers, plus nexus-swarm lib, `swarm_stage_lab`, `nns_moe` and `cube_moe_batch`
   regressions: 123 passed, 0 failed.
