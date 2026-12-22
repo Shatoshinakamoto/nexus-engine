@@ -1,3 +1,16 @@
+## 2026-12-22 - The category database reaches the desktop's own chat
+
+### Fixed
+- **Model Workshop › Category database › "Use with bound models automatically"** did nothing in the desktop's Chat view.
+  The runtime added the context on `/v1/chat/completions` only, and the Chat view uses `/api/chat`. Both routes now
+  share one function, and `/api/chat` also takes `nexus_catdb`.
+- A category database that is used automatically but cannot be read no longer stops every chat of its model: the chat goes
+  on without the context and the runtime log says why. A database that the request names is still refused.
+- `nexus-proxy` checks `nexus_catdb` like `nexus_nxdb`: a name only, refused for a model that Ollama serves (it was
+  ignored without a word), and the reason for a refusal reaches the person.
+
+Page: [category database](features/catdb-context.md). Run: `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 - `nexus-bench` stops at an option it does not take (NBS-56)
 
 ### Changed

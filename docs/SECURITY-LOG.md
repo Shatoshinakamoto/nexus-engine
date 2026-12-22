@@ -1,3 +1,13 @@
+## 2026-12-22 — Category database context on `/api/chat`: one gate for both chat routes, the field checked at the proxy
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-754 (a setting or field ignored without a word), CWE-20
+- **Severity:** no CVSS score assigned; the feature is opt-in and off by default.
+- **Affected:** `crates/nexus-runtime/src/server.rs`, `crates/nexus-proxy/src/routes/chat.rs`.
+- **What changed:** `/api/chat` adds the context of a category database through the same function as `/v1/chat/completions` (`add_catdb_chat_context`). The proxy accepts `nexus_catdb` only as a name and refuses it for models that Ollama serves.
+- **Why it is secure now:** the context passes the content gate as a whole before it reaches the model on both routes, as reference data in its own system message (OWASP LLM01, NIST SI-10). The proxy passes on a fixed sentence and an allow-listed code when the runtime refuses, never the runtime's text (CWE-117, CWE-209).
+- **What to know:** with `auto_bound` on, text in a bound database now also reaches the desktop's Chat view. Keep the switch off for a database that was filled from pages nobody reviewed.
+- **Verification:** `HistoryTest/runs/@RUN@`.
+
 ## 2026-12-22 — A mistyped option can no longer switch off a check of `nexus-bench` (NBS-56)
 - **Type:** patch and hardening
 - **CVE / CWE / advisory:** no CVE; CWE-636 (not failing securely), CWE-20 (improper input validation), CWE-117 and CWE-150 (error text); NIST SP 800-53 SI-10

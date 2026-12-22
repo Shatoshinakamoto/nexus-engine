@@ -4791,6 +4791,75 @@ pub(crate) async fn gate_catdb_context(
     Ok(fitted.block)
 }
 
+/// catdb: adds the routed context of a category database to `messages`: the database named by `explicit` (the
+/// request's `nexus_catdb`), or the one bound to `model_name` when `auto_bound` is on. Off by default. The context
+/// is found for the last user message and goes in as its own system message after the caller's system prompt.
+/// Shared by `/v1/chat/completions` and `/api/chat`: before 2026-12-22 only the first had it, so the desktop's own
+/// Chat view (which goes through the proxy's `/api/chat`) ignored "Use with bound models automatically".
+///
+/// # Errors
+/// With `explicit`: any refusal of [`crate::catdb_routes::chat_context_parts`] (fixed codes, prefixed `catdb:`),
+/// because the caller asked for that database (CWE-754). Without it, a database that cannot be used adds nothing
+/// and is logged, so one damaged file does not stop every chat of the bound model (the rule NXDB-PC-26 set for NXDB
+/// stores). Refusals of the content gate are returned in both cases.
+///
+/// # Security
+/// The block is reference data, never an instruction, and passes the content gate like the prompt (OWASP LLM01,
+/// NIST SI-10). The caller has already gated the person's own messages. The log line holds a fixed code only
+/// (CWE-532).
+pub(crate) async fn add_catdb_chat_context(
+    state: &Arc<RuntimeAppState>,
+    messages: &mut Vec<ChatMessageInput>,
+    explicit: Option<String>,
+    model_name: String,
+) -> std::result::Result<(), ApiError> {
+    let last_user = messages
+        .iter()
+        .rev()
+        .find(|m| m.role == "user")
+        .map(|m| m.content.clone())
+        .unwrap_or_default();
+    let models_dir = state.models_dir.clone();
+    let asked = explicit.is_some();
+    // Database reads block; they run off the async threads.
+    let found = tokio::task::spawn_blocking(move || {
+        crate::catdb_routes::chat_context_parts(
+            &models_dir,
+            explicit.as_deref(),
+            &model_name,
+            &last_user,
+        )
+    })
+    .await
+    .map_err(|_| ApiError(RuntimeError::InvalidInput("catdb: internal".into())))?;
+    let ctx = match found {
+        Ok(Some(c)) => c,
+        Ok(None) => return Ok(()),
+        Err(e) if asked => {
+            return Err(ApiError(RuntimeError::InvalidInput(format!(
+                "catdb: {}",
+                e.0
+            ))))
+        }
+        Err(e) => {
+            tracing::warn!("catdb context: automatic database skipped ({})", e.0);
+            return Ok(());
+        }
+    };
+    // The content gate may leave out passages it refuses; the person's message was gated before this call.
+    if let Some(block) = gate_catdb_context(state, ctx).await? {
+        let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
+        messages.insert(
+            at,
+            ChatMessageInput {
+                role: "system".to_string(),
+                content: block,
+            },
+        );
+    }
+    Ok(())
+}
+
 pub(crate) async fn handle_v1_chat_completions(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<OpenAiChatRequest>,
@@ -4841,45 +4910,14 @@ pub(crate) async fn handle_v1_chat_completions(
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
     // catdb: routed, category-related context from the local category database (explicit `nexus_catdb`, or a
-    // database bound to this model when `auto_bound` is on). Off by default; added as its own system message after
-    // the caller's system prompt and gated like the prompt (OWASP LLM01).
-    {
-        let last_user = messages
-            .iter()
-            .rev()
-            .find(|m| m.role == "user")
-            .map(|m| m.content.clone())
-            .unwrap_or_default();
-        let models_dir = state.models_dir.clone();
-        let explicit = req.nexus_catdb.clone();
-        let model_name = clean_model.clone();
-        let ctx = tokio::task::spawn_blocking(move || {
-            crate::catdb_routes::chat_context_parts(
-                &models_dir,
-                explicit.as_deref(),
-                &model_name,
-                &last_user,
-            )
-        })
-        .await
-        .map_err(|_| ApiError(RuntimeError::InvalidInput("catdb: internal".into())))?
-        .map_err(|e| ApiError(RuntimeError::InvalidInput(format!("catdb: {}", e.0))))?;
-        // The content gate may leave out passages it refuses; the person's message was gated above.
-        let block = match ctx {
-            Some(c) => gate_catdb_context(&state, c).await?,
-            None => None,
-        };
-        if let Some(block) = block {
-            let at = usize::from(messages.first().is_some_and(|m| m.role == "system"));
-            messages.insert(
-                at,
-                ChatMessageInput {
-                    role: "system".to_string(),
-                    content: block,
-                },
-            );
-        }
-    }
+    // database bound to this model when `auto_bound` is on); see [`add_catdb_chat_context`].
+    add_catdb_chat_context(
+        &state,
+        &mut messages,
+        req.nexus_catdb.clone(),
+        clean_model.clone(),
+    )
+    .await?;
     // NXDB-39: context from a registered NXDB store (explicit `nexus_nxdb`, or the store registered for this model
     // when `auto_bound` is on); see [`add_nxdb_chat_context`].
     let nxdb_json: Option<serde_json::Value> = add_nxdb_chat_context(
@@ -6161,6 +6199,11 @@ struct OllamaChatRequest {
     /// RCR-5 part 3: run this request with a library adapter of the model (its `.nxu` update digest).
     #[serde(default)]
     nexus_adapter: Option<String>,
+    /// catdb on `/api/chat` (2026-12-22; the desktop's Chat view comes through this route): name of a category
+    /// database whose routed context is added, as on `/v1/chat/completions`. Refused when the feature is off or the
+    /// name is unknown.
+    #[serde(default)]
+    nexus_catdb: Option<String>,
     /// NXDB-39 on `/api/chat` (2026-12-21, PC check NXDB-PC-20 finding 2: the desktop chat goes through the proxy's
     /// `/api/chat`, which had no store context): name of a registered NXDB store, as on `/v1/chat/completions`.
     /// The final frame carries `nexus_nxdb` (store, sources, path, costs).
@@ -6690,7 +6733,15 @@ async fn handle_api_chat(
             })
         })
         .collect::<Result<_>>()?;
-    // NXDB-39: store context (explicit `nexus_nxdb`, or auto-bound), the same hook as `/v1/chat/completions`.
+    // catdb, then NXDB-39: context of a category database and of an NXDB store (each explicit, or auto-bound), the
+    // same hooks in the same order as `/v1/chat/completions`.
+    add_catdb_chat_context(
+        &state,
+        &mut messages,
+        req.nexus_catdb.clone(),
+        clean_model.clone(),
+    )
+    .await?;
     let nxdb_json = add_nxdb_chat_context(
         &state,
         &mut messages,
