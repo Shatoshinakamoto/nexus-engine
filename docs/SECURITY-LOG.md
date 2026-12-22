@@ -1,3 +1,23 @@
+## 2026-12-22 — P2P-AI profile: the owner's databases stay private and the reply limit holds in the runtime
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-200, CWE-770, CWE-862; NIST AC-3, SC-5
+- **Severity:** no CVSS score assigned. It needs the profile, its bearer token, and for the first point a database that the owner turned on in the same models folder.
+- **Affected:** `nexus-runtime` and `nexus-proxy` with `--profile p2p-ai`: `crates/nexus-p2p-profile/src/lib.rs`, `crates/nexus-runtime/src/server.rs`.
+- **What changed:** the shared gate now checks every body: a reply limit above `--p2p-max-tokens` or not a whole number is refused (the runtime did not check it, and `-1` passed in the proxy). In chats it refuses `nexus_catdb` and `nexus_nxdb` and sets `nexus_auto_context` to `false`, which the runtime obeys, also behind a proxy.
+- **Why it is secure now:** remote callers cannot reach the owner's own texts through a chat (CWE-200, NIST AC-3); the refusal is the same whether a database exists or not; the caller's own value of the field is replaced. One request cannot ask for more tokens than the owner allows (CWE-770).
+- **Residual risk:** a request without a reply limit gets the model server's default. A program with direct access to a runtime without the profile can still use the databases, as before.
+- **Verification:** the new test failed before the change (a private text reached the prompt; 300 tokens with a limit of 64) and passes after it: `HistoryTest/runs/2026-12-22_184833Z_runtime_9126202`.
+
+## 2026-12-22 — Autonomous distillation: the daily minutes hold on every way out
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-636, CWE-362, CWE-59
+- **Severity:** no CVSS score assigned. Local only and off by default.
+- **Affected:** `nexus-runtime distil-auto`: `crates/nexus-runtime/src/distil_auto.rs`.
+- **What changed:** a thread of its own writes the time every 15 seconds during the whole step, also while models are hashed and loaded. The file keeps the last eight days, so a wrong clock does not erase a day. It is on the disk before it replaces the old one. A damaged file counts as a day that is used up, and the next day starts normally.
+- **Why it is secure now:** the limit fails closed for the day it cannot know (CWE-636) without ending the feature for good; when the time cannot be written, the lesson stops (NIST SC-5). Links and large files in its place are still refused and not replaced (CWE-59, CWE-400).
+- **Residual risk:** a killed program loses at most the 15 seconds since the last write. Someone who can write to the ledger folder can change the file.
+- **Verification:** `HistoryTest/runs/2026-12-22_184833Z_runtime_9126202`.
+
 ## 2026-12-22 — New picture kernels: no raw memory access of their own, and proofs that do not cross kernel sets (LTX-E32)
 - **Type:** hardening (new opt-in code path; no vulnerability was reported or found)
 - **CVE / CWE / advisory:** none. CWE-119 / CWE-125 / CWE-787 (index errors in hand-written kernels), CWE-190 (size products), CWE-400 (memory), CWE-20.
