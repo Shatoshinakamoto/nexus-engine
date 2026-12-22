@@ -2,12 +2,13 @@
 // File: crates/nexus-runtime/examples/sana_sprint_probe.rs
 // @security NIST SP 800-53 SI-10, CWE-20 / CWE-22 / CWE-200 / CWE-400 (detail below)
 // Purpose: LTX-E31 step 1 evidence tool (docs/features/native-sana.md). Two modes:
-//            paint    one picture, with the seconds of every part and the peak memory of loading and painting;
+//            paint    one picture, painted once or several times, with the seconds of every part each time and the
+//                     peak memory of loading and painting;
 //            compare  every part against numbers of the authors' reference code (diffusers), written by
 //                     `scripts/research/ltx_e31_sana_reference.py`: text states, latents after the last step, and
 //                     the picture. The parts get the reference's own inputs, so one part's difference never hides
 //                     in the next, and the last line gives the whole chain.
-// Synopsis: sana_sprint_probe paint <sana-dir> <width> <height> <steps> <seed> <prompt 0..3> [new-file.png]
+// Synopsis: sana_sprint_probe paint <sana-dir> <width> <height> <steps> <seed> <prompt 0..3> <rounds 1..9> [new.png]
 //           sana_sprint_probe compare <sana-dir> <reference.safetensors>
 // Inputs:  a Sana-Sprint folder the person installed under its own licence; the reference numbers.
 // Outputs: JSON lines on stdout. `paint` writes the picture only to a file that does not exist yet.
@@ -22,6 +23,7 @@
 
 use std::io::Write as _;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 use candle_core::{Device, Tensor};
@@ -44,18 +46,34 @@ const TEXT_WIDTH: usize = 2304;
 /// Largest reference file (CWE-400); a 1,024-pixel one has 13 MB.
 const MAX_REFERENCE_BYTES: u64 = 64 * 1024 * 1024;
 
-/// Peak memory of the process so far, in GiB (Linux: resident; elsewhere: private bytes).
-fn peak_gib() -> f64 {
+/// Memory of the process in GiB as `(now, highest so far)`.
+///
+/// Linux: private memory now (`RssAnon`) and the highest seen by [`watch_memory`]. Weight files that are mapped are not
+/// in it, because the system takes those pages back when it needs them. Elsewhere: the peak of the private bytes.
+fn memory_gib() -> (f64, f64) {
+    let gib = |bytes: u64| bytes as f64 / f64::from(1u32 << 30);
     let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
-    let kib = status
+    let now = status
         .lines()
-        .find_map(|l| l.strip_prefix("VmHWM:"))
-        .and_then(|v| v.trim().trim_end_matches(" kB").parse::<u64>().ok());
-    let bytes = kib.map_or_else(
-        || nexus_ollama::big_model::mem_sample().process_private_peak,
-        |k| k * 1024,
-    );
-    bytes as f64 / f64::from(1u32 << 30)
+        .find_map(|l| l.strip_prefix("RssAnon:"))
+        .and_then(|v| v.trim().trim_end_matches(" kB").parse::<u64>().ok())
+        .map_or_else(
+            || nexus_ollama::big_model::mem_sample().process_private_peak,
+            |k| k * 1024,
+        );
+    let peak = PEAK.fetch_max(now, Ordering::Relaxed).max(now);
+    (gib(now), gib(peak))
+}
+
+/// Highest private memory seen, in bytes.
+static PEAK: AtomicU64 = AtomicU64::new(0);
+
+/// Looks at the memory 50 times a second until the process ends (a small cost that every timing here includes).
+fn watch_memory() {
+    std::thread::spawn(|| loop {
+        memory_gib();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    });
 }
 
 /// Runs `f` and gives its result and its seconds.
@@ -66,9 +84,10 @@ fn timed<T>(f: impl FnOnce() -> Result<T, String>) -> Result<(T, f64), String> {
 }
 
 fn paint(args: &[String]) -> Result<(), String> {
-    let [dir, width, height, steps, seed, prompt, file @ ..] = args else {
+    let [dir, width, height, steps, seed, prompt, rounds, file @ ..] = args else {
         return Err(
-            "paint <dir> <width> <height> <steps> <seed> <prompt 0..3> [new-file.png]".into(),
+            "paint <dir> <width> <height> <steps> <seed> <prompt 0..3> <rounds 1..9> [new.png]"
+                .into(),
         );
     };
     let number = |s: &String| s.parse::<u32>().map_err(|_| "a number was expected");
@@ -84,16 +103,35 @@ fn paint(args: &[String]) -> Result<(), String> {
     };
     // SECURITY: refuse before a model is loaded (CWE-20, CWE-400).
     request.check()?;
+    let rounds = number(rounds)?;
+    if !(1..=9).contains(&rounds) {
+        return Err("rounds must be 1..9".into());
+    }
+    watch_memory();
     let dir = Path::new(dir);
     let (text, text_load) = timed(|| SanaText::load(dir, TEXT_WIDTH))?;
     let (denoiser, denoiser_load) = timed(|| SanaDenoiser::load(dir))?;
     let (decoder, decoder_load) = timed(|| SanaDecoder::load(dir))?;
-    let peak_load = peak_gib();
-    let (states, text_s) = timed(|| text.encode(request.prompt))?;
-    let mut noise = Noise::new(request.seed, request.width, request.height);
-    let (latents, denoise_s) =
-        timed(|| denoiser.run(&states, request.steps, request.guidance, || noise.take()))?;
-    let (pixels, decode_s) = timed(|| decoder.run(&latents))?;
+    let (_, peak_load) = memory_gib();
+    let (mut tokens, mut pixels) = (0, Vec::new());
+    let [mut text_s, mut denoise_s, mut decode_s, mut total_s] = [const { Vec::new() }; 4];
+    for _ in 0..rounds {
+        let (states, a) = timed(|| text.encode(request.prompt))?;
+        // The same seed every round, so every round paints the same picture.
+        let mut noise = Noise::new(request.seed, request.width, request.height);
+        let (latents, b) =
+            timed(|| denoiser.run(&states, request.steps, request.guidance, || noise.take()))?;
+        let (painted, c) = timed(|| decoder.run(&latents))?;
+        if !pixels.is_empty() && pixels != painted {
+            return Err("two rounds painted different pictures".into());
+        }
+        (tokens, pixels) = (states.len() / TEXT_WIDTH, painted);
+        text_s.push(a);
+        denoise_s.push(b);
+        decode_s.push(c);
+        total_s.push(a + b + c);
+    }
+    let (resident, peak) = memory_gib();
     if let Some(file) = file.first() {
         let png = encode_png_rgb(&pixels, request.width, request.height)?;
         // SECURITY: a new file only (CWE-59).
@@ -105,11 +143,11 @@ fn paint(args: &[String]) -> Result<(), String> {
         "{}",
         serde_json::json!({
             "size": [request.width, request.height], "steps": request.steps, "seed": request.seed,
-            "text_tokens": states.len() / TEXT_WIDTH,
+            "text_tokens": tokens,
             "load_s": {"text": text_load, "transformer": denoiser_load, "decoder": decoder_load},
             "text_s": text_s, "denoise_s": denoise_s, "decode_s": decode_s,
-            "total_s": text_s + denoise_s + decode_s,
-            "peak_load_gib": peak_load, "peak_gib": peak_gib(),
+            "total_s": total_s,
+            "private_gib": {"peak_while_loading": peak_load, "after_painting": resident, "peak": peak},
             "px_sha256": hex::encode(Sha256::digest(&pixels)),
         })
     );
