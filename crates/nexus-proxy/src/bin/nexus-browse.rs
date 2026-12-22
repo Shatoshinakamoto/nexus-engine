@@ -13,8 +13,6 @@
 // Outputs: the run report as JSON on stdout (and, with --report, in a new 0600 file);
 //          approval questions and warnings on stderr (on stdout as JSON lines with
 //          --approval-pipe); exit codes below.
-// Platform: Linux and macOS. The broker talks to Chromium over the DevTools pipe (file descriptors 3 and 4),
-//          which it has on Unix only; on Windows the program says so and ends before it does anything else.
 // Trust boundaries: web pages and the model's replies are untrusted; the person at the
 //          terminal is the only one who can approve a risky action.
 // Security controls:
@@ -34,6 +32,8 @@
 //     for that number allows the action; anything else (no answer, a longer or malformed line,
 //     another number, a closed pipe) refuses it (fail closed, NIST AC-3). The pipe belongs to the
 //     parent that started this program (NEXUS Desktop), which asks the person in a native dialog.
+// Platform: Linux and macOS. The broker talks to Chromium over the DevTools pipe (file descriptors 3 and 4),
+//          which it has on Unix only; on Windows the program says so and ends before it does anything else.
 // Dependencies: nexus_proxy::mcp_nx::{browser, browser_agent, browser_memory}, clap (workspace), serde_json.
 // =============================================================================
 
