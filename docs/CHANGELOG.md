@@ -1,3 +1,20 @@
+## 2026-12-22 - Public site: a page may only name commands, options, routes and settings that exist
+
+### Added
+- `site/tools/check-pages.mjs` ([page](commands/site-check-pages.md)): compares the guides, tutorials and examples of the
+  site with the source and refuses a program, option, route, script, crate or `NEXUS_...` variable that does not exist, a
+  broken generator block, a guide without its boxes for plain words and for limits, and wording that promises too much.
+  `check.mjs` runs the same rules. In the old pages it found 214 problems, among them `GET /ready`, five options of
+  `nexus-embodb` and the variable `NEXUS_MGMT_TOKEN`, none of which exist. 52 old pages are on a list until they are
+  rewritten; a new page can't be.
+
+### Changed
+- [features/public-website.md](features/public-website.md) says that the site is deployed from the branch `site-live`.
+
+### Fixed
+- The formula of a lab breaks into lines on a narrow screen.
+- Run: [`SITE-RUN`](../HistoryTest/runs/SITE-RUN/RUN.md).
+
 ## 2026-12-22 - Public site: clearer start pages, and labs that follow the code
 
 ### Added
