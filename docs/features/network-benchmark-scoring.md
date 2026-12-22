@@ -370,8 +370,8 @@ item data hash and the run settings: two lines are a fair comparison (before and
 when it is equal. The reader ignores fields it does not know and refuses everything else that is off, including a
 known field given twice; the shared vector file keeps a reader written elsewhere in step with this one.
 
-The second half of the row, escalation that picks the next model by a minimum score, is built in
-`nexus-runtime decide` (nexus-database row NXDB-74).
+The second half of the row, escalation that picks the next model by a minimum score, is described
+[below](#escalation-picks-the-next-model-by-a-minimum-score-nbs-48-second-part).
 
 ### Smallest installed model that is good enough (NBS-47, first part)
 
@@ -432,6 +432,36 @@ everything is shown as React text (CWE-79).
 Not built yet: the same card's comparison with the network's score for that model, and a model name that makes the
 runtime pick inside a chat request by itself. Models stored as folders (multi-file safetensors, NXDB) are not
 candidates yet. The card has not been clicked through in the packaged desktop app on Windows (PC check).
+
+### Escalation picks the next model by a minimum score (NBS-48, second part)
+
+`nexus-runtime decide` answers decisions (one of several options, a level on a scale, yes or no) with one probability
+per option. With `--escalate-below T` a small model answers all of them, and only the ones it is unsure about are asked
+once more of a larger model. The larger model can be named, or a score chooses it with the same rule as the pick above:
+the smallest single-file model of a folder that is larger than the first model and whose newest own signed result meets
+the minimum.
+
+```mermaid
+flowchart LR
+  I[items] --> F[small model] -- sure --> O[answers]
+  F -- unsure --> P{"smallest larger model\nwith gsm8k >= 0.6 here"}
+  P -- found --> L[larger model, once] --> O
+  P -- nobody --> U[marked uncertain] --> O
+```
+
+"Unsure" is the nexus-database rule (`nxdb::escalate`: threshold, confidence read through a fitted temperature, one
+escalation at most), called unchanged; that repository's row is NXDB-74. "Good enough" is `bench_pick`, also unchanged.
+Module: `crates/nexus-runtime/src/decide_escalate.rs`. Every output line says which model answered, how sure it was, why
+an item is still uncertain, and, when a score chose the model, the content ids of the model and of the signed result.
+
+- A model whose confidence can't be read (no stored temperature) is not taken, however good its score is.
+- A minimum that nobody meets is not lowered: the unsure items stay `uncertain`.
+- When the second model fails, the first answers are printed, marked, and the command ends with exit code 1.
+- Nothing leaves the computer and no gateway is involved: models, results and key are local. Asking a peer instead of a
+  local second model is not built.
+
+Flags, output fields and exit codes: [decide.md](../commands/decide.md). How the decisions work:
+[decision-primitives.md](decision-primitives.md).
 
 ## 3. How it is secure
 
@@ -595,6 +625,10 @@ the workspace applies.
   grades do not. Hashing the model reads the whole file once (about 20 s for 491 MB in a debug build). The older
   `nexus-bench` commands still skip options they do not know (plan row NBS-56).
 
+- Escalation by score (NBS-48): a benchmark score is a hint about another kind of question, so set the minimum above the
+  first model's own score and measure on your own items. The first model's score is not looked at for you. The output is
+  not signed. Only the command line escalates; the runtime's HTTP routes do not.
+
 ## 7. Troubleshooting
 
 | Error | Meaning / fix |
@@ -618,6 +652,14 @@ the workspace applies.
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
+
+- Escalation by score (NBS-48, second half): 9 unit tests in `decide_escalate.rs`, 2 command-line tests, and the gate
+  `scripts/real/nbs_decide_escalate_check.sh` with the real binaries, three tiny models and two real ones (the 1.5B
+  model is chosen by its signed GSM8K score of 72 of 100) in
+  [`2026-12-22_162340Z_bench_1a699c7`](../../HistoryTest/runs/2026-12-22_162340Z_bench_1a699c7/RUN.md) (pass);
+  300 test questions in [`2026-12-22_163135Z_bench_1a699c7`](../../HistoryTest/runs/2026-12-22_163135Z_bench_1a699c7/RUN.md)
+  (0.5B alone 198 right, 1.5B alone 250, the 0.5B asking the 1.5B below 0.8 confidence 246 with 196 asked twice; what
+  that means is in [decision-primitives.md](decision-primitives.md), section 8).
 
 - Evidence lines (NBS-48, first half): 9 unit tests in `evidence.rs` and 2 tests that pin the shared vector file to
   the writer and the reader, in [`2026-12-22_131943Z_bench_9a88a96`](../../HistoryTest/runs/2026-12-22_131943Z_bench_9a88a96/RUN.md) (130 crate tests passed); the gate

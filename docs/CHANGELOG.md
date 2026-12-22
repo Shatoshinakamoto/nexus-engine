@@ -1,3 +1,35 @@
+## 2026-12-22 - A second model for the unsure answers, named or chosen by its signed score (NBS-48, second half; NXDB-74)
+
+### Added
+- `nexus-runtime decide --escalate-below T`: a small model answers every item, and the ones it is unsure about are
+  asked once more of a larger model. Name the larger model with `--next-model`, or let its own benchmark score choose
+  it: `--next-models-dir`, `--next-benchmark` and `--next-min` take the smallest installed model that is larger than
+  the first and whose newest result signed on this computer meets the minimum
+  ([every option](commands/decide.md), [how it works](features/decision-primitives.md)).
+- Each output line then says which model answered, how sure it was, why an item is still `uncertain`, what the first
+  model said, and, when a score chose the model, the content ids of the model and of the signed result.
+- `crates/nexus-runtime/src/decide_escalate.rs`. The rule "unsure" is `nxdb`'s escalation policy with its stored
+  temperatures, the rule "good enough" is the runtime's model pick; both are called unchanged.
+- `scripts/real/nbs_decide_escalate_check.sh`: gate with the real binaries and three tiny models, and optionally with
+  real models ([page](commands/nbs-decide-escalate-check.md)).
+- `scripts/decision/compare_escalation.py`: is a second model worth asking on your questions? Small model alone, large
+  model alone, and the two together for several thresholds, from the plain answers of both
+  ([page](commands/compare-escalation.md)).
+- Measured with Qwen2.5 0.5B and 1.5B on 300 test questions: 198 right alone, 250 alone, 246 together at 0.8 with
+  65 % of the questions asked twice. A trade, not a gain over the large model
+  ([table and limits](features/decision-primitives.md)).
+- Runs: [`2026-12-22_162340Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_162340Z_bench_1a699c7/RUN.md) (gate, with the two real models),
+  [`2026-12-22_163135Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_163135Z_bench_1a699c7/RUN.md) (300 questions),
+  [`2026-12-22_164103Z_bench_1a699c7`](../HistoryTest/runs/2026-12-22_164103Z_bench_1a699c7/RUN.md) (unit tests).
+
+### Changed
+- The range checks of `GET /v1/nexus/bench/pick` moved into `bench_pick::PickParams::to_min`, so the route and the
+  command refuse the same values. The route's answers are unchanged.
+- Plan row NBS-48: the engine side is done; the nexus-database side (its row NXDB-73) is open there.
+
+### Fixed
+- `nexus-runtime decide --help` named a documentation page that does not exist.
+
 ## 2026-12-22 - Sheprd concepts plan: results of the third PC pass
 
 ### Changed
