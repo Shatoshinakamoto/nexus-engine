@@ -10,7 +10,7 @@
 ### Fixed
 - `crates/nexus-runtime/src/lib.rs`: the `hands_presence_routes` module line stood before `fourth_mode_xiv_api`, which
   failed the blocking `cargo fmt -- --check` step on main. The two lines are in the formatter's order again; no code
-  changed.
+  changed. Run: [fmt check](../HistoryTest/runs/2026-12-22_121615Z_runtime-fmt_c457acb/RUN.md), pass.
 
 ## 2026-12-22 - Plan: concepts from FocusQueue and Kairos-IDE, and a two-IDE choice (FQK)
 

@@ -1,0 +1,11 @@
+id: 2026-12-22_121615Z_runtime-fmt_c457acb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 20.1
+commit: c457acbad9cd6f659c75276a760cb3bd8e5fc35d
+machine: cloud
