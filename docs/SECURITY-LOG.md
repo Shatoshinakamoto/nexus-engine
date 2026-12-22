@@ -1,3 +1,13 @@
+## 2026-12-22 — Questions claimed a sandbox that was not there; `nexus --sandbox on` ran commands on Windows without one
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-693 (protection mechanism failure), CWE-451 (misrepresentation of critical information), CWE-636 (not failing securely)
+- **Severity:** no CVSS score assigned. Nothing ran without the person's yes, but on Windows and on Linux without bubblewrap that yes rested on a false statement. `--sandbox on` was accepted on Windows although nothing limited files or network.
+- **Affected:** `claude-rust/core/src/agent_cli.rs` (`--sandbox on` on Windows since 2026-12-07, the command question everywhere), `cli_worker_bridge.rs` and `cli_worker.rs` (worker dialog, card and board note since 2026-12-13), `code_runner.rs` (`--sandbox auto|off`), `local_mcp_bridge.rs` and `claude-ui/src/components/LocalConnectors.tsx` (network switch)
+- **What changed:** `Isolation::confines()` is the one rule for "this is a sandbox": bubblewrap and Seatbelt. A Windows Job Object (process tree, 64 processes, 4 GiB) and the opt-in low-integrity start are not. `--sandbox on` refuses when it is false, before the question. Every sentence about sandbox, hidden home or network in these dialogs is written from it; without a sandbox they warn that the program can read and change files and use the network.
+- **Why it is secure now:** the switch fails closed (NIST SC-39, AC-6) and the approval names the control that exists (NIST AC-3). Tests check the Windows and no-sandbox wording on any system, so a claim cannot come back unnoticed.
+- **Accepted risk (unchanged):** Windows still has no sandbox for workers, for `--sandbox auto` or for local connectors (row `NTI-109`); a Job Object was not added to worker runs, because its memory cap can break builds and it limits neither files nor network.
+- **Verification:** unit tests of `claude-rust-core` with bubblewrap installed (real sandbox runs included) and of `claude-ui`: `HistoryTest/runs/2026-12-22_153209Z_claude-rust_b2740c8`. The refusal and the dialog text on a real Windows PC are queued as a PC check.
+
 ## 2026-12-22 — Picture jobs that cannot fit are refused before loading (opt-in); SD-Turbo's load peak removed (LTX-E28..E30)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. CWE-400 / CWE-770 (a job larger than the machine), CWE-20 / CWE-119 / CWE-502 (weight file read by hand), CWE-200 / CWE-209 (numbers in a refusal).
@@ -6715,6 +6725,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** model commands and the person's check run inside bubblewrap (Linux) or Seatbelt (macOS), with no
   network unless `--allow-net` and the project's `.git` read-only. On Windows they run in a Job Object that kills
   the process tree with the run and caps processes and memory. `--sandbox on` refuses commands when no sandbox exists.
+  Correction 2026-12-22: on Windows `--sandbox on` accepted the Job Object and ran commands; fixed, see that date.
 - **Why it is secure now:** an approved command can change only the project folder (Linux/macOS) and cannot plant
   git hooks or reach the network by default.
 - **Verification:** `cargo test -p claude-rust-core --lib -- agent_cli` (the jail test runs real bubblewrap).

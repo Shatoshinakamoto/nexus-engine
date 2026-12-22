@@ -1,0 +1,199 @@
+=== js-build: exit 0
+
+> nexus-engine@0.1.0 build
+> npm run build --workspaces --if-present
+
+
+> @nexus-engine/mcp-gateway@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> @nexus-engine/nexus-cli@0.1.0 build
+> tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js
+
+
+> @nexus-engine/baseline-runner@0.1.0 build
+> tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js
+
+
+> @nexus-engine/nexus-desktop@0.1.0 build
+> tsc -p tsconfig.json && node ../../scripts/make-executable.cjs dist/index.js
+
+=== fmt: exit 0
+=== coverage: exit 0
+OK   38 features, 561 routes (68 proxy + 493 runtime), 13 CLI commands covered.
+=== fourth-mode: exit 0
+PASS: 16860 capabilities listed in .md and .txt; 16577 ticked, each backed by an archived HistoryTest run.
+=== markers: exit 0
+mend: 0 tracked file(s) with conflict markers
+=== validate: exit 0
+==============================================================================
+NEXUS ENGINE — OPAQUE-BOX E2E SUITE VALIDATION SUMMARY
+==============================================================================
+  Tier 1 (Feature Coverage)           : 100 tests (min >= 100)
+  Tier 2 (Boundary, Corner & Security): 100 tests (min >= 100)
+  Tier 3 (Cross-Feature Combinations) :  22 tests (min >=  20)
+  Tier 4 (Real-World Scenarios)       :  12 tests (min >=  10)
+------------------------------------------------------------------------------
+  TOTAL REGISTERED E2E TESTS          : 234 tests (min >= 230)
+==============================================================================
+Feature  | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Total
+-------------------------------------------------------
+  F-01   |    5   |    5   |    2   |    2   |   14
+  F-02   |    5   |    5   |    1   |    2   |   13
+  F-03   |    5   |    5   |   14   |   11   |   35
+  F-04   |    5   |    5   |   12   |   10   |   32
+  F-05   |    5   |    5   |    8   |   10   |   28
+  F-06   |    5   |    5   |    5   |    7   |   22
+  F-07   |    5   |    5   |    1   |    1   |   12
+  F-08   |    5   |    5   |    3   |    5   |   18
+  F-09   |    5   |    5   |    2   |    2   |   14
+  F-10   |    5   |    5   |    4   |    3   |   17
+  F-11   |    5   |    5   |    4   |    4   |   18
+  F-12   |    5   |    5   |    5   |    6   |   21
+  F-13   |    5   |    5   |    5   |    6   |   21
+  F-14   |    5   |    5   |    6   |    8   |   24
+  F-15   |    5   |    5   |    1   |    1   |   12
+  F-16   |    5   |    5   |    6   |    5   |   21
+  F-17   |    5   |    5   |    2   |    4   |   16
+  F-18   |    5   |    5   |    2   |    2   |   14
+  F-19   |    5   |    5   |    2   |    3   |   15
+  F-20   |    5   |    5   |    3   |    2   |   15
+==============================================================================
+[VALIDATION PASSED] All 234 E2E tests and F-01..F-20 contracts verified.
+=== py-unit: exit 0
+...................................................................................s...................................s...........................................................................sOK toolkits=21 quorums=8
+.sFAIL :: quorum 'community_ultralight_edge_duo' sets auto_enable; third-party quorums require operator review
+FAIL :: toolkit 'filesystem' arg '; whoami' contains forbidden shell metacharacters
+FAIL :: mcp-toolkits.json matched prohibited credential/private-key pattern 'gh[pousr]_[A-Za-z0-9_]{20,}'
+FAIL :: duplicate JSON object key 'schema_version'
+FAIL :: community-quorums.json contains forbidden hidden/bidi Unicode U+202E at char offset 555
+......................................ss...................................
+----------------------------------------------------------------------
+Ran 273 tests in 31.348s
+
+OK (skipped=6)
+=== js-test: exit 0
+ok 5 - NexusDesktop v2.4 Universal Auto-Configurator, Storage/GPU Telemetry, Themes & Dev Control Plane
+  ---
+  duration_ms: 235.642814
+  type: 'suite'
+  ...
+# Subtest: Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+    # Subtest: supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+    ok 1 - supports public registry browsing, secret-scrubbed generation, shell-injection blocking, stdio JSON-RPC probing, SSRF guard, and custom quorum deliberation
+      ---
+      duration_ms: 1384.880756
+      type: 'test'
+      ...
+    1..1
+ok 6 - Multi-Runtime MCP Toolkits, Public Registry & Custom Quorums
+  ---
+  duration_ms: 1385.091522
+  type: 'suite'
+  ...
+# Subtest: Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+    # Subtest: supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+    ok 1 - supports target CPU/GPU/RAM governor, 1B-token Mamba spatial partitioning, policy pool randomization, P2P SSRF validation, and updated UI DOM
+      ---
+      duration_ms: 41.196696
+      type: 'test'
+      ...
+    1..1
+ok 7 - Autonomous 1B-Token Governor, P2P Audit Sweep & Unified Model UI
+  ---
+  duration_ms: 41.37083
+  type: 'suite'
+  ...
+1..7
+# tests 34
+# suites 7
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8158.418146
+=== tier1: exit 1
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1283, in test_t1_f19_04_ternary_matmul_wgpu_and_auto_fallback
+    res_cpu = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["matmul", "--rows", "32", "--cols", "64", "--weights", str(w_file), "--input", str(x_file), "--backend", "cpu"],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[FAIL] T1-F19-05 (0.3ms) - Verify high-sparsity (90% zeros) quantized weight execution via nexus-ternary matmul: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier1_f11_f20.py", line 1316, in test_t1_f19_05_high_sparsity_quantized_matmul
+    r_q = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["quantize", "--rows", "16", "--cols", "64", "--input", str(w_file), "--output", str(q_file)],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[PASS] T1-F20-01 (10.8ms) - Verify docs/README.md, docs/CHANGELOG.md, docs/SECURITY-LOG.md, and docs/specs/ mirror
+[PASS] T1-F20-02 (87.8ms) - Verify docs/features/*.md 7-section completeness and NIST/OWASP/STIG/CWE citations
+[PASS] T1-F20-03 (0.8ms) - Verify docs/commands/*.md, docs/configuration/*.md, and docs/files/*.md completeness
+[PASS] T1-F20-04 (48.9ms) - Verify source file security headers, docstrings, and inline SECURITY: annotations across tracks
+[PASS] T1-F20-05 (123.9ms) - Verify supply-chain lockfiles (Cargo.lock, package-lock.json) and FIPS 140-3 SHA-256 hashing
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=84, failed=16, duration=21535.4ms
+=== tier2: exit 1
+
+[FAIL] T2-F19-05 (0.2ms) - Verify nexus-ternary rejects zero dimensions (--rows 0) and unknown --backend flag: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1091, in test_t2_f19_05_zero_dimensions_and_invalid_backend_rejected
+    r1 = ctx.run_rust_cli(
+        "nexus-ternary",
+        ["quantize", "--rows", "0", "--cols", "4", "--input", str(w_file)],
+    )
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ternary' not found in ['/home/user/nexus-engine/target/release/nexus-ternary', '/home/user/nexus-engine/target/debug/nexus-ternary', '/home/user/nexus-engine/target/release/nexus-ternary-kernels', '/home/user/nexus-engine/target/debug/nexus-ternary-kernels']
+
+[PASS] T2-F20-01 (2730.9ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (19942.9ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (2682.9ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (369.2ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+[FAIL] T2-F20-05 (59.0ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+Traceback (most recent call last):
+  File "/home/user/nexus-engine/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/nexus-engine/tests/e2e/tier2_f11_f20.py", line 1233, in test_t2_f20_05_fail_closed_zero_stack_trace_leakage
+    r_ir = ctx.run_rust_cli("nexus-ir", ["inspect", "/nonexistent/model.gguf"])
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1155, in run_rust_cli
+    bin_path = self.find_rust_binary(binary_name)
+  File "/home/user/nexus-engine/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-ir' not found in ['/home/user/nexus-engine/target/release/nexus-ir', '/home/user/nexus-engine/target/debug/nexus-ir']
+
+------------------------------------------------------------------------------
+E2E Run Complete: total=100, passed=85, failed=15, duration=45961.8ms
+OVERALL exit 1

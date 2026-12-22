@@ -1,3 +1,20 @@
+## 2026-12-22 - Dialogs name the protection that is really there, and `nexus --sandbox on` refuses on Windows
+
+### Fixed
+- **Develop › Hand to a CLI worker.** The "Run worker" dialog said that the approved checks run "sandboxed, no network"
+  on every computer. On Windows, and on Linux without bubblewrap, that was not true: the tool and the checks run with
+  your rights. The dialog, the card, the board note and the activity log now say what limits the run on this computer,
+  and warn when nothing does. The card no longer shows `windows-job` as the sandbox, because worker runs are not in one.
+- **`nexus --sandbox on`.** On Windows it accepted the Job Object as a sandbox and ran commands with your full rights. It
+  now refuses them, before any question, as its help text says. `--sandbox auto` (the default) still runs them there.
+- **The agent's command question** repeated the switch (`Sandbox: auto, no network`) on computers where nothing blocks
+  files or network. It now names the sandbox in use, or says that the command can read and change your files and use the
+  network. `nexus run-code` with `--sandbox auto` or `off` does the same.
+- **Connections › Local connectors.** With the network switched off, the dialog and the list said "off" also where no
+  sandbox can switch it off. They now say that it is not blocked.
+
+Security log: [2026-12-22](SECURITY-LOG.md). Run: `HistoryTest/runs/2026-12-22_153209Z_claude-rust_b2740c8`.
+
 ## 2026-12-22 - SD-Turbo loads in less memory, sliced attention, and the planner around real pictures (LTX-E28..E30)
 
 ### Added
