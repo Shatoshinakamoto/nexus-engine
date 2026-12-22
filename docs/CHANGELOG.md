@@ -15,6 +15,53 @@
   (one-off ~2× faster) but decodes ~18 % slower on dense models; stays opt-in. Recorded on the roadmap page.
 - PRC-51 drafting (`nexus-fit --auto`): PARTIAL — worth it for copy-heavy work, 2–5 % cost on ordinary text; kept
   switchable.
+## 2026-12-21 - Residency estimate adds a per-model private working-set allowance (PRC-46d)
+
+### Fixed
+- `TierPlanner::plan` now adds `max(160 MiB, disk/5)` per model on top of the weight set + streamed scratch,
+  covering the private (anonymous) working set — KV baseline, activation/compute scratch, quantiser buffers,
+  allocator + process share — that the weights-only estimate omitted. The PC pass (PRC-46c) measured it at
+  ~95–147 MiB and found that at a 1500 MB budget two models that each individually fit both stayed admitted
+  while the combined RSS ran ~105 MiB over. With the allowance the 1500 MB case correctly refuses the second
+  model. New test `test_footprint_includes_private_working_set_allowance`; residency_budget tests still 3/3.
+  (`crates/nexus-runtime/src/hardware.rs`.) Re-verify on the PC at 1500 MB = PRC-46e.
+
+## 2026-12-21 - Ollama-parity decode/prefill durations; nexus-fit probe help; PC topology & fit-pick checks
+
+### Fixed
+- `/api/chat` and `/api/generate` (Ollama shape) now report `prompt_eval_duration` (prefill) and `eval_duration`
+  (decode) alongside `total_duration`, on both the non-streamed body and the final streamed frame. Without them
+  the P2P-AI gateway's fit-router divided tokens by whole-job time and rated NEXUS lanes at ~5–17 tok/s vs ~47 real
+  decode, sinking their routing rank. `prompt_eval_duration = ttft`, `eval_duration = total − ttft` (floored at 0),
+  nanoseconds. New test `crates/nexus-runtime/tests/api_ollama_durations_http.rs`. See
+  [`ollama-generation-timings.md`](features/ollama-generation-timings.md).
+- `nexus-fit --hardware` / `--kernel-pick` help and the `auto_main` doc comment said the bandwidth probe is 64 MiB;
+  it has been 256 MiB since PRC-38b. Corrected (no behaviour change). (PRC-40 PC finding.)
+
+### Verified (PC, Ryzen 9 5900X)
+- PRC-07: CPU topology (sockets, cores, logical CPUs, L1d/L2/L3, NUMA node count, total memory) matches Windows.
+  Known minor gap: per-NUMA-node `ram_bytes` reports 0 (Windows path sets 0 in code).
+- PRC-40: `nexus-fit` recommendation equalled the measured best in 9/9 (8 models × 3 knob settings); all 12
+  unmeasured-speed predictions inside the 80% interval.
+
+## 2026-12-21 - Residency estimate ignores advisory GPU placement (PRC-46b); PC bandwidth & kernel checks
+
+### Fixed
+- `TierPlanner::plan` no longer subtracts GPU-assigned bytes from `estimated_ram_footprint_bytes`. The
+  `LayerResidency::GpuCompute` tier is advisory compute placement (gated behind an `ExecutionGate` that defaults
+  closed; the Q8 offload keeps the host weight copy), so it never relocates weight bytes off host RAM. On a host
+  that merely has a GPU but executes on CPU (`gpu_q8_matvecs == 0`) the previous `disk_footprint − GPU-resident`
+  form under-counted straight back to the pre-PRC-46 numbers, letting a 1200 MB budget evict nothing. The estimate
+  is now the full on-disk weight set + one streamed layer's scratch, independent of GPU presence. New unit test
+  exercises `wgpu_available = true` with CPU execution. (`crates/nexus-runtime/src/hardware.rs`.)
+
+### Verified (PC, Ryzen 9 5900X)
+- PRC-38c: bandwidth probe at the 256 MiB buffer peaked 25.3–29.8 GB/s (knee at 2 threads), all below the
+  DDR4-2133 max of 34.1 GB/s — the old 64 MiB probe read 41–61 GB/s (above the ceiling), confirming it measured
+  L3, not DRAM. The PRC-38b fix is validated.
+- PRC-43b: keep the `exact` default. `fast`-vs-`exact` speed ratios 1.005–1.019 (within noise), greedy tokens
+  identical, perplexity equal. (Roadmap row's variable name corrected: `fast`/`exact` is a `NEXUS_CPU_KERNELS`
+  value, not `NEXUS_EXACT_TRANSPOSED_HSUM`.)
 
 ## 2026-12-21 - Mirage: all PC checks done
 
