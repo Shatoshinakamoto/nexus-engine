@@ -1263,11 +1263,12 @@ $(<span class="hljs-string">&#x27;refreshConfigBtn&#x27;</span>).<span class="hl
 
 <span class="hljs-keyword">@media</span> (<span class="hljs-attribute">max-width</span>: <span class="hljs-number">960px</span>) {
   <span class="hljs-selector-class">.layout</span> {
-    <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-number">1</span>fr;
+    <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-built_in">minmax</span>(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>fr);
   }
 }
 
 <span class="hljs-selector-class">.card</span> {
+  <span class="hljs-attribute">min-width</span>: <span class="hljs-number">0</span>;
   <span class="hljs-attribute">background</span>: <span class="hljs-built_in">var</span>(--panel);
   <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-built_in">var</span>(--border);
   <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">10px</span>;
@@ -1335,7 +1336,7 @@ $(<span class="hljs-string">&#x27;refreshConfigBtn&#x27;</span>).<span class="hl
 
 <span class="hljs-keyword">@media</span> (<span class="hljs-attribute">max-width</span>: <span class="hljs-number">720px</span>) {
   <span class="hljs-selector-class">.grid-3</span>, <span class="hljs-selector-class">.grid-2</span>, <span class="hljs-selector-class">.grid-route</span> {
-    <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-number">1</span>fr;
+    <span class="hljs-attribute">grid-template-columns</span>: <span class="hljs-built_in">minmax</span>(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>fr);
   }
 }
 

@@ -38,7 +38,7 @@ h1 { font-size: 1.6rem; margin: 0 0 4px; }
 h2.subhead { font-size: 1.05rem; margin: 18px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 h2.subhead.first { margin-top: 4px; padding-top: 0; border-top: 0; }
 p.lead { color: var(--muted); margin: 0 0 20px; }
-fieldset { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 14px 16px; margin: 0 0 18px; }
+fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 14px 16px; margin: 0 0 18px; }
 legend { font-weight: 600; padding: 0 6px; }
 label { display: block; font-size: .9rem; color: var(--muted); margin: 8px 0 4px; }
 input, select, textarea, button { font: inherit; color: inherit; }
@@ -71,3 +71,5 @@ details { margin-top: 10px; }
 summary { cursor: pointer; font-size: .9rem; color: var(--muted); user-select: none; }
 small, .muted { color: var(--muted); }
 code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: .88em; }
+/* On a phone a wide table scrolls inside its own box, so that the page keeps the width of the screen. */
+@media (max-width: 640px) { table { display: block; overflow-x: auto; } code { overflow-wrap: anywhere; } }

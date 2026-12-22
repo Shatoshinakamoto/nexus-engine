@@ -13,6 +13,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/commands/site-check-ecosystem.md`](./commands/site-check-ecosystem.md) | `site/tools/check-ecosystem.mjs`: checks the links between the NEXUS sites, offline or with `--live`. |
 | [`docs/features/site-visual-lab.md`](./features/site-visual-lab.md) | The Visual Lab of the public site: labs whose numbers come from a model that follows named code, how they are checked, security controls and limits. |
 | [`docs/files/site-lab-specs.md`](./files/site-lab-specs.md) | `site/assets/lab/specs/<id>.js`: the format of a lab, every lab that has one, and how to add, change or remove a lab. |
+| [`docs/commands/site-browse.md`](./commands/site-browse.md) | `site/tools/browse.mjs`: opens every page of the site in a real browser, desktop and phone, and reports what does not work or does not fit. |
 | [`docs/commands/site-check-pages.md`](./commands/site-check-pages.md) | `site/tools/check-pages.mjs`: refuses a guide, tutorial or example that names a command, option, route or variable the code does not have. |
 | [`docs/commands/site-check-labs.md`](./commands/site-check-labs.md) | `site/tools/check-labs.mjs`: checks the labs, with every option and exit code. |
 | [`docs/configuration/site-vercel.md`](./configuration/site-vercel.md) | `site/vercel.json`: which branches deploy, when a deployment is skipped, redirects and every security header. |

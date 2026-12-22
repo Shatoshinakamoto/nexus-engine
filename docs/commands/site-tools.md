@@ -1,9 +1,9 @@
-# Site tools: `build.mjs`, `check.mjs`, `serve.mjs`, `vendor.mjs`, `capture.mjs`
+# Site tools: `build.mjs`, `check.mjs`, `browse.mjs`, `serve.mjs`, `vendor.mjs`, `capture.mjs`
 
 *Added 2026-12-01. Code: `site/tools/`. Feature page: [`features/public-website.md`](../features/public-website.md).
 Publication rules: [`files/site-publication-rules.md`](../files/site-publication-rules.md).*
 
-The public NEXUS website is a static site built from this repository by eight Node scripts. None of them needs root,
+The public NEXUS website is a static site built from this repository by nine Node scripts. None of them needs root,
 none listens beyond loopback, and only `vendor.mjs` touches a dependency at run time (the pinned three.js copy).
 
 | Script | Purpose | Network | Writes |
@@ -13,6 +13,7 @@ none listens beyond loopback, and only `vendor.mjs` touches a dependency at run 
 | `check-ecosystem.mjs` | The sister-site link check alone, and with `--live` over HTTPS ([its own page](site-check-ecosystem.md)) | none; with `--live` HTTPS to the other NEXUS sites only | nothing |
 | `check-pages.mjs` | The guides, tutorials and examples alone, or one of them ([its own page](site-check-pages.md)) | none | nothing |
 | `check-labs.mjs` | The Visual Labs alone, or one of them ([its own page](site-check-labs.md)) | none | with `--write` the two scene files of a lab |
+| `browse.mjs` | Opens the pages in a real browser, desktop and phone ([its own page](site-browse.md)) | none; with `--live` HTTPS to one public NEXUS site | with `--shots` pictures in the folder you name |
 | `serve.mjs` | Serves `site/` on loopback with the production headers | listens on `127.0.0.1` / `localhost` only | nothing |
 | `vendor.mjs` | Copies the pinned three.js build into `site/vendor/three/` with SHA-256 sums | none | `site/vendor/three/` |
 | `capture.mjs` | Records real transcripts from a loopback NEXUS runtime / proxy | loopback HTTP to `:11436` and `:11435` only | `site/content/transcripts/*.json` |
@@ -79,8 +80,8 @@ node site/tools/serve.mjs [--port 8080] [--host 127.0.0.1]
 | `--port` | `8080` | 1024 to 65535 | TCP port |
 | `--host` | `127.0.0.1` | `127.0.0.1`, `localhost` | Listen address; anything else is refused (exit 2) |
 
-Exit codes: `0` stopped with Ctrl-C; `1` port in use; `2` bad argument. Only `GET` and `HEAD` are answered; dot-files,
-`tools/` and `content/` are never served; every response carries the headers from `site/vercel.json` plus
+Exit codes: `0` stopped with Ctrl-C; `1` port in use; `2` bad argument. Only `GET` and `HEAD` are answered; dot-files
+and everything in `site/.vercelignore` are never served; every response carries the headers from `site/vercel.json` plus
 `Cache-Control: no-store`. Serving the site from loopback is what lets the "Run against my engine" panels and the
 example apps reach a local runtime (the runtime's CORS allow-list accepts only localhost origins).
 

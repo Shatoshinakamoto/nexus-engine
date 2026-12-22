@@ -1,3 +1,20 @@
+## 2026-12-22 - A browser check for the documentation sites
+
+### Added
+- `site/tools/browse.mjs`: opens every page of the site in Chromium, at desktop and at phone size, and reports errors, files
+  that do not load, pages wider than the screen, pictures without a description, layout marks left in the text, Visual Labs
+  that do not run or whose labels overlap, and a search, menu or theme button that does nothing. With `--live` it looks at a
+  public site. Command page: [`commands/site-browse.md`](commands/site-browse.md). Tests: `site/tools/browse.test.mjs`.
+
+### Changed
+- `site/tools/serve.mjs` is now also a module, follows the named parts of redirects (`:path*`), and hides everything
+  that `site/.vercelignore` keeps off the public site. It is the same file in the four repositories that publish a site.
+
+### Fixed
+- Found by the new check: five example apps (`fullstack-console`, `router-and-tuner`, `runtime-inspector`, `sweep` and the
+  shared layout of the others) were wider than a phone screen, and a formula in
+  `docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md` was shown as source text.
+
 ## 2026-12-22 - The image job builds through Docker Compose
 
 ### Changed
