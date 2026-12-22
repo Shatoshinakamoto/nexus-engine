@@ -42,6 +42,7 @@ use claude_rust_core::paths::{data_dir_from_args, layout, BUNDLE_ID};
 use claude_rust_core::secrets::SecretStore;
 use claude_rust_core::settings_bundle::{self as sb, ExportOptions, Profile, Sources};
 use claude_rust_core::settings_pack::{self as sp, Kdf, ShareToken};
+use claude_rust_core::settings_plan;
 use claude_rust_core::settings_share::{self as ss, FolderStore};
 use claude_rust_core::vault::Vault;
 use serde_json::{json, Value};
@@ -631,8 +632,18 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
         write_out(a, &sb::to_file_text(&b))?;
     }
     let want_secrets = !b["secrets"].is_null();
-    let current = sources(root, a, false).unwrap_or_default();
-    for line in sb::plan(&b, &current) {
+    let mut current = sources(root, a, false).unwrap_or_default();
+    if want_secrets {
+        // Names only (never values), so the plan can say which saved keys the file would replace.
+        let store = SecretStore::new(layout(root).secrets.clone(), key_store(), Arc::new(now_ms));
+        match store.list() {
+            Ok(l) => current
+                .secrets
+                .extend(l.into_iter().map(|m| (m.name, String::new()))),
+            Err(_) => println!("note: your saved keys could not be read, so a key this file replaces is not marked"),
+        }
+    }
+    for line in settings_plan::plan(&b, &current, settings_plan::Texts::Whole) {
         println!("{line}");
     }
     if !a.has("--apply") {
@@ -645,6 +656,8 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
         }
         return Ok(());
     }
+    // A file that a store's own check refuses is refused here, before the first store is written.
+    settings_plan::dry_run(&b, &current)?;
     let l = layout(root);
     let dev = root.join("develop");
     let mut done = Vec::new();
@@ -666,7 +679,7 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
         done.extend(lines);
     }
     done.extend(sb::apply_documenter(&dev, &b, &ids)?);
-    if let Some(cfg) = b["sections"].get("desktopConfig") {
+    if b["sections"].get("desktopConfig").is_some() {
         let cs = claude_rust_core::config_store::ConfigStore::open(
             l.config.clone(),
             l.config_history.clone(),
@@ -674,7 +687,7 @@ fn cmd_import(root: &Path, a: &Args) -> Result<(), String> {
         )
         .map_err(|_| "the desktop settings file cannot be opened")?;
         let cur: Value = serde_json::from_str(&cs.export_json()).unwrap_or(json!({}));
-        cs.save(&sb::merge_config(&cur, cfg))
+        cs.save(&sb::next_config(&cur, &b).0)
             .map_err(|e| e.message)?;
         done.push("merged desktop settings".into());
     }

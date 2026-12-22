@@ -14,9 +14,9 @@
  *    (CWE-312, CWE-522, CWE-862).
  *  - The passphrase lives only in component state while the dialog is open and is cleared after each call
  *    (CWE-316 minimisation); it is never logged or saved.
- *  - Import is two steps: preview (plan from the shell) and apply (native confirmation in the shell), so the
- *    window alone cannot change settings (NIST AC-3). Steering text in the plan is shown as plain text, never HTML
- *    (React escapes it; CWE-79).
+ *  - Import is two steps: preview (plan from the shell, one line per change) and apply (native confirmation in the
+ *    shell, in several parts when the list is long), so the window alone cannot change settings (NIST AC-3).
+ *    Steering text in the plan is shown as plain text, never HTML (React escapes it; CWE-79).
  *  - The revoke token is shown once, for the person to keep.
  * Dependencies: React, the shared component kit, lib/bridge-context, lib/store (toast).
  */
@@ -27,13 +27,15 @@ import { Badge, Button, Callout, Card, CodeBlock, Input, Segmented, Select, Sett
 import { useBridge } from "../lib/bridge-context";
 import { toast } from "../lib/store";
 
+// What the app can put into an export. Memory files are not here: they are files of a repository
+// (docs/project-memory), which only `nexus-settings export|import --memory-dir` reads and writes; a switch for them
+// would do nothing. The coordinator's memory notes of a project travel with Projects.
 const ALL: { id: SettingsSection; label: string }[] = [
   { id: "desktopConfig", label: "Desktop settings" },
   { id: "routing", label: "Routing" },
-  { id: "projects", label: "Projects (instructions, knowledge, checks, coordinator rules)" },
+  { id: "projects", label: "Projects (instructions, knowledge, checks, coordinator rules and memory notes)" },
   { id: "connections", label: "Connections (addresses and key names)" },
   { id: "localConnectors", label: "Local connectors" },
-  { id: "memory", label: "Project memory" },
 ];
 
 /** Save text through the browser's save dialog (nothing is uploaded). */
@@ -49,7 +51,7 @@ function saveText(name: string, text: string) {
 export function SettingsShare() {
   const bridge = useBridge();
   const [profile, setProfile] = useState<"redacted" | "full">("redacted");
-  const [sections, setSections] = useState<SettingsSection[]>(ALL.map((s) => s.id).filter((s) => s !== "memory"));
+  const [sections, setSections] = useState<SettingsSection[]>(ALL.map((s) => s.id));
   const [withKeys, setWithKeys] = useState(false);
   const [pass, setPass] = useState("");
   const [bits, setBits] = useState<"64" | "128">("64");
@@ -250,7 +252,7 @@ export function SettingsShare() {
           ) : null}
         </div>
       </Card>
-      <Card title="Import project settings" subtitle="A share code, an offline code (NXS:…) or a settings file. You see every change before anything happens.">
+      <Card title="Import project settings" subtitle="A share code, an offline code (NXS:…) or a settings file. Preview lists every change; nothing happens until you confirm it.">
         <div className="stack">
           <div className="row">
             <input

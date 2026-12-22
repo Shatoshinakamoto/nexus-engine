@@ -29,7 +29,7 @@ use std::sync::LazyLock;
 use crate::config::{DesktopConfig, ServiceKind, ToolRisk};
 use crate::config_diff::ConfigChange;
 use crate::endpoints::EndpointCall;
-use crate::js::{js_entries, js_to_string, js_trim, nullish_or, shorten, to_js_json, truthy};
+use crate::js::{js_entries, js_to_string, js_trim, nullish_or, shorten, to_js_json, truthy, utf16_len};
 use crate::setup::{approx_size, download_bytes, SetupService, MAX_PROGRAM_PATH_CHARS};
 
 /// A request for the person's consent.
@@ -109,6 +109,45 @@ fn brief(value: Option<&Value>, max: usize) -> String {
 // target stays short (it is a label; the digest covers the whole request). Port of claude-electron describe.ts.
 /// Shown in full (public so the bridges' own dialogs follow the same rule, NTI-69).
 pub const FULL: usize = usize::MAX;
+
+/// Up to this many 9router providers get a line of their own; more are packed into shared lines.
+const PROVIDER_LINES: usize = 40;
+
+/// Puts short entries together on lines of at most one dialog row, so that a long list fits a confirmation without
+/// leaving an entry out. An entry that is longer than a row gets a line of its own (the dialog wraps it).
+/// @param label start of every line. @param items the entries, already cleaned. @param sep text between entries.
+/// @returns no line at all for an empty list.
+pub fn pack_list(label: &str, items: &[String], sep: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut line = String::new();
+    for i in items {
+        let size = utf16_len(label) + utf16_len(&line) + utf16_len(sep) + utf16_len(i);
+        if !line.is_empty() && size > crate::approvals::DIALOG_LINE_CHARS {
+            out.push(format!("{label}{line}"));
+            line.clear();
+        }
+        if !line.is_empty() {
+            line.push_str(sep);
+        }
+        line.push_str(i);
+    }
+    if !line.is_empty() {
+        out.push(format!("{label}{line}"));
+    }
+    out
+}
+
+/// True when the host of an address is this computer (a loopback address or `localhost`).
+/// Security: the parsed host is compared, not the start of the text, so `http://localhost.example.com` or
+/// `http://127.0.0.1.example.com` is not called local (CWE-451, CWE-1023).
+fn is_this_computer(address: &str) -> bool {
+    match url::Url::parse(address).ok().as_ref().and_then(url::Url::host) {
+        Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+        Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+        Some(url::Host::Domain(d)) => d.eq_ignore_ascii_case("localhost"),
+        None => false,
+    }
+}
 
 fn risk_words(r: ToolRisk) -> &'static str {
     match r {
@@ -379,18 +418,36 @@ pub fn describe_proxy(
         "r9ConfigSet" => {
             // SECURITY: names every server that will receive prompts (quoted, spoofing characters removed, CWE-451),
             // so the person approves where their prompts go, not just "save settings" (NIST AC-3, CWE-359).
-            let mut lines = Vec::new();
-            for p in b.get("providers").and_then(Value::as_array).into_iter().flatten().take(40) {
-                let id = quote(p.get("id").and_then(Value::as_str).unwrap_or("?"), 60);
-                let url = quote(p.get("base_url").and_then(Value::as_str).unwrap_or("?"), 200);
-                let local = ["http://127.0.0.1", "http://localhost", "http://[::1]"].iter().any(|l| {
-                    p.get("base_url").and_then(Value::as_str).is_some_and(|u| u.starts_with(l))
-                });
-                lines.push(format!("{} provider {id}: {url}", if local { "Local" } else { "Remote" }));
+            // Every provider is listed, whole: the router accepts 128, and one that is left out would get prompts
+            // the person never saw it for. A long list is packed into fewer lines; if it still does not fit,
+            // crate::approvals refuses the request instead of showing a part of it (CWE-636).
+            let mut entries: Vec<(bool, String)> = Vec::new();
+            for p in b.get("providers").and_then(Value::as_array).into_iter().flatten() {
+                let text = |k: &str| p.get(k).and_then(Value::as_str);
+                let url = text("base_url").unwrap_or("?");
+                let mut line = format!("{}: {}", quote(text("id").unwrap_or("?"), FULL), quote(url, FULL));
+                // SECURITY: a provider also gets the key it names, so the person sees which key goes to which
+                // address (CWE-522).
+                if let Some(k) = text("key_env").filter(|k| !k.is_empty()) {
+                    line.push_str(&format!(" (gets the key in {})", quote(k, FULL)));
+                }
+                if p.get("enabled").and_then(Value::as_bool) == Some(false) {
+                    line.push_str(" (off)");
+                }
+                entries.push((is_this_computer(url), line));
+            }
+            let mut lines: Vec<String> = Vec::new();
+            for (local, one, many) in [(false, "Remote provider", "Remote providers"), (true, "Local provider", "Local providers")] {
+                let group: Vec<String> = entries.iter().filter(|(l, _)| *l == local).map(|(_, t)| t.clone()).collect();
+                if entries.len() <= PROVIDER_LINES {
+                    lines.extend(group.iter().map(|t| format!("{one} {t}")));
+                } else {
+                    lines.extend(pack_list(&format!("{many} ({}): ", group.len()), &group, "; "));
+                }
             }
             let combos = b.get("combos").and_then(Value::as_array).map_or(0, Vec::len);
             let aliases = b.get("aliases").and_then(Value::as_object).map_or(0, |m| m.len());
-            lines.push(format!("{combos} combo(s), {aliases} alias(es). Prompts sent to the router may go to any provider above."));
+            lines.push(format!("{combos} combo(s), {aliases} alias(es). Prompts sent to the router may go to any provider above that is not off."));
             req(act, body, "9router routing".into(), "Change where the 9router endpoint sends prompts?".into(), lines, "Save")
         }
         "r9PoolApply" => {
@@ -400,12 +457,11 @@ pub fn describe_proxy(
                 .and_then(Value::as_array)
                 .into_iter()
                 .flatten()
-                .take(12)
                 .map(|m| {
                     format!(
                         "{} ({}, {} token window)",
-                        quote(m.get("model").and_then(Value::as_str).unwrap_or("?"), 120),
-                        quote(m.get("role").and_then(Value::as_str).unwrap_or("-"), 20),
+                        quote(m.get("model").and_then(Value::as_str).unwrap_or("?"), FULL),
+                        quote(m.get("role").and_then(Value::as_str).unwrap_or("-"), FULL),
                         m.get("num_ctx").and_then(Value::as_u64).unwrap_or(0)
                     )
                 })
@@ -1491,6 +1547,56 @@ mod tests {
         // The other hub actions say what leaves this computer.
         let call = resolve_endpoint(Table::Runtime, Some(&json!("shareHubPublish")), Some(&json!({"package": "demo-1.0.0", "files": true}))).unwrap();
         assert!(describe_runtime("shareHubPublish", &call).detail[0].contains("package files are sent"));
+    }
+
+    /// Fault found 2026-12-22: the 9router save question listed the first 40 providers, although the router takes 128
+    /// and the last line said that prompts may go to "any provider above".
+    #[test]
+    fn router9_save_question_names_every_provider_and_key() {
+        use crate::approvals::{layout_dialog_detail, DialogLayout};
+        let ask = |providers: Vec<Value>| {
+            let body = json!({ "providers": providers, "combos": [], "aliases": {} });
+            let call = resolve_endpoint(Table::Proxy, Some(&json!("r9ConfigSet")), Some(&body)).unwrap();
+            describe_proxy("r9ConfigSet", &call, &default_config()).detail
+        };
+        let many = |n: usize| -> Vec<Value> {
+            (0..n)
+                .map(|i| json!({ "id": format!("p{i}"), "format": "openai", "base_url": format!("https://api{i}.provider.example/openai/v1"), "key_env": format!("P{i}_API_KEY") }))
+                .collect()
+        };
+        for n in [1, 40, 41, 128] {
+            let detail = ask(many(n));
+            let all = detail.join("\n");
+            for i in 0..n {
+                assert!(all.contains(&format!("p{i}: https://api{i}.provider.example/openai/v1 (gets the key in P{i}_API_KEY)")), "provider {i} of {n} is missing");
+            }
+            // The largest list the router takes still fits one confirmation.
+            assert!(matches!(layout_dialog_detail(&detail), DialogLayout::Pages(_)), "{n}: {} lines", detail.len());
+        }
+        // "Local" is decided by the host, not by how the address starts; an address that looks local is remote.
+        let d = ask(vec![
+            json!({ "id": "a", "base_url": "http://127.0.0.1:11434" }),
+            json!({ "id": "b", "base_url": "http://[::1]:1/v1", "enabled": false }),
+            json!({ "id": "c", "base_url": "http://localhost.evil.example/v1" }),
+            json!({ "id": "d", "base_url": "http://127.0.0.1.evil.example/v1" }),
+            json!({ "id": "e", "base_url": format!("https://long.example/{}/end", "x".repeat(400)) }),
+        ]);
+        assert!(d.contains(&"Local provider a: http://127.0.0.1:11434".to_string()), "{d:?}");
+        assert!(d.contains(&"Local provider b: http://[::1]:1/v1 (off)".to_string()), "{d:?}");
+        assert!(d.contains(&"Remote provider c: http://localhost.evil.example/v1".to_string()), "{d:?}");
+        assert!(d.contains(&"Remote provider d: http://127.0.0.1.evil.example/v1".to_string()), "{d:?}");
+        assert!(d.iter().any(|l| l.ends_with("/end")), "a long address is shown whole");
+    }
+
+    #[test]
+    fn packed_lists_keep_every_entry() {
+        let items: Vec<String> = (0..50).map(|i| format!("entry number {i}")).chain(["z".repeat(700)]).collect();
+        let lines = pack_list("- names: ", &items, ", ");
+        assert!(lines.len() > 1 && lines.iter().all(|l| l.starts_with("- names: ")));
+        assert!(lines[..lines.len() - 1].iter().all(|l| l.len() <= crate::approvals::DIALOG_LINE_CHARS));
+        let back: Vec<String> = lines.iter().flat_map(|l| l["- names: ".len()..].split(", ").map(String::from)).collect();
+        assert_eq!(back, items);
+        assert!(pack_list("x: ", &[], ", ").is_empty());
     }
 
     #[test]
