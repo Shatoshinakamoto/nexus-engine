@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d3593a61d0f3ac516fa37919f2728702e384fcdba5b8e88f94f83a03bfd0ac8",
+   "size": 3075
+  },
+  "command.txt": {
+   "sha256": "941bd06f94871da7594038941d12952ee96a629a05ca63f75f4baf12b9def5d1",
+   "size": 377
+  },
+  "environment.md": {
+   "sha256": "e0bf6a98b61c3fefb80a68e7927485580f8b45a67a104a41eacdde9b98de0356",
+   "size": 126
+  },
+  "logs/evB/build.log": {
+   "sha256": "963cd8fd652d5b2b2ecd3e867d31cf3d43a82b10069dca01cf806a84b9afec7c",
+   "size": 1034
+  },
+  "logs/evB/clippy.log": {
+   "sha256": "fecfd0f5c66a2e63f3774dedcf7468d767670cfcb2dea3e867ba4b0a042cdfdf",
+   "size": 1103
+  },
+  "logs/evB/crates-earlier.log": {
+   "sha256": "0d26ccb3c661a2c1a31669ff91065ed09a488a4054c35227c0a7ca90e3fc7f3f",
+   "size": 13436
+  },
+  "logs/evB/p2p-proxy-real.sh": {
+   "sha256": "4d348ae10ed97719e9d86c336926c2ff2fb656b7b1ede4b58da010d9d23b4128",
+   "size": 2819
+  },
+  "logs/evB/proxy-earlier.log": {
+   "sha256": "1d8524978ff48363462a590758511a4a122a0da2bffdb49afaefb266a0817b6c",
+   "size": 15633
+  },
+  "logs/evB/real.log": {
+   "sha256": "609fd4c487928ca8184bed79bac90bb9765d2c9399642bc7ac7bd930b5ff4167",
+   "size": 680
+  },
+  "logs/evB/runtime-earlier.log": {
+   "sha256": "1c68fc0be8eff5faec6d529c02763b76d06d28fe7cba27cd1429dd7becb2c82f",
+   "size": 140211
+  },
+  "logs/evB/runtime.log": {
+   "sha256": "79c7513bae4ae121c59a3501b1dd93d7e5efde7c67e4c52e7e839ecfa819dfde",
+   "size": 138936
+  },
+  "results/summary.txt": {
+   "sha256": "cebb515edac3000d27c33ee61e2156b7dac8b229edd783ca91a5ae5628334af9",
+   "size": 328
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ba8b441f7a6acc7371c20e0fb5f125f6ec005e8e20f7f66c4face045f354f46",
+  "run_id": "2026-12-22_182840Z_runtime-bml_e58dae0"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T18:48:33Z",
+  "commit": "9126202c640cec9fdfe39c7a880e9ba0419b0322",
+  "count_unit": "",
+  "date_utc": "2026-12-22T18:48:33Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_184833Z_runtime_9126202",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2066,
+  "record": "imported",
+  "redactions": {
+   "logs/evB/runtime-earlier.log": {
+    "secret": 54
+   },
+   "logs/evB/runtime.log": {
+    "secret": 54
+   }
+  },
+  "requested_by": "thread Fix false safety claims in NEXUS",
+  "shortened_logs": [],
+  "skipped": 13,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2P-AI profile keeps the owner's databases and its reply limit; daily minutes hold while a model loads",
+  "verdict": "pass",
+  "verdict_reason": "All tests passed and the real check shows no text of the database for remote callers."
+ },
+ "schema": 1
+}

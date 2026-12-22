@@ -18,6 +18,37 @@
 - **Residual risk:** the check reports and does not raise the pin, and a red run blocks nothing. It knows only the date of the newest release, so a point release restarts the 14 days; the two-release rule bounds this to one release cycle. It does not read security advisories. GitHub may delay or drop a scheduled run, and it switches schedules off in a public repository after 60 days without activity.
 - **Verification:** `python3.11 -m unittest discover -s tests -p "test_*.py"`: 275 run, 269 pass, 6 skipped (the same on Python 3.13); they contain the 13 new tests. 19 forbidden changes to the workflow were tried one at a time and the test refused each. `rust_toolchain.py freshness` passes on the real pin. zizmor 1.33.1, offline: no findings with its normal rules. Not yet seen: a run started by the schedule, which needs the file on `main`. Recorded in `HistoryTest/runs/2026-12-22_142056Z_ci-rust-pin-age_83721bf` (pass).
 
+## 2026-12-22 — Training data leaves a machine only sealed, to a provider the signed job names (LTS-2)
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none; CWE-311 / CWE-319 (encryption at rest and on the way), CWE-862 / CWE-200 (who may have the data), CWE-345 / CWE-347 / CWE-353 (signed header, tags, final digest), CWE-323 (one key per package), CWE-400 / CWE-789 (sizes checked first), CWE-732 / CWE-59 (owner-only new files, no links), CWE-459 (nothing left after a refusal), CWE-316 (wiped buffers); NIST AC-3, AC-4, SC-8, SC-12, SC-13, SC-28, SI-7
+- **Severity:** not scored; no existing weakness is fixed. Before this there was no way to send training data for a LoRA job.
+- **Affected:** `crates/nexus-distil/src/handover.rs`, `crates/nexus-distil/src/bin/nexus-distil.rs`
+- **What changed:** a provider's data key (X25519 and ML-KEM-768, signed statement, at most 366 days) and packages sealed to it with AES-256-GCM. All primitives come from `aws-lc-rs` 1.20.0. `data-seal` needs the person's `--release-yes` for each package.
+- **Why it is secure now:** `private` data and local jobs never produce a package; requester and provider both run the signed job's rule; job, both parties, data key and size are bound into the key; the opened file gets its name only with the SHA-256 the job signed.
+- **Accepted risks:** the provider that trains can read the data; deletion there cannot be proven; the package format has had no outside review; X25519 and the library build used are not a FIPS 140-3 validated configuration; no forward secrecy beyond replacing the data key.
+- **Dependencies:** OSV.dev asked 2026-12-22 for `aws-lc-rs` 1.20.0, `aws-lc-sys` 0.48.0 and `zeroize` 1.9.2: no advisory.
+- **Verification:** `cargo test -p nexus-distil` 67 unit and 7 program tests passed, clippy without warnings: `HistoryTest/runs/2026-12-22_184809Z_distil_117a282`; gate with the GSM8K training rows and six attacks on the package: `HistoryTest/runs/2026-12-22_184755Z_distil_117a282`. Windows is not checked yet (LTS-PC-1).
+
+## 2026-12-22 — P2P-AI profile: the owner's databases stay private and the reply limit holds in the runtime
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-200, CWE-770, CWE-862; NIST AC-3, SC-5
+- **Severity:** no CVSS score assigned. It needs the profile, its bearer token, and for the first point a database that the owner turned on in the same models folder.
+- **Affected:** `nexus-runtime` and `nexus-proxy` with `--profile p2p-ai`: `crates/nexus-p2p-profile/src/lib.rs`, `crates/nexus-runtime/src/server.rs`.
+- **What changed:** the shared gate now checks every body: a reply limit above `--p2p-max-tokens` or not a whole number is refused (the runtime did not check it, and `-1` passed in the proxy). In chats it refuses `nexus_catdb` and `nexus_nxdb` and sets `nexus_auto_context` to `false`, which the runtime obeys, also behind a proxy.
+- **Why it is secure now:** remote callers cannot reach the owner's own texts through a chat (CWE-200, NIST AC-3); the refusal is the same whether a database exists or not; the caller's own value of the field is replaced. One request cannot ask for more tokens than the owner allows (CWE-770).
+- **Residual risk:** a request without a reply limit gets the model server's default. A program with direct access to a runtime without the profile can still use the databases, as before.
+- **Verification:** the new test failed before the change (a private text reached the prompt; 300 tokens with a limit of 64) and passes after it: `HistoryTest/runs/2026-12-22_184833Z_runtime_9126202`.
+
+## 2026-12-22 — Autonomous distillation: the daily minutes hold on every way out
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-636, CWE-362, CWE-59
+- **Severity:** no CVSS score assigned. Local only and off by default.
+- **Affected:** `nexus-runtime distil-auto`: `crates/nexus-runtime/src/distil_auto.rs`.
+- **What changed:** a thread of its own writes the time every 15 seconds during the whole step, also while models are hashed and loaded. The file keeps the last eight days, so a wrong clock does not erase a day. It is on the disk before it replaces the old one. A damaged file counts as a day that is used up, and the next day starts normally.
+- **Why it is secure now:** the limit fails closed for the day it cannot know (CWE-636) without ending the feature for good; when the time cannot be written, the lesson stops (NIST SC-5). Links and large files in its place are still refused and not replaced (CWE-59, CWE-400).
+- **Residual risk:** a killed program loses at most the 15 seconds since the last write. Someone who can write to the ledger folder can change the file.
+- **Verification:** `HistoryTest/runs/2026-12-22_184833Z_runtime_9126202`.
+
 ## 2026-12-22 — New picture kernels: no raw memory access of their own, and proofs that do not cross kernel sets (LTX-E32)
 - **Type:** hardening (new opt-in code path; no vulnerability was reported or found)
 - **CVE / CWE / advisory:** none. CWE-119 / CWE-125 / CWE-787 (index errors in hand-written kernels), CWE-190 (size products), CWE-400 (memory), CWE-20.
