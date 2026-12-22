@@ -6,7 +6,8 @@
   lineage record and rebuilt to a SHA-256-verified temp GGUF.
 - `crates/nexus-runtime/tests/nxdb47_lineage_real.rs` (PC-NXDB-47-1 / 47-2): store depth grow vs the engine's own
   `run_grow`, and store linear merge vs an independent reference blend; both bit-identical in the cloud
-  (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d.
+  (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d. Run:
+  [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md) (2/2 pass).
 
 ## 2026-12-22 - NBS-18 marked done
 

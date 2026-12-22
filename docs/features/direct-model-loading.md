@@ -274,6 +274,8 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 
 ## 8. Test evidence
 
+- `NXDB-47` store-built models: `tests/nxdb47_lineage_real.rs` 2/2, depth grow and linear merge bit-identical [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md).
+
 - `PRC-12b` llamafile: unit + synthetic (absolute, relative and ZIP64 offsets, odd member offset, refusals, opt-in listing) [`2026-12-12_133902Z_runtime-llamafile_9bd34dd`](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md); real llamafile `mofosyne/TinyLLama-v0-5M-F16-llamafile` (Apache-2.0) against its own GGUF: 75/75 tensors byte-identical and the same 16 greedy tokens [`2026-12-12_133904Z_runtime-llamafile-real_9bd34dd`](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md).
 
 - `NFL-5` extra folders and HF hub cache: `direct_load::tests` 4/4, incl. a link out of the cache refused [`2026-12-12_122932Z_runtime-nfl5_94dcd67`](../../HistoryTest/runs/2026-12-12_122932Z_runtime-nfl5_94dcd67/RUN.md).

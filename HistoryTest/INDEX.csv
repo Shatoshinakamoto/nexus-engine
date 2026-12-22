@@ -2577,3 +2577,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_040422Z_docs_3a67b47,2026-12-22T04:04:22Z,docs,3a67b47,,cloud container,partial,,,,Docs checks for the A2A-4b/4c status row
 2026-12-22_040658Z_runtime-nxdb45-bundle-real_593baa5,2026-12-22T04:06:58Z,runtime-nxdb45-bundle-real,593baa5,,cloud container,fail,0,1,0,"NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores"
 2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5,2026-12-22T04:18:32Z,runtime-nxdb45-bundle-real,593baa5,,cloud container,pass,1,0,0,"NXDB-45 real: one bundle store with qwen2, llama (SmolLM2) and granitehybrid answers like the separate stores"
+2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a,2026-12-22T07:34:32Z,runtime-nxdb47-lineage-real,7aa884a,,cloud container,pass,2,0,0,NXDB-47 store-built grown/merged models: real logits
