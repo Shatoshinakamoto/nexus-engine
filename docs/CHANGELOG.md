@@ -1,3 +1,11 @@
+## 2026-12-22 - Ordinary words such as "Sexta", "nuevo" and "Nudeln" no longer trip the broad child-safety screen (NTI-154)
+
+### Fixed
+- The switchable broad screen refused harmless texts that name children and have a word that only begins like a sexual
+  word. Whole ordinary words in English, Spanish, French, German, Italian, Portuguese and Dutch are now left out. Real
+  forms, unlisted compounds and disguised spellings are still caught. The always-on core matches whole words and is
+  unchanged. [How it works and what is still flagged](features/child-safety-broad-screen.md#6-limitations-and-known-risks).
+
 ## 2026-12-22 - Front matter finds the issuing organisation; the authors gate on set 7 is missed by one document (NTI-152)
 
 ### Changed

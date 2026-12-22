@@ -2786,3 +2786,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_172703Z_site_312f5a5,2026-12-22T17:27:03Z,site,312f5a5,,cloud container,pass,44,0,0,"Engine site: start pages, five guides and the checked lab format (after the test fix)"
 2026-12-22_173320Z_claude-rust_1b2d705,2026-12-22T17:33:20Z,claude-rust,1b2d705,,cloud container,pass,721,0,19,Settings import: what you allow is what is saved
 2026-12-22_174935Z_front-matter-nti152-unit_7ba3a3e,2026-12-22T17:49:35Z,front-matter-nti152-unit,7ba3a3e,,cloud container,pass,50,0,0,front-matter-nti152-unit
+2026-12-22_175220Z_child-safety-nti154-before_bddc814,2026-12-22T17:52:20Z,child-safety-nti154-before,bddc814,,cloud container,pass,101,0,1,child-safety-nti154-before
+2026-12-22_175913Z_child-safety-nti154_bddc814,2026-12-22T17:59:13Z,child-safety-nti154,bddc814,,cloud container,pass,105,0,1,child-safety-nti154
