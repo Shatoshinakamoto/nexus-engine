@@ -8,6 +8,9 @@
 //! - CWE-78 / CWE-918: every external tool adapter declares an explicit boundary
 //!   (`NativePort`, `McpAdapter`, `SidecarBridge`, `SkillPlugin`, `ReferenceOracle`)
 //!   and loopback/allow-listed transport.
+//! - Licence honesty (NIST SP 800-161, SSDF PW.4): a project that publishes no licence
+//!   gives no right to copy it. Such an entry must say `spdx: "NONE"` and
+//!   `InteropMode::IdeasOnly`; a test keeps the two together.
 
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +21,9 @@ pub enum InteropMode {
     SidecarBridge,
     SkillPlugin,
     ReferenceOracle,
+    /// Only ideas were used. Nothing of the project is ported, linked, bundled or run.
+    /// This is the only mode allowed for a project that publishes no licence.
+    IdeasOnly,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -26,6 +32,8 @@ pub struct EcosystemToolEntry {
     pub category: &'static str,
     pub repo_url: &'static str,
     pub mode: InteropMode,
+    /// SPDX licence identifier of the project. `"NONE"` is the SPDX word for "no licence
+    /// is published"; it is not a permission.
     pub spdx: &'static str,
 }
 
@@ -99,8 +107,11 @@ pub fn ecosystem_interop_registry() -> Vec<EcosystemToolEntry> {
             id: "focusqueue",
             category: "planning-ui",
             repo_url: "https://github.com/haelyra/FocusQueue",
-            mode: InteropMode::NativePort,
-            spdx: "MIT",
+            // SECURITY: FocusQueue publishes no licence, so nothing of it may be copied. It was
+            // listed as MIT / NativePort until 2026-12-22, which was wrong (plan row FQK-1). Only
+            // the idea of an ordered focus queue was used; see CREDITS.md.
+            mode: InteropMode::IdeasOnly,
+            spdx: "NONE",
         },
         EcosystemToolEntry {
             id: "9router",
@@ -271,6 +282,10 @@ mod tests {
         assert!(reg
             .iter()
             .any(|e| e.id == "serena" && e.mode == InteropMode::McpAdapter));
+        // FocusQueue publishes no licence: ideas only (plan row FQK-1).
+        assert!(reg
+            .iter()
+            .any(|e| e.id == "focusqueue" && e.mode == InteropMode::IdeasOnly && e.spdx == "NONE"));
 
         let all_tiers = [
             DiscoveryTier::DecentralizedDhtGossip,
@@ -304,5 +319,26 @@ mod tests {
         assert_eq!(chain2[0], DiscoveryTier::DecentralizedDhtGossip);
         assert_eq!(chain2[3], DiscoveryTier::MeshDiscoveredCentralDirectory);
         assert_eq!(chain2[4], DiscoveryTier::StaticCentralFallback);
+    }
+
+    /// SECURITY: an entry without a published licence can never be a port, an adapter, a
+    /// bridge or a plugin, and an ideas-only entry never claims a licence it does not have.
+    #[test]
+    fn an_entry_without_a_licence_is_ideas_only_and_the_other_way_round() {
+        for e in ecosystem_interop_registry() {
+            assert!(
+                !e.spdx.trim().is_empty(),
+                "{} has an empty licence field",
+                e.id
+            );
+            assert_eq!(
+                e.spdx == "NONE",
+                e.mode == InteropMode::IdeasOnly,
+                "{}: licence {:?} and mode {:?} disagree",
+                e.id,
+                e.spdx,
+                e.mode
+            );
+        }
     }
 }

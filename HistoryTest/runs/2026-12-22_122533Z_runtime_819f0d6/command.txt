@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c set -euo pipefail; cargo test -p nexus-runtime --lib ecosystem_interop_and_mesh; rustfmt --edition 2021 --check crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs; cargo clippy -p nexus-runtime --lib -- -D warnings -A unknown-lints; node site/tools/check.mjs; node site/tools/check-ecosystem.mjs --site engine; python3 -I scripts/master-roadmap-check.py; python3 -I scripts/master-roadmap-inventory.py --check; python3 scripts/coverage-audit.py --check; python3 tests/e2e/run_e2e.py --validate-suite

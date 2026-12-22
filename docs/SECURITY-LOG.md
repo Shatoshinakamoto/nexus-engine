@@ -1,3 +1,12 @@
+## 2026-12-22 — FocusQueue was credited with a licence it does not have (FQK-1)
+- **Type:** patch
+- **CVE / CWE / advisory:** none. Supply-chain record keeping (NIST SP 800-161, SSDF PW.4, PS.3): a third-party project was recorded with the wrong licence.
+- **Severity:** not scored. No FocusQueue code is in this repository, so nothing was distributed under a wrong licence; the records were wrong.
+- **Affected:** `crates/nexus-runtime/src/ecosystem_interop_and_mesh.rs` (registry entry `focusqueue`), `site/content/learn/credits.page`, `docs/roadmap/universal-500k-wave2/E01.tsv` (2,500 rows), `docs/roadmap/UNIVERSAL-500K-WAVE2-ECOSYSTEM-INDEX.md`, `CREDITS.md`. No dependency was added or changed.
+- **What changed:** the registry entry says `spdx: "NONE"` and the new mode `InteropMode::IdeasOnly` instead of `MIT` and `NativePort`; the public credits page says "No licence published" and "ideas only"; the generated roadmap rows say `ideas_only_no_licence` instead of `verified_contract`.
+- **Why it is secure now:** a project without a licence gives no right to copy, and the records now say so in every place a reader or a tool could take the old "MIT" from. The test `an_entry_without_a_licence_is_ideas_only_and_the_other_way_round` fails the build if any registry entry has no licence and is not ideas-only, or the other way round.
+- **Verification:** `cargo test -p nexus-runtime --lib ecosystem_interop_and_mesh` (2 pass, 0 fail), `rustfmt --check` on the changed file, `cargo clippy -p nexus-runtime --lib -- -D warnings -A unknown-lints` (clean; the local clippy is older than CI's and does not know one lint that `main` allows by name), `node site/tools/check.mjs` (no problems), `scripts/master-roadmap-check.py` (pass), `scripts/coverage-audit.py --check` (OK), E2E suite validation (passed). Run folder: `HistoryTest/runs/2026-12-22_122533Z_runtime_819f0d6`.
+
 ## 2026-12-22 — sites2 prototype site: no outside sources, allow-listed links, media checked against test runs
 - **Type:** hardening (controls built into a new static site; nothing published)
 - **CVE / CWE / advisory:** none. CWE-79 and CWE-95 (no inline or generated script), CWE-829 (no third-party code or asset host), CWE-601 and CWE-1022 (outbound links), CWE-345 and CWE-494 (media and page integrity), CWE-1021 (framing), CWE-200 and CWE-532 (privacy scrub), CWE-22 (path handling in the tools), CWE-538 (build files kept off the host).

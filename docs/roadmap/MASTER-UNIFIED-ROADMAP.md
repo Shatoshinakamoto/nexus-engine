@@ -428,6 +428,7 @@ One page per user-facing command or script: usage, inputs, outputs and the secur
 - [`claude-rust/scripts/fido-signing-key.py`: a signing key only your FIDO2 security key can unlock](../commands/fido-signing-key.md)
 - [`scripts/gen-container-token.sh` — generate the container bearer token secret](../commands/gen-container-token.md)
 - [`scripts/history_test.py` - record and check test runs in `HistoryTest/`](../commands/history-test.md)
+- [`site/tools/check-ecosystem.mjs` - checks the links between the public NEXUS sites, offline or live](../commands/site-check-ecosystem.md)
 - [Command Reference: `nexus-cli`](../commands/nexus-cli.md)
 - [Command Reference: `nexus-ir`](../commands/nexus-ir.md)
 - [Command Reference: `nexus-proxy`](../commands/nexus-proxy.md)
@@ -473,6 +474,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 - [`.cargo/config.toml`: workspace build settings (rustc stack for Windows release builds, 2026-12-12)](../configuration/cargo-config.md)
 - [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
+- [`site/vercel.json` - which branches Vercel deploys, redirects and every security header of the public site](../configuration/site-vercel.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
 - [`growth-limits.json`: growth caps policy](../configuration/growth-limits.md)
 - [`passive-training.json`: passive training policy](../configuration/passive-training.md)
@@ -487,6 +489,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 Per-file references for the registry manifests, header fixtures, schemas, allowlists and signing configurations the build depends on.
 
 - [NEXUS Desktop (redesign): allow-lists and deny-lists](../files/claude-desktop-allowlists.md)
+- [`site/tools/ecosystem.json` - the list of public NEXUS sites every page links to, with both allow-lists](../files/site-ecosystem.md)
 - [Develop board file (`develop/board.json`)](../files/develop-board.md)
 - [NEXUS Desktop (redesign): the data folder](../files/claude-desktop-data-folder.md)
 - [macOS entitlements of NEXUS Desktop: `claude-rust/src-tauri/gateway.entitlements.plist`](../files/claude-desktop-entitlements.md)
