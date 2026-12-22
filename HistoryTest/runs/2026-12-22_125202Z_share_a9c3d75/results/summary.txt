@@ -1,0 +1,11 @@
+id: 2026-12-22_125202Z_share_a9c3d75
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 781
+failed: 0
+skipped: 19
+count_unit: tests
+exit_code: 0
+duration_s: 343.0
+commit: a9c3d75ed7085b9f7b56a22e3db9a68a03bbe932
+machine: cloud

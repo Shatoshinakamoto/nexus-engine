@@ -533,6 +533,18 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 8. Test evidence
 
+- CSH-44/45 fit grades and the full search in the desktop (commit `a9c3d75`, 2026-12-22):
+  - Rust unit tests, format check and clippy with the compiler version the GitHub checks use:
+    [2026-12-22_125202Z_share_a9c3d75](../../HistoryTest/runs/2026-12-22_125202Z_share_a9c3d75/RUN.md) (pass; 781 passed, 0 failed).
+  - A real runtime with a real Qwen2.5-0.5B model header, including an app that leaves in the middle of a hashing job:
+    [2026-12-22_125827Z_share_a9c3d75](../../HistoryTest/runs/2026-12-22_125827Z_share_a9c3d75/RUN.md) (pass; 50 checks).
+  - Desktop parity fixtures, type check, build and unit tests:
+    [2026-12-22_125903Z_desktop_a9c3d75](../../HistoryTest/runs/2026-12-22_125903Z_desktop_a9c3d75/RUN.md) (pass; 662 passed, 0 failed).
+  - Browser check in light and dark:
+    [2026-12-22_130422Z_desktop_a9c3d75](../../HistoryTest/runs/2026-12-22_130422Z_desktop_a9c3d75/RUN.md)
+    (partial; 299 passed, 2 failed. The 2 are one older step of the Develop page that fails on main too; every
+    step of this change passes in both themes).
+
 - CSH-12b two-node lab over real swarm sessions (fetch, re-seed after the publisher leaves, switch off, bad seeder
   struck out): [2026-12-21_092018Z_share_129f267](../../HistoryTest/runs/2026-12-21_092018Z_share_129f267/RUN.md) (pass).
 

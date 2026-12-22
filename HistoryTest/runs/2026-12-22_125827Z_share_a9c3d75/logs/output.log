@@ -1,0 +1,54 @@
+ok listed fit-nxu
+ok listed fit-peft
+ok listed fit-prompt
+ok fit answers 200
+ok best grade first, then by name
+ok matching layers are a compatible variant
+ok other layer sizes are incompatible, with the reason
+ok an unreadable model is listed as unknown format
+ok the adapter's base is shown
+ok looking at the fit hashes nothing
+ok exact after reading the file once
+ok the hash is remembered
+ok remembered hashes are owner-only
+ok another file's hash does not make it the base
+ok an adapter that names no base file never asks for hashing
+ok a prompt is not an adapter
+ok a bad CID is refused
+ok an unlisted CID is not found
+ok a path as model name is refused
+ok a model that is not installed is not found
+ok unknown body fields are refused
+ok no token refused (GET)
+ok no token refused (POST)
+ok cross-origin POST refused
+ok a second hashing job is told busy while the first one runs
+ok hashing works again after the app left in the middle of a job
+ok the job the app left was finished and its hash kept
+reading 256 MiB took about 7 s
+ok plain search lists all three
+ok fits my models: the adapter made for an installed model
+ok licence filter
+ok licence and kind
+ok smallest first
+ok size cap
+ok a score floor hides unscored listings
+ok publisher filter
+ok another publisher has nothing
+ok refused: sort=random()
+ok refused: licence=MIT%3B%20DROP%20TABLE%20items
+ok refused: min_score=1001
+ok refused: publisher=xyz
+ok refused: fits=all
+ok refused: fits=mine&kind=model
+ok refused: min_type_score=5
+ok refused: nope=1
+ok fits my models with no models gives nothing
+ok fit with no models is an empty list
+ok listed fit-real
+ok real model: header read (format and family)
+ok real model: an adapter with its layer size fits
+ok real model: a 64x64 adapter does not fit, with the real size in the reason
+real model family: qwen2
+nexus-share 0.1.0
+PASS
