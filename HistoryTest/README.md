@@ -169,7 +169,11 @@ runs.
 | 2026-12-22 09:14:36 | distil | `3229993` | pass | [Distillation unit tests inside nexus-runtime](runs/2026-12-22_091436Z_distil_3229993/RUN.md) |
 | 2026-12-22 09:14:30 | distil | `3229993` | pass | [Training job and autonomous step on small synthetic models](runs/2026-12-22_091430Z_distil_3229993/RUN.md) |
 | 2026-12-22 09:14:28 | distil | `3229993` | pass | [nexus-distil: choice, licence rule, overlap check, signed records and ledger](runs/2026-12-22_091428Z_distil_3229993/RUN.md) |
+| 2026-12-22 09:13:57 | runtime-nxdb49-distil-real | `186a3aa` | pass | [NXDB-49-2 distil savings: teacher tokens saved by distilled store pages](runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md) |
+| 2026-12-22 09:09:06 | share | `feb0ec3` | pass | [Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)](runs/2026-12-22_090906Z_share_feb0ec3/RUN.md) |
 | 2026-12-22 09:06:39 | bench | `50ddcab` | pass | [Minimum-score rule: shared test cases](runs/2026-12-22_090639Z_bench_50ddcab/RUN.md) |
+| 2026-12-22 08:45:35 | lcb-nxdb49-quick-model | `186a3aa` | partial | [NXDB-49-1 cloud smoke: store merge of Qwen2.5 0.5B base + Instruct vs Instruct, LCB v6 easy 40](runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) |
+| 2026-12-22 08:35:48 | runtime-nxdb49-heal-real | `186a3aa` | pass | [NXDB-49-3 quick model + Heal vs best source vs from scratch](runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md) |
 | 2026-12-22 08:24:02 | bench | `a3bc8f1` | pass | [Adapters: item shards](runs/2026-12-22_082402Z_bench_a3bc8f1/RUN.md) |
 | 2026-12-22 08:05:16 | bench | `ded80c0` | pass | [Host card and peer filter gate (NBS-43/44)](runs/2026-12-22_080516Z_bench_ded80c0/RUN.md) |
 | 2026-12-22 08:05:07 | bench | `ded80c0` | pass | [Host cards and minimum-score peer filter (NBS-43/44): crate tests](runs/2026-12-22_080507Z_bench_ded80c0/RUN.md) |

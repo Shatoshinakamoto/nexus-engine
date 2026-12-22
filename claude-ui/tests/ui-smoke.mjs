@@ -259,6 +259,26 @@ async function run(theme) {
   await page.getByRole("button", { name: "Check the log" }).click();
   check(`[${theme}] audit chain verifies`, await page.getByText("The log is intact.").waitFor({ timeout: 4000 }).then(() => true, () => false));
 
+  // Swarm: the community publish wizard (CSH-10): check a folder, see what is removed, consent, sign.
+  await openView(page, "Swarm & Graph");
+  for (const [label, value] of [["Folder", "/data/sql-helper"], ["Name", "sql-helper"], ["Title", "SQL helper"], ["Summary", "Writes careful SQL."], ["Licence", "MIT"]])
+    await page.locator(`#publish-${label === "Folder" ? "source" : label.toLowerCase()}`).fill(value);
+  const checkFolder = page.getByRole("button", { name: "Check folder" });
+  check(`[${theme}] publish: no check before a kind is picked`, await checkFolder.isDisabled());
+  await page.locator("#publish-kind").selectOption("skill");
+  await checkFolder.click();
+  check(`[${theme}] publish: the review names file, line and kind`, await shows(page.getByText("line 3: access token")));
+  const signIt = page.getByRole("button", { name: "Sign package" });
+  check(`[${theme}] publish: signing waits for consent to the cleaned copy`, await signIt.isDisabled());
+  await axe(page, `[${theme}] Swarm › Publish review`);
+  if (shots) await page.getByLabel("Review").screenshot({ path: join(out, `${theme}-publish-review.png`) });
+  await page.locator("#publish-title").fill("SQL helper 2");
+  check(`[${theme}] publish: an edit drops the review`, await hides(signIt));
+  await checkFolder.click();
+  await page.getByRole("switch", { name: "Publish the cleaned copy" }).click();
+  await signIt.click();
+  check(`[${theme}] publish: the signed package is shown`, await shows(page.getByText("sql-helper-1.0.0 is signed")));
+
   // Help: open a topic, then test the client connection.
   await openView(page, "Help");
   await page.getByRole("navigation", { name: "Help topics" }).getByRole("button", { name: "Using NEXUS with other apps" }).click();

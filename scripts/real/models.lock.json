@@ -1905,6 +1905,180 @@
         }
       ],
       "large": true
+    },
+    "qwen2.5-0.5b-instruct-f16-gguf": {
+      "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+      "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "official F16 GGUF, merge source A (NXDB-49)",
+      "files": [
+        {
+          "path": "qwen2.5-0.5b-instruct-fp16.gguf",
+          "size": 1266425696,
+          "sha256": "8e0ae26000627ed62de0e78e41860af70094558b9d2913385c842a6aa06cf3fc"
+        }
+      ]
+    },
+    "qwen2.5-coder-0.5b-instruct-f16-gguf": {
+      "repo": "Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF",
+      "revision": "ebb2015119c907b064c512bf053e945850b5875f",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "official F16 GGUF, merge source B, same parent (NXDB-49)",
+      "files": [
+        {
+          "path": "qwen2.5-coder-0.5b-instruct-fp16.gguf",
+          "size": 1266425728,
+          "sha256": "bb69b303c65113199b19c72f9c75bca449200b6cdf807e0f7d8822f669c02e64"
+        }
+      ]
+    },
+    "qwen2.5-0.5b": {
+      "repo": "Qwen/Qwen2.5-0.5B",
+      "revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen2.5 0.5B base, safetensors (NXDB-49 merge source)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 681,
+          "git_blob": "141506237b9022c4ab3e01734cfafb9310b57d2d"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 138,
+          "git_blob": "cbbb3133034e192527e5321b4c679154e4819ab8"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 988097824,
+          "sha256": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 7031645,
+          "git_blob": "443909a61d429dff23010e5bddd28ff530edda00"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 7228,
+          "git_blob": "ba7e4c5637b9732dadcd66286ce48334e8b31e9e"
+        },
+        {
+          "path": "merges.txt",
+          "size": 1671839,
+          "git_blob": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+        },
+        {
+          "path": "vocab.json",
+          "size": 2776833,
+          "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569"
+        }
+      ]
+    },
+    "qwen2.5-1.5b-instruct-f16-gguf": {
+      "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+      "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "official F16 GGUF, the template for the 1.5B pair (NXDB-49)",
+      "files": [
+        {
+          "path": "qwen2.5-1.5b-instruct-fp16.gguf",
+          "size": 3560416288,
+          "sha256": "fc89e330deb3fd8fa560f1c0f35a1e2b8da96d59e13445559ed190307a6f5649"
+        }
+      ]
+    },
+    "qwen2.5-1.5b": {
+      "repo": "Qwen/Qwen2.5-1.5B",
+      "revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen2.5 1.5B base, safetensors (NXDB-49 merge source)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 684,
+          "git_blob": "169d606d5cf502a5628a52381586679a6d0caaab"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 138,
+          "git_blob": "cbbb3133034e192527e5321b4c679154e4819ab8"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 3087467144,
+          "sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 7031645,
+          "git_blob": "443909a61d429dff23010e5bddd28ff530edda00"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 7228,
+          "git_blob": "ba7e4c5637b9732dadcd66286ce48334e8b31e9e"
+        },
+        {
+          "path": "merges.txt",
+          "size": 1671839,
+          "git_blob": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+        },
+        {
+          "path": "vocab.json",
+          "size": 2776833,
+          "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569"
+        }
+      ]
+    },
+    "qwen2.5-1.5b-instruct": {
+      "repo": "Qwen/Qwen2.5-1.5B-Instruct",
+      "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen2.5 1.5B Instruct, safetensors (NXDB-49 merge source)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 660,
+          "git_blob": "f81ead14ab072d65a07817f83a3ee0e5a1890d10"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 242,
+          "git_blob": "dfc11073787daf1b0f9c0f1499487ab5f4c93738"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 3087467144,
+          "sha256": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 7031645,
+          "git_blob": "443909a61d429dff23010e5bddd28ff530edda00"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 7305,
+          "git_blob": "07bfe0640cb5a0037f9322287fbfc682806cf672"
+        },
+        {
+          "path": "merges.txt",
+          "size": 1671839,
+          "git_blob": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+        },
+        {
+          "path": "vocab.json",
+          "size": 2776833,
+          "git_blob": "4783fe10ac3adce15ac8f358ef5462739852c569"
+        }
+      ]
     }
   }
 }

@@ -8,6 +8,30 @@
 - **Not covered:** a provider that trains on data can read it; a small hidden trigger in a stranger's adapter can pass the checks; paraphrased benchmark questions are not detected. Formal compliance needs an assessment.
 - **Verification:** 52 crate tests, 5 training tests and 9 runtime unit tests passed: [tests](../HistoryTest/runs/2026-12-22_091428Z_distil_3229993/RUN.md), [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md), [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md), [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md). The gate with two real models follows in the same pull request.
 
+## 2026-12-22 — NXDB-49 test helpers read downloaded model files with checked bounds
+- **Type:** hardening (new research scripts and tests; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-20 / CWE-125 (GGUF header counts, string lengths and tensor offsets capped and
+  bounds-checked before reading; safetensors header size capped), CWE-367 / CWE-59 (outputs created exclusively, then
+  renamed), CWE-78 (driver runs tools with argument lists, never a shell), CWE-400 (step count 1..=400).
+- **Severity:** not scored.
+- **Affected:** `scripts/research/nxdb49_st_to_gguf_f16.py`, `scripts/research/nxdb49_quick_model.py`,
+  `crates/nexus-runtime/tests/nxdb49_*_real.rs`, `scripts/real/models.lock.json` (new pinned revisions).
+- **What changed:** new helpers convert and merge public models for the NXDB-49 measurements; model downloads are
+  pinned by revision in the lock file; the distil test stores a page only with guard scores (missing scores refuse);
+  LiveCodeBench grading stays in the Linux `unshare -rn` sandbox (the eval stage refuses elsewhere).
+- **Why it is secure now:** hostile model files fail closed before any out-of-range read (NIST SI-10); pinned
+  revisions keep the inputs reproducible (SSDF PS.3, NIST SP 800-161).
+- **Verification:** HistoryTest runs 2026-12-22_083548Z (pass), 091357Z (pass), 084535Z (partial); gitleaks clean on
+  all three.
+## 2026-12-22 — Secrets could stay in published community packages (CSH-4)
+- **Type:** patch and hardening
+- **CVE / CWE / advisory:** none (found in our own review). CWE-200 / CWE-532 (secrets in published data), CWE-377 (predictable temporary folder), CWE-862 (management key and native confirmation on the pack route), CWE-88 (file names starting with `-` refused).
+- **Severity:** not scored; not known to have been exploited.
+- **Affected:** `crates/nexus-redact/src/lib.rs`, `crates/nexus-share/src/publish.rs`, `src/bin/nexus-share.rs`, `crates/nexus-runtime/src/{share_routes,share_ipfs,swarm_api}.rs`. No new dependencies.
+- **What changed:** more token types are found; text files with unknown extensions are cleaned; a secret in a title, summary, tag or file name stops the publish; the report and the review name line and kind without showing the secret; `verify` uses a private random folder. New switch `share_ipfs`, off by default.
+- **Why it is secure now:** a person sees every finding before signing and must accept the cleaned copy (NIST SI-12, SC-28 intent). Not covered: secrets without a known shape, and binary files, which the review lists as not scanned. Packages signed before this change keep their old cleaning. Formal compliance needs an assessment.
+- **Verification:** unit, real-runtime and browser checks: [2026-12-22_090906Z_share_feb0ec3](../HistoryTest/runs/2026-12-22_090906Z_share_feb0ec3/RUN.md).
+
 ## 2026-12-22 — Peers chosen by benchmark score must prove it (NBS-43/44)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none. CWE-347 (card signed by the node key it names), CWE-345 (newest known result counts, foreign results refused, confirmation only from admitted keys), CWE-613 (cards at most 30 days), CWE-20 / CWE-400 (shape checks and caps), CWE-636 (every doubt refuses the peer).

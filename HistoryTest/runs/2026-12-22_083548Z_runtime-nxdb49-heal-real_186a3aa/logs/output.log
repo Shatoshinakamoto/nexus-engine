@@ -1,0 +1,14 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2.65s
+     Running tests/nxdb49_heal_vs_scratch_real.rs (target/release/deps/nxdb49_heal_vs_scratch_real-9b91276b3e06c339)
+
+running 1 test
+test quick_model_heal_vs_best_source_and_scratch has been running for over 60 seconds
+source: Arm { held_before: 2.8704214493433633, held_after: 2.4482769717772803, train_first: 3.0905256867408752, train_last: 2.1679471284151077, seconds: 793.400982011 }
+quick (30 layers): Arm { held_before: 4.896458745002747, held_after: 2.6522792478402457, train_first: 4.368197023868561, train_last: 2.4887624233961105, seconds: 610.880460707 }
+scratch: Arm { held_before: 12.09883145491282, held_after: 11.324744661649069, train_first: 12.116023778915405, train_last: 11.365613222122192, seconds: 504.223023869 }
+NXDB49_REPORT {"held_out_rows":24,"lora_rank":8,"lr":0.0003,"metric":"mean held-out next-token loss, nats/token (lower is better)","quick":{"after":2.6522792478402457,"before":4.896458745002747,"layers":30,"seconds":610.880460707,"tensor_bytes_written":0},"quick_healed_minus_best_source":0.2040022760629654,"quick_healed_minus_scratch":-8.672465413808823,"rows_per_step":4,"scratch":{"after":11.324744661649069,"before":12.09883145491282,"seconds":504.223023869},"scratch_note":"same LoRA steps, rows and rank on a seeded random model of the same shape: the engine has no full-parameter LLM trainer","source":{"after":2.4482769717772803,"before":2.8704214493433633,"seconds":793.400982011},"steps":40,"tokens_per_row":96}
+test quick_model_heal_vs_best_source_and_scratch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2181.26s
+

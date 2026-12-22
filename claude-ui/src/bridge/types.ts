@@ -260,6 +260,10 @@ export const RUNTIME_ACTIONS = [
   "shareSearch",
   "shareManifest",
   "shareList",
+  "sharePack",
+  "shareIpfsStatus",
+  "shareIpfsFetch",
+  "shareIpfsPin",
   // P2P porting plan Phase A/D: owner-local P2P-AI control (options list, setup arguments, join-file check).
   "p2pControlStatus",
   "p2pControlOptions",
@@ -438,6 +442,9 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "shareSeed",
   "shareFetch",
   "shareList",
+  "sharePack",
+  "shareIpfsFetch",
+  "shareIpfsPin",
   "sliceRunStart",
   "sliceFuseStart",
   // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.
