@@ -243,6 +243,15 @@ signed both, the reveal names the commit's bytes and opens its commitment, the g
 judge's family differs from a named candidate's (NBS-D6). The judge's secret file (`commit_sha256`, `score`, `salt`)
 stays on the judge's machine, owner-only.
 
+## Import review list (NBS-23; written by the nexus-p2p-private master, read by `--reviews`)
+
+`{"list": "<canonical JSON>", "sig": "<128 hex>"}`. `list` = `{"approved": [digest, ...], "issued_at": <Unix ms>,
+"rejected": [{"digest", "reason"}, ...], "v": 1}`, sorted, canonical; `sig` = Ed25519 over
+`"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list` with the master's hub authority key. `digest` = SHA-256 (hex) of an import
+record's canonical bytes. Reasons: `wrong_model`, `wrong_version`, `wrong_benchmark`, `wrong_config`, `wrong_value`,
+`bad_source`, `duplicate`, `other`. A digest in both lists, an unknown reason or field, or a non-canonical list is
+refused. At most 4 MiB.
+
 ## `crates/nexus-bench/data/pack-licences-v1.json` (licence gate, compiled in)
 
 `{"format":"nexus-bench-pack-licences-v1","licences":[{"spdx","dataset","harness"}]}`. `dataset` is `redistribute`

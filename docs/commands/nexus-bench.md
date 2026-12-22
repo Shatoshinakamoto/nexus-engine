@@ -130,6 +130,14 @@ the scale). Gold file: JSON Lines `{"item": ID, "score": N}`. Judge errors: `unk
 `text_too_long`, `not_utf8`, `no_score`, `score_out_of_range`, `bad_commit`, `bad_reveal`, `judge_mismatch`,
 `wrong_commit`, `commitment_mismatch`, `reveal_before_commit`, `same_family`, `secret_for_another_commit`,
 `bad_secret`, `mixed_judges`, `not_calibration`, `bad_gold`, `no_items`.
+`--reviews FILE --reviews-key HEX [--reviewed-only]` (NBS-23, any command that reads records): `FILE` is the master's
+signed import review list (`GET /v1/bench/import-reviews` of nexus-p2p-private's master registry) and `HEX` the
+master's Ed25519 public key (64 hex, pin it; never take it from the same download). The list is verified first and a
+bad list stops the run (`reviews_bad_key`, `reviews_too_big`, `reviews_bad_json`, `reviews_bad_signature`,
+`reviews_not_canonical`, `reviews_bad_list`). Then an import record the list rejected is refused as
+`rejected_in_review:<reason>`, and with `--reviewed-only` an import the list does not approve is refused as
+`not_reviewed`. Result records are not affected. `nexus-bench reviews FILE --reviews-key HEX` verifies a list and
+prints `{"ok", "approved", "rejected", "issued_at"}`.
 Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each at most 512 KiB; links are refused.
 
 ## Environment

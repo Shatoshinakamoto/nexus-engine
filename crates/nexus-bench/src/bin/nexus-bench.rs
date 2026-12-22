@@ -23,6 +23,7 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use ring::rand::SystemRandom;
 use ring::signature::Ed25519KeyPair;
@@ -41,6 +42,7 @@ use nexus_bench::record::{
     VerifiedResult, IMPORT_FORMAT, MAX_RECORD, RESULT_FORMAT,
 };
 use nexus_bench::registry::Registry;
+use nexus_bench::review::{Reviews, Verdict, MAX_REVIEWS_FILE};
 use nexus_bench::score::{collect, score_model, Note, Report, View, DEFAULT_ROUNDS};
 use nexus_pq_sign::hybrid::Policy;
 use nexus_pq_sign::key_file;
@@ -74,7 +76,10 @@ const USAGE: &str = "usage:
   nexus-bench judge reveal --commit FILE --secret FILE (--candidate CID --candidate-family F | --calibration)
                     --key-dir DIR --out FILE [--pq]
   nexus-bench judge verify COMMIT REVEAL [--require-pq]
-  nexus-bench judge calibrate DIR --gold FILE [--require-pq]";
+  nexus-bench judge calibrate DIR --gold FILE [--require-pq]
+  nexus-bench reviews FILE --reviews-key HEX
+every command that reads records also takes [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23):
+  imports the master's signed review list rejected are refused; --reviewed-only also refuses unreviewed imports";
 
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
@@ -97,7 +102,10 @@ struct Args {
     flags: Vec<(String, Option<String>)>,
 }
 
-const SWITCHES: &[&str] = &["--pq", "--require-pq", "--calibration"];
+const SWITCHES: &[&str] = &["--pq", "--require-pq", "--calibration", "--reviewed-only"];
+
+/// NBS-23: the verified review list and whether unreviewed imports are refused, set once in `main`.
+static REVIEWS: OnceLock<(Reviews, bool)> = OnceLock::new();
 
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
@@ -219,7 +227,19 @@ fn load_record(path: &Path, p: Policy) -> Result<Loaded, String> {
     let v: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| "bad_json")?;
     match v.get("format").and_then(|f| f.as_str()) {
         Some(RESULT_FORMAT) => verify_result(&bytes, p).map(Loaded::Result),
-        Some(IMPORT_FORMAT) => verify_import(&bytes, p).map(Loaded::Import),
+        Some(IMPORT_FORMAT) => {
+            let v = verify_import(&bytes, p)?;
+            // SECURITY: NBS-23 human review: a rejected import never counts; with --reviewed-only an unreviewed one
+            // does not either (CWE-345). The digest is over the verified canonical bytes, as on the master.
+            if let Some((r, only)) = REVIEWS.get() {
+                match r.verdict(&bytes) {
+                    Verdict::Rejected(why) => return Err(format!("rejected_in_review:{why}")),
+                    Verdict::NotReviewed if *only => return Err("not_reviewed".into()),
+                    _ => {}
+                }
+            }
+            Ok(Loaded::Import(v))
+        }
         _ => Err("unknown_format".into()),
     }
 }
@@ -288,6 +308,32 @@ fn score_all_full(a: &Args, only_wanted: bool) -> (Vec<Report>, Vec<Note>, Vec<s
     (reports, notes, refused)
 }
 
+/// Reads `--reviews FILE --reviews-key HEX [--reviewed-only]` (or the `reviews FILE` command) once.
+/// Security: fails closed: a list that does not verify stops the run instead of counting every import (CWE-636).
+fn load_reviews(a: &Args, positional: bool) {
+    let file = if positional {
+        a.pos.first().cloned()
+    } else {
+        a.one("--reviews")
+    };
+    let Some(file) = file else {
+        if a.has("--reviewed-only") || a.one("--reviews-key").is_some() {
+            usage();
+        }
+        return;
+    };
+    let key = a.req("--reviews-key");
+    let path = Path::new(&file);
+    // SECURITY: regular file, size-capped, links refused (CWE-59, CWE-400).
+    let m = std::fs::symlink_metadata(path).unwrap_or_else(|_| fail("unreadable"));
+    if !m.is_file() || m.len() > MAX_REVIEWS_FILE as u64 {
+        fail("reviews_not_a_file_or_too_big");
+    }
+    let bytes = std::fs::read(path).unwrap_or_else(|_| fail("unreadable"));
+    let r = Reviews::verify(&bytes, &key).unwrap_or_else(|e| fail(&format!("reviews_{e}")));
+    let _ = REVIEWS.set((r, a.has("--reviewed-only")));
+}
+
 fn main() {
     let mut raw: Vec<String> = std::env::args().skip(1).collect();
     if raw.is_empty() {
@@ -295,7 +341,15 @@ fn main() {
     }
     let cmd = raw.remove(0);
     let a = Args::parse(raw);
+    load_reviews(&a, cmd == "reviews");
     match cmd.as_str() {
+        "reviews" => {
+            let (r, _) = REVIEWS.get().unwrap_or_else(|| usage());
+            let (ap, rj) = r.counts();
+            print_json(
+                &serde_json::json!({"ok": true, "approved": ap, "rejected": rj, "issued_at": r.issued_at}),
+            );
+        }
         "registry" => {
             let r = Registry::builtin();
             let axis = a.one("--axis");

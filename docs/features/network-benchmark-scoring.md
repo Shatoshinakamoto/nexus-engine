@@ -231,6 +231,16 @@ failed**, which is the outcome the step exists to catch; refusals for same famil
 require-PQ and a tampered grade all held ([`HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410`](../../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md)). A useful
 judge needs a larger model (PC or GPU provider).
 
+### Import review list (NBS-23, reader)
+
+Master admins approve or reject imported records in the master's review queue (nexus-p2p-private
+`docs/features/bench-import-reviews.md`), and the master serves a signed list of decisions. `src/review.rs` verifies
+that list against a pinned master key (Ed25519 over `"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list`, canonical list,
+allow-listed reasons, one decision per digest) and every command that reads records takes `--reviews FILE
+--reviews-key HEX`: a rejected import is refused (`rejected_in_review:<reason>`); `--reviewed-only` also refuses
+imports nobody approved (`not_reviewed`). A digest is SHA-256 of the import record's canonical bytes, the same on
+both sides; a cross-language vector signed by the master's TypeScript code is in the unit tests.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -353,6 +363,11 @@ the workspace applies.
 | `key-permissions`, `key-unreadable` | The key file is readable by others or is not a small regular file; fix permissions or use a new key folder. |
 
 ## 8. Test evidence
+
+- Import review list (NBS-23): 2 unit tests in `review.rs` (decisions, other key, tampered and non-canonical lists,
+  bad reasons, master TypeScript vector) [`HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7`](../../HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md); real gate
+  `scripts/real/nbs_reviews_real.sh` (real Epoch import records through the real master queue and server, rejected and
+  unreviewed imports dropped, wrong key and tampered list stop the run) [`HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7`](../../HistoryTest/runs/2026-12-22_062826Z_bench_98ddcc7/RUN.md) (pass).
 
 - Judge runner (NBS-13): 3 unit tests in `judge.rs` (fence cannot be closed by the answer, score parsing, same family,
   wrong commit, forged grade, other key, calibration family rules, require-PQ, calibration maths, two-judge
