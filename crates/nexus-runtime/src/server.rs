@@ -4724,6 +4724,10 @@ pub(crate) struct OpenAiChatRequest {
     /// is off, the name is unknown or the store cannot be read; the response then carries `nexus_nxdb`.
     #[serde(default)]
     nexus_nxdb: Option<String>,
+    /// `false`: add nothing from databases this request does not name (`auto_bound`). The P2P-AI profile sets it for
+    /// remote callers (`nexus_p2p_profile::AUTO_CONTEXT_FIELD`).
+    #[serde(default)]
+    nexus_auto_context: Option<bool>,
     /// UNX-RUN-05 (2026-12-08): OpenAI `response_format` (`text`, `json_object`, `json_schema`): the answer is
     /// decoded under the constraint (`json_constraint.rs`); unsupported schema keywords are refused by name.
     #[serde(default)]
@@ -4783,14 +4787,20 @@ pub(crate) async fn gate_chat_text(
 /// like the prompt (OWASP LLM01). Shared by `/v1/chat/completions` and `/api/chat` (the desktop chat goes through
 /// the proxy's `/api/chat`: before 2026-12-21 it got no store context at all, PC check NXDB-PC-20 finding 2).
 ///
+/// `automatic` is the request's `nexus_auto_context`: with `false` only a store named by `explicit` is used.
+///
 /// # Errors
 /// As [`crate::nxdb_routes::chat_context`] (fixed codes, prefixed `nxdb:`), and content-gate refusals.
 pub(crate) async fn add_nxdb_chat_context(
     state: &Arc<RuntimeAppState>,
     messages: &mut Vec<ChatMessageInput>,
     explicit: Option<String>,
+    automatic: Option<bool>,
     model_name: String,
 ) -> std::result::Result<Option<serde_json::Value>, ApiError> {
+    if explicit.is_none() && automatic == Some(false) {
+        return Ok(None);
+    }
     let last_user = messages
         .iter()
         .rev()
@@ -4809,8 +4819,8 @@ pub(crate) async fn add_nxdb_chat_context(
     };
     // NXDB-PC-26: an automatic store that was skipped adds nothing; its report (`skipped`) goes back to the caller.
     if c.passages.is_empty() {
-        tracing::warn!(
-            "nxdb context: automatic store skipped ({})",
+        eprintln!(
+            "[nexus-runtime] nxdb context: automatic store skipped ({})",
             c.report["skipped"].as_str().unwrap_or("unknown")
         );
         return Ok(Some(c.report));
@@ -4932,6 +4942,7 @@ pub(crate) async fn gate_catdb_context(
 /// is found for the last user message and goes in as its own system message after the caller's system prompt.
 /// Shared by `/v1/chat/completions` and `/api/chat`: before 2026-12-22 only the first had it, so the desktop's own
 /// Chat view (which goes through the proxy's `/api/chat`) ignored "Use with bound models automatically".
+/// `automatic` is the request's `nexus_auto_context`: with `false` only a database named by `explicit` is used.
 ///
 /// # Errors
 /// With `explicit`: any refusal of [`crate::catdb_routes::chat_context_parts`] (fixed codes, prefixed `catdb:`),
@@ -4947,8 +4958,12 @@ pub(crate) async fn add_catdb_chat_context(
     state: &Arc<RuntimeAppState>,
     messages: &mut Vec<ChatMessageInput>,
     explicit: Option<String>,
+    automatic: Option<bool>,
     model_name: String,
 ) -> std::result::Result<(), ApiError> {
+    if explicit.is_none() && automatic == Some(false) {
+        return Ok(());
+    }
     let last_user = messages
         .iter()
         .rev()
@@ -4978,7 +4993,10 @@ pub(crate) async fn add_catdb_chat_context(
             ))))
         }
         Err(e) => {
-            tracing::warn!("catdb context: automatic database skipped ({})", e.0);
+            eprintln!(
+                "[nexus-runtime] catdb context: automatic database skipped ({})",
+                e.0
+            );
             return Ok(());
         }
     };
@@ -5064,6 +5082,7 @@ pub(crate) async fn handle_v1_chat_completions(
         &state,
         &mut messages,
         req.nexus_catdb.clone(),
+        req.nexus_auto_context,
         clean_model.clone(),
     )
     .await?;
@@ -5073,6 +5092,7 @@ pub(crate) async fn handle_v1_chat_completions(
         &state,
         &mut messages,
         req.nexus_nxdb.clone(),
+        req.nexus_auto_context,
         clean_model.clone(),
     )
     .await?;
@@ -6357,6 +6377,10 @@ struct OllamaChatRequest {
     /// The final frame carries `nexus_nxdb` (store, sources, path, costs).
     #[serde(default)]
     nexus_nxdb: Option<String>,
+    /// `false`: add nothing from databases this request does not name (`auto_bound`). The P2P-AI profile sets it for
+    /// remote callers (`nexus_p2p_profile::AUTO_CONTEXT_FIELD`).
+    #[serde(default)]
+    nexus_auto_context: Option<bool>,
     /// NR-8 (2026-12-20): Ollama-/OpenAI-shaped function tool declarations
     /// (`[{"type":"function","function":{"name","description","parameters"}}]`). Previously ABSENT, so any `tools`
     /// a client sent to `/api/chat` were dropped silently (serde ignored the unknown field) and never reached the
@@ -6914,6 +6938,7 @@ async fn handle_api_chat(
         &state,
         &mut messages,
         req.nexus_catdb.clone(),
+        req.nexus_auto_context,
         clean_model.clone(),
     )
     .await?;
@@ -6921,6 +6946,7 @@ async fn handle_api_chat(
         &state,
         &mut messages,
         req.nexus_nxdb.clone(),
+        req.nexus_auto_context,
         clean_model.clone(),
     )
     .await?;

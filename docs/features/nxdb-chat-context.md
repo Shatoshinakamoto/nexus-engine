@@ -23,7 +23,8 @@ This feature lets a chat use an NXDB store as its context source, the same way `
 - Ollama-style `POST /api/chat` (the path NEXUS Desktop's chat uses) takes the same `"nexus_nxdb"` field since
   2026-12-21 (NXDB-PC-20 finding 2): the report is `nexus_nxdb` on the answer, or on the final (`done: true`) frame
   when streaming. Before that date `/api/chat` ignored stores, so the desktop chat never got NXDB context.
-- With `auto_bound` on, chats of the model a store is registered for get that store's context without the field.
+- With `auto_bound` on, chats of the model a store is registered for get that store's context without the field, unless
+  the request has `"nexus_auto_context": false`. Remote callers of a [P2P-AI profile](p2p-ai-profile.md) never get it.
   If that store cannot be used, the chat goes on without it and the report carries `skipped` (NXDB-PC-26).
 - `POST /v1/nexus/nxdb/context` previews the block a chat would get (after the same content-gate step as a chat);
   `GET /v1/nexus/nxdb/list` shows the registered stores and whether the `nxdb` helper was found.
@@ -84,9 +85,10 @@ flowchart LR
    The response's `nexus_nxdb` then lists only the kept sources and says `left_out_by_gate: N`; with nothing left,
    the model gets no context. Why: the locked child-safety baseline reads a block as one document, so two harmless
    encyclopedia passages ("children's choir" in one, "explicit rating" in another) trip it together; in the
-   NXDB-39 eval that refused 12 of 100 NXDB chat turns (and 3 of 100 catdb turns, which catdb still refuses).
-6. A failure the caller asked for is an error, never silently skipped: an explicit `nexus_nxdb` (or an
-   `auto_bound` store) that is off, unknown, missing, or whose helper fails answers `400 nxdb: <code>`.
+   NXDB-39 eval that refused 12 of 100 NXDB chat turns (and 3 of 100 catdb turns).
+6. A failure the caller asked for is an error, never silently skipped: an explicit `nexus_nxdb` that is off, unknown,
+   missing, or whose helper fails answers `400 nxdb: <code>`. An `auto_bound` store that fails adds nothing; the answer's
+   `nexus_nxdb` says why (`skipped`), and so does a line in the runtime's messages (`nxdb context: ...`).
 
 ## 3. How it is secure
 
@@ -242,7 +244,7 @@ by this feature (no dependency added or updated), checked 2026-12-13.
 - The answer citing `[n]` depends on the model; small models often skip citations (section 8). The response's
   `sources` list is always there.
 - When the content gate leaves passages out, the asked-about passage can be among them (it is checked like every
-  other passage); `left_out_by_gate` says how many were left out. catdb's chat hook still refuses such turns.
+  other passage); `left_out_by_gate` says how many were left out.
 - Store changes from the window (NXDB-52) are Linux-only (Landlock store-writer jail); elsewhere use the `nxdb` CLI.
   "Teach a file" takes Markdown or text up to 200 KiB; larger or binary documents go through `nxdb store import`.
 - The desktop card takes the store folder as typed text (no folder picker yet); the runtime checks the folder on

@@ -112,8 +112,11 @@ DST_STUDENT=models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=models/qwen2.5-
   free.
 - A run that hits the daily limit is lost, so the limit should be longer than one run. Its minutes stay used: the next
   start on the same day says `daily_budget_spent`, and the lesson starts from the beginning on the next day.
-- The minutes of the day are in the file `.minutes` in the ledger folder (`{"day": "2026-12-22", "ms": 5400000}`),
-  written when a lesson starts, about every 15 seconds while it runs and when it ends. A killed program loses only the
-  time since the last write. The step uses the larger of this file and the signed results of the day. If the file is
-  damaged, nothing trains; delete the file to start the day's count again.
+- The minutes are in the file `.minutes` in the ledger folder (`[{"day": "2026-12-22", "ms": 5400000}]`, the last eight
+  days, UTC), written when a lesson starts, every 15 seconds while it runs, also while a model is loaded, and when it
+  ends. A killed program loses only the time since the last write. The step uses the larger of this file and the signed
+  results of the day. A clock that is wrong for a while does not erase the minutes of another day.
+- If the file is damaged, for example after a full disk, the step counts the whole day as used and says
+  `daily_budget_spent`; training goes on the next day by itself. To train earlier, delete the file. A link or a file over
+  1 KiB in its place is refused and never replaced; remove it by hand.
 - `level: network` does not exist yet (plan rows DST-9 and LTS-3).

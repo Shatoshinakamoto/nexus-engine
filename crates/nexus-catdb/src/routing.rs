@@ -334,8 +334,8 @@ pub(crate) fn format_context_block(
             break;
         }
         let head = format!(
-            "[{}] ({}; {})\n",
-            i + 1,
+            "{} ({}; {})\n",
+            crate::db::passage_mark(i),
             p.category,
             truncate_chars(&p.source, 120)
         );
