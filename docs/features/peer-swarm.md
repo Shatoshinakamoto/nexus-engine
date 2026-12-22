@@ -796,7 +796,7 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | Status `networking: not running` with the swarm on | `NEXUS_SWARM_NETWORK=0`, the port in use (`last_event: swarm-socket`) or an unreadable key | Unset the variable, set `port` to 0 or a free port, check `swarm/identity.pk8` |
 | `last_event: swarm-fetch-failed: swarm-no-peers` | Nobody offering that swarm was heard on the LAN or at a rendezvous | Check the id; add the sharer's rendezvous; wait a minute for LAN adverts |
 | `last_event: ...exchange-too-large` | The model is larger than the room left in `max_disk_mb` | Raise `max_disk_mb` or delete downloaded models |
-| `nexus-stuns: cannot bind a --listen address` | Port in use, or a port below 1024 without privileges | Use 3478 (no privileges needed) or free the port |
+| `nexus-stuns: cannot bind --listen ADDRESS` | Port in use, a port below 1024 without privileges, or an IPv6 address on a machine (or in a container network) without IPv6 | Use 3478 (no privileges needed), free the port, or leave out the IPv6 address |
 | `nexus-stuns` answers nothing from the internet | Firewall or the container port not published as UDP | Publish `-p 3478:3478/udp`; allow inbound UDP 3478 |
 | `list-untrusted-signer` | The list was signed with another key | Check `--signer` is the list key's node id |
 | `swarm settings: a rendezvous entry is not <64-hex node id>@host:port` | An old `host:port` entry | Prefix it with the rendezvous's node id |

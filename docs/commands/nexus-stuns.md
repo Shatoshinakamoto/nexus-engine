@@ -38,18 +38,19 @@ image runs as UID 10001 with every capability dropped. Never run it as root.
     "node_kbps":...,"max_mb_per_splice":...,"splices_per_node":...,"max_splices":...}|null,"lab":bool}` at start;
   - `{"event":"alive","t":...}` every `--stats-every` seconds;
   - `{"event":"stopped","answered":...,"dropped_*":...,"relay":{"listeners","active_splices","splices",
-    "refused_quota","not_found","cut_byte_cap","bytes_forwarded","bad_requests"}|null}` with the counters at shutdown.
+    "refused_quota","not_found","cut_byte_cap","bytes_forwarded","bad_requests"}|null}` with the counters at shutdown,
+    one line for each `--listen` address.
 - `identity` and `list` write JSON on stdout.
 
 ## `serve`
 
 | Option | Type | Default | Allowed | What it does | Security impact |
 |---|---|---|---|---|---|
-| `--listen` | `IP:PORT`, repeatable | `0.0.0.0:3478` | up to 4 | UDP addresses for STUN | Expose only what you need; add `[::]:3478` for IPv6 |
-| `--rate` | number | `10` | > 0 | Requests per second per source prefix (/24 IPv4, /48 IPv6) | Lower = less reflection use per network (CWE-406) |
+| `--listen` | `IP:PORT`, repeatable | `0.0.0.0:3478` | up to 4 | UDP addresses for STUN | Expose only what you need; add `[::]:3478` for IPv6. An IPv6 address takes IPv6 traffic only, so IPv4 and IPv6 can use the same port and each needs its own `--listen` |
+| `--rate` | number | `10` | > 0 | Requests per second per source prefix (/24 IPv4, /48 IPv6), for each `--listen` address | Lower = less reflection use per network (CWE-406) |
 | `--burst` | number | `20` | ≥ 1 | Burst per source prefix | |
-| `--global-rate` | number | `5000` | > 0 | Requests per second for the whole server | Caps outgoing traffic under a flood (CWE-770) |
-| `--global-burst` | number | `10000` | ≥ 1 | Global burst | |
+| `--global-rate` | number | `5000` | > 0 | Requests per second for one `--listen` address, all sources together | Caps outgoing traffic under a flood (CWE-770). Every address counts for itself, so with IPv4 and IPv6 the server can answer up to twice this number |
+| `--global-burst` | number | `10000` | ≥ 1 | Burst for one `--listen` address, all sources together | |
 | `--stats-every` | seconds | `60` | ≥ 1 | How often to print the `alive` line | |
 | `--rendezvous-listen` | `IP:PORT` | off | | Runs the rendezvous directory on this UDP port (QUIC + TLS 1.3) | Opt-in. The server learns which nodes are in which swarms. A node may register only its own advert, and lookups are capped (CWE-290, CWE-400) |
 | `--relay-listen` | `IP:PORT` | off | | Runs the relay on this UDP port (QUIC + TLS 1.3). Needs `--key` | Opt-in. Forwards ciphertext only, but learns which nodes talk and how much; uses bandwidth, so set the quotas below |
