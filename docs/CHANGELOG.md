@@ -1,3 +1,14 @@
+## 2026-12-22 - Benchmark adapters run one part of a split job (NBS-4, NBS-16)
+
+### Added
+- `scripts/bench/nbs_adapters.py run --shard N --shards M`: runs one of M parts that never overlap.
+  Docs: [nbs-adapters](commands/nbs-adapters.md). Run:
+  [2026-12-22_082402Z_bench_a3bc8f1](../HistoryTest/runs/2026-12-22_082402Z_bench_a3bc8f1/RUN.md).
+
+### Fixed
+- Jobs split over several shards ran the same items in every shard, because the adapters could not take a part. The
+  provider scripts in nexus-p2p-network now pass the new options.
+
 ## 2026-12-22 - Benchmark scores per hardware and minimum-score peer filter (NBS-43, NBS-44)
 
 ### Added
