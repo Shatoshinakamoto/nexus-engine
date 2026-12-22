@@ -1,0 +1,1 @@
+cargo test --locked -p nexus-proxy (every test binary, NEXUS_TEST_CHROMIUM = full Chrome); cargo test --locked -p nexus-proxy --test nti10_browser_agent (twice, NEXUS_TEST_CHROMIUM = chrome-headless-shell); cargo clippy --locked -p nexus-proxy --all-targets -- -D warnings
