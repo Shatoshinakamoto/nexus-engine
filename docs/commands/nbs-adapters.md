@@ -81,6 +81,21 @@ Qwen's own report gives 49.6 % for GSM8K, inside our interval. Evidence:
 stderr: `sha256_mismatch`, `pack_refused`, `pack_is_for_another_benchmark`, `adapter_not_runnable`, ...), 2 usage.
 **Output:** JSON summary on stdout; progress on stderr.
 
+## The files have the same bytes on every system
+
+A question set is named by the SHA-256 of `items.jsonl`, so that file must not depend on the computer that wrote
+it. All text files of this script (`items.jsonl`, `spec.json`, `samples.jsonl`, `result.unsigned.json`,
+`summary.json`) are UTF-8 with LF line ends on Windows, Linux and macOS.
+
+- Before 2026-12-22 `items` wrote CRLF line ends on Windows. The GSM8K file then had the SHA-256 `eb03d298...`
+  instead of `65ec5cf4...`. Run `items` again on that computer to get the right file; nothing has to be downloaded
+  again.
+- Signed scores never had the fault. `nexus-bench pack build` puts every line into one normal form before it takes
+  the digest a record names, so both files give the same pack.
+- `tests/test_bench_line_endings.py` keeps it that way. It runs the scripts with Python's Windows defaults switched
+  on, so it finds the fault on Linux too, and it refuses a benchmark script that writes a text file without naming
+  the line end: `python3 -I -m unittest discover -s tests -p "test_bench_line_endings.py"`.
+
 ## Judge driver (`scripts/bench/nbs_judge_run.py`, NBS-13)
 
 `python3 -I scripts/bench/nbs_judge_run.py --bench PATH --items GSM8K_ITEMS --n N --endpoint URL --model ID
@@ -89,7 +104,9 @@ stderr: `sha256_mismatch`, `pack_refused`, `pack_is_for_another_benchmark`, `ada
 (greedy, 160 tokens), and writes `<item>.commit.json`, `<item>.reveal.json` (calibration), `<item>.secret.json`
 (owner-only), `gold.jsonl`, `replies/` and `summary.json`. A reply without a `Score: N` line is counted as `no_grade`,
 never guessed. `--n` is even, 2-200 (default 20); `--endpoint` must be https or loopback http (CWE-918); `--out`
-must not exist. Needs a non-root account only. Exit 0 ok, 2 bad arguments, 1 on any failure.
+must not exist. Needs a non-root account only. Exit 0 ok, 2 bad arguments, 1 on any failure. The texts under
+`replies/` are written byte for byte, because the signed commit holds the SHA-256 of the graded answer: judges on
+Windows and on Linux grade the same prompt and name the same answer (since 2026-12-22).
 
 ## Security notes
 

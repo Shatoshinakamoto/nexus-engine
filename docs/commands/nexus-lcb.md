@@ -56,7 +56,8 @@ runtimes and `https://` for remote APIs. `eval` executes untrusted code; on host
 WARNING and runs without network isolation (rlimits still apply): do not run `eval` there on untrusted samples.
 
 **Environment variables.** Only the one named by `--api-key-env`. **Exit codes:** 0 ok, 1 error, 2 usage.
-**Output:** JSONL per sample / result, JSON summaries on stdout; progress on stderr.
+**Output:** JSONL per sample / result, JSON summaries on stdout; progress on stderr. Files have LF line ends on every
+system, so the same problems give the same file bytes (and SHA-256) on Windows and on Linux.
 
 ## Examples
 

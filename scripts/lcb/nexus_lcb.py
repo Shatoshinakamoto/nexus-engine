@@ -25,7 +25,8 @@ Inputs (trust boundaries)
       written to output files, CWE-214/CWE-532).
 
 Outputs
-    JSONL/JSON files in the folder the operator names (archive them with scripts/history_test.py --kind eval).
+    JSONL/JSON files in the folder the operator names (archive them with scripts/history_test.py --kind eval). Lines
+    end with LF on every system, so the same problems give the same file bytes on Windows and Linux.
 
 Security controls
     CWE-502 (safe test-case decoding), CWE-918/NIST SC-7 (graded code has no network), CWE-400 (size caps on
@@ -170,7 +171,7 @@ def cmd_fetch(a) -> int:
     tmp.replace(out)
     meta = {"file": a.file, "bytes": out.stat().st_size, "sha256": sha256_file(out), "source": HF_BASE + a.file,
             "fetched_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    safe_out(Path(a.out_dir), a.file + ".meta.json").write_text(json.dumps(meta, indent=2))
+    safe_out(Path(a.out_dir), a.file + ".meta.json").write_text(json.dumps(meta, indent=2), newline="\n")
     print(json.dumps(meta))
     return 0
 
@@ -204,7 +205,8 @@ def cmd_select(a) -> int:
         rows = sorted(picked, key=lambda r: r["question_id"])[: a.count]
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with open(out, "w", encoding="utf-8") as f:
+    # The problem file names what a run was asked: it must have the same bytes on every system (NIST SI-7).
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         for r in rows:
             public = json.loads(r["public_test_cases"])
             tests = public + decode_private_tests(r["private_test_cases"])
@@ -289,7 +291,7 @@ def cmd_gen(a) -> int:
         for l in open(out, encoding="utf-8"):
             r = json.loads(l)
             done.add((r["question_id"], r["sample"]))
-    with open(out, "a", encoding="utf-8") as f:
+    with open(out, "a", encoding="utf-8", newline="\n") as f:
         for p in probs:
             for s in range(a.n):
                 if (p["question_id"], s) in done:
@@ -332,7 +334,7 @@ def cmd_eval(a) -> int:
         probs[p["question_id"]] = p
     prefix = sandbox_prefix()
     out = Path(a.out)
-    with open(out, "w", encoding="utf-8") as f:
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         for l in open(a.samples, encoding="utf-8"):
             s = json.loads(l)
             p = probs.get(s["question_id"])
@@ -398,7 +400,7 @@ def cmd_score(a) -> int:
     out["pass@1_by_difficulty"] = {d: round(100 * sum(x) / len(x), 2) for d, x in sorted(by.items())}
     text = json.dumps(out, indent=2)
     if a.out:
-        Path(a.out).write_text(text)
+        Path(a.out).write_text(text, newline="\n")
     print(text)
     return 0
 
