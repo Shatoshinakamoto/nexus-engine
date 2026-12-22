@@ -119,11 +119,12 @@ No new dependency was added to NEXUS's own crates; `agent_fast.rs` uses the stan
 - **Recorded calls hold real arguments** from the app run (could include personal data or secrets). They stay in
   `.fast/` and are git-ignored there. `nexus fast clean --all` deletes them, together with all ports (it disables
   enabled ports first), so commit or copy a port you want to keep before running it.
-- **Local models are weaker porters than large cloud agents.** The plumbing is proven with a mock model; real
-  porting quality with NEXUS models is not measured yet (NTI-PC-4 and a LiveCodeBench-style eval, per the owner's
-  2026-12-12 rule). Use `--attempts` and review.
-- The agent's commands are refused in stdin mode, so it cannot run `cargo check` itself; fast-anything's verify
-  loop gives it the build errors on the next attempt instead.
+- **Local models are weaker porters than large cloud agents.** Measured in section 12: with a 7B model
+  1 of 7 example apps ported correctly in one attempt, 2 of the 5 that were run again with compiler feedback, and none
+  with a 1.5B model. Larger local models are not measured yet (NTI-PC-4). Use `--attempts` and review.
+- In stdin mode the agent's own commands are refused. The Speed up card therefore starts it with the fixed check
+  `cargo check --offline` (`fast_kit::AGENT_CHECK`), which `nexus` runs when the model says it is done and whose errors go
+  back to the model. In the terminal, add `--check '["cargo","check","--offline"]'` yourself for the same.
 - `--agent` is split on spaces: no spaces in the `nexus` path, URL or model name.
 - Java ports need Java 22+ (multi-file source launch); two upstream Java tests fail on JDK 21.
 - Upstream changes daily; the fork is only as current as the last `apply`. `status` exits 1 when behind.

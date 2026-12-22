@@ -6,7 +6,7 @@ Status: **Experimental, core built 2026-12-21** (crate `crates/nexus-share`, com
 Built 2026-12-21 later the same day: the local listing index with full-text search, filters and signed index
 snapshots (CSH-8), README previews plus the desktop preview card (CSH-9), and the search/index commands (CSH-11 part).
 Also built: block stores, the block request protocol and a resumable multi-peer fetch with per-block checks, the
-`share.community` swarm switch and request routing (CSH-12, runtime wiring to live sessions still open), and signed
+`share.community` swarm switch and request routing (CSH-12; the runtime wiring followed as CSH-12b), and signed
 provider leases with availability counts (CSH-13). Runtime seeding/fetch over live swarm sessions (CSH-12b), the
 gateway hub routes (P2P-AI CSH-14..17) and the model-kind licence checks (CSH-22: registry lookup, licence file for
 attribution licences, pointer-only for unknown or no-redistribute licences, no seeding of pointer-only items, size
@@ -526,10 +526,9 @@ workspace OSV check of 2026-12-21 applies.
   paths and private addresses; it can miss a password in plain words. Pictures, weights and other binary files are
   not scanned: the review lists them. Read the review before you sign.
 - Seeding, fetching and search work through the runtime routes, `nexus share` and the desktop Community card
-  (CSH-10/11), but the search only covers this node's own index: listings from other nodes arrive by pasted
-  manifests until signed index pages are exchanged through hubs (CSH-14..17). Leases are not yet exchanged through hubs and recruiting is a flag, not an
-  action. The desktop
-  click-through is a PC check (CSH-PC-3).
+  (CSH-10/11). The search only covers this node's own index: listings of others arrive when you sync with a hub you
+  set up, or as a pasted manifest. The hub part of the runtime (`share_hub.rs`) does not exchange leases, and
+  recruiting is a flag, not an action. The desktop click-through is a PC check (CSH-PC-3).
 - Optional IPFS (CSH-20/21): public gateways and routers see which CIDs this node asks for or pins, the same as any
   IPFS client; keep it off if that is too much. Public gateways come and go (the default `trustless-gateway.link`
   answered HTTP 526 on 2026-12-22 while a routing-found gateway served the CAR), so routing is on by default and

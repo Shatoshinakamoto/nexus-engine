@@ -72,13 +72,13 @@ this page is a separate switch, &quot;I'm here&quot;. It tells a remote-control 
 </tr>
 <tr>
 <td>Browser agent in NEXUS Desktop</td>
-<td>Experimental. The installer does not contain the program it needs</td>
+<td>Experimental</td>
 <td>Build <code>nexus-browse</code>, set <code>NEXUS_BROWSE_BIN</code> to its full path, start the runtime, then <strong>Tools › Browser agent</strong> and <strong>Start</strong></td>
 </tr>
 <tr>
 <td>Browser agent on Windows</td>
 <td>Refused</td>
-<td>Not available. The desktop suggests WSL (Linux inside Windows). The command only says that the browser did not start</td>
+<td>Not available. The desktop suggests WSL (Linux inside Windows)</td>
 </tr>
 <tr>
 <td>Forms that send data, sign-ins, purchases, typing a password</td>
@@ -134,8 +134,7 @@ each need your yes. An approval works for one step. With no one to answer, the a
 you approved. In that step, everything the page sends to your listed sites goes through.</li>
 <li><strong>Pages cannot give orders.</strong> Page text is shown to the model as untrusted content (OWASP LLM01). A page may still
 fool a model, so the two locks above do not depend on the model.</li>
-<li><strong>Typed passwords are hidden</strong> in the list of steps (CWE-532). But the report repeats your task text word for word, so
-a password written into the task is visible there.</li>
+<li><strong>Passwords typed into a password field are hidden</strong> in the list of steps (CWE-532).</li>
 </ul>
 </div></aside>
 <h2 id="how-well-does-it-do-with-small-models">How well does it do with small models?</h2>
@@ -186,12 +185,13 @@ refused every time. A task took about 2.8 minutes on average in the first run of
 <li>It has not been scored on real websites, only on the test site. In
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-12_165529Z_browser-agent_eb3fdc7/RUN.md" rel="noopener noreferrer" class="src-link">the tests</a> Chromium's own sandbox was off,
 because that cloud computer works as administrator. For a normal user it stays on.</li>
-<li>Do not write a password you care about into a task. In the terminal it also stays in your command history.</li>
+<li>Never write a password into a task. In the terminal it also stays in your command history.</li>
 <li>There is no archived score for a model larger than 7B.</li>
 <li>Route memory was meant to save 30 percent of the model calls on a repeated task set. It
 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md" rel="noopener noreferrer" class="src-link">saved 5.5 percent</a>: 73 calls became 69.</li>
 <li>Requests that only read a page are never held for a yes. A badly built site can still change something on such a
-request. The lock also has no rule for live connections (WebSocket) that a page on your list opens.</li>
+request. The locks lower the risk, they do not remove it: list only sites you trust, and use an account that can do
+little.</li>
 <li>The word check that spots a purchase knows English words only.</li>
 <li>The desktop path passed <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4/RUN.md" rel="noopener noreferrer" class="src-link">a test without a window</a>
 and with scripted answers. No run with a person clicking through it is archived.</li>

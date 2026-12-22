@@ -849,6 +849,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Alternative Engines Contributor Guide (`ALR-12`)](../guides/alternative-engines-guide.md)
 - [Building from Existing Models](../features/building-from-existing-models.md)
 - [Code Learning](../features/code-learning.md)
+- [`nexus-codeingest` command](../commands/nexus-codeingest.md)
 - [Native low-bit kernels](../features/native-lowbit-kernels.md)
 - [Ollama generation timings](../features/ollama-generation-timings.md)
 - [Ollama think control](../features/ollama-think-control.md)

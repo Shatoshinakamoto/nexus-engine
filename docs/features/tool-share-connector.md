@@ -74,7 +74,8 @@ profile, like the other P2P control routes.
 
 1. Start the local MCP gateway (`packages/mcp-gateway`) and give the runtime `NEXUS_MCP_GATEWAY_URL` (loopback) and
    `NEXUS_MCP_GATEWAY_TOKEN` (32+ bytes).
-2. Start the runtime with `--enable-p2p-control` (NEXUS Desktop does this when P2P is on).
+2. Start the runtime with `--enable-p2p-control`. NEXUS Desktop does not pass this option for you; it tells you to start
+   the runtime with it.
 3. In NEXUS Desktop open **Tools › Share**. Enter the gateway URL, your P2P-AI API key (editor in the project), the
    gateway's CA certificate if it uses its own CA, the project id and a short share name.
 4. Tick the tools to share (readonly tools are pre-ticked) and press **Start sharing**.

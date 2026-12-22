@@ -141,7 +141,8 @@ Following these controls does not by itself make the system compliant with any s
 
 Desktop: Model Workshop › Category database › turn it on (you are asked first) › create a database (optionally
 "Give its context to model") › teach passages › "Try a prompt" shows the route and the context block. To give a
-model's chats the context automatically, also turn on "Use with bound models automatically".
+model's chats the context automatically, also turn on "Use with bound models automatically". That works for programs
+that call `/v1/chat/completions`. The desktop's own Chat view uses `/api/chat`, which does not add the context yet.
 
 HTTP (management token required):
 

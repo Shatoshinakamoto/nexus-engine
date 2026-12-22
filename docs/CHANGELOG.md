@@ -1,3 +1,35 @@
+## 2026-12-22 - Documentation: about 40 statements corrected against the code
+
+While the guide pages of the public site were written, each statement they took from `docs/` was checked against the code
+and the archived runs. Where the two differed, the documents now say what the code does. No program behaviour changes.
+
+### Added
+- [`nexus-codeingest`](commands/nexus-codeingest.md): the first page about this command, with both of its subcommands tried
+  on a real repository.
+- A dated note in `HistoryTest/runs/2026-12-22_095821Z_share_253c1e4`: its totals count only the UI tests, while the
+  browser check in the same log ended with 2 failures.
+
+### Changed
+- Tools and approvals: [held tool calls](features/held-tool-calls.md), [MCP-NX](features/mcp-nx.md),
+  [native tool calls](features/native-tool-calls.md), [`nexus`](commands/nexus.md) (`--sandbox`),
+  [browser agent](features/browser-agent.md) and [`nexus-browse`](commands/nexus-browse.md) (how to get the program, safer use).
+- Develop tab: [coordinator workflows](features/coordinator-workflows.md), [Develop tab](features/develop-tab.md),
+  [CLI workers](features/cli-workers.md), [quality hub](features/quality-hub.md), [documenter](features/documenter.md),
+  [Fast Anything](features/fast-anything.md) and [code learning](features/code-learning.md). Several pages still called
+  Windows checks open that passed on 2026-12-07.
+- Knowledge and documents: [notebook](features/notebook.md) (6 passages of 1,000 characters, all four gate runs),
+  [category database context](features/catdb-context.md), [document conversion](features/document-conversion.md).
+- Distillation and sharing: [`nexus-distil`](commands/nexus-distil.md), [autonomous distillation](features/autonomous-distillation.md),
+  [building from existing models](features/building-from-existing-models.md), [tool share](features/tool-share-connector.md),
+  [community hub](features/community-sharing-hub.md), [settings export](features/settings-export-and-share.md) (the real button names).
+- Models: [big-model slicing](features/big-model-slicing.md), [IQ decoder](features/iq-quant-dequant.md),
+  [K-quant kernels](features/native-kquant-kernels.md) and [low-bit kernels](features/native-lowbit-kernels.md) agree on which
+  switch keeps which type in place.
+- [Licence detection](features/licence-detection-and-pools.md) (25 licences, not 17), [9router](features/router9.md) and
+  [environment variables](configuration/environment-variables.md).
+- Public site: the big-model, documents, sandbox, security, browser agent and Develop pages say the same, without claims
+  that the code does not keep.
+
 ## 2026-12-22 - SD-Turbo loads in less memory, sliced attention, and the planner around real pictures (LTX-E28..E30)
 
 ### Added
