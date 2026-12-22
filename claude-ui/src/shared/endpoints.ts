@@ -494,6 +494,8 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
       "share_nxn",
       "share_nxu",
       "share_diag",
+      "share_community",
+      "share_ipfs",
       "inference_enabled",
       "inference_peers",
       "training_enabled",
@@ -526,6 +528,19 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   },
   shareManifest: (b) => ({ method: "GET", path: `/v1/nexus/swarm/share/manifest?cid=${enc(param(obj(b).cid, ""))}` }),
   shareList: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/list", body: pick(obj(b), ["manifest"]) }),
+  // CSH-10 publish wizard: review or pack one local folder; the runtime checks every value and the folder.
+  sharePack: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/swarm/share/pack",
+    body: pick(obj(b), [
+      "source", "kind", "name", "version", "title", "summary", "licence", "categories", "tags", "mature",
+      "pointer_only", "source_urls", "apply_redaction", "hybrid", "dry_run",
+    ]),
+  }),
+  // CSH-20/21: optional public IPFS (off by default, refused in Offline Mode).
+  shareIpfsStatus: () => ({ method: "GET", path: "/v1/nexus/swarm/share/ipfs/status" }),
+  shareIpfsFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/ipfs/fetch", body: pick(obj(b), ["manifest"]) }),
+  shareIpfsPin: (b) => ({ method: "POST", path: "/v1/nexus/swarm/share/ipfs/pin", body: pick(obj(b), ["package"]) }),
   // P2P porting plan (Phase A step 3, Phase D): owner-local routes backed by P2P-AI's own desktop core
   // (nexus-p2p-core). Off unless the runtime runs with --enable-p2p-control; reads and checks only.
   p2pControlStatus: () => ({ method: "GET", path: "/v1/nexus/p2p/control" }),

@@ -1,3 +1,21 @@
+## 2026-12-22 - Community publish wizard and stronger secret cleaning (CSH-4, CSH-10)
+
+### Added
+- Desktop publish wizard on the Swarm page (`CommunityPublish.tsx`): check a folder, see each finding by file, line and
+  kind, accept the cleaned copy, sign. Runtime route `POST /v1/nexus/swarm/share/pack` with a dry run.
+- Desktop switches for community sharing and public IPFS (`share_ipfs` in `swarm.json`, off by default), and IPFS
+  status, fetch and pin buttons on the Community card.
+- Gate `scripts/real/csh_publish_wizard_check.sh`. Run: [2026-12-22_090906Z_share_feb0ec3](../HistoryTest/runs/2026-12-22_090906Z_share_feb0ec3/RUN.md).
+- `nexus-share pack --dry-run` and `nexus-share --version`.
+
+### Changed
+- Package cleaning uses rule set `nxred2`: GitLab, Google, fine-grained GitHub, npm, Stripe, temporary AWS and JWT
+  tokens are found as well, text files with unknown extensions are cleaned too, and the report lists line and kind.
+
+### Fixed
+- A package whose title, summary, tags or file names hold a secret is refused instead of signed.
+- `nexus-share verify` unpacks in a private, randomly named temporary folder.
+
 ## 2026-12-22 - Shared test cases for the minimum-score rule (NBS-45)
 
 ### Added

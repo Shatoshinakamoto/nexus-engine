@@ -2626,3 +2626,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_080516Z_bench_ded80c0,2026-12-22T08:05:16Z,bench,ded80c0,,cloud container,pass,,,,Host card and peer filter gate (NBS-43/44)
 2026-12-22_082402Z_bench_a3bc8f1,2026-12-22T08:24:02Z,bench,a3bc8f1,,cloud container,pass,13,0,0,Adapters: item shards
 2026-12-22_090639Z_bench_50ddcab,2026-12-22T09:06:39Z,bench,50ddcab,,cloud container,pass,89,0,0,Minimum-score rule: shared test cases
+2026-12-22_090906Z_share_feb0ec3,2026-12-22T09:09:06Z,share,feb0ec3,,cloud container,pass,632,0,2,"Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)"
