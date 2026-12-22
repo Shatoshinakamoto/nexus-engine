@@ -25,8 +25,9 @@ re-measuring, and fingerprints every slice so you know every byte was read corre
 :::honest What these numbers do and do not say
 Generating from the 671B model works, and it is slow: about ten seconds per token, because almost every token has to
 read expert weights from disk. It proves the engine can run the model natively; it is not a fast way to chat. A
-Q4_K_M copy would have to be transcoded into RAM (about 380 GB to Q4_0, about 710 GB to the default Q8_0) and does
-not fit; use Q4_0 or Q8_0 files, which run in place.
+Q4_K_M file of this size used to need a copy in RAM (about 710 GB as Q8_0) and could not load. Since December 2026 such a
+file runs in place too, when its copy would not fit. That was tested with a 16B model on a 16 GB machine, not with one of
+this size.
 :::
 
 ## Two different jobs
@@ -50,8 +51,9 @@ native kernels run directly (q4_0, q8_0, f16) are used **in place**: the kernel 
 private memory of the process stays small (2 GB for the 671B run). A file made mostly of q2_k weights is used in place too
 on a processor with AVX2, because on the owner's PC it
 [wrote twice as fast that way](repo:docs/features/native-lowbit-kernels.md) with a third of the memory. Other types are
-**transcoded** to q8_0 in RAM when the model loads, which costs memory the size of the converted tensors. Two switches keep
-them in place as well: `NEXUS_KQUANT_NATIVE=1` for q4_k, q5_k, q6_k and bf16, and `NEXUS_LOWBIT_NATIVE=1` for q3_k and most
+**transcoded** to q8_0 in RAM when the model loads, which costs memory the size of the converted tensors. If that copy would
+not fit in the computer's memory, NEXUS does not make it and uses the file in place, whatever its type. For smaller files two
+switches keep them in place as well: `NEXUS_KQUANT_NATIVE=1` for q4_k, q5_k, q6_k and bf16, and `NEXUS_LOWBIT_NATIVE=1` for q3_k and most
 IQ types. They save memory but are off by default, because in most tests the text came out slower or not clearly faster. See
 [direct loading](direct-loading.html).
 

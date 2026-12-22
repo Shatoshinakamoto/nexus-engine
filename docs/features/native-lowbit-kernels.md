@@ -17,8 +17,25 @@ main type: the type that holds more weights than any other.
 | Main type of the file | Without a switch | Why |
 |---|---|---|
 | `Q2_K` | **in place since 2026-12-22**, together with the file's `Q3_K`, K-quant and BF16 tensors, when the CPU has AVX2 | PC check `BML-PC-1`: twice the decode speed, a third of the memory, the same output as before ([results](#pc-results-bml-pc-1)) |
-| `Q3_K`, `IQ1_*`, `IQ2_*`, `IQ3_*`, `IQ4_XS` | copied to Q8_0 | `IQ3_XS`: on the PC it writes only 1.15x to 1.29x faster, and it reads a long prompt 1.2x to 1.5x slower in the cloud ([long prompts](#long-prompts)). The others have no run with a real file yet (`BML-PC-4`) |
+| `IQ4_XS`, `Q3_K` | copied to Q8_0; next candidates | in the cloud they write 1.3x to 1.5x faster in place, in 40 % of the memory ([three more formats](#three-more-formats)). A PC run decides (`BML-PC-4`) |
+| `IQ3_*` | copied to Q8_0 | on the PC `IQ3_XS` writes only 1.15x to 1.29x faster, and it reads a long prompt 1.2x to 1.5x slower in the cloud ([long prompts](#long-prompts)) |
+| `IQ2_*` | copied to Q8_0 | in the cloud `IQ2_M` writes as fast as the copy or a little slower and reads a long prompt 1.3x slower; it wins on memory only |
+| `IQ1_*` | copied to Q8_0 | not measured with a real file |
 | `Q4_K`, `Q5_K`, `Q6_K`, BF16 | copied to Q8_0 | the PC measured their kernels slower than the copy on dense models (`PRC-10`, [native K-quant kernels](native-kquant-kernels.md)) |
+
+**When the copy does not fit in memory (`BML-12`, since 2026-12-22), the file runs in place whatever its main type and
+the CPU.** Before that, such a load failed or made the computer page all the time. The limit is what the computer could
+hold with nothing else open: the installed memory less one eighth less 2 GiB, so 82 GiB on a 96 GiB PC and 12 GiB on a
+16 GiB one. A smaller `max_transcoded_mb` in [`direct-load.json`](../configuration/direct-load-json.md) lowers it. The
+load log then says "a q8_0 copy of this model needs ... GiB of memory and the limit here is ... GiB, so every tensor that
+can run as it is stored stays in the file". Only tensors of a type without a kernel (`Q4_1`, `Q5_0`, `Q5_1`, `IQ4_NL`,
+`TQ1_0`, `TQ2_0`, MXFP4) are still copied. A K-quant file can hold some of them: llama.cpp writes `Q5_0` instead of `Q4_K`
+where the width of a tensor is no multiple of 256. The limit depends on the installed memory and not on the free memory,
+so a file runs the same way at every start.
+
+Checked with a real file: DeepSeek-Coder-V2-Lite `Q4_K_M` (15.7 billion weights, 10.4 GB, copy 13.3 GiB) on a cloud machine
+with 15.7 GiB (limit 11.7 GiB). With the copy, the server was killed for lack of memory. In place it loads in 25 s, holds
+2.8 GiB of private memory (2.6 GiB of it copied `Q5_0` tensors) and writes 5.6 tokens per second.
 
 `NEXUS_LOWBIT_NATIVE=0` goes back to the copy for every file; `1` keeps the ten low-bit types in place in every file. The
 IQ1-IQ3 formats also load as a copy, through the decoders already checked against ggml.
@@ -33,18 +50,21 @@ each distinct expert once.
 ```mermaid
 flowchart LR
   G[GGUF file, block types and weight counts] --> R{switch, else main type Q2_K and AVX2}
-  R -->|no| T[transcode to Q8_0 at load]
-  R -->|yes| M[memory map, dtype LowBit kind]
+  R -->|no| S{does the copy fit in memory?}
+  S -->|yes| T[transcode to Q8_0 at load]
+  S -->|no| M
+  R -->|yes| M[memory map, blocks as stored]
   M --> K{kernel}
   K -->|AVX2, all ten kinds| F[unpack block to a small form, rebuild 16 weights at a time in registers, 8 lanes, 2 rows side by side]
   K -->|portable, IQ2_* / IQ3_*| P[fused group kernel]
   K -->|portable, the other kinds| D[decode block to 256 floats, then 8-lane dot]
 ```
 
-- `nexus-ollama::native_weights`: the one place for the rule. `NativeWeights::for_file` reads the two switches, counts
-  the weights of every type over all shards and checks the CPU; the loader and the memory prediction (`nexus-fit`,
-  `/v1/nexus/fit`) both ask it, so they always agree. Conversions (`nexus-ollama compile` and `convert`, NXDB repack) ask
-  for the switches only, so their output files keep the types they had before.
+- `nexus-ollama::native_weights`: the one place for both rules. `NativeWeights::for_file` reads the two switches, counts
+  the weights of every type over all shards, checks the CPU, sizes the copy and compares it with the limit
+  (`CopyPlan::here`, `paging_guard::idle_room`); the loader and the memory prediction (`nexus-fit`, `/v1/nexus/fit`) both
+  ask it, so they agree. Conversions (`nexus-ollama compile` and `convert`, NXDB repack) ask for the switches only, so
+  their output files keep the types they had before.
 - `nexus-ollama`: new dtype `NexusTensorDtype::LowBit(LowBitKind)` with the ten kinds, their ggml type, block size
   and block bytes. `quant::dequantize_block_into` decodes one block (the IQ kinds through `iq_dequant`, checked against
   the ggml oracle). `iq_dequant::iq_groups` exposes an IQ2/IQ3 block as 32 groups of 8 weights (`grid` bytes, sign
@@ -73,12 +93,15 @@ flowchart LR
 | Out-of-range codebook indexes in IQ blocks | grid and sign tables are indexed only through masks that keep every index inside the table (same code paths as the oracle-checked decoder) | CWE-129 |
 | Out-of-bounds SIMD loads | `unsafe` only inside the AVX2 module, behind a runtime AVX2 check; each block is converted to a fixed-size array (exact length or error) before any load, and permutes / shuffles cannot reach memory whatever the codes are; tested with fully random block bytes, including zero, huge, infinite and NaN scales | CWE-125, CWE-787 |
 | A crafted file picks its own load path | the header can only choose between two paths that check every tensor size again; weight counts are summed with saturating arithmetic | CWE-20, CWE-190 |
+| A model file fills the memory | a copy over the limit is not made when the kernels can do without it; `max_transcoded_mb` still refuses what has to be copied | CWE-400, NIST SC-5 |
 | Silent change of results | a switch is on only for exactly `1` and automatic only when unset, empty or `auto`; anything else means the older copy. The load log names the way back. BML-3 changes only the read order (bit-identical, tested); BML-1 is checked against an F16 transcode and against LiveCodeBench below | NIST SI-7, CWE-20 |
 | Older readers meeting the new dtype | the dtype only appears when a model is loaded to run; conversions do not use the default, and the `.nexus` compiler refuses it as an encode target | CWE-704 |
 
 ## 4. How to use it
 
 A `Q2_K` file needs nothing: load it as usual. The log then says, for example, "168 low-bit tensors run as stored".
+
+A file of another type whose copy does not fit in memory needs nothing either. This table is for files that would fit:
 
 | `NEXUS_LOWBIT_NATIVE` | `NEXUS_KQUANT_NATIVE` | `Q2_K` file | Any other low-bit file, such as `IQ3_XS` |
 |---|---|---|---|
@@ -99,6 +122,7 @@ NEXUS_BATCHED_VERIFY=1 nexus-runtime serve --models-dir ~/models
 cargo test -p nexus-ollama --lib native_weights
 cargo test -p nexus-runtime --release --test bml1_default_q2k --test bml1_lowbit_matvec
 NEXUS_LOWBIT_MODEL=/path/model-IQ3_XS.gguf cargo test -p nexus-runtime --release --test bml1_lowbit_native -- --nocapture --test-threads 1
+NEXUS_BIG_COPY_MODEL=/path/model-too-big-to-copy.gguf cargo test -p nexus-runtime --release --test bml12_copy_over_memory -- --nocapture --test-threads 1
 cargo test -p nexus-runtime --release --test bml3_short_chain_verify
 ```
 
@@ -151,6 +175,29 @@ wrote the same text for every prompt.
 once for all of them and the processor is the limit. There the extra work of unpacking the blocks shows. Writing handles one
 token at a time and waits for the memory, and there fewer bytes win. The time to the first token is counted from the moment
 the model is loaded. Making the copy takes longer than any of these delays, 14 to 20 s here at every load, against 0.2 s.
+
+### Three more formats
+
+Measured in the cloud on 2026-12-22 with the same program, computer and prompt of 1,236 tokens (two rounds, order reversed
+in the second, 48 greedy tokens). Files: the `IQ4_XS`, `Q3_K_M` and `IQ2_M` builds of the same model; `IQ2_M` holds mostly
+`IQ2_S` blocks. Both ways wrote the same text.
+
+| | Copy (Q8_0) | In place | In place against the copy |
+|---|---|---|---|
+| `IQ4_XS`: read 1,236 tokens | 28.4 / 27.9 s | 28.5 / 28.6 s | 1.00x / 1.02x the time |
+| `IQ4_XS`: decode | 9.0 / 9.1 tok/s | 12.1 / 11.6 tok/s | 1.35x / 1.27x |
+| `Q3_K_M`: read 1,236 tokens | 32.5 / 28.4 s | 37.5 / 35.9 s | 1.16x / 1.26x the time |
+| `Q3_K_M`: decode | 8.2 / 9.0 tok/s | 12.7 / 12.6 tok/s | 1.54x / 1.41x |
+| `IQ2_M`: read 1,236 tokens | 28.0 / 28.3 s | 36.7 / 36.6 s | 1.31x / 1.29x the time |
+| `IQ2_M`: decode | 8.9 / 9.0 tok/s | 8.6 / 8.5 tok/s | 0.96x / 0.94x |
+| Load, `IQ4_XS` / `Q3_K_M` / `IQ2_M` | 15 / 16 / 19 s | 0.2 s each | |
+| Peak memory, `IQ4_XS` / `Q3_K_M` / `IQ2_M` | 2,631 / 2,563 / 2,350 MiB | 1,040 / 972 / 759 MiB | 2.5x / 2.6x / 3.1x less |
+| Logit error against an F16 transcode, `IQ4_XS` / `Q3_K_M` / `IQ2_M` | 1.96e-2 / 2.40e-2 / 1.11e-2 of the range | 6.0e-4 / 9.0e-4 / 2.8e-4 | 33x / 27x / 40x closer |
+
+In a second program run (32 tokens after a short prompt) in place decoded at 1.51x (`IQ4_XS`), 1.45x (`Q3_K_M`) and 1.01x
+(`IQ2_M`) of the copy. `IQ4_XS` wins or ties everywhere, so it is the first candidate for the next default. `Q3_K_M` reads
+this prompt 5 to 7.5 s longer and saves 32 to 43 ms per written token, so it is ahead after about 120 to 230 written tokens.
+For both formats measured on both machines, the PC gained more from in place than the cloud did.
 
 ### Cloud results (4 vCPU, compute-bound)
 
@@ -206,8 +253,8 @@ BML-3 on the synthetic packed MoE: a 4-token verify window costs 16 expert matve
 Verdict under the owner's triangle rule (Speed, Accuracy, Usage): `Q2_K` files run in place by default, because on the PC
 they win on all three sides: twice the speed, results 21x closer to the file's exact weights than the copy's, a third of
 the memory. `IQ3_XS` files are still copied: they win on accuracy and memory, but the speed gain on the PC is small and varies,
-and long prompts are read more slowly. The switch is there for a computer that is short of memory. The other low-bit formats
-stay copied until each has been measured with a real file (`BML-PC-4` in the
+and long prompts are read more slowly. The switch is there for a computer that is short of memory. `IQ4_XS` and `Q3_K` files won in the cloud
+and become the default if the PC confirms it; `IQ2_*` files gain memory only (`BML-PC-4` in the
 [study](../research/tpu-big-model-lessons.md#pc-checks-for-these-rows)). BML-3 is kept opt-in until it is measured on a MoE larger than RAM.
 
 ## 7. Limitations and known risks
@@ -226,7 +273,12 @@ stay copied until each has been measured with a real file (`BML-PC-4` in the
   There is no AVX-512 version.
 - Two computers that share one model (stages, swarm) each decide for themselves, so one without AVX2 rounds its part
   through Q8_0 as before.
-- IQ1_*, IQ2_* and IQ4_XS were measured with synthetic matrices only, not with a real model.
+- `IQ1_*` was measured with synthetic matrices only, not with a real model. `IQ4_XS`, `Q3_K_M` and `IQ2_M` were measured
+  with one 1.5B model in the cloud, not on a PC.
+- The memory rule (`BML-12`) looks at the installed memory only. A copy that would fit an idle computer is still made when
+  other programs fill the memory; close them, or set `max_transcoded_mb`. In a container with its own memory limit, set
+  `max_transcoded_mb` as well, because the rule sees the memory of the host.
+- Types without a kernel (Q4_1, Q5_0, Q5_1, IQ4_NL, TQ1_0, TQ2_0, MXFP4) are always copied, also when the copy does not fit.
 - A NaN or infinite scale in a damaged file gives NaN outputs, as in the shared decoder; it cannot cause a bad read.
 - Answers differ slightly from the Q8_0 copy, because that copy is itself lossy; the in-place path is the closer one to the
   file's weights.
@@ -236,11 +288,12 @@ stay copied until each has been measured with a real file (`BML-PC-4` in the
 
 | Symptom | Cause / fix |
 |---|---|
-| Load log says "MiB transcoded into RAM" for a low-bit file | its main type is not `Q2_K`, or the CPU has no AVX2; set `NEXUS_LOWBIT_NATIVE=1` in the runtime's environment (exactly `1`) |
+| Load log says "MiB transcoded into RAM" for a low-bit file | its main type is not `Q2_K`, or the CPU has no AVX2, and the copy fits in memory; set `NEXUS_LOWBIT_NATIVE=1` in the runtime's environment (exactly `1`) |
+| Load log says "every tensor that can run as it is stored stays in the file" and the model is slow | the copy would not fit (`BML-12`). `NEXUS_KQUANT_NATIVE=0` and `NEXUS_LOWBIT_NATIVE=0` make the copy anyway; `"transcode": "q4_0"` makes a smaller one |
 | Q4_K / Q6_K tensors of such a file still transcoded | also set `NEXUS_KQUANT_NATIVE=1` |
 | "cols must be a multiple of 256" | an unusual tensor width; start with `NEXUS_LOWBIT_NATIVE=0` for that model |
 | A `Q2_K` model became slower | the processor is the limit on that machine; start with `NEXUS_LOWBIT_NATIVE=0` |
-| GPU offload refuses a tensor of a `Q2_K` file ("requires a two-dimensional Q8_0 tensor") | start with `NEXUS_LOWBIT_NATIVE=0`, so the file is copied to Q8_0 |
+| GPU offload refuses a tensor that runs in place ("requires a two-dimensional Q8_0 tensor") | start with the switch that the message names, so the tensor is copied to Q8_0 |
 
 ## 9. Test evidence
 
@@ -252,3 +305,5 @@ stay copied until each has been measured with a real file (`BML-PC-4` in the
   [`2026-12-22_085916Z_runtime-bml_e2838af`](../../HistoryTest/runs/2026-12-22_085916Z_runtime-bml_e2838af/RUN.md).
 - The default for `Q2_K` files: tests of the rule and both switches, both real files, long prompts:
   [`2026-12-22_164636Z_runtime-bml_b1e524c`](../../HistoryTest/runs/2026-12-22_164636Z_runtime-bml_b1e524c/RUN.md).
+- The memory rule (`BML-12`) with small files and with DeepSeek-Coder-V2-Lite, and `IQ4_XS`, `Q3_K_M` and `IQ2_M`:
+  [`2026-12-22_182840Z_runtime-bml_e58dae0`](../../HistoryTest/runs/2026-12-22_182840Z_runtime-bml_e58dae0/RUN.md).

@@ -34,8 +34,8 @@
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
 <a class="side-link" href="../../reference/features/index.html">Features (226)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (22)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (134)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (48)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (135)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (49)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (10)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (80)</a>
@@ -284,7 +284,7 @@
 </tr>
 <tr>
 <td><a href="../research/tpu-big-model-lessons.html"><code>docs/research/tpu-big-model-lessons.md</code></a></td>
-<td>BML study (2026-12-22): what the &quot;321B on a free TPU&quot; video and its JAX engine (kaggle-tpu-lab) do for big-model speed, what NEXUS lacks (IQ/Q2_K/Q3_K transcoded to Q8_0 at load, no distinct-expert verify), ranked rows BML-1..11.</td>
+<td>BML study (2026-12-22): what the &quot;321B on a free TPU&quot; video and its JAX engine (kaggle-tpu-lab) do for big-model speed, what NEXUS lacks (IQ/Q2_K/Q3_K transcoded to Q8_0 at load, no distinct-expert verify), ranked rows BML-1..12, PC checks and their results.</td>
 </tr>
 <tr>
 <td><a href="../research/selective-retrieval-plan.html"><code>docs/research/selective-retrieval-plan.md</code></a></td>
@@ -703,12 +703,16 @@
 <td>Remembered model hashes and the optional lineage graph behind the desktop's adapter fit grades (CSH-44).</td>
 </tr>
 <tr>
+<td><a href="../files/share-use-files.html"><code>docs/files/share-use-files.md</code></a></td>
+<td>What community items in use leave on disk: the record <code>used.json</code>, kept listings, skill copies and the adapter generations (CSH-46, CSH-48).</td>
+</tr>
+<tr>
 <td><a href="../files/share-package-format.html"><code>docs/files/share-package-format.md</code></a></td>
 <td>The <code>nexus-share-v1</code> manifest, canonical JSON, signature domain, CID and CAR layout.</td>
 </tr>
 <tr>
 <td><a href="../commands/nexus-share-cli.html"><code>docs/commands/nexus-share-cli.md</code></a></td>
-<td><code>nexus share</code> (CSH-11): community status/seed/fetch through the runtime, other share commands through the nexus-share tool.</td>
+<td><code>nexus share</code> (CSH-11, CSH-46, CSH-48): community status, seed and fetch, and use, stop and remove of installed items through the runtime; other share commands through the nexus-share tool.</td>
 </tr>
 <tr>
 <td><a href="../commands/nexus-share.html"><code>docs/commands/nexus-share.md</code></a></td>
@@ -785,6 +789,10 @@
 <tr>
 <td><a href="../commands/csh-fit-check.html"><code>docs/commands/csh-fit-check.md</code></a></td>
 <td><code>scripts/real/csh_fit_check.sh</code>: real-runtime check of the adapter fit grades, split models and picture encoders, and the wider community search filters (CSH-44, CSH-45, CSH-59).</td>
+</tr>
+<tr>
+<td><a href="../commands/csh-use-check.html"><code>docs/commands/csh-use-check.md</code></a></td>
+<td><code>scripts/real/csh_use_check.sh</code>: a real model with a shared adapter in use must answer like the same model with that adapter merged by another program; also use, stop and remove of quorums, skills and models (CSH-46, CSH-48, CSH-60).</td>
 </tr>
 <tr>
 <td><a href="../commands/csh-keys-check.html"><code>docs/commands/csh-keys-check.md</code></a></td>
@@ -1694,7 +1702,7 @@
 <li><a href="../features/ollama-think-control.html"><code>features/ollama-think-control.md</code></a> - honours Ollama's <code>think</code> field on <code>/api/chat</code>: <code>think:false</code> suppresses a reasoning model's <code>&lt;think&gt;</code> block server-side via the template's <code>enable_thinking=false</code> prompt form (NR-8b).</li>
 <li><a href="../features/ollama-generation-timings.html"><code>features/ollama-generation-timings.md</code></a> - reports <code>prompt_eval_duration</code> (prefill) and <code>eval_duration</code> (decode) on <code>/api/chat</code> and <code>/api/generate</code> so the P2P fit-router rates nodes by true decode speed, not whole-job time (NR).</li>
 <li><a href="../features/native-kquant-kernels.html"><code>features/native-kquant-kernels.md</code></a> - native Q4_K / Q5_K / Q6_K / BF16 matvec for GGUF models (<code>NEXUS_KQUANT_NATIVE</code>, plan NFL-2): opt-in, and the default only inside <code>Q2_K</code> files.</li>
-<li><a href="../features/native-lowbit-kernels.html"><code>features/native-lowbit-kernels.md</code></a> - in-place IQ1-IQ4 / Q2_K / Q3_K GGUF weights with block-decode kernels (<code>NEXUS_LOWBIT_NATIVE</code>, BML-1): the default for <code>Q2_K</code> files, opt-in for the others; and batched short verify windows for models larger than RAM (<code>NEXUS_BATCHED_VERIFY=1</code>, BML-3).</li>
+<li><a href="../features/native-lowbit-kernels.html"><code>features/native-lowbit-kernels.md</code></a> - in-place IQ1-IQ4 / Q2_K / Q3_K GGUF weights with block-decode kernels (<code>NEXUS_LOWBIT_NATIVE</code>, BML-1): the default for <code>Q2_K</code> files and for files whose copy does not fit in memory (BML-12), opt-in for the others; and batched short verify windows for models larger than RAM (<code>NEXUS_BATCHED_VERIFY=1</code>, BML-3).</li>
 <li><a href="../features/native-prequant-safetensors.html"><code>features/native-prequant-safetensors.md</code></a> - GPTQ / AWQ / MLX / FP8 safetensors checkpoints decoded at load (plan NFL-4).</li>
 <li><a href="../features/cpu-kernel-modes.html"><code>features/cpu-kernel-modes.md</code></a> - faster CPU matvec kernels (<code>NEXUS_CPU_KERNELS</code>, default bit-identical <code>exact</code>) and the batched Q8_0 kernel for prompts and parallel chats (roadmap RTM-5..7).</li>
 <li><a href="../features/cpu-topology-and-bandwidth.html"><code>features/cpu-topology-and-bandwidth.md</code></a> - CPU topology (sockets, cores, caches, NUMA) and measured memory bandwidth in <code>HardwareProfile</code>; used by Tune for my device (roadmap MDC-1, RTM-1).</li>

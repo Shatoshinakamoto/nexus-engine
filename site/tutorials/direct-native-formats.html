@@ -132,7 +132,7 @@ settings take precedence over <code>NEXUS_DIRECT_*</code> environment variables.
 <tbody>
 <tr>
 <td><code>enabled</code></td>
-<td><code>true</code> (when <code>NEXUS_DIRECT_LOAD=1</code>)</td>
+<td><code>true</code> (<code>NEXUS_DIRECT_LOAD=0</code> makes it <code>false</code>)</td>
 <td>Master switch for loading GGUF, safetensors, Ollama, and LM Studio models directly</td>
 </tr>
 <tr>
@@ -143,7 +143,7 @@ settings take precedence over <code>NEXUS_DIRECT_*</code> environment variables.
 <tr>
 <td><code>max_transcoded_mb</code></td>
 <td><code>null</code></td>
-<td>Hard RAM cap in MiB for transcoded tensors; refuses loads that would exceed it</td>
+<td>Hard RAM cap in MiB for transcoded tensors; a file that needs more runs on its packed weights, or is refused if its format has no kernel</td>
 </tr>
 <tr>
 <td><code>ollama</code></td>
@@ -264,15 +264,17 @@ how NEXUS ran a 377.8 GB 9-shard Q4_0 DeepSeek-V3-0324 model on a 96 GB desktop 
 RAM (see <a href="../learn/big-models.html">Running models bigger than your RAM</a>).</li>
 <li><strong>Transcoded formats (<code>Q4_K_M</code>, K-quants, <code>IQ4</code>, <code>BF16</code>, <code>MXFP4</code>)</strong>: Converted once at load time into owned RAM buffers
 using your <code>transcode</code> setting (<code>q8_0</code> by default). Nothing is written to disk.</li>
-<li><strong>The exception:</strong> a file made mostly of <code>Q2_K</code> weights runs without conversion on a processor with AVX2. The <code>transcode</code>
-setting does not matter for it. <a href="../learn/low-bit-and-experts.html">Low-bit weights</a> explains why, and how to switch it.</li>
+<li><strong>Two exceptions:</strong> a file made mostly of <code>Q2_K</code> weights runs without conversion on a processor with AVX2, and so does any
+K-quant, <code>IQ</code> or <code>BF16</code> GGUF whose converted copy would not fit in the computer's memory. The <code>transcode</code>
+setting does not matter for the first. <a href="../learn/low-bit-and-experts.html">Low-bit weights</a> explains why, and how to switch it.</li>
 </ul>
 <aside class="callout formula"><p class="callout-title">Memory footprint of in-RAM transcoding</p><div class="callout-body">
 <p>For <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span> parameters stored in K-quant tensors that require transcoding, <code>q8_0</code> uses 34 bytes per 32 weights and <code>q4_0</code>
 uses 18 bytes per 32 weights:</p>
 <div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>M</mi><mtext>q8_0</mtext></msub><mo>=</mo><mi>P</mi><mo>×</mo><mfrac><mn>34</mn><mn>32</mn></mfrac><mtext> B</mtext><mo>≈</mo><mn>1.0625</mn><mtext> </mtext><mi>P</mi><mtext> B</mtext><mo separator="true">,</mo><mspace width="2em"/><msub><mi>M</mi><mtext>q4_0</mtext></msub><mo>=</mo><mi>P</mi><mo>×</mo><mfrac><mn>18</mn><mn>32</mn></mfrac><mtext> B</mtext><mo>=</mo><mn>0.5625</mn><mtext> </mtext><mi>P</mi><mtext> B</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">M_{\text{q8\_0}} = P \times \frac{34}{32}\ \text{B} \approx 1.0625\,P\ \text{B}, \qquad M_{\text{q4\_0}} = P \times \frac{18}{32}\ \text{B} = 0.5625\,P\ \text{B}.</annotation></semantics></math></span></div>
 <p>A 7B <code>Q4_K_M</code> model needs roughly <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>7.4</mn><mtext> GB</mtext></mrow><annotation encoding="application/x-tex">7.4\ \text{GB}</annotation></semantics></math></span> of RAM transcoded to <code>q8_0</code>, or roughly <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3.9</mn><mtext> GB</mtext></mrow><annotation encoding="application/x-tex">3.9\ \text{GB}</annotation></semantics></math></span> transcoded to
-<code>q4_0</code>. Setting <code>max_transcoded_mb</code> refuses any load whose transcoded total would exceed your ceiling before allocation.</p>
+<code>q4_0</code>. With <code>max_transcoded_mb</code> set, a model whose transcoded total would exceed your ceiling runs on its packed weights;
+if its format has no kernel, the load is refused before the memory is allocated.</p>
 </div></aside>
 </div></section>
 <section class="step" id="step-5" data-step="5"><h3 class="step-title"><span class="step-num">5</span>Update direct-load settings safely over HTTP<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">

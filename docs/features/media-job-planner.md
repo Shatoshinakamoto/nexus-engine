@@ -1,4 +1,4 @@
-# Media job planner: will this picture run here, and how long will it take? (experimental, `LTX-E1`..`LTX-E4`, `LTX-E28`..`LTX-E30`)
+# Media job planner: will this picture run here, and how long will it take? (experimental, `LTX-E1`..`LTX-E4`, `LTX-E28`..`LTX-E30`, `LTX-E32`)
 
 ## 1. Overview
 
@@ -32,11 +32,13 @@ With both switches off, which is the default, no planner code runs and a picture
 took. The code lives in `crates/nexus-runtime/src/media_plan.rs` (the logic), `media_plan_route.rs` (the route) and
 `media_plan_hook.rs` (the hook, called from one branch in `image_produce.rs`).
 
-This page also covers the two engine changes the measurements led to. They work with or without the planner:
+This page also covers the three engine changes the measurements led to. They work with or without the planner:
 
 * **SD-Turbo loads its largest file one tensor at a time (`LTX-E28`).** On by default; same picture, bit for bit.
 * **Sliced attention (`LTX-E29`).** Off by default; far less memory for large pictures, the same picture up to float
   rounding (section 2j).
+* **Fast kernels (`LTX-E32`).** Off by default, switched on with `NEXUS_SD_KERNELS=fast`: a 512-pixel picture in about 10
+  seconds instead of 40 on four cores, the same picture up to float rounding (section 2k).
 
 ## 2. How it works
 
@@ -144,6 +146,19 @@ Each stage has its own correction factor for this machine, learned from real run
 in the right stage instead of by one factor for everything. Until a stage has been seen once the estimate carries a
 range of plus or minus 50 %; afterwards the range follows the spread that was seen, never below plus or minus 10 %.
 
+**Is one factor per stage better than one for everything? Yes, measured on a second machine** (`LTX-PC-2`, 2026-12-22: the
+owner's 12-core Windows PC, 25 pictures, the law fitted in the cloud and not touched). Factors were learned from the 18
+`fit` pictures and tried on the 7 held-out ones:
+
+| Correction | Mean error of the total time | Worst error |
+|---|---|---|
+| none (the cloud's times as they are) | 64.4 % | 147.9 % |
+| one factor for everything (0.71) | 20.4 % | 75.5 % |
+| one factor per stage | **8.3 %** | **30.8 %** |
+
+The factors differ a lot between stages, which is why one number cannot do it: loading 0.67, text encoding 0.80, a step
+0.75, the full decoder 0.48, the banded one 0.71, the tiny one 0.85 of the cloud's time.
+
 ### 2g. The law that ships (SD-Turbo on the CPU)
 
 Fitted on 2026-12-22 in the cloud container (4 cores, 15 GiB of memory) to 25 real pictures, one process per
@@ -181,6 +196,15 @@ both attention kernels, 576 x 704 with the full decoder, 704 x 576 with the tiny
 |---|---|---|
 | Peak memory | 0.1 % | 0.3 % |
 | Total time | 7.9 % | 15.3 % (704 x 576 with the tiny decoder: 2.3 s) |
+
+**The memory law holds on another machine** (`LTX-PC-2`, Windows 11, 12 cores, 96 GiB). Without the 5 % margin it is
+between 1.7 % below and 2.5 % above the measured peak in 24 of 25 pictures and 8.6 % above in the last one (the smallest
+picture with the tiny decoder, where loading sets the peak). With the margin it was never below. Windows reports the
+process's private memory, so "equal" cannot be expected to the last megabyte.
+
+**The law describes the default kernels.** With the fast kernels (section 2k) every one of nine measured pictures needed at
+most what the default needed, so the law stays safe there; it is too careful for large pictures. The first time estimate is
+two to four times too long until the stage factors have learned from one real picture.
 
 ### 2h. What the first measurement found, and what came of it
 
@@ -246,6 +270,68 @@ The full and the banded decoder gave bit-identical pictures in all three compari
 instead of 20.3 s at 768. An earlier pair of runs gave 11 % and 18 % at 512 and 768 pixels, so read "about 10 to 25 %
 faster", not one exact number. At 128 pixels there is no difference.
 
+### 2k. Fast kernels (`LTX-E32`)
+
+**Why.** Measured on the same machine and weights, PyTorch needed 2.1 s for a step and 6.1 s for the full decoder at 512
+pixels; NEXUS needed 7 to 9.5 s and 24 to 28 s. SDXL already had faster kernels of our own (2026-12-12), SD-Turbo did not.
+
+**What `NEXUS_SD_KERNELS=fast` changes.** The model, the weights and the arithmetic stay the same; the way they are computed
+does not:
+
+| Part | Before | With the switch |
+|---|---|---|
+| 3x3 convolution, planes of 2,048 pixels and more | unfolded input, one large matrix product | Winograd's F(2x2, 3x3): 16 instead of 36 multiplications for four output values, in tiles that stay in a core's cache |
+| 3x3 convolution, smaller planes, and 1x1 convolution | the same large product | the plain product, cut into bands that fit the cache |
+| Attention | scores of all positions at once | 64 query rows at a time, straight from the layer's own layout |
+| Normalisation, SiLU, GELU gate, additions, upsampling | one core, up to nine passes over memory | all cores, one pass, with a vectorised exponential |
+
+The kernels read the model's **own** weight tensors. Nothing is copied or laid out again, so the engine keeps exactly as much
+memory as before (4.70, 4.83 and 4.52 GiB with the banded, full and tiny decoder), and both loaders work.
+
+**The default got faster too, with the same bits.** Without the switch, the element-wise layers now use all cores as well.
+They give the tensor library's result bit for bit, so the default picture did not change: its SHA-256 is the one archived
+before this change.
+
+**Measured** (cloud, 4 cores, 2 steps, seconds without loading, one process per picture, one run each; three runs of
+512 pixels with the full decoder gave 9.8, 10.4 and 10.5 s):
+
+| Side | Decoder | Default: whole picture | Fast: whole picture | Fast: one step / decode | Peak, default | Peak, fast |
+|---|---|---|---|---|---|---|
+| 256 | full | 13.0 s | **4.0 s** | 1.1 / 1.1 s | 5.21 GiB | 5.09 GiB |
+| 256 | banded | 13.6 s | **4.6 s** | 1.1 / 1.9 s | 4.97 GiB | 4.90 GiB |
+| 256 | tiny | 7.7 s | **2.7 s** | 1.0 / 0.1 s | 4.75 GiB | 4.63 GiB |
+| 512 | full | 40.0 s | **10.5 s** | 2.8 / 4.2 s | 5.95 GiB | 5.67 GiB |
+| 512 | banded | 41.8 s | **12.3 s** | 2.6 / 6.5 s | 5.53 GiB | 5.30 GiB |
+| 512 | tiny | 17.3 s | **6.6 s** | 2.6 / 0.5 s | 5.36 GiB | 4.88 GiB |
+| 768 | full | 83.5 s | **24.7 s** | 7.3 / 9.7 s | 8.35 GiB | 6.60 GiB |
+| 768 | banded | 95.2 s | **37.9 s** | 8.0 / 21.1 s | 8.20 GiB | 6.03 GiB |
+| 768 | tiny | 36.9 s | **15.4 s** | 6.7 / 0.9 s | 8.03 GiB | 5.33 GiB |
+
+The peaks are those of making the picture; loading peaks at the same value with either setting. Against PyTorch on that
+machine a step is now about 1.3 times slower (2.6 to 2.8 against 2.1 s) and the full decoder faster (3.9 to 4.2 against 6.1 s).
+
+**Tolerance.** The same as for sliced attention: no colour value more than 1 of 255 away from the default picture.
+
+| Picture | Values that differ: banded / full | Largest difference | PSNR |
+|---|---|---|---|
+| 256 x 256, 1 step | 122 / 123 of 196,608 | 1 | 80.2 dB |
+| 256 x 256, 4 steps | 25 / 24 of 196,608 | 1 | 87.1 dB |
+| 512 x 512, 1 step | 438 / 441 of 786,432 | 1 | 80.6 dB |
+| 512 x 512, 2 steps | 115 / 118 of 786,432 | 1 | 86.4 dB |
+| 768 x 768, 1 step | 916 / 921 of 1,769,472 | 1 | 81.0 dB |
+
+With the switch on, the full and the banded decoder no longer give the same bytes, because their tiles start at other pixels.
+Each stays inside the tolerance against the default.
+
+**Which decoder to use with it.** `full` when the memory is there: at 512 pixels it is faster than banded and needs 0.4 GiB
+more. The hook (section 2i) makes that choice by itself.
+
+**With the planner.** A proof made with one set of kernels says nothing about the other, so each set keeps its own state file:
+`state.json` for the default, `state-fast.json` for the fast kernels.
+
+**Tried and left out.** F(4x4, 3x3) would save about another quarter of the decoder's convolution time, with roughly twenty
+times the rounding error (8e-5 against 4e-6 of a layer's size). It was measured in isolation and not built.
+
 ## 3. How it is secure
 
 Trust boundary: the job description comes from a client and is untrusted. The memory reading and the state file
@@ -263,6 +349,9 @@ come from this machine.
 | A planned job quietly runs another way than planned | The engine refuses a decoder or kernel it cannot serve (`tiny-decoder-missing`, `sliced-attention-unavailable`) and never substitutes one | fail closed, NIST SC-24 |
 | The hook weakens the picture gates | It replaces only the generation call; the prompt gate runs before it and the picture gate, the mark and the record after it, unchanged. The end-to-end test checks this on a real picture | NIST AC-3, OWASP ASVS V1 |
 | A refusal tells an attacker about the machine | Fixed code, one of five verdict words, and at most one picture size; no byte counts, no path. The numbers go to the server's own log | CWE-200, CWE-209 |
+| Fast kernels read or write outside a tensor | `conv.rs` holds no `unsafe`; tasks write slices the borrow checker split; every matrix product goes through one function that checks its index ranges first; ranks, channel counts and weight sizes are checked and refused before a buffer is made | CWE-119, CWE-787, CWE-125, CWE-190 |
+| Fast kernels use memory without a limit | Scratch per task is bounded by constants and channel counts, not by the picture; one transformed kernel (16/9 of that layer's weights) lives while its layer runs | CWE-400 |
+| A proof made with one set of kernels admits a job for the other | One state file per kernel set | fail closed |
 | Weight files that lie about their contents | The streamed reader caps file and header size, allows three tensor types, and requires the tensors to fill the data section exactly; anything else is refused with a fixed code | CWE-20, CWE-119, CWE-502 |
 | Brave is switched on by accident | Brave alone admits nothing extra; it also needs `confirmed: true` in the same request | NIST AC-6 |
 | A damaged or planted state file steers the planner | At most 256 KiB, parsed strictly, wrong `epoch` or bad content means "no proofs" (fail safe); lists are bounded | CWE-502, CWE-400 |
@@ -313,6 +402,12 @@ To have the planner run real pictures, start the runtime with the hook and make 
 NEXUS_MEDIA_PLAN_HOOK=1 NEXUS_MEDIA_PLAN_ALLOW_SLICED=1 nexus-runtime serve
 ```
 
+The fastest setting today: the fast kernels, with the hook choosing the decoder (or `NEXUS_SD_DECODE=full` without the hook):
+
+```bash
+NEXUS_SD_KERNELS=fast NEXUS_MEDIA_PLAN_HOOK=1 nexus-runtime serve
+```
+
 A real answer for the request above with 15 GiB free (shortened: numbers rounded, empty fields left out):
 
 ```json
@@ -359,7 +454,8 @@ Configuration:
 | `NEXUS_MEDIA_PLAN_ALLOW_SLICED` | environment | off | `1`, `true` or `on`: the hook may use sliced attention | pictures may then differ by float rounding |
 | `NEXUS_SD_LOAD` | environment, read at load | `streamed` | `buffered`: the old whole-file loader, about 2.7 GiB more memory while loading, no sliced attention | keep the default (CWE-400) |
 | `NEXUS_SD_ATTENTION` | environment, read at load | `whole` | `sliced`: sliced attention for every picture | pictures may differ by float rounding |
-| `<models folder>/media_plan/state.json` | file | absent | proofs, failures and stage factors of this machine | mode 0600; delete it to forget everything |
+| `NEXUS_SD_KERNELS` | environment, read at load | candle's kernels | `fast`: the fast kernels of section 2k for every SD-Turbo picture; anything else: the default | pictures may differ by float rounding (at most 1 of 255); needs no extra memory |
+| `<models folder>/media_plan/state.json`, `state-fast.json` | file | absent | proofs, failures and stage factors of this machine | mode 0600; delete it to forget everything |
 
 ## 5. Dependencies
 
@@ -376,10 +472,13 @@ or changed.
   loaded earlier (about 0.2 to 0.3 GiB each) until the idle release drops the engine.
 * **The estimate does not count loading a second decoder** into a loaded engine (under a second here).
 * **The SD 2.1 multi-step engine still loads the old way.** Only SD-Turbo was changed.
-* **One engine, one machine.** The law is for SD-Turbo on the CPU, measured on one 4-core cloud machine. Memory
-  should carry over to other machines (it is set by the model and the picture size); **time will not**. The stage
-  factors are built for exactly that, but how well they close the gap on the owner's PC is not measured yet
-  (`LTX-PC-2` in the plan).
+* **One engine, two machines.** The law is for SD-Turbo on the CPU, measured on one 4-core cloud machine and checked on
+  one 12-core Windows PC. Memory carried over within a few percent; **time does not** and needs the stage factors
+  (section 2f). With them the worst held-out picture on the PC was still 31 % off.
+* **The fast kernels were measured on one processor type only**, with AVX-512. The code picks AVX2 or plain instructions where
+  AVX-512 is missing; the speed there is not measured yet (`LTX-PC-4` in the plan).
+* **The fast kernels are for SD-Turbo.** SDXL keeps its own set, now with cache-sized bands and unchanged bits. SD 2.1 multi-step
+  and image-to-image encoding keep the tensor library's convolutions.
 * **Video is unmeasured.** `video-zero` has limits but no law, so it answers `unmeasured`.
 * **The free-memory reading is a snapshot.** Another program can take memory between the plan and the run. The 70 %
   budget and the 5 % margin leave room; they are not a guarantee.
@@ -411,4 +510,7 @@ or changed.
 * [`2026-12-22_135100Z_runtime-media-plan_061f08b`](../../HistoryTest/runs/2026-12-22_135100Z_runtime-media-plan_061f08b/RUN.md): the changed engine (`LTX-E28` to `LTX-E30`): 25 measured pictures and the fit report behind the law on this page, old loader against new loader, banded against full decoder, whole against sliced attention (7 pictures) and the hook against the plain path. Pass.
 * [`2026-12-22_151053Z_runtime-media-plan_27b659c`](../../HistoryTest/runs/2026-12-22_151053Z_runtime-media-plan_27b659c/RUN.md): every test of `nexus-runtime` on the changed engine (3,472 passed; 5 more need chat models that were not on the machine), clippy with warnings as errors, one real SD-Turbo request through the hook in the optimised build, and end-to-end tiers 1 and 2 (100 of 100 each). Pass.
 
-Not run: the test suites of the other crates, and any test on Windows (`LTX-PC-2` in the plan).
+* [`2026-12-22_182555Z_runtime-media-plan_66a80cc`](../../HistoryTest/runs/2026-12-22_182555Z_runtime-media-plan_66a80cc/RUN.md): the fast kernels (`LTX-E32`): 19 measured pictures with and without the switch, the picture comparisons of section 2k and the tests. Pass.
+* [`2026-12-22_160500Z_runtime-media-plan_e31bc61`](../../HistoryTest/runs/2026-12-22_160500Z_runtime-media-plan_e31bc61/RUN.md): the owner's Windows PC (`LTX-PC-2`): 25 pictures against the cloud's law, the time factors of section 2f, the two loaders, and the attention and hook comparisons. Pass.
+
+Not run: the fast kernels on Windows (`LTX-PC-4` in the plan), and the test suites of crates this work did not touch.
