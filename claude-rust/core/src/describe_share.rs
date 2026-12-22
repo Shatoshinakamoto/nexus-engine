@@ -407,7 +407,7 @@ pub fn describe(action: &str, act: &str, body: &Value, b: &Map<String, Value>) -
             let cid = f.text("cid");
             let target = if cid.is_empty() { "item".to_string() } else { quote(&cid, 80) };
             let detail = vec![
-                "NEXUS stops using this item everywhere, then deletes its installed copy on this computer. Your models and your other items stay as they are.".to_string(),
+                "NEXUS stops using this item everywhere, then deletes its installed copy on this computer. Your own models and your other items stay as they are.".to_string(),
                 format!("Listing address: {cid}"),
             ];
             ask(act, body, target, "Remove this community item from this computer?", f.finish(detail), "Remove")
@@ -567,7 +567,7 @@ mod tests {
         assert_eq!(
             r.detail,
             vec![
-                "NEXUS stops using this item everywhere, then deletes its installed copy on this computer. Your models and your other items stay as they are.".to_string(),
+                "NEXUS stops using this item everywhere, then deletes its installed copy on this computer. Your own models and your other items stay as they are.".to_string(),
                 format!("Listing address: {cid}"),
             ]
         );

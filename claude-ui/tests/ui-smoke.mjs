@@ -654,11 +654,11 @@ async function communityItems(browser, theme) {
   if (shots) await card.screenshot({ path: join(out, `${theme}-items.png`) });
 
   // An adapter: stop it, then use it again with the only model that was shown to fit.
-  await button("Stop using SQL adapter (demo-small-0.5b-q4)").click();
-  check(`[${theme}] items: a stopped adapter is off`, await shows(item("SQL adapter").getByText("Off", { exact: true })));
+  await button("Stop using SQL adapter (demo-small-0.5b-q4.gguf)").click();
+  check(`[${theme}] items: a stopped adapter is not in use any more`, await hides(item("SQL adapter").getByText("In use", { exact: true })));
   await button("Use with a model: SQL adapter").click();
   const useIt = card.getByRole("button", { name: /^Use with this model/ });
-  check(`[${theme}] items: only a model with a proven fit can be chosen`, (await shows(useIt)) && (await useIt.count()) === 1 && (await useIt.getAttribute("aria-label")) === "Use with this model: demo-small-0.5b-q4");
+  check(`[${theme}] items: only a model with a proven fit can be chosen`, (await shows(useIt)) && (await useIt.count()) === 1 && (await useIt.getAttribute("aria-label")) === "Use with this model: demo-small-0.5b-q4.gguf");
   await axe(page, `[${theme}] Swarm › My community items, models of an adapter`);
   if (shots) await card.screenshot({ path: join(out, `${theme}-items-models.png`) });
   await useIt.click();

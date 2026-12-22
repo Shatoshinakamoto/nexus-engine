@@ -85,7 +85,7 @@ export interface CommunityItem {
 export type UseResult =
   | { kind: "lora"; model: string; label: string; layers: number; rank: number; strongestPercent: number | null; state: "applied" | "next_load" }
   | { kind: "quorum"; quorum: string; name: string }
-  | { kind: "skill"; name: string; folder: string }
+  | { kind: "skill"; name: string; folder: string; kept: string[] }
   | { kind: "model"; models: string[] };
 
 /** The running or last request to use an item. */
@@ -175,6 +175,28 @@ export function parseItem(v: unknown): CommunityItem | null {
   };
 }
 
+/** Reads a `kept` list: what the person had changed since, so it was not taken away. */
+export function parseKept(v: unknown): string[] {
+  return (Array.isArray(v) ? v : []).slice(0, MAX_USES).map((k) => text(k, 4096)).filter((k): k is string => k !== null);
+}
+
+/**
+ * The sentence about things that stay after an item was stopped, removed or replaced by another version, because the
+ * person changed them; an empty text when there are none.
+ *
+ * @param way what the item was used as
+ * @param kept a quorum id, a folder, or file names in the models folder (see {@link parseKept})
+ */
+export function keptText(way: UseWay, kept: string[]): string {
+  if (!kept.length) return "";
+  const what = kept.join(", ");
+  switch (way) {
+    case "quorum": return `You have changed this quorum, so it stays in Runtime › Quorums as ${what}.`;
+    case "skill": return `You have changed files of this skill, so your copy is kept in ${what}.`;
+    default: return `NEXUS did not put this there, so it stays in your models folder: ${what}.`;
+  }
+}
+
 function parseResult(v: unknown): UseResult | null {
   const o = rec(v);
   switch (o.kind) {
@@ -189,7 +211,7 @@ function parseResult(v: unknown): UseResult | null {
     }
     case "skill": {
       const name = text(o.name, 128);
-      return name ? { kind: "skill", name, folder: folderPath(o.folder) } : null;
+      return name ? { kind: "skill", name, folder: folderPath(o.folder), kept: parseKept(o.kept) } : null;
     }
     case "model": {
       const models = (Array.isArray(o.models) ? o.models : []).slice(0, MAX_USES).map((m) => text(m, 200)).filter((m): m is string => m !== null);
@@ -241,6 +263,7 @@ const SENTENCES: Record<string, (detail: string) => string> = {
   not_installed: () => "This item is not on this computer any more.",
   withdrawn: () => "The hub's authority has withdrawn this item, so it cannot be used. You can stop using it and remove it.",
   busy: () => "NEXUS is still working on another item. Try again when that is done.",
+  files_in_use: () => "A file of this item is still open, for example in an answer that is being written. Wait a moment, then try again.",
   files_changed: () => "The files of this item have changed since it was installed, so it is not used. Remove it and get it again.",
   needs_model: () => "Choose the model that the adapter is for.",
   bad_model: () => "This model name is not valid.",
@@ -254,6 +277,12 @@ const SENTENCES: Record<string, (detail: string) => string> = {
   no_use_for_kind: () => "NEXUS cannot use this kind of item with one click yet. Its files stay in their folder.",
   name_taken: () => "There already is something with this name. Rename or remove it first, then try again.",
   not_in_use: () => "This item is not in use.",
+  bad_quorum: () => "This quorum does not follow the rules for quorums, so it is not added.",
+  direct_load_off: () => 'This model is loaded straight from its own file, and that is switched off. Switch on "Direct loading" under Runtime › Model formats, then try again.',
+  stale_adapters: () => "This model still has adapters of your own that belong to an older version of its file. Delete them under Model Workshop › Passive training, then try again.",
+  used_unreadable: () => "NEXUS cannot read its own list of the items in use, so it changes nothing. To start with an empty list, move the file used.json out of the swarm/share folder.",
+  hub_settings_unreadable: () => "The saved hub settings are damaged, so NEXUS cannot check whether this item was withdrawn. Enter them again in the hub card.",
+  revocations_unreadable: () => "The saved list of withdrawn items is damaged, so nothing new is used. Get new listings from the hub to fetch it again.",
   too_strong: (d) =>
     `This adapter would change one layer of the model by ${/^\d{1,6}(\.\d{1,3})?$/.test(d) ? `${d} percent` : "too much"}. The limit is 50 percent, because a stronger change usually comes from a damaged or wrongly scaled adapter.`,
   no_room: () => "There is no room for it. Free some disk space, or remove items that you no longer use.",
@@ -386,7 +415,7 @@ export function doneText(r: UseResult | null): { title: string; detail: string }
         : { title: "The adapter is ready", detail: `${r.model} uses it as soon as the model is loaded again.${strongest}` };
     }
     case "quorum": return { title: "Added to your quorums", detail: `${r.name} is in Runtime › Quorums.` };
-    case "skill": return { title: "Added to your skills", detail: `${r.name} is in your skills folder. Choose "Attach in Develop" to use it in a chat.` };
+    case "skill": return { title: "Added to your skills", detail: `${r.name} is in your skills folder. Choose "Attach in Develop" to use it in a chat. ${keptText("skill", r.kept)}`.trimEnd() };
     case "model": return { title: "Added to My Models", detail: r.models.join(", ") };
     default: return { title: "Done", detail: "" };
   }

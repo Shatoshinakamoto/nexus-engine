@@ -88,13 +88,13 @@ export function ShareFit({ cid, onUse, useOff }: { cid: string; onUse?: (row: Fi
         const g = gradeLabel(r.grade);
         return (
           <div key={r.file} className="row wrap gap-sm" style={{ alignItems: "baseline" }}>
-            <span>{r.name}</span>
+            <span>{r.shown}</span>
             {g ? <Badge tone={g.tone}>{g.label}</Badge> : null}
             <span className="muted small">{rowDetail(r)}</span>
             {r.reason ? <span className="muted small">{r.reason}</span> : null}
             {/* SECURITY: only grades that the table in this app calls proven (parseFitRow, CWE-345). */}
             {onUse && r.oneClick ? (
-              <Button size="sm" onClick={() => onUse(r)} disabled={useOff} aria-label={`Use with this model: ${r.name}`}>
+              <Button size="sm" onClick={() => onUse(r)} disabled={useOff} aria-label={`Use with this model: ${r.shown}`}>
                 Use with this model
               </Button>
             ) : null}

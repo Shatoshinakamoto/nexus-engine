@@ -35,7 +35,7 @@ interface DemoUse {
   target: string;
   label: string;
   enabled: boolean;
-  state: "applied" | "off" | "ready";
+  state: "applied" | "ready";
   reason: null;
   strongest_percent: number | null;
 }
@@ -58,7 +58,7 @@ interface DemoItem {
 }
 
 const ready = (target: string, label: string): DemoUse => ({ target, label, enabled: true, state: "ready", reason: null, strongest_percent: null });
-const inUse = (): DemoUse => ({ target: FITTING.served, label: FITTING.served, enabled: true, state: "applied", reason: null, strongest_percent: 6.7 });
+const inUse = (): DemoUse => ({ target: FITTING.served, label: FITTING.file, enabled: true, state: "applied", reason: null, strongest_percent: 6.7 });
 
 /** One adapter in use, a quorum and a skill that wait, a skill that was withdrawn later, and a kind without a use. */
 const ITEMS: DemoItem[] = [
@@ -137,21 +137,21 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       try {
         named = JSON.parse(String(body.manifest)) as typeof named;
       } catch {
-        return refuse("bad_manifest", 400);
+        return refuse("bad_manifest", 422);
       }
       const item = items.find((i) => i.name === named?.name && i.version === named?.version);
       if (!item) return refuse("not_installed", 404);
       if (item.withdrawn) return refuse("withdrawn", 409);
-      if (item.use === "none") return refuse("no_use_for_kind", 409);
+      if (item.use === "none") return refuse("no_use_for_kind", 422);
       const model = typeof body.model === "string" ? body.model : null;
       let finish: () => unknown;
       if (item.use === "adapter") {
-        if (!model) return refuse("needs_model", 400);
-        if (Object.hasOwn(NOT_FITTING, model)) return refuse(NOT_FITTING[model], 409);
+        if (!model) return refuse("needs_model", 422);
+        if (Object.hasOwn(NOT_FITTING, model)) return refuse(NOT_FITTING[model], 422);
         if (model !== FITTING.file) return refuse("no_such_model", 404);
         finish = () => {
           item.uses = [inUse()];
-          return { kind: "lora", model: FITTING.served, label: `${item.title} ${item.version}`, layers: 48, rank: 16, strongest_percent: 6.7, state: "applied" };
+          return { kind: "lora", model: FITTING.served, label: FITTING.file, layers: 48, rank: 16, strongest_percent: 6.7, state: "applied" };
         };
       } else if (item.use === "quorum") {
         finish = () => {
@@ -178,16 +178,11 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       if (work) return refuse("busy", 409);
       const item = items.find((i) => i.cid === body.cid);
       if (!item) return refuse("not_installed", 404);
-      const stopped = item.uses.filter((u) => u.state !== "off" && (body.model === undefined || u.target === body.model)).map((u) => u.target);
-      if (!stopped.length) return refuse("not_in_use", 409);
-      if (item.use === "adapter") {
-        // An adapter stays prepared and is only switched off, as in the runtime's adapter store.
-        for (const u of item.uses) if (stopped.includes(u.target)) Object.assign(u, { enabled: false, state: "off" });
-      } else {
-        item.uses = item.uses.filter((u) => !stopped.includes(u.target));
-        if (item.use === "quorum") stopped.forEach(dropQuorum);
-      }
-      return ok({ ok: true, stopped });
+      const stopped = item.uses.filter((u) => body.model === undefined || u.target === body.model).map((u) => u.target);
+      if (!stopped.length) return refuse("not_in_use", 404);
+      item.uses = item.uses.filter((u) => !stopped.includes(u.target));
+      if (item.use === "quorum") stopped.forEach(dropQuorum);
+      return ok({ ok: true, stopped, kept: [] });
     },
     remove(body) {
       settle();
@@ -196,7 +191,7 @@ export function createCommunityDemo(quorums: { id: string }[]): CommunityDemo {
       if (!item) return refuse("not_installed", 404);
       if (item.use === "quorum") item.uses.forEach((u) => dropQuorum(u.target));
       items = items.filter((i) => i !== item);
-      return ok({ ok: true });
+      return ok({ ok: true, kept: [] });
     },
   };
 }

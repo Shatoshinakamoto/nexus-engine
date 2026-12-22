@@ -1047,9 +1047,9 @@ export function createMockBridge(): Bridge {
           ok: true,
           adapter: { format: "nxu", rank: 16, targets: 48, base: { name: "demo-small-0.5b", family: "qwen2", architecture: "qwen2", sha256: "12".repeat(32) } },
           models: [
-            { name: "demo-small-0.5b-q4", file: "demo-small-0.5b-q4.gguf", bytes: 491400032, format: "gguf", family: "qwen2", grade: demoFitHashed ? "exact" : "compatible_variant", label: "", reason: demoFitHashed ? "trained on this exact file" : "every changed layer exists with the same sizes; this may be a different fine-tune, so results can differ", one_click: true, hashed: demoFitHashed, hash_helps: !demoFitHashed },
-            { name: "demo-mid-1.5b-q4", file: "demo-mid-1.5b-q4.gguf", bytes: 1117320736, format: "gguf", family: "qwen2", grade: "incompatible", label: "", reason: "layer blk.0.attn_q is 1536x1536 in the model but 896x896 in the adapter", one_click: false, hashed: false, hash_helps: false },
-            { name: "demo-other", file: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: false, hash_helps: true },
+            { name: "demo-small-0.5b-q4", file: "demo-small-0.5b-q4.gguf", shown: "demo-small-0.5b-q4.gguf", bytes: 491400032, format: "gguf", family: "qwen2", grade: demoFitHashed ? "exact" : "compatible_variant", label: "", reason: demoFitHashed ? "trained on this exact file" : "every changed layer exists with the same sizes; this may be a different fine-tune, so results can differ", one_click: true, hashed: demoFitHashed, hash_helps: !demoFitHashed },
+            { name: "demo-mid-1.5b-q4", file: "demo-mid-1.5b-q4.gguf", shown: "demo-mid-1.5b-q4.gguf", bytes: 1117320736, format: "gguf", family: "qwen2", grade: "incompatible", label: "", reason: "layer blk.0.attn_q is 1536x1536 in the model but 896x896 in the adapter", one_click: false, hashed: false, hash_helps: false },
+            { name: "demo-other", file: "demo-other.nexus", shown: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: false, hash_helps: true },
           ],
           more: false,
         });
@@ -1057,9 +1057,9 @@ export function createMockBridge(): Bridge {
         const m = String((body as { model?: unknown } | undefined)?.model ?? "");
         if (m === "demo-small-0.5b-q4.gguf") {
           demoFitHashed = true;
-          return ok({ ok: true, model: { name: "demo-small-0.5b-q4", file: m, bytes: 491400032, format: "gguf", family: "qwen2", grade: "exact", label: "", reason: "trained on this exact file", one_click: true, hashed: true, hash_helps: false } });
+          return ok({ ok: true, model: { name: "demo-small-0.5b-q4", file: m, shown: m, bytes: 491400032, format: "gguf", family: "qwen2", grade: "exact", label: "", reason: "trained on this exact file", one_click: true, hashed: true, hash_helps: false } });
         }
-        return ok({ ok: true, model: { name: "demo-other", file: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: true, hash_helps: false } });
+        return ok({ ok: true, model: { name: "demo-other", file: "demo-other.nexus", shown: "demo-other.nexus", bytes: 2147483648, format: "unknown", family: null, grade: "unknown", label: "", reason: "not enough information to tell", one_click: false, hashed: true, hash_helps: false } });
       }
       // CSH-46/48 demo: made-up installed items; use, stop and remove really change what the next answer shows.
       case "shareInstalled":

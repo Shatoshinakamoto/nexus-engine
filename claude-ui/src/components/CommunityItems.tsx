@@ -20,7 +20,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { asLoad, useBridge } from "../lib/bridge-context";
 import {
-  bodyRefusal, canStop, doneText, isStrong, itemFacts, itemRefusal, parseInstalled, stateBadge, stateText, WAY_TEXT, workingText,
+  bodyRefusal, canStop, doneText, isStrong, itemFacts, itemRefusal, keptText, parseInstalled, parseKept, stateBadge, stateText, WAY_TEXT, workingText,
   type CommunityItem, type ItemUse, type UseJob, type UseWay,
 } from "../lib/communityItems";
 import { parseDetail } from "../lib/communityShare";
@@ -85,17 +85,20 @@ export function CommunityItems({ installed }: { installed: string }) {
 
   if (!load.data) return null;
 
-  /** Sends one request; true when the runtime accepted it. A "no" in the shell's dialog is not an error. */
-  const send = async (key: string, call: () => Promise<CallResult<unknown>>): Promise<boolean> => {
+  /**
+   * Sends one request; gives the answer when the runtime accepted it, else null. A "no" in the shell's dialog is not
+   * an error.
+   */
+  const send = async (key: string, call: () => Promise<CallResult<unknown>>): Promise<{ kept: string[] } | null> => {
     setBusy(key);
     // Whatever happens to the call, the buttons come back.
     const r = await call().finally(() => setBusy(null));
-    if (!r.ok && r.declined) return false;
+    if (!r.ok && r.declined) return null;
     const refusal = r.ok ? bodyRefusal(r.data) : r.error;
-    if (refusal === null) return true;
+    if (r.ok && refusal === null) return { kept: parseKept((r.data as { kept?: unknown } | null)?.kept) };
     toast("danger", "That did not work", itemRefusal(refusal));
     load.refresh();
-    return false;
+    return null;
   };
 
   /** Uses an item. The request carries the signed listing, so the shell can show what the person says yes to. */
@@ -109,20 +112,22 @@ export function CommunityItems({ installed }: { installed: string }) {
     });
     if (!done) return;
     setChoosing(null);
-    setStarted({ job: { state: "running", cid: i.cid, kind: i.kind, model: row?.file ?? null, error: null, result: null }, after: reads.current });
+    setStarted({ job: { state: "running", cid: i.cid, kind: i.kind, model: row?.shown ?? null, error: null, result: null }, after: reads.current });
     load.refresh();
   };
 
   /** Stops one use of an item. An adapter stops for that model only. */
   const stop = async (i: CommunityItem, u: ItemUse) => {
-    if (!(await send(`stop ${i.cid} ${u.target}`, () => bridge.runtime.call("shareStopUse", i.way === "adapter" ? { cid: i.cid, model: u.target } : { cid: i.cid })))) return;
-    toast("ok", "Stopped", i.way === "adapter" ? `${u.label} answers without ${i.title} again.` : `${i.title} is not in use any more.`);
+    const done = await send(`stop ${i.cid} ${u.target}`, () => bridge.runtime.call("shareStopUse", i.way === "adapter" ? { cid: i.cid, model: u.target } : { cid: i.cid }));
+    if (!done) return;
+    toast("ok", "Stopped", i.way === "adapter" ? `${u.label} answers without ${i.title} again.` : `${i.title} is not in use any more. ${keptText(i.way, done.kept)}`.trimEnd());
     load.refresh();
   };
 
   const remove = async (i: CommunityItem) => {
-    if (!(await send(`remove ${i.cid}`, () => bridge.runtime.call("shareRemove", { cid: i.cid })))) return;
-    toast("ok", "Removed", `${i.title} is not on this computer any more.`);
+    const done = await send(`remove ${i.cid}`, () => bridge.runtime.call("shareRemove", { cid: i.cid }));
+    if (!done) return;
+    toast("ok", "Removed", `${i.title} is not on this computer any more. ${keptText(i.way, done.kept)}`.trimEnd());
     load.refresh();
   };
 

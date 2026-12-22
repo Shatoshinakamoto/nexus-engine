@@ -12,7 +12,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  bodyRefusal, canStop, doneText, isStrong, itemFacts, itemRefusal, KIND_TEXT, MAX_ITEMS, parseInstalled, parseItem, parseUseJob,
+  bodyRefusal, canStop, doneText, isStrong, itemFacts, itemRefusal, keptText, KIND_TEXT, MAX_ITEMS, parseInstalled, parseItem, parseKept, parseUseJob,
   stateBadge, stateText, STRONG_PERCENT, WAY_TEXT, workingText, type CommunityItem, type ItemUse,
 } from "../src/lib/communityItems";
 import { SHARE_KINDS } from "../src/lib/sharePreview";
@@ -103,7 +103,7 @@ describe("installed items", () => {
     for (const bad of [null, {}, { state: "done" }, { state: "ok", cid: CID }, { state: "done", cid: "x" }]) assert.equal(parseUseJob(bad), null, JSON.stringify(bad));
     assert.equal(job({ kind: "app" })?.kind, null);
     assert.deepEqual(job({ kind: "quorum", result: { kind: "quorum", quorum: "hub-a-1a2b3c4d", name: "A" } })?.result, { kind: "quorum", quorum: "hub-a-1a2b3c4d", name: "A" });
-    assert.deepEqual(job({ kind: "skill", result: { kind: "skill", name: "a", folder: "../x" } })?.result, { kind: "skill", name: "a", folder: "" });
+    assert.deepEqual(job({ kind: "skill", result: { kind: "skill", name: "a", folder: "../x", kept: ["/k/a-1", 5, ""] } })?.result, { kind: "skill", name: "a", folder: "", kept: ["/k/a-1"] });
     assert.deepEqual(job({ kind: "model", result: { kind: "model", models: ["hub--a", 5, ""] } })?.result, { kind: "model", models: ["hub--a"] });
     for (const bad of [null, { kind: "x" }, { kind: "lora", model: "m", state: "off" }, { kind: "lora", state: "applied" }, { kind: "quorum" }, { kind: "skill" }, { kind: "model", models: [] }, { kind: "model", models: "m" }])
       assert.equal(job({ result: bad })?.result, null, JSON.stringify(bad));
@@ -118,6 +118,7 @@ describe("refusals in plain words", () => {
     "update_refused:bad_signature", "bad_adapter_config:r", "option_unsupported:use_dora", "base_changed_by_training:pissa", "adapter_unreadable", "not_plain_lora", "layer_unknown",
     "layer_not_allowed", "layer_missing", "shape_mismatch", "rank_mismatch", "rank_too_high:256", "row_order_unknown", "too_many_layers", "adapter_too_large:900", "bad_strength",
     "base_changed", "wrong_base", "hash_mismatch", "generation_unreadable",
+    "files_in_use", "bad_quorum", "direct_load_off", "stale_adapters", "used_unreadable", "hub_settings_unreadable", "revocations_unreadable",
   ];
 
   it("has a sentence of its own for every code", () => {
@@ -196,9 +197,27 @@ describe("texts of an item", () => {
     assert.deepEqual(doneText({ kind: "lora", model: "m", label: "l", layers: 48, rank: 16, strongestPercent: 6.7, state: "applied" }), { title: "m now uses the adapter", detail: "48 layers are changed. The strongest change to one layer is 6.7 percent." });
     assert.match(doneText({ kind: "lora", model: "m", label: "l", layers: 48, rank: 16, strongestPercent: null, state: "next_load" }).detail, /as soon as the model is loaded again\.$/);
     assert.equal(doneText({ kind: "quorum", quorum: "hub-a", name: "A" }).title, "Added to your quorums");
-    assert.equal(doneText({ kind: "skill", name: "a", folder: "/x" }).title, "Added to your skills");
+    assert.equal(doneText({ kind: "skill", name: "a", folder: "/x", kept: [] }).title, "Added to your skills");
+    assert.match(doneText({ kind: "skill", name: "a", folder: "/x", kept: [] }).detail, /to use it in a chat\.$/);
+    assert.match(doneText({ kind: "skill", name: "a", folder: "/x", kept: ["/k/a-1"] }).detail, /your copy is kept in \/k\/a-1\.$/);
     assert.equal(doneText({ kind: "model", models: ["a", "b"] }).detail, "a, b");
     assert.equal(doneText(null).title, "Done");
+  });
+});
+
+describe("what stays because the person changed it", () => {
+  it("is named after a stop or a removal", () => {
+    assert.equal(keptText("skill", []), "");
+    assert.equal(keptText("quorum", ["hub-a-1a2b3c4d"]), "You have changed this quorum, so it stays in Runtime › Quorums as hub-a-1a2b3c4d.");
+    assert.equal(keptText("skill", ["/home/you/skills-kept/a-1"]), "You have changed files of this skill, so your copy is kept in /home/you/skills-kept/a-1.");
+    assert.equal(keptText("model", ["hub--a.nexus", "hub--b.nexus"]), "NEXUS did not put this there, so it stays in your models folder: hub--a.nexus, hub--b.nexus.");
+  });
+
+  it("is read as clean, capped texts only", () => {
+    // SECURITY: a folder name can hold control characters (CWE-150); a long list is cut (CWE-400).
+    assert.deepEqual(parseKept(["a\u0007b\u202e", 5, null, {}, "", "\u202e"]), ["ab"]);
+    for (const none of [undefined, null, "x", {}, 5]) assert.deepEqual(parseKept(none), []);
+    assert.equal(parseKept(Array.from({ length: 100 }, (_, n) => `k${n}`)).length, 32);
   });
 });
 
@@ -274,7 +293,8 @@ describe("the demo", () => {
     const b = await demo();
     const stopped = await b.runtime.call("shareStopUse", { cid: DEMO_LORA_CID, model: "demo-small-0.5b-q4" });
     assert.ok(stopped.ok);
-    assert.deepEqual((await find(b, "sql-adapter")).uses.map((u) => [u.state, u.enabled]), [["off", false]]);
+    assert.deepEqual((stopped.data as { kept: unknown }).kept, []);
+    assert.deepEqual((await find(b, "sql-adapter")).uses, []);
     assert.match(await refused(b.runtime.call("shareStopUse", { cid: DEMO_LORA_CID })), /not in use/);
     assert.match(await refused(start(b, DEMO_LORA_CID)), /Choose the model/);
     assert.match(await refused(start(b, DEMO_LORA_CID, "demo-mid-1.5b-q4.gguf")), /cannot be used with this model/);
