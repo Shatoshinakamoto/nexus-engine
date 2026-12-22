@@ -7,6 +7,11 @@
   stops remote tasks while it exists. Off until used. "I'm here" is instant; "I'm away" asks for confirmation.
   Page: `docs/features/remote-hands-presence.md`.
 
+### Fixed
+- `crates/nexus-runtime/src/lib.rs`: the `hands_presence_routes` module line stood before `fourth_mode_xiv_api`, which
+  failed the blocking `cargo fmt -- --check` step on main. The two lines are in the formatter's order again; no code
+  changed.
+
 ## 2026-12-22 - Plan: concepts from FocusQueue and Kairos-IDE, and a two-IDE choice (FQK)
 
 ### Added
