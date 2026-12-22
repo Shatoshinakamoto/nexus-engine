@@ -197,6 +197,359 @@ pub fn format_tools_prompt_block_hermes(
     s
 }
 
+/// Most levels of a parameter schema [`harmony_type`] follows before it writes `any` (CWE-674: schemas are caller
+/// input, so recursion is bounded).
+const MAX_HARMONY_TYPE_DEPTH: usize = 8;
+
+/// PRC-19: the `# Tools` section of a Harmony developer turn (gpt-oss): a TypeScript `namespace functions` with one
+/// `type name = (_: {..}) => any;` per tool, as OpenAI's openai-harmony renderer writes it. `choice` adds one plain
+/// sentence when a call is required. Empty when there is nothing to offer.
+///
+/// # Security
+/// Every description line is prefixed with `// ` and property names that are not identifiers are quoted, so caller
+/// text cannot end a comment line or the namespace (CWE-74). The caller already validated names and sizes.
+pub fn format_tools_harmony(tools: &[ToolDefinition], choice: &NormalizedToolChoice) -> String {
+    if tools.is_empty() || *choice == NormalizedToolChoice::None {
+        return String::new();
+    }
+    let mut s = String::from("# Tools\n\n## functions\n\nnamespace functions {\n\n");
+    for t in tools {
+        push_comment(&mut s, "", t.function.description.as_deref().unwrap_or(""));
+        let props = t
+            .function
+            .parameters
+            .as_ref()
+            .filter(|p| p.get("properties").is_some_and(has_entries));
+        match props {
+            Some(p) => {
+                s.push_str(&format!("type {} = (_: {{\n", t.function.name));
+                push_harmony_properties(&mut s, "", p, 0);
+                s.push_str("}) => any;\n\n");
+            }
+            None => s.push_str(&format!("type {} = () => any;\n\n", t.function.name)),
+        }
+    }
+    s.push_str("} // namespace functions");
+    match choice {
+        NormalizedToolChoice::Required => {
+            s.push_str("\n\nYou must call at least one of these functions in this turn.")
+        }
+        NormalizedToolChoice::Named(name) => {
+            s.push_str(&format!("\n\nYou must call functions.{name} in this turn."))
+        }
+        _ => {}
+    }
+    s
+}
+
+/// True for a JSON object with at least one entry.
+fn has_entries(v: &serde_json::Value) -> bool {
+    v.as_object().is_some_and(|m| !m.is_empty())
+}
+
+/// Appends `text` as `// ` comment lines (nothing for empty text); a newline in the text starts a new comment line.
+fn push_comment(s: &mut String, indent: &str, text: &str) {
+    if text.is_empty() {
+        return;
+    }
+    for line in text.lines() {
+        s.push_str(&format!("{indent}// {line}\n"));
+    }
+}
+
+/// Writes the properties of an object schema, one `name?: type,` per line with description and default comments.
+fn push_harmony_properties(s: &mut String, indent: &str, schema: &serde_json::Value, depth: usize) {
+    use serde_json::Value;
+    let Some(props) = schema.get("properties").and_then(Value::as_object) else {
+        return;
+    };
+    let required: Vec<&str> = schema
+        .get("required")
+        .and_then(Value::as_array)
+        .map(|r| r.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    for (name, p) in props {
+        push_comment(
+            s,
+            indent,
+            p.get("description").and_then(Value::as_str).unwrap_or(""),
+        );
+        let plain = !name.is_empty()
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'$' | b'-'));
+        // SECURITY: any other name is written as a JSON string, so it cannot add lines or braces (CWE-74).
+        let shown = if plain {
+            name.clone()
+        } else {
+            serde_json::to_string(name).unwrap_or_default()
+        };
+        let optional = if required.contains(&name.as_str()) {
+            ""
+        } else {
+            "?"
+        };
+        s.push_str(&format!(
+            "{indent}{shown}{optional}: {},",
+            harmony_type(p, indent, depth)
+        ));
+        if let Some(d) = p.get("default") {
+            let text = match d {
+                Value::String(v) => v.replace(['\n', '\r'], " "),
+                other => other.to_string(),
+            };
+            s.push_str(&format!(" // default: {text}"));
+        }
+        s.push('\n');
+    }
+}
+
+/// The TypeScript type of one JSON-Schema node (the subset tools use); anything unknown is `any`.
+fn harmony_type(p: &serde_json::Value, indent: &str, depth: usize) -> String {
+    use serde_json::Value;
+    if depth >= MAX_HARMONY_TYPE_DEPTH {
+        return "any".into();
+    }
+    let union = |parts: Vec<String>| {
+        if parts.is_empty() {
+            "any".to_string()
+        } else {
+            parts.join(" | ")
+        }
+    };
+    if let Some(values) = p.get("enum").and_then(Value::as_array) {
+        return union(values.iter().map(Value::to_string).collect());
+    }
+    if let Some(any) = p
+        .get("oneOf")
+        .or_else(|| p.get("anyOf"))
+        .and_then(Value::as_array)
+    {
+        return union(
+            any.iter()
+                .map(|v| harmony_type(v, indent, depth + 1))
+                .collect(),
+        );
+    }
+    let named = |name: &str| match name {
+        "string" => "string".to_string(),
+        "number" | "integer" => "number".to_string(),
+        "boolean" => "boolean".to_string(),
+        "null" => "null".to_string(),
+        "array" => match p.get("items") {
+            Some(items) => {
+                let inner = harmony_type(items, indent, depth + 1);
+                if inner.contains(" | ") {
+                    format!("({inner})[]")
+                } else {
+                    format!("{inner}[]")
+                }
+            }
+            None => "any[]".to_string(),
+        },
+        "object" if p.get("properties").is_some_and(has_entries) => {
+            let deeper = format!("{indent}    ");
+            let mut body = String::from("{\n");
+            push_harmony_properties(&mut body, &deeper, p, depth + 1);
+            body.push_str(&deeper);
+            body.push('}');
+            body
+        }
+        "object" => "object".to_string(),
+        _ => "any".to_string(),
+    };
+    match p.get("type") {
+        Some(Value::String(name)) => {
+            let base = named(name);
+            if p.get("nullable") == Some(&Value::Bool(true)) {
+                format!("{base} | null")
+            } else {
+                base
+            }
+        }
+        Some(Value::Array(names)) => {
+            union(names.iter().filter_map(Value::as_str).map(named).collect())
+        }
+        _ => "any".into(),
+    }
+}
+
+/// PRC-19: the text a Harmony turn shows the user. A reply that was opened as `<|start|>assistant` arrives as
+/// `<|channel|>analysis<|message|>..<|channel|>final<|message|>..`: only `final` is the answer. Without one, the
+/// `commentary` text written for the user is returned, and a turn that is only reasoning (cut off by the token cap)
+/// gives an empty string. `None` when `raw` is not a Harmony turn, so other families are untouched.
+///
+/// Security: the reasoning channel is never returned as assistant content (CWE-200); linear scans (CWE-1333).
+fn harmony_visible_text(raw: &str) -> Option<String> {
+    if !raw.trim_start().starts_with("<|channel|>") {
+        return None;
+    }
+    let (mut answer, mut preamble) = (String::new(), String::new());
+    for part in raw.split("<|channel|>").skip(1) {
+        let Some((header, body)) = part.split_once("<|message|>") else {
+            continue;
+        };
+        let end = ["<|start|>", "<|end|>", "<|return|>", "<|call|>"]
+            .iter()
+            .filter_map(|m| body.find(m))
+            .min()
+            .unwrap_or(body.len());
+        let channel = header.split_whitespace().next().unwrap_or("");
+        match channel {
+            "final" => answer.push_str(&body[..end]),
+            "commentary" if !header.contains("to=") => preamble.push_str(&body[..end]),
+            _ => {}
+        }
+    }
+    let text = if answer.trim().is_empty() {
+        preamble
+    } else {
+        answer
+    };
+    Some(text.trim().to_string())
+}
+
+/// PRC-19: rewrites a request's messages into the tool form of Llama 3.1, 3.2 and 3.3's own chat template: the
+/// system turn starts with `Environment: ipython` and the template's fixed date lines, the first user turn starts
+/// with the JSON-call instruction and the definitions (`json.dumps(indent=4)`), and earlier calls read
+/// `{"name": .., "parameters": ..}`. Message-level and text-only: the renderer still encodes every turn as text, so
+/// no control token can be forged (CWE-74).
+///
+/// The date is the template's own default instead of today's, so equal requests give equal prompts.
+/// `ollama_template` selects the system text of Ollama's Llama 3.2 template (its spelling is kept, the model saw it).
+pub fn apply_llama3_tools(
+    messages: &mut Vec<crate::tokenizer::ChatMessageInput>,
+    tools: &[ToolDefinition],
+    choice: &NormalizedToolChoice,
+    ollama_template: bool,
+) {
+    if tools.is_empty() || *choice == NormalizedToolChoice::None {
+        return;
+    }
+    // Ollama's template writes the date line itself and has its own sentence for tool turns.
+    let env = if ollama_template {
+        "When you receive a tool call response, use the output to format an answer to the orginal user question.\n\nYou are a helpful assistant with tool calling capabilities."
+    } else {
+        "Environment: ipython\nCutting Knowledge Date: December 2023\nToday Date: 26 Jul 2024\n\n"
+    };
+    match messages.first_mut().filter(|m| m.role == "system") {
+        Some(sys) if ollama_template => sys.content = format!("{}\n\n{env}", sys.content.trim()),
+        Some(sys) => sys.content = format!("{env}{}", sys.content.trim()),
+        None => messages.insert(
+            0,
+            crate::tokenizer::ChatMessageInput {
+                role: "system".into(),
+                content: env.into(),
+            },
+        ),
+    }
+    let mut block = String::from(
+        "Given the following functions, please respond with a JSON for a function call with its proper arguments that best answers the given prompt.\n\nRespond in the format {\"name\": function name, \"parameters\": dictionary of argument name and its value}.Do not use variables.\n\n",
+    );
+    for t in tools {
+        block.push_str(&python_indented_json(
+            &serde_json::to_value(t).unwrap_or_default(),
+            0,
+        ));
+        block.push_str("\n\n");
+    }
+    match choice {
+        NormalizedToolChoice::Required => {
+            block.push_str("You must respond with a function call.\n\n")
+        }
+        NormalizedToolChoice::Named(name) => {
+            block.push_str(&format!("You must call the function \"{name}\".\n\n"))
+        }
+        _ => {}
+    }
+    if let Some(user) = messages
+        .iter_mut()
+        .find(|m| m.role.eq_ignore_ascii_case("user"))
+    {
+        user.content = format!("{block}{}", user.content.trim());
+    }
+    for m in messages
+        .iter_mut()
+        .filter(|m| m.role.eq_ignore_ascii_case("assistant"))
+    {
+        let (text, calls) = split_rendered_history_calls(&m.content);
+        if calls.is_empty() {
+            continue;
+        }
+        let list = calls
+            .iter()
+            .map(|(name, args)| {
+                format!(
+                    "{{\"name\": {}, \"parameters\": {args}}}",
+                    serde_json::to_string(name).unwrap_or_default()
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("; ");
+        m.content = if text.trim().is_empty() {
+            list
+        } else {
+            format!("{text}\n{list}")
+        };
+    }
+}
+
+/// PRC-19: a tool result as the JSON value a `{"content": ..}` result object holds: the result itself when it is
+/// JSON, otherwise a JSON string. Re-serialised either way, so it cannot close the object early (CWE-74).
+pub(crate) fn tool_result_json(content: &str) -> String {
+    let value = serde_json::from_str::<serde_json::Value>(content)
+        .unwrap_or_else(|_| serde_json::Value::String(content.to_string()));
+    python_style_json(&value)
+}
+
+/// Conventional JSON-Schema / tool key order: serde_json keeps keys sorted, templates show them in this order.
+fn conventional_keys(m: &serde_json::Map<String, serde_json::Value>) -> Vec<&String> {
+    const FIRST: [&str; 9] = [
+        "type",
+        "function",
+        "name",
+        "description",
+        "parameters",
+        "properties",
+        "required",
+        "items",
+        "enum",
+    ];
+    let rank = |k: &str| FIRST.iter().position(|f| *f == k).unwrap_or(FIRST.len());
+    let mut keys: Vec<&String> = m.keys().collect();
+    keys.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| a.cmp(b)));
+    keys
+}
+
+/// JSON text as Python's `json.dumps(v, indent=4)` writes it, with [`conventional_keys`] order. Recursion depth is
+/// that of an already parsed value, which serde_json caps at 128 (CWE-674).
+fn python_indented_json(v: &serde_json::Value, level: usize) -> String {
+    use serde_json::Value;
+    let (pad, end) = ("    ".repeat(level + 1), "    ".repeat(level));
+    match v {
+        Value::Array(a) if !a.is_empty() => format!(
+            "[\n{}\n{end}]",
+            a.iter()
+                .map(|x| format!("{pad}{}", python_indented_json(x, level + 1)))
+                .collect::<Vec<_>>()
+                .join(",\n")
+        ),
+        Value::Object(m) if !m.is_empty() => format!(
+            "{{\n{}\n{end}}}",
+            conventional_keys(m)
+                .iter()
+                .map(|k| format!(
+                    "{pad}{}: {}",
+                    serde_json::to_string(k).unwrap_or_default(),
+                    python_indented_json(&m[*k], level + 1)
+                ))
+                .collect::<Vec<_>>()
+                .join(",\n")
+        ),
+        other => other.to_string(),
+    }
+}
+
 /// JSON text with Python `json.dumps` spacing (`", "` and `": "`), the form ChatML tool templates render with
 /// `tojson`; small models are sensitive to it. Key order is the order of the value's map.
 fn python_style_json(v: &serde_json::Value) -> String {
@@ -210,21 +563,7 @@ fn python_style_json(v: &serde_json::Value) -> String {
                 .join(", ")
         ),
         Value::Object(m) => {
-            // serde_json keeps keys sorted, so restore the conventional JSON-Schema / tool order first.
-            const FIRST: [&str; 9] = [
-                "type",
-                "function",
-                "name",
-                "description",
-                "parameters",
-                "properties",
-                "required",
-                "items",
-                "enum",
-            ];
-            let rank = |k: &str| FIRST.iter().position(|f| *f == k).unwrap_or(FIRST.len());
-            let mut keys: Vec<&String> = m.keys().collect();
-            keys.sort_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| a.cmp(b)));
+            let keys = conventional_keys(m);
             format!(
                 "{{{}}}",
                 keys.iter()
@@ -341,7 +680,7 @@ pub fn extract_tool_calls(
         None
     } else {
         Some(if calls.is_empty() {
-            raw_text.to_string()
+            harmony_visible_text(raw_text).unwrap_or_else(|| raw_text.to_string())
         } else {
             cleaned
         })
@@ -552,6 +891,15 @@ fn extract_attr_tag_calls(
             cursor = tag_at + OPEN.len();
             continue;
         }
+        // Attributes are read from this tag only: a key found past the next tag belongs to that one.
+        let limit = after.find(OPEN).unwrap_or(after.len());
+        if !["name=", "arguments="]
+            .iter()
+            .all(|key| after.find(key).is_some_and(|at| at < limit))
+        {
+            cursor = tag_at + OPEN.len();
+            continue;
+        }
         // SECURITY: read the `name` and `arguments` attributes directly rather than hunting for the closing `>`,
         // which an arguments JSON string could legitimately contain (CWE-20 / avoids mis-parsing).
         let (Some(name), Some((args, args_end))) =
@@ -678,6 +1026,38 @@ pub fn render_history_tool_calls(calls: &[serde_json::Value]) -> Result<String, 
         ));
     }
     Ok(parts.join("\n"))
+}
+
+/// True for the runtime's internal `nexus.` message roles (the tool-definition carrier), which a client may not send:
+/// their text lands where the renderer writes tool definitions (CWE-74).
+pub fn is_internal_role(role: &str) -> bool {
+    role.get(..6)
+        .is_some_and(|p| p.eq_ignore_ascii_case("nexus."))
+}
+
+/// An assistant message's text with its history `tool_calls` rendered after it ([`render_history_tool_calls`]);
+/// the text alone when there are none. Shared by `/v1/chat/completions` and `/api/chat`.
+///
+/// # Errors
+/// A fixed message when a non-assistant message carries calls or a call is malformed (CWE-20).
+pub fn append_history_tool_calls(
+    role: &str,
+    content: String,
+    calls: Option<&[serde_json::Value]>,
+) -> Result<String, String> {
+    let Some(calls) = calls.filter(|c| !c.is_empty()) else {
+        return Ok(content);
+    };
+    // SECURITY: only assistant turns may carry calls; the renderer validates names, sizes and JSON (CWE-20).
+    if !role.eq_ignore_ascii_case("assistant") {
+        return Err("only assistant messages may carry tool_calls".into());
+    }
+    let rendered = render_history_tool_calls(calls)?;
+    Ok(if content.trim().is_empty() {
+        rendered
+    } else {
+        format!("{content}\n{rendered}")
+    })
 }
 
 /// NRT-6: the inverse of [`render_history_tool_calls`] for renderers with native call tokens (Mistral): splits an
@@ -1110,6 +1490,71 @@ mod tests {
         let got = format_tools_prompt_block_hermes(&tools, &NormalizedToolChoice::Auto);
         let want = "\n\n# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_weather\", \"description\": \"Get weather for a city\", \"parameters\": {\"type\": \"object\", \"properties\": {\"city\": {\"type\": \"string\"}}, \"required\": [\"city\"]}}}\n</tools>\n\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\n<tool_call>\n{\"name\": <function-name>, \"arguments\": <args-json-object>}\n</tool_call>";
         assert_eq!(got, want);
+    }
+
+    /// PRC-19: attributes are read from their own tag, never from a later one.
+    #[test]
+    fn attribute_form_does_not_borrow_from_the_next_tag() {
+        let tools = sample_tools();
+        let auto = NormalizedToolChoice::Auto;
+        let raw =
+            r#"<tool_call name="get_weather"> <tool_call name="other" arguments={"city":"Rome"}>"#;
+        assert!(extract_tool_calls(raw, &tools, &auto).1.is_empty());
+    }
+
+    /// PRC-19: a Harmony turn opened without a channel shows only its answer, never its reasoning (CWE-200).
+    #[test]
+    fn harmony_turns_show_only_the_final_text() {
+        let tools = sample_tools();
+        let auto = NormalizedToolChoice::Auto;
+        let text = |raw: &str| extract_tool_calls(raw, &tools, &auto).0;
+        assert_eq!(
+            text("<|channel|>analysis<|message|>Secret plan.<|start|>assistant<|channel|>final<|message|>It is 4.").as_deref(),
+            Some("It is 4.")
+        );
+        assert_eq!(
+            text("<|channel|>analysis<|message|>Cut off her").as_deref(),
+            Some("")
+        );
+        assert_eq!(
+            text("<|channel|>commentary<|message|>One moment.<|end|>").as_deref(),
+            Some("One moment.")
+        );
+        assert_eq!(text("Plain text.").as_deref(), Some("Plain text."));
+        // The header order of the model's own template: recipient before the channel.
+        let (content, calls) = extract_tool_calls(
+            "<|channel|>analysis<|message|>Need it.<|start|>assistant to=functions.get_weather<|channel|>commentary <|constrain|>json<|message|>{\"city\":\"Paris\"}",
+            &tools,
+            &auto,
+        );
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].function.arguments, "{\"city\":\"Paris\"}");
+        assert_eq!(content, None);
+    }
+
+    /// PRC-19: schema shapes the golden prompt does not have, and hostile names and descriptions (CWE-74, CWE-674).
+    #[test]
+    fn harmony_types_are_bounded_and_inert() {
+        let schema = serde_json::json!({"type": "object", "required": ["a"], "properties": {
+            "a": {"type": "object", "properties": {"x": {"type": "number", "description": "an x"}}},
+            "b": {"type": ["string", "null"], "default": "k\n}"},
+            "c": {"type": "array", "items": {"oneOf": [{"type": "string"}, {"type": "integer"}]}},
+            "d}\n": {"type": "boolean", "description": "one\n} // namespace functions"}
+        }});
+        let mut s = String::new();
+        push_harmony_properties(&mut s, "", &schema, 0);
+        assert_eq!(
+            s,
+            "a: {\n    // an x\n    x?: number,\n    },\nb?: string | null, // default: k }\nc?: (string | number)[],\n// one\n// } // namespace functions\n\"d}\\n\"?: boolean,\n"
+        );
+        let mut deep = serde_json::json!({"type": "string"});
+        for _ in 0..60 {
+            deep = serde_json::json!({"type": "array", "items": deep});
+        }
+        assert_eq!(
+            harmony_type(&deep, "", 0),
+            format!("any{}", "[]".repeat(MAX_HARMONY_TYPE_DEPTH))
+        );
     }
 
     /// NRT-6: each family's own call syntax is parsed into the same validated call.

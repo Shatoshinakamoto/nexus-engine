@@ -237,10 +237,7 @@ pub fn flatten_chat_messages_with_media(
     for m in msgs {
         // SECURITY: `nexus.` roles are internal (the tool-definition carrier, NRT-6); a client may not send them,
         // so it cannot place text where the renderer writes control tokens (CWE-74).
-        if m.role
-            .get(..6)
-            .is_some_and(|p| p.eq_ignore_ascii_case("nexus."))
-        {
+        if crate::tool_calls::is_internal_role(&m.role) {
             return Err(RuntimeError::InvalidInput(
                 "unsupported message role".into(),
             ));
@@ -363,24 +360,9 @@ pub fn flatten_chat_messages_with_media(
             }
         };
         // NRT-6: an assistant turn's tool calls are written after its text in the form the tool prompt asks for.
-        // SECURITY: only assistant turns may carry calls; the renderer validates names, sizes and JSON (CWE-20).
-        let content = match m.tool_calls {
-            Some(calls) if !calls.is_empty() => {
-                if !m.role.eq_ignore_ascii_case("assistant") {
-                    return Err(RuntimeError::InvalidInput(
-                        "only assistant messages may carry tool_calls".into(),
-                    ));
-                }
-                let rendered = crate::tool_calls::render_history_tool_calls(&calls)
-                    .map_err(RuntimeError::InvalidInput)?;
-                if content.trim().is_empty() {
-                    rendered
-                } else {
-                    format!("{content}\n{rendered}")
-                }
-            }
-            _ => content,
-        };
+        let content =
+            crate::tool_calls::append_history_tool_calls(&m.role, content, m.tool_calls.as_deref())
+                .map_err(RuntimeError::InvalidInput)?;
         out.push(ChatMessageInput {
             role: m.role,
             content,
