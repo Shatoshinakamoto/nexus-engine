@@ -12,6 +12,16 @@
   resource-exhaustion surface).
 - **Verification:** `cargo test -p nexus-sitelearn` — lib 2/2 (incl. `pages_in_generation_is_per_generation_not_cumulative`)
   and e2e 7/7 (incl. `a_site_at_its_page_cap_still_refreshes`). PC finding record `pc-pass-runs-2026-12-21x.zip`.
+## 2026-12-22 — Benchmark verification draws cannot be predicted by the provider (NBS-32/33)
+- **Type:** hardening (new feature; found in self-review before release)
+- **CVE / CWE / advisory:** none. CWE-330 / CWE-345 (unpredictable, checkable draws; admission list against Sybil keys), CWE-347 (every record verified, claims signed by their own node key), CWE-362 (one winner without a lock), CWE-400 (size, shard and time caps).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/decentral.rs` (new), `bin/nexus-bench.rs`. No new dependencies.
+- **What changed:** the first draft chose results to re-check from the result CID alone, so a provider could re-sign its result until it escaped. Each verifier now draws with its own Ed25519 signature over the result CID, carried in its claim.
+- **Why it is secure now:** a provider cannot compute an honest verifier's signature. Not covered: silent or colluding verifiers, and peers that run without an admission list. Formal compliance needs an assessment.
+- **Verification:** 72 crate tests and the gate passed; [unit](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md), [gate](../HistoryTest/runs/2026-12-22_074224Z_bench_ef0c79f/RUN.md).
+
+
 ## 2026-12-22 - Store-built models load only when every source and partition is the recorded one (NXDB-47)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (CWE-345, CWE-22, CWE-377, CWE-459 considered)

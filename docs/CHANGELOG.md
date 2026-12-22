@@ -8,6 +8,17 @@
   `Ledger::pages_in_generation(site, generation)`. Regression tests added: a ledger unit test
   (`pages_in_generation_is_per_generation_not_cumulative`) and an e2e test
   (`a_site_at_its_page_cap_still_refreshes`). Found on the 2026-12-21 PC pass (`pc-pass-runs-2026-12-21x.zip`).
+## 2026-12-22 - Decentralized benchmark queue records and rules (NBS-32, NBS-33 part)
+
+### Added
+- `crates/nexus-bench/src/decentral.rs` and `nexus-bench queue sign-job|sign-witness|sign-claim|verify|order|winner|draw`:
+  signed job, witness and claim records, and rules any peer can compute (order, shard winner, signed verification
+  draws, agreement). Gate `scripts/real/nbs_queue_decentral_check.sh`. No network transport yet (NBS-34).
+  Run: [2026-12-22_074215Z_bench_ef0c79f](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md).
+- Plan section 8.8, NBS-D12 and rows NBS-39..42: a developer API for Hugging Face models with JSON answers, and an
+  optional desktop provider bundle. The gateway part is on nexus-p2p-network main (948f2aeb).
+
+
 ## 2026-12-22 - NXDB-47: load store-built (grown / merged) models
 
 ### Added
@@ -18,6 +29,7 @@
   `run_grow`, and store linear merge vs an independent reference blend; both bit-identical in the cloud
   (`NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_F16_GGUF`). Docs: features/direct-model-loading.md section 2d. Run:
   [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md) (2/2 pass).
+
 ## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
 
 ### Changed

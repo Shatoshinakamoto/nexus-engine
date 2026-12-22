@@ -29,6 +29,12 @@ nexus-bench irt fit FILE|DIR... --out FILE [--min-models N] [--iterations N] [--
 nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
 nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
 nexus-bench quality FILE|DIR... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
+nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
+nexus-bench queue verify FILE|DIR... [--require-pq]
+nexus-bench queue order FILE|DIR... [--witnesses K] [--require-pq]
+nexus-bench queue winner FILE|DIR... --job CID --shard N [--role ROLE] [--now TIME] [--exclude KEYS]
+                         [--admitted KEYS] [--result-cid CID --permille N] [--require-pq]
+nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
 ```
 
 ## Options
@@ -144,6 +150,35 @@ Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each a
 
 - `NEXUS_REQUIRE_PQ`: `1`/`true`/`yes`/`on` = require ML-DSA-65; unset/`0`/`false`/`no`/`off` = off; any other value
   counts as on (fail closed).
+
+## Queue commands (NBS-32/33)
+
+They work on local files only. Rules: [feature page](../features/network-benchmark-scoring.md).
+
+| Option | Argument | Default | Used by | What it does and its security effect |
+|---|---|---|---|---|
+| `--key-dir` | folder | required | `sign-*`, `draw` | Node signing key folder; keep it private |
+| `--out` | file | required | `sign-*` | Signed record; never overwrites a file |
+| `--pq` | switch | off | `sign-*` | Adds the ML-DSA-65 signature |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | `verify`, `order`, `winner` | Refuses records without ML-DSA-65 |
+| `--witnesses` | 1..64 | 2 | `order` | Independent witnesses a job needs. 1 lets a single peer place a job |
+| `--job`, `--shard` | CID, number | required | `winner` | Which shard to decide |
+| `--role` | `primary`, `verify`, `tiebreak` | `primary` | `winner` | Which kind of claim competes |
+| `--now` | UTC time | current time | `winner` | Time used for claim expiry |
+| `--exclude` | 64-hex keys, comma separated | none | `winner` | Keys that may not take the role: the submitter and nodes that already ran the shard |
+| `--admitted` | 64-hex keys, comma separated | every key | `winner` | Only these keys compete. **Without it a flood of new keys can win** (CWE-345) |
+| `--result-cid` | CID | required for `verify`, `tiebreak`, `draw` | `winner`, `draw` | The published result being checked |
+| `--permille` | 0..1000 | required for `verify`, `draw` | `winner`, `draw` | The job's `verify_permille` |
+
+`verify` exits 1 when any file is bad. `order` and `winner` skip and count bad records. `draw` prints `node_key`,
+`ticket` and `wins`; the ticket goes into the verify claim. Extra error codes: `bad_key_list`, `bad_result_cid`,
+`bad_ticket`, `missing_permille`, `bad_witnesses`, `bad_args`, `bad_expiry`, `bad_role`, `bad_shard`.
+
+```bash
+nexus-bench queue sign-job job.json --key-dir ~/.config/nexus/bench --out records/job.json
+nexus-bench queue order records/ --witnesses 3
+nexus-bench queue draw --result-cid bafkrei... --permille 200 --key-dir ~/.config/nexus/bench
+```
 
 ## Output and exit codes
 

@@ -15,6 +15,7 @@
 
 pub mod aliases;
 pub mod csv;
+pub mod decentral;
 pub mod export;
 pub mod hfexport;
 pub mod importers;

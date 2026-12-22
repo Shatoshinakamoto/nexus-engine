@@ -1,5 +1,6 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/nxdb47_lineage_real.rs
+// Standards: NIST SI-7 / CWE-345 (partitions and lineage roots verified), CWE-532 (counts only); see Security below.
 // Purpose: NXDB-47 on REAL models (nexus-database plan row NXDB-47, "a grown model (depth ...) and a merge
 //          (linear ...) read from the store give the same logits"; PC checks PC-NXDB-47-1 and PC-NXDB-47-2).
 //          The runtime loads the models the STORE built (`nexus_nxdb::lineage::grow_depth` / `merge_linear`, which

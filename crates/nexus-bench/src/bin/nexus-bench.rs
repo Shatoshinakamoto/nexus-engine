@@ -26,8 +26,9 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use ring::rand::SystemRandom;
-use ring::signature::Ed25519KeyPair;
+use ring::signature::{Ed25519KeyPair, KeyPair};
 
+use nexus_bench::decentral;
 use nexus_bench::importers::{import_epoch, import_huggingface, import_lmarena, SourceMap};
 use nexus_bench::irt::{self, Anchors, FitOptions, IrtFile, ItemSet, Selection};
 use nexus_bench::markdown;
@@ -78,6 +79,12 @@ const USAGE: &str = "usage:
   nexus-bench judge verify COMMIT REVEAL [--require-pq]
   nexus-bench judge calibrate DIR --gold FILE [--require-pq]
   nexus-bench reviews FILE --reviews-key HEX
+  nexus-bench queue sign-job|sign-witness|sign-claim FILE --key-dir DIR --out FILE [--pq]
+  nexus-bench queue verify FILE... [--require-pq]
+  nexus-bench queue order PATH... [--witnesses K] [--require-pq]
+  nexus-bench queue winner PATH... --job CID --shard N [--role primary|verify|tiebreak] [--now TIME]
+                    [--exclude HEX[,HEX]] [--admitted HEX[,HEX]] [--result-cid CID --permille N] [--require-pq]
+  nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
 every command that reads records also takes [--reviews FILE --reviews-key HEX [--reviewed-only]] (NBS-23):
   imports the master's signed review list rejected are refused; --reviewed-only also refuses unreviewed imports";
 
@@ -343,6 +350,7 @@ fn main() {
     let a = Args::parse(raw);
     load_reviews(&a, cmd == "reviews");
     match cmd.as_str() {
+        "queue" => cmd_queue(&a), // NBS-32/33: decentralized queue records and rules (decentral.rs)
         "reviews" => {
             let (r, _) = REVIEWS.get().unwrap_or_else(|| usage());
             let (ap, rj) = r.counts();
@@ -1265,4 +1273,194 @@ fn judge_calibrate(a: &Args) {
     }
     let cal = nexus_bench::judge::calibrate(&verdicts, &gold).unwrap_or_else(|e| fail(&e));
     print_json(&serde_json::json!({"calibration": cal, "refused": refused}));
+}
+
+/// One decentralized queue record read from a file (NBS-32).
+enum QueueRec {
+    Job(decentral::Verified<decentral::JobRecord>),
+    Witness(decentral::Verified<decentral::WitnessRecord>),
+    Claim(decentral::Verified<decentral::ClaimRecord>),
+}
+
+/// Reads and verifies one queue record by its `format` field. Errors are fixed codes (CWE-209).
+fn load_queue_rec(path: &Path, p: Policy) -> Result<QueueRec, String> {
+    let bytes = read_capped(path).map_err(String::from)?;
+    let fmt = serde_json::from_slice::<serde_json::Value>(&bytes)
+        .ok()
+        .and_then(|v| v.get("format").and_then(|f| f.as_str()).map(String::from))
+        .ok_or("bad_json")?;
+    match fmt.as_str() {
+        decentral::JOB_FORMAT => decentral::verify_job(&bytes, p).map(QueueRec::Job),
+        decentral::WITNESS_FORMAT => decentral::verify_witness(&bytes, p).map(QueueRec::Witness),
+        decentral::CLAIM_FORMAT => decentral::verify_claim(&bytes, p).map(QueueRec::Claim),
+        _ => Err("bad_format".into()),
+    }
+}
+
+/// `nexus-bench queue ...` (plan section 8.7, rows NBS-32/33): sign and verify decentralized queue records and
+/// compute the shared rules. Every input file is untrusted and verified before use (CWE-345, CWE-347).
+fn cmd_queue(a: &Args) {
+    let sub = a.pos.first().cloned().unwrap_or_else(|| usage());
+    let files: Vec<String> = a.pos.iter().skip(1).cloned().collect();
+    let p = policy(a);
+    match sub.as_str() {
+        "sign-job" | "sign-witness" | "sign-claim" => {
+            let src = files.first().cloned().unwrap_or_else(|| usage());
+            let out = PathBuf::from(a.req("--out"));
+            let bytes = read_capped(Path::new(&src)).unwrap_or_else(|e| fail(e));
+            let (key, pq) = signing_keys(a);
+            let now = nexus_share::publish::now_utc();
+            let signed = match sub.as_str() {
+                "sign-job" => {
+                    let mut r: decentral::JobRecord =
+                        serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
+                    if r.posted_at.is_empty() {
+                        r.posted_at = now;
+                    }
+                    r.sign(&key, pq.as_ref())
+                }
+                "sign-witness" => {
+                    let mut r: decentral::WitnessRecord =
+                        serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
+                    if r.seen_at.is_empty() {
+                        r.seen_at = now;
+                    }
+                    r.sign(&key, pq.as_ref())
+                }
+                _ => {
+                    let mut r: decentral::ClaimRecord =
+                        serde_json::from_slice(&bytes).unwrap_or_else(|_| fail("bad_json"));
+                    r.sign(&key, pq.as_ref())
+                }
+            }
+            .unwrap_or_else(|e| fail(&e));
+            write_new(&out, &signed);
+            let (kind, cid, k) =
+                match load_queue_rec(&out, Policy::default()).unwrap_or_else(|e| fail(&e)) {
+                    QueueRec::Job(v) => ("job", v.cid, v.key),
+                    QueueRec::Witness(v) => ("witness", v.cid, v.key),
+                    QueueRec::Claim(v) => ("claim", v.cid, v.key),
+                };
+            print_json(
+                &serde_json::json!({"written": out.display().to_string(), "kind": kind, "cid": cid, "key": k}),
+            );
+        }
+        "verify" => {
+            if files.is_empty() {
+                usage();
+            }
+            let mut bad = false;
+            let mut rows = Vec::new();
+            for f in expand(&files) {
+                rows.push(match load_queue_rec(&f, p) {
+                    Ok(QueueRec::Job(v)) => serde_json::json!({"file": f.display().to_string(), "ok": true,
+                        "kind": "job", "cid": v.cid, "key": v.key}),
+                    Ok(QueueRec::Witness(v)) => serde_json::json!({"file": f.display().to_string(), "ok": true,
+                        "kind": "witness", "cid": v.cid, "key": v.key, "job": v.record.job_cid}),
+                    Ok(QueueRec::Claim(v)) => serde_json::json!({"file": f.display().to_string(), "ok": true,
+                        "kind": "claim", "cid": v.cid, "key": v.key, "job": v.record.job_cid}),
+                    Err(e) => {
+                        bad = true;
+                        serde_json::json!({"file": f.display().to_string(), "ok": false, "error": e})
+                    }
+                });
+            }
+            print_json(&rows);
+            if bad {
+                std::process::exit(1);
+            }
+        }
+        "order" | "winner" => {
+            let (mut jobs, mut wits, mut claims, mut skipped) = (vec![], vec![], vec![], 0usize);
+            for f in expand(&files) {
+                // SECURITY: a record that does not verify is skipped and counted, never used (CWE-345).
+                match load_queue_rec(&f, p) {
+                    Ok(QueueRec::Job(v)) => jobs.push(v),
+                    Ok(QueueRec::Witness(v)) => wits.push(v),
+                    Ok(QueueRec::Claim(v)) => claims.push(v),
+                    Err(_) => skipped += 1,
+                }
+            }
+            if sub == "order" {
+                let k: usize = a
+                    .one("--witnesses")
+                    .map_or(2, |v| v.parse().unwrap_or_else(|_| usage()));
+                if !(1..=64).contains(&k) {
+                    fail("bad_witnesses");
+                }
+                let q: Vec<_> = decentral::queue_order(&jobs, &wits, k)
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, (cid, t))| serde_json::json!({"position": i + 1, "job": cid, "order_at": t}))
+                    .collect();
+                let waiting = jobs.len() - q.len();
+                print_json(&serde_json::json!({"witnesses_needed": k, "queue": q,
+                    "waiting_for_witnesses": waiting, "skipped_unverified": skipped}));
+            } else {
+                let job = a.req("--job");
+                let shard: u32 = a.req("--shard").parse().unwrap_or_else(|_| usage());
+                let role = a.one("--role").unwrap_or_else(|| "primary".into());
+                let now = match a.one("--now") {
+                    Some(t) => decentral::unix_secs(&t).unwrap_or_else(|| fail("bad_now")),
+                    None => decentral::unix_secs(&nexus_share::publish::now_utc())
+                        .unwrap_or_else(|| fail("bad_clock")),
+                };
+                // SECURITY: key lists are exact 64-hex keys; a typo must not silently admit or exclude nobody (CWE-20).
+                let keys = |flag: &str| -> Option<Vec<String>> {
+                    a.one(flag).map(|v| {
+                        let l: Vec<String> = v.split(',').map(String::from).collect();
+                        if l.iter().any(|k| k.len() != 64 || hex::decode(k).is_err()) {
+                            fail("bad_key_list");
+                        }
+                        l
+                    })
+                };
+                let exclude = keys("--exclude").unwrap_or_default();
+                let admitted = keys("--admitted");
+                let result_cid = a.one("--result-cid");
+                if (role == "primary") == result_cid.is_some() {
+                    fail("bad_result_cid"); // re-run roles need it, primary has none
+                }
+                let permille = match a.one("--permille") {
+                    Some(v) => v.parse().unwrap_or_else(|_| usage()),
+                    None if role == "verify" => fail("missing_permille"),
+                    None => 0,
+                };
+                let w = decentral::claim_winner(
+                    &claims,
+                    &decentral::ClaimQuery {
+                        job_cid: &job,
+                        shard,
+                        role: &role,
+                        now,
+                        exclude: &exclude,
+                        admitted: admitted.as_deref(),
+                        verify_permille: permille,
+                        result_cid: result_cid.as_deref(),
+                    },
+                );
+                print_json(
+                    &serde_json::json!({"job": job, "shard": shard, "role": role,
+                    "winner": w.map(|c| c.record.node_key.clone()),
+                    "rank": w.map(|c| decentral::claim_rank(&job, shard, &role, &c.record.node_key)),
+                    "skipped_unverified": skipped}),
+                );
+            }
+        }
+        "draw" => {
+            let cid = a.req("--result-cid");
+            let permille: u32 = a.req("--permille").parse().unwrap_or_else(|_| usage());
+            if permille > 1000 || nexus_share::cid::Cid::parse(&cid).is_err() {
+                fail("bad_args");
+            }
+            let key = load_key(Path::new(&a.req("--key-dir")));
+            let node_key = hex::encode(key.public_key().as_ref());
+            let ticket = decentral::draw(&key, &cid);
+            print_json(
+                &serde_json::json!({"result_cid": cid, "permille": permille, "node_key": node_key,
+                "wins": decentral::draw_wins(&node_key, &cid, &ticket, permille), "ticket": ticket}),
+            );
+        }
+        _ => usage(),
+    }
 }
