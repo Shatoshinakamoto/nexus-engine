@@ -1,6 +1,8 @@
 // =============================================================================
 // File: crates/nexus-runtime/tests/mpx_think.rs
-// Purpose: MPX-7 "think longer" of docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md.
+// Purpose: MPX-7 "think longer" of docs/roadmap/MID-PROMPT-EXTENSIONS-PLAN.md, and the BML-11 thinking cap.
+// Security controls exercised: checked and bounded budgets (CWE-20, CWE-400), bounded cues (CWE-835), fail closed on
+//   models without the block (CWE-754); the cue and the forced marker are never client text (CWE-74).
 //   - Always: a model without a thinking block refuses a budget; the budget is capped; the injector refuses an
 //     over-cap budget; a request with a budget on such a model fails closed on both the serial and batched paths.
 //   - With NEXUS_REAL_THINK_MODEL (a GGUF path of a model with <think>/</think>, e.g. Qwen3-0.6B): for a small set of
@@ -12,11 +14,10 @@
 //     uncapped one, closes its thinking block at the cap, reports `think_caps`, and still writes an answer; with a
 //     minimum equal to the cap the cue is written whole and the block still closes. Over HTTP, the three chat
 //     routes answer 400 for a cap they cannot honour (no thinking block, a JSON constraint, a wrong type) and
-//     report `nexus_think.capped` on the real model, buffered and streamed.
+//     report `nexus_think.capped` on the real model, buffered and streamed. On `/v1/messages` the client's own
+//     `thinking.budget_tokens` is the cap, and changes nothing for a model without a thinking block.
 // Inputs / trust: synthetic fixture models; an operator-supplied local model path; fixed prompts; loopback HTTP only.
 // Outputs: test verdicts and `MPX-THINK` lines (archived by the HistoryTest recorder).
-// Security controls exercised: budget cap (CWE-400), bounded cues (CWE-835), fail closed on models without the
-//   block (CWE-754); the cue is fixed server text (CWE-74).
 // Dependencies: nexus_runtime, nexus_ollama synthetic fixture builders; axum, tokio and reqwest (through nexus_tls)
 //   for the loopback server, all existing dependencies.
 // =============================================================================
