@@ -1,3 +1,9 @@
+## 2026-12-22 - NBS-18 marked done
+
+### Changed
+- `docs/roadmap/NETWORK-BENCHMARK-SCORING-PLAN.md`: NBS-18 (verification) done in nexus-p2p-network
+  (`bench_verify.go`, real two-provider end to end); master roadmap row counts 8 done, 6 partial, 18 open.
+
 ## 2026-12-22 - Sheprd concepts plan: statuses
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: SHP-6 and SHP-14 core built in nexus-p2p-ide, SHP-N5 built in
