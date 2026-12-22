@@ -515,7 +515,97 @@ fn extract_native_family_calls(
         }
         return (!calls.is_empty()).then_some((residual, calls));
     }
+    // Attribute spelling `<tool_call name="fn" arguments={..}>` (PRC-19). Some Mistral-family models emit the call
+    // name and arguments as XML attributes of a self-contained tag instead of JSON inside `<tool_call>..</tool_call>`
+    // (which the caller's step 1 handles). This branch catches that spelling.
+    if let Some(res) = extract_attr_tag_calls(raw_text, tools, choice) {
+        return Some(res);
+    }
     None
+}
+
+/// PRC-19: parses the attribute spelling `<tool_call name="fn" arguments={..}>` (or `arguments="{..}"`, the
+/// arguments object given as a quoted JSON string) that some Mistral-family models emit instead of JSON inside
+/// `<tool_call>..</tool_call>`. Returns `(text before the first call, calls)`, or `None` when no such tag holds a
+/// valid call for a declared tool (so a bare `<tool_call name="...">` naming an undeclared tool stays content).
+///
+/// # Security
+/// Linear scans over `str::find` with no regexes (CWE-1333); at most [`MAX_TOOL_CALLS_PER_TURN`] calls (CWE-400);
+/// `name`/`arguments` are routed through [`parse_tool_value`], so the name must be a declared tool, `tool_choice`
+/// must allow it and the arguments must match the declared schema (OWASP LLM07, CWE-20). The arguments value is
+/// parsed with serde_json (never string-concatenated into a query/command), so embedded markup stays inert (CWE-74).
+fn extract_attr_tag_calls(
+    raw_text: &str,
+    tools: &[ToolDefinition],
+    choice: &NormalizedToolChoice,
+) -> Option<(String, Vec<ChatToolCall>)> {
+    const OPEN: &str = "<tool_call";
+    let mut calls = Vec::new();
+    let mut first_at: Option<usize> = None;
+    let mut cursor = 0usize;
+    while let Some(rel) = raw_text[cursor..].find(OPEN) {
+        let tag_at = cursor + rel;
+        let after = &raw_text[tag_at + OPEN.len()..];
+        // Require whitespace after the tag name so the JSON-content form `<tool_call>` is left to the caller, and so
+        // `<tool_callback>`-style text is never mistaken for a call.
+        if !after.chars().next().is_some_and(char::is_whitespace) {
+            cursor = tag_at + OPEN.len();
+            continue;
+        }
+        // SECURITY: read the `name` and `arguments` attributes directly rather than hunting for the closing `>`,
+        // which an arguments JSON string could legitimately contain (CWE-20 / avoids mis-parsing).
+        let (Some(name), Some((args, args_end))) =
+            (attr_quoted(after, "name="), attr_json(after, "arguments="))
+        else {
+            cursor = tag_at + OPEN.len();
+            continue;
+        };
+        if first_at.is_none() {
+            first_at = Some(tag_at);
+        }
+        if calls.len() < MAX_TOOL_CALLS_PER_TURN {
+            let item = serde_json::json!({ "name": name, "arguments": args });
+            // SECURITY: an undeclared name or schema-mismatched arguments yield None and are skipped (CWE-20).
+            if let Some(call) = parse_tool_value(&item, tools, choice, calls.len()) {
+                calls.push(call);
+            }
+        }
+        cursor = tag_at + OPEN.len() + args_end;
+    }
+    let first = first_at?;
+    (!calls.is_empty()).then(|| (raw_text[..first].to_string(), calls))
+}
+
+/// Reads a `key="value"` attribute's double-quoted value, searching from the front of `s`. Returns the value, or
+/// `None` when the key or its closing quote is absent. Linear `find` only (CWE-1333).
+fn attr_quoted(s: &str, key: &str) -> Option<String> {
+    let at = s.find(key)? + key.len();
+    let v = s[at..].strip_prefix('"')?;
+    let end = v.find('"')?;
+    Some(v[..end].to_string())
+}
+
+/// Reads an `arguments=` attribute whose value is either a bare JSON object/array (`arguments={..}`) or a quoted
+/// JSON string (`arguments="{..}"`). Returns the parsed value and the byte offset in `s` just past the value, or
+/// `None` when the key is absent or the value does not parse as JSON. Uses serde_json's streaming reader so nested
+/// braces and quotes are handled exactly (CWE-1333, linear; CWE-20, validated JSON).
+fn attr_json(s: &str, key: &str) -> Option<(serde_json::Value, usize)> {
+    let at = s.find(key)? + key.len();
+    let tail = &s[at..];
+    let lead = tail.len() - tail.trim_start().len();
+    let v = &tail[lead..];
+    if v.starts_with('{') || v.starts_with('[') {
+        let (val, used) = json_prefix(v)?;
+        Some((val, at + lead + used))
+    } else if v.starts_with('"') {
+        // Quoted JSON string: decode the string token, then parse its contents as JSON.
+        let (sval, used) = json_prefix(v)?;
+        let inner = sval.as_str()?;
+        let parsed: serde_json::Value = serde_json::from_str(inner).ok()?;
+        Some((parsed, at + lead + used))
+    } else {
+        None
+    }
 }
 
 /// Parses one JSON value at the start of `s` and returns it with the byte length it used (the rest of `s` is left
@@ -898,6 +988,42 @@ mod tests {
             sse.last().unwrap()["choices"][0]["finish_reason"],
             "tool_calls"
         );
+    }
+
+    /// PRC-19: a Mistral-family model emitted the attribute spelling
+    /// `<tool_call name="fn" arguments={..}>` instead of JSON inside the tag, which the PC pass saw go unparsed.
+    #[test]
+    fn extracts_attribute_form_tool_call_tag() {
+        let tools = sample_tools();
+
+        // Bare-JSON arguments attribute, self-contained tag (the exact PC-observed spelling).
+        let raw = "<tool_call name=\"get_weather\" arguments={\"city\":\"Paris\"}>";
+        let (content, calls) = extract_tool_calls(raw, &tools, &NormalizedToolChoice::Auto);
+        assert_eq!(calls.len(), 1, "attribute-form call not parsed");
+        assert_eq!(calls[0].function.name, "get_weather");
+        assert_eq!(calls[0].function.arguments, "{\"city\":\"Paris\"}");
+        assert_eq!(content.as_deref(), None);
+
+        // Quoted-JSON-string arguments attribute, with leading prose that must stay as content.
+        let raw2 =
+            "Sure.\n<tool_call name=\"get_weather\" arguments=\"{\\\"city\\\":\\\"Tokyo\\\"}\">";
+        let (content2, calls2) = extract_tool_calls(raw2, &tools, &NormalizedToolChoice::Auto);
+        assert_eq!(calls2.len(), 1);
+        assert_eq!(calls2[0].function.arguments, "{\"city\":\"Tokyo\"}");
+        assert_eq!(content2.as_deref(), Some("Sure."));
+
+        // SECURITY: an undeclared tool in the attribute form is ignored and stays content (OWASP LLM07, CWE-20).
+        let rogue = "<tool_call name=\"rm_rf\" arguments={}>";
+        let (rcontent, rcalls) = extract_tool_calls(rogue, &tools, &NormalizedToolChoice::Auto);
+        assert!(rcalls.is_empty());
+        assert_eq!(rcontent.as_deref(), Some(rogue));
+
+        // The JSON-content form `<tool_call>{..}</tool_call>` still parses (no regression from the new branch).
+        let legacy =
+            "<tool_call>{\"name\":\"get_weather\",\"arguments\":{\"city\":\"Rome\"}}</tool_call>";
+        let (_, lcalls) = extract_tool_calls(legacy, &tools, &NormalizedToolChoice::Auto);
+        assert_eq!(lcalls.len(), 1);
+        assert_eq!(lcalls[0].function.arguments, "{\"city\":\"Rome\"}");
     }
 
     /// `UNX-API-15` containment: template text is untrusted input. The

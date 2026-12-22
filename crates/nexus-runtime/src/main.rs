@@ -4502,6 +4502,13 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 "matvec_threads": nexus_runtime::matvec_threads(),
             });
 
+            // NRT-4 diagnostics (PRC-19): per-part layer times when NEXUS_LAYER_PROFILE=1 (counters only, no
+            // weights or text). Emitted to stderr so it surfaces from `bench` as it does from `run`, in both JSON
+            // and text modes, without corrupting the JSON written to stdout.
+            if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+                eprintln!("[nexus-runtime] {line}");
+            }
+
             if json {
                 println!("{}", serde_json::to_string_pretty(&report)?);
             } else {

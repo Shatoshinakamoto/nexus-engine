@@ -1,3 +1,17 @@
+## 2026-12-22 - Tool-call attribute form parsed; layer profile from `bench` (PRC-19)
+
+### Fixed
+- `extract_tool_calls` now parses the attribute spelling `<tool_call name="fn" arguments={..}>` (and
+  `arguments="{..}"` with the arguments object as a quoted JSON string) that some Mistral-family builds emit
+  instead of JSON inside `<tool_call>..</tool_call>`. The PC PRC-19 pass (engine 3a67b478b) saw Mistral 7B score
+  4/5 only because one call came out in this attribute form and went unparsed as content. New
+  `extract_attr_tag_calls` helper; every parsed call still goes through `parse_tool_value` (declared-name,
+  `tool_choice` and schema checks). New unit test `extracts_attribute_form_tool_call_tag`.
+  (`crates/nexus-runtime/src/tool_calls.rs`, docs `features/native-tool-calls.md`.)
+- `nexus-runtime bench` now prints the `NEXUS_LAYER_PROFILE=1` NRT-4 per-part layer timings to stderr, as `run`
+  already did; previously the profile was only emitted from `run`. Counters only (no weights or text), so it does
+  not corrupt the JSON written to stdout. (`crates/nexus-runtime/src/main.rs`.)
+
 ## 2026-12-22 - NBS-19 done (roadmap)
 
 ### Changed

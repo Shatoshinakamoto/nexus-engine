@@ -1,3 +1,12 @@
+## 2026-12-22 — Attribute-form tool-call parser keeps the same allow-list and JSON validation (PRC-19)
+- **Type:** hardening (parser surface added)
+- **CVE / CWE / advisory:** none. CWE-20 (every attribute-form call is routed through `parse_tool_value`, so the name must be a declared tool, `tool_choice` must allow it, and the arguments must match the declared schema — an undeclared `<tool_call name="rm_rf" ...>` stays inert content); CWE-74 (arguments are parsed with serde_json, never string-concatenated into a query or command, so embedded markup stays data); CWE-1333 / CWE-400 (linear `str::find` scans, no regex; at most `MAX_TOOL_CALLS_PER_TURN` calls). OWASP LLM07.
+- **Severity:** not scored (functional fix with a security-reviewed new input path).
+- **Affected:** `crates/nexus-runtime/src/tool_calls.rs` (`extract_attr_tag_calls`, `attr_quoted`, `attr_json`). No new dependencies.
+- **What changed:** the native-family parser now also recognises `<tool_call name="fn" arguments={..}>` / `arguments="{..}"`; the arguments value is parsed via serde_json's streaming reader so nested braces/quotes are handled exactly and the closing `>` inside a JSON string cannot mis-terminate the tag.
+- **Why it is secure now:** the new path reuses the existing allow-list/schema validation; no call reaches a caller unless its name is declared and its arguments parse as a JSON object. A bare `<tool_call name="...">` for an undeclared tool is returned as assistant content, not executed.
+- **Verification:** `cargo test -p nexus-runtime --lib tool_calls::` 9/9 (incl. `extracts_attribute_form_tool_call_tag`, which asserts the rogue undeclared-tool case stays content); `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt -- --check` before push.
+
 ## 2026-12-22 — Recruit picks and away requests cannot make nodes host others' items (CSH-13)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none. CWE-345 / CWE-347 (away requests canonical and signed, counted only for listings signed by the same key; CLI refuses to sign for other publishers' listings), CWE-400 / CWE-770 (picks within free bytes, per-item size and item count; requests capped at 16 KiB, 500 items, 30 days, no post-dating), CWE-613 (bounded lifetimes), licence rules (CSH-22) for seedability.
