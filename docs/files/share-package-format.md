@@ -106,7 +106,7 @@ authenticated sessions and are answered only with `share.community` on.
 
 ## 7. Provider leases (`nexus-share-lease-v1`)
 
-Canonical JSON, at most 4 KiB, signed with domain `nexus-share-lease-v1`: `format`, `manifest_cid`, `root_cid`,
+Canonical JSON, at most 16 KiB (a hybrid lease is about 11 KB), signed with domain `nexus-share-lease-v1`: `format`, `manifest_cid`, `root_cid`,
 optional `node` (64-hex swarm key), `from` and `until` (unix seconds; `until - from` <= 30 days; `from` at most 10
 minutes in the future), `sig`.
 

@@ -1,3 +1,10 @@
+## 2026-12-22 - Hybrid provider leases accepted (nexus-share lease cap)
+
+### Fixed
+- `crates/nexus-share/src/lease.rs`: the lease size cap was 4 KiB, which refused every hybrid (Ed25519 + ML-DSA-65)
+  lease (about 11 KB). Cap is now 16 KiB; new test `hybrid_lease_verifies`. Found by the P2P-AI Go reader's
+  cross-language test (CSH-14).
+
 ## 2026-12-22 - NBS-22 vendor-page importer
 
 ### Added

@@ -1,3 +1,13 @@
+## 2026-12-22 - nexus-share hybrid leases refused by the size cap
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-400 cap kept, CWE-757 (post-quantum leases were unusable, which pushed providers to Ed25519-only)
+- **Severity:** low (availability of a post-quantum option; no integrity impact)
+- **Affected:** `crates/nexus-share/src/lease.rs` (`MAX_BYTES`), docs/files/share-package-format.md
+- **What changed:** lease cap 4 KiB -> 16 KiB so hybrid-signed leases verify; still capped before parsing.
+- **Why it is secure now:** post-quantum signatures usable for leases (NIST SC-13, FIPS 204) with a bounded input (CWE-400).
+- **Verification:** `cargo test -p nexus-share --lib lease` 3 passed (new `hybrid_lease_verifies`); the P2P-AI Go
+  reader verifies a Rust-made hybrid lease (P2P-AI run 2026-12-22_045023Z_hub_3c2383d).
+
 ## 2026-12-22 — Vendor-page importer: pinned pages, reviewed mappings, guarded fetcher (NBS-22)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-918 (fetcher opens only the URL of a reviewed mapping: https, host name only, no IP literal, port, user info or internal suffix; redirects only to https on the same host), CWE-345 / NIST CM-3 (a page must match the digest it was reviewed against; nothing unmapped is imported, it goes to a review queue), CWE-400 (8 MiB page, table/row/column/cell caps, regex-free scanners), CWE-20 (strict number cells; scale must fit the registry unit; fractions outside 0..1 refused), CWE-117 (cleaned record text), plan 7.1 (a vendor page can never produce an I1 record). Lock refresh: zstd 0.14.5, zstd-safe 8.4.0, zstd-sys 2.2.0+zstd.1.6.0 checked on OSV.dev 2026-12-22: no advisories.
