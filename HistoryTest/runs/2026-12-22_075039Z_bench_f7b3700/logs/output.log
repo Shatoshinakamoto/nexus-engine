@@ -1,0 +1,5 @@
+quorum: no reviewer approves or vetoes alone at quorum 2; rejection wins; a tie is not an approval
+votes: two lists of one key are one vote, the newest wins in any order; missing reviewers are reported
+refusals: stranger, tampered, link, too many lists, bad quorums, repeated key, mixed flags
+old flags: same answers; one trusted key at quorum 1 equals them byte for byte
+PASS: nbs_review_trust_check

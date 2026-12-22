@@ -10,7 +10,7 @@ Peers will depend on these exact bytes: a change needs a new `format` id.
 |---|---|---|
 | `manifest.json` | The signed manifest, canonical JSON (below). Its CID (raw codec, sha2-256) is the package's listing id. | Every reader first |
 | `content.car` | CAR v1 with one root: the UnixFS folder of the content files | Installers, providers, IPFS |
-| `redaction-report.json` | What the publish step removed (`nexus-share-redaction-v1`); its SHA-256 is in the manifest | People reviewing a package |
+| `redaction-report.json` | What the publish step removed (`nexus-share-redaction-v1`): per file the count and `findings` (`line`, `rule`; never the removed text, at most 1,000), plus `not_scanned` (binary files). Its SHA-256 is in the manifest | People reviewing a package |
 
 ## 2. Manifest fields
 
@@ -30,7 +30,7 @@ Peers will depend on these exact bytes: a change needs a new `format` id.
 | `files` | array | yes | 1-1,000 `{path, bytes, sha256, cid}`, sorted by path bytes, unique; path = `/`-joined segments `[A-Za-z0-9._-]`, no leading `.`, at most 8 deep |
 | `root_cid` | string | yes | CIDv1 of the content folder |
 | `compat` | object | `lora`, `model`, `embodied-pack`, `nxdb-pack` only | `lora`: [LoRA block](#4-lora-compat-block); `model`: `{format, architecture?, family?, layer_fingerprint, layer_count}`; pack kinds: [pack block](#4a-pack-compat-block-embodied-pack-nxdb-pack) |
-| `redaction` | object | set by publish | `{rules: ["nxred1"], removed, report_sha256}` |
+| `redaction` | object | set by publish | `{rules: ["nxred2"], removed, report_sha256}` (`nxred1` = packages made before 2026-12-22) |
 | `labels` | object | no | `{contains_scripts, mature}` booleans |
 | `parent` | string | no | manifest CID this version updates or forks |
 | `pointer_only` | bool | no | listed only; then `source_urls` is required |

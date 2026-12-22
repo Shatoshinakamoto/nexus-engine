@@ -28,6 +28,108 @@
 - `nexus-runtime bench` now prints the `NEXUS_LAYER_PROFILE=1` NRT-4 per-part layer timings to stderr, as `run`
   already did; previously the profile was only emitted from `run`. Counters only (no weights or text), so it does
   not corrupt the JSON written to stdout. (`crates/nexus-runtime/src/main.rs`.)
+## 2026-12-22 - Sheprd concepts plan: worktrees, overlap, test rail, signed relay list
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
+  SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
+
+### Fixed
+- `ogec_video::run_loop`: background that a moving object uncovers was painted in small, light boxes and stayed behind
+  as a blurred box and a smear (13.1 dB on the owner's PC). It now comes from one whole painting of a frame up to
+  `plate_window` (8) frames ahead. Swept area at 512 px in the cloud: 15.3 -> 25.1 dB (large object) and 17.3 -> 24.2 dB
+  (earlier reference clip). Pans are 1.5x faster and steadier (33.4 -> 37.5 dB); moving objects cost 27-30% more time.
+  Plan 9.23, run [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). PC recheck open.
+
+### Added
+- `VideoSpec::plate_window`, `FrameReport::plate_share`, `OGEC_VIDEO_PLATE`, `ogec_video_measure.py --plate`
+  (0 turns the plate off).
+## 2026-12-22 - NXDB-49: is building from existing models worth it (tests and helpers)
+
+### Added
+- `crates/nexus-runtime/tests/nxdb49_heal_vs_scratch_real.rs` (49-3): store-grown model + one LoRA round vs the best
+  source and a random model of the same shape. Cloud 0.5B: held-out loss 2.65 vs 2.45 vs 11.32. Run
+  [`2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa`](../HistoryTest/runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md).
+- `crates/nexus-runtime/tests/nxdb49_distil_savings_real.rs` (49-2): teacher tokens saved by distilled store pages.
+  Exact repeats 12/12 from the store (284 teacher tokens / 26 s -> 0.35 ms), paraphrases 0/12, 0 wrong pages. Run
+  [`2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa`](../HistoryTest/runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md).
+- `scripts/research/nxdb49_quick_model.py` (49-1 build / gen / eval driver for `nxdb lineage merge` on LiveCodeBench)
+  and `scripts/research/nxdb49_st_to_gguf_f16.py` (safetensors -> F16 GGUF on an official template). 0.5B smoke run
+  [`2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa`](../HistoryTest/runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) (partial).
+- `scripts/real/fetch_models.py` + `models.lock.json`: pinned Qwen2.5 0.5B / 1.5B base, Instruct and F16 GGUF entries
+  (Apache-2.0). Docs: features/direct-model-loading.md section 2d.
+
+## 2026-12-22 - Community publish wizard and stronger secret cleaning (CSH-4, CSH-10)
+
+### Added
+- Desktop publish wizard on the Swarm page (`CommunityPublish.tsx`): check a folder, see each finding by file, line and
+  kind, accept the cleaned copy, sign. Runtime route `POST /v1/nexus/swarm/share/pack` with a dry run.
+- Desktop switches for community sharing and public IPFS (`share_ipfs` in `swarm.json`, off by default), and IPFS
+  status, fetch and pin buttons on the Community card.
+- Gate `scripts/real/csh_publish_wizard_check.sh`. Run: [2026-12-22_090906Z_share_feb0ec3](../HistoryTest/runs/2026-12-22_090906Z_share_feb0ec3/RUN.md).
+- `nexus-share pack --dry-run` and `nexus-share --version`.
+
+### Changed
+- Package cleaning uses rule set `nxred2`: GitLab, Google, fine-grained GitHub, npm, Stripe, temporary AWS and JWT
+  tokens are found as well, text files with unknown extensions are cleaned too, and the report lists line and kind.
+
+### Fixed
+- A package whose title, summary, tags or file names hold a secret is refused instead of signed.
+- `nexus-share verify` unpacks in a private, randomly named temporary folder.
+
+## 2026-12-22 - Shared test cases for the minimum-score rule (NBS-45)
+
+### Added
+- `crates/nexus-bench/tests/host_vectors.rs` with `tests/data/host-vectors.json`: 28 cases that the Rust rule and its Go
+  twin in nexus-p2p-network must both answer the same way. `NBS_WRITE_HOST_VECTORS=1` rewrites the file after an
+  intended change; copy it to nexus-p2p-network then. Run:
+  [2026-12-22_090639Z_bench_50ddcab](../HistoryTest/runs/2026-12-22_090639Z_bench_50ddcab/RUN.md).
+
+## 2026-12-22 - Sheprd concepts plan: agent locks and fleet signer
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses and build log synced (IDE agent claims locks, automatic
+  checkpoints, `p2pnode --fleet-op`, gateway relay allow-list). Counts stay 40/2/6/32.
+
+## 2026-12-22 - Benchmark adapters run one part of a split job (NBS-4, NBS-16)
+
+### Added
+- `scripts/bench/nbs_adapters.py run --shard N --shards M`: runs one of M parts that never overlap.
+  Docs: [nbs-adapters](commands/nbs-adapters.md). Run:
+  [2026-12-22_082402Z_bench_a3bc8f1](../HistoryTest/runs/2026-12-22_082402Z_bench_a3bc8f1/RUN.md).
+
+### Fixed
+- Jobs split over several shards ran the same items in every shard, because the adapters could not take a part. The
+  provider scripts in nexus-p2p-network now pass the new options.
+
+## 2026-12-22 - Benchmark scores per hardware and minimum-score peer filter (NBS-43, NBS-44)
+
+### Added
+- `crates/nexus-bench/src/host.rs`, `nexus-bench host sign|verify|check` and gate `scripts/real/nbs_host_check.sh`:
+  signed host cards (`nexus-bench-host-v1`) and one rule that decides whether a peer meets a minimum score.
+  Run: [2026-12-22_080507Z_bench_ded80c0](../HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/RUN.md).
+- Plan section 8.9, NBS-D13 and rows NBS-43..54: where scores are used in every repository.
+
+## 2026-12-22 - NBS-37 reviewer trust lists (client side)
+
+### Added
+- `crates/nexus-bench/src/review_trust.rs` and `--reviews-trust FILE`: several signed import review lists (`--reviews`
+  repeated) judged by the client's own reviewer keys and quorums, so no single hub key decides which imported scores
+  count. `nexus-bench reviews FILE... --reviews-trust TRUST` shows the result per reviewer. The single-key flags and the
+  signed list format are unchanged. Gate `scripts/real/nbs_review_trust_check.sh`. Docs:
+  [bench-review-trust](files/bench-review-trust.md). Runs: [tests](../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md),
+  [gate](../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md), [old flags](../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md).
+
+### Changed
+- Plan row NBS-37 partial (a signing tool for reviewers other than the master is open); master row 43 | 19 | 8 | 16.
+
+
+## 2026-12-22 - Sheprd concepts plan: IDE panels, SHP-N1 and SHP-N2
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses and build log synced with nexus-p2p-ide and nexus-p2p-network;
+  MASTER-UNIFIED row now 40/2/6/32.
+- MASTER-UNIFIED links five existing pages the roadmap index check reported as unlinked.
+
 ## 2026-12-21 - Site learning: a site at its page cap can refresh again (SL-PC-6)
 
 ### Fixed

@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dc58a8a81c486ed1ef571cc7819a3872c5b51d4af20566ed5a8a3d6cbe85135c",
+   "size": 2400
+  },
+  "artifacts/run.sh": {
+   "sha256": "3f7185753cce2754a1fd01d441171c8a1f978462f1d2fd424ca0b74e20c36107",
+   "size": 706
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a7a5f2fd02613a87ebc074f23a6f770092421ee551ebf3160fb9cd997ef23681",
+   "size": 141
+  },
+  "results/results/q05-instruct-st.results.jsonl": {
+   "sha256": "37028931ac2b2fa4c77f9b53094a9709a878c423166634c19e6b077d7f3e09bf",
+   "size": 7834
+  },
+  "results/results/q05-instruct-st.score.json": {
+   "sha256": "ad4a293e35b4810038f0b8a88d33290f41ecae304a4a25230e33255e62675712",
+   "size": 170
+  },
+  "results/results/q05-merged.results.jsonl": {
+   "sha256": "7c6d99d110350f799cda5ca0e13289d8a0f3eecf647047473f2c12716a4e69e2",
+   "size": 7889
+  },
+  "results/results/q05-merged.score.json": {
+   "sha256": "2d22d5f5a1797303582acc87fceb9604963f65f7b4ae9d6308cce5390b172040",
+   "size": 168
+  },
+  "results/summary.txt": {
+   "sha256": "98caa8f9ba40219c5c0bb263ccd7221652a5315db14e76099f167e9a4c668127",
+   "size": 391
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8012e2323107f7c578fb5950b010d3543e764e8aca1388f6232f7a7fab6c0885",
+  "run_id": "2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a"
+ },
+ "run": {
+  "area": "lcb-nxdb49-quick-model",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T08:45:35Z",
+  "commit": "186a3aa849c37e1d48bcf162f484357665574f58",
+  "count_unit": "",
+  "date_utc": "2026-12-22T08:45:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 79,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NXDB-49-1 cloud smoke: store merge of Qwen2.5 0.5B base + Instruct vs Instruct, LCB v6 easy 40",
+  "verdict": "partial",
+  "verdict_reason": "0.5B is at the LCB floor; the merge rambles to the token limit. The PC run at 1.5B is the real measurement (PC-NXDB-49-1)."
+ },
+ "schema": 1
+}

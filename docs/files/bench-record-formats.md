@@ -30,6 +30,20 @@ the signing domain.
 | `usage` | object, optional | speed and usage facts (NBS-12), signed with the record, never scored: `wall_ms` 1..30 days in ms, `prompt_tokens` and `completion_tokens` ≤ 10^12, optional `first_token_ms_p50` ≤ 30 days, optional `peak_memory_mib` 1..64 TiB; unknown keys refused |
 | `sig` | object | hybrid signature |
 
+## `nexus-bench-host-v1` (host card: a node's own results on its hardware; NBS-43)
+
+Written by `nexus-bench host sign`, read by `nexus-bench host check`. Canonical JSON, signed like a result record.
+
+| Field | Type | Rule |
+|---|---|---|
+| `format` | string | `nexus-bench-host-v1` |
+| `node_key` | 64 hex | The provider's Ed25519 key; the card must be signed by it |
+| `model_cid` | CID | The one model the card is about |
+| `hardware` | id, up to 48 characters | Same coarse class as in the results; never a host name or serial number |
+| `results` | 1 to 64 CIDs | The node's own result records, sorted, no repeats |
+| `issued_at`, `expires_at` | UTC time | At most 30 days apart |
+| `sig` | object | Ed25519, optionally with ML-DSA-65 |
+
 ## `nexus-bench-import-v1` (written by an importer for a published number)
 
 | Field | Type | Rule |
@@ -250,7 +264,8 @@ stays on the judge's machine, owner-only.
 `"NEXUS-BENCH-IMPORT-REVIEWS-V1\n" + list` with the master's hub authority key. `digest` = SHA-256 (hex) of an import
 record's canonical bytes. Reasons: `wrong_model`, `wrong_version`, `wrong_benchmark`, `wrong_config`, `wrong_value`,
 `bad_source`, `duplicate`, `other`. A digest in both lists, an unknown reason or field, or a non-canonical list is
-refused. At most 4 MiB.
+refused. At most 4 MiB. Any reviewer key can sign a list in this format; which keys count is each client's choice
+([bench-review-trust](bench-review-trust.md), NBS-37).
 
 ## `crates/nexus-bench/data/pack-licences-v1.json` (licence gate, compiled in)
 

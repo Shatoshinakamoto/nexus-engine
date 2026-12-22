@@ -1,0 +1,5 @@
+minimum 0.75: two peers on different hardware; hidden bad run and low score refused
+--confident: 80 of 100 does not prove 0.75
+--confirmed: admitted peers on other hardware confirm accuracy; a disagreeing one does not
+foreign result and changed card refused
+PASS: nbs_host_check

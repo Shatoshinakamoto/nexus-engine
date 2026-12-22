@@ -1092,6 +1092,37 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Fork branch",
         ),
+        "sharePack" => {
+            // SECURITY: the folder comes from the page, so the person sees exactly which one before it is read (CWE-451).
+            let review = b.get("dry_run") == Some(&Value::Bool(true));
+            req(
+                act,
+                body,
+                quote_value(nullish_or(b.get("name"), Some(&s("package"))), 80),
+                if review { "Check this folder for publishing?".into() } else { "Sign this folder as a community package?".into() },
+                vec![
+                    format!("Folder: {}", quote_value(nullish_or(b.get("source"), Some(&empty)), FULL)),
+                    if review {
+                        "NEXUS reads its files and lists secrets and personal details it would remove. Nothing is written or sent.".into()
+                    } else {
+                        "NEXUS makes a cleaned, signed copy on this computer. Your folder is not changed and nothing is sent until you choose Seed.".into()
+                    },
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                if review { "Check folder" } else { "Sign package" },
+            )
+        }
+        "shareIpfsPin" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("package"), Some(&s("package"))), 80),
+            "Publish this package on public IPFS?".into(),
+            vec![
+                "Asks your pinning service or your own IPFS node to host it. Anyone can then download it, and public copies cannot be taken back.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Publish on IPFS",
+        ),
         _ => req(
             act,
             body,

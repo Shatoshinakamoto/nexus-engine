@@ -946,6 +946,29 @@ export function createMockBridge(): Bridge {
         return ok({ ok: true, running: false, peers: [] });
       case "shareStatus":
         return ok({ ok: true, running: false, last: null });
+      case "sharePack": {
+        // Demo answers for the publish wizard: made-up findings, nothing is read or written.
+        const p = (body ?? {}) as { name?: string; version?: string; dry_run?: boolean; apply_redaction?: boolean };
+        const pkg = `${String(p.name).slice(0, 64)}-${String(p.version).slice(0, 20)}`;
+        if (p.dry_run)
+          return ok({
+            ok: true,
+            package: pkg,
+            review: {
+              dry_run: true,
+              files: [{ path: "SKILL.md", bytes: 2048 }, { path: "notes.txt", bytes: 512 }],
+              bytes: 2560,
+              contains_scripts: false,
+              redaction: {
+                removed: 2,
+                files: [{ path: "notes.txt", removed: 2, findings: [{ line: 3, rule: "token" }, { line: 9, rule: "email" }] }],
+                not_scanned: [],
+              },
+            },
+          });
+        if (!p.apply_redaction) return { ok: false, error: "secrets_found:2:notes.txt", status: 422, code: "E_UPSTREAM" };
+        return ok({ ok: true, package: pkg, packed: { manifest_cid: "bafkreifcf7j3ayrohui6g62ge63t2yoj4jvjoiofsjeqr7f5c27pmauxmq", redacted: 2 } });
+      }
       case "shareSearch":
         return ok({ ok: true, running: false, listings: [] });
       case "swarmSettingsGet":
@@ -961,6 +984,8 @@ export function createMockBridge(): Bridge {
             share_nxn: true,
             share_nxu: false,
             share_diag: false,
+            share_community: false,
+            share_ipfs: false,
             inference: { enabled: false, peers: "trusted" },
             training: { enabled: false, peers: "trusted" },
             stun_servers: [],
@@ -981,6 +1006,9 @@ export function createMockBridge(): Bridge {
       case "shareFetch":
       case "shareManifest":
       case "shareList":
+      case "shareIpfsStatus":
+      case "shareIpfsFetch":
+      case "shareIpfsPin":
       case "slicesPlan":
       case "sliceRunStart":
       case "sliceFuseStart":

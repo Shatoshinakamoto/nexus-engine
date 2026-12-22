@@ -15,6 +15,56 @@
 - **What changed:** the native-family parser now also recognises `<tool_call name="fn" arguments={..}>` / `arguments="{..}"`; the arguments value is parsed via serde_json's streaming reader so nested braces/quotes are handled exactly and the closing `>` inside a JSON string cannot mis-terminate the tag.
 - **Why it is secure now:** the new path reuses the existing allow-list/schema validation; no call reaches a caller unless its name is declared and its arguments parse as a JSON object. A bare `<tool_call name="...">` for an undeclared tool is returned as assistant content, not executed.
 - **Verification:** `cargo test -p nexus-runtime --lib tool_calls::` 9/9 (incl. `extracts_attribute_form_tool_call_tag`, which asserts the rogue undeclared-tool case stays content); `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt -- --check` before push.
+## 2026-12-22 — Video loop look-ahead plate keeps its work and reads bounded (OGEC-9c)
+- **Type:** hardening (quality fix in a development prototype; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-400 (bounded work), CWE-125 (no read outside a frame), CWE-20 (setting range).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-runtime/src/ogec_video.rs`, `examples/ogec_video_loop.rs`, `tests/real/runtime/ogec_video_measure.py`. No new dependencies. CPU only, no GPU work.
+- **What changed:** uncovered background is taken from one whole-frame painting per look-ahead window instead of small boxes.
+- **Why it is secure now:** `plate_window` is refused above 64 by `VideoSpec::validate`; at most one extra whole-frame refine per window; the plate is indexed only after an explicit inside-the-frame check; the area search visits each pixel once. No pixels or prompts are logged.
+- **Verification:** 5 unit tests of `ogec_video` (one new, including the out-of-range setting) and the measured clips: [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). Dependency scan not re-run: no dependency was added or changed.
+## 2026-12-22 — NXDB-49 test helpers read downloaded model files with checked bounds
+- **Type:** hardening (new research scripts and tests; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-20 / CWE-125 (GGUF header counts, string lengths and tensor offsets capped and
+  bounds-checked before reading; safetensors header size capped), CWE-367 / CWE-59 (outputs created exclusively, then
+  renamed), CWE-78 (driver runs tools with argument lists, never a shell), CWE-400 (step count 1..=400).
+- **Severity:** not scored.
+- **Affected:** `scripts/research/nxdb49_st_to_gguf_f16.py`, `scripts/research/nxdb49_quick_model.py`,
+  `crates/nexus-runtime/tests/nxdb49_*_real.rs`, `scripts/real/models.lock.json` (new pinned revisions).
+- **What changed:** new helpers convert and merge public models for the NXDB-49 measurements; model downloads are
+  pinned by revision in the lock file; the distil test stores a page only with guard scores (missing scores refuse);
+  LiveCodeBench grading stays in the Linux `unshare -rn` sandbox (the eval stage refuses elsewhere).
+- **Why it is secure now:** hostile model files fail closed before any out-of-range read (NIST SI-10); pinned
+  revisions keep the inputs reproducible (SSDF PS.3, NIST SP 800-161).
+- **Verification:** HistoryTest runs 2026-12-22_083548Z (pass), 091357Z (pass), 084535Z (partial); gitleaks clean on
+  all three.
+## 2026-12-22 — Secrets could stay in published community packages (CSH-4)
+- **Type:** patch and hardening
+- **CVE / CWE / advisory:** none (found in our own review). CWE-200 / CWE-532 (secrets in published data), CWE-377 (predictable temporary folder), CWE-862 (management key and native confirmation on the pack route), CWE-88 (file names starting with `-` refused).
+- **Severity:** not scored; not known to have been exploited.
+- **Affected:** `crates/nexus-redact/src/lib.rs`, `crates/nexus-share/src/publish.rs`, `src/bin/nexus-share.rs`, `crates/nexus-runtime/src/{share_routes,share_ipfs,swarm_api}.rs`. No new dependencies.
+- **What changed:** more token types are found; text files with unknown extensions are cleaned; a secret in a title, summary, tag or file name stops the publish; the report and the review name line and kind without showing the secret; `verify` uses a private random folder. New switch `share_ipfs`, off by default.
+- **Why it is secure now:** a person sees every finding before signing and must accept the cleaned copy (NIST SI-12, SC-28 intent). Not covered: secrets without a known shape, and binary files, which the review lists as not scanned. Packages signed before this change keep their old cleaning. Formal compliance needs an assessment.
+- **Verification:** unit, real-runtime and browser checks: [2026-12-22_090906Z_share_feb0ec3](../HistoryTest/runs/2026-12-22_090906Z_share_feb0ec3/RUN.md).
+
+## 2026-12-22 — Peers chosen by benchmark score must prove it (NBS-43/44)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none. CWE-347 (card signed by the node key it names), CWE-345 (newest known result counts, foreign results refused, confirmation only from admitted keys), CWE-613 (cards at most 30 days), CWE-20 / CWE-400 (shape checks and caps), CWE-636 (every doubt refuses the peer).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/host.rs` (new), `bin/nexus-bench.rs`, `decentral.rs` (time helper). No new dependencies.
+- **What changed:** a caller can require a minimum score on a named benchmark, with interval and confirmation rules.
+- **Why it is secure now:** a peer can't use another node's results or hide a known worse run. Not covered: a peer that later serves another model, or an admitted peer that copies published item scores. Formal compliance needs an assessment.
+- **Verification:** 88 crate tests and the gate passed; [unit](../HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/RUN.md), [gate](../HistoryTest/runs/2026-12-22_080516Z_bench_ded80c0/RUN.md).
+
+## 2026-12-22 — No single key decides which imported benchmark scores count (NBS-37)
+- **Type:** hardening (new opt-in feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-347 (lists verified against client-pinned keys only), CWE-345 (one vote per key, newest list only, repeated keys refused), CWE-636 (rejection first, bad lists and unreachable quorums stop the run), CWE-20 / CWE-400 (strict JSON; 64 KiB trust file, 32 reviewers, 64 lists of 4 MiB), CWE-59 (links refused), CWE-117 (printable ASCII names).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/review_trust.rs` (new), `review.rs` (parsing split into steps, same checks and error codes), `bin/nexus-bench.rs`. No new dependencies.
+- **What changed:** `--reviews-trust` judges several reviewers' signed lists by the client's own keys and quorums. Before, one pinned key decided alone; that mode still exists and is unchanged.
+- **Why it is secure now:** with quorums of 2 or more, one stolen or dishonest reviewer key can neither admit nor block a score. Not covered: several keys held by one person; withheld or outdated lists (shown, not provable); key expiry and revocation; a trusted reviewer who signs a malformed list stops the run until that file is left out; without `--reviewed-only`, unreviewed and disputed imports still count. Formal compliance needs an assessment.
+- **Verification:** 79 crate tests, the gate and the NBS-23 gate passed: [unit](../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md), [gate](../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md), [old flags](../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md). `cargo clippy -p nexus-bench --all-targets -- -D warnings` clean.
+
 
 ## 2026-12-21 - Site-learning refresh cap counts the current generation (SL-PC-6)
 - **Type:** patch

@@ -3744,6 +3744,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/swarm/share/list",
             post(crate::share_routes::handle_list),
         )
+        // CSH-10 publish wizard: review and pack a local folder (management token; nothing leaves the computer).
+        .route(
+            "/v1/nexus/swarm/share/pack",
+            post(crate::share_routes::handle_pack),
+        )
         // CSH-20/21: optional public IPFS (off unless NEXUS_SHARE_IPFS=on; refused under Offline Mode).
         .route(
             "/v1/nexus/swarm/share/ipfs/status",
@@ -14315,6 +14320,7 @@ mod tests {
             "/v1/nexus/swarm/share/seed",
             "/v1/nexus/swarm/share/fetch",
             "/v1/nexus/swarm/share/list",
+            "/v1/nexus/swarm/share/pack",
             "/v1/nexus/swarm/share/ipfs/fetch",
             "/v1/nexus/swarm/share/ipfs/pin",
         ] {

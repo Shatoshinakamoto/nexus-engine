@@ -23,11 +23,9 @@
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use ring::rand::SystemRandom;
 use ring::signature::Ed25519KeyPair;
 
 use nexus_pq_sign::hybrid::Policy;
-use nexus_pq_sign::key_file;
 use nexus_pq_sign::mldsa::{key_path_beside, PqSigningKey};
 use nexus_share::blocks::DiskBlocks;
 use nexus_share::exchange::{fetch_from, serve, Access, BlockPeer, FetchLimits};
@@ -41,7 +39,9 @@ use nexus_share::manifest::verify_bytes;
 use nexus_share::manifest::Manifest;
 use nexus_share::preview::preview;
 use nexus_share::publish::now_utc;
-use nexus_share::publish::{export_car, install, stage, PackOptions};
+use nexus_share::publish::{
+    install, load_publisher_key, pack, private_temp_dir, review, PackOptions,
+};
 use nexus_share::snapshot;
 use nexus_share::unixfs::{add_dir, add_file, NullSink};
 use nexus_share::vote::{tally, Vote};
@@ -52,6 +52,9 @@ const USAGE: &str = "usage:
                    --licence SPDX --key-dir DIR [--pq] [--category C]... [--tag T]... [--readme PATH]
                    [--apply-redaction] [--keep-staged] [--mature] [--parent CID]
                    [--pointer-only --source-url URL]...
+  nexus-share pack SRC --dry-run --kind KIND --name NAME --version X.Y.Z --title TEXT --summary TEXT
+                   --licence SPDX [same options]   (shows what would be removed; writes and signs nothing)
+  nexus-share --version
   nexus-share verify DIR [--require-pq]
   nexus-share install DIR --to NEWDIR [--require-pq] [--max-bytes N]
   nexus-share inspect-lora PATH
@@ -104,6 +107,7 @@ const SWITCHES: &[&str] = &[
     "--pq-only",
     "--latest",
     "--keep-staged",
+    "--dry-run",
     "--bench-verified",
     "--works",
     "--broken",
@@ -156,32 +160,9 @@ fn print_json(v: &serde_json::Value) {
     println!("{}", serde_json::to_string_pretty(v).unwrap_or_default());
 }
 
-/// Loads the publisher's Ed25519 key from `<dir>/share-ed25519.pk8`, creating it owner-only on first use.
+/// Loads the publisher's Ed25519 key, creating it owner-only on first use ([`load_publisher_key`]).
 fn load_key(dir: &Path) -> Ed25519KeyPair {
-    let existed = dir.exists();
-    std::fs::create_dir_all(dir).unwrap_or_else(|_| fail("key-folder"));
-    key_file::lock_new_dir(dir, existed).unwrap_or_else(|e| fail(&e));
-    let path = dir.join("share-ed25519.pk8");
-    match std::fs::symlink_metadata(&path) {
-        Ok(m) => {
-            // SECURITY: a small regular file that only this account can read (CWE-59, CWE-732).
-            if !m.is_file() || m.len() > 4096 {
-                fail("key-unreadable");
-            }
-            key_file::check_private(&path).unwrap_or_else(|e| fail(&e));
-            let b = std::fs::read(&path).unwrap_or_else(|_| fail("key-unreadable"));
-            Ed25519KeyPair::from_pkcs8(&b).unwrap_or_else(|_| fail("key-malformed"))
-        }
-        Err(_) => {
-            let pk = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new())
-                .unwrap_or_else(|_| fail("key-generation"));
-            let mut f = key_file::create_private(&path).unwrap_or_else(|e| fail(&e));
-            f.write_all(pk.as_ref())
-                .unwrap_or_else(|_| fail("key-write-failed"));
-            f.sync_all().unwrap_or_else(|_| fail("key-write-failed"));
-            Ed25519KeyPair::from_pkcs8(pk.as_ref()).unwrap_or_else(|_| fail("key-malformed"))
-        }
-    }
+    load_publisher_key(dir).unwrap_or_else(|e| fail(&e))
 }
 
 fn policy(a: &Args) -> Policy {
@@ -285,6 +266,10 @@ fn main() {
     let Some(cmd) = raw.first().cloned() else {
         usage()
     };
+    if cmd == "--version" {
+        println!("nexus-share {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     let a = Args::parse(raw[1..].to_vec());
     match cmd.as_str() {
         "cid" => {
@@ -303,10 +288,6 @@ fn main() {
         }
         "pack" => {
             let src = PathBuf::from(a.pos.first().unwrap_or_else(|| usage()));
-            let out = PathBuf::from(a.req("--out"));
-            if out.exists() {
-                fail("out_exists");
-            }
             let kind = Kind::parse(&a.req("--kind")).unwrap_or_else(|| fail("bad_kind"));
             let o = PackOptions {
                 kind,
@@ -323,49 +304,33 @@ fn main() {
                 pointer_only: a.has("--pointer-only"),
                 source_urls: a.many("--source-url"),
                 mature: a.has("--mature"),
-                apply_redaction: a.has("--apply-redaction"),
+                apply_redaction: a.has("--apply-redaction") || a.has("--dry-run"),
                 created_at: String::new(),
             };
+            if a.has("--dry-run") {
+                print_json(&review(&src, &o).unwrap_or_else(|e| fail(&e)));
+                return;
+            }
+            let out = PathBuf::from(a.req("--out"));
+            if out.exists() {
+                fail("out_exists");
+            }
             let key_dir = PathBuf::from(a.req("--key-dir"));
-            let key = load_key(&key_dir);
-            let pq = a.has("--pq").then(|| {
-                PqSigningKey::load_or_create_at(&key_path_beside(
-                    &key_dir.join("share-ed25519.pk8"),
-                ))
-                .unwrap_or_else(|e| fail(&e))
-            });
-            std::fs::create_dir_all(&out).unwrap_or_else(|_| fail("write_failed"));
-            let staging = out.join("content");
-            let mut s = stage(&src, &staging, &o).unwrap_or_else(|e| {
-                let _ = std::fs::remove_dir_all(&out);
-                fail(&e)
-            });
-            let bytes = s
-                .manifest
-                .sign(&key, pq.as_ref())
-                .unwrap_or_else(|e| fail(&e));
-            std::fs::write(out.join("manifest.json"), &bytes)
-                .unwrap_or_else(|_| fail("write_failed"));
-            std::fs::write(out.join("redaction-report.json"), &s.report_json)
-                .unwrap_or_else(|_| fail("write_failed"));
-            export_car(&staging, &s.root, &out.join("content.car")).unwrap_or_else(|e| fail(&e));
-            let v = verify_bytes(&bytes, Policy::default()).unwrap_or_else(|e| fail(&e));
             // The staged copy is unsigned working data; only manifest.json + content.car are the package. Keep it
             // only when asked (to review a redacted copy), so nobody mistakes it for verified content (PC finding
             // CSH-PC-1, 2026-12-21).
             let keep = a.has("--keep-staged");
-            if !keep {
-                std::fs::remove_dir_all(&staging).unwrap_or_else(|_| fail("write_failed"));
-            }
+            let r =
+                pack(&src, &out, &o, &key_dir, a.has("--pq"), keep).unwrap_or_else(|e| fail(&e));
             print_json(&serde_json::json!({
-                "manifest_cid": v.manifest_cid.to_string(),
-                "root_cid": s.root.to_string(),
-                "publisher_key": v.publisher_key,
-                "hybrid": v.pq_key_id.is_some(),
-                "files": s.manifest.files.len(),
-                "redacted": s.report.removed,
-                "contains_scripts": s.manifest.labels.contains_scripts,
-                "staged_copy": keep.then(|| staging.display().to_string()),
+                "manifest_cid": r.manifest_cid,
+                "root_cid": r.root_cid,
+                "publisher_key": r.publisher_key,
+                "hybrid": r.hybrid,
+                "files": r.files,
+                "redacted": r.redacted,
+                "contains_scripts": r.contains_scripts,
+                "staged_copy": keep.then(|| out.join("content").display().to_string()),
             }));
         }
         "verify" | "install" => {
@@ -385,14 +350,17 @@ fn main() {
             let (to, keep) = if cmd == "install" {
                 (PathBuf::from(a.req("--to")), true)
             } else {
-                let t =
-                    std::env::temp_dir().join(format!("nexus-share-verify-{}", std::process::id()));
-                (t, false)
+                // SECURITY: a private folder with an unguessable name in the shared temp folder (CWE-377).
+                let t = private_temp_dir().unwrap_or_else(|e| fail(&e));
+                (t.join("content"), false)
             };
-            let v = install(&mbytes, car, &to, policy(&a), lim).unwrap_or_else(|e| fail(&e));
+            let r = install(&mbytes, car, &to, policy(&a), lim);
             if !keep {
-                let _ = std::fs::remove_dir_all(&to);
+                if let Some(t) = to.parent() {
+                    let _ = std::fs::remove_dir_all(t);
+                }
             }
+            let v = r.unwrap_or_else(|e| fail(&e));
             print_json(&serde_json::json!({
                 "ok": true,
                 "kind": v.manifest.kind.as_str(),
