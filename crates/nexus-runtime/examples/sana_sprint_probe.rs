@@ -52,11 +52,7 @@ fn peak_gib() -> f64 {
         .find_map(|l| l.strip_prefix("VmHWM:"))
         .and_then(|v| v.trim().trim_end_matches(" kB").parse::<u64>().ok());
     let bytes = kib.map_or_else(
-        || {
-            nexus_ollama::big_model::mem_sample()
-                .process_private_peak
-                .unwrap_or(0)
-        },
+        || nexus_ollama::big_model::mem_sample().process_private_peak,
         |k| k * 1024,
     );
     bytes as f64 / f64::from(1u32 << 30)
@@ -71,7 +67,9 @@ fn timed<T>(f: impl FnOnce() -> Result<T, String>) -> Result<(T, f64), String> {
 
 fn paint(args: &[String]) -> Result<(), String> {
     let [dir, width, height, steps, seed, prompt, file @ ..] = args else {
-        return Err("paint <dir> <width> <height> <steps> <seed> <prompt 0..3> [new-file.png]".into());
+        return Err(
+            "paint <dir> <width> <height> <steps> <seed> <prompt 0..3> [new-file.png]".into(),
+        );
     };
     let number = |s: &String| s.parse::<u32>().map_err(|_| "a number was expected");
     let request = SanaRequest {
@@ -93,9 +91,8 @@ fn paint(args: &[String]) -> Result<(), String> {
     let peak_load = peak_gib();
     let (states, text_s) = timed(|| text.encode(request.prompt))?;
     let mut noise = Noise::new(request.seed, request.width, request.height);
-    let (latents, denoise_s) = timed(|| {
-        denoiser.run(&states, request.steps, request.guidance, || noise.take())
-    })?;
+    let (latents, denoise_s) =
+        timed(|| denoiser.run(&states, request.steps, request.guidance, || noise.take()))?;
     let (pixels, decode_s) = timed(|| decoder.run(&latents))?;
     if let Some(file) = file.first() {
         let png = encode_png_rgb(&pixels, request.width, request.height)?;
@@ -151,7 +148,11 @@ fn compare(args: &[String]) -> Result<(), String> {
     let dir = Path::new(dir);
     let (reference, _) =
         read_safetensors_f32(Path::new(reference), MAX_REFERENCE_BYTES, &Device::Cpu)?;
-    let of = |name: &str| reference.get(name).ok_or(format!("reference has no {name}"));
+    let of = |name: &str| {
+        reference
+            .get(name)
+            .ok_or(format!("reference has no {name}"))
+    };
     let flat = |t: &Tensor| {
         t.flatten_all()
             .and_then(|t| t.to_vec1::<f32>())

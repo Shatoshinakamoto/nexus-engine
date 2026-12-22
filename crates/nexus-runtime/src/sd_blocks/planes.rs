@@ -73,7 +73,13 @@ impl RmsNorm {
     ///
     /// # Panics
     /// When `planes` or `add` does not fit the number of channels: a fault in the calling layer, not in its input.
-    pub(crate) fn finish(&self, planes: &mut [&mut [f32]], at: usize, plane: usize, add: Option<&[f32]>) {
+    pub(crate) fn finish(
+        &self,
+        planes: &mut [&mut [f32]],
+        at: usize,
+        plane: usize,
+        add: Option<&[f32]>,
+    ) {
         assert_eq!(planes.len(), self.weight.len(), "one plane per channel");
         let arch = pulp::Arch::new();
         let pixels = planes.first().map_or(0, |p| p.len());
@@ -87,7 +93,11 @@ impl RmsNorm {
                 add_squares(arch, scale, &p[from..to]);
             }
             one_over_root(arch, scale, share, self.eps);
-            for (ch, (p, (&w, &b))) in planes.iter_mut().zip(self.weight.iter().zip(&self.bias)).enumerate() {
+            for (ch, (p, (&w, &b))) in planes
+                .iter_mut()
+                .zip(self.weight.iter().zip(&self.bias))
+                .enumerate()
+            {
                 let p = &mut p[from..to];
                 match add {
                     Some(a) => {
@@ -262,7 +272,10 @@ impl GatedDepthwise {
     pub fn forward(&self, x: &Tensor) -> Result<Tensor> {
         let (c, h, w) = one(x)?;
         if c != self.bias.len() {
-            bail!("gated depthwise input has {c} channels, wanted {}", self.bias.len());
+            bail!(
+                "gated depthwise input has {c} channels, wanted {}",
+                self.bias.len()
+            );
         }
         let (half, plane) = (c / 2, h * w);
         let arch = pulp::Arch::new();
@@ -274,7 +287,14 @@ impl GatedDepthwise {
                 |(src, a, b), (ch, o)| {
                     for (part, ch) in [(&mut *a, ch), (&mut *b, half + ch)] {
                         padded(&x[ch * plane..(ch + 1) * plane], w, 1, src);
-                        depthwise(arch, part, src, w, &self.kernel[9 * ch..9 * ch + 9], self.bias[ch]);
+                        depthwise(
+                            arch,
+                            part,
+                            src,
+                            w,
+                            &self.kernel[9 * ch..9 * ch + 9],
+                            self.bias[ch],
+                        );
                     }
                     gate(arch, o, a, b);
                 },
@@ -306,7 +326,11 @@ impl Separable {
             || c == 0
             || !c.is_multiple_of(group)
         {
-            bail!("separable weights {:?} and {:?}", depth.dims(), point.dims());
+            bail!(
+                "separable weights {:?} and {:?}",
+                depth.dims(),
+                point.dims()
+            );
         }
         Ok(Self {
             depth: values(depth, mul(&[c, 25])?)?,
@@ -337,7 +361,18 @@ impl Separable {
                         depthwise(arch, m, src, w, &self.depth[25 * ch..25 * ch + 25], 0.0);
                     }
                     let k = &self.point[at * g * g..(at + 1) * g * g];
-                    gemm_f32((g, plane, g), o, (0, plane), false, k, (0, g, 1), mid, (0, plane, 1), 1.0, false);
+                    gemm_f32(
+                        (g, plane, g),
+                        o,
+                        (0, plane),
+                        false,
+                        k,
+                        (0, g, 1),
+                        mid,
+                        (0, plane, 1),
+                        1.0,
+                        false,
+                    );
                 },
             );
         })?;
@@ -363,7 +398,11 @@ fn linear_head(
     let mut sums = vec![0f32; dim];
     let positive = |from: usize, n: usize, x: &[f32], pos: &mut [f32]| {
         for (d, p) in pos.chunks_mut(BLOCK).enumerate() {
-            relu(arch, &mut p[..n], &x[d * plane + from..d * plane + from + n]);
+            relu(
+                arch,
+                &mut p[..n],
+                &x[d * plane + from..d * plane + from + n],
+            );
         }
     };
     for from in (0..plane).step_by(BLOCK) {
@@ -372,16 +411,53 @@ fn linear_head(
         for (sum, p) in sums.iter_mut().zip(pos.chunks(BLOCK)) {
             *sum += p[..n].iter().sum::<f32>();
         }
-        gemm_f32((dim, dim, n), &mut scores, (0, dim), true, v, (from, plane, 1), pos, (0, 1, BLOCK), 1.0, false);
+        gemm_f32(
+            (dim, dim, n),
+            &mut scores,
+            (0, dim),
+            true,
+            v,
+            (from, plane, 1),
+            pos,
+            (0, 1, BLOCK),
+            1.0,
+            false,
+        );
     }
     for from in (0..plane).step_by(BLOCK) {
         let n = BLOCK.min(plane - from);
         positive(from, n, q, pos);
-        gemm_f32((dim, n, dim), o, (from, plane), false, &scores, (0, dim, 1), pos, (0, BLOCK, 1), 1.0, false);
-        gemm_f32((1, n, dim), norm, (0, BLOCK), false, &sums, (0, dim, 1), pos, (0, BLOCK, 1), 1.0, false);
+        gemm_f32(
+            (dim, n, dim),
+            o,
+            (from, plane),
+            false,
+            &scores,
+            (0, dim, 1),
+            pos,
+            (0, BLOCK, 1),
+            1.0,
+            false,
+        );
+        gemm_f32(
+            (1, n, dim),
+            norm,
+            (0, BLOCK),
+            false,
+            &sums,
+            (0, dim, 1),
+            pos,
+            (0, BLOCK, 1),
+            1.0,
+            false,
+        );
         norm[..n].iter_mut().for_each(|v| *v = 1.0 / (*v + TINY));
         for d in 0..dim {
-            times(arch, &mut o[d * plane + from..d * plane + from + n], &norm[..n]);
+            times(
+                arch,
+                &mut o[d * plane + from..d * plane + from + n],
+                &norm[..n],
+            );
         }
     }
 }
@@ -412,14 +488,16 @@ pub fn linear_attention(inputs: &[&Tensor], dim: usize) -> Result<Tensor> {
         let (part, after) = rest.split_at_mut(x.elem_count() / 3);
         rest = after;
         with_f32(x, |x| {
-            part.par_chunks_mut(dim * plane).zip(x.par_chunks(run * plane)).for_each_init(
-                || (vec![0f32; dim * BLOCK], vec![0f32; BLOCK]),
-                |(pos, norm), (o, x)| {
-                    let (q, kv) = x.split_at(dim * plane);
-                    let (k, v) = kv.split_at(dim * plane);
-                    linear_head(arch, [q, k, v], o, (dim, plane), (pos, norm));
-                },
-            );
+            part.par_chunks_mut(dim * plane)
+                .zip(x.par_chunks(run * plane))
+                .for_each_init(
+                    || (vec![0f32; dim * BLOCK], vec![0f32; BLOCK]),
+                    |(pos, norm), (o, x)| {
+                        let (q, kv) = x.split_at(dim * plane);
+                        let (k, v) = kv.split_at(dim * plane);
+                        linear_head(arch, [q, k, v], o, (dim, plane), (pos, norm));
+                    },
+                );
         })?;
     }
     Tensor::from_vec(out, (1, channels, h, w), first.device())
@@ -432,7 +510,10 @@ pub fn linear_attention(inputs: &[&Tensor], dim: usize) -> Result<Tensor> {
 pub fn linear_attention_grouped(qkv: &Tensor, dim: usize) -> Result<Tensor> {
     let (c, h, w) = one(qkv)?;
     if dim == 0 || !c.is_multiple_of(mul(&[3, dim])?) {
-        bail!("linear attention input {:?} with heads of {dim}", qkv.dims());
+        bail!(
+            "linear attention input {:?} with heads of {dim}",
+            qkv.dims()
+        );
     }
     let (plane, arch) = (mul(&[h, w])?, pulp::Arch::new());
     let mut out = vec![0f32; mul(&[c / 3, plane])?];
@@ -443,7 +524,13 @@ pub fn linear_attention_grouped(qkv: &Tensor, dim: usize) -> Result<Tensor> {
             || (vec![0f32; dim * BLOCK], vec![0f32; BLOCK]),
             |(pos, norm), (i, o)| {
                 let at = i * dim * plane..(i + 1) * dim * plane;
-                linear_head(arch, [&q[at.clone()], &k[at.clone()], &v[at]], o, (dim, plane), (pos, norm));
+                linear_head(
+                    arch,
+                    [&q[at.clone()], &k[at.clone()], &v[at]],
+                    o,
+                    (dim, plane),
+                    (pos, norm),
+                );
             },
         );
     })?;
@@ -504,14 +591,38 @@ impl Context {
                         let n = PIXELS.min(plane - from);
                         // One row per token, one column per pixel: the softmax runs down the rows, a whole row of
                         // pixels at a time.
-                        gemm_f32((t, n, dim), scores, (0, PIXELS), false, k, (0, 1, t), q, (from, plane, 1), share, false);
+                        gemm_f32(
+                            (t, n, dim),
+                            scores,
+                            (0, PIXELS),
+                            false,
+                            k,
+                            (0, 1, t),
+                            q,
+                            (from, plane, 1),
+                            share,
+                            false,
+                        );
                         line.fill(f32::NEG_INFINITY);
                         scores.chunks(PIXELS).for_each(|s| largest(arch, line, s));
                         let mut sum = [0f32; PIXELS];
-                        scores.chunks_mut(PIXELS).for_each(|s| exp_and_sum(arch, s, line, &mut sum));
+                        scores
+                            .chunks_mut(PIXELS)
+                            .for_each(|s| exp_and_sum(arch, s, line, &mut sum));
                         sum.iter_mut().for_each(|s| *s = 1.0 / *s);
                         scores.chunks_mut(PIXELS).for_each(|s| times(arch, s, &sum));
-                        gemm_f32((dim, n, t), o, (from, plane), false, v, (0, t, 1), scores, (0, PIXELS, 1), 1.0, false);
+                        gemm_f32(
+                            (dim, n, t),
+                            o,
+                            (from, plane),
+                            false,
+                            v,
+                            (0, t, 1),
+                            scores,
+                            (0, PIXELS, 1),
+                            1.0,
+                            false,
+                        );
                     }
                 },
             );
@@ -548,7 +659,11 @@ wide! {
 pub fn modulated_norm(x: &Tensor, scale: &[f32], shift: &[f32], eps: f32) -> Result<Tensor> {
     let (c, h, w) = one(x)?;
     if c == 0 || scale.len() != c || shift.len() != c {
-        bail!("modulated norm of {c} channels with {} and {} values", scale.len(), shift.len());
+        bail!(
+            "modulated norm of {c} channels with {} and {} values",
+            scale.len(),
+            shift.len()
+        );
     }
     let (plane, arch) = (mul(&[h, w])?, pulp::Arch::new());
     let mut out = vec![0f32; mul(&[c, plane])?];
@@ -601,7 +716,13 @@ wide! {
 
 /// A finishing step for a convolution: every channel times its `gate`, plus the same pixels of `residual`
 /// (`[c, plane]`). `gate` of `None` is one.
-pub(crate) fn gated_residual(planes: &mut [&mut [f32]], at: usize, plane: usize, gate: Option<&[f32]>, residual: &[f32]) {
+pub(crate) fn gated_residual(
+    planes: &mut [&mut [f32]],
+    at: usize,
+    plane: usize,
+    gate: Option<&[f32]>,
+    residual: &[f32],
+) {
     let arch = pulp::Arch::new();
     for (ch, p) in planes.iter_mut().enumerate() {
         let r = &residual[ch * plane + at..];

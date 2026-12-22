@@ -27,9 +27,7 @@ use rayon::prelude::*;
 use super::weights::Weights;
 use crate::sd_blocks::conv::{split_rows, Conv};
 use crate::sd_blocks::fast::with_f32;
-use crate::sd_blocks::planes::{
-    linear_attention, silu_finish, GatedDepthwise, RmsNorm, Separable,
-};
+use crate::sd_blocks::planes::{linear_attention, silu_finish, GatedDepthwise, RmsNorm, Separable};
 
 /// Channels of a latent pixel.
 pub const LATENT: usize = 32;

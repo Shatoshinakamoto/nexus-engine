@@ -162,12 +162,24 @@ impl Block {
                 value: ws.linear(&format!("{text}.to_v"), square, true)?,
                 out: ws.linear(&format!("{text}.to_out.0"), square, true)?,
             },
-            up: ws.conv(&format!("{ff}.conv_inverted"), (width, hidden), 1, true, false)?,
+            up: ws.conv(
+                &format!("{ff}.conv_inverted"),
+                (width, hidden),
+                1,
+                true,
+                false,
+            )?,
             gate: GatedDepthwise::new(
                 &ws.take(&format!("{ff}.conv_depth.weight"), &[hidden, 1, 3, 3])?,
                 &ws.take(&format!("{ff}.conv_depth.bias"), &[hidden])?,
             )?,
-            down: ws.conv(&format!("{ff}.conv_point"), (hidden / 2, width), 1, false, false)?,
+            down: ws.conv(
+                &format!("{ff}.conv_point"),
+                (hidden / 2, width),
+                1,
+                false,
+                false,
+            )?,
             table: ws.values(&format!("{name}.scale_shift_table"), &[6, width])?,
         })
     }
@@ -271,7 +283,11 @@ impl Transformer {
             step: Embedding::new(&mut ws, "time_embed.timestep_embedder", width)?,
             guidance: Embedding::new(&mut ws, "time_embed.guidance_embedder", width)?,
             rows: ws.linear("time_embed.linear", (width, 6 * width), true)?,
-            text_in: ws.linear("caption_projection.linear_1", (spec.text_width, width), true)?,
+            text_in: ws.linear(
+                "caption_projection.linear_1",
+                (spec.text_width, width),
+                true,
+            )?,
             text_out: ws.linear("caption_projection.linear_2", (width, width), true)?,
             text_norm: ws.rms("caption_norm", width, false)?,
             blocks,
@@ -359,7 +375,12 @@ mod tests {
         let spec = Spec::from_config(&config()).unwrap();
         assert_eq!(
             spec,
-            Spec { width: 1152, layers: 28, text_heads: 16, text_width: 2304 }
+            Spec {
+                width: 1152,
+                layers: 28,
+                text_heads: 16,
+                text_width: 2304
+            }
         );
     }
 

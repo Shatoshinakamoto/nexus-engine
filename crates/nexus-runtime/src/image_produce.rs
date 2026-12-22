@@ -106,9 +106,12 @@ fn sana_serves(req: &ImageRequest) -> bool {
 
 /// LTX-E31: limits of the Sana-Sprint backend, as a named refusal or `None` (CWE-20, CWE-400).
 pub fn check_limits_sana(req: &ImageRequest) -> Option<String> {
-    use crate::image_diffusion_sana as sana;
     // SECURITY: what the model can't do is refused by name, never left out in silence.
-    if req.negative.as_deref().is_some_and(|n| !n.trim().is_empty()) {
+    if req
+        .negative
+        .as_deref()
+        .is_some_and(|n| !n.trim().is_empty())
+    {
         return Some("negative-prompt-unsupported-by-sana-backend".into());
     }
     if req.sampler.is_some() {
@@ -425,10 +428,12 @@ async fn run(
     // SECURITY: each backend's own limits are checked before any consent, gate or model work (CWE-20, CWE-400).
     // SECURITY: a preview the backend cannot make is refused, never silently
     // turned into a full decode (CWE-20, honest refusal).
-    if req.preview && matches!(
-        backend,
-        Backend::MultiStep(_) | Backend::Sdxl(_) | Backend::Sana(_)
-    ) {
+    if req.preview
+        && matches!(
+            backend,
+            Backend::MultiStep(_) | Backend::Sdxl(_) | Backend::Sana(_)
+        )
+    {
         return Err((StatusCode::BAD_REQUEST, "preview-needs-sd-turbo".into()));
     }
     // SECURITY: adapters are merged only into the multi-step SD 2 backend; any other backend refuses them rather
@@ -615,13 +620,11 @@ async fn run(
     let st = state.clone();
     let (prompt, w, h, strength) = (req.prompt.clone(), req.width, req.height, req.strength);
     let negative = req.negative.clone().unwrap_or_default();
-    let guidance = req
-        .guidance
-        .unwrap_or(match backend {
-            Backend::Sdxl(_) => SDXL_DEFAULT_GUIDANCE,
-            Backend::Sana(_) => crate::image_diffusion_sana::DEFAULT_GUIDANCE,
-            _ => MULTISTEP_DEFAULT_GUIDANCE,
-        });
+    let guidance = req.guidance.unwrap_or(match backend {
+        Backend::Sdxl(_) => SDXL_DEFAULT_GUIDANCE,
+        Backend::Sana(_) => crate::image_diffusion_sana::DEFAULT_GUIDANCE,
+        _ => MULTISTEP_DEFAULT_GUIDANCE,
+    });
     let sdxl_scheduler = sdxl_scheduler_for(req.sampler.as_deref());
     let scheduler = scheduler_for(req.sampler.as_deref());
     let preview = req.preview;
@@ -820,17 +823,17 @@ async fn run(
                     if slot.is_none() {
                         *slot = Some(sana::SanaPipeline::load(&dir)?);
                     }
-                    let out = slot
-                        .as_ref()
-                        .ok_or("engine-missing")?
-                        .generate(&sana::SanaRequest {
-                            prompt: &prompt,
-                            width: w,
-                            height: h,
-                            steps: req_steps.unwrap_or(sana::DEFAULT_STEPS),
-                            guidance,
-                            seed,
-                        })?;
+                    let out =
+                        slot.as_ref()
+                            .ok_or("engine-missing")?
+                            .generate(&sana::SanaRequest {
+                                prompt: &prompt,
+                                width: w,
+                                height: h,
+                                steps: req_steps.unwrap_or(sana::DEFAULT_STEPS),
+                                guidance,
+                                seed,
+                            })?;
                     Ok((out.pixels, out.model_sha256, Vec::new()))
                 }
             }

@@ -86,7 +86,11 @@ impl Weights {
     pub(super) fn qkv(&mut self, block: &str, width: usize) -> Result<Conv> {
         let mut part = |n: &str| self.take(&format!("{block}.{n}.weight"), &[width, width]);
         let all = Tensor::cat(&[part("to_q")?, part("to_k")?, part("to_v")?], 0)?;
-        Conv::new(&all.reshape((3 * width, width, 1, 1))?, None, Layout::Shared)
+        Conv::new(
+            &all.reshape((3 * width, width, 1, 1))?,
+            None,
+            Layout::Shared,
+        )
     }
 
     /// An RMS norm over `channels`.

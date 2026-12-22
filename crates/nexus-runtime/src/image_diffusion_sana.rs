@@ -117,9 +117,8 @@ fn config(dir: &Path, part: &str) -> Result<serde_json::Value, String> {
 /// transformer's config is one the engine implements. Weights are not opened.
 pub fn is_sana_folder(dir: &Path) -> bool {
     // SECURITY: a link could point anywhere (CWE-59).
-    let regular = |f: &str| {
-        std::fs::symlink_metadata(dir.join(f)).is_ok_and(|m| m.file_type().is_file())
-    };
+    let regular =
+        |f: &str| std::fs::symlink_metadata(dir.join(f)).is_ok_and(|m| m.file_type().is_file());
     regular(&format!("transformer/{WEIGHTS}"))
         && regular(&format!("vae/{WEIGHTS}"))
         && regular("vae/config.json")
@@ -235,8 +234,12 @@ impl SanaDecoder {
         let c = config(dir, "vae")?;
         // SECURITY: the architecture is written into the code, so the config must name exactly that one (CWE-20).
         let blocks = serde_json::json!([
-            "ResBlock", "ResBlock", "ResBlock",
-            "EfficientViTBlock", "EfficientViTBlock", "EfficientViTBlock"
+            "ResBlock",
+            "ResBlock",
+            "ResBlock",
+            "EfficientViTBlock",
+            "EfficientViTBlock",
+            "EfficientViTBlock"
         ]);
         let same = c["_class_name"].as_str() == Some("AutoencoderDC")
             && c["latent_channels"].as_u64() == Some(LATENT as u64)
@@ -249,7 +252,9 @@ impl SanaDecoder {
             && c["decoder_act_fns"].as_str() == Some("silu")
             && c["upsample_block_type"].as_str() == Some("interpolate")
             && c["attention_head_dim"].as_u64() == Some(32);
-        let scale = c["scaling_factor"].as_f64().filter(|s| (0.01..=10.0).contains(s));
+        let scale = c["scaling_factor"]
+            .as_f64()
+            .filter(|s| (0.01..=10.0).contains(s));
         let (true, Some(scale)) = (same, scale) else {
             return Err("sana-config-unsupported".into());
         };
@@ -375,17 +380,83 @@ mod tests {
         assert_eq!(request().check(), Ok(()));
         let long = "x".repeat(2001);
         let cases: [(SanaRequest<'_>, &str); 11] = [
-            (SanaRequest { prompt: "  ", ..request() }, "prompt-length"),
-            (SanaRequest { prompt: &long, ..request() }, "prompt-length"),
-            (SanaRequest { width: 1088, ..request() }, "size"),
-            (SanaRequest { height: 192, ..request() }, "size"),
-            (SanaRequest { width: 1000, ..request() }, "size"),
-            (SanaRequest { height: u32::MAX, ..request() }, "size"),
-            (SanaRequest { steps: 0, ..request() }, "steps"),
-            (SanaRequest { steps: 5, ..request() }, "steps"),
-            (SanaRequest { guidance: 0.5, ..request() }, "guidance"),
-            (SanaRequest { guidance: f64::NAN, ..request() }, "guidance"),
-            (SanaRequest { guidance: f64::INFINITY, ..request() }, "guidance"),
+            (
+                SanaRequest {
+                    prompt: "  ",
+                    ..request()
+                },
+                "prompt-length",
+            ),
+            (
+                SanaRequest {
+                    prompt: &long,
+                    ..request()
+                },
+                "prompt-length",
+            ),
+            (
+                SanaRequest {
+                    width: 1088,
+                    ..request()
+                },
+                "size",
+            ),
+            (
+                SanaRequest {
+                    height: 192,
+                    ..request()
+                },
+                "size",
+            ),
+            (
+                SanaRequest {
+                    width: 1000,
+                    ..request()
+                },
+                "size",
+            ),
+            (
+                SanaRequest {
+                    height: u32::MAX,
+                    ..request()
+                },
+                "size",
+            ),
+            (
+                SanaRequest {
+                    steps: 0,
+                    ..request()
+                },
+                "steps",
+            ),
+            (
+                SanaRequest {
+                    steps: 5,
+                    ..request()
+                },
+                "steps",
+            ),
+            (
+                SanaRequest {
+                    guidance: 0.5,
+                    ..request()
+                },
+                "guidance",
+            ),
+            (
+                SanaRequest {
+                    guidance: f64::NAN,
+                    ..request()
+                },
+                "guidance",
+            ),
+            (
+                SanaRequest {
+                    guidance: f64::INFINITY,
+                    ..request()
+                },
+                "guidance",
+            ),
         ];
         for (req, code) in cases {
             assert!(req.check().unwrap_err().starts_with(code), "{req:?}");

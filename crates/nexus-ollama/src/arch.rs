@@ -922,7 +922,9 @@ fn gemma2_safetensors_variant(
             None | Some(serde_json::Value::Null) => Ok(None),
             Some(v) => match v.as_f64() {
                 Some(x) if x.is_finite() && x > 0.0 => Ok(Some(x as f32)),
-                _ => fmt_err(format!("gemma2 config.json: {key} must be a positive number")),
+                _ => fmt_err(format!(
+                    "gemma2 config.json: {key} must be a positive number"
+                )),
             },
         }
     };
@@ -3127,9 +3129,7 @@ pub fn classify_safetensors(
         .and_then(|v| v.as_bool())
         .unwrap_or(!has_output_weight);
     let variant = match cfg {
-        Some(cfg) if gemma2 => {
-            gemma2_safetensors_variant(cfg, hidden_size, head_dim, max_seq_len)?
-        }
+        Some(cfg) if gemma2 => gemma2_safetensors_variant(cfg, hidden_size, head_dim, max_seq_len)?,
         _ if gemma2 => return fmt_err("a gemma2 safetensors model needs its config.json"),
         _ => ArchVariant::default(),
     };

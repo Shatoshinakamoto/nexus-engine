@@ -141,7 +141,12 @@ fn a_hugging_face_gemma_2_converts_to_the_same_model_as_its_gguf() {
             (b.head_dim, b.num_kv_heads, b.tie_word_embeddings)
         );
         let names = |f: &NexusFile| -> Vec<String> {
-            let mut n: Vec<_> = f.manifest().tensors.iter().map(|t| t.name.clone()).collect();
+            let mut n: Vec<_> = f
+                .manifest()
+                .tensors
+                .iter()
+                .map(|t| t.name.clone())
+                .collect();
             n.sort();
             n
         };

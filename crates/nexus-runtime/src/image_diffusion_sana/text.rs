@@ -127,7 +127,11 @@ impl TextEncoder {
             return Err("prompt-length-invalid".into());
         }
         let vocabulary = self.engine.manifest().architecture.vocab_size;
-        let ids = encode(&self.tokenizer, &format!("{INSTRUCTION}{prompt}"), vocabulary)?;
+        let ids = encode(
+            &self.tokenizer,
+            &format!("{INSTRUCTION}{prompt}"),
+            vocabulary,
+        )?;
         // SECURITY: the shared part must be the one the kept state was computed from (CWE-754).
         let Some(own) = ids.strip_prefix(self.start.as_slice()) else {
             return Err("text-encoder-failed".into());

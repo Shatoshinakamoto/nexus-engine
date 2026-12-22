@@ -22,6 +22,7 @@ use candle_core::{Result, Tensor};
 /// Most steps: the model is distilled for 1 to 4.
 pub const MAX_STEPS: u32 = 4;
 /// The first angle, as the authors write it.
+#[allow(clippy::approx_constant)] // the authors' rounded value, 4e-6 above pi / 2, and not pi / 2 itself
 const START: f64 = 1.57080;
 /// The authors' angle between the two steps of a two-step picture.
 const MIDDLE: f64 = 1.3;

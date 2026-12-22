@@ -164,11 +164,9 @@ impl Conv {
             return Tensor::from_vec(out, shape, x.device());
         }
         with_f32(x, |xs| -> Result<()> {
-            let pictures = out.chunks_mut(per_out).zip(xs.chunks(if doubled {
-                per_in / 4
-            } else {
-                per_in
-            }));
+            let pictures =
+                out.chunks_mut(per_out)
+                    .zip(xs.chunks(if doubled { per_in / 4 } else { per_in }));
             match &self.weights {
                 Weights::Shared(t) if self.taps == 9 && hw >= WINOGRAD_FROM => with_f32(t, |k| {
                     let k = transform_kernel(k, c, self.c_out);
@@ -549,7 +547,13 @@ impl Scratch {
     }
 
     /// Reads the three input rows around the `cx` pixels from (`y`, `x`) on, for a doubled input.
-    fn half_patch(&mut self, plane: &[f32], size: (usize, usize), (y, x): (usize, usize), cx: usize) {
+    fn half_patch(
+        &mut self,
+        plane: &[f32],
+        size: (usize, usize),
+        (y, x): (usize, usize),
+        cx: usize,
+    ) {
         for (r, row) in self.patch.iter_mut().take(3).enumerate() {
             shifted_row(plane, &mut row[..cx + 2], size, y + r, x);
         }
@@ -562,9 +566,16 @@ impl Scratch {
         (ch, c_in): (usize, usize),
         (n, at, cx): (usize, usize, usize),
     ) {
-        let [d0, d1, d2, _] = self.patch.each_ref().map(|d| d.get(..cx + 2).unwrap_or(&[]));
+        let [d0, d1, d2, _] = self
+            .patch
+            .each_ref()
+            .map(|d| d.get(..cx + 2).unwrap_or(&[]));
         let [t0, t1, t3, _] = self.rows.each_mut().map(|t| &mut t[..]);
-        half_columns(arch, [d0, d1, d2], [&mut t0[..cx + 2], &mut t1[..cx + 2], &mut t3[..cx + 2]]);
+        half_columns(
+            arch,
+            [d0, d1, d2],
+            [&mut t0[..cx + 2], &mut t1[..cx + 2], &mut t3[..cx + 2]],
+        );
         for (a, t) in [0, 1, 3].into_iter().zip(&self.rows) {
             let from = |b: usize| ((4 * a + b) * c_in + ch) * n + at;
             let o = four(&mut self.inputs, [from(0), from(1), from(2), from(3)], cx);
@@ -798,7 +809,12 @@ mod tests {
     /// A doubled input gives what the convolution of the enlarged input gives, on both paths.
     #[test]
     fn a_doubled_input_matches_the_enlarged_one() {
-        for shape in [(1, 6, 5, 24, 31), (2, 33, 40, 40, 77), (1, 3, 4, 5, 7), (1, 4, 3, 1, 900)] {
+        for shape in [
+            (1, 6, 5, 24, 31),
+            (2, 33, 40, 40, 77),
+            (1, 3, 4, 5, 7),
+            (1, 4, 3, 1, 900),
+        ] {
             let (x, k, b) = random(shape, 3);
             let (_, _, _, h, w) = shape;
             let want = candle(&x.upsample_nearest2d(2 * h, 2 * w).unwrap(), &k, &b);
@@ -813,7 +829,11 @@ mod tests {
     /// The finishing step sees every output pixel once, with the right place, on every path.
     #[test]
     fn the_finishing_step_sees_every_pixel_once() {
-        for (shape, side) in [((1, 3, 4, 9, 6), 3), ((1, 70, 33, 129, 64), 1), ((1, 6, 5, 51, 48), 3)] {
+        for (shape, side) in [
+            ((1, 3, 4, 9, 6), 3),
+            ((1, 70, 33, 129, 64), 1),
+            ((1, 6, 5, 51, 48), 3),
+        ] {
             let (x, k, b) = random(shape, side);
             let (_, _, co, h, w) = shape;
             let conv = Conv::new(&k, Some(&b), Layout::Shared).unwrap();
@@ -832,7 +852,9 @@ mod tests {
         }
         let (x, k, b) = random((2, 3, 4, 9, 6), 3);
         let conv = Conv::new(&k, Some(&b), Layout::Shared).unwrap();
-        assert!(conv.forward_then(&x, false, Some(&|_: &mut [&mut [f32]], _| {})).is_err());
+        assert!(conv
+            .forward_then(&x, false, Some(&|_: &mut [&mut [f32]], _| {}))
+            .is_err());
     }
 
     /// The model's own tensor is used, not a copy of it.
