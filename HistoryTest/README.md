@@ -166,6 +166,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-22 15:40:31 | mcp-gateway | `75575ae` | pass | [Ask me first on read-only tools: gateway, CLI and live proxy check](runs/2026-12-22_154031Z_mcp-gateway_75575ae/RUN.md) |
+| 2026-12-22 15:40:09 | site | `6e6f1a6` | pass | [Site diagrams keep their signs, long formulas fit a phone](runs/2026-12-22_154009Z_site_6e6f1a6/RUN.md) |
+| 2026-12-22 15:38:11 | site | `8f6de58` | pass | [Site diagrams keep their < and > signs](runs/2026-12-22_153811Z_site_8f6de58/RUN.md) |
 | 2026-12-22 15:32:09 | claude-rust | `b2740c8` | pass | [Dialogs name the real protection; --sandbox on refuses without a sandbox](runs/2026-12-22_153209Z_claude-rust_b2740c8/RUN.md) |
 | 2026-12-22 15:23:26 | runtime-bml | `f511157` | pass | [BML-11: thinking cap on Anthropic requests, and keep-alives that reach dialect clients](runs/2026-12-22_152326Z_runtime-bml_f511157/RUN.md) |
 | 2026-12-22 15:23:26 | runtime-bml | `d2c5720` | fail | [BML-11: two earlier runs of the real-model tests, with the failures that led to fixes](runs/2026-12-22_152326Z_runtime-bml_d2c5720/RUN.md) |

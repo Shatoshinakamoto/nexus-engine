@@ -59,6 +59,10 @@ document. Fix the block there and rebuild. Common causes: a `;` inside the text 
 comma), and a bracket, slash or `|` inside flowchart text that is not in double quotes (write `A["text (x)"]` and
 `-->|"label (x)"|`). The marks are not uploaded to the public site. Tests: `node --test site/tools/check-diagrams.test.mjs`.
 
+The build also keeps the signs `<` and `>` of flowchart labels. Mermaid drops a `>` there and takes `<id>` for a tag, so
+"rank >= R" was drawn as "rank = R". Since 2026-12-22 both signs are handed over as text, and a drawing in which one is
+missing is refused like a block that cannot be read. You can write the signs as they are.
+
 ## `serve.mjs`
 
 ```text
