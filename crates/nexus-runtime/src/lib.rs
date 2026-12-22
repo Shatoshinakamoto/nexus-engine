@@ -114,6 +114,7 @@ pub mod doc_convert;
 pub mod doc_ocr;
 // NTI-105: opt-in grounded front matter for converted documents (local model on loopback).
 pub mod front_matter;
+pub mod front_matter_signers;
 // NTI-72: repairs PDF tables that swallowed the following list (runs inside the docconv helper).
 pub mod pdf_table_repair;
 // NTI-1: native HTML/JSON -> Markdown (std only, all platforms); docs/features/document-conversion.md
@@ -527,6 +528,8 @@ pub mod nxdb_routes;
 pub mod share_hub;
 /// Optional public IPFS for community packages (CSH-20/21).
 pub mod share_ipfs;
+/// Benchmark records between peers over community sessions (network benchmark scoring, NBS-34).
+pub mod bench_swarm;
 /// Community package seeding and fetching over swarm sessions (community sharing hub, CSH-12b).
 pub mod share_node;
 /// HTTP routes for community package seeding and fetching (community sharing hub, CSH-11).

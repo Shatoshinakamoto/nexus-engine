@@ -1,0 +1,16 @@
+warning: unknown lint: `clippy::chunks_exact_to_as_chunks`
+   --> crates/nexus-runtime/src/fourth_mode_world_swe_deep.rs:322:13
+    |
+322 |     #[allow(clippy::chunks_exact_to_as_chunks)]
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(unknown_lints)]` on by default
+
+warning: unknown lint: `clippy::chunks_exact_to_as_chunks`
+   --> crates/nexus-runtime/src/fourth_mode_world_swe_profiles.rs:304:13
+    |
+304 |     #[allow(clippy::chunks_exact_to_as_chunks)]
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `nexus-runtime` (lib) generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 1m 55s

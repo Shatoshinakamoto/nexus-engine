@@ -1548,6 +1548,10 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/share/ipfs/status",
     // SECURITY: CSH-10 hub status shows which hub and master this node uses (CWE-200); never the access key.
     "/v1/nexus/swarm/share/hub/status",
+    // SECURITY: NBS-34 benchmark records show what this node collected and signed (CWE-200).
+    "/v1/nexus/swarm/bench/status",
+    "/v1/nexus/swarm/bench/records",
+    "/v1/nexus/swarm/bench/record",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -3733,6 +3737,19 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/swarm/share/fetch",
             post(crate::share_routes::handle_fetch),
         )
+        // NBS-34: benchmark records shared between peers (management token; share_community and share_bench on).
+        .route(
+            "/v1/nexus/swarm/bench/status",
+            get(crate::bench_swarm::handle_status),
+        )
+        .route(
+            "/v1/nexus/swarm/bench/records",
+            get(crate::bench_swarm::handle_list).post(crate::bench_swarm::handle_add),
+        )
+        .route(
+            "/v1/nexus/swarm/bench/record",
+            get(crate::bench_swarm::handle_get),
+        )
         // CSH-10: local listing index for the desktop Community card (management token).
         .route(
             "/v1/nexus/swarm/share/search",
@@ -4100,6 +4117,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // SWM-9: the peer swarm (does nothing until the user turns it on with consent; NEXUS_SWARM_NETWORK=0 keeps it
     // off whatever the settings say).
     tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));
+    // NBS-34: pull benchmark records from peers; idle while the switches are off.
+    tokio::spawn(crate::bench_swarm::sync_loop());
     // NT-08: network training (does nothing until a model is enabled in network-training.json and the swarm's
     // share_nxu switch is on; NEXUS_NETWORK_TRAINING_LOOP=0 turns it off).
     tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));
@@ -14314,6 +14333,7 @@ mod tests {
             "/v1/nexus/swarm/share/hub/sync",
             "/v1/nexus/swarm/share/hub/fetch",
             "/v1/nexus/swarm/share/hub/publish",
+            "/v1/nexus/swarm/bench/records",
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }

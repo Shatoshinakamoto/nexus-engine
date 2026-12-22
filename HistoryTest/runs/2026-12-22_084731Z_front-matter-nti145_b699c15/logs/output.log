@@ -1,0 +1,34 @@
+{
+ "model": "qwen2.5-7b-instruct-q4_k_m",
+ "docs": 48,
+ "field_accuracy": {
+  "title": 0.979,
+  "authors": 0.771,
+  "date": 1.0,
+  "doc_type": 0.896,
+  "organization": 0.875,
+  "language": 1.0
+ },
+ "overall": 0.9201,
+ "ungrounded_values": 1,
+ "authors_accuracy": 0.771,
+ "dropped_total": 4,
+ "mean_seconds": 44.77,
+ "seconds": {
+  "p50": 43.89,
+  "p95": 51.79,
+  "max": 87.04
+ },
+ "runtime_usage": {
+  "cpu_seconds_per_doc": 171.5,
+  "peak_rss_mib": 13225,
+  "rss_mib_after": 8022
+ },
+ "gate": {
+  "a_accuracy_ge_90": true,
+  "b_zero_ungrounded": false,
+  "d_authors_ge_85": false,
+  "c_loopback_only": true
+ },
+ "verdict": "fail"
+}

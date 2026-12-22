@@ -716,6 +716,10 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `GET` | `/v1/nexus/swarm/share/ipfs/status` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/ipfs/fetch` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/share/ipfs/pin` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/bench/status` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/bench/records` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `POST` | `/v1/nexus/swarm/bench/records` | Mounted in `crates/nexus-runtime/src/server.rs` |
+| `GET` | `/v1/nexus/swarm/bench/record` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `POST` | `/v1/nexus/swarm/chat/completions` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/swarm/peers` | Mounted in `crates/nexus-runtime/src/server.rs` |
 | `GET` | `/v1/nexus/growth/limits` | Mounted in `crates/nexus-runtime/src/server.rs` |

@@ -1,0 +1,12 @@
+    Finished `release` profile [optimized] target(s) in 0.70s
+     Running tests/nxdb49_distil_savings_real.rs (target/release/deps/nxdb49_distil_savings_real-4a8b17eca88ae46c)
+
+running 1 test
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'qwen3guard-gen-0.6b' directly (safetensors-direct): 0 of 311 tensors used in place, 761 MiB transcoded into RAM
+test distilled_pages_answer_repeats_instead_of_the_teacher has been running for over 60 seconds
+NXDB49_DISTIL_REPORT {"distil_seconds":0.027018595,"pages_refused":0,"pages_stored":12,"questions":12,"round1_checked":12,"round1_teacher_seconds":26.190960878000002,"round1_teacher_tokens":284,"round2":{"exact":{"store_hits":12,"store_ms_total":0.351993,"teacher_seconds":0.0,"teacher_tokens":0,"wrong_page":0},"paraphrase":{"store_hits":0,"store_ms_total":2.7251649999999996,"teacher_seconds":22.916206762,"teacher_tokens":251,"wrong_page":0}}}
+test distilled_pages_answer_repeats_instead_of_the_teacher ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 119.11s
+

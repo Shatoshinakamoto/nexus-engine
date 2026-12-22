@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9c760bcd79c9da8ab898c79aa7b4e07e559324d39bb1959ad1ec3e7279236f40",
+   "size": 1717
+  },
+  "command.txt": {
+   "sha256": "a1393889690fa7930714c57986d4eb4deea023792f894ce9363583acf83b2147",
+   "size": 75
+  },
+  "environment.md": {
+   "sha256": "04c236853ace2a2259d1a19c22fb36c24ca00806a0803b4485b266f3a748b884",
+   "size": 143
+  },
+  "logs/nti145-unit.log": {
+   "sha256": "bd43ad22db671a23a5abfd034514e9770b6468e667f4d72e9b20d1e71ceebfd7",
+   "size": 1355
+  },
+  "results/summary.txt": {
+   "sha256": "4f5f4cdea99db953ba12bb695c317c6f844f02c1c1fc453d09e508d8f5f6d524",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f9491ea61f312091735e72bdd3582b430e4573154f89182d38910835e1c5856f",
+  "run_id": "2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa"
+ },
+ "run": {
+  "area": "front-matter-nti145-unit",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-22T09:40:48Z",
+  "commit": "e88f5e9f11e905c842727b5a96b1a8c51816551f",
+  "count_unit": "",
+  "date_utc": "2026-12-22T09:40:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_094048Z_front-matter-nti145-unit_e88f5e9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NTI-145 thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NTI-145 front matter unit tests and lint (nexus-runtime lib)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

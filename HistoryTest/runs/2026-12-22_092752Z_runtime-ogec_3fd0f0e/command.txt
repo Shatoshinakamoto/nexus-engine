@@ -1,0 +1,1 @@
+bash sd2.sh (see logs/commands.sh.txt); cargo test --release -p nexus-runtime --lib ogec_video; cargo clippy --release -p nexus-runtime --lib --example ogec_video_loop

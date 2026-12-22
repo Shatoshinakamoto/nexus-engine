@@ -6,6 +6,7 @@
 //          `share.community` switch, consent, kill switch and upload cap have been checked; and the client call a
 //          fetching node uses on a session. The block protocol itself (encoding, store, verification, fetch
 //          engine) lives in crate `nexus-share` (exchange.rs); this module never parses CIDs or touches files.
+//          Types 50 and 51 (benchmark records, crate `nexus-bench` swarm.rs, plan row NBS-34) take the same way.
 // Inputs:  requests from peers on authenticated sessions (untrusted bytes); the store adapter the runtime installs.
 // Outputs: answers to peers; raw answers for the fetch engine, which verifies every block against its CID.
 // Security controls:
@@ -30,6 +31,10 @@ use crate::transport::Session;
 pub const TYPE_BLOCK_HAVE: u8 = 48;
 /// Request type: one block (nexus-share `exchange::TYPE_GET`).
 pub const TYPE_BLOCK_GET: u8 = 49;
+/// Request type: ids of benchmark records held (nexus-bench `swarm::TYPE_LIST`, NBS-34).
+pub const TYPE_BENCH_LIST: u8 = 50;
+/// Request type: benchmark records by id (nexus-bench `swarm::TYPE_GET`).
+pub const TYPE_BENCH_GET: u8 = 51;
 /// Largest request passed to the store.
 pub const MAX_REQUEST: usize = 16 * 1024;
 /// Upload budget charged per block request (one UnixFS leaf).
@@ -100,7 +105,10 @@ impl CommunityServer {
         // SECURITY: switch, consent and kill switch on every request (NIST AC-3, SWM-SR-7).
         let access = if !self.slices.allows(&Capability::ShareCommunity, peer) {
             BlockAccess::Deny
-        } else if req[1] == TYPE_BLOCK_GET && !self.slices.take_upload(GET_CHARGE) {
+        } else if (req[1] == TYPE_BLOCK_GET && !self.slices.take_upload(GET_CHARGE))
+            // One benchmark answer holds up to 512 KiB (NBS-34).
+            || (req[1] == TYPE_BENCH_GET && !self.slices.take_upload(2 * GET_CHARGE))
+        {
             // SECURITY: shared upload cap (CWE-770).
             BlockAccess::Busy
         } else {

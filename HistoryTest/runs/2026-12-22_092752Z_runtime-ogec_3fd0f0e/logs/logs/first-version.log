@@ -1,0 +1,9 @@
+{"summary":"perframe","trail_share":0.00000,"frames":1,"load_s":11.0,"total_s":80.8,"fps":0.0124,"mean_refined_share":1.0000,"keyframes":1,"temporal_psnr_db":NaN,"psnr_vs_source_db":17.21}
+ball plate=0
+{"clip_backend": "numpy"}
+{"summary":"loop","trail_share":0.02892,"frames":8,"load_s":12.6,"total_s":258.1,"fps":0.0310,"mean_refined_share":0.3438,"keyframes":1,"temporal_psnr_db":25.87,"psnr_vs_source_db":17.30}
+ball plate=8
+{"clip_backend": "numpy"}
+{"summary":"loop","trail_share":0.01039,"frames":8,"load_s":10.3,"total_s":318.4,"fps":0.0251,"mean_refined_share":0.4375,"keyframes":1,"temporal_psnr_db":25.71,"psnr_vs_source_db":16.86}
+{"video": "old", "swept_psnr_vs_background_db": 15.25, "swept_far_share": 0.263, "swept_pixels": 14665}
+{"video": "new", "swept_psnr_vs_background_db": 26.49, "swept_far_share": 0.0168, "swept_pixels": 14665}

@@ -22,6 +22,72 @@
   of "the publisher did not include a README".
 - The page built from a signed listing showed "Apache\-2.0": the desktop Markdown view now shows escaped
   punctuation as plain text (it still never becomes a link).
+## 2026-12-22 - Benchmark records travel between computers without a gateway (NBS-34)
+
+### Added
+- Switch `share_bench` (off by default, needs `share_community`) and list `bench_known_keys` in `swarm.json`;
+  `nexus-runtime swarm set share_bench on`; desktop switch "Share benchmark results".
+- `crates/nexus-bench/src/swarm.rs`: record store, request protocol (types 50 and 51) and sync step.
+  `crates/nexus-runtime/src/bench_swarm.rs`: a round every minute over community sessions, and routes
+  `/v1/nexus/swarm/bench/status`, `/records` (GET, POST) and `/record`.
+- Docs: [benchmark-record-swarm](features/benchmark-record-swarm.md),
+  [nbs-bench-swarm-routes](commands/nbs-bench-swarm-routes.md). Runs: [2026-12-22_093827Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093827Z_bench_290f34b/RUN.md), [2026-12-22_093826Z_bench_290f34b](../HistoryTest/runs/2026-12-22_093826Z_bench_290f34b/RUN.md).
+
+### Changed
+- `crates/nexus-swarm`: community sessions also carry request types 50 and 51; a record answer costs 512 KiB of the
+  shared upload cap. Types 48 and 49 are unchanged.
+
+
+## 2026-12-22 - Front matter authors: signer rules, set 4 gate not met (NTI-145)
+
+### Added
+- `crates/nexus-runtime/src/front_matter_signers.rs`: document rules for `nexus-docconv --front-matter`. Authors come
+  from contact and signer lines in seven languages when the model gives none; a job title glued to a name is cut; a
+  person who is only quoted is dropped; a missing or generic title ("Press release") becomes the document's headline.
+- `tests/fixtures/nti105/heldout4.py`: held-out set 4 (48 documents), committed before any code change.
+- Gate script: `--set 4`, `--runtime-pid` (CPU time and peak memory of the runtime), p50/p95 seconds per document.
+
+### Changed
+- Front matter prompt v3; Portuguese and Dutch month names; more honorifics (Councillor, Sir, Dame, "de heer" ...).
+- Spent set 3 (development): 82.6 to 95.8% overall, authors 50 to 95.5%.
+
+### Fixed
+- Gate script month table: Dutch "maart" (it flagged a correct date as ungrounded in the set 4 run).
+
+### Result
+- Gate on set 4 NOT met: overall 92.0% (target 90), authors 77.1% (target 85). 44.8 s per document on 4 cores, runtime
+  peak memory 13.2 GiB. Run `HistoryTest/runs/2026-12-22_084731Z_front-matter-nti145_b699c15`. Next gate = row NTI-149 (new set 5).
+## 2026-12-22 - Sheprd concepts plan: worktrees, overlap, test rail, signed relay list
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
+  SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - Video loop: no more trail behind moving objects (OGEC-9c, PRC-29)
+
+### Fixed
+- `ogec_video::run_loop`: background that a moving object uncovers was painted in small, light boxes and stayed behind
+  as a blurred box and a smear (13.1 dB on the owner's PC). It now comes from one whole painting of a frame up to
+  `plate_window` (8) frames ahead. Swept area at 512 px in the cloud: 15.3 -> 25.1 dB (large object) and 17.3 -> 24.2 dB
+  (earlier reference clip). Pans are 1.5x faster and steadier (33.4 -> 37.5 dB); moving objects cost 27-30% more time.
+  Plan 9.23, run [092752Z](../HistoryTest/runs/2026-12-22_092752Z_runtime-ogec_3fd0f0e/RUN.md). PC recheck open.
+
+### Added
+- `VideoSpec::plate_window`, `FrameReport::plate_share`, `OGEC_VIDEO_PLATE`, `ogec_video_measure.py --plate`
+  (0 turns the plate off).
+## 2026-12-22 - NXDB-49: is building from existing models worth it (tests and helpers)
+
+### Added
+- `crates/nexus-runtime/tests/nxdb49_heal_vs_scratch_real.rs` (49-3): store-grown model + one LoRA round vs the best
+  source and a random model of the same shape. Cloud 0.5B: held-out loss 2.65 vs 2.45 vs 11.32. Run
+  [`2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa`](../HistoryTest/runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md).
+- `crates/nexus-runtime/tests/nxdb49_distil_savings_real.rs` (49-2): teacher tokens saved by distilled store pages.
+  Exact repeats 12/12 from the store (284 teacher tokens / 26 s -> 0.35 ms), paraphrases 0/12, 0 wrong pages. Run
+  [`2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa`](../HistoryTest/runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md).
+- `scripts/research/nxdb49_quick_model.py` (49-1 build / gen / eval driver for `nxdb lineage merge` on LiveCodeBench)
+  and `scripts/research/nxdb49_st_to_gguf_f16.py` (safetensors -> F16 GGUF on an official template). 0.5B smoke run
+  [`2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa`](../HistoryTest/runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) (partial).
+- `scripts/real/fetch_models.py` + `models.lock.json`: pinned Qwen2.5 0.5B / 1.5B base, Instruct and F16 GGUF entries
+  (Apache-2.0). Docs: features/direct-model-loading.md section 2d.
 
 ## 2026-12-22 - Community publish wizard and stronger secret cleaning (CSH-4, CSH-10)
 

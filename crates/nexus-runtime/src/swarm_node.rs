@@ -62,6 +62,11 @@ struct Node {
     diag: bool,
     /// The community block store when `share_community` was on at start (CSH-12b); `None` otherwise.
     share_store: Option<Arc<nexus_share::blocks::DiskBlocks>>,
+    /// Benchmark records shared with peers when `share_bench` was on at start (NBS-34).
+    bench: Option<Arc<nexus_bench::swarm::RecordStore>>,
+    /// `share_bench` (with `share_community`) when the manager started; kept apart from `bench` so a store that can't
+    /// be opened does not restart the node every minute.
+    bench_on: bool,
     /// The swarm state folder (holds `share-blocks/` and the community `share/` folders, CSH-11).
     swarm_dir: PathBuf,
 }
@@ -80,6 +85,16 @@ pub fn community() -> Option<(
         Arc::clone(n.share_store.as_ref()?),
         n.swarm_dir.clone(),
     ))
+}
+
+/// The swarm fetch handle and the benchmark record store while the node shares them (NBS-34); `None` otherwise.
+pub fn bench() -> Option<(
+    nexus_swarm::manager::FetchHandle,
+    Arc<nexus_bench::swarm::RecordStore>,
+)> {
+    let g = slot();
+    let n = g.as_ref()?;
+    Some((n.manager.fetch_handle(), Arc::clone(n.bench.as_ref()?)))
 }
 
 /// The running node. Held only for short, non-blocking steps (never across STUN, hashing or downloads), so the
@@ -272,6 +287,15 @@ pub async fn reconcile(models_dir: PathBuf) {
                 record("swarm-restarted-share-community");
             }
         }
+        // NBS-34: the same for benchmark records.
+        if g.as_ref()
+            .is_some_and(|n| n.bench_on != (settings.share_community && settings.share_bench))
+        {
+            if let Some(n) = g.take() {
+                n.manager.stop();
+                record("swarm-restarted-share-bench");
+            }
+        }
     }
     let running = slot().is_some();
     if !running {
@@ -306,6 +330,7 @@ pub async fn reconcile(models_dir: PathBuf) {
         // CSH-12b: seed community packages only with the user's `share_community` switch on (off by default). A store
         // that cannot be opened (for example a symlinked folder) leaves community sharing off and is recorded.
         let mut share_store = None;
+        let mut bench = None;
         if settings.share_community {
             let dir = swarm_dir.clone();
             match tokio::task::spawn_blocking(move || {
@@ -315,7 +340,20 @@ pub async fn reconcile(models_dir: PathBuf) {
             .unwrap_or(Err("join".into()))
             {
                 Ok(st) => {
-                    cfg.community = Some(crate::share_node::hook(Arc::clone(&st)));
+                    if settings.share_bench {
+                        let (dir, keys) = (swarm_dir.clone(), settings.bench_known_keys.clone());
+                        bench = tokio::task::spawn_blocking(move || {
+                            crate::bench_swarm::open_store(&dir, &keys)
+                        })
+                        .await
+                        .unwrap_or(Err("join".into()))
+                        .ok();
+                        if bench.is_none() {
+                            record("bench-store-error");
+                        }
+                    }
+                    cfg.community =
+                        Some(crate::share_node::hook_with(Arc::clone(&st), bench.clone()));
                     share_store = Some(st);
                 }
                 Err(_) => record("share-store-error"),
@@ -334,6 +372,8 @@ pub async fn reconcile(models_dir: PathBuf) {
                     shared: HashSet::new(),
                     diag: settings.share_diag,
                     share_store,
+                    bench,
+                    bench_on: settings.share_community && settings.share_bench,
                     swarm_dir: swarm_dir.clone(),
                 });
             }

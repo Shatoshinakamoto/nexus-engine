@@ -2,7 +2,7 @@ NEXUS MASTER ROADMAP - COMBINED RECURSIVE CHECKLIST
 Source snapshot: current checkout; run python3 -I scripts/master-roadmap-inventory.py
 
 SCOPE AND COUNTING
-704 reachable local Markdown documents traced recursively from
+706 reachable local Markdown documents traced recursively from
 docs/roadmap/MASTER-UNIFIED-ROADMAP.md; HistoryTest, external URLs and generated/dependency
 folders are excluded. Every Markdown checklist item outside fenced code is
 included, including release, contributor and historical lists (labeled).
@@ -129,6 +129,7 @@ docs/commands/latency-lab.md | checkbox-only | total=0 | source-claimed complete
 docs/commands/licence-detect.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/licence-pool.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nbs-adapters.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/commands/nbs-bench-swarm-routes.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/network-training.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-a2a.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/commands/nexus-artex.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -231,6 +232,7 @@ docs/features/artex-isolated-agpl.md | checkbox-only | total=0 | source-claimed 
 docs/features/auto-tuning.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/baseline-runner.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/benchmark-archive.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
+docs/features/benchmark-record-swarm.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/big-model-slicing.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/branding.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
 docs/features/browser-agent.md | checkbox-only | total=0 | source-claimed complete=0 | needs review=0 | independently verified=0 | not independently verified=0
@@ -1970,7 +1972,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
 [x] NTI-143 | **Decepticon** (`BitterSecurity/Decepticon`, Apache-2.0): adapt its on-demand specialist workload lifecycle (Kali/REA/Ghidra/BloodHound) and structured operation-plan -> recon -> approval-gated exploit -> report loop onto native NEXUS + NXDB ([plan](KALI-PENTEST-BUNDLE-PLAN.md))
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:623 | source-claims-done | independently-verified=no | status=done 2026-12-16 (full-stack native Rust: `LocalAuditExecutor` + `DecepticonSession` in `crates/nexus-proxy/src/mcp_nx/decepticon.rs`, `/v1/nexus/decepticon/*` r
 [ ] NTI-145 | Front matter authors gate on a NEW held-out set 4 (at least 40 documents written before any run; set 3 is spent), after the NTI-113 honorific and signer fixes; also read signer lines when the model returns an author that is not grounded
-    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:624 | source-unchecked | independently-verified=no | status=not started
+    source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:624 | source-unmarked | independently-verified=no | status=built 2026-12-22; gate on NEW held-out set 4 NOT met (48 docs: overall 92.0 percent, authors 77.1 percent, 1 date flagged by a gate-script month-table gap, not
 [ ] NTI-146 | Notebook fact lookup (found by `NTI-114`): when the right page is shown but the passage holding the asked number or name is not, widen retrieval inside the picked pages (query-term and number matching on sentences, then show the best sentence passage) within the same prompt budget; judged on a NEW question set of at least 20 in-scope + 4 out-of-scope questions
     source=docs/roadmap/NATIVE-TOOLS-INTEGRATION-PLAN.md:625 | source-unmarked | independently-verified=no | status=built 2026-12-21 (`window` in notebook.rs, run `HistoryTest/runs/2026-12-21_125048Z_notebook-nti146_ed83083`); gate NOT met: 20/24 = 83.3% on a new set (87.5% i
 [ ] NTI-147 | Speed-up card on Windows with a windows-gnu Rust default (found by `NTI-PC-4`): Node ports fail to build because napi-build needs libnode.dll; make the card pick or require the msvc toolchain (RUSTUP_TOOLCHAIN) and say so in plain words, without editing the vendored fast-anything
@@ -23505,7 +23507,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:230 | source-unchecked | independently-verified=no | section=NNS-13
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:242 | PRC-28 (PC) video loop run on A:
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:242 | source-unchecked | independently-verified=no | section=OGEC-9
-[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:248 | PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone
+[ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:248 | PRC-29 (PC) moving-object clip run on A: and visual check that faint traces are gone. Failed on the PC 2026-12-22 (13.1 dB, blurred box and smear); fixed in the cloud the same day by the look-ahead plate (`OGEC-9c`, plan 9.23: 15.3 -> 25.1 dB on a like clip); PC recheck open
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:248 | source-unchecked | independently-verified=no | section=OGEC-9b
 [ ] docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:254 | PRC-30 (PC) desktop click-through (section 9.18)
     source=docs/roadmap/PARTIAL-ROW-CLOSURE-2026-12-12.md:254 | source-unchecked | independently-verified=no | section=OGEC-14

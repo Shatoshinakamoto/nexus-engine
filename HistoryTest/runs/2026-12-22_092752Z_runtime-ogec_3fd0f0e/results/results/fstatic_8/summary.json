@@ -1,0 +1,15 @@
+{
+ "static_loop": {
+  "summary": "loop",
+  "trail_share": 0.0,
+  "frames": 8,
+  "load_s": 11.1,
+  "total_s": 88.2,
+  "fps": 0.0907,
+  "mean_refined_share": 0.125,
+  "keyframes": 1,
+  "temporal_psnr_db": 99.0,
+  "psnr_vs_source_db": 16.51
+ },
+ "clip_backend": "numpy"
+}
