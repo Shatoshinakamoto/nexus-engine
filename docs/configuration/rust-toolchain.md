@@ -80,9 +80,10 @@ announced on the [Rust blog](https://blog.rust-lang.org/) and under the
 [Rust security policy](https://www.rust-lang.org/policies/security). Do not skip a release: a pin that is two
 feature releases behind is always reported as stale.
 
-**How to see that it is time.** Run `python3 -I scripts/rust_toolchain.py freshness` before every local replay of
-the Rust CI steps and whenever you touch this file. It exits with 1 when the pin has been behind for more than 14
-days, or is two or more feature releases behind.
+**How to see that it is time.** The workflow ["Rust pin age"](rust-pin-age-workflow.md) runs every Friday and turns
+red when the pin has been behind for more than 14 days, or is two or more feature releases behind. It runs
+`python3 -I scripts/rust_toolchain.py freshness`; run the same command before a local replay of the Rust CI steps
+and whenever you touch this file.
 
 **Steps** (one commit):
 
@@ -123,6 +124,9 @@ with a larger `--max-age-days`.
   with a GNU default needs the msvc compiler, name the pinned release with its host:
   `$env:RUSTUP_TOOLCHAIN = "1.100.1-x86_64-pc-windows-msvc"`. The name `stable-x86_64-pc-windows-msvc` leaves the pin;
   `rust_toolchain.py check` reports that as soon as `stable` is another release.
+- The Speed up card in NEXUS Desktop is not affected by the pin. On a Windows PC with a GNU default it sets
+  `RUSTUP_TOOLCHAIN` to an installed msvc toolchain for its own run, and that variable beats this file. The card
+  leaves a variable that the person set alone ([Speed up card](../features/fast-anything.md)).
 - A machine that cannot reach `static.rust-lang.org` cannot fetch the release, and every `cargo` call in the
   checkout fails until it can. To install it ahead of time, run `rustup toolchain install` inside the checkout
   (with no name, rustup installs what this file asks for).
@@ -141,7 +145,7 @@ second, unnoticed place that decides the version.
 |---|---|---|
 | The compiler changes between two builds of the same commit | One exact release in a tracked file; the same file is read by CI and by local builds. | NIST SP 800-218 PO.3 and PW.6, NIST SP 800-53 CM-2 and SA-10, SLSA (repeatable builds) |
 | Someone writes `stable`, `nightly`, `1.100` or a `path` to a local compiler into the file | `tests/test_rust_toolchain.py` (run by CI on every push) accepts only `channel = "X.Y.Z"` and no `path`. | CWE-20, CWE-426, NIST SP 800-53 CM-3 |
-| The pin grows old and misses compiler or standard-library fixes | The rule above (14 days; at once for an advisory) and `rust_toolchain.py freshness`, which fails on a stale pin. | NIST SP 800-53 SI-2, CWE-1104 |
+| The pin grows old and misses compiler or standard-library fixes | The rule above (14 days; at once for an advisory) and the [weekly workflow](rust-pin-age-workflow.md), which runs `rust_toolchain.py freshness` and turns red on a stale pin. | NIST SP 800-53 SI-2, CWE-1104 |
 | A second toolchain file, a legacy `rust-toolchain` file, or `RUSTUP_TOOLCHAIN` quietly overrides the pin | A test fails on a second toolchain file. `rust_toolchain.py check` refuses the legacy file and compares the compiler that really starts in the checkout with the pin. | NIST SP 800-53 CM-2 |
 | The pinned release cannot be downloaded | rustup stops with an error. It does not build with another compiler. | fail closed |
 | The download is tampered with | rustup downloads over HTTPS from `static.rust-lang.org` and checks the SHA-256 that the release manifest lists for each part. This is rustup's own protection; the repository adds none. | NIST SP 800-53 SI-7 |
@@ -177,9 +181,8 @@ profile = "minimal"
   `rustc 1.90.0 is not supported by the following packages: nexus-swarm@0.1.0 requires rustc 1.95`, so that image
   cannot be built from the current tree.
   TODO(security): give both builder images the pinned release by digest, and add them to the steps above.
-- **Nothing runs the freshness check on a schedule yet.** It runs when a person or a thread runs it. A weekly
-  scheduled workflow would close that gap; it is a new workflow file and waits for the owner's decision.
-  TODO(security): weekly run of `rust_toolchain.py freshness`.
+- **The weekly check reports; it does not raise the pin.** A red run blocks nothing, so somebody has to act on it
+  ([its page](rust-pin-age-workflow.md), Limitations).
 - **The freshness check knows only the date of the newest release.** A point release restarts its day count. The
   second rule (two feature releases behind is stale) bounds this: a pin can be reported as merely "behind" for one
   release cycle, about six weeks, at most.
@@ -201,7 +204,7 @@ profile = "minimal"
 | `rust_toolchain.py check` says `rustc in this checkout is X, not the pinned Y` | `RUSTUP_TOOLCHAIN` is set, a folder override exists (`rustup override list`), or Rust was installed without rustup. Remove the override or install rustup. |
 | `ERROR ... a file named rust-toolchain lies next to rust-toolchain.toml` | Delete the file `rust-toolchain`; rustup would use it instead of the pin. |
 | `tests/test_rust_toolchain.py` fails with `channel must be one exact release` | Someone wrote a moving name into the file. Write the exact release back. |
-| `rust_toolchain.py freshness` prints `STALE` | A newer stable release is out for too long. Follow "How and how often to raise it". |
+| `rust_toolchain.py freshness` prints `STALE`, or the workflow "Rust pin age" is red | A newer stable release is out for too long. Follow "How and how often to raise it". |
 | clippy fails on `main` right after a raise | The new release has a new lint. Fix it in the commit that raises the pin (step 3); do not lower the pin to hide it. |
 
 ## Tests

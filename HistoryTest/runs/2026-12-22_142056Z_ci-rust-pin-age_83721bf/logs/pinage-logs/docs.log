@@ -1,0 +1,20 @@
+$ python3 -I scripts/master-roadmap-inventory.py --check
+PASS: 738 reachable Markdown documents, 140764 source entries
+exit 0
+$ python3 -I scripts/docs-tests.py
+PASS master_roadmap_index_check
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
+exit 0
+$ python3 -I scripts/master-roadmap-check.py
+PASS: master-roadmap-check: 734/734 non-HistoryTest Markdown files linked, no broken links, no HistoryTest links, no unregistered F-ids
+exit 0
+$ python3 -I scripts/coverage-audit.py --check
+OK   38 features, 561 routes (68 proxy + 493 runtime), 13 CLI commands covered.
+exit 0
+$ python3 -I scripts/mend_conflicts.py --check
+mend: 0 tracked file(s) with conflict markers
+exit 0

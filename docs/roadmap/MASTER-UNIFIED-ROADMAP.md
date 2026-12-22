@@ -490,6 +490,7 @@ CI workflows, desktop configuration files, Tauri configuration, MCP servers and 
 - [growth-limits.json (2026-11-30)](../configuration/growth-limits.md)
 - [`.github/workflows/ci.yml` - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps](../configuration/ci-workflow.md)
 - [`rust-toolchain.toml`: the one exact Rust release for CI and local builds, and how and how often to raise it (2026-12-22)](../configuration/rust-toolchain.md)
+- [`.github/workflows/rust-pin-age.yml` - a weekly read-only check that the pinned Rust release is not out of date (2026-12-22)](../configuration/rust-pin-age-workflow.md)
 - [`site/vercel.json` - which branches Vercel deploys, redirects and every security header of the public site](../configuration/site-vercel.md)
 - [`.github/workflows/site-live.yml` - publishes the public site only when `site/` changed on `main`](../configuration/site-live-workflow.md)
 - [`claude-desktop.json`: NEXUS Desktop (redesign) settings](../configuration/claude-desktop-json.md)
