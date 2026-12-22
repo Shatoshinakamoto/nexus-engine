@@ -8,6 +8,51 @@
   `Ledger::pages_in_generation(site, generation)`. Regression tests added: a ledger unit test
   (`pages_in_generation_is_per_generation_not_cumulative`) and an e2e test
   (`a_site_at_its_page_cap_still_refreshes`). Found on the 2026-12-21 PC pass (`pc-pass-runs-2026-12-21x.zip`).
+## 2026-12-21 - Auto-plan: cap speed-path thread recommendation at 8 (PRC-51); PC findings PRC-05/10
+
+### Changed
+- `auto_plan::plan` (`crates/nexus-runtime/src/auto_plan.rs`) now caps the speed-first `NEXUS_MATVEC_THREADS`
+  recommendation at 8 (`SPEED_THREAD_CAP`) instead of one-thread-per-physical-core (physical − 1). PC A/B (PRC-51,
+  engine 1c2ba1fd5) showed the old 11-thread pick ran a dense model ~3 % slower than 8, matching PRC-08 (decode best
+  at 4–6, engine default `min(cpus, 8)`, 24 threads 14–20 % slower). Machines with ≤8 physical cores are unchanged
+  (still per-core − 1). Reason strings explain the cap; unit tests updated and a boundary test added.
+
+### Verified
+- PRC-05 (Windows low-integrity start) PASS 8/8 on the PC: own-folder writes allowed, other-folder/`Documents`
+  writes refused, Job-Object close ends a program in ~50 ms. Documented the folder-label error-5 setup requirement
+  in `docs/features/develop-tab.md`.
+- PRC-10 (`NEXUS_KQUANT_NATIVE` default-on decision): keep **off** by default — native skips load transcode
+  (one-off ~2× faster) but decodes ~18 % slower on dense models; stays opt-in. Recorded on the roadmap page.
+- PRC-51 drafting (`nexus-fit --auto`): PARTIAL — worth it for copy-heavy work, 2–5 % cost on ordinary text; kept
+  switchable.
+## 2026-12-21 - Residency estimate adds a per-model private working-set allowance (PRC-46d)
+
+### Fixed
+- `TierPlanner::plan` now adds `max(160 MiB, disk/5)` per model on top of the weight set + streamed scratch,
+  covering the private (anonymous) working set — KV baseline, activation/compute scratch, quantiser buffers,
+  allocator + process share — that the weights-only estimate omitted. The PC pass (PRC-46c) measured it at
+  ~95–147 MiB and found that at a 1500 MB budget two models that each individually fit both stayed admitted
+  while the combined RSS ran ~105 MiB over. With the allowance the 1500 MB case correctly refuses the second
+  model. New test `test_footprint_includes_private_working_set_allowance`; residency_budget tests still 3/3.
+  (`crates/nexus-runtime/src/hardware.rs`.) Re-verify on the PC at 1500 MB = PRC-46e.
+
+## 2026-12-21 - Ollama-parity decode/prefill durations; nexus-fit probe help; PC topology & fit-pick checks
+
+### Fixed
+- `/api/chat` and `/api/generate` (Ollama shape) now report `prompt_eval_duration` (prefill) and `eval_duration`
+  (decode) alongside `total_duration`, on both the non-streamed body and the final streamed frame. Without them
+  the P2P-AI gateway's fit-router divided tokens by whole-job time and rated NEXUS lanes at ~5–17 tok/s vs ~47 real
+  decode, sinking their routing rank. `prompt_eval_duration = ttft`, `eval_duration = total − ttft` (floored at 0),
+  nanoseconds. New test `crates/nexus-runtime/tests/api_ollama_durations_http.rs`. See
+  [`ollama-generation-timings.md`](features/ollama-generation-timings.md).
+- `nexus-fit --hardware` / `--kernel-pick` help and the `auto_main` doc comment said the bandwidth probe is 64 MiB;
+  it has been 256 MiB since PRC-38b. Corrected (no behaviour change). (PRC-40 PC finding.)
+
+### Verified (PC, Ryzen 9 5900X)
+- PRC-07: CPU topology (sockets, cores, logical CPUs, L1d/L2/L3, NUMA node count, total memory) matches Windows.
+  Known minor gap: per-NUMA-node `ram_bytes` reports 0 (Windows path sets 0 in code).
+- PRC-40: `nexus-fit` recommendation equalled the measured best in 9/9 (8 models × 3 knob settings); all 12
+  unmeasured-speed predictions inside the 80% interval.
 
 ## 2026-12-21 - Residency estimate ignores advisory GPU placement (PRC-46b); PC bandwidth & kernel checks
 

@@ -175,6 +175,15 @@ Claude Desktop, LM Studio, AnythingLLM and Antigravity also run MCP servers as p
   (labelled low by the app) is writable. It can still read your files and use the network. Batch files are not
   started (cmd.exe re-parses their arguments); `npx` runs as `node.exe` plus npm's `npx-cli.js` from the same folder.
   Code: `claude-rust/core/src/win_sandbox.rs`.
+  **PC verification (PRC-05, 2026-12-21, PASS 8/8):** on Windows the low-integrity start was confirmed end to end —
+  the child runs at Low Mandatory Level with Administrators deny-only; a write inside its own folder succeeds while a
+  write to another folder or to `Documents` is refused (the same write at normal integrity works); closing the Job
+  Object ends a running program in ~50 ms; a missing program gives a plain error. **Known setup requirement:** the
+  app labels the program's own folder writable-at-low by adding a low-integrity mandatory label (SACL) to it, which
+  needs `WRITE_OWNER`/`WRITE_DAC` on that folder. A folder that only *inherits* Modify rights (how fixed-drive
+  folders such as `A:\…` are commonly set up) makes the label step fail with Windows error 5 (access denied); the
+  app's error text already explains this. Fix: give your account Full Control of that folder, or point the test at a
+  folder you own outright.
 - Programs are started directly, never through a shell. Shells, `sudo` and inline code (`node -e`, `python -c`) are
   refused, as are variables that change how programs load code (`PATH`, `LD_*`, `DYLD_*`, `NODE_OPTIONS`,
   `PYTHONPATH`, ...). At most 12 are saved and 4 run at once; idle ones stop after 15 minutes.

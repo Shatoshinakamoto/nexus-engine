@@ -12,6 +12,20 @@
   resource-exhaustion surface).
 - **Verification:** `cargo test -p nexus-sitelearn` — lib 2/2 (incl. `pages_in_generation_is_per_generation_not_cumulative`)
   and e2e 7/7 (incl. `a_site_at_its_page_cap_still_refreshes`). PC finding record `pc-pass-runs-2026-12-21x.zip`.
+## 2026-12-21 - Auto-plan speed-path thread cap (PRC-51)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (CWE-20, CWE-400 considered)
+- **Severity:** low; a resource-use/efficiency correction, not an exploitable flaw
+- **Affected:** crates/nexus-runtime/src/auto_plan.rs
+- **What changed:** the speed-first `NEXUS_MATVEC_THREADS` recommendation is capped at 8 (`SPEED_THREAD_CAP`). The
+  value is still derived only from measured hardware facts (`physical_cores`, clamped 1..64) and never from request
+  input; the cap keeps the recommendation in the range PRC-08 measured as fastest and prevents over-subscription
+  that wastes CPU and power past the decode knee.
+- **Why it is secure now:** input remains measured-and-clamped (CWE-20); bounding thread count avoids needless
+  resource consumption on many-core hosts (CWE-400, NIST SC-5 spirit). No new trust boundary or external input.
+- **Verification:** `cargo test -p nexus-runtime --lib auto_plan` — 7/7 pass (new
+  `speed_threads_capped_at_eight_but_per_core_below_cap`; updated `speed_first_uses_cores_and_lookup`,
+  `env_lines_are_shell_safe`). PC A/B record `pc-pass-runs-2026-12-21u.zip` (PRC-51).
 
 ## 2026-12-21 - Mirage official engine runs offline by default
 - **Type:** hardening
@@ -25,6 +39,24 @@
   codes (CWE-209); stderr cannot fill memory or block the child (CWE-400).
 - **Verification:** `cargo test -p nexus-runtime --lib -- vision_mirage` (new `failures_map_to_fixed_codes_with_hints`,
   telemetry test checks `HF_HUB_OFFLINE`); PC observation in HistoryTest/runs/2026-12-21_192433Z_runtime-mirage_e3a94e3.
+
+## 2026-12-21 — Residency estimate includes a per-model private working-set allowance (PRC-46d)
+- **Type:** patch (resource-accounting accuracy / anti-DoS; completes PRC-46/46b)
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits); NIST SC-5, SSDF PW.4; honest-metrics rule.
+- **Severity:** low–moderate; with `NEXUS_RESIDENCY_BUDGET_MB` set, two models could both be admitted while their combined RSS ran over the budget (~105 MiB over at 1500 MB on the PC), risking host memory pressure.
+- **Affected:** crates/nexus-runtime/src/hardware.rs (`TierPlanner::plan`, `estimated_ram_footprint_bytes`).
+- **What changed:** the resident estimate adds `max(160 MiB, disk/5)` per model for the private (anonymous) working set — KV baseline, activation/compute scratch, quantiser buffers, allocator + process share — that sits above the mmap'd weight pages. The PC pass measured this at ~95–147 MiB; the weights-only estimate under-admitted. The allowance is a conservative floor-plus-fraction (over-counting is the safe direction for an anti-OOM admission budget).
+- **Why it is secure now:** the admission budget is driven by an estimate that no longer under-counts a loaded model's true RSS, so the budget cannot silently over-admit into host memory pressure (CWE-400/CWE-770, NIST SC-5). Documented as a heuristic: operators should keep headroom below physical RAM.
+- **Verification:** `cargo +stable test -p nexus-runtime --lib hardware::` (14/14, incl. new `test_footprint_includes_private_working_set_allowance`); `cargo +stable test -p nexus-runtime --test residency_budget` (3/3, they scale budgets off the dynamic footprint); full `cargo +stable clippy --workspace --all-targets -- -D warnings` and `cargo +stable fmt -- --check`. PC re-verify at 1500 MB tracked as PRC-46e.
+
+## 2026-12-21 — Honest per-phase generation durations on the Ollama endpoints (NR)
+- **Type:** patch (truthful telemetry / resource-aware routing integrity)
+- **CVE / CWE / advisory:** none. CWE-20 (incomplete output contract), CWE-532/CWE-200 (no text in telemetry considered); NIST SP 800-53 SI-10, SSDF PW.4; honest-metrics rule.
+- **Severity:** low; no data exposure. Integrity impact: a downstream scheduler (the P2P fit-router) made resource-skewed routing decisions from an incomplete timing contract, under-ranking healthy nodes.
+- **Affected:** crates/nexus-runtime/src/server.rs (`/api/chat` and `/api/generate`, streamed-final and non-streamed response builders); crates/nexus-runtime/src/bin/nexus-fit.rs (help text only).
+- **What changed:** both endpoints now emit `prompt_eval_duration` (prefill = time-to-first-token) and `eval_duration` (decode = total − ttft, floored at 0) in nanoseconds, matching Ollama, so a consumer computes decode tok/s as `eval_count / eval_duration` instead of dividing by whole-job `total_duration`. Additive only; no field removed or renamed; durations carry counts/times, never prompt or output text. nexus-fit help corrected to state the 256 MiB probe (PRC-38b) instead of 64 MiB.
+- **Why it is secure now:** the telemetry a scheduler relies on is complete and honest, so routing cannot be skewed by a missing field (SI-10); no text is placed in timing fields (CWE-532/CWE-200); the contract is additive and backward-compatible (CWE-20).
+- **Verification:** `cargo +stable test -p nexus-runtime --test api_ollama_durations_http` (real loopback HTTP, non-streamed + streamed, both endpoints: fields present, nanoseconds, `prompt_eval_duration + eval_duration ≈ total_duration`, decode time non-zero for >1 token); full `cargo +stable clippy --workspace --all-targets -- -D warnings` and `cargo +stable fmt -- --check`.
 
 ## 2026-12-21 — Residency estimate no longer discounts advisory GPU placement (PRC-46b)
 - **Type:** patch (resource-accounting accuracy / anti-DoS; corrects the PRC-46 fix)
