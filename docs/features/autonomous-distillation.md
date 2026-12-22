@@ -146,3 +146,8 @@ No new third-party package. `ring` 0.17 (signatures), `sha2`, `serde`, `serde_js
 | [2026-12-22_091444Z_distil_3229993](../../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md) | Format and lint |
 | [2026-12-22_095101Z_distil_6387e08](../../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md) | Gate `dst_distil_real.sh` with Qwen2.5 0.5B and 1.5B: all checks held, adapter dropped |
 | [2026-12-22_101330Z_distil_6387e08](../../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md) | The signed scores, the teacher's benchmark answers and the two ledger records of that run |
+| [2026-12-22_102111Z_distil_b815739](../../HistoryTest/runs/2026-12-22_102111Z_distil_b815739/RUN.md) | **Failed** after merging main: 1 of the 5 training tests got `ledger_in_use`. Cause and fix are in the run's note |
+| [2026-12-22_104314Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104314Z_distil_f327219/RUN.md) | 53 tests after the lock fix (one new: a lock held for an instant) |
+| [2026-12-22_104318Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104318Z_distil_f327219/RUN.md) | Format and lint after the lock fix |
+| [2026-12-22_104458Z_distil_f327219](../../HistoryTest/runs/2026-12-22_104458Z_distil_f327219/RUN.md) | The 5 training tests 200 times side by side after the lock fix: no failure |
+| [2026-12-22_102700Z_distil_b815739](../../HistoryTest/runs/2026-12-22_102700Z_distil_b815739/RUN.md) | 9 unit tests in the runtime on the merge of main |
