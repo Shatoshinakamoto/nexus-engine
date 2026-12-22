@@ -1,0 +1,23 @@
+   Compiling nxdb v0.1.0 (/home/user/nexus-database/crates/nxdb)
+   Compiling nexus-share v0.1.0 (/home/user/nexus-engine/crates/nexus-share)
+   Compiling nexus-nxdb v0.1.0 (/home/user/nexus-engine/crates/nexus-nxdb)
+   Compiling nexus-sitelearn v0.1.0 (/home/user/nexus-engine/crates/nexus-sitelearn)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 10m 36s
+     Running tests/nxdb45_bundle_real.rs (target/release/deps/nxdb45_bundle_real-60e03a97b7c3a44c)
+
+running 1 test
+
+thread 'three_family_bundle_answers_like_separate_stores' (2999) panicked at crates/nexus-runtime/tests/nxdb45_bundle_real.rs:91:52:
+import_gguf: "cannot create the model folder"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test three_family_bundle_answers_like_separate_stores ... FAILED
+
+failures:
+
+failures:
+    three_family_bundle_answers_like_separate_stores
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.40s
+
+error: test failed, to rerun pass `-p nexus-runtime --test nxdb45_bundle_real`

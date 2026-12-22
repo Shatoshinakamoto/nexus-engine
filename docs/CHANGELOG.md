@@ -4,6 +4,11 @@
   key from `NEXUS_API_KEY`); every other share command is handed to the `nexus-share` tool without a shell.
   [Command page](commands/nexus-share-cli.md). Code `claude-rust/core/src/share_cli.rs`.
 
+## 2026-12-22 — NXDB-45 on real models: one bundle store, three families
+
+### Added
+- `crates/nexus-runtime/tests/nxdb45_bundle_real.rs` (skipped without `NEXUS_REAL_QWEN2_GGUF`, `NEXUS_REAL_LLAMA_GGUF`, `NEXUS_REAL_GRANITEH_GGUF`): Qwen2.5-0.5B (qwen2), SmolLM2-135M (llama) and Granite 4.0 H 350M (granitehybrid) imported into separate NXDB model folders and one bundle store; logits at all 144 positions of 15 real prompts are bit-identical, greedy next tokens 15/15 equal, executors right (MambaHybrid for the hybrid). Run `HistoryTest/runs/2026-12-22_041832Z_runtime-nxdb45-bundle-real_593baa5` (the earlier run 040658Z failed on a test bug: missing parent folder).
+
 ## 2026-12-21 - Runtime routes for community seeding and fetching (CSH-11 part)
 ### Added
 - `GET /v1/nexus/swarm/share/status`, `POST /v1/nexus/swarm/share/seed`, `POST /v1/nexus/swarm/share/fetch`

@@ -1,0 +1,16 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2.33s
+     Running tests/nxdb45_bundle_real.rs (target/release/deps/nxdb45_bundle_real-60e03a97b7c3a44c)
+
+running 1 test
+qwen2: family qwen2, executor StandardProxy, imported + bundled in 4.5 s
+smollm2: family llama, executor StandardProxy, imported + bundled in 1.0 s
+granite-h: family granitehybrid, executor MambaHybrid, imported + bundled in 2.6 s
+qwen2: 46 positions, 46 with bit-identical logits; next tokens equal 5/5; separate 2.5 s, bundle 2.7 s
+smollm2: 53 positions, 53 with bit-identical logits; next tokens equal 5/5; separate 0.9 s, bundle 1.0 s
+granite-h: 45 positions, 45 with bit-identical logits; next tokens equal 5/5; separate 2.4 s, bundle 2.2 s
+NXDB-45 real: PASS (3 families, every logit identical, executors right)
+test three_family_bundle_answers_like_separate_stores ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.48s
+
