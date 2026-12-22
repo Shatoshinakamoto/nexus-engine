@@ -79,12 +79,20 @@ impl GpuQ8Offload {
             RuntimeError::InvalidInput(format!("GPU tensor '{}' not found", options.tensor))
         })?;
         if entry.dtype != NexusTensorDtype::Q8_0 || entry.shape.len() != 2 {
+            // A GGUF tensor that runs on its stored blocks has a switch that copies it to Q8_0 instead: name it.
+            use nexus_ollama::native_weights::{KQUANT_SWITCH, LOWBIT_SWITCH};
+            let way_out = match entry.dtype {
+                NexusTensorDtype::LowBit(_) => format!(" ({LOWBIT_SWITCH}=0 copies it to Q8_0)"),
+                NexusTensorDtype::Q4_K
+                | NexusTensorDtype::Q5_K
+                | NexusTensorDtype::Q6_K
+                | NexusTensorDtype::BF16 => format!(" ({KQUANT_SWITCH}=0 copies it to Q8_0)"),
+                _ => String::new(),
+            };
             return Err(RuntimeError::InvalidInput(format!(
-                "GPU offload requires a two-dimensional Q8_0 tensor, and '{}' is {} (a low-bit GGUF is copied to \
-                 Q8_0 with {}=0)",
+                "GPU offload requires a two-dimensional Q8_0 tensor, and '{}' is {}{way_out}",
                 options.tensor,
                 entry.dtype.as_str(),
-                nexus_ollama::native_weights::LOWBIT_SWITCH
             )));
         }
         let rows = entry.shape[0];

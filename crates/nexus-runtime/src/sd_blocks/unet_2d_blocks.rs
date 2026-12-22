@@ -70,6 +70,8 @@ impl Module for Downsample2D {
 #[derive(Debug)]
 struct Upsample2D {
     conv: Conv2d,
+    // NEXUS change (LTX-E32): built inside fast::build_parallel / build_fast -> doubling runs on every core.
+    par: bool,
     span: tracing::Span,
 }
 
@@ -81,18 +83,23 @@ impl Upsample2D {
         };
         let conv = conv2d(in_channels, out_channels, 3, config, vs.pp("conv"))?;
         let span = tracing::span!(tracing::Level::TRACE, "upsample2d");
-        Ok(Self { conv, span })
+        Ok(Self {
+            conv,
+            par: super::fast::building_parallel(),
+            span,
+        })
     }
 }
 
 impl Upsample2D {
     fn forward(&self, xs: &Tensor, size: Option<(usize, usize)>) -> Result<Tensor> {
         let _enter = self.span.enter();
+        let (_bsize, _channels, ih, iw) = xs.dims4()?;
         let xs = match size {
-            None => {
-                let (_bsize, _channels, h, w) = xs.dims4()?;
-                xs.upsample_nearest2d(2 * h, 2 * w)?
+            size if self.par && size.is_none_or(|s| s == (2 * ih, 2 * iw)) => {
+                super::par::upsample_2x(xs)?
             }
+            None => xs.upsample_nearest2d(2 * ih, 2 * iw)?,
             Some((h, w)) => xs.upsample_nearest2d(h, w)?,
         };
         self.conv.forward(&xs)

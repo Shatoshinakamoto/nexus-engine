@@ -10,7 +10,8 @@
 //! - [Paper](https://arxiv.org/abs/1512.03385)
 //!
 // Security: vendored tensor code, no unsafe and no I/O; shapes are checked by candle on every op (CWE-20); see sd_blocks/mod.rs.
-use super::fast::{conv2d, FastConv2d as Conv2d};
+use super::fast::{building_parallel, conv2d, FastConv2d as Conv2d};
+use super::par::{self, group_norm, GroupNorm};
 use candle_core::{Result, Tensor, D};
 use candle_nn as nn;
 use candle_nn::Module;
@@ -51,13 +52,16 @@ impl Default for ResnetBlock2DConfig {
 
 #[derive(Debug)]
 pub struct ResnetBlock2D {
-    norm1: nn::GroupNorm,
+    norm1: GroupNorm,
     conv1: Conv2d,
-    norm2: nn::GroupNorm,
+    norm2: GroupNorm,
     conv2: Conv2d,
     time_emb_proj: Option<nn::Linear>,
     conv_shortcut: Option<Conv2d>,
     span: tracing::Span,
+    // NEXUS change (LTX-E32): built inside fast::build_parallel / build_fast -> the element-wise work around the
+    // two convolutions runs on every core and in fewer passes, with the same bits (par.rs).
+    par: bool,
     config: ResnetBlock2DConfig,
 }
 
@@ -75,10 +79,10 @@ impl ResnetBlock2D {
             dilation: 1,
             cudnn_fwd_algo: None,
         };
-        let norm1 = nn::group_norm(config.groups, in_channels, config.eps, vs.pp("norm1"))?;
+        let norm1 = group_norm(config.groups, in_channels, config.eps, vs.pp("norm1"))?;
         let conv1 = conv2d(in_channels, out_channels, 3, conv_cfg, vs.pp("conv1"))?;
         let groups_out = config.groups_out.unwrap_or(config.groups);
-        let norm2 = nn::group_norm(groups_out, out_channels, config.eps, vs.pp("norm2"))?;
+        let norm2 = group_norm(groups_out, out_channels, config.eps, vs.pp("norm2"))?;
         let conv2 = conv2d(out_channels, out_channels, 3, conv_cfg, vs.pp("conv2"))?;
         let use_in_shortcut = config
             .use_in_shortcut
@@ -117,6 +121,7 @@ impl ResnetBlock2D {
             conv2,
             time_emb_proj,
             span,
+            par: building_parallel(),
             config,
             conv_shortcut,
         })
@@ -128,6 +133,17 @@ impl ResnetBlock2D {
             Some(conv_shortcut) => conv_shortcut.forward(xs)?,
             None => xs.clone(),
         };
+        if self.par {
+            let xs = self.conv1.forward(&self.norm1.forward_silu(xs, None)?)?;
+            let shift = match (temb, &self.time_emb_proj) {
+                (Some(temb), Some(proj)) => Some(proj.forward(&nn::ops::silu(temb)?)?),
+                _ => None,
+            };
+            let xs = self
+                .conv2
+                .forward(&self.norm2.forward_silu(&xs, shift.as_ref())?)?;
+            return par::add_scaled(&shortcut_xs, &xs, self.config.output_scale_factor);
+        }
         let xs = self.norm1.forward(xs)?;
         let xs = self.conv1.forward(&nn::ops::silu(&xs)?)?;
         let xs = match (temb, &self.time_emb_proj) {

@@ -158,6 +158,7 @@ fn main() {
     };
     // Fixed words and a hex digest only (CWE-200): nothing here comes from the arguments.
     let (unet_load, attention) = (model.unet_load().name(), model.attention_mode().name());
+    let kernels = model.kernels().name();
     let peak_scope = if has_proc() { "stage" } else { "so_far" };
     let px_sha256 = nexus_runtime::media_provenance::sha256_hex(&pixels);
     println!(
@@ -165,7 +166,7 @@ fn main() {
          \"load_s\":{load_s:.3},\"first_s\":{first_s:.3},\"step_s\":{},\"decode_s\":{decode_s:.3},\
          \"total_s\":{:.3},\"avail_before\":{avail_before},\"resident\":{},\"peak_load\":{},\"peak_denoise\":{},\
          \"peak_decode\":{},\"decoder_bytes\":{},\"decoder_load_extra\":{},\
-         \"unet_load\":\"{unet_load}\",\"attention\":\"{attention}\",\
+         \"unet_load\":\"{unet_load}\",\"attention\":\"{attention}\",\"kernels\":\"{kernels}\",\
          \"peak_scope\":\"{peak_scope}\",\"px_sha256\":\"{px_sha256}\"}}",
         step_s.map_or("null".to_string(), |s| format!("{s:.3}")),
         end.duration_since(t1).as_secs_f64(),

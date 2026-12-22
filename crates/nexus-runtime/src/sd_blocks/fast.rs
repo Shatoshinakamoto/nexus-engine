@@ -6,8 +6,8 @@
 //! many small matrix products; its attention copies every head out of the `[batch, tokens, heads*dim]` layout and
 //! back. On SDXL at 512 px these two cost ~10 s of a ~19 s guided U-Net pass. This file holds two replacements:
 //!
-//! * [`FastConv2d`]: a 3x3 / stride 1 / padding 1 convolution done as one matrix product per picture
-//!   (im2col into a reused buffer, kernel re-laid once at load, bias folded into the product's destination).
+//! * [`FastConv2d`]: a 3x3 / stride 1 / padding 1 convolution as matrix products over the unfolded input
+//!   (`conv.rs`).
 //! * [`attention`]: scaled dot-product attention that reads queries, keys and values straight from the
 //!   `[batch, tokens, heads*dim]` layout and writes the same layout, one task per (picture, block of query rows),
 //!   so the score block stays in cache and no head copies are made.
@@ -15,6 +15,10 @@
 //! Both run only for blocks built inside [`build_fast`] (the SDXL loader uses it; switch off with
 //! `NEXUS_SDXL_FAST_KERNELS=0`). Every other model keeps candle's kernels, so their outputs do not change.
 //! The results equal candle's up to float rounding order (tests below and `run_sdxl_parity.sh` check it).
+//!
+//! LTX-E32 (2026-12-22): SD-Turbo takes both kernels with `NEXUS_SD_KERNELS=fast` ([`build_fast_shared`], no copy of
+//! any weight); its default ([`build_parallel`]) keeps candle's two kernels and only runs the element-wise layers
+//! around them on every core, bit for bit the same.
 //!
 //! LTX-E29 (2026-12-22): [`build_fast_attention`] chooses the attention kernel alone and leaves every
 //! convolution with candle. SD-Turbo uses it for its second, opt-in denoiser ("sliced attention"): the attention
@@ -36,30 +40,79 @@ use candle_nn as nn;
 use candle_nn::Module;
 use rayon::prelude::*;
 
-thread_local! {
-    // Construction-time switch: blocks built while this is set use the fast kernels. Thread-local so a
-    // model loading on another thread (or a test) is never affected.
-    static BUILD_FAST: Cell<bool> = const { Cell::new(false) };
-    // LTX-E29: with BUILD_FAST set, convolutions built while this is set still take candle's kernel.
-    static BUILD_KEEP_CONV: Cell<bool> = const { Cell::new(false) };
+use super::conv::{Conv, Layout};
+
+/// Defines `fn name<'a>(arch: pulp::Arch, ..)` whose body is compiled once per instruction set (AVX-512, AVX2, plain)
+/// and run in the best one the processor has. The body is ordinary safe Rust: the compiler turns its loops into wide
+/// ones and changes no result (it never merges a multiplication and an addition by itself).
+///
+/// Why a macro: `Arch::dispatch` also takes a closure, but a closure of any size is not inlined into the function
+/// that has the wide instructions switched on, and then silently runs with the narrow ones (measured, LTX-E32).
+macro_rules! wide {
+    ($(#[$doc:meta])* fn $name:ident<'a>($($arg:ident: $t:ty),* $(,)?) $body:block) => {
+        $(#[$doc])*
+        fn $name<'a>(arch: pulp::Arch, $($arg: $t),*) {
+            struct Op<'a> { $($arg: $t),* }
+            impl<'a> pulp::WithSimd for Op<'a> {
+                type Output = ();
+                #[inline(always)]
+                fn with_simd<S: pulp::Simd>(self, _: S) {
+                    let Op { $($arg),* } = self;
+                    $body
+                }
+            }
+            arch.dispatch(Op { $($arg),* })
+        }
+    };
+}
+pub(super) use wide;
+
+/// Which kernels the blocks built right now take.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Build {
+    /// candle's kernels, everywhere.
+    Candle,
+    /// LTX-E32: candle's convolution and attention; the element-wise layers on every core (`par.rs`, same bits).
+    Parallel,
+    /// LTX-E29: `Parallel` plus [`attention`]; every convolution keeps candle's weight tensor.
+    Attention,
+    /// [`attention`], and the 3x3 convolution over a re-laid copy of its kernel (SDXL).
+    Fast,
+    /// LTX-E32: [`attention`], the 3x3 and 1x1 convolutions over the model's own weight tensor, Winograd's
+    /// algorithm on large planes, and [`exp_fast`] in the SiLU and GELU (SD-Turbo).
+    FastShared,
 }
 
-/// Runs `f` (normally a model constructor) with the fast kernels chosen for every block it builds.
-pub fn build_fast<R>(on: bool, f: impl FnOnce() -> R) -> R {
-    struct Reset(bool);
+thread_local! {
+    // Construction-time switch. Thread-local, so a model loading on another thread (or a test) is never affected.
+    static BUILD: Cell<Build> = const { Cell::new(Build::Candle) };
+}
+
+/// Runs `f` (a model constructor) with the kernels of `build`. The previous choice comes back even if `f` panics
+/// (drop guard).
+fn build_with<R>(build: Build, f: impl FnOnce() -> R) -> R {
+    struct Reset(Build);
     impl Drop for Reset {
         fn drop(&mut self) {
-            BUILD_FAST.with(|c| c.set(self.0));
+            BUILD.with(|c| c.set(self.0));
         }
     }
-    // The previous value comes back even if `f` panics (drop guard).
-    let _reset = Reset(BUILD_FAST.with(|c| c.replace(on)));
+    let _reset = Reset(BUILD.with(|c| c.replace(build)));
     f()
 }
 
-/// Whether blocks built right now should use the fast kernels.
-pub fn building_fast() -> bool {
-    BUILD_FAST.with(|c| c.get())
+/// Runs `f` (normally a model constructor) with the fast kernels chosen for every block it builds (`on`), or with
+/// candle's kernels.
+pub fn build_fast<R>(on: bool, f: impl FnOnce() -> R) -> R {
+    build_with(if on { Build::Fast } else { Build::Candle }, f)
+}
+
+/// LTX-E32: as [`build_fast`], but a convolution works on the model's own weight tensor instead of a re-laid copy,
+/// so nothing is copied and several models can share one set of weights. 1x1 convolutions are fast too, a 3x3 one
+/// uses Winograd's algorithm on large planes (`conv.rs`), and SiLU and GELU use a vectorised exponential
+/// ([`exp_fast`]). Each of these rounds a little differently from candle's.
+pub fn build_fast_shared<R>(f: impl FnOnce() -> R) -> R {
+    build_with(Build::FastShared, f)
 }
 
 /// LTX-E29: runs `f` (a model constructor) with the fast ATTENTION kernel chosen for every block it builds,
@@ -67,27 +120,45 @@ pub fn building_fast() -> bool {
 ///
 /// Use it for a second model over weights that another model already holds: nothing is copied, so the second
 /// model costs no weight memory. [`build_fast`] would re-lay every 3x3 kernel into a buffer of its own.
-///
-/// Both switches go back to what they were when `f` returns or panics (drop guard).
 pub fn build_fast_attention<R>(f: impl FnOnce() -> R) -> R {
-    struct Reset(bool);
-    impl Drop for Reset {
-        fn drop(&mut self) {
-            BUILD_KEEP_CONV.with(|c| c.set(self.0));
-        }
-    }
-    let _reset = Reset(BUILD_KEEP_CONV.with(|c| c.replace(true)));
-    build_fast(true, f)
+    build_with(Build::Attention, f)
 }
 
-/// Whether a convolution built right now takes the fast kernel (LTX-E29: not inside [`build_fast_attention`]).
-fn building_fast_conv() -> bool {
-    building_fast() && !BUILD_KEEP_CONV.with(|c| c.get())
+/// LTX-E32: runs `f` (a model constructor) with the element-wise layers of `par.rs` chosen for every block it
+/// builds, and candle's own convolution and attention kernels. The model computes exactly what candle's does, bit
+/// for bit, on more cores.
+pub fn build_parallel<R>(f: impl FnOnce() -> R) -> R {
+    build_with(Build::Parallel, f)
+}
+
+/// Whether blocks built right now should use the fast attention kernel.
+pub fn building_fast() -> bool {
+    !matches!(BUILD.with(Cell::get), Build::Candle | Build::Parallel)
+}
+
+/// Whether blocks built right now use the element-wise layers of `par.rs`: every choice but candle's.
+pub fn building_parallel() -> bool {
+    BUILD.with(Cell::get) != Build::Candle
+}
+
+/// Whether SiLU and GELU built right now may use [`exp_fast`] (inside [`build_fast_shared`] only).
+pub(super) fn building_fast_exp() -> bool {
+    BUILD.with(Cell::get) == Build::FastShared
+}
+
+/// The fast convolution's layout for a layer with this kernel side built right now; `None` keeps candle's
+/// convolution. SDXL's 1x1 convolutions stay with candle, so its pictures keep their bits.
+fn building_conv(side: usize) -> Option<Layout> {
+    match (BUILD.with(Cell::get), side) {
+        (Build::Fast, 3) => Some(Layout::Relaid),
+        (Build::FastShared, 1 | 3) => Some(Layout::Shared),
+        _ => None,
+    }
 }
 
 /// Copies a CPU f32 tensor's elements out in row-major order (no copy beyond `contiguous` when it already is).
 /// Fails closed for any other device or dtype.
-fn with_f32<R>(t: &Tensor, f: impl FnOnce(&[f32]) -> R) -> Result<R> {
+pub(super) fn with_f32<R>(t: &Tensor, f: impl FnOnce(&[f32]) -> R) -> Result<R> {
     if t.dtype() != DType::F32 || !matches!(t.device(), Device::Cpu) {
         bail!(
             "fast kernels need CPU f32 tensors, got {:?} on {:?}",
@@ -115,7 +186,7 @@ fn with_f32<R>(t: &Tensor, f: impl FnOnce(&[f32]) -> R) -> Result<R> {
 /// lhs and rhs take any (row, column) strides. Every index the kernel can touch is checked against the slice
 /// lengths before the raw-pointer call, so it cannot read or write out of bounds (CWE-119/CWE-787).
 #[allow(clippy::too_many_arguments)]
-fn gemm_f32(
+pub(super) fn gemm_f32(
     (m, n, k): (usize, usize, usize),
     dst: &mut [f32],
     (d_off, d_rs): (usize, usize),
@@ -170,164 +241,40 @@ fn gemm_f32(
 }
 
 /// Multiplies sizes, failing on overflow (CWE-190).
-fn mul(dims: &[usize]) -> Result<usize> {
+pub(super) fn mul(dims: &[usize]) -> Result<usize> {
     dims.iter()
         .try_fold(1usize, |a, &d| a.checked_mul(d))
         .ok_or_else(|| candle_core::Error::Msg("tensor size overflows".into()))
 }
 
-/// Largest im2col band, in floats (64 MiB).
-const COLS_BUDGET: usize = 16 << 20;
-
-/// 3x3, stride 1, padding 1 convolution with its kernel re-laid as `[c_out, 9 * c_in]` (tap-major).
-#[derive(Debug)]
-struct Conv3 {
-    wk: Vec<f32>,
-    bias: Vec<f32>,
-    c_in: usize,
-    c_out: usize,
-}
-
-impl Conv3 {
-    fn from_candle(w: &Tensor, b: Option<&Tensor>) -> Result<Self> {
-        let (c_out, c_in, kh, kw) = w.dims4()?;
-        if (kh, kw) != (3, 3) {
-            bail!("fast conv needs a 3x3 kernel");
-        }
-        // [c_out, c_in, 3, 3] -> [c_out, 3, 3, c_in]: column index = tap * c_in + channel, matching the im2col rows.
-        let wk = with_f32(&w.permute((0, 2, 3, 1))?, |s| s.to_vec())?;
-        let bias = match b {
-            Some(b) => with_f32(b, |s| s.to_vec())?,
-            None => vec![0.0; c_out],
-        };
-        if bias.len() != c_out {
-            bail!("conv bias length {} != {c_out}", bias.len());
-        }
-        Ok(Self {
-            wk,
-            bias,
-            c_in,
-            c_out,
-        })
-    }
-
-    fn forward(&self, x: &Tensor) -> Result<Tensor> {
-        let (n, c, h, w) = x.dims4()?;
-        if c != self.c_in {
-            bail!("conv input has {c} channels, kernel wants {}", self.c_in);
-        }
-        let hw = mul(&[h, w])?;
-        let k = mul(&[9, c])?;
-        let per_out = mul(&[self.c_out, hw])?;
-        let mut out = vec![0f32; mul(&[n, per_out])?];
-        // Bias goes into the destination first; the product is then accumulated onto it.
-        out.par_chunks_mut(hw)
-            .enumerate()
-            .for_each(|(r, row)| row.fill(self.bias[r % self.c_out]));
-        // The im2col buffer covers a band of output rows at a time (at most COLS_BUDGET floats, ~64 MiB), so a
-        // large picture (the VAE decoder runs 128 channels at 512 x 512 and more) never needs gigabytes. It is
-        // reused for every band and picture. Row (tap, channel) of a band = that channel's plane shifted by the
-        // tap, zeros where the 3x3 window leaves the picture.
-        let band_h = (COLS_BUDGET / k.max(1) / w.max(1)).clamp(1, h.max(1));
-        let mut cols = vec![0f32; mul(&[k, band_h, w])?];
-        with_f32(x, |xs| {
-            for b in 0..n {
-                let plane0 = b * c * hw;
-                let mut y0 = 0;
-                while y0 < h {
-                    let bh = band_h.min(h - y0);
-                    let bn = bh * w;
-                    cols[..k * bn]
-                        .par_chunks_mut(bn)
-                        .enumerate()
-                        .for_each(|(r, dst)| {
-                            let (tap, ch) = (r / c, r % c);
-                            let (dy, dx) = (tap / 3, tap % 3);
-                            let src = &xs[plane0 + ch * hw..plane0 + (ch + 1) * hw];
-                            for yy in 0..bh {
-                                let d = &mut dst[yy * w..(yy + 1) * w];
-                                // Source row y + dy - 1 (outside the picture -> zeros).
-                                let sy = y0 + yy + dy;
-                                if sy == 0 || sy > h {
-                                    d.fill(0.0);
-                                    continue;
-                                }
-                                let s = &src[(sy - 1) * w..sy * w];
-                                match dx {
-                                    0 => {
-                                        d[0] = 0.0;
-                                        d[1..].copy_from_slice(&s[..w - 1]);
-                                    }
-                                    1 => d.copy_from_slice(s),
-                                    _ => {
-                                        d[..w - 1].copy_from_slice(&s[1..]);
-                                        d[w - 1] = 0.0;
-                                    }
-                                }
-                            }
-                        });
-                    // out[b, :, y0..y0+bh, :] (row stride hw) += W[c_out x 9c] * cols[9c x bn].
-                    gemm_f32(
-                        (self.c_out, bn, k),
-                        &mut out,
-                        (b * per_out + y0 * w, hw),
-                        true,
-                        &self.wk,
-                        (0, k, 1),
-                        &cols,
-                        (0, bn, 1),
-                        1.0,
-                        true,
-                    );
-                    y0 += bh;
-                }
-            }
-        })?;
-        Tensor::from_vec(out, (n, self.c_out, h, w), x.device())
-    }
-}
-
-/// A `Conv2d` that uses [`Conv3`] when built inside [`build_fast`] for a 3x3 / stride 1 / padding 1 kernel, and
+/// A `Conv2d` that uses [`Conv`] when built inside [`build_fast`] or [`build_fast_shared`] for a kernel it takes
+/// (3x3 / stride 1 / padding 1; in the second also 1x1), and
 /// candle's convolution otherwise. Keeps the `conv2d` tracing span name so profiles stay comparable.
 #[derive(Debug)]
 pub struct FastConv2d {
     candle: Option<nn::Conv2d>,
-    fast: Option<Conv3>,
+    fast: Option<Conv>,
     span: tracing::Span,
 }
 
 impl FastConv2d {
-    /// Same arguments as candle's `conv2d`. When the fast path is chosen, candle's copy of the weights is dropped
-    /// right after re-laying them, so memory does not double.
-    pub fn new(
-        in_channels: usize,
-        out_channels: usize,
-        kernel_size: usize,
-        cfg: nn::Conv2dConfig,
-        vs: nn::VarBuilder,
-    ) -> Result<Self> {
+    /// Takes over a candle convolution with a square kernel. When a fast kernel is chosen and fits, candle's layer
+    /// is dropped (its weights stay alive only where the fast one shares them), so memory does not double.
+    fn wrap(conv: nn::Conv2d) -> Result<Self> {
         let span = tracing::span!(tracing::Level::TRACE, "conv2d");
-        let conv = nn::conv2d(in_channels, out_channels, kernel_size, cfg, vs)?;
-        let simple = kernel_size == 3
-            && cfg.stride == 1
-            && cfg.padding == 1
-            && cfg.dilation == 1
-            && cfg.groups == 1;
-        if building_fast_conv()
-            && simple
-            && conv.weight().dtype() == DType::F32
-            && conv.weight().device().is_cpu()
-        {
-            let fast = Conv3::from_candle(conv.weight(), conv.bias())?;
-            return Ok(Self {
-                candle: None,
-                fast: Some(fast),
-                span,
-            });
-        }
+        let (side, cfg) = (conv.weight().dim(3)?, conv.config());
+        let simple =
+            cfg.stride == 1 && cfg.padding == side / 2 && cfg.dilation == 1 && cfg.groups == 1;
+        let layout = building_conv(side).filter(|_| {
+            simple && conv.weight().dtype() == DType::F32 && conv.weight().device().is_cpu()
+        });
+        let fast = match layout {
+            Some(layout) => Some(Conv::new(conv.weight(), conv.bias(), layout)?),
+            None => None,
+        };
         Ok(Self {
-            candle: Some(conv),
-            fast: None,
+            candle: fast.is_none().then_some(conv),
+            fast,
             span,
         })
     }
@@ -344,7 +291,7 @@ impl Module for FastConv2d {
     }
 }
 
-/// Drop-in for candle-transformers' `with_tracing::conv2d` (same arguments).
+/// Drop-in for candle's `conv2d` (same arguments).
 pub fn conv2d(
     in_channels: usize,
     out_channels: usize,
@@ -352,13 +299,32 @@ pub fn conv2d(
     cfg: nn::Conv2dConfig,
     vs: nn::VarBuilder,
 ) -> Result<FastConv2d> {
-    FastConv2d::new(in_channels, out_channels, kernel_size, cfg, vs)
+    FastConv2d::wrap(nn::conv2d(in_channels, out_channels, kernel_size, cfg, vs)?)
+}
+
+/// Drop-in for candle's `conv2d_no_bias` (same arguments).
+pub fn conv2d_no_bias(
+    in_channels: usize,
+    out_channels: usize,
+    kernel_size: usize,
+    cfg: nn::Conv2dConfig,
+    vs: nn::VarBuilder,
+) -> Result<FastConv2d> {
+    let conv = nn::conv2d_no_bias(in_channels, out_channels, kernel_size, cfg, vs)?;
+    FastConv2d::wrap(conv)
 }
 
 /// GEGLU with the exact (erf) GELU: `x[..., :n] * gelu_erf(x[..., n:])` for `x` = the projection output
 /// `[..., 2n]`, one parallel pass. Uses candle's own `erf_f32` and operation order, so it equals candle's
 /// `chunk` + `gelu_erf` + `mul` bit for bit (candle runs those element-wise ops on one thread).
 pub fn geglu_erf(x: &Tensor) -> Result<Tensor> {
+    geglu_with(x, |g| {
+        (candle_core::cpu::erf::erf_f32(g * std::f32::consts::FRAC_1_SQRT_2) + 1.) * 0.5 * g
+    })
+}
+
+/// `x[..., :n] * gelu(x[..., n:])` for any element-wise `gelu`, one parallel pass over the rows of `x`.
+pub(super) fn geglu_with(x: &Tensor, gelu: impl Fn(f32) -> f32 + Sync) -> Result<Tensor> {
     let dims = x.dims().to_vec();
     let Some((&two_n, lead)) = dims.split_last() else {
         bail!("geglu needs at least one dimension")
@@ -375,11 +341,7 @@ pub fn geglu_erf(x: &Tensor) -> Result<Tensor> {
             .for_each(|(o, r)| {
                 let (h, g) = r.split_at(n);
                 for ((o, &h), &g) in o.iter_mut().zip(h).zip(g) {
-                    let gate =
-                        (candle_core::cpu::erf::erf_f32(g * std::f32::consts::FRAC_1_SQRT_2) + 1.)
-                            * 0.5
-                            * g;
-                    *o = h * gate;
+                    *o = h * gelu(g);
                 }
             });
     })?;
@@ -503,6 +465,23 @@ fn softmax_row(row: &mut [f32]) {
 /// sum is >= 1, and denormals would be very slow).
 #[inline(always)]
 fn exp_neg(z: f32) -> f32 {
+    if z < -87.0 {
+        0.0
+    } else {
+        exp_core(z)
+    }
+}
+
+/// exp(z) for any z, cut off at exp(-87) = 1.6e-38 and exp(88) = 1.7e38 (~1 ulp in between; LTX-E32). Inside
+/// `1 / (1 + exp(z))`, its only use, the cut-off changes nothing an f32 can show. NaN stays NaN.
+#[inline(always)]
+pub(super) fn exp_fast(z: f32) -> f32 {
+    exp_core(if z > 88.0 { 88.0 } else { z })
+}
+
+/// The shared part of [`exp_neg`] and [`exp_fast`]; `z` must not be above 88 (below -87 it returns exp(-87)).
+#[inline(always)]
+fn exp_core(z: f32) -> f32 {
     let zc = if z < -87.0 { -87.0 } else { z };
     let n = (zc * std::f32::consts::LOG2_E + 0.5).floor();
     let r = zc - n * 0.693_359_4 - n * -2.121_944_4e-4;
@@ -513,13 +492,9 @@ fn exp_neg(z: f32) -> f32 {
     p = p * r + 1.666_666_5e-1;
     p = p * r + 5.000_000_1e-1;
     let e = p * r * r + r + 1.0;
-    // n is in [-126, 0] here, so the exponent field (n + 127) is a normal power of two.
+    // n is in [-126, 127] here, so the exponent field (n + 127) is a normal power of two.
     let two_n = f32::from_bits(((n as i32 + 127) as u32) << 23);
-    if z < -87.0 {
-        0.0
-    } else {
-        e * two_n
-    }
+    e * two_n
 }
 
 /// Attention for query rows `r0..r0 + rows` of picture `bi`, all heads, into `o` (`rows x hd`).
@@ -581,31 +556,6 @@ mod tests {
             .unwrap()
             .to_scalar::<f32>()
             .unwrap()
-    }
-
-    #[test]
-    fn conv3_matches_candle() {
-        let dev = Device::Cpu;
-        for &(n, c, co, h, w) in &[
-            (2usize, 5usize, 7usize, 9usize, 6usize),
-            (1, 3, 4, 1, 1),
-            (2, 8, 8, 4, 13),
-        ] {
-            let x = Tensor::randn(0f32, 1.0, (n, c, h, w), &dev).unwrap();
-            let wt = Tensor::randn(0f32, 1.0, (co, c, 3, 3), &dev).unwrap();
-            let b = Tensor::randn(0f32, 1.0, co, &dev).unwrap();
-            let want = x
-                .conv2d(&wt, 1, 1, 1, 1)
-                .unwrap()
-                .broadcast_add(&b.reshape((1, co, 1, 1)).unwrap())
-                .unwrap();
-            let got = Conv3::from_candle(&wt, Some(&b))
-                .unwrap()
-                .forward(&x)
-                .unwrap();
-            assert_eq!(got.dims(), want.dims());
-            assert!(maxdiff(&got, &want) < 1e-4, "conv {:?}", (n, c, co, h, w));
-        }
     }
 
     #[test]
@@ -679,6 +629,16 @@ mod tests {
         }
         assert!(worst < 4e-7, "worst relative error {worst}");
         assert_eq!(exp_neg(0.0), 1.0);
+        let mut z = -87.0f32;
+        while z <= 88.0 {
+            worst = worst.max((exp_fast(z) / z.exp() - 1.0).abs());
+            z += 0.0137;
+        }
+        assert!(worst < 4e-7, "worst relative error {worst}");
+        // Far outside, the ends hold; NaN is not hidden.
+        assert_eq!(exp_fast(f32::NEG_INFINITY), exp_fast(-87.0));
+        assert_eq!(exp_fast(f32::INFINITY), exp_fast(88.0));
+        assert!(exp_fast(f32::NAN).is_nan());
     }
 
     #[test]
@@ -688,31 +648,50 @@ mod tests {
         let k = Tensor::zeros((1, 4, 5), DType::F32, &dev).unwrap();
         assert!(attention(&q, &k, &k, 2, 1.0).is_err());
         assert!(attention(&q, &q, &q, 4, 1.0).is_err()); // 6 % 4 != 0
-        let w = Tensor::zeros((2, 3, 3, 3), DType::F32, &dev).unwrap();
-        let x = Tensor::zeros((1, 4, 5, 5), DType::F32, &dev).unwrap();
-        assert!(Conv3::from_candle(&w, None).unwrap().forward(&x).is_err());
-        let xf16 = Tensor::zeros((1, 3, 5, 5), DType::F16, &dev).unwrap();
-        assert!(Conv3::from_candle(&w, None)
-            .unwrap()
-            .forward(&xf16)
-            .is_err());
         assert!(!building_fast());
         assert!(build_fast(true, building_fast));
         assert!(!building_fast());
     }
 
-    /// LTX-E29: inside `build_fast_attention` the attention kernel is on and convolutions stay with candle;
-    /// both switches are back afterwards, and a plain `build_fast` nested later is not affected.
+    /// Each builder chooses its kernels for the blocks built inside it, and only there.
     #[test]
-    fn attention_only_build_keeps_candle_convolutions() {
-        assert!(!building_fast() && !building_fast_conv());
-        build_fast_attention(|| {
-            assert!(building_fast(), "attention kernel chosen");
-            assert!(!building_fast_conv(), "convolutions keep candle's kernel");
+    fn builders_choose_their_kernels_and_put_the_choice_back() {
+        let now = || {
+            let conv = [1, 3, 5].map(building_conv);
+            (
+                building_parallel(),
+                building_fast(),
+                building_fast_exp(),
+                conv,
+            )
+        };
+        let (relaid, shared) = (Some(Layout::Relaid), Some(Layout::Shared));
+        let candle = (false, false, false, [None; 3]);
+        let parallel = (true, false, false, [None; 3]);
+        assert_eq!(now(), candle);
+        assert_eq!(build_parallel(now), parallel);
+        assert_eq!(build_fast_attention(now), (true, true, false, [None; 3]));
+        assert_eq!(
+            build_fast(true, now),
+            (true, true, false, [None, relaid, None])
+        );
+        assert_eq!(build_fast(false, now), candle);
+        assert_eq!(
+            build_fast_shared(now),
+            (true, true, true, [shared, shared, None])
+        );
+        // Nested, and after a panic.
+        build_parallel(|| {
+            build_fast_shared(|| ());
+            assert_eq!(now(), parallel);
         });
-        assert!(!building_fast() && !building_fast_conv());
-        build_fast(true, || assert!(building_fast() && building_fast_conv()));
-        // A 3x3 convolution built inside it holds candle's convolution, not a re-laid kernel.
+        assert!(std::panic::catch_unwind(|| build_fast_shared(|| panic!("a test panic"))).is_err());
+        assert_eq!(now(), candle);
+    }
+
+    /// A 3x3 convolution holds candle's convolution or a fast one, never both.
+    #[test]
+    fn a_convolution_holds_one_kernel() {
         let dev = Device::Cpu;
         let mut ts = std::collections::HashMap::new();
         ts.insert(
@@ -727,10 +706,14 @@ mod tests {
             padding: 1,
             ..Default::default()
         };
-        let vb = || nn::VarBuilder::from_tensors(ts.clone(), DType::F32, &dev);
-        let kept = build_fast_attention(|| FastConv2d::new(3, 2, 3, cfg, vb()).unwrap());
-        assert!(kept.candle.is_some() && kept.fast.is_none());
-        let relaid = build_fast(true, || FastConv2d::new(3, 2, 3, cfg, vb()).unwrap());
-        assert!(relaid.candle.is_none() && relaid.fast.is_some());
+        let conv = || {
+            let vb = nn::VarBuilder::from_tensors(ts.clone(), DType::F32, &dev);
+            let c = conv2d(3, 2, 3, cfg, vb).unwrap();
+            (c.candle.is_some(), c.fast.is_some())
+        };
+        assert_eq!(conv(), (true, false));
+        assert_eq!(build_fast_attention(conv), (true, false));
+        assert_eq!(build_fast(true, conv), (false, true));
+        assert_eq!(build_fast_shared(conv), (false, true));
     }
 }

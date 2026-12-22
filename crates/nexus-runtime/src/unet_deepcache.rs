@@ -108,7 +108,7 @@ pub struct DeepCacheUNet {
     down_blocks: Vec<DownBlock>,
     mid_block: UNetMidBlock2DCrossAttn,
     up_blocks: Vec<UpBlock>,
-    conv_norm_out: nn::GroupNorm,
+    conv_norm_out: crate::sd_blocks::par::GroupNorm,
     conv_out: Conv2d,
     config: UNet2DConditionModelConfig,
 }
@@ -299,7 +299,7 @@ impl DeepCacheUNet {
             })
             .collect::<Result<Vec<_>>>()?;
 
-        let conv_norm_out = nn::group_norm(
+        let conv_norm_out = crate::sd_blocks::par::group_norm(
             config.norm_num_groups,
             b_channels,
             config.norm_eps,
@@ -528,9 +528,9 @@ impl DeepCacheUNet {
                 f.ups = ups;
             }
         }
-        let xs = self.conv_norm_out.forward(&xs)?;
-        let xs = nn::ops::silu(&xs)?;
-        self.conv_out.forward(&xs)
+        // LTX-E32: norm and SiLU in one pass (par.rs; the same bits).
+        self.conv_out
+            .forward(&self.conv_norm_out.forward_silu(&xs, None)?)
     }
 }
 

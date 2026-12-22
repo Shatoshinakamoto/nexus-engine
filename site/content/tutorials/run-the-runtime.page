@@ -64,7 +64,7 @@ You should see:
 | `--host` | `127.0.0.1` | Address to listen on. Keep loopback; other addresses are refused unless a profile allows them (NIST SC-7). |
 | `--port` | `11436` | TCP port. |
 | `--ram-budget-mb` | none | RAM budget for layer tiering on big models. |
-| `NEXUS_DIRECT_LOAD=1` | off | Lets the runtime serve GGUF / safetensors files in the folder without converting them. |
+| `NEXUS_DIRECT_LOAD=1` | on | Lets the runtime serve GGUF / safetensors files in the folder without converting them. |
 
 Every subcommand is listed by `nexus-runtime --help`; the [command reference](../reference/index.html) has a page per command.
 ::::

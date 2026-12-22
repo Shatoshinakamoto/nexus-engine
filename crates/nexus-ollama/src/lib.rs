@@ -129,7 +129,7 @@ pub use ggml_ternary_bridge::{
 };
 pub use gguf::{GgufFile, GgufTensorInfo, GgufValue};
 pub use lmstudio::{discover_lmstudio_dir, list_lmstudio_models, LmStudioKind, LmStudioModel};
-pub use native_weights::NativeWeights;
+pub use native_weights::{CopyPlan, NativeWeights};
 pub use nexus_format::{
     ConversionReport, DirectRegion, DirectRegionData, HardwareProfileHint, LayerConversionMetrics,
     LowBitKind, NexusFile, NexusHeader, NexusManifest, NexusSourceInfo, NexusTensorDtype,
