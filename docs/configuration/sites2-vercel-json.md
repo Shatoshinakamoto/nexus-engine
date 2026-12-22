@@ -16,8 +16,12 @@ JSON cannot hold comments, so every key is documented here.
   never on a running one. Locally, restart `node sites2/tools/serve.mjs`, which reads the same file.
 - **Secrets:** none. Nothing in this file is confidential and nothing here should ever come from a secrets
   manager or an environment variable. There are no environment variables for this site.
-- **Deployments:** there is no automatic deployment and no build step. Do not deploy to production without the
-  owner's approval.
+- **Deployments:** there is no automatic deployment and no build step. No Vercel project has `sites2/` as its
+  root today, and the `git` key below keeps automatic deployments off for any project that is pointed at it later.
+  Do not deploy to production without the owner's approval.
+- **Who can open a preview:** this file does not decide that. A preview deployment is private only if the Vercel
+  project has Vercel Authentication (deployment protection) switched on; without it, anyone with the preview link
+  can open it. The `noindex` header keeps search engines away and is not access control (CWE-284).
 
 ## Top-level keys
 
@@ -26,9 +30,12 @@ JSON cannot hold comments, so every key is documented here.
 | `$schema` | string | `https://openapi.vercel.sh/vercel.json` | none | that URL | no | Lets editors validate the file | None at run time (it is not fetched by the site) |
 | `cleanUrls` | boolean | `false` | `false` | `true`, `false` | no | Keep `.html` in file URLs | Keeps one URL per page, so the link checker's view matches the host's |
 | `trailingSlash` | boolean | `true` | unset | `true`, `false` | no | `/models` redirects to `/models/` | Relative links inside a folder page resolve as the checker expects; avoids a path-confusion class of broken or misdirected links |
+| `git.deploymentEnabled` | boolean, or object of branch pattern to boolean | `false` | `true` for every branch | `true`, `false`, or `{ "<branch pattern>": true or false }` | yes for this site (`check.mjs` requires `false`) | Whether a Git push creates a deployment on its own. `false` turns automatic deployments off for all branches ([Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration)) | A push, by a person or an automated session, can never publish the prototype by itself: a deployment is a deliberate step (NIST CM-3, change control). It also keeps the prototype from using up the account's daily deployment allowance |
 | `headers` | array | two rules, below | none | list of `{source, headers[]}` | yes for this site | Response headers by path pattern | This is where the content security policy and the other protections are set; `check.mjs` fails if any is missing or weakened |
 
 Keys that must **not** be added (`check.mjs` refuses them): `rewrites`, `redirects`, `functions`, `buildCommand`.
+`git.deploymentEnabled` must stay `false`; `check.mjs` fails if it is changed to `true`, given per-branch values or
+removed.
 The site is static files only; a rewrite or redirect could send visitors elsewhere (CWE-601) and a function would
 add server code that nothing here reviews.
 
@@ -80,6 +87,7 @@ This is the file as committed. It has no placeholder values because it holds no 
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": false,
   "trailingSlash": true,
+  "git": { "deploymentEnabled": false },
   "headers": [
     {
       "source": "/(.*)",
@@ -106,6 +114,9 @@ This is the file as committed. It has no placeholder values because it holds no 
 
 ## Differences from `site/vercel.json`
 
+- `git.deploymentEnabled` is `false` here. `site/vercel.json` does not set it, and a Vercel project that is
+  connected to the repository deploys on every Git push unless this key says otherwise (the default for every
+  branch is `true`).
 - `X-Robots-Tag: noindex, nofollow` is added (prototype).
 - `connect-src 'none'` instead of the live site's loopback allowance: the prototype has no "run against my
   engine" panels, so it never calls anything.
@@ -121,7 +132,7 @@ This is the file as committed. It has no placeholder values because it holds no 
 2. Run `node sites2/tools/check.mjs` (required headers and directives) and `node sites2/tools/test-check.mjs`.
 3. Run `node sites2/tools/test-browser.cjs`: it reads the headers as served and fails on any policy violation.
 4. Update the tables on this page and add a `docs/SECURITY-LOG.md` entry for any header or policy change.
-5. A change that loosens a header needs the owner's approval.
+5. A change that loosens a header, or that switches automatic deployments on, needs the owner's approval.
 
 ## Troubleshooting
 
@@ -130,4 +141,6 @@ This is the file as committed. It has no placeholder values because it holds no 
 | The console says "Refused to load ... because it violates the Content Security Policy" | A page tried to load something the policy forbids | Remove the inline code or outside source from the page; do not loosen the policy |
 | `/models` shows a redirect | `trailingSlash: true` | Link to `/models/` |
 | A change to the file has no effect | Deployments read it once | Make a new (preview) deployment, or restart `serve.mjs` locally |
+| A Vercel project with root `sites2/` deploys nothing when you push | `git.deploymentEnabled` is `false`, on purpose | Create the deployment on purpose (Vercel CLI `vercel deploy` from `sites2/`, or the dashboard), after the owner's approval |
+| `check.mjs`: `git.deploymentEnabled must be false` | The key was changed or removed | Restore `"git": { "deploymentEnabled": false }` |
 | `check.mjs`: `the content security policy must contain: ...` | A directive was edited or removed | Restore the directive exactly as in the table |

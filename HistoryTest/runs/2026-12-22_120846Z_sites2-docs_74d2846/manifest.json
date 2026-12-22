@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2140a0eda9f060118d4e3074533e1c4dc7375986e2e2a31726e2d965e0d0fab1",
+   "size": 2280
+  },
+  "command.txt": {
+   "sha256": "24e68e4ff302eb114d159467b195c375aa14a0b3582d4128a45ee0a935969634",
+   "size": 520
+  },
+  "environment.md": {
+   "sha256": "490274f46076e4b4867cbf05e6828317ef79aa185bb44a9c5679e840c44732c3",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "8a985462f54f31e3a36d15f257688d68b3591e4a7915d9605713cd0ef03cfa60",
+   "size": 2653
+  },
+  "results/summary.txt": {
+   "sha256": "7e6591149d75565123c17cb28b01f7af06b6d189f6b985781f641a651c0caa31",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c50706249d4e1e866804e16088c1762008e36ec551ddc094337944a434fc6286",
+  "run_id": "2026-12-22_120307Z_sites2-checker_74d2846"
+ },
+ "run": {
+  "area": "sites2-docs",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "",
+  "commit": "74d28468c4664ac45b3116c8b1ad0a70b18f0559",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:08:46Z",
+  "dirty": true,
+  "duration_s": 27.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_120846Z_sites2-docs_74d2846",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: repository docs, roadmap inventory and suite checks after the second merge of main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

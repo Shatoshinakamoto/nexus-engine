@@ -39,6 +39,8 @@
  *     anything that is published.
  *   - CWE-693 / CWE-1021: the security headers in vercel.json are present and the policy has
  *     no 'unsafe-inline', no 'unsafe-eval' and no wildcard source.
+ *   - NIST CM-3 (change control): vercel.json keeps automatic deployments from Git pushes off,
+ *     so the prototype is only ever deployed on purpose.
  *   - CWE-22: every path taken from a page is resolved and must stay inside its base folder.
  *   - WCAG 2.2 AA 1.4.3: each text colour token reaches 4.5:1 on each background token in
  *     both themes; 1.1.1: every picture has a text alternative; 1.3.1 / 2.4.6: one h1 and no
@@ -477,6 +479,10 @@ if (all) {
   expect(/noindex/.test(header.get('X-Robots-Tag') || ''), 'vercel.json', 'X-Robots-Tag must keep noindex while this is a prototype');
 }
 expect(vercel.cleanUrls === false && vercel.trailingSlash === true, 'vercel.json', 'cleanUrls must be false and trailingSlash true (the pages link to folders)');
+// SECURITY: a Vercel project pointed at this folder must not publish on every Git push. With this key the host
+// creates no deployment on its own, so the prototype goes out on purpose or not at all (change control, NIST
+// CM-3). The key is documented in docs/configuration/sites2-vercel-json.md.
+expect(vercel.git !== null && typeof vercel.git === 'object' && vercel.git.deploymentEnabled === false, 'vercel.json', 'git.deploymentEnabled must be false (no automatic deployment of the prototype)');
 expect(!('rewrites' in vercel) && !('redirects' in vercel) && !('functions' in vercel) && !('buildCommand' in vercel), 'vercel.json', 'has a rewrite, redirect, function or build command (the site is static files only)');
 const ignore = existsSync(join(SITE, '.vercelignore')) ? readFileSync(join(SITE, '.vercelignore'), 'utf8').split('\n').map((l) => l.trim()) : [];
 for (const entry of ['tools', 'src', '.generated.json', 'README.md']) expect(ignore.includes(entry), '.vercelignore', `must list ${entry}`);

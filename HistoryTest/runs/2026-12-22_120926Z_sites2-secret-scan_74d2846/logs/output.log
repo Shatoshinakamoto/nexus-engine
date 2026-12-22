@@ -1,0 +1,33 @@
+== sites2
+12:09PM INF scanned ~1854198 bytes (1.85 MB) in 362ms
+12:09PM INF no leaks found
+== docs/features/sites2-prototype.md
+12:09PM INF scanned ~18423 bytes (18.42 KB) in 53.3ms
+12:09PM INF no leaks found
+== docs/commands/sites2-tools.md
+12:09PM INF scanned ~13956 bytes (13.96 KB) in 50.2ms
+12:09PM INF no leaks found
+== docs/configuration/sites2-vercel-json.md
+12:09PM INF scanned ~10713 bytes (10.71 KB) in 58.5ms
+12:09PM INF no leaks found
+== docs/files/sites2-media-provenance.md
+12:09PM INF scanned ~11935 bytes (11.94 KB) in 49.4ms
+12:09PM INF no leaks found
+== docs/files/sites2-link-allowlist.md
+12:09PM INF scanned ~5856 bytes (5.86 KB) in 44ms
+12:09PM INF no leaks found
+== docs/files/gitattributes.md
+12:09PM INF scanned ~6642 bytes (6.64 KB) in 48.9ms
+12:09PM INF no leaks found
+== HistoryTest/runs/2026-12-22_120304Z_sites2-static_74d2846
+12:09PM INF scanned ~4834 bytes (4.83 KB) in 41.3ms
+12:09PM INF no leaks found
+== HistoryTest/runs/2026-12-22_120307Z_sites2-checker_74d2846
+12:09PM INF scanned ~6556 bytes (6.56 KB) in 33.8ms
+12:09PM INF no leaks found
+== HistoryTest/runs/2026-12-22_120147Z_sites2-browser_74d2846
+12:09PM INF scanned ~29798 bytes (29.80 KB) in 53.8ms
+12:09PM INF no leaks found
+== HistoryTest/runs/2026-12-22_120846Z_sites2-docs_74d2846
+12:09PM INF scanned ~7578 bytes (7.58 KB) in 45.2ms
+12:09PM INF no leaks found

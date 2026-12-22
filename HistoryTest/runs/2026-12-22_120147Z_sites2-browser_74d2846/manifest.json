@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c2161956ce58edc49e46a42d235911386bcd9d4b07b8a9d4cb1f2186cd8656e",
+   "size": 2354
+  },
+  "command.txt": {
+   "sha256": "a285c8b8b22876cecbf5b009343f2778684639179dc10fbc271b30cb9cd5223c",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "805b1d17b949f282ec6bfb8d393f5bafa0f9451ca97cb4928297314741b067cc",
+   "size": 137
+  },
+  "logs/test-browser.log": {
+   "sha256": "fb2378c3a8ddf3e0d9294f79b15d0a5b30749f3a063cc3131c5bca36076b70ea",
+   "size": 8684
+  },
+  "results/browser.json": {
+   "sha256": "3d53f67c1b4d04ac6ee9ce0b14738ba67c6b305c6e4ae8526eb4c06f88e04a80",
+   "size": 16468
+  },
+  "results/summary.txt": {
+   "sha256": "ac3e11b8d6fa3a1a6107ffffec1a8bdd1a112f07a80b7e6f5531a6b3d26eb8e6",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c50706249d4e1e866804e16088c1762008e36ec551ddc094337944a434fc6286",
+  "run_id": "2026-12-22_120307Z_sites2-checker_74d2846"
+ },
+ "run": {
+  "area": "sites2-browser",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "2026-12-22T12:08:45Z",
+  "commit": "74d28468c4664ac45b3116c8b1ad0a70b18f0559",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:01:47Z",
+  "dirty": true,
+  "duration_s": 392.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_120147Z_sites2-browser_74d2846",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 127,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype in headless Chromium again, with automatic Git deployments switched off in the host settings",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

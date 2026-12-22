@@ -98,7 +98,8 @@ framing these pages, and a build tool fed a hostile path.
 | Private data in a page | `check.mjs` refuses e-mail addresses, private network addresses and home-folder paths in anything published | `check.mjs` | CWE-200, CWE-532 |
 | Stored theme value tampered with | Only the two strings `light` and `dark` are ever read from or written to storage | `assets/theme.js` | CWE-20 |
 | Prototype mistaken for the public site | `noindex, nofollow` in the header and in each page; the footer says "Prototype" | `vercel.json`, `src/layout.mjs` | NIST CM-3 |
-| The checker itself going soft | `test-check.mjs` breaks a copy of the site 42 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
+| Prototype published by accident on a Git push | `git.deploymentEnabled` is `false` in the host settings, and `check.mjs` fails if it is changed or removed | `vercel.json`, `check.mjs` | NIST CM-3 |
+| The checker itself going soft | `test-check.mjs` breaks a copy of the site 44 ways and fails unless each is refused | `test-check.mjs` | NIST SSDF PW.8, SA-11 |
 
 Accessibility is treated as part of correctness (WCAG 2.2 AA): a skip link, landmarks, one `h1` per page, headings
 in order, text alternatives for every picture and a visible transcript for every sound clip, real `input
@@ -134,7 +135,9 @@ fails if the run does not exist. To add a picture, add an item to `sites2/src/me
 repository and, for a test artifact, its run; then add its row to
 [`files/sites2-media-provenance.md`](../files/sites2-media-provenance.md).
 
-Publishing is manual and needs the owner's approval. There is no automatic deployment; see
+Publishing is manual and needs the owner's approval. There is no automatic deployment: no Vercel project has
+`sites2/` as its root, and `sites2/vercel.json` switches automatic Git deployments off for any project that is
+pointed at it later. A preview link is private only if that project has Vercel Authentication switched on. See
 [`configuration/sites2-vercel-json.md`](../configuration/sites2-vercel-json.md).
 
 ## 5. Dependencies
@@ -173,7 +176,8 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
   reviewed by eye).
 - **Pillow has one open advisory** (section 5). Mitigated by the PNG/JPEG allow-list; update when a fix ships.
 - **Not checked on a host or on real devices.** No deployment was made, so the headers were tested as the local
-  preview server sends them, not as Vercel does. Sizes from 320 to 3440 px were emulated in Chromium; Firefox,
+  preview server sends them, not as Vercel does, and the `git.deploymentEnabled` setting has not been tried on a
+  real project. Sizes from 320 to 3440 px were emulated in Chromium; Firefox,
   Safari, real phones and a screen-reader session with a person have not been tried.
 - **The look-alike-host check is a prefix test.** It is safe because every allow-listed prefix ends in `/` or is
   a full repository path; keep new entries that way.
@@ -194,7 +198,9 @@ The check was a live lookup against OSV.dev, the PyPI advisory feed, FIRST EPSS 
 
 ## 8. Test evidence
 
-All runs were made on 2026-12-22 in the cloud container, on the files added with this page.
+All runs were made on 2026-12-22 in the cloud container, on the files added with this page. The first six rows
+are the runs made when the site was built; the rows marked "Follow-up" were made after `vercel.json` gained
+`git.deploymentEnabled: false`. Past runs are never rewritten, so both sets are kept.
 
 | What | Result | Run |
 |---|---|---|
@@ -204,6 +210,11 @@ All runs were made on 2026-12-22 in the cloud container, on the files added with
 | Dependency advisories (OSV for the three pinned packages, `npm audit`) | partial: fonts and `npm audit` clean; Pillow 13.0.0 has one open advisory with no fixed release, accepted (section 5) | [`2026-12-22_114102Z_sites2-deps_ec0ad64`](../../HistoryTest/runs/2026-12-22_114102Z_sites2-deps_ec0ad64/RUN.md) |
 | Repository docs, roadmap inventory and suite checks with the new pages (`docs-tests.py`, `run_e2e.py --validate-suite`, inventory, coverage audit, tier-1 F-20) | partial: every check that covers the sites2 pages passes; the roadmap index check reports five pages from other work on `main`, and one tier-1 test needs a compiled binary that is not built in the cloud container | [`2026-12-22_114512Z_sites2-docs_ec0ad64`](../../HistoryTest/runs/2026-12-22_114512Z_sites2-docs_ec0ad64/RUN.md) |
 | Secret scan (gitleaks 8.30.1) over `sites2/`, the five docs pages and the run folders above | pass: 11 targets, no leaks | [`2026-12-22_114641Z_sites2-secret-scan_ec0ad64`](../../HistoryTest/runs/2026-12-22_114641Z_sites2-secret-scan_ec0ad64/RUN.md) |
+| Follow-up, automatic Git deployments off in `vercel.json`: media, build and static checks again | pass: 3 of 3 commands, 12,768 single checks in `check.mjs` | [`2026-12-22_120304Z_sites2-static_74d2846`](../../HistoryTest/runs/2026-12-22_120304Z_sites2-static_74d2846/RUN.md) |
+| Follow-up: the checker refuses broken copies, now including one with automatic deployment switched on and one with the setting removed | pass: 45 of 45 (1 clean copy accepted, 44 broken copies refused) | [`2026-12-22_120307Z_sites2-checker_74d2846`](../../HistoryTest/runs/2026-12-22_120307Z_sites2-checker_74d2846/RUN.md) |
+| Follow-up: the browser suite again, because the preview server reads its headers from the changed `vercel.json` | pass: 127 of 127 | [`2026-12-22_120147Z_sites2-browser_74d2846`](../../HistoryTest/runs/2026-12-22_120147Z_sites2-browser_74d2846/RUN.md) |
+| Follow-up: repository docs, roadmap inventory and suite checks after `main` linked the five pages from other work | pass: 7 of 7 commands; the roadmap index check now passes (the tier-1 tests that need a compiled binary are not part of this run) | [`2026-12-22_120846Z_sites2-docs_74d2846`](../../HistoryTest/runs/2026-12-22_120846Z_sites2-docs_74d2846/RUN.md) |
+| Follow-up: secret scan (gitleaks 8.30.1) over `sites2/`, the docs pages and the four follow-up run folders | pass: 11 targets, no leaks | [`2026-12-22_120926Z_sites2-secret-scan_74d2846`](../../HistoryTest/runs/2026-12-22_120926Z_sites2-secret-scan_74d2846/RUN.md) |
 
 Not tested: a deployment on the host (none was made), real phones and tablets (sizes were emulated in Chromium
 only), Firefox and Safari, and a screen reader session with a person. These are listed in section 6.

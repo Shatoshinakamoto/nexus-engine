@@ -40,7 +40,7 @@ not edit them by hand: the check below notices.
 python3 -I sites2/tools/media.py --check   # media files match their sources and the test-run manifests
 node sites2/tools/build.mjs --check        # the committed pages match the templates
 node sites2/tools/check.mjs                # links, link allow-list, policy, contrast, provenance, headers
-node sites2/tools/test-check.mjs           # the checker refuses 42 kinds of broken site
+node sites2/tools/test-check.mjs           # the checker refuses 44 kinds of broken site
 node sites2/tools/test-browser.cjs         # real browser: 320 to 3440 px, keyboard, no scripts, reduced motion
 ```
 
@@ -57,7 +57,7 @@ sites2/
   assets/media/                             web copies of pictures, screenshots and clips + manifest.json
   src/                                      page templates and the media list (not published)
   tools/                                    build, check, serve, vendor, media, tests (not published)
-  vercel.json                               response headers for the host; no build step
+  vercel.json                               response headers for the host; no build step, no automatic deployment
 ```
 
 ## Security in one paragraph
@@ -70,5 +70,10 @@ and the standards each control maps to are in the feature page.
 
 ## Publishing
 
-There is no automatic deployment. Do not deploy this to production without the owner's say-so. A private preview is
-a separate Vercel deployment whose root is this folder; `vercel.json` here applies to it as it is.
+There is no automatic deployment: no Vercel project has this folder as its root, and `vercel.json` here sets
+`git.deploymentEnabled` to `false`, so a project that is pointed at it later still publishes nothing on a Git push.
+Do not deploy this to production without the owner's say-so.
+
+A preview is a separate Vercel deployment whose root is this folder, made on purpose. It is private only if that
+project has Vercel Authentication (deployment protection) switched on; without it, anyone who has the preview link
+can open it. `noindex` keeps search engines away but is not access control.

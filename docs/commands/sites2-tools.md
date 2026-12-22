@@ -76,7 +76,7 @@ What it checks:
 | Structure | One `h1`, no skipped heading level, unique ids, ARIA references resolve, balanced tags, title, description, `lang`, a viewport that allows zoom, `type="button"` on buttons | WCAG 2.2 1.3.1, 2.4.6, 4.1.2, 1.4.4 |
 | Media | Every `<img>` has `alt`, `width` and `height`; every sound clip has controls, no autoplay and a transcript in the manifest | WCAG 2.2 1.1.1, 1.2.1, 1.4.2 |
 | Colour | Each text colour token reaches 4.5:1 on each background token in the dark theme and in both copies of the light theme; brand colours reach 3:1; the two light blocks agree | WCAG 2.2 1.4.3 |
-| Host | `vercel.json` has every required header, the exact policy directives, no unsafe or wildcard source, HSTS of a year or more, `noindex`, no rewrite, redirect, function or build command; `.vercelignore` keeps the build files off the host | CWE-693, CWE-1021, CWE-538 |
+| Host | `vercel.json` has every required header, the exact policy directives, no unsafe or wildcard source, HSTS of a year or more, `noindex`, automatic Git deployments off (`git.deploymentEnabled` is `false`), no rewrite, redirect, function or build command; `.vercelignore` keeps the build files off the host | CWE-693, CWE-1021, CWE-538, NIST CM-3 |
 | Layout of the folder | Nothing unexpected at the top level of `sites2/`; each page under 300 KiB | NIST CM-7 |
 
 Output: a two-line summary (pages, media size, number of checks, faintest colour pair) and `all checks passed`,
@@ -166,7 +166,7 @@ node sites2/tools/test-browser.cjs [--json FILE] [--shots DIR]
 ```
 
 `test-check.mjs` takes no flags (exit 2 if one is given). It copies `sites2/` to a scratch folder made with
-`mkdtemp`, links the rest of the repository beside it, breaks the copy 42 different ways (one at a time) and runs
+`mkdtemp`, links the rest of the repository beside it, breaks the copy 44 different ways (one at a time) and runs
 the copied `check.mjs` on each. Exit codes: `0` the clean copy passed and every broken copy was refused with the
 expected message; `1` otherwise. The real `sites2/` is never written.
 

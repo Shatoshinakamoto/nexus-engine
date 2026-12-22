@@ -1,0 +1,11 @@
+id: 2026-12-22_120304Z_sites2-static_74d2846
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.7
+commit: 74d28468c4664ac45b3116c8b1ad0a70b18f0559
+machine: cloud

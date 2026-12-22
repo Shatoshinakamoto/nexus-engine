@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a14cf51edb42efada42c1de56dc21e0365f0bc48f5da56b156014349d16d1787",
+   "size": 2288
+  },
+  "command.txt": {
+   "sha256": "c4a72dfbea29f4f2b33e0ce8f4f0ce8cb18c59dcc39bb75fdfdd07ae6ab7a263",
+   "size": 645
+  },
+  "environment.md": {
+   "sha256": "b848d0cc0dcd326ef0f37545cf38d51ef9be8af007119ace48a85a6a637e985a",
+   "size": 251
+  },
+  "logs/output.log": {
+   "sha256": "0b4b2863f5c0eeaa425e64652340cef4f8b0e1cb611210e55cdcad76d693e7c4",
+   "size": 1358
+  },
+  "results/summary.txt": {
+   "sha256": "3b965da9471ff1d391dd78d175d47a7e7f3851bbf6debf851d74e73f0f4cb975",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "152da2beb11a1f88c3244230b4144e345f712c34053f8bf1aea6dec778c2997a",
+  "run_id": "2026-12-22_120846Z_sites2-docs_74d2846"
+ },
+ "run": {
+  "area": "sites2-secret-scan",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "",
+  "commit": "74d28468c4664ac45b3116c8b1ad0a70b18f0559",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:09:26Z",
+  "dirty": true,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_120926Z_sites2-secret-scan_74d2846",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: gitleaks over the site folder, its docs pages and the four new run folders",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "634dd6eac75187a10e68c3b759d4427ffbb87e33ded3f2d166ba1a1fbd0bc60b",
+   "size": 2183
+  },
+  "command.txt": {
+   "sha256": "65a5a51dbd46a6588994c803677d70e8f5d92043a1d7842af9cd5e8a800c7e43",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "f48a80616f9ef5ae301606abf9725bf09d156d1e158b15ccf85ad1c436432fbc",
+   "size": 267
+  },
+  "logs/output.log": {
+   "sha256": "32a4d690e1455535e6b4c5e075ddd6fd79f99ec8ef015df9ea55a8f8cfdb69d8",
+   "size": 260
+  },
+  "results/summary.txt": {
+   "sha256": "0c39095b8c8b08e8eb48c18c6624b7ae549ff65a098f27d9707656ea7e75e45a",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "05671f6f52fe462fc365e4c50b8b8354a52ca728f23ddc915f685162d06d0c0d",
+  "run_id": "2026-12-22_114936Z_runtime-ogec_377cf20"
+ },
+ "run": {
+  "area": "sites2-static",
+  "branch_or_pr": "PR 529",
+  "collected_utc": "",
+  "commit": "74d28468c4664ac45b3116c8b1ad0a70b18f0559",
+  "count_unit": "",
+  "date_utc": "2026-12-22T12:03:04Z",
+  "dirty": true,
+  "duration_s": 1.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_120304Z_sites2-static_74d2846",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread \"Prototype a new NEXUS site in sites2\"",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sites2 prototype: static checks again with automatic Git deployments switched off in the host settings",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

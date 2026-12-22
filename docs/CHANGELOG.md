@@ -11,12 +11,13 @@
   (`sites2/src/media.json`, `sites2/tools/media.py`, `sites2/assets/media/manifest.json`)
 - **Tools:** `build.mjs` (templates to committed HTML, `--check`), `check.mjs` (static policy, link, provenance,
   contrast and header checks), `serve.mjs` (loopback preview with the host's headers), `vendor.mjs` (two pinned
-  fonts), `test-check.mjs` (42 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
+  fonts), `test-check.mjs` (44 broken copies must be refused) and `test-browser.cjs` (headless Chromium from 320 to
   3440 px, keyboard, both themes, no script, reduced motion). (`sites2/tools/`)
 - **Line endings:** `.gitattributes` keeps the text files in `sites2/` at LF in every checkout, because the checks
   compare SHA-256 digests of the committed pages. ([`files/gitattributes.md`](files/gitattributes.md))
 - **Host settings for a later preview:** strict content security policy with no outside source, `noindex`, no
-  build step. (`sites2/vercel.json`, `sites2/.vercelignore`)
+  build step, and automatic Git deployments switched off (`git.deploymentEnabled: false`), so the prototype is only
+  ever deployed on purpose. (`sites2/vercel.json`, `sites2/.vercelignore`)
 
 ### Documentation
 - New pages: [`features/sites2-prototype.md`](features/sites2-prototype.md),
@@ -29,6 +30,11 @@
   `2026-12-22_114102Z_sites2-deps_ec0ad64` (partial: one open Pillow advisory, accepted),
   `2026-12-22_114512Z_sites2-docs_ec0ad64` (docs and inventory checks; partial for two reasons outside this change),
   `2026-12-22_114641Z_sites2-secret-scan_ec0ad64` (gitleaks, no leaks).
+- Follow-up test runs after automatic Git deployments were switched off in `sites2/vercel.json`:
+  `2026-12-22_120304Z_sites2-static_74d2846` (static checks, pass),
+  `2026-12-22_120307Z_sites2-checker_74d2846` (45 of 45), `2026-12-22_120147Z_sites2-browser_74d2846` (127 of 127),
+  `2026-12-22_120846Z_sites2-docs_74d2846` (docs and inventory checks, pass),
+  `2026-12-22_120926Z_sites2-secret-scan_74d2846` (gitleaks, no leaks).
 - Roadmap index and inventory: the six new pages are linked from `docs/roadmap/MASTER-UNIFIED-ROADMAP.md`;
   `MASTER-ROADMAP-CHECKLIST.txt` and `MASTER-ROADMAP-TOTALS.txt` regenerated.
 
