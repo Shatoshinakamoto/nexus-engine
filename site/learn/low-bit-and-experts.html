@@ -47,12 +47,13 @@
 <p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Running big models</span><span class="sep">/</span><span>Running big models with less memory</span></p>
 <article class="content prose">
 <h1 id="running-big-models-with-less-memory">Running big models with less memory</h1>
-<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Most parts are switches that are off by default. Some were slower or showed no gain on the cloud machine, and their speed on Windows is not measured yet.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/sliced-execution.html">See it move: Layer-sliced execution</a><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill" href="../reference/features/native-lowbit-kernels.html">Full reference: Native low-bit GGUF kernels (BML-1) and short verify windows (B…</a><a class="pill" href="../reference/features/native-kquant-kernels.html">Full reference: Native K-quant and BF16 kernels</a><a class="pill" href="../reference/features/expert-tier.html">Full reference: Decaying hot-expert tier and expert profile</a><a class="pill" href="../reference/features/kv-store.html">Full reference: Compressed KV pages</a><a class="pill" href="../reference/features/big-model-slicing.html">Full reference: Big-model slicing, dynamic slicing and sliced fusing</a><a class="pill" href="../reference/features/native-deepseek.html">Full reference: Native DeepSeek</a><a class="pill" href="../reference/features/model-residency-budget.html">Full reference: One memory budget across loaded models</a><a class="pill" href="../reference/features/ram-ceiling.html">Full reference: RAM ceiling for slice plans (fourth mode CAP-423)</a><a class="pill" href="../reference/features/iq-quant-dequant.html">Full reference: IQ quantization dequantizer (iq_dequant)</a><a class="pill" href="../tutorials/direct-native-formats.html">Follow along: Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></p></div>
+<div class="page-meta"><p class="meta-status"><span class="status status-partial" title="Some of the done-when text is built; the rest is missing or blocked.">partial</span> <span class="meta-note">Files made of Q2_K weights are used in place by default. Most other parts are switches that are off by default, because some were slower or showed no gain, or are not measured on Windows yet.</span></p><p class="meta-links"><a class="pill pill-lab" href="../lab/sliced-execution.html">See it move: Layer-sliced execution</a><a class="pill pill-lab" href="../lab/direct-loading.html">See it move: Direct loading of foreign model files</a><a class="pill" href="../reference/features/native-lowbit-kernels.html">Full reference: Native low-bit GGUF kernels (BML-1) and short verify windows</a><a class="pill" href="../reference/features/native-kquant-kernels.html">Full reference: Native K-quant and BF16 kernels</a><a class="pill" href="../reference/features/expert-tier.html">Full reference: Decaying hot-expert tier and expert profile</a><a class="pill" href="../reference/features/kv-store.html">Full reference: Compressed KV pages</a><a class="pill" href="../reference/features/big-model-slicing.html">Full reference: Big-model slicing, dynamic slicing and sliced fusing</a><a class="pill" href="../reference/features/native-deepseek.html">Full reference: Native DeepSeek</a><a class="pill" href="../reference/features/model-residency-budget.html">Full reference: One memory budget across loaded models</a><a class="pill" href="../reference/features/ram-ceiling.html">Full reference: RAM ceiling for slice plans (fourth mode CAP-423)</a><a class="pill" href="../reference/features/iq-quant-dequant.html">Full reference: IQ quantization dequantizer (iq_dequant)</a><a class="pill" href="../tutorials/direct-native-formats.html">Follow along: Run native GGUF, safetensors, Ollama &amp; LM Studio models without converting</a></p></div>
 
 <aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
 <p>A language model is a huge list of numbers, called weights. People shrink models by storing each number with fewer
-bits, for example 4 or 3 instead of 16. By default NEXUS unpacks many of those small formats into a larger one when it loads the
-model, which costs memory. With a switch it works on the packed numbers directly. Other parts on this page keep only
+bits, for example 4 or 3 instead of 16. NEXUS works directly on the packed numbers where this was measured to be the better
+choice. Other small formats it unpacks into a larger one when it loads the model, which costs memory; a switch changes
+that. Other parts on this page keep only
 useful pieces of a model in memory, shrink the notes a model keeps about your chat, or stop several models from filling your
 computer. Most of them are off until you switch them on, because less memory often means a bit less speed.</p>
 </div></aside>
@@ -73,14 +74,19 @@ computer. Most of them are off until you switch them on, because less memory oft
 <td>Nothing to do</td>
 </tr>
 <tr>
-<td>Using <code>Q4_K</code>, <code>Q5_K</code>, <code>Q6_K</code> and <code>BF16</code> in place</td>
-<td>Off</td>
-<td><code>NEXUS_KQUANT_NATIVE=1</code></td>
+<td>Using a <code>Q2_K</code> file in place, with everything in it</td>
+<td>On, if the processor has AVX2</td>
+<td>Nothing to do. <code>NEXUS_LOWBIT_NATIVE=0</code> switches it off</td>
 </tr>
 <tr>
-<td>Using <code>Q2_K</code>, <code>Q3_K</code>, <code>IQ1</code>, <code>IQ2</code>, <code>IQ3</code> and <code>IQ4_XS</code> in place</td>
+<td>Using <code>Q3_K</code>, <code>IQ1</code>, <code>IQ2</code>, <code>IQ3</code> and <code>IQ4_XS</code> files in place</td>
 <td>Off</td>
-<td><code>NEXUS_LOWBIT_NATIVE=1</code></td>
+<td><code>NEXUS_LOWBIT_NATIVE=1</code> and <code>NEXUS_KQUANT_NATIVE=1</code></td>
+</tr>
+<tr>
+<td>Using <code>Q4_K</code>, <code>Q5_K</code>, <code>Q6_K</code> and <code>BF16</code> files in place</td>
+<td>Off</td>
+<td><code>NEXUS_KQUANT_NATIVE=1</code></td>
 </tr>
 <tr>
 <td>Expert tier</td>
@@ -119,12 +125,15 @@ computer. Most of them are off until you switch them on, because less memory oft
 </tr>
 </tbody>
 </table></div>
-<p>The names in capitals are environment variables of <code>nexus-runtime</code>. Set them before you start it. The first two switches and
-<code>NEXUS_BATCHED_VERIFY</code> accept exactly <code>1</code>.</p>
+<p>The names in capitals are environment variables of <code>nexus-runtime</code>. Set them before you start it. To switch one of the
+first three rows or <code>NEXUS_BATCHED_VERIFY</code> on, the value must be exactly <code>1</code>.</p>
 <h2 id="low-bit-weights-in-place">Low-bit weights in place</h2>
-<p>A GGUF file with a name like <code>Q4_K_M</code> or <code>IQ3_XS</code> stores weights in blocks of 256. Many files mix several formats, so it
-is best to set both switches. Without them, NEXUS turns such blocks into <code>Q8_0</code>, about one byte per weight. With them, the
-file is mapped into memory as it is, and the calculation unpacks one block at a time, uses it and forgets it.</p>
+<p>A GGUF file with a name like <code>Q4_K_M</code> or <code>IQ3_XS</code> stores weights in blocks of 256. NEXUS can turn such blocks into <code>Q8_0</code>,
+about one byte per weight. Or it uses them in place: the file is mapped into memory as it is, and the calculation unpacks one
+block at a time, uses it and forgets it.</p>
+<p>Many files mix several formats, so NEXUS decides once for the whole file, by the format that holds the most weights. If that
+is <code>Q2_K</code>, the file is used in place, because the Windows PC wrote twice as fast that way. For all other files the two
+switches decide, and it is best to set both.</p>
 <p>This has a second benefit. The conversion to <code>Q8_0</code> rounds the numbers once more. The in-place path uses the file's own
 numbers, so its answers are closer to what the file really says.</p>
 <h2 id="the-expert-tier">The expert tier</h2>
@@ -197,6 +206,11 @@ before use (CWE-20).</li>
 <td><code>Q2_K</code> reaches 0.78 to 0.91 of the normal speed on a quiet machine, <code>IQ3_XS</code> about 0.7 on a busy one. Before it was 0.12 to 0.57</td>
 </tr>
 <tr>
+<td>The same models on the PC, with the faster code</td>
+<td>Windows PC, Ryzen 9 5900X</td>
+<td><code>Q2_K</code> writes 28.3 to 29.4 tokens per second instead of 13.5 to 13.8, with 728 MiB instead of 2,355. <code>IQ3_XS</code> writes 12.7 to 16.7 instead of 11.0 to 12.9, with 781 MiB instead of 2,407. The first word comes 0.04 to 0.25 seconds later</td>
+</tr>
+<tr>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-13_145732Z_basalt-wave3_81a0c1a/RUN.md" rel="noopener noreferrer" class="src-link">Expert tier, Granite 4 Tiny, memory limited to 2,500 MB</a></td>
 <td>Cloud</td>
 <td>The 80 tokens compared were the same, <strong>no speed gain</strong></td>
@@ -220,8 +234,10 @@ before use (CWE-20).</li>
 </table></div>
 <aside class="callout honest"><p class="callout-title">What does not work yet</p><div class="callout-body">
 <ul>
-<li>The in-place formats save memory but were slower on the cloud machine. A PC whose memory is the slow part may gain, but
-that is not measured yet.</li>
+<li>Weights in place start the answer a little later, because reading your question takes more calculation. On a computer where the
+processor and not the memory is the slow part, they can also write more slowly.</li>
+<li>The PC measurement used one small model. <code>IQ3_XS</code> was faster there too, but by a changing amount, and on the cloud machine it
+read a long question 1.2 to 1.5 times slower than the copy. So it stays a switch.</li>
 <li>The fast version needs a processor with AVX2. Others use a slower path. Of the smallest formats, only <code>Q2_K</code> and <code>IQ3_XS</code> files
 were tried as real models. <code>IQ1</code>, <code>IQ2</code> and <code>IQ4_XS</code> were tested with made-up numbers only.</li>
 <li>The expert tier was not measured on Windows, where memory is handed back in another way. It switches itself off beside some
@@ -234,8 +250,11 @@ memory. Leave some room below your real RAM.</li>
 </ul>
 </div></aside>
 <h2 id="try-it">Try it</h2>
-<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Keep packed weights packed</span>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Keep packed weights packed in every file (a Q2_K file needs no switch)</span>
 NEXUS_KQUANT_NATIVE=1 NEXUS_LOWBIT_NATIVE=1 nexus-runtime serve --models-dir ./models
+
+<span class="hljs-comment"># Unpack a Q2_K file too, as before</span>
+NEXUS_LOWBIT_NATIVE=0 nexus-runtime serve --models-dir ./models
 
 <span class="hljs-comment"># A DeepSeek-style model with a smaller cache</span>
 NEXUS_KV_DTYPE=int8c nexus-runtime serve --models-dir ./models

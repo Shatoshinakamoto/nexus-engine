@@ -854,6 +854,7 @@ Copies of the project's working memory and settings (refreshed by `sync-project-
 - [Code Learning](../features/code-learning.md)
 - [`nexus-codeingest` command](../commands/nexus-codeingest.md)
 - [Local-only HTTP client](../features/local-only-http.md), [its check](../commands/check-local-http.md) and [the reviewed list](../files/local-http-reviewed.md)
+- [System calls of the helper sandboxes](../files/helper-sandbox-calls.md)
 - [Native low-bit kernels](../features/native-lowbit-kernels.md)
 - [Ollama generation timings](../features/ollama-generation-timings.md)
 - [Ollama think control](../features/ollama-think-control.md)
