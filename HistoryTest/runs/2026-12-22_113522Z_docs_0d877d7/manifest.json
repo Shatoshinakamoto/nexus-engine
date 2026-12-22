@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "22e53b48b41103a1670fba3d97094c6829cb8b35b7a74c34e9c7e7eebd662e09",
+   "size": 1713
+  },
+  "command.txt": {
+   "sha256": "1fd714cb579b1af97355126d9bbc5bcadb6dba74a828a4387436eda1473ee8ac",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "7bd9b3b34b0c5e15eecbee9fda333c97d27f8d9187663a4e1d9c6addc2a6f087",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "36ef41991cdd98caf005e873b58492544ab033a71f6b332a8da2034381b76cdf",
+   "size": 744
+  },
+  "results/summary.txt": {
+   "sha256": "ae3d8824ecba6fd19e53d858c44f7cde3af7f0db30c3467a452cc13ac2d181ba",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c33ea2fe86f53de53365df1a81e853a89a22bcf1113e7556298056004147c427",
+  "run_id": "2026-12-22_110456Z_share-egress_0394d38"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0d877d775d42e5c200c6f1883dca302411a11c47",
+  "count_unit": "packages",
+  "date_utc": "2026-12-22T11:35:22Z",
+  "dirty": false,
+  "duration_s": 9.2,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_113522Z_docs_0d877d7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "coordinator task: Sheprd plan sync",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs tests after the Sheprd plan sync (wave 4): 5 of 6 pass",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
