@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a1f1df1b9e4d8867e3ff6994a3b7b221e7221f380cf096c9c9381089991d50d0",
+   "size": 3737
+  },
+  "artifacts/not-a-record/qwen2.5-coder-1.5b-q8_0-first-57-answers.jsonl": {
+   "sha256": "669cf5dc04c152044c9d2df534bd5fcfd2eee7f66709e9110f4d617eac8a7a63",
+   "size": 75554
+  },
+  "command.txt": {
+   "sha256": "73e6c297d1322e7656c22cc1160ca59958358e196adb9fd6506d340ff45cd5f4",
+   "size": 484
+  },
+  "environment.md": {
+   "sha256": "4f95795e35893bfd17dde602cc6f2147b0984bb0790f4dc7d332addb2d31c9ff",
+   "size": 125
+  },
+  "results/ledger/bafkreia6r6ezu2vrnt2rgz4dzzogqn6tg76jvm7dnahvsg44hu34p7eysa.json": {
+   "sha256": "1e8f899a6ab16cf5136783ce5c6837d337fc9ab3e3680f591b9c3d37c7fc9890",
+   "size": 996
+  },
+  "results/ledger/bafkreiftrmt5tp4bjd2tkth5a3rybnjof776bh7ngv6wg7xmb352gw2r4m.json": {
+   "sha256": "b38b27d9bf8148f5354cfd06e380b52e2fffe09fed357d637eec0efba35b51e3",
+   "size": 1222
+  },
+  "results/ledger/step.json": {
+   "sha256": "126c5d7c3970d11b7a1cbdcf9fb9935025b7914c79f503c94a4a5917cf5567f9",
+   "size": 1941
+  },
+  "results/scores/qwen2.5-0.5b-instruct-gsm8k.json": {
+   "sha256": "d337d3661723fb5d80056133d9d3a57675cfcd9c7fee982278dcb1db4cd90858",
+   "size": 11992
+  },
+  "results/scores/qwen2.5-1.5b-instruct-gsm8k.json": {
+   "sha256": "7b89d26cb6d26272d0ae61a20d896c020b8ae4fd91962833c8e309673f03d2c1",
+   "size": 12119
+  },
+  "results/summary.txt": {
+   "sha256": "7e2f1303cd3a0dbdb9efe0659e189a95eda4ecc6a76d00f630f97048e4f8f255",
+   "size": 373
+  },
+  "results/teacher-benchmark/samples.jsonl": {
+   "sha256": "0e5dd22def8d38b04557c55fc7d43028a40a9a769a3e39d87a82a14c52769f36",
+   "size": 113341
+  },
+  "results/teacher-benchmark/summary.json": {
+   "sha256": "3387721d921c1abccc2669f28e9c85e8a4bed98ad4d8af776bbf55d58670d079",
+   "size": 241
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8ac537e746a5c6e49b1790a4b32fc953051c738ef43e23ee968c54dd102b7b90",
+  "run_id": "2026-12-22_095101Z_distil_6387e08"
+ },
+ "run": {
+  "area": "distil",
+  "branch_or_pr": "claude/project-thread-tt1cxu",
+  "collected_utc": "2026-12-22T10:13:30Z",
+  "commit": "6387e081398d680af7f312c4173401854e857686",
+  "count_unit": "",
+  "date_utc": "2026-12-22T10:13:30Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_101330Z_distil_6387e08",
+  "kind": "bench",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "DST-1..7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Evidence files of the real distillation run: signed scores, teacher benchmark, ledger records",
+  "verdict": "pass",
+  "verdict_reason": "The files are the ones the gate run read and wrote; both score records and both ledger records verify."
+ },
+ "schema": 1
+}

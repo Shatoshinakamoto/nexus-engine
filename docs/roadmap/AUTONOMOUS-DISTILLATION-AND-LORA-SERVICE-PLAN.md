@@ -330,10 +330,11 @@ Formal compliance with any of the named standards needs an assessment.
 | DST-7 | engine | Autonomy loop with levels, idle and power gate, growth caps, job route and desktop card | 3, 4, 5, 6 | partial: `nexus-runtime distil-auto` with levels `off`, `suggest`, `local`, power gate, daily budget and growth caps; open: idle gate inside the server, job route, desktop card |
 | DST-8 | engine | Benchmark the student before and after on the taught axis and one other; link the records to the result. The record after training names the adapter's content id and its base, so that it can never raise the score of the plain model | 5, NBS-4 | open |
 | DST-9 | engine | Gossip and block exchange of records (tell the CSH thread first) | 4, NBS-34 | open |
-| DST-10 | P2P | Go verifier with shared vectors; gateway as optional relay; demand per task class from `climb_best.go` | 4 | partial: the Go verifier `VerifyDistilRecord` reads the records of this crate (shared vectors); relay and demand open |
+| DST-10 | P2P | Go verifier with shared vectors; gateway as optional relay; demand per task class from `climb_best.go` | 4 | partial: the Go verifier `VerifyDistilRecord` reads the records of this crate (shared vectors, on nexus-p2p-network main since 2026-12-22); relay and demand open |
 | DST-11 | Private, IDE | Head witness; lineage view | 9 | open |
 | DST-12 | engine | Study: chunk-aligned on-policy distillation across tokenizers; build only with a measured gain | 5 | open |
 | DST-13 | all | Add `output-naming` to Llama 3.3 and 4 in every mirror of the licence table | 2 | open |
+| DST-14 | engine | Answer check that compares the same held-out answers pairwise and drops only on a clear loss, as the choice of the teacher does. Today two counts are compared, and in the first real run one answer of 20 dropped a lesson whose loss fell 15 %. Settle the rule with a long PC run; until then the strict rule stays | 5, 8 | open |
 | LTS-1 | engine | `nexus-lora-job-v1` record with the data class and placement rule | 4 | done |
 | LTS-2 | engine | Encrypted data hand-over to one provider key, deletion after the job | 1 | open |
 | LTS-3 | engine | Provider mode: switch, caps, claim, train, return `.nxu` and receipt | 1, 2, SWM | open |
@@ -350,11 +351,21 @@ Hostile records (edited, reordered, forked, oversized, wrong domain), unequal ru
 values, licence table by row, data class against placement, shared vectors for Go, and a real run with two different models
 where the student improves on held-out rows. Every run goes to `HistoryTest/`.
 
-PC checks later: 1.5B to 7B teachers on the owner's Windows PC, a two-machine LoRA job, GPU runs under the display rule.
+First real run (2026-12-22, [results](../features/autonomous-distillation.md#measured)): from signed GSM8K scores the step
+chose Qwen2.5-1.5B as teacher of Qwen2.5-0.5B, trained 20 minutes on 4 CPU cores and dropped the adapter itself: the held-out
+loss fell 15 %, the student's answers did not improve (11 of 20 right after, 12 before). All checks of the gate held. An
+accuracy gain is not shown yet.
+
+PC checks later: a long lesson (hours, not minutes) that shows whether the student's answers improve, with the benchmark
+before and after (DST-8) and the pairwise answer rule (DST-14); 1.5B to 7B teachers on the owner's Windows PC; a
+two-machine LoRA job; GPU runs under the display rule.
 
 ## 14. Known limits
 
 - 300 items with two agreeing producers mean most models cannot be paired by the network yet. Benchmarks have to come first.
+- A short lesson on a CPU lowers the loss and leaves the answers where they were. Lessons that change answers take hours on a
+  CPU; a 0.5B student with a 1.5B teacher needs about 10 GB of memory.
+- With 20 checked answers, one answer decides whether a lesson is kept (DST-14).
 - Small students forget; the second axis check sees some of it, not all.
 - Paired items need the same data version, so a benchmark update resets the evidence.
 - The papers cited in 3.4, 4 and 6.2 are their authors' own results and were not reproduced here.

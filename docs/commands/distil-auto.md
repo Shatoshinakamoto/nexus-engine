@@ -70,6 +70,33 @@ One JSON line per step. `state` is one of:
 
 Exit codes: 0 step done, 1 refused or failed, 2 wrong usage.
 
+## Gate with real models: `scripts/real/dst_distil_real.sh`
+
+Runs the step on two real model files and checks every claim on the way: `off` touches nothing, `suggest` names the better
+scored model as the teacher, `local` trains and signs, the same scores do not start the same lesson twice, the plan can be
+recomputed from the scores, a report without a gain cannot be signed as kept, and a second ledger accepts the two records
+and refuses a changed one. Needs no network, no GPU and no special rights. Keys are throwaway and removed at the end.
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `DST_STUDENT`, `DST_TEACHER` | yes | The two model files. Which one teaches is decided by the scores, not by these names |
+| `DST_RESULTS` | yes | Folder with one signed `nexus-bench` result for each model, on the same items |
+| `DST_TRAIN`, `DST_HELDOUT` | yes | Row files (`prompt`, `answer`), untrusted text |
+| `DST_ITEMS` | yes | The benchmark's items, for the overlap check |
+| `DST_STEPS` | no (120) | Training steps |
+| `DST_CHECK_ANSWERS` | no (0) | Held-out answers the student writes before and after |
+| `DST_OUT` | no | Folder that receives the two records, the step's output and a kept adapter |
+| `NEXUS_RUNTIME_BIN`, `NEXUS_DISTIL_BIN` | no | Built programs (`target/release/nexus-runtime`, `target/debug/nexus-distil`) |
+
+Prints one line per check and `PASS: dst_distil_real`. Exit code 0 only when every check held. `PASS` does not mean the
+adapter was kept: a dropped adapter is a correct result too, and the line `local:` says which it was.
+
+```bash
+DST_STUDENT=models/qwen2.5-0.5b-instruct-q4_k_m.gguf DST_TEACHER=models/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  DST_RESULTS=scores DST_TRAIN=train.jsonl DST_HELDOUT=heldout.jsonl DST_ITEMS=gsm8k/items.jsonl \
+  DST_STEPS=60 DST_CHECK_ANSWERS=20 bash scripts/real/dst_distil_real.sh
+```
+
 ## Limits
 
 - "Idle" means mains power and the daily budget. The step does not watch other programs yet; run it when the machine is

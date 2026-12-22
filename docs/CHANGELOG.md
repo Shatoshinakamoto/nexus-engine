@@ -16,6 +16,11 @@
   [training on small models](../HistoryTest/runs/2026-12-22_091430Z_distil_3229993/RUN.md),
   [runtime unit tests](../HistoryTest/runs/2026-12-22_091436Z_distil_3229993/RUN.md),
   [lint](../HistoryTest/runs/2026-12-22_091444Z_distil_3229993/RUN.md).
+- First run with real models: from signed GSM8K scores (Qwen2.5-1.5B 72 of 100, Qwen2.5-0.5B 51) the step chose the 1.5B as
+  teacher, trained for 20 minutes and dropped the adapter itself, because the student's answers did not improve (11 of 20
+  right after, 12 before) although the held-out loss fell 15 %. Every check of the gate held:
+  [run](../HistoryTest/runs/2026-12-22_095101Z_distil_6387e08/RUN.md),
+  [scores and records](../HistoryTest/runs/2026-12-22_101330Z_distil_6387e08/RUN.md).
 
 ## 2026-12-22 - NXDB-49: is building from existing models worth it (tests and helpers)
 
