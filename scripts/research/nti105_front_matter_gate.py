@@ -97,7 +97,7 @@ def fold(v):
 
 MONTHS = {  # month names / prefixes in the fixture languages (en, de, fr, es, it, nl)
     1: ["jan", "gen", "ene", "janv", "januar", "janvier"], 2: ["feb", "fév", "fev", "febr"],
-    3: ["mar", "mär", "mrt"], 4: ["apr", "avr", "abr"], 5: ["may", "mai", "mag", "mei"],
+    3: ["mar", "mär", "mrt", "maart"], 4: ["apr", "avr", "abr"], 5: ["may", "mai", "mag", "mei"],
     6: ["jun", "juin", "giu"], 7: ["jul", "juil", "lug"], 8: ["aug", "aoû", "aou", "ago"],
     9: ["sep", "set"], 10: ["oct", "okt", "ott"], 11: ["nov"], 12: ["dec", "dez", "déc", "dic"],
 }

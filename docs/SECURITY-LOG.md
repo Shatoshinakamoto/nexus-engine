@@ -1,3 +1,16 @@
+## 2026-12-22 — Front matter signer rules read a bounded part of the document (NTI-145)
+- **Type:** hardening (opt-in feature)
+- **CVE / CWE / advisory:** none; CWE-1333, CWE-400, CWE-20, OWASP LLM09
+- **Severity:** n/a (no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/front_matter_signers.rs` (new), `front_matter.rs`
+- **What changed:** new rules fill authors and titles from the document. They use a hand-written tokenizer (no
+  regular expressions), read only the first 3,000 and last 1,500 characters, return at most 10 names, accept only 2 to
+  4 capitalised words of letters, and never return a mailbox, department or company.
+- **Why it is secure now:** cost does not grow with a hostile long document (CWE-400, CWE-1333); every value is a span
+  of the document, so rules cannot add facts (OWASP LLM09). No new dependency.
+- **Verification:** unit tests in `front_matter_signers.rs` (400,000-character input, multi-byte text); gate run
+  `HistoryTest/runs/2026-12-22_084731Z_front-matter-nti145_b699c15` (accuracy gate not met; one date flagged by a gate-script gap, value correct).
+
 ## 2026-12-22 — In-place low-bit GGUF kernels and batched short verify windows (BML-1, BML-3)
 - **Type:** hardening (new opt-in feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-20 (switches accept exactly `1`), CWE-125 / CWE-787 (every tensor's rows, columns, 256-alignment and exact byte length are checked with overflow-checked arithmetic before any read; `unsafe` only in the AVX2 module behind a runtime feature check, reading only validated slices or fixed 32-group arrays), CWE-129 (IQ grid indexes masked into their tables), CWE-190, CWE-704 (the `.nexus` compiler refuses the new dtype as an encode target), NIST SI-7 (outputs checked against an F16 transcode and LiveCodeBench; BML-3 bit-identical).
