@@ -1,0 +1,145 @@
+---
+title: The quality hub and the documenter
+description: Check a project for security, wasted work and slow spots with well-known tools, let a local model review the results, and keep the project's documentation complete. What is only suggested, and what never happens by itself.
+group: Agents and tools
+order: 70
+status: partial
+status_note: The screens were clicked through on Windows and the planning, report reading and documentation checks pass their tests, but only three of the scanners have a real archived run, on Linux, and reviews by the small model tried contained mistakes.
+ref: docs/features/quality-hub.md, docs/features/documenter.md, docs/features/evidence-gate.md, docs/features/fast-anything.md
+---
+# The quality hub and the documenter
+
+:::plain In plain English
+The **quality hub** is a page in NEXUS Desktop that helps you look for problems in a project folder: security holes,
+wasted work, and slow spots. It finds out which programming languages you use, picks well-known checking tools for
+them, and runs those you approve. The **documenter** looks at the project's documentation: it lists what is missing,
+writes a summary, and drafts new entries. Both suggest first and change little.
+:::
+
+## What you can do with it
+
+- **See what applies to your project.** The hub recognises Rust, JavaScript, Python, Go, Java, .NET, Dockerfiles and
+  more, and lists matching tools and guides.
+- **Run three kinds of audit**, a careful check with a list of findings.
+  - *Security*: leaked passwords (gitleaks), known holes in libraries (cargo audit, npm audit), risky code (Semgrep,
+    Bandit).
+  - *Optimization*: slow code patterns (clippy, ruff) and unused files (knip).
+  - *Latency*, the time you wait for an answer: the project's own benchmarks and its slowest tests.
+- **Ask a model to review.** A chat gets the tool results and the guides, and answers with a table of findings.
+- **Speed up a slow function.** A model rewrites it in Rust, and the results are compared with real calls before you
+  switch it on.
+- **Check the documentation**, get a summary, and draft a changelog, the dated list of what changed.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Audit plan (stacks, tools, guides) | On, read-only. Clicked through on Windows | **Develop**, then **Quality · Security · Speed** |
+| Each tool | Off until you add and approve it. You install the tools yourself | **Add ... installed tools as checks**, **Approve…**, **Run approved checks** |
+| AI review | Runs when you ask. Started on Windows, answer not judged there | **Start AI review** |
+| Scheduled re-audits | Off. Re-run approved checks only | Choose every 1, 6 or 24 hours, or tick **Also re-run after each new commit** |
+| Speed up | You start each step. Needs Rust and the `fast-anything` program. Tested on Windows | **Open Speed up** |
+| Documentation check and summary | On, read-only | **Docs & summaries** tab, or `nexus-develop docs check` |
+| Documenter that writes files | Off for each project | Switch **Documenter on for this project**, or add `--write` in a terminal |
+| Overview written by a model | Runs when you ask | **Ask a model for an overview** |
+| Evidence gate, which refuses "done" without fresh test results | A library for programmers. Nothing in the app calls it yet | Call `evaluate_done_gate` from Rust |
+
+## How an audit runs
+
+1. **Attach the folder.** A system dialog asks for your permission. Only attached folders are read.
+2. **Look.** NEXUS goes through the names of files and folders, at most 30,000 entries (`MAX_WALK`) and six levels
+   deep (`MAX_DEPTH`). It skips dependency, build and most hidden folders. This step opens no file and starts no program.
+3. **Pick tools.** Every command comes from a fixed list.
+4. **Approve.** You see the exact command and folder before it may run. In a project where you switched on **Bypass**,
+   a model may approve most checks itself until the time you set runs out.
+5. **Run.** Approved tools run one after the other. Gitleaks, Semgrep, Trivy, Bandit and gosec write a report in a
+   common format (SARIF), which the hub lists with file and line. Of other tools you see the end of their output.
+6. **Review.** The chat gets the findings and is asked to propose small changes only. It can put to-dos and new checks,
+   not yet approved, on the board.
+7. **Repeat** until all steps are done.
+
+## How the documenter works
+
+**Check** compares your `docs` folder with a fixed layout: index, changelog, security log, and pages for features,
+commands, settings and files. It reports missing pages, broken index links, undated entries and undocumented scripts.
+
+**Summary** collects the project's own words and numbers: the first paragraph of the README, page counts, recent
+changes, test results. No model writes it. The optional model overview stays in a separate chat.
+
+**Drafts** come from git, the program that records code changes. The documenter sorts the changed files into added,
+changed and removed, lists the commits, and prepares empty pages for new scripts and settings files. When files with
+security-related names changed, it also drafts a security entry marked `DRAFT`. It knows which files changed, not why.
+
+## What is suggested, and what is never done alone
+
+| Action | Suggested | Done |
+|---|---|---|
+| Running a checking tool | Yes | Only after the exact command is approved, by you or by a model in **Bypass** |
+| Changing your code after a finding | Yes, as text in a chat | Never by the hub |
+| Switching to a faster function | Yes | Only after it passed the comparison and you allowed the dialog |
+| Creating missing documentation pages | Yes | Only with the switch or `--write`, never over an existing file |
+| Changing the index, changelog or security log | Yes. Drafts have a preview | Only with the switch or `--write`. Text is added, and only the marked part of the index is replaced |
+| Ignoring report files in git | Yes | Adds one line when you press **Add to .gitignore** |
+
+:::secure How it is kept safe
+- **No commands from the folder.** A project cannot change a tool's command line (CWE-78, CWE-88). Some tools do run
+  its code, see below.
+- **Approval is tied to the command.** If the command changes, the approval is gone.
+- **Limits.** Links are not followed (CWE-59), and sizes are capped (CWE-400).
+- **Text is data.** The review request tells the model that project text is not an instruction (OWASP LLM01). A model
+  can still be tricked.
+- **No path tricks.** The documenter writes only inside the project folder (CWE-22).
+:::
+
+## What the tests showed
+
+| What was tried | Machine | Result |
+|---|---|---|
+| Clicking through both screens | Windows PC | Both passed, but no scanner was installed. Two unrelated steps failed. [Run](repo:HistoryTest/runs/2026-12-07_112506Z_develop-native-clickthrough_ec2e41a-2/RUN.md) |
+| Three real scanners on a small faulty project | Cloud machine | 7 findings read back: a leaked key, an unsafe command, unsafe loading of data. [Run](repo:HistoryTest/runs/2026-12-07_063152Z_audit-kit-real-sarif_5cc6059/RUN.md) |
+| Security review by a small model (Gemma 4 E2B) | Cloud machine | The table matched the reports, but one category was wrong and the answer was cut off. First word after 200 s. [Run](repo:HistoryTest/runs/2026-12-07_070850Z_quality-ai-review-model_01fb43b/RUN.md) |
+| Speed and latency reviews without tool results | Cloud machine | Only guesses, labelled as such, and both cut off. One suggested tool did not fit the project. [Run](repo:HistoryTest/runs/2026-12-07_075139Z_quality-ai-review-model_c8e809d/RUN.md) |
+| Project overview by the same model | Cloud machine | The numbers were right, but one failed test run was called partial. [Run](repo:HistoryTest/runs/2026-12-07_071305Z_docs-model-overview_01fb43b/RUN.md) |
+| Rewriting functions of 7 test programs in Rust | Cloud machine | A 7B coding model managed 1 of 7. [Run](repo:HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf/RUN.md) |
+| The same with compiler errors sent back, as **Speed up** does now | Cloud machine | 2 of the 5 programs tried. [Run](repo:HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_764890e/RUN.md) |
+| One slow function through **Speed up** | Windows PC | Done in 372 s, 37.6 times faster on 4 recorded calls, undone exactly. [Run](repo:HistoryTest/runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e/RUN.md) |
+
+:::honest What does not work yet
+- **A clean result is not proof.** The tools find known patterns only.
+- **Tools leave files behind**, such as `nexus-audit-*.sarif` in your project.
+- **Checks have no sandbox.** Build, test and benchmark checks run your project's own code with your rights. Some tools
+  use the internet, for example to fetch lists of known holes.
+- **Re-audits stop when you leave the page.** The timer starts anew when you return.
+- **Speed up often fails with small models**, and a match on recorded calls is not proof for every input. Recorded calls
+  can hold real data and stay in the `.fast` folder. On Windows, Node.js functions need Rust's `msvc` toolchain. The
+  newest fix for that was not yet tried on Windows.
+- **The command timing entry is a stub.** It prints the version of hyperfine and measures nothing.
+- **The documentation check knows one layout.** Good documentation in another layout still gets many findings.
+:::
+
+## Try it
+
+In a terminal, inside your project folder. None of these changes files:
+
+```bash
+nexus-develop audit plan
+nexus-develop audit prompt --kind=security
+nexus-develop docs check
+nexus-develop docs summary --days=7
+nexus-develop docs scaffold --name="My app"   # shows what it would create; --write creates it
+```
+
+Build it with `cargo build -p claude-rust-core --bin nexus-develop` in the `claude-rust` folder. All options are on the
+[command page](doc:docs/commands/nexus-develop.md).
+
+:::code Where it lives in the code
+- Audit plan, tool list and report reading: [`audit_kit.rs`](repo:claude-rust/core/src/audit_kit.rs)
+- Documentation checks, drafts and summaries: [`docs_kit.rs`](repo:claude-rust/core/src/docs_kit.rs)
+- The on switch for writing: [`docs_bridge.rs`](repo:claude-rust/core/src/docs_bridge.rs)
+- Speed up: [`fast_bridge.rs`](repo:claude-rust/core/src/fast_bridge.rs)
+- Evidence gate: [`evidence_gate.rs`](repo:crates/nexus-runtime/src/evidence_gate.rs)
+- Desktop screens: [`DevelopQuality.tsx`](repo:claude-ui/src/components/develop/DevelopQuality.tsx) and
+  [`DevelopDocs.tsx`](repo:claude-ui/src/components/develop/DevelopDocs.tsx)
+:::
+
+See also [Develop](develop-and-coordinator.html).

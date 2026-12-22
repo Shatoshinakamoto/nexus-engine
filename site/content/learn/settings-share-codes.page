@@ -1,0 +1,162 @@
+---
+title: Export, import and share your settings
+description: Move your project settings to another computer as a file, an offline code or a 16-character share code. What an export holds, what is always left out, why the short code is only a pointer to an encrypted copy, and how versions fit together.
+group: Scores, sharing and licences
+order: 40
+status: partial
+status_note: Export, import, codes and the relay were tested in cloud containers, and the desktop cards in a browser with demo data. Not yet tested in the real desktop window on Windows, nor between two real computers on a home network.
+ref: docs/features/settings-export-and-share.md, docs/commands/nexus-settings.md, docs/files/settings-bundle-format.md, docs/files/settings-dictionary.md
+---
+# Export, import and share your settings
+
+:::plain In plain English
+You set up NEXUS the way you like it and want the same on a second computer, or you want to give a colleague your
+project rules. NEXUS can write those settings to a file, or turn them into a code you can paste. There is also a very
+short code of 16 characters. The short code does not hold your settings. It is like a claim ticket: the settings wait
+somewhere else as a locked box, and the code both finds the box and opens it. Your saved keys are never included
+unless you ask for them.
+:::
+
+## What you can do
+
+- Make a **file** or an **offline code** that starts with `NXS:`. Both hold everything you chose to
+  export and need no network. Neither is locked: whoever sees them can read them.
+- Make a **share code**, for example `3f9a-1c02-77be-d410`, that expires on its own.
+- Show a **QR code** for any code of up to 1,500 characters.
+- **Import** on the other side: you first see a summary of what will change, and nothing happens until you agree.
+
+In NEXUS Desktop this is under Settings, Backup. In a terminal the program is `nexus-settings`.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| File, offline code, import with preview | On | Settings, Backup: "Make file and offline code" and "Import project settings" |
+| Cleaned ("Redacted") export | On, the default | Choose "Full (my other computer)" for the other kind |
+| Saved keys in the export | Off | "Include my saved keys", with a passphrase of 12 characters or more; in the terminal `--include-secrets` |
+| Share code, copy kept in a folder of this computer | On when you ask for a code | "Make share code", or `nexus-settings share`; `--store DIR` picks another folder |
+| Share code through a relay (a P2P-AI gateway that keeps the locked copy) | Terminal: off. Desktop: **on by itself** for every saved P2P-AI connection while Connections are on | `--relay URL` or `NEXUS_SHARE_RELAYS`; the gateway needs `GATEWAY_SETTINGS_SHARES=open` or `keys` |
+| Offering your shares on the home network | Off, and off again after a restart | "Offer my shares on this network" (needs Connections on), or `nexus-settings serve --lan` |
+| Looking for a share on the home network | Terminal: off. Desktop: on while Connections are on | `nexus-settings import CODE --lan` |
+| Project memory files | Terminal only; the "Project memory" switch in the desktop adds nothing | `--memory-dir DIR` |
+
+## What is in an export
+
+You pick the sections: desktop settings, routing rules, Develop projects (instructions, knowledge, checks and
+coordinator rules), connections, local connectors, project memory and, only if you ask, saved keys.
+
+**Always left out**, also in a full export:
+
+- the values of your saved keys in readable form,
+- the main on/off switch for Connections, so an import can't switch Connections on,
+- approvals of project checks and the history of their runs.
+
+**Also removed in the cleaned export:** Windows folder paths, home folders, e-mail addresses, internal ids, connections to private hosts and
+text that looks like a key. A full export keeps those and only warns when text looks like a key, so use it for your own
+computers only.
+
+## Why 16 characters can only be a pointer
+
+:::math Counting is enough
+A code of 16 hexadecimal characters holds 64 bits, so it can name at most
+
+$$2^{64} \approx 1.8 \times 10^{19}$$
+
+different things. Even a small settings file of 1,703 bytes has $2^{13624}$ possible contents. No compression method can fit
+every one of those into 64 bits. The short code therefore can't be the settings. It can only say where they are.
+:::
+
+It was measured as well. In [the compression test](repo:HistoryTest/runs/2026-12-07_053102Z_settings-compression-lab_e9565f4/RUN.md)
+no method got near 16 characters, and packing the packed data again made it longer, not shorter.
+
+This is what happens instead:
+
+```mermaid alt="How a share code finds and opens an encrypted copy of the settings"
+flowchart LR
+  T["Random share code"] --> I["Lookup id (SHA-256)"]
+  T --> K["Key (HKDF)"]
+  S["Settings, packed"] --> E["Encrypted copy (AES-256-GCM)"]
+  K --> E
+  E --> F["Folder or relay"]
+  I --> F
+```
+
+1. NEXUS draws a random code.
+2. From the code it computes two things: a lookup id and a key. Neither one gives you the other.
+3. The settings are encrypted with the key and stored under the lookup id.
+4. The folder or relay sees only the id and the encrypted copy. It never gets the code. The other computer must be able to
+   reach that folder or relay.
+5. Whoever types the code computes the same id and key, fetches the copy and opens it.
+
+A share lives 7 days unless you choose otherwise, 30 days at most (`DEFAULT_EXPIRY_SECS`, `MAX_EXPIRY_SECS`). You can
+limit the number of uses. A revoke token, shown once, ends a share early with `nexus-settings revoke CODE`; the desktop shows
+the token but has no button for it. For longer or more sensitive shares, take the 32-character code.
+
+## Between versions
+
+- The file carries the format name `nexus-settings/1`. A file with another format name is refused.
+- Sections and fields that your version does not know are ignored, not saved.
+- Settings that are missing in the file stay as they are on your computer.
+- Offline codes are packed with fixed word lists, version 1 and 2. Both stay in the program, so older codes still open. An
+  unknown version is refused as damaged.
+- Every value passes the same checks as when you type it in yourself. Invalid routing rules stop the import with a message;
+  an invalid connection is skipped.
+
+:::secure How it is kept safe
+- Keys are included only when you ask, and then only encrypted with a passphrase: PBKDF2 with 600,000 rounds and AES-256-GCM
+  (CWE-312, CWE-522). The short code alone never opens a share with keys in it.
+- A share that was changed or cut does not open, because the encryption also checks that nothing was altered (CWE-345).
+- Packed data has size limits, so a tiny code can't unpack into something huge (CWE-409).
+- Imported project checks arrive not approved, and imported connectors are not started (CWE-862).
+- The home network listener answers private and local addresses only (CWE-306) and sends only the encrypted copy.
+:::
+
+## What was measured
+
+All runs used cloud containers.
+
+| What | Result |
+|---|---|
+| [Size of the offline code](repo:HistoryTest/runs/2026-12-07_052401Z_claude-rust-settings-bench_6b7d4a5/RUN.md), four sample files | 474 bytes became 265 characters, a typical 1,703 bytes became 596, and 25,894 bytes became 7,416; all came back byte for byte |
+| [QR codes read back](repo:HistoryTest/runs/2026-12-07_073600Z_settings-qr-scan_30f9538/RUN.md), with the newer word list | 2 of 2; the typical file now needs 531 characters |
+| [Whole path through a real gateway](repo:HistoryTest/runs/2026-12-07_075539Z_settings-share-e2e_c03aaf6/RUN.md) on one machine | 24 of 24 checks, with use limits, revoking and a gateway restart |
+| [Finding a share by code](repo:HistoryTest/runs/2026-12-07_075534Z_settings-lan_c03aaf6/RUN.md) | Passed, but only inside one computer |
+
+:::honest What does not work yet
+- The desktop cards were [checked in a browser with demo data](repo:HistoryTest/runs/2026-12-07_065222Z_claude-ui-settings-preview_e787f55/RUN.md),
+  not in the real Windows app.
+- The preview says that desktop settings will be merged, but not which ones. The desktop app names them in a second question,
+  the terminal does not. Read a file from someone else before you apply it.
+- The home network search was never tried between two real computers. Some Wi-Fi networks block it, and Windows asks
+  whether the listener may pass the firewall.
+- A folder store can't enforce expiry or use limits: someone who can write to the folder can copy the file. The encryption
+  still holds.
+- Each fetch counts as one use. In the terminal, preview and import are two fetches, so save a copy with `-o`.
+- Cleaning works with patterns. Read the file before you hand it to someone.
+:::
+
+## Try it
+
+```bash
+nexus-settings export --profile redacted -o my-settings.json
+nexus-settings code my-settings.json --qr
+nexus-settings share my-settings.json --expires 2d --once --store /media/usb/shares
+```
+
+On the other computer, with the same USB stick, look first and apply second. With a relay, use `--relay URL` on both
+computers in place of `--store`:
+
+```bash
+nexus-settings import 3f9a-1c02-77be-d410 --store /media/usb/shares -o got.json
+nexus-settings import got.json --apply
+```
+
+:::code Where it lives in the code
+- [settings_bundle.rs](repo:claude-rust/core/src/settings_bundle.rs): what goes in, cleaning, the import plan.
+- [settings_pack.rs](repo:claude-rust/core/src/settings_pack.rs): packing, encryption, codes and QR.
+- [settings_share.rs](repo:claude-rust/core/src/settings_share.rs): folder store and relay.
+- [settings_lan.rs](repo:claude-rust/core/src/settings_lan.rs): search on the home network.
+- [SettingsShare.tsx](repo:claude-ui/src/components/SettingsShare.tsx): the desktop cards.
+- Every option: [nexus-settings](doc:docs/commands/nexus-settings.md). The format:
+  [settings bundle](doc:docs/files/settings-bundle-format.md).
+:::

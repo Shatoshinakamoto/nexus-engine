@@ -1,0 +1,164 @@
+---
+title: The nexus terminal agent
+description: A local model works on a code task in your folder. You choose what it may do, answer its questions, and set the check that decides when it is finished.
+group: Agents and tools
+order: 20
+status: partial
+status_note: Editing, asking, planning, tools and sessions have archived runs on Linux with a 7B model; Windows has one short report and one scripted run, a Mac has none.
+ref: docs/features/nexus-agent-cli.md, docs/features/nexus-cli.md, docs/features/explain-outline.md, docs/features/nexus-run-code.md, docs/features/command-risk.md
+lab: sandbox-os-airlock
+---
+# The nexus terminal agent
+
+:::plain In plain English
+`nexus` is a program for the command line. You give it a task, such as "fix the failing test", and a model on your own
+computer reads files, suggests changes and runs commands in one folder. By default it asks you before every change and
+every new command. You can also give it a check, for example your test command. The work counts as finished only when that
+check passes.
+:::
+
+## What you can do with it
+
+- Let a local model fix or extend code while you approve each step.
+- Ask only for a plan, with no files changed.
+- Save a run and continue it later.
+- Ask `nexus explain` what a change touched and where to look first.
+
+## What is on and what is off
+
+| Part | State | How to switch it on |
+|---|---|---|
+| Mode `ask` | On by default | Every file change and every new command waits for your `y` |
+| Mode `auto-edit` | Off | `--mode auto-edit`: changes are applied, commands still ask |
+| Mode `plan` | Off | `--mode plan`: read-only. Plan items reach the Develop board with `--project ID` |
+| Your own check | Off until you give one | `--check '["python3","test_stats.py"]'` |
+| Sandbox for commands | On where one is found (`--sandbox auto`) | Linux: install bubblewrap. `--sandbox on` refuses commands when none is found, but not on Windows |
+| Network for sandboxed commands | Off | `--allow-net` |
+| Saved sessions | On | `--no-save` turns saving off, `--resume ID` continues one |
+| MCP tools | Off | `--tools URL` of a NEXUS proxy. Every call asks you |
+| `nexus explain` | On, uses no model | `--summarize --model NAME` adds sentences from a model |
+| `nexus run-code` | On where a sandbox is found. Refused on Windows unless you turn the sandbox off | Runs one code block from a chat after your yes |
+| Windows | Barely tested: no archived run of asking and editing in a terminal | Works without a switch, but commands get no file or network isolation |
+
+## How a run goes
+
+1. **Start.** You name a model server, a model, a folder and a task. The server must use https or be on your own computer.
+2. **Look.** The model asks to read, list or search files. Results are cut to a safe size.
+3. **Change.** It sends a whole file or a small search-and-replace edit. In `ask` mode you see only the start of the
+   change before you answer: 40 lines for a whole file, 8 old and 8 new lines for each edit. The rest shows up in
+   `git diff` afterwards.
+4. **Run.** It may ask to run one program with its arguments. There is no shell, so tricks with `;` or `|` do nothing.
+5. **Finish.** When the model says it is done, `nexus` runs your check. If the check fails, the output goes back to the
+   model and the work goes on. The model cannot edit files that your check names, so name the test file itself. A check
+   that only says `pytest` protects no file.
+
+A run has 30 steps unless you set `--max-steps`, with 60 as the upper limit (`MAX_STEPS`). Three identical answers in a
+row stop it (`REPEAT_STOP`). After three refusals from you it asks no more (`QUIET_AFTER_REFUSALS`).
+
+### Working in a separate copy
+
+The agent does not make a separate copy of your project. It works in the folder you name. If you want your main folder
+left alone, make a Git worktree (a second folder of the same repository) yourself and point the agent at it:
+
+```bash
+git worktree add ../fix-median -b fix-median
+nexus --root ../fix-median --endpoint http://127.0.0.1:11436 --model NAME "Fix the median function"
+```
+
+No archived run covers this set-up. In the Linux sandbox, Git commands that the model runs there can fail, because the
+sandbox hides the main repository and keeps `.git` read-only. `nexus explain` refuses to read such a copy. Save the change with
+`git diff > change.patch` and use `nexus explain --diff change.patch`.
+
+:::secure How it is kept safe
+- **Only your folder.** When the model reads, lists, searches or edits, paths outside the folder, links and `.git` are
+  refused (CWE-22, CWE-59).
+- **Secret files stay closed** for those same steps: `.env`, private keys and the like (CWE-200). A command that you
+  approve can still read them inside the folder.
+- **No shells and no raised rights.** `bash`, `powershell`, `sudo` and code passed on the command line are refused by
+  name (CWE-78). A script file that the model wrote can still run after your yes, so read it first.
+- **Three levels of danger.** A normal command asks once per run. A destructive one, such as `rm -r` or a forced Git
+  push, asks every time with a warning. A catastrophic one, such as wiping your home folder or a forced push over the
+  main branch, is refused without a question (`NIST AC-6`). The levels come from known patterns, not from understanding.
+- **No terminal means no.** If nobody can answer, every question counts as no.
+- **Sandbox.** On Linux with bubblewrap, commands see a read-only system, an almost empty home folder and no network.
+:::
+
+## Ask what a change did: nexus explain
+
+`nexus explain` reads a Git difference and lists every changed function with one mark:
+
+| Mark | Meaning |
+|---|---|
+| `checked` | A test names it |
+| `reached` | A checked function uses it |
+| `assumed` | No test, but a comment, the commit message or the docs explain it |
+| `unexplained` | Neither. Look here first |
+
+It matches names and does not follow the program's real calls, so a mark can be wrong. New files count only after
+`git add -N FILE`. For committed changes, `--prove --test "CMD"` breaks marked Rust functions on purpose and looks
+whether your tests notice. In NEXUS Desktop the same feature is the card **Explain the changes** in the Develop view.
+
+## What was measured
+
+All but the last line ran on Linux cloud computers.
+
+| What | Result |
+|---|---|
+| Qwen2.5-Coder 7B, a two-file Python project with one bug | [3 of 3 modes passed](repo:HistoryTest/runs/2026-12-07_122936Z_nexus-cli-agent_2de97f9/RUN.md): fixed in 5 steps and 173 s (`auto-edit`), 6 steps and 198 s (`ask`), plan only in 131 s |
+| Qwen2.5-Coder 1.5B, the same project, during development | [0 of 7](repo:HistoryTest/runs/2026-12-07_122000Z_nexus-cli-agent_2de97f9/RUN.md) |
+| Danger levels | [50 of 50 destructive commands refused or held for a question](repo:HistoryTest/runs/2026-12-12_234229Z_command-risk_b65522e/RUN.md); 7 of 51 harmless look-alikes were flagged too |
+| `checked` and `reached` marks on one new change in one Rust package | [22 of 23 broken functions noticed by the tests](repo:HistoryTest/runs/2026-12-13_030625Z_explain-outline-mutation_bba883f/RUN.md) |
+| Rewriting small programs in Rust, 7B model | [1 of 7](repo:HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf/RUN.md); with a compiler check, [2 of 5](repo:HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_764890e/RUN.md) |
+| The same, 1.5B model | [0 of 7](repo:HistoryTest/runs/2026-12-13_034831Z_nti44-porting-eval_b8a8bbf-2/RUN.md) |
+| One such rewrite on a Windows PC, started from the desktop, 7B model | [Done in 5 steps and 372 s](repo:HistoryTest/runs/2026-12-13_123000Z_claude-rust-fast-card_ac8b15e/RUN.md) (written report only) |
+
+:::honest What does not work yet
+- **Small models fail.** The 1.5B model never fixed the bug. Use 7B or larger, and expect minutes per task on a
+  processor without a GPU. Even 7B failed most rewrites, and large projects have no archived score.
+- **Do not trust the closing words.** On Windows the model claimed a check that had not happened. Only your own check counts.
+- **Windows does not isolate files or network.** The first [Windows test of `run-code`](repo:HistoryTest/runs/2026-12-13_000710Z_run-code_a993542/RUN.md)
+  failed 4 of 9 checks: a code block could read and write outside its folder and open a connection. Since then
+  [`run-code` refuses there](repo:HistoryTest/runs/2026-12-13_065513Z_run-code_a9075ed/RUN.md). Agent commands still run
+  after your yes, without that protection.
+- **The Mac sandbox** has not been tried on a real Mac. It does not make `.git` read-only.
+- **Without bubblewrap** on Linux, `--sandbox auto` runs commands with no isolation. Each result says so.
+- **Saved sessions** hold file contents. Remove one with `nexus sessions rm ID`.
+- **Usually you build it yourself.** The desktop installers of the project's build service do not contain `nexus`. An
+  installer packed with it [worked on one Windows PC](repo:HistoryTest/runs/2026-12-13_112946Z_claude-rust-package_50531c4/RUN.md).
+:::
+
+## Not the same as nexus-cli
+
+The names are close, the jobs are not. `nexus` (written in Rust) works on your code with a model. `nexus-cli` (written for
+Node.js) is a small inspection tool: it shows the state of the NEXUS database and proxy, registers tool lists, reads
+stored tool output and runs a benchmark. It never edits your code.
+
+## Try it
+
+You need a [running model server](../tutorials/run-the-runtime.html) and a folder under Git.
+
+```bash
+cd claude-rust
+cargo build -p claude-rust-core --release --bin nexus
+./target/release/nexus --help
+```
+
+Then, inside your own project, with `nexus` on your path:
+
+```bash
+nexus --endpoint http://127.0.0.1:11436 --model NAME --check '["python3","test_stats.py"]' "Fix the median function in stats.py"
+git diff
+nexus explain
+```
+
+:::code Where it lives in the code
+- The agent: [`agent_cli.rs`](repo:claude-rust/core/src/agent_cli.rs), its options: [`nexus.rs`](repo:claude-rust/core/src/bin/nexus.rs)
+- Danger levels: [`command_risk.rs`](repo:claude-rust/core/src/command_risk.rs)
+- MCP tools: [`agent_tools.rs`](repo:claude-rust/core/src/agent_tools.rs)
+- Reading a change: [`explain_diff.rs`](repo:claude-rust/core/src/explain_diff.rs)
+- The other tool: [`packages/nexus-cli`](repo:packages/nexus-cli/src/index.ts)
+:::
+
+More detail: [terminal agent](../reference/features/nexus-agent-cli.html), [explain outline](../reference/features/explain-outline.html),
+[command risk](../reference/features/command-risk.html). See also [how models call tools](tool-calls.html) and
+[the Develop view](develop-and-coordinator.html).

@@ -46,9 +46,19 @@ agree to it.
 ```gen pages section=learn group="Making and changing models" style=list
 ```
 
+## Agents and tools
+
+```gen pages section=learn group="Agents and tools" style=list
+```
+
 ## The peer network
 
 ```gen pages section=learn group="The peer network" style=list
+```
+
+## Scores, sharing and licences
+
+```gen pages section=learn group="Scores, sharing and licences" style=list
 ```
 
 ## Desktop, security and operations

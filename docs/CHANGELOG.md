@@ -1,3 +1,21 @@
+## 2026-12-22 - Public site: 13 new guides for features that had none
+
+### Added
+- Learn, new group "Agents and tools": how models call tools, the terminal agent, the Develop tab and coordinator
+  workflows, the browser agent and remote hands, reading documents and the notebook, what NEXUS can remember and
+  learn, the quality hub and the documenter.
+- Learn, new group "Scores, sharing and licences": benchmark scores, the community hub, settings export and share
+  codes, licences and routing with the 9router tab.
+- Learn, existing groups: distillation, and running big models with less memory (low-bit weights, expert tier,
+  slices, RAM ceiling).
+- Every guide has a table of what is on and off by default, a box "What does not work yet", and a link to the
+  archived run behind each number. They were written from the code and then checked against it a second time; the
+  bad results are on the pages too (for example the browser agent: 0 of 10 on two sets of new tasks).
+  Run: [2026-12-22_143159Z_site_16f2ba6](../HistoryTest/runs/2026-12-22_143159Z_site_16f2ba6/RUN.md)
+
+### Fixed
+- `site/tools/lib/docs.mjs`: titles of reference pages lost their underscores ("Structured output (responseformat)").
+
 ## 2026-12-22 - Public site: no more totals of generated idea lists, and no private repository names
 
 ### Changed
