@@ -37,6 +37,10 @@ nexus-bench queue order FILE|DIR... [--witnesses K] [--require-pq]
 nexus-bench queue winner FILE|DIR... --job CID --shard N [--role ROLE] [--now TIME] [--exclude KEYS]
                          [--admitted KEYS] [--result-cid CID --permille N] [--require-pq]
 nexus-bench queue draw --result-cid CID --permille N --key-dir DIR
+nexus-bench host sign RESULT... --key-dir DIR --out FILE [--days N] [--now TIME] [--pq]
+nexus-bench host verify FILE... [--require-pq]
+nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-items N] [--max-age-days N] [--confident]
+                       [--confirmed N --admitted KEYS [--tolerance PERMILLE]] [--now TIME] [--require-pq]
 ```
 
 ## Options
@@ -200,6 +204,39 @@ They work on local files only. Rules: [feature page](../features/network-benchma
 nexus-bench queue sign-job job.json --key-dir ~/.config/nexus/bench --out records/job.json
 nexus-bench queue order records/ --witnesses 3
 nexus-bench queue draw --result-cid bafkrei... --permille 200 --key-dir ~/.config/nexus/bench
+```
+
+## Host commands (NBS-43/44)
+
+`host sign` makes this node's card from its own signed results for one model on one hardware class. `host check` reads
+cards and results from files or folders and lists the peers that meet a minimum score.
+
+| Option | Argument | Default | Used by | What it does and its security effect |
+|---|---|---|---|---|
+| `--key-dir` | folder | required | `sign` | Node key folder; results of another key are refused (`result_of_another_node`) |
+| `--out` | file | required | `sign` | The card; never overwrites a file |
+| `--days` | 1..30 | 7 | `sign` | Life of the card; short is safer because hardware and settings change |
+| `--pq` | switch | off | `sign` | Adds the ML-DSA-65 signature |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | all | Refuses records without ML-DSA-65 |
+| `--now` | UTC time | current time | `sign`, `check` | Time used for expiry and age |
+| `--model` | CID | required | `check` | The model to serve |
+| `--benchmark` | registry id | required | `check` | For example `gsm8k` |
+| `--min` | number in the registry unit | required | `check` | Worst accepted value, inclusive (`0.75` = 75 %). For error metrics such as WER it is the largest accepted value |
+| `--min-items` | 1..10000000 | 100 | `check` | Smaller runs are refused as too noisy |
+| `--max-age-days` | 1..3650 | 30 | `check` | Older results are refused |
+| `--confident` | switch | off | `check` | The lower end of the 95 % interval must reach `--min`; needs 0/1 item scores |
+| `--confirmed` | 0..64 | 0 | `check` | How many admitted peers must agree. **0 accepts the peer's own word** (CWE-345) |
+| `--admitted` | 64-hex keys, comma separated | required with `--confirmed` | `check` | Whose results may confirm |
+| `--tolerance` | 1..1000 | 950 | `check` | Share of equal item scores, in permille, that counts as agreement |
+
+`check` prints `peers`, `refused` (each with a reason) and `skipped_files`, and exits 1 when no peer passes. Reasons:
+`card_not_live`, `no_result`, `newest_result_not_listed`, `result_too_old`, `too_few_items`, `no_interval`,
+`below_minimum`, `not_confirmed`. It never judges speed.
+
+```bash
+nexus-bench host sign my-results/*.json --key-dir ~/.config/nexus/bench --out card.json --days 14
+nexus-bench host check records/ --model bafkrei... --benchmark gsm8k --min 0.75
+nexus-bench host check records/ --model bafkrei... --benchmark gsm8k --min 0.75 --confident --confirmed 2 --admitted KEY1,KEY2,KEY3
 ```
 
 ## Output and exit codes

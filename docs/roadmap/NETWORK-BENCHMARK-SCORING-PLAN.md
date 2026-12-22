@@ -480,6 +480,61 @@ bundle nexus-engine as an **optional** component with all benchmark software pre
   default, with the GPU display-safety rule and the drive free-space floor applied; it fetches the model straight from
   huggingface.co by pinned commit and checks every file's SHA-256 before loading, and keeps nothing after the job (8.5).
 
+### 8.9 Scores per model and hardware, and choosing peers by score (owner ask 2026-12-22 07:44Z)
+
+Owner (2026-12-22 07:44Z): providers should be able to opt in to benchmark scoring of **their own models on their own
+hardware**, tier or model selection should be able to choose a peer by a **minimum score on a named benchmark**, and
+the use of these scores should be planned across all repositories.
+
+**What changes with hardware.** Speed and memory use always do. Accuracy on the same file with the same settings
+usually changes little; it moves when the machine forces another quantisation, a shorter context, another runtime or
+kernel, or when something is broken. So the two are handled differently:
+
+| Fact | Who can prove it | How a peer is chosen by it |
+|---|---|---|
+| Accuracy on fixed items | any other peer, on any hardware, by running the same items | minimum score on a benchmark, with an optional number of admitted peers that must confirm it |
+| Speed, time to first token | only the one who sends requests | the gateway's own measurements and signed fit cards (already built); never the provider's benchmark claim |
+
+**Records (built, NBS-43).** The result record keeps its coarse `hardware` class and does not change. A provider that
+opts in signs a `nexus-bench-host-v1` **host card**: node key, model CID, hardware class, the CIDs of its own results,
+and an expiry of at most 30 days. No host name, serial number or address is in it.
+
+**Filter (built, NBS-44).** `nexus_bench::host::check_host` is the one rule for every caller. The node's newest known
+result for (model, hardware, benchmark) decides, so a card can't hide a worse later run. Options: minimum items,
+maximum age, `confident` (the lower end of a 95 % interval must pass) and `confirm` (N admitted peers agree item by
+item on the same data and settings). Every doubt refuses the peer with a fixed reason.
+
+**Selection rules for all callers.**
+1. A score floor only **removes** peers. It never adds one and never lowers a trust, licence or approval rule.
+2. No peer left means a clear refusal with reasons, or the caller's stated fallback. The floor is never dropped silently.
+3. VRAM tiers keep their meaning (which model fits). A floor is a second condition a tier, request or role may carry.
+4. A peer's unconfirmed claim is enough for private or already trusted nodes. Public nodes need confirmation.
+5. Scoring your own models is off by default, runs only when the machine is idle, and follows the GPU display rule.
+
+**Where scores help, repository by repository** (proposals until their row is done):
+
+| Repository | Use | Row |
+|---|---|---|
+| nexus-engine | `nexus-runtime` picks the smallest installed model that meets a floor for the task, instead of a fixed name; the desktop shows "your score on this computer" beside the network's, and warns when a local run is clearly lower (wrong template, broken quant or kernel) | NBS-47 |
+| nexus-p2p-network | per-request and per-tier floors in the gateway router, shown in the "why this node" view; `climb-best` starts from measured scores, not only priors; federation placement and mission helpers use the same filter; distillation picks teachers from paired results | NBS-45 |
+| nexus-p2p-network (provider) | `p2pbench` scores the owner's own models when idle and publishes the host card | NBS-46 |
+| nexus-database | NXDB stores and merged or grown models carry result CIDs in their lineage, so a merge that lowers a score is visible; the escalation step picks the next model by floor | NBS-48 |
+| 9router-nexus | combos order or skip models by a floor per task; imported scores keep their "imported" label and source | NBS-49 |
+| tandemforge | the model registry shows coding and tool-call scores per model and computer; mission roles state a floor, which fits its "smallest capable model" principle | NBS-50 |
+| nexus-p2p-ide | a floor per agent role (planner, coder, reviewer) in settings, and scores in the model picker | NBS-51 |
+| nexus-p2p-private | the master stores and witnesses host cards for its federations as one optional source; admins set the default admitted keys | NBS-52 |
+| arena-nexus-engine | its auto-mode and compression experiments report paired scores as well as speed, so a faster method that loses accuracy is seen at once | NBS-53 |
+| artex | the operator can require a tool-call and instruction-following floor before a model may drive an autonomous run; it reads the public JSON only, so its AGPL code stays separate, and no offensive benchmark is added | NBS-54 |
+
+**Further ideas from the brainstorm, not yet rows:** route by task class with a different benchmark for each; canary
+items mixed into normal traffic to notice a peer that swapped its model; automatic re-scoring after a driver or runtime
+update; a warning when a quantisation loses more than its family usually does; score per credit as a sort order.
+
+**Limits.** A provider can run the benchmark on a good model and serve a worse one; confirmation proves the claim, not
+later behaviour, so canaries and output checks stay necessary. Published item scores can be copied by a dishonest
+confirming peer, so confirmation is only as good as the admitted key list. Small runs are noisy: 80 of 100 correct has a
+95 % lower bound of 71 %.
+
 ## 9. Benchmark section in every model's description (automatic)
 
 Owner follow-up (2026-12-21 08:31Z): show results and comparisons in the model's Markdown description,
@@ -558,8 +613,20 @@ providers, then media types.
 | NBS-37 | engine, Private | **Partial 2026-12-22** (client side done: `review_trust.rs`, `--reviews-trust` with the client's own keys, approve and reject quorums, gate `scripts/real/nbs_review_trust_check.sh`; open: a signing tool for reviewers other than the master, and fetching their lists). Reviewer trust lists: several reviewer keys, client-chosen trust set (NBS-23 hub key only a default) | 23 |
 | NBS-39 | P2P-AI | **Partial 2026-12-22** (nexus-p2p-network 948f2aeb `bench_hf.go`; open: job-to-repo map survives a restart, licence check, reuse of existing results). Developer benchmark API for Hugging Face models (8.8): `POST /v1/bench/hf`, `GET /v1/bench/hf/{job}`, pinned revision resolve, gated/pickle/licence refusals, reuse of existing results | 32, 35 |
 | NBS-40 | engine, P2P-AI | **Partial 2026-12-22** (Go encoder and docs page; Rust encoder and shared vectors open). `nexus-bench-api-v1` JSON answer: schema, docs page, examples, Go and Rust encoders kept identical by vectors | 26, 39 |
-| NBS-41 | engine, P2P-AI | Hugging Face fetch for providers: pinned commit, LFS SHA-256 per file, no pickle, licence check, ephemeral folder | 17, CSH-22 |
+| NBS-41 | engine, P2P-AI | **Partial 2026-12-22** (provider download in nexus-p2p-network `benchprov/hf.go`; open: the gateway puts `hf` on the lease, and a runner that serves the downloaded model). Hugging Face fetch for providers: pinned commit, LFS SHA-256 per file, no pickle, licence check, ephemeral folder | 17, CSH-22 |
 | NBS-42 | P2P-AI, engine | Optional "Benchmark provider" bundle in the nexus-p2p-network desktop app: nexus-engine runtime, `nexus-bench`, pinned adapters and harnesses, packs; off by default; Windows check on the owner's PC | 36, 41 |
+| NBS-43 | engine | **Done 2026-12-22** (`host.rs`, `nexus-bench host sign` / `verify`, gate `scripts/real/nbs_host_check.sh`). Host card `nexus-bench-host-v1`: a node's own results for one model on one hardware class (8.9) | 1, 32 |
+| NBS-44 | engine | **Done 2026-12-22** (`host::check_host`, `nexus-bench host check`). Minimum-score peer filter with item, age, interval and confirmation rules | 43 |
+| NBS-45 | P2P-AI | Gateway: read host cards from nodes, Go filter kept identical by vectors, minimum score per request and per tier, reasons in the routing explanation | 44 |
+| NBS-46 | P2P-AI | `p2pbench` opt-in: score the owner's own models when idle, sign and publish the host card, re-score after changes | 43, 17 |
+| NBS-47 | engine | Runtime and desktop: smallest installed model that meets a floor; "your score on this computer" against the network's | 44 |
+| NBS-48 | nexus-database | Result CIDs in model lineage; escalation picks the next model by floor | 44 |
+| NBS-49 | 9router-nexus | Combos ordered or filtered by a floor per task, imported scores labelled | 44, 26 |
+| NBS-50 | tandemforge | Scores in the model registry, floor per mission role | 44 |
+| NBS-51 | nexus-p2p-ide | Floor per agent role, scores in the model picker | 45, 29 |
+| NBS-52 | Private | Master stores and witnesses host cards as an optional source; default admitted keys | 43 |
+| NBS-53 | arena-nexus-engine | Experiments report paired scores beside speed | 44 |
+| NBS-54 | artex | Tool-call and instruction-following floor before an autonomous run; public JSON only, no offensive benchmark | 45 |
 | NBS-38 | Private, engine | Sealed items with k-of-n custodians (threshold release); owner decision on custodians | 19 |
 
 ## 13. Owner decisions (auto-decided with the recommended option; each is a switch or a default)
@@ -577,6 +644,7 @@ providers, then media types.
 | NBS-D9 | Queue order | Strict FIFO by gateway receipt time; only cancel and finishing started jobs are exceptions |
 | NBS-D11 | Who runs the queue (owner rule 2026-12-22 07:20Z) | Decentralized like CSH: signed job/claim/result records on the peer network, rules anyone can recompute; gateways and the master are optional relays and witnesses (8.7) |
 | NBS-D12 | Developer API scope (owner rule 2026-12-22 07:24Z) | Hugging Face models only for now, JSON `nexus-bench-api-v1`; providers run nexus-engine or the optional desktop bundle (8.8) |
+| NBS-D13 | Scores per hardware and choosing peers by score (owner ask 2026-12-22 07:44Z; details auto-decided) | Opt-in, off by default; signed host cards of at most 30 days; a floor only removes peers; public nodes need confirmation by admitted keys; speed is never taken from a provider's claim (8.9) |
 | NBS-D10 | Who pays | Quick tier free and automatic; Standard and Full cost credits; providers earn credits per verified shard |
 
 ## 14. Tests and checks (planned)

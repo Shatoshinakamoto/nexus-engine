@@ -1,3 +1,11 @@
+## 2026-12-22 - Benchmark scores per hardware and minimum-score peer filter (NBS-43, NBS-44)
+
+### Added
+- `crates/nexus-bench/src/host.rs`, `nexus-bench host sign|verify|check` and gate `scripts/real/nbs_host_check.sh`:
+  signed host cards (`nexus-bench-host-v1`) and one rule that decides whether a peer meets a minimum score.
+  Run: [2026-12-22_080507Z_bench_ded80c0](../HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/RUN.md).
+- Plan section 8.9, NBS-D13 and rows NBS-43..54: where scores are used in every repository.
+
 ## 2026-12-22 - NBS-37 reviewer trust lists (client side)
 
 ### Added

@@ -272,6 +272,14 @@ Rules:
   claim, so anyone can check it. The provider cannot work out an honest verifier's draw in advance.
 - **Agreement:** two runs agree when enough item outcomes match (permille tolerance).
 
+### Scores per hardware and the peer filter (NBS-43/44)
+
+A provider can sign a host card that ties its node key, a model and its hardware class to its own results.
+`host::check_host` then decides whether that peer meets a minimum score on a named benchmark. The newest known result
+counts, a card can't list another node's results, and a caller can ask for the lower end of the 95 % interval or for
+confirmation by admitted peers. Accuracy can be confirmed on any hardware; speed is never judged from a claim. Nothing
+publishes or reads cards on the network yet (NBS-45, NBS-46). Plan: section 8.9.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -385,6 +393,8 @@ the workspace applies.
   (warning, `issued_at`), not provable; no key expiry or revocation. Lists are given as files: finding and fetching
   other reviewers' lists is not built, and `nexus-bench` has no command to sign one (today the nexus-p2p-private
   master writes them).
+- Host cards (NBS-43/44): a confirmed score proves the claim, not that the peer later serves the same model. A dishonest
+  admitted peer could copy published item scores instead of running them.
 - Decentralized queue records (NBS-32/33): there is no swarm transport yet (NBS-34), no Go reader or shared vectors
   (NBS-35), and no local verdict and reputation tally. Order and winner are only as good as the key lists a peer
   uses: without `--admitted` anyone can generate keys until one ranks low, and unknown witness keys can shift the
@@ -406,6 +416,7 @@ the workspace applies.
 
 ## 8. Test evidence
 
+- Host cards and peer filter (NBS-43/44): `HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/` (88 crate tests passed) and `HistoryTest/runs/2026-12-22_080516Z_bench_ded80c0/` (real binary, four nodes: pass).
 - Reviewer trust lists (NBS-37): crate tests [`2026-12-22_075031Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075031Z_bench_f7b3700/RUN.md) (79 passed, 7 of them new),
   gate `scripts/real/nbs_review_trust_check.sh` [`2026-12-22_075039Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075039Z_bench_f7b3700/RUN.md) (pass), and the NBS-23 gate
   against the real master again for the old flags [`2026-12-22_075041Z_bench_f7b3700`](../../HistoryTest/runs/2026-12-22_075041Z_bench_f7b3700/RUN.md) (pass).

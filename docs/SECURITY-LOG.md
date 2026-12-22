@@ -1,3 +1,12 @@
+## 2026-12-22 — Peers chosen by benchmark score must prove it (NBS-43/44)
+- **Type:** hardening (new feature)
+- **CVE / CWE / advisory:** none. CWE-347 (card signed by the node key it names), CWE-345 (newest known result counts, foreign results refused, confirmation only from admitted keys), CWE-613 (cards at most 30 days), CWE-20 / CWE-400 (shape checks and caps), CWE-636 (every doubt refuses the peer).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/host.rs` (new), `bin/nexus-bench.rs`, `decentral.rs` (time helper). No new dependencies.
+- **What changed:** a caller can require a minimum score on a named benchmark, with interval and confirmation rules.
+- **Why it is secure now:** a peer can't use another node's results or hide a known worse run. Not covered: a peer that later serves another model, or an admitted peer that copies published item scores. Formal compliance needs an assessment.
+- **Verification:** 88 crate tests and the gate passed; [unit](../HistoryTest/runs/2026-12-22_080507Z_bench_ded80c0/RUN.md), [gate](../HistoryTest/runs/2026-12-22_080516Z_bench_ded80c0/RUN.md).
+
 ## 2026-12-22 — No single key decides which imported benchmark scores count (NBS-37)
 - **Type:** hardening (new opt-in feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-347 (lists verified against client-pinned keys only), CWE-345 (one vote per key, newest list only, repeated keys refused), CWE-636 (rejection first, bad lists and unreachable quorums stop the run), CWE-20 / CWE-400 (strict JSON; 64 KiB trust file, 32 reviewers, 64 lists of 4 MiB), CWE-59 (links refused), CWE-117 (printable ASCII names).
