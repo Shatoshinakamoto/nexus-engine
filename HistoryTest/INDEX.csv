@@ -2699,7 +2699,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_123153Z_site_d3b16b6,2026-12-22T12:31:53Z,site,d3b16b6,claude/project-thread-y2fgpw,cloud container,pass,8,0,0,"Public site: site-live publishing rule, workflow script tests and site checks"
 2026-12-22_123608Z_distil_a1eccd0,2026-12-22T12:36:08Z,distil,a1eccd0,,cloud container,pass,11,0,0,"DST-14 after the fourth merge of main, short list, stop on first error: lock, format, crate tests, runtime distil tests,"
 2026-12-22_124102Z_distil_2753f1d,2026-12-22T12:41:02Z,distil,2753f1d,,cloud container,pass,11,0,0,"DST-14 after the fifth merge of main (sites change only), short list, stop on first error"
+2026-12-22_124433Z_bench_d1ccc43,2026-12-22T12:44:33Z,bench,d1ccc43,,cloud container,pass,119,0,0,nexus-bench crate tests with the hardware export (NBS-55)
+2026-12-22_124503Z_bench_d1ccc43,2026-12-22T12:45:03Z,bench,d1ccc43,,cloud container,pass,,,,Real-binary gate for the hardware export: scripts/real/nbs_hardware_export_check.sh (NBS-55)
+2026-12-22_124525Z_bench_d1ccc43,2026-12-22T12:45:25Z,bench,d1ccc43,,cloud container,pass,,,,Hardware export from real result records of Qwen2.5-0.5B (NBS-55)
 2026-12-22_125202Z_share_a9c3d75,2026-12-22T12:52:02Z,share,a9c3d75,main,cloud container,pass,781,0,19,"Fit grades and full search in the desktop: Rust unit tests, fmt and clippy (CSH-44, CSH-45)"
 2026-12-22_125827Z_share_a9c3d75,2026-12-22T12:58:27Z,share,a9c3d75,main,cloud container,pass,50,0,0,"Fit grades and full search on a real runtime with a real model header (CSH-44, CSH-45)"
 2026-12-22_125903Z_desktop_a9c3d75,2026-12-22T12:59:03Z,desktop,a9c3d75,main,cloud container,pass,662,0,2,"Fit grades and full search in the desktop: parity fixtures, type check, build and unit tests (CSH-44, CSH-45)"
 2026-12-22_130422Z_desktop_a9c3d75,2026-12-22T13:04:22Z,desktop,a9c3d75,main,cloud container,partial,299,2,0,"Fit grades and full search in the desktop: browser check in light and dark (CSH-44, CSH-45)"
+2026-12-22_130512Z_docs_c6c56bf,2026-12-22T13:05:12Z,docs,c6c56bf,claude/project-thread-s298rl,cloud container,pass,,,,Docs checks after recording the FQK credit fixes and the open licence decision

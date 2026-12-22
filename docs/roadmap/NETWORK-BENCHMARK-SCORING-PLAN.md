@@ -504,6 +504,13 @@ result for (model, hardware, benchmark) decides, so a card can't hide a worse la
 maximum age, `confident` (the lower end of a 95 % interval must pass) and `confirm` (N admitted peers agree item by
 item on the same data and settings). Every doubt refuses the peer with a fixed reason.
 
+**Shown per hardware (built, NBS-55).** `nexus-bench host export` writes `nexus-bench-hardware-v1`: per model and
+hardware class the number of hosts and, per benchmark, the middle host's value (of two the worse), the range, and
+the hosts' own speed and memory figures. One key is one host and its newest result decides, as in the filter, with
+the same default limits (30 days, 100 items). The caller can count only admitted keys and only results on a live
+card. It is its own file beside the scores export,
+because readers of that file refuse unknown fields. Speed and memory stay display only, as the table above says.
+
 **Selection rules for all callers.**
 1. A score floor only **removes** peers. It never adds one and never lowers a trust, licence or approval rule.
 2. No peer left means a clear refusal with reasons, or the caller's stated fallback. The floor is never dropped silently.
@@ -525,6 +532,7 @@ item on the same data and settings). Every doubt refuses the peer with a fixed r
 | nexus-p2p-private | the master stores and witnesses host cards for its federations as one optional source; admins set the default admitted keys | NBS-52 |
 | arena-nexus-engine | its auto-mode and compression experiments report paired scores as well as speed, so a faster method that loses accuracy is seen at once | NBS-53 |
 | artex | the operator can require a tool-call and instruction-following floor before a model may drive an autonomous run; it reads the public JSON only, so its AGPL code stays separate, and no offensive benchmark is added | NBS-54 |
+| nexus-engine (catalog) | a model's page shows what hosts measured on each hardware class (score, speed, memory, number of hosts), so a reader sees the model "on hardware like mine"; the community hub builds the view (its row CSH-31) from the `nexus-bench-hardware-v1` export | NBS-55 |
 
 **Further ideas from the brainstorm, not yet rows:** route by task class with a different benchmark for each; canary
 items mixed into normal traffic to notice a peer that swapped its model; automatic re-scoring after a driver or runtime
@@ -627,6 +635,7 @@ providers, then media types.
 | NBS-52 | Private | Master stores and witnesses host cards as an optional source; default admitted keys | 43 |
 | NBS-53 | arena-nexus-engine | Experiments report paired scores beside speed | 44 |
 | NBS-54 | artex | Tool-call and instruction-following floor before an autonomous run; public JSON only, no offensive benchmark | 45 |
+| NBS-55 | engine | **Done 2026-12-22** (`hardware.rs`, `nexus-bench host export` and `host export-check`, example file `crates/nexus-bench/tests/data/hardware-export-v1.json`, gate `scripts/real/nbs_hardware_export_check.sh`). Scores per model and hardware class as their own export `nexus-bench-hardware-v1` for catalog pages, asked by the community hub thread (its row CSH-31 builds the view). Open, outside this row: nothing writes the file on a schedule or passes it between peers, and the desktop does not show it | 43, 26 |
 | NBS-38 | Private, engine | Sealed items with k-of-n custodians (threshold release); owner decision on custodians | 19 |
 
 ## 13. Owner decisions (auto-decided with the recommended option; each is a switch or a default)

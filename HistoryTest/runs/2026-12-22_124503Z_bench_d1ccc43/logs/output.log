@@ -1,0 +1,10 @@
+plain export: middle host per class, newest run per key, old/future/other-version/tiny runs left out
+export equals the committed example file; reference reader accepts it
+input order does not matter
+--cards-only: the hidden newer run, the expired card and hosts without a card give nothing
+--admitted: two admitted keys count, also when typed in upper case
+--max-age-days: an older run counts only when the caller allows that age
+--min-items: a tiny run counts only when the caller allows it
+existing output kept; bad flags refused; a changed record gives an empty, valid file
+reference reader: unknown field, impossible counts, values outside their range, wrong format and order refused
+PASS: nbs_hardware_export_check

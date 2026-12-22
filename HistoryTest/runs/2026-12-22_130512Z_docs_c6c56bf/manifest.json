@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "24f6968e68590b853ffb8ec9a2f22615f64d664fe2c6c89c9ac9876d0729a0d7",
+   "size": 1710
+  },
+  "command.txt": {
+   "sha256": "492713b1e6c8d82ec4a13af2d76093ee223feef50cace9212728962b0857c26c",
+   "size": 181
+  },
+  "environment.md": {
+   "sha256": "4fd87b8862b37363239e90a4e5c0aa177d9ae890098e862c17b21d7fa89ddae6",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "f7e3026cae2a68af7d3321cb5f432434fb1e646719663011d20bb2985ff948d3",
+   "size": 363
+  },
+  "results/summary.txt": {
+   "sha256": "36f8c2a5805f1b81fbab66a12fa68c96c8bc32c1dd04244ba057b08cea3a57ab",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1ffcea74891d3a8f0e78b0c99df65a021f79c0f75e8e3956b43540dbd2492a49",
+  "run_id": "2026-12-22_124525Z_bench_d1ccc43"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-s298rl",
+  "collected_utc": "",
+  "commit": "c6c56bffcde89e5e377c6ed625673af2689f478d",
+  "count_unit": "",
+  "date_utc": "2026-12-22T13:05:12Z",
+  "dirty": true,
+  "duration_s": 9.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_130512Z_docs_c6c56bf",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread: Bring FocusQueue and Kairos IDE ideas in",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks after recording the FQK credit fixes and the open licence decision",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

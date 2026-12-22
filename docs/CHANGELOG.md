@@ -37,6 +37,40 @@
 
 Test records: section 8 of [features/community-sharing-hub.md](features/community-sharing-hub.md).
 
+## 2026-12-22 - FocusQueue and Kairos-IDE ideas plan: credit fixes recorded, licence decision listed (FQK)
+
+### Changed
+- [Plan](roadmap/FOCUSQUEUE-KAIROS-CONCEPTS-PLAN.md): row FQK-1 part (b) is recorded as done. The wrong "MIT"
+  entries for FocusQueue were corrected in pull request 530 here and on the P2P-AI-IDE site credits page. The draft
+  letter in section 9.3 says so, and new open decision 11 asks the owner for a licence route for any code derived
+  from Kairos-IDE. Documentation only: no code and no `LICENSE`, `NOTICE` or `third_party/` file changed.
+- Run: [docs checks](../HistoryTest/runs/2026-12-22_130512Z_docs_c6c56bf/RUN.md) (6 of 6 docs tests and the
+  roadmap inventory check pass).
+
+## 2026-12-22 - Scores per model and hardware class as their own export (NBS-55)
+
+### Added
+- `crates/nexus-bench/src/hardware.rs` and `nexus-bench host export PATH... --out FILE [--admitted KEYS]
+  [--cards-only] [--min-items N] [--max-age-days N] [--now TIME] [--require-pq]`: one `nexus-bench-hardware-v1` file
+  that says, per model and hardware class, how many hosts measured it and, per benchmark, the middle host's value
+  (of two the worse), the worst and best value, that value on the registry's 0 to 1000 scale, and the hosts' own
+  speed and memory figures. One signer key is one host and its newest result decides, as in `host check`; a newest
+  result that is too old, dated in the future or has fewer than 100 items counts for nobody. Asked by the community
+  hub thread for its hardware view (its row CSH-31). It is a second file beside the scores export, which does not
+  change.
+- `nexus-bench host export-check FILE`: the reference reader of the format (unknown fields, order, doubles, counts
+  and ranges), for anyone who writes another reader.
+- Example file `crates/nexus-bench/tests/data/hardware-export-v1.json`, written by the real binary; a crate test and
+  the gate compare it byte for byte.
+- `scripts/real/nbs_hardware_export_check.sh`: gate with the real binary and throwaway keys
+  ([page](commands/nbs-hardware-export-check.md)).
+- Docs: [nexus-bench](commands/nexus-bench.md) ("Scores per hardware class"),
+  [bench-record-formats](files/bench-record-formats.md) (every field), [feature page](features/network-benchmark-scoring.md)
+  (how it works, threats, limits, troubleshooting), plan section 8.9 and new row NBS-55.
+- Runs: [crate tests](../HistoryTest/runs/2026-12-22_124433Z_bench_d1ccc43/RUN.md) (119 passed),
+  [gate](../HistoryTest/runs/2026-12-22_124503Z_bench_d1ccc43/RUN.md) (pass),
+  [real Qwen2.5-0.5B records](../HistoryTest/runs/2026-12-22_124525Z_bench_d1ccc43/RUN.md) (pass).
+
 ## 2026-12-22 - Distillation: answers compared row by row, and a long lesson with its rule fixed beforehand (DST-14)
 
 ### Changed

@@ -44,6 +44,9 @@ nexus-bench host check PATH... --model CID --benchmark ID --min VALUE [--min-ite
                        [--confirmed N --admitted KEYS [--tolerance PERMILLE]] [--now TIME] [--require-pq]
 nexus-bench host pick RESULT... (--candidates FILE | --models-dir DIR) --key HEX --benchmark ID --min VALUE
                        [--hardware TEXT] [--min-items N] [--max-age-days N] [--confident] [--now TIME] [--require-pq]
+nexus-bench host export PATH... --out FILE [--admitted KEYS] [--cards-only] [--min-items N] [--max-age-days N]
+                       [--now TIME] [--require-pq]
+nexus-bench host export-check FILE
 ```
 
 ## Options
@@ -279,6 +282,55 @@ measured itself.
 nexus-bench host pick my-results/ --models-dir ~/models --key "$MY_BENCH_KEY" --benchmark gsm8k --min 0.5
 nexus-bench host pick my-results/ --models-dir ~/models --key "$MY_BENCH_KEY" --benchmark gsm8k --min 0.5 --confident --max-age-days 14
 nexus-bench host pick my-results/ --candidates installed.json --key "$MY_BENCH_KEY" --benchmark mmlu-pro --min 0.4 --hardware gpu-24g
+```
+
+### Scores per hardware class (NBS-55)
+
+`host export` answers "what did hosts measure for each model on each kind of hardware?". It reads signed results and
+host cards (files, or folders one level deep, `*.json`) and writes one `nexus-bench-hardware-v1` file for catalog
+pages: per model and hardware class the number of hosts, and per benchmark the middle host's value, the worst and
+best value, speed and memory. Fields: [bench-record-formats](../files/bench-record-formats.md). It is a second file
+beside the scores export (`export`), which stays as it is.
+
+How a result counts: the registry knows its benchmark and version; of one signer's results for the same model, class
+and benchmark only the **newest** counts (at the same second the worse one); that newest result must be at most
+`--max-age-days` old, not dated in the future and have at least `--min-items` items, or the signer does not count for
+that benchmark (no older run steps in). One signer is one host. The middle host decides a row; of two middle hosts
+the worse.
+
+| Option | Argument | Default | What it does and its security effect |
+|---|---|---|---|
+| `--out` | file | required | The export; never overwrites a file (`out_exists_or_unwritable`) |
+| `--admitted` | 64-hex keys, comma separated, upper or lower case | every signer | Only these signers count, and the file says so (`admitted_only`). **Without it anyone can add hosts and move the middle value with fresh keys** (CWE-345): use it for anything shown to the public |
+| `--cards-only` | switch | off | A result counts only when a live host card of its signer, for the same model and class, lists it. Shows what hosts that serve the model **now** measured; a card that leaves out the signer's newest run gives nothing |
+| `--min-items` | 1..10000000 | 100 | Fewest items a signer's newest result must have, the same default as `host check`. Four easy questions must not put "100 %" on a page; the file records the limit (`min_items`) |
+| `--max-age-days` | 1..3650 | 30 | Age limit of a signer's newest result, the same default as `host check` (CWE-613) |
+| `--now` | UTC time | current time | The clock for ages and card expiry; it becomes the file's `created_at` |
+| `--require-pq` | switch | off (or `NEXUS_REQUIRE_PQ`) | Refuses records without ML-DSA-65 |
+
+It prints `written`, `format`, `models`, `classes`, `rows`, `results` and `cards` (verified inputs), `skipped_files`
+(not a valid card or result) and `left_out`, which says why verified results did not count: `unknown_benchmark`,
+`other_version`, `not_admitted`, `superseded` (an older run of a signer), `stale` (too old, dated in the future, or
+not a real date), `too_few_items`, `not_on_card` (with `--cards-only`) and `classes_cut` (a model keeps its 64
+classes with the most hosts). No result at all gives a valid file with an empty `models` list and exit 0, so look at the counts.
+
+`host export-check FILE` is the reference reader: it applies every check a consumer must make (unknown fields,
+ranges, order, counts that can't be true) and prints a summary, or one of `bad_hardware_file`,
+`bad_hardware_format`, `bad_hardware_entry` with exit 1. Files over 64 MiB and links are refused. **Passing says the
+file is well formed, not that it is true**: it is unsigned, so take it only from a producer you trust or run the
+export yourself.
+
+Speed (`tokens_per_second`) and memory are the hosts' own signed claims. They are shown, never used to choose a peer.
+The hardware class is a text each provider sets (`--hardware` of the adapters); a page matches it as text.
+
+```bash
+# Basic: everything in a folder of records
+nexus-bench host export records/ --out hardware.json
+# Common: only signers you admit, and check the file the way a reader would
+nexus-bench host export records/ --out hardware.json --admitted KEY1,KEY2,KEY3
+nexus-bench host export-check hardware.json
+# Advanced: only what hosts with a live card measured, 14 days at most, ML-DSA-65 required
+nexus-bench host export records/ cards/ --out serving-now.json --cards-only --max-age-days 14 --require-pq
 ```
 
 ## Output and exit codes
