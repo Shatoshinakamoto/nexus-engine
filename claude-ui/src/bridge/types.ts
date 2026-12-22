@@ -253,6 +253,13 @@ export const RUNTIME_ACTIONS = [
   "swarmFetch",
   "swarmPeers",
   "swarmGenerate",
+  // CSH-10/11: community packages (status, seed a packed package, fetch one by its signed manifest).
+  "shareStatus",
+  "shareSeed",
+  "shareFetch",
+  "shareSearch",
+  "shareManifest",
+  "shareList",
   // P2P porting plan Phase A/D: owner-local P2P-AI control (options list, setup arguments, join-file check).
   "p2pControlStatus",
   "p2pControlOptions",
@@ -427,6 +434,10 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "swarmFetch",
   // SWM-11: a split run sends the prompt's residuals to peers.
   "swarmGenerate",
+  // CSH-10: seeding offers a package to the network; a fetch downloads and installs one.
+  "shareSeed",
+  "shareFetch",
+  "shareList",
   "sliceRunStart",
   "sliceFuseStart",
   // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.

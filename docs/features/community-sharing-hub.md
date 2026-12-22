@@ -9,8 +9,8 @@ Also built: block stores, the block request protocol and a resumable multi-peer 
 `share.community` swarm switch and request routing (CSH-12, runtime wiring to live sessions still open), and signed
 provider leases with availability counts (CSH-13). Not built yet: runtime seeding/fetch over live swarm sessions
 (CSH-12b), gateway hub routes (P2P-AI CSH-14..17), optional IPFS
-network client (CSH-20/21), the desktop Community tab that uses the card (CSH-10), model-kind licence checks
-(CSH-22). No network code is in this crate.
+network client (CSH-20/21), model-kind licence checks (CSH-22). The desktop Community card (CSH-10) was added
+2026-12-22. No network code is in this crate.
 
 ## 1. Overview
 
@@ -125,6 +125,8 @@ providers remain or all leases end within 2 days (publisher-away mode).
 | Block request abuse (D, I) | `share.community` off by default, checked per request with consent and kill switch; denied peers learn nothing; 256 CIDs per HAVE, 1 MiB blocks, 16 KiB requests, shared upload cap | CWE-400, CWE-770, CWE-200, NIST AC-3 |
 | Planted links in the block folder (T) | store folder must not be a link; names are the CID text only; temp + rename | CWE-59, CWE-22, CWE-367 |
 | Fake availability (S) | leases signed (domain `nexus-share-lease-v1`), bounded lifetime, one per key; availability only steers seeding, content is still checked by CID | CWE-347, CWE-613 |
+| Hostile search text or listing id from the app (T, I) | search words and filters length-capped and allow-listed before the index binds them; the listing CID parsed by its own parser and the install folder named by its canonical text; route errors are fixed codes | CWE-20, CWE-22, CWE-89, CWE-209 |
+| Fetching something unexpected from the desktop (E) | the card shows the signed manifest's kind, licence, size, signature and the scripts/mature labels before the button; seed, fetch and list need the shell's native confirmation; the runtime verifies again | CWE-345, NIST AC-3, AU-2 |
 | Publisher key theft (I) | PKCS#8 key file owner-only (0600 / owner-only DACL), checked private on load | CWE-732, NIST SC-12 |
 
 ## 4. How to use it
@@ -185,6 +187,19 @@ curl -s -H "Authorization: Bearer $NEXUS_TOKEN" http://127.0.0.1:11435/v1/nexus/
 | `GET /v1/nexus/swarm/share/status` | none | `running`, `store_bytes`, `store_cap`, `packages`, `installed`, `last` (fetch state and result) |
 | `POST /v1/nexus/swarm/share/seed` | `{"package": "<plain folder name>"}` | `root_cid`, `blocks`; 422 with the refusal code (`not_found`, `is_link`, `no_manifest`, `root_mismatch`, signature codes) |
 | `POST /v1/nexus/swarm/share/fetch` | `{"manifest": "<signed manifest text>"}` (at most 256 KiB) | 202 `manifest_cid`; 409 when community sharing is off, 429 while another fetch runs, 422 for a bad manifest |
+| `GET /v1/nexus/swarm/share/search` | query `q` (≤ 200 chars), `kind`, `category`, `tag` (`[A-Za-z0-9/._-]`, ≤ 80), `mature` (`true` shows mature listings), `limit` 1..100 (default 50), `offset` | `running`, `listings` (newest version per publisher and name) from `swarm/share/index.sqlite`; 422 for a bad value |
+| `GET /v1/nexus/swarm/share/manifest` | query `cid` | `manifest` (signed text, for the fetch button) and `preview` (`markdown`, `generated`, `truncated`: the installed package's README, else a page made from the signed fields); 404 when not listed |
+| `POST /v1/nexus/swarm/share/list` | `{"manifest": "<signed manifest text>"}` | `added` (`new`, `duplicate` or `conflict`); 422 for a bad manifest |
+
+**Desktop Community card (CSH-10, 2026-12-22).** The Swarm page has a Community card
+(`claude-ui/src/components/CommunityShare.tsx`, helpers `src/lib/communityShare.ts`). While community sharing runs it
+shows the seeding store use, the packages ready to seed and the installed count, the last fetch result, a search box
+with a kind filter over the local listing index (each result is the CSH-9 preview card; "Show README" loads the
+preview from the runtime), "Get this" (puts the listing's signed manifest in the fetch box), a seed picker, and a
+fetch box that summarises a pasted manifest (kind, version, licence, files, size, signature type, labels) before
+"Fetch and install" or "Add to my listings". Seed, fetch and list are sensitive bridge actions: the shell asks with a
+native confirmation first. Packages this node seeds or installs are listed automatically. Listings from other nodes
+arrive by pasted manifests today; signed index pages exchanged between nodes are the hub rows (CSH-14..17).
 
 ## 5. Dependencies
 
@@ -196,9 +211,11 @@ workspace OSV check of 2026-12-21 applies.
 
 ## 6. Limitations and known risks
 
-- The runtime seeds and fetches over live swarm sessions (CSH-12b), but there is no HTTP route or desktop button
-  for it yet (CSH-10/11), so packages are seeded and fetched from code and tests only. Leases are not yet exchanged
-  through hubs (CSH-14/15) and recruiting is a flag, not an action. No IPFS network access (CSH-20/21).
+- Seeding, fetching and search work through the runtime routes, `nexus share` and the desktop Community card
+  (CSH-10/11), but the search only covers this node's own index: listings from other nodes arrive by pasted
+  manifests until signed index pages are exchanged through hubs (CSH-14..17). The card has no publish wizard yet
+  (publish with `nexus-share pack`). Leases are not yet exchanged through hubs and recruiting is a flag, not an
+  action. No IPFS network access (CSH-20/21). The desktop click-through is a PC check (CSH-PC-3).
 - Any node with `share_community` on can learn that another node seeds *something* (the shared community id), and
   a HAVE request tells it which of the asked CIDs that node holds. Keep the switch off if that is too much.
 - Installing from fetched blocks loads the package into memory (fine for the small kinds; model-size installs need
