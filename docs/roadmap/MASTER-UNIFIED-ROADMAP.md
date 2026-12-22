@@ -144,6 +144,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Benchmark records between peers without a gateway (NBS-34)](../features/benchmark-record-swarm.md)
 - [`nbs_bench_swarm_routes.sh`: benchmark record routes in the real runtime](../commands/nbs-bench-swarm-routes.md)
 - [`nbs_local_pick_check.sh`: smallest installed model that meets a minimum score](../commands/nbs-local-pick-check.md)
+- [`nbs_runtime_pick_routes.sh`: the runtime's model pick by minimum score](../commands/nbs-runtime-pick-routes.md)
 - [Benchmark archive (`HistoryTest/benchmarks/`): full reports, metrics and zipped raw data per benchmark](../features/benchmark-archive.md)
 - [Drive safeguards for sliced and larger-than-RAM models: the drive slowdown issue and the `storage_*` switches](../features/drive-safeguards.md)
 - [NEXUS Desktop: peer swarm, big models, GPU offload, `.nxu` signing and Studio (tools that were command-line only)](../features/desktop-command-line-tools.md)

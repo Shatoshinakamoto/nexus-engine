@@ -1,3 +1,13 @@
+## 2026-12-22 - The runtime names the smallest installed model that meets a minimum score (NBS-47)
+
+### Added
+- `GET /v1/nexus/bench/pick` in `nexus-runtime serve` (management token): the smallest weight file in the models
+  folder whose own newest result on this computer meets a minimum score on a named benchmark. Off until
+  `NEXUS_BENCH_PICK_KEY` and `NEXUS_BENCH_PICK_RESULTS` are both set. (`crates/nexus-runtime/src/bench_pick.rs`)
+- Gate `scripts/real/nbs_runtime_pick_routes.sh` and its page
+  [nbs-runtime-pick-routes](commands/nbs-runtime-pick-routes.md); two rows in
+  [environment variables](configuration/environment-variables.md).
+
 ## 2026-12-22 - Smallest installed model that meets a minimum score (NBS-47, first part)
 
 ### Added

@@ -1552,6 +1552,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/swarm/bench/status",
     "/v1/nexus/swarm/bench/records",
     "/v1/nexus/swarm/bench/record",
+    // SECURITY: NBS-47 the pick shows which models are installed and what they scored here (CWE-200).
+    "/v1/nexus/bench/pick",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -3749,6 +3751,12 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/swarm/bench/record",
             get(crate::bench_swarm::handle_get),
+        )
+        // NBS-47: the smallest installed model that meets a minimum score here (management token; off until the
+        // two NEXUS_BENCH_PICK_* settings are set).
+        .route(
+            "/v1/nexus/bench/pick",
+            get(crate::bench_pick::handle_pick),
         )
         // CSH-10: local listing index for the desktop Community card (management token).
         .route(
