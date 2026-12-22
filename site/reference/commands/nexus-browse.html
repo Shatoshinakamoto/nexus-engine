@@ -264,11 +264,14 @@ Desktop a question that gets no answer within 120 seconds is refused.</p>
 </table></div>
 <p>The browser runs with a cleaned environment (no inherited secrets).</p>
 <h2 id="output-and-exit-codes">Output and exit codes</h2>
-<p>stdout: the run report as pretty JSON (<code>task</code>, <code>answer</code>, <code>stop</code>, <code>steps[]</code> with <code>action</code>, <code>outcome</code>, <code>approval</code>,
+<p>stdout: the run report as pretty JSON (<code>answer</code>, <code>stop</code>, <code>steps[]</code> with <code>action</code>, <code>outcome</code>, <code>approval</code>,
 <code>url</code>, <code>blocked_writes</code>, then <code>approvals_asked</code>, <code>approvals_granted</code>, <code>writes_passed</code>, <code>popups_closed</code>,
 <code>downloads[]</code> as <code>[state, bytes, sha256]</code>, <code>model_calls</code>, and <code>replayed</code> = steps taken from <code>--memory</code> without a
-model call). Passwords typed into a password field appear as <code>***</code>.
-Never write a password into the task itself.
+model call). An entry of <code>writes_passed</code> and <code>blocked_writes</code> is <code>METHOD url</code>, or <code>WebSocket host:port</code>.
+The report does not repeat the task (since 2026-12-22), because a task may hold a password. A text of three or more
+characters that was typed into a password field is <code>***</code> in every field of the report, the answer and the addresses
+included. Still, do not write a password into the task: other programs of your account can read this command line while
+it runs, the model reads the task, and the answer could repeat a password that was never typed.
 With <code>--approval-pipe</code> the report is one line instead, wrapped as <code>{&quot;type&quot;:&quot;report&quot;,&quot;report&quot;:{...}}</code>, after the
 question lines.</p>
 <div class="table-wrap"><table>

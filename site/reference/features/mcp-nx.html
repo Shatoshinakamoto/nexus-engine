@@ -192,7 +192,7 @@ or destroy, plus the management gate) and <code>NEXUS_GUARDRAIL=1</code> (budget
 </tr>
 <tr>
 <td><code>browser</code></td>
-<td>ephemeral-profile Chromium (0700 temp dir, DevTools over a pipe, no remote port), loopback egress proxy with domain allow-list and private-IP / rebinding refusal, DOM actions with selector escaping. NTI-10 (2026-12-12): tabs (at most 8), back, settle wait, an isolated world for compile-time page functions, a write gate (non-GET requests paused in the browser and refused unless the current action was approved), pop-ups closed while paused, downloads refused or stored under the browser's random id</td>
+<td>ephemeral-profile Chromium (0700 temp dir, DevTools over a pipe, no remote port), loopback egress proxy with domain allow-list and private-IP / rebinding refusal, DOM actions with selector escaping. NTI-10 (2026-12-12): tabs (at most 8), back, settle wait, an isolated world for compile-time page functions, a write gate (non-GET requests paused in the browser, and WebSocket connections stopped at a second proxy port, unless the current action was approved), pop-ups and shared workers switched off, no WebRTC UDP past the proxy, downloads refused or stored under the browser's random id</td>
 <td>306</td>
 </tr>
 <tr>

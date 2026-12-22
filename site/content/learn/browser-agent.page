@@ -49,11 +49,16 @@ You get a report with the answer and every step.
   are refused (CWE-918).
 - **A yes for each risky step.** Sending a form that posts data, signing in, buying, downloading and typing a password
   each need your yes. An approval works for one step. With no one to answer, the answer is no.
-- **A second lock below the model.** The browser itself stops requests that send data. The lock opens only during a step
-  you approved. In that step, everything the page sends to your listed sites goes through.
+- **A second lock below the model.** Requests that send data are stopped in the browser and in the filter, whatever
+  part of the page sends them: a script, a background worker, a frame inside a frame or a live connection (WebSocket).
+  The lock opens only during a step you approved. In that step, everything the page sends to your listed sites goes
+  through, and a live connection that it opened is cut when the step ends.
+- **No way past the list.** Pop-up windows are switched off, and calls between browsers (WebRTC) have to use the same
+  filter, so they cannot reach other addresses.
 - **Pages cannot give orders.** Page text is shown to the model as untrusted content (OWASP LLM01). A page may still
   fool a model, so the two locks above do not depend on the model.
-- **Passwords typed into a password field are hidden** in the list of steps (CWE-532).
+- **The report does not repeat your task.** A password that the agent typed into a password field shows as `***`
+  everywhere in the report, also in the answer and in addresses (CWE-532).
 :::
 
 ## How well does it do with small models?
@@ -82,13 +87,16 @@ refused every time. A task took about 2.8 minutes on average in the first run of
 - It has not been scored on real websites, only on the test site. In
   [the tests](repo:HistoryTest/runs/2026-12-12_165529Z_browser-agent_eb3fdc7/RUN.md) Chromium's own sandbox was off,
   because that cloud computer works as administrator. For a normal user it stays on.
-- Never write a password into a task. In the terminal it also stays in your command history.
+- Never write a password into a task. The report leaves the task out, but the model reads it, and in the terminal it
+  shows in the list of running programs while the task runs and stays in your command history.
 - There is no archived score for a model larger than 7B.
 - Route memory was meant to save 30 percent of the model calls on a repeated task set. It
   [saved 5.5 percent](repo:HistoryTest/runs/2026-12-13_055307Z_browser-agent-gate_444373c/RUN.md): 73 calls became 69.
 - Requests that only read a page are never held for a yes. A badly built site can still change something on such a
-  request. The locks lower the risk, they do not remove it: list only sites you trust, and use an account that can do
-  little.
+  request, and a page can put data into the address of one, to a site on your list. The locks lower the risk, they do
+  not remove it: list only sites you trust, and use an account that can do little.
+- Pages that work only over a live connection, such as a chat or a price ticker, show no live data.
+- The answer can still repeat a password that stood in the page or in your task and that the agent never typed.
 - The word check that spots a purchase knows English words only.
 - The desktop path passed [a test without a window](repo:HistoryTest/runs/2026-12-13_002911Z_browser-agent-desktop_58891b4/RUN.md)
   and with scripted answers. No run with a person clicking through it is archived.

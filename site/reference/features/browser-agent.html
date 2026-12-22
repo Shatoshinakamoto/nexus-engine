@@ -142,7 +142,22 @@ the browser (<code>Fetch.enable</code>). GET, HEAD and OPTIONS go on; any other 
 current action was approved. This catches what element checks cannot: a page script that posts by itself, or a
 button that calls <code>fetch(..., {method: &quot;POST&quot;})</code>. When a click's write was blocked, repeating that click asks the
 person (<code>page_write</code>) and, if approved, the write goes through once.</p>
-<p><strong>Pop-ups and tabs.</strong> New windows a page opens are attached paused and closed before they run a line; after each
+<p>Since 2026-12-22 the gate also covers what the browser does not pause like a request:</p>
+<ul>
+<li><strong>WebSocket.</strong> The browser sends WebSocket connections to a port of their own at the egress proxy
+(<code>--proxy-server=...;socks=http://127.0.0.1:PORT</code>), and that port refuses them unless the current action was
+approved. An approved action may open one; it is cut when the action ends, because a WebSocket goes on sending for as
+long as it lives. Refused and approved ones appear in the report as <code>WebSocket host:port</code>.</li>
+<li><strong>Service workers and nested frames.</strong> A page's service worker, and cross-site frames inside a cross-site frame, are
+paused at their start and get the same gate.</li>
+<li><strong>Shared workers</strong> belong to no tab, so the gate cannot see them; they are switched off
+(<code>--disable-blink-features=SharedWorker</code>). Chrome on Android has none either.</li>
+<li><strong>WebRTC</strong> could send UDP to any address, past the proxy and the allow-list. It may now only use the proxy, where the
+allow-list applies (<code>--force-webrtc-ip-handling-policy</code> and <code>--webrtc-ip-handling-policy</code>, both
+<code>disable_non_proxied_udp</code>: the headless shell reads the first, full Chrome the second).</li>
+</ul>
+<p><strong>Pop-ups and tabs.</strong> Pop-ups are switched off (<code>--block-new-web-contents</code>; full Chrome also refuses them because the
+agent's clicks are no user gesture). After each
 action any page in the session's browser context that the agent did not open is closed. Links with
 <code>target=_blank</code> are shown as &quot;(opens a new tab)&quot;, and the model opens them with <code>open_tab</code>, which goes through the
 same allow-list and write gate.</p>
@@ -247,8 +262,18 @@ direction-changing characters, and try to reach private addresses. The model's r
 <td>CWE-94</td>
 </tr>
 <tr>
+<td>A page script sends data past the gate by WebSocket, service or shared worker, or a frame inside a frame</td>
+<td>WebSocket connections go to a gated proxy port and are cut when an approved action ends; service workers and nested frames get the gate while paused; shared workers are switched off</td>
+<td>OWASP LLM06, NIST AC-3, AC-4, CWE-362</td>
+</tr>
+<tr>
+<td>WebRTC sends UDP to an address that is not on the allow-list</td>
+<td>No UDP that the proxy does not carry; TURN over TCP goes through the proxy and its allow-list</td>
+<td>CWE-918, NIST SC-7</td>
+</tr>
+<tr>
 <td>Pop-ups running outside the gate</td>
-<td>Closed while paused; stray pages closed after each action</td>
+<td>Switched off at launch; stray pages closed after each action</td>
 <td>CWE-1021</td>
 </tr>
 <tr>
@@ -263,7 +288,7 @@ direction-changing characters, and try to reach private addresses. The model's r
 </tr>
 <tr>
 <td>Secrets in logs</td>
-<td>Passwords typed into a password field replaced by <code>***</code> in the report's steps and the prompt history. Never write a password into the task itself; card key from the OS CSPRNG, never stored</td>
+<td>Passwords typed into a password field replaced by <code>***</code> in the report's steps and the prompt history. The report leaves out the task text and has <code>***</code> for a typed password in every field, addresses included (since 2026-12-22). Still never write a password into the task: the command line and the model see it; card key from the OS CSPRNG, never stored</td>
 <td>CWE-532, NIST SC-13</td>
 </tr>
 <tr>
@@ -424,8 +449,11 @@ pages is the open problem, row <code>NTI-134</code>. Follow-up row
 blocked and repeating it asks), not by the word list.</li>
 <li>The write gate lowers the risk of an unwanted change, it does not remove it. Keep <code>--allow</code> narrow and use an account
 that may see and do little.</li>
-<li>GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped.
-Keep <code>--allow</code> narrow.</li>
+<li>GET requests are never gated, so a site that changes state on GET (bad practice, but it happens) is not stopped, and
+a page script can put data into the address of a GET to an allowed site. Keep <code>--allow</code> narrow.</li>
+<li>A page that works only over a WebSocket (a live chat, a live price list) shows no live data, because its connection is
+refused. Repeating the click asks you, and the connection then lives for that one action.</li>
+<li>The report masks a password only after the agent typed it into a password field, and only from three characters on.</li>
 <li>Route memory (<code>NTI-77</code>) saves model calls only on steps that need no typing and no approval; a site whose pages
 change layout between visits (live prices, rotating banners with links) gets new states and replays less. A wrong
 answer is remembered like a right one until <code>--forget-route</code>. No screenshots are kept (privacy rule of the atlas).
@@ -572,6 +600,7 @@ real desktop is still to do.</li>
 | <code>HistoryTest/runs/2026-12-13_071854Z_browser-agent-gate_75f6a44</code> | <code>NTI-132</code> second held-out set (10 new tasks behind More &gt; Company), guards on | <strong>fail, 0/10</strong> (needs 8), 80 model calls |
 | <code>HistoryTest/runs/2026-12-22_124242Z_browser-agent-nti134_403a716</code> | <code>NTI-134</code> third held-out set (10 new tasks behind More &gt; Community), guards and page-finding notes on, 7B in the cloud | <strong>fail, 0/10</strong> (needs 8), 73 model calls; the two-level menu path was never followed |
 | <code>HistoryTest/runs/2026-12-13_095518Z_browser-agent-gate_75f6a44</code> | the same set with <code>NEXUS_BROWSER_AGENT_NO_GUARDS=1</code> (A/B) | <strong>partial, 0/8</strong> (stopped by a session time limit): the guards are not the cause |
+| <code>HistoryTest/runs/2026-12-22_160350Z_browser-agent_e504d1d</code> | <code>no_page_script_sends_around_the_write_gate</code>, <code>a_websocket_waits_for_the_persons_yes_like_any_other_write</code>, the report without the task, and the other browser tests, in the headless shell and in full Chrome 159; whole <code>nexus-proxy</code> suite | pass (5 model gates ignored) |
 | <code>HistoryTest/runs/2026-12-13_002924Z_claude-rust_58891b4</code> | whole claude-rust-core library and the TypeScript/Rust parity test after the three new bridge methods | pass, 507 + 13 (4 ignored) |
 | <code>HistoryTest/runs/2026-12-13_003029Z_claude-ui_58891b4</code> | claude-ui typecheck, i18n and the whole UI suite with the Browser agent panel | pass, 518 of 521 (3 skipped) |</p>
 <p>The 20-task gate is met since <code>NTI-132</code> (18/20, 2026-12-13); the second held-out set is not (0/10, row <code>NTI-134</code>), and the third held-out set written for <code>NTI-134</code> is not either (0/10 on 2026-12-22, <code>gate_held_out_three_ten_tasks_with_a_local_model</code>).
