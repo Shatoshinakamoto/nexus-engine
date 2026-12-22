@@ -1,3 +1,18 @@
+## 2026-12-22 - NXDB-49: is building from existing models worth it (tests and helpers)
+
+### Added
+- `crates/nexus-runtime/tests/nxdb49_heal_vs_scratch_real.rs` (49-3): store-grown model + one LoRA round vs the best
+  source and a random model of the same shape. Cloud 0.5B: held-out loss 2.65 vs 2.45 vs 11.32. Run
+  [`2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa`](../HistoryTest/runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md).
+- `crates/nexus-runtime/tests/nxdb49_distil_savings_real.rs` (49-2): teacher tokens saved by distilled store pages.
+  Exact repeats 12/12 from the store (284 teacher tokens / 26 s -> 0.35 ms), paraphrases 0/12, 0 wrong pages. Run
+  [`2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa`](../HistoryTest/runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md).
+- `scripts/research/nxdb49_quick_model.py` (49-1 build / gen / eval driver for `nxdb lineage merge` on LiveCodeBench)
+  and `scripts/research/nxdb49_st_to_gguf_f16.py` (safetensors -> F16 GGUF on an official template). 0.5B smoke run
+  [`2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa`](../HistoryTest/runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) (partial).
+- `scripts/real/fetch_models.py` + `models.lock.json`: pinned Qwen2.5 0.5B / 1.5B base, Instruct and F16 GGUF entries
+  (Apache-2.0). Docs: features/direct-model-loading.md section 2d.
+
 ## 2026-12-22 - Community publish wizard and stronger secret cleaning (CSH-4, CSH-10)
 
 ### Added

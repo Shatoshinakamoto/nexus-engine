@@ -231,6 +231,24 @@ logits to the engine's own `grow_native::run_grow` of the same plan (46/46 posit
 SmolLM2-135M-Instruct F16 with a seeded +-2 % sibling equals an independent reference blend tensor for tensor
 (272/272) and in logits (53/53 positions), and differs from both sources.
 
+#### NXDB-49 checks on store-built models (2026-12-22)
+
+Three real-model tests measure whether building from existing models is worth it. All run with release builds and
+real weights; none is part of CI.
+
+| Test | What it measures | Cloud result (Qwen2.5-0.5B) |
+|---|---|---|
+| `tests/nxdb49_heal_vs_scratch_real.rs` (49-3) | A store depth grow (24 -> 30 layers, 0 tensor bytes written) healed with one LoRA round (rank 8, lr 3e-4, 40 steps x 4 rows x 96 tokens), against the source with the same round and a seeded random model of the same shape with the same round. Metric: mean held-out next-token loss on unseen code files. | grown 4.90 -> 2.65; best source 2.87 -> 2.45; scratch 12.10 -> 11.32. The healed grown model is 0.20 nats/token behind the best source and 8.67 ahead of scratch. |
+| `tests/nxdb49_distil_savings_real.rs` (49-2) | Teacher answers to 12 general-knowledge questions, key-word checked, distilled into a store through `nexus_nxdb::distil::distil_answer` with Qwen3Guard and child-safety scores (missing scores refuse). Round 2 asks exact repeats and paraphrases. | 12/12 pages stored, 0 refused; exact repeats 12/12 answered by the store in 0.35 ms total instead of 284 teacher tokens / 26 s; paraphrases 0/12 found (the router matches word pairs), 0 wrong pages. |
+| `scripts/research/nxdb49_quick_model.py` (49-1) | `nxdb lineage merge` 0.5 / 0.5 of a base model and its Instruct model, scored on LiveCodeBench next to the Instruct model. | 0.5B smoke (v6 easy 40, greedy, 1000 tokens): Instruct 1/40, merge 0/40 (36/40 hit the token limit). The 1.5B pair is the real measurement (PC). |
+
+Environment: 49-3 reads `NEXUS_NXDB49_SOURCE_GGUF` (an F16 GGUF; `NEXUS_NXDB49_STEPS`, 1..=400, default 40), 49-2
+reads `NEXUS_REAL_TRAIN_MODEL` and `NEXUS_REAL_GUARD_MODEL`, both read `NEXUS_NXDB49_OUT` (scratch folder). Qwen
+publishes no base-model GGUF, so `scripts/research/nxdb49_st_to_gguf_f16.py` writes one from safetensors with an
+official F16 GGUF as the template (header caps, bounds checks, exclusive create + rename; payload replaced only for
+known tensor names). 49-3 uses about 10 GB RAM at 0.5B. The engine has no full-parameter LLM trainer, so the
+"scratch" arm is LoRA on a random model: it shows how far a random start is behind, not a true pre-training run.
+
 ## 5. Dependencies
 
 No new crates. `memmap2` (already used by every reader in `nexus-ollama`), `serde`, `serde_json`. Live check: see
@@ -275,6 +293,7 @@ the security log entry of 2026-11-30 (`cargo audit` run with the archived eviden
 ## 8. Test evidence
 
 - `NXDB-47` store-built models: `tests/nxdb47_lineage_real.rs` 2/2, depth grow and linear merge bit-identical [`2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a`](../../HistoryTest/runs/2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a/RUN.md).
+- `NXDB-49` checks: 49-3 heal vs best source vs scratch [`2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa`](../../HistoryTest/runs/2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa/RUN.md) (pass); 49-2 distil savings [`2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa`](../../HistoryTest/runs/2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa/RUN.md) (pass); 49-1 0.5B LiveCodeBench smoke [`2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa`](../../HistoryTest/runs/2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa/RUN.md) (partial).
 
 - `PRC-12b` llamafile: unit + synthetic (absolute, relative and ZIP64 offsets, odd member offset, refusals, opt-in listing) [`2026-12-12_133902Z_runtime-llamafile_9bd34dd`](../../HistoryTest/runs/2026-12-12_133902Z_runtime-llamafile_9bd34dd/RUN.md); real llamafile `mofosyne/TinyLLama-v0-5M-F16-llamafile` (Apache-2.0) against its own GGUF: 75/75 tensors byte-identical and the same 16 greedy tokens [`2026-12-12_133904Z_runtime-llamafile-real_9bd34dd`](../../HistoryTest/runs/2026-12-12_133904Z_runtime-llamafile-real_9bd34dd/RUN.md).
 
