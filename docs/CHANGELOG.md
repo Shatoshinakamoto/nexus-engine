@@ -1,3 +1,60 @@
+## 2026-12-22 - Community sharing hub plan, part 2: connections to the newer capabilities (CSH-28..58)
+
+### Added
+- `docs/roadmap/COMMUNITY-SHARING-HUB-PLAN.md` section 11a: the gaps found on main (install stops at a folder, fit
+  grades and most search filters are CLI only, proof records cannot travel inside a package), 16 rows that connect
+  the hub to benchmark scores, distillation and LoRA jobs, embodied packs, native low-bit kernels and the IDE
+  (CSH-28..43), 15 rows for the hub itself (CSH-44..58), each with a "worth it" verdict, one owner and a build order.
+  Planning only; no code changed.
+
+## 2026-12-22 - Desktop card "Score on this computer" (NBS-47)
+
+### Added
+- NEXUS Desktop, Swarm page: card "Score on this computer" (`claude-ui/src/components/BenchPick.tsx`,
+  `src/lib/benchPick.ts`). It asks the runtime for the smallest installed model whose own signed result from this
+  computer meets a minimum score on a benchmark, and shows the score, question count, hardware, size and why other
+  models were not picked. Read-only bridge action `benchPick` in the TypeScript and Rust tables (181 runtime actions),
+  demo answer in the mock bridge.
+- `scripts/real/nbs_runtime_pick_routes.sh`: with `NBS_REAL_DIR` and installed `claude-ui` packages, the card's own
+  code builds the request and reads the real runtime's reply.
+- Runs: [unit and parity](../HistoryTest/runs/2026-12-22_114213Z_desktop_0e140fd/RUN.md),
+  [real runtime and model](../HistoryTest/runs/2026-12-22_114316Z_bench_0e140fd/RUN.md).
+## 2026-12-22 - ENW-29: optional intent tag per skill in nexus-embodb packs
+
+### Added
+- `nexus-embodb` `skills::SKILL_INTENTS` / `check_intent`, `Skill.intent`, `SkillLibrary::compile_tagged`, table
+  `skill_intents`; exports and imports carry the tag inside the skill digest only when present, so untagged packs are
+  unchanged. Test `tests/pack.rs` `enw29_intent_tagged_pack_from_nxdb` reads the nexus-database vector
+  (`crates/nexus-embodb/tests/data/enw29-intent-pack-vectors.json`). Docs: features/embodied-databases.md. Run
+  [`2026-12-22_113722Z_embodb-enw29_ec0ad64`](../HistoryTest/runs/2026-12-22_113722Z_embodb-enw29_ec0ad64/RUN.md).
+
+## 2026-12-22 - Sheprd concepts plan: repository memory, rewind and fork, port forward, dispatch ranking
+### Changed
+- `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-5, SHP-9,
+  second round of Windows fixes) and nexus-p2p-network (SHP-N6, SHP-N15); MASTER-UNIFIED row now 40/3/13/24.
+
+## 2026-12-22 - Roadmap: 9router combos can state a benchmark score floor (NBS-49)
+
+### Changed
+- Plan row NBS-49 marked partial: 9router-nexus now filters and orders a chat combo by a NEXUS type score read from
+  the `nexus-bench-scores-v1` export (its pull request 6). Docs only in this repository.
+
+## 2026-12-22 - Egress review of the share clients (CSH-20/21, CSH-10)
+
+### Fixed
+- The network audit test `network_io_surface_matches_reviewed_allowlist` was red on main: `share_ipfs.rs` and
+  `share_hub.rs` are now reviewed and listed in the test and in `docs/files/egress-allowlist.md`.
+
+### Security
+- IPFS gateways that only a routing answer named must resolve to public addresses and are pinned to them. Run: [2026-12-22_110456Z_share-egress_0394d38](../HistoryTest/runs/2026-12-22_110456Z_share-egress_0394d38/RUN.md).
+
+## 2026-12-22 - Packs show the hub commons' replay votes (ENW-21, CSH-10)
+
+### Added
+- Embodied and NXDB pack listings on the desktop Community card show the replay votes of the hub's embodied commons
+  ("Hub commons: 9 of 10 replays worked", and its warning). The runtime reads the gateway's `GET /v1/embodied/hub`
+  at each hub sync (`nexus_share::hub::parse_commons`, `share/hub-commons.json`) and adds `commons` to search rows of
+  those two kinds. No second vote is collected for them. Run: [2026-12-22_104902Z_share_218ef76](../HistoryTest/runs/2026-12-22_104902Z_share_218ef76/RUN.md).
 ## 2026-12-22 - Autonomous distillation with a decentralized ledger, and LoRA job records (DST-1..7, LTS-1)
 
 ### Added
@@ -39,6 +96,33 @@
   [nbs-runtime-pick-routes](commands/nbs-runtime-pick-routes.md); two rows in
   [environment variables](configuration/environment-variables.md).
 
+## 2026-12-22 - Compressed latent KV cache for DeepSeek-style models (BML-6)
+
+### Added
+- `NEXUS_KV_DTYPE=f16|int8c` now also covers multi-head latent attention (MLA: DeepSeek-V2/V3, GLM). `int8c` keeps one
+  byte per latent value plus one scale per token and 64 values: 612 bytes per token and layer instead of 2,304 for
+  `f32`. On DeepSeek-Coder-V2-Lite `int8c`
+  held 27% of the `f32` bytes, kept the same top token on 97.7-99.2% of steps (mean KL 0.002-0.004) and ran at the
+  same speed within noise. Opt-in; `k8v5` uses `f16` on these models. See [kv-store.md](features/kv-store.md).
+- `examples/bsl16_kv_fidelity.rs` also prints the largest relative logit difference, prefill time and time per step.
+
+### Changed
+- MLA caches store each latent row once instead of as a key copy and a value copy. The default `f32` cache of these
+  models halves; results are unchanged.
+## 2026-12-22 - BML-1b fast in-place kernels for Q2_K, Q3_K, IQ4_XS and IQ1 (opt-in path)
+
+### Added
+- `crates/nexus-runtime/src/lowbit_avx2.rs`: AVX2 kernels for all ten in-place low-bit kinds, bit-identical to
+  decode-then-dot; two rows side by side for one input, weights rebuilt once for up to 8 inputs. One thread: Q2_K, Q3_K,
+  IQ4_XS and IQ1 are 5-8x faster; real Q2_K decode about 6x faster (0.78-0.91x of Q8_0 on a quiet cloud box, was
+  0.12-0.21x). Used only with `NEXUS_LOWBIT_NATIVE=1`.
+- `iq_dequant::iq1_groups`: IQ1 blocks as groups of 8; the IQ1 decoders are now built on it.
+- Test `raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs`: fully random block bytes, odd row counts, 1 to 8
+  inputs. The lab test also prints the 8-input speed.
+
+### Changed
+- `iq_dequant::decode_f16_bits` builds the bits directly instead of calling `powi` (same result for all 65,536 inputs,
+  tested). `quant::IQ4_NL_VALUES` is public.
 ## 2026-12-22 - Smallest installed model that meets a minimum score (NBS-47, first part)
 
 ### Added
@@ -52,6 +136,12 @@
 - `host::check_host` and the new `local_score` share one private rule function. The behaviour of `check_host` is the
   same: its 28 shared cases (`tests/data/host-vectors.json`) pass unchanged.
 
+
+## 2026-12-22 (NTI-150 broad screen and the word "kind")
+### Changed
+- The switchable broad child-safety screen counts "kind" as the German word for child only with German context
+  (`german_kind` in `media_minor_detector.rs`). English technical text with "explicitly" and "kind" is no longer refused.
+  The locked core is unchanged. Run `HistoryTest/runs/2026-12-22_104929Z_child-safety-nti150_e038add`.
 
 ## 2026-12-22 - Community hub in the desktop (CSH-10, CSH-18)
 
@@ -177,6 +267,18 @@
 ### Changed
 - `docs/roadmap/SHEPRD-CONCEPTS-PLAN.md`: statuses, build log and PC checks synced with nexus-p2p-ide (SHP-3, SHP-4,
   SHP-8, Windows fixes for SHP-PC-1/2) and nexus-p2p-network (SHP-N4); MASTER-UNIFIED row now 40/3/9/28.
+
+## 2026-12-22 - OGEC-8a: many-step patch profile and few-step vs many-step check
+
+### Added
+- `crates/nexus-runtime/examples/ogec_sd21_profile.rs`: the OGEC-2 patch profile on the native SD 2.1-base many-step
+  sampler (development harness, CPU only).
+
+### Changed
+- Plan row `OGEC-8` now names what it waits on (a diffusion-transformer flow-matching engine, which `NRT-7` does not
+  include). Plan 9.24: SD-Turbo at 1-4 steps matches SD 2.1 at 20 steps on CLIP score (0.32-0.33 vs 0.335) at 4-7x
+  less time; freezing patches for good in a 20-step run breaks pictures (17-21 dB), so it is not built. Run
+  [114936Z](../HistoryTest/runs/2026-12-22_114936Z_runtime-ogec_377cf20/RUN.md).
 
 ## 2026-12-22 - PRC-28 and PRC-29 passed on the PC
 

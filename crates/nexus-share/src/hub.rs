@@ -156,6 +156,90 @@ impl HubSettings {
     pub fn revocations_list_url(&self) -> String {
         format!("{}/v1/hub/revocations", self.revocations_url)
     }
+
+    /// The hub's embodied commons scores for its pack listings (gateway route of ENW-21).
+    pub fn commons_url(&self) -> String {
+        format!("{}/v1/embodied/hub", self.url)
+    }
+}
+
+/// Most commons scores kept from one answer (the gateway sends at most 200).
+pub const MAX_COMMONS: usize = 200;
+/// Largest commons answer read.
+pub const MAX_COMMONS_BYTES: usize = 2 << 20;
+
+/// What a hub's embodied commons says about one pack listing: replay votes of people who ran the pack.
+///
+/// This is the hub's statement, not a signed record: it is shown as "says the hub" and never used for a decision.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CommonsScore {
+    /// The listing's manifest CID.
+    pub cid: String,
+    /// Lower Wilson bound of the share of replays that worked, in thousandths (0..=1000).
+    pub score: u32,
+    pub ok_votes: u32,
+    pub fail_votes: u32,
+    /// The commons warns about this pack (enough people reported that it drifted).
+    pub warning: bool,
+}
+
+/// Reads the answer of `GET /v1/embodied/hub`. Entries out of shape are dropped; only the two pack kinds are kept.
+///
+/// # Errors
+/// `bad_commons` when the answer is not the expected list.
+///
+/// Security: the body is UNTRUSTED. Every field is checked by type and range, the CID by its parser, the count is
+/// capped (CWE-20, CWE-400). The caller attaches a score only to a listing whose signed kind is a pack kind.
+pub fn parse_commons(body: &[u8]) -> Result<Vec<CommonsScore>, String> {
+    let v: serde_json::Value = serde_json::from_slice(body).map_err(|_| "bad_commons")?;
+    let data = v
+        .get("data")
+        .and_then(|d| d.as_array())
+        .ok_or("bad_commons")?;
+    let mut out: Vec<CommonsScore> = Vec::new();
+    for e in data.iter().take(MAX_PAGE_ENTRIES) {
+        if out.len() >= MAX_COMMONS {
+            break;
+        }
+        let kind = e.get("kind").and_then(|k| k.as_str()).unwrap_or("");
+        if kind != "embodied-pack" && kind != "nxdb-pack" {
+            continue;
+        }
+        let Some(cid) = e
+            .get("cid")
+            .and_then(|c| c.as_str())
+            .filter(|c| c.len() <= 120)
+            .and_then(|c| crate::cid::Cid::parse(c).ok())
+        else {
+            continue;
+        };
+        let Some(p) = e.get("pack") else { continue };
+        let score = p.get("score").and_then(|s| s.as_f64());
+        let votes = |k: &str| {
+            p.get(k)
+                .and_then(|n| n.as_u64())
+                .filter(|n| *n <= 10_000_000)
+        };
+        let (Some(score), Some(ok), Some(fail)) = (score, votes("ok_votes"), votes("fail_votes"))
+        else {
+            continue;
+        };
+        if !(0.0..=1.0).contains(&score) {
+            continue;
+        }
+        let cid = cid.to_string();
+        if out.iter().any(|o| o.cid == cid) {
+            continue;
+        }
+        out.push(CommonsScore {
+            cid,
+            score: (score * 1000.0).round() as u32,
+            ok_votes: ok as u32,
+            fail_votes: fail as u32,
+            warning: p.get("warning").and_then(|w| w.as_bool()) == Some(true),
+        });
+    }
+    Ok(out)
 }
 
 /// One page of listings: signed manifest texts (NOT yet verified) and where the next page starts.
@@ -284,6 +368,41 @@ impl Revocations {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn commons_scores_are_checked_field_by_field() {
+        let cid = crate::cid::Cid::of(0x55, b"pack").to_string();
+        let other = crate::cid::Cid::of(0x55, b"lora").to_string();
+        let body = json!({"object": "list", "data": [
+            {"cid": cid, "kind": "embodied-pack", "pack": {"score": 0.8126, "ok_votes": 12, "fail_votes": 1, "warning": false}},
+            {"cid": cid, "kind": "embodied-pack", "pack": {"score": 0.1, "ok_votes": 1, "fail_votes": 9}},
+            {"cid": other, "kind": "lora", "pack": {"score": 1.0, "ok_votes": 9, "fail_votes": 0}},
+            {"cid": "not-a-cid", "kind": "nxdb-pack", "pack": {"score": 1.0, "ok_votes": 9, "fail_votes": 0}},
+            {"cid": other, "kind": "nxdb-pack", "pack": {"score": 7.0, "ok_votes": 9, "fail_votes": 0}},
+            {"cid": other, "kind": "nxdb-pack", "pack": {"score": 0.5, "ok_votes": -1, "fail_votes": 0}},
+            {"cid": other, "kind": "nxdb-pack", "pack": {"score": 0.0, "ok_votes": 0, "fail_votes": 6, "warning": true}},
+        ]});
+        let got = parse_commons(body.to_string().as_bytes()).unwrap();
+        assert_eq!(got.len(), 2, "{got:?}");
+        assert_eq!(
+            (
+                got[0].score,
+                got[0].ok_votes,
+                got[0].fail_votes,
+                got[0].warning
+            ),
+            (813, 12, 1, false)
+        );
+        assert_eq!(
+            (got[1].cid.as_str(), got[1].score, got[1].warning),
+            (other.as_str(), 0, true)
+        );
+        assert_eq!(parse_commons(b"[]").unwrap_err(), "bad_commons");
+        assert_eq!(parse_commons(b"{").unwrap_err(), "bad_commons");
+        assert!(set("https://hub.example.org")
+            .commons_url()
+            .ends_with("/v1/embodied/hub"));
+    }
 
     fn set(url: &str) -> HubSettings {
         HubSettings {

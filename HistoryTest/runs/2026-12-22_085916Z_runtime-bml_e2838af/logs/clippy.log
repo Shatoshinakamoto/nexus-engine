@@ -1,0 +1,116 @@
+    Checking nexus-runtime v0.1.0 (/home/user/wt-bml1b/crates/nexus-runtime)
+error: the loop variable `i` is used to index `keys`
+   --> crates/nexus-runtime/examples/nt12_secure_agg_lab.rs:111:14
+    |
+111 |     for i in 0..n {
+    |              ^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_range_loop
+    = note: `-D clippy::needless-range-loop` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::needless_range_loop)]`
+help: consider using an iterator and enumerate()
+    |
+111 -     for i in 0..n {
+111 +     for (i, <item>) in keys.iter_mut().enumerate().take(n) {
+    |
+
+error: the loop variable `j` is used to index `keys`
+   --> crates/nexus-runtime/examples/nt12_secure_agg_lab.rs:112:18
+    |
+112 |         for j in (i + 1)..n {
+    |                  ^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_range_loop
+help: consider using an iterator and enumerate()
+    |
+112 -         for j in (i + 1)..n {
+112 +         for (j, <item>) in keys.iter_mut().enumerate().take(n).skip((i + 1)) {
+    |
+
+error: could not compile `nexus-runtime` (example "nt12_secure_agg_lab") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: the loop variable `i` is used to index `h`
+   --> crates/nexus-runtime/tests/fourth_mode_ix_x_close.rs:335:18
+    |
+335 |         for i in 1..self.dim {
+    |                  ^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_range_loop
+    = note: `-D clippy::needless-range-loop` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::needless_range_loop)]`
+help: consider using an iterator and enumerate()
+    |
+335 -         for i in 1..self.dim {
+335 +         for (i, <item>) in h.iter_mut().enumerate().take(self.dim).skip(1) {
+    |
+
+error: could not compile `nexus-runtime` (test "fourth_mode_ix_x_close") due to 1 previous error
+error: this `MutexGuard` is held across an await point
+   --> crates/nexus-runtime/tests/share_ipfs_lab.rs:220:9
+    |
+220 |     let s = seen.lock().unwrap();
+    |         ^
+    |
+    = help: consider using an async-aware `Mutex` type or ensuring the `MutexGuard` is dropped before calling `await`
+note: these are all the await points this lock is held through
+   --> crates/nexus-runtime/tests/share_ipfs_lab.rs:235:10
+    |
+235 |         .await
+    |          ^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#await_holding_lock
+    = note: `-D clippy::await-holding-lock` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::await_holding_lock)]`
+
+error: this `MutexGuard` is held across an await point
+   --> crates/nexus-runtime/tests/share_ipfs_lab.rs:255:9
+    |
+255 |     let s = seen.lock().unwrap();
+    |         ^
+    |
+    = help: consider using an async-aware `Mutex` type or ensuring the `MutexGuard` is dropped before calling `await`
+note: these are all the await points this lock is held through
+   --> crates/nexus-runtime/tests/share_ipfs_lab.rs:268:14
+    |
+268 |             .await
+    |              ^^^^^
+...
+276 |             .await
+    |              ^^^^^
+...
+288 |             .await
+    |              ^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#await_holding_lock
+
+error: could not compile `nexus-runtime` (test "share_ipfs_lab") due to 2 previous errors
+error: the loop variable `i` is used to index `n`
+  --> crates/nexus-runtime/tests/fourth_mode_deep_grid_harness.rs:74:22
+   |
+74 |             for i in 0..D {
+   |                      ^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_range_loop
+   = note: `-D clippy::needless-range-loop` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::needless_range_loop)]`
+help: consider using an iterator and enumerate()
+   |
+74 -             for i in 0..D {
+74 +             for (i, <item>) in n.iter_mut().enumerate().take(D) {
+   |
+
+error: could not compile `nexus-runtime` (test "fourth_mode_deep_grid_harness") due to 1 previous error
+error: called `unwrap` on `us` after checking its variant with `is_some`
+   --> crates/nexus-runtime/tests/fourth_mode_xiv_profile_rows.rs:298:28
+    |
+296 |                 && us.is_some()
+    |                    ------------ the check is happening here
+297 |             {
+298 |                 times.push(us.unwrap());
+    |                            ^^^^^^^^^^^
+    |
+    = help: try using `match`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_unwrap
+    = note: `-D clippy::unnecessary-unwrap` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::unnecessary_unwrap)]`
+
+error: could not compile `nexus-runtime` (test "fourth_mode_xiv_profile_rows") due to 1 previous error
+done

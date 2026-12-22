@@ -137,24 +137,13 @@ const KVALUES_IQ4NL: [f32; 16] = [
 /// Clamping non-finite encodings to zero (CWE-20) prevents a corrupt scale from poisoning an
 /// entire block with NaN/Inf.
 pub fn decode_f16_bits(bits: u16) -> f32 {
-    let sign = ((bits >> 15) & 1) as u32;
-    let exp = ((bits >> 10) & 0x1F) as i32;
-    let frac = (bits & 0x03FF) as u32;
-    let val = if exp == 0 {
-        // Subnormal (or zero): value = frac * 2^-24.
-        (frac as f32) * 2.0f32.powi(-24)
-    } else if exp == 31 {
-        // Inf / NaN -> clamp to 0 (CWE-20: no non-finite propagation).
-        0.0
-    } else {
-        // Normal: value = (1 + frac/1024) * 2^(exp-15).
-        (1.0 + (frac as f32) / 1024.0) * 2.0f32.powi(exp - 15)
-    };
-    if sign == 1 {
-        -val
-    } else {
-        val
+    if bits & 0x7C00 == 0x7C00 {
+        // Inf / NaN -> clamp to zero, keeping the sign (CWE-20: no non-finite propagation).
+        return if bits & 0x8000 != 0 { -0.0 } else { 0.0 };
     }
+    // Every finite f16 is exact in f32. BML-1b: bit construction instead of `powi`, because the in-place kernels
+    // decode a scale for every 256 weights.
+    crate::quant::f16_to_f32(bits)
 }
 
 /// Decode an f16 from its two little-endian bytes. Thin wrapper over [`decode_f16_bits`].
@@ -177,14 +166,6 @@ fn gu64(table: &[u64], idx: usize, j: usize) -> u8 {
 #[inline]
 fn gu32(table: &[u32], idx: usize, j: usize) -> u8 {
     ((table[idx] >> (8 * j)) & 0xFF) as u8
-}
-
-/// Read little-endian byte `j` (0..8) of a packed-u64 IQ1 grid entry as a **signed** grid value.
-///
-/// The IQ1 grid is `int8_t` in ggml; the bytes are two's-complement small integers.
-#[inline]
-fn gi8(table: &[u64], idx: usize, j: usize) -> i8 {
-    (((table[idx] >> (8 * j)) & 0xFF) as u8) as i8
 }
 
 /// Sign multiplier for grid lane `j` given a `ksigns_iq2xs` sign byte: `-1` if the bit is set.
@@ -462,29 +443,7 @@ fn dequantize_iq3_s(block: &[u8], out: &mut [f32]) -> Result<(), String> {
 /// grid index is `qs[l] | (((qh>>3l)&7)<<8)` into the 2048-entry **signed** `iq1s_grid`.
 fn dequantize_iq1_s(block: &[u8], out: &mut [f32]) -> Result<(), String> {
     check_sizes(IqQuantKind::Iq1S, block.len(), out.len())?;
-    let d = decode_f16_le(block[0], block[1]);
-    let qs = &block[2..34]; // 32 bytes
-    let qh = &block[34..50]; // 8 u16 = 16 bytes
-    let mut y = 0usize;
-    for ib in 0..8usize {
-        let qhv = u16::from_le_bytes([qh[2 * ib], qh[2 * ib + 1]]) as usize;
-        let dl = d * (2.0 * ((qhv >> 12) & 7) as f32 + 1.0);
-        let delta = if qhv & 0x8000 != 0 {
-            -IQ1S_DELTA
-        } else {
-            IQ1S_DELTA
-        };
-        for l in 0..4usize {
-            // SECURITY: `qs[..]` is a byte and the high 3 bits add at most 0x700, so the index is
-            // 0..=2047 — in range for the 2048-entry grid (CWE-125).
-            let grid_idx = qs[4 * ib + l] as usize | (((qhv >> (3 * l)) & 7) << 8);
-            for j in 0..8usize {
-                out[y + j] = dl * (gi8(&IQ1S_GRID, grid_idx, j) as f32 + delta);
-            }
-            y += 8;
-        }
-    }
-    Ok(())
+    write_iq1(IqQuantKind::Iq1S, block, out)
 }
 
 /// Dequantize one IQ1_M super-block (`block.len() == 56`, `out.len() == 256`).
@@ -496,62 +455,16 @@ fn dequantize_iq1_s(block: &[u8], out: &mut [f32]) -> Result<(), String> {
 /// index the 2048-entry signed `iq1s_grid`, each with its own `±IQ1S_DELTA`.
 fn dequantize_iq1_m(block: &[u8], out: &mut [f32]) -> Result<(), String> {
     check_sizes(IqQuantKind::Iq1M, block.len(), out.len())?;
-    let qs = &block[0..32]; // 32 bytes
-    let qh = &block[32..48]; // 16 bytes
-    let scales = &block[48..56]; // 8 bytes = 4 u16 words
-    let sc: [u16; 4] = [
-        u16::from_le_bytes([scales[0], scales[1]]),
-        u16::from_le_bytes([scales[2], scales[3]]),
-        u16::from_le_bytes([scales[4], scales[5]]),
-        u16::from_le_bytes([scales[6], scales[7]]),
-    ];
-    // Reassemble the split f16 scale exactly as ggml's iq1m_scale_t union does.
-    let scale_bits =
-        (sc[0] >> 12) | ((sc[1] >> 8) & 0x00f0) | ((sc[2] >> 4) & 0x0f00) | (sc[3] & 0xf000);
-    let d = decode_f16_bits(scale_bits);
+    write_iq1(IqQuantKind::Iq1M, block, out)
+}
 
-    let mut y = 0usize;
-    for ib in 0..8usize {
-        let dl1 = d * (2.0 * ((sc[ib / 2] >> (6 * (ib % 2))) & 0x7) as f32 + 1.0);
-        let dl2 = d * (2.0 * ((sc[ib / 2] >> (6 * (ib % 2) + 3)) & 0x7) as f32 + 1.0);
-        let qh0 = qh[2 * ib] as usize;
-        let qh1 = qh[2 * ib + 1] as usize;
-        // SECURITY: `qs[..]` is a byte and the high bits add at most 0x700, so every index is
-        // 0..=2047 — in range for the 2048-entry grid (CWE-125).
-        let idx = [
-            qs[4 * ib] as usize | ((qh0 << 8) & 0x700),
-            qs[4 * ib + 1] as usize | ((qh0 << 4) & 0x700),
-            qs[4 * ib + 2] as usize | ((qh1 << 8) & 0x700),
-            qs[4 * ib + 3] as usize | ((qh1 << 4) & 0x700),
-        ];
-        let delta = [
-            if qh0 & 0x08 != 0 {
-                -IQ1S_DELTA
-            } else {
-                IQ1S_DELTA
-            },
-            if qh0 & 0x80 != 0 {
-                -IQ1S_DELTA
-            } else {
-                IQ1S_DELTA
-            },
-            if qh1 & 0x08 != 0 {
-                -IQ1S_DELTA
-            } else {
-                IQ1S_DELTA
-            },
-            if qh1 & 0x80 != 0 {
-                -IQ1S_DELTA
-            } else {
-                IQ1S_DELTA
-            },
-        ];
-        for l in 0..4usize {
-            let dl = if l < 2 { dl1 } else { dl2 };
-            for j in 0..8usize {
-                out[y + j] = dl * (gi8(&IQ1S_GRID, idx[l], j) as f32 + delta[l]);
-            }
-            y += 8;
+/// Writes the 256 weights of an IQ1 block from its groups. `out` was checked to hold 256 values by the caller.
+fn write_iq1(kind: IqQuantKind, block: &[u8], out: &mut [f32]) -> Result<(), String> {
+    let mut groups = [Iq1Group::default(); 32];
+    iq1_groups(kind, block, &mut groups)?;
+    for (g, o) in groups.iter().zip(out.chunks_exact_mut(8)) {
+        for (byte, v) in g.grid.to_le_bytes().into_iter().zip(o) {
+            *v = g.scale * (byte as i8 as f32 + g.delta);
         }
     }
     Ok(())
@@ -750,9 +663,107 @@ pub fn iq_groups(
     Ok(true)
 }
 
+/// BML-1b: one 8-weight group of an IQ1 block. Weight `j` is exactly `scale * (byte_j as i8 as f32 + delta)`; the
+/// IQ1 decoders above are built on the same groups, so kernels and decoders cannot drift apart.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Iq1Group {
+    /// 8 **signed** grid values (two's complement), little-endian (byte `j` = weight `j`).
+    pub grid: u64,
+    /// `+IQ1S_DELTA` or `-IQ1S_DELTA`, added to every grid value.
+    pub delta: f32,
+    /// Scale multiplied into `grid + delta`.
+    pub scale: f32,
+}
+
+/// BML-1b: splits one IQ1_S / IQ1_M block into its 32 groups of 8 weights (layouts: see the decoders above).
+///
+/// # Errors
+/// A block of the wrong size (CWE-125 fail-closed), or a `kind` that is not IQ1.
+///
+/// # Security
+/// Every grid index is a byte plus at most `0x700`, so it stays inside the 2048-entry grid (CWE-125, CWE-129).
+pub fn iq1_groups(
+    kind: IqQuantKind,
+    block: &[u8],
+    groups: &mut [Iq1Group; 32],
+) -> Result<(), String> {
+    // Built from the sign bit without a branch: the signs are random, so a branch would be mispredicted half the time.
+    let delta = |negative: bool| f32::from_bits(IQ1S_DELTA.to_bits() | (u32::from(negative) << 31));
+    match kind {
+        IqQuantKind::Iq1S => {
+            check_sizes(kind, block.len(), 256)?;
+            let d = decode_f16_le(block[0], block[1]);
+            let (qs, qh) = (&block[2..34], &block[34..50]);
+            for ib in 0..8usize {
+                let qhv = u16::from_le_bytes([qh[2 * ib], qh[2 * ib + 1]]) as usize;
+                let scale = d * (2.0 * ((qhv >> 12) & 7) as f32 + 1.0);
+                for l in 0..4usize {
+                    let idx = qs[4 * ib + l] as usize | (((qhv >> (3 * l)) & 7) << 8);
+                    groups[4 * ib + l] = Iq1Group {
+                        grid: IQ1S_GRID[idx],
+                        delta: delta(qhv & 0x8000 != 0),
+                        scale,
+                    };
+                }
+            }
+        }
+        IqQuantKind::Iq1M => {
+            check_sizes(kind, block.len(), 256)?;
+            let (qs, qh, scales) = (&block[0..32], &block[32..48], &block[48..56]);
+            let sc: [u16; 4] =
+                std::array::from_fn(|i| u16::from_le_bytes([scales[2 * i], scales[2 * i + 1]]));
+            // Reassemble the split f16 scale exactly as ggml's iq1m_scale_t union does.
+            let d = decode_f16_bits(
+                (sc[0] >> 12)
+                    | ((sc[1] >> 8) & 0x00f0)
+                    | ((sc[2] >> 4) & 0x0f00)
+                    | (sc[3] & 0xf000),
+            );
+            // One `qh` byte and one 3-bit scale serve two groups (16 weights).
+            for (h, &qhv) in qh.iter().enumerate() {
+                let three = (sc[h / 4] >> (3 * (h % 4))) & 7;
+                let scale = d * (2.0 * three as f32 + 1.0);
+                let qhv = qhv as usize;
+                groups[2 * h] = Iq1Group {
+                    grid: IQ1S_GRID[qs[2 * h] as usize | ((qhv << 8) & 0x700)],
+                    delta: delta(qhv & 0x08 != 0),
+                    scale,
+                };
+                groups[2 * h + 1] = Iq1Group {
+                    grid: IQ1S_GRID[qs[2 * h + 1] as usize | ((qhv << 4) & 0x700)],
+                    delta: delta(qhv & 0x80 != 0),
+                    scale,
+                };
+            }
+        }
+        _ => return Err(format!("{kind:?} has no IQ1 group form")),
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// BML-1b: the bit-built f16 decode equals the arithmetic definition for all 65,536 inputs.
+    #[test]
+    fn f16_decode_matches_the_definition_for_every_input() {
+        for bits in 0..=u16::MAX {
+            let exp = ((bits >> 10) & 0x1F) as i32;
+            let frac = (bits & 0x03FF) as f32;
+            let mag = match exp {
+                0 => frac * 2.0f32.powi(-24),
+                31 => 0.0,
+                _ => (1.0 + frac / 1024.0) * 2.0f32.powi(exp - 15),
+            };
+            let want = if bits >> 15 == 1 { -mag } else { mag };
+            assert_eq!(
+                decode_f16_bits(bits).to_bits(),
+                want.to_bits(),
+                "{bits:#06x}"
+            );
+        }
+    }
 
     // f16 1.0 = 0x3C00 -> LE [0x00, 0x3C]; f16 2.0 = 0x4000 -> LE [0x00, 0x40].
     const F16_ONE: [u8; 2] = [0x00, 0x3C];

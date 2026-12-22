@@ -16,7 +16,8 @@
 //!   and, with `files`, uploads its bytes to the hub's mirror (the hub allows that for admin keys only).
 //!
 //! Files in `<swarm folder>/share/`: `hub.json` (settings, owner-only because it can hold the access key),
-//! `hub-state.json` (where the next page starts), `revocations.json` (the last good signed list, as received).
+//! `hub-state.json` (where the next page starts), `revocations.json` (the last good signed list, as received),
+//! `hub-commons.json` (what the hub's embodied commons says about its pack listings; shown only, ENW-21).
 //!
 //! Inputs/outputs and trust boundaries: request bodies (the owner's app), answers of the hub and the master
 //! (UNTRUSTED), the files above (local; checked again on every read).
@@ -244,6 +245,69 @@ fn save_state(sd: &Path, st: &SyncState) -> Result<(), String> {
     write_private(&state_file(sd), &b)
 }
 
+fn commons_file(sd: &Path) -> PathBuf {
+    crate::share_routes::share_root(sd).join("hub-commons.json")
+}
+
+/// The hub's embodied commons scores as last received, by manifest CID. Empty when there is no hub, the scores
+/// came from another hub, or the file is missing or out of shape.
+///
+/// Security: these are the hub's own statements (not signed records). They are only shown, and only on a listing
+/// whose signed kind is a pack kind (the search route checks that); they never decide a fetch or an install.
+pub fn commons_scores(sd: &Path) -> std::collections::HashMap<String, hub::CommonsScore> {
+    let mut out = std::collections::HashMap::new();
+    let Ok(Some(s)) = load(sd) else { return out };
+    let Some(v) = read_small(&commons_file(sd), hub::MAX_COMMONS_BYTES)
+        .ok()
+        .flatten()
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+    else {
+        return out;
+    };
+    // SECURITY: scores of one hub are never shown under another hub's name (CWE-345).
+    if v.get("url").and_then(|u| u.as_str()) != Some(s.url.as_str()) {
+        return out;
+    }
+    let list: Vec<hub::CommonsScore> = v
+        .get("scores")
+        .cloned()
+        .and_then(|l| serde_json::from_value(l).ok())
+        .unwrap_or_default();
+    for c in list.into_iter().take(hub::MAX_COMMONS) {
+        if c.score <= 1000 {
+            out.insert(c.cid.clone(), c);
+        }
+    }
+    out
+}
+
+/// Asks the hub for its embodied commons scores and stores them; returns how many were kept. A hub without a
+/// commons (404) or one closed to this key (401, 403) clears the stored scores and gives 0.
+async fn refresh_commons(
+    c: &reqwest::Client,
+    sd: &Path,
+    s: &HubSettings,
+    key: Option<&str>,
+) -> Result<usize, String> {
+    let r = with_key(c.get(s.commons_url()), key);
+    let list = match call(r, hub::MAX_COMMONS_BYTES, CALL).await {
+        Ok(body) => hub::parse_commons(&body)?,
+        // No commons on this hub (404), or it is not open to this key (401, 403): there is nothing to show.
+        Err(e)
+            if ["404", "401", "403"]
+                .iter()
+                .any(|c| e.starts_with(&format!("hub_refused:{c}"))) =>
+        {
+            Vec::new()
+        }
+        Err(e) => return Err(e),
+    };
+    let b =
+        serde_json::to_vec(&json!({"url": s.url, "scores": list})).map_err(|_| "write_failed")?;
+    write_private(&commons_file(sd), &b)?;
+    Ok(list.len())
+}
+
 /// The last good revocation list, verified again; `None` when no authority is set or none was received yet.
 ///
 /// # Errors
@@ -468,6 +532,12 @@ pub async fn sync(sd: &Path, s: &HubSettings, key: Option<&str>) -> Result<Value
         st = load_state(sd, s);
         st.after = p.next_after;
         save_state(sd, &st)?;
+    }
+    // ENW-21: what the hub's embodied commons says about its pack listings. Optional: a failure here never fails
+    // the sync, the person just sees that the scores could not be renewed.
+    match refresh_commons(&c, sd, s, key).await {
+        Ok(k) => n["commons"] = json!(k),
+        Err(e) => n["commons_error"] = json!(e),
     }
     Ok(n)
 }

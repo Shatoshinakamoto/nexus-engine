@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "73a5e1ecff1871e69d9df97bc1f7abf6340070225625947898876a5a548475e4",
+   "size": 1678
+  },
+  "command.txt": {
+   "sha256": "527f3dc5f1d561238e4e7f2eb91dc81c75d6b4be0f9cf78a54ec114b3defc42f",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "3a4884234588b6fc3d3b0d170333bad31ee83550bf8a63164bc0eb8262b3e5bc",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "2b27075a9e9c549378874cfb2b3bb92f09a283fa3d05cefdc8b12e8407d9abcd",
+   "size": 8495
+  },
+  "results/summary.txt": {
+   "sha256": "7e4f7faab2b983ba056d1fdfa4a3e8989a5e873035538e9dc05d5742521a63c7",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "48df2ae56c03e875a7500233a3fcea94fbb3ec6715be3841df8deaf4db63a5cc",
+  "run_id": "2026-12-22_103103Z_bench_c570d5e"
+ },
+ "run": {
+  "area": "child-safety-nti150",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e038add3d676fe25407afcb1b41c224a5ad4afc4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T10:49:29Z",
+  "dirty": false,
+  "duration_s": 176.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_104929Z_child-safety-nti150_e038add",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 75,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Claude (NTI thread)",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Broad child-safety screen: German Kind only with German context",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

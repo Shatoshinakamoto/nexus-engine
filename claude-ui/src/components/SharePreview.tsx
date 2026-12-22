@@ -19,7 +19,7 @@
 import { useState } from "react";
 import { Badge, Button, Card, KeyValues } from "./ui";
 import { Markdown } from "../lib/markdown";
-import { formatBytes, gradeLabel, scoreBadges, type Listing } from "../lib/sharePreview";
+import { commonsBadges, formatBytes, gradeLabel, scoreBadges, type Listing } from "../lib/sharePreview";
 
 export interface SharePreviewProps {
   listing: Listing;
@@ -55,6 +55,10 @@ export function SharePreview({ listing, grade, reason, readme, onShowReadme, onL
         {g ? <Badge tone={g.tone}>{g.label}</Badge> : null}
         {/* NBS-26: benchmark scores loaded on this node; plain text badges. */}
         {scoreBadges(listing.scores).map((b) => (
+          <Badge key={b.text} tone={b.tone}>{b.text}</Badge>
+        ))}
+        {/* ENW-21: packs show the replay votes of the hub's embodied commons instead of a second vote here. */}
+        {commonsBadges(listing.commons).map((b) => (
           <Badge key={b.text} tone={b.tone}>{b.text}</Badge>
         ))}
         {listing.pq ? <Badge tone="info">Post-quantum signed</Badge> : null}

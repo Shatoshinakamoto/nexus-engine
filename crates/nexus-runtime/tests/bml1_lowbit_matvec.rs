@@ -238,6 +238,57 @@ fn kernels_give_the_bits_of_decode_then_lanes() {
     }
 }
 
+/// BML-1b: the same exact-bits check with hostile block bytes. Every byte of every block is random, including the f16
+/// scales (zero, subnormal, negative, huge, infinite, NaN), for an odd row count (the kernel runs rows in pairs, then
+/// the odd one) and for 1 to 8 inputs. A NaN only has to stay a NaN: its payload is not defined by the language.
+#[test]
+fn raw_random_blocks_give_the_decoder_bits_for_any_rows_and_inputs() {
+    let same = |a: f32, b: f32| a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan());
+    let (rows, cols) = (63, 512);
+    for (ki, kind) in LowBitKind::ALL.into_iter().enumerate() {
+        let mut rng = Rng(0xB31B + ki as u64);
+        let data: Vec<u8> = (0..rows * cols / 256 * kind.block_bytes())
+            .map(|_| rng.byte())
+            .collect();
+        let w = dequantize(kind.ggml_type(), &data, rows * cols).unwrap();
+        let inputs: Vec<Vec<f32>> = (0..MULTI_MAX)
+            .map(|_| (0..cols).map(|_| rng.f32()).collect())
+            .collect();
+        let want: Vec<Vec<f32>> = inputs
+            .iter()
+            .map(|x| w.chunks_exact(cols).map(|r| lane_reference(r, x)).collect())
+            .collect();
+        assert!(want[0].iter().filter(|v| v.is_finite()).count() > rows / 2);
+        for r in [1, 2, 3, rows] {
+            let packed = &data[..r * cols / 256 * kind.block_bytes()];
+            let mut out = vec![0.0f32; r];
+            matvec_lowbit(kind, r, cols, packed, &inputs[0], &mut out).unwrap();
+            for (ri, (a, b)) in out.iter().zip(&want[0]).enumerate() {
+                assert!(
+                    same(*a, *b),
+                    "{} row {ri} of {r}: {a} vs {b}",
+                    kind.as_str()
+                );
+            }
+        }
+        for n in 1..=MULTI_MAX {
+            let xs: Vec<&[f32]> = inputs[..n].iter().map(|v| v.as_slice()).collect();
+            let mut got = vec![vec![0.0f32; rows]; n];
+            let mut outs: Vec<&mut [f32]> = got.iter_mut().map(|v| v.as_mut_slice()).collect();
+            matvec_lowbit_multi(kind, rows, cols, &data, &xs, &mut outs).unwrap();
+            for (i, (g, e)) in got.iter().zip(&want).enumerate() {
+                for (ri, (a, b)) in g.iter().zip(e).enumerate() {
+                    assert!(
+                        same(*a, *b),
+                        "{} input {i} of {n}, row {ri}: {a} vs {b}",
+                        kind.as_str()
+                    );
+                }
+            }
+        }
+    }
+}
+
 /// `iq_groups` rebuilds exactly the weights of the oracle-checked block decoder (IQ2 and IQ3 kinds).
 #[test]
 fn iq_groups_rebuild_the_decoder_weights() {
@@ -300,6 +351,19 @@ fn lab_kernel_speed() {
             per * 1e3,
             (rows * cols) as f64 / per / 1e9,
             data.len() as f64 / per / 1e9
+        );
+        // The batched form (prefill chunks, verify windows): 8 inputs, each weight rebuilt once.
+        let xs = vec![x.as_slice(); MULTI_MAX];
+        let mut bufs = vec![vec![0.0f32; rows]; MULTI_MAX];
+        let mut outs: Vec<&mut [f32]> = bufs.iter_mut().map(|v| v.as_mut_slice()).collect();
+        let t = std::time::Instant::now();
+        for _ in 0..reps {
+            matvec_lowbit_multi(kind, rows, cols, &data, &xs, &mut outs).unwrap();
+        }
+        let per = t.elapsed().as_secs_f64() / reps as f64;
+        eprintln!(
+            "         {MULTI_MAX} inputs at once: {:6.2} G weight-products/s in total",
+            (MULTI_MAX * rows * cols) as f64 / per / 1e9
         );
     }
 }

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c1f82de7cbb26bbfb0ac4fd81818d242b1c08a8bc4c68c99543765d32cc77083",
+   "size": 1546
+  },
+  "command.txt": {
+   "sha256": "c50d248ae23045474f2a70c4510cfbbc63ebf0bfb2c8b13c4748b357f10729a1",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "d2978ad92cb42cd611ce3dfa3eee99008d5a0da5e9c8d26b99eb896ab6a06ddb",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "0c6d42e906cbe933212a9bdefcf7b25d2af3fc511767e929612c79ae29de3e0d",
+   "size": 8552
+  },
+  "results/summary.txt": {
+   "sha256": "481b48439ffc0db6a024b8697f08ec9e7f9f8a1b8d384809709edb08e955c9a9",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c33ea2fe86f53de53365df1a81e853a89a22bcf1113e7556298056004147c427",
+  "run_id": "2026-12-22_110456Z_share-egress_0394d38"
+ },
+ "run": {
+  "area": "embodb-enw29",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ec0ad64089c064fe80c469b4143daa71f91e249e",
+  "count_unit": "tests",
+  "date_utc": "2026-12-22T11:37:22Z",
+  "dirty": true,
+  "duration_s": 62.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-22_113722Z_embodb-enw29_ec0ad64",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 82,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ENW-29 intent tag per skill in nexus-embodb",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

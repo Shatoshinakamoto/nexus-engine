@@ -1,0 +1,22 @@
+ 09:26:10 up  4:44,  0 user,  load average: 2.97, 2.52, 2.58
+test latent_cache_refuses_bad_rows_and_formats ... ok
+test mla_kernel_speed ... ignored, speed probe
+test compressed_kernel_equals_plain_kernel_on_decoded_pages ... ok
+test compressed_latents_stay_close_and_shrink_memory ... ok
+test batched_serial_and_rollback_agree_under_every_format ... ok
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+tokens 256:  f32 2.71 ms  f16 2.49 ms  int8c 2.52 ms
+tokens 1024:  f32 9.24 ms  f16 8.14 ms  int8c 8.46 ms
+tokens 4096:  f32 33.64 ms  f16 29.32 ms  int8c 30.54 ms
+tokens 16384:  f32 238.69 ms  f16 104.59 ms  int8c 105.56 ms
+tokens 256:  f32 3.04 ms  f16 2.60 ms  int8c 2.58 ms
+tokens 1024:  f32 9.22 ms  f16 9.01 ms  int8c 8.92 ms
+tokens 4096:  f32 36.31 ms  f16 28.01 ms  int8c 28.05 ms
+tokens 16384:  f32 152.90 ms  f16 86.82 ms  int8c 85.70 ms
+tokens 256:  f32 3.70 ms  f16 3.31 ms  int8c 3.25 ms
+tokens 1024:  f32 11.72 ms  f16 9.69 ms  int8c 9.94 ms
+tokens 4096:  f32 42.95 ms  f16 33.10 ms  int8c 35.40 ms
+tokens 16384:  f32 126.05 ms  f16 102.90 ms  int8c 99.03 ms
+ 09:26:23 up  4:44,  0 user,  load average: 2.67, 2.47, 2.56

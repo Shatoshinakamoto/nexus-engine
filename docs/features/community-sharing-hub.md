@@ -322,6 +322,12 @@ downloaded (from peers, IPFS or the hub) and not seeded. A list signed by anothe
 is ignored. If the master cannot be reached the last good list stays in force. Items already installed are not
 deleted: the hub card names them so you can decide.
 
+Embodied and NXDB packs (ENW-21): a hub that also runs the embodied commons says how many people replayed a pack
+and whether it worked. Each sync asks the hub's `GET /v1/embodied/hub` and keeps the answer in
+`share/hub-commons.json`; search results of kind `embodied-pack` or `nxdb-pack` then carry `commons`
+(`score` in thousandths, `ok_votes`, `fail_votes`, `warning`), and the card shows "Hub commons: 9 of 10 replays
+worked". The desktop collects no second vote for these kinds. A hub without a commons is not an error.
+
 ```bash
 H="Authorization: Bearer $NEXUS_API_KEY"; B=http://127.0.0.1:11434/v1/nexus/swarm/share/hub
 curl -s -H "$H" -H 'Content-Type: application/json' -d '{"url":"https://hub.example.org"}' "$B/settings"
@@ -343,6 +349,9 @@ workspace OSV check of 2026-12-21 applies.
   forge one, because every listing is checked against its publisher's signature here. Use a hub you trust, or none.
 - The revocation list is only as fresh as your last contact with the master (asked again after 5 minutes). Without the
   two revocation settings no list is used at all, and the hub's own filtering is all there is.
+- The commons replay score on a pack is the hub's own statement, not a signed record. It is shown only, labelled
+  "Hub commons", only on a listing whose signed kind is a pack kind, and it never decides a download or install. A
+  dishonest hub could show a wrong number; the pack itself is still verified when installed.
 - Uploading files to a hub needs an admin key of that hub. With a user key only the listing is published; others
   then get the files from peers or IPFS.
 - Secret cleaning is pattern matching (rule set `nxred2`). It finds known token shapes, keys, e-mail addresses, home
@@ -396,6 +405,8 @@ workspace OSV check of 2026-12-21 applies.
 
 - The preview says "The README is inside the package": the files are not on this computer yet. Get the package, or
   seed it if it is yours; then the real README shows.
+- `ipfs_fetch_failed:gateway_private_address` / `gateway_unresolved`: a gateway that routing named does not resolve
+  to a public address and was skipped. Add a gateway you trust to `NEXUS_SHARE_IPFS_GATEWAYS`.
 - `ipfs is off` (409): set `NEXUS_SHARE_IPFS=on` and restart the runtime; `offline mode is on`: turn Offline Mode off.
 - `bad_ipfs_url:<variable>` (422): that setting is not an https DNS name or a loopback http address.
 - `ipfs_fetch_failed:<last error>`: no gateway returned a CAR that verifies (`not_a_car`, `http_status:<n>`,

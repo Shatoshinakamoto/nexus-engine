@@ -1,0 +1,64 @@
+test result: ok. 82 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.77s
+test result: ok. 33 passed; 0 failed; 1 ignored; 0 measured; 1521 filtered out; finished in 0.16s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.61s
+    Finished `dev` profile [unoptimized] target(s) in 1m 41s
+    Finished `dev` profile [unoptimized] target(s) in 0.54s
+PASS
+ok the hub made a reader key
+ok saving a hub works offline
+ok offline mode blocks a sync
+ok no token refused
+ok status needs the token
+ok cross-origin refused
+ok private-network hub refused
+ok cloud metadata address refused
+ok unknown field refused
+ok status shows the hub
+ok status holds no key
+ok hub.json is owner-only
+ok A signed the package
+ok A starts the publish
+ok A listed it and the hub holds the files
+ok the hub lists it as mirrored
+ok a wrong key fails cleanly
+ok B saves the hub and the master
+ok B has nothing listed yet
+ok B got the listing
+ok B says the master has no list yet
+ok B finds it in its own search, swarm off
+ok B starts the download
+ok B installed the hub's copy
+ok the installed skill is the signed one
+ok the secret did not travel
+ok a reader key cannot upload files
+ok a list signed by another key changes nothing
+ok the listing is still there
+ok the master's list removes the listing
+ok B's search no longer shows it
+ok B refuses to download it again
+ok B refuses to list it again
+ok B tells the person the installed copy was withdrawn
+ok removing the hub forgets it
+ok no access key in the runtime logs
+PASS
+test result: ok. 647 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 44.14s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+# tests 646
+# pass 644
+# fail 0
+# skipped 2
+FAIL  [light] sandboxed runs are shown off
+PASS  [light] hub: a plain http address cannot be saved
+PASS  [light] hub: the access key is a password field
+PASS  [light] hub: saved and shown without the key
+PASS  [light] hub: the sync result is shown
+PASS  [light] hub: the key field starts empty again
+FAIL  [dark] sandboxed runs are shown off
+PASS  [dark] hub: a plain http address cannot be saved
+PASS  [dark] hub: the access key is a password field
+PASS  [dark] hub: saved and shown without the key
+PASS  [dark] hub: the sync result is shown
+PASS  [dark] hub: the key field starts empty again
+289 passed, 2 failed · report: /tmp/csh10/smoke/report.json

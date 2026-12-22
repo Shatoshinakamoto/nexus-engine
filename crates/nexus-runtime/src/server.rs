@@ -3754,10 +3754,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         )
         // NBS-47: the smallest installed model that meets a minimum score here (management token; off until the
         // two NEXUS_BENCH_PICK_* settings are set).
-        .route(
-            "/v1/nexus/bench/pick",
-            get(crate::bench_pick::handle_pick),
-        )
+        .route("/v1/nexus/bench/pick", get(crate::bench_pick::handle_pick))
         // CSH-10: local listing index for the desktop Community card (management token).
         .route(
             "/v1/nexus/swarm/share/search",

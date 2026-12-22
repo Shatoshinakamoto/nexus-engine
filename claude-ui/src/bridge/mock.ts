@@ -947,6 +947,19 @@ export function createMockBridge(): Bridge {
         return { ok: false, error: "P2P control runs in the NEXUS runtime; start it with --enable-p2p-control.", status: 404, code: "E_UPSTREAM" };
       case "swarmPeers":
         return ok({ ok: true, running: false, peers: [] });
+      case "benchPick": {
+        // NBS-47 demo answer (made up), so the card can be looked at without a runtime: one small model that
+        // scored 51 % here, and one larger model without a result from this computer.
+        const min = Number((body as { min?: unknown } | null)?.min);
+        const refused = [{ name: "demo-large-7b", reason: "no_result" }];
+        if (!(min <= 0.51)) refused.unshift({ name: "demo-small-0.5b", reason: "below_minimum" });
+        return ok({
+          ok: true, benchmark: "gsm8k", models: 2, hashed: 0, skipped_files: 0, refused,
+          pick: min <= 0.51
+            ? { name: "demo-small-0.5b", model_cid: DEMO_SHARE_CID, bytes: 491400032, met: { result_cid: DEMO_SHARE_CID, value_micro: 510000, n_items: 100, hardware: "cpu-demo", confirmed_by: 0 } }
+            : null,
+        });
+      }
       case "shareStatus":
         return ok({ ok: true, running: false, last: null });
       case "sharePack": {
@@ -995,6 +1008,13 @@ export function createMockBridge(): Bridge {
               title: "SQL helper", summary: "Writes careful SQL and explains each query.", licence: "MIT", bytes: 20480,
               family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-20T10:00:00Z",
               categories: ["skills"], tags: ["sql", "databases"],
+            },
+            {
+              cid: "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku", publisher: "cd".repeat(32), pq: false, name: "invoice-app-atlas", version: "1.0.0", kind: "embodied-pack",
+              title: "Invoice app screen atlas", summary: "Recorded screens and steps for a demo invoice app.", licence: "MIT", bytes: 512000,
+              family: null, mature: false, contains_scripts: false, pointer_only: false, created_at: "2026-12-21T09:00:00Z",
+              categories: ["packs"], tags: ["embodied"],
+              commons: { score: 596, ok_votes: 9, fail_votes: 1, warning: false },
             },
           ],
         });
