@@ -217,9 +217,11 @@ async fn fetch_refuses_tampered_car_then_installs_from_honest_gateway() {
     assert_eq!(v["root_cid"], root);
     assert_eq!(v["gateway"], format!("{base}/good"));
     assert!(to.join("prompt0.md").is_file());
-    let s = seen.lock().unwrap();
-    assert_eq!((s.routed, s.bad, s.good), (1, 1, 1));
-    drop(s);
+    {
+        // Scoped so the guard is released before the next `.await` (CWE-667; clippy::await_holding_lock).
+        let s = seen.lock().unwrap();
+        assert_eq!((s.routed, s.bad, s.good), (1, 1, 1));
+    }
     // No temporary CAR is left behind.
     let left: Vec<_> = std::fs::read_dir(w.join("installed"))
         .unwrap()
@@ -252,15 +254,17 @@ async fn pin_sends_token_to_pinning_service_and_car_to_kubo() {
         .unwrap();
     assert_eq!(v["pinning"]["requestid"], "req-1");
     assert_eq!(v["kubo"]["imported"], true);
-    let s = seen.lock().unwrap();
-    assert_eq!(s.pin_auth, vec!["Bearer lab-token"]);
-    assert!(s.pin_body[0].contains(&root) && s.pin_body[0].contains("ipfs-lab-1.0.0"));
-    assert!(
-        s.kubo_import_bytes > car_len,
-        "multipart body carries the CAR"
-    );
-    assert!(s.kubo_provide[0].contains(&format!("arg={root}")));
-    drop(s);
+    {
+        // Scoped so the guard is released before the next `.await` (CWE-667; clippy::await_holding_lock).
+        let s = seen.lock().unwrap();
+        assert_eq!(s.pin_auth, vec!["Bearer lab-token"]);
+        assert!(s.pin_body[0].contains(&root) && s.pin_body[0].contains("ipfs-lab-1.0.0"));
+        assert!(
+            s.kubo_import_bytes > car_len,
+            "multipart body carries the CAR"
+        );
+        assert!(s.kubo_provide[0].contains(&format!("arg={root}")));
+    }
 
     // A pinning service without a token is refused before any request.
     assert_eq!(

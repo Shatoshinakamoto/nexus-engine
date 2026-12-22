@@ -13755,7 +13755,7 @@ pub fn embed_lookup_named(
                     let mut buf = [0.0f32; crate::lowbit::LOWBIT_BLOCK];
                     for (blk, dst) in slice
                         .chunks_exact(block_bytes)
-                        .zip(out.chunks_exact_mut(crate::lowbit::LOWBIT_BLOCK))
+                        .zip(out.as_chunks_mut::<{ crate::lowbit::LOWBIT_BLOCK }>().0)
                     {
                         nexus_ollama::quant::dequantize_block_into(k.ggml_type(), blk, &mut buf)
                             .map_err(|e| {

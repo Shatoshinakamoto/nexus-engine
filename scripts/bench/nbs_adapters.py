@@ -521,6 +521,20 @@ def select(items: list, limit: int, seed: int) -> list:
     return sorted(keyed[:limit], key=lambda it: it["id"])
 
 
+def shard_items(items: list, shard: int, shards: int) -> list:
+    """Part `shard` (from 0) of `shards` equal parts, taken in turns so every part covers the whole set.
+
+    The parts never overlap and together are exactly `items`, so scores of all parts can be combined by item.
+    SECURITY: bounds are checked, and an empty part is refused instead of being scored as nothing (CWE-20).
+    """
+    if not 1 <= shards <= 256 or not 0 <= shard < shards:
+        die("bad_shard")
+    part = items[shard::shards]
+    if not part:
+        die("shard_has_no_items")
+    return part
+
+
 def quick_items(a, items: list, src: dict, v: dict) -> tuple:
     """NBS-14 Quick tier: the items an `nexus-bench irt select` file names, and the seed the record must carry.
 
@@ -606,7 +620,10 @@ def cmd_run(a) -> int:
     items = jsonl(fixed_child(Path(a.pack), "items.jsonl").read_bytes())
     chosen = select(items, a.limit, a.seed)
     if a.selection:
+        if a.shards != 1:
+            die("selection_with_shards")  # a selection is a Quick run, which is one shard
         chosen, a.seed = quick_items(a, items, src, v)
+    chosen = shard_items(chosen, a.shard, a.shards)
     out = Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     samples_path = fixed_child(out, "samples.jsonl")
@@ -699,6 +716,8 @@ def main(argv=None) -> int:
     r.add_argument("--out-dir", required=True)
     r.add_argument("--limit", type=int, default=0)
     r.add_argument("--seed", type=int, default=0)
+    r.add_argument("--shard", type=int, default=0, help="which part of the chosen items to run (from 0)")
+    r.add_argument("--shards", type=int, default=1, help="how many parts the chosen items are split into")
     r.add_argument("--selection", default=None, help="NBS-14 Quick tier: run the items of an irt select file")
     r.add_argument("--hardware", default="cpu-generic")
     r.add_argument("--max-tokens", type=int, default=0)

@@ -1,0 +1,22 @@
+Starting NEXUS Engine E2E Test Run (5 test(s), run_id=run_1797925935645_29222)...
+[PASS] T2-F20-01 (3011.3ms) - Verify static source scan finds 0 instances of string-interpolated dynamic SQL queries (CWE-89)
+[PASS] T2-F20-02 (21459.5ms) - Verify static scan finds 0 instances of weak crypto (MD5, SHA-1) or unsafe eval/pickle.loads
+[PASS] T2-F20-03 (3645.1ms) - Verify static scan finds 0 hardcoded private keys or live API tokens across repository (CWE-798)
+[PASS] T2-F20-04 (478.9ms) - Verify zero broken relative markdown links and zero unindexed orphan pages in docs/ (F-20, F-28)
+[FAIL] T2-F20-05 (0.1ms) - Verify fail-closed error responses across HTTP and CLI never leak internal stack traces: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/wt-nbs37/target/release/nexus-proxy', '/home/user/wt-nbs37/target/debug/nexus-proxy']
+Traceback (most recent call last):
+  File "/home/user/wt-nbs37/tests/e2e/run_e2e.py", line 256, in run_selected_tests
+    spec.func(ctx)
+    ~~~~~~~~~^^^^^
+  File "/home/user/wt-nbs37/tests/e2e/tier2_f11_f20.py", line 1229, in test_t2_f20_05_fail_closed_zero_stack_trace_leakage
+    proxy = ctx.start_proxy()
+  File "/home/user/wt-nbs37/tests/e2e/harness.py", line 1295, in start_proxy
+    bin_path = self.find_rust_binary("nexus-proxy")
+  File "/home/user/wt-nbs37/tests/e2e/harness.py", line 1119, in find_rust_binary
+    raise FileNotFoundError(
+        f"Compiled Rust binary '{name}' not found in {[str(c) for c in candidates]}"
+    )
+FileNotFoundError: Compiled Rust binary 'nexus-proxy' not found in ['/home/user/wt-nbs37/target/release/nexus-proxy', '/home/user/wt-nbs37/target/debug/nexus-proxy']
+
+------------------------------------------------------------------------------
+E2E Run Complete: total=5, passed=4, failed=1, duration=28610.0ms

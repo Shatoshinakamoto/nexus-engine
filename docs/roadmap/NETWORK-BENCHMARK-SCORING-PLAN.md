@@ -443,7 +443,7 @@ the way a CSH gateway hub is one optional index (CSH plan section 2, principle 3
 | Job | gateway receipt in its queue file | `nexus-bench-job-v1` record signed by the submitter (hybrid Ed25519 + ML-DSA like every record); job id = its CID; order time = the signed CSH publish time for automatic jobs, else posted time with **k peer witness signatures** (a faked clock needs k colluding witnesses); tie-break by CID |
 | Queue | one file (or one Redis list per gateway) | the set of job records gossiped on the bench swarm topic (rendezvous key SHA-256("NEXUS-BENCH-QUEUE-V1"), same transport as CSH community seeding); every peer can rebuild the same ordered queue from the records; records are kept alive by seeding leases until done (CSH 7.4), so nothing is dropped when any one node leaves |
 | Lease | gateway lock + lease token | `nexus-bench-claim-v1` signed by the provider (job CID, shard, advert, expiry; a heartbeat is a newer claim). Conflicts are settled by a rule anyone can compute: among valid live claims for a shard the lowest rendezvous rank SHA-256(job, shard, provider key) wins; a provider checks before it starts and backs off |
-| Random assignment and verification | gateway crypto RNG | verifiable selection: a shard is re-run when SHA-256("verify", result CID) falls under the suite's permille; the verifier is the best-ranked claimant that did not run it. Anyone can check that the rule was followed, so a publisher still can't pick a friendly provider |
+| Random assignment and verification | gateway crypto RNG | signed draws: for each published result a verifier signs the result CID with its node key; it may re-run the shard when SHA-256(signature) falls under the job's permille, and the ticket travels in its claim so anyone can check it. The producer can't predict an honest peer's draw, so re-signing a result until it escapes the check does not work. The producer's node and the submitter are excluded. Ranks are only fair among keys a peer already admits (Sybil control), and a submitter can still vary its own job to favour a known key; the draws are the control for that |
 | Results | gateway results folder | `nexus-bench-result-v1` records published as CIDs and fetched over the CSH block exchange (types 48/49) |
 | Verdicts and strikes | gateway log | computed locally by every peer from the public records (same agreement rule as NBS-18); reputation is each peer's own tally, like CSH votes, so no node decides alone |
 | Scores and search | already local (`nexus-bench score`, `nexus-share index-scores`) | unchanged |
@@ -453,6 +453,87 @@ the way a CSH gateway hub is one optional index (CSH plan section 2, principle 3
 
 The hub pieces become adapters: a gateway imports and exports these records (NBS-35), its signed log and Redis
 sharing are just a durable witness for its own users, and a provider can claim from the swarm or from any relay.
+
+### 8.8 Developer benchmark API for Hugging Face models (owner rule 2026-12-22 07:24Z)
+
+Owner (2026-12-22 07:24Z): benchmarking should also be a **developer API service** for models outside the NEXUS
+network: a developer asks for the benchmark results of a Hugging Face model and gets a structured JSON answer.
+Hugging Face only for now. Providers need nexus-engine installed and running, or the nexus-p2p-network desktop app can
+bundle nexus-engine as an **optional** component with all benchmark software pre-bundled.
+
+- **Request** (any relay that offers the API, a gateway by default; the job itself is a decentralized job record,
+  8.7): `POST /v1/bench/hf` with an API key and `{repo, revision?, benchmarks[] | suite, tier}`. The relay resolves
+  `revision` to a full commit SHA on huggingface.co (fixed host, no user-given URLs: no SSRF), lists the files and
+  their LFS SHA-256 digests, and refuses gated repos, pickle-only weights and licences the licence registry
+  (CSH-22) marks pointer-only. The model's CID is computed from the pinned file digests, so the same commit always
+  gives the same job id and existing results are returned at once instead of re-running.
+- **Answer** (`GET /v1/bench/hf/{job}` and the same body when finished): versioned JSON `nexus-bench-api-v1`:
+  `{repo, revision, model_cid, status, queue {position, eta_s}, results[] {benchmark, version, value, ci, n_items,
+  provenance (N2 / N1 network, I1-I3 imported, always labelled), result_cid, signer_key, verified}, scores
+  {type scores, universal, coverage, provisional}, imported[] {value, source, citation}, records_url}`. Every number
+  links to its signed record, so a developer can verify it offline with `nexus-bench verify`.
+- **Controls**: API key, per-key caps and rate limits (gateway limits), Quick tier free and others on credits
+  (NBS-D10), strict body allow-list, repo id allow-list `owner/name` (letters, digits, `-_.`), answers never echo
+  tokens, no pickle ever loaded by providers.
+- **Providers**: the existing `p2pbench` client plus nexus-engine (runtime + `nexus-bench` + the pinned adapters and
+  harnesses). The desktop app gains an optional "Benchmark provider" component that installs the same bundle, off by
+  default, with the GPU display-safety rule and the drive free-space floor applied; it fetches the model straight from
+  huggingface.co by pinned commit and checks every file's SHA-256 before loading, and keeps nothing after the job (8.5).
+
+### 8.9 Scores per model and hardware, and choosing peers by score (owner ask 2026-12-22 07:44Z)
+
+Owner (2026-12-22 07:44Z): providers should be able to opt in to benchmark scoring of **their own models on their own
+hardware**, tier or model selection should be able to choose a peer by a **minimum score on a named benchmark**, and
+the use of these scores should be planned across all repositories.
+
+**What changes with hardware.** Speed and memory use always do. Accuracy on the same file with the same settings
+usually changes little; it moves when the machine forces another quantisation, a shorter context, another runtime or
+kernel, or when something is broken. So the two are handled differently:
+
+| Fact | Who can prove it | How a peer is chosen by it |
+|---|---|---|
+| Accuracy on fixed items | any other peer, on any hardware, by running the same items | minimum score on a benchmark, with an optional number of admitted peers that must confirm it |
+| Speed, time to first token | only the one who sends requests | the gateway's own measurements and signed fit cards (already built); never the provider's benchmark claim |
+
+**Records (built, NBS-43).** The result record keeps its coarse `hardware` class and does not change. A provider that
+opts in signs a `nexus-bench-host-v1` **host card**: node key, model CID, hardware class, the CIDs of its own results,
+and an expiry of at most 30 days. No host name, serial number or address is in it.
+
+**Filter (built, NBS-44).** `nexus_bench::host::check_host` is the one rule for every caller. The node's newest known
+result for (model, hardware, benchmark) decides, so a card can't hide a worse later run. Options: minimum items,
+maximum age, `confident` (the lower end of a 95 % interval must pass) and `confirm` (N admitted peers agree item by
+item on the same data and settings). Every doubt refuses the peer with a fixed reason.
+
+**Selection rules for all callers.**
+1. A score floor only **removes** peers. It never adds one and never lowers a trust, licence or approval rule.
+2. No peer left means a clear refusal with reasons, or the caller's stated fallback. The floor is never dropped silently.
+3. VRAM tiers keep their meaning (which model fits). A floor is a second condition a tier, request or role may carry.
+4. A peer's unconfirmed claim is enough for private or already trusted nodes. Public nodes need confirmation.
+5. Scoring your own models is off by default, runs only when the machine is idle, and follows the GPU display rule.
+
+**Where scores help, repository by repository** (proposals until their row is done):
+
+| Repository | Use | Row |
+|---|---|---|
+| nexus-engine | `nexus-runtime` picks the smallest installed model that meets a floor for the task, instead of a fixed name; the desktop shows "your score on this computer" beside the network's, and warns when a local run is clearly lower (wrong template, broken quant or kernel) | NBS-47 |
+| nexus-p2p-network | per-request and per-tier floors in the gateway router, shown in the "why this node" view; `climb-best` starts from measured scores, not only priors; federation placement and mission helpers use the same filter; distillation picks teachers from paired results | NBS-45 |
+| nexus-p2p-network (provider) | `p2pbench` scores the owner's own models when idle and publishes the host card | NBS-46 |
+| nexus-database | NXDB stores and merged or grown models carry result CIDs in their lineage, so a merge that lowers a score is visible; the escalation step picks the next model by floor | NBS-48 |
+| 9router-nexus | combos order or skip models by a floor per task; imported scores keep their "imported" label and source | NBS-49 |
+| tandemforge | the model registry shows coding and tool-call scores per model and computer; mission roles state a floor, which fits its "smallest capable model" principle | NBS-50 |
+| nexus-p2p-ide | a floor per agent role (planner, coder, reviewer) in settings, and scores in the model picker | NBS-51 |
+| nexus-p2p-private | the master stores and witnesses host cards for its federations as one optional source; admins set the default admitted keys | NBS-52 |
+| arena-nexus-engine | its auto-mode and compression experiments report paired scores as well as speed, so a faster method that loses accuracy is seen at once | NBS-53 |
+| artex | the operator can require a tool-call and instruction-following floor before a model may drive an autonomous run; it reads the public JSON only, so its AGPL code stays separate, and no offensive benchmark is added | NBS-54 |
+
+**Further ideas from the brainstorm, not yet rows:** route by task class with a different benchmark for each; canary
+items mixed into normal traffic to notice a peer that swapped its model; automatic re-scoring after a driver or runtime
+update; a warning when a quantisation loses more than its family usually does; score per credit as a sort order.
+
+**Limits.** A provider can run the benchmark on a good model and serve a worse one; confirmation proves the claim, not
+later behaviour, so canaries and output checks stay necessary. Published item scores can be copied by a dishonest
+confirming peer, so confirmation is only as good as the admitted key list. Small runs are noisy: 80 of 100 correct has a
+95 % lower bound of 71 %.
 
 ## 9. Benchmark section in every model's description (automatic)
 
@@ -524,12 +605,28 @@ providers, then media types.
 | NBS-29 | IDE | Benchmark block in the IDE community panel | 25 |
 | NBS-30 | engine | Phase 3 types: 3D (GPTEval3D, Hi3DEval), classic vision, time series (GIFT-Eval), robotics (LIBERO, SimplerEnv) | 2 |
 | NBS-31 | all | Docs: feature pages, file formats, commands, security log, HistoryTest runs | each row |
-| NBS-32 | engine | Decentralized records (8.7): `nexus-bench-job-v1` (submitter-signed, CID = job id, peer order witnesses) and `nexus-bench-claim-v1` (provider-signed lease), signing, checking, Go reader vectors | 15, 20 |
-| NBS-33 | engine | Rules anyone can compute (8.7): queue order from job records, claim conflicts by rendezvous rank, verifiable verification selection, local verdict and reputation tally from records | 32, 18 |
+| NBS-32 | engine | **Done 2026-12-22** (`decentral.rs`, `nexus-bench queue`; plus `nexus-bench-witness-v1`; the Go reader and vectors are built with NBS-35). Decentralized records (8.7): `nexus-bench-job-v1` (submitter-signed, CID = job id, peer order witnesses) and `nexus-bench-claim-v1` (provider-signed lease), signing, checking, Go reader vectors | 15, 20 |
+| NBS-33 | engine | **Partial 2026-12-22** (order, winner with admission list, signed verification draws, agreement built; local verdict and reputation tally open). Rules anyone can compute (8.7): queue order from job records, claim conflicts by rendezvous rank, verifiable verification selection, local verdict and reputation tally from records | 32, 18 |
 | NBS-34 | engine | Bench swarm transport: gossip job/claim/result records and seed results as CIDs over the CSH community swarm (message the CSH thread first: touches nexus-share/runtime share paths) | 32, CSH-12 |
 | NBS-35 | P2P-AI | Gateway as an optional relay: import/export of job, claim and result records between the gateway queue and the swarm | 32, 34 |
 | NBS-36 | P2P-AI | `p2pbench` decentralized mode: claim from the swarm or any relay, not one gateway URL | 33, 35 |
-| NBS-37 | engine, Private | Reviewer trust lists: several reviewer keys, client-chosen trust set (NBS-23 hub key only a default) | 23 |
+| NBS-37 | engine, Private | **Partial 2026-12-22** (client side done: `review_trust.rs`, `--reviews-trust` with the client's own keys, approve and reject quorums, gate `scripts/real/nbs_review_trust_check.sh`; open: a signing tool for reviewers other than the master, and fetching their lists). Reviewer trust lists: several reviewer keys, client-chosen trust set (NBS-23 hub key only a default) | 23 |
+| NBS-39 | P2P-AI | **Partial 2026-12-22** (nexus-p2p-network 948f2aeb `bench_hf.go`; scores in the answer, restart-safe and licence check done; open: reuse of existing results). Developer benchmark API for Hugging Face models (8.8): `POST /v1/bench/hf`, `GET /v1/bench/hf/{job}`, pinned revision resolve, gated/pickle/licence refusals, reuse of existing results | 32, 35 |
+| NBS-40 | engine, P2P-AI | **Partial 2026-12-22** (Go encoder and docs page; Rust encoder and shared vectors open). `nexus-bench-api-v1` JSON answer: schema, docs page, examples, Go and Rust encoders kept identical by vectors | 26, 39 |
+| NBS-41 | engine, P2P-AI | **Partial 2026-12-22** (provider download in nexus-p2p-network `benchprov/hf.go`; the gateway puts `hf` on the lease; runner `p2pbench-nexus-hf-runner.sh` checked end to end with two real models; open: CDN hosts outside the United States, Windows). Hugging Face fetch for providers: pinned commit, LFS SHA-256 per file, no pickle, licence check, ephemeral folder | 17, CSH-22 |
+| NBS-42 | P2P-AI, engine | Optional "Benchmark provider" bundle in the nexus-p2p-network desktop app: nexus-engine runtime, `nexus-bench`, pinned adapters and harnesses, packs; off by default; Windows check on the owner's PC | 36, 41 |
+| NBS-43 | engine | **Done 2026-12-22** (`host.rs`, `nexus-bench host sign` / `verify`, gate `scripts/real/nbs_host_check.sh`). Host card `nexus-bench-host-v1`: a node's own results for one model on one hardware class (8.9) | 1, 32 |
+| NBS-44 | engine | **Done 2026-12-22** (`host::check_host`, `nexus-bench host check`). Minimum-score peer filter with item, age, interval and confirmation rules | 43 |
+| NBS-45 | P2P-AI | **Done 2026-12-22** (nexus-p2p-network `docs/features/minimum-score-routing.md`; shared vectors `crates/nexus-bench/tests/data/host-vectors.json`). Gateway: read host cards from nodes, Go filter kept identical by vectors, minimum score per request and per tier, reasons in the routing explanation | 44 |
+| NBS-46 | P2P-AI | **Done 2026-12-22** (`p2pbench own`; Windows run open). `p2pbench` opt-in: score the owner's own models when idle, sign and publish the host card, re-score after changes | 43, 17 |
+| NBS-47 | engine | Runtime and desktop: smallest installed model that meets a floor; "your score on this computer" against the network's | 44 |
+| NBS-48 | nexus-database | Result CIDs in model lineage; escalation picks the next model by floor | 44 |
+| NBS-49 | 9router-nexus | Combos ordered or filtered by a floor per task, imported scores labelled | 44, 26 |
+| NBS-50 | tandemforge | Scores in the model registry, floor per mission role | 44 |
+| NBS-51 | nexus-p2p-ide | Floor per agent role, scores in the model picker | 45, 29 |
+| NBS-52 | Private | Master stores and witnesses host cards as an optional source; default admitted keys | 43 |
+| NBS-53 | arena-nexus-engine | Experiments report paired scores beside speed | 44 |
+| NBS-54 | artex | Tool-call and instruction-following floor before an autonomous run; public JSON only, no offensive benchmark | 45 |
 | NBS-38 | Private, engine | Sealed items with k-of-n custodians (threshold release); owner decision on custodians | 19 |
 
 ## 13. Owner decisions (auto-decided with the recommended option; each is a switch or a default)
@@ -546,6 +643,8 @@ providers, then media types.
 | NBS-D8 | Export to Hugging Face | Off by default; the publisher opts in per model |
 | NBS-D9 | Queue order | Strict FIFO by gateway receipt time; only cancel and finishing started jobs are exceptions |
 | NBS-D11 | Who runs the queue (owner rule 2026-12-22 07:20Z) | Decentralized like CSH: signed job/claim/result records on the peer network, rules anyone can recompute; gateways and the master are optional relays and witnesses (8.7) |
+| NBS-D12 | Developer API scope (owner rule 2026-12-22 07:24Z) | Hugging Face models only for now, JSON `nexus-bench-api-v1`; providers run nexus-engine or the optional desktop bundle (8.8) |
+| NBS-D13 | Scores per hardware and choosing peers by score (owner ask 2026-12-22 07:44Z; details auto-decided) | Opt-in, off by default; signed host cards of at most 30 days; a floor only removes peers; public nodes need confirmation by admitted keys; speed is never taken from a provider's claim (8.9) |
 | NBS-D10 | Who pays | Quick tier free and automatic; Standard and Full cost credits; providers earn credits per verified shard |
 
 ## 14. Tests and checks (planned)

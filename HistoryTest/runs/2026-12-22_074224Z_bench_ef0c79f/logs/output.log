@@ -1,0 +1,7 @@
+job id bafkreidk5fwg7z6swauym7jqgi2aywqheuxm3ztfvtu4cprwao6poweu3q
+order: one independent witness is not enough (the submitter does not count)
+order: placed at the second witness time 08:00:07Z
+winner: lowest rendezvous rank, recomputed in Python; verify role excludes the primary; expiry honoured
+tamper: refused by verify, skipped by the rules
+draw: matches the published formula, one draw per key
+PASS: nbs_queue_decentral_check

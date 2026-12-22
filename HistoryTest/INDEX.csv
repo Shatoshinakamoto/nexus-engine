@@ -2613,4 +2613,21 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-22_070047Z_runtime-bml_ac93958,2026-12-22T07:00:47Z,runtime-bml,ac93958,,cloud container,pass,,,,"BML-1 in place vs Q8_0 copy: LiveCodeBench smoke, speed, RAM (Qwen2.5-Coder-1.5B IQ3_XS, Q2_K)"
 2026-12-22_071139Z_share_e393c4f,2026-12-22T07:11:39Z,share,e393c4f,,cloud container,pass,78,0,0,CSH-20/21 optional public IPFS
 2026-12-22_071703Z_share_6e5a198,2026-12-22T07:17:03Z,share,6e5a198,,cloud container,pass,78,0,0,CSH-13 recruit action and publisher-away mode
+2026-12-22_073432Z_runtime-nxdb47-lineage-real_7aa884a,2026-12-22T07:34:32Z,runtime-nxdb47-lineage-real,7aa884a,,cloud container,pass,2,0,0,NXDB-47 store-built grown/merged models: real logits
+2026-12-22_074215Z_bench_ef0c79f,2026-12-22T07:42:15Z,bench,ef0c79f,,cloud container,pass,72,0,0,Decentralized benchmark queue records (NBS-32/33): crate tests
+2026-12-22_074224Z_bench_ef0c79f,2026-12-22T07:42:24Z,bench,ef0c79f,,cloud container,pass,,,,Decentralized benchmark queue gate (NBS-32/33)
+2026-12-22_075031Z_bench_f7b3700,2026-12-22T07:50:31Z,bench,f7b3700,,cloud container,pass,79,0,0,NBS-37 reviewer trust lists: nexus-bench crate tests
+2026-12-22_075039Z_bench_f7b3700,2026-12-22T07:50:39Z,bench,f7b3700,,cloud container,pass,,,,NBS-37 gate: reviewer trust lists with the real binary
+2026-12-22_075041Z_bench_f7b3700,2026-12-22T07:50:41Z,bench,f7b3700,,cloud container,pass,,,,NBS-23 gate re-run after NBS-37: single-key flags against the real master queue
+2026-12-22_075214Z_bench_2cec4b4,2026-12-22T07:52:14Z,bench,2cec4b4,,cloud container,partial,4,1,,"NBS-37 docs and source checks: E2E tier 1, F-20"
+2026-12-22_075215Z_bench_2cec4b4,2026-12-22T07:52:15Z,bench,2cec4b4,,cloud container,partial,4,1,,"NBS-37 docs and source checks: E2E tier 2, F-20"
+2026-12-22_075244Z_bench_2cec4b4,2026-12-22T07:52:44Z,bench,2cec4b4,,cloud container,pass,,,,"NBS-37 clippy: nexus-bench, warnings as errors"
+2026-12-22_080507Z_bench_ded80c0,2026-12-22T08:05:07Z,bench,ded80c0,,cloud container,pass,88,0,0,Host cards and minimum-score peer filter (NBS-43/44): crate tests
+2026-12-22_080516Z_bench_ded80c0,2026-12-22T08:05:16Z,bench,ded80c0,,cloud container,pass,,,,Host card and peer filter gate (NBS-43/44)
+2026-12-22_082402Z_bench_a3bc8f1,2026-12-22T08:24:02Z,bench,a3bc8f1,,cloud container,pass,13,0,0,Adapters: item shards
+2026-12-22_083548Z_runtime-nxdb49-heal-real_186a3aa,2026-12-22T08:35:48Z,runtime-nxdb49-heal-real,186a3aa,,cloud container,pass,1,0,0,NXDB-49-3 quick model + Heal vs best source vs from scratch
+2026-12-22_084535Z_lcb-nxdb49-quick-model_186a3aa,2026-12-22T08:45:35Z,lcb-nxdb49-quick-model,186a3aa,,cloud container,partial,1,79,,"NXDB-49-1 cloud smoke: store merge of Qwen2.5 0.5B base + Instruct vs Instruct, LCB v6 easy 40"
 2026-12-22_084731Z_front-matter-nti145_b699c15,2026-12-22T08:47:31Z,front-matter-nti145,b699c15,,cloud container,fail,,,,"NTI-145 front-matter gate on NEW held-out set 4 (48 docs, Qwen2.5-7B)"
+2026-12-22_090639Z_bench_50ddcab,2026-12-22T09:06:39Z,bench,50ddcab,,cloud container,pass,89,0,0,Minimum-score rule: shared test cases
+2026-12-22_090906Z_share_feb0ec3,2026-12-22T09:09:06Z,share,feb0ec3,,cloud container,pass,632,0,2,"Community publish wizard, IPFS switch and secret cleaning nxred2 (CSH-4, CSH-10)"
+2026-12-22_091357Z_runtime-nxdb49-distil-real_186a3aa,2026-12-22T09:13:57Z,runtime-nxdb49-distil-real,186a3aa,,cloud container,pass,1,0,0,NXDB-49-2 distil savings: teacher tokens saved by distilled store pages
