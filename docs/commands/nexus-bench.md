@@ -117,6 +117,19 @@ minus sealed items; `dated_gap`: items dated on or before the model's date minus
 gap is at least 0.05 and 2.576 standard errors. It changes nothing: a new `quality_milli` goes into the registry
 only through a reviewed scoring-version change. Errors: `bad_model_dates`, `too_many_packs`, `items_digest_mismatch`,
 pack and IRT errors as above.
+`judge` (NBS-13): `rubrics` prints the compiled-in rubric pack; `prompt` prints the blinded judge prompt for one
+answer (question, answer and reference fenced as data; the candidate's name never appears); `commit` reads the
+judge's reply, takes the grade from its last `Score: N` line, and writes a signed `nexus-bench-judge-commit-v1` that
+holds only a hash of (32-byte CSPRNG salt, grade, answer hash, rubric hash, item) plus an owner-only secret file
+(`--secret-out`, created new, mode 0600) with the grade and salt; `reveal` signs the grade and salt once the candidate
+is named (`--candidate CID --candidate-family F`, or `--calibration` for items with known grades), refusing a
+same-family pair before anything is written; `verify` prints the verdict of one pair; `calibrate DIR --gold FILE`
+verifies every `<name>.commit.json` / `<name>.reveal.json` pair and prints `{"calibration": {n, missing, mae_micro,
+exact_permille, within_one_permille, pass}, "refused": [...]}` (pass = at least 10 items and mean error at most 0.15 of
+the scale). Gold file: JSON Lines `{"item": ID, "score": N}`. Judge errors: `unknown_rubric`, `reference_required`,
+`text_too_long`, `not_utf8`, `no_score`, `score_out_of_range`, `bad_commit`, `bad_reveal`, `judge_mismatch`,
+`wrong_commit`, `commitment_mismatch`, `reveal_before_commit`, `same_family`, `secret_for_another_commit`,
+`bad_secret`, `mixed_judges`, `not_calibration`, `bad_gold`, `no_items`.
 Folders are read one level deep (`*.json`, sorted), at most 20,000 files, each at most 512 KiB; links are refused.
 
 ## Environment
@@ -176,4 +189,11 @@ python3 -I scripts/research/nbs_fetch_vendor.py --map crates/nexus-bench/data/ve
 nexus-bench vendor tables /tmp/vendor/deepseek-r1-readme.page
 nexus-bench import vendor /tmp/vendor/deepseek-r1-readme.page --map crates/nexus-bench/data/vendor-maps/deepseek-r1-readme.json --key-dir ~/.config/nexus/bench --out-dir records/ --review review.json
 nexus-bench pack verify packs/ifeval --require-pq
+# Judge (NBS-13): blinded prompt, commit before the candidate is named, reveal after, then calibrate
+nexus-bench judge prompt --rubric answer-correctness-v1 --question q.txt --answer a.txt --reference ref.txt > prompt.txt
+nexus-bench judge commit --rubric answer-correctness-v1 --judge-model JUDGE_CID --judge-family qwen2 --item item-1 \
+  --answer a.txt --reply reply.txt --key-dir ~/.config/nexus/bench --out item-1.commit.json --secret-out item-1.secret.json
+nexus-bench judge reveal --commit item-1.commit.json --secret item-1.secret.json --candidate MODEL_CID \
+  --candidate-family llama3 --key-dir ~/.config/nexus/bench --out item-1.reveal.json
+nexus-bench judge calibrate cal/ --gold cal/gold.jsonl
 ```

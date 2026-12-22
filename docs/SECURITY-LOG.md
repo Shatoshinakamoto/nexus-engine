@@ -1,3 +1,12 @@
+## 2026-12-22 — Judge grades are committed before the candidate is named (NBS-13)
+- **Type:** hardening (new feature; no vulnerability remediated)
+- **CVE / CWE / advisory:** none. CWE-347 / CWE-345 (signed canonical commit and reveal, one key for both, reveal opens the commitment), CWE-330 (32-byte OS CSPRNG salt so a 1-10 grade cannot be guessed from the commitment), CWE-732 (secret file created owner-only, checked private before reveal), OWASP LLM01 prompt injection (answer fenced; fence words removed from the answer), CWE-918 (driver endpoint https or loopback only), CWE-78 (driver runs nexus-bench with argument lists).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/judge.rs`, `src/bin/nexus-bench.rs`, `data/rubrics-v1.json`, `scripts/bench/nbs_judge_run.py`.
+- **What changed:** judge grades become signed commit-reveal pairs; same-family judging is refused; judges are calibrated before use.
+- **Why it is secure now:** a judge cannot change a grade after learning whose output it graded, cannot reveal for a commit it did not sign, and a weak judge is measured (calibration) rather than trusted.
+- **Verification:** `cargo test -p nexus-bench judge` (3 pass); real gate [2026-12-22_061523Z_bench_d0f4410](../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md) (pass; refusals held; the 0.5B judge failed calibration as expected).
+
 ## 2026-12-22 — Signed community votes resist stuffing (CSH-25)
 - **Type:** hardening (new feature; no vulnerability remediated)
 - **CVE / CWE / advisory:** none. CWE-347 (Ed25519 / hybrid signature, own domain `nexus-share-vote-v1`, canonical bytes only), OWASP API6 (one vote per key per item version and target, publisher's own key ignored, Wilson lower bound), CWE-20 / CWE-117 (allow-listed `with`, note without control characters), CWE-400 (16 KiB cap), CWE-613 (post-dated votes refused).

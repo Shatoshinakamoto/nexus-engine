@@ -19,6 +19,7 @@ pub mod export;
 pub mod hfexport;
 pub mod importers;
 pub mod irt;
+pub mod judge;
 pub mod markdown;
 pub mod normalize;
 pub mod pack;

@@ -1,3 +1,13 @@
+## 2026-12-22 - NBS-13 judge runner (rubrics, commit-reveal, calibration)
+
+### Added
+- `crates/nexus-bench/src/judge.rs` + `data/rubrics-v1.json`: rubric pack, blinded judge prompts with unforgeable
+  fences, strict `Score: N` parsing, signed `nexus-bench-judge-commit-v1` / `-reveal-v1` records, same-family refusal,
+  judge calibration and two-judge agreement.
+- `nexus-bench judge rubrics|prompt|commit|reveal|verify|calibrate`; driver `scripts/bench/nbs_judge_run.py`; real
+  gate `scripts/real/nbs_judge_real.sh` (Qwen2.5-0.5B judge fails calibration as expected: mean error 0.525).
+  Run: [2026-12-22_061523Z_bench_d0f4410](../HistoryTest/runs/2026-12-22_061523Z_bench_d0f4410/RUN.md)
+
 ## 2026-12-22 - CSH-25 community votes and "works with" reports
 
 ### Added

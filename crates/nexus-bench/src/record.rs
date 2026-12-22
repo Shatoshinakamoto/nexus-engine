@@ -307,7 +307,7 @@ fn interval_ok(v: i64, lo: Option<i64>, hi: Option<i64>) -> bool {
     }
 }
 
-fn cid_ok(c: &str) -> bool {
+pub(crate) fn cid_ok(c: &str) -> bool {
     nexus_share::cid::Cid::parse(c).is_ok()
 }
 

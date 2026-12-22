@@ -66,7 +66,15 @@ const USAGE: &str = "usage:
   nexus-bench irt fit PATH... --out FILE [--min-models N] [--iterations N] [--anchor AXIS=LOW,HIGH]... [--require-pq]
   nexus-bench irt select --irt FILE --benchmark ID [--data SHA256 --n N --seed S] --k N --out FILE
   nexus-bench irt estimate RECORD --irt FILE --selection FILE [--require-pq]
-  nexus-bench quality PATH... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]";
+  nexus-bench quality PATH... [--packs DIR] [--irt FILE] [--model-dates FILE] [--min-models N] [--require-pq]
+  nexus-bench judge rubrics
+  nexus-bench judge prompt --rubric ID --question FILE --answer FILE [--reference FILE]
+  nexus-bench judge commit --rubric ID --judge-model CID --judge-family F --item ID --answer FILE --reply FILE
+                    --key-dir DIR --out FILE --secret-out FILE [--pq]
+  nexus-bench judge reveal --commit FILE --secret FILE (--candidate CID --candidate-family F | --calibration)
+                    --key-dir DIR --out FILE [--pq]
+  nexus-bench judge verify COMMIT REVEAL [--require-pq]
+  nexus-bench judge calibrate DIR --gold FILE [--require-pq]";
 
 /// Most record files one `score` call reads (CWE-400).
 const MAX_FILES: usize = 20_000;
@@ -89,7 +97,7 @@ struct Args {
     flags: Vec<(String, Option<String>)>,
 }
 
-const SWITCHES: &[&str] = &["--pq", "--require-pq"];
+const SWITCHES: &[&str] = &["--pq", "--require-pq", "--calibration"];
 
 impl Args {
     fn parse(raw: Vec<String>) -> Args {
@@ -581,6 +589,15 @@ fn main() {
             Some("estimate") => irt_estimate(&a),
             _ => usage(),
         },
+        "judge" => match a.pos.first().map(String::as_str) {
+            Some("rubrics") => print_json(&nexus_bench::judge::rubrics()),
+            Some("prompt") => judge_prompt(&a),
+            Some("commit") => judge_commit(&a),
+            Some("reveal") => judge_reveal(&a),
+            Some("verify") => judge_verify(&a),
+            Some("calibrate") => judge_calibrate(&a),
+            _ => usage(),
+        },
         "pack" => match a.pos.first().map(String::as_str) {
             Some("build") => pack_build(&a),
             Some("verify") => pack_verify(&a),
@@ -1015,4 +1032,183 @@ fn quality_review(a: &Args) {
     let reg = Registry::builtin();
     let r = quality::review(&reg, &reports, &results, &packs, &dates, irt.as_ref(), &opt);
     print_json(&serde_json::json!({"review": r, "refused": refused}));
+}
+
+// ---- NBS-13 judge runner (nexus_bench::judge) ----
+
+/// Reads a UTF-8 text file of at most judge::MAX_TEXT bytes (CWE-400, CWE-20).
+fn judge_text(path: &str) -> String {
+    let b = read_capped(Path::new(path)).unwrap_or_else(|e| fail(e));
+    if b.len() > nexus_bench::judge::MAX_TEXT {
+        fail("text_too_long");
+    }
+    String::from_utf8(b).unwrap_or_else(|_| fail("not_utf8"))
+}
+
+fn judge_rubric(a: &Args) -> nexus_bench::judge::Rubric {
+    nexus_bench::judge::rubric(&a.req("--rubric")).unwrap_or_else(|| fail("unknown_rubric"))
+}
+
+/// `judge prompt`: prints the blinded judge prompt (plain text).
+fn judge_prompt(a: &Args) {
+    let r = judge_rubric(a);
+    let reference = a.one("--reference").map(|f| judge_text(&f));
+    let p = nexus_bench::judge::prompt(
+        &r,
+        &judge_text(&a.req("--question")),
+        &judge_text(&a.req("--answer")),
+        reference.as_deref(),
+    )
+    .unwrap_or_else(|e| fail(&e));
+    println!("{p}");
+}
+
+/// The judge's private half of a commit: kept owner-only until the reveal.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct JudgeSecret {
+    commit_sha256: String,
+    score: i64,
+    salt: String,
+}
+
+/// `judge commit`: parses the grade from the judge's reply and signs a commit that hides it.
+///
+/// SECURITY: the salt is 32 bytes from the OS CSPRNG (ring SystemRandom), so the commitment cannot be opened by
+/// guessing the 1-10 grade (CWE-330); the secret file is created owner-only and never over an existing file (CWE-732).
+fn judge_commit(a: &Args) {
+    use nexus_bench::judge::{
+        commitment, parse_score, rubric_sha256, sha256_hex, JudgeCommit, COMMIT_FORMAT,
+    };
+    let r = judge_rubric(a);
+    let answer = judge_text(&a.req("--answer"));
+    let score = parse_score(&r, &judge_text(&a.req("--reply"))).unwrap_or_else(|e| fail(&e));
+    let mut salt = [0u8; 32];
+    ring::rand::SecureRandom::fill(&SystemRandom::new(), &mut salt)
+        .unwrap_or_else(|_| fail("rng_failed"));
+    let salt = hex::encode(salt);
+    let out_sha = sha256_hex(answer.as_bytes());
+    let rs = rubric_sha256(&r);
+    let item = a.req("--item");
+    let mut c = JudgeCommit {
+        format: COMMIT_FORMAT.into(),
+        rubric: r.id.clone(),
+        rubric_sha256: rs.clone(),
+        judge_model_cid: a.req("--judge-model"),
+        judge_family: a.req("--judge-family"),
+        commitment: commitment(&salt, score, &out_sha, &rs, &item),
+        item,
+        output_sha256: out_sha,
+        created_at: nexus_share::publish::now_utc(),
+        sig: None,
+    };
+    let (ed, pq) = signing_keys(a);
+    let bytes = c.sign(&ed, pq.as_ref()).unwrap_or_else(|e| fail(&e));
+    let secret = JudgeSecret {
+        commit_sha256: sha256_hex(&bytes),
+        score,
+        salt,
+    };
+    let mut f = nexus_pq_sign::key_file::create_private(Path::new(&a.req("--secret-out")))
+        .unwrap_or_else(|e| fail(&e));
+    f.write_all(&serde_json::to_vec(&secret).unwrap_or_default())
+        .unwrap_or_else(|_| fail("write_failed"));
+    write_new(Path::new(&a.req("--out")), &bytes);
+    print_json(&serde_json::json!({"item": c.item, "commit_sha256": secret.commit_sha256}));
+}
+
+/// `judge reveal`: signs the grade and salt once the candidate is named.
+fn judge_reveal(a: &Args) {
+    use nexus_bench::judge::{sha256_hex, JudgeReveal, CALIBRATION, REVEAL_FORMAT};
+    let commit = read_capped(Path::new(&a.req("--commit"))).unwrap_or_else(|e| fail(e));
+    let sp = PathBuf::from(a.req("--secret"));
+    // SECURITY: the secret file must still be private to this account (CWE-732).
+    nexus_pq_sign::key_file::check_private(&sp).unwrap_or_else(|e| fail(&e));
+    let secret: JudgeSecret = serde_json::from_slice(&read_capped(&sp).unwrap_or_else(|e| fail(e)))
+        .unwrap_or_else(|_| fail("bad_secret"));
+    if secret.commit_sha256 != sha256_hex(&commit) {
+        fail("secret_for_another_commit");
+    }
+    let (cand, fam) = if a.has("--calibration") {
+        (None, CALIBRATION.to_string())
+    } else {
+        (Some(a.req("--candidate")), a.req("--candidate-family"))
+    };
+    let mut r = JudgeReveal {
+        format: REVEAL_FORMAT.into(),
+        commit_sha256: secret.commit_sha256,
+        score: secret.score,
+        salt: secret.salt,
+        candidate_model_cid: cand,
+        candidate_family: fam,
+        created_at: nexus_share::publish::now_utc(),
+        sig: None,
+    };
+    let (ed, pq) = signing_keys(a);
+    let bytes = r.sign(&ed, pq.as_ref()).unwrap_or_else(|e| fail(&e));
+    // Check the pair before writing, so a same-family reveal never leaves this machine.
+    nexus_bench::judge::verify_pair(&commit, &bytes, Policy::default())
+        .unwrap_or_else(|e| fail(&e));
+    write_new(Path::new(&a.req("--out")), &bytes);
+    print_json(&serde_json::json!({"commit_sha256": r.commit_sha256, "revealed": true}));
+}
+
+/// `judge verify`: checks one commit-reveal pair and prints the verdict.
+fn judge_verify(a: &Args) {
+    if a.pos.len() != 3 {
+        usage();
+    }
+    let c = read_capped(Path::new(&a.pos[1])).unwrap_or_else(|e| fail(e));
+    let r = read_capped(Path::new(&a.pos[2])).unwrap_or_else(|e| fail(e));
+    print_json(&nexus_bench::judge::verify_pair(&c, &r, policy(a)).unwrap_or_else(|e| fail(&e)));
+}
+
+/// `judge calibrate`: verifies every `<name>.commit.json` / `<name>.reveal.json` pair in DIR and compares the grades
+/// with the gold file (JSON Lines `{"item": ID, "score": N}`).
+fn judge_calibrate(a: &Args) {
+    if a.pos.len() != 2 {
+        usage();
+    }
+    let dir = PathBuf::from(&a.pos[1]);
+    let mut gold = std::collections::BTreeMap::new();
+    for line in String::from_utf8(read_capped_large(Path::new(&a.req("--gold"))))
+        .unwrap_or_else(|_| fail("not_utf8"))
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+    {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Gold {
+            item: String,
+            score: i64,
+        }
+        let g: Gold = serde_json::from_str(line).unwrap_or_else(|_| fail("bad_gold"));
+        if gold.insert(g.item, g.score).is_some() || gold.len() > MAX_FILES {
+            fail("bad_gold");
+        }
+    }
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap_or_else(|_| fail("unreadable"))
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter_map(|n| n.strip_suffix(".commit.json").map(String::from))
+        .collect();
+    names.sort();
+    if names.len() > MAX_FILES {
+        fail("too_many_files");
+    }
+    let p = policy(a);
+    let (mut verdicts, mut refused) = (Vec::new(), Vec::new());
+    for n in names {
+        let c = read_capped(&dir.join(format!("{n}.commit.json")));
+        let r = read_capped(&dir.join(format!("{n}.reveal.json")));
+        match (c, r) {
+            (Ok(c), Ok(r)) => match nexus_bench::judge::verify_pair(&c, &r, p) {
+                Ok(v) => verdicts.push(v),
+                Err(e) => refused.push(serde_json::json!({"name": n, "error": e})),
+            },
+            _ => refused.push(serde_json::json!({"name": n, "error": "missing_pair"})),
+        }
+    }
+    let cal = nexus_bench::judge::calibrate(&verdicts, &gold).unwrap_or_else(|e| fail(&e));
+    print_json(&serde_json::json!({"calibration": cal, "refused": refused}));
 }
