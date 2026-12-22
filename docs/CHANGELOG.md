@@ -1,3 +1,13 @@
+## 2026-12-22 - Decentralized benchmark queue records and rules (NBS-32, NBS-33 part)
+
+### Added
+- `crates/nexus-bench/src/decentral.rs` and `nexus-bench queue sign-job|sign-witness|sign-claim|verify|order|winner|draw`:
+  signed job, witness and claim records, and rules any peer can compute (order, shard winner, signed verification
+  draws, agreement). Gate `scripts/real/nbs_queue_decentral_check.sh`. No network transport yet (NBS-34).
+  Run: [2026-12-22_074215Z_bench_ef0c79f](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md).
+- Plan section 8.8, NBS-D12 and rows NBS-39..42: a developer API for Hugging Face models with JSON answers, and an
+  optional desktop provider bundle. The gateway part is on nexus-p2p-network main (948f2aeb).
+
 ## 2026-12-22 - Benchmarking made decentralized (plan, NBS-D11)
 
 ### Changed

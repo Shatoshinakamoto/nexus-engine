@@ -241,6 +241,27 @@ allow-listed reasons, one decision per digest) and every command that reads reco
 imports nobody approved (`not_reviewed`). A digest is SHA-256 of the import record's canonical bytes, the same on
 both sides; a cross-language vector signed by the master's TypeScript code is in the unit tests.
 
+### Decentralized queue records and rules (NBS-32, NBS-33 part)
+
+Owner rule: no part of benchmarking may depend on one gateway (plan 8.7). `crates/nexus-bench/src/decentral.rs` holds
+three signed records and the rules every peer computes for itself. Nothing here sends anything over the network yet;
+the transport is NBS-34.
+
+- `nexus-bench-job-v1`: a submitter asks for a benchmark. The job id is the CID of the signed bytes.
+- `nexus-bench-witness-v1`: a peer states when it first saw a job.
+- `nexus-bench-claim-v1`: a provider takes a shard for at most one hour, as `primary`, `verify` or `tiebreak`.
+
+Rules:
+
+- **Order:** a job's place is the time of its k-th witness (default 2) from different keys, not counting the
+  submitter, never before the job's own `posted_at`. Fewer witnesses means the job still waits. Ties go to the lower CID.
+- **Winner of a shard:** the live claim with the lowest SHA-256 rank over job, shard, role and node key. Only keys on the
+  peer's admission list compete when a list is given.
+- **Verification draw:** for each published result a verifier signs the result CID with its node key. It may re-run
+  the shard when SHA-256 of that signature falls under the job's `verify_permille`. The signature travels in the
+  claim, so anyone can check it. The provider cannot work out an honest verifier's draw in advance.
+- **Agreement:** two runs agree when enough item outcomes match (permille tolerance).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -349,7 +370,11 @@ the workspace applies.
   (no symbolic equivalence), which can under-count equivalent forms. A cross-check against lm-eval itself is open, and so is a
   check of the IFEval checkers against Google's reference code (language detection and sentence counting are
   approximations of langdetect and nltk punkt).
-- No queue or network transport yet (NBS-5..19, 26..31).
+- Decentralized queue records (NBS-32/33): there is no swarm transport yet (NBS-34), no Go reader or shared vectors
+  (NBS-35), and no local verdict and reputation tally. Order and winner are only as good as the key lists a peer
+  uses: without `--admitted` anyone can generate keys until one ranks low, and unknown witness keys can shift the
+  order. A submitter can still vary its own job until a key it knows ranks low. A verifier that wins a draw can
+  stay silent or collude; the draw only stops the provider from predicting who will check it.
 
 ## 7. Troubleshooting
 
@@ -364,6 +389,8 @@ the workspace applies.
 
 ## 8. Test evidence
 
+- Decentralized queue records and rules (NBS-32/33): `HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/` (72 crate tests passed) and
+  `HistoryTest/runs/2026-12-22_074224Z_bench_ef0c79f/` (real binary, five keys, rules recomputed in Python: pass).
 - Import review list (NBS-23): 2 unit tests in `review.rs` (decisions, other key, tampered and non-canonical lists,
   bad reasons, master TypeScript vector) [`HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7`](../../HistoryTest/runs/2026-12-22_062827Z_bench_98ddcc7/RUN.md); real gate
   `scripts/real/nbs_reviews_real.sh` (real Epoch import records through the real master queue and server, rejected and

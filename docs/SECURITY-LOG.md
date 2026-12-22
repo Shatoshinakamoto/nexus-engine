@@ -1,3 +1,12 @@
+## 2026-12-22 — Benchmark verification draws cannot be predicted by the provider (NBS-32/33)
+- **Type:** hardening (new feature; found in self-review before release)
+- **CVE / CWE / advisory:** none. CWE-330 / CWE-345 (unpredictable, checkable draws; admission list against Sybil keys), CWE-347 (every record verified, claims signed by their own node key), CWE-362 (one winner without a lock), CWE-400 (size, shard and time caps).
+- **Severity:** not scored.
+- **Affected:** `crates/nexus-bench/src/decentral.rs` (new), `bin/nexus-bench.rs`. No new dependencies.
+- **What changed:** the first draft chose results to re-check from the result CID alone, so a provider could re-sign its result until it escaped. Each verifier now draws with its own Ed25519 signature over the result CID, carried in its claim.
+- **Why it is secure now:** a provider cannot compute an honest verifier's signature. Not covered: silent or colluding verifiers, and peers that run without an admission list. Formal compliance needs an assessment.
+- **Verification:** 72 crate tests and the gate passed; [unit](../HistoryTest/runs/2026-12-22_074215Z_bench_ef0c79f/RUN.md), [gate](../HistoryTest/runs/2026-12-22_074224Z_bench_ef0c79f/RUN.md).
+
 ## 2026-12-22 — Recruit picks and away requests cannot make nodes host others' items (CSH-13)
 - **Type:** hardening (new feature)
 - **CVE / CWE / advisory:** none. CWE-345 / CWE-347 (away requests canonical and signed, counted only for listings signed by the same key; CLI refuses to sign for other publishers' listings), CWE-400 / CWE-770 (picks within free bytes, per-item size and item count; requests capped at 16 KiB, 500 items, 30 days, no post-dating), CWE-613 (bounded lifetimes), licence rules (CSH-22) for seedability.

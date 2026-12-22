@@ -1,0 +1,46 @@
+# 2026-12-22_074224Z_bench_ef0c79f — Decentralized benchmark queue gate (NBS-32/33)
+
+- **Date (UTC) / duration:** 2026-12-22T07:42:24Z / 2.3 s
+- **Requested by / task or thread:** not recorded
+- **Commit / branch / PR:** ef0c79f8c85e87f6ffc3827d15238f4f052b5f65 (plus uncommitted changes) / not recorded
+- **Area / components under test:** bench (e2e test)
+- **Machine:** cloud container
+
+## What was tested and why
+
+real nexus-bench binary, five signing keys: order needs two independent witnesses, winner recomputed in Python, admission list, tamper refusal, signed draws
+
+## How it was run
+
+bash scripts/real/nbs_queue_decentral_check.sh
+
+The recorder ran the command itself and saved its full output.
+
+Commands: see `command.txt`. Environment: see `environment.md`.
+
+## Results
+
+passed not counted, failed not counted, skipped not counted; exit code 0; duration 2.3 s.
+
+## Failures and analysis
+
+None recorded.
+
+## Verdict: pass
+
+The command ended with exit code 0.
+
+## How to reproduce
+
+Check out commit `ef0c79f8c85e` and run the commands in `command.txt` in an environment like the one in `environment.md`.
+
+## Files in this snapshot
+
+- `RUN.md`: this description
+- `command.txt`: the exact commands that were run
+- `environment.md`: machine, OS, tools, models and settings of the run
+- `logs/output.log`: log of the run
+- `manifest.json`: run facts and the SHA-256 of every file in this folder
+- `results/summary.txt`: verdict, counts, exit code and duration
+
+Check this folder: `python3 scripts/history_test.py verify 2026-12-22_074224Z_bench_ef0c79f`
